@@ -66,7 +66,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 |---|---|---|---|
 | `thread-report-roundtrip` | A thread starts, works and ends with lean_report | must | 4 specs · selftest thread-probe |
 | `thread-resume-exact` | A resume carries the session id and no other flag | must | 2 specs |
-| `thread-env-no-desk-inherit` | A thread does not inherit desk-only settings | must | 3 specs · selftest thread-env |
+| `thread-env-no-desk-inherit` | A thread does not inherit desk-only settings | must | 3 specs · selftest thread-env · manual |
 | `thread-handover` | The handover carries what the next session needs | must | 3 specs |
 | `thread-stuck-restart` | A stuck or over-limit thread is restarted with its handover | must | 3 specs |
 | `thread-message-states` | A message to a thread is queued, delivered or read, and says which | must | 2 specs · selftest message-state |
@@ -173,13 +173,13 @@ A removal is something the mod takes out of a session so that session does not p
 - an entry names a key the code no longer has, or a capability that is not in the registry,
 - a desk-only env key reaches what a thread's start receives (its settings env and its `--settings` flag), or a key both sides set with different values is not named by the flag. The engine reads some switches from the process environment first, and a thread is started by the desk's process: that is how the desk's `ENABLE_CLAUDEAI_MCP_SERVERS=false` made connectors unreachable in threads until 1.0.39.
 
-"In a thread" says what a thread's start does with the desk's value: `overridden` (the thread has its own and the flag carries it), `same`, or `inherited` (desk-only: declared, so it is a decision and not an accident). The `since` column is the release whose CHANGELOG first names the removal (1.0.15 is the first release with `leantools.ts`).
+"In a thread" says what a thread's start does with the desk's value: `overridden` (the thread has its own and the flag carries it), `same`, or `inherited` (desk-only: declared, so it is a decision and not an accident). **Known gap:** `inherited` is a declaration, not a fix. Whether the process environment really carries these four switches (no Explore / Plan agents, no bundled skills, no git instructions, no advisor) into a thread was verified live only for the connectors switch; the manual check of `thread-env-no-desk-inherit` is how to look, and the way to undo one is a value in `THREAD_ENV` and `THREAD_SPAWN_ENV`. The `since` column is the release whose CHANGELOG first names the removal (1.0.15 is the first release with `leantools.ts`).
 
 <!-- removals:start -->
 
 | id | for | what is removed | why | capability it costs | since | in a thread |
 |---|---|---|---|---|---|---|
-| `desk-connectors-off` | desk | the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out) | the desk calls no connector; their tool schemas are tokens on every desk request | `mcp-thread-connector` | 1.0.15 | overridden |
+| `desk-connectors-off` | desk | the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out). A thread's own value is set by its start flag, except when the user's own settings switch connectors off (never forced on against that) | the desk calls no connector; their tool schemas are tokens on every desk request | `mcp-thread-connector` | 1.0.15 | overridden |
 | `desk-cron-off` | desk | the engine's cron tools (CLAUDE_CODE_DISABLE_CRON) | the desk schedules nothing itself; lean-agent has its own timers | `desk-tools-present` | 1.0.15 | same |
 | `desk-explore-plan-agents-off` | desk | the Explore and Plan subagents (CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS) | the desk starts no subagent; two agent entries less in every request | `desk-tools-present` | 1.0.15 | inherited |
 | `desk-bundled-skills-off` | desk | the engine's bundled skills (CLAUDE_CODE_DISABLE_BUNDLED_SKILLS) | the desk lists only lean-agent's skills (skilltrim.ts); the bundled ones are text it never reads | `desk-tools-present` | 1.0.15 | inherited |
@@ -193,13 +193,13 @@ A removal is something the mod takes out of a session so that session does not p
 | `desk-guard-mcp-refused` | desk | any MCP tool call of the desk that is not lean-agent's own or an allowed app server (mcp__ccd_*) is refused by the desk guard | the desk routes; a server call is thread work (guard.ts deskDenial, DESK_APP_TOOLS) | `mcp-desk-refused` | 1.0.15 |  |
 | `thread-connectors-on` | thread | ENABLE_CLAUDEAI_MCP_SERVERS=true in the thread settings and in the thread start (--settings): the desk's "false" must never reach a thread | a thread is where the claude.ai connectors (a project's requested servers) are used; the engine reads the variable from the process environment first | `mcp-thread-connector` | 1.0.39 |  |
 | `thread-cron-off` | thread | the engine's cron tools in a thread (CLAUDE_CODE_DISABLE_CRON) | a thread schedules nothing; its timers are the desk's | `thread-report-roundtrip` | 1.0.15 |  |
-| `thread-bundled-api-skills-off` | thread | the claude-api and claude-code bundled skills in a thread (CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL, CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL) | two long skill descriptions in every thread's skill listing | `thread-report-roundtrip` | 1.0.26 |  |
+| `thread-bundled-api-skills-off` | thread | the claude-api and claude-code bundled skills in a thread (CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL, CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL) | two long skill descriptions in every thread's skill listing | `thread-report-roundtrip` | 1.0.15 |  |
 | `thread-auto-memory-off` | thread | the engine's auto memory in a thread (CLAUDE_CODE_DISABLE_AUTO_MEMORY) | a thread's memory is lean-agent's own (memory.ts) | `memory-index` | 1.0.15 |  |
-| `thread-builtin-tools-denied` | thread | the built-in tools a thread never calls, as deny rules in its settings.json (THREAD_NEVER: plan, cron, task, connector-suggestion, design tools) | every tool schema is on every request of the thread; a project's listed MCP server is never denied | `thread-report-roundtrip` | 1.0.19 |  |
+| `thread-builtin-tools-denied` | thread | the built-in tools a thread never calls, as deny rules in its settings.json (THREAD_NEVER: plan, cron, task, connector-suggestion, design tools) | every tool schema is on every request of the thread; a project's listed MCP server is never denied | `thread-report-roundtrip` | 1.0.15 |  |
 | `thread-mcp-outside-profile-deferred` | thread | MCP servers outside the project's profile are deferred in a thread (still found by ToolSearch), never removed | their tool schemas are tokens on every request; a worker is granted one per job with allow-mcp | `mcp-thread-server` | 1.0.20 |  |
 | `thread-worker-mcp-opt-in` | thread | a worker (lean-agent subagent) reaches an MCP server only when the brief says allow-mcp: <server> (read-only tools; allow-mcp-write for writes) | a subagent must not reach a server nobody asked for | `mcp-allow-worker` | 1.0.15 |  |
 | `lite-thread-plugins-none` | lite | a thread loads only the lean-agent plugin (config threads.plugins, default none; "all" or a list adds more) | every other plugin's skills and tools are tokens on every thread request | `thread-report-roundtrip` | 1.0.20 |  |
-| `lite-thread-skills-lean` | lite | a thread's skills listing keeps lean-agent's skills only (config threads.skills, default lean) | the engine lists every skill of every plugin in every request | `thread-report-roundtrip` | 1.0.26 |  |
+| `lite-thread-skills-lean` | lite | a thread's skills listing keeps lean-agent's skills only (config threads.skills, default lean) | the engine lists every skill of every plugin in every request | `thread-report-roundtrip` | 1.0.20 |  |
 | `lite-first-request` | lite | a thread started as haiku / low with a one-step brief gets a lite first request (config threads.liteSetup, default true) | a one-step job needs no orchestration text | `thread-report-roundtrip` | 1.0.32 |  |
 
 <!-- removals:end -->

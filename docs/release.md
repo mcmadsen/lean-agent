@@ -27,7 +27,7 @@ Plain Node, no model call, changes nothing; exit 1 when any item fails. The CI p
 | `capabilities` | `node scripts/capabilities.mjs` fails (see [capabilities.md](capabilities.md)) |
 | `removed-caps` | a capability that was in the registry at the previous tag is gone and the CHANGELOG does not say `Removed capability: <id>` (or `Renamed capability: <id>`) |
 
-The previous tag is the newest `v*` tag that is an ancestor of `HEAD` and not this version's own (as the release workflow finds it). Without one (a shallow clone) the diff-based items say so and pass; the CI step fetches the tags first.
+The previous tag is the newest `v*` tag that is an ancestor of `HEAD` and not this version's own (as the release workflow finds it). Without one (a shallow clone) the diff-based items print `WARN ... NOT compared` (not a failure); the CI step fetches the tags first. Merge commits are not checked for identity, and a committer `GitHub <noreply@github.com>` (a merge done on github.com) is accepted; the author must always be the allowed one.
 
 ### The privacy rules
 

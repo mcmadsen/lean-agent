@@ -472,6 +472,10 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "selftest",
         "id": "thread-env"
+      },
+      {
+        "kind": "manual",
+        "steps": "The desk-only switches declared inherited in removals.ts (no Explore / Plan agents, no bundled skills, no git instructions, no advisor) may reach a thread through the process environment, as the connectors switch did until 1.0.39 (not verified live): in a thread started from the desk, check that its subagents, git commit text and skills listing are the thread's own; if not, put the key into THREAD_ENV and THREAD_SPAWN_ENV with a value that undoes it."
       }
     ]
   },

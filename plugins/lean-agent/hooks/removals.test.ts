@@ -7,6 +7,7 @@ import { expect, test } from 'claude-code/testing'
 import { CAPABILITIES } from './capabilitydata'
 import { BASELINE_ASK, BASELINE_DENY } from './deskbaseline'
 import { BUILTIN_TOOLS, CONNECTORS_ENV, DESK_ENV, THREAD_ENV, THREAD_NEVER, THREAD_SPAWN_ENV, deskSettings, threadSettings, threadSpawnArgv } from './leantools'
+import { DESK_MOD_TOOLS, DESK_TOOLS } from './guard'
 import { REMOVALS } from './removals'
 
 const keysFor = (who: 'desk' | 'thread' | 'lite', prefix: string): string[] =>
@@ -42,8 +43,8 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
   expect(missing([...THREAD_NEVER], keysFor('thread', 'deny'))).toEqual([])
   expect(stale(keysFor('thread', 'deny'), [...THREAD_NEVER])).toEqual([])
   expect(threadSettings().permissions.deny.sort()).toEqual([...THREAD_NEVER].sort())
-  // BUILTIN_TOOLS is the source of the desk's list: a tool that is neither denied nor in the desk's allowed set is a gap
-  expect(desk.permissions.deny.every(t => BUILTIN_TOOLS.includes(t))).toBe(true)
+  // every built-in tool is either denied on the desk or one the desk may call (DESK_TOOLS, SendMessage): none falls between the two
+  for (const t of BUILTIN_TOOLS) expect([t, desk.permissions.deny.includes(t) || DESK_TOOLS.includes(t) || DESK_MOD_TOOLS.includes(t)]).toEqual([t, true])
   // the baseline in deskbaseline.ts
   expect(missing([...BASELINE_DENY], keysFor('desk', 'baseline-deny'))).toEqual([])
   expect(missing([...BASELINE_ASK], keysFor('desk', 'baseline-ask'))).toEqual([])

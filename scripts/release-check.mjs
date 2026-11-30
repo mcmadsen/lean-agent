@@ -56,7 +56,7 @@ const results = []
 const add = (id, name, status, detail = '') => results.push({ id, name, status, detail })
 const item = (id, name, fn) => {
   if (skip.has(id)) return add(id, name, 'SKIP', 'skipped by --skip')
-  try { const r = fn(); add(id, name, r.ok ? 'PASS' : 'FAIL', r.detail ?? '') } catch (e) { add(id, name, 'FAIL', `the check itself failed: ${e.message}`) }
+  try { const r = fn(); add(id, name, r.warn ? 'WARN' : r.ok ? 'PASS' : 'FAIL', r.detail ?? '') } catch (e) { add(id, name, 'FAIL', `the check itself failed: ${e.message}`) }
 }
 
 // ---- versions ----
@@ -154,17 +154,20 @@ const readPatterns = () => {
 // the lines a range adds: file, line number, text (a commit message line has file "commit <sha>")
 const addedLines = () => {
   const found = []
-  const d = git(['diff', '-U0', '--no-color', '--no-ext-diff', prevTag, '--', '.', ':(exclude)scripts/privacy-patterns.txt'])
+  // the same end as the commit range (a pull request run: the pull request's head); on a branch also what is not committed yet
+  const d = git(['-c', 'core.quotepath=false', 'diff', '-U0', '--no-color', '--no-ext-diff', prevTag, ...(tip === 'HEAD' ? [] : [tip]), '--', '.', ':(exclude)scripts/privacy-patterns.txt'])
   let file = ''
   let ln = 0
+  let header = false // between "diff --git" and the first "@@": the only place a "+++ " line is a file name, not an added line
   for (const l of d.out.split('\n')) {
-    if (l.startsWith('+++ ')) file = l.slice(4).replace(/^b\//, '')
-    else if (l.startsWith('@@')) ln = Number(/\+(\d+)/.exec(l)?.[1] ?? 0) - 1
-    else if (l.startsWith('+')) { ln++; found.push({ file, line: ln, text: l.slice(1) }) }
+    if (l.startsWith('diff --git ')) header = true
+    else if (header && l.startsWith('+++ ')) file = l.slice(4).replace(/^"?b\//, '').replace(/"$/, '')
+    else if (l.startsWith('@@')) { header = false; ln = Number(/\+(\d+)/.exec(l)?.[1] ?? 0) - 1 }
+    else if (!header && l.startsWith('+')) { ln++; found.push({ file, line: ln, text: l.slice(1) }) }
   }
-  // a new file not added to git yet is part of what the release adds too
-  for (const f of git(['ls-files', '--others', '--exclude-standard']).out.split('\n').filter(f => f && f !== 'scripts/privacy-patterns.txt')) {
-    try { read(f).split('\n').forEach((text, i) => found.push({ file: f, line: i + 1, text })) } catch {}
+  // a new file not added to git yet is part of what the release adds too (text files up to 1 MB)
+  for (const f of tip === 'HEAD' ? git(['ls-files', '--others', '--exclude-standard']).out.split('\n').filter(f => f && f !== 'scripts/privacy-patterns.txt') : []) {
+    try { const t = read(f); if (t.length < 1_000_000 && !t.includes('\0')) t.split('\n').forEach((text, i) => found.push({ file: f, line: i + 1, text })) } catch {}
   }
   const log = git(['log', '--format=@@%h%n%B', range])
   let sha = ''
@@ -172,7 +175,7 @@ const addedLines = () => {
   return found
 }
 item('privacy', 'privacy grep over the diff and commit messages', () => {
-  if (!prevTag) return { ok: true, detail: 'no previous tag reachable from HEAD: nothing to compare (fetch the tags)' }
+  if (!prevTag) return { ok: true, warn: true, detail: 'no previous tag reachable from HEAD: NOT compared (fetch the tags: git fetch --tags --unshallow)' }
   const { patterns, local, localFile } = readPatterns()
   const hits = []
   for (const a of addedLines()) {
@@ -188,8 +191,8 @@ item('privacy', 'privacy grep over the diff and commit messages', () => {
 
 // ---- identity and trailers ----
 item('identity', 'commit author, committer and no trailers', () => {
-  if (!prevTag) return { ok: true, detail: 'no previous tag reachable from HEAD: nothing to compare (fetch the tags)' }
-  const log = git(['log', '--format=%h%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e', range])
+  if (!prevTag) return { ok: true, warn: true, detail: 'no previous tag reachable from HEAD: NOT compared (fetch the tags: git fetch --tags --unshallow)' }
+  const log = git(['log', '--no-merges', '--format=%h%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e', range])
   const bad = []
   let n = 0
   for (const rec of log.out.split('\x1e')) {
@@ -198,7 +201,7 @@ item('identity', 'commit author, committer and no trailers', () => {
     const [sha, an, ae, cn, ce, body] = rec.trim().split('\x1f')
     const who = (nm, em) => nm === ALLOWED.name && em === ALLOWED.email
     if (!who(an, ae)) bad.push(`${sha}: author is not ${ALLOWED.name}`)
-    if (!who(cn, ce)) bad.push(`${sha}: committer is not ${ALLOWED.name}`)
+    if (!who(cn, ce) && !(cn === 'GitHub' && ce === 'noreply@github.com')) bad.push(`${sha}: committer is not ${ALLOWED.name}`)
     if (/^\s*(co-authored-by|claude-session)\s*:/im.test(body) || /generated with .*claude|claude\.ai\/code\/session/i.test(body)) bad.push(`${sha}: trailer (Co-Authored-By / Claude-Session / Generated with)`)
   }
   return { ok: !bad.length, detail: bad.length ? `${bad.length}: ${bad.slice(0, 4).join('; ')}` : `${n} commit(s) since ${prevTag}` }
@@ -207,7 +210,7 @@ item('identity', 'commit author, committer and no trailers', () => {
 // ---- the capability registry ----
 script('capabilities', 'capability registry: checks exist, files current', 'scripts/capabilities.mjs')
 item('removed-caps', 'a removed capability is named in the CHANGELOG', () => {
-  if (!prevTag) return { ok: true, detail: 'no previous tag reachable from HEAD' }
+  if (!prevTag) return { ok: true, warn: true, detail: 'no previous tag reachable from HEAD: NOT compared' }
   const was = git(['show', `${prevTag}:${plug}/capabilities.json`])
   if (was.code !== 0) return { ok: true, detail: `${prevTag} has no registry yet` }
   const before = JSON.parse(was.out).capabilities.map(c => c.id)

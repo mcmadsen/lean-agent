@@ -31,7 +31,7 @@ export type Removal = {
 export const REMOVALS: Removal[] = [
   {
     id: 'desk-connectors-off',
-    what: "the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out)",
+    what: "the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out). A thread's own value is set by its start flag, except when the user's own settings switch connectors off (never forced on against that)",
     for: 'desk',
     reason: 'the desk calls no connector; their tool schemas are tokens on every desk request',
     capability: 'mcp-thread-connector',
@@ -175,7 +175,7 @@ export const REMOVALS: Removal[] = [
     for: 'thread',
     reason: "two long skill descriptions in every thread's skill listing",
     capability: 'thread-report-roundtrip',
-    since: '1.0.26',
+    since: '1.0.15',
     keys: ['env:CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL', 'env:CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL'],
   },
   {
@@ -193,7 +193,7 @@ export const REMOVALS: Removal[] = [
     for: 'thread',
     reason: 'every tool schema is on every request of the thread; a project\'s listed MCP server is never denied',
     capability: 'thread-report-roundtrip',
-    since: '1.0.19',
+    since: '1.0.15',
     // every entry of leantools.ts THREAD_NEVER (a tool added there must be named here: removals.test.ts)
     keys: [
       'NotebookEdit', 'EnterPlanMode', 'ExitPlanMode', 'EnterWorktree', 'ExitWorktree', 'CronCreate', 'CronDelete', 'CronList', 'ScheduleWakeup', 'PushNotification',
@@ -234,7 +234,7 @@ export const REMOVALS: Removal[] = [
     for: 'lite',
     reason: 'the engine lists every skill of every plugin in every request',
     capability: 'thread-report-roundtrip',
-    since: '1.0.26',
+    since: '1.0.20',
     keys: ['defer:thread-skills'],
   },
   {

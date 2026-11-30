@@ -34,10 +34,12 @@ const inside = (base, p) => { const n = normalize(p); return n === base || n.sta
 
 // the titles of a spec file: test('title', ...) / it('title', ...) with any quote; a .sh spec has no titles (its text is searched instead)
 function titlesOf(file) {
-  const text = readFileSync(file, 'utf8')
-  if (/\.sh$/.test(file)) return [text]
+  // comment lines never count (a commented-out test is no test); a skipped one (test.skip, test.todo) is not matched either
+  const sh = /\.sh$/.test(file)
+  const text = readFileSync(file, 'utf8').split('\n').filter(l => !(sh ? /^\s*#/ : /^\s*(\/\/|\/\*|\*)/).test(l)).join('\n')
+  if (sh) return [text]
   const out = []
-  const re = /(?:^|[^\w.])(?:test|it)(?:\.\w+)?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g
+  const re = /(?:^|[^\w.])(?:test|it)(?:\.(?:only|concurrent|serial))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g
   for (let m; (m = re.exec(text)); ) out.push(m[2].replace(/\\(['"`\\])/g, '$1'))
   return out
 }
@@ -66,7 +68,8 @@ export function validate() {
   const stats = { spec: 0, selftest: 0, manual: 0, byArea: {} }
   const seen = new Set()
   for (const c of list) {
-    const id = typeof c?.id === 'string' ? c.id : '(no id)'
+    if (!c || typeof c !== 'object' || Array.isArray(c)) { bad('(entry)', `an entry of capabilities[] is not an object: ${JSON.stringify(c)}`); continue }
+    const id = typeof c.id === 'string' ? c.id : '(no id)'
     if (!ID.test(id)) bad(id, 'id must be lower-case words joined by -')
     if (seen.has(id)) bad(id, 'duplicate id')
     seen.add(id)
@@ -89,7 +92,7 @@ export function validate() {
         stats.spec++
         if (typeof k.file !== 'string' || typeof k.name !== 'string' || k.name.trim().length < 12) { bad(id, `spec check needs file and a name of at least 12 characters: ${JSON.stringify(k)}`); continue }
         const p = join(hooks, k.file)
-        if (!inside(plug, p) || !/\.test\.(tsx?|sh)$/.test(k.file)) { bad(id, `spec file "${k.file}" is not a *.test.ts, *.test.tsx or *.test.sh under hooks/`); continue }
+        if (!/^(\.\.\/opener\/)?[A-Za-z0-9-]+\.test\.(tsx?|sh)$/.test(k.file) || !inside(plug, p)) { bad(id, `spec file "${k.file}" is not a *.test.ts, *.test.tsx or *.test.sh under hooks/`); continue }
         if (!existsSync(p)) { bad(id, `spec file hooks/${k.file} does not exist`); continue }
         if (!titleCache.has(p)) titleCache.set(p, titlesOf(p))
         if (!titleCache.get(p).some(t => t.includes(k.name))) bad(id, `no test in hooks/${k.file} has "${k.name}" in its title`)
@@ -169,6 +172,11 @@ function main() {
   let floorNow = 0
   try { floorNow = Number(readJson(floorFile).count) || 0 } catch {}
   if (args.includes('--write')) {
+    // never write from broken data: a registry with a problem would raise the floor, an unloadable removals.ts would empty the table
+    if (problems.length) {
+      console.error(`capabilities --write refused: ${problems.length} problem(s) first\n` + problems.map(p => '  ' + p).join('\n'))
+      process.exit(1)
+    }
     if (list.length > floorNow) {
       floorNow = list.length // only ever raised here; lowering is a deliberate edit of the file
       writeFileSync(floorFile, JSON.stringify({ count: floorNow, _: 'The least number of capabilities capabilities.json may hold. A capability is removed only by lowering this by hand and naming it in the CHANGELOG as "Removed capability: <id>". Raised by node scripts/capabilities.mjs --write.' }, null, 2) + '\n')
