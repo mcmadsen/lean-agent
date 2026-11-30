@@ -20,7 +20,7 @@ or of a manual cleanup: it is treated as stale after its age rule. `N` is the nu
 | `worktrees/<project>/<name>` | the worktree skill / `lean_worktree` (`worktreereg.ts`) | yes: the branch is kept | a SAFE worktree of the prune analysis (clean, nothing unpushed, merged or its PR closed, owner thread closed, no PR open), idle N days: `git worktree remove`, never `--force` | `cleanup.worktreeDays` (7) | the branch is kept: `git worktree add <path> <branch>` |
 | `worktrees/<project>/<name>` (orphan folder) | a `git worktree remove` that did not finish, a deleted repository, a crash | no | a SAFE-ORPHAN folder of the prune analysis (no repository lists it, no registry entry, no `.git` of a live worktree or of a clone), idle N days | `cleanup.worktreeDays` (7) | gone |
 | `worktrees/<project>/<name>/node_modules`, `.next`, `dist`, `build`, `target`, `.gradle`, `.venv`, `venv`, `__pycache__` | the install and the build of the thread | yes: from the lockfile or manifest that stays | in a KEPT worktree (open or parked thread, unmerged branch) idle N days: only git-ignored dependency and build folders of this allow-list, each only when a lockfile or manifest can recreate it | `cleanup.depsDays` (14) | run the install (and the build) |
-| `logs/*` | `modlog.ts` (`mod-errors.jsonl`), `startup.ts` (`startup.json`), `doctor.ts` / `forgewrite.ts` (`doctor.jsonl`, `migrate.jsonl`), the login opener (`opener.log`), `rules-loaded.sh`, `reviewlessons.ts`, `cleanup.ts` (`cleanup.jsonl`) | no (diagnostics only) | a file not modified for N days is removed (`cleanup.jsonl`, the audit trail, is exempt); a file over `cleanup.logMaxMB` (20 MB) that was idle for a day is cut to its newest half | `cleanup.logDays` (30), `cleanup.logMaxMB` (20) | gone |
+| `logs/*` | `modlog.ts` (`mod-errors.jsonl`), `startup.ts` (`startup.json`), `doctor.ts` / `forgewrite.ts` (`doctor.jsonl`, `migrate.jsonl`), the login opener (`opener.log`), `rules-loaded.sh`, `reviewlessons.ts`, `cleanup.ts` (`cleanup.jsonl`) | no (diagnostics only) | a file not modified for N days is removed (`cleanup.jsonl`, the audit trail, is never removed or cut); a file over `cleanup.logMaxMB` (20 MB) that was idle for a day is cut to its newest half | `cleanup.logDays` (30), `cleanup.logMaxMB` (20) | gone |
 | `threads/<id>/scratch` | the workers and readers of a thread (`answers.ts`), `checkpoint.ts`, `deskactions.ts` | no (the findings are in `notes.md` and the reports) | the thread is closed and was closed N days ago; the scratch of an open, parked or closing thread is never touched | `cleanup.scratchDays` (30) | gone |
 | `threads/<id>/` (temporary files) | atomic writes (`*.tmp-*`), folder locks (`*.lock`), `tmp/` and `temp/` | yes | the thread was closed N days ago; `thread.json`, the inbox with the reports, history, notes and the handover are always kept | `cleanup.threadsClosedDays` (60) | gone |
 | `scratch/ext-<project>` | the external review (`reviewext.ts`): a bare repository the PR is fetched into | yes: the next external review fetches it again | an entry untouched for N days | `cleanup.scratchDays` (30) | the next external review fetches again |
@@ -51,6 +51,8 @@ files. If nobody touched it for `cleanup.depsDays`, only what an install or a bu
 - git lists it as **ignored** (so it is no source and no untracked file you would miss), it holds no tracked file and no change git sees;
 - a lockfile or manifest that can recreate it exists at the worktree root (`package.json` or a lockfile for `node_modules`, `Cargo.toml` for `target`,
   `build.gradle` for `.gradle`, a Python manifest for `.venv`, and so on; see `DEP_DIRS` in `cleandeps.ts`);
+- the folder itself was not written for `depsDays` days (nothing in it: an install or a build that ran lately keeps it) and, asked again right before the
+  removal, not in the last 24 hours;
 - nothing in the worktree (outside those folders and `.git`) was modified in the last `depsDays` days and the last commit is older too;
 - no running session has its folder in the worktree.
 
@@ -60,7 +62,9 @@ A worktree with no owner thread has the same line in `logs/cleanup.jsonl`.
 ## Safety, line by line
 
 - **One pass a day at most**: `~/.lean-agent/cleanup.json` holds the time of the last pass; the desk checks every 10 minutes (never at the session start).
-  A pass that could not start (the running sessions are unknown) is tried again after an hour.
+  A pass that could not start (the running sessions are unknown) is tried again after an hour. The day is written to that file **before** anything is
+  removed, and when the file cannot be written nothing is removed.
+- **If what the open threads name cannot be read whole** (a file that exists and fails to read, more than 3000 thread folders), nothing is removed.
 - **Bounded**: no operation starts after 60 s of work (planning gets at most 25 s of them; the rest follows the next day); one pass removes at most
   **10 worktrees**, **20 other folders** and **200 files**. An operation that has started is finished.
 - **The first pass only lists.** It produces the dry-run text as a notice ("cleanup would free 70 GB: ...: it starts deleting tomorrow; type 'cleanup now'
@@ -74,7 +78,10 @@ A worktree with no owner thread has the same line in `logs/cleanup.jsonl`.
   path exactly `<real ~/.lean-agent>/<its path>` (no link anywhere in the path), and on the same device as `~/.lean-agent`. A folder is removed with
   `find <real path> -xdev -delete`, so a mount point inside it is not crossed.
 - **Worktrees only through `git worktree remove`** (never `--force`: a refusal means KEEP and is logged), orphan folders only after the orphan analysis
-  of the worktree prune. Nothing dirty, with unpushed commits, unmerged, or with a PR open goes. **A branch is never deleted.**
+  of the worktree prune. Nothing dirty, with unpushed commits, unmerged, or with a PR open goes. **A branch is never deleted.** Note that
+  `git worktree remove` deletes the worktree's git-**ignored** files with it (a `.env`, a local database): the prune analysis names them in its line, and
+  the cleanup does not look for them separately. Keep such a file out of a worktree you want to keep, or set `cleanup.worktreeDays` to 0.
+- **`cleanup.jsonl` itself is never cut or removed by the cleanup** (one short row per deletion; remove it yourself if you do not want the history).
 - **Every deletion is logged** to `~/.lean-agent/logs/cleanup.jsonl` (`ts`, what, size, rule, undo, `mode`) as it happens; a log that cannot be written
   stops the pass before the next deletion.
 - **Ledger files are compressed, never deleted**: `gzip -k`, then `gzip -t` of the copy, then the original goes; only a file that `rollup.json` has fully counted.

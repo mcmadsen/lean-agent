@@ -8,7 +8,7 @@
 //   - it is no symlink, its real path is exactly the worktree's real path + its name, on the same device (guard());
 //   - nothing in the worktree (outside the dependency folders and .git) was modified in the last depsDays days, and the last commit / reflog entry is older too.
 // The worktree itself, its branch, its source and its untracked files stay. The handover says so: the owner thread's notes.md gets "dependencies were removed on <date>: run the install".
-import { guard, quietDays, DAY, FIND_MS } from './cleanuprules'
+import { guard, quietDays, touched, DAY, FIND_MS } from './cleanuprules'
 import type { Cand } from './cleanuprules'
 import { GIT_MS, DU_MS } from './heavy'
 import type { PruneRow } from './worktreeprune'
@@ -94,10 +94,11 @@ export async function planDeps(h: Host, home: string, row: PruneRow, days: numbe
     if (dep.anywhere) { if (pycache.length < PYCACHE_MAX) pycache.push(`${wt}/${n}`); continue }
     const gd = await guard(h, home, `${wt}/${n}`)
     if (!gd.ok) { out.skipped.push(`${n}: ${gd.why}`); continue }
+    if (await touched(h, `${wt}/${n}`, true, days)) { out.skipped.push(`${n}: something in it was modified in the last ${quietDays(days)} d (an install or a build ran, or the check did not answer)`); continue }
     out.cands.push({ cat: 'deps', kind: 'deps', path: `${wt}/${n}`, label: `${shortWt(home, wt)}/${n}`, rule, undo: `run the install (${dep.install})`, kb: await du(h, [`${wt}/${n}`]), extra: { worktree: wt, names: [n], install: dep.install, thread: owner, keys: row.keys } })
   }
   const okPy: string[] = []
-  for (const p of pycache) if ((await guard(h, home, p)).ok) okPy.push(p)
+  for (const p of pycache) if ((await guard(h, home, p)).ok && !(await touched(h, p, true, days))) okPy.push(p) // (python writing bytecode lately = somebody runs it)
   if (okPy.length) out.cands.push({ cat: 'deps', kind: 'deps', path: okPy[0]!, label: `${shortWt(home, wt)}/__pycache__ (${okPy.length} folder${okPy.length === 1 ? '' : 's'})`, rule, undo: 'nothing to do: python writes the bytecode again', kb: await du(h, okPy), extra: { worktree: wt, names: ['__pycache__'], paths: okPy, install: 'nothing', thread: owner, keys: row.keys } })
   return out
 }

@@ -471,6 +471,61 @@ test('a typed order is not spent while the running sessions are unknown: nothing
   expect(w.h.files.has(`${L}/work/r1/x`)).toBe(false)
 })
 
+test('what the open threads name must be readable whole: a file that cannot be read, or more than 3000 thread folders, blocks the pass (nothing removed)', async () => {
+  const w = world({ threads: { t1: { state: 'open', text: 'x' } } })
+  w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
+  const real = w.h.host.fs.read
+  w.h.host.fs.read = async (p: string) => { if (p.endsWith('/t1/notes.md')) throw new Error('EIO'); return real(p) }
+  const plan = await buildPlan(w.h.host)
+  expect(plan.blocked).toContain('cannot be read completely (t1/notes.md could not be read)')
+  expect((await executePlan(w.h.host, plan, { mode: 'now' })).done).toEqual([])
+  expect(w.h.files.has(`${L}/work/r1/x`)).toBe(true)
+  w.h.host.fs.read = real
+  for (let i = 0; i < 3001; i++) w.h.files.set(`${L}/threads/x${i}/thread.json`, JSON.stringify({ state: 'closed', closedAt: NOW - DAY }))
+  expect((await buildPlan(w.h.host)).blocked).toContain('3002 thread folders (more than 3000)')
+})
+
+test('the day is spent before anything is removed: when cleanup.json cannot be written no pass runs; a typed order refuses and stays valid', async () => {
+  const w = world()
+  w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
+  w.h.files.set(`${L}/cleanup.json`, JSON.stringify({ v: 1, firstAt: NOW - 5 * DAY, lastRun: NOW - 2 * DAY }))
+  const real = w.h.host.fs.write
+  w.h.host.fs.write = async (p: string, t: string) => { if (p.includes('cleanup.json')) throw new Error('read-only'); return real(p, t) }
+  expect(await cleanupTick(w.h.host)).toEqual([])
+  await say(w, 'cleanup now')
+  const r = await cleanupRunFix(w.h.host)
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain('cleanup.json cannot be written')
+  expect(w.h.files.has(`${L}/work/r1/x`)).toBe(true)
+  w.h.host.fs.write = real
+  expect((await cleanupRunFix(w.h.host)).ok).toBe(true) // the same words still work
+  expect(w.h.files.has(`${L}/work/r1/x`)).toBe(false)
+})
+
+test('the path guard fails closed: a file system that gives no real path for an entry removes nothing', async () => {
+  const w = world()
+  w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
+  const real = w.h.host.fs.stat
+  w.h.host.fs.stat = async (p: string, o?: any) => { const s = await real(p, o); return o?.resolve ? { ...s, realPath: undefined } : s }
+  const plan = await buildPlan(w.h.host)
+  expect(plan.cands).toEqual([])
+  expect(prot(plan, 'work')).toEqual(['work/r1: the file system gave no real path for it'])
+})
+
+test('a big log is cut only when tail gives the whole newest half; cleanup.jsonl, the audit trail, is never cut', async () => {
+  const w = world()
+  w.put(`${L}/logs/big.jsonl`, 3, 'abcdefghi\n'.repeat(2_700_000))
+  w.put(`${L}/logs/cleanup.jsonl`, 3, 'abcdefghi\n'.repeat(2_700_000))
+  const plan = await buildPlan(w.h.host)
+  expect(labels(plan, 'logs')).toEqual(['logs/big.jsonl'])
+  const real = w.h.host.process.run
+  w.h.host.process.run = async (argv: string[], init?: any) => { const r = await real(argv, init); return argv[0] === 'tail' ? { ...r, stdout: r.stdout.slice(0, 1_000_000) } : r } // a host that caps the output
+  const res = await executePlan(w.h.host, plan, { mode: 'auto' })
+  expect(res.done).toEqual([])
+  expect(res.failed[0]!.why).toContain('not the whole newest half')
+  expect(w.h.files.get(`${L}/logs/big.jsonl`)!.length).toBe(27_000_000)
+})
+
 // ---- the words ----------------------------------------------------------------------------------------------------------------------------------
 test('the notice names what was cleaned in the user\'s words', () => {
   const cfg = CLEAN_DEFAULTS

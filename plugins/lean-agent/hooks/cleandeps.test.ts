@@ -10,7 +10,10 @@ const JS = { 'package.json': '{}', 'package-lock.json': '{}', 'src/a.ts': 'a', '
 const kept = (o: Partial<W> = {}): W => ({ name: 'kept', thread: 't1', ignored: ['node_modules/'], files: JS, ...o })
 const go = async (wts: W[], extra: Record<string, unknown> = {}) => {
   const w = world({ wts, threads: { t1: 'open', t9: { state: 'closed', closedAt: NOW - 60 * DAY } }, ...extra })
-  for (const x of wts) for (const f of Object.keys(x.files ?? {})) if (/node_modules|dist|build|\.next|target|\.venv|__pycache__/.test(f)) w.age(`${WT}/${x.name}/${f.split('/')[0]}`, x.ageDays ?? 30)
+  for (const x of wts) for (const f of Object.keys(x.files ?? {})) { // the dependency folders (and the python cache folders anywhere) are as old as the worktree
+    const parts = f.split('/')
+    for (let i = 0; i < parts.length - 1; i++) if (/^(node_modules|dist|build|\.next|target|\.venv|venv|\.gradle|__pycache__)$/.test(parts[i]!)) w.age(`${WT}/${x.name}/${parts.slice(0, i + 1).join('/')}`, x.ageDays ?? 30)
+  }
   const plan = await buildPlan(w.h.host)
   return { w, plan, deps: plan.cands.filter(c => c.cat === 'deps'), skipped: plan.prot.filter(p => p.cat === 'deps').map(p => p.label) }
 }
@@ -98,6 +101,23 @@ test('idle means idle: a file modified in the last 14 days, a recent commit, a r
   expect(off.deps).toEqual([])
   const days = await go([kept({ ctDays: 20 })], { config: { cleanup: { depsDays: 30 } } })
   expect(days.deps).toEqual([])
+})
+
+test('a dependency folder written lately (an install or a build an hour ago) is kept, at plan time and again right before the removal', async () => {
+  const w = world({ wts: [kept()], threads: { t1: 'open' } })
+  w.age(`${WT}/kept/node_modules`, 30)
+  w.age(`${WT}/kept/node_modules/x/index.js`, 0.05) // an hour ago
+  const plan = await buildPlan(w.h.host)
+  expect(plan.cands.filter(c => c.cat === 'deps')).toEqual([])
+  expect(plan.prot.filter(p => p.cat === 'deps').map(p => p.label)).toEqual([expect.stringContaining('node_modules: something in it was modified in the last 14 d')])
+  // quiet at plan time, written meanwhile: the execution asks again
+  const q = await go([kept()])
+  expect(q.deps.length).toBe(1)
+  q.w.age(`${WT}/kept/node_modules/x/index.js`, 0.05)
+  const res = await executePlan(q.w.h.host, q.plan, { mode: 'auto' })
+  expect(res.done).toEqual([])
+  expect(res.failed[0]!.why).toBe('modified in the last 24 h (or the check did not answer)')
+  expect(q.w.h.files.has(`${WT}/kept/node_modules/x/index.js`)).toBe(true)
 })
 
 test('a link, or another device, or a folder outside the worktree is not removed', async () => {

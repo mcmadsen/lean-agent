@@ -51,6 +51,7 @@ export async function buildPlan(h: Host, o: { self?: string; deadlineMs?: number
   const lean = leanDir(home)
   const c: Ctx = { h, home, lean, leanReal: await realPath(h, lean), cfg, now, corpus: await liveCorpus(h, home), sessions: await runningSessions(h), deadline: o.deadlineMs ?? Date.now() + PASS_MS, plan, self: o.self }
   if (!c.sessions) plan.blocked = 'the running sessions are unknown (claude agents did not answer): nothing is removed, because nothing can say which folder a session is in'
+  else if (c.corpus.incomplete) plan.blocked = `what the open threads name cannot be read completely (${c.corpus.incomplete}): nothing is removed, because a path an open thread names could be missed`
   const steps: [string, () => Promise<void>][] = [
     ['worktrees', () => planWorktrees(c, o.forge !== false)],
     ['logs', () => planLogs(c)],
@@ -90,7 +91,7 @@ async function planWorktrees(c: Ctx, forge: boolean): Promise<void> {
     if (cfg.depsDays > 0 && !/running session|this session|project's own folder/.test(r.why)) depRows.push(r)
   }
   for (const r of safe) {
-    if (cfg.worktreeDays <= 0) break
+    if (cfg.worktreeDays <= 0 || late(c)) break
     const label = `${short(c, r.path)} (${r.branch || 'detached'})`
     const g = await guard(h, home, r.path)
     if (!g.ok) { skip(c, 'worktrees', label, g.why); continue }
@@ -176,7 +177,7 @@ async function planLogs(c: Ctx): Promise<void> {
     if (cfg.logDays > 0 && !audit && c.now - own >= d * DAY) {
       const cand = await entryCand(c, 'logs', path, label, isDir, cfg.logDays, `a log ${isDir ? 'folder' : 'file'} untouched for ${d}+ days (cleanup.logDays ${cfg.logDays})`, 'gone', own, bytes)
       if (cand) c.plan.cands.push(cand)
-    } else if (!isDir && cfg.logMaxMB > 0 && bytes > cfg.logMaxMB * MB) {
+    } else if (!isDir && !audit && cfg.logMaxMB > 0 && bytes > cfg.logMaxMB * MB) { // (the audit trail is never cut: the pass writes to it, and it is one short row per deletion)
       if (c.now - own < DAY) { skip(c, 'logs', label, `${gb(bytes / 1024)} is over the ${cfg.logMaxMB} MB cap but it was written in the last 24 h: cut when it has been quiet for a day`); continue }
       const g = await guard(c.h, c.home, path)
       if (!g.ok) { skip(c, 'logs', label, g.why); continue }
@@ -263,6 +264,7 @@ export async function executePlan(h: Host, plan: Plan, o: { mode: 'auto' | 'now'
   const ss = await runningSessions(h) // asked again: the plan may be a minute old
   if (!ss) { res.stopped = 'the running sessions are unknown'; return res }
   const corpus = await liveCorpus(h, home)
+  if (corpus.incomplete) { res.stopped = `what the open threads name cannot be read completely (${corpus.incomplete})`; return res }
   if (!(await logRow(h, home, { kind: 'pass', mode: o.mode, planned: plan.cands.length }))) { res.stopped = 'logs/cleanup.jsonl cannot be written: nothing was removed'; return res }
   let worktrees = 0
   let folders = 0
@@ -288,7 +290,10 @@ export async function executePlan(h: Host, plan: Plan, o: { mode: 'auto' | 'now'
     if (bad) { fail(bad); continue }
     if (cwdIn(ss, ...reals, ...(c.kind === 'deps' ? [String((c.extra as any)?.worktree ?? '')] : []).filter(Boolean))) { fail('the cwd of a running session'); continue }
     if (c.kind !== 'deps' && refers(corpus, home, c.path)) { fail('an open or parked thread names it'); continue }
-    if (c.kind !== 'deps' && (await touched(h, reals[0]!, !isFile, 1, isWt || c.kind === 'orphan' ? WORKTREE_MS : undefined))) { fail('modified in the last 24 h (or the check did not answer)'); continue }
+    // nothing modified in the last 24 h, asked again right before the removal (every path of a dependency candidate too: a build that ran an hour ago keeps its output)
+    let lately = false
+    for (const r of reals) if (!lately) lately = await touched(h, r, !isFile, 1, isWt || c.kind === 'orphan' ? WORKTREE_MS : undefined)
+    if (lately) { fail('modified in the last 24 h (or the check did not answer)'); continue }
     let ok = false
     let why = ''
     let extra: string | undefined
@@ -363,6 +368,8 @@ async function rotateLog(h: Host, real: string, c: Cand): Promise<{ ok: boolean;
   const r = await h.process.run(['tail', '-c', String(keep), real], { timeoutMs: 60_000 }).catch(() => null)
   if (!r || r.exitCode !== 0 || !r.stdout) return { ok: false, why: 'tail did not answer' }
   const text = String(r.stdout)
+  // a host that caps or re-decodes the output would give a shorter or damaged text: then the log is left alone (never overwritten with less than the newest half)
+  if (text.length < keep * 0.95 || text.includes('�')) return { ok: false, why: 'the output of tail is not the whole newest half (capped or not plain text)' }
   const cut = text.indexOf('\n')
   const body = cut >= 0 ? text.slice(cut + 1) : ''
   if (!body) return { ok: false, why: 'no whole line in the newest half' }
@@ -426,7 +433,8 @@ export const readState = async (h: Host): Promise<State> => {
   const s = await readJson<any>(h, STATE_FILE(await homeDir(h)), null)
   return s && typeof s === 'object' && s.v === 1 ? s : { v: 1 }
 }
-const writeState = async (h: Host, s: State): Promise<void> => void (await atomicWrite(h, STATE_FILE(await homeDir(h)), JSON.stringify(s) + '\n').catch(() => undefined))
+// false = the file could not be written: nothing is removed then (the once-a-day rule rests on this file)
+const writeState = async (h: Host, s: State): Promise<boolean> => atomicWrite(h, STATE_FILE(await homeDir(h)), JSON.stringify(s) + '\n').then(() => true, () => false)
 let busy = false
 
 // The desk's timer. Returns the notices of this pass (none when nothing is due, nothing to say, or the switch is off). Never throws.
@@ -442,7 +450,7 @@ export async function cleanupTick(h: Host, o: { self?: string } = {}): Promise<s
     const due = !st.lastRun || now - st.lastRun >= DAY || st.lastRun - now > DAY // (a clock set far back does not freeze the cleanup)
     if (!due) return []
     if (st.lastTry && st.lastTry > (st.lastRun ?? 0) && now - st.lastTry < TRY_AGAIN_MS && now >= st.lastTry) return []
-    await writeState(h, { ...st, lastTry: now })
+    if (!(await writeState(h, { ...st, lastTry: now }))) return [] // cleanup.json cannot be written: no pass (it could not be counted as the day's)
     const t0 = Date.now() // ONE clock for the whole pass: looking gets PLAN_MS of the PASS_MS, removing the rest
     const plan = await buildPlan(h, { self: o.self, deadlineMs: t0 + PLAN_MS })
     if (plan.blocked) return [] // tried again in an hour
@@ -455,6 +463,8 @@ export async function cleanupTick(h: Host, o: { self?: string } = {}): Promise<s
       if (!plan.cands.length) return []
       return [ask ? `${wouldText(plan)}: cleanup.auto is ask, so nothing is removed until you type 'cleanup now' (or set cleanup.auto true)` : `${wouldText(plan)}: it starts deleting tomorrow; type 'cleanup now' to run it, or set cleanup.auto false`]
     }
+    // the day is spent BEFORE anything is removed (a crash or an exception in the middle must not give the pass a second go the same day)
+    if (!(await writeState(h, { v: 1, firstAt: st.firstAt, lastRun: now, lastTry: now, last: st.last }))) return []
     const r = await executePlan(h, plan, { mode: 'auto', self: o.self, deadlineMs: t0 + PASS_MS })
     const text = doneText(r, cfg)
     await writeState(h, { v: 1, firstAt: st.firstAt, lastRun: now, lastTry: now, last: { at: now, mode: 'auto', summary: text, freedKb: r.freedKb } })
@@ -515,10 +525,14 @@ export async function cleanupRunFix(h: Host, o: { self?: string } = {}): Promise
       await h.store.set(USED, before).catch(() => undefined)
       return { ok: false, text: `not done: ${plan.blocked}. Nothing was removed; the order stays valid, try again in a moment` }
     }
-    const r = await executePlan(h, plan, { mode: 'now', self: o.self, deadlineMs: t0 + PASS_MS })
     const now = await h.clock.now()
-    const text = doneText(r, plan.cfg)
     const st = await readState(h)
+    if (!(await writeState(h, { v: 1, firstAt: st.firstAt ?? now, lastRun: now, lastTry: now, last: st.last }))) { // the day is spent before anything is removed
+      await h.store.set(USED, before).catch(() => undefined)
+      return { ok: false, text: 'not done: ~/.lean-agent/cleanup.json cannot be written, so a pass could not be counted. Nothing was removed' }
+    }
+    const r = await executePlan(h, plan, { mode: 'now', self: o.self, deadlineMs: t0 + PASS_MS })
+    const text = doneText(r, plan.cfg)
     await writeState(h, { v: 1, firstAt: st.firstAt ?? now, lastRun: now, lastTry: now, last: { at: now, mode: 'now', summary: text, freedKb: r.freedKb } })
     await logRow(h, home, { kind: 'summary', mode: 'now', freedKb: r.freedKb, counts: r.counts, kept: r.failed.length, stopped: r.stopped ?? null })
     const kept = r.failed.slice(0, 6).map(f => `${f.c.label}: ${f.why}`)

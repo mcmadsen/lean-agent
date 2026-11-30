@@ -49,7 +49,7 @@ export const FOLDERS: readonly FolderRow[] = [
   { name: 'worktrees/<project>/<name>', writer: 'the worktree skill / lean_worktree (worktreereg.ts)', regenerable: 'yes: the branch is kept', rule: 'a SAFE worktree of the prune analysis (clean, nothing unpushed, merged or its PR closed, owner thread closed, no PR open), idle N days: `git worktree remove`, never --force', key: 'worktreeDays', undo: 'the branch is kept: git worktree add <path> <branch>' },
   { name: 'worktrees/<project>/<name> (orphan folder)', writer: 'a `git worktree remove` that did not finish, a deleted repository, a crash', regenerable: 'no', rule: 'a SAFE-ORPHAN folder of the prune analysis (no repository lists it, no registry entry, no .git of a live worktree or a clone), idle N days', key: 'worktreeDays', undo: 'gone' },
   { name: 'worktrees/<project>/<name>/node_modules, .next, dist, build, target, .gradle, .venv, venv, __pycache__', writer: 'the install and the build of the thread', regenerable: 'yes: from the lockfile or manifest that stays', rule: 'in a KEPT worktree (open or parked thread, unmerged branch) idle N days: only git-ignored, untracked-free dependency and build folders of the allow-list, each only when a lockfile or manifest can recreate it', key: 'depsDays', undo: 'run the install (and the build)' },
-  { name: 'logs/*', writer: 'modlog.ts (mod-errors.jsonl), startup.ts (startup.json), doctor.ts and forgewrite.ts (doctor.jsonl, migrate.jsonl), the login opener (opener.log), rules-loaded.sh, reviewlessons.ts, cleanup.ts (cleanup.jsonl)', regenerable: 'no (diagnostics only)', rule: 'a file not modified for N days is removed (cleanup.jsonl, the audit trail, is exempt); a file over logMaxMB that was idle for a day is cut to its newest half', key: 'logDays', undo: 'gone' },
+  { name: 'logs/*', writer: 'modlog.ts (mod-errors.jsonl), startup.ts (startup.json), doctor.ts and forgewrite.ts (doctor.jsonl, migrate.jsonl), the login opener (opener.log), rules-loaded.sh, reviewlessons.ts, cleanup.ts (cleanup.jsonl)', regenerable: 'no (diagnostics only)', rule: 'a file not modified for N days is removed (cleanup.jsonl, the audit trail, is never removed or cut); a file over logMaxMB that was idle for a day is cut to its newest half', key: 'logDays', undo: 'gone' },
   { name: 'threads/<id>/scratch', writer: 'the workers and readers of a thread (answers.ts), checkpoint.ts, deskactions.ts', regenerable: 'no (the findings are in notes.md and the reports)', rule: 'the thread is closed and was closed N days ago; the scratch of an open, parked or closing thread is never touched', key: 'scratchDays', undo: 'gone' },
   { name: 'threads/<id>/ (temporary files)', writer: 'atomic writes (*.tmp-*), folder locks (*.lock), tmp/ and temp/', regenerable: 'yes', rule: 'the thread was closed N days ago; thread.json, the inbox with the reports, history, notes and the handover are always kept', key: 'threadsClosedDays', undo: 'gone' },
   { name: 'scratch/ext-<project>', writer: 'the external review (reviewext.ts): a bare repository the PR is fetched into', regenerable: 'yes: the next external review fetches it again', rule: 'an entry untouched for N days', key: 'scratchDays', undo: 'the next external review fetches again' },
@@ -92,8 +92,10 @@ export async function guard(h: Host, home: string, path: string): Promise<Guarde
   const st: any = await h.fs.stat(path).catch(() => null)
   if (!st) return { ok: false, why: 'it is gone already' }
   if (st.isLink === true) return { ok: false, why: 'it is a symbolic link' }
-  const leanReal = await realPath(h, lean)
-  const real = await realPath(h, path)
+  // the real paths come from the file system's own answer: when it gives none, nothing can be said about links in the path (realPath() would hand the input back)
+  const leanReal = ((await h.fs.stat(lean, { resolve: true }).catch(() => null)) as { realPath?: string } | null)?.realPath?.replace(/(.)\/+$/, '$1')
+  const real = ((await h.fs.stat(path, { resolve: true }).catch(() => null)) as { realPath?: string } | null)?.realPath?.replace(/(.)\/+$/, '$1')
+  if (!leanReal || !real) return { ok: false, why: 'the file system gave no real path for it' }
   if (real !== `${leanReal}/${rel}`) return { ok: false, why: `a link inside the path (its real path is ${real})` }
   // a folder is asked itself (it can be a mount point); a file lives on the device of its folder (one `stat` per folder, not per file)
   const [a, b] = [await device(h, leanReal), await device(h, st.kind === 'dir' ? real : real.slice(0, real.lastIndexOf('/')))]
@@ -125,17 +127,25 @@ export const idleDays = async (h: Host, path: string): Promise<number | null> =>
 }
 
 // ---- what a live thread names ----------------------------------------------------------------------------------------------------------------
-export type Corpus = { text: string; live: Set<string>; closed: Map<string, number>; unknown: Set<string> }
+// incomplete: why the corpus cannot be trusted to name everything (too many thread folders, a file that exists and could not be read whole): the plan is then BLOCKED
+export type Corpus = { text: string; live: Set<string>; closed: Map<string, number>; unknown: Set<string>; incomplete: string }
 const FILES = ['thread.json', 'notes.md', 'state.json', 'brief.md', 'scratch/notes.md']
+export const MAX_THREAD_FOLDERS = 3000
+const MAX_FILE_CHARS = 2_000_000
 // thread id -> state (open | parked | closing: live; closed: with closedAt; anything unreadable: unknown, protected like a live one)
 export async function liveCorpus(h: Host, home: string): Promise<Corpus> {
-  const c: Corpus = { text: '', live: new Set(), closed: new Map(), unknown: new Set() }
+  const c: Corpus = { text: '', live: new Set(), closed: new Map(), unknown: new Set(), incomplete: '' }
   const parts: string[] = []
   const take = async (f: string) => {
+    if (!(await h.fs.exists(f).catch(() => false))) return
     const t = await h.fs.read(f).catch(() => null)
-    if (typeof t === 'string') parts.push(t.slice(0, 200_000))
+    if (typeof t !== 'string') c.incomplete ||= `${f.slice(f.lastIndexOf('/', f.lastIndexOf('/') - 1) + 1)} could not be read`
+    else if (t.length > MAX_FILE_CHARS) { parts.push(t.slice(0, MAX_FILE_CHARS)); c.incomplete ||= `${f.slice(f.lastIndexOf('/') + 1)} is too long to read whole` }
+    else parts.push(t)
   }
-  const dirs = (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string; kind: string }[])).filter(d => d.kind === 'dir' && NAME_OK(d.name)).slice(0, 500)
+  const all = (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string; kind: string }[])).filter(d => d.kind === 'dir' && NAME_OK(d.name))
+  if (all.length > MAX_THREAD_FOLDERS) c.incomplete = `${all.length} thread folders (more than ${MAX_THREAD_FOLDERS})`
+  const dirs = all.slice(0, MAX_THREAD_FOLDERS)
   for (const d of dirs) {
     const dir = `${threadsDir(home)}/${d.name}`
     const raw = await h.fs.read(`${dir}/thread.json`).catch(() => null)
@@ -171,8 +181,9 @@ export function cwdIn(ss: Sess[], ...paths: string[]): Sess | undefined {
 // "cleanup now" and its plain variants, typed by the user (recorded by the desk, never by a tool or a thread). An ORDER, not a question about what could be cleaned.
 export function asksCleanup(text: string): boolean {
   const t = text.toLowerCase().replace(/[`'"“”‘’]/g, ' ').replace(/\s+/g, ' ').trim()
-  if (/\blean_doctor\s+cleanup-run\b/.test(t) && !/\b(don t|dont|do not|never)\b/.test(t)) return true
   if (/\b(don t|dont|do not|never|no need|not now|without|later|first show|just show|only show|what would)\b/.test(t)) return false
+  // naming the tool is an order only as a statement: a question, "what does it do", "show what it would remove" are none
+  if (/\blean_doctor\s+cleanup-run\b/.test(t)) return !/\?|\b(what|why|how|whether|show|does|is it|would|should)\b/.test(t)
   let rest = t
   let polite = false
   for (let i = 0; i < 4; i++) {
