@@ -73,3 +73,15 @@ Every heading that left the README, with its page. The headings keep their level
 | [State files](state-files.md#state-files) | state-files.md |
 | [1.0.36 fixes](versions.md#1036-fixes) | versions.md |
 | [1.0.35 follow-ups](versions.md#1035-follow-ups) | versions.md |
+
+## Fourth-level headings that moved
+
+| Heading | Page |
+|---|---|
+| [Standing approval for status changes (never for text)](actions.md#standing-approval-for-status-changes-never-for-text) | actions.md |
+| [Approvals: in advance or by question](actions.md#approvals-in-advance-or-by-question) | actions.md |
+| [Approvals: exact labels, reason codes and how a request ends (1.0.31)](actions.md#approvals-exact-labels-reason-codes-and-how-a-request-ends-1031) | actions.md |
+| [Where to type it](actions.md#where-to-type-it) | actions.md |
+| [More fields of an Azure DevOps inline comment, and the `pr-changes` read](review.md#more-fields-of-an-azure-devops-inline-comment-and-the-pr-changes-read) | review.md |
+| [A later prepare replaces the earlier one (review threads)](review.md#a-later-prepare-replaces-the-earlier-one-review-threads) | review.md |
+| [Message states, unread escalation, idle alert (1.0.31)](threads.md#message-states-unread-escalation-idle-alert-1031) | threads.md |

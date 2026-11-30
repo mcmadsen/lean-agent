@@ -36,7 +36,7 @@ function anchorsOf(file) {
     const m = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(l)
     if (!m) continue
     // the heading text without link syntax and markup, as GitHub renders it
-    const t = m[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_]{1,2}([^*_]+)[*_]{1,2}/g, '$1')
+    const t = m[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*{1,2}([^*]+)\*{1,2}/g, '$1')
     const base = t.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-')
     const n = seen.get(base) ?? 0
     seen.set(base, n + 1)
