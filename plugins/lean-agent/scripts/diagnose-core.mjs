@@ -1,0 +1,260 @@
+// The logic of scripts/diagnose.mjs, as plain functions over an `io` object (no imports at all: hooks/diagnose.test.ts imports this file, and a
+// hooks module may import only its own files). `collect` gathers the facts, `decide` turns them into ONE verdict with its next step, `render`
+// writes the report: the verdict line first, then the facts in plain words. Paths are joined with "/" (the mod does the same).
+const join = (...p) => p.join('/').replace(/\/{2,}/g, '/')
+
+
+export const VERDICTS = ['OLD-DESK', 'NOT-DESK-FOLDER', 'LOGIN', 'PLUGIN-DISABLED', 'PLUGIN-OLD', 'SETUP-MISSING', 'NO-CAUSE-FOUND']
+export const DESK_LABEL = 'com.lean-agent.desk' // the macOS launch agent (doctor.ts DESK_LABEL)
+const SID = /^[A-Za-z0-9][A-Za-z0-9_-]{5,79}$/ // a session id (a uuid): a placeholder the skill did not fill in is not one
+const SEMVER = /^\d+\.\d+\.\d+/
+export const NOT_LOADED_LINE = 'lean-agent: hooks module not loaded'
+
+// ---- small helpers -----------------------------------------------------------------------------------------------------------------
+const json = text => {
+  try {
+    return text == null ? null : JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+const pad = n => String(n).padStart(2, '0')
+export const hhmm = ms => (typeof ms === 'number' && ms > 0 ? `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}` : '')
+const flat = (s, n = 120) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+const firstLine = s => flat(String(s ?? '').split('\n').find(l => l.trim()) ?? '', 160)
+const shortId = s => String(s).slice(0, 8)
+export function compareVersions(a, b) {
+  const x = String(a).split('-')[0].split('.').map(Number)
+  const y = String(b).split('-')[0].split('.').map(Number)
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0) ? -1 : 1
+  return 0
+}
+const highest = list => list.filter(v => typeof v === 'string' && SEMVER.test(v)).sort(compareVersions).pop() ?? ''
+const isLean = id => String(id).split('@')[0] === 'lean-agent'
+// a ms time from a number (ms or s) or a date string; 0 = none
+const toMs = v => {
+  if (typeof v === 'number' && v > 0) return v < 1e11 ? v * 1000 : v
+  if (typeof v === 'string' && v.trim()) {
+    const t = Date.parse(v)
+    return Number.isFinite(t) ? t : 0
+  }
+  return 0
+}
+
+// ---- the facts ---------------------------------------------------------------------------------------------------------------------
+// ctx: { io, home, cwd, env, root, sid (argument), platform, now }
+export function collect(ctx) {
+  const { io, home, cwd, env, root } = ctx
+  const now = ctx.now ?? Date.now()
+  const configDir = (env.CLAUDE_CONFIG_DIR || '').trim() || join(home, '.claude')
+  const lean = join(home, '.lean-agent')
+  const desk = join(home, 'lean-agent-desk')
+  const deskReal = io.real(desk)
+  const cwdReal = io.real(cwd)
+  const f = { now, cwd, cwdReal, desk, deskReal }
+  f.deskExists = io.exists(desk)
+  f.inDesk = cwdReal === deskReal || cwdReal.startsWith(`${deskReal}/`)
+
+  // this session's id: the skill's argument, then the environment, then (a guess) the newest session file of this folder
+  const sid = { id: '', source: '' }
+  const given = (ctx.sid || '').trim()
+  const envSid = (env.CLAUDE_CODE_SESSION_ID || env.CLAUDE_SESSION_ID || '').trim()
+  if (SID.test(given)) Object.assign(sid, { id: given, source: 'the argument the skill passed' })
+  else if (SID.test(envSid)) Object.assign(sid, { id: envSid, source: 'the environment (CLAUDE_CODE_SESSION_ID)' })
+  else {
+    const guess = io.newestSession(join(configDir, 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-')))
+    if (guess && SID.test(guess)) Object.assign(sid, { id: guess, source: 'a guess: the newest session file of this folder', guess: true })
+  }
+  f.sid = sid
+
+  // the desk records: the old desk (hooks/olddesk.ts), and the current desk (desk.json)
+  const old = json(io.read(join(lean, 'desk', 'old-desk.json')))
+  f.oldDesk = old && typeof old === 'object' && typeof old.sid === 'string' ? old : null
+  const cur = json(io.read(join(lean, 'desk.json')))
+  f.currentDesk = cur && typeof cur === 'object' && typeof cur.sid === 'string' && cur.sid ? cur : null
+  f.isOldDesk = false
+  if (sid.id && f.oldDesk && f.oldDesk.sid === sid.id) {
+    f.isOldDesk = true
+    f.oldWhy = 'its id is the old desk recorded when Restart desk ran'
+  } else if (sid.id && !sid.guess && f.inDesk && f.currentDesk && f.currentDesk.sid !== sid.id) {
+    f.isOldDesk = true
+    f.oldWhy = 'desk.json names another session as the desk'
+  }
+  f.replacedAtMs = f.oldDesk && f.oldDesk.sid === sid.id && typeof f.oldDesk.restartedAt === 'number' ? f.oldDesk.restartedAt : typeof f.currentDesk?.startedAt === 'number' ? f.currentDesk.startedAt : 0
+
+  // login
+  const login = { state: 'unknown', text: '' }
+  const r = io.run(['claude', 'auth', 'status'])
+  if (!r) {
+    const cred = io.exists(join(configDir, '.credentials.json'))
+    login.text = `the claude command was not found on PATH, so the login could not be asked${cred ? ' (a credentials file exists)' : ''}`
+  } else {
+    const j = json(r.stdout)
+    if (j && typeof j === 'object' && typeof j.loggedIn === 'boolean') {
+      const exp = toMs(j.loginExpiresAt)
+      if (!j.loggedIn) Object.assign(login, { state: 'not-logged-in', text: 'claude auth status says: not logged in' })
+      else if (exp && exp < now) Object.assign(login, { state: 'expired', text: `the login expired at ${new Date(exp).toISOString().slice(0, 16).replace('T', ' ')} UTC`, expiredAt: exp })
+      else Object.assign(login, { state: 'logged-in', text: `logged in${j.authMethod ? ` (${flat(j.authMethod, 30)})` : ''}${exp ? `, valid until ${new Date(exp).toISOString().slice(0, 16).replace('T', ' ')} UTC` : ''}` })
+    } else if (r.code !== 0 && /not logged in|expired|log ?in/i.test(`${r.stdout} ${r.stderr}`)) {
+      Object.assign(login, { state: /expired/i.test(`${r.stdout} ${r.stderr}`) ? 'expired' : 'not-logged-in', text: `claude auth status: ${firstLine(r.stderr || r.stdout)}` })
+    } else login.text = `claude auth status gave no answer I could read (${r.code !== 0 ? `exit ${r.code}: ` : ''}${firstLine(r.stderr || r.stdout) || 'empty'})`
+  }
+  f.login = login
+
+  // the plugin: installed version and enabled / disabled (claude plugin list --json; else the registry and settings files)
+  const plugin = { source: 'none', installed: null, version: '', enabled: null, expected: '', disabledBy: [] }
+  plugin.expected = (() => {
+    const v = json(io.read(join(root, '.claude-plugin', 'plugin.json')))?.version
+    return typeof v === 'string' && SEMVER.test(v) ? v : ''
+  })()
+  const pl = io.run(['claude', 'plugin', 'list', '--json'])
+  const rows = pl && pl.code === 0 ? json(pl.stdout) : null
+  if (Array.isArray(rows)) {
+    const mine = rows.filter(x => x && isLean(x.id))
+    plugin.source = 'claude plugin list'
+    plugin.installed = mine.length > 0
+    plugin.version = highest(mine.map(x => x.version))
+    if (mine.length) plugin.enabled = mine.some(x => x.enabled !== false)
+  } else {
+    const reg = json(io.read(join(configDir, 'plugins', 'installed_plugins.json')))
+    const plugins = reg && typeof reg.plugins === 'object' && reg.plugins ? reg.plugins : reg && typeof reg === 'object' ? reg : {}
+    const versions = []
+    let any = false
+    for (const [k, list] of Object.entries(plugins)) {
+      if (!isLean(k)) continue
+      any = true
+      for (const e of Array.isArray(list) ? list : [list]) if (typeof e?.version === 'string') versions.push(e.version)
+    }
+    if (reg) {
+      plugin.source = 'the plugin registry file'
+      plugin.installed = any
+      plugin.version = highest(versions)
+    }
+  }
+  // enabledPlugins in the settings files (a project or local file that switches it off beats the user's list)
+  const settings = [
+    [join(configDir, 'settings.json'), 'user'],
+    [join(desk, '.claude', 'settings.json'), 'desk project'],
+    [join(desk, '.claude', 'settings.local.json'), 'desk local'],
+    [join(cwd, '.claude', 'settings.json'), 'this folder'],
+    [join(cwd, '.claude', 'settings.local.json'), 'this folder local'],
+  ]
+  const seenFiles = new Set()
+  for (const [file, label] of settings) {
+    if (seenFiles.has(file)) continue // a session in the desk folder: its folder's file is the desk's
+    seenFiles.add(file)
+    const ep = json(io.read(file))?.enabledPlugins
+    if (!ep || typeof ep !== 'object') continue
+    for (const [k, v] of Object.entries(ep)) {
+      if (!isLean(k)) continue
+      if (v === false) {
+        plugin.disabledBy.push(label)
+        if (label !== 'user' || plugin.source !== 'claude plugin list') plugin.enabled = false
+      } else if (v === true && plugin.enabled === null && !plugin.disabledBy.length) plugin.enabled = true
+    }
+  }
+  f.plugin = plugin
+
+  // what /lean-agent-setup checks: desk folder, trust by real path, opener script, launch agent (macOS)
+  const claudeJson = json(io.read(join(home, '.claude.json')))
+  const proj = claudeJson && typeof claudeJson.projects === 'object' && claudeJson.projects ? claudeJson.projects : {}
+  const trusted = proj[deskReal]?.hasTrustDialogAccepted === true || proj[desk]?.hasTrustDialogAccepted === true
+  const installedSh = io.read(join(lean, 'bin', 'open-desk.sh'))
+  const shipped = io.read(join(root, 'opener', 'open-desk.sh'))
+  const mac = ctx.platform === 'darwin'
+  f.setup = {
+    trusted: f.deskExists ? trusted : null,
+    opener: installedSh === null ? 'missing' : shipped !== null && installedSh !== shipped ? 'differs' : 'current',
+    mac,
+    launchAgent: mac ? io.exists(join(home, 'Library', 'LaunchAgents', `${DESK_LABEL}.plist`)) : null,
+  }
+  return f
+}
+
+// ---- the verdict -------------------------------------------------------------------------------------------------------------------
+// One of VERDICTS with its exact next step. The order is the order of likelihood to make the tools vanish: a session that was replaced, a plugin
+// that is off, a login that cannot answer the flag check, a plugin older than the one installed, a folder that is not the desk, a setup that is missing.
+export function decide(f) {
+  const at = hhmm(f.replacedAtMs)
+  if (f.isOldDesk)
+    return {
+      verdict: 'OLD-DESK',
+      text: `this session is the OLD desk, replaced${at ? ` at ${at}` : ''} by a newer desk. Next: continue in the newest session of ~/lean-agent-desk (the app's session list); what you type here is not seen by the new desk.`,
+    }
+  if (f.plugin.installed && f.plugin.enabled === false)
+    return {
+      verdict: 'PLUGIN-DISABLED',
+      text: `the lean-agent plugin is installed${f.plugin.version ? ` (${f.plugin.version})` : ''} but switched off${f.plugin.disabledBy.length ? ` (${f.plugin.disabledBy.join(', ')} settings)` : ''}. Next: run \`claude plugin enable lean-agent\` in a terminal, then type /reload-plugins here (or open the desk again).`,
+    }
+  if (f.login.state === 'expired' || f.login.state === 'not-logged-in')
+    return {
+      verdict: 'LOGIN',
+      text: `${f.login.text}. The mod's flag check cannot answer without a login, so its hooks module is not loaded and the desk tools are missing. Next: run \`claude auth login\` in a terminal, then send one more message in this session (the module loads at the next turn start).`,
+    }
+  if (f.plugin.version && f.plugin.expected) {
+    const c = compareVersions(f.plugin.version, f.plugin.expected)
+    if (c > 0)
+      return {
+        verdict: 'PLUGIN-OLD',
+        text: `this session loaded lean-agent ${f.plugin.expected}, but ${f.plugin.version} is installed. Next: close this session and open the desk again (press Open desk in /lean-agent, or the app's session list), so it loads ${f.plugin.version}.`,
+      }
+    if (c < 0)
+      return {
+        verdict: 'PLUGIN-OLD',
+        text: `lean-agent ${f.plugin.version} is installed, older than this copy (${f.plugin.expected}). Next: run \`claude plugin update lean-agent\` in a terminal, then close this session and open the desk again.`,
+      }
+  }
+  if (!f.inDesk)
+    return {
+      verdict: 'NOT-DESK-FOLDER',
+      text: `this session runs in ${f.cwd}${f.cwdReal.includes('/.lean-agent/threads/') ? ' (a thread folder: a thread has the thread tools, never the desk\'s)' : ''}, not in the desk folder ~/lean-agent-desk, so it never gets the desk tools. Next: start a NEW session in ~/lean-agent-desk (the app's new session, or press Open desk in /lean-agent).`,
+    }
+  const missing = []
+  if (!f.deskExists) missing.push('the desk folder ~/lean-agent-desk does not exist')
+  else if (f.setup.trusted === false) missing.push('the desk folder is not trusted')
+  if (f.setup.opener !== 'current') missing.push(`the login opener script is ${f.setup.opener}`)
+  if (f.setup.mac && f.setup.launchAgent === false) missing.push('the login launch agent is not installed')
+  if (missing.length)
+    return {
+      verdict: 'SETUP-MISSING',
+      text: `${missing.join('; ')}. Next: type /lean-agent-setup in this session (check and fix, any session); if that command is unknown, the hooks module is not loaded (see the last line below).`,
+    }
+  return {
+    verdict: 'NO-CAUSE-FOUND',
+    text: 'nothing wrong was found from outside. Next: send one more message in this session (the hooks module loads at the next turn start); run `claude auth status` in a terminal; type /lean-agent-setup.',
+  }
+}
+
+// ---- the report --------------------------------------------------------------------------------------------------------------------
+export function render(f, d) {
+  const out = [`${d.verdict}: ${d.text}`]
+  out.push(`folder: ${f.cwd} is ${f.inDesk ? 'inside' : 'NOT inside'} the desk folder ~/lean-agent-desk (${f.deskReal})${f.deskExists ? '' : '; that folder does not exist'}`)
+  out.push(`session: ${f.sid.id ? `${f.sid.id} (from ${f.sid.source})` : 'its id is not known (no argument, no CLAUDE_CODE_SESSION_ID, no session file found)'}`)
+  const o = f.oldDesk
+  out.push(
+    o
+      ? `old desk record: session ${shortId(o.sid)}${o.title ? ` '${flat(o.title, 60)}'` : ''}, replaced at ${hhmm(o.restartedAt) || '?'}${o.closedAt ? `, closed at ${hhmm(o.closedAt)} (${o.how || 'stopped'})` : ', not closed'}${o.sid === f.sid.id ? '; THIS session' : '; another session'}`
+      : 'old desk record: none (Restart desk never ran, or its record ended)',
+  )
+  out.push(`current desk (desk.json): ${f.currentDesk ? `${shortId(f.currentDesk.sid)}${f.currentDesk.sid === f.sid.id ? ' (this session)' : ''}` : 'not recorded'}`)
+  out.push(`login: ${f.login.state === 'unknown' ? `unknown: ${f.login.text}` : f.login.text}`)
+  const p = f.plugin
+  out.push(
+    `plugin: ${p.installed === null ? `could not be read (${p.source})` : p.installed ? `lean-agent ${p.version || '(version unknown)'} installed, ${p.enabled === false ? `DISABLED${p.disabledBy.length ? ` by ${p.disabledBy.join(', ')} settings` : ''}` : p.enabled ? 'enabled' : 'enabled state unknown'}` : 'lean-agent is not in the registry (a dev copy loaded by folder?)'} (from ${p.source}); this copy of the check is ${p.expected || 'of unknown version'}`,
+  )
+  const s = f.setup
+  out.push(
+    `setup: desk folder ${f.deskExists ? 'exists' : 'MISSING'}, ${s.trusted === null ? 'trust not checked' : s.trusted ? 'trusted' : 'NOT trusted'}; opener script ${s.opener}; launch agent ${s.mac ? (s.launchAgent ? 'installed' : 'MISSING') : 'not needed (not macOS)'}`,
+  )
+  out.push(
+    `not visible from here: whether the engine loaded the hooks module in the live session. Look at the top of the session for the line "${NOT_LOADED_LINE}: ..." (for example "hooks modules are turned off for installed plugins in this process: this wake's flag fetch has not answered the rollout switch"): it means the login or the network blocks the flag check, and the module loads at a turn start once it answers.`,
+  )
+  return out
+}
+
+export function diagnose(ctx) {
+  const f = collect(ctx)
+  const d = decide(f)
+  return { facts: f, decision: d, lines: render(f, d) }
+}
+

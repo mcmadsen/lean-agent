@@ -1,0 +1,218 @@
+// scripts/diagnose.mjs: the check the doctor skill runs when the desk tools are missing (plain node, no mod): one verdict first, each with
+// its own next step, and only NOT-DESK-FOLDER may say "start a NEW session". Plus the old desk through the hooks of a live session: it keeps its
+// desk tools and every prompt gets the one "replaced" line.
+import { expect, test } from 'claude-code/testing'
+import { VERDICTS, collect, decide, diagnose, hhmm, render } from '../scripts/diagnose-core.mjs'
+import type { Ctx, Io, RunResult, Verdict } from '../scripts/diagnose-core.mjs'
+import { retiredLine } from './deskauto'
+import { fakeHost } from './fake'
+import { resetLocks } from './threads'
+import { resetViewCache } from './view'
+
+const HOME = '/h'
+const ROOT = '/p'
+const DESK = `${HOME}/lean-agent-desk`
+const NOW = Date.parse('2026-11-30T12:00:00Z')
+const SID = '11111111-aaaa-bbbb-cccc-222222222222'
+const OTHER = '33333333-aaaa-bbbb-cccc-444444444444'
+const OPENER = '#!/bin/sh\nopen desk\n'
+
+type World = { files: Record<string, string>; cmds: Record<string, RunResult>; newest?: string | null }
+// an in-memory machine: a healthy desk session unless a test says otherwise
+function world(over: Partial<World> = {}): World {
+  return {
+    files: {
+      [`${ROOT}/.claude-plugin/plugin.json`]: JSON.stringify({ version: '1.0.38' }),
+      [`${ROOT}/opener/open-desk.sh`]: OPENER,
+      [`${HOME}/.lean-agent/bin/open-desk.sh`]: OPENER,
+      [DESK]: '', // the folder exists
+      [`${HOME}/.claude.json`]: JSON.stringify({ projects: { [DESK]: { hasTrustDialogAccepted: true } } }),
+      [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: SID }),
+      ...over.files,
+    },
+    cmds: {
+      'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: true, authMethod: 'oauth_token', loginExpiresAt: NOW + 86_400_000 }), stderr: '' },
+      'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', scope: 'user', enabled: true }]), stderr: '' },
+      ...over.cmds,
+    },
+    newest: over.newest,
+  }
+}
+const io = (w: World): Io => ({
+  read: p => (p in w.files && !p.endsWith('lean-agent-desk') ? w.files[p]! : null),
+  exists: p => p in w.files,
+  real: p => p,
+  newestSession: () => w.newest ?? null,
+  run: argv => w.cmds[argv.join(' ')] ?? null,
+})
+const ctx = (w: World, o: Partial<Ctx> = {}): Ctx => ({ io: io(w), home: HOME, cwd: DESK, env: {}, root: ROOT, sid: SID, platform: 'linux', now: NOW, ...o })
+const first = (w: World, o: Partial<Ctx> = {}) => diagnose(ctx(w, o)).lines[0]!
+
+test('a healthy desk session: NO-CAUSE-FOUND, with the three things to try', () => {
+  const r = diagnose(ctx(world()))
+  expect(r.decision.verdict).toBe('NO-CAUSE-FOUND')
+  expect(r.lines[0]).toMatch(/^NO-CAUSE-FOUND: /)
+  expect(r.lines[0]).toContain('send one more message in this session')
+  expect(r.lines[0]).toContain('claude auth status')
+  expect(r.lines[0]).toContain('/lean-agent-setup')
+})
+
+test('OLD-DESK: the recorded old desk, found by the session id, says when it was replaced and where to continue', () => {
+  const restartedAt = Date.parse('2026-11-30T09:41:00Z')
+  const w = world({ files: { [`${HOME}/.lean-agent/desk/old-desk.json`]: JSON.stringify({ sid: SID, title: 'acme desk', restartedAt, closedAt: restartedAt + 60_000, how: 'stop' }), [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER }) } })
+  const r = diagnose(ctx(w))
+  expect(r.decision.verdict).toBe('OLD-DESK')
+  expect(r.lines[0]).toBe(`OLD-DESK: this session is the OLD desk, replaced at ${hhmm(restartedAt)} by a newer desk. Next: continue in the newest session of ~/lean-agent-desk (the app's session list); what you type here is not seen by the new desk.`)
+  expect(r.lines.join('\n')).toContain("old desk record: session 11111111 'acme desk'")
+  expect(r.lines.join('\n')).toContain('THIS session')
+})
+
+test('OLD-DESK: also when only desk.json names another session and the id is exact; a guessed id never says it', () => {
+  const w = world({ files: { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER, startedAt: Date.parse('2026-11-30T10:05:00Z') }) } })
+  expect(first(w)).toMatch(/^OLD-DESK: this session is the OLD desk, replaced at \d\d:\d\d by a newer desk/)
+  // no argument, no environment: the newest session file of the folder is only a guess, and a guess is never called "old"
+  const g = world({ newest: SID, files: { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER }) } })
+  expect(first(g, { sid: '' })).toMatch(/^NO-CAUSE-FOUND/)
+  expect(diagnose(ctx(g, { sid: '' })).lines.join('\n')).toContain('a guess: the newest session file of this folder')
+  // a session outside the desk folder is not an old desk either
+  expect(first(w, { cwd: '/work/acme' })).toMatch(/^NOT-DESK-FOLDER/)
+})
+
+test('the session id comes from the skill argument, then the environment; a placeholder the skill did not fill in is ignored', () => {
+  const w = world()
+  expect(collect(ctx(w, { sid: OTHER })).sid).toEqual({ id: OTHER, source: 'the argument the skill passed' })
+  expect(collect(ctx(w, { sid: '${CLAUDE_SESSION_ID}', env: { CLAUDE_CODE_SESSION_ID: SID } })).sid.id).toBe(SID)
+  expect(collect(ctx(w, { sid: '', env: {} })).sid.id).toBe('')
+})
+
+test('NOT-DESK-FOLDER: a session in another folder (even a subfolder name that only starts like the desk) says to start a NEW session in the desk', () => {
+  const line = first(world(), { cwd: '/work/acme' })
+  expect(line).toMatch(/^NOT-DESK-FOLDER: this session runs in \/work\/acme, not in the desk folder ~\/lean-agent-desk/)
+  expect(line).toContain('start a NEW session in ~/lean-agent-desk')
+  expect(first(world(), { cwd: `${DESK}-old` })).toMatch(/^NOT-DESK-FOLDER/)
+  expect(first(world(), { cwd: `${DESK}/sub` })).toMatch(/^NO-CAUSE-FOUND/) // inside the desk folder counts as the desk (role.ts)
+  expect(first(world(), { cwd: `${HOME}/.lean-agent/threads/t5` })).toContain('a thread folder')
+})
+
+test('LOGIN: an expired login or no login says claude auth login and that the module loads at the next turn', () => {
+  const expired = world({ cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: true, loginExpiresAt: NOW - 3_600_000 }), stderr: '' } } })
+  const line = first(expired)
+  expect(line).toMatch(/^LOGIN: the login expired at 2026-11-30 11:00 UTC/)
+  expect(line).toContain('claude auth login')
+  expect(line).toContain('send one more message in this session')
+  const out = world({ cmds: { 'claude auth status': { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
+  expect(first(out)).toMatch(/^LOGIN: claude auth status says: not logged in/)
+  // an unreadable answer is "unknown", not a verdict
+  const odd = world({ cmds: { 'claude auth status': { code: 2, stdout: '', stderr: 'boom' } } })
+  expect(first(odd)).toMatch(/^NO-CAUSE-FOUND/)
+  expect(diagnose(ctx(odd)).lines.join('\n')).toContain('login: unknown: claude auth status gave no answer I could read (exit 2: boom)')
+  // no claude on PATH at all: unknown too
+  const none = world({ cmds: { 'claude auth status': null as any, 'claude plugin list --json': null as any } })
+  expect(diagnose(ctx(none)).lines.join('\n')).toContain('login: unknown: the claude command was not found on PATH')
+})
+
+test('PLUGIN-DISABLED: switched off in the list, or by a project settings file', () => {
+  const off = world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', enabled: false }]), stderr: '' } } })
+  expect(first(off)).toMatch(/^PLUGIN-DISABLED: the lean-agent plugin is installed \(1\.0\.38\) but switched off\. Next: run `claude plugin enable lean-agent`/)
+  const proj = world({ files: { [`${DESK}/.claude/settings.json`]: JSON.stringify({ enabledPlugins: { 'lean-agent@acme': false } }) } })
+  expect(first(proj)).toContain('(desk project settings)')
+  // the files alone (no claude command): the registry and the user settings
+  const files = world({
+    cmds: { 'claude plugin list --json': null as any },
+    files: { [`${HOME}/.claude/plugins/installed_plugins.json`]: JSON.stringify({ plugins: { 'lean-agent@acme': [{ version: '1.0.38' }] } }), [`${HOME}/.claude/settings.json`]: JSON.stringify({ enabledPlugins: { 'lean-agent@acme': false } }) },
+  })
+  expect(first(files)).toMatch(/^PLUGIN-DISABLED/)
+})
+
+test('PLUGIN-OLD: the installed plugin is newer than this session loaded, or older than this copy', () => {
+  const newer = world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.40', enabled: true }]), stderr: '' } } })
+  const a = first(newer)
+  expect(a).toMatch(/^PLUGIN-OLD: this session loaded lean-agent 1\.0\.38, but 1\.0\.40 is installed/)
+  expect(a).not.toMatch(/new session/i)
+  const older = world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.36', enabled: true }]), stderr: '' } } })
+  expect(first(older)).toMatch(/^PLUGIN-OLD: lean-agent 1\.0\.36 is installed, older than this copy \(1\.0\.38\)\. Next: run `claude plugin update lean-agent`/)
+  expect(first(world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.9', enabled: true }]), stderr: '' } } }))).toMatch(/^PLUGIN-OLD/) // 1.0.9 < 1.0.38 by number, not text
+})
+
+test('SETUP-MISSING: untrusted desk folder, a stale opener, a missing launch agent on macOS; each names /lean-agent-setup', () => {
+  const untrusted = world({ files: { [`${HOME}/.claude.json`]: JSON.stringify({ projects: {} }) } })
+  expect(first(untrusted)).toMatch(/^SETUP-MISSING: the desk folder is not trusted\. Next: type \/lean-agent-setup/)
+  const stale = world({ files: { [`${HOME}/.lean-agent/bin/open-desk.sh`]: '#!/bin/sh\nold\n' } })
+  expect(first(stale)).toContain('the login opener script is differs')
+  const mac = world()
+  expect(first(mac, { platform: 'darwin' })).toContain('the login launch agent is not installed')
+  mac.files[`${HOME}/Library/LaunchAgents/com.lean-agent.desk.plist`] = '<plist/>'
+  expect(first(mac, { platform: 'darwin' })).toMatch(/^NO-CAUSE-FOUND/)
+})
+
+test('the order: an old desk beats a login problem, a disabled plugin beats both; the other facts are still printed', () => {
+  const both = world({
+    files: { [`${HOME}/.lean-agent/desk/old-desk.json`]: JSON.stringify({ sid: SID, restartedAt: NOW - 3_600_000 }) },
+    cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } },
+  })
+  const r = diagnose(ctx(both))
+  expect(r.decision.verdict).toBe('OLD-DESK')
+  expect(r.lines.join('\n')).toContain('login: claude auth status says: not logged in')
+  const off = world({ cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: false }), stderr: '' }, 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', enabled: false }]), stderr: '' } } })
+  expect(diagnose(ctx(off)).decision.verdict).toBe('PLUGIN-DISABLED')
+})
+
+test('the report: one verdict line first, the facts after it, the hooks-module line to look for last; only NOT-DESK-FOLDER says "new session"', () => {
+  const seen = new Set<Verdict>()
+  const cases: [World, Partial<Ctx>][] = [
+    [world({ files: { [`${HOME}/.lean-agent/desk/old-desk.json`]: JSON.stringify({ sid: SID, restartedAt: NOW }) } }), {}],
+    [world(), { cwd: '/work/acme' }],
+    [world({ cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } }), {}],
+    [world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', enabled: false }]), stderr: '' } } }), {}],
+    [world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.40', enabled: true }]), stderr: '' } } }), {}],
+    [world({ files: { [`${HOME}/.claude.json`]: '{}' } }), {}],
+    [world(), {}],
+  ]
+  for (const [w, o] of cases) {
+    const lines = diagnose(ctx(w, o)).lines
+    const v = lines[0]!.split(':')[0] as Verdict
+    seen.add(v)
+    expect(VERDICTS).toContain(v)
+    expect(lines.filter(l => /^[A-Z][A-Z-]+: /.test(l)).length).toBe(1) // ONE verdict line
+    expect(lines.length).toBeGreaterThanOrEqual(8)
+    expect(lines.at(-1)).toContain('"lean-agent: hooks module not loaded: ..."')
+    expect(lines.at(-1)).toContain('flag fetch has not answered the rollout switch')
+    expect(/new session/i.test(lines[0]!)).toBe(v === 'NOT-DESK-FOLDER')
+    expect(lines.join('\n')).not.toMatch(/sk-ant|@acme|\bemail\b/) // no credential, plugin marketplace or account text
+  }
+  expect([...seen].sort()).toEqual([...VERDICTS].sort())
+  expect(render(collect(ctx(world())), decide(collect(ctx(world()))))[0]).toMatch(/^NO-CAUSE-FOUND/)
+})
+
+// ---- the old desk through the hooks of a live session: it is a desk (by folder), keeps its desk tools, and every prompt carries the one line ----
+test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets carries the line that a newer desk took over', { timeoutMs: 20_000 }, async ($, on) => {
+  resetLocks()
+  resetViewCache()
+  const h = fakeHost(on)
+  const tools: string[] = []
+  const seen: any[] = []
+  on('session.id', () => ({ value: 'S1' }) as any)
+  on('prompt.submit', (_: any, e: any) => { seen.push(e); return e })
+  h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
+  on('clock.after', () => new Promise(() => {}))
+  on('clock.every', (() => ({ value: { cancel() {} } })) as any)
+  on('tool.register', (_: any, e: any) => { tools.push(e.name); return { value: { tool: `mcp__lean-agent__${e.name}` } } })
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any) // (a desk claims desk.json at its start)
+  // Restart desk ran and the new desk S2 took over: desk.json names it, old-desk.json records this one
+  h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'S2', startedSid: 'S2', startedAt: Date.parse('2026-11-30T09:41:00Z') }))
+  h.files.set('/h/.lean-agent/desk/old-desk.json', JSON.stringify({ sid: 'S1', title: 'acme desk', restartedAt: Date.parse('2026-11-30T09:40:00Z'), newSid: 'S2', handover: true }))
+  expect(tools).toContain('lean_doctor')
+  expect(tools).toContain('lean_thread')
+  for (const text of ['hello', 'and again']) {
+    await $.prompt.submit({ text, origin: { kind: 'composer' } } as any)
+    const ctxLines: string[] = (seen.at(-1)?.context ?? []).filter((l: string) => /replaced by a newer one/.test(l))
+    expect(ctxLines.length).toBe(1) // one line per prompt, not several
+    expect(ctxLines[0]).toContain('replaced by a newer one at 09:41 UTC (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk')
+  }
+})
+
+test('the retired line names the time, the newest session of the desk folder and says that typing here is not seen', () => {
+  expect(retiredLine({ startedAt: Date.parse('2026-03-02T09:41:00Z') })).toContain('"this desk was replaced by a newer one at 09:41 UTC (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk"')
+  expect(retiredLine({ startedAt: 0 })).toContain('"this desk was replaced by a newer one (the newest session in ~/lean-agent-desk): continue there.')
+})

@@ -237,8 +237,8 @@ test('the old desk retires itself: desk.json names another session; its prompt l
   const info = await retiredInfo(h.host, 'desk-a')
   expect(info).toEqual({ startedAt: Date.parse('2026-03-02T09:41:00Z') })
   expect(isRetiredNow()).toBe(true)
-  expect(retiredLine(info!)).toContain('"this desk was replaced by a newer one (started 09:41 UTC): use the newer session"')
-  expect(retiredLine({ startedAt: 0 })).toContain('(started earlier)')
+  expect(retiredLine(info!)).toContain('"this desk was replaced by a newer one at 09:41 UTC (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk"')
+  expect(retiredLine({ startedAt: 0 })).toContain('"this desk was replaced by a newer one (the newest session in ~/lean-agent-desk): continue there.')
   // toasts of the budget alerts and reports are acts too: none, and nothing written, while retired
   expect(await notifyTick(h.host, () => undefined)).toEqual([])
   expect(h.files.has(`${L}/desk/notify-seen.json`)).toBe(false)

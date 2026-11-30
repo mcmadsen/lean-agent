@@ -10,11 +10,24 @@ roles: desk
 Everything goes through the desk's `lean_doctor` tool (full name `mcp__lean-agent__lean_doctor`). It only works in the
 desk session; report what it returned, never what you assume.
 
-If the tool is missing (no `lean_doctor` / `lean_thread`), this session is not the desk: tell the user to start a NEW
-session in `~/lean-agent-desk`. On 1.0.0 a session the app moved there from a spare folder never gets the tools; that
-needs 1.0.1 (`claude plugin update lean-agent`).
+If the tool is missing (no `lean_doctor` / `lean_thread`), do not guess why: a session in the desk folder can lack the tools too (the desk
+it was replaced by Restart desk, the mod's hooks module not loaded because the login expired, the plugin switched off or older than the installed
+one). Run the standalone check through Bash (for a session that has no desk tools; it is plain node, needs no mod and no lean_* tool,
+changes nothing, and takes up to 30 seconds):
+
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/diagnose.mjs --session ${CLAUDE_SESSION_ID}`
+
+If the text still shows `${CLAUDE_PLUGIN_ROOT}` unreplaced, the script is `scripts/diagnose.mjs` in the plugin folder two levels above this
+SKILL.md; leave `--session` out when `${CLAUDE_SESSION_ID}` is unreplaced too (the script then reads the environment).
+Its FIRST line is the verdict and the exact next step; the lines after it are the facts. Report the first line as it is, then at most two
+facts that matter (never invent one). The verdicts: `OLD-DESK` (this session was replaced by Restart desk: continue in the newest session of
+the desk folder), `LOGIN` (claude auth login, then one more message here), `PLUGIN-DISABLED`, `PLUGIN-OLD`, `SETUP-MISSING` (`/lean-agent-setup`),
+`NOT-DESK-FOLDER` and `NO-CAUSE-FOUND` (send one more message here: the hooks module loads at the next turn). Say "start a NEW session in
+`~/lean-agent-desk`" ONLY when the verdict is `NOT-DESK-FOLDER`; every other verdict has its own step, give that one and no other. The script
+cannot see whether the engine loaded the hooks module in the live process: if the user pastes a top line `lean-agent: hooks module not loaded`,
+the login or the network blocks the flag check (fix that; the module loads at a turn start once it answers).
 Without the tool, setup still works from the mod: the user types `/lean-agent-setup` (check + fix, any session), or
-`/lean-agent` and presses **Set up lean-agent** / **Open desk**. Tell them that first.
+`/lean-agent` and presses **Set up lean-agent** / **Open desk**. Tell them that when the verdict is `SETUP-MISSING` or `NO-CAUSE-FOUND`.
 
 | action | effect |
 |---|---|

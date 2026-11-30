@@ -175,6 +175,7 @@ export async function retiredInfo(h: Host, sid: string): Promise<{ startedAt: nu
 }
 
 export const retiredLine = (info: { startedAt: number }): string => {
-  const line = `this desk was replaced by a newer one (started ${info.startedAt ? clockText(info.startedAt) : 'earlier'}): use the newer session`
+  // (1.0.39: where to go and that typing here is not seen; the doctor's diagnose script says the same for a session whose tools are missing)
+  const line = `this desk was replaced by a newer one${info.startedAt ? ` at ${clockText(info.startedAt)}` : ''} (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk`
   return `[lean-agent] ${line.charAt(0).toUpperCase()}${line.slice(1)}. Answer this prompt with exactly this one line and nothing else (no tool call, no other text): "${line}"`
 }

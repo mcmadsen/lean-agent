@@ -271,4 +271,17 @@ done
 [ "$(head -1 "$root/templates/review-brief.md")" = "$sentence" ] || fail "review-brief.md must start with the report rule sentence"
 [ "$(sed -n 4p "$root/templates/thread.md")" = "$sentence" ] || fail "thread.md must carry the report rule from line 4"
 grep -qF 'Silence is a failure, the desk cannot see it.' "$root/templates/thread.md" || fail "thread.md lacks the last line of the report rule"
+# 1.0.39: with the desk tools missing the doctor skill runs scripts/diagnose.mjs (plain node, no mod) and says "start a NEW session" only for NOT-DESK-FOLDER
+need doctor 'scripts/diagnose.mjs'
+need doctor 'ONLY when the verdict is'
+grep -rqF 'this session is not the desk: tell the user' "$here" "$root/commands" "$root/templates" && fail "a skill still gives the one fixed advice for missing desk tools (this session is not the desk: tell the user ...)"
+grep -qF 'If the desk tools are missing' "$root/../../README.md" || fail "the README lacks the section 'If the desk tools are missing'"
+# the script runs from the repo with an empty home and no claude on PATH: ONE verdict first, the facts after it
+node_bin=$(command -v node)
+tmp_home=$(mktemp -d)
+diag=$(cd "$tmp_home" && HOME="$tmp_home" PATH=/nonexistent "$node_bin" "$root/scripts/diagnose.mjs" --session 11111111-aaaa-bbbb-cccc-222222222222) || fail "scripts/diagnose.mjs failed to run from the repo"
+rm -rf "$tmp_home"
+case "$(printf '%s\n' "$diag" | head -1)" in NOT-DESK-FOLDER:*'start a NEW session in ~/lean-agent-desk'*) ;; *) fail "scripts/diagnose.mjs: first line must be the NOT-DESK-FOLDER verdict for a session outside the desk (got: $(printf '%s\n' "$diag" | head -1))";; esac
+printf '%s\n' "$diag" | grep -qF 'lean-agent: hooks module not loaded' || fail "scripts/diagnose.mjs must name the hooks-module line to look for"
+[ "$(printf '%s\n' "$diag" | grep -cE '^(OLD-DESK|NOT-DESK-FOLDER|LOGIN|PLUGIN-DISABLED|PLUGIN-OLD|SETUP-MISSING|NO-CAUSE-FOUND): ')" = "1" ] || fail "scripts/diagnose.mjs must print exactly one verdict line"
 echo "ok skills-contract"
