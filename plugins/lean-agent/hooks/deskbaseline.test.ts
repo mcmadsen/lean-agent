@@ -13,7 +13,51 @@ test('written once: deny Edit / Write / NotebookEdit and ask for Bash, and nothi
   expect(parsed(h).permissions.deny).toEqual(['Edit', 'Write', 'NotebookEdit'])
   expect(parsed(h).permissions.ask).toEqual(['Bash'])
   expect(parsed(h).permissions.allow).toBeUndefined() // never an allow
-  expect([...h.files.keys()].filter(k => !k.startsWith('/h/lean-agent-desk/'))).toEqual([]) // only the desk folder, never a project or ~/.lean-agent
+  expect([...h.files.keys()].filter(k => !k.startsWith('/h/lean-agent-desk/'))).toEqual(['/h/.lean-agent/desk/baseline.json']) // the desk folder, and the small record of which entries are ours; never a project
+  expect(JSON.parse(String(h.files.get('/h/.lean-agent/desk/baseline.json')))).toEqual({ ask: ['Bash'] })
+})
+
+const CFG = '/h/.lean-agent/config.json'
+const OURS = '/h/.lean-agent/desk/baseline.json'
+
+test('desk.baselineAsk false: no ask is written, only the deny; the row does not ask for it', async () => {
+  const h = fakeHost(null)
+  h.files.set(CFG, JSON.stringify({ desk: { baselineAsk: false } }))
+  expect(await ensureDeskBaseline(h.host)).toBe('written')
+  expect(parsed(h).permissions).toEqual({ deny: ['Edit', 'Write', 'NotebookEdit'] })
+  expect(h.files.has(OURS)).toBe(false)
+  expect((await deskBaselineRow(h.host)).ok).toBe(true)
+  expect(await fixDeskBaseline(h.host)).toContain('already in place')
+})
+
+test('switching it off removes the ask the baseline added, never one the user wrote; switching it on again adds it back', async () => {
+  const h = fakeHost(null)
+  await ensureDeskBaseline(h.host) // ours: Bash
+  expect(parsed(h).permissions.ask).toEqual(['Bash'])
+  h.files.set(CFG, JSON.stringify({ desk: { baselineAsk: false } }))
+  expect(await ensureDeskBaseline(h.host)).toBe('written')
+  expect(parsed(h).permissions.ask).toBeUndefined()
+  expect(JSON.parse(String(h.files.get(OURS)))).toEqual({ ask: [] })
+  h.files.delete(CFG)
+  await ensureDeskBaseline(h.host)
+  expect(parsed(h).permissions.ask).toEqual(['Bash'])
+  // the user's own ask: present before the baseline ran, so never recorded as ours and never removed
+  const u = fakeHost(null)
+  u.files.set(FILE, JSON.stringify({ permissions: { ask: ['Skill', 'Bash'] } }))
+  await ensureDeskBaseline(u.host)
+  expect(u.files.has(OURS)).toBe(false)
+  u.files.set(CFG, JSON.stringify({ desk: { baselineAsk: false } }))
+  await ensureDeskBaseline(u.host)
+  expect(parsed(u).permissions.ask).toEqual(['Skill', 'Bash'])
+  // ours plus the user's other entries: only ours goes
+  const m = fakeHost(null)
+  m.files.set(FILE, JSON.stringify({ permissions: { ask: ['Skill'] } }))
+  await ensureDeskBaseline(m.host)
+  expect(parsed(m).permissions.ask).toEqual(['Skill', 'Bash'])
+  m.files.set(CFG, JSON.stringify({ desk: { baselineAsk: false } }))
+  await ensureDeskBaseline(m.host)
+  expect(parsed(m).permissions.ask).toEqual(['Skill'])
+  expect(await ensureDeskBaseline(m.host)).toBe('present')
 })
 
 test('idempotent: a second run changes nothing and writes nothing', async () => {

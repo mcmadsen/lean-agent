@@ -62,6 +62,9 @@ lean-agent cannot bring the server back. It can make the loss harmless and visib
 - **A static read-only baseline that the app enforces without any plugin.** Setup and `lean_doctor fix` merge into `~/lean-agent-desk/.claude/settings.json`
   (never replacing; every other key stays; only the desk folder): deny `Edit`, `Write`, `NotebookEdit`; ask for `Bash`. A desk without its guard then still cannot
   edit a file, and a shell command needs your yes. `lean_doctor check` shows "desk static baseline: ok / missing"; the pane's Health line counts it when missing.
+  If the Bash prompts are too noisy: `desk.baselineAsk` false (`/lean-agent:config desk.baselineAsk false`). Only the deny stays, and an ask entry the baseline itself
+  wrote is removed at the next desk start or `lean_doctor fix`; one you wrote yourself is never touched (the baseline keeps a small record of its own entries in
+  `~/.lean-agent/desk/baseline.json`).
 - **A line in the desk's own guide:** if the `lean_*` tools are missing the guard is off: do not run code, edit files or shell commands; run `/lean-agent:status`
   and report.
 - **The desk guard allows the app's own tools** (`mcp__ccd_turn__*` such as `update_plan`, `mcp__ccd_window__*` such as `open_session_in`, the read tools of
