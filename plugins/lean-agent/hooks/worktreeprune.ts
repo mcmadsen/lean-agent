@@ -36,6 +36,7 @@ export type PruneOpts = {
   minDays?: number // default: worktrees.pruneMinDays
   fresh?: boolean // ignore the 5-minute cache (the confirm form judges what is there now)
   cap?: number // worktrees analysed per call (default ANALYSE_CAP = 40)
+  deadlineMs?: number // the automatic cleanup (cleanup.ts): an absolute Date.now() past which no further worktree is analysed (counted as "not analysed"), no size is measured and nothing is cached
 }
 
 const DAY = 86_400_000
@@ -64,8 +65,8 @@ async function gitMs(h: Host, dir: string, ms: number, ...a: string[]): Promise<
 }
 
 // the running sessions' folders (`claude agents --json --all`): null = the listing did not answer, so nobody can say what is running
-type Sess = { cwd: string; name: string }
-async function runningSessions(h: Host): Promise<Sess[] | null> {
+export type Sess = { cwd: string; name: string }
+export async function runningSessions(h: Host): Promise<Sess[] | null> {
   try {
     const r = await h.process.run(['claude', 'agents', '--json', '--all'], { timeoutMs: 15_000 })
     if (r.exitCode !== 0) return null
@@ -307,6 +308,7 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
   const seen = new Set<string>()
   const owners = await byRealPath(h, reg)
   const listed = new Set<string>()
+  const late = () => o.deadlineMs !== undefined && Date.now() > o.deadlineMs
   let budget = Math.max(0, o.cap ?? ANALYSE_CAP) // worktrees still allowed to be analysed in this call (a cached repository costs none)
   let more = 0
   const regSig = JSON.stringify(reg)
@@ -340,16 +342,16 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
       const entries = owners.get(real) ?? []
       if (!entries.length && !unreg) continue
       seen.add(real)
-      if (budget <= 0) {
-        mineMore++ // past the cap: counted, not analysed (no git, no du)
+      if (budget <= 0 || late()) {
+        mineMore++ // past the cap (or the deadline): counted, not analysed (no git, no du)
         continue
       }
       budget--
       const v = await judge(c, repo, w, entries)
       mine.push({ repo, path: w.path, branch: w.branch, keys: entries.map(([k]) => k), ...v })
     }
-    for (const r of mine) if (r.verdict === 'safe') r.kb = await sizeKb(h, r.path)
-    await toCache(h, key, sig, { rows: mine.map(r => ({ ...r })), more: mineMore } satisfies RepoRows)
+    for (const r of mine) if (r.verdict === 'safe' && !late()) r.kb = await sizeKb(h, r.path)
+    if (!late()) await toCache(h, key, sig, { rows: mine.map(r => ({ ...r })), more: mineMore } satisfies RepoRows) // (an answer cut short by the deadline is never reused)
     rows.push(...mine)
     more += mineMore
   }

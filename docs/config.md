@@ -1,0 +1,163 @@
+# Settings (config.json)
+
+Every key of `~/.lean-agent/config.json` that lean-agent reads. The table is generated from the registry in
+`plugins/lean-agent/hooks/configkeys.ts`; do not edit it by hand: `node scripts/config-table.mjs --write docs/config.md`.
+Change a setting with `lean_config` (the desk) or `/lean-agent:config`.
+
+<!-- config-table:start -->
+| Setting | Group | Type | Default | Applies | What it does |
+| --- | --- | --- | --- | --- | --- |
+| `desk.model` | desk | haiku / sonnet / opus | sonnet | desk restart | Which model the desk session runs on. |
+| `desk.effort` | desk | low / medium / high | high | desk restart | How much effort the desk session puts in. |
+| `desk.blockAppModel` | desk | boolean | false | now | Refuse the app switching the desk to another model (default: it asks you first). |
+| `desk.autoRelay` | desk | boolean | true | now | Hand a thread's report to the desk at once, without waiting for your next message. |
+| `desk.autoResume` | desk | boolean | true | now | Resume a thread blocked by the usage limit two minutes after the limit resets. |
+| `desk.autoRestart` | desk | boolean | false | now | Opt in to the old automatic desk restart (past the limit, after an update). Off (default): nothing restarts the desk by itself, however far over its limit; press Restart desk. |
+| `desk.dotContinue` | desk | boolean | true | now | After a desk restart, a first message of just "." makes the new desk continue from the handover (read it, resume the open work, say in 3 lines what is open). |
+| `desk.reportChars` | desk | number >= 0 | 400 | now | Characters of a thread report the desk gets (0 = the whole report). |
+| `desk.contextLimit` | desk | number >= 10000 | 200000 | now | Warning level of the desk: past this many context tokens the pane says so; the desk goes on until Restart desk. At most 90% of the model window (the older deskTokens counts when unset). |
+| `desk.autoRestartPerDay` | desk | number >= 1 <= 100 | 12 | now | Only used with desk.autoRestart true: automatic desk restarts allowed per 24 hours (and at most one every 30 minutes); past it only the Restart desk button. |
+| `desk.closeOld` | desk | stop / remove / off | stop | now | After a desk restart, stop the old desk session (stop) or also remove it from the list (remove), when it is a claude --bg one; off leaves it. A desktop desk is archived by you. |
+| `deskToolResultChars` | desk | number >= 1 | 6000 | now | Largest tool result the desk keeps whole, in characters (longer ones are cut). |
+| `notify.toast` | desk | boolean | true | now | Show a toast for desk notices. |
+| `notify.sound` | desk | boolean | false | now | Play a sound with a toast (accepted; no sound clip is bundled yet). |
+| `tips` | desk | boolean | true | now | Show an occasional tip about a lean-agent feature. |
+| `tools.desk.drop` | desk | list | [] | desk restart | Tool names (globs allowed) taken away from the desk. |
+| `handover.mode` | desk | core / full | core | now | What a restarted thread gets first: core (only what changes behaviour, rest on request) or full. |
+| `handoverTokens` | desk | number >= 500 | 6000 | now | In full handover mode: the handover is cut to about this many tokens. |
+| `tools.thread.drop` | threads | list | [] | next session | Tool names (globs allowed) taken away from threads. |
+| `threads.model` | threads | haiku / sonnet / opus | sonnet | next session | Which model new threads run on. |
+| `threads.remoteControl` | threads | auto / on | auto | next session | auto: your own Claude Code setting decides. on: new threads start with --remote-control (documented for interactive sessions; unconfirmed for background ones, and nothing reports it). |
+| `threads.effort` | threads | low / medium / high | medium | next session | How much effort new threads put in (medium; high when lean.orchestrate is off). |
+| `threads.autoRestart` | threads | boolean | true | now | Restart a thread by itself when its context is full (off: it stops and asks). |
+| `threads.stopGraceMinutes` | threads | number >= 0 | 3 | now | Minutes after the stop record before a still-working thread is restarted anyway. |
+| `threads.autoContinue` | threads | boolean | true | now | Continue a thread that ends its turn with "next: ..." (off: no automatic continue). |
+| `threads.continueSeconds` | threads | number >= 1 | 20 | now | Seconds a "next: ..." turn waits before the continue message is sent. |
+| `threads.keepGoing` | threads | boolean | true | now | Keep going is the standing order of every work thread (review threads excluded); a thread's own keep-going on / off wins. |
+| `threads.endNudge` | threads | boolean | true | now | A turn that ends without lean_report (done, blocked, question) is nudged by script (once per ended turn, at most twice an hour) and, still unreported after idleAlertMinutes, raised to the desk. |
+| `threads.requireReport` | threads | boolean | true | now | A thread whose brief asks for ONE action that ends its turn without lean_report is nudged at once with the whole report rule (a mod cannot refuse a Stop). |
+| `threads.idleAlertMinutes` | threads | number >= 0 | 10 | now | Minutes a thread may be idle without a report before the desk gets one notice (0 = off). |
+| `threads.softCheckpointTokens` | threads | number >= 20000 <= 400000 | none | next session | A work thread this big is told once to checkpoint at its next boundary (an idle one is checkpointed by script). Default: 80% of the effective thread limit (160000 of 200000). |
+| `tasks.splitHintTokens` | threads | number >= 0 <= 10000000 | 60000 | now | The "split this task" hint for a big brief appears only when the files it names add up to at least this many tokens (bytes / 4); no hint when it names no files (0 = no floor). |
+| `workitems.afterPr` | threads | ask / off | ask | now | After a PR is opened the mod asks for one Approve to link it to the thread's work item and set it to Reviewing (off: never). |
+| `workitems.reviewState` | threads | string | Reviewing | now | The work item state that request sets after a PR is opened. |
+| `workitems.lookup` | threads | boolean | true | now | A request to create a work item reads your active assigned work items (read-only) to show the closest ones. |
+| `threads.escalate` | threads | boolean | true | now | Restart a thread that ignored a message from the desk (off: ask you first). |
+| `threads.answerWaitSeconds` | threads | number >= 1 | 45 | now | Seconds a thread has to react to a message before it counts as ignored. |
+| `threads.waitReminderMinutes` | threads | number >= 1 | 15 | now | Minutes an unanswered thread question waits before it comes back once. |
+| `threads.stuckMinutes` | threads | number >= 1 | 10 | now | Minutes an unread message may wait before the thread counts as stuck. |
+| `threads.removeOld` | threads | boolean | true | now | Remove the old stopped session of a thread after a restart. |
+| `threads.stallMinutes` | threads | number >= 1 | 10 | now | Minutes without a tool call or report before a working thread counts as stalled. |
+| `threads.stallRestart` | threads | boolean | false | now | Restart a stalled thread automatically (default: only flag it). |
+| `threads.restartOlder` | threads | ask / auto / off | ask | now | Threads on an older plugin than installed: ask = one "Restart N older threads" step (Health card, lean_doctor); auto = idle ones restart by themselves, once per version; off = only the row. |
+| `worktrees.pruneMinDays` | threads | number >= 0 | 3 | now | Days a worktree must have been idle before the prune cleanup counts it as safe to remove (0 = no age rule). |
+| `worktrees.pruneUnregistered` | threads | boolean | false | now | The prune cleanup also looks at linked worktrees of the repository that worktrees.json does not know (default: only registered ones). |
+| `worktrees.warnGB` | threads | number >= 0 | 20 | now | Size in GB of ~/.lean-agent/worktrees above which the doctor and the Health card show one info line (0 = never). |
+| `threads.firstTurnSeconds` | threads | number >= 10 | 90 | now | Seconds a restarted thread has to make its first model request or tool call before the mod kicks it once and then tells the desk. |
+| `threads.skills` | threads | lean / all | lean | next session | Skills a thread lists: lean (lean-agent's only) or all. |
+| `threads.liteSetup` | threads | boolean | true | next session | A thread started as haiku / low with a one-step brief gets a lite first request: no review, PR, work item or memory guide lines, rarely used tools behind ToolSearch. |
+| `threadTokens` | threads | number >= 10000 | 200000 | now | A thread restarts itself when its context passes this many tokens (at most 90% of the model window once known: 180000 on 200k). Higher = a bigger cached context re-read each turn. |
+| `threadWarnTokens` | threads | number >= 10000 | none | now | A thread is told to wrap up when its context passes this many tokens (default: the soft checkpoint size, 80% of the effective limit, at most 83%). |
+| `threadToolResultChars` | threads | number >= 2000 (0 = off) | 8000 | now | Largest tool result a thread keeps whole, in characters (0 = no cut). |
+| `attribution` | threads | boolean | false | next session | Let threads add Claude attribution lines to commits and pull requests. |
+| `workers.briefChars` (sensitive) | workers | number >= 1 | 3000 | now | Longest brief a worker accepts, in characters. |
+| `workers.steps` (sensitive) | workers | number >= 1 | 24 | now | Most tool calls one worker may make before it must return what it has. |
+| `workers.stepsByJob.lookup` (sensitive) | workers | number >= 1 | 12 | now | Tool calls for a lookup job. |
+| `workers.stepsByJob.edit` (sensitive) | workers | number >= 1 | 20 | now | Tool calls for an edit job. |
+| `workers.stepsByJob.run` (sensitive) | workers | number >= 1 | 6 | now | Tool calls for a run job. |
+| `workers.stepsByJob.check` (sensitive) | workers | number >= 1 | 12 | now | Tool calls for a check job. |
+| `workers.requireJob` | workers | boolean | false | now | Refuse a worker brief whose first line does not name the job. |
+| `workers.answerChars` | workers | number >= 100 | 1200 | now | Characters of a subagent answer that come back into the conversation. |
+| `agentResultChars` | workers | number >= 1 | 6000 | now | Largest result a subagent keeps whole, in characters. |
+| `learn.maxExplorers` | workers | number >= 1 | 4 | now | Explorers the learn skill may run at once. |
+| `ask.model` | workers | haiku / sonnet / opus | haiku | now | Model that answers a thread question put to the desk. |
+| `ask.effort` | workers | low / medium / high | low | now | Effort of the model that answers a thread question put to the desk. |
+| `review.model` | review | string | auto | now | Model of the reviewer (auto picks by the risk of the change). |
+| `review.perMilestone` (sensitive) | review | boolean | true | now | Review again at every milestone (off: skip the pass between milestones). |
+| `review.minLines` (sensitive) | review | number >= 0 | 60 | now | Changed lines since the last pass below which a milestone review is skipped. |
+| `review.exclude` (sensitive) | review | list | [] | now | Globs of files left out of a review (generated files are always left out). |
+| `review.lessonTokens` | review | number >= 1 | 3200 | now | Tokens of review lessons a new review is given. |
+| `review.lessonMax` | review | number >= 1 | 1500 | now | Most review lessons kept per project. |
+| `review.contextLines` | review | number >= 0 <= 20 | 0 | now | Lines of context around a changed hunk that still count as part of the change (0 to 20). |
+| `review.maxFiles` (sensitive) | review | number >= 1 | 150 | now | Most files a review range may hold before prepare asks you to confirm it (a wrong range is the usual cause). |
+| `review.askAboveTokens` (sensitive) | review | number >= 0 <= 1000000000000 | 2000000 | now | A review expected to use more than this many usage tokens (areas x passes x the average of your earlier reviewer runs) is not started until you said yes (0 = never ask). |
+| `review.maxTokens` (sensitive) | review | number >= 0 <= 1000000000000 | 10000000 | now | A review expected to use more than this many usage tokens is refused unless you say yes anyway (0 = no limit). |
+| `review.preflight` (sensitive) | review | boolean | true | now | Before any reviewer starts, compare the prepared file count with the forge's own count for the PR. |
+| `review.holdWhenThrottled` (sensitive) | review | boolean | true | now | While the 5 h window is above window.throttleAbove, a full review whose diff one haiku pass cannot read is held (nothing runs, no record attempt is spent) until sonnet is available or you say go. |
+| `review.preflightMinFiles` | review | number >= 1 <= 100000 | 20 | now | The forge count check never stops a review of at most this many prepared files. |
+| `review.preflightRatio` | review | number >= 1 <= 100 | 3 | now | Prepared files above this many times the forge's count stop the review as a wrong range. |
+| `review.lessonsFallback` | review | number >= 0 <= 6 | 2 | now | General review lessons offered per topic when nothing else matches it (at most 6 in all; 0 = off). |
+| `review.prChecks` | review | json | none | now | Review-side PR checks: false turns all off, or {"severity": false, "size": false} single ones. |
+| `rulesPr.minSessions` | review | number >= 1 | 3 | now | Sessions a learned rule must have loaded in before it is proposed upstream. |
+| `rulesPr.minDays` | review | number >= 1 | 7 | now | Days a learned rule must have been in use before it is proposed upstream. |
+| `rulesPr.minGaps` | review | number >= 1 | 2 | now | Reports of a missing piece of context before it is proposed as a rule. |
+| `rulesPr.windowDays` | review | number >= 1 | 90 | now | Days back that rule loads and reports are counted. |
+| `threads.softTokens` | budget | number >= 0 <= 1000000000000 | none | now | Optional per-thread budget in usage tokens (its own sessions only): a nudge at 80%, a desk notice at 100%, the thread goes on (none by default; 0 = none; lean_thread budget tN overrides). |
+| `threads.hardTokens` | budget | number >= 0 <= 1000000000000 | none | now | Optional per-thread hard cap in usage tokens (its own sessions only): the thread is told to report and stop, its new Agent calls are refused (none by default; 0 = none). |
+| `budget.windowTokens` | budget | number >= 1 <= 1000000000000 | none | now | Optional cap in usage tokens per current 5 h window: at it all new work is held until the window resets (none by default; the window.* percentages are the main control). |
+| `budget.allTimeTokens` | budget | number >= 1 <= 1000000000000 | none | now | Optional cap in usage tokens since budget.since: at it all new work is held until you raise it or start again (none by default). |
+| `budget.since` | budget | string | none | now | Where the all-time usage starts: a day (2026-11-25) or a moment; "today" starts again now (default: the first usage lean-agent has). |
+| `budget.weights` | budget | json | none | now | The factors of a usage token: {"input": 1, "cacheWrite": 1.25, "cacheRead": 0.1, "output": 5} (a missing factor keeps its default). |
+| `window.throttleAbove` | budget | number >= 1 <= 100 | 70 | now | Percent of the 5 h window above which new agents run on haiku and low-priority threads wait (100 = off). |
+| `window.blockAbove` | budget | number >= 1 <= 100 | 92 | now | Percent of the 5 h window above which no new thread or reviewer starts (priority urgent excepted). |
+| `window.capFiveHourPct` | budget | number >= 1 <= 100 | none | now | Your own cap in percent of the 5 h window: at it all new work is held until the window resets (none by default). |
+| `window.capWeeklyPct` | budget | number >= 1 <= 100 | none | now | Your own cap in percent of the 7 day window: at it no new thread, agent or reviewer starts (priority urgent excepted) and running threads checkpoint once (none by default). |
+| `window.holdAbove` | budget | number >= 1 <= 100 | 85 | now | Percent of the usage window above which starting a thread warns and holds. |
+| `pane.theme` | pane | on / off | off | desk restart | Give the app lean-agent's own look (on) or leave it alone (off). |
+| `pane.sort` | pane | thread / active / needs / usage / name | thread | now | How the desk pane orders its sessions: thread (number, t90 before t89), active (last activity), needs (needs you first), usage (most tokens; "cost" is the old name) or name. The sort chips set it. |
+| `pane.sortDir` | pane | auto / asc / desc | auto | now | The direction of that order: auto (thread, active, needs and usage newest / highest first, name A to Z), asc or desc. The direction chip sets it. |
+| `pane.maxSessions` | pane | number >= 5 <= 500 | 30 | now | Sessions the desk pane lists before one "show more" row (a session with an unread message or something waiting for you is always listed). |
+| `pane.foldAll` | pane | boolean | true | now | Every card of the desk pane starts folded, a session that needs you too (true); false unfolds a session card with a decision to take (Approve / Deny, a held send) by itself. |
+| `pane.healthOpen` | pane | boolean | false | now | Start the pane's Health card (findings, fixes, standing approvals) unfolded (true); by default it starts folded and is highlighted when something needs a fix. |
+| `feedback.destination` | feedback | local / folder / github / folder+github | local | now | Where the feedback export goes: local, folder, github or folder+github. |
+| `feedback.folder` | feedback | path | none | now | Folder the feedback export is copied to (for folder and folder+github), e.g. ~/Downloads. |
+| `memory.maxPerScope` | memory | number >= 1 | 12 | now | Items one memory scope (desk, always, a project, a thread, a task) may hold; an add over it asks you to retire one. |
+| `memory.indexTokens` | memory | number >= 50 | 400 | now | Token budget of the standing-orders list every session starts with (the lowest-ranked lines are dropped). |
+| `memory.relevantTokens` | memory | number >= 50 | 300 | now | Token budget of the one memory reminder line (at most 3 items) a session gets when it matters. |
+| `memory.autoCapture` | memory | boolean | true | now | Store typed "remember / always / never / from now on" and repeated corrections by script (off: only /lean-agent:remember and the tools). |
+| `workitems.onlyOwn` (sensitive) | safety | boolean | true | now | Link and move only a work item assigned to you for a PR you created (off: any work item the thread has). |
+| `threads.plugins` (sensitive) | safety | list or all | [] | next session | Plugins a thread loads besides lean-agent (all = every plugin you have). |
+| `threads.mcp` (sensitive) | safety | all / project / none | all | next session | MCP servers a thread may use: all, project (the project's only) or none. |
+| `threads.tools` (sensitive) | safety | list or all | none | next session | Built-in tools of a thread session (all = the full set; default is a short list). |
+| `threads.directReads` (sensitive) | safety | number >= 0 | 3 | now | Direct file reads a thread may do per turn before it must use a worker. |
+| `threads.workers` (sensitive) | safety | number >= 1 | 4 | now | Workers one thread may run at once. |
+| `workers.commit` (sensitive) | safety | boolean | true | now | A worker may commit its own change when the brief says commit. |
+| `gates.commands` (sensitive) | safety | json | [] | now | Project gates lean_run "gates" runs: [{"name": "types", "cmd": "pnpm run typecheck"}] (at most 8). |
+| `gates.auto` (sensitive) | safety | boolean | true | now | With no gates.commands, run the typecheck, lint and test scripts of package.json as gates. |
+| `gates.commitOnGreen` (sensitive) | safety | boolean | false | now | lean_run "gates commit <message>" commits the worker's own files when every gate is green. |
+| `agents.cap` (sensitive) | safety | number >= 1 | none | now | Most subagents a thread session may start (no cap by default; small workers do not count). |
+| `grants.ttlMinutes` (sensitive) | safety | number >= 1 | 120 | now | Minutes a worker slot is held before it counts as ended. |
+| `lean.orchestrate` (sensitive) | safety | boolean | true | next session | The desk only routes and threads only brief workers (off: threads edit and run things themselves). |
+| `actions.pendingHours` (sensitive) | safety | number >= 0.05 <= 720 | 24 | now | Hours a request for a remote write waits for your decision before it expires (0.05 to 720). |
+| `actions.maxPending` (sensitive) | safety | number >= 1 <= 30 | 10 | now | Requests one thread may have waiting for your decision at a time (1 to 30; was 5 before 1.0.38). The refusal says how many wait and suggests one batch. |
+| `actions.batchWorkItems` (sensitive) | safety | number >= 1 <= 60 | 30 | now | Work item writes (update, comment, create) one batch may hold, for several work items of ONE organisation and project: one approval for the list (1 to 60). A batch of PR comments keeps 60. |
+| `pr.checks` (sensitive) | safety | json | none | now | PR checks when a thread opens or pushes a PR: false turns all off, or {"guide": false, "size": false, "draft": false, "secrets": false, "force": false} single ones. |
+| `actions.holdSeconds` (sensitive) | safety | number >= 5 <= 600 | 30 | now | Seconds a covered reply or comment is held before it is sent (5 to 600): the desk can cancel it with a reason or extend it once. A hand-written 0 still means no window. |
+| `ado.textRules` (sensitive) | safety | warn / convert / off | warn | now | Azure DevOps text check of PR text, comments and commit messages: warn lists what it would link or notify (#id, !id, @name); convert also writes a known PR #id as !id; off. GitHub is not checked. |
+| `actions.ownPrDefault` (sensitive) | safety | boolean | true | now | A thread owns the pull request it opens: its replies go out without a question. |
+| `actions.ownPrMaxPerDay` (sensitive) | safety | number >= 1 <= 1000 | 20 | now | Pull requests a thread may take as its own per day. |
+| `actions.ownWorkItemStates` (sensitive) | safety | list | ["Reviewing","Active","In Progress","Resolved"] | now | Work item states a thread may move its own work item to. |
+| `actions.maxWritesPerGrant` (sensitive) | safety | number >= 1 <= 1000 | 40 | now | Writes one approval in advance (allow) covers. |
+| `actions.standing` (sensitive) | safety | json | [] | now | Standing approvals: a list of {project, kinds, statuses} that need no question. |
+| `private` (sensitive) | safety | on / off | on | now | Private projects: on keeps them hidden from lists, off shows them. |
+| `tools.plain.drop` | other | list | [] | next session | Tool names (globs allowed) taken away from plain sessions that are not the desk or a thread. |
+| `cleanup.auto` (sensitive) | other | true / ask / false | true | now | The automatic cleanup of ~/.lean-agent, one pass a day: true = removes what the cleanup.* rules say (the first pass only lists); ask = lists and waits for "cleanup now"; false = off. |
+| `cleanup.worktreeDays` (sensitive) | other | number >= 0 | 7 | now | Days a worktree (or an orphan folder) that the prune analysis finds safe must have been idle before the cleanup removes it (branches are never deleted; 0 = never). |
+| `cleanup.depsDays` (sensitive) | other | number >= 0 | 14 | now | Days a kept worktree (open thread, unmerged branch) must have been idle before the cleanup removes only its node_modules, build output and virtual environments (0 = never). |
+| `cleanup.logDays` (sensitive) | other | number >= 0 | 30 | now | Days after which a file in ~/.lean-agent/logs is removed (0 = never). |
+| `cleanup.logMaxMB` (sensitive) | other | number >= 0 | 20 | now | A log file over this many MB that was not written for a day is cut to its newest half (0 = never). |
+| `cleanup.scratchDays` (sensitive) | other | number >= 0 | 30 | now | Days after its thread closed that a thread's scratch folder goes, and the age of the review scratch repositories in ~/.lean-agent/scratch (0 = never; open threads' scratch is never touched). |
+| `cleanup.workDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an entry of the old ~/.lean-agent/work folder (0.45 per-run folders, nothing writes it now) is removed (0 = never). |
+| `cleanup.benchDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an entry of ~/.lean-agent/bench (nothing writes it now) is removed (0 = never). |
+| `cleanup.runsDays` (sensitive) | other | number >= 0 | 14 | now | Days after which a saved test / build log in ~/.lean-agent/runs (lean_run) is removed (0 = never). |
+| `cleanup.toolsDays` (sensitive) | other | number >= 0 | 60 | now | Days after which an entry of ~/.lean-agent/tools (nothing writes it now) that nobody touched is removed (0 = never). |
+| `cleanup.outputDays` (sensitive) | other | number >= 0 | 7 | now | Days after which a saved full tool output in ~/.lean-agent/output is removed (the writer prunes at 7 days only when it saves; 0 = never). |
+| `cleanup.backupDays` (sensitive) | other | number >= 0 | 14 | now | Days after which a ~/.lean-agent/cleanup-backup-* folder (left by an earlier manual cleanup) is removed (0 = never). |
+| `cleanup.ledgerArchiveDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an old ledger file (ledger-legacy.jsonl, a past month) that the rollup has fully counted is compressed to .gz; the cost history is never deleted (0 = never). |
+| `cleanup.mapsDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an entry of the regenerable ~/.lean-agent/maps cache is removed (0 = never). |
+| `cleanup.threadsClosedDays` (sensitive) | other | number >= 0 | 60 | now | Days after a thread closed that its temporary files (.tmp-*, .lock, tmp/) are removed; thread.json, the inbox with the reports, notes and the handover are always kept (0 = never). |
+| `stats.showUsd` | other | boolean | false | now | Add one line to lean_doctor stats with the estimated cost at API list prices (off: tokens only). |
+| `deliver.keepBackup` | other | boolean | true | now | When deliver overwrites a file at your word, keep the old one next to it as <name>.bak (false: no copy). |
+| `toolResultChars` | other | number >= 2000 (0 = off) | 20000 | now | Largest tool result kept whole, in characters (0 = no cut). |
+| `refusals.repeat` | other | number >= 2 | 3 | now | How often one refusal pattern repeats before the doctor names it. |
+<!-- config-table:end -->
