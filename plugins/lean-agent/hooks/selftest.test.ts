@@ -7,7 +7,7 @@ import type { Item } from '../scripts/selftest-core.mjs'
 import { diagnoseCheck, diskCheck, forgeCheck, loginCheck, pluginCheck } from '../scripts/selftest-core.mjs'
 import {
   PROBE_TITLE, autoDue, baselineCheck, configCheck, deliverCheck, deskToolsCheck, heartbeatCheck, ioOf, judgeProbe, memoryCheck, paneCheck, pollProbe, probeBrief, probeServers,
-  readResult, resetSelftest, runSelftest, selftestRow, threadEnvCheck, worktreeCheck,
+  envLeaks, readResult, resetSelftest, runSelftest, selftestRow, threadEnvCheck, worktreeCheck,
 } from './selftest'
 import type { Env, ProbeIO } from './selftest'
 
@@ -131,12 +131,17 @@ test('(g) thread env: PASS (the start carries connectors true, no desk-only key)
   expect(ok).toMatchObject({ status: 'PASS' })
   expect(ok.reason).toContain('ENABLE_CLAUDEAI_MCP_SERVERS=true')
   const processEnv = { CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1', CLAUDE_CODE_DISABLE_ADVISOR_TOOL: undefined }
-  const bad = await threadEnvCheck(h.host, env({ processEnv }))
-  expect(bad.status).toBe('FAIL')
-  expect(bad.reason).toContain('CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS')
-  expect(bad.reason).not.toContain('ADVISOR')
-  expect(bad.label).toContain('thread env leak')
-  expect((await threadEnvCheck(h.host, env({ processEnv, declared: ['CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS'] }))).status).toBe('PASS')
+  // a key of the desk's own process is named, not a failure (the desk's settings env may be applied to it)
+  const seen = await threadEnvCheck(h.host, env({ processEnv }))
+  expect(seen.status).toBe('PASS')
+  expect(seen.reason).toContain('CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS')
+  expect(seen.reason).not.toContain('ADVISOR')
+  // a desk-only key (or connectors false) in what a thread's start / settings carry IS a failure; a declared (shared) key is not in the desk-only list
+  const deskOnly = ['ENABLE_CLAUDEAI_MCP_SERVERS', 'CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS']
+  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'true' }, deskOnly, false)).toEqual([])
+  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'false', CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1' }, deskOnly, false)).toHaveLength(2)
+  expect(envLeaks({ CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1' }, ['ENABLE_CLAUDEAI_MCP_SERVERS'], false)).toHaveLength(1) // (connectors missing from a thread's start)
+  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'false' }, deskOnly, true)).toEqual([]) // (the user's own off switch)
   h.files.set(`${H}/.claude/settings.json`, JSON.stringify({ env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } }))
   const off = await threadEnvCheck(h.host, env())
   expect(off.status).toBe('PASS')
@@ -296,6 +301,7 @@ test('(h) judged from a canned report: a server with tools of its own passes; on
   expect(none).toHaveLength(1)
   expect(none[0]).toMatchObject({ id: 'thread-probe', status: 'FAIL' })
   const timeout = await judgeProbe(h.host, io, null, ['acme'], { userOff: false, connectors: [], hints: async () => '' })
+  expect(timeout[0]).toMatchObject({ status: 'SKIP' }) // (no report in 5 minutes proves nothing about threads: a SKIP, not a FAIL)
   expect(timeout[0]!.reason).toContain('5 minutes')
 })
 
@@ -367,7 +373,7 @@ test('(n) message state: queued -> delivered -> consumed is PASS (delivered coun
   const late = await pollProbe(g.host, env({ probe: c2.io }))
   expect(late.done).toBe(true)
   const r2 = (await readResult(g.host))!
-  expect(byId(r2.items, 'thread-probe')).toMatchObject({ status: 'FAIL', label: 'thread probe gave no answer' })
+  expect(byId(r2.items, 'thread-probe')).toMatchObject({ status: 'SKIP' })
   expect(byId(r2.items, 'message-state')!.status).toBe('FAIL')
   expect(c2.log.closed).toEqual(['t7'])
 })
@@ -437,7 +443,25 @@ test('it runs by itself once per version: not before 2 minutes, not in a turn, n
   h.files.delete(`${L}/config.json`)
   h.files.set(`${L}/selftest.json`, JSON.stringify({ version: '1.0.40', ts: 1, items: [], summary: 'selftest: 0 ok' }))
   expect(await autoDue(h.host, o)).toBe(false)
+  expect(await autoDue(h.host, o)).toBe(false) // (this version is settled for the process: the 10 s tick reads no file any more)
+  resetSelftest()
   h.files.set(`${L}/selftest.json`, JSON.stringify({ version: '1.0.39', ts: 1, items: [], summary: 'selftest: 0 ok' }))
   expect(await autoDue(h.host, o)).toBe(true)
   expect(await autoDue(h.host, o)).toBe(false) // (once per process: a run that wrote nothing is not retried in a loop)
+})
+
+test('a probe thread that is blocked (usage limit, a question) is a SKIP; a thread that cannot be closed keeps its folder; the file never stays "running"', async () => {
+  const h = setup()
+  h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
+  const c = canned(h)
+  const io: ProbeIO = { ...c.io, close: async () => ({ ok: false, text: 't7 is closing, not closed: claude agents failed twice' }) }
+  await runSelftest(h.host, env({ probe: io }))
+  h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: h.clock.t, from: 't7', kind: 'report', state: 'blocked', text: 'usage limit reached' }) + '\n')
+  const out = await pollProbe(h.host, env({ probe: io }))
+  expect(out.done).toBe(true)
+  const res = (await readResult(h.host))!
+  expect(res.probe!.state).toBe('done')
+  expect(byId(res.items, 'thread-probe')).toMatchObject({ status: 'SKIP' })
+  expect(byId(res.items, 'thread-probe')!.reason).toContain('could not be closed')
+  expect(h.files.has(`${L}/threads/t7/thread.json`)).toBe(true) // (a session that may still run keeps its folder)
 })

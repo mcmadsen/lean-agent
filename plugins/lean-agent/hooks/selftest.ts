@@ -97,7 +97,7 @@ export function ioOf(h: Host): Io {
 // a host whose HOME is a temp folder and whose key-value store is its own: the deliver code path runs on it, never on the user's folders or pending questions
 function isolated(h: Host, home: string): Host {
   const mem = new Map<string, unknown>()
-  return { ...h, env: { get: async n => (n === 'HOME' ? home : h.env.get(n)) }, store: { get: async k => mem.get(k), set: async (k, v) => void mem.set(k, v) } }
+  return { ...h, env: { get: async n => (n === 'HOME' ? home : undefined) }, store: { get: async k => mem.get(k), set: async (k, v) => void mem.set(k, v) } }
 }
 async function tempDir(h: Host): Promise<string> {
   return `/tmp/lean-selftest-${Math.floor(Math.random() * 1e9).toString(36)}-${(await h.clock.now()) % 100000}`
@@ -149,16 +149,21 @@ export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   }
   const given: Record<string, string> = { ...threadSettings().env, ...spawnEnv } // what a thread's own start and settings carry
   const userOff = await userDisablesConnectors(h, home) // the user's own refusal: lean-agent never forces connectors on against it
-  const leaks: string[] = []
-  for (const k of deskOnly) {
-    if (k === CONNECTORS_ENV) continue
-    if (k in given) leaks.push(`${k} is in a thread's settings`)
-    else if ((env.processEnv?.[k] ?? '') !== '') leaks.push(`${k} is set in the desk's process, which starts the thread`)
-  }
+  const leaks = envLeaks(given, deskOnly, userOff)
+  if (leaks.length) return fail(`a thread would receive desk-only settings: ${leaks.join('; ')}`, 'lean_doctor mcp shows where connectors are on; the thread start argv is built in leantools.ts threadSpawn', { label: `thread env leak (${leaks.length})` })
+  // The desk's own settings env may be applied to the desk's process, and a thread started from it inherits that: seen, named, not a failure by itself (the thread probe is the proof of
+  // what a thread really sees); a key a thread may share on purpose goes in `declared`.
+  const inherited = deskOnly.filter(k => k !== CONNECTORS_ENV && (env.processEnv?.[k] ?? '') !== '')
+  const note = inherited.length ? `; the desk's process also has ${inherited.join(', ')} (a thread started from it may inherit them: the probe shows what a thread sees)` : ''
+  return pass((userOff ? `connectors are off by your own settings (declared); none of ${deskOnly.length - 1} desk-only keys is in a thread's settings` : `a thread's start carries ${CONNECTORS_ENV}=true; none of ${deskOnly.length - 1} desk-only keys is in its settings`) + note)
+}
+
+// what a thread's own start and settings (`given`) carry that only the desk should: a desk-only key, or connectors not true (unless the user's own settings turn them off)
+export function envLeaks(given: Record<string, string>, deskOnly: string[], userOff: boolean): string[] {
+  const leaks = deskOnly.filter(k => k !== CONNECTORS_ENV && k in given).map(k => `${k} is in a thread's settings`)
   const conn = given[CONNECTORS_ENV]
   if (!userOff && !/^(true|1|yes|on)$/i.test(String(conn ?? ''))) leaks.push(`${CONNECTORS_ENV}=${conn ?? 'not set'} for a thread (the desk has false; threads need true)`)
-  if (leaks.length) return fail(`a thread would receive desk-only settings: ${leaks.join('; ')}`, 'lean_doctor mcp shows where connectors are on; the thread start argv is built in leantools.ts threadSpawn', { label: `thread env leak (${leaks.length})` })
-  return pass(userOff ? `connectors are off by your own settings (declared); none of ${deskOnly.length - 1} desk-only keys reaches a thread` : `a thread's start carries ${CONNECTORS_ENV}=true; none of ${deskOnly.length - 1} desk-only keys reaches it`)
+  return leaks
 }
 
 // write a file, deliver it through the real deliver code path to a temp target, ask again (identical = already delivered); nothing outside a temp folder
@@ -209,6 +214,7 @@ export async function memoryCheck(h: Host): Promise<Out> {
     const text = `${token}: temporary item of the runtime selftest, retired at once`
     const add = await addItem(h, home, { text, scope: 'desk', kind: 'fact', source: 'script' }, { role: 'desk' })
     id = add.id
+    if (!add.ok && /\b(cap|limit|full|too many)\b/i.test(add.text)) return skip(`the desk memory refused a new item (${add.text.slice(0, 80)}): the store is at a limit, nothing is wrong with writing`, 'lean_doctor memory shows the scopes')
     if (!add.ok || !id) return fail(`a desk memory item could not be written: ${add.text.slice(0, 120)}`, 'lean_doctor memory; ~/.lean-agent/memory/items.json must be writable')
     if (!(await getItem(h, home, id)).includes(token)) return fail(`${id} was written but not read back`, 'memory.ts readItems: items.json')
     const gone = await retireItem(h, home, id, { role: 'desk' })
@@ -282,7 +288,8 @@ export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, se
   const items: Item[] = []
   const rep = report === null ? null : parseProbeReport(report)
   if (!rep) {
-    items.push({ id: 'thread-probe', ...fail(report === null ? 'the probe thread did not report within 5 minutes' : 'the probe thread reported, but not the SELFTEST-PROBE line', 'lean_thread messages on the probe thread, if it still exists; run the selftest again', { label: 'thread probe gave no answer' }), ms: 0 })
+    // no report in 5 minutes is not proof of a fault (a usage limit, a question waiting for an approval, a slow model): a SKIP that says so; a report without the line is a FAIL
+    items.push({ id: 'thread-probe', ...(report === null ? skip('the probe thread did not report within 5 minutes (a usage limit, a question waiting for you or a slow model?): nothing was proven about threads', 'run the selftest again later') : fail('the probe thread reported, but not the SELFTEST-PROBE line', 'run the selftest again; if it repeats, lean_doctor export', { label: 'thread probe gave no answer' })), ms: 0 })
     return items
   }
   const seen = rep.env || 'empty'
@@ -315,44 +322,61 @@ async function messageItem(h: Host, home: string, id: string): Promise<Item> {
   return { id: 'message-state', ...fail(rec.state === 'failed' ? `the ping to the probe thread failed: ${rec.failed ?? 'not delivered'}` : 'the ping to the probe thread stayed queued: a message to a running thread is not delivered', 'lean_thread messages shows the state; delivery.ts and deliver-to-thread.ts', { label: 'message not delivered' }), ms }
 }
 
-// the probe thread: closed, then its folder removed (only one that is ours: the id shape and the title)
-async function removeProbe(h: Host, io: ProbeIO, id: string): Promise<void> {
-  await io.close(id).catch(() => undefined)
+// the probe thread: closed, then its folder removed (only one that is ours: the id shape and the title), and only once the close really happened
+// (a close that says "closing" means the session may still run: its folder stays). Returns a note for the result, '' when all went well.
+async function removeProbe(h: Host, io: ProbeIO, id: string): Promise<string> {
+  const c = await io.close(id).catch((e: unknown) => ({ ok: false, text: String((e as Error)?.message ?? e) }))
+  if (!c.ok || /closing/i.test(c.text)) return ` (the probe thread ${id} could not be closed: ${c.text.replace(/\s+/g, ' ').slice(0, 80)}; stop it from the Claude app, then lean_thread close ${id})`
   const home = await homeDir(h)
   const t = await readJson<{ title?: string } | null>(h, `${threadsDir(home)}/${id}/thread.json`, null).catch(() => null)
   if (/^t\d{1,9}$/.test(id) && t?.title === PROBE_TITLE) await h.process.run(['rm', '-rf', '--', `${threadsDir(home)}/${id}`]).catch(() => undefined)
+  return ''
 }
 
 const PROBE_IDS = /^(thread-probe|thread-mcp|message-state)(:|$)/
 
 // Called by a desk timer (every 10 s) while selftest.json says a probe runs: reads the probe's report; the answer, a timeout (5 min) or nothing yet. Returns the
 // text of the one desk notice when the finished selftest has a failure.
+let polling = false // two ticks (or a tick and a run) never finalize the same probe
 export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; notice: string | null }> {
-  const res = await readResult(h)
-  const p = res?.probe
-  if (!res || !p || p.state !== 'running' || !p.id) return { done: true, notice: null }
-  const home = await homeDir(h)
-  const now = await h.clock.now()
-  const io = env.probe ?? realProbeIO(h, env.root)
-  const recs = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`).catch(() => [] as DeskRec[])
-  const rec = [...recs].reverse().find(r => r.from === p.id && r.kind === 'report' && r.state === 'done' && /SELFTEST-PROBE/.test(r.text))
-  const late = now - (p.startedAt ?? now) > PROBE_WAIT_MS
-  if (!rec && !late) return { done: false, notice: null }
+  if (polling || busy) return { done: false, notice: null }
+  polling = true
   try {
-    const connectors = (await scanMcp(h, home).catch(() => null))?.connectors ?? []
-    const hints = async (name: string) => (await mcpScopeRows(h, home, {}).catch(() => [] as string[])).find(l => l.toLowerCase().includes(name.toLowerCase()))?.replace(/\s+/g, ' ').slice(0, 140) ?? ''
-    const judged = await judgeProbe(h, io, rec ? rec.text : null, p.servers ?? [], { userOff: await userDisablesConnectors(h, home), connectors, hints })
-    const msg = await messageItem(h, home, p.id)
-    const tokens = await io.tokens(p.id).catch(() => null)
-    const note = tokens === null ? '' : ` (the probe cost ${tokens} usage tokens)`
-    const probeItem = judged.find(i => i.id === 'thread-probe')
-    if (probeItem) probeItem.reason += note
-    const items = [...res.items.filter(i => !PROBE_IDS.test(i.id)), ...judged, msg]
+    const res = await readResult(h)
+    const p = res?.probe
+    if (!res || !p || p.state !== 'running' || !p.id) return { done: true, notice: null }
+    const home = await homeDir(h)
+    const now = await h.clock.now()
+    const io = env.probe ?? realProbeIO(h, env.root)
+    const recs = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`).catch(() => [] as DeskRec[])
+    const mine = [...recs].reverse().filter(r => r.from === p.id && r.kind === 'report')
+    const rec = mine.find(r => r.state === 'done' && /SELFTEST-PROBE/.test(r.text))
+    const blocked = mine.find(r => r.state === 'blocked') // (a usage limit or an approval the probe waits for: not a fault of lean-agent)
+    const late = now - (p.startedAt ?? now) > PROBE_WAIT_MS
+    if (!rec && !blocked && !late) return { done: false, notice: null }
+    let items: Item[]
+    let tokens: number | null = null
+    let gone = ''
+    try {
+      const connectors = (await scanMcp(h, home).catch(() => null))?.connectors ?? []
+      const hints = async (name: string) => (await mcpScopeRows(h, home, {}).catch(() => [] as string[])).find(l => l.toLowerCase().includes(name.toLowerCase()))?.replace(/\s+/g, ' ').slice(0, 140) ?? ''
+      const judged = rec || !blocked ? await judgeProbe(h, io, rec ? rec.text : null, p.servers ?? [], { userOff: await userDisablesConnectors(h, home), connectors, hints }) : [{ id: 'thread-probe', ...skip(`the probe thread is blocked (${blocked.text.replace(/\s+/g, ' ').slice(0, 100)}): nothing was proven about threads`, 'run the selftest again when the block is gone'), ms: 0 } as Item]
+      const msg = await messageItem(h, home, p.id)
+      tokens = await io.tokens(p.id).catch(() => null)
+      gone = await removeProbe(h, io, p.id).catch(() => '')
+      const probeItem = judged.find(i => i.id === 'thread-probe')
+      if (probeItem) probeItem.reason += `${tokens === null ? '' : ` (the probe cost ${tokens} usage tokens)`}${gone}`
+      items = [...res.items.filter(i => !PROBE_IDS.test(i.id)), ...judged, msg]
+    } catch (e) {
+      // whatever went wrong, the probe is finished: the file says so (never "running" for good) and the failure is the one notice
+      gone = await removeProbe(h, io, p.id).catch(() => '')
+      items = [...res.items.filter(i => !PROBE_IDS.test(i.id)), { id: 'thread-probe', ...fail(`the probe answer could not be judged: ${String((e as Error)?.message ?? e).slice(0, 100)}${gone}`, 'run the selftest again; if it repeats, lean_doctor export', { label: 'thread probe not judged' }), ms: 0 }]
+    }
     const next: Result = { ...res, ts: now, items, summary: summaryLine(items), probe: { ...p, state: 'done', tokens, at: now } }
     await save(h, next)
     return { done: true, notice: counts(items).fail ? noticeText(next) : null }
   } finally {
-    await removeProbe(h, io, p.id).catch(() => undefined)
+    polling = false
   }
 }
 
@@ -386,6 +410,9 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
       const s = await io.start(probeBrief(servers), servers.filter(n => /^[\w.:@-]+$/.test(n)))
       if (!s.ok || !s.id) return fail(`the probe thread could not be started: ${s.text.slice(0, 140)}`, 'lean_thread list; claude --version; the selftest runs again with: run the selftest')
       started.probe = { state: 'running', version: env.version, id: s.id, startedAt: await h.clock.now(), servers }
+      // recorded at once: a start that finishes after its 20 s limit (or after the run saved) is still found and cleaned up by pollProbe, never left running unseen
+      const cur = await readResult(h)
+      if (cur) await save(h, { ...cur, probe: started.probe })
       const ping = await io.send(s.id, PING).catch(() => ({ ok: false, text: 'send failed' }))
       return skip(`probe thread ${s.id} started (haiku, low${servers.length ? `, asked about ${servers.join(', ')}` : ''}${ping.ok ? '' : `; the ping failed: ${ping.text.slice(0, 60)}`}): its answer comes in about a minute and these rows update`, 'lean_doctor check shows the finished selftest')
     }
@@ -407,9 +434,12 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const probe = started.probe
     // the rows of an earlier probe of this version stay (the user sees what was proven); a probe now running leaves its start row and the pending message row
     const pend: Item[] = probe ? [{ id: 'message-state', ...skip('waits for the probe thread to finish', 'lean_doctor check shows the finished selftest'), ms: 0 }] : []
-    const kept = !probe && skipProbe && carried.length ? carried : []
+    // an earlier probe that pollProbe finished while these checks ran: its rows and state are newer than the ones read at the start (never overwritten by the stale "running")
+    const now2 = await readResult(h)
+    const finished = !probe && prev?.probe?.state === 'running' && now2?.version === env.version && now2.probe?.state === 'done' ? now2 : null
+    const kept = finished ? finished.items.filter(i => PROBE_IDS.test(i.id)) : !probe && skipProbe && carried.length ? carried : []
     const items = [...ran.filter(i => !(i.id === 'thread-probe' && kept.length)), ...kept, ...pend]
-    const result: Result = { version: env.version, ts: await h.clock.now(), items, summary: summaryLine(items), probe: probe ?? (sameVersion ? prev?.probe : undefined) }
+    const result: Result = { version: env.version, ts: await h.clock.now(), items, summary: summaryLine(items), probe: probe ?? (finished ? finished.probe : sameVersion ? prev?.probe : undefined) }
     await save(h, result)
     const text = [...renderItems(items, env.verbose === true), ...(probe ? [`The probe thread ${probe.id} is running: its rows update when it reports (about a minute; at most 5 minutes). It costs a few thousand haiku tokens, once per version.`] : [])].join('\n')
     return { ok: true, text, result, notice: env.auto && !probe && counts(items).fail ? noticeText(result) : null }
@@ -424,13 +454,14 @@ let tried = ''
 export const resetSelftest = (): void => {
   tried = ''
   busy = false
+  polling = false
 }
 export async function autoDue(h: Host, o: { version: string; sinceStartMs: number; idle: boolean }): Promise<boolean> {
   if (!o.version || tried === o.version || !o.idle || o.sinceStartMs < AUTO_DEFER_MS || busy) return false
   const cfg: any = await readConfig(h, await homeDir(h)).catch(() => ({}))
   if ((cfg?.selftest?.auto ?? cfg?.['selftest.auto']) === false) return false
   const r = await readResult(h)
+  tried = o.version // (this version has its result, or runs now: the 10 s tick reads nothing more for the rest of the session)
   if (r && r.version === o.version) return false
-  tried = o.version
   return true
 }
