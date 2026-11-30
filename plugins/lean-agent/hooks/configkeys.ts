@@ -88,6 +88,8 @@ export const REGISTRY: readonly Entry[] = [
   mk('threads.stallMinutes', 'number', 10, 'threads', 'now', 'threadstate.ts', 'Minutes without a tool call or report before a working thread counts as stalled.', n(1)),
   mk('threads.stallRestart', 'boolean', false, 'threads', 'now', 'threadstate.ts', 'Restart a stalled thread automatically (default: only flag it).'),
   mk('threads.restartOlder', 'enum', 'ask', 'threads', 'now', 'olderrestart.ts', 'Threads on an older plugin than installed: ask = one "Restart N older threads" step (Health card, lean_doctor); auto = idle ones restart by themselves, once per version; off = only the row.', { values: ['ask', 'auto', 'off'] }),
+  mk('worktrees.pruneMinDays', 'number', 3, 'threads', 'now', 'worktreeprune.ts', 'Days a worktree must have been idle before the prune cleanup counts it as safe to remove (0 = no age rule).', n(0, { int: true, flat: true })),
+  mk('worktrees.pruneUnregistered', 'boolean', false, 'threads', 'now', 'worktreeprune.ts', 'The prune cleanup also looks at linked worktrees of the repository that worktrees.json does not know (default: only registered ones).', { flat: true }),
   mk('threads.firstTurnSeconds', 'number', 90, 'threads', 'now', 'firstturn.ts', 'Seconds a restarted thread has to make its first model request or tool call before the mod kicks it once and then tells the desk.', n(10)),
   mk('threads.plugins', 'list', [], 'safety', 'next-session', 'threadlean.ts', 'Plugins a thread loads besides lean-agent (all = every plugin you have).', { special: ['all'], flat: true, ...S }),
   mk('threads.skills', 'enum', 'lean', 'threads', 'next-session', 'threadlean.ts', 'Skills a thread lists: lean (lean-agent\'s only) or all.', { values: ['lean', 'all'], flat: true }),

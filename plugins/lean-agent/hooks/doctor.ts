@@ -15,6 +15,7 @@ import { modeAdvice, restartOlderMode } from './olderrestart'
 import { OPUS_SHARE_FIX, modelRows, opusShare } from './stats'
 import { fmtTokens } from './formatusage'
 import { closedOwnerRows, pruneStale, staleEntries } from './worktreereg'
+import { pruneInfoRow } from './worktreeprune'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { importMcpEnv, importNote, mcpRows } from './mcpenv'
 import { deskLimitText, kTokens, lastCompaction, manualNote } from './deskcompact'
@@ -218,7 +219,10 @@ export async function check(h: Host, root: string): Promise<string[]> {
   const stale = await staleEntries(h).catch(() => [])
   if (stale.length) row(false, `worktrees.json has ${stale.length} stale entr${stale.length === 1 ? 'y' : 'ies'}: ${stale.slice(0, 5).map(s => `${s.key} (${s.why}${s.path ? `: ${s.path}` : ''})`).join('; ')}${stale.length > 5 ? `; ${stale.length - 5} more` : ''}. Run fix to drop them`)
   else out.push('ok   no stale worktree registry entry')
-  out.push(...(await closedOwnerRows(h).catch(() => [] as string[]))) // worktreereg.ts: worktrees owned by closed threads (info; nothing is re-owned here)
+  // worktreeprune.ts: worktrees the analysis finds safe to prune (an info row, local git only); worktreereg.ts: the other worktrees owned by
+  // closed threads (info; nothing is re-owned here)
+  const prune = await pruneInfoRow(h).catch(() => ({ rows: [] as string[], skip: new Set<string>() }))
+  out.push(...prune.rows, ...(await closedOwnerRows(h, prune.skip).catch(() => [] as string[])))
   out.push(...(await threadSessionRows(h).catch(() => [] as string[]))) // threadsessions.ts: stale thread sessions, session names
   out.push((await topRefusalsRow(h).catch(() => null)) ?? 'ok   no guard refusal pattern repeats') // refusals.ts: the same refusal again and again is a missing grant or command
   const staleMem = await staleMemoryCount(h).catch(() => 0) // forgewrite.ts: remembered items that describe a forge write by script (a thread gets "(retired ...)" instead)

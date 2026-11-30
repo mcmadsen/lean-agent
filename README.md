@@ -668,6 +668,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threads.stallMinutes` | threads | number >= 1 | 10 | now | Minutes without a tool call or report before a working thread counts as stalled. |
 | `threads.stallRestart` | threads | boolean | false | now | Restart a stalled thread automatically (default: only flag it). |
 | `threads.restartOlder` | threads | ask / auto / off | ask | now | Threads on an older plugin than installed: ask = one "Restart N older threads" step (Health card, lean_doctor); auto = idle ones restart by themselves, once per version; off = only the row. |
+| `worktrees.pruneMinDays` | threads | number >= 0 | 3 | now | Days a worktree must have been idle before the prune cleanup counts it as safe to remove (0 = no age rule). |
+| `worktrees.pruneUnregistered` | threads | boolean | false | now | The prune cleanup also looks at linked worktrees of the repository that worktrees.json does not know (default: only registered ones). |
 | `threads.firstTurnSeconds` | threads | number >= 10 | 90 | now | Seconds a restarted thread has to make its first model request or tool call before the mod kicks it once and then tells the desk. |
 | `threads.skills` | threads | lean / all | lean | next session | Skills a thread lists: lean (lean-agent's only) or all. |
 | `threads.liteSetup` | threads | boolean | true | next session | A thread started as haiku / low with a one-step brief gets a lite first request: no review, PR, work item or memory guide lines, rarely used tools behind ToolSearch. |

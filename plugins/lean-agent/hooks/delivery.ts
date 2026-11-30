@@ -17,6 +17,7 @@ import { lessonLines } from './reviewlessons'
 import { dupSummary, prPlanTool, retireUpstreamed } from './rulespr'
 import { fillProfile, profileText } from './profile'
 import { readRegistry, registerOwn, staleEntries } from './worktreereg'
+import { pruneConfirm, pruneDryRun } from './worktreeprune'
 import { notePending } from './approvals'
 import { blockedTruth } from './denial'
 import { THREAD_KINDS, addActionRequest, runStanding } from './deskactions'
@@ -212,8 +213,8 @@ export const THREAD_TOOLS: Tool[] = [
   },
   {
     name: 'lean_worktree',
-    description: 'The worktree registry (the worktree skill): register this thread\'s worktree (the desk\'s push needs it), list.',
-    inputSchema: obj({ action: { type: 'string', enum: ['register', 'list'] }, path: { type: 'string', description: 'register: absolute path of the worktree' }, project: { type: 'string', description: 'default: this thread\'s project' }, shared: { type: 'boolean', description: 'register: another thread may use it too' } }, ['action']),
+    description: 'The worktree registry (the worktree skill): register this thread\'s worktree (the desk\'s push needs it), list, prune (dry run of the project\'s cleanup), prune-confirm (removes the safe ones).',
+    inputSchema: obj({ action: { type: 'string', enum: ['register', 'list', 'prune', 'prune-confirm'] }, path: { type: 'string', description: 'register: absolute path of the worktree' }, project: { type: 'string', description: 'default: this thread\'s project' }, shared: { type: 'boolean', description: 'register: another thread may use it too' } }, ['action']),
   },
 ]
 
@@ -615,6 +616,15 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         const stale = new Map((await staleEntries(h)).map(s => [s.key, s.why]))
         const rows = Object.entries(reg).map(([k, e]) => `${k} | ${typeof e?.path === 'string' ? e.path : '?'} | ${typeof e?.thread === 'string' ? e.thread : '-'} | ${stale.has(k) ? `STALE: ${stale.get(k)}` : 'ok'}`)
         return { ok: true, text: rows.length ? rows.join('\n') : 'no worktrees registered' }
+      }
+      if (i.action === 'prune' || i.action === 'prune-confirm') {
+        // bulk cleanup of the project's worktrees (worktreeprune.ts): a dry run unless prune-confirm; only the SAFE ones, never a branch
+        const pp = str(i.project) || (th.project ?? '')
+        if (!slugOk(pp)) return { ok: false, text: 'lean_worktree prune needs a project name (this thread has none)' }
+        const o = { project: pp, self: tdir(home, id) }
+        if (i.action === 'prune') return { ok: true, text: (await pruneDryRun(h, o)).text }
+        const r = await pruneConfirm(h, o)
+        return { ok: r.ok, text: r.text }
       }
       if (i.action !== 'register') return { ok: false, text: `unknown lean_worktree action ${String(i.action)}` }
       const project = str(i.project) || (th.project ?? '')

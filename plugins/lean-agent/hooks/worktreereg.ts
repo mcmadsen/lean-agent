@@ -67,9 +67,12 @@ export type Linked = { path: string; head: string; branch: string }
 // the LINKED worktrees of the repository `repo` belongs to (the main checkout, bare and prunable entries left out); branch '' = detached
 export async function linkedWorktrees(h: Host, repo: string): Promise<Linked[]> {
   const r = await git(h, repo, 'worktree', 'list', '--porcelain')
-  if (!r.ok) return []
+  return r.ok ? parseLinked(r.out) : []
+}
+// the parser of `git worktree list --porcelain` (the first block is the main checkout and is dropped)
+export function parseLinked(porcelain: string): Linked[] {
   const out: Linked[] = []
-  const blocks = r.out.split(/\n\s*\n/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).filter(b => b.length)
+  const blocks = porcelain.split(/\n\s*\n/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).filter(b => b.length)
   blocks.slice(1).forEach(lines => {
     let path = ''
     let head = ''
@@ -229,6 +232,21 @@ export const pruneStale = (h: Host): Promise<Stale[]> =>
     return dropped
   })
 
+// drops the entries whose path is one of `paths` (a prune removed the worktree); nothing else changes; returns the keys dropped
+export const dropEntriesAt = (h: Host, paths: string[]): Promise<string[]> =>
+  serial(async () => {
+    const home = await homeDir(h)
+    const { reg, damaged } = await readRegistry(h, home)
+    if (damaged || !paths.length) return []
+    const real = new Set<string>()
+    for (const p of paths) real.add(await realPath(h, p))
+    const dropped: string[] = []
+    for (const [k, e] of Object.entries(reg)) if (e && typeof e === 'object' && abs(e.path) && real.has(await realPath(h, e.path))) dropped.push(k)
+    for (const k of dropped) delete reg[k]
+    if (dropped.length) await writeJson(h, registryFile(home), reg)
+    return dropped
+  })
+
 // The desk's push: a linked worktree of the project's repository whose HEAD is `sha`, on a branch, that no registry entry (of any thread)
 // points at. Exactly one counts; several are ambiguous (named, never guessed).
 export async function unregisteredAt(h: Host, home: string, repo: string, sha: string): Promise<{ one?: Linked; why?: string }> {
@@ -279,15 +297,17 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
 
 // doctor: worktrees whose registered thread is closed or gone (live ones only: a gone folder is a stale entry). An info row, nothing is re-owned
 // here: the next push for that branch (or lean_worktree register) takes it over, which needs a thread that works on the branch.
-export async function closedOwnerRows(h: Host): Promise<string[]> {
+// `skip`: paths the prune analysis already reported as safe to prune (worktreeprune.ts): they are not listed a second time
+export async function closedOwnerRows(h: Host, skip?: ReadonlySet<string>): Promise<string[]> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)
   const hits: string[] = []
   for (const [key, e] of Object.entries(reg)) {
     if (!e || typeof e !== 'object' || !abs(e.path) || typeof e.thread !== 'string' || !e.thread || e.shared === true) continue
+    if (skip?.has(await realPath(h, e.path))) continue
     const st = await ownerState(h, home, e.thread)
     if (takeable(st) && (await worktreeState(h, e.path)) === 'live') hits.push(`${key} (${e.thread}, ${st === 'gone' ? 'thread gone' : 'closed'}: ${e.path})`)
   }
-  if (!hits.length) return ['ok   no worktree is registered to a closed thread']
+  if (!hits.length) return skip?.size ? [] : ['ok   no worktree is registered to a closed thread']
   return [`note ${hits.length} worktree${hits.length === 1 ? ' is' : 's are'} registered to a closed thread: ${hits.slice(0, 5).join('; ')}${hits.length > 5 ? `; ${hits.length - 5} more` : ''}. The next push for that branch takes it over; or prune it if the branch is gone (remove the worktree, then doctor fix drops the entry)`]
 }
