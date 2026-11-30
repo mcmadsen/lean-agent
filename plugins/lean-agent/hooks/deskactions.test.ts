@@ -82,12 +82,12 @@ test('the table has exactly nineteen kinds (the plain five, the public feedback 
   const update = checkAction({ kind: 'ado-workitem-update', params: PARAMS['ado-workitem-update'] })
   if (update.ok) {
     expect(JSON.parse(update.plan.body)).toEqual([
-      { op: 'add', path: '/fields/System.State', value: 'Resolved' },
+      { op: 'add', path: '/fields/System.Title', value: 'Digest test flakes' }, // (1.0.38: the table's order, wifields.ts)
       { op: 'add', path: '/fields/System.AssignedTo', value: 'dev@example.test' },
+      { op: 'add', path: '/fields/System.State', value: 'Resolved' },
       { op: 'add', path: '/fields/System.Tags', value: 'flaky; digest' },
-      { op: 'add', path: '/fields/System.Title', value: 'Digest test flakes' },
     ])
-    expect(update.plan.text).toBe('state: Resolved\nassignedTo: dev@example.test\ntags: flaky; digest\ntitle: Digest test flakes')
+    expect(update.plan.text).toBe('title: Digest test flakes\nassignedTo: dev@example.test\nstate: Resolved\ntags: flaky; digest')
   }
   const gh = checkAction({ kind: 'gh-pr-comment', params: PARAMS['gh-pr-comment'] })
   if (gh.ok) expect(JSON.parse(gh.plan.body)).toEqual({ body: 'Thanks, updated.' })
@@ -123,11 +123,12 @@ test('anything outside the table is refused with the list: other kinds, other pa
   expect(bad('ado-pr-reply', { thread: -1 }).ok).toBe(false)
   expect(bad('ado-pr-reply', {}, ['thread']).ok).toBe(false)
   expect(bad('ado-workitem-update', { fields: {} }).ok).toBe(false)
-  expect(bad('ado-workitem-update', { fields: { priority: '1' } }).ok).toBe(false) // not on the allow-list
+  expect(bad('ado-workitem-update', { fields: { 'System.History': 'x' } }).ok).toBe(false) // not on the allow-list (1.0.38: priority is on it now)
+  expect(bad('ado-workitem-update', { fields: { priority: '1' } }).ok).toBe(true)
   expect(bad('ado-workitem-update', { fields: { state: 'Done', 'System.Id': '5' } }).ok).toBe(false)
   expect(bad('ado-workitem-update', { fields: { state: 5 } }).ok).toBe(false) // values are strings
   expect(bad('ado-workitem-update', { fields: { state: '' } }).ok).toBe(false)
-  expect(bad('ado-workitem-update', { fields: { title: 'x'.repeat(201) } }).ok).toBe(false)
+  expect(bad('ado-workitem-update', { fields: { title: 'x'.repeat(256) } }).ok).toBe(false)
   expect(bad('ado-workitem-update', { fields: ['state'] as unknown as Record<string, string> }).ok).toBe(false)
   expect(bad('ado-workitem-comment', { id: '12; drop' }).ok).toBe(false)
   expect(bad('ado-workitem-comment', { id: '55' }).ok).toBe(true) // a whole number as text is fine
@@ -177,15 +178,16 @@ test('lean_report with an action stores a signed request, shows it in the inbox 
   expect(THREAD_TOOLS.find(t => t.name === 'lean_report')!.inputSchema).toMatchObject({ properties: { action: { properties: { kind: { enum: Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create') } } } } })
 })
 
-test('a report with an action (working: it does not block) carries the hint; a thread cannot ask for more than five open requests', async () => {
+test('a report with an action (working: it does not block) carries the hint; a thread cannot ask for more than ten open requests (config actions.maxPending)', async () => {
   expect(actionHint({ kind: 'report', state: 'working', from: 't5', action: { id: 'a1-1', kind: 'gh-pr-comment', headline: 'comment' } })).toContain('approve-action a1-1')
   expect(actionHint({ kind: 'report', state: 'blocked', from: 't5', action: { id: 'a1-1', kind: 'gh-pr-comment', headline: 'comment' } })).toContain('approve-action a1-1')
   expect(actionHint({ kind: 'report', state: 'blocked', from: 't5', action: { id: 'x; rm', kind: 'k', headline: 'h' } })).toBe('')
   expect(actionHint({ kind: 'report', state: 'blocked', from: 't5' })).toBe('')
   const s = setup()
-  for (let n = 1; n <= 5; n++) await ask(s, 'gh-pr-comment', 't5', { body: `note ${n}` })
-  const sixth = await addActionRequest(s.h.host, 't5', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 6' } })
+  for (let n = 1; n <= 10; n++) await ask(s, 'gh-pr-comment', 't5', { body: `note ${n}` })
+  const sixth = await addActionRequest(s.h.host, 't5', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 11' } })
   expect(sixth.ok).toBe(false)
+  expect(sixth.text).toContain('10 of 10 requests waiting')
   expect((await addActionRequest(s.h.host, 't6', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 6' } })).ok).toBe(true) // another thread has its own room
 })
 

@@ -61,9 +61,9 @@ test('ownTask: ok only when the work item is assigned to the user AND the PR was
 
 test('ownTask: unassigned, assigned to someone else, a PR created by someone else: one line each, nothing moves', async () => {
   const a = world(undefined, { assignee: null })
-  expect(await ownTask(a.h.host, target)).toEqual({ ok: false, why: 'WI 4210 is unassigned: not moving it' })
+  expect(await ownTask(a.h.host, target)).toEqual({ ok: false, why: 'WI 4210 is unassigned: not moving it; items this thread created are allowed' }) // (1.0.38: says what is allowed)
   const b = world(undefined, { assignee: ANN })
-  expect(await ownTask(b.h.host, target)).toEqual({ ok: false, why: 'WI 4210 is assigned to Ann Example, not you: not moving it' })
+  expect(await ownTask(b.h.host, target)).toEqual({ ok: false, why: 'WI 4210 is assigned to Ann Example, not you: not moving it; items this thread created are allowed' })
   const c = world(undefined, { creator: BOB })
   expect(await ownTask(c.h.host, target)).toEqual({ ok: false, why: 'PR 4271 was created by Bob Example, not you: not linking it' })
   // only a work item (a state change): the PR is not read
@@ -96,12 +96,12 @@ test('request time: a link or a state change of a work item that is not yours is
   // 1.0.34: a LINK request says what a link does ("not linking it", and how to allow it once); a state change keeps the "not moving it" wording
   const LINK_WHY = "linking this PR to WI 4210 changes a work item assigned to Ann Example, not you: not linking it (say 'link WI 4210 anyway' in the chat to allow once)"
   expect(r).toMatchObject({ ok: false, text: LINK_WHY })
-  expect((await w.ask(STATE)).text).toBe('WI 4210 is assigned to Ann Example, not you: not moving it')
+  expect((await w.ask(STATE)).text).toBe('WI 4210 is assigned to Ann Example, not you: not moving it; items this thread created are allowed')
   expect((await w.ask({ kind: 'batch', items: [LINK, STATE] })).text).toBe(LINK_WHY) // (the first item that is refused speaks)
-  expect((await w.ask({ kind: 'batch', items: [STATE, LINK] })).text).toBe('WI 4210 is assigned to Ann Example, not you: not moving it')
+  expect((await w.ask({ kind: 'batch', items: [STATE, LINK] })).text).toBe('WI 4210 is assigned to Ann Example, not you: not moving it; items this thread created are allowed')
   const unassigned = world(undefined, { assignee: null })
   expect((await unassigned.ask(LINK)).text).toBe("linking this PR to WI 4210 changes a work item that is unassigned, not yours: not linking it (say 'link WI 4210 anyway' in the chat to allow once)")
-  expect((await unassigned.ask(STATE)).text).toBe('WI 4210 is unassigned: not moving it')
+  expect((await unassigned.ask(STATE)).text).toBe('WI 4210 is unassigned: not moving it; items this thread created are allowed')
   expect(await listActions(w.h.host)).toHaveLength(0)
   expect((await w.ask(COMMENT)).ok).toBe(true) // a comment is not a move
   expect((await w.ask(TITLE)).ok).toBe(true) // only the State (and the PR link) is guarded

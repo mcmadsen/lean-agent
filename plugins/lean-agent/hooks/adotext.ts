@@ -24,7 +24,7 @@ import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { recentPrompts } from './humanprompts'
 
-export type AdoKind = 'pr-title' | 'pr-description' | 'pr-comment' | 'workitem-comment' | 'commit'
+export type AdoKind = 'pr-title' | 'pr-description' | 'pr-comment' | 'workitem-comment' | 'workitem-html' | 'commit'
 export type AdoMode = 'warn' | 'convert' | 'off'
 export type AdoFinding = { token: string; what: string; did: 'converted' | 'warned' }
 export type AdoResult = { text: string; findings: AdoFinding[] }
@@ -55,7 +55,7 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
   }
   const known = new Set(o.knownPrs ?? [])
   const m1 = masked(text, true)
-  const markdown = o.kind !== 'commit' && o.kind !== 'pr-title'
+  const markdown = o.kind !== 'commit' && o.kind !== 'pr-title' && o.kind !== 'workitem-html' // (a work item's description and acceptance criteria are HTML fields: only the #id and @mention rules apply, wifields.ts converts the text)
 
   // 1. "#<digits>": a WORK ITEM on Azure DevOps ("!<digits>" is a pull request; "AB#<digits>" and "&#123;" are left alone)
   for (const m of m1.matchAll(/(?<![\w&#\\])#(\d{1,9})(?!\w)/g)) {
@@ -70,15 +70,16 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
 
   // 2. "@name" / "@<GUID>": a MENTION that notifies a person (never in code, an e-mail address or a URL); only the user's own words may mention
   const mentions: string[] = []
+  const backticks = mode === 'convert' && o.kind !== 'workitem-html' // (an HTML field shows no backticks: a mention there only warns)
   if (o.kind !== 'commit') {
     for (const m of m1.matchAll(/(?<![\w.@+/-])@(<[0-9a-fA-F-]{36}>|[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}|[A-Za-z][\w.-]{0,38}\w)/g)) {
       const tok = `@${m[1]}`
       if ((o.userText ?? '').toLowerCase().includes(tok.toLowerCase())) continue // the user wrote it
       mentions.push(tok)
-      if (mode === 'convert') edits.push({ at: m.index!, end: m.index! + m[0].length, to: `\`${tok}\`` })
+      if (backticks) edits.push({ at: m.index!, end: m.index! + m[0].length, to: `\`${tok}\`` })
     }
     const who = uniq(mentions)
-    if (who.length) add(who.join(' '), `this mentions ${who.length} ${who.length === 1 ? 'person' : 'people'} who may get a notification (${who.map(w => one(w)).join(', ')}) and the user did not write ${who.length === 1 ? 'it' : 'them'}: remove ${who.length === 1 ? 'it' : 'them'}${mode === 'convert' ? '' : ' (ado.textRules convert puts them in backticks)'}`, mode === 'convert' ? 'converted' : 'warned')
+    if (who.length) add(who.join(' '), `this mentions ${who.length} ${who.length === 1 ? 'person' : 'people'} who may get a notification (${who.map(w => one(w)).join(', ')}) and the user did not write ${who.length === 1 ? 'it' : 'them'}: remove ${who.length === 1 ? 'it' : 'them'}${backticks || mode !== 'convert' ? (backticks ? '' : mode === 'convert' ? '' : ' (ado.textRules convert puts them in backticks)') : ''}`, backticks ? 'converted' : 'warned')
   }
 
   // 3. a bare commit hash (7 to 40 hex characters with a digit and a letter): not documented, so only a warning
@@ -153,11 +154,16 @@ export async function adoContext(h: Host, thread: string): Promise<{ mode: AdoMo
 }
 
 // ---- the text of one typed action request (deskactions.ts addActionRequest, before the request is signed) -------------------------------------------
-const TEXT_FIELDS: Record<string, { field: string; kind: AdoKind }[]> = {
+// `in: 'fields'`: the field sits in the request's `fields` map (a work item update keeps its fields there; a create keeps description and acceptanceCriteria flat)
+type TextField = { field: string; kind: AdoKind; in?: 'fields' }
+const WI_HTML: TextField[] = ['description', 'acceptanceCriteria'].map(field => ({ field, kind: 'workitem-html' as const }))
+const TEXT_FIELDS: Record<string, TextField[]> = {
   'ado-pr-reply': [{ field: 'body', kind: 'pr-comment' }],
   'ado-pr-comment': [{ field: 'body', kind: 'pr-comment' }],
   'ado-workitem-comment': [{ field: 'body', kind: 'workitem-comment' }],
   'ado-pr-update': [{ field: 'title', kind: 'pr-title' }, { field: 'description', kind: 'pr-description' }],
+  'ado-workitem-create': [...WI_HTML, ...WI_HTML.map(f => ({ ...f, in: 'fields' as const }))],
+  'ado-workitem-update': [...WI_HTML.map(f => ({ ...f, in: 'fields' as const })), ...WI_HTML], // (the fields map; the flat spelling too)
 }
 // params with the converted text (convert mode only changes anything) and the findings; a batch is walked item by item. Never throws.
 export async function checkActionText(h: Host, thread: string, kind: string, params: unknown): Promise<{ params: unknown; findings: AdoFinding[] }> {
@@ -171,10 +177,12 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
       if (!fields) return p
       const next = { ...p }
       for (const f of fields) {
-        const v = p[f.field]
+        const holder = f.in === 'fields' ? (p.fields && typeof p.fields === 'object' && !Array.isArray(p.fields) ? (p.fields as Record<string, unknown>) : null) : p
+        const v = holder?.[f.field]
         if (typeof v !== 'string' || !v) continue
         const r = checkAdoText(v, { kind: f.kind, mode: ctx.mode, knownPrs: ctx.knownPrs, userText: ctx.userText })
-        next[f.field] = r.text
+        if (f.in === 'fields') next.fields = { ...(next.fields as Record<string, unknown>), [f.field]: r.text }
+        else next[f.field] = r.text
         for (const x of r.findings) if (!findings.some(y => y.token === x.token)) findings.push(x)
       }
       return next

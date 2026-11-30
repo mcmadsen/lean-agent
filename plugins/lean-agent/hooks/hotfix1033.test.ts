@@ -365,7 +365,7 @@ test('ado-workitem-create builds POST .../_apis/wit/workitems/$Bug?api-version=7
   expect(Array.isArray(ops)).toBe(true)
   expect(ops).toEqual([
     { op: 'add', path: '/fields/System.Title', value: 'Worker restart telemetry is missing' },
-    { op: 'add', path: '/fields/System.Description', value: 'line 1\nline "2"' },
+    { op: 'add', path: '/fields/System.Description', value: '<div>line 1<br>line "2"</div>' }, // (1.0.38: the description is an HTML field: plain text is converted, wifields.ts)
     { op: 'add', path: '/fields/System.AreaPath', value: 'Shop App\\Team A' },
     { op: 'add', path: '/fields/System.IterationPath', value: 'Shop App\\Sprint 4' },
   ])

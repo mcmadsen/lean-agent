@@ -86,7 +86,7 @@ test('ado-workitem-create renders the JSON patch (fields, parent) and returns th
   expect([c.plan.method, c.plan.url]).toEqual(['POST', 'https://dev.azure.com/acme/Shop%20App/_apis/wit/workitems/$Task?api-version=7.1'])
   expect(JSON.parse(c.plan.body)).toEqual([
     { op: 'add', path: '/fields/System.Title', value: 'Rerun the digest suite' },
-    { op: 'add', path: '/fields/System.Description', value: 'Build 9981 failed on a flaky test.' },
+    { op: 'add', path: '/fields/System.Description', value: '<div>Build 9981 failed on a flaky test.</div>' }, // (1.0.38: an HTML field, plain text is converted)
     { op: 'add', path: '/fields/System.AreaPath', value: 'Shop App\\Web' },
     { op: 'add', path: '/fields/System.IterationPath', value: 'Shop App\\Sprint 4' },
     { op: 'add', path: '/fields/System.AssignedTo', value: 'dev@example.test' },

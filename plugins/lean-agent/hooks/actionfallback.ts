@@ -38,7 +38,7 @@ export function fallbackCommand(kind: string, p: P): string | null {
     if (!org || !project || !type || !title) return null
     const scope = `${flag('org', AZ_ORG(org))} ${flag('project', project)}`
     const opt = (key: string, name: string) => (s(p, key) ? ` ${flag(name, s(p, key))}` : '')
-    const first = `az boards work-item create ${scope} ${flag('type', type)} ${flag('title', title)}${opt('description', 'description')}${opt('area', 'area')}${opt('iteration', 'iteration')}${opt('assignedTo', 'assigned-to')}`
+    const first = `az boards work-item create ${scope} ${flag('type', type)} ${flag('title', title)}${opt('description', 'description')}${opt('area', 'area')}${opt('iteration', 'iteration')}${opt('assignedTo', 'assigned-to')}${s(p, 'acceptanceCriteria') ? ` ${flag('fields', `Microsoft.VSTS.Common.AcceptanceCriteria=${s(p, 'acceptanceCriteria')}`)}` : ''}`
     const parent = n(p, 'parent')
     const later: string[] = []
     if (parent !== undefined) later.push(`# then, with the new id it prints: az boards work-item relation add --id <new id> --relation-type parent --target-id ${parent} ${scope}`)

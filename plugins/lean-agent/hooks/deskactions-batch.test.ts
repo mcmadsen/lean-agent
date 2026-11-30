@@ -319,7 +319,7 @@ test('batch: another target, a nested batch, a bad item, an empty list and more 
   const wi = checkAction({ kind: 'batch', items: [COMMENT, { kind: 'ado-workitem-comment', params: { org: 'acme', project: 'Shop App', id: 5, body: 'x' } }] })
   expect(wi.ok).toBe(false)
   const wi2 = checkAction({ kind: 'batch', items: [{ kind: 'ado-workitem-comment', params: { org: 'acme', project: 'Shop App', id: 5, body: 'x' } }, { kind: 'ado-workitem-comment', params: { org: 'acme', project: 'Shop App', id: 6, body: 'x' } }] })
-  expect(wi2.ok).toBe(false)
+  expect(wi2.ok).toBe(true) // 1.0.38: work item writes of one org and project may span several work items (workitemwrites.test.ts)
   const gh = checkAction({ kind: 'batch', items: [{ kind: 'gh-pr-comment', params: { repo: 'acme/a', pr: 1, body: 'x' } }, { kind: 'gh-pr-comment', params: { repo: 'acme/b', pr: 1, body: 'x' } }] })
   expect(gh.ok).toBe(false)
   const nested = checkAction({ kind: 'batch', items: [COMMENT, { kind: 'batch', items: [COMMENT] }] })

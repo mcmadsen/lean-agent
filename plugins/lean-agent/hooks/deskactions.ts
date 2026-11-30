@@ -34,14 +34,16 @@ import { holdCovered } from './sendhold'
 import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } from './anchor'
 import type { Anchor, AnchorInfo, Reader } from './anchor'
 import { checkOn, severityWord, withSeverity } from './prvote'
-import { checkMove } from './owntask'
+import { checkMove, resolveAssignees } from './owntask'
 import { createCheck } from './workitemflow'
 import { FALLBACK_KINDS, fallbackText } from './actionfallback'
 import { checkActionText, findingLines } from './adotext'
+import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
+import { budgetOf, limitText, recordCreated } from './wilimits'
 
 export const ACTION_TTL_MS = 24 * 60 * 60 * 1000 // the default wait (config actions.pendingHours; was 2 h before 1.0.31)
 export const ACTIONS_MAX = 40 // requests kept in the store
-export const PENDING_MAX = 5 // open requests one thread may have at a time
+export const PENDING_MAX = 10 // open requests one thread may have at a time (config actions.maxPending, 1 to 30; 5 before 1.0.38)
 export const BODY_MAX = 10_000
 export const FIELD_MAX = 200
 export const FEEDBACK_REPO = 'mcmadsen/lean-agent' // the ONLY repo a feedback issue goes to (feedbackexport.ts REPO_URL names the same repo)
@@ -53,6 +55,9 @@ export const DESK_ONLY_KINDS: string[] = ['gh-issue-create'] // never asked for 
 export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'batch'
 export const BATCH_MAX = 10
 export const COMMENT_BATCH_MAX = 60 // a batch of ONLY PR comments (inline or general) for ONE PR: a review is one request
+export const WI_BATCH_DEFAULT = 30 // 1.0.38: a batch of ONLY work item writes (update / comment / create) of ONE org and project: config actions.batchWorkItems, 1 to WI_BATCH_CAP
+export const WI_BATCH_CAP = 60
+export const WI_BATCH_KINDS: string[] = ['ado-workitem-update', 'ado-workitem-comment', 'ado-workitem-create']
 export const COMMENT_KINDS: string[] = ['ado-pr-comment', 'gh-pr-comment', 'gh-pr-review-comment']
 export const VOTE_KINDS: string[] = ['ado-pr-vote', 'gh-pr-review'] // 1.0.31: a batch of PR comments may end with exactly ONE of these for the same PR (comments first, then the vote)
 export const GH_EVENTS: Record<string, string> = { comment: 'COMMENT', 'request-changes': 'REQUEST_CHANGES', approve: 'APPROVE' }
@@ -81,8 +86,8 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'ado-pr-thread-status': `org, project, repo, pr, thread, status (${STATUS_NAMES})`,
   'ado-pr-comment': `org, project, repo, pr, body, optional file + line (+ endLine or lineEnd, offset, offsetEnd, side right|left, iteration, changeTrackingId): an inline comment on that line of the PR; optional status (${STATUS_NAMES}), commentType text|codeChange, parentCommentId, severity (blocker|major|minor|nit|question: the text starts with that word)`,
   'ado-workitem-comment': 'org, project, id, body',
-  'ado-workitem-update': 'org, project, id, fields (state, assignedTo, tags, title; strings)',
-  'ado-workitem-create': `org, project, type (${WI_TYPES.join(' | ')}), title, description?, area?, iteration?, assignedTo?, parent? (id), links? [{pr}] with repo`,
+  'ado-workitem-update': `org, project, id, fields {${NAMED_FIELDS.map(f => f.name).join(', ')}; or an allow-listed reference name like Microsoft.VSTS.Scheduling.StoryPoints} in ONE write (assignedTo "me" = the signed-in identity; description and acceptanceCriteria are plain text, converted to HTML; iteration and area start with the project name)`,
+  'ado-workitem-create': `org, project, type (${WI_TYPES.join(' | ')}), title, then description?, acceptanceCriteria? (its own field, never inside description), area?, iteration?, assignedTo?, state?, tags?, priority?, severity?, fields? {allow-listed reference names}, parent? (id), links? [{pr}] with repo`,
   'ado-pr-workitem-link': 'org, project, repo, pr, workitem (id)',
   'gh-pr-comment': 'repo (owner/name), pr, body',
   'gh-pr-review-comment': 'repo (owner/name), pr, file, line, body, optional endLine, side right|left, severity (blocker|major|minor|nit|question: the text starts with that word): an inline comment on that line of the PR',
@@ -95,15 +100,15 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'ado-pr-label': 'org, project, repo, pr, op (add | remove), label (text of at most 40 characters)',
   'gh-issue-create': `${FEEDBACK_REPO} only: title, body (the anonymised feedback export). Made by the mod for the desk's feedback export (config.json feedback.destination github), never by a thread`,
   'gh-pr-review': `repo (owner/name), pr, event (${Object.keys(GH_EVENTS).join(' | ')}), optional body: the review state of the PR; sent after the comments of the same request`,
-  batch: `items: up to ${BATCH_MAX} {kind, params} of the kinds above (not batch) for ONE PR or ONE work item (same org, project, repo, pr, or the same work item), up to ${COMMENT_BATCH_MAX} when ALL are PR comments of one PR (plus ONE last vote item: ado-pr-vote or gh-pr-review); one approval covers the list, run in order, stopped at the first failure (continueOnError: a failing item is reported and the rest run; the default for PR comments)`,
+  batch: `items: up to ${BATCH_MAX} {kind, params} of the kinds above (not batch) for ONE PR (same org, project, repo, pr), up to ${WI_BATCH_DEFAULT} (config actions.batchWorkItems) when ALL are work item writes (ado-workitem-update / -comment / -create) of ONE org and project, even of several work items, up to ${COMMENT_BATCH_MAX} when ALL are PR comments of one PR (plus ONE last vote item: ado-pr-vote or gh-pr-review); one approval covers the list, run in order (an item sees the effect of the items before it: an assignment first, then the state), stopped at the first failure (continueOnError: a failing item is reported and the rest run; the default for PR comments)`,
 }
 const PARAM_KEYS: Record<ActionKind, string[]> = {
   'ado-pr-reply': ['org', 'project', 'repo', 'pr', 'thread', 'body', 'status'],
   'ado-pr-thread-status': ['org', 'project', 'repo', 'pr', 'thread', 'status'],
   'ado-pr-comment': ['org', 'project', 'repo', 'pr', 'body', 'file', 'line', 'endLine', 'lineEnd', 'offset', 'offsetEnd', 'side', 'status', 'commentType', 'parentCommentId', 'iteration', 'changeTrackingId'],
   'ado-workitem-comment': ['org', 'project', 'id', 'body'],
-  'ado-workitem-update': ['org', 'project', 'id', 'fields'],
-  'ado-workitem-create': ['org', 'project', 'type', 'title', 'description', 'area', 'iteration', 'assignedTo', 'parent', 'links', 'repo'],
+  'ado-workitem-update': ['org', 'project', 'id', 'fields', ...NAMED_FIELDS.map(f => f.name)], // (the named fields may also be given flat; they are kept in `fields`)
+  'ado-workitem-create': ['org', 'project', 'type', ...NAMED_FIELDS.map(f => f.name), 'fields', 'parent', 'links', 'repo'],
   'ado-pr-workitem-link': ['org', 'project', 'repo', 'pr', 'workitem'],
   'gh-pr-comment': ['repo', 'pr', 'body'],
   'gh-pr-review-comment': ['repo', 'pr', 'file', 'line', 'body', 'endLine', 'side'],
@@ -121,7 +126,20 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
 export const isKind = (k: unknown): k is ActionKind => typeof k === 'string' && Object.prototype.hasOwnProperty.call(ACTION_KINDS, k)
 export const THREAD_KINDS = (): string[] => Object.keys(ACTION_KINDS).filter(k => !DESK_ONLY_KINDS.includes(k)) // what a thread may ask for
 export const kindsText = (): string => Object.entries(ACTION_KINDS).filter(([k]) => !DESK_ONLY_KINDS.includes(k)).map(([k, p]) => `${k} {${p}}`).join('; ')
-export const FIELD_NAMES: Record<string, string> = { state: 'System.State', assignedTo: 'System.AssignedTo', tags: 'System.Tags', title: 'System.Title' }
+// the fields of a work item write: wifields.ts (the table, the checks, the HTML conversion); the named ones given flat and the `fields` map together
+type FieldsOut = ReturnType<typeof checkFields>
+function gatherFields(p: Params, project: string): FieldsOut {
+  const named: Record<string, unknown> = {}
+  for (const f of NAMED_FIELDS) if (p[f.name] !== undefined) named[f.name] = p[f.name]
+  if (p.fields !== undefined) {
+    if (!p.fields || typeof p.fields !== 'object' || Array.isArray(p.fields)) return { error: 'fields must be an object {field: value}' }
+    for (const [n, v] of Object.entries(p.fields as Record<string, unknown>)) {
+      if (n in named) return { error: `field ${n} is given twice` }
+      named[n] = v
+    }
+  }
+  return checkFields(named, project)
+}
 
 // what is sent: tool 'azure' = curl with a bearer token, 'github' = gh api
 // `steps` (a batch, or a reply with a status): the writes the mod makes in order, flat, each with its tag ("1", "2 reply", "2 status"); the hash covers all of them
@@ -130,11 +148,10 @@ export const FIELD_NAMES: Record<string, string> = { state: 'System.State', assi
 // `items`: a batch of PR comments, numbered, for the card and the question; `cont`: a failing item is reported and the rest still run
 export type ReviewItem = { n: number; file: string; where: string; text: string }
 // `me`: the write names the identity the token belongs to (PH_ME in the URL): read by a GET of connectionData right before it is sent
-export type Plan = { tool: 'azure' | 'github'; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */ }
+export type Plan = { tool: 'azure' | 'github'; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
 export type Params = Record<string, unknown>
 type Checked = { ok: true; kind: ActionKind; params: Params; plan: Plan } | { ok: false; text: string }
 
-const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/ // control, zero-width and bidi characters: what the user reads is what is sent
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,99}$/
 const GH_REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\/[A-Za-z0-9._-]{1,100}$/
 const GH_THREAD = /^[A-Za-z0-9_=-]{8,100}$/
@@ -248,7 +265,7 @@ function checkReview(k: ActionKind, p: Params, az: { org: string; project: strin
 }
 
 // the table's one door: a kind, exactly its params (no others), every value checked; the plan is what the mod will send
-export type CheckOpts = { severity?: boolean } // severity: false = config review.prChecks off: a comment's severity param is dropped, the text is not prefixed
+export type CheckOpts = { severity?: boolean; batchWorkItems?: number } // batchWorkItems: the cap of a batch of work item writes (config actions.batchWorkItems; the verify step takes WI_BATCH_CAP) // severity: false = config review.prChecks off: a comment's severity param is dropped, the text is not prefixed
 // 1.0.31: a review comment may name its severity (blocker | major | minor | nit | question): the text then starts with that word, added here by script when it is missing
 const severed = (k: string, p: Params, on: boolean): Params | string => {
   if (!COMMENT_KINDS.includes(k) || p.severity === undefined) return p
@@ -387,25 +404,17 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
   }
   if (k === 'ado-workitem-create') {
     const type = typeof p.type === 'string' ? WI_TYPES.find(t => t.toLowerCase() === (p.type as string).trim().toLowerCase()) : undefined
-    const str = (key: string, max: number): string | null | undefined => {
-      if (p[key] === undefined) return undefined
-      const v = typeof p[key] === 'string' ? (p[key] as string).replace(/\r\n?/g, '\n').trim() : ''
-      return v && v.length <= max && !CONTROL.test(v.replace(/[\n\t]/g, '')) ? v : null
-    }
-    const title = str('title', 255)
-    if (!type || !title) return bad(`type must be one of ${WI_TYPES.join(', ')} and title non-empty text of at most 255 characters`)
+    if (!type) return bad(`type must be one of ${WI_TYPES.join(', ')}`)
+    const f = gatherFields(p, az.project) // 1.0.38: every field of the table (wifields.ts), named or in `fields`; the title is one of them
+    if ('error' in f) return refuse(`action ${k}: ${f.error}`)
+    if (typeof f.params.title !== 'string') return bad('title must be non-empty text of at most 255 characters')
     params.type = type
-    params.title = title
-    const ops: { op: string; path: string; value: unknown }[] = [{ op: 'add', path: '/fields/System.Title', value: title }]
-    const lines = [`${type}: ${title}`]
-    for (const [key, field, max] of [['description', 'System.Description', BODY_MAX], ['area', 'System.AreaPath', FIELD_MAX], ['iteration', 'System.IterationPath', FIELD_MAX], ['assignedTo', 'System.AssignedTo', FIELD_MAX]] as const) {
-      const v = str(key, max)
-      if (v === null) return bad(`${key} must be non-empty text of at most ${max} characters`)
-      if (v === undefined) continue
-      params[key] = v
-      ops.push({ op: 'add', path: `/fields/${field}`, value: v })
-      lines.push(`${key}: ${v}`)
-    }
+    const extra: Record<string, unknown> = {} // (the allow-listed reference names stay in `fields`, the short names are the params)
+    for (const [key, v] of Object.entries(f.params)) (NAMED_FIELDS.some(d => d.name === key) ? params : extra)[key] = v
+    if (Object.keys(extra).length) params.fields = extra
+    const title = f.params.title
+    const ops: { op: string; path: string; value: unknown }[] = [...f.ops]
+    const lines = [`${type}: ${title}`, ...f.lines.filter(l => !l.startsWith('title: '))]
     const parent = p.parent === undefined ? undefined : num('parent')
     if (parent === null) return bad('parent must be a work item number')
     if (parent !== undefined) {
@@ -428,10 +437,12 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     const repo = p.repo === undefined ? undefined : name('repo')
     if (repo === null || (prs.length && !repo) || (repo && !prs.length)) return bad('repo (a repository name) goes with links, and only with them')
     if (repo) params.repo = repo
-    const create: Plan = { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workitems/$${enc(type)}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `create a ${type} work item (${where0})`, text: lines.join('\n'), tag: 'create' }
+    const rest = lines.slice(1)
+    const one = { file: `new ${type}`, where: 'create', text: `${JSON.stringify(title)}${rest.length ? ` -> ${lineOf(rest)}` : ''}${prs.length ? ` -> then link PR ${prs.join(', ')}` : ''}` }
+    const create: Plan = { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workitems/$${enc(type)}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `create a ${type} work item (${where0})`, text: lines.join('\n'), tag: 'create', create: { org: az.org, project: az.project }, one }
     if (!prs.length) return { ok: true, kind: k, params, plan: create }
     const steps = [create, ...prs.map(pr => ({ ...linkPlan(az.base, az.org, az.project, repo!, pr, PH_NEW), tag: `link PR ${pr}` }))]
-    return { ok: true, kind: k, params, plan: { ...create, url: steps.map(s => s.url).join(' ; '), headline: `create a ${type} work item and link it to PR ${prs.join(', ')} (${where0}/${repo})`, text: `${create.text}\nthen link it to PR ${prs.join(', ')} of ${repo}`, tag: undefined, steps } }
+    return { ok: true, kind: k, params, plan: { ...create, url: steps.map(s => s.url).join(' ; '), headline: `create a ${type} work item and link it to PR ${prs.join(', ')} (${where0}/${repo})`, text: `${create.text}\nthen link it to PR ${prs.join(', ')} of ${repo}`, tag: undefined, create: undefined, steps } }
   }
   if (k === 'ado-workitem-comment' || k === 'ado-workitem-update') {
     const id = num('id')
@@ -441,23 +452,14 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
       const body = bodyOf()
       if (body === null) return bad('body must be text')
       params.body = body
-      return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workItems/${id}/comments?api-version=7.1-preview.4`, contentType: 'application/json', body: json({ text: body }), headline: `comment on work item ${id} (${az.org}/${az.project})`, text: body } }
+      return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workItems/${id}/comments?api-version=7.1-preview.4`, contentType: 'application/json', body: json({ text: body }), headline: `comment on work item ${id} (${az.org}/${az.project})`, text: body, one: { file: `WI ${id}`, where: 'comment', text: JSON.stringify(body) } } }
     }
-    const f = p.fields && typeof p.fields === 'object' && !Array.isArray(p.fields) ? (p.fields as Record<string, unknown>) : null
-    const names = f ? Object.keys(f) : []
-    if (!f || !names.length) return bad(`fields must name at least one of ${Object.keys(FIELD_NAMES).join(', ')}`)
-    const unknown = names.filter(n => !Object.prototype.hasOwnProperty.call(FIELD_NAMES, n))
-    if (unknown.length) return refuse(`action ${k}: field "${unknown[0]!.slice(0, 30)}" is not allowed (only ${Object.keys(FIELD_NAMES).join(', ')})`)
-    const fields: Record<string, string> = {}
-    for (const n of Object.keys(FIELD_NAMES)) {
-      if (!(n in f)) continue
-      const v = typeof f[n] === 'string' ? (f[n] as string).trim() : ''
-      if (!v || v.length > FIELD_MAX || CONTROL.test(v)) return bad(`field ${n} must be a non-empty string of at most ${FIELD_MAX} characters`)
-      fields[n] = v
-    }
-    params.fields = fields
-    const ops = Object.entries(fields).map(([n, value]) => ({ op: 'add', path: `/fields/${FIELD_NAMES[n]}`, value }))
-    return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${az.base}/_apis/wit/workitems/${id}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `update work item ${id} (${az.org}/${az.project})`, text: Object.entries(fields).map(([n, v]) => `${n}: ${v}`).join('\n') } }
+    // 1.0.38: state, assignedTo, tags, title, description, acceptanceCriteria, iteration, area, priority, severity and the allow-listed reference names: ONE patch, in the table's order
+    const f = gatherFields(p, az.project)
+    if ('error' in f) return refuse(`action ${k}: ${f.error}`)
+    if (!f.ops.length) return bad(`fields must name at least one field: ${fieldList()}`)
+    params.fields = f.params
+    return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${az.base}/_apis/wit/workitems/${id}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(f.ops), headline: `update work item ${id} (${az.org}/${az.project})`, text: f.lines.join('\n'), one: { file: `WI ${id}`, where: 'update', text: lineOf(f.lines) } } }
   }
   const repo = name('repo')
   const pr = num('pr')
@@ -537,10 +539,15 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   // 1.0.31: PR comments may end with exactly ONE vote / review item for the same PR (comments first, then the vote): up to COMMENT_BATCH_MAX + 1 items
   const withVote = items.length > 1 && VOTE_KINDS.includes(kindOf(items[items.length - 1])) && items.slice(0, -1).every(isComment)
   const commentsOnly = withVote || items.every(isComment)
-  const limit = withVote ? COMMENT_BATCH_MAX + 1 : commentsOnly ? COMMENT_BATCH_MAX : BATCH_MAX
-  if (items.length > limit) return refuse(`action batch holds at most ${limit} items (got ${items.length}${commentsOnly ? '' : `; only a batch of PR comments for one PR may hold up to ${COMMENT_BATCH_MAX}`})${!commentsOnly && items.some(it => VOTE_KINDS.includes(kindOf(it))) ? ` (such a batch may end with ONE vote item, ${VOTE_KINDS.join(' or ')}, as the LAST item)` : ''}: split it in two requests`)
+  // 1.0.38: a batch of ONLY work item writes (update / comment / create) may span several work items of ONE org and project: up to opts.batchWorkItems (default 30)
+  const wiOnly = !commentsOnly && items.every(it => WI_BATCH_KINDS.includes(kindOf(it)))
+  const limit = withVote ? COMMENT_BATCH_MAX + 1 : commentsOnly ? COMMENT_BATCH_MAX : wiOnly ? Math.min(WI_BATCH_CAP, Math.max(1, opts.batchWorkItems ?? WI_BATCH_DEFAULT)) : BATCH_MAX
+  if (wiOnly && items.length > limit) return refuse(`action batch holds at most ${limit} work item writes (got ${items.length}; config actions.batchWorkItems): split it in two requests of the same kind, in order`)
+  if (items.length > limit) return refuse(`action batch holds at most ${limit} items (got ${items.length}${commentsOnly ? '' : `; only a batch of PR comments for one PR may hold up to ${COMMENT_BATCH_MAX}`})${!commentsOnly ? ` (work item writes: a batch of ONLY ado-workitem-update, -comment or -create items of one org and project holds up to ${WI_BATCH_DEFAULT})` : ''}${!commentsOnly && items.some(it => VOTE_KINDS.includes(kindOf(it))) ? ` (such a batch may end with ONE vote item, ${VOTE_KINDS.join(' or ')}, as the LAST item)` : ''}: split it in two requests`)
   const co = x.continueOnError ?? p?.continueOnError
   if (co !== undefined && typeof co !== 'boolean') return refuse('action batch: continueOnError must be true or false')
+  // a state change may depend on an assignment earlier in the same batch (owntask.ts checks them in order, once): so a batch with a state change always stops at the first failure
+  if (wiOnly && co === true && items.some(it => { const q = (it as { params?: { fields?: unknown; state?: unknown } } | null)?.params; const f = q?.fields; return q?.state !== undefined || (!!f && typeof f === 'object' && Object.keys(f).some(k => /^(state|system\.state)$/i.test(k))) })) return refuse('action batch: continueOnError is not allowed in a batch that changes a state (a state change may depend on the assignment before it, and must not run when that failed): leave it out, the batch stops at the first failure')
   const cont = co ?? commentsOnly
   const checked: Extract<Checked, { ok: true }>[] = []
   for (const [i, it] of items.entries()) {
@@ -553,11 +560,17 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   }
   // (a PR <-> work item link belongs to both its PR and its work item: it can share a batch with a state change of that work item)
   const keys = (c: Extract<Checked, { ok: true }>): string[] => (c.kind === 'ado-pr-workitem-link' ? [targetOf(c.kind, c.params), targetOf('ado-workitem-update', { org: c.params.org, project: c.params.project, id: c.params.workitem })] : [targetOf(c.kind, c.params)])
-  const first = keys(checked[0]!)
+  const lc = (s: unknown): string => String(s ?? '').toLowerCase()
+  const wiScope = (c: Extract<Checked, { ok: true }>): string => `${lc(c.params.org)}/${lc(c.params.project)}`
+  const first = wiOnly ? [`Azure DevOps work items ${checked[0]!.params.org}/${checked[0]!.params.project}`] : keys(checked[0]!)
   const target = first[0]!
   for (const [i, c] of checked.entries()) {
+    if (wiOnly) {
+      if (wiScope(c) !== wiScope(checked[0]!)) return refuse(`batch item ${i + 1} is for another organisation or project (${c.params.org}/${c.params.project}; item 1 is ${checked[0]!.params.org}/${checked[0]!.params.project}): one batch is for ONE org and project, make a second request`)
+      continue
+    }
     const t = keys(c)[0]!
-    if (!keys(c).some(k => first.includes(k))) return refuse(`batch item ${i + 1} is for another target (${t}; item 1 is ${target}): one batch is for ONE PR or ONE work item, make a second request`)
+    if (!keys(c).some(k => first.includes(k))) return refuse(`batch item ${i + 1} is for another target (${t}; item 1 is ${target}): one batch is for ONE PR (or work item writes of ONE org and project, no PR in them), make a second request`)
   }
   const steps: Plan[] = checked.flatMap((c, i) => (c.plan.steps ?? [c.plan]).map(s => ({ ...s, tag: c.plan.steps ? `${i + 1} ${s.tag}` : `${i + 1}`, vote: withVote && i === checked.length - 1 ? true : undefined })))
   const n = checked.length
@@ -565,13 +578,15 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   const review = commentsOnly && (withVote || n > BATCH_MAX || checked.some(c => c.plan.anchor))
   const then = withVote ? checked[n - 1]!.plan.then : undefined // the vote item is listed last: "then: set the PR to Waiting for author"
   const nc = withVote ? n - 1 : n
-  const list: ReviewItem[] = review ? checked.slice(0, nc).map((c, i) => ({ n: i + 1, file: c.plan.anchor?.file ?? '', where: c.plan.anchor ? whereOf(c.plan.anchor) : 'PR comment', text: String(c.params.body) })) : []
-  const text = review ? `${reviewListing(list)}${then ? `\nthen: ${then}` : ''}` : checked.map((c, i) => `${i + 1}/${n} ${c.plan.headline}\n${c.plan.text}\n→ ${(c.plan.steps ?? [c.plan]).map(s => `${s.method} ${s.url}`).join(' ; ')}`).join('\n\n')
+  // work item writes (1.0.38): one numbered line per item, grouped by work item ("WI 4210 (2)": "1. update: state Active, assignedTo alice@acme.example"); the question cuts each line, the card and action-list show all of it
+  const wiList: ReviewItem[] = wiOnly ? checked.map((c, i) => ({ n: i + 1, ...(c.plan.one ?? { file: targetOf(c.kind, c.params), where: c.kind, text: c.plan.text }) })) : []
+  const list: ReviewItem[] = wiOnly ? wiList : review ? checked.slice(0, nc).map((c, i) => ({ n: i + 1, file: c.plan.anchor?.file ?? '', where: c.plan.anchor ? whereOf(c.plan.anchor) : 'PR comment', text: String(c.params.body) })) : []
+  const text = wiOnly ? reviewListing(wiList) : review ? `${reviewListing(list)}${then ? `\nthen: ${then}` : ''}` : checked.map((c, i) => `${i + 1}/${n} ${c.plan.headline}\n${c.plan.text}\n→ ${(c.plan.steps ?? [c.plan]).map(s => `${s.method} ${s.url}`).join(' ; ')}`).join('\n\n')
   return {
     ok: true,
     kind: 'batch',
     params: { items: checked.map(c => ({ kind: c.kind, params: c.params })), ...(co !== undefined || commentsOnly ? { continueOnError: cont } : {}) },
-    plan: { ...steps[0]!, url: review ? [...new Set(steps.map(s => s.url))].join(' ; ') : steps.map(s => s.url).join(' ; '), headline: `${review ? `post ${nc} review comment${nc === 1 ? '' : 's'}${then ? `, then ${then}` : ''}` : `do ${n} write${n === 1 ? '' : 's'}`} on ${target}, in this order`, text, tag: undefined, steps, cont, ...(review ? { items: list } : {}), ...(then ? { then } : {}), anchor: undefined },
+    plan: { ...steps[0]!, url: review ? [...new Set(steps.map(s => s.url))].join(' ; ') : steps.map(s => s.url).join(' ; '), headline: `${review ? `post ${nc} review comment${nc === 1 ? '' : 's'}${then ? `, then ${then}` : ''}` : `do ${n} write${n === 1 ? '' : 's'}`} on ${target}, in this order`, text, tag: undefined, steps, cont, ...(review || wiOnly ? { items: list } : {}), ...(then ? { then } : {}), anchor: undefined, create: undefined, one: undefined },
   }
 }
 // the numbered list of a review batch, grouped by file (first appearance), `cutAt` shortens each text for the question (the card shows all of it)
@@ -698,6 +713,29 @@ export async function pendingMsOf(h: Host): Promise<number> {
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN
   return (Number.isFinite(n) && n >= 0.05 && n <= 720 ? n : 24) * 3_600_000
 }
+// the config keys actions.maxPending (default 10, 1 to 30: requests one thread may have waiting for the user) and actions.batchWorkItems (default 30, 1 to 60: work item writes in one batch)
+async function cfgInt(h: Host, key: string, def: number, min: number, max: number): Promise<number> {
+  const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
+  const raw = cfg && typeof cfg === 'object' ? (cfg.actions?.[key] ?? cfg[`actions.${key}`]) : undefined
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN
+  return Number.isInteger(n) && n >= min && n <= max ? n : def
+}
+export const maxPendingOf = (h: Host): Promise<number> => cfgInt(h, 'maxPending', PENDING_MAX, 1, 30)
+export const batchWorkItemsOf = (h: Host): Promise<number> => cfgInt(h, 'batchWorkItems', WI_BATCH_DEFAULT, 1, WI_BATCH_CAP)
+// the requests of a thread that wait for the user (pending, or approved and not sent yet)
+export async function openCount(h: Host, thread: string): Promise<number> {
+  const now = await h.clock.now()
+  let open = 0
+  for (const r of await rows(h)) if (r.thread === thread && now <= r.exp && ['pending', 'approved'].includes(await stateOf(h, r, now))) open++
+  return open
+}
+// 1.0.38: what counts against which limit, said in every Azure DevOps write reply and in the action list (empty for a GitHub write): "create budget: 12 of 40 writes used (only create kinds
+// count); updates, comments and votes do not count against it; pending: 3 of 10"
+export async function limitNote(h: Host, thread: string, kind: string, params: Params, pending?: number): Promise<string> {
+  const ado = kind.startsWith('ado-') || (kind === 'batch' && (Array.isArray(params.items) ? (params.items as { kind?: unknown }[]) : []).some(i => typeof i?.kind === 'string' && i.kind.startsWith('ado-')))
+  if (!ado || thread === DESK_THREAD) return ''
+  return limitText(await budgetOf(h, thread), pending ?? (await openCount(h, thread)), await maxPendingOf(h))
+}
 // every request whose time ran out without being sent leaves the list as expired, with its reason, and the thread and the desk are told. Returns the lines.
 export async function sweepExpired(h: Host, tell?: Tell): Promise<string[]> {
   const now = await h.clock.now()
@@ -747,7 +785,7 @@ export async function withdrawByWords(h: Host, text: string, tell?: Tell): Promi
 export async function sound(h: Host, r: ActionRequest): Promise<Plan | null> {
   const want = await macOf(h, sigText(r), false)
   if (!want || want.length !== r.sig.length || want !== r.sig) return null
-  const c = checkAction({ kind: r.kind, params: r.params })
+  const c = checkAction({ kind: r.kind, params: r.params }, { batchWorkItems: WI_BATCH_CAP }) // (the config's cap is checked when the request is made)
   if (!c.ok || hashOf(renderingOf(c.plan)) !== r.hash) return null
   return c.plan
 }
@@ -876,8 +914,14 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   // 1.0.35 (adotext.ts): the Azure DevOps text rules look at the text of a PR reply / comment / description / work item comment BEFORE it is checked and signed: a known PR "#id" is written "!id" in
   // convert mode, every finding is kept on the request and shown with it (card, action-list, question). Default warn: the text is not changed.
   const kind0 = typeof a.kind === 'string' ? a.kind.trim() : ''
-  const adoChk = thread !== DESK_THREAD && kind0.startsWith('ado-') ? await checkActionText(h, thread, kind0, a.params) : null
-  const c = checkAction(adoChk ? { ...a, params: adoChk.params } : a, { severity: checkOn(cfg, 'review', 'severity') })
+  const a1 = kind0 === 'batch' && a.params === undefined && Array.isArray(a.items) ? { ...a, params: { items: a.items }, items: undefined } : a // (a batch's items may sit beside the params)
+  const adoChk = thread !== DESK_THREAD && (kind0.startsWith('ado-') || kind0 === 'batch') ? await checkActionText(h, thread, kind0, a1.params) : null
+  // 1.0.38 (owntask.ts): an assignedTo of "me" / "@me" is the signed-in Azure DevOps identity; any other value must be an identity of the organisation, looked up NOW: a value that is none
+  // is refused here, before anything is shown to the user (not as an HTTP 400 after the Approve)
+  const who = thread !== DESK_THREAD && (kind0.startsWith('ado-workitem') || kind0 === 'batch') ? await resolveAssignees(h, kind0, adoChk ? adoChk.params : a1.params).catch(() => ({ error: 'could not look up the assignee (an error while reading Azure DevOps): nothing was shown to the user; try again, or use "me"' })) : null
+  if (who && 'error' in who) return { ok: false, text: who.error }
+  const params1 = who ? who.params : adoChk ? adoChk.params : a1.params
+  const c = checkAction({ ...a1, params: params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
   if (!c.ok) return { ok: false, text: c.text }
   // 1.0.31: the PR this thread opened is the user's work: the mod never approves it (nor completes it: that kind does not exist)
   const mine = await ownApproval(h, thread, c.kind, c.params)
@@ -891,7 +935,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   }
   // only YOUR tasks are moved (owntask.ts, reads from the forge): a PR link / state change of a work item that is not assigned to the user, or for a PR the user did not create,
   // is refused here with exactly the reason, and nothing is shown to the user
-  const notMine = await checkMove(h, c.kind, c.params).catch(() => 'could not verify the owner/assignee: not moving it')
+  const notMine = await checkMove(h, c.kind, c.params, undefined, thread).catch(() => 'could not verify the owner/assignee: not moving it')
   if (notMine) return { ok: false, text: notMine }
   // a create is checked against what the task already has (workitemflow.ts): a stored work item refuses it; the closest known items are shown to the user in the card
   const dup = c.kind === 'ado-workitem-create' ? await createCheck(h, thread, c.params).catch(() => null) : null
@@ -913,15 +957,18 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
     }
     let open = 0
     for (const r of all) if (r.thread === thread && ts <= r.exp && ['pending', 'approved'].includes(await stateOf(h, r, ts))) open++
-    if (open >= PENDING_MAX) return { ok: false, text: `${thread} already has ${open} requests waiting for the user: wait for them` }
+    const maxPending = await maxPendingOf(h)
+    if (open >= maxPending) return { ok: false, text: `${thread} already has ${open} of ${maxPending} requests waiting for the user (config actions.maxPending): wait for them, or put the writes into ONE batch (up to ${await batchWorkItemsOf(h)} work item writes of one project, one approval)` }
     const base = { id: `a${ts}-${++seq}`, thread, kind: c.kind, hash, ts, exp: ts + (await pendingMsOf(h)) }
     const sig = await macOf(h, sigText(base), true)
     if (!sig) return { ok: false, text: 'no key to sign the request with' }
-    const rec: ActionRequest = { ...base, params: c.params, why, sig, ...(adoChk?.findings.length ? { ado: findingLines(adoChk.findings) } : {}) }
+    const notes = [...(who?.notes ?? []), ...(adoChk?.findings.length ? findingLines(adoChk.findings) : [])]
+    const rec: ActionRequest = { ...base, params: c.params, why, sig, ...(notes.length ? { ado: notes } : {}) }
     await save(h, [...all, rec])
     await logHistory(h, thread, { kind: 'action-request', id: rec.id, action: rec.kind, hash: checkCode(hash), target: c.plan.url, why: why || undefined })
     const v = (await viewOf(h, rec, ts))!
-    return { ok: true, text: `request ${rec.id} (${c.plan.headline}) is waiting for the user's yes at the desk`, request: v }
+    const lim = await limitNote(h, thread, rec.kind, rec.params, open + 1)
+    return { ok: true, text: `request ${rec.id} (${c.plan.headline}) is waiting for the user's yes at the desk${lim ? `. ${lim}` : ''}`, request: v }
   })
 }
 
@@ -1526,7 +1573,8 @@ const noHead = (s: Plan): boolean => {
 // a batch or a reply with a status: the writes in order, each reported (done / failed with the reason / not run). Stopped at the first failure, unless the plan says
 // `cont` (a review: a failing item is reported and the rest still run; an outcome that is unknown always stops). The anchor of an inline comment is checked
 // against the PR diff right before it goes out: an anchor that does not stand fails ITS item only.
-type Ran = { sent: Sent; progress: boolean; refused?: boolean }
+type Made = { id: number; org: string; project: string } // a work item a create step made (1.0.38: recorded as the thread's own, wilimits.ts)
+type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[] }
 async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   const steps = plan.steps!
   const parts: string[] = []
@@ -1537,6 +1585,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   let refusals = 0
   let firstHttp: { status: number; short: string } | undefined
   let made: string | undefined // the id of the work item a create step made: the link steps after it name it
+  const created: Made[] = [] // every work item the create steps made (a batch may make many)
   const anchored = steps.filter(s => s.anchor)
   const seen = anchored.length ? await verifyAnchors(readerOf(h), thread, anchored.map(s => s.anchor!)) : null
   for (const s0 of steps) {
@@ -1560,6 +1609,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
     try {
       one = refusal ? { ok: false, text: refusal === CANNOT_VERIFY ? CANNOT_VERIFY + (await azSuffix(h)) : refusal, refused: refusal !== CANNOT_VERIFY } : noHead(s) ? { ok: false, text: CANNOT_VERIFY + (await azSuffix(h)) } : s.url.includes(PH_NEW) ? { ok: false, text: 'the work item it should link has no id (the create step reported none)' } : await send(h, s)
       if (one.ok && /(^|\s)create$/.test(s0.tag ?? '')) made = one.id // a batch tags it "2 create"
+      if (one.ok && s0.create && one.id && /^\d{1,9}$/.test(one.id)) created.push({ id: Number(one.id), ...s0.create })
     } catch (e) {
       one = { ok: false, unknown: true, text: `sending failed after it may have started: ${oneLine(String((e as Error)?.message ?? e), 200)}` }
     }
@@ -1578,7 +1628,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
       parts.push(`${tag}: ${one.unknown ? 'outcome unknown' : 'failed'} (${one.text})`)
     }
   }
-  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
+  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, created, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
 }
 // ONE inline comment: its anchor is checked against the PR diff right before it goes out; an anchor that does not stand writes nothing
 async function sendAnchored(h: Host, thread: string, plan: Plan): Promise<Sent> {
@@ -1629,6 +1679,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell): Promise<{
   const { r, plan } = claim
   let sent: Sent
   let progress = false // a composite request that already wrote something is never retried as a whole (it would write twice)
+  let created: Made[] = [] // the work items this send created: recorded as the thread's own below
   try {
     // the used mark is written BEFORE the send (a crash mid-send never allows a second one); only a definite failure clears it again
     await h.store.set(usedKey(id), await h.clock.now())
@@ -1638,15 +1689,19 @@ export async function approveAction(h: Host, id: string, tell?: Tell): Promise<{
   }
   try {
     // the check right before sending: what goes out is exactly what the user saw
-    const notMine = hashOf(renderingOf(plan)) === r.hash ? await checkMove(h, r.kind, r.params, r.id).catch(() => 'could not verify the owner/assignee: not moving it') : null // (again right before the send: the assignee may have changed)
+    const notMine = hashOf(renderingOf(plan)) === r.hash ? await checkMove(h, r.kind, r.params, r.id, r.thread).catch(() => 'could not verify the owner/assignee: not moving it') : null // (again right before the send: the assignee may have changed)
     if (notMine) sent = { ok: false, text: notMine, refused: true }
     else if (hashOf(renderingOf(plan)) !== r.hash) sent = { ok: false, text: 'the text to send no longer matches its check code: nothing was sent' }
     else if (plan.steps) {
       const ran = await runSteps(h, r.thread, plan)
       sent = ran.sent
       progress = ran.progress
+      created = ran.created
       if (ran.refused) sent.refused = true
-    } else sent = plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
+    } else {
+      sent = plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
+      if (sent.ok && plan.create && sent.id && /^\d{1,9}$/.test(sent.id)) created = [{ id: Number(sent.id), ...plan.create }]
+    }
   } catch (e) {
     sent = { ok: false, unknown: true, text: `sending failed after it may have started: ${oneLine(String((e as Error)?.message ?? e), 200)}` }
   }
@@ -1662,16 +1717,18 @@ export async function approveAction(h: Host, id: string, tell?: Tell): Promise<{
   const exit: RequestExit | null = sent.ok ? { kind: 'executed', reason: `sent at ${new Date(now2).toISOString().slice(0, 16).replace('T', ' ')} UTC`, ts: now2 } : sent.unknown ? { kind: 'executed', reason: 'sent, outcome unknown', ts: now2 } : progress ? { kind: 'executed', reason: 'partly done', ts: now2 } : sent.refused ? { kind: 'withdrawn', reason: 'its anchor does not stand: nothing was written', ts: now2 } : httpFinal(sent.http) && !progress ? { kind: 'failed', reason: httpText(sent.http!), ts: now2 } : null
   const exited = exit ? await exclusive(() => markExit(h, id, exit)).catch(() => null) : null
   if (exited) await announceExit(h, exited, tell, exit!.kind === 'executed') // (an executed one announces nothing; a refused one was told below in its own words)
-  if (sent.ok || progress) await noteOwnItems(h, r, sent.text).catch(() => undefined)
+  if (created.length) await noteOwnItems(h, r, created).catch(() => undefined)
+  const lim0 = await limitNote(h, r.thread, r.kind, r.params).catch(() => '') // what counts against which limit (an Azure DevOps write): said in the reply and to the thread
+  const lim = lim0 ? ` (${lim0})` : ''
   const fb = !sent.ok && !sent.unknown && !progress && !sent.refused ? await fallbackOf(h, r).catch(() => null) : null // failed twice: the command for the user's own shell rides on the desk's answer (actionfallback.ts)
-  if (sent.ok && tell) await tell(r.thread, `The user approved your request ${id} and the desk sent it (${r.kind}): ${sent.text}. Carry on.`).catch(() => undefined)
+  if (sent.ok && tell) await tell(r.thread, `The user approved your request ${id} and the desk sent it (${r.kind}): ${sent.text}${lim}. Carry on.`).catch(() => undefined)
   if (sent.unknown && tell) await tell(r.thread, `Your request ${id} (${r.kind}) was approved and sent, but the outcome is unknown (${sent.text}). Check the target before asking again.`).catch(() => undefined)
   if (progress && !sent.ok && !sent.unknown) {
     // some writes went out, one failed, the rest did not run: the request is used (never repeated whole); the thread asks for the rest as a NEW request
     if (tell) await tell(r.thread, `Your request ${id} (${r.kind}) was approved but only partly done: ${sent.text}. Nothing is repeated: make a NEW request for what failed or did not run, if it is still needed.`).catch(() => undefined)
-    return { ok: false, text: `partly done: ${sent.text}. The request is marked used (never repeated whole); ${r.thread} was told to ask again for the rest` }
+    return { ok: false, text: `partly done: ${sent.text}. The request is marked used (never repeated whole); ${r.thread} was told to ask again for the rest${lim}` }
   }
-  if (sent.refused && /: not (moving|linking) it(?: \(say 'link WI \d+ anyway'[^)]*\))?$/.test(sent.text)) { // (the link wording ends with how to allow it once)
+  if (sent.refused && /: not (moving|linking) it(?:; items this thread created are allowed| \(say 'link WI \d+ anyway'[^)]*\))?$/.test(sent.text)) { // (the link wording ends with how to allow it once)
     if (tell) await tell(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent, nothing was written: ${sent.text}. Only the user's own tasks are moved: leave the work item as it is.`).catch(() => undefined)
     return { ok: false, text: `not sent: ${sent.text}. Nothing was written; the request is closed, ${r.thread} was told` }
   }
@@ -1683,11 +1740,11 @@ export async function approveAction(h: Host, id: string, tell?: Tell): Promise<{
   if (httpFinal(sent.http) && !progress && !sent.ok && !sent.unknown) {
     // the server refused it (HTTP 4xx / 5xx): nothing was written; the request is closed as failed (one approval sends once: no duplicate); the thread is told here and asks again with a NEW request
     if (tell && r.thread !== DESK_THREAD) await tell(r.thread, `Your request ${id} (${r.kind}) was approved but the server refused it (${httpText(sent.http!)}). Nothing was written. If it is still needed make a NEW request (the reason says what the server did not accept: fix that field first), or continue without it.`).catch(() => undefined)
-    return { ok: false, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written. The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${fb ? `\n${fb}` : ''}` }
+    return { ok: false, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written. The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${lim}${fb ? `\n${fb}` : ''}` }
   }
   if (sent.ok && r.thread === DESK_THREAD) return { ok: true, text: `posted: ${sent.text}` }
-  if (sent.ok) return { ok: true, text: `sent ${r.kind} for ${r.thread}: ${sent.text}; ${r.thread} was told` }
-  return { ok: false, text: sent.unknown ? `${sent.text}. The request is marked used (never sent twice); ${r.thread} was told` : `not sent: ${sent.text}. The request stays approved and unused until it expires (${hoursOf(r)} h after it was made): try again, or tell ${r.thread}${fb ? `\n${fb}` : ''}` }
+  if (sent.ok) return { ok: true, text: `sent ${r.kind} for ${r.thread}: ${sent.text}; ${r.thread} was told${lim}` }
+  return { ok: false, text: sent.unknown ? `${sent.text}. The request is marked used (never sent twice); ${r.thread} was told` : `not sent: ${sent.text}. The request stays approved and unused until it expires (${hoursOf(r)} h after it was made): try again, or tell ${r.thread}${lim}${fb ? `\n${fb}` : ''}` }
 }
 
 // The work items a thread OWNS (thread.json `workItems`): the ones it created through `ado-workitem-create`, and the ones its own PR was linked to
@@ -1701,18 +1758,17 @@ export async function addOwnWorkItems(h: Host, thread: string, ids: number[]): P
   const next = [...new Set([...have, ...ids])].slice(-20)
   if (next.length !== have.length) await writeJson(h, path, { ...t, workItems: next })
 }
-async function noteOwnItems(h: Host, r: ActionRequest, sentText: string): Promise<void> {
-  const items = r.kind === 'batch' ? (Array.isArray(r.params.items) ? (r.params.items as { kind: string; params: Params }[]) : []) : [{ kind: r.kind as string, params: r.params }]
-  const ids: number[] = []
-  for (const it of items) {
-    if (it.kind === 'ado-workitem-create') {
-      const m = /(?:create: done \(|^)id (\d{1,9})\b/.exec(sentText) ?? /\bid (\d{1,9})\b/.exec(sentText)
-      if (m) ids.push(Number(m[1]))
-    }
+// `made`: the ids the create steps of the send reported (1.0.38: every one of a batch, with its org and project; 1.0.37 parsed the first id out of the reply text). They are recorded as the
+// thread's own (wilimits.ts: the update / state / assign checks of owntask.ts allow them) and in thread.json `workItems`.
+async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<void> {
+  const ids = made.map(m => m.id)
+  for (const k of new Set(made.map(m => `${m.org}\n${m.project}`))) {
+    const [org, project] = k.split('\n') as [string, string]
+    await recordCreated(h, r.thread, org, project, made.filter(m => m.org === org && m.project === project).map(m => m.id))
   }
   // (only a work item the thread CREATED becomes its own here; a link to a PR, a brief or a branch name is no ownership signal)
   await addOwnWorkItems(h, r.thread, ids)
-  for (const id of ids) await setNotice(h, `ownpr:${r.thread}:wi${id}`, `${r.thread} owns work item ${id} (it created the work item): moving it to Reviewing goes out without a question when ${r.thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`).catch(() => undefined)
+  for (const id of ids.slice(-3)) await setNotice(h, `ownpr:${r.thread}:wi${id}`, `${r.thread} owns work item ${id} (it created the work item): moving it to Reviewing goes out without a question when ${r.thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`).catch(() => undefined)
 }
 
 // a thread that closed keeps no open request: each one that was still waiting leaves as withdrawn (the thread is gone: the desk is told, in a notice); its record stays
@@ -1769,13 +1825,19 @@ export async function actionListText(h: Host, tell?: Tell): Promise<string> {
   const st = await standingView(h).catch(() => null)
   const stand = st && (st.grants.length || st.rules) ? `\nstanding approvals (a request they cover is sent by the mod at once: do not ask the user again):${st.grants.map(g => `\n  ${g.id} · ${g.thread} · ${g.scope} · status changes (${g.statuses.join(', ') || 'resolve'}) · until ${new Date(g.exp).toISOString().slice(0, 16).replace('T', ' ')} UTC (or the thread closes); the user revokes it in the pane`).join('')}${st.rules ? `\n  ${st.rules} rule${st.rules === 1 ? '' : 's'} in config.json actions.standing (written by the user)` : ''}` : ''
   if (!list.length) return `no request waits for the user${exits}${stand}`
-  return `${list
-    .map(v => {
-      const head = `${v.id} · ${v.thread} · ${v.kind} · ${v.state}${v.why ? ` · why: ${cut(v.why, 160)}` : ''}`
-      const fb = v.fallback ? `\n  ${v.fallback.split('\n').join('\n  ')}` : ''
-      if (v.state === 'approved') return `${head}\n  the user approved it: call lean_thread approve-action ${v.id}${fb}`
+  const all = await rows(h)
+  const lines: string[] = []
+  for (const v of list) {
+    const head = `${v.id} · ${v.thread} · ${v.kind} · ${v.state}${v.why ? ` · why: ${cut(v.why, 160)}` : ''}`
+    const fb = v.fallback ? `\n  ${v.fallback.split('\n').join('\n  ')}` : ''
+    const r = all.find(x => x.id === v.id)
+    const lim0 = r ? await limitNote(h, v.thread, v.kind, r.params).catch(() => '') : '' // what counts against which limit (an Azure DevOps write)
+    const lim = lim0 ? `\n  limits: ${lim0}` : ''
+    if (v.state === 'approved') lines.push(`${head}\n  the user approved it: call lean_thread approve-action ${v.id}${lim}${fb}`)
+    else {
       const q = questionOf(v)
-      return `${head}\n  AskUserQuestion, question (paste it exactly): ${JSON.stringify(q.question)}\n  options (exactly these labels): ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}${fb}`
-    })
-    .join('\n')}${exits}${stand}`
+      lines.push(`${head}\n  AskUserQuestion, question (paste it exactly): ${JSON.stringify(q.question)}\n  options (exactly these labels): ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}${lim}${fb}`)
+    }
+  }
+  return `${lines.join('\n')}${exits}${stand}`
 }

@@ -21,8 +21,9 @@ import { macOf } from './reviews'
 import { parseOrigin } from './prhost'
 import type { PrHost } from './prhost'
 import { listProjects } from './projects'
-import { HUMAN_WI_STATES, STANDING_STATUSES, answerRecord, auditStatusGrants, azureGet, choiceProblem, claimAndSend, exclusive, flagGrant, flaggedGrants, hashOf, logHistory, revokeGrant, rows, setHumanGrantWriter, sound, standingLabelOf, standingView, targetOf, threadOk } from './deskactions'
+import { HUMAN_WI_STATES, STANDING_STATUSES, answerRecord, auditStatusGrants, azureGet, choiceProblem, claimAndSend, exclusive, flagGrant, flaggedGrants, hashOf, limitNote, logHistory, revokeGrant, rows, setHumanGrantWriter, sound, standingLabelOf, standingView, targetOf, threadOk } from './deskactions'
 import type { ActionKind, FlaggedGrant, Params, Plan, Via } from './deskactions'
+import { setBudgetReader } from './wilimits'
 import { recentPrompts, seenSince } from './humanprompts'
 import { SOFT_WORDS, createIn, instructionIn, revokeIn, typedApproval } from './writeinstr'
 
@@ -548,6 +549,11 @@ async function writeHumanGrant(h: Host, r: { id: string; thread: string; kind: A
   return true
 }
 setHumanGrantWriter(writeHumanGrant)
+// the create budget of a thread (wilimits.ts limitText): the writes used of its standing "create" approval; only create writes are counted (a grant of the create kind covers no other kind)
+setBudgetReader(async (h, thread) => {
+  const g = (await grantRows(h, await h.clock.now())).filter(x => x.thread === thread && x.kinds.includes('create') && x.scope.endsWith('#new')).sort((a, b) => b.ts - a.ts)[0]
+  return g ? { used: g.used, cap: g.cap } : null
+})
 
 // a request that was just made: when the user's written instruction covers it, the mod sends it at once (the same executor). null: the user is asked
 export async function runGranted(h: Host, id: string): Promise<{ sent: boolean; line: string } | null> {
@@ -575,7 +581,8 @@ export async function runGranted(h: Host, id: string): Promise<{ sent: boolean; 
   const g: WGrant = taken ?? cover.g
   const what = `${out.plan.headline}: ${out.plan.text}`
   if (!out.sent) return { sent: false, line: `sent under your instruction '${g.quote}' FAILED: ${out.text}` }
-  const line = `sent under your instruction '${g.quote}': ${what} (write ${g.used} of ${g.cap})`
+  const lim = await limitNote(h, r.thread, r.kind, r.params).catch(() => '') // an Azure DevOps write says what counts against which limit
+  const line = `sent under your instruction '${g.quote}': ${what} (write ${g.used} of ${g.cap}${lim ? `; ${lim}` : ''})`
   const now = await h.clock.now()
   const prev = await h.store.get(WSENT).catch(() => null)
   await h.store.set(WSENT, [...(Array.isArray(prev) ? prev : []), { ts: now, thread: r.thread, text: line, grant: g.id } satisfies WSent].slice(-10))
