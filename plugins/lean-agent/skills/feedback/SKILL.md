@@ -14,7 +14,8 @@ Nothing here is ever posted without an explicit yes from the user in this chat.
 1. Collect: lean-agent version (`plugin.json`), `claude --version`, what was asked, what happened, what was expected,
    and the relevant lines of `~/.lean-agent/feedback.jsonl` or a saved output. Strip user names, home paths, tokens,
    project names and ids.
-2. thread: Write the draft to `~/.lean-agent/feedback-drafts/<YYYY-MM-DD>-<slug>.md`: a title line, then Steps, Expected,
+2. thread: Write the draft to `~/.lean-agent/feedback-drafts/<YYYY-MM-DD>-<slug>.md` (your own Write, or a worker's: a NEW `.md` / `.txt`
+   file directly in that folder, 256 KB at most, never over an existing draft; the rest of `~/.lean-agent` stays off limits): a title line, then Steps, Expected,
    Actual, Environment. desk: it has no Write; show the draft text, or `send` a thread the facts to write it.
 3. Show the draft and ask whether to post it (desk: AskUserQuestion; thread: `lean_ask`). Only after a yes, and only if `gh` is
    installed (`command -v gh`), thread: `gh issue create --repo mcmadsen/lean-agent --title ... --body-file <draft>`; desk: it cannot run that, so `send` the yes and the draft path to a thread. Without `gh`,
