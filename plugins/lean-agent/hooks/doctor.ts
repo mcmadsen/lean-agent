@@ -19,6 +19,7 @@ import type { Stale } from './worktreereg'
 import { ANALYSE_CAP, GIT_MS, fromCache, peekCache, toCache } from './heavy'
 import { pruneInfoRow } from './worktreeprune'
 import { refreshSpace, spaceRows } from './worktreespace'
+import { cleanupRows } from './cleanup'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { importMcpEnv, importNote, mcpRows } from './mcpenv'
 import { deskLimitText, kTokens, lastCompaction, manualNote } from './deskcompact'
@@ -249,6 +250,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean } = {}):
   // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for (o.heavy: lean_doctor check,
   // /lean-agent-setup, the feedback export), capped and kept 5 minutes; the pane's refresh shows the kept rows and never computes them (heavy.ts)
   out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h))) // (spaceRows reads space.json only: the size warning is one grey line in the Health card too)
+  out.push(...(await cleanupRows(h))) // cleanup.ts: the last automatic pass (or the first list), one grey line from cleanup.json; nothing is computed
   out.push(...(await threadSessionRows(h).catch(() => [] as string[]))) // threadsessions.ts: stale thread sessions, session names
   out.push((await topRefusalsRow(h).catch(() => null)) ?? 'ok   no guard refusal pattern repeats') // refusals.ts: the same refusal again and again is a missing grant or command
   const staleMem = await staleMemoryCount(h).catch(() => 0) // forgewrite.ts: remembered items that describe a forge write by script (a thread gets "(retired ...)" instead)

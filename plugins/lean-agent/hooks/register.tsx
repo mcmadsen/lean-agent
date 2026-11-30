@@ -97,6 +97,7 @@ import { memoryOnPrompt } from './memoryprompt'
 import { relevantOnPrompt, triggerOnTool } from './memoryindex'
 import { memoryDoctor } from './memorydoctor'
 import { pruneWorktreesFix, worktreesStep } from './worktreeprune'
+import { cleanupReport, cleanupRunFix, cleanupTick } from './cleanup'
 import { deferOutside, noteToolUse, readLoaded } from './profile'
 import type { Loaded } from './profile'
 import { drawThreadPane, resetThreadPanes, threadOfPane } from './threadpane'
@@ -266,7 +267,7 @@ const stopTimers = () => {
 export const currentRole = () => role
 
 const DOCTOR = 'lean_doctor'
-const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget-reset', 'worktrees', 'prune-worktrees'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
+const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget-reset', 'worktrees', 'prune-worktrees', 'cleanup', 'cleanup-run'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
 // settings (configtool.ts, the config skill): the desk's only way to change ~/.lean-agent/config.json; a thread or worker never has it
 const CONFIG = 'lean_config'
 const CONFIG_SPEC = { name: CONFIG, description: 'Settings (config skill): list [group], get, set, unset, validate. A safety-loosening key changes only on the user\'s typed words.', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'get', 'set', 'unset', 'validate'] }, group: { type: 'string', description: 'list: one group' }, key: { type: 'string', description: 'get, set, unset: dotted key' }, value: { type: ['string', 'number', 'boolean', 'array'], description: 'set: the new value' } }, required: ['action'] } }
@@ -679,7 +680,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       } as any)
       await registerOnce($, {
         name: DOCTOR,
-        description: 'lean-agent doctor (the doctor skill): check (read-only), fix, migrate, stats (computed here, never read the ledger yourself), compare, export (one anonymised feedback file; never posts), mcp-env (a NON-secret variable of an MCP server), dismiss-old-desk, refusals, context, overhead, handover, memory (per scope: items, tokens, what the last sessions got, over budget), budget-reset (the all-time usage tokens start again now), worktrees (read-only: which worktrees are safe to prune), prune-worktrees (removes the safe ones; only when the user\'s own typed words ask for it).',
+        description: 'lean-agent doctor (the doctor skill): check (read-only), fix, migrate, stats (computed here, never read the ledger yourself), compare, export (one anonymised feedback file; never posts), mcp-env (a NON-secret variable of an MCP server), dismiss-old-desk, refusals, context, overhead, handover, memory (per scope: items, tokens, what the last sessions got, over budget), budget-reset (the all-time usage tokens start again now), worktrees (read-only: which worktrees are safe to prune), prune-worktrees (removes the safe ones; only when the user\'s own typed words ask for it), cleanup (read-only: what the automatic ~/.lean-agent cleanup would remove, what is protected), cleanup-run (one pass now; only when the user typed "cleanup now").',
         inputSchema: DOCTOR_SCHEMA,
         isDeferred: false,
       } as any)
@@ -827,6 +828,14 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         })
         for (const text of lines) {
           $.ui.notify(text, { key: `lean-window-${text.slice(0, 2)}` })
+          pending.push(`[lean-agent] ${text}`)
+        }
+      })
+      // the automatic cleanup of ~/.lean-agent (cleanup.ts, docs/cleanup.md): checked every 10 minutes (the first check 10 minutes after the desk started, never
+      // at the session start), a pass at most once per 24 h; the first pass only lists. One notice per pass; config cleanup.auto false stops it at the next check
+      every($, 10 * 60_000, 'desk', async host2 => {
+        for (const text of await cleanupTick(host2, { self: startDir })) {
+          $.ui.notify(text, { key: 'lean-cleanup' })
           pending.push(`[lean-agent] ${text}`)
         }
       })
@@ -1626,7 +1635,12 @@ export const register: Register = on => {
         const o = await pruneWorktreesFix(host, { self: startDir })
         return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
       }
-      return { result: 'doctor: action must be check, fix, migrate, stats, compare, export, mcp-env, dismiss-old-desk, refusals, memory, window, budget-reset, worktrees or prune-worktrees', isError: true } as any
+      if (e.action === 'cleanup') return { result: await cleanupReport(host, { self: startDir }) } as any // read-only dry run per category: what would go, size, rule, undo, what is protected (cleanup.ts)
+      if (e.action === 'cleanup-run') { // ONE pass now (the same limits as the daily one): only on the user's own recorded words "cleanup now"
+        const o = await cleanupRunFix(host, { self: startDir })
+        return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
+      }
+      return { result: 'doctor: action must be check, fix, migrate, stats, compare, export, mcp-env, dismiss-old-desk, refusals, memory, window, budget-reset, worktrees, prune-worktrees, cleanup or cleanup-run', isError: true } as any
     } catch (err) {
       return { result: `doctor failed: ${String((err as Error)?.message ?? err)}`, isError: true } as any
     }

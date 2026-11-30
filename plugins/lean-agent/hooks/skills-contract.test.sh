@@ -256,6 +256,21 @@ if [ -f "$root/../../scripts/config-table.mjs" ]; then node "$root/../../scripts
 readme_bytes=$(wc -c < "$root/../../README.md" | tr -d ' ')
 [ "$readme_bytes" -le 122880 ] || fail "README.md is $readme_bytes bytes (limit 122880 = 120 KB): move it to docs/ (see docs/development.md)"
 if [ -f "$root/../../scripts/check-doc-links.mjs" ]; then node "$root/../../scripts/check-doc-links.mjs" || fail "a relative link in README.md or docs/ is broken (see above)"; fi
+# the automatic cleanup (docs/cleanup.md): the doc names every folder row of hooks/cleanuprules.ts FOLDERS, every cleanup.* key of the registry and the safety words
+cleandoc="$root/../../docs/cleanup.md"
+if [ -d "$root/../../docs" ]; then
+  [ -f "$cleandoc" ] || fail "docs/cleanup.md is missing (the automatic cleanup: folders, rules, defaults, safety, undo)"
+  plain=$(tr -d '`' < "$cleandoc") # (the doc puts names in code spans; the table rows of FOLDERS are plain text)
+  while IFS= read -r nm; do
+    printf '%s\n' "$plain" | grep -qF -- "$nm" || fail "docs/cleanup.md does not name the folder row of hooks/cleanuprules.ts FOLDERS: $nm"
+  done < <(grep -o "{ name: '[^']*'" "$root/hooks/cleanuprules.ts" | sed "s/{ name: '//; s/'\$//")
+  for k in $(grep -o "mk('cleanup\.[A-Za-z]*'" "$root/hooks/configkeys.ts" | sed "s/mk('//; s/'\$//"); do
+    printf '%s\n' "$plain" | grep -qF -- "$k" || fail "docs/cleanup.md must name the config key $k"
+  done
+  for w in 'never --force' 'A branch is never deleted' 'only lists' 'cleanup now' 'logs/cleanup.jsonl' 'last 24 hours' 'same device'; do
+    printf '%s\n' "$plain" | grep -qF -- "$w" || fail "docs/cleanup.md must say: $w"
+  done
+fi
 # the lite thread guide (hooks/firstrequest.ts): every dropped line matches one line of templates/thread.md, the report rule stays, the guide shrinks (scripts/first-request.mjs)
 if [ -f "$root/../../scripts/first-request.mjs" ]; then node "$root/../../scripts/first-request.mjs" --check || fail "lite thread guide lines no longer match templates/thread.md (see above; hooks/firstrequest.ts LITE_DROP)"; fi
 # 1.0.31: memory is ONE store: both guides say WHEN to remember and what never goes in (the skill carries the same), and the skill is short

@@ -17,6 +17,9 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
   const claude = { handler: (_a: string[], _c: Call): { exitCode: number; stdout: string; stderr?: string } => ({ exitCode: 0, stdout: '' }) }
   const res = (p: string): string => { for (const [k, v] of links) if (p === k || p.startsWith(k + '/')) return v + p.slice(k.length); return p } // a symlink anywhere in the path, as the OS follows it
   const mtimes = new Map<string, number>() // modified time (ms) per path, for stat and list (default 0)
+  const devices = new Map<string, number>() // device number per path prefix (default 1), for `stat -c %d`
+  const du = new Map<string, number>() // KB per path, for `du -sk` (default 0)
+  const gzBad = new Set<string>() // .gz files that fail `gzip -t`
   const perms = new Map<string, { uid: number; mode: number }>() // owner and mode per file (default: uid 501 = what `id -u` answers, mode 600); chmod changes it
   const exec = { handler: null as null | ((argv: string[], c: Call) => { exitCode: number; stdout: string; stderr?: string }) } // any other command (a user's mcp-env command)
   const noWrite = new Set<string>() // folders a `cp` may not write into (read-only)
@@ -45,7 +48,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       const base = res(path).replace(/\/$/, '') + '/'
       const names = new Map<string, string>()
       for (const k of files.keys()) if (k.startsWith(base)) { const rest = k.slice(base.length); names.set(rest.split('/')[0], rest.includes('/') ? 'dir' : 'file') }
-      return [...names].map(([name, kind]) => ({ name, kind, size: 0, mtimeMs: mtimes.get(base + name) ?? 0, isLink: links.has(base + name) }))
+      return [...names].map(([name, kind]) => ({ name, kind, size: kind === 'file' ? files.get(base + name)!.length : 0, mtimeMs: mtimes.get(base + name) ?? 0, isLink: links.has(base + name) }))
     },
     run: (argv: readonly string[], init?: any) => {
       const call: Call = { argv: [...argv], cwd: init?.cwd, stdin: init?.stdin, env: init?.env, timeoutMs: init?.timeoutMs }
@@ -69,6 +72,32 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       if (c === 'mkdir') { for (const x of a.filter(y => !y.startsWith('-'))) made.add(x); return ok() }
       if (c === 'sleep') return ok()
       if (c === 'chmod') { const m = parseInt(a[0], 8); for (const x of a.slice(1)) perms.set(x, { uid: perms.get(x)?.uid ?? 501, mode: Number.isNaN(m) ? 0o600 : m }); return ok() }
+      if (c === 'stat' && a[0] === '-c' && a[1] === '%d') { // the device of a path (the cleanup's same-device check): `devices` maps a path (and what is under it) to a device number, default 1
+        const p = res(a[2])
+        if (!files.has(p) && !dirs().has(p)) return { exitCode: 1, stdout: '', stderr: 'no such file' }
+        const hit = [...devices].filter(([k]) => p === k || p.startsWith(k + '/')).sort((x, y) => y[0].length - x[0].length)[0]
+        return ok(`${hit ? hit[1] : 1}\n`)
+      }
+      if (c === 'du' && !exec.handler) { const ps = a.filter(y => !y.startsWith('-')); const kb = ps.map(p => du.get(p) ?? du.get(res(p)) ?? 0); return ok(ps.map((p, i) => `${kb[i]}\t${p}`).join('\n') + (a.includes('-c') ? `\n${kb.reduce((n, x) => n + x, 0)}\ttotal` : '') + '\n') }
+      if (c === 'find' && !exec.handler) { // the cleanup's three uses: -delete, `-mtime -N -print -quit` (the first file modified within N days), and the same with a -prune of some names
+        const p = res(a[0])
+        const under = [...files.keys(), ...dirs()].filter(k => k === p || k.startsWith(p + '/')).sort()
+        if (a.includes('-delete')) { for (const k of [...files.keys()]) if (k === p || k.startsWith(p + '/')) files.delete(k); for (const k of [...made]) if (k === p || k.startsWith(p + '/')) made.delete(k); return ok() }
+        const pruned: string[] = []
+        for (let i = 0; i < a.length; i++) if (a[i] === '-name') pruned.push(a[i + 1])
+        const n = Number(/^-(\d+)$/.exec(a[a.indexOf('-mtime') + 1] ?? '')?.[1])
+        const hit = under.find(k => !k.slice(p.length).split('/').some(seg => pruned.includes(seg)) && Number.isFinite(n) && clock.t - (mtimes.get(k) ?? 0) < n * 86_400_000)
+        return ok(hit ? hit + '\n' : '')
+      }
+      if (c === 'gzip' && !exec.handler) { // gzip -k -- FILE (keeps FILE, makes FILE.gz) and gzip -t -- FILE.gz
+        const f = a.filter(y => !y.startsWith('-')).pop()
+        if (a.includes('-t')) return files.has(f) && !gzBad.has(f) ? ok() : { exitCode: 1, stdout: '', stderr: 'not in gzip format' }
+        if (!files.has(f)) return { exitCode: 1, stdout: '', stderr: 'no such file' }
+        if (files.has(f + '.gz')) return { exitCode: 2, stdout: '', stderr: 'already exists' }
+        files.set(f + '.gz', 'GZ' + files.get(f)!.slice(0, Math.max(1, Math.floor(files.get(f)!.length / 10))))
+        return ok()
+      }
+      if (c === 'tail' && a[0] === '-c' && /^\d+$/.test(a[1] ?? '') && !exec.handler) { const t = files.get(a[2]); return t === undefined ? { exitCode: 1, stdout: '', stderr: 'no such file' } : ok(t.slice(Math.max(0, t.length - Number(a[1])))) } // the last N bytes (ASCII in the specs)
       if (c === 'stat') { // GNU form only (a macOS `stat -f` is answered "illegal option", so the BSD try fails like it does on Linux)
         const b = a[0] === '-L' ? a.slice(1) : a // -L follows a symlink: the fake's perms are per real file
         if (b[0] !== '-c') return { exitCode: 1, stdout: '', stderr: 'illegal option' }
@@ -123,7 +152,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
     on('process.run', (_: any, e: any) => ({ value: impl.run(e.argv, e.init) }))
   }
   if (on) on('clock.now', () => ({ value: clock.t }))
-  return { host, store, files, links, mtimes, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
+  return { host, store, files, links, mtimes, devices, du, gzBad, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
 }
 
 // An auditor's LEAN-AUDIT line carries the sha256 of the text it was given. The specs' lines are written without it: this adds the
