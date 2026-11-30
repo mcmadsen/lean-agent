@@ -27,6 +27,7 @@ import type { Host } from './state'
 import { macOf } from './reviews'
 import { sha256 } from './sha'
 import { azureToken, joinPages, oneLine } from './prhost'
+import { azSuffix } from './azlogin'
 import { typedApproval } from './writeinstr'
 import { setNotice } from './notices'
 import { holdCovered } from './sendhold'
@@ -1557,7 +1558,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
     const s = s1.url.includes(PH_NEW) ? { ...s1, url: made ? s1.url.split(PH_NEW).join(made) : s1.url } : s1
     let one: Sent
     try {
-      one = refusal ? { ok: false, text: refusal, refused: refusal !== CANNOT_VERIFY } : noHead(s) ? { ok: false, text: CANNOT_VERIFY } : s.url.includes(PH_NEW) ? { ok: false, text: 'the work item it should link has no id (the create step reported none)' } : await send(h, s)
+      one = refusal ? { ok: false, text: refusal === CANNOT_VERIFY ? CANNOT_VERIFY + (await azSuffix(h)) : refusal, refused: refusal !== CANNOT_VERIFY } : noHead(s) ? { ok: false, text: CANNOT_VERIFY + (await azSuffix(h)) } : s.url.includes(PH_NEW) ? { ok: false, text: 'the work item it should link has no id (the create step reported none)' } : await send(h, s)
       if (one.ok && /(^|\s)create$/.test(s0.tag ?? '')) made = one.id // a batch tags it "2 create"
     } catch (e) {
       one = { ok: false, unknown: true, text: `sending failed after it may have started: ${oneLine(String((e as Error)?.message ?? e), 200)}` }
@@ -1583,9 +1584,9 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
 async function sendAnchored(h: Host, thread: string, plan: Plan): Promise<Sent> {
   const seen = await verifyAnchors(readerOf(h), thread, [plan.anchor!])
   const bad = seen.refusals[0]
-  if (bad) return { ok: false, text: bad, refused: bad !== CANNOT_VERIFY }
+  if (bad) return { ok: false, text: bad === CANNOT_VERIFY ? CANNOT_VERIFY + (await azSuffix(h)) : bad, refused: bad !== CANNOT_VERIFY } // (1.0.36: when the Azure login is what failed, the text says so: azlogin.ts)
   const s = withHead(plan, seen.heads, seen.infos[0])
-  return noHead(s) ? { ok: false, text: CANNOT_VERIFY } : send(h, s)
+  return noHead(s) ? { ok: false, text: CANNOT_VERIFY + (await azSuffix(h)) } : send(h, s)
 }
 const resultOf = (out: string, urlField: string): string => {
   try {

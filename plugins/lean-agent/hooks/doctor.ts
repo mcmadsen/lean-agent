@@ -30,6 +30,7 @@ import { retireMemory, staleMemoryCount } from './forgewrite'
 import { memoryRow } from './memorydoctor'
 import { doctorRow as reportRuleRow } from './endnudge'
 import { authRows } from './authwatch'
+import { azRows } from './azlogin'
 
 export const OLD_LABEL = 'com.lean-agent.up'
 export const DESK_LABEL = 'com.lean-agent.desk'
@@ -249,6 +250,7 @@ export async function check(h: Host, root: string): Promise<string[]> {
   if (mcp.length) out.push(...mcp)
   else out.push('ok   no MCP server config references an unset variable')
   out.push(...(await authRows(h).catch(() => [] as string[]))) // threads that cannot run because the login does not work (authwatch.ts): the finding and its fix
+  out.push(...(await azRows(h).catch(() => [] as string[]))) // the Azure DevOps login expired (azlogin.ts, 1.0.36): the finding, the threads waiting on it and the fix
   out.push(...(await reportRuleRow(h).catch(() => 'ok   report rule: injected (threads)')).split('\n')) // endnudge.ts: the counters of the end-nudge, + one FIX row per thread that ended its turns at once, with the reason (turnreason.ts)
   const imp = await importNote(h, home).catch(() => null)
   if (imp) out.push(`ok   ${imp}`)

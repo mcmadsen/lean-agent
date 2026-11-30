@@ -6,6 +6,7 @@
 // this function's memory only: it goes to curl on STDIN (`-H @-`, never argv, so not in a process list) and is scrubbed from every error.
 import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
+import { azFailed, azWorked } from './azlogin'
 
 export const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798'
 export const MAX_PRS = 30
@@ -175,7 +176,11 @@ export const oneLine = (s: string, n = 200) => s.replace(/\s+/g, ' ').trim().sli
 export async function azureToken(h: Host): Promise<{ token: string } | { error: string }> {
   const tok = await sh(h, ['az', 'account', 'get-access-token', '--resource', AZURE_DEVOPS_RESOURCE, '--query', 'accessToken', '--output', 'tsv'])
   const token = tok.out.trim()
-  if (!tok.ok || !token) return { error: `az could not give an access token for Azure DevOps (${oneLine(tok.err, 120)}): az login` }
+  if (!tok.ok || !token) {
+    await azFailed(h, tok.err) // 1.0.36: an expired login is one fact for the desk (azlogin.ts): the alert, the Health finding, the wake when it works again
+    return { error: `az could not give an access token for Azure DevOps (${oneLine(tok.err, 120)}): az login` }
+  }
+  await azWorked(h)
   return { token }
 }
 
@@ -276,7 +281,10 @@ async function fromGithub(h: Host, repo: string, host: Extract<PrHost, { kind: '
 async function fromAzure(h: Host, host: Extract<PrHost, { kind: 'azure' }>, n: number, last: number, base: string, notes: string[]): Promise<Fetched | string> {
   const flags = azureFlags(host)
   const who = await sh(h, ['az', 'account', 'show', '--query', 'user.name', '--output', 'tsv'])
-  if (!who.ok || !who.out.trim()) return `prs: az is not logged in or not installed (${oneLine(who.err, 120)}): az login`
+  if (!who.ok || !who.out.trim()) {
+    await azFailed(h, who.err)
+    return `prs: az is not logged in or not installed (${oneLine(who.err, 120)}): az login`
+  }
   const owner = who.out.trim()
   const row = (x: any): PrRow => ({ n: Number(x.pullRequestId), title: str(x.title), target: str(x.targetRefName).replace(/^refs\/heads\//, ''), url: undefined })
   let prs: PrRow[] = []

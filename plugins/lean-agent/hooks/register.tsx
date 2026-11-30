@@ -55,6 +55,8 @@ import { announceRotation, rotateLedger } from './ledger'
 import { takeNotice } from './notices'
 import { withReportRule } from './endnudge'
 import { authTick } from './authwatch'
+import { azTick, azThread } from './azlogin'
+import { azureToken } from './prhost'
 import { addTurnError, emptyFacts, factsOf, recordTurn, stopFailureText } from './turnreason'
 import type { TurnFacts } from './turnreason'
 import { noteSynthAtTurnEnd, noteToolResult } from './synthline'
@@ -748,6 +750,14 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         const notes = await authTick(host2, { restart: (id, why) => leanThread(host2, $.plugin.root, { action: 'auto-restart', tN: id, reason: why, force: true }) })
         for (const n of notes) {
           $.ui.notify(n.text, { key: 'lean-auth-login' })
+          pending.push(`[lean-agent] ${n.text}`)
+        }
+      })
+      // the Azure DevOps login (azlogin.ts, 1.0.36): ONE alert when a token request failed with an expired login, the threads waiting on it, ONE "az works again: continue" each when a token works
+      every($, 30_000, 'desk', async host2 => {
+        const notes = await azTick(host2, { send: (id, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: id, text, internal: true }), probe: () => azureToken(host2) })
+        for (const n of notes) {
+          $.ui.notify(n.text, { key: 'lean-az-login' })
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
@@ -1536,9 +1546,9 @@ export const register: Register = on => {
         if (String(e.command ?? '').trim()) throw new Error('give either command or ci, not both')
         if (!e.ci || typeof e.ci !== 'object' || Array.isArray(e.ci)) throw new Error('ci is an object {host, ...}')
         const r = await runCi(hostOf($), e.ci)
-        return { result: r.text, ...(r.failed ? { isError: true as const } : {}) } as any
+        return { result: r.failed ? await azThread(hostOf($), role.id, r.text) : r.text, ...(r.failed ? { isError: true as const } : {}) } as any
       } catch (err) {
-        const why = `lean_run refused: ${String((err as Error)?.message ?? err)}`
+        const why = await azThread(hostOf($), role.id, `lean_run refused: ${String((err as Error)?.message ?? err)}`)
         await logRefusal(hostOf($), { role: 'thread', rule: 'run-refused', text: why, tool: RUN, thread: role.id, version: VERSION })
         return { result: why, isError: true } as any
       }
@@ -1551,7 +1561,7 @@ export const register: Register = on => {
         const r = await runGet(hostOf($), e.get)
         return { result: r.text } as any
       } catch (err) {
-        const why = `lean_run refused: ${String((err as Error)?.message ?? err)}`
+        const why = await azThread(hostOf($), role.id, `lean_run refused: ${String((err as Error)?.message ?? err)}`)
         await logRefusal(hostOf($), { role: 'thread', rule: 'run-refused', text: why, tool: RUN, thread: role.id, version: VERSION })
         return { result: why, isError: true } as any
       }
@@ -1562,7 +1572,7 @@ export const register: Register = on => {
         if (String(e.command ?? '').trim() || e.ci !== undefined || e.get !== undefined) throw new Error('give one of command, ci, get, pr-guide or pr-changes')
         return { result: await runPrGuide(hostOf($), role.id, e['pr-guide'], e.cwd) } as any
       } catch (err) {
-        const why = `lean_run refused: ${String((err as Error)?.message ?? err)}`
+        const why = await azThread(hostOf($), role.id, `lean_run refused: ${String((err as Error)?.message ?? err)}`)
         await logRefusal(hostOf($), { role: 'thread', rule: 'run-refused', text: why, tool: RUN, thread: role.id, version: VERSION })
         return { result: why, isError: true } as any
       }
@@ -1573,7 +1583,7 @@ export const register: Register = on => {
         if (String(e.command ?? '').trim() || e.ci !== undefined || e.get !== undefined) throw new Error('give one of command, ci, get or pr-changes')
         return { result: await runPrChanges(hostOf($), role.id, e['pr-changes']) } as any
       } catch (err) {
-        const why = `lean_run refused: ${String((err as Error)?.message ?? err)}`
+        const why = await azThread(hostOf($), role.id, `lean_run refused: ${String((err as Error)?.message ?? err)}`)
         await logRefusal(hostOf($), { role: 'thread', rule: 'run-refused', text: why, tool: RUN, thread: role.id, version: VERSION })
         return { result: why, isError: true } as any
       }
@@ -1590,7 +1600,7 @@ export const register: Register = on => {
       await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', r.exit, r.body.split('\n')[0] ?? '') // the commit this run was on (a PR without a green run opens as a draft)
       return { result: runText(r), ...(r.exit === 0 ? {} : { isError: true as const }) } as any
     } catch (err) {
-      const why = `lean_run refused: ${String((err as Error)?.message ?? err)}`
+      const why = await azThread(hostOf($), role.id, `lean_run refused: ${String((err as Error)?.message ?? err)}`)
       await logRefusal(hostOf($), { role: 'thread', rule: 'run-refused', text: why, tool: RUN, thread: role.id, version: VERSION })
       return { result: why, isError: true } as any
     }
