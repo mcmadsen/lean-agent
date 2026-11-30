@@ -23,10 +23,11 @@ import { modSending } from './modsend'
 import { forcedPrDenial, isForce } from './forcepr'
 import { agentWindowDenial, threadPriority } from './throttle'
 import { budgetFile, budgetRefusal } from './budgetthread'
+import { draftRefusal, learnsRules, namesPath, rulePathsIn, rulesTarget } from './ownwrite'
 
 export type Ctx = { role: Role; cwd: string; agentType?: string; agentId?: string; version?: string; root?: string } // agentType/agentId: set inside a subagent loop; root: the plugin's folder (agents/*.md)
 export type Call = { tool: string; [k: string]: any }
-export type Grants = { edit?: string[]; cmds?: string[]; mcp?: string[]; mcpWrite?: string[]; job?: string; chars?: number }
+export type Grants = { edit?: string[]; cmds?: string[]; mcp?: string[]; mcpWrite?: string[]; job?: string; chars?: number; rules?: string[] /* project rule files the brief names (ownwrite.ts) */ }
 type GrantRec = Grants & { call: string; type?: string; at?: number; sid?: string }
 type GrantDoc = { pending: GrantRec[]; agents: Record<string, GrantRec>; ended?: Record<string, GrantRec> } // ended: a subagent that stopped; a resumed one (same id) takes its grant back
 export const GRANT_TTL_MIN = 120
@@ -365,7 +366,7 @@ export async function grantsFile($: Host, role: Role): Promise<string> {
 export function parseGrants(prompt: unknown): Grants {
   const t = typeof prompt === 'string' ? prompt : ''
   const list = (key: string) => [...t.matchAll(new RegExp(`^\\s*-{0,2}${key}\\s*[:=]\\s*(.+)$`, 'gim'))].flatMap(m => m[1]!.split(',')).map(x => x.trim().replace(/^["'`]|["'`]$/g, '')).filter(Boolean)
-  return { edit: list('allow-edit').filter(x => x.startsWith('/') || x === '~' || x.startsWith('~/')), cmds: list('allow-cmd'), mcp: list('allow-mcp'), mcpWrite: list('allow-mcp-write'), ...(jobOf(t) ? { job: jobOf(t)! } : {}) }
+  return { edit: list('allow-edit').filter(x => x.startsWith('/') || x === '~' || x.startsWith('~/')), cmds: list('allow-cmd'), mcp: list('allow-mcp'), mcpWrite: list('allow-mcp-write'), ...(jobOf(t) ? { job: jobOf(t)! } : {}), ...(rulePathsIn(t).length ? { rules: rulePathsIn(t) } : {}) }
 }
 // does the brief carry anything the guard must remember for the subagent it starts (a grant or a job type)?
 // (allow-edit / allow-cmd lines are accepted and ignored: workers and readers need no grant for them)
@@ -376,7 +377,7 @@ export function pathsOf(prompt: unknown): string[] {
   const found = [...(parseGrants(t).edit ?? []), ...[...t.matchAll(/(?:^|[\s`'"(=:,])((?:~|\/)[\w.@+\-/]*[\w@+\-/])/g)].map(m => m[1]!)]
   return [...new Set(found.filter(p => (p.startsWith('~/') || p.startsWith('/')) && p.split('/').filter(Boolean).length >= 2))].slice(0, 12)
 }
-export const hasGrants = (g: Grants): boolean => !!(g.mcp?.length || g.mcpWrite?.length || g.job)
+export const hasGrants = (g: Grants): boolean => !!(g.mcp?.length || g.mcpWrite?.length || g.job || g.rules?.length)
 
 let chain: Promise<unknown> = Promise.resolve()
 function locked<T>(f: () => Promise<T>): Promise<T> {
@@ -411,7 +412,7 @@ export const sweepGrants = ($: Host, role: Role, o: GrantOpts = {}): Promise<voi
 
 export function recordGrant($: Host, role: Role, call: string, type: string | undefined, g: Grants, o: GrantOpts = {}): Promise<void> {
   return mutate($, role, o, (d, now) => {
-    d.pending.push({ call, type, at: now, ...(o.sid ? { sid: o.sid } : {}), edit: [], cmds: [], mcp: g.mcp ?? [], mcpWrite: g.mcpWrite ?? [], ...(g.job ? { job: g.job } : {}), ...(g.chars ? { chars: g.chars } : {}) })
+    d.pending.push({ call, type, at: now, ...(o.sid ? { sid: o.sid } : {}), edit: [], cmds: [], mcp: g.mcp ?? [], mcpWrite: g.mcpWrite ?? [], ...(g.job ? { job: g.job } : {}), ...(g.rules?.length ? { rules: g.rules } : {}), ...(g.chars ? { chars: g.chars } : {}) })
   })
 }
 
@@ -803,13 +804,13 @@ async function searchOk($: Host, ctx: Ctx, w: string[], roots: string[], first =
 type Refusal = { prog: string; why: string }
 const WHY_CMD = 'not a built-in read-only command'
 const WHY_ARGS = 'a flag that writes or runs a program, a path outside the allowed folders, or a missing operand / -n'
-const WHY_SHELL = (more: boolean) => `redirect, ;, &&, ||, substitution, ${more ? '' : 'glob, '}& or another shell form is not allowed${more ? ' (allowed: 2>/dev/null, and a glob that stays inside the allowed folders)' : ''}`
+const WHY_SHELL = (more: boolean) => `redirect, ;, &&, ||, substitution, ${more ? '' : 'glob, '}& or another shell form is not allowed${more ? ' (allowed: 2>/dev/null, 2>&1, a leading ~/, a pipe between allowed commands, and a glob that stays inside the allowed folders)' : ''}`
 // the first word as a name (`npm`, `/usr/bin/ls`): leading name characters only, so no argument, variable or substitution is echoed
 const progName = (word: string | undefined): string => (/^[A-Za-z0-9_.+/-]{1,40}/.exec(word ?? '')?.[0] ?? '?')
 async function builtinReadOnly($: Host, ctx: Ctx, c: string): Promise<Refusal | null> {
   const git = builtinGit(ctx.agentType)
   const more = builtinMore(ctx.agentType)
-  const segs = plainPipeline(c, more ? { glob: true, devnull: true } : {}) // readers and the reviewer: unquoted globs (checked in globOk) and 2>/dev/null
+  const segs = plainPipeline(c, more ? { glob: true, devnull: true, home: await homeDir($) } : {}) // readers, the reviewer and the auditor: unquoted globs (checked in globOk), 2>/dev/null, 2>&1 and a leading ~/
   if (!git.length) return { prog: progName(segs?.[0]?.[0] ?? c.trim().split(/\s+/)[0]), why: WHY_CMD }
   if (!segs) return { prog: progName(c.trim().split(/[\s|;&<>]/)[0]), why: WHY_SHELL(more) }
   const roots = await cRoots($, ctx)
@@ -1051,7 +1052,7 @@ async function leanStateShell($: Host, c: string, own?: string): Promise<string 
   // (a path that climbs out of scratch with `..` is not scratch)
   const c2 = own ? c.replace(new RegExp(`(?:${alts})/threads/${esc(own)}/scratch(?![\\w.-])([^\\s;&|<>"']*)`, 'g'), (all, rest: string) => (rest.includes('..') ? all : '')) : c
   const names = c2.includes(lean) || /(~|\$HOME|\$\{HOME\})\/\.lean-agent\b/.test(c2)
-  const m = names ? /(config\.json|projects\.json|grants[\w.-]*|approvals[\w.-]*|\/reviews\b|\/threads\/)/.exec(c2) : null
+  const m = names ? /(config\.json|projects\.json|grants[\w.-]*|approvals[\w.-]*|\/reviews\b|\/threads\/|\/feedback-drafts\b)/.exec(c2) : null // (1.0.36: a draft is created with Write, never by a shell redirect, cp, mv or rm: ownwrite.ts)
   if (!m) return null
   const u = UNQUOTED(c2)
   const writes =
@@ -1074,9 +1075,22 @@ export function statePattern(rel: string): string {
   const ext = /\.([A-Za-z0-9]{1,8})$/.exec(base)?.[1]
   return ext ? `*.${ext}` : 'other'
 }
+// a project rules file (<home>/<project>/rules/*.md) is content the user asked for: the worker's own brief names that exact path, or the thread's brief does, or the thread
+// is a review-learn / compare thread (its brief names the skill)
+async function rulesBriefed($: Host, ctx: Ctx, abs: string, home: string, own: string): Promise<boolean> {
+  const real = async (p: string) => resolve($, p.startsWith('~/') ? `${home}/${p.slice(2)}` : p, ctx.cwd)
+  const named = [...((await grantFor($, ctx).catch(() => ({}) as Grants)).rules ?? [])]
+  if (own) {
+    const brief = String(await $.fs.read(`${threadsDir(home)}/${own}/brief.md`).catch(() => ''))
+    if (learnsRules(brief)) return true
+    named.push(...rulePathsIn(brief))
+  }
+  for (const p of named) if ((await real(p).catch(() => '')) === abs || namesPath([p], abs, home)) return true
+  return false
+}
 // lean-agent's own state under the lean home: refused for a worker's edit (and a shell write); worktrees and the thread's own folder are not
 const scratchHint = (lean: string, own: string) => `use <thread folder>/scratch for notes and drafts${own ? ` (${lean}/threads/${own}/scratch)` : ''}`
-async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit'): Promise<string | null> {
+async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?: Call): Promise<string | null> {
   const home = await homeDir($)
   const own = ctx.role.kind === 'thread' ? ctx.role.id : ''
   for (const lean of new Set([norm(leanDir(home)), norm(await realPath($, leanDir(home)))])) {
@@ -1085,6 +1099,16 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit'): P
     if (/^\/worktrees\//.test(rel)) return null
     const th = /^\/threads\/([^/]+)\/(.*)$/.exec(rel)
     if (th && own && th[1] === own && !/^(grants\.json$|approvals|reviews(\/|$))/.test(th[2]!)) return null
+    // 1.0.36 (ownwrite.ts): a NEW feedback draft (Write only, never over a file, <= 256 KB) and a project rules file the briefs name
+    if (/^\/feedback-drafts(\/|$)/.test(rel)) {
+      const content = typeof e?.content === 'string' ? new TextEncoder().encode(e.content).length : null
+      const exists = await $.fs.exists(abs).catch(() => true)
+      const why = draftRefusal(rel, tool, exists, content)
+      if (!why) return null
+      return `lean-agent: ${abs}: ${why}${tried(`${tool} lean state feedback-drafts`)}`
+    }
+    const rule = rulesTarget(rel)
+    if (rule && (await rulesBriefed($, ctx, abs, home, own))) return null
     const mine = !!th && !!own && th[1] === own
     return `lean-agent: ${abs} is lean-agent's own state (settings, grants, approvals, review records, other threads): a worker never edits it; ${scratchHint(lean, own)}; report the rest to the thread${tried(`${tool} ${mine ? 'thread folder' : 'lean state'} ${statePattern(rel)}`)}`
   }
@@ -1136,7 +1160,7 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
     if (!raw) return 'lean-agent: edit without a path'
     const p = await resolve($, raw, ctx.cwd)
     if (SETTINGS_PATH.test(p)) return `lean-agent: ${p} holds permissions or settings: a worker never edits it; report it to the thread`
-    return await leanStateDenial($, ctx, p, String(e.tool))
+    return await leanStateDenial($, ctx, p, String(e.tool), e)
   }
   return null
 }

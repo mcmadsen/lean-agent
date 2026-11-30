@@ -151,6 +151,8 @@ export const REGISTRY: readonly Entry[] = [
   mk('window.throttleAbove', 'number', 70, 'budget', 'now', ['budgetcfg.ts', 'throttle.ts'], 'Percent of the 5 h window above which new agents run on haiku and low-priority threads wait (100 = off).', { min: 1, max: 100, flat: true }),
   mk('window.blockAbove', 'number', 92, 'budget', 'now', ['budgetcfg.ts', 'throttle.ts'], 'Percent of the 5 h window above which no new thread or reviewer starts (priority urgent excepted).', { min: 1, max: 100, flat: true }),
   mk('window.capFiveHourPct', 'number', null, 'budget', 'now', ['budgetcfg.ts', 'throttle.ts'], 'Your own cap in percent of the 5 h window: at it all new work is held until the window resets (none by default).', { min: 1, max: 100, flat: true }),
+  mk('window.capWeeklyPct', 'number', null, 'budget', 'now', ['budgetcfg.ts', 'weeklycap.ts'], 'Your own cap in percent of the 7 day window: at it no new thread, agent or reviewer starts (priority urgent excepted) and running threads checkpoint once (none by default).', { min: 1, max: 100, flat: true }),
+  mk('deliver.keepBackup', 'boolean', true, 'other', 'now', 'deliverledger.ts', 'When deliver overwrites a file at your word, keep the old one next to it as <name>.bak (false: no copy).'),
   mk('window.holdAbove', 'number', 85, 'budget', 'now', 'windows.ts', 'Percent of the usage window above which starting a thread warns and holds.', { min: 1, max: 100 }),
   mk('toolResultChars', 'number', 20000, 'other', 'now', 'cap.ts', 'Largest tool result kept whole, in characters (0 = no cut).', n(2000, { int: true, zero: true })),
   mk('refusals.repeat', 'number', 3, 'other', 'now', 'refusals.ts', 'How often one refusal pattern repeats before the doctor names it.', n(2, { int: true })),

@@ -57,6 +57,7 @@ import { briefLint, freeText, lintRoots } from './briefsize'
 import { ctxOf, decide, keepText, notKeepText, overText, readContext, resumedText, threadLimits, threadLimitsFor } from './threadcontext'
 import { askText, findText, reportText } from './threadask'
 import { holdWarning } from './windows'
+import { parseWeekly, windowShort } from './weeklycap'
 import { newWorkGate, priorityOf, threadPriority, throttleLine } from './throttle'
 import { budgetFile, budgetLevel, budgetOf, budgetText, limitReply, parseBudget, parseTokens, threadTotals } from './budgetthread'
 import { briefLintLine, isForgeWrite } from './forgewrite'
@@ -85,6 +86,7 @@ export type Thread = {
   windowParked?: boolean // parked BY SCRIPT because the 5h window was hot (budgettick.ts): resumed by script when it is below the line again, never a user's park
   tokenLimit?: number // lean_thread limit tN <tokens>: this thread's own hard context limit (threadcontext.ts threadLimitsFor), 40k-200k
   budgetTokens?: number // lean_thread budget tN <tokens>: this thread's own soft budget in usage tokens (budgetthread.ts), over config threads.softTokens
+  weeklyUntil?: number // lean_thread budget tN weekly 97: wrapped up (told to checkpoint and report, then parked) when the 7-day window reaches this percent (weeklycap.ts, weeklytick.ts)
   model?: string // haiku | sonnet | opus, as started (a resume keeps the session's saved options)
   effort?: string // low | medium | high
   restarts?: Restart[] // the model / effort / time of each session start and restart, newest last, at most 20 (restartmodel.ts)
@@ -306,6 +308,16 @@ async function save(h: Host, home: string, t: Thread): Promise<void> {
   const ids = [...(Array.isArray(disk?.sids) ? disk!.sids : []), ...(t.sids ?? [])].filter((x): x is string => typeof x === 'string')
   const running = disk?.running && typeof disk.running === 'object' ? { running: disk.running as Thread['running'] } : {}
   await writeJson(h, file, { ...t, ...running, ...(ids.length ? { sids: [...new Set(ids)].slice(-20) } : {}) })
+}
+// `budget tN weekly 97` / `limit tN weekly 97` / `weekly off` (weeklycap.ts): the thread is wrapped up when the 7-day window reaches that percent
+async function weeklyUntilReply(h: Host, home: string, t: Thread, id: string, wk: NonNullable<ReturnType<typeof parseWeekly>>): Promise<Out> {
+  if ('error' in wk) return err(wk.error)
+  if (wk.weekly === null) delete t.weeklyUntil
+  else t.weeklyUntil = wk.weekly
+  await save(h, home, t)
+  await writeJson(h, `${tpath(home, id)}/weekly.json`, {}) // a new percent is acted on again, whatever an earlier one did
+  const now = await windowShort(h)
+  return { ok: true, text: wk.weekly === null ? `${id}: no weekly stop (${now})` : `${id}: wrapped up (checkpoint, report, park) when the 7-day window reaches ${wk.weekly}%; now ${now}. "budget ${id} weekly off" removes it`, data: { weeklyUntil: wk.weekly } }
 }
 
 // After a start, the new session's mod says which lean-agent code it loaded (thread.json `running`, written at its session start, a few
@@ -1555,6 +1567,8 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return { ok: true, text: `${id} parked` }
         }
         case 'limit': { // `limit tN <tokens>` (text): this thread's own hard context limit, 40k-200k; "off" removes it (budgetthread.ts)
+          const wk = parseWeekly(i.text) // `limit tN weekly 97` (1.0.36): the same as `budget tN weekly 97`
+          if (wk) return await weeklyUntilReply(h, home, t, id, wk)
           const v = parseTokens(i.text)
           if (typeof v === 'string') return err(v)
           if (v === null) delete t.tokenLimit
@@ -1563,6 +1577,8 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return { ok: true, text: limitReply(id, v, await readConfig(h, home).catch(() => ({}))), data: { tokenLimit: v } }
         }
         case 'budget': { // `budget tN <tokens>` (text): this thread's own soft budget in usage tokens (2m, 500k); 0 = none for it, "off" = config threads.softTokens again (budgetthread.ts)
+          const wk = parseWeekly(i.text) // `budget tN weekly 97` (1.0.36): until the 7-day window is at 97%: wrapped up and parked (weeklycap.ts)
+          if (wk) return await weeklyUntilReply(h, home, t, id, wk)
           const v = parseBudget(i.text)
           if (typeof v === 'string') return err(v)
           if (v === null) delete t.budgetTokens
@@ -1573,6 +1589,14 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const b = await budgetOf(h, t)
           const spent = (await threadTotals(h).catch(() => ({}) as Record<string, number>))[id] ?? 0 // this thread's OWN usage tokens (usage.ts)
           return { ok: true, text: b === null ? `${id}: no soft budget (used ${fmtTokens(spent)} tokens)` : `${id}: soft budget ${fmtTokens(b)} usage tokens${v === null ? ' (config threads.softTokens)' : ''}, used ${budgetText(spent, b)}: a nudge at 80%, a desk notice at 100% (the thread goes on; only config threads.hardTokens stops it); "budget ${id} off" uses the shared one`, data: { budgetTokens: v } }
+        }
+        case 'weekly-park': { // (the desk's tick, weeklytick.ts: a thread told to wrap up at its weekly percent has reported: it is parked and the wish is spent)
+          if (t.state !== 'open') return err(`${id} is ${t.state}: left as it is`)
+          t.state = 'parked'
+          delete t.weeklyUntil
+          await save(h, home, t)
+          await clearPendingMarkers(h, home, id)
+          return { ok: true, text: `${id} parked (weekly window)` }
         }
         case 'window-park': { // (the desk's tick, budgettick.ts: a hot 5h window parks the threads with priority low; the user's parks are never marked)
           if (t.state !== 'open' || t.priority !== 'low') return err(`${id} is not an open thread with priority low`)

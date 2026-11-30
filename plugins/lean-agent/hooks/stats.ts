@@ -14,6 +14,7 @@ import { isRunning, parseAgents } from './threads'
 import { capStats } from './cap'
 import { windowLine } from './windows'
 import { throttleLine, windowState } from './throttle'
+import { windowShort } from './weeklycap'
 import { budgetLine, budgetOf, threadTotals } from './budgetthread'
 import { KINDS, allTimeUsage, rawOfAgg, rawOfRow, threadCreated, tokenCaps, usageTokens, weightsOf, windowUsage } from './usage'
 import type { Raw, Weights } from './usage'
@@ -73,9 +74,12 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   }
   const td = ro.days[today]
   const out: string[] = []
-  out.push(await windowLine(h)) // the plan windows lead: "5h window: 78% used, resets 14:20 (in 1h 13m) | 7d: 41% (snapshot 3 min old)"
+  const short = await windowShort(h, true)
+  if (short) out.push(short) // 1.0.36: the short read leads: "5h 94% (resets 13:20) | 7d 65% (resets Mon 09:00)" (weeklycap.ts; also `lean_doctor window`)
+  out.push(await windowLine(h)) // the plan windows: "5h window: 78% used, resets 14:20 (in 1h 13m) | 7d: 41% (snapshot 3 min old)"
   out.push(`lean-agent stats: last ${n} day(s) to ${today}`)
-  if ((await windowState(h)).level !== 'ok') out.push(await throttleLine(h)) // "5h window 74%: throttled above 70%: new agents haiku only, ..." (throttle.ts)
+  const ws = await windowState(h)
+  if (ws.level !== 'ok' || ws.weekly) out.push(await throttleLine(h)) // "5h window 74%: throttled above 70%: new agents haiku only, ..." (throttle.ts)
   // the period and the files this report read, and a warning when the live file starts inside the window (a rotation moved older rows)
   const read = Object.keys(ro.files).sort()
   out.push(`period: ${span[0]} 00:00Z to now; ledger files read: ${read.join(', ') || 'none'} (rows: ${ro.rows})`)

@@ -4,6 +4,7 @@
 //   a text that would LOOSEN a safety rule (permissions, approvals, pushes, sends) is never stored active on this path: a candidate, with a clear line
 //   the typed command /lean-agent:remember <text> is the user's explicit word: stored, whatever it says (unless it is a secret, too long ...)
 import { isHumanPrompt } from './humanprompts'
+import { harnessProblem, typedText } from './harnesstext'
 import { addItem, flat, memConfig, mutate, readItems, TEXT_MAX, visible } from './memory'
 import type { Ctx, Item } from './memory'
 import type { Host } from './state'
@@ -35,11 +36,14 @@ export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, 
   try {
     if (!isHumanPrompt(e, inApp)) return []
     if (!(await memConfig(h, home)).autoCapture) return []
-    const { command, explicit, soft } = classify((e as { text: string }).text)
+    // 1.0.36: the harness's text (a Run button's <bash-stdout>, a slash command's blocks, a paste, "It was typed into the terminal ...") is never the user's words: capture only from what is left
+    const typed = typedText((e as { text: string }).text)
+    if (!typed.text) return []
+    const { command, explicit, soft } = classify(typed.text)
     const out: string[] = []
     const one = async (raw: string, mode: 'command' | 'explicit' | 'soft') => {
       const text = flat(raw.replace(LEAD, ''))
-      if (!text) return
+      if (!text || harnessProblem(text)) return
       if (text.length > TEXT_MAX) {
         if (mode !== 'soft') out.push(`[lean-agent] not remembered: ${text.length} characters, the limit is ${TEXT_MAX}. Tell the user in one line to say it shorter with /lean-agent:remember <text>`)
         return

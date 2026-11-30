@@ -360,10 +360,11 @@ function analyzeOnce(c: string): Verdict {
 // are data for the program) or not used.
 // Opt-in (the readers' and the reviewer's command set, guard.ts): `glob` lets an unquoted * ? [ ] through, and the word that carries one
 // comes back with GLOB_MARK in front, so the caller expands it itself and checks every match; `devnull` lets the exact word `2>/dev/null`
-// (stderr thrown away, nothing else) through. Nothing else changes: any other redirect, `>`, `<`, `&`, `!` or `\` still returns null.
+// (stderr thrown away, nothing else) through, and so does the exact word `2>&1` (stderr into stdout, no file), and `home` writes a word-initial `~/` out as that
+// folder. Nothing else changes: any other redirect, `>`, `<`, `&`, `!` or `\` still returns null.
 export const GLOB_MARK = '\u0001'
 export const isGlobWord = (w: string) => w.startsWith(GLOB_MARK)
-export function plainPipeline(c: string, opts: { glob?: boolean; devnull?: boolean } = {}): string[][] | null {
+export function plainPipeline(c: string, opts: { glob?: boolean; devnull?: boolean; home?: string } = {}): string[][] | null {
   const segs: string[][] = []
   let words: string[] = []
   let cur = ''
@@ -400,12 +401,19 @@ export function plainPipeline(c: string, opts: { glob?: boolean; devnull?: boole
       cur += c.slice(i, j + 1); has = true; i = j
       continue
     }
+    if (ch === '~' && !has && opts.home && c[i + 1] === '/' && opts.home.startsWith('/')) { cur += opts.home; has = true; continue } // 1.0.36 (readers): `~/x` is the user's home, written out so the caller's folder check sees the real path; `~name` stays refused
     if (ch === '~' && !has) return null // tilde expansion only at the start of a word (`HEAD~1` is plain)
     if (ch === '~') { cur += ch; continue }
     if (ch === '>' && opts.devnull && cur === '2' && has && !globbed && c.startsWith('>/dev/null', i) && /^(?:[\s|]|$)/.test(c.slice(i + 10, i + 11))) { // the whole word is `2>/dev/null`
       cur = ''
       has = false
       i += 9
+      continue
+    }
+    if (ch === '>' && opts.devnull && cur === '2' && has && !globbed && c.startsWith('>&1', i) && /^(?:[\s|]|$)/.test(c.slice(i + 3, i + 4))) { // the whole word is `2>&1` (1.0.36: stderr into the same stream, no file; `cat -n f 2>&1 | head`)
+      cur = ''
+      has = false
+      i += 2
       continue
     }
     if (opts.glob && /[*?[\]]/.test(ch)) { cur += ch; has = true; globbed = true; continue }

@@ -111,6 +111,8 @@ import { asksRestart, checkpointTick, noteWarn, requestCheckpoint } from './chec
 import { modelChangeTick } from './modelnext'
 import { commitHint } from './adotext'
 import { recordWindows, windowTick } from './windows'
+import { windowShort } from './weeklycap'
+import { weeklyTick } from './weeklytick'
 import { softBudgetTick, softCheckpointTick, windowParkTick } from './budgettick'
 
 setPreflight(preflightFor) // handover.ts includes the preflight pack (hooks/preflight.ts); a hooks module cannot import() lazily
@@ -228,7 +230,7 @@ const stopTimers = () => {
 export const currentRole = () => role
 
 const DOCTOR = 'lean_doctor'
-const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'budget-reset'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
+const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget-reset'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
 // settings (configtool.ts, the config skill): the desk's only way to change ~/.lean-agent/config.json; a thread or worker never has it
 const CONFIG = 'lean_config'
 const CONFIG_SPEC = { name: CONFIG, description: 'Settings (config skill): list [group], get, set, unset, validate. A safety-loosening key changes only on the user\'s typed words.', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'get', 'set', 'unset', 'validate'] }, group: { type: 'string', description: 'list: one group' }, key: { type: 'string', description: 'get, set, unset: dotted key' }, value: { type: ['string', 'number', 'boolean', 'array'], description: 'set: the new value' } }, required: ['action'] } }
@@ -781,7 +783,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       // budget and window awareness (budgettick.ts): threads with priority low are parked while the 5h window is hot and resumed when it is not; one notice each way
       every($, 60_000, 'desk', async host2 => {
         const run = { thread: (i: { action: string; tN: string; reason?: string; force?: boolean; text?: string }) => leanThread(host2, $.plugin.root, i) }
-        const notes = [...(await windowParkTick(host2, run)), ...(await softCheckpointTick(host2, { ...run, agents: async () => (await listAgents(host2)) as any })), ...(await softBudgetTick(host2, run))]
+        const notes = [...(await windowParkTick(host2, run)), ...(await weeklyTick(host2, { ...run, agents: async () => (await listAgents(host2)) as any })), ...(await softCheckpointTick(host2, { ...run, agents: async () => (await listAgents(host2)) as any })), ...(await softBudgetTick(host2, run))]
         for (const text of notes) {
           $.ui.notify(text, { key: `lean-budget-${text.slice(0, 24)}` })
           pending.push(`[lean-agent] ${text}`)
@@ -1466,6 +1468,7 @@ export const register: Register = on => {
         if (!/^t\d+$/.test(id)) return { result: 'handover needs name: a thread id like t3', isError: true } as any
         return { result: await handoverReport(host, await homeDir(host), id) } as any
       }
+      if (e.action === 'window') return { result: await windowShort(host) } as any // ONE line: "5h 94% (resets 13:20) | 7d 65% (resets Mon 09:00)" (weeklycap.ts)
       if (e.action === 'memory') return { result: await memoryDoctor(host, await homeDir(host)) } as any // per scope: items, tokens, what the last sessions got, over budget (memorydoctor.ts)
       if (e.action === 'compare') {
         const out = await compare(host, $.plugin.root, { project: typeof e.project === 'string' ? e.project : undefined, mode: typeof e.mode === 'string' ? e.mode : undefined }, 'desk')

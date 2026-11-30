@@ -9,6 +9,7 @@ import type { Host } from './state'
 import { readConfig } from './budget'
 import { retireText } from './forgewrite'
 import { recentPrompts } from './humanprompts'
+import { harnessProblem, tagFragment } from './harnesstext'
 
 export const KINDS = ['rule', 'fact', 'decision', 'preference', 'correction'] as const
 export const TRIGGERS = ['after-commit', 'after-step', 'before-push', 'on-pr-open', 'keyword'] as const
@@ -97,6 +98,7 @@ export function refuseText(text: string): string | null {
   if (SECRET.some(r => r.test(text))) return 'looks like a secret (token, key, password): never stored; keep it out of memory'
   if (EMAIL.test(text)) return 'contains an email address: never stored (personal data)'
   if (HOME_PATH.test(text)) return 'contains a path in a home folder: never stored; write ~/... instead'
+  if (tagFragment(text)) return 'contains a terminal / harness tag (<bash-stdout>, <system-reminder> ...): that is app text, not a rule; say the rule in your own words'
   return null
 }
 
@@ -173,6 +175,8 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
   const text = flat(req.text ?? '')
   const bad = refuseText(text)
   if (bad) return { ok: false, text: `not remembered: ${bad}` }
+  const app = req.auto ? harnessProblem(text) : null // an automatic capture never keeps app text (harnesstext.ts)
+  if (app) return { ok: false, text: `not remembered: ${app}` }
   const kind = (req.kind ?? '') as Kind
   if (req.kind && !KINDS.includes(kind)) return { ok: false, text: `kind must be one of ${KINDS.join(', ')}` }
   const trig = (req.trigger ?? '').trim()

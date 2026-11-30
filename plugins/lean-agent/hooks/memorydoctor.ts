@@ -6,6 +6,7 @@ import { INDEX_KINDS, memConfig, readItems, tok, visible } from './memory'
 import type { Ctx, Item } from './memory'
 import { INDEX_HEAD, indexLine } from './memoryindex'
 import { threadCtx } from './memorytool'
+import { harnessProblem } from './harnesstext'
 
 type Injected = { ts: number; indexItems: number; indexTokens: number; more: number; reminders: number; reminderTokens: number }
 const order = (s: string): number => (s === 'desk' ? 0 : s === 'global' ? 1 : s.startsWith('project:') ? 2 : s.startsWith('task:') ? 3 : 4)
@@ -36,9 +37,17 @@ async function viewOf(h: Host, home: string, ctx: Ctx, budget: number): Promise<
   return { need, cut: need > budget }
 }
 
+// 1.0.36: an item that holds terminal / harness text (a tag fragment such as </bash-stdout>, or "It was typed into the terminal ...") is app text that an older capture stored as a rule:
+// listed for retirement with the fix step (the user's own rule is never touched by script)
+export const harnessItems = (items: Item[]): { id: string; scope: string; why: string; text: string }[] =>
+  items.filter(i => i.status !== 'retired').flatMap(i => { const why = harnessProblem(i.text); return why ? [{ id: i.id, scope: i.scope, why, text: i.text.replace(/\s+/g, ' ').slice(0, 70) }] : [] })
+export const harnessFix = (bad: { id: string }[]): string => `fix: lean_memory retire ${bad.map(b => b.id).join(' ')} (the desk runs it; each is app text, not a rule), then lean_memory list to check`
+
 export async function memoryDoctor(h: Host, home: string): Promise<string> {
   const cfg = await memConfig(h, home)
   const { lines, over, items } = await memoryRows(h, home)
+  const bad = harnessItems(await readItems(h, home))
+  const retire = bad.length ? [`RETIRE (${bad.length}): terminal or app text stored as a rule`, ...bad.map(b => `  ${b.id} (${b.scope}) "${b.text}": ${b.why}`), `  ${harnessFix(bad)}`] : []
   if (!items) return `memory: nothing remembered yet (budgets: index ${cfg.indexTokens} tokens, reminders ${cfg.relevantTokens}, ${cfg.maxPerScope} per scope). /lean-agent:remember <text> adds one.`
   const last = await readJson<Record<string, Injected>>(h, `${leanDir(home)}/memory/last.json`, {})
   const injected = Object.entries(last).sort((a, b) => b[1].ts - a[1].ts).slice(0, 6).map(([who, r]) => `  ${who.padEnd(6)} index ${r.indexTokens} tokens (${r.indexItems} line${r.indexItems === 1 ? '' : 's'}${r.more ? `, +${r.more} cut` : ''}), reminders ${r.reminders} (${r.reminderTokens} tokens) ${new Date(r.ts).toISOString().slice(0, 16).replace('T', ' ')}Z`)
@@ -64,6 +73,7 @@ export async function memoryDoctor(h: Host, home: string): Promise<string> {
     injected.length ? 'what the last sessions got (index + reminders):' : 'what the last sessions got: nothing recorded yet',
     ...injected,
     over.length || views.length ? `OVER BUDGET: ${[...over.map(s => `${s} alone`), ...views].join('; ')}` : 'within budget: no scope or session view is over its index budget',
+    ...retire,
     'lean_memory prune suggests what to retire; retire / edit change one item.',
   ].join('\n')
 }
@@ -73,5 +83,7 @@ export async function memoryRow(h: Host, home: string): Promise<{ ok: boolean; t
   const { over, items } = await memoryRows(h, home)
   if (!items) return null
   const cfg = await memConfig(h, home)
+  const bad = harnessItems(await readItems(h, home))
+  if (bad.length) return { ok: false, text: `memory: ${bad.length} item${bad.length > 1 ? 's' : ''} hold terminal or app text (${bad.map(b => b.id).join(', ')}); ${harnessFix(bad)}` }
   return over.length ? { ok: false, text: `memory: ${over.join(', ')} over the index budget of ${cfg.indexTokens} tokens (lean_doctor memory shows each scope; retire or shorten)` } : { ok: true, text: `memory: ${items} items, each scope within the index budget of ${cfg.indexTokens} tokens` }
 }

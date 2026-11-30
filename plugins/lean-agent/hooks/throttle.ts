@@ -14,9 +14,11 @@ import { fmtUntil } from './limits'
 import { capReached } from './usage'
 import type { TokenCap } from './usage'
 import { fmtTokens } from './formatusage'
+import { weeklyHeld, weeklyHeldText } from './weeklycap'
+import type { Held } from './weeklycap'
 
 export type WLevel = 'ok' | 'throttled' | 'blocked' | 'capped'
-export type WState = { pct: number | null; resetsAt: number; level: WLevel; throttleAbove: number; blockAbove: number; cap: number | null; tokenCap?: TokenCap }
+export type WState = { pct: number | null; resetsAt: number; level: WLevel; throttleAbove: number; blockAbove: number; cap: number | null; tokenCap?: TokenCap; weekly?: Held /* 1.0.36: the 7-day cap (window.capWeeklyPct) is reached: no new work except priority urgent (weeklycap.ts) */ }
 export type Priority = 'low' | 'normal' | 'urgent'
 export const priorityOf = (v: unknown): Priority => (v === 'low' || v === 'urgent' ? v : 'normal')
 
@@ -31,10 +33,14 @@ export function levelFor(pct: number | null, throttleAbove: number, blockAbove: 
 
 // The optional token caps (config budget.windowTokens, budget.allTimeTokens; usage.ts) hold new work the way window.capFiveHourPct does: level 'capped', tokenCap says which.
 export async function windowState(h: Host): Promise<WState> {
-  const s = await pctState(h)
+  const s0 = await pctState(h)
+  const wk = await weeklyHeld(h).catch(() => null) // (no cap set = one config read)
+  const s: WState = wk ? { ...s0, weekly: wk } : s0
   const tc = await capReached(h) // (none set = no ledger read)
   return tc ? { ...s, level: 'capped', tokenCap: tc } : s
 }
+// the weekly cap's refusal for everyone but a thread with priority urgent (the 5 h cap holds urgent too)
+const weeklyStop = async (h: Host, s: WState): Promise<string> => weeklyHeldText(s.weekly!, await h.clock.now())
 // held text of a reached token cap: "your cap of 5M usage tokens (budget.windowTokens) is reached (5.2M used)"
 const tokenCapText = (c: TokenCap): string => `your cap of ${fmtTokens(c.cap)} usage tokens (${c.key}) is reached (${fmtTokens(c.used)} used)`
 const tokenCapEnd = async (h: Host, s: WState): Promise<string> => (s.tokenCap?.scope === 'allTime' ? 'until you raise budget.allTimeTokens or start again (lean_config set budget.since today)' : `until the window resets (${await resetText(h, s)})`)
@@ -65,8 +71,13 @@ const resetText = async (h: Host, s: WState): Promise<string> => (s.resetsAt ? `
 // "5h window 74%: throttled (haiku only, no low priority threads)" for `lean_thread list` and `lean_doctor stats`; '' when nothing is measured
 export async function throttleLine(h: Host): Promise<string> {
   const s = await windowState(h)
-  if (s.tokenCap) return `5h window ${pctText(s)}: ${tokenCapText(s.tokenCap)}: all new work is held ${await tokenCapEnd(h, s)}`
-  if (s.pct === null) return ''
+  const wk = s.weekly ? `${await weeklyStop(h, s)}: no new thread, agent or reviewer starts (urgent excepted)` : ''
+  if (s.tokenCap) return `${wk ? `${wk}; ` : ''}5h window ${pctText(s)}: ${tokenCapText(s.tokenCap)}: all new work is held ${await tokenCapEnd(h, s)}`
+  if (s.pct === null) return wk
+  if (wk) return `${wk}; ${(await throttleLine5(h, s))}`
+  return throttleLine5(h, s)
+}
+async function throttleLine5(h: Host, s: WState): Promise<string> {
   const what = s.level === 'capped' ? `cap ${s.cap}% reached: all new work is held, ${await resetText(h, s)}` : s.level === 'blocked' ? `blocked above ${s.blockAbove}%: no new threads or reviewers (urgent excepted), ${await resetText(h, s)}` : s.level === 'throttled' ? `throttled above ${s.throttleAbove}%: new agents haiku only, low priority threads wait, ${await resetText(h, s)}` : `under the throttle line ${s.throttleAbove}%${s.cap !== null ? `, cap ${s.cap}%` : ''}`
   return `5h window ${pctText(s)}: ${what}`
 }
@@ -76,6 +87,7 @@ export async function throttleLine(h: Host): Promise<string> {
 // The override a user can give: raise window.throttleAbove (100 = off) in config.json; no thread can write it.
 export async function agentWindowDenial(h: Host, model: string, urgent: boolean): Promise<string | null> {
   const s = await windowState(h)
+  if (s.weekly && !urgent) return `lean-agent: ${await weeklyStop(h, s)}, so no new agent or reviewer fan-out starts (only a thread with priority urgent may). Finish and checkpoint your own work, then report with lean_report and wait`
   if (s.level === 'ok') return null
   if (s.tokenCap) return `lean-agent: ${tokenCapText(s.tokenCap)}, so all new work is held ${await tokenCapEnd(h, s)}. Report to the desk with lean_report and wait; do not start agents`
   if (s.level === 'capped') return `lean-agent: 5h window at ${pctText(s)}: your cap of ${s.cap}% (window.capFiveHourPct) is reached, so all new work is held until the window resets (${await resetText(h, s)}). Report to the desk with lean_report and wait; do not start agents`
@@ -88,6 +100,7 @@ export async function agentWindowDenial(h: Host, model: string, urgent: boolean)
 // { refuse } stops the call before anything is created; { warn } is one line the reply carries.
 export async function newWorkGate(h: Host, priority: Priority): Promise<{ refuse?: string; warn?: string }> {
   const s = await windowState(h)
+  if (s.weekly && priority !== 'urgent') return { refuse: `not started: ${await weeklyStop(h, s)}. No new thread starts until the window resets (only priority urgent does): tell the user when. Nothing was created` }
   if (s.level === 'ok') return {}
   const reset = await resetText(h, s)
   if (s.tokenCap) return { refuse: `not started: ${tokenCapText(s.tokenCap)}. All new work is held ${await tokenCapEnd(h, s)}: tell the user when. Nothing was created` }
@@ -109,6 +122,7 @@ export const heldText = (pct: string, above: number, bytes: number, until: strin
   `prepare: HELD: 5h window at ${pct} (above window.throttleAbove ${above}%): only haiku may run now, and one haiku pass reads about ${kb(passBytes())} of this ${kb(bytes)} diff, so it could not reach a green record. The review is held until sonnet is available (the window drops below ${above}%, ${until}) or the user says go (then prepare again with confirm: true for a weaker haiku review that is never green; do NOT confirm on your own). Tell the desk now (lean_report state blocked, or lean_ask with the options "wait until sonnet is available" | "go on with haiku, weaker, never green"); config review.holdWhenThrottled false turns the hold off`
 export async function reviewWindowGate(h: Host, thread: string, o: { level?: string; bytes?: number; confirm?: boolean } = {}): Promise<{ stop?: string; note?: string }> {
   const s = await windowState(h)
+  if (s.weekly && !(/^t\d+$/.test(thread) && (await threadPriority(h, thread)) === 'urgent')) return { stop: `prepare: NOT started: ${await weeklyStop(h, s)}, so no reviewer fan-out starts (only a thread with priority urgent may). Tell the user; run the review after the reset` }
   if (s.level === 'ok') return {}
   if (s.level === 'throttled' && o.level === 'full' && o.confirm !== true && (o.bytes ?? 0) > passBytes() && (await holdOn(h)) && !(/^t\d+$/.test(thread) && (await threadPriority(h, thread)) === 'urgent')) return { stop: heldText(pctText(s), s.throttleAbove, o.bytes ?? 0, await resetText(h, s)) }
   const urgent = /^t\d+$/.test(thread) && (await threadPriority(h, thread)) === 'urgent'
