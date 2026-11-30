@@ -17,6 +17,7 @@ export const SKILL_ROLES: Record<string, Role[]> = {
   find: ['desk', 'thread'], goals: ['desk', 'thread'], handover: ['desk', 'thread'], 'lean-mode': ['thread'], learn: ['thread'],
   pr: ['desk', 'thread'], remember: ['desk', 'thread'], review: ['desk', 'thread'], 'review-learn': ['desk', 'thread'], 'rules-pr': ['desk', 'thread'],
   scripts: ['desk', 'thread'], stats: ['desk', 'thread'], thread: ['desk'], todo: ['desk', 'thread'], worktree: ['thread'],
+  pane: ['desk'], status: ['desk', 'thread'], // the plain-file check that works without the mod: commands/pane.md, commands/status.md and skills/status
 }
 // does a lean-agent skill name (`lean-agent:review`) belong in the listing of this role
 export function offeredTo(role: Role, name: string): boolean {

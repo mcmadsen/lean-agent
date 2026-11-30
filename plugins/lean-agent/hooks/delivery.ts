@@ -16,7 +16,8 @@ import { REVIEW_EXTRA_PROPS, reviewTool } from './reviewtool'
 import { lessonLines } from './reviewlessons'
 import { dupSummary, prPlanTool, retireUpstreamed } from './rulespr'
 import { fillProfile, profileText } from './profile'
-import { readRegistry, registerOwn, staleEntries } from './worktreereg'
+import { readRegistry, registerOwn, staleEntriesCapped } from './worktreereg'
+import { ANALYSE_CAP, GIT_MS } from './heavy'
 import { pruneDryRun, pruneWorktreesFix } from './worktreeprune'
 import { notePending } from './approvals'
 import { blockedTruth } from './denial'
@@ -613,8 +614,10 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       if (i.action === 'list') {
         const { reg, damaged } = await readRegistry(h, home)
         if (damaged) return { ok: false, text: 'worktrees.json is not a JSON object (damaged)' }
-        const stale = new Map((await staleEntries(h)).map(s => [s.key, s.why]))
+        const looked = await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS) // (git per entry: at most 40 per call, 5 s each; the rest are listed unchecked)
+        const stale = new Map(looked.stale.map(s => [s.key, s.why]))
         const rows = Object.entries(reg).map(([k, e]) => `${k} | ${typeof e?.path === 'string' ? e.path : '?'} | ${typeof e?.thread === 'string' ? e.thread : '-'} | ${stale.has(k) ? `STALE: ${stale.get(k)}` : 'ok'}`)
+        if (looked.more) rows.push(`(${looked.more} entries were not asked of git: ${ANALYSE_CAP} are checked per call, so their "ok" is unchecked)`)
         return { ok: true, text: rows.length ? rows.join('\n') : 'no worktrees registered' }
       }
       if (i.action === 'prune' || i.action === 'prune-confirm') {

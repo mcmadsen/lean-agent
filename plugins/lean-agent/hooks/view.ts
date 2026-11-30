@@ -245,8 +245,9 @@ export async function loadView(h: Host): Promise<View> {
     let r: { exitCode: number; stdout: string }
     if (agentsCache && t - agentsCache.at < AGENTS_TTL && t >= agentsCache.at) r = agentsCache.out
     else {
-      r = await h.process.run(['claude', 'agents', '--json', '--all'])
-      if (r.exitCode === 0) agentsCache = { at: t, out: r }
+      // a timeout, and a failed listing is kept as long as a good one: a pane refreshing every 5 s must not spawn `claude agents` again and again
+      r = await h.process.run(['claude', 'agents', '--json', '--all'], { timeoutMs: 10_000 }).catch(() => ({ exitCode: 124, stdout: '' }))
+      agentsCache = { at: t, out: r }
     }
     if (r.exitCode !== 0) {
       agentsOk = false

@@ -23,7 +23,12 @@ Its FIRST line is the verdict and the exact next step; the lines after it are th
 facts that matter (never invent one). The verdicts, each with its own step: `OLD-DESK` (this session was replaced by Restart desk: continue in
 the newest session of the desk folder), `LOGIN` (claude auth login, then one more message here), `PLUGIN-DISABLED` (enable it), `PLUGIN-OLD`
 (update, open the desk again), `SETUP-MISSING` (`/lean-agent-setup`), `NO-CAUSE-FOUND` (send one more message here: the hooks module loads at
-the next turn) and `NOT-DESK-FOLDER` (start a NEW session in `~/lean-agent-desk`). Say "start a NEW session" ONLY when the verdict is
+the next turn) and `NOT-DESK-FOLDER` (start a NEW session in `~/lean-agent-desk`). What the mod itself left behind (its heartbeat and
+error log): `MOD-CRASHED` / `MOD-SLOW` (type `/reload-plugins --force`, send `~/.lean-agent/logs/mod-errors.jsonl` with the feedback),
+`MOD-UNLOADED` (the mod ran here and stopped: `claude auth status`, `/reload-plugins --force`, one more message) and `MOD-NEVER-LOADED` (no
+heartbeat for this session). `/reload-plugins --force` is typed by the USER (you cannot type a slash command); a new session is the LAST step of
+the two MOD-UNLOADED / MOD-NEVER-LOADED verdicts. The `status` skill (`/lean-agent:status`) is the same check without the rest of the doctor.
+Say "start a NEW session" FIRST ONLY when the verdict is
 `NOT-DESK-FOLDER`; for every other verdict give its own step and no other. The script
 cannot see whether the engine loaded the hooks module in the live process: if the user pastes a top line `lean-agent: hooks module not loaded`,
 the login or the network blocks the flag check (fix that; the module loads at a turn start once it answers).

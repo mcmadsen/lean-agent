@@ -164,8 +164,16 @@ export const needsYou = (r: AgentRow | undefined) => !!r && (!!r.waitingFor || r
 
 // null = the listing failed or was not JSON: the caller must not treat that as "nothing is running"
 export { agents as listAgents }
-async function agents(h: Host, timeoutMs?: number): Promise<AgentRow[] | null> {
-  const r = await h.process.run(['claude', 'agents', '--json', '--all'], timeoutMs ? { timeoutMs } : undefined) // (a caller in a desk turn passes a timeout: a hung service is a failed listing)
+// Never without a timeout (15 s unless the caller gives one) and one listing at a time: a dozen desk timers ask at the same tick, they share the
+// listing that is running instead of spawning a dozen `claude agents`.
+export const AGENTS_MS = 15_000
+let agentsFlight: Promise<AgentRow[] | null> | null = null
+function agents(h: Host, timeoutMs?: number): Promise<AgentRow[] | null> {
+  if (!agentsFlight) agentsFlight = listOnce(h, timeoutMs ?? AGENTS_MS).finally(() => { agentsFlight = null })
+  return agentsFlight
+}
+async function listOnce(h: Host, timeoutMs: number): Promise<AgentRow[] | null> {
+  const r = await h.process.run(['claude', 'agents', '--json', '--all'], { timeoutMs }) // (a hung service is a failed listing)
   if (r.exitCode !== 0) return null
   try {
     JSON.parse(r.stdout)

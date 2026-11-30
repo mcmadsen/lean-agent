@@ -45,8 +45,9 @@ export const infoOf = (lines: string[]): string[] => lines.filter(l => l.startsW
 
 export const mcpOf =(lines: string[]): string[] => lines.filter(l => l.startsWith('MCP ')).map(l => l.replace(/^MCP\s+/, ''))
 
-export async function setupCheck(h: Host, root: string): Promise<{ checked: string[]; problems: string[]; notes: string[]; mcp: string[] }> {
-  const checked = await check(h, root)
+// heavy: the worktree rows are computed (an explicit run: the fix, the command). The pane's refresh asks without it and shows only what an earlier heavy run kept.
+export async function setupCheck(h: Host, root: string, heavy = false): Promise<{ checked: string[]; problems: string[]; notes: string[]; mcp: string[] }> {
+  const checked = await check(h, root, { heavy })
   return { checked, problems: problemsOf(checked), notes: notesOf(checked), mcp: mcpOf(checked) }
 }
 
@@ -56,7 +57,7 @@ export function setupFix(h: Host, root: string): Promise<SetupOut> {
   if (!inFlight) {
     inFlight = (async () => {
       const f = await fix(h, root)
-      return { fixed: f.lines, ...(await setupCheck(h, root)) }
+      return { fixed: f.lines, ...(await setupCheck(h, root, true)) }
     })().finally(() => {
       inFlight = null
     })

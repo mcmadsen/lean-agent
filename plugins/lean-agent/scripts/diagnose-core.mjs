@@ -4,7 +4,12 @@
 const join = (...p) => p.join('/').replace(/\/{2,}/g, '/')
 
 
-export const VERDICTS = ['OLD-DESK', 'NOT-DESK-FOLDER', 'LOGIN', 'PLUGIN-DISABLED', 'PLUGIN-OLD', 'SETUP-MISSING', 'NO-CAUSE-FOUND']
+// (the order they are decided in, see decide)
+export const VERDICTS = ['OLD-DESK', 'PLUGIN-DISABLED', 'LOGIN', 'PLUGIN-OLD', 'MOD-CRASHED', 'MOD-SLOW', 'MOD-BUSY', 'MOD-UNLOADED', 'MOD-NEVER-LOADED', 'NOT-DESK-FOLDER', 'SETUP-MISSING', 'NO-CAUSE-FOUND']
+export const RELOAD = '/reload-plugins --force' // a Claude Code command the user types; it brought the mod back for a user (it is not in the plugin reference: docs/desk-tools-missing.md)
+export const STALE_MS = 3 * 60_000 // a heartbeat older than this, in a session that is in use, says the mod stopped
+export const SLOW_VERDICT_MS = 10_000 // a hook this slow (or five slow ones) is MOD-SLOW
+export const BUSY_MS = 5_000 // a start phase or an event-loop gap this long (hooks/startup.ts) is MOD-BUSY
 export const DESK_LABEL = 'com.lean-agent.desk' // the macOS launch agent (doctor.ts DESK_LABEL)
 const SID = /^[A-Za-z0-9][A-Za-z0-9_-]{5,79}$/ // a session id (a uuid): a placeholder the skill did not fill in is not one
 const SEMVER = /^\d+\.\d+\.\d+/
@@ -81,6 +86,42 @@ export function collect(ctx) {
   f.isOldDesk = !!(sid.id && f.oldDesk && f.oldDesk.sid === sid.id)
   f.deskJsonOther = !!(sid.id && !sid.guess && f.inDesk && f.currentDesk && f.currentDesk.sid !== sid.id && !f.isOldDesk)
   f.replacedAtMs = f.oldDesk && f.oldDesk.sid === sid.id && typeof f.oldDesk.restartedAt === 'number' ? f.oldDesk.restartedAt : typeof f.currentDesk?.startedAt === 'number' ? f.currentDesk.startedAt : 0
+
+  // the mod's own traces for this session: its heartbeat (hooks/heartbeat.ts) and its error log (hooks/modlog.ts)
+  const hbRaw = sid.id && !sid.guess ? json(io.read(join(lean, 'heartbeat', `${sid.id}.json`))) : null
+  const hb = hbRaw && typeof hbRaw === 'object' && typeof hbRaw.ts === 'number' ? hbRaw : null
+  f.heartbeat = hb
+    ? { ts: hb.ts, role: String(hb.role ?? ''), version: String(hb.version ?? ''), lastEvent: flat(hb.lastEvent, 40), errors: Number(hb.errors) || 0, lastError: flat(hb.lastError, 160), slow: { n: Number(hb.slow?.n) || 0, maxMs: Number(hb.slow?.maxMs) || 0, last: flat(hb.slow?.last, 60) } }
+    : null
+  const logRows = []
+  if (sid.id && !sid.guess)
+    for (const line of String(io.read(join(lean, 'logs', 'mod-errors.jsonl')) ?? '').split('\n')) {
+      const r = line.trim() ? json(line) : null
+      if (r && typeof r === 'object' && r.sid === sid.id) logRows.push(r)
+    }
+  const errs = logRows.filter(r => r.kind === 'error')
+  const slows = logRows.filter(r => r.kind === 'slow' && !r.tool && !/^(tool\.call|session\.compact|command\.run)/.test(String(r.event)))
+  const lastErr = errs.at(-1)
+  f.modLog = {
+    errors: Math.max(errs.length, f.heartbeat?.errors ?? 0),
+    last: lastErr ? { ts: Number(lastErr.ts) || 0, event: flat(lastErr.event, 60), message: flat(lastErr.message, 160) } : null,
+    slow: Math.max(slows.length, f.heartbeat?.slow.n ?? 0),
+    slowestMs: Math.max(0, ...slows.map(r => Number(r.ms) || 0), f.heartbeat?.slow.maxMs ?? 0),
+    slowLast: slows.at(-1) ? `${flat(slows.at(-1).event, 40)} ${Math.round((Number(slows.at(-1).ms) || 0) / 100) / 10} s` : f.heartbeat?.slow.last ?? '',
+  }
+  // how long the mod's start took and the longest gap of its event loop (hooks/startup.ts: logs/startup.json, the last 20 sessions)
+  const startupFile = json(io.read(join(lean, 'logs', 'startup.json')))
+  const st = sid.id && !sid.guess && Array.isArray(startupFile?.sessions) ? startupFile.sessions.find(s => s && s.sid === sid.id) : null
+  f.startup = null
+  if (st && typeof st === 'object') {
+    const phases = Object.entries(st.phases && typeof st.phases === 'object' ? st.phases : {}).filter(([, v]) => typeof v === 'number').sort((a, b) => b[1] - a[1])
+    f.startup = { at: Number(st.at) || 0, phase: phases[0] ? { name: flat(phases[0][0], 80), ms: phases[0][1] } : null, loopGapMs: Number(st.maxLoopGapMs) || 0, loopGapAt: Number(st.maxLoopGapAt) || 0, worktrees: Number(st.worktrees) || 0 }
+  }
+  // is the session in use now? this check runs inside it (the environment names it), or its transcript was written lately
+  const transcript = sid.id && !sid.guess && io.mtime ? io.mtime(join(configDir, 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'), `${sid.id}.jsonl`)) : 0
+  f.inUse = !!(sid.id && !sid.guess && ((envSid && envSid === sid.id) || (transcript > 0 && now - transcript < 10 * 60_000)))
+  f.inThreadFolder = f.cwdReal.includes('/.lean-agent/threads/')
+  f.handover = io.exists(join(lean, 'desk', 'handover.md'))
 
   // login
   const login = { state: 'unknown', text: '' }
@@ -173,7 +214,8 @@ export function collect(ctx) {
 
 // ---- the verdict -------------------------------------------------------------------------------------------------------------------
 // One of VERDICTS with its exact next step. The order is the order of likelihood to make the tools vanish: a session that was replaced, a plugin
-// that is off, a login that cannot answer the flag check, a plugin older than the one installed, a folder that is not the desk, a setup that is missing.
+// that is off, a login that cannot answer the flag check, a plugin older than the one installed, then what the mod itself left behind (its errors,
+// a hook that ran long, a heartbeat that stopped, no heartbeat at all), a folder that is not the desk, a setup that is missing.
 export function decide(f) {
   const at = hhmm(f.replacedAtMs)
   if (f.isOldDesk)
@@ -202,6 +244,40 @@ export function decide(f) {
       return {
         verdict: 'PLUGIN-OLD',
         text: `lean-agent ${f.plugin.version} is installed, older than this copy (${f.plugin.expected}). Next: run \`claude plugin update lean-agent\` in a terminal, then close this session and open the desk again.`,
+      }
+  }
+  // the mod's own traces (desk and thread folders only: a plain session never writes a heartbeat). After the causes OUTSIDE the mod above, before the folder.
+  if (f.inDesk || f.inThreadFolder) {
+    const m = f.modLog
+    const where = f.inDesk ? 'the desk' : 'this thread'
+    if (m.errors > 0)
+      return {
+        verdict: 'MOD-CRASHED',
+        text: `the mod threw ${m.errors} error${m.errors === 1 ? '' : 's'} in this session${m.last ? `; the last at ${hhmm(m.last.ts) || '?'} in ${m.last.event}: ${m.last.message}` : f.heartbeat?.lastError ? `; the last: ${f.heartbeat.lastError}` : ''}. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
+      }
+    if (m.slowestMs >= SLOW_VERDICT_MS || m.slow >= 5)
+      return {
+        verdict: 'MOD-SLOW',
+        text: `a lean-agent hook ran for ${Math.round(m.slowestMs / 100) / 10} s (${m.slow} slow hook${m.slow === 1 ? '' : 's'} in this session${m.slowLast ? `, the last: ${m.slowLast}` : ''}): a hook that long can stall ${where}'s tools and pane. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
+      }
+    const b = f.startup
+    if (b && (b.loopGapMs > BUSY_MS || (b.phase && b.phase.ms > BUSY_MS))) {
+      const gap = b.loopGapMs > BUSY_MS && b.loopGapMs >= (b.phase?.ms ?? 0)
+      const ms = gap ? b.loopGapMs : b.phase.ms
+      return {
+        verdict: 'MOD-BUSY',
+        text: `the mod was blocked for ${Math.round(ms / 100) / 10} s at ${hhmm(gap ? b.loopGapAt : b.at) || '?'}: ${gap ? 'its event loop did not answer (a 1 s tick came late)' : `its start step "${b.phase.name}" took that long`}${b.worktrees ? `; ${b.worktrees} worktrees are registered` : ''}. A mod that is busy cannot answer the app's own calls (it reconciles the tool servers when it warms a session), so the app may have dropped it. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/startup.json with your feedback (it holds no file contents); if worktrees are many, type 'show the worktrees'.`,
+      }
+    }
+    if (f.heartbeat && f.inUse && f.now - f.heartbeat.ts > STALE_MS)
+      return {
+        verdict: 'MOD-UNLOADED',
+        text: `the mod ran here until ${hhmm(f.heartbeat.ts)} and then stopped without the session ending: Claude Code turned the plugin's hooks module off in this process (its own flag check or login). Next: run \`claude auth status\` in a terminal; type ${RELOAD} in this session; if the tools do not come back, send one more message (the module loads again at a turn start); if they still do not, open a new session in ~/lean-agent-desk (${f.handover ? 'the handover is ready' : f.currentDesk ? `the desk record names session ${shortId(f.currentDesk.sid)}` : 'no handover is waiting'}).`,
+      }
+    if (!f.heartbeat && f.inUse && f.plugin.installed !== false && f.plugin.enabled !== false)
+      return {
+        verdict: 'MOD-NEVER-LOADED',
+        text: `the mod never started in this session (no heartbeat file for it): look for the "${NOT_LOADED_LINE}" line at the top of the session. Next: type ${RELOAD} in this session; if the tools do not come back, send one more message, then open a new session in ~/lean-agent-desk.`,
       }
   }
   if (!f.inDesk)
@@ -244,6 +320,17 @@ export function render(f, d) {
   const p = f.plugin
   out.push(
     `plugin: ${p.installed === null ? `could not be read (${p.source})` : p.installed ? `lean-agent ${p.version || '(version unknown)'} installed, ${p.enabled === false ? `DISABLED${p.disabledBy.length ? ` by ${p.disabledBy.join(', ')} settings` : ''}` : p.enabled ? 'enabled' : 'enabled state unknown'}` : 'lean-agent is not in the registry (a dev copy loaded by folder?)'} (from ${p.source}); this copy of the check is ${p.expected || 'of unknown version'}`,
+  )
+  const hb = f.heartbeat
+  const m = f.modLog
+  out.push(
+    `mod: ${hb ? `${f.now - hb.ts <= STALE_MS ? 'ALIVE' : 'NOT ALIVE'}: heartbeat at ${hhmm(hb.ts)} (${Math.max(0, Math.round((f.now - hb.ts) / 60_000))} min ago; ${hb.role || 'role ?'}, version ${hb.version || '?'}, last hook ${hb.lastEvent || '?'})` : f.sid.id && !f.sid.guess ? 'no heartbeat file for this session' : 'heartbeat not looked at (the session id is not known for sure)'}; ${m.errors} error${m.errors === 1 ? '' : 's'} in the mod's log${m.last ? ` (last: ${m.last.event}: ${m.last.message})` : ''}; ${m.slow} slow hook${m.slow === 1 ? '' : 's'}${m.slow ? ` (slowest ${Math.round(m.slowestMs / 100) / 10} s)` : ''}; the session is ${f.inUse ? 'in use' : 'not shown to be in use'}`,
+  )
+  const su = f.startup
+  out.push(
+    su
+      ? `start: the slowest step ${su.phase ? `"${su.phase.name}" ${Math.round(su.phase.ms / 100) / 10} s` : 'was under 50 ms'}; longest event-loop gap ${Math.round(su.loopGapMs / 100) / 10} s${su.loopGapMs && su.loopGapAt ? ` at ${hhmm(su.loopGapAt)}` : ''}; ${su.worktrees} worktrees registered`
+      : 'start: no record for this session in logs/startup.json',
   )
   const s = f.setup
   out.push(

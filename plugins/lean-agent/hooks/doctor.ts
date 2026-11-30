@@ -14,8 +14,11 @@ import { compareVersions, installedVersion, running, runsText, skewRow, skewText
 import { modeAdvice, restartOlderMode } from './olderrestart'
 import { OPUS_SHARE_FIX, modelRows, opusShare } from './stats'
 import { fmtTokens } from './formatusage'
-import { closedOwnerRows, pruneStale, staleEntries } from './worktreereg'
+import { closedOwnerRows, pruneStale, registryFile, staleEntriesCapped } from './worktreereg'
+import type { Stale } from './worktreereg'
+import { ANALYSE_CAP, GIT_MS, fromCache, peekCache, toCache } from './heavy'
 import { pruneInfoRow } from './worktreeprune'
+import { refreshSpace, spaceRows } from './worktreespace'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { importMcpEnv, importNote, mcpRows } from './mcpenv'
 import { deskLimitText, kTokens, lastCompaction, manualNote } from './deskcompact'
@@ -148,7 +151,35 @@ export function checkReply(rows: string[], verbose: boolean): string {
   return [...fix, `${rest} other row(s) ${fix.length ? 'not shown' : 'ok: nothing to fix'}; verbose: true lists them`].join('\n')
 }
 
-export async function check(h: Host, root: string): Promise<string[]> {
+// The worktree rows of a check. heavy = computed (at most ANALYSE_CAP worktrees / entries looked at, GIT_MS per git command), else only what a
+// heavy check kept in the last 5 minutes (none when nothing did). Never throws.
+async function worktreeRows(h: Host, heavy: boolean): Promise<string[]> {
+  const KEY = 'check:worktrees'
+  if (!heavy) return (await peekCache<string[]>(h, KEY).catch(() => undefined)) ?? []
+  try {
+    const home = await homeDir(h)
+    const sig = await h.fs.read(registryFile(home)).catch(() => '')
+    const hit = await fromCache<string[]>(h, KEY, sig)
+    if (hit) return hit
+    const lines: string[] = []
+    // stale worktree registry entries (the key blocks a new worktree of that branch); `fix` drops them
+    const { stale, more } = await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS).catch(() => ({ stale: [] as Stale[], more: 0 }))
+    if (stale.length) lines.push(`FIX  worktrees.json has ${stale.length} stale entr${stale.length === 1 ? 'y' : 'ies'}: ${stale.slice(0, 5).map(s => `${s.key} (${s.why}${s.path ? `: ${s.path}` : ''})`).join('; ')}${stale.length > 5 ? `; ${stale.length - 5} more` : ''}. Run fix to drop them`)
+    else if (!more) lines.push('ok   no stale worktree registry entry')
+    if (more) lines.push(`note ${more} worktree registry entr${more === 1 ? 'y' : 'ies'} not looked at (${ANALYSE_CAP} are asked of git per call)`)
+    // worktreeprune.ts: worktrees the analysis finds safe to prune (an info row, local git only); worktreereg.ts: the other worktrees owned by
+    // closed threads (info; nothing is re-owned here)
+    const prune = await pruneInfoRow(h).catch(() => ({ rows: [] as string[], skip: new Set<string>(), counts: null as null | { worktrees: number; orphans: number } }))
+    lines.push(...prune.rows, ...(await closedOwnerRows(h, prune.skip, { cap: ANALYSE_CAP, ms: GIT_MS }).catch(() => [] as string[])))
+    if (prune.counts) await refreshSpace(h, prune.counts) // worktreespace.ts: the sizes (hourly / daily, du with a timeout) go to space.json; the rows below read that file
+    await toCache(h, KEY, sig, lines)
+    return lines
+  } catch {
+    return []
+  }
+}
+
+export async function check(h: Host, root: string, o: { heavy?: boolean } = {}): Promise<string[]> {
   const home = await homeDir(h)
   const out: string[] = []
   const row = (ok: boolean, what: string) => out.push(`${ok ? 'ok  ' : 'FIX '} ${what}`)
@@ -215,14 +246,9 @@ export async function check(h: Host, root: string): Promise<string[]> {
   if (os && os.total > 0 && os.pct > OPUS_SHARE_FIX && os.now.length) row(false, `opus is ${Math.round(os.pct)}% of usage tokens: threads ${os.now.join(', ')} run on opus now (last 7 days, ${fmtTokens(os.tokens)} of ${fmtTokens(os.total)}; opus needs your approval in the pane, so start new work on sonnet)`)
   else if (os && os.total > 0 && os.pct > OPUS_SHARE_FIX) out.push(`note opus was ${Math.round(os.pct)}% of the last 7 days' usage tokens (${fmtTokens(os.tokens)} of ${fmtTokens(os.total)}); no thread runs on opus now (the desk or a worker used it, or a thread that is closed): nothing to fix`)
   else if (os && os.total > 0) out.push(`ok   opus is ${Math.round(os.pct)}% of the last 7 days' spend`)
-  // stale worktree registry entries (the key blocks a new worktree of that branch); `fix` drops them
-  const stale = await staleEntries(h).catch(() => [])
-  if (stale.length) row(false, `worktrees.json has ${stale.length} stale entr${stale.length === 1 ? 'y' : 'ies'}: ${stale.slice(0, 5).map(s => `${s.key} (${s.why}${s.path ? `: ${s.path}` : ''})`).join('; ')}${stale.length > 5 ? `; ${stale.length - 5} more` : ''}. Run fix to drop them`)
-  else out.push('ok   no stale worktree registry entry')
-  // worktreeprune.ts: worktrees the analysis finds safe to prune (an info row, local git only); worktreereg.ts: the other worktrees owned by
-  // closed threads (info; nothing is re-owned here)
-  const prune = await pruneInfoRow(h).catch(() => ({ rows: [] as string[], skip: new Set<string>() }))
-  out.push(...prune.rows, ...(await closedOwnerRows(h, prune.skip).catch(() => [] as string[])))
+  // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for (o.heavy: lean_doctor check,
+  // /lean-agent-setup, the feedback export), capped and kept 5 minutes; the pane's refresh shows the kept rows and never computes them (heavy.ts)
+  out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h))) // (spaceRows reads space.json only: the size warning is one grey line in the Health card too)
   out.push(...(await threadSessionRows(h).catch(() => [] as string[]))) // threadsessions.ts: stale thread sessions, session names
   out.push((await topRefusalsRow(h).catch(() => null)) ?? 'ok   no guard refusal pattern repeats') // refusals.ts: the same refusal again and again is a missing grant or command
   const staleMem = await staleMemoryCount(h).catch(() => 0) // forgewrite.ts: remembered items that describe a forge write by script (a thread gets "(retired ...)" instead)

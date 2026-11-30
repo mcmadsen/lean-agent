@@ -2,8 +2,9 @@
 // lean-agent's own "why are the desk tools missing" check. Plain node, no dependencies, no mod, no lean_* tool and no model call: it reads
 // files and runs `claude auth status` / `claude plugin list --json`, so it works in the very session that has no desk tools.
 //   node <plugin root>/scripts/diagnose.mjs [--session <id>]
-// The FIRST line of the output is one verdict (OLD-DESK, NOT-DESK-FOLDER, LOGIN, PLUGIN-DISABLED, PLUGIN-OLD, SETUP-MISSING or
-// NO-CAUSE-FOUND) with the exact next step; the facts it rests on follow, in plain words. Read-only: it changes nothing.
+// The FIRST line of the output is one verdict (OLD-DESK, PLUGIN-DISABLED, LOGIN, PLUGIN-OLD, MOD-CRASHED, MOD-SLOW, MOD-UNLOADED, MOD-NEVER-LOADED,
+// NOT-DESK-FOLDER, SETUP-MISSING or NO-CAUSE-FOUND) with the exact next step; the facts it rests on follow, in plain words. Read-only: it changes nothing.
+// The MOD-* verdicts read what the mod left behind: ~/.lean-agent/heartbeat/<session>.json and ~/.lean-agent/logs/mod-errors.jsonl.
 // The doctor skill (skills/doctor/SKILL.md) runs it when `lean_doctor` is missing. This file is only the machine: the logic (collect, decide,
 // render) is in diagnose-core.mjs, which hooks/diagnose.test.ts runs against an in-memory home.
 import { execFileSync } from 'node:child_process'
@@ -28,6 +29,14 @@ export function nodeIo() {
         return realpathSync(p)
       } catch {
         return p
+      }
+    },
+    // the last-modified time (ms) of a file, 0 when it cannot be read
+    mtime: p => {
+      try {
+        return statSync(p).mtimeMs
+      } catch {
+        return 0
       }
     },
     // the id of the newest session file (*.jsonl) of a project folder, or null

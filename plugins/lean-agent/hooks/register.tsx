@@ -21,6 +21,12 @@ import { missingWhat, refusalsText, ruleOf, workerLines } from './refusals'
 import { noteCall, resetApprovals } from './approvals'
 import { VERSION, dropSetupCheck, makeDecisions, paneRole, registerPane, resetPaneState } from './pane'
 import { lookStep } from './look'
+import { caught, hooked, setBoundaryEnv, timed } from './boundary'
+import type { BoundaryEnv } from './boundary'
+import { recordMod, resetModLog } from './modlog'
+import { TICK_MS, flushStartup, loopTick, phaseDone, resetStartup } from './startup'
+import { readRegistry } from './worktreereg'
+import { BEAT_TICK_MS, beat, lastBeatAt, pruneHeartbeats, resetHeartbeat } from './heartbeat'
 import { record } from './budget'
 import { applyFeedback, parseFeedback } from './feedback'
 import { capLine, checkStale, logRuleLoad, rulesUpdateCheck } from './rules'
@@ -147,6 +153,13 @@ export const resetModState = () => {
   shown.clear()
   stopTimers()
   role = { kind: 'plain' }
+  sessionSeen = false
+  commandsDone = false
+  lastEvent = 'session.start'
+  resetModLog()
+  resetHeartbeat()
+  resetStartup()
+  tickOn = false
   startDir = ''
   lastSid = ''
   applied = ''
@@ -220,8 +233,28 @@ const registered = new Set<string>()
 let chain: Promise<unknown> = Promise.resolve()
 const noticed = new Set<string>() // threads whose stale-rules notice was given this session
 let pending: string[] = [] // notices a later role change found, handed over at the next prompt
+let lastEvent = 'register' // the hook that ran last (the heartbeat's lastEvent)
+let sessionSeen = false // the session.start hook ran (a module the engine loaded late may never see it: the first hook starts it, see lateStart)
+let commandsDone = false // the slash commands of the mod are registered
+let tickOn = false // the 1 s event-loop tick (startup.ts) runs
+let registerMs = 0 // how long register() itself took (the engine runs it once per load)
+// the error boundary and hook timer (boundary.tsx): every handler registered through `on` is wrapped once, in register()
+const boundaryEnv = (): BoundaryEnv => ({
+  sid: () => lastSid || modSession,
+  version: VERSION,
+  seen: ev => {
+    lastEvent = ev
+  },
+  timed: (ev, ms) => phaseDone(`hook:${ev}`, ms), // the slowest run of each hook kind this session (startup.json)
+  veryslow: ({ event, ms }) => {
+    pending.push(`[lean-agent] a lean-agent hook took ${Math.round(ms / 1000)} s: event ${event} (recorded in ~/.lean-agent/logs/mod-errors.jsonl; if the pane or the tools stop answering, type /reload-plugins --force)`)
+  },
+})
+// every hook of the mod is written `on('x', async ($, e, next) => hooked('x', $, e, async () => { ... })).catch(($, e, next) => caught('x', $, e, next))`:
+// an error is recorded in logs/mod-errors.jsonl and answered (by the engine's own .catch), a slow hook is timed (boundary.tsx). `onFail`: a guard that must fail CLOSED answers itself.
 const roleKey = (r: Role) => (r.kind === 'thread' ? `thread:${r.id}` : r.kind)
 const stopTimers = () => {
+  tickOn = false // (the 1 s event-loop tick is one of the timers: the next role setup starts it again)
   for (const c of timers.splice(0)) {
     try {
       c()
@@ -569,15 +602,18 @@ async function noteLimit($: any, id: string): Promise<void> {
 }
 
 // every timer asks the CURRENT role, so a stray tick after a role change does nothing
-function every($: any, ms: number, want: Role['kind'], fn: (host: Host) => Promise<void>): void {
+function every($: any, ms: number, want: Role['kind'] | Role['kind'][], fn: (host: Host) => Promise<void>): void {
+  const label = `timer ${ms / 1000}s #${timers.length}` // (named in the mod's error log: which tick threw or ran long)
   const t = $.clock.every(ms, async () => {
-    if (role.kind !== want) return
-    try {
-      if (want === 'desk' && (await retiredInfo(hostOf($), lastSid))) return // a newer desk took over (desk.json names it): this one's relays, chaser, restarts, stall and budget alerts stop (deskauto.ts)
-      await fn(hostOf($))
-    } catch {
-      /* the next tick tries again */
-    }
+    if (!([] as Role['kind'][]).concat(want).includes(role.kind)) return
+    await timed(boundaryEnv(), $, label, async () => {
+      try {
+        if (role.kind === 'desk' && (await retiredInfo(hostOf($), lastSid))) return // a newer desk took over (desk.json names it): this one's relays, chaser, restarts, stall and budget alerts stop (deskauto.ts)
+        await fn(hostOf($))
+      } catch (err) {
+        await recordMod(hostOf($), { kind: 'error', sid: lastSid || modSession, event: label, err, version: VERSION }).catch(() => undefined) // the next tick tries again
+      }
+    })
   })
   if (t?.cancel) timers.push(() => t.cancel())
 }
@@ -602,7 +638,10 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
   // a step that succeeded for this role is never repeated; a failed one is retried at the next check
   const step = async (label: string, fn: () => Promise<unknown>) => {
     if (done.has(label)) return
-    if (await soft($, label, fn)) done.add(label)
+    const t0 = Date.now()
+    const good = await soft($, label, fn)
+    phaseDone(`step:${label}`, Date.now() - t0) // (startup.ts: how long each step of the role setup took; under 50 ms is not kept)
+    if (good) done.add(label)
     else ok = false
   }
   if (newRole.kind === 'thread') {
@@ -812,6 +851,9 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
   await step('pane', async () => {
     for (const c of await paneRole($, newRole)) timers.push(c)
   })
+  // the heartbeat's own tick (heartbeat.ts): the file is written at most every 30 s, this keeps it fresh while no hook runs (an idle desk)
+  if (newRole.kind === 'desk' || newRole.kind === 'thread') await step('heartbeat tick', async () => every($, BEAT_TICK_MS, ['desk', 'thread'], async () => heartbeat($, 'clock.every')))
+  if (newRole.kind === 'desk' || newRole.kind === 'thread') await step('loop tick', async () => startTick($)) // the 1 s tick that measures the event loop (startup.ts); desk and thread only
   if (newRole.kind === 'thread') {
     // learned rules: copied into the project's checkout (registered in projects.json), and told when they went stale;
     // a thread's own worktree gets its copy from the worktree skill (lean_rules sync)
@@ -980,14 +1022,74 @@ async function noteDenied($: any, role: any, cwd: string, deniedSeen: Set<string
   await logRefusal(host, { role: 'thread', rule: 'delegation-denied', text: `delegation-denied: the permission check denied the ${kind === 'reader' ? 'reader' : 'worker'} call (${via}; reason ${category})${kind === 'reader' ? '; the thread was told to retry once or read in slices' : recorded ? '; the thread\'s own edit in its worktrees and the paths its brief named is allowed now' : '; no worktree or path to allow'}${broad ? `; ${broad}` : ''}`, agent: String(input.subagent_type ?? ''), tool: String(e.tool_name), thread: role.id, version: VERSION })
 }
 
+// The mod's slash commands. Registered at session start; a module the engine loaded LATE in a running session (the flag check answered after the turn start)
+// may never see session.start, so the first hook registers them too (lateStart). Once per session.
+async function ensureCommands($: any): Promise<void> {
+  if (commandsDone) return
+  commandsDone = true
+  // the command is role-free: registered once here
+  await $.command.register({ name: 'lean-agent', description: 'Open the lean-agent pane (setup, desk, threads)' }).catch(() => undefined)
+  await $.command.register({ name: 'lean-agent-feedback', description: 'Write ONE anonymised feedback export file and print its path; then copy it to the configured folder or ask the user to approve a GitHub issue (config.json feedback.destination); never posts without the Approve card; optional notes as the argument' }).catch(() => undefined)
+  await $.command.register({ name: 'lean-agent-restart-desk', description: 'Desk only: write the desk handover and open a new desk session that reads it' }).catch(() => undefined)
+  await $.command.register({ name: 'lean-agent-setup', description: 'Set up or repair lean-agent (desk folder, login opener, trust); no model turn needed' }).catch(() => undefined)
+}
+
+// The heartbeat (heartbeat.ts): at session start, then at most once per 30 s from the hooks that run anyway
+async function heartbeat($: any, event: string, force = false): Promise<void> {
+  if (role.kind !== 'desk' && role.kind !== 'thread') return
+  try {
+    await beat(hostOf($), { sid: lastSid, role: role.kind, cwd, version: VERSION, event, force })
+  } catch {
+    /* a heartbeat never stops a hook (several run inside the tool guard, which fails closed) */
+  }
+}
+
+// The 1 s tick of the event loop (startup.ts): it comes late when the process was busy; every minute at most it writes what changed to logs/startup.json.
+// No `await` of anything slow here: the tick is the measurement.
+function startTick($: any): void {
+  if (tickOn) return
+  tickOn = true
+  const t = $.clock.every(TICK_MS, () => {
+    loopTick()
+    void flushStartup(hostOf($), { sid: lastSid || modSession, worktrees: () => worktreeCount(hostOf($)), heartbeat: lastBeatAt() })
+  })
+  if (t?.cancel) timers.push(() => t.cancel())
+}
+// how many worktrees the registry names: a file read, never git
+async function worktreeCount(h: Host): Promise<number> {
+  return Object.keys((await readRegistry(h, await homeDir(h)).catch(() => ({ reg: {} }))).reg).length
+}
+
+// The first hook of a session whose session.start the mod never saw (the engine loaded the module late): commands, the role (which opens the pane in the
+// desk once, applyRole's 'pane' step) and the first heartbeat, then nothing more
+async function lateStart($: any, event: string): Promise<void> {
+  if (sessionSeen) return
+  sessionSeen = true
+  // never throws: the first tool call of a late-loaded session runs this inside the tool guard, whose `.catch` fails CLOSED (a failure here must not deny the call)
+  try {
+    await ensureCommands($)
+    await redetect($, undefined, true)
+    await heartbeat($, event, true)
+  } catch {
+    /* the next hook finds the role again (redetect) */
+  }
+}
+
 export const register: Register = on => {
-  on('session.start', async ($, e, next) => {
+  const tReg = Date.now()
+  setBoundaryEnv(boundaryEnv())
+  on('session.start', async ($, e, next) => hooked('session.start', $, e, async () => {
     // $ is only ever spelled $.noun.event(...): the helpers get this thin host instead of $ itself
     const host = hostOf($)
     resetModState()
+    sessionSeen = true
+    const tStart = Date.now()
+    phaseDone('register', registerMs)
     clearDenied() // a denied worker call allows the thread's own edits for the rest of THIS session only
     const root = await bounded($, Promise.resolve($.session.root()), 'session.root').catch(() => '')
+    const tRole = Date.now()
     const ctx = await serial(() => settle($, host, e.cwd, typeof root === 'string' ? root : ''))
+    phaseDone('role setup (tools, timers, pane)', Date.now() - tRole)
     await showSkew($)
     // the optional look (config pane.theme: on; off by default and then nothing is touched): sent once per session start (look.ts)
     await soft($, 'look', async () => { await lookStep($, host) })
@@ -1026,18 +1128,23 @@ export const register: Register = on => {
         if (said.length) pending.push(`[lean-agent] ${said.join('; ')}`)
       })
     }
-    // the command is role-free: registered once here
-    await $.command.register({ name: 'lean-agent', description: 'Open the lean-agent pane (setup, desk, threads)' }).catch(() => undefined)
-    await $.command.register({ name: 'lean-agent-feedback', description: 'Write ONE anonymised feedback export file and print its path; then copy it to the configured folder or ask the user to approve a GitHub issue (config.json feedback.destination); never posts without the Approve card; optional notes as the argument' }).catch(() => undefined)
-    await $.command.register({ name: 'lean-agent-restart-desk', description: 'Desk only: write the desk handover and open a new desk session that reads it' }).catch(() => undefined)
-    await $.command.register({ name: 'lean-agent-setup', description: 'Set up or repair lean-agent (desk folder, login opener, trust); no model turn needed' }).catch(() => undefined)
+    await ensureCommands($)
+    await soft($, 'heartbeat', async () => {
+      await heartbeat($, 'session.start', true)
+      await pruneHeartbeats(host)
+    })
     // what the role setup has to say (stale or over-cap rules): `session.start` carries no context, so it goes with the first prompt
     if (ctx.length) pending.push(...ctx)
+    // how long the start took and a 1 s tick that measures the event loop (startup.ts: logs/startup.json)
+    phaseDone('session.start', Date.now() - tStart)
+    await soft($, 'startup record', async () => {
+      if (role.kind === 'desk' || role.kind === 'thread') await flushStartup(host, { sid: lastSid || modSession, worktrees: () => worktreeCount(host), heartbeat: lastBeatAt(), force: true })
+    })
     return next(e)
-  })
+  }))
 
   // a subagent ended (also a background one, long after its Agent call returned): its grant and worker slot are released
-  on('classic.SubagentStop', async ($, e: any, next) => {
+  on('classic.SubagentStop', async ($, e: any, next) => hooked('classic.SubagentStop', $, e, async () => {
     const id = typeof e?.agent_id === 'string' ? e.agent_id : typeof e?.agentId === 'string' ? e.agentId : ''
     if (id && role.kind === 'thread') {
       const host = hostOf($)
@@ -1062,11 +1169,11 @@ export const register: Register = on => {
       await releaseAgent(host, role, id, { sid: lastSid || undefined, ttlMin: (await loadOrch(host).catch(() => undefined))?.grantTtlMin }).catch(() => undefined)
     }
     return next(e)
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('classic.SubagentStop', $, e, next))
 
   // a subagent started: the thread's folder names the file its findings go to (answers.ts). The Agent call's input is never changed; the
   // engine's SubagentStart answer carries the line as context for the subagent.
-  on('classic.SubagentStart', async ($, e: any, next) => {
+  on('classic.SubagentStart', async ($, e: any, next) => hooked('classic.SubagentStart', $, e, async () => {
     const r: any = await next(e)
     if (role.kind !== 'thread') return r
     try {
@@ -1077,7 +1184,7 @@ export const register: Register = on => {
       /* the subagent starts without the line; its agent definition says the same */
     }
     return r
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('classic.SubagentStart', $, e, next))
 
   // the permission check (the auto mode classifier, a rule) denied a thread's worker Agent call: our guard is a token policy, not a safety
   // boundary, so it must not become a dead end. Recorded on the engine's own evidence only: the PermissionDenied event, or a failed Agent
@@ -1087,7 +1194,7 @@ export const register: Register = on => {
   // The desk's model pin against the app choosing again (deskmodel.ts decideSwitch): the app's choice of an expensive model is asked about once per
   // session and then refused, a switch the person made by hand (/model, the picker) is never touched. The decision is the engine's documented
   // PreModelSwitch answer; the engine's `source` cannot tell the app's default from its model menu (both "sdk"), hence the one question.
-  on('classic.PreModelSwitch', async ($, e: any, next) => {
+  on('classic.PreModelSwitch', async ($, e: any, next) => hooked('classic.PreModelSwitch', $, e, async () => {
     const r: any = await next(e)
     if (role.kind !== 'desk') return r
     const host = hostOf($)
@@ -1101,43 +1208,44 @@ export const register: Register = on => {
     await noteSdkSwitch(host, String(e?.to_model ?? ''), deskSession(), block && d.decision === 'deny')
     if (!block) return r
     return { ...r, permissionDecision: d.decision, permissionDecisionReason: d.reason }
-  }).catch(($, e: any, next) => next(e))
-  on('classic.PostModelSwitch', async ($, e: any, next) => {
+  })).catch(($, e: any, next) => caught('classic.PreModelSwitch', $, e, next))
+  on('classic.PostModelSwitch', async ($, e: any, next) => hooked('classic.PostModelSwitch', $, e, async () => {
     if (role.kind === 'desk') noteSwitched(e, switchState)
     return next(e)
-  }).catch(($, e: any, next) => next(e))
-  on('classic.PermissionDenied', async ($, e: any, next) => {
+  })).catch(($, e: any, next) => caught('classic.PostModelSwitch', $, e, next))
+  on('classic.PermissionDenied', async ($, e: any, next) => hooked('classic.PermissionDenied', $, e, async () => {
     await noteDenied($, role, cwd, deniedSeen, e, 'PermissionDenied', String(e?.reason ?? e?.message ?? '')).catch(() => undefined)
     return next(e) // never `retry`
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('classic.PermissionDenied', $, e, next))
   // the API error that ended a turn (its word and details): the turn record's "error: ..." (turnreason.ts); it may arrive before or after turn.complete
-  on('classic.StopFailure', async ($, e: any, next) => {
+  on('classic.StopFailure', async ($, e: any, next) => hooked('classic.StopFailure', $, e, async () => {
     if (role.kind === 'thread' && !e?.agentId) {
       stopError = stopFailureText(e)
       if (stopError && lastSid) await addTurnError(hostOf($), role.id, { sid: lastSid, error: stopError }).catch(() => undefined)
     }
     return next(e)
-  }).catch(($, e: any, next) => next(e))
-  on('classic.PostToolUseFailure', async ($, e: any, next) => {
+  })).catch(($, e: any, next) => caught('classic.StopFailure', $, e, next))
+  on('classic.PostToolUseFailure', async ($, e: any, next) => hooked('classic.PostToolUseFailure', $, e, async () => {
     const msg = String(e?.error ?? '')
     if (!e?.is_interrupt && classifierDenial(msg)) await noteDenied($, role, cwd, deniedSeen, e, 'failed Agent result', msg).catch(() => undefined) // our own refusals are never evidence (denial.ts)
     return next(e)
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('classic.PostToolUseFailure', $, e, next))
 
   // the app moves a pre-started session from a spare folder into the user's folder: the role is decided again
-  on('classic.CwdChanged', async ($, e: any, next) => {
+  on('classic.CwdChanged', async ($, e: any, next) => hooked('classic.CwdChanged', $, e, async () => {
     await redetect($, typeof e?.new_cwd === 'string' ? e.new_cwd : undefined)
     return next(e)
-  })
+  }))
   // a lean-agent rule was loaded into context: counted for `stats` (the shell hook in hooks.json logs the same event;
   // rulesStats counts a load seen by both once)
-  on('classic.InstructionsLoaded', async ($, e: any, next) => {
+  on('classic.InstructionsLoaded', async ($, e: any, next) => hooked('classic.InstructionsLoaded', $, e, async () => {
     await logRuleLoad(hostOf($), e).catch(() => false)
     if (typeof e?.file_path === 'string') await markNative(hostOf($), e.file_path).catch(() => undefined) // the engine did it: the mod loader will not repeat it
     return next(e)
-  })
+  }))
   // fallback when the hook is not delivered: a cheap compare of the session's directory
-  on('turn.start', async ($, e: any, next) => {
+  on('turn.start', async ($, e: any, next) => hooked('turn.start', $, e, async () => {
+    await lateStart($, 'turn.start')
     if (!e.agentId) busySince = (await $.clock.now()) || 1
     if (!e.agentId && role.kind === 'thread') orchTurnStart(`${threadsDir(await homeDir(hostOf($)))}/${role.id}`) // the direct reads of a turn (threads.directReads) start at 0
     if (!e.agentId) {
@@ -1154,8 +1262,10 @@ export const register: Register = on => {
       if (!(await retiredInfo(hostOf($), lastSid))) await oldDeskStep(hostOf($), lastSid, 'turn').catch(() => null)
     }
     return next(e)
-  })
-  on('turn.complete', async ($, e: any, next) => {
+  }))
+  on('turn.complete', async ($, e: any, next) => hooked('turn.complete', $, e, async () => {
+    await lateStart($, 'turn.complete')
+    await heartbeat($, 'turn.complete')
     if (!e.agentId) busySince = 0
     if (!e.agentId) inTurn = false
     if (role.kind === 'thread' && !e.agentId && lastSid) {
@@ -1190,12 +1300,12 @@ export const register: Register = on => {
       })().catch(() => undefined)
     }
     return next(e)
-  })
+  }))
 
   // a thread's context size at the end of each main-thread turn (the engine raises session.measure after every turn in which a figure moved,
   // `e.context` is `$.session.usage()`'s context): written to the thread's folder for the desk's restart-at-next-message rule
   // (threadcontext.ts). Observes only; a failed write is no failure (a session with no record is treated as under the limit).
-  on('session.measure', async ($, e: any, next) => {
+  on('session.measure', async ($, e: any, next) => hooked('session.measure', $, e, async () => {
     // the plan windows (rateLimits) are part of the same reading: any session snapshots them to desk/windows.json (windows.ts), also
     // mid-turn. The event carries `$.session.usage()`'s figures; only a thread without a context figure on the event asks usage() itself.
     let usage: any = e
@@ -1220,7 +1330,7 @@ export const register: Register = on => {
       }
     }
     return next(e)
-  })
+  }))
 
   // every model request: its usage goes into ledger.jsonl (no request is refused for a budget here: the optional token caps hold NEW work, throttle.ts)
   on('turn.step', async function* ($, e: any, next) {
@@ -1251,25 +1361,25 @@ export const register: Register = on => {
 
   // the desk pane's two companions, opened by its buttons (threadpane.tsx, newthread.tsx): one pane per thread and the new-thread form;
   // any other pane id goes on to the hook that draws it
-  on('ui.render', { component: 'Pane' }, async ($, e: any, next) => {
+  on('ui.render', { component: 'Pane' }, async ($, e: any, next) => hooked('ui.render', $, e, async () => {
     const tid = threadOfPane(e?.requestId)
     if (tid) return drawThreadPane($, e, tid, () => role, makeDecisions) // (the decision buttons of a thread's own pane run the desk pane's presses: pane.tsx makeDecisions)
     if (e?.requestId === NEW_THREAD_PANE) return drawNewThread($, e, () => role)
     return next(e)
-  })
+  })).catch(($, e: any, next) => caught('ui.render', $, e, next))
 
   // the tool pool per role: the desk's is cut to what strict mode can allow; config.json `tools.<role>.drop` (globs) on top;
   // lean-agent's own tools stay. Reads the CURRENT role, so a session that becomes the desk later is trimmed from then on.
-  on('tool.list', async ($, e: any, next) => {
+  on('tool.list', async ($, e: any, next) => hooked('tool.list', $, e, async () => {
     const listed: any = await next(e)
     if (Array.isArray(listed)) return await poolFor(hostOf($), listed) // an engine that answers a bare list
     if (!Array.isArray(listed?.value)) return listed
     return { ...listed, value: await poolFor(hostOf($), listed.value) }
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('tool.list', $, e, next))
 
   // the desk reads only lean-agent's skills: another plugin's skill listing is dead weight there. Every attachment type is
   // noted by name (never its text); a skill listing is trimmed on the desk, whatever it is called, and what happened is recorded.
-  on('prompt.attachment', async ($, e: any, next) => {
+  on('prompt.attachment', async ($, e: any, next) => hooked('prompt.attachment', $, e, async () => {
     const r: any = await next(e)
     const type = String(e?.type ?? '')
     noteAttachment(type)
@@ -1287,49 +1397,49 @@ export const register: Register = on => {
     skillsSeen(type, t.reason)
     noteCarried(t.text ?? r.text) // what the model reads: the context breakdown's skills figure is corrected to it (noteParts)
     return t.text === null ? r : { ...r, text: t.text }
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('prompt.attachment', $, e, next))
 
   // a build may list skills in the Skill tool's description instead: same filter, same safety rule
-  on('tool.describe', { tool: 'Skill' }, async ($, e: any, next) => {
+  on('tool.describe', { tool: 'Skill' }, async ($, e: any, next) => hooked('tool.describe:Skill', $, e, async () => {
     const r: any = await next(e)
     if ((role.kind !== 'desk' && !(await threadSkillsLean(hostOf($), role.kind))) || typeof r?.description !== 'string') return r
     const t = trimListing(r.description, n => offeredTo(role.kind === 'thread' ? 'thread' : 'desk', n))
     if (t.text === null) return r
     skillsSeen('Skill tool description', t.reason)
     return { ...r, description: t.text, breakPromptCache: true }
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('tool.describe:Skill', $, e, next))
 
   // a thread's profile (profile.ts): an MCP server outside it is DEFERRED, never removed: its tools stay findable through ToolSearch
   // (a thread that unexpectedly needs one still gets it). lean-agent's own server and every other tool are untouched.
-  on('tool.describe', async ($, e: any, next) => {
+  on('tool.describe', async ($, e: any, next) => hooked('tool.describe', $, e, async () => {
     const r: any = await next(e)
     if (role.kind !== 'thread' || !r || typeof r !== 'object' || !deferOutside(loaded, String(e?.tool ?? ''))) return r
     return { ...r, isDeferred: true }
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('tool.describe', $, e, next))
 
   // system-prompt sections: noted by id; an MCP-instructions section is left out on the desk
-  on('prompt.section', async ($, e: any, next) => {
+  on('prompt.section', async ($, e: any, next) => hooked('prompt.section', $, e, async () => {
     const r: any = await next(e)
     const name = String(e?.name ?? '')
     noteSection(name)
     if (role.kind === 'desk' && isMcpInstructions(name) && typeof r?.text === 'string') return { ...r, text: null, breakPromptCache: true }
     return r
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('prompt.section', $, e, next))
 
   // the desk never spawns subagents (no Agent tool in its pool): the agent listing is dead weight there
-  on('agent.offer', async ($, e: any, next) => {
+  on('agent.offer', async ($, e: any, next) => hooked('agent.offer', $, e, async () => {
     if (role.kind === 'desk') return { isOffered: false }
     return next(e)
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('agent.offer', $, e, next))
 
   // a long Bash result is squeezed after the call; the full text is saved under ~/.lean-agent/output/
-  on('tool.call', { tool: 'Bash' }, async ($, e: any, next) => squeezeResult(hostOf($), await next(e)))
+  on('tool.call', { tool: 'Bash' }, async ($, e: any, next) => hooked('tool.call:Bash', $, e, async () => squeezeResult(hostOf($), await next(e))))
 
   // The desk asks the USER about a thread's remote write (deskactions.ts). The user's answer is read here, from the tool's own RESULT (the
   // engine's AskUserQuestion output: `answers`, question text -> the label chosen): nothing a model writes can stand in for it. Answers
   // in the INPUT are the model's, so a call that carries any is refused. An answer is recorded only for a question that names one pending
   // request with its id, check code and exact text (bindAnswers). Everything else about the call is untouched.
-  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e: any, next) => {
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e: any, next) => hooked('tool.call:AskUserQuestion', $, e, async () => {
     if (role.kind !== 'desk' || e.agentId) return next(e)
     const given = (v: unknown) => !!v && typeof v === 'object' && Object.keys(v as object).length > 0
     if (given(e.answers) || given(e.annotations)) return { deny: 'lean-agent: answers belong to the user: a desk never fills them in' } as any
@@ -1354,9 +1464,9 @@ export const register: Register = on => {
       /* the answer is simply not recorded: the pane's Approve / Deny on the card is the other way */
     }
     return r
-  })
+  }))
 
-  on('tool.call', { tool: `mcp__lean-agent__${TOOL}` as const }, async ($, e: any) => {
+  on('tool.call', { tool: `mcp__lean-agent__${TOOL}` as const }, async ($, e: any) => hooked('tool.call:lean_thread', $, e, async () => {
     if (role.kind !== 'desk') await redetect($, undefined, true)
     if (role.kind !== 'desk') return { result: await roleReport(hostOf($), { tool: e.tool.replace('mcp__lean-agent__', ''), need: 'desk', role, startDir, sid: lastSid }), isError: true } as any
     const host = hostOf($)
@@ -1370,19 +1480,19 @@ export const register: Register = on => {
     const sentText = typeof e.text === 'string' ? e.text : typeof e.message === 'string' ? e.message : ''
     if (out.ok && e.action === 'send' && typeof e.tN === 'string' && sentText) await recordAnswer(host, e.tN, sentText).catch(() => undefined)
     return { result: out.text, ...(out.ok ? {} : { isError: true as const }) } as any
-  })
+  })).catch(($, e: any, next) => caught('tool.call:lean_thread', $, e, next))
 
   // the user's memory (memory.ts): the desk's tool; scripts decide the scope, refuse secrets and long texts, merge duplicates, cap each scope
-  on('tool.call', { tool: `mcp__lean-agent__${MEMORY}` as const }, async ($, e: any) => {
+  on('tool.call', { tool: `mcp__lean-agent__${MEMORY}` as const }, async ($, e: any) => hooked('tool.call:lean_memory', $, e, async () => {
     if (role.kind !== 'desk') await redetect($, undefined, true)
     if (role.kind !== 'desk') return { result: await roleReport(hostOf($), { tool: MEMORY, need: 'desk', role, startDir, sid: lastSid }), isError: true } as any
     const host = hostOf($)
     const out = await memoryTool(host, await homeDir(host), e).catch(err => ({ ok: false, text: `lean_memory failed: ${String((err as Error)?.message ?? err)}` }))
     return { result: out.text, ...(out.ok ? {} : { isError: true as const }) } as any
-  })
+  })).catch(($, e: any, next) => caught('tool.call:lean_memory', $, e, next))
 
   // scripts over models: thread and desk (propose is a thread's, decide the desk's; scripts.ts checks per action)
-  on('tool.call', { tool: `mcp__lean-agent__${SCRIPT_TOOL}` as const }, async ($, e: any) => {
+  on('tool.call', { tool: `mcp__lean-agent__${SCRIPT_TOOL}` as const }, async ($, e: any) => hooked('tool.call:lean_script', $, e, async () => {
     const halted = await stopCheck($, e)
     if (halted) return { result: halted.deny, isError: true } as any
     if (role.kind !== 'thread' && role.kind !== 'desk') await redetect($, undefined, true)
@@ -1391,39 +1501,39 @@ export const register: Register = on => {
     const host = hostOf($)
     const out = await scriptTool(host, r.kind === 'thread' ? { kind: 'thread', id: r.id } : { kind: 'desk' }, e, { startThread: (title, text, project) => leanThread(host, $.plugin.root, { action: 'new', title, text, project }) })
     return { result: out.text, ...(out.ok ? {} : { isError: true as const }) } as any
-  })
+  })).catch(($, e: any, next) => caught('tool.call:lean_script', $, e, next))
 
   // what a thread writes and runs: a scratch script that ran without a proposal is nudged once (prompt.submit); a run of an adopted script counts
-  on('tool.call', { tool: 'Write' }, async ($, e: any, next) => {
+  on('tool.call', { tool: 'Write' }, async ($, e: any, next) => hooked('tool.call:Write', $, e, async () => {
     const r: any = await next(e)
     if (role.kind === 'thread' && r?.deny === undefined) {
       noteWrite(e.file_path)
       noteEdited(e.file_path) // the snapshot lists the files edited this turn
     }
     return r
-  })
-  on('tool.call', { tool: 'Edit' }, async ($, e: any, next) => {
+  }))
+  on('tool.call', { tool: 'Edit' }, async ($, e: any, next) => hooked('tool.call:Edit', $, e, async () => {
     const r: any = await next(e)
     if (role.kind === 'thread' && r?.deny === undefined) noteEdited(e.file_path)
     return r
-  })
+  }))
   // the task list for the state snapshot (snapshot.ts): what the thread wrote with its task tools
-  on('tool.call', { tool: 'TodoWrite' }, async ($, e: any, next) => {
+  on('tool.call', { tool: 'TodoWrite' }, async ($, e: any, next) => hooked('tool.call:TodoWrite', $, e, async () => {
     const r: any = await next(e)
     if (role.kind === 'thread' && r?.deny === undefined) noteTasks('TodoWrite', e)
     return r
-  })
-  on('tool.call', { tool: 'TaskCreate' }, async ($, e: any, next) => {
+  }))
+  on('tool.call', { tool: 'TaskCreate' }, async ($, e: any, next) => hooked('tool.call:TaskCreate', $, e, async () => {
     const r: any = await next(e)
     if (role.kind === 'thread' && r?.deny === undefined) noteTasks('TaskCreate', e)
     return r
-  })
-  on('tool.call', { tool: 'TaskUpdate' }, async ($, e: any, next) => {
+  }))
+  on('tool.call', { tool: 'TaskUpdate' }, async ($, e: any, next) => hooked('tool.call:TaskUpdate', $, e, async () => {
     const r: any = await next(e)
     if (role.kind === 'thread' && r?.deny === undefined) noteTasks('TaskUpdate', e)
     return r
-  })
-  on('tool.call', { tool: 'Bash' }, async ($, e: any, next) => {
+  }))
+  on('tool.call', { tool: 'Bash' }, async ($, e: any, next) => hooked('tool.call:Bash', $, e, async () => {
     let r: any = await next(e)
     const rl = role
     if (rl.kind === 'thread' && r?.deny === undefined && typeof e.command === 'string') {
@@ -1438,9 +1548,9 @@ export const register: Register = on => {
       }
     }
     return r
-  })
+  }))
 
-  on('tool.call', { tool: `mcp__lean-agent__${CONFIG}` as const }, async ($, e: any) => {
+  on('tool.call', { tool: `mcp__lean-agent__${CONFIG}` as const }, async ($, e: any) => hooked('tool.call:lean_config', $, e, async () => {
     if (role.kind !== 'desk') await redetect($, undefined, true)
     if (role.kind !== 'desk') return { result: await roleReport(hostOf($), { tool: CONFIG, need: 'desk', role, startDir, sid: lastSid }), isError: true } as any // a thread or worker never changes settings
     try {
@@ -1449,9 +1559,9 @@ export const register: Register = on => {
     } catch (err) {
       return { result: `lean_config: ${String((err as Error)?.message ?? err).slice(0, 200)}`, isError: true } as any
     }
-  })
+  })).catch(($, e: any, next) => caught('tool.call:lean_config', $, e, next))
 
-  on('tool.call', { tool: `mcp__lean-agent__${DOCTOR}` as const }, async ($, e: any) => {
+  on('tool.call', { tool: `mcp__lean-agent__${DOCTOR}` as const }, async ($, e: any) => hooked('tool.call:lean_doctor', $, e, async () => {
     const halted = await stopCheck($, e)
     if (halted) return { result: halted.deny, isError: true } as any
     if (role.kind !== 'desk') await redetect($, undefined, true)
@@ -1459,7 +1569,7 @@ export const register: Register = on => {
     const host = hostOf($)
     try {
       await ensureGitHooks(host).catch(() => undefined)
-      if (e.action === 'check') return { result: checkReply(await check(host, $.plugin.root), e.verbose === true) } as any
+      if (e.action === 'check') return { result: checkReply(await check(host, $.plugin.root, { heavy: true }), e.verbose === true) } as any
       if (e.action === 'fix') {
         const o = await setupFix(host, $.plugin.root)
         dropSetupCheck()
@@ -1520,9 +1630,9 @@ export const register: Register = on => {
     } catch (err) {
       return { result: `doctor failed: ${String((err as Error)?.message ?? err)}`, isError: true } as any
     }
-  })
+  })).catch(($, e: any, next) => caught('tool.call:lean_doctor', $, e, next))
 
-  on('tool.call', { tool: `mcp__lean-agent__${RUN}` as const }, async ($, e: any) => {
+  on('tool.call', { tool: `mcp__lean-agent__${RUN}` as const }, async ($, e: any) => hooked('tool.call:lean_run', $, e, async () => {
     const halted = await stopCheck($, e)
     if (halted) return { result: halted.deny, isError: true } as any
     if (role.kind !== 'thread') await redetect($, undefined, true)
@@ -1610,10 +1720,10 @@ export const register: Register = on => {
       await logRefusal(hostOf($), { role: 'thread', rule: 'run-refused', text: why, tool: RUN, thread: role.id, version: VERSION })
       return { result: why, isError: true } as any
     }
-  })
+  })).catch(($, e: any, next) => caught('tool.call:lean_run', $, e, next))
 
   for (const t of THREAD_TOOLS) {
-    on('tool.call', { tool: `mcp__lean-agent__${t.name}` as const }, async ($, e: any) => {
+    on('tool.call', { tool: `mcp__lean-agent__${t.name}` as const }, async ($, e: any) => hooked(`tool.call:${t.name}`, $, e, async () => {
       if (role.kind === 'thread') await touchActivity(hostOf($), await homeDir(hostOf($)), role.id, t.name === 'lean_report' ? 'report' : 'tool', t.name === 'lean_report')
       const halted = await stopCheck($, e)
       if (halted) return { result: halted.deny, isError: true } as any
@@ -1644,12 +1754,12 @@ export const register: Register = on => {
       // a report that says the work is ready to push gets the PR guide check of the intended text and, when it fails, the template skeleton (prready.ts): fixed before the push is refused
       const ready = t.name === 'lean_report' && out.ok && !e.agentId ? await readyCheck(hostOf($), role.id, { state: String(e.state ?? ''), text: String(e.text ?? ''), cwd: e.cwd }).catch(() => null) : null
       return { result: [out.text, ask, cp, ready].filter(Boolean).join('\n'), ...(out.ok ? {} : { isError: true as const }) } as any
-    })
+    })).catch(($, e: any, next) => caught(`tool.call:${t.name}`, $, e, next))
   }
 
   // desk: a thread's direct message (this plugin's own `$.session.send`) arrived, so its inbox row is delivered and the next prompt
   // does not hand it over again. Everything is passed on unchanged.
-  on('session.receive', async ($, e: any, next) => {
+  on('session.receive', async ($, e: any, next) => hooked('session.receive', $, e, async () => {
     if (role.kind === 'desk' && e?.origin?.plugin === 'lean-agent' && typeof e.text === 'string') await markDelivered(hostOf($), e.text).catch(() => false)
     // thread: the desk's direct message arrived (deliver-to-thread.ts): its inbox lines are handed over (the mark in the text), and the arrival is activity
     // (the desk's check "did it start a turn?" reads activity.json)
@@ -1661,11 +1771,13 @@ export const register: Register = on => {
       await touchActivity(host, await homeDir(host), role.id, 'prompt', true)
     }
     return next(e)
-  }).catch(($, e: any, next) => next(e))
+  })).catch(($, e: any, next) => caught('session.receive', $, e, next))
 
   // every tool: guards first (fail closed), then delivery of queued messages to a busy session
-  on('tool.call', async ($, e: any, next) => {
+  on('tool.call', async ($, e: any, next) => hooked('tool.call', $, e, async () => {
     const host = hostOf($)
+    await lateStart($, 'tool.call')
+    await heartbeat($, 'tool.call')
     if (role.kind === 'thread') await touchActivity(host, await homeDir(host), role.id, e.agentId ? 'worker' : 'tool') // the stall watchdog's clock (stall.ts): the thread's or a worker's tool call
     if (role.kind === 'thread' && !e.agentId) facts.calls++ // the turn record's tool-call count (turnreason.ts)
     if (role.kind === 'thread' && !e.agentId) await seenFirst(host, role.id) // a tool call is the session at work too (firstturn.ts)
@@ -1826,10 +1938,10 @@ export const register: Register = on => {
       /* delivery is retried at the next call */
     }
     return lines.length ? { ...r, context: [...(r.context ?? []), ...lines] } : r
-  }).catch(($, e: any, next) => (next.called ? next(e) : { deny: 'lean-agent guard failed' }))
+  })).catch(($, e: any, next) => (next.called ? next(e) : { deny: 'lean-agent guard failed' })) // (the guards fail CLOSED: a deny, unless the call already went on; written literally: the engine reads a guard's .catch for its deny. runHooked already recorded the error)
 
   // memory: the project's saved facts as a short session section for a thread and its workers
-  on('prompt.compose', async ($, e: any, next) => {
+  on('prompt.compose', async ($, e: any, next) => hooked('prompt.compose', $, e, async () => {
     const r0: any = await next(e)
     let r: any = r0
     try {
@@ -1840,10 +1952,10 @@ export const register: Register = on => {
       /* the prompt goes out without it */
     }
     return withReportRule(r, role.kind) // the report rule (endnudge.ts) is the FIRST section of every thread session, no size cap touches it
-  })
+  }))
 
   // handoff notes before a compaction (threads and desk), so Resume/Start can rebuild from notes.md
-  on('session.compact', async ($, e: any, next) => {
+  on('session.compact', async ($, e: any, next) => hooked('session.compact', $, e, async () => {
     try {
       if (!e.agentId) await writeCompactNotes(hostOf($), role, e.messages ?? [])
     } catch {
@@ -1856,11 +1968,13 @@ export const register: Register = on => {
     // only when the compaction really went ahead (a skipped one keeps the text in context: giving it again would be a duplicate)
     if (role.kind === 'thread' && went) await resetContext(hostOf($), typeof e.agentId === 'string' ? e.agentId : '', await threadProject(hostOf($)).catch(() => '')).catch(() => undefined)
     return res
-  })
+  }))
 
-  on('prompt.submit', async ($, e: any, next) => {
+  on('prompt.submit', async ($, e: any, next) => hooked('prompt.submit', $, e, async () => {
     const host = hostOf($)
+    await lateStart($, 'prompt.submit')
     await redetect($)
+    await heartbeat($, 'prompt.submit')
     // a desk that a newer one replaced (desk.json names the other session) answers with one line and acts on nothing: no pin, no reports taken (deskauto.ts)
     if (role.kind === 'desk' && !e.agentId) {
       const gone = await retiredInfo(host, lastSid)
@@ -1919,5 +2033,6 @@ export const register: Register = on => {
       /* the prompt goes through without it */
     }
     return next(extra ? { ...e, context: [...(e.context ?? []), extra] } : e)
-  })
+  }))
+  registerMs = Date.now() - tReg // (startup.ts: how long registering the hooks took)
 }

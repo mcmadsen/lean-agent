@@ -17,7 +17,7 @@ const SID = '11111111-aaaa-bbbb-cccc-222222222222'
 const OTHER = '33333333-aaaa-bbbb-cccc-444444444444'
 const OPENER = '#!/bin/sh\nopen desk\n'
 
-type World = { files: Record<string, string>; cmds: Record<string, RunResult>; newest?: string | null }
+type World = { files: Record<string, string>; cmds: Record<string, RunResult>; newest?: string | null; mtimes?: Record<string, number> }
 // an in-memory machine: a healthy desk session unless a test says otherwise
 function world(over: Partial<World> = {}): World {
   return {
@@ -36,6 +36,7 @@ function world(over: Partial<World> = {}): World {
       ...over.cmds,
     },
     newest: over.newest,
+    mtimes: over.mtimes,
   }
 }
 const io = (w: World): Io => ({
@@ -43,10 +44,18 @@ const io = (w: World): Io => ({
   exists: p => p in w.files,
   real: p => p,
   newestSession: () => w.newest ?? null,
+  mtime: p => w.mtimes?.[p] ?? 0,
   run: argv => w.cmds[argv.join(' ')] ?? null,
 })
 const ctx = (w: World, o: Partial<Ctx> = {}): Ctx => ({ io: io(w), home: HOME, cwd: DESK, env: {}, root: ROOT, sid: SID, platform: 'linux', now: NOW, ...o })
 const first = (w: World, o: Partial<Ctx> = {}) => diagnose(ctx(w, o)).lines[0]!
+// what the mod leaves behind (hooks/heartbeat.ts, hooks/modlog.ts)
+const errLine = (sid: string, event: string, message: string, ts = NOW - 60_000) => JSON.stringify({ ts, kind: 'error', sid, event, message, stack: ['at x'], version: '1.0.39' }) + '\n'
+const slowLine = (sid: string, event: string, ms: number, ts = NOW - 60_000) => JSON.stringify({ ts, kind: 'slow', sid, event, ms, version: '1.0.39' }) + '\n'
+const beatFile = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'desk', cwd: DESK, version: '1.0.39', lastEvent: 'prompt.submit', errors: 0, lastError: '', slow: { n: 0, maxMs: 0, last: '' }, ...o })
+const HB = `${HOME}/.lean-agent/heartbeat/${SID}.json`
+const LOGF = `${HOME}/.lean-agent/logs/mod-errors.jsonl`
+const INSIDE = { env: { CLAUDE_CODE_SESSION_ID: SID } }
 
 test('a healthy desk session: NO-CAUSE-FOUND, with the three things to try', () => {
   const r = diagnose(ctx(world()))
@@ -208,6 +217,11 @@ test('the report: one verdict line first, the facts after it, the hooks-module l
     [world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.40', enabled: true }]), stderr: '' } } }), {}],
     [world({ files: { [`${HOME}/.claude.json`]: '{}' } }), {}],
     [world(), {}],
+    [world({ files: { [`${HOME}/.lean-agent/logs/mod-errors.jsonl`]: errLine(SID, 'turn.start', 'boom') } }), {}],
+    [world({ files: { [`${HOME}/.lean-agent/logs/mod-errors.jsonl`]: slowLine(SID, 'prompt.submit', 14_000) } }), {}],
+    [world({ files: { [`${HOME}/.lean-agent/heartbeat/${SID}.json`]: beatFile(NOW - 20 * 60_000) } }), { env: { CLAUDE_CODE_SESSION_ID: SID } }],
+    [world(), { env: { CLAUDE_CODE_SESSION_ID: SID } }],
+    [world({ files: { [`${HOME}/.lean-agent/logs/startup.json`]: JSON.stringify({ sessions: [{ sid: SID, at: NOW - 60_000, phases: { 'session.start': 9_000 }, maxLoopGapMs: 0, maxLoopGapAt: 0, worktrees: 3, heartbeat: NOW }] }) } }), {}],
   ]
   for (const [w, o] of cases) {
     const lines = diagnose(ctx(w, o)).lines
@@ -218,11 +232,105 @@ test('the report: one verdict line first, the facts after it, the hooks-module l
     expect(lines.length).toBeGreaterThanOrEqual(8)
     expect(lines.at(-1)).toContain('"lean-agent: hooks module not loaded: ..."')
     expect(lines.at(-1)).toContain('flag fetch has not answered the rollout switch')
-    expect(/new session/i.test(lines[0]!)).toBe(v === 'NOT-DESK-FOLDER')
+    // "new session" is the FIRST step of NOT-DESK-FOLDER only; after a mod that went away it is the LAST one, after /reload-plugins --force
+    expect(/new session/i.test(lines[0]!)).toBe(v === 'NOT-DESK-FOLDER' || v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED')
+    if (v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED') expect(lines[0]!.indexOf('/reload-plugins --force')).toBeGreaterThan(0)
+    if (v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED') expect(lines[0]!.indexOf('/reload-plugins --force')).toBeLessThan(lines[0]!.search(/new session/i))
     expect(lines.join('\n')).not.toMatch(/sk-ant|@acme|\bemail\b/) // no credential, plugin marketplace or account text
   }
   expect([...seen].sort()).toEqual([...VERDICTS].sort())
   expect(render(collect(ctx(world())), decide(collect(ctx(world()))))[0]).toMatch(/^NO-CAUSE-FOUND/)
+})
+
+test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use says when the mod stopped; /reload-plugins --force comes first, a new session last', () => {
+  const stopped = NOW - 48 * 60_000
+  const w = world({ files: { [HB]: beatFile(stopped) } })
+  const line = first(w, INSIDE)
+  expect(line).toMatch(new RegExp(`^MOD-UNLOADED: the mod ran here until ${hhmm(stopped)} and then stopped without the session ending: Claude Code turned the plugin's hooks module off in this process`))
+  expect(line).toContain('run `claude auth status`')
+  expect(line).toContain('type /reload-plugins --force in this session')
+  expect(line).toContain('send one more message')
+  expect(line).toContain('open a new session in ~/lean-agent-desk')
+  expect(line.indexOf('/reload-plugins --force')).toBeLessThan(line.indexOf('send one more message'))
+  expect(line.indexOf('send one more message')).toBeLessThan(line.indexOf('new session'))
+  expect(line).toContain(`the desk record names session ${SID.slice(0, 8)}`) // (no handover file: the desk record, desk.json, is what is left to say)
+  expect(first(world({ files: { [HB]: beatFile(stopped), [`${HOME}/.lean-agent/desk/handover.md`]: '#' } }), INSIDE)).toContain('the handover is ready')
+  const bare = world({ files: { [HB]: beatFile(stopped) } })
+  delete bare.files[`${HOME}/.lean-agent/desk.json`]
+  expect(first(bare, INSIDE)).toContain('no handover is waiting')
+  // a fresh heartbeat (under 3 minutes) is a healthy mod
+  expect(first(world({ files: { [HB]: beatFile(NOW - 2 * 60_000) } }), INSIDE)).toMatch(/^NO-CAUSE-FOUND/)
+  // not in use (nothing says the session is alive: another terminal, no environment, a transcript untouched for hours): no claim
+  expect(first(w)).toMatch(/^NO-CAUSE-FOUND/)
+  const transcript = `${HOME}/.claude/projects/${DESK.replace(/[^A-Za-z0-9]/g, '-')}/${SID}.jsonl`
+  expect(first(world({ files: { [HB]: beatFile(stopped) }, mtimes: { [transcript]: NOW - 5 * 3_600_000 } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [HB]: beatFile(stopped) }, mtimes: { [transcript]: NOW - 60_000 } }))).toMatch(/^MOD-UNLOADED/) // the transcript was written a minute ago
+  // the causes outside the mod come first
+  const login = world({ files: { [HB]: beatFile(stopped) }, cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
+  expect(first(login, INSIDE)).toMatch(/^LOGIN: /)
+  expect(diagnose(ctx(login, INSIDE)).lines.join('\n')).toContain('mod: NOT ALIVE: heartbeat at')
+})
+
+test('MOD-NEVER-LOADED: no heartbeat file for this session, the plugin installed and enabled, the session in use; not for a plain folder, a disabled plugin or a guessed id', () => {
+  const line = first(world(), INSIDE)
+  expect(line).toMatch(/^MOD-NEVER-LOADED: the mod never started in this session \(no heartbeat file for it\): look for the "lean-agent: hooks module not loaded" line at the top of the session\. Next: type \/reload-plugins --force in this session/)
+  expect(line).toContain('then open a new session in ~/lean-agent-desk')
+  expect(first(world(), { ...INSIDE, cwd: '/work/acme' })).toMatch(/^NOT-DESK-FOLDER/) // a plain session never writes one
+  expect(first(world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', enabled: false }]), stderr: '' } } }), INSIDE)).toMatch(/^PLUGIN-DISABLED/)
+  expect(first(world({ newest: SID }), { sid: '', env: {} })).toMatch(/^NO-CAUSE-FOUND/) // a guess is no proof
+  // a thread folder has heartbeats too
+  const t = `${HOME}/.lean-agent/threads/t5`
+  expect(first(world(), { ...INSIDE, cwd: t })).toMatch(/^MOD-NEVER-LOADED/)
+})
+
+test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session: count, last time, event, message, /reload-plugins --force and the log file to send; another session\'s errors are none of its business', () => {
+  const log = errLine(SID, 'turn.start', 'x is not a function', NOW - 48 * 60_000) + errLine(SID, 'ui.render', 'Cannot read properties of undefined', NOW - 5 * 60_000) + errLine(OTHER, 'prompt.submit', 'elsewhere')
+  const line = first(world({ files: { [LOGF]: log } }))
+  expect(line).toBe(`MOD-CRASHED: the mod threw 2 errors in this session; the last at ${hhmm(NOW - 5 * 60_000)} in ui.render: Cannot read properties of undefined. Next: type /reload-plugins --force in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`)
+  expect(first(world({ files: { [LOGF]: errLine(OTHER, 'turn.start', 'elsewhere') } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [HB]: beatFile(NOW - 60_000, { errors: 3, lastError: 'tool.call: boom' }) } }), INSIDE)).toMatch(/^MOD-CRASHED: the mod threw 3 errors in this session; the last: tool\.call: boom/)
+  expect(first(world({ files: { [LOGF]: errLine(SID, 'x', 'y') + 'not json\n' } }))).toMatch(/^MOD-CRASHED: the mod threw 1 error in/)
+  // before MOD-UNLOADED, after the login and the plugin
+  expect(first(world({ files: { [LOGF]: log, [HB]: beatFile(NOW - 60 * 60_000) } }), INSIDE)).toMatch(/^MOD-CRASHED/)
+  expect(first(world({ files: { [LOGF]: log }, cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } }))).toMatch(/^LOGIN/)
+  expect(first(world({ files: { [LOGF]: log }, cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', enabled: false }]), stderr: '' } } }))).toMatch(/^PLUGIN-DISABLED/)
+  expect(first(world({ files: { [LOGF]: log }, cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.40', enabled: true }]), stderr: '' } } }))).toMatch(/^PLUGIN-OLD/)
+  // the facts line names the log
+  expect(diagnose(ctx(world({ files: { [LOGF]: log } }))).lines.join('\n')).toContain("2 errors in the mod's log (last: ui.render: Cannot read properties of undefined)")
+})
+
+test('MOD-SLOW: a hook of 10 s or five slow ones; a lean_* tool that ran long (a doctor, a test run) and a tool call do not count; errors beat it', () => {
+  const slow = slowLine(SID, 'prompt.submit', 14_000)
+  expect(first(world({ files: { [LOGF]: slow } }))).toMatch(/^MOD-SLOW: a lean-agent hook ran for 14 s \(1 slow hook in this session, the last: prompt\.submit 14 s\)/)
+  expect(first(world({ files: { [LOGF]: slow } }))).toContain('type /reload-plugins --force in this session')
+  expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(5) } }))).toMatch(/^MOD-SLOW: a lean-agent hook ran for 3 s \(5 slow hooks/)
+  expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(4) } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [LOGF]: JSON.stringify({ ts: NOW, kind: 'slow', sid: SID, event: 'tool.call:lean_doctor', tool: 'lean_doctor', ms: 40_000 }) + '\n' + slowLine(SID, 'tool.call:Bash', 90_000) } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [LOGF]: slow + errLine(SID, 'a', 'b') } }))).toMatch(/^MOD-CRASHED/)
+  expect(first(world({ files: { [HB]: beatFile(NOW - 30_000, { slow: { n: 2, maxMs: 12_000, last: 'turn.start 12 s' } }) } }))).toMatch(/^MOD-SLOW: a lean-agent hook ran for 12 s/)
+})
+
+const STARTUP = `${HOME}/.lean-agent/logs/startup.json`
+const startupFile = (o: Record<string, unknown>, sid = SID) => JSON.stringify({ sessions: [{ sid: OTHER, at: NOW - 3_600_000, phases: { 'session.start': 20_000 }, maxLoopGapMs: 30_000, maxLoopGapAt: NOW, worktrees: 1, heartbeat: NOW }, { sid, at: NOW - 40 * 60_000, phases: {}, maxLoopGapMs: 0, maxLoopGapAt: 0, worktrees: 44, heartbeat: NOW - 60_000, ...o }] })
+
+test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says how long, when, and that a busy mod cannot answer the app; the other sessions\' rows are none of its business', () => {
+  const gapAt = NOW - 30 * 60_000
+  const gap = first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 51_000, maxLoopGapAt: gapAt }) } }))
+  expect(gap).toMatch(new RegExp(`^MOD-BUSY: the mod was blocked for 51 s at ${hhmm(gapAt)}: its event loop did not answer \\(a 1 s tick came late\\); 44 worktrees are registered\\. A mod that is busy cannot answer the app's own calls`))
+  expect(gap).toContain('type /reload-plugins --force in this session')
+  expect(gap).toContain('~/.lean-agent/logs/startup.json')
+  expect(gap).not.toMatch(/new session/i)
+  const phase = first(world({ files: { [STARTUP]: startupFile({ phases: { 'step:tool pool refresh': 7_400, 'session.start': 8_000 } }) } }))
+  expect(phase).toMatch(/^MOD-BUSY: the mod was blocked for 8 s at \d\d:\d\d: its start step "session\.start" took that long/)
+  expect(first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 4_900, phases: { 'session.start': 4_900 } }) } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 90_000 }, OTHER) } }))).toMatch(/^NO-CAUSE-FOUND/) // only another session's row
+  // before MOD-UNLOADED, after MOD-SLOW / MOD-CRASHED
+  const stopped = world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 51_000, maxLoopGapAt: gapAt }), [HB]: beatFile(NOW - 48 * 60_000) } })
+  expect(first(stopped, INSIDE)).toMatch(/^MOD-BUSY/)
+  expect(first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 51_000 }), [LOGF]: slowLine(SID, 'prompt.submit', 14_000) } }))).toMatch(/^MOD-SLOW/)
+  expect(first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 51_000 }), [LOGF]: errLine(SID, 'a', 'b') } }))).toMatch(/^MOD-CRASHED/)
+  expect(diagnose(ctx(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 2_000, phases: { 'step:pane': 900 } }) } }))).lines.join('\n')).toContain('start: the slowest step "step:pane" 0.9 s; longest event-loop gap 2 s')
+  expect(diagnose(ctx(world())).lines.join('\n')).toContain('start: no record for this session in logs/startup.json')
 })
 
 // ---- the old desk through the hooks of a live session: it is a desk (by folder), keeps its desk tools, and every prompt carries the one line ----

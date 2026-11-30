@@ -142,7 +142,7 @@ export async function patternsFor($: Host, dir: string): Promise<string[]> {
 
 const isLocalDest = (d: string) => !!d && (d.startsWith('file://') || (!d.includes('://') && !/^([^/@]+@)?[^/:]+:/.test(d)))
 async function git1($: Host, dir: string, ...a: string[]): Promise<string | null> {
-  const r = await $.process.run(['git', '-C', dir, ...a])
+  const r = await $.process.run(['git', '-C', dir, ...a], { timeoutMs: 10_000 })
   return r.exitCode === 0 ? r.stdout.trim() : null
 }
 // the push words after `push`: flags dropped (with the values of -o/--repo/...), then [remote, ...refspecs]
@@ -232,7 +232,7 @@ async function protectedOne($: Host, args: string[], dir: string): Promise<strin
   if (!force && !del) return null
   let targets = rest.slice(1).map(a => a.replace(/^\+/, '').split(':').pop()!.replace(/^refs\/heads\//, '')).filter(Boolean)
   if (!targets.length) {
-    const r = await $.process.run(['git', '-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'])
+    const r = await $.process.run(['git', '-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'], { timeoutMs: 10_000 })
     targets = [r.exitCode === 0 ? r.stdout.trim() : 'main'] // unknown: assume protected
   }
   const bad = targets.find(t => PROTECTED.test(t) || t === 'HEAD')
@@ -275,7 +275,7 @@ async function pushDenial($: Host, c: string, cwd: string, role?: Role): Promise
   }
   const shas: string[] = []
   for (const ref of refs) {
-    const r = await $.process.run(['git', '-C', dir, 'rev-parse', '--verify', '--end-of-options', `${ref === '@' ? 'HEAD' : ref}^{commit}`])
+    const r = await $.process.run(['git', '-C', dir, 'rev-parse', '--verify', '--end-of-options', `${ref === '@' ? 'HEAD' : ref}^{commit}`], { timeoutMs: 10_000 })
     const sha = r.exitCode === 0 ? r.stdout.trim() : ''
     if (!/^[0-9a-f]{7,64}$/.test(sha)) return `lean-agent push gate: cannot resolve ${ref} here, so no review can unlock the push`
     shas.push(sha)
@@ -319,6 +319,9 @@ export function deskBashOk(c: string): boolean {
   }
   if (w[0] === 'git' && w[1] === '-C' && w.length === 6 && w[3] === 'remote' && w[4] === 'get-url') return !w[5]!.startsWith('-') // where a project's origin is (the pr skill picks gh or az by it)
   if (w[0] === 'git' && w[1] === '-C' && w.length >= 4) return (w[3] === 'log' || w[3] === 'status') && !w.some(x => x.startsWith('--output'))
+  // the plugin's own plain-node check of why the mod is missing or unwell (scripts/diagnose.mjs: reads files, runs `claude auth status`, changes nothing): the status skill
+  // and /lean-agent:status run it; only that file of a lean-agent folder, with at most `--session <id>`
+  if (w[0] === 'node' && (w.length === 2 || (w.length === 4 && w[2] === '--session' && /^[A-Za-z0-9][A-Za-z0-9_-]{5,79}$/.test(w[3]!)))) return /^\/(?:[^/]+\/)*lean-agent\/(?:[^/]+\/)?scripts\/diagnose\.mjs$/.test(w[1]!) && !w[1]!.split('/').includes('..')
   return false
 }
 

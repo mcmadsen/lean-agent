@@ -12,6 +12,7 @@
 // `from`. A worktree of a thread that is open, parked or closing is never taken over: the refusal names the owner and its state.
 import { homeDir, leanDir, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
+import { ANALYSE_CAP, GIT_MS } from './heavy'
 
 export type WtEntry = { path?: unknown; repo?: unknown; branch?: unknown; thread?: unknown; shared?: unknown; adopted?: unknown; from?: unknown }
 export const registryFile = (home: string) => `${leanDir(home)}/worktrees.json`
@@ -49,11 +50,11 @@ const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('
 // says is no worktree top (another top level, or "not a git repository") = plain; git did not answer (cannot run, odd error) = unknown.
 // Only gone and plain are stale: an unknown is never replaced or pruned (a git that fails for a moment must not cost live entries).
 export type WtState = 'live' | 'gone' | 'plain' | 'unknown'
-export async function worktreeState(h: Host, path: string): Promise<WtState> {
+export async function worktreeState(h: Host, path: string, ms = 15_000): Promise<WtState> {
   if (!abs(path) || !(await h.fs.exists(path).catch(() => false))) return 'gone'
   let r: { exitCode: number; stdout: string; stderr: string }
   try {
-    r = await h.process.run(['git', '-C', path, 'rev-parse', '--show-toplevel'], { timeoutMs: 15_000 })
+    r = await h.process.run(['git', '-C', path, 'rev-parse', '--show-toplevel'], { timeoutMs: ms })
   } catch {
     return 'unknown'
   }
@@ -203,25 +204,34 @@ async function readProjects(h: Host, home: string): Promise<Record<string, unkno
 export type Stale = { key: string; path: string; why: string }
 // entries whose path is gone, is not a worktree any more, or is missing
 export async function staleEntries(h: Host): Promise<Stale[]> {
+  return (await staleEntriesCapped(h, Infinity)).stale
+}
+// the doctor's look: at most `cap` entries are asked of git (a folder that is gone costs none); `more` = the entries not looked at
+export async function staleEntriesCapped(h: Host, cap: number, ms?: number): Promise<{ stale: Stale[]; more: number }> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)
   const out: Stale[] = []
+  let asked = 0
+  let more = 0
   for (const [key, e] of Object.entries(reg)) {
     if (!e || typeof e !== 'object' || !abs(e.path)) out.push({ key, path: '', why: 'no usable path' })
+    else if (!(await h.fs.exists(e.path).catch(() => false))) out.push({ key, path: e.path, why: 'the folder is gone' })
+    else if (asked >= cap) more++
     else {
-      const st = await worktreeState(h, e.path)
+      asked++
+      const st = await worktreeState(h, e.path, ms)
       if (st === 'gone') out.push({ key, path: e.path, why: 'the folder is gone' })
       else if (st === 'plain') out.push({ key, path: e.path, why: 'not a git worktree any more' })
     }
   }
-  return out
+  return { stale: out, more }
 }
 
 // drops the stale entries (nothing else changes); returns what was dropped
 export const pruneStale = (h: Host): Promise<Stale[]> =>
   serial(async () => {
     const home = await homeDir(h)
-    const stale = await staleEntries(h)
+    const stale = (await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS)).stale // (an explicit fix: at most 40 entries are asked of git per run, 5 s each; run fix again for the rest)
     if (!stale.length) return []
     const { reg, damaged } = await readRegistry(h, home)
     if (damaged) return []
@@ -298,16 +308,22 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
 // doctor: worktrees whose registered thread is closed or gone (live ones only: a gone folder is a stale entry). An info row, nothing is re-owned
 // here: the next push for that branch (or lean_worktree register) takes it over, which needs a thread that works on the branch.
 // `skip`: paths the prune analysis already reported as safe to prune (worktreeprune.ts): they are not listed a second time
-export async function closedOwnerRows(h: Host, skip?: ReadonlySet<string>): Promise<string[]> {
+export async function closedOwnerRows(h: Host, skip?: ReadonlySet<string>, o: { cap?: number; ms?: number } = {}): Promise<string[]> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)
   const hits: string[] = []
+  let asked = 0
+  let more = 0
   for (const [key, e] of Object.entries(reg)) {
     if (!e || typeof e !== 'object' || !abs(e.path) || typeof e.thread !== 'string' || !e.thread || e.shared === true) continue
     if (skip?.has(await realPath(h, e.path))) continue
     const st = await ownerState(h, home, e.thread)
-    if (takeable(st) && (await worktreeState(h, e.path)) === 'live') hits.push(`${key} (${e.thread}, ${st === 'gone' ? 'thread gone' : 'closed'}: ${e.path})`)
+    if (!takeable(st)) continue
+    if (asked >= (o.cap ?? Infinity)) { more++; continue }
+    asked++
+    if ((await worktreeState(h, e.path, o.ms)) === 'live') hits.push(`${key} (${e.thread}, ${st === 'gone' ? 'thread gone' : 'closed'}: ${e.path})`)
   }
-  if (!hits.length) return skip?.size ? [] : ['ok   no worktree is registered to a closed thread']
-  return [`note ${hits.length} worktree${hits.length === 1 ? ' is' : 's are'} registered to a closed thread: ${hits.slice(0, 5).join('; ')}${hits.length > 5 ? `; ${hits.length - 5} more` : ''}. The next push for that branch takes it over; or prune it if the branch is gone (remove the worktree, then doctor fix drops the entry)`]
+  const cut = more ? [`note ${more} worktree${more === 1 ? '' : 's'} of closed threads not looked at (${o.cap} are looked at per call)`] : []
+  if (!hits.length) return [...(skip?.size || cut.length ? [] : ['ok   no worktree is registered to a closed thread']), ...cut]
+  return [`note ${hits.length} worktree${hits.length === 1 ? ' is' : 's are'} registered to a closed thread: ${hits.slice(0, 5).join('; ')}${hits.length > 5 ? `; ${hits.length - 5} more` : ''}. The next push for that branch takes it over; or prune it if the branch is gone (remove the worktree, then doctor fix drops the entry)`, ...cut]
 }

@@ -1,13 +1,18 @@
 // Types of diagnose-core.mjs (the logic of scripts/diagnose.mjs, plain functions): the facts and the verdict the doctor skill reports when the desk tools are missing.
-export type Verdict = 'OLD-DESK' | 'NOT-DESK-FOLDER' | 'LOGIN' | 'PLUGIN-DISABLED' | 'PLUGIN-OLD' | 'SETUP-MISSING' | 'NO-CAUSE-FOUND'
+export type Verdict = 'OLD-DESK' | 'PLUGIN-DISABLED' | 'LOGIN' | 'PLUGIN-OLD' | 'MOD-CRASHED' | 'MOD-SLOW' | 'MOD-BUSY' | 'MOD-UNLOADED' | 'MOD-NEVER-LOADED' | 'NOT-DESK-FOLDER' | 'SETUP-MISSING' | 'NO-CAUSE-FOUND'
 export const VERDICTS: Verdict[]
 export const NOT_LOADED_LINE: string
+export const RELOAD: string
+export const STALE_MS: number
+export const SLOW_VERDICT_MS: number
+export const BUSY_MS: number
 export type RunResult = { code: number; stdout: string; stderr: string } | null
 export type Io = {
   read(path: string): string | null
   exists(path: string): boolean
   real(path: string): string
   newestSession(dir: string): string | null
+  mtime?(path: string): number
   run(argv: string[], ms?: number): RunResult
 }
 export type Ctx = { io: Io; home: string; cwd: string; env: Record<string, string | undefined>; root: string; sid?: string; platform?: string; now?: number }
@@ -28,6 +33,12 @@ export type Facts = {
   login: { state: 'logged-in' | 'expired' | 'not-logged-in' | 'unknown'; text: string; expiredAt?: number }
   plugin: { source: string; installed: boolean | null; version: string; enabled: boolean | null; expected: string; disabledBy: string[] }
   setup: { trusted: boolean | null; opener: 'current' | 'missing' | 'differs'; mac: boolean; launchAgent: boolean | null }
+  heartbeat: { ts: number; role: string; version: string; lastEvent: string; errors: number; lastError: string; slow: { n: number; maxMs: number; last: string } } | null
+  modLog: { errors: number; last: { ts: number; event: string; message: string } | null; slow: number; slowestMs: number; slowLast: string }
+  startup: { at: number; phase: { name: string; ms: number } | null; loopGapMs: number; loopGapAt: number; worktrees: number } | null
+  inUse: boolean
+  inThreadFolder: boolean
+  handover: boolean
   now: number
 }
 export type Decision = { verdict: Verdict; text: string }
