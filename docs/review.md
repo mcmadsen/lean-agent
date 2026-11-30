@@ -1,0 +1,194 @@
+# Reviews, pull requests and the push gate
+
+Moved out of the [README](../README.md) (the text is unchanged). The review gate, what a review covers, PR guidelines and votes, inline review comments. Index of all docs: [README.md](README.md).
+
+### Inline review comments
+
+A review thread can post its findings as PR comments that sit on the changed line, in one request:
+
+- **Kinds.** `ado-pr-comment` takes optional `file` (repo-relative), `line` (the line in the PR's new version), `endLine` and `side` (`right`, the default, or `left` for a removed line); with a file and line it creates a new Azure DevOps thread with a `threadContext` (`rightFileStart/End`, or `leftFileStart/End`). `gh-pr-review-comment` {repo, pr, file, line, body, endLine?, side?} posts through `gh api repos/<owner>/<repo>/pulls/<n>/comments` with `path`, `line`, `side` and `commit_id` = the PR head commit, read by a GET at send time (the card shows a placeholder, the mod fills it in; the request and the body go through `gh api ... --input -`, never a shell). Azure DevOps goes through the same REST call and `az` bearer token as every other write: the token is on curl's stdin, never in an argument list, a log or an output.
+- **The anchor check** (`hooks/anchor.ts`, no model). For every inline comment the mod reads the PR's changed files and their added / modified line ranges (GitHub: `pulls/<n>/files` patches; Azure DevOps: the last iteration, its changes, and the file diff) when the request is made and again right before it is sent. A comment is refused when its file is not in the PR, or its line (side right) is not an added or changed line of the new file, or (side left) not a removed line; a deleted file allows only side `left`; a binary file allows none. The refusal reads "t7 asked for src/a.ts:120: the PR does not change that line (changed ranges: 40-52, 98-110)". A diff that cannot be read (the GET failed, GitHub left the patch out of a very large file, the Azure DevOps change list was cut short) is refused as "could not verify the anchor: not sent". A request is shown to you only after the check passed. If the line is gone at send time (a push in between), nothing is written for that comment, the thread is told, and for a single comment the request is closed; "could not verify" at send time leaves the request approved so you can try again.
+- **Review batches.** A `batch` of only PR comments (inline or general) for one PR may hold up to 60 items; every other mix stays at 10. The card and the AskUserQuestion list them numbered, grouped by file, each with its line and text (cut at 300 characters in the question; the card has the full text, up to the pane's own 4000-character card limit: a review that long is approved in the desk's question). One Approve covers exactly the list (the hash covers every write, in order). `continueOnError` (default true for comment batches, false for every other batch) means a failing item is reported with its reason and the rest still run; the result has one line per item. The 1.0.28 own-PR default covers owned-PR comments as before; its text lint runs per item, and an item that fails it holds the whole batch for you.
+- **Review-comment text lint** (`lintReviewText`, with the anchor check): a comment that is only a disclaimer ("partial coverage", "no tests run", "I could not verify", "not reviewed") or only "LGTM" is refused with the reason, in every comment kind (not in replies). One real sentence next to a disclaimer lets the text through.
+- **Not tested live.** Everything above is covered by specs with canned `gh` / `curl` output and synthetic diffs; nothing was posted to a real GitHub or Azure DevOps. In particular the Azure DevOps file-diff read (`POST .../filediffs?api-version=7.1-preview.1`, its `lineDiffBlocks` fields) and the threadContext offsets are written from the REST documentation and are not confirmed against a real organization; GitHub's inline comment on a multi-line range (`start_line`) likewise. If the Azure DevOps diff read returns something else in your organization, comments refuse as "could not verify the anchor: not sent" (nothing is posted wrongly).
+
+#### More fields of an Azure DevOps inline comment, and the `pr-changes` read
+
+`ado-pr-comment` fields, all optional (the inline ones need `file` + `line`): `file`, `line`, `endLine` (alias `lineEnd`; giving both with different values is refused), `offset` and `offsetEnd` (column, default 1 each: the line length is not known, so the comment covers the line from its start), `side` (`right`, default, writes `rightFileStart/End`; `left` writes `leftFileStart/End`), `iteration` and `changeTrackingId` (inline only; `changeTrackingId` needs `iteration`), and, with or without a file, `status` at creation (`active` default, `fixed`, `wontFix`, `closed`, `byDesign`, `pending`, sent as 1..6), `commentType` (`text` default = 1, `codeChange` = 2) and `parentCommentId` (default 0). An inline comment also carries `pullRequestThreadContext: {iterationContext: {firstComparingIteration: N, secondComparingIteration: N}, changeTrackingId}` so it follows iteration N: the iteration you name, else the PR's latest, and the file's changeTrackingId from that iteration's change list unless given. The card shows the placeholders `<latest iteration>` / `<change id>`; the mod fills them at send time with the iteration the anchor check read (the same one), and sends nothing if it cannot (`could not verify the anchor: not sent`). A comment with a `status` other than active is not covered by the own-PR default (it asks, as every status change does). `gh-pr-review-comment` keeps `repo, pr, file, line, body, endLine, side` (the GitHub API has no iterations).
+
+`lean_run {pr-changes: {forge: "ado"|"github", org, project, repo, pr, iteration?}}` (GitHub: `repo` as owner/name and `pr` only) reads the same diff by script and returns one line per changed file, `path [status]: added <ranges of the new side> | removed <ranges of the old side>`, with a first line naming the PR and iteration. It needs no local checkout and no git ref. The answer is cut at 6000 characters (the whole table, at most 200 files, is written to `scratch/pr-changes-<pr>[-it<n>].txt` in the thread's folder); an unreadable PR is a refusal, never a guess.
+
+Not tested against a real server: the shape of `pullRequestThreadContext` / `iterationContext`, the numeric `status` values, the iteration list and change-entry fields (`sourceRefCommit`, `commonRefCommit`, `changeTrackingId`) and the file-diff POST are written from the Azure DevOps 7.1 REST documentation as known and exercised only with canned JSON.
+
+## Reviews and the push gate
+
+`review` runs the read-only `lean-agent:reviewer` on the diff, one full pass and then deltas, and writes
+`~/.lean-agent/<project>/reviews/<sha>.json`. A green record unlocks `git push` and PR publishing for that commit
+only; a new commit needs a new review. `review-learn` turns repeated reviewer comments into lessons (below) and, for one area's
+commands and layout, into rules: it learns from every author except the lean-agent owner's own comments.
+
+**Every review goes through the skill.** `/lean-agent:review <pr|branch|sha|url> [base]` on the desk (or `lean_thread new` with
+`review: {pr | branch | sha, base?}` and `project`) starts a review thread on sonnet / high; its brief comes from
+`templates/review-brief.md`. It reads the ref read-only into a scratch repository (never your tree), runs the passes and records with
+`mode: "external"`: such a record is never green and never counts for the push gate. The thread cannot report done without a full-level
+record for the reviewed sha; the mod appends the evidence (sha, level, passes, verdicts, findings by severity) to the report itself.
+
+**Review lessons.** What human reviewers caught that an automated review missed ("before adding a date parser, check
+`parseDate` in `src/lib/dates.ts`") and the shared helpers that already exist are kept per project in
+`~/.lean-agent/<project>/review-lessons.jsonl`, not in `rules/*.md`: a rule holds 25 lines, a project that has been reviewed for a
+year has hundreds. A review does not read them all, and the thread does not have to fetch them: **`lean_review` `prepare` picks them
+itself** and puts a `LESSONS (n of N, ids #...)` block into the brief it returns (per area for a PR reviewed by area: the lessons of
+that area's files), or the line `lessons: none offered (<reason>)` (an empty store, nothing fitting, a selector error): never silent. The
+selection is a script, no model: the lines whose paths or globs match the changed files, whose helper name occurs in the diff, or whose
+keywords occur in the diff or the goal, plus the helpers in the same or the next folder; grouped by topic and capped at about 3200 tokens
+(`config.json` `review.lessonTokens`), always under a short rule to search for an existing helper before accepting new code that detects,
+parses or normalises something. Lines with no path or keyword hit are not lost: a small general slice (`review.lessonsFallback`, default 2
+per topic, at most 6 in all, newest first, `0` = off) joins the offered set inside the same budget, marked "(general)". `lean_review`
+`lessons` (`project`, `base`/`head` or `paths`) stays for a manual look. What was offered is kept: `merge`, `record` and the report evidence
+say `lessons offered: #590, #594 (2 of 597)`, and a head whose prepare brief was never made says `lessons: not offered` as a warning
+(the thread skipped prepare's brief). Every selection logs which lines and why to `~/.lean-agent/logs/review-lessons.jsonl`. The store
+holds at most 1500 live lines (`review.lessonMax`). Manage it with `lean_review` `learn`, `lessons-list`, `lessons-rm`, `lessons-undo`
+and `lessons-verify` (helper lines whose code cannot be found).
+**Paths are validated when a line is learned**: `paths` must be path globs (segments of letters, digits, `. _ - * **` with a `/`, a `*` or
+a file extension) that the project's own files (`git ls-files`, case-insensitive) can match. An identifier or phrase such as
+`vaultId/groupId` or `fail-open/fail-closed` is rejected with the reason and an example; a glob that matches nothing is kept with the
+warning "matches no file in the repo". Missing or rejected paths are derived by script from the finding's file (`{text, file}`), else the
+top 3 directories whose file names the line's words match, and the answer says what was derived. A line with no valid path is refused with
+how to fix it, unless the learner says `{text, broad: true}` (stored with `paths: []`). **`lessons-check`** (read-only) lists the lines of an
+existing store with empty or junk paths or only generic words (logger, metric, comment, mock, candidate) and the derived suggestion for
+each; **`lessons-repair`** writes those globs into the project's own local `review-lessons.jsonl` (a `.bak` copy first, `lessons-undo`
+reverts it; nothing remote). Both are explicit actions, never automatic. Not tested live: a real project store and a real diff (the
+specs use synthetic stores, diffs and file lists). Coming from 0.45: `migrate` copies `library/<project>/cards.json`,
+`review-learned.json` (with its lesson registry), `review-learn-batches.json` and `review-learned-threads.json` to
+`legacy-0.45/lessons-<project>/` (never deleting the originals) and imports the live lines; installs that migrated before get it at the
+next start. `lean_rules check` and the doctor say when 0.45 lessons are not imported yet.
+
+The reviewer reads the project's path rules through git too: `git -C <repo> show <rev>:<path>`, `git grep`, `git diff -- <path>`,
+`git log -p -- <path>` and a plain `git show <rev>:<path>` in the project's worktree load the rules of the files they name, and for the
+reviewer a path-less `git diff` loads `_project.md` and the rules written for the whole repo.
+
+**Two levels, so a review does not eat the day.** `lean_review` `prepare` takes `level`: **light** (the default) is ONE sonnet pass on
+correctness, behaviour and reuse, for an intermediate checkpoint, and **never records green**; **full** is the strict review below
+(every pass, two runs for a high-risk diff, the record the push gate needs) and is asked for only right before the thread says "ready
+to push". The level a sha was prepared at is kept in the mod's own store, so a light pass cannot be recorded green by leaving the level
+out of the record call; a full review never takes a light pass for "the last reviewed sha". `prepare` also prints
+`expected review usage ~1.2M tokens (2 passes, sonnet; median of 5 earlier reviewer passes on this project)`: the median usage tokens of this
+project's earlier reviewer passes in the usage ledger, else a stated default of 500k tokens a pass. It carries the thread's own registered
+worktree (every reviewer command is `git -C <worktree> ...`) and the `allow-cmd:` line for it. **Generated files are left out** of the
+file lists, the risk, the line count and the diff the reviewer reads (it gets `':(exclude,literal)path'` pathspecs for them; a change that edits `.gitattributes` cannot mark its own files, and `record` reads the same worktree `prepare` did): files marked
+`linguist-generated` in `.gitattributes`, `*.snap`, paths under `golden` / `fixtures` / `__snapshots__`, lockfiles (`package-lock.json`,
+`pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `go.sum`, `poetry.lock`), minified bundles and the globs of `config.json`
+`review.exclude` (`{"review": {"exclude": ["docs/api/**", "*.gen.ts"]}}`); the text says how many files and lines were left out.
+
+**The review is strict** (the 0.45 review, restored): ordered passes, inputs computed by a script and enforcement by a script.
+
+- **Passes**, in order: 0 completeness (what the change promises against what it delivers, self-declared gaps); 1 correctness, each
+  changed path traced from its entry points to its effects; 2 behaviour before -> after (intended or unintended), `risks` with one
+  concrete check each, side effects the old code did that the new code no longer does; 3 reuse and duplication (at least one search
+  per new symbol; verdicts `wraps-existing`, `extends-existing`, `duplicate`, `justified-new`); 4 scope and platform (siblings checked
+  and listed; does a lifecycle already do it reversibly); 5 tests (a coverage table: edited test -> what it protected -> `still-covered`,
+  `lost` or `intentional`; would the new test fail without the fix); 6 defaults and state (a defaulted parameter every production
+  caller passes, widened values and their consumers, module state the specs never reset); 7 style, last.
+- **Severity**: `blocker`, `major`, `minor`, `nit`. Duplication is major only for ~10+ copied lines or a second mechanism (smaller
+  is a `style` minor); a fix too narrow for its siblings is major; "optional" is minor; a finding the reviewer did not verify
+  goes to `checks`, never major. The reviewer ends with one JSON block (`findings`, `gaps`, `user_facing`, `risks`, `checks`, `reuse`,
+  `coverage`, `siblings`, `searches`, `unverified`).
+- **Inputs by script, not model**: `lean_review` `prepare` (project, base, head, branch) reads the diff and lists new symbols and
+  files, tests whose assertions the change edits (renamed, flipped, deleted, skipped; a pure rename needs nothing), new parameters
+  with defaults, new module-level state and changed, moved or removed exported symbols. The heuristics are language-agnostic
+  (TS/JS, Python, Go, Rust, C#, Java, Kotlin, Swift) and err toward listing more; the reviewer extends the lists.
+- **Enforcement by the record**: `lean_review` `record` recomputes those lists from the commit itself and REFUSES green (the record is
+  written not green, with the reason) when a new symbol has no `reuse` entry, an edited test has no `coverage` entry, a second-opinion
+  candidate was not confirmed or rejected, or a blocker or major finding is open. Duplication, scope and platform findings are at least
+  major; so are an unintended user-facing change, a removed side effect and a goal-blocking gap; a `duplicate` verdict next to existing
+  code outside the change becomes a major duplication finding; a short `justified-new` next to an existing candidate becomes a check.
+  The HMAC signing is unchanged: only the tool signs, and a green needs the reviewer's JSON.
+- **Declines**: `lean_review` `decline` (project, branch or `all`, finding kind plus symbol, why) records a decision the user made.
+  Later reviews of that branch are told and a matching finding is left out, on later commits too; a decline never turns a verdict
+  green by itself (the open findings are what the gate counts).
+- **Second opinion and model**: for a new abstraction or a big diff (3+ new symbols, 2+ new files) a cheap `reader-haiku` search-only
+  pass (or 12+ changed files with something new in them) looks for existing code first, and the main reviewer must confirm or reject each candidate. The reviewer is **always sonnet**
+  and `prepare` prints who reviews and why: for a high-risk diff (security, concurrency, migrations/schema/storage, UI strings/locales,
+  public API, config formats, removed public symbols or ~800+ changed lines) `reviewer: sonnet x2 (risk: ...)`, TWO independent sonnet
+  passes whose JSON blocks are merged like 0.45's `review --runs 2` (`lean_review` `record` with `reviews: [a, b]`, or `merge` first:
+  findings matched by category, file and wording, `[2/2]` when both found them, `[1/2]` otherwise, the union counts, so a major only one
+  run found still blocks; a high-risk diff with one block, two identical blocks or a hand-written `runs: 2` is never green);
+  `reviewer: sonnet (...)` otherwise and on every re-review. Opus reviews only when `config.json` `review.model` is `opus` or the brief
+  explicitly asks AND you approved it for that thread in the pane; without that approval sonnet runs and a request waits in "Needs you".
+- **Re-review**: pass 2+ gives the reviewer only the open findings, the declines and the diff since the last reviewed sha (plus the
+  reuse, scope and platform passes on the files changed since). An earlier round's `reuse` and `coverage` entries still count (kept in
+  the mod's own store, which a session cannot write), an earlier blocker or major must be listed again or named in `fixed`, and a new
+  major about code that did not change since is a minor, so it converges. A record is refused green when git could not produce the diff,
+  the range is empty, or `base` is not a branch or tag name (a sha or `HEAD~1` would shrink the range).
+- **Project lessons**: `lean_review prepare` carries the matching review checklist and shared-helper lessons in its brief (see "Review lessons").
+
+**The push runs in the desk, not in a thread.** Claude Code judges every command in the session that runs it, and your "push and
+open a PR" is said to the desk, so a thread's own session would refuse `git push` as unwanted. A thread therefore never runs
+`git push` or `gh pr create`: after a green review it reports "ready to push `<sha>` (branch, PR title)" and stops. The desk asks you
+(naming the exact sha and branch), and only after your explicit yes calls `lean_thread` `approve-push` (one sha, single use, 2 hours)
+and then `push` (`tN`, `sha`, optional `pr: { title, body?, base?, draft? }`). Before anything leaves the machine the mod checks, in
+order, and refuses with the reason: the desk role; the thread exists and its project is not private; the sha is the full one; the
+thread's registered worktree (a linked worktree of the project's own repository, so its config is the project's) has that sha as
+HEAD on a branch that is not protected (`main`, `release/*` ...), guarded or the remote's default (read from the remote when this
+checkout has none; unknown = refused); a green review for that sha; a valid approval. Then it consumes the approval and pushes
+that exact commit to `<remote>/<branch>` (the branch's own remote or `origin`; never `--force`, never a tag, no prompt, bounded in
+time), and with `pr` runs `gh pr create --head <branch>` from the worktree
+(`gh` is looked up on PATH, then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`; without it the reply gives the compare URL from
+the push output). No PR is attempted after a failed push. The reply, the thread's `history.jsonl` and a queued message to the
+thread ("the desk pushed `<sha>`; PR `<url>`") say what happened; a failure names the step and its first error line. A second
+`push` needs a new approval.
+
+## Reviews cover only changed code (1.0.31)
+
+A review reports on the lines the change adds or edits, and nothing else. The reviewers are handed the diff, not the repository: the brief of each pass carries the changed hunks with their new-side line numbers (cut to a size budget; over it, the file list and the line ranges), and says: report only on lines in these ranges, every finding is `file:line` of a listed range plus a one-line reason. An area review gets its whole diff in one file, `scratch/diff-<area>.patch`.
+
+The tool checks it again, at `lean_review merge` and `lean_review record`, and drops (and counts) every finding that is not anchored on a changed line: no file, or a file the PR does not change; no line, or a line outside every changed range (a removal is reported at the line where it was cut); a finding about something absent ("no rate limiting", "missing validation") that names no changed line; a `tests`, `docs`, `scope` or `completeness` finding that names no changed file. A dropped finding names the ranges that would be accepted. `review.contextLines` (default 0; 1.0.29 to 1.0.30 used 3) keeps findings within that many lines of a changed range.
+
+**The range.** For a PR ref (`lean_review prepare` with `ref`) the range is what the forge shows as the PR change: when the head is the PR's merge commit, the base is its FIRST PARENT, so only the PR's own commits are reviewed; otherwise the merge base of the target and the source head. On GitHub the forge's own file list is the ground truth: when the git range holds more files, it is cut to the forge's and the reply says "range corrected to the PR's own files". `base` accepts a branch, `parent1`, `merge-base`, or any commit sha of the PR's history (its refs are fetched first). If the range holds more files than 20 times the files the PR's own commits touch, or more than `review.maxFiles` (default 150), `prepare` refuses with "range looks wrong: N files / L lines for a PR of K commits"; the thread asks you and goes on with `confirm: true` only when you say so. A review thread, its workers and its reviewers never pull, merge, rebase, reset, commit or switch branches in the PR's checkout (the guard refuses it).
+
+If the PR diff cannot be read, `merge` and `record` refuse with "could not read the PR diff: review not recorded" and write nothing: a review is never recorded unfiltered. A PR too large for one review is split into areas built only from its changed files ("N changed files, M changed lines"), never from folders. The reviewer's JSON block is saved to `scratch/review-<area>-<pass>.json` when it answers, so a restart does not lose it; the reviewer has one budget, 16 tool calls. The review summary says what the filter did (`reviewed 12 changed files (340 lines); 3 findings dropped: outside the change (files: ...)`) and names the lean-agent version the thread ran; a review thread older than 1.0.29 is told to restart first.
+
+#### A later prepare replaces the earlier one (review threads)
+
+The mod keeps ONE prepared state per thread and PR ref: the last `lean_review prepare` (an id like `p2`, its time, head, range, file and area counts, the forge's own file count). Prepare the same PR again (a new base or a newer head) and the new prepare **replaces** the old one; the reply says so ("replaces the earlier prepare of 14:05: 6 areas / 1200 files; now 1 area / 7 files"). The area records of the replaced prepare move into the record's `superseded` history and are never required. `lean_report` done checks the areas of the last prepare only and names it in a refusal; it is also refused, with "the range of the last prepare looks wrong; prepare again", when that prepare holds more files than the forge lists for the PR. `lean_review reset-prepare` (optional `ref`) drops the prepared state of a ref, keeps its records as history and says what it dropped, so a thread is never stuck on stale areas. Not tested against a real Azure DevOps PR whose head is a forge merge commit.
+
+## Pull request guidelines and review votes (1.0.31)
+
+A review used to post its comments and leave the PR without a state. Now the comments and the state go in one request, and a PR is checked against the repo's own guidelines before it is created. Every write keeps the usual pattern: a typed action, the exact text on the card, your Approve, the token only on stdin.
+
+**Waiting for author, with the comments.** When a review thread asks to post its comments on a PR and the review is not an approval (a posted comment is blocking, major or minor, or the verdict is not green; a script decides), the same request ends with ONE vote item for that PR: Azure DevOps `ado-pr-vote wait-for-author`, GitHub `gh-pr-review` with `request-changes` and the body "N comments: M blocking". The card lists it last ("then: set the PR to Waiting for author"); one Approve covers all, in order: comments first, the vote after them, and when every comment fails the vote is not sent. A batch of PR comments for one PR may hold up to 60 comments plus this one vote; any other mix stays at 10. The vote is never covered by the own-PR default or a standing approval. A review with no comments and a green verdict proposes `approve` (asked), or nothing when the PR is yours; the mod never approves a PR the thread opened or a PR you wrote, and never completes a PR. After the author pushed and every thread is fixed or closed, the review thread proposes ONE request: reset the vote or approve (asked).
+
+**GitHub reviews.** `gh-pr-review {repo, pr, event: comment | request-changes | approve, body?}` posts `pulls/<n>/reviews` through `gh api` (argv, no shell, the text on stdin), with `commit_id` = the head commit read right before it is sent. `comment` and `request-changes` need a body.
+
+**What the mod checks by script.**
+
+| Check | What it does | Switch |
+|---|---|---|
+| Guidelines (`guide`) | Reads the PR template, CONTRIBUTING, CODEOWNERS and the title style of the last 20 merged PRs; a short record per project, read again only when those files change. `lean_run {pr-guide: true}` shows it, `{pr-guide: {title, body}}` checks a text. Before the PR is created the push refuses a text whose title does not match, with an empty template section, without a work item when the history links them, or without a test line when a `lean_run` is on record, naming each part; the approval is kept. A `lean_report` that says "ready to push" gets the same check on the intended title and description (`PR title:` / `PR description:` lines, a fenced block, or the last text given to `pr-guide`); when it fails the answer carries a skeleton (the template's sections, the thread's work item as `Related work items: AB#<id>`), and the push refusal carries it too. | `pr.checks.guide` |
+| Size (`size`) | "large PR: consider splitting" above 400 lines or 15 files, at create and at `lean_review prepare`. A warning only. | `pr.checks.size`, `review.prChecks.size` |
+| Draft first (`draft`) | A PR whose commit has no green `lean_run` on record opens as a draft, with the reason; `draft: false` opens it ready. | `pr.checks.draft` |
+| Secrets (`secrets`) | Private keys, tokens, connection strings with a password, passwords in URLs in the lines the PR adds: refused with file:line; "lean-agent: allow-secret" on a line is a false alarm. | `pr.checks.secrets` |
+| No force-push (`force`) | A forced push to a branch whose open PR has comments is refused: "push new commits instead". When the forge cannot be asked the push goes on. | `pr.checks.force` |
+| Severity (`severity`) | A review comment with a `severity` (blocker, major, minor, nit, question) starts with that word. | `review.prChecks.severity` |
+| Work item steps | After an Azure DevOps PR is created the MOD builds ONE request that links it to the thread's stored work item and sets Reviewing, only for your own task (see "Work items and PRs belong to the task"); the thread asks for nothing. | `workitems.afterPr`, `workitems.onlyOwn` |
+
+`pr.checks: false` turns every create-side check off, `pr.checks: {size: false}` one of them; the same for `review.prChecks`. Unset means on. Not tested live: everything is covered by specs with canned `gh`, `az` and `curl` output; nothing was sent to a real Azure DevOps or GitHub.
+
+### Work items and PRs belong to the task (1.0.31)
+
+A task keeps its work item and PR when it changes thread. Each thread row carries `workItem` (id, org, project) and `pr` (number, repo, host), shown in `lean_thread list` as `WI 4210 · PR 4271`.
+
+- **Set by script, from the right places.** `lean_thread new` takes `workitem` and `pr` (a number or the URL). The mod also takes them from the brief and from your last typed prompt, in unambiguous forms only: URLs, `WI 4210`, `work item 4210`, `PR 4271`, `pull request 4271`; a bare `#123` is never taken, and two different work items in one text link none. Correct it with `lean_thread set tN workitem|pr <number|url|none>`. A reference is not ownership.
+- **Carried everywhere.** Every handover has the line `work item: 4210 (project-A), PR: 4271`; `lean_thread new ... continues: "tN"` makes a follow-on that inherits them.
+- **One thread per work item.** `~/.lean-agent/workitems.json` maps work items and PRs to threads; `lean_thread find 4210` lists the owners first. `new` for a work item that already has a thread is refused and points to it; `force` needs your typed words ("new thread"). A follow-up `send` to a thread that reported done restarts it with its handover. A `send` you asked for to a CLOSED thread that has a work item or PR reopens it the same way; a send of the mod itself (a chaser, a timer, a tell: `internal`) never reopens a closed thread.
+- **No duplicate work item.** An `ado-workitem-create` request is refused when the thread already has a work item ("link it with ado-pr-workitem-link instead"); your own words lift that. Otherwise the card shows other threads of the task and the closest titles among your active assigned work items (a read-only WIQL query; `workitems.lookup`).
+- **After a PR is opened, by script, once.** When the desk opens a PR (push with `pr`), or a PR URL is set with `set`, and the thread has a stored work item, the mod builds ONE request: link the PR and move the work item to Reviewing (`workitems.afterPr`, `workitems.reviewState`). One Approve. The thread asks for nothing itself (the push result and the PR skill say so), so there is never a second request.
+- **Only your own tasks are moved.** The link and the state change happen only when the work item is assigned to you and the PR was created by you, read from Azure DevOps itself (reads only). Otherwise the mod does nothing and says one line why. A failed read is never "yours". The same check guards a thread's own `ado-pr-workitem-link` and State `ado-workitem-update` requests, when made and again right before the send; a work item comment is not a move. Only you lift it: `workitems.onlyOwn: false` (default true) or typed words naming the work item ("move WI 4210 anyway").
+
+**Work item writes (1.0.38).** `ado-workitem-create` and `ado-workitem-update` take the same fields, checked by script (`hooks/wifields.ts`, one table): `title`, `description`, `acceptanceCriteria` (field `Microsoft.VSTS.Common.AcceptanceCriteria`, its own field, never folded into the description), `iteration` (`System.IterationPath`), `area` (`System.AreaPath`), `assignedTo`, `state`, `tags`, `priority`, `severity`, and a `fields` map of allow-listed reference names (story points, estimates, dates, risk, repro steps ...); anything else is refused with the list. Description and acceptance criteria are HTML in Azure DevOps: plain text becomes `<div>` / `<br>` HTML (`& < >` escaped) unless it starts with a tag (scripts, event handlers, mentions refused); the card shows the HTML sent. Paths are backslash separated, project name first (`Shop App\Sprint 3`). `ado.textRules` run on both texts too. Assignee, state and fields go in ONE write (one JSON patch).
+- **One approval for many work items.** A `batch` of only `ado-workitem-update`, `-comment` and `-create` items may span several work items of ONE organisation and project (never a PR in it, never two projects): up to 30 items (`actions.batchWorkItems`, 1 to 60; a batch of PR comments keeps 60). The question and the card show one numbered line per item, grouped by work item ("WI 4210 (2)" / "1. update: assignedTo joe@example.test"); the items run in order and an item sees the effect of the ones before it (assign first, then the state). Up to `actions.maxPending` (default 10, was 5) requests may wait for you per thread; the refusal says how many wait and suggests one batch.
+- **Items a thread created itself are its own.** When a create succeeds the mod records id, organisation, project, thread and time. Such a work item may be assigned and moved without the "unassigned: not moving it" refusal (the create ran with your identity and approval); one assigned to someone else stays refused, and so does any other unassigned item ("WI 4210 is unassigned: not moving it; items this thread created are allowed"). Within one write or one batch, an item that is assigned to you first counts as yours for the state change after it.
+- **"Assign to me".** `assignedTo` `me` / `@me` is the identity the Azure DevOps login belongs to (`connectionData`, read once per session); your own account name needs no lookup. Any other value is looked up in the organisation's identities BEFORE the request is shown; one that is no identity ends as a plain message ("no Azure DevOps identity matches 'x@y': use 'me' or the uniqueName ...") instead of an HTTP 400 after your Approve, and the account name the lookup returns is what is sent.
+- **What counts against which limit.** Every Azure DevOps write reply and `action-list` say it: "create budget: 12 of 40 writes used (only create kinds count); updates, comments and votes do not count against it; pending: 3 of 10". The 40 writes belong to a standing "create" approval and are counted per create write only.
+
+Not tested live: a real Azure DevOps WIQL query and `connectionData` / `createdBy` / `System.AssignedTo` answers (canned JSON in the specs); the 1.0.38 work item writes (the patch bodies, the HTML fields, the path check, the identity lookup `vssps.dev.azure.com/{org}/_apis/identities`) were not sent to a real Azure DevOps either.

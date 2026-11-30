@@ -1,6 +1,6 @@
 // THE REGISTRY of every key of ~/.lean-agent/config.json that the code reads (1.0.31): ONE table. lean_config (configtool.ts) lists, gets, sets,
-// unsets and validates by it; the README table is generated from it (scripts/config-table.mjs); `node scripts/config-table.mjs --check` (run by
-// hooks/skills-contract.test.sh) FAILS when the hooks read a key that is not here, when an entry has no description, or when the README
+// unsets and validates by it; the table of docs/config.md is generated from it (scripts/config-table.mjs); `node scripts/config-table.mjs --check` (run by
+// hooks/skills-contract.test.sh) FAILS when the hooks read a key that is not here, when an entry has no description, or when docs/config.md
 // drifts: add the key HERE when you add a reader.
 // No imports on purpose (the table script loads this file alone). Nested ("threads": { "autoRestart" }) and flat ("threads.autoRestart")
 // spellings: the writer keeps the file's style; `flat: true` marks the keys whose reader also accepts the flat spelling.

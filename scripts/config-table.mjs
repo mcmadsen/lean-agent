@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// The settings table of the README, generated from the ONE registry (plugins/lean-agent/hooks/configkeys.ts).
+// The settings table of docs/config.md, generated from the ONE registry (plugins/lean-agent/hooks/configkeys.ts).
 //   node scripts/config-table.mjs           print the table
-//   node scripts/config-table.mjs --write   put it between the config-table markers of README.md (or of the file given after --write)
-//   node scripts/config-table.mjs --check   fail when the hooks read a config key the registry lacks, an entry has no description, or the README
-//                                           table differs from the registry (run by plugins/lean-agent/hooks/skills-contract.test.sh)
+//   node scripts/config-table.mjs --write   put it between the config-table markers of docs/config.md (or of the file given after --write)
+//   node scripts/config-table.mjs --check   fail when the hooks read a config key the registry lacks, an entry has no description, or the
+//                                           docs/config.md table differs from the registry (run by plugins/lean-agent/hooks/skills-contract.test.sh)
 import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const hooks = join(here, '..', 'plugins', 'lean-agent', 'hooks')
-const readme = join(here, '..', 'README.md')
+const configDoc = join(here, '..', 'docs', 'config.md')
 
 // the registry is a .ts file without imports: Node strips the types itself
 if (!process.env.CONFIG_TABLE_CHILD) {
@@ -35,10 +35,10 @@ export function table() {
   return rows.join('\n')
 }
 
-// --write [file]: put the table between the markers of README.md (or of the file named)
+// --write [file]: put the table between the markers of docs/config.md (or of the file named)
 const w = process.argv.indexOf('--write')
 if (w >= 0) {
-  const file = process.argv[w + 1] && !process.argv[w + 1].startsWith('--') ? process.argv[w + 1] : readme
+  const file = process.argv[w + 1] && !process.argv[w + 1].startsWith('--') ? process.argv[w + 1] : configDoc
   const cur = readFileSync(file, 'utf8')
   const re = /(<!-- config-table:start -->\n)[\s\S]*?<!-- config-table:end -->/
   if (!re.test(cur)) {
@@ -99,19 +99,19 @@ for (const e of REGISTRY) {
   }
 }
 
-// the README: the table between the markers is exactly the generated one
-const doc = readFileSync(readme, 'utf8')
+// docs/config.md: the table between the markers is exactly the generated one
+const doc = readFileSync(configDoc, 'utf8')
 const m = /<!-- config-table:start -->\n([\s\S]*?)\n<!-- config-table:end -->/.exec(doc)
-if (!m) problems.push('README.md has no <!-- config-table:start --> ... <!-- config-table:end --> block (Settings (lean_config))')
+if (!m) problems.push('docs/config.md has no <!-- config-table:start --> ... <!-- config-table:end --> block (Settings (lean_config))')
 else if (m[1].trim() !== table().trim()) {
   const have = new Set([...m[1].matchAll(/^\| `([^`]+)`/gm)].map(x => x[1]))
   const miss = [...keys].filter(k => !have.has(k))
   const extra = [...have].filter(k => !keys.has(k))
-  problems.push(`README.md settings table differs from the registry${miss.length ? `; missing: ${miss.join(', ')}` : ''}${extra.length ? `; not in the registry: ${extra.join(', ')}` : ''}; regenerate: node scripts/config-table.mjs`)
+  problems.push(`docs/config.md settings table differs from the registry${miss.length ? `; missing: ${miss.join(', ')}` : ''}${extra.length ? `; not in the registry: ${extra.join(', ')}` : ''}; regenerate: node scripts/config-table.mjs`)
 }
 
 if (problems.length) {
   console.error(`config registry: ${problems.length} problem(s)\n- ${problems.join('\n- ')}`)
   process.exit(1)
 }
-console.log(`config registry ok: ${REGISTRY.length} keys, ${readers.length} reader files, README table matches`)
+console.log(`config registry ok: ${REGISTRY.length} keys, ${readers.length} reader files, docs/config.md table matches`)

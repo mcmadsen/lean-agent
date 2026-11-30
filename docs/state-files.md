@@ -1,0 +1,21 @@
+# State files
+
+Moved out of the [README](../README.md) (the text is unchanged). The files under `~/.lean-agent` and what each one holds. Index of all docs: [README.md](README.md).
+
+## State files
+
+Everything is plain JSON or JSONL under `~/.lean-agent` (one folder, resolved from `$HOME`):
+
+| File | Content |
+|---|---|
+| `threads/tN/thread.json`, `brief.md`, `inbox.jsonl` | a thread, its brief and queued messages |
+| `threads/tN/context.json` | the thread session's context size at its last turn end (`tokens`, `at`, `sid`), written by the thread's own mod |
+| `desk/inbox.jsonl`, `goals.json`, `questions.jsonl` | what threads reported, goals, open questions |
+| `<project>/rules`, `skills`, `gaps.jsonl`, `reviews/`, `learn.json` | per-project learning and reviews |
+| `scripts/candidates/<name>/`, `scripts/<name>/`, `<project>/scripts/<name>/`, `scripts/uses.jsonl`, `decisions.jsonl` | proposed and adopted scripts (script, `meta.json`, recipe `SKILL.md`), their uses and the user's overrides |
+| `memory/`, `todo.json`, `worktrees.json`, `handovers/` | shared notes and lists |
+| `config.json`, `ledger.jsonl` | settings and usage |
+| `bin/open-desk.sh`, `logs/opener.log`, `migrated-1.0.json`, `legacy-0.45/` | opener, its log, migration marker and archive |
+| `mcp-env.json` (user-only, `chmod 600`), `mcp-env-import.json` | MCP variables a thread gets from a command or a value; what the 0.45 import did (names only) |
+
+Writes are atomic (temp file then rename); appends are single `O_APPEND` writes; a damaged file reads as empty.

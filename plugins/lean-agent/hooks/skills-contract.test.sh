@@ -70,7 +70,7 @@ grep -qF 'say nothing about pressing buttons' "$root/templates/thread.md" || fai
 grep -qF 'ask the desk to deliver it' "$root/templates/thread.md" || fail "thread.md must say a deliverable goes to scratch/ and the desk delivers it"
 for c in allow-edit revoke-edit; do [ -f "$root/commands/$c.md" ] || fail "commands/$c.md is missing"; done
 # the tool's action is `list`: no file names a `threads` action
-if grep -rnE 'lean_thread[` ]+threads\b|`threads` (and|shows|says)|with threads`?[ ,.;]' "$root/templates" "$here" "$root/commands" "$root/../../README.md" "$root"/hooks/threads.ts >/dev/null 2>&1; then fail "a file names a \`threads\` action: the lean_thread action is \`list\`"; fi
+if grep -rnE 'lean_thread[` ]+threads\b|`threads` (and|shows|says)|with threads`?[ ,.;]' "$root/templates" "$here" "$root/commands" "$root/../../README.md" "$root/../../docs" "$root"/hooks/threads.ts >/dev/null 2>&1; then fail "a file names a \`threads\` action: the lean_thread action is \`list\`"; fi
 need scripts 'never executes'
 need scripts 'LEAN-AUDIT'
 need scripts 'is never `adopt`'
@@ -250,8 +250,12 @@ for f in "$here/config/SKILL.md" "$root/commands/config.md"; do
   grep -qF 'this setting loosens a safety rule: type `/lean-agent:config <key> <value>` in the chat box, or I ask you with a question' "$f" || fail "$f must give the sensitive-key refusal line"
 done
 grep -qF 'exactly the options Approve, Not now' "$here/config/SKILL.md" || fail "the config skill must name the Approve / Not now question"
-# the settings registry: every config key the hooks read is in hooks/configkeys.ts, every entry has a description, the README table matches (scripts/config-table.mjs)
-if [ -f "$root/../../scripts/config-table.mjs" ]; then node "$root/../../scripts/config-table.mjs" --check || fail "settings registry or README table (see above; regenerate with: node scripts/config-table.mjs --write)"; fi
+# the settings registry: every config key the hooks read is in hooks/configkeys.ts, every entry has a description, the table of docs/config.md matches (scripts/config-table.mjs)
+if [ -f "$root/../../scripts/config-table.mjs" ]; then node "$root/../../scripts/config-table.mjs" --check || fail "settings registry or docs/config.md table (see above; regenerate with: node scripts/config-table.mjs --write)"; fi
+# 1.0.39: the README is the front page and stays small (the plugin validator renders at most 262144 bytes of it); long text goes to docs/. Every relative link of README.md and docs/*.md must resolve.
+readme_bytes=$(wc -c < "$root/../../README.md" | tr -d ' ')
+[ "$readme_bytes" -le 122880 ] || fail "README.md is $readme_bytes bytes (limit 122880 = 120 KB): move it to docs/ (see docs/development.md)"
+if [ -f "$root/../../scripts/check-doc-links.mjs" ]; then node "$root/../../scripts/check-doc-links.mjs" || fail "a relative link in README.md or docs/ is broken (see above)"; fi
 # the lite thread guide (hooks/firstrequest.ts): every dropped line matches one line of templates/thread.md, the report rule stays, the guide shrinks (scripts/first-request.mjs)
 if [ -f "$root/../../scripts/first-request.mjs" ]; then node "$root/../../scripts/first-request.mjs" --check || fail "lite thread guide lines no longer match templates/thread.md (see above; hooks/firstrequest.ts LITE_DROP)"; fi
 # 1.0.31: memory is ONE store: both guides say WHEN to remember and what never goes in (the skill carries the same), and the skill is short
