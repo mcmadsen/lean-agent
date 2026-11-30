@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.38
+
+### Added
+
+- Work item writes carry the fields you asked for. `ado-workitem-update` and `ado-workitem-create` take the same fields: title, description, Acceptance Criteria (its own field, `Microsoft.VSTS.Common.AcceptanceCriteria`, never folded into the description), iteration (`System.IterationPath`), area (`System.AreaPath`), assignee, state, tags, priority, severity, and a `fields` map limited to a documented allow-list of safe reference names. Anything else is refused with the list. Description and acceptance criteria are HTML fields in Azure DevOps: plain text becomes safe HTML, and the Azure DevOps text rules run on both. The request card shows every field exactly.
+- Assignee, state and fields go in ONE write (one JSON patch with several operations).
+- One approval for many work items. A batch of work item writes (update, comment, create) may span several work items of one organisation and project, up to 30 (`actions.batchWorkItems`, 1 to 60). One question lists every item, one numbered line each, and the pane card shows the same list. Items run in order and an item sees the effect of the ones before it: an item assigned to you earlier in the batch counts as yours for the state change after it. A batch never mixes a PR with a work item, or two organisations or projects.
+- Work items a thread created itself are its own. When a create succeeds the mod records id, organisation, project, thread and time; such an item can be assigned and moved without "WI N is unassigned: not moving it". An item assigned to someone else stays refused, and the refusal now says what is allowed. Every id of a batch of creates is recorded (1.0.37 recorded only the first).
+- "Assign to me" works. `assignedTo` "me" or "@me" is the Azure DevOps identity the login belongs to. Any other value is looked up in the organisation's identities before the request is shown: an unknown address ends as "no Azure DevOps identity matches ..." instead of an HTTP 400 after your Approve.
+- The reply says what counts against which limit. Every Azure DevOps write reply and `action-list`: "create budget: 12 of 40 writes used (only create kinds count); updates, comments and votes do not count against it; pending: 3 of 10". The thread guide has the same line.
+
+### Changed
+
+- Up to 10 requests may wait for you per thread (was 5): `actions.maxPending`, 1 to 30. The refusal says how many wait and suggests one batch.
+- The title of a work item update may be up to 255 characters (was 200), the same as a create. A request made under 1.0.37 that carries a description fails its check code after the upgrade (the body is HTML now): the thread has to ask again.
+
+### Not tested live
+
+- The work item writes were tested against canned Azure DevOps answers only: the patch bodies, the HTML fields, the path check and the identity lookup were not sent to a real Azure DevOps.
+
 ## 1.0.37
 
 ### Added

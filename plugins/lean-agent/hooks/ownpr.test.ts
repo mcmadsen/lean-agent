@@ -100,7 +100,7 @@ test('the thread\'s own work item moves to Reviewing | Active | In Progress | Re
   expect(await go(s, 'ado-pr-workitem-link', { ...LINK, pr: 5660 })).toBeNull()
   // a PR round: reply + link of one PR are ONE request (a batch is covered only when EVERY item is), the state move another: no prompt for either
   const round = [
-    { kind: 'ado-pr-reply', params: { ...REPLY, body: 'Build 9982 is green.' } },
+    { kind: 'ado-pr-reply', params: { ...REPLY, body: 'Build 4982 is green.' } },
     { kind: 'ado-pr-workitem-link', params: { ...LINK, workitem: 1234 } },
   ]
   const before = s.writes().length
@@ -114,7 +114,7 @@ test('the new top-level PR comment is covered for the owned PR (same lint, same 
   const c = (body: string, pr = 4321) => ({ org: 'acme', project: 'Shop App', repo: 'shop-api', pr, body })
   expect((await go(s, 'ado-pr-comment', c('Build 9981 is green.')))?.sent).toBe(true)
   expect(await go(s, 'ado-pr-comment', c('See /home/dev/work/a.ts'))).toMatchObject({ sent: false }) // the text lint
-  expect(await go(s, 'ado-pr-comment', c('Build 9982 is green too.', 5660))).toBeNull()
+  expect(await go(s, 'ado-pr-comment', c('Build 4982 is green too.', 5660))).toBeNull()
   expect((await go(s, 'ado-pr-comment', c('One more.')))?.sent).toBe(true)
   expect(await go(s, 'ado-pr-comment', c('Over the cap.'))).toMatchObject({ sent: false }) // the cap of 2
 })
