@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.36
+
+### Added
+
+- `window.capWeeklyPct` (none by default, 1-100): the 7-day window gets a cap like the 5-hour one. At it no new thread, agent or reviewer starts (priority urgent excepted), each working thread gets one checkpoint message, and the desk is told once per window. `lean_thread budget tN weekly 97` (or `limit tN weekly 97`, `weekly off`) wraps one thread up at that percent: told once to checkpoint and report, then parked after its report or after 15 minutes. `lean_doctor window` prints one line, `5h 94% (resets 13:20) | 7d 65% (resets Mon 09:00)`, and the same line starts `lean_doctor stats`.
+- `deliver` keeps a ledger per thread (path, sha256, size, time, source). The same file already at the target is "already delivered, identical" (no question, no copy). A different file is replaced only at your word: the reply says whether the target is the mod's own earlier delivery or was edited since, and the question offers Overwrite / Save as a new copy / Do not save (typing "overwrite" works once). The old file is kept as `<name>.bak` unless `deliver.keepBackup` is false. Handover and restart prompts carry "Finished steps (do not redo them)": delivered files with their hash, saved drafts, the last pushed commit and the PRs a push created.
+- An expired Azure DevOps login is one fact for the desk, like the Claude login watch: one alert "Azure DevOps login expired: run az login in a terminal (MFA)" naming the waiting threads, a standing notice in Health, and a `lean_doctor check` fix row. A thread sees the refusal once. When az works again, each open waiting thread gets one "az works again: continue" (never a closed, parked or finished one). The anchor check names the login when that is why it could not verify.
+
+### Changed
+
+- The auditor may end a read-only command with `2>&1` and start a path with `~/`; redirects to files, `;`, `&&`, `||`, substitution, `&` and paths outside the allowed folders stay refused.
+- `deliver` no longer copies to `name-2` on its own when a different file is at the target: it asks.
+
+### Fixed
+
+- A worker was refused the write of a feedback draft ("lean-agent's own state"), so drafts stayed in the thread's scratch and the export never saw them. A thread and its workers may now create a new `*.md` / `*.txt` file (plain name, at most 256 KB, no subfolder) in `~/.lean-agent/feedback-drafts/`; they never overwrite or edit one, and a shell write there stays refused.
+- A worker was refused the edit of a project's rules file (`~/.lean-agent/<project>/rules/*.md`, six refusals in a review-learn thread). It may edit that file when its brief, or the thread's brief, names the exact path, or the thread is a review-learn / compare thread. A worker can no longer write the thread's `brief.md`, which would have granted itself that permission.
+- Terminal output was stored as a standing rule: a Run-button prompt held app text and memory auto-capture saved it, closing tag included. Capture now strips `<bash-input>`, `<bash-stdout>`, `<bash-stderr>`, `<local-command-*>`, `<command-*>`, `<system-reminder>` and pasted blocks first, ignores a prompt that starts with "It was typed into the terminal", and never keeps a tag fragment. `lean_doctor memory` lists an old item with such text under RETIRE with the fix.
+
 ## 1.0.35
 
 ### Changed
