@@ -59,6 +59,9 @@ import { statsText } from './stats'
 import { compare } from './compare'
 import { announceRotation, rotateLedger } from './ledger'
 import { takeNotice } from './notices'
+import { ensureDeskBaseline } from './deskbaseline'
+import { isToolsLost, noteToolsLost, toolsLostNotice } from './toolslost'
+import { mayRender } from './rendersurface'
 import { withReportRule } from './endnudge'
 import { authTick } from './authwatch'
 import { azTick, azThread } from './azlogin'
@@ -533,6 +536,7 @@ async function compactDesk($: any, host2: Host): Promise<string> {
 // a worker's reply ends with LEAN-FEEDBACK: gaps and memory go to the files, the thread's own turn is unchanged
 // a failed tool call that says the tool is not available to this session or worker (refusals.ts missingWhat): recorded as kind missing-tool
 async function noteMissingTool(host: Host, gctx: any, rname: string, e: any, text: string): Promise<void> {
+  if (role.kind === 'desk') await noteToolsLost(host, { text, session: lastSid, how: 'tool.call result' }) // (toolslost.ts: a no-op unless it is the "removed from this session" sentence)
   const what = missingWhat(String(e.tool ?? ''), text)
   if (!what) return
   const job = e.agentId ? await workerJob(host, gctx) : undefined
@@ -855,6 +859,14 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       const file = `${deskDir(await homeDir(host))}/CLAUDE.md`
       const have = await host.fs.read(file).catch(() => null)
       if (want && have !== want) await atomicWrite(host, file, want)
+    })
+    await step('desk baseline', () => ensureDeskBaseline(host)) // deny Edit / Write / NotebookEdit and ask for Bash in the desk folder's own settings: holds when the plugin's server is gone (deskbaseline.ts)
+    await step('tools lost notice', async () => {
+      const t = await toolsLostNotice(host, lastSid) // the previous desk lost its tools (toolslost.ts): said once, with what to do
+      if (t) {
+        $.ui.notify(t, { key: 'lean-tools-lost' })
+        pending.push(`[lean-agent] ${t}`)
+      }
     })
   }
   await step('pane', async () => {
@@ -1236,6 +1248,7 @@ export const register: Register = on => {
   })).catch(($, e: any, next) => caught('classic.StopFailure', $, e, next))
   on('classic.PostToolUseFailure', async ($, e: any, next) => hooked('classic.PostToolUseFailure', $, e, async () => {
     const msg = String(e?.error ?? '')
+    if (role.kind === 'desk' && isToolsLost(msg)) await noteToolsLost(hostOf($), { text: msg, session: lastSid, how: 'PostToolUseFailure' }) // the app removed lean-agent's server from this session (toolslost.ts)
     if (!e?.is_interrupt && classifierDenial(msg)) await noteDenied($, role, cwd, deniedSeen, e, 'failed Agent result', msg).catch(() => undefined) // our own refusals are never evidence (denial.ts)
     return next(e)
   })).catch(($, e: any, next) => caught('classic.PostToolUseFailure', $, e, next))
@@ -1371,6 +1384,7 @@ export const register: Register = on => {
   // the desk pane's two companions, opened by its buttons (threadpane.tsx, newthread.tsx): one pane per thread and the new-thread form;
   // any other pane id goes on to the hook that draws it
   on('ui.render', { component: 'Pane' }, async ($, e: any, next) => hooked('ui.render', $, e, async () => {
+    if (!mayRender(e)) return next(e) // no known surface (a warm-up session): no tree (rendersurface.ts)
     const tid = threadOfPane(e?.requestId)
     if (tid) return drawThreadPane($, e, tid, () => role, makeDecisions) // (the decision buttons of a thread's own pane run the desk pane's presses: pane.tsx makeDecisions)
     if (e?.requestId === NEW_THREAD_PANE) return drawNewThread($, e, () => role)

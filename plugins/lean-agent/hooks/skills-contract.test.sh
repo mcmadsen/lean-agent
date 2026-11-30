@@ -242,9 +242,13 @@ grep -qiF -- 'a second prepare replaces the first; `reset-prepare` clears stale 
 grep -qF 'call `lean_run {checkpoint: {next: "<the next step>"}}` and end your turn: the mod restarts you at once and you continue with it; never end your turn asking the desk or the user for a restart' "$root/templates/thread.md" || fail "thread.md lacks the checkpoint line"
 grep -qF 'Context restarts are the mod'"'"'s (the thread'"'"'s `lean_run checkpoint`, the limit, a stall): never restart a thread for its context; `restart` by hand only when the user asks' "$root/templates/front-desk.md" || fail "front-desk.md lacks the context-restart line"
 # 1.0.31: settings change only through lean_config (the config skill and command); a sensitive key needs the user's own words or an Approve
-[ -f "$here/config/SKILL.md" ] && [ -f "$root/commands/config.md" ] || fail "the config skill and commands/config.md must exist"
+[ -f "$here/config/SKILL.md" ] || fail "the config skill must exist (/lean-agent:config is the skill; commands/config.md was removed in 1.0.39: the app skipped it, name collides with skills/ entry)"
+# 1.0.39: the mod draws ONE component (Pane, rendersurface.ts); a ui.render hook for a component the app raises on some surfaces only (BesidePrompt: "surface must be desktop, mobile or vscode") must be added there on purpose
+for f in $(ls "$root"/hooks/*.ts "$root"/hooks/*.tsx | grep -v '\.test\.'); do grep -E "component: *'(BesidePrompt|AbovePrompt)" "$f" > /dev/null && fail "$f draws a component that is not in rendersurface.ts RENDER_COMPONENTS"; done
+[ ! -f "$root/commands/config.md" ] || fail "commands/config.md must not exist: a command with the name of a skill is skipped by the app (name collides with skills/ entry)"
+for f in "$root"/commands/*.md; do [ ! -f "$here/$(basename "$f" .md)/SKILL.md" ] || fail "commands/$(basename "$f"): a skill of the same name exists (the app logs 'name collides with skills/ entry' at every plugin scan): delete the command file"; done
 grep -qF 'the desk changes config.json only through `lean_config` (the config skill), never by editing the file' "$root/templates/front-desk.md" || fail "front-desk.md must say settings change only through lean_config / the config skill, never by editing config.json"
-for f in "$here/config/SKILL.md" "$root/commands/config.md"; do
+for f in "$here/config/SKILL.md"; do
   grep -qF 'lean_config' "$f" || fail "$f must name lean_config"
   grep -qF 'Never put the command in a code block' "$f" || fail "$f must say never to put the command in a code block"
   grep -qF 'this setting loosens a safety rule: type `/lean-agent:config <key> <value>` in the chat box, or I ask you with a question' "$f" || fail "$f must give the sensitive-key refusal line"

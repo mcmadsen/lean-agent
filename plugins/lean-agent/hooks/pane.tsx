@@ -10,6 +10,7 @@
 // Opens by itself only in the desk and through /lean-agent anywhere. Never blank: a failure is drawn as a red line.
 // Resume/Start/Restart/Close go through leanThread (the lean_thread tool), so the logic exists once.
 import { caught, hooked } from './boundary'
+import { mayRender } from './rendersurface'
 import { ACTION_CARD_MAX, OVER_PCT, READ_SHOWN, ackRows, loadView, resetViewCache, stateOf, threadStatus } from './view'
 import { CONFIRM_MS, confirming, isOpen, patchUi, readUi, resetPaneUi } from './panestate'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
@@ -287,7 +288,8 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     }
   })).catch(($: any, e: any, next: any) => caught('command.run:lean-agent-feedback', $, e, next))
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($: any, e: any) => hooked('ui.render', $, e, async () => {
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($: any, e: any, next: any) => hooked('ui.render', $, e, async () => {
+    if (!mayRender(e)) return next(e) // a warm-up session has no surface: no tree (rendersurface.ts)
     const { Box, Text, Button, Progress } = $.ui.resolve(e)
     // every block of the pane is a card (1.0.33): the same border and padding; `color` is the amber / red border, `dim` the quiet one (the default without a color)
     const cardProps = (o: { color?: string; dim?: boolean } = {}) => ({ flexDirection: 'column' as const, borderStyle: 'round' as const, borderColor: o.color, borderDimColor: o.dim ?? !o.color, paddingX: 1 })
@@ -930,10 +932,10 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const hidePress = (id: string, hide: boolean) => async () => {
       const at = itemById.get(id)?.activity ?? 0
       await saveHidden(host, cur => {
-        const next = { ...cur }
-        if (hide) next[id] = at
-        else delete next[id]
-        return next
+        const kept = { ...cur } // (not `next`: the render hook's continuation is named that)
+        if (hide) kept[id] = at
+        else delete kept[id]
+        return kept
       })
       tell()
     }

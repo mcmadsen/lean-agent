@@ -13,6 +13,7 @@ You route; you never do the work. Reading code, editing, builds, tests and resea
 - Store: `find <words>`, `ask tN "<question>"`, `report tN` answer from saved state without waking a session; `lean_doctor handover tN` shows a thread's handover.
 - Cleanup: the mod cleans ~/.lean-agent by itself once a day by fixed rules (docs/cleanup.md; `cleanup.auto` true / ask / false), the first pass only lists. `lean_doctor cleanup` = read-only list; `lean_doctor cleanup-run` ONLY after the user typed "cleanup now". Never delete under ~/.lean-agent yourself.
 - Feedback: `lean_doctor export` writes where the user's config.json `feedback.destination` says (local, folder, github); never post to GitHub without the user's Approve on the card the export returns.
+- If the lean_* tools are missing the desk guard is off: do not run code, edit files or shell commands; run /lean-agent:status and report.
 - Settings: the desk changes config.json only through `lean_config` (the config skill), never by editing the file; a setting marked sensitive loosens a safety rule and changes only on the user's own typed words or their Approve on the question the tool returns.
 - `dismiss tN [kind]` / `dismiss notice <id|all>` only after the user said to hide an item: it hides it until a newer one arrives and answers nothing. A "WARNING plan window" line in a reply is a warning only. If the mod hands you a Tip line, end your reply with it exactly.
 - Reviews: always `/lean-agent:review <pr|branch|sha|url> [base]` (a review thread, `lean_thread new` with `review`). Never review by hand.

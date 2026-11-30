@@ -300,14 +300,31 @@ async function pushDenial($: Host, c: string, cwd: string, role?: Role): Promise
 // ONE list of what the desk may call: deskDenial decides by it, and the desk's tool pool (tool.list) is cut to it
 const DESK_READ = new Set(['Read', 'Grep', 'Glob']) // only under ~/.lean-agent
 const DESK_BASH = 'Bash' // only the commands deskBashOk lists
-const DESK_FREE = new Set(['Skill', 'ToolSearch', 'TodoWrite', 'AskUserQuestion'])
+export const DESK_PLAN_TOOLS: readonly string[] = ['EnterPlanMode', 'ExitPlanMode'] // the desktop app's instructions require them; they only draft a plan and ask for its approval (an older desk settings.json denied them)
+const DESK_FREE = new Set(['Skill', 'ToolSearch', 'TodoWrite', 'AskUserQuestion', ...DESK_PLAN_TOOLS])
 const LEAN_TOOLS = 'mcp__lean-agent__'
+/**
+ * The desktop app's OWN harness tools: they are the app's business, not the desk's, so strict mode (deskDenial) and the desk's tool pool
+ * (deskToolPossible, squeeze.ts) let them through. The app's instructions require them (e.g. `mcp__ccd_turn__update_plan` every turn);
+ * refusing them made the desk break the app ("the desk routes: start or ask a thread"). None of them reads code or changes a file.
+ *   - `all`: every tool of the server (the turn tools, and the window tool `open_session_in`, which is how the app opens a session)
+ *   - `read`: only the READ tools of the server (list_* / get_*); a session-management write
+ *     (archive, rename, delete, stop ...) stays refused
+ * One list: add an app server here, never a second check elsewhere.
+ */
+export const DESK_APP_TOOLS: { all: readonly string[]; read: readonly string[]; readVerb: RegExp } = {
+  all: ['mcp__ccd_turn__', 'mcp__ccd_window__'],
+  read: ['mcp__ccd_session__', 'mcp__ccd_session_mgmt__'],
+  readVerb: /^(list|get)(_|$)/, // (no `read` / `find` / `search`: a transcript reader would show another session's code)
+}
+export const deskAppTool = (name: string): boolean =>
+  DESK_APP_TOOLS.all.some(p => name.startsWith(p)) || DESK_APP_TOOLS.read.some(p => name.startsWith(p) && DESK_APP_TOOLS.readVerb.test(name.slice(p.length)))
 export const DESK_TOOLS: readonly string[] = [...DESK_READ, DESK_BASH, ...DESK_FREE]
 // Tools the desk's MOD calls, never the model: the engine's `$.session.send` runs only when the session's tool pool has SendMessage ("this session has no
 // SendMessage tool", seen live), so the pool and the settings keep it (it is a deferred tool: a name in the listing) and deskDenial lets only the mod's own send use it
 export const DESK_MOD_TOOLS: readonly string[] = ['SendMessage']
 // can strict mode ever allow this tool (by name)? lean-agent's own tools always
-export const deskToolPossible = (name: string): boolean => DESK_TOOLS.includes(name) || DESK_MOD_TOOLS.includes(name) || name.startsWith(LEAN_TOOLS)
+export const deskToolPossible = (name: string): boolean => DESK_TOOLS.includes(name) || DESK_MOD_TOOLS.includes(name) || name.startsWith(LEAN_TOOLS) || deskAppTool(name)
 
 export function deskBashOk(c: string): boolean {
   if (hasMeta(c)) return false
@@ -342,7 +359,7 @@ async function deskDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
     if (segs && (await Promise.all(segs.map((w, i) => searchOk($, ctx, w, roots, i === 0)))).every(Boolean)) return null
     return ROUTE
   }
-  if (DESK_FREE.has(e.tool) || e.tool.startsWith(LEAN_TOOLS)) return null
+  if (DESK_FREE.has(e.tool) || e.tool.startsWith(LEAN_TOOLS) || deskAppTool(e.tool)) return null
   if (DESK_MOD_TOOLS.includes(e.tool)) return modSending(e) ? null : `${ROUTE}: the desk does not message sessions itself; \`lean_thread send\` delivers a message to a thread (the mod sends it straight to the session)`
   return `${ROUTE}: ${e.tool} is not for the desk`
 }

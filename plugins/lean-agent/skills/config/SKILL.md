@@ -10,7 +10,8 @@ roles: desk
 Every setting of `~/.lean-agent/config.json` changes through the desk's `lean_config` tool (full name `mcp__lean-agent__lean_config`), never by editing
 the file and never by asking a thread to. It works in the desk session only. The tool checks the value (type, range, the allowed words, that a folder exists),
 writes the file atomically, keeps keys it does not know and the file's style, never stores a secret, and says when the change applies (now, from the next session,
-after the desk restarts): repeat that in your answer.
+after the desk restarts): repeat that in your answer, in one line. Your invoking this skill (or `/lean-agent:config`) is NOT the user's accept for a sensitive key: the mod
+records only commands and words the user typed in the chat box (never a shell box). Use only what the user typed (`$ARGUMENTS` below), never another key or value.
 
 - no arguments: `lean_config list`, shown as a short table per group (key, now, default; `*` marks a value that differs from the default; `(sensitive)` as the tool marks it). One line each, no descriptions unless the user asks. `lean_config list <group>` for one group: desk, threads, workers, review, budget, pane, feedback, safety, other.
 - a key: `lean_config get <key>` (current value, default, what it accepts, when it applies).
