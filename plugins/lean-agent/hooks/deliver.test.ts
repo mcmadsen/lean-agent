@@ -24,7 +24,7 @@ function setup(opts: { fail?: string } = {}) {
     if (argv[0] !== 'cp') return { exitCode: 127, stdout: '', stderr: 'unknown' }
     if (state.fail) return { exitCode: 1, stdout: '', stderr: state.fail }
     const [src, dest] = [argv[argv.length - 2]!, argv[argv.length - 1]!]
-    if (h.files.has(dest)) return { exitCode: 1, stdout: '', stderr: 'exists' }
+    if (argv.includes('-n') && h.files.has(dest)) return { exitCode: 1, stdout: '', stderr: 'exists' } // (cp -n never overwrites; cp -f / -p do)
     h.files.set(dest, h.files.get(src)!)
     return { exitCode: 0, stdout: '' }
   }
@@ -92,21 +92,37 @@ test('the human\'s answer to the canonical question allows that one copy; a bent
   const r = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('copied report.md to /h/Downloads/report.md')
-  expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(false) // one copy only: asked again
+  const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' }) // (1.0.36) the same file is already there: no copy, no question
+  expect(again.ok).toBe(true)
+  expect(again.text).toContain('already delivered, identical')
+  s.h.files.set(FILE, '# the report, second edition\n') // another file under the same name: one answer allows one action only, asked again
+  expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(false)
 })
 
-test('never overwrites: an existing name gets -2, then -3; the original is untouched', async () => {
+test('never overwrites on its own: a different file at the target is asked about; "Save as a new copy" gets -2, the same file again is "already delivered", the original is untouched', async () => {
   const s = setup()
   await s.say('save it to Downloads')
   s.h.files.set('/h/Downloads/report.md', 'the user\'s own file')
-  const a = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
-  expect(a.text).toContain('/h/Downloads/report-2.md')
-  expect(a.text).toContain('nothing was overwritten')
+  const a: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
+  expect(a.ok).toBe(false)
+  expect(a.text).toContain('not a delivery the mod recorded')
+  expect(a.data.ask.question).toBe('Overwrite report.md (from t5) in Downloads?')
+  expect(a.data.ask.options.map((o: any) => o.label)).toEqual(['Overwrite', 'Save as a new copy', 'Do not save'])
+  expect(copies(s)).toEqual([])
+  await bindDeliverAnswers(s.host, [{ question: a.data.ask.question, options: a.data.ask.options }], { [a.data.ask.question]: 'Save as a new copy' })
   const b = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
-  expect(b.text).toContain('/h/Downloads/report-3.md')
+  expect(b.ok, b.text).toBe(true)
+  expect(b.text).toContain('/h/Downloads/report-2.md')
+  expect(b.text).toContain('nothing was overwritten')
   expect(s.h.files.get('/h/Downloads/report.md')).toBe('the user\'s own file')
+  const c = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
+  expect(c.ok).toBe(true)
+  expect(c.text).toContain('already delivered, identical: /h/Downloads/report-2.md')
+  expect(copies(s)).toHaveLength(1)
   s.h.files.set('/h/Downloads/archive.tar.gz', 'x')
-  expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads', name: 'archive.tar.gz' })).text).toContain('/h/Downloads/archive.tar-2.gz')
+  const d: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads', name: 'archive.tar.gz' })
+  expect(d.ok, d.text).toBe(false)
+  expect(d.data.ask.question).toBe('Overwrite archive.tar.gz (from t5) in Downloads?')
 })
 
 test('EPERM says exactly what macOS needs; another failure says what failed', async () => {

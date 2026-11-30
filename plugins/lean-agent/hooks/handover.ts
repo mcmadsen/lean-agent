@@ -13,6 +13,8 @@ import { HANDOVER_RULE, NOTES_FILE, reviewBlock, scratchList, scratchNotes } fro
 import { NOTE_FILES_MAX, READ_FIRST, lookupNotes, noteLine } from './threadnotes'
 import type { Inbox, Thread } from './threads'
 import { refsLine } from './workitems'
+import { stepLines } from './deliverledger'
+const STEPS_HEAD = '## Finished steps (recorded by the mod: do not redo them)'
 import { oldWorkersNote, readWorkers } from './oldworkers'
 
 export const REPORT_DIGESTS = 3 // 1.0.27: the restart prompt carries the last 3 reports as digests (state, first 200 characters, file path), the rest is a count
@@ -192,6 +194,8 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
   if (unv && !preview) await markUnverified(h, home, t.id, { at: now, sid: t.sid })
   // the replaced session's running background workers cannot report to the new one (oldworkers.ts): said in every restart prompt, not only the checkpoint's
   const oldWorkers = oldWorkersNote(await readWorkers(h, home, t.id, [t.sid, ...(t.sids ?? []).slice(-2)]), dir)
+  // 1.0.36: the one-shot steps the mod knows were finished (a delivered file with its sha, a saved draft, the last pushed commit, a created PR): a restarted session does not repeat them (deliverledger.ts)
+  const stepsBody = (await stepLines(h, home, t.id).catch(() => [] as string[])).join('\n')
   if (mode === 'core') {
     // only what changes behaviour; every other source is one line in the pull list, with its size
     const last3 = recs.slice(-REPORT_DIGESTS)
@@ -222,6 +226,7 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
       { name: 'where', head: '## Where the work lives', body: where, mode: 'fixed' },
       { name: 'refs', head: '## Task references', body: refsLine(t), mode: 'fixed' }, // the work item and PR of the task (workitems.ts): in every restart, by script
       { name: 'git', head: '## Git', body: git, mode: 'fixed' },
+      { name: 'steps', head: STEPS_HEAD, body: stepsBody, mode: 'fixed' },
       { name: 'next', head: '## Next step (your task list)', body: nextTask ? `[${nextTask.status}] ${cut(nextTask.text, 300)}` : '', mode: 'fixed' },
       { name: 'pull', head: '## Pull list', body: pull.length ? `Read only what the next step needs from the pull list; a pull returns a section, not the whole store.\n${pull.join('\n')}` : '', mode: 'fixed' },
     ]
@@ -241,6 +246,7 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
     { name: 'corrections', head: `## Corrections since the brief\n${CORRECTIONS_HEAD}${corr.older ? `\n(${corr.older} older messages omitted: ${dir}/inbox.jsonl)` : ''}`, body: corr.lines.join('\n'), file: `${dir}/inbox.jsonl`, mode: 'lines' },
     { name: 'where', head: '## Where the work lives', body: where, mode: 'fixed' },
     { name: 'refs', head: '## Task references', body: refsLine(t), mode: 'fixed' },
+    { name: 'steps', head: STEPS_HEAD, body: stepsBody, mode: 'fixed' },
     { name: 'goal', head: '## Goal', body: goalText, mode: 'fixed' },
     { name: 'snapshot', head: '## State at the end of the last turn (state.json)', body: snap ? capped(snapshotText(snap, now, { git: !gitInPre, scratch: false }), SNAPSHOT_MAX, snapshotFile(home, t.id)) : '', file: snapshotFile(home, t.id), mode: 'head' },
     { name: 'preflight', head: '## Preflight', body: capped(pre, PREFLIGHT_MAX, `${dir}/preflight`), file: `${dir}/preflight`, mode: 'head' },

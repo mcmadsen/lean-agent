@@ -62,7 +62,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
         const dir = x[1].slice(0, x[1].lastIndexOf('/'))
         if (s === undefined) return { exitCode: 1, stdout: '', stderr: 'no such file' }
         if (noWrite.has(dir)) return { exitCode: 1, stdout: '', stderr: `cp: cannot create regular file '${x[1]}': Permission denied` }
-        if (!files.has(x[1])) files.set(x[1], s)
+        if (!files.has(x[1]) || !rest.includes('-n')) files.set(x[1], s) // -n never overwrites (silently skips); without it the file is replaced, as cp does
         return ok()
       }
       if (c === 'mkdir') { for (const x of a.filter(y => !y.startsWith('-'))) made.add(x); return ok() }
@@ -76,7 +76,14 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
         return ok(`${p.uid} ${p.mode.toString(8)}\n`)
       }
       if (c === 'systemctl' || c === 'launchctl') return ok()
-      if (c === 'shasum') { let x = 5381; for (const ch of call.stdin ?? '') x = ((x * 33) ^ ch.charCodeAt(0)) >>> 0; return ok(x.toString(16).padStart(8, '0').repeat(8) + '  -') }
+      if (c === 'shasum' || c === 'sha256sum') { // of a file argument (its text), else of stdin: a stand-in hash, equal text = equal hash
+        const f = a.filter(y => !y.startsWith('-') && y !== '256').pop()
+        const body = f !== undefined ? files.get(res(f)) : call.stdin ?? ''
+        if (body === undefined) return { exitCode: 1, stdout: '', stderr: 'no such file' }
+        let x = 5381
+        for (const ch of body) x = ((x * 33) ^ ch.charCodeAt(0)) >>> 0
+        return ok(x.toString(16).padStart(8, '0').repeat(8) + `  ${f ?? '-'}`)
+      }
       if (c === 'openssl') return ok('ab'.repeat(32))
       if (c === 'pgrep' || c === '/usr/bin/pgrep') { if (app.pgrep) return app.pgrep(a); return app.running ? ok('123') : { exitCode: 1, stdout: '', stderr: '' } }
       if (c === 'id') return ok('501')

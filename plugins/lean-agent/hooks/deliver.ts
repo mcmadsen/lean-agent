@@ -15,6 +15,7 @@ import { readRegistry } from './worktreereg'
 import { feedbackConfig, wantsFolder } from './feedbackdest'
 import { VERSION_LINE, draftBanner, readChangelog, stampVersion } from './draftnote'
 import { readJson } from './state'
+import { fileSha, hhmm, keepBackup, readLedger, recordDelivery, short } from './deliverledger'
 
 // the installed plugin version ('' when unknown): what a draft is compared with (draftnote.ts)
 const installedOf = async (h: Host, root: string | undefined): Promise<string> => (root ? String((await readJson<{ version?: string }>(h, `${root}/.claude-plugin/plugin.json`, {}).catch(() => ({}) as { version?: string })).version ?? '') : '')
@@ -81,6 +82,21 @@ export const deliverQuestion = (thread: string, name: string, label: string): { 
 })
 const keyOf = (thread: string, file: string, folder: string) => hex(`${thread}\n${file}\n${folder}`)
 
+// 1.0.36: the target already holds a DIFFERENT file: the question offers to replace it (once; the old file is kept as <name>.bak unless deliver.keepBackup is false) or to save a new copy (name-2)
+export const OVERWRITE_LABEL = 'Overwrite'
+export const COPY_LABEL = 'Save as a new copy'
+const OVER_KEY = (k: string) => `deliver.over.${k}`
+const OVER_USED = 'deliver.over.used'
+export const overwriteQuestion = (thread: string, name: string, label: string, backup: boolean): { question: string; options: { label: string; description: string }[] } => ({
+  question: `Overwrite ${name} (from ${thread}) in ${label}?`,
+  options: [
+    { label: OVERWRITE_LABEL, description: `The mod replaces ${name} in ${label} once${backup ? `; the old file is kept as ${name}.bak` : ' (no backup: deliver.keepBackup is false)'}` },
+    { label: COPY_LABEL, description: `The mod copies to a new name (${name} with -2, -3 ...); ${name} stays` },
+    { label: NO_LABEL, description: 'Nothing is copied' },
+  ],
+})
+const OVERWRITE_WORD = /(?<![\w-])overwrite(?![\w-])/i
+
 // ---- a FEEDBACK DRAFT for the configured feedback folder (1.0.33; field: "no way for the desk to copy feedback drafts to the user's folder when threads do not work") --------------------------------
 // No thread is needed: `deliver` {file} (tN left out, or any tN) copies ONE file the mod itself wrote (~/.lean-agent/feedback-drafts, ~/.lean-agent/feedback-export), or a thread's scratch file named as
 // a draft with `to` left out, into config feedback.folder, when feedback.destination includes folder (the user chose that folder once in the config: no question per copy). The same guards as every
@@ -128,6 +144,8 @@ async function deliverDraft(h: Host, home: string, thread: string, real: string,
     return { ok: false, text: /operation not permitted|permission denied|EPERM|EACCES/i.test(bad) ? eperm(c.folder) : `copy to ${c.folder} failed: ${bad.trim().slice(0, 160) || `exit ${r.exitCode}`}` }
   }
   await logHistory(h, thread || 't0', { kind: 'delivered', file: real, to: target, by: 'config feedback.folder' })
+  const dsha = await fileSha(h, target) // the ledger (deliverledger.ts): a restarted thread is told this draft is already saved
+  if (dsha) await recordDelivery(h, home, thread, { path: target, sha256: dsha.sha, size: dsha.size, at: await h.clock.now(), source: real, kind: 'draft' })
   // 1.0.35: a draft is an old report: when it was written against another version than the installed one, the reply says so (draftnote.ts)
   const text = String(await h.fs.read(real).catch(() => ''))
   const inst = await installedOf(h, i.root)
@@ -202,7 +220,63 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
   const words = [...(await recentPrompts(h))].reverse().find(p => (FOLDERS.includes(dest.label) ? new RegExp(`(?<![\\w-])${dest.label}(?![\\w-])`, 'i').test(p.text) : p.text.includes(dest.folder) || p.text.includes(dest.folder.replace(home, '~'))) || /(?<![\w-])(save|put it in)(?![\w-])/i.test(p.text))
   const key = keyOf(thread, real, dest.folder)
   const okAt = Number(await h.store.get(OK_KEY(key)).catch(() => 0))
-  const answered = okAt > 0 && (await h.clock.now()) - okAt <= OK_TTL_MS
+  const now = await h.clock.now()
+  const answered = okAt > 0 && now - okAt <= OK_TTL_MS
+  // 1.0.36 (deliverledger.ts): what the folder already holds. The same file (same sha256) = already delivered: no question, no copy. Another file = the user decides: overwrite
+  // (typed word or the label; the old file is kept as <name>.bak unless deliver.keepBackup is false) or a new copy.
+  const target = `${dest.folder}/${name}`
+  const src = await fileSha(h, real)
+  if (src) {
+    const have = await readLedger(h, home, thread)
+    const dot = name.lastIndexOf('.')
+    const stem = dot > 0 ? name.slice(0, dot) : name
+    const ext = dot > 0 ? name.slice(dot) : ''
+    const numbered = (p: string) => p.startsWith(`${dest.folder}/${stem}-`) && p.endsWith(ext) && /^-\d+$/.test(p.slice(`${dest.folder}/${stem}`.length, p.length - ext.length)) // report-2.md: an earlier "new copy" of this very name
+    for (const p of [target, ...have.filter(d => d.sha256 === src.sha && d.path !== target && numbered(d.path)).map(d => d.path)]) {
+      const t = await fileSha(h, p)
+      if (!t || t.sha !== src.sha) continue
+      const d = have.find(x => x.path === p && x.sha256 === t.sha)
+      if (!d) await recordDelivery(h, home, thread, { path: p, sha256: t.sha, size: t.size, at: now, source: real })
+      return { ok: true, text: `already delivered, identical: ${p} (sha ${short(t.sha)}, ${t.size} bytes${d ? `, delivered at ${hhmm(d.at)}` : ', not recorded as a delivery of this thread before'}). Nothing was copied and no question is needed. Tell the user the full path in one line` }
+    }
+    const old = (await h.fs.stat(target).catch(() => null))?.kind === 'file' ? await fileSha(h, target) : null
+    if (old) {
+      const mine = have.find(d => d.path === target)
+      const status = mine && mine.sha256 === old.sha ? `${target} is the mod's own earlier delivery (sha ${short(old.sha)}, delivered at ${hhmm(mine.at)}), not edited since`
+        : mine ? `${target} was delivered by the mod (sha ${short(mine.sha256)} at ${hhmm(mine.at)}) but was EDITED since (its sha is now ${short(old.sha)})`
+        : `${target} is not a delivery the mod recorded for ${thread} (the user's own file, or another thread's; sha ${short(old.sha)})`
+      const oKey = OVER_KEY(keyOf(thread, real, target))
+      const oAt = Number(await h.store.get(oKey).catch(() => 0))
+      const usedTs = Number(await h.store.get(OVER_USED).catch(() => 0)) || 0 // a typed word allows ONE overwrite: the prompt it was in is spent after that
+      const typed = [...(await recentPrompts(h))].reverse().find(p => p.ts > usedTs && now - p.ts <= OK_TTL_MS && OVERWRITE_WORD.test(p.text) && (p.text.length <= 40 || p.text.includes(name)))
+      if ((oAt > 0 && now - oAt <= OK_TTL_MS) || typed) {
+        const keep = await keepBackup(h)
+        const bak = `${target}.bak`
+        const run = (argv: string[]) => h.process.run(argv, { timeoutMs: 60_000 }).catch((e: unknown) => ({ exitCode: 1, stdout: '', stderr: String((e as Error)?.message ?? e) }))
+        if (keep) {
+          const b = await run(['cp', '-p', '--', target, bak])
+          if (b.exitCode !== 0) return { ok: false, text: `could not keep the backup ${bak} (${String(b.stderr ?? '').trim().slice(0, 120) || `exit ${b.exitCode}`}): nothing was changed` }
+        }
+        const r = await run(['cp', '-f', '--', real, target])
+        if (r.exitCode !== 0) {
+          const bad = String(r.stderr ?? '')
+          return { ok: false, text: /operation not permitted|permission denied|EPERM|EACCES/i.test(bad) ? eperm(dest.label) : `overwrite of ${name} in ${dest.label} failed: ${bad.trim().slice(0, 160) || `exit ${r.exitCode}`}` }
+        }
+        await h.store.set(oKey, null).catch(() => undefined)
+        if (typed) await h.store.set(OVER_USED, typed.ts).catch(() => undefined)
+        const nt = await fileSha(h, target)
+        await recordDelivery(h, home, thread, { path: target, sha256: nt?.sha ?? src.sha, size: nt?.size ?? src.size, at: now, source: real })
+        await logHistory(h, thread, { kind: 'delivered', file: real, to: target, by: typed ? 'your typed word overwrite' : 'your answer Overwrite', overwrote: true })
+        return { ok: true, text: `overwrote ${target} (${mine && mine.sha256 === old.sha ? "it was the mod's own earlier delivery" : mine ? 'it had been edited since the mod delivered it' : 'it was not a recorded delivery'}; sha ${short(old.sha)} -> ${short(src.sha)}; ${keep ? `the old file is kept as ${bak}` : 'no backup kept: deliver.keepBackup is false'}). Tell the user the full path in one line` }
+      }
+      if (!answered) { // (an answer "Save as a new copy" = answered: the copy below)
+        const q = overwriteQuestion(thread, name, dest.label, await keepBackup(h))
+        const prev = await h.store.get(PENDING).catch(() => null)
+        await h.store.set(PENDING, [...(Array.isArray(prev) ? prev : []).filter((p: any) => !(p?.thread === thread && p?.file === real && p?.to === (i.to ?? ''))), { thread, file: real, to: i.to ?? '', over: true, ...(i.name ? { name: i.name } : {}) }].slice(-5)).catch(() => undefined)
+        return { ok: false, text: `${status}; the file to deliver has another sha (${short(src.sha)}). Ask with AskUserQuestion, question ${JSON.stringify(q.question)}, options exactly: ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}. The user may also type "overwrite". Then call deliver again. Nothing was copied`, data: { ask: q, targetState: mine && mine.sha256 === old.sha ? 'own' : mine ? 'edited' : 'foreign' } }
+      }
+    }
+  }
   if (!words && !answered) {
     const q = deliverQuestion(thread, name, dest.label)
     const prev = await h.store.get(PENDING).catch(() => null)
@@ -218,6 +292,7 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
     return { ok: false, text: /operation not permitted|permission denied|EPERM|EACCES/i.test(bad) ? eperm(dest.label) : `copy to ${dest.label} failed: ${bad.trim().slice(0, 160) || `exit ${r.exitCode}`}` }
   }
   await h.store.set(OK_KEY(key), null).catch(() => undefined)
+  if (src) await recordDelivery(h, home, thread, { path: to, sha256: src.sha, size: src.size, at: now, source: real })
   await logHistory(h, thread, { kind: 'delivered', file: real, to, by: words ? 'your written words' : 'your answer', ...(words ? { quote: words.text.replace(/\s+/g, ' ').slice(0, 120) } : {}) })
   return { ok: true, text: `copied ${baseName(real)} to ${to}${final !== name ? ` (${name} existed: nothing was overwritten)` : ''}${words ? ` (your words: "${words.text.replace(/\s+/g, ' ').slice(0, 80)}")` : ''}. Tell the user the full path in one line` }
 }
@@ -227,7 +302,7 @@ type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
 // that ONE copy is allowed for 30 minutes. Returns the lines for the desk.
 export async function bindDeliverAnswers(h: Host, questions: unknown, answers: unknown): Promise<string[]> {
   const raw = await h.store.get(PENDING).catch(() => null)
-  const pending = (Array.isArray(raw) ? raw : []).filter((p: any) => p && threadOk(p.thread) && typeof p.file === 'string' && typeof p.to === 'string') as { thread: string; file: string; to: string; name?: string }[]
+  const pending = (Array.isArray(raw) ? raw : []).filter((p: any) => p && threadOk(p.thread) && typeof p.file === 'string' && typeof p.to === 'string') as { thread: string; file: string; to: string; name?: string; over?: boolean }[]
   if (!pending.length) return []
   const qs: Q[] = Array.isArray(questions) ? (questions as Q[]) : []
   const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? (answers as Record<string, unknown>) : null
@@ -235,18 +310,32 @@ export async function bindDeliverAnswers(h: Host, questions: unknown, answers: u
   const home = await homeDir(h)
   for (const q of qs) {
     const text = typeof q?.question === 'string' ? q.question : ''
-    if (!/^Save .+ \(from t\d{1,9}\) to .+\?$/.test(text)) continue
+    const isOver = /^Overwrite .+ \(from t\d{1,9}\) in .+\?$/.test(text)
+    if (!isOver && !/^Save .+ \(from t\d{1,9}\) to .+\?$/.test(text)) continue
     for (const p of pending) {
+      if (!!p.over !== isOver) continue
       const dest = await destination(h, home, p.to)
       const name = safeName(p.name ?? baseName(p.file))
       if (!('folder' in dest) || !name) continue
-      const canon = deliverQuestion(p.thread, name, dest.label)
+      const canon = isOver ? overwriteQuestion(p.thread, name, dest.label, await keepBackup(h)) : deliverQuestion(p.thread, name, dest.label)
       const opts = Array.isArray(q.options) ? (q.options as { label?: unknown; description?: unknown }[]) : []
       if (text !== canon.question || q.multiSelect === true || opts.length !== canon.options.length || !canon.options.every((c, n) => opts[n]?.label === c.label && opts[n]?.description === c.description)) continue
       const a = given && typeof given[text] === 'string' ? (given[text] as string).trim() : ''
-      if (a === SAVE_LABEL) {
-        await h.store.set(OK_KEY(keyOf(p.thread, await realPath(h, norm(p.file)), dest.folder)), await h.clock.now())
-        notes.push(`the user chose to save ${name} to ${dest.label}: call lean_thread deliver again with the same tN, file, to and name`)
+      const realFile = await realPath(h, norm(p.file))
+      const typedOver = OVERWRITE_WORD.test(a) && a.length <= 60 && ![SAVE_LABEL, NO_LABEL, COPY_LABEL].includes(a) // "Other": the user typed "overwrite" (field: they did, and deliver offered no such option)
+      const again = `call lean_thread deliver again with the same tN, file, to and name`
+      if (isOver) {
+        if (a === OVERWRITE_LABEL || typedOver) {
+          await h.store.set(OVER_KEY(keyOf(p.thread, realFile, `${dest.folder}/${name}`)), await h.clock.now())
+          notes.push(`the user chose to overwrite ${name} in ${dest.label}: ${again}`)
+        } else if (a === COPY_LABEL) {
+          await h.store.set(OK_KEY(keyOf(p.thread, realFile, dest.folder)), await h.clock.now())
+          notes.push(`the user chose a new copy of ${name} in ${dest.label}: ${again}`)
+        } else if (a === NO_LABEL) notes.push(`the user chose not to save ${name} to ${dest.label}: nothing is copied`)
+      } else if (a === SAVE_LABEL || typedOver) {
+        await h.store.set(OK_KEY(keyOf(p.thread, realFile, dest.folder)), await h.clock.now())
+        if (typedOver) await h.store.set(OVER_KEY(keyOf(p.thread, realFile, `${dest.folder}/${name}`)), await h.clock.now())
+        notes.push(`the user chose to ${typedOver ? 'save (and overwrite)' : 'save'} ${name} to ${dest.label}: ${again}`)
       } else if (a === NO_LABEL) notes.push(`the user chose not to save ${name} to ${dest.label}: nothing is copied`)
     }
   }
