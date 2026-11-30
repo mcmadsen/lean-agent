@@ -1510,7 +1510,7 @@ export const register: Register = on => {
         const o = await configTool(host, { action: 'set', key: 'budget.since', value: 'today' })
         return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
       }
-      return { result: 'doctor: action must be check, fix, migrate, stats, compare, export, mcp-env, dismiss-old-desk, refusals or budget-reset', isError: true } as any
+      return { result: 'doctor: action must be check, fix, migrate, stats, compare, export, mcp-env, dismiss-old-desk, refusals, memory, window or budget-reset', isError: true } as any
     } catch (err) {
       return { result: `doctor failed: ${String((err as Error)?.message ?? err)}`, isError: true } as any
     }

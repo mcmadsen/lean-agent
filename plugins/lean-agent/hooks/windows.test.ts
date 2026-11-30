@@ -62,8 +62,9 @@ test('lean_doctor stats leads with the window line', async () => {
   const h = fresh()
   await recordWindows(h.host, usage(78, 41))
   const text = await statsText(h.host)
-  expect(text.split('\n')[0]).toMatch(/^5h window: 78% used, resets .+ \| 7d: 41%/)
-  expect(text.split('\n')[1]).toMatch(/^lean-agent stats:/)
+  expect(text.split('\n')[0]).toMatch(/^5h 78% \(resets .+\) \| 7d 41% \(resets .+\)$/) // 1.0.36: the short line leads
+  expect(text.split('\n')[1]).toMatch(/^5h window: 78% used, resets .+ \| 7d: 41%/)
+  expect(text.split('\n')[2]).toMatch(/^lean-agent stats:/)
 })
 
 test('windowTick: a notice at 80 and at 90, once per window, naming the working threads', async () => {
