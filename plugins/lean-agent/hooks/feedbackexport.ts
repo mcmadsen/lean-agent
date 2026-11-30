@@ -322,6 +322,7 @@ type Collected = {
   statuses: [string, number][]
   missingReports: number // reports that name missing context (the texts come from the gap logs and from older rows that carry them)
   fields: Record<(typeof FB_FIELDS)[number], Group[]>
+  modErrors: { counts: [string, number][]; latest: string[] } // the mod's own error log (hooks/modlog.ts): errors since the last export, counted per event, and the three latest messages
   refusals: { text: string; agent: string; n: number; rule?: string; version?: string }[]
   missingTools: { text: string; n: number }[] // rows of kind missing-tool: role, tool or server, job type (counts)
   core: { name: string; line: string }[]
@@ -343,7 +344,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
     `- Claude Code: ${(await run(['claude', '--version'])) || 'not found'}`,
     `- OS family: ${uname === 'Darwin' ? 'macOS (Darwin)' : uname === 'Linux' ? 'Linux' : uname || 'unknown'}`,
   ]
-  const problems = ((await check(h, root).catch(() => ['FIX  the doctor check failed to run'])) as string[]).filter(l => l.startsWith('FIX')).map(l => A(l.replace(/^FIX\s+/, '')))
+  const problems = ((await check(h, root, { heavy: true }).catch(() => ['FIX  the doctor check failed to run'])) as string[]).filter(l => l.startsWith('FIX')).map(l => A(l.replace(/^FIX\s+/, '')))
   const drafts: Collected['drafts'] = []
   let log: ChangeSection[] | undefined
   for (const f of (await h.fs.list(`${lean}/feedback-drafts`).catch(() => [])).filter(f => f.kind === 'file' && f.name.endsWith('.md')).sort((a, b) => a.name.localeCompare(b.name)))
@@ -436,7 +437,12 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
   const blocked = (await readJsonl<{ ts?: number; from?: string; kind?: string; state?: string; text?: string }>(h, `${lean}/desk/inbox.jsonl`))
     .filter(r => r?.kind === 'report' && r.state === 'blocked' && isNew(r, st))
     .map(r => `${r.from ?? '?'}: ${A(String(r.text ?? '').split('\n')[0]!.trim().slice(0, 200))}`)
-  return { notes: A(o.notes ?? '').trim(), env, problems, drafts, sources, statuses: [...counts], missingReports, fields, refusals: [...ref.values()].sort((a, b) => b.n - a.n), missingTools: [...miss.values()].sort((a, b) => b.n - a.n), core, blocked }
+  // the mod's own errors (logs/mod-errors.jsonl; the mod writes the home folder as ~ and no file contents): per event, and the three latest messages, anonymised like everything else
+  const modRows = (await readJsonl<{ ts?: number; kind?: string; event?: string; message?: string }>(h, `${lean}/logs/mod-errors.jsonl`)).filter(r => r?.kind === 'error' && isNew(r, st))
+  const modCounts = new Map<string, number>()
+  for (const r of modRows) modCounts.set(A(String(r.event ?? '?')).slice(0, 60), (modCounts.get(A(String(r.event ?? '?')).slice(0, 60)) ?? 0) + 1)
+  const modErrors = { counts: [...modCounts].sort((a, b) => b[1] - a[1]), latest: modRows.slice(-3).reverse().map(r => `${A(String(r.event ?? '?')).slice(0, 60)}: ${A(String(r.message ?? '')).replace(/\s+/g, ' ').trim().slice(0, 200)}`) }
+  return { notes: A(o.notes ?? '').trim(), env, problems, drafts, sources, statuses: [...counts], missingReports, fields, modErrors, refusals: [...ref.values()].sort((a, b) => b.n - a.n), missingTools: [...miss.values()].sort((a, b) => b.n - a.n), core, blocked }
 }
 
 // ---- rendering with the size cap ------------------------------------------------------------------------------------------------
@@ -459,6 +465,7 @@ function render(c: Collected, at: number, lim: Limits): string {
     const [shown, rest] = top(c.fields[f])
     out.push(`### ${f}`, '', ...(shown.length ? [...shown.map(g => `- ${g.n > 1 ? `(x${g.n}) ` : ''}${g.text}`), ...more(rest, 'entries'), ''] : none))
   }
+  out.push('## Mod errors since the last export', '', ...(c.modErrors.counts.length ? [`${c.modErrors.counts.reduce((n, [, k]) => n + k, 0)} errors: ${c.modErrors.counts.slice(0, 10).map(([e, k]) => `${e} x${k}`).join(', ')}`, '', 'Latest:', ...c.modErrors.latest.map(m => `- ${m}`), ''] : none))
   const [rShown, rRest] = top(c.refusals)
   out.push('## Guard refusals since the last export', '', ...(rShown.length ? [...rShown.map(r => `- (x${r.n}) [${r.agent}] ${r.rule ? `${r.rule}: ` : ''}${r.text}${r.version ? ` (${r.version})` : ''}`), ...more(rRest, 'refusals'), ''] : none))
   const [mShown, mRest] = top(c.missingTools)

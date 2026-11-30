@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { check } from './doctor'
+import { clearHeavyCache } from './heavy'
 import { recordHumanPrompt } from './humanprompts'
 import { analyseWorktrees, asksPrune, gbText, prFrom, pruneConfirm, pruneConfig, pruneDryRun, pruneInfoRow, pruneWorktreesFix, worktreesStep } from './worktreeprune'
 import { closedOwnerRows } from './worktreereg'
@@ -29,6 +30,7 @@ type O = {
   extraProject?: Record<string, string>
 }
 function world(wts: W[], o: O = {}) {
+  clearHeavyCache() // (the analysis keeps a repository's answer for 5 minutes: every spec starts clean)
   const h = fakeHost(null)
   h.clock.t = NOW
   const by = new Map(wts.map(w => [w.path, w]))
@@ -353,7 +355,7 @@ test('the doctor step "worktrees" is read-only: one summary line "N safe to prun
   expect(t.split('\n')[0]).toBe('1 safe to prune (2.0 GB)')
   expect(t).toContain('KEEP   b /w/b: dirty: 2 files')
   expect(w.removed).toEqual([])
-  expect(w.h.writes).toEqual([])
+  expect(w.h.writes.filter(p => !p.includes('/space.json.tmp-'))).toEqual([]) // (the size cache, space.json, is the one file the step may write)
 })
 
 test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor prune-worktrees"; the old closed-thread text stays for the rest; no network', async () => {
@@ -384,7 +386,7 @@ test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor
 test('check carries the row as a note (grey info line), never a FIX', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' } })
   w.h.files.set('/plug/opener/open-desk.sh', 'x')
-  const rows = await check(w.h.host, '/plug')
+  const rows = await check(w.h.host, '/plug', { heavy: true })
   const mine = rows.filter(r => /safe to prune/.test(r))
   expect(mine).toHaveLength(1)
   expect(mine[0]).toMatch(/^note 1 worktree is safe to prune \(.* GB\): lean_doctor prune-worktrees$/)

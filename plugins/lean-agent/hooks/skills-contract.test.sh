@@ -274,6 +274,20 @@ grep -qF 'Silence is a failure, the desk cannot see it.' "$root/templates/thread
 # 1.0.39: with the desk tools missing the doctor skill runs scripts/diagnose.mjs (plain node, no mod) and says "start a NEW session" only for NOT-DESK-FOLDER
 need doctor 'scripts/diagnose.mjs'
 need doctor 'ONLY when the verdict is'
+# 1.0.39: static files that work without the mod: /lean-agent:status and /lean-agent:pane run the same check (Bash, same run line and session id as the doctor skill),
+# the status skill is offered to the desk and to threads, and the desk guide sends a desk without lean_* tools to it first. /reload-plugins --force is typed by the USER.
+[ -f "$root/commands/status.md" ] && [ -f "$root/commands/pane.md" ] && [ -f "$here/status/SKILL.md" ] || fail "commands/status.md, commands/pane.md and skills/status/SKILL.md must exist"
+for f in "$root/commands/status.md" "$root/commands/pane.md" "$here/status/SKILL.md"; do
+  grep -qF 'node ${CLAUDE_PLUGIN_ROOT}/scripts/diagnose.mjs --session ${CLAUDE_SESSION_ID}' "$f" || fail "$(basename "$(dirname "$f")")/$(basename "$f") must run the doctor skill's run line (node ${CLAUDE_PLUGIN_ROOT}/scripts/diagnose.mjs --session ${CLAUDE_SESSION_ID})"
+  grep -qF '/reload-plugins --force' "$f" || fail "$(basename "$f") must name /reload-plugins --force"
+  grep -qF 'ONLY' "$f" || fail "$(basename "$f") must say a new session is first ONLY for NOT-DESK-FOLDER"
+done
+[ "$(sed -n '/^roles:/p' "$here/status/SKILL.md")" = "roles: desk, thread" ] || fail "the status skill must be offered to the desk and to threads (roles: desk, thread)"
+grep -qF 'ALIVE' "$root/commands/pane.md" || fail "pane.md must tell an alive mod (press /lean-agent) from a missing one"
+grep -qF 'the pane cannot show until the mod is back' "$root/commands/pane.md" || fail "pane.md must say the pane cannot show until the mod is back"
+[ ! -e "$root/commands/lean-agent.md" ] || fail "no command named lean-agent: the mod registers /lean-agent"
+grep -qF 'If the lean_* tools are missing, do not plan' "$root/templates/front-desk.md" || fail "front-desk.md must send a desk without lean_* tools to /lean-agent:status first"
+grep -qF 'tell the USER to type it' "$root/templates/front-desk.md" || fail "front-desk.md must say the USER types /reload-plugins --force"
 grep -rqF 'this session is not the desk: tell the user' "$here" "$root/commands" "$root/templates" && fail "a skill still gives the one fixed advice for missing desk tools (this session is not the desk: tell the user ...)"
 grep -qF 'If the desk tools are missing' "$root/../../README.md" || fail "the README lacks the section 'If the desk tools are missing'"
 # the script runs from the repo with an empty home and no claude on PATH: ONE verdict first, the facts after it
@@ -283,5 +297,5 @@ diag=$(cd "$tmp_home" && HOME="$tmp_home" PATH=/nonexistent "$node_bin" "$root/s
 rm -rf "$tmp_home"
 case "$(printf '%s\n' "$diag" | head -1)" in NOT-DESK-FOLDER:*'start a NEW session in ~/lean-agent-desk'*) ;; *) fail "scripts/diagnose.mjs: first line must be the NOT-DESK-FOLDER verdict for a session outside the desk (got: $(printf '%s\n' "$diag" | head -1))";; esac
 printf '%s\n' "$diag" | grep -qF 'lean-agent: hooks module not loaded' || fail "scripts/diagnose.mjs must name the hooks-module line to look for"
-[ "$(printf '%s\n' "$diag" | grep -cE '^(OLD-DESK|NOT-DESK-FOLDER|LOGIN|PLUGIN-DISABLED|PLUGIN-OLD|SETUP-MISSING|NO-CAUSE-FOUND): ')" = "1" ] || fail "scripts/diagnose.mjs must print exactly one verdict line"
+[ "$(printf '%s\n' "$diag" | grep -cE '^(OLD-DESK|NOT-DESK-FOLDER|LOGIN|PLUGIN-DISABLED|PLUGIN-OLD|MOD-CRASHED|MOD-SLOW|MOD-BUSY|MOD-UNLOADED|MOD-NEVER-LOADED|SETUP-MISSING|NO-CAUSE-FOUND): ')" = "1" ] || fail "scripts/diagnose.mjs must print exactly one verdict line"
 echo "ok skills-contract"

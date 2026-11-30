@@ -525,7 +525,7 @@ test('the name rules mask a project, the user and a home path in a file name and
 test('every section is printed, "none" when empty, and the old feedback/feedback.jsonl is read with its old row shapes', async () => {
   const empty = setup()
   const e = read(empty, await run(empty))
-  for (const s of ['## Notes\n\nnone', '## Drafts not exported before\n\nnone', 'Reports: none', 'Reports naming missing context: none', '### missing\n\nnone', '### refused\n\nnone', '### unverified\n\nnone', '### unreached\n\nnone', '## Guard refusals since the last export\n\nnone', '## Script candidates for lean-agent core\n\nnone', '## Threads blocked since the last export\n\nnone'])
+  for (const s of ['## Notes\n\nnone', '## Drafts not exported before\n\nnone', 'Reports: none', 'Reports naming missing context: none', '### missing\n\nnone', '### refused\n\nnone', '### unverified\n\nnone', '### unreached\n\nnone', '## Guard refusals since the last export\n\nnone', '## Mod errors since the last export\n\nnone', '## Script candidates for lean-agent core\n\nnone', '## Threads blocked since the last export\n\nnone'])
     expect(e, s).toContain(s)
   expect(e).toContain('## Doctor check: problems')
   expect(e).toContain('Read: feedback.jsonl: not found; feedback/feedback.jsonl: not found')
@@ -618,4 +618,31 @@ test('a refused guard decision is logged for the export', { timeoutMs: 20_000 },
   expect(rows[0]).toMatchObject({ src: 'guard', tool: 'Edit' })
   expect(typeof rows[0].version).toBe('string') // the running version (1.0.6's skew work)
   expect(rows[0].text).toContain('strict mode')
+})
+
+test('the mod\'s own errors since the last export: a count per event and the three latest messages, anonymised; older ones are not repeated', async () => {
+  const h = setup()
+  const row = (ts: number, event: string, message: string, kind = 'error') => ({ ts, kind, sid: 's1', event, message, version: '1.0.39' })
+  h.files.set(lean(h, 'logs/mod-errors.jsonl'), jl([
+    row(T0 - 5 * 86_400_000, 'turn.start', 'old news'),
+    row(T0 - 3000, 'turn.start', 'x is not a function in /Users/jdoe/acme-secret/app.ts'),
+    row(T0 - 2000, 'ui.render', 'Cannot read properties of undefined'),
+    row(T0 - 1500, 'turn.start', 'again'),
+    row(T0 - 1000, 'prompt.submit', 'fourth'),
+    row(T0 - 900, 'prompt.submit', 'a slow hook is no error', 'slow'),
+  ]))
+  const first = read(h, await run(h))
+  expect(first).toContain('## Mod errors since the last export')
+  expect(first).toContain('5 errors: turn.start x3, ui.render x1, prompt.submit x1') // (the first export covers everything: the 5-day-old row too)
+  expect(first).toContain('- prompt.submit: fourth')
+  expect(first).toContain('- turn.start: again')
+  expect(first).toContain('- ui.render: Cannot read properties of undefined')
+  expect(first).not.toContain('x is not a function') // only the three latest
+  expect(first).not.toContain('old news')
+  expect(first).not.toContain('a slow hook is no error')
+  expect(first).not.toContain('jdoe')
+  expect(first).not.toContain('acme-secret/app.ts')
+  h.clock.t += 60_000
+  const second = read(h, await run(h))
+  expect(second).toContain('## Mod errors since the last export\n\nnone')
 })

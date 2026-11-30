@@ -120,7 +120,9 @@ for (const name of readdirSync(`${root}/skills`).sort()) {
 }
 for (const f of readdirSync(`${root}/commands`).filter(n => n.endsWith('.md'))) {
   const head = readFileSync(`${root}/commands/${f}`, 'utf8').split('\n---\n')[0]
-  entries.push({ name: f.replace(/\.md$/, ''), description: /^description:\s*(.+)$/m.exec(head)?.[1] ?? '', roles: ['desk'] })
+  const cname = f.replace(/\.md$/, '')
+  // a command that has a skill of the same name (status) is listed to the roles of that skill
+  entries.push({ name: cname, description: /^description:\s*(.+)$/m.exec(head)?.[1] ?? '', roles: entries.find(e => e.name === cname)?.roles ?? ['desk'] })
 }
 const trim = readFileSync(`${here}/skilltrim.ts`, 'utf8')
 const table = trim.slice(trim.indexOf('export const SKILL_ROLES'), trim.indexOf('// does a lean-agent skill name'))

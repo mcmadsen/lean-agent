@@ -9,6 +9,7 @@
 // In the minimized widget form (e.props.placement 'widget') only a glance is drawn, with no button: clicks may not reach it.
 // Opens by itself only in the desk and through /lean-agent anywhere. Never blank: a failure is drawn as a red line.
 // Resume/Start/Restart/Close go through leanThread (the lean_thread tool), so the logic exists once.
+import { caught, hooked } from './boundary'
 import { ACTION_CARD_MAX, OVER_PCT, READ_SHOWN, ackRows, loadView, resetViewCache, stateOf, threadStatus } from './view'
 import { CONFIRM_MS, confirming, isOpen, patchUi, readUi, resetPaneUi } from './panestate'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
@@ -245,15 +246,16 @@ export function makeDecisions(env: DecideEnv) {
   return { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, revokeRulePress, denyWrite, holdNow, holdCancel }
 }
 
+// every hook here is written `on('x', async ($, e, next) => hooked('x', $, e, async () => { ... })).catch(($, e, next) => caught('x', $, e, next))` (boundary.tsx)
 export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain' })) {
   // the pane opens by itself in the desk only; the mod's own session.start hook calls this after the role is known
-  on('command.run', { command: 'lean-agent' }, async ($: any) => {
+  on('command.run', { command: 'lean-agent' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent', $, e, async () => {
     await openPane($)
     return { text: 'lean-agent pane opened.' }
-  })
+  })).catch(($: any, e: any, next: any) => caught('command.run:lean-agent', $, e, next))
 
   // /lean-agent-restart-desk: the desk's handover is written now and a new desk session is opened; desk only
-  on('command.run', { command: 'lean-agent-restart-desk' }, async ($: any, e: any) => {
+  on('command.run', { command: 'lean-agent-restart-desk' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent-restart-desk', $, e, async () => {
     if (roleOf().kind !== 'desk') return { text: 'This is not the desk: run /lean-agent-restart-desk in the desk session.' }
     try {
       const host = hostOf($)
@@ -262,10 +264,10 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     } catch (err) {
       return { text: `Restart desk failed: ${String((err as Error)?.message ?? err).slice(0, 200)}` }
     }
-  })
+  })).catch(($: any, e: any, next: any) => caught('command.run:lean-agent-restart-desk', $, e, next))
 
   // /lean-agent-setup: check + fix with no model turn and no lean_doctor tool, in every session
-  on('command.run', { command: 'lean-agent-setup' }, async ($: any) => {
+  on('command.run', { command: 'lean-agent-setup' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent-setup', $, e, async () => {
     try {
       const o = await bounded($, setupFix(hostOf($), $.plugin.root), 'setup', 60_000)
       chk = null
@@ -273,19 +275,19 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     } catch (err) {
       return { text: `setup failed: ${String((err as Error)?.message ?? err).slice(0, 200)}` }
     }
-  })
+  })).catch(($: any, e: any, next: any) => caught('command.run:lean-agent-setup', $, e, next))
 
   // /lean-agent-feedback [notes]: ONE anonymised export file, written by the mod (no model turn, no network, never posts); any role
-  on('command.run', { command: 'lean-agent-feedback' }, async ($: any, e: any) => {
+  on('command.run', { command: 'lean-agent-feedback' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent-feedback', $, e, async () => {
     try {
       const o = await bounded($, exportFeedback(hostOf($), $.plugin.root, { notes: typeof e?.args === 'string' ? e.args : undefined, version: VERSION }), 'feedback export', 60_000)
       return { text: o.text }
     } catch (err) {
       return { text: `Feedback export failed: ${String((err as Error)?.message ?? err).slice(0, 200)}. Nothing was posted.` }
     }
-  })
+  })).catch(($: any, e: any, next: any) => caught('command.run:lean-agent-feedback', $, e, next))
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($: any, e: any) => {
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($: any, e: any) => hooked('ui.render', $, e, async () => {
     const { Box, Text, Button, Progress } = $.ui.resolve(e)
     // every block of the pane is a card (1.0.33): the same border and padding; `color` is the amber / red border, `dim` the quiet one (the default without a color)
     const cardProps = (o: { color?: string; dim?: boolean } = {}) => ({ flexDirection: 'column' as const, borderStyle: 'round' as const, borderColor: o.color, borderDimColor: o.dim ?? !o.color, paddingX: 1 })
@@ -1511,7 +1513,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         {sessionsCard}
       </Box>
     )
-  })
+  })).catch(($: any, e: any, next: any) => caught('ui.render', $, e, next))
 }
 
 // Called by the mod's session.start once the role is known: /lean-agent exists everywhere, the pane opens by itself

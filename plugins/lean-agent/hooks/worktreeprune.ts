@@ -8,6 +8,9 @@
 // Which worktrees: the ones worktrees.json knows, and with worktrees.pruneUnregistered also every other linked worktree git lists for the repo.
 // The main checkout, a project's own folder and the current session's folder are never candidates. `confirm` removes exactly the SAFE ones with
 // `git worktree remove` (never --force: git itself refuses a dirty or locked one), keeps every branch, drops the registry entries.
+import { ANALYSE_CAP, DU_MS, GIT_MS, clearHeavyCache, fromCache, toCache } from './heavy'
+import { findOrphans, gb, orphanLines, refreshSpace, removeOrphan } from './worktreespace'
+import type { Orphan, OrphanScan } from './worktreespace'
 import { runGet } from './forgeget'
 import { parseOrigin } from './prhost'
 import { parseLinked, dropEntriesAt, ownerState, readRegistry } from './worktreereg'
@@ -18,13 +21,21 @@ import type { Host } from './state'
 
 export type Verdict = 'safe' | 'keep' | 'review'
 export type PruneRow = { repo: string; path: string; branch: string; keys: string[]; verdict: Verdict; why: string; kb?: number }
-export type Analysis = { rows: PruneRow[]; safe: PruneRow[]; keep: number; review: number; kb: number; text: string }
+export type Analysis = { rows: PruneRow[]; safe: PruneRow[]; keep: number; review: number; kb: number; text: string; more: number // more: candidates past the per-call cap (not analysed)
+  orphans: Orphan[] // folders under ~/.lean-agent/worktrees that are no linked worktree (worktreespace.ts), apart from the worktree rows
+  orphanMore: number
+  folders: { total: number; linked: number }
+  listed: ReadonlySet<string> // the real paths git listed / worktrees.json names (the removal of an orphan checks them again)
+  registered: ReadonlySet<string>
+}
 export type PruneOpts = {
   project?: string // only this project's repository (a thread); default every project
   self?: string // the current session's folder: never a candidate
   forge?: boolean // ask the forge about a branch that is not merged (default true; false = local git only, no network)
   unregistered?: boolean // default: worktrees.pruneUnregistered
   minDays?: number // default: worktrees.pruneMinDays
+  fresh?: boolean // ignore the 5-minute cache (the confirm form judges what is there now)
+  cap?: number // worktrees analysed per call (default ANALYSE_CAP = 40)
 }
 
 const DAY = 86_400_000
@@ -41,8 +52,11 @@ export async function pruneConfig(h: Host, home: string): Promise<{ minDays: num
 // ---- git, sessions, size --------------------------------------------------------------------------------------------------------------------
 type G = { code: number; out: string; err: string }
 async function git(h: Host, dir: string, ...a: string[]): Promise<G> {
+  return gitMs(h, dir, GIT_MS, ...a)
+}
+async function gitMs(h: Host, dir: string, ms: number, ...a: string[]): Promise<G> {
   try {
-    const r = await h.process.run(['git', '-C', dir, ...a], { timeoutMs: 30_000 })
+    const r = await h.process.run(['git', '-C', dir, ...a], { timeoutMs: ms })
     return { code: r.exitCode, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() }
   } catch (e) {
     return { code: 127, out: '', err: String((e as Error)?.message ?? e) }
@@ -78,7 +92,7 @@ export const gbText = (kb: number): string => {
 }
 async function sizeKb(h: Host, path: string): Promise<number | undefined> {
   try {
-    const r = await h.process.run(['du', '-sk', path], { timeoutMs: 60_000 })
+    const r = await h.process.run(['du', '-sk', path], { timeoutMs: DU_MS })
     const n = Number(/^\s*(\d+)/.exec(r.stdout ?? '')?.[1])
     return Number.isFinite(n) ? n : undefined
   } catch {
@@ -256,11 +270,17 @@ async function judge(c: Ctx, repo: string, w: { path: string; head: string; bran
   return { verdict: 'safe', why: `${merged ? `merged into ${def}` : remoteMerged ? 'remote branch merged' : gone ? 'remote branch gone' : `PR ${pr.state}`}${note}` }
 }
 
-const pathOwner = async (h: Host, entries: Record<string, WtEntry>, real: string): Promise<[string, WtEntry][]> => {
-  const out: [string, WtEntry][] = []
-  for (const [k, e] of Object.entries(entries)) if (e && typeof e === 'object' && abs(e.path) && (await realPath(h, e.path)) === real) out.push([k, e])
+// the registry entries by the real path of their worktree, read once per analysis (a lookup per worktree used to stat every entry again)
+const byRealPath = async (h: Host, entries: Record<string, WtEntry>): Promise<Map<string, [string, WtEntry][]>> => {
+  const out = new Map<string, [string, WtEntry][]>()
+  for (const [k, e] of Object.entries(entries)) {
+    if (!e || typeof e !== 'object' || !abs(e.path)) continue
+    const real = await realPath(h, e.path)
+    out.set(real, [...(out.get(real) ?? []), [k, e]])
+  }
   return out
 }
+type RepoRows = { rows: PruneRow[]; more: number }
 
 export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Analysis> {
   const home = await homeDir(h)
@@ -285,6 +305,11 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
   const unreg = o.unregistered ?? cfg.unregistered
   const rows: PruneRow[] = []
   const seen = new Set<string>()
+  const owners = await byRealPath(h, reg)
+  const listed = new Set<string>()
+  let budget = Math.max(0, o.cap ?? ANALYSE_CAP) // worktrees still allowed to be analysed in this call (a cached repository costs none)
+  let more = 0
+  const regSig = JSON.stringify(reg)
   for (const [rrepo, repo] of [...repos].sort((a, b) => a[1].localeCompare(b[1]))) {
     const l = await git(h, repo, 'worktree', 'list', '--porcelain')
     if (l.code !== 0) {
@@ -296,22 +321,47 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
       }
       continue
     }
+    for (const w of parseLinked(l.out)) listed.add(await realPath(h, w.path)) // (for the orphan folders: what git knows, cached or not)
+    // what this repository's answer rests on: its worktree list, the registry, the rules of the run (the thread / session states age out with the 5 minutes)
+    const key = `prune:${rrepo}`
+    const sig = JSON.stringify([l.out, regSig, unreg, c.minDays, c.forge, c.self, [...projectDirs].sort()])
+    const hit = o.fresh ? undefined : await fromCache<RepoRows>(h, key, sig)
+    if (hit) {
+      for (const r of hit.rows) seen.add(await realPath(h, r.path))
+      rows.push(...hit.rows.map(r => ({ ...r })))
+      more += hit.more
+      continue
+    }
+    const mine: PruneRow[] = []
+    let mineMore = 0
     for (const w of parseLinked(l.out).sort((a, b) => a.path.localeCompare(b.path))) {
       const real = await realPath(h, w.path)
       if (real === rrepo || seen.has(real)) continue // the main checkout, or listed by another project's repository already
-      const entries = await pathOwner(h, reg, real)
+      const entries = owners.get(real) ?? []
       if (!entries.length && !unreg) continue
       seen.add(real)
+      if (budget <= 0) {
+        mineMore++ // past the cap: counted, not analysed (no git, no du)
+        continue
+      }
+      budget--
       const v = await judge(c, repo, w, entries)
-      rows.push({ repo, path: w.path, branch: w.branch, keys: entries.map(([k]) => k), ...v })
+      mine.push({ repo, path: w.path, branch: w.branch, keys: entries.map(([k]) => k), ...v })
     }
+    for (const r of mine) if (r.verdict === 'safe') r.kb = await sizeKb(h, r.path)
+    await toCache(h, key, sig, { rows: mine.map(r => ({ ...r })), more: mineMore } satisfies RepoRows)
+    rows.push(...mine)
+    more += mineMore
   }
-  for (const r of rows) if (r.verdict === 'safe') r.kb = await sizeKb(h, r.path)
-  return finish(h, home, rows)
+  // folders under ~/.lean-agent/worktrees that no repository lists and no registry entry names (worktreespace.ts): listed apart, removed only by the confirm form
+  const registered = new Set(owners.keys())
+  const scan = await findOrphans(h, { home, project: o.project, listed, registered, minDays: c.minDays, now, sessions: async () => await c.sessions(), cap: o.cap, fresh: o.fresh }).catch(() => ({ orphans: [], more: 0, folders: 0, linked: 0 }) as OrphanScan)
+  return finish(h, home, rows, undefined, more, { scan, listed, registered })
 }
 
 const shortPath = (home: string, p: string) => (p.startsWith(home + '/') ? `~${p.slice(home.length)}` : p)
-function finish(h: Host, home: string, rows: PruneRow[], failed?: string): Analysis {
+type Orph = { scan: OrphanScan; listed: ReadonlySet<string>; registered: ReadonlySet<string> }
+function finish(h: Host, home: string, rows: PruneRow[], failed?: string, more = 0, orph?: Orph): Analysis {
   const safe = rows.filter(r => r.verdict === 'safe')
   const keep = rows.filter(r => r.verdict === 'keep').length
   const review = rows.filter(r => r.verdict === 'review').length
@@ -320,8 +370,10 @@ function finish(h: Host, home: string, rows: PruneRow[], failed?: string): Analy
   const tag = { safe: 'SAFE  ', keep: 'KEEP  ', review: 'REVIEW' } as const
   const lines = rows.map(r => `${tag[r.verdict]} ${r.branch || '(detached)'} ${shortPath(home, r.path)}: ${r.why}${r.verdict === 'safe' ? `, ${r.kb === undefined ? 'size unknown' : fmtKb(r.kb)}` : ''}`)
   const total = `${safe.length} safe to prune (${safe.length ? `${kb} KB = ${fmtKb(kb)}${unsized ? `, ${unsized} size unknown` : ''}` : '0 KB'}), ${keep} kept, ${review} to review`
-  const text = failed ? failed : [...lines, total].join('\n')
-  return { rows, safe, keep, review, kb, text }
+  const cut = more ? [`not analysed: ${more} more (${ANALYSE_CAP} worktrees are analysed per call; prune the safe ones, then ask again)`] : []
+  const scan = orph?.scan ?? { orphans: [], more: 0, folders: 0, linked: 0 }
+  const text = failed ? failed : [...lines, ...cut, total, ...orphanLines(scan, home)].join('\n')
+  return { rows, safe, keep, review, kb, text, more, orphans: scan.orphans, orphanMore: scan.more, folders: { total: scan.folders, linked: scan.linked }, listed: orph?.listed ?? new Set(), registered: orph?.registered ?? new Set() }
 }
 
 // ---- the actions ----------------------------------------------------------------------------------------------------------------------------
@@ -334,15 +386,25 @@ export async function pruneDryRun(h: Host, o: PruneOpts = {}): Promise<{ ok: boo
 
 // confirm: exactly the SAFE ones (analysed again now), `git worktree remove` without --force, the branch stays, the registry entry goes
 export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: boolean; text: string; removed: string[] }> {
-  const a = await analyseWorktrees(h, o)
+  const a = await analyseWorktrees(h, { ...o, fresh: true })
+  clearHeavyCache() // what is removed changes the worktree lists
   const home = await homeDir(h)
   const removed: PruneRow[] = []
   const failed: string[] = []
   for (const r of a.safe) {
-    const x = await git(h, r.repo, 'worktree', 'remove', r.path) // (never --force: a dirty or locked one is refused by git itself)
+    const x = await gitMs(h, r.repo, 30_000, 'worktree', 'remove', r.path) // (never --force: a dirty or locked one is refused by git itself; removing is no analysis: its own time)
     if (x.code === 0) removed.push(r)
     else failed.push(`${shortPath(home, r.path)}: git refused (${x.err.replace(/\s+/g, ' ').slice(0, 120) || `exit ${x.code}`})`)
   }
+  // orphan folders (no repository knows them): only the SAFE-ORPHAN ones, one `rm -rf` of that exact folder each after its own checks (worktreespace.ts removeOrphan)
+  const orphGone: string[] = []
+  const orphFail: string[] = []
+  for (const x of a.orphans.filter(x => x.verdict === 'safe-orphan')) {
+    const r = await removeOrphan(h, x, { listed: a.listed, registered: a.registered })
+    if (r.ok) orphGone.push(r.text)
+    else orphFail.push(r.text)
+  }
+  if (orphGone.length) clearHeavyCache()
   const dropped = removed.length ? await dropEntriesAt(h, removed.map(r => r.path)).catch(() => [] as string[]) : []
   const kb = removed.reduce((n, r) => n + (r.kb ?? 0), 0)
   const kept = a.rows.filter(r => r.verdict !== 'safe')
@@ -351,14 +413,20 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
     ...(removed.length ? [`branches kept; registry entries dropped: ${dropped.length ? dropped.join(', ') : 'none (it had none)'}`] : []),
     ...(failed.length ? [`not removed (git refused, nothing forced): ${failed.join('; ')}`] : []),
     `kept ${kept.length}${kept.length ? `: ${kept.map(r => `${r.verdict === 'review' ? 'REVIEW ' : ''}${r.branch || '(detached)'} (${r.why})`).join('; ')}` : ''}`,
+    ...(a.more ? [`not analysed: ${a.more} more (${ANALYSE_CAP} worktrees are analysed per call): run it again for the next ones`] : []),
+    ...(orphGone.length ? [`removed ${orphGone.length} orphan folder${orphGone.length === 1 ? '' : 's'} (${gb(a.orphans.filter(x => x.verdict === 'safe-orphan').reduce((n, x) => n + (x.kb ?? 0), 0))} counted before): ${orphGone.join('; ')}`] : []),
+    ...(orphFail.length ? [`orphan folders not removed: ${orphFail.join('; ')}`] : []),
+    ...(a.orphans.some(x => x.verdict === 'keep-recent') ? [`orphan folders kept (touched lately or a session is in them): ${a.orphans.filter(x => x.verdict === 'keep-recent').map(x => `${x.project}/${x.name}`).join(', ')}`] : []),
+    ...(a.orphanMore ? [`not analysed: ${a.orphanMore} more orphan folders: run it again`] : []),
   ]
-  return { ok: failed.length === 0, text: lines.join('\n'), removed: removed.map(r => r.path) }
+  return { ok: failed.length === 0 && orphFail.length === 0, text: lines.join('\n'), removed: [...removed.map(r => r.path), ...a.orphans.filter(x => orphGone.some(g => g.startsWith(`${x.project}/${x.name} `))).map(x => x.path)] }
 }
 
 // ---- the doctor -----------------------------------------------------------------------------------------------------------------------------
 // the doctor's step "worktrees": read-only; ONE summary line first, then the analysis
 export async function worktreesStep(h: Host, o: PruneOpts = {}): Promise<string> {
   const a = await analyseWorktrees(h, o)
+  if (!o.project) await refreshSpace(h, { worktrees: a.folders.linked, orphans: a.orphans.length + a.orphanMore }) // the size cache (space.json): this explicit step is allowed to `du` (hourly at most)
   return `${a.safe.length} safe to prune (${gbText(a.kb)} GB)\n${a.text}`
 }
 
@@ -402,9 +470,18 @@ export async function pruneWorktreesFix(h: Host, o: PruneOpts = {}): Promise<{ o
 }
 
 // the doctor's info row (check): local git only, no network; paths already reported are returned so the old "closed thread" row skips them
-export async function pruneInfoRow(h: Host): Promise<{ rows: string[]; skip: Set<string> }> {
+export async function pruneInfoRow(h: Host): Promise<{ rows: string[]; skip: Set<string>; counts: { worktrees: number; orphans: number } }> {
   const a = await analyseWorktrees(h, { forge: false })
   const skip = new Set<string>()
   for (const r of a.safe) skip.add(await realPath(h, r.path))
-  return { rows: a.safe.length ? [`note ${a.safe.length} worktree${a.safe.length === 1 ? ' is' : 's are'} safe to prune (${gbText(a.kb)} GB): lean_doctor prune-worktrees`] : [], skip }
+  const orph = a.orphans.length + a.orphanMore
+  const safeOrph = a.orphans.filter(x => x.verdict === 'safe-orphan')
+  return {
+    rows: [
+      ...(a.safe.length ? [`note ${a.safe.length} worktree${a.safe.length === 1 ? ' is' : 's are'} safe to prune (${gbText(a.kb)} GB): lean_doctor prune-worktrees`] : []),
+      ...(orph ? [`note ${orph} orphan folder${orph === 1 ? '' : 's'} under ~/.lean-agent/worktrees (no repository lists ${orph === 1 ? 'it' : 'them'}), ${safeOrph.length} safe to remove (${gb(safeOrph.reduce((n, x) => n + (x.kb ?? 0), 0))}): type 'show the worktrees', then 'prune the worktrees'`] : []),
+    ],
+    skip,
+    counts: { worktrees: a.folders.linked, orphans: orph },
+  }
 }

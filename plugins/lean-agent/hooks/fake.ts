@@ -16,6 +16,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
   const opener = { handler: (_a: string[], _c: Call): { exitCode: number; stdout: string; stderr?: string } => ({ exitCode: 0, stdout: '' }) } // the system opener (open, xdg-open, rundll32): opens a URL
   const claude = { handler: (_a: string[], _c: Call): { exitCode: number; stdout: string; stderr?: string } => ({ exitCode: 0, stdout: '' }) }
   const res = (p: string): string => { for (const [k, v] of links) if (p === k || p.startsWith(k + '/')) return v + p.slice(k.length); return p } // a symlink anywhere in the path, as the OS follows it
+  const mtimes = new Map<string, number>() // modified time (ms) per path, for stat and list (default 0)
   const perms = new Map<string, { uid: number; mode: number }>() // owner and mode per file (default: uid 501 = what `id -u` answers, mode 600); chmod changes it
   const exec = { handler: null as null | ((argv: string[], c: Call) => { exitCode: number; stdout: string; stderr?: string }) } // any other command (a user's mcp-env command)
   const noWrite = new Set<string>() // folders a `cp` may not write into (read-only)
@@ -38,13 +39,13 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
     stat: (path: string) => {
       const p = res(path)
       if (!files.has(p) && !dirs().has(p) && !links.has(path)) throw new Error('ENOENT ' + path)
-      return { kind: files.has(p) ? 'file' : 'dir', size: files.has(p) ? new TextEncoder().encode(files.get(p)!).length : 0, mtimeMs: 0, isLink: links.has(path), realPath: p }
+      return { kind: files.has(p) ? 'file' : 'dir', size: files.has(p) ? new TextEncoder().encode(files.get(p)!).length : 0, mtimeMs: mtimes.get(p) ?? mtimes.get(path) ?? 0, isLink: links.has(path), realPath: p }
     },
     list: (path: string) => {
       const base = res(path).replace(/\/$/, '') + '/'
       const names = new Map<string, string>()
       for (const k of files.keys()) if (k.startsWith(base)) { const rest = k.slice(base.length); names.set(rest.split('/')[0], rest.includes('/') ? 'dir' : 'file') }
-      return [...names].map(([name, kind]) => ({ name, kind, size: 0, mtimeMs: 0, isLink: false }))
+      return [...names].map(([name, kind]) => ({ name, kind, size: 0, mtimeMs: mtimes.get(base + name) ?? 0, isLink: links.has(base + name) }))
     },
     run: (argv: readonly string[], init?: any) => {
       const call: Call = { argv: [...argv], cwd: init?.cwd, stdin: init?.stdin, env: init?.env, timeoutMs: init?.timeoutMs }
@@ -122,7 +123,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
     on('process.run', (_: any, e: any) => ({ value: impl.run(e.argv, e.init) }))
   }
   if (on) on('clock.now', () => ({ value: clock.t }))
-  return { host, store, files, links, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
+  return { host, store, files, links, mtimes, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
 }
 
 // An auditor's LEAN-AUDIT line carries the sha256 of the text it was given. The specs' lines are written without it: this adds the
