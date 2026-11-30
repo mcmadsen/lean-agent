@@ -99,6 +99,8 @@ export const overwriteQuestion = (thread: string, name: string, label: string, b
 // 1.0.37: the typed word counts only as the FIRST word of the user's message ("overwrite", "Overwrite it", "overwrite - and also ..."); "overwrite" in the middle of a longer
 // sentence ("I would not overwrite this") and the remember command that merely holds the word are not the answer
 const OVERWRITE_WORD = /^\s*["'`“‘]?overwrite(?![\w-])/i
+// ... and not a question or a condition ("Overwrite? no, save a copy", "overwrite only if it is identical", "overwrite, but not notes.md")
+const typedWord = (t: string): boolean => OVERWRITE_WORD.test(t) && !/^\s*["'`“‘]?overwrite\s*\?/i.test(t) && !/^\s*["'`“‘]?overwrite\W*(?:only if|unless|no|not|but|except|never)(?![\w-])/i.test(t)
 // the question as the desk is told to ask it: the options one per line "- Label: description" (the typed-word hint is a separate last line, never part of a description)
 const optionLines = (q: { options: { label: string; description: string }[] }): string => q.options.map(o => `- ${o.label}: ${o.description}`).join('\n')
 const TYPED_HINT = 'You may also type "overwrite" (first word of your message).'
@@ -108,7 +110,7 @@ type Pend = { thread: string; file: string; to: string; name?: string; over?: bo
 // the questions the desk was told to ask and nobody answered yet (30 minutes)
 async function pendingList(h: Host, now: number): Promise<Pend[]> {
   const raw = await h.store.get(PENDING).catch(() => null)
-  return (Array.isArray(raw) ? raw : []).filter((p: any) => p && threadOk(p.thread) && typeof p.file === 'string' && typeof p.to === 'string' && (typeof p.ts !== 'number' || now - p.ts <= OK_TTL_MS)) as Pend[]
+  return (Array.isArray(raw) ? raw : []).filter((p: any) => p && threadOk(p.thread) && typeof p.file === 'string' && typeof p.to === 'string' && typeof p.ts === 'number' && now - p.ts <= OK_TTL_MS) as Pend[]
 }
 async function dropPending(h: Host, thread: string, file: string, to: string): Promise<void> {
   const raw = await h.store.get(PENDING).catch(() => null)
@@ -269,7 +271,8 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
       // the typed word answers the one pending overwrite question; with other questions pending it must be one of them, so a file nobody asked about is not covered by it
       const pendOver = (await pendingList(h, now)).filter(p => p.over === true)
       const asked = pendOver.some(p => p.thread === thread && p.file === real && p.to === (i.to ?? ''))
-      const typed = pendOver.length === 0 || asked ? [...(await recentPrompts(h))].reverse().find(p => p.ts > usedTs && now - p.ts <= OK_TTL_MS && OVERWRITE_WORD.test(p.text)) : undefined
+      // (nothing pending: a long message that merely starts with "Overwrite ..." is a coding instruction, so it must be short or name the file, as before 1.0.37)
+      const typed = pendOver.length === 0 || asked ? [...(await recentPrompts(h))].reverse().find(p => p.ts > usedTs && now - p.ts <= OK_TTL_MS && typedWord(p.text) && (asked || p.text.length <= 40 || p.text.includes(name))) : undefined
       // a USER-TYPED standing rule (deliverrule.ts) for this file: the mod's own unedited delivery (its sha equals the ledger's) is replaced without the question
       const rule = await ruleFor(h, home, thread, name, dest)
       const own = !!mine && mine.sha256 === old.sha
@@ -354,7 +357,7 @@ export async function bindDeliverAnswers(h: Host, questions: unknown, answers: u
       if (text !== canon.question || q.multiSelect === true || opts.length !== canon.options.length || [...opts.map(o => o?.label)].sort().join('\n') !== [...canon.options.map(c => c.label)].sort().join('\n')) continue
       const a = given && typeof given[text] === 'string' ? (given[text] as string).trim() : ''
       const realFile = await realPath(h, norm(p.file))
-      const typedOver = OVERWRITE_WORD.test(a) && ![SAVE_LABEL, NO_LABEL, COPY_LABEL, OVERWRITE_LABEL].includes(a) // "Other": the user typed a message that STARTS with "overwrite" (any length: "overwrite - and also ...")
+      const typedOver = typedWord(a) && ![SAVE_LABEL, NO_LABEL, COPY_LABEL, OVERWRITE_LABEL].includes(a) // "Other": the user typed a message that STARTS with "overwrite" (any length: "overwrite - and also ...")
       const again = `call lean_thread deliver again with the same tN, file, to and name`
       if (isOver) {
         if (a === OVERWRITE_LABEL || typedOver) {

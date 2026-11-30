@@ -193,13 +193,13 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
   if (wrong) return { ok: false, text: `not remembered: ${wrong}` }
   if (scope.startsWith('thread:') && ctx.role !== 'thread' && !(await h.fs.exists(`${threadsDir(home)}/${scope.slice(7)}/thread.json`).catch(() => false))) return { ok: false, text: `not remembered: no thread ${scope.slice(7)}` }
   let status: 'active' | 'candidate' = req.status ?? 'active'
-  let source: Source = req.source
+  const source: Source = req.source
   if (loosensSafety(text)) {
     if (req.source === 'thread') return { ok: false, text: 'not remembered: it would loosen a safety rule (permissions, approvals, pushes, sends); a thread cannot add that: ask the user to say it with /lean-agent:remember' }
     if (!req.viaCommand && (req.auto || !(await userCommanded(h, text)))) {
       if (req.source !== 'script' && !req.auto) return { ok: false, text: 'not remembered: it would loosen a safety rule (permissions, approvals, pushes, sends). Only the user\'s own typed command keeps it: ask the user to type /lean-agent:remember <the same text> in the chat box (a desk or thread add is always refused for such a text)' }
       status = 'candidate'
-    } else if (req.source === 'desk') source = 'user-typed' // 1.0.37: the desk stored it only after the user's own typed /lean-agent:remember (userCommanded): it rests on their words, so a standing delivery rule (deliverrule.ts) can count it
+    }
   }
   const cfg = await memConfig(h, home)
   const k: Kind = kind || (trig ? 'rule' : guessKind(text))

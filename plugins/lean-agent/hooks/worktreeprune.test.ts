@@ -14,7 +14,7 @@ const SHA = '1234567890abcdef1234567890abcdef12345678'
 
 // One fake world: project acme at /r/acme (origin on GitHub), linked worktrees as given, a scripted git. Every worktree answers like a clean, merged,
 // old one unless its spec says otherwise; `fail` lists git subcommands (by prefix) that exit 128 for it.
-type W = { path: string; branch: string; head?: string; dirty?: number; unpushed?: number; merged?: boolean; track?: string; remoteMerged?: boolean; ct?: number; fail?: string[]; noUpstream?: boolean }
+type W = { path: string; branch: string; head?: string; dirty?: number; unpushed?: number; merged?: boolean; track?: string; remoteMerged?: boolean; ct?: number; fail?: string[]; noUpstream?: boolean; ignored?: string[] }
 type O = {
   registry?: Record<string, unknown> | string
   threads?: Record<string, string>
@@ -61,6 +61,7 @@ function world(wts: W[], o: O = {}) {
     if (s === 'merge-base --is-ancestor HEAD origin/main') return { exitCode: w.merged === false ? 1 : 0, stdout: '' }
     if (s.startsWith('merge-base --is-ancestor origin/')) return { exitCode: w.remoteMerged ? 0 : 1, stdout: '' }
     if (s === 'rev-list --count HEAD --not --remotes origin/main') return { exitCode: 0, stdout: String(w.unpushed ?? 0) + '\n' }
+    if (s.startsWith('ls-files --others --ignored')) return { exitCode: 0, stdout: (w.ignored ?? []).join('\n') }
     if (s.startsWith('for-each-ref')) return { exitCode: 0, stdout: w.noUpstream ? '|\n' : `origin/${w.branch}|${w.track ?? ''}\n` }
     if (s === 'log -1 --format=%ct') return { exitCode: 0, stdout: String(w.ct ?? OLD) + '\n' }
     if (s.startsWith('reflog -1')) return { exitCode: 0, stdout: `HEAD@{${w.ct ?? OLD}}\n` }
@@ -160,6 +161,13 @@ test('SAFE through each way a branch is done: merged, remote branch gone, remote
   // the squash-merged branch with commits no PR carried is kept
   const w2 = world([{ path: '/w/sq', branch: 'sq', merged: false, track: '[gone]', unpushed: 4 }], { registry: { 'acme/sq': entry('/w/sq', 'sq', 't9') }, threads: { t9: 'closed' }, prs: { sq: [{ state: 'closed', merged_at: '2026-01-01', head: { sha: 'other' } }] } })
   expect(row(await analyseWorktrees(w2.h.host), '/w/sq')).toMatchObject({ verdict: 'keep', why: 'unpushed: 4 commits' })
+})
+
+test('ignored files go with a SAFE worktree (git removes them without --force): the line says so', async () => {
+  const w = world([{ path: '/w/a', branch: 'a', ignored: ['node_modules/', '.env', 'dist/', 'build/'] }, { path: '/w/b', branch: 'b' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/b': entry('/w/b', 'b', 't9') }, threads: { t9: 'closed' } })
+  const a = await analyseWorktrees(w.h.host)
+  expect(row(a, '/w/a')).toMatchObject({ verdict: 'safe', why: 'merged into origin/main, 4 ignored entries go with it (node_modules/ .env dist/ ...)' })
+  expect(row(a, '/w/b').why).toBe('merged into origin/main')
 })
 
 test('the age rule: worktrees.pruneMinDays (flat or nested), 0 = no age rule', async () => {
@@ -322,6 +330,9 @@ test('the doctor fix needs the user\'s own typed words; a tool, an old message, 
   expect(asksPrune('lean_doctor prune-worktrees')).toBe(true)
   expect(asksPrune('remove the branch')).toBe(false)
   expect(asksPrune("don't remove the worktrees")).toBe(false)
+  // an order, not a question or a look
+  for (const q of ['which worktrees could I prune?', 'show me the worktrees I can remove', 'what would prune the worktrees do', 'first show me the worktrees, then clean up', 'I may clean up the worktrees later']) expect([q, asksPrune(q)]).toEqual([q, false])
+  for (const q of ['please prune the worktrees', 'Ok, go ahead and clean up the worktrees', 'can you remove the safe worktrees?', 'delete the old worktrees']) expect([q, asksPrune(q)]).toEqual([q, true])
   // an old ask (more than 2 h) is no ask
   await say('prune the worktrees')
   w.h.clock.t = NOW + 3 * 60 * 60 * 1000
@@ -388,10 +399,18 @@ test('lean_worktree prune is a dry run of the thread\'s project, prune-confirm r
   expect(d.ok).toBe(true)
   expect(d.text).toContain('1 safe to prune')
   expect(w.removed).toEqual([])
+  // removing needs the user's own typed order, here as for the doctor; the project parameter does not widen it
+  const no = await threadTool(w.h.host, 't1', 'lean_worktree', { action: 'prune-confirm', project: 'other' })
+  expect(no.ok).toBe(false)
+  expect(no.text).toContain('Nothing was removed')
+  expect(w.removed).toEqual([])
+  await recordHumanPrompt(w.h.host, { text: 'prune the worktrees', wait: false, origin: { kind: 'composer' } })
   const c = await threadTool(w.h.host, 't1', 'lean_worktree', { action: 'prune-confirm' })
   expect(c.ok).toBe(true)
   expect(c.text).toContain('removed 1 worktree')
   expect(w.removed).toEqual([['worktree', 'remove', '/w/a']])
+  // one typed order is one cleanup: the same words allow no second
+  expect((await threadTool(w.h.host, 't1', 'lean_worktree', { action: 'prune-confirm' })).ok).toBe(false)
   // the existing actions are unchanged
   expect((await threadTool(w.h.host, 't1', 'lean_worktree', { action: 'list' })).text).toContain('acme/b')
   w.h.files.set('/h/.lean-agent/threads/t2/thread.json', JSON.stringify({ id: 't2', title: 'x', project: '', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))

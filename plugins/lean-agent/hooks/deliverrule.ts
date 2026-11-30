@@ -31,9 +31,12 @@ export function fileOf(text: string): { file: string; folder: string } | null {
 }
 
 // is this memory text a delivery rule? { file, folder } when it says to overwrite / replace a named file without asking
+// The verb, the "without asking" clause and the file must sit in ONE sentence, and no other sentence may say the opposite ("Ask me before you overwrite plan.md; don't ask when replacing notes.txt" is no rule)
 export function parseDeliverRule(text: string): { file: string; folder: string } | null {
-  if (!OVER.test(text) || !NO_ASK.test(text) || NEGATED.test(text)) return null
-  return fileOf(text)
+  const parts = text.split(/(?<=[.!?;])\s+/).filter(s => s.trim())
+  const hits = parts.filter(s => OVER.test(s) && NO_ASK.test(s) && !NEGATED.test(s) && fileOf(s))
+  if (hits.length !== 1 || parts.some(s => s !== hits[0] && (OVER.test(s) || NO_ASK.test(s)) && (NEGATED.test(s) || /\b(ask|confirm)\b/i.test(s)))) return null
+  return fileOf(hits[0]!)
 }
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()

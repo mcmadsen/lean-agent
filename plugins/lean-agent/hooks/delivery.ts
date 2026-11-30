@@ -17,7 +17,7 @@ import { lessonLines } from './reviewlessons'
 import { dupSummary, prPlanTool, retireUpstreamed } from './rulespr'
 import { fillProfile, profileText } from './profile'
 import { readRegistry, registerOwn, staleEntries } from './worktreereg'
-import { pruneConfirm, pruneDryRun } from './worktreeprune'
+import { pruneDryRun, pruneWorktreesFix } from './worktreeprune'
 import { notePending } from './approvals'
 import { blockedTruth } from './denial'
 import { THREAD_KINDS, addActionRequest, runStanding } from './deskactions'
@@ -619,11 +619,12 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       }
       if (i.action === 'prune' || i.action === 'prune-confirm') {
         // bulk cleanup of the project's worktrees (worktreeprune.ts): a dry run unless prune-confirm; only the SAFE ones, never a branch
-        const pp = str(i.project) || (th.project ?? '')
+        const pp = th.project ?? '' // the thread's OWN project only (the project parameter is for register)
         if (!slugOk(pp)) return { ok: false, text: 'lean_worktree prune needs a project name (this thread has none)' }
         const o = { project: pp, self: tdir(home, id) }
         if (i.action === 'prune') return { ok: true, text: (await pruneDryRun(h, o)).text }
-        const r = await pruneConfirm(h, o)
+        // removing needs the user's own typed order (recorded by the desk), the same gate as lean_doctor prune-worktrees: without it nothing is removed
+        const r = await pruneWorktreesFix(h, o)
         return { ok: r.ok, text: r.text }
       }
       if (i.action !== 'register') return { ok: false, text: `unknown lean_worktree action ${String(i.action)}` }

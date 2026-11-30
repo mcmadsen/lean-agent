@@ -249,7 +249,11 @@ async function judge(c: Ctx, repo: string, w: { path: string; head: string; bran
   }
   if (keep.length) return { verdict: 'keep', why: keep.join('; ') }
   if (unknown.length) return { verdict: 'review', why: unknown.join('; ') }
-  return { verdict: 'safe', why: merged ? `merged into ${def}` : remoteMerged ? 'remote branch merged' : gone ? 'remote branch gone' : `PR ${pr.state}` }
+  // `git worktree remove` (without --force) refuses modified and untracked files but deletes IGNORED ones (.env, node_modules, build output): the line says so
+  const ig = await git(h, w.path, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory')
+  const ignored = ig.code === 0 ? ig.out.split('\n').filter(Boolean) : []
+  const note = ignored.length ? `, ${ignored.length} ignored ${ignored.length === 1 ? 'entry' : 'entries'} go with it (${ignored.slice(0, 3).join(' ')}${ignored.length > 3 ? ' ...' : ''})` : ''
+  return { verdict: 'safe', why: `${merged ? `merged into ${def}` : remoteMerged ? 'remote branch merged' : gone ? 'remote branch gone' : `PR ${pr.state}`}${note}` }
 }
 
 const pathOwner = async (h: Host, entries: Record<string, WtEntry>, real: string): Promise<[string, WtEntry][]> => {
@@ -359,21 +363,40 @@ export async function worktreesStep(h: Host, o: PruneOpts = {}): Promise<string>
 }
 
 // `lean_doctor prune-worktrees` removes things: only when the user's own typed words (recorded by the desk, never a tool or a thread) ask for it
+// An ORDER, not a question or a look: the message starts with the verb (after "please", "ok", "go ahead and", "can you" ...), names worktrees, is no question about what could be
+// pruned and holds no negation or "later".
 export function asksPrune(text: string): boolean {
-  const t = text.toLowerCase()
+  const t = text.toLowerCase().trim()
+  if (/\blean_doctor\s+prune-worktrees\b/.test(t) && !/\b(don'?t|do not|never)\b/.test(t)) return true
   if (!/\bworktrees?\b/.test(t)) return false
-  if (/\b(don'?t|do not|never|no need|not now|without)\b/.test(t)) return false
-  return /\b(prune|clean(?:\s?up|ed)?|remove|delete|tidy|purge|clear|get rid)\b/.test(t) || /\blean_doctor\s+prune-worktrees\b/.test(t)
+  if (/\b(don'?t|do not|never|no need|not now|without|later|first show|just show|only show)\b/.test(t)) return false
+  let rest = t
+  let polite = false
+  for (let i = 0; i < 4; i++) {
+    const m = /^(?:please|pls|ok(?:ay)?|yes|yep|sure|now|and|then|go ahead(?: and)?|can you|could you|would you|will you)[\s,.:;-]+/.exec(rest)
+    if (!m) break
+    polite = polite || /(?:can|could|would|will) you/.test(m[0])
+    rest = rest.slice(m[0].length)
+  }
+  if (/\?/.test(t) && !polite) return false
+  return /^(?:prune|clean(?:\s?up|ed)?|remove|delete|tidy(?:\s?up)?|purge|clear(?:\s?out)?|get rid of)\b/.test(rest)
 }
 const WORDS_MS = 2 * 60 * 60 * 1000
-export async function userAskedPrune(h: Host): Promise<boolean> {
+const USED = 'worktrees.prune.used'
+// the newest recorded prompt that orders the cleanup and was not spent by an earlier one (one typed order = one cleanup)
+async function askedPrune(h: Host): Promise<{ ts: number } | null> {
   const now = await h.clock.now()
-  return (await recentPrompts(h).catch(() => [])).some(p => now - p.ts <= WORDS_MS && asksPrune(p.text))
+  const used = Number(await h.store.get(USED).catch(() => 0)) || 0
+  const hit = [...(await recentPrompts(h).catch(() => []))].reverse().find(p => p.ts > used && now - p.ts <= WORDS_MS && asksPrune(p.text))
+  return hit ? { ts: hit.ts } : null
 }
+export const userAskedPrune = async (h: Host): Promise<boolean> => !!(await askedPrune(h))
 export async function pruneWorktreesFix(h: Host, o: PruneOpts = {}): Promise<{ ok: boolean; text: string }> {
-  if (!(await userAskedPrune(h))) {
-    return { ok: false, text: `not done: no message typed by you ${await seenSince(h)} (last 2 h) asks to prune or clean up worktrees. Nothing was removed. Ask the user, then they type it (for example "prune the worktrees"). ${PLAIN_HINT}. lean_doctor worktrees shows what would go` }
+  const ask = await askedPrune(h)
+  if (!ask) {
+    return { ok: false, text: `not done: no message typed by you ${await seenSince(h)} (last 2 h) orders the cleanup of worktrees. Nothing was removed. Ask the user, then they type it (for example "prune the worktrees"). ${PLAIN_HINT}. lean_doctor worktrees shows what would go` }
   }
+  await h.store.set(USED, ask.ts).catch(() => undefined) // spent
   const r = await pruneConfirm(h, o)
   return { ok: r.ok, text: r.text }
 }

@@ -58,7 +58,7 @@ Layout: `~/.lean-agent/worktrees/<project>/<branch-dir>` (slashes in the branch 
   the branch merged into the default branch (or its remote branch gone or merged, or its PR closed / merged when the forge answers), the owner thread closed, gone or none,
   not `shared`, not the cwd of a running session, idle for `worktrees.pruneMinDays` (3; 0 = no age rule). KEEP names why (dirty: N files, unpushed: N commits, branch not
   merged: sha, owner t5 open, shared, too recent, running session). REVIEW = git or the forge did not answer: nothing is guessed. Only when the user asked for the cleanup
-  and saw the dry run: `lean_worktree` `prune-confirm` removes exactly the SAFE ones with `git worktree remove` (never `--force`) and drops their registry entries. It never
+  and saw the dry run: `lean_worktree` `prune-confirm` removes exactly the SAFE ones with `git worktree remove` (never `--force`; ignored files such as `.env` or `node_modules` go with the worktree and the line says so) and drops their registry entries. The mod checks the user's own typed order ("prune the worktrees", one order = one cleanup): without it nothing is removed and the answer says so. It never
   deletes a branch, never touches a KEEP or REVIEW worktree, never the main checkout. Unregistered linked worktrees count only with `worktrees.pruneUnregistered`. The desk
   does the same for every project, and removes only on the user's own typed words.
 

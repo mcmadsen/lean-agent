@@ -198,6 +198,32 @@ test('a message that STARTS with "overwrite" is the typed answer; one that only 
   }
 })
 
+test('with NO question pending, a long message that merely starts with "Overwrite" is a coding instruction, not the word; a question or a condition is no answer either', async () => {
+  const s = setup()
+  await s.say('save the plan in Downloads')
+  await s.go()
+  s.h.files.set(PLAN, 'plan v2')
+  s.h.files.set('/h/Downloads/plan.md', 'somebody else\'s file') // a foreign file at the target
+  await s.say('Overwrite the old config with the new defaults and run the tests, then tell me what failed')
+  expect((await s.go()).ok).toBe(false)
+  // ... a short one, or one that names the file, still is
+  await s.say('Overwrite plan.md in Downloads, and also run the tests so we know the build is fine')
+  expect((await s.go()).ok).toBe(true)
+  // the answer typed in the dialog: a question or a condition after the word is no yes
+  s.h.files.set(PLAN, 'plan v3')
+  const q = await s.go()
+  for (const a of ['Overwrite? no, save a copy', 'overwrite only if it is identical', 'overwrite, but not notes.md']) {
+    await bindDeliverAnswers(s.host, [{ question: q.data.ask.question, options: q.data.ask.options }], { [q.data.ask.question]: a })
+    expect([a, (await s.go()).ok]).toEqual([a, false])
+  }
+})
+
+test('a text with the opposite in another sentence is no rule; the verb, the clause and the file are in one sentence', () => {
+  expect(parseDeliverRule("Ask me before you overwrite plan.md. Don't ask when replacing notes.txt.")).toBeNull()
+  expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me. Overwrite notes.md without asking too.')).toBeNull() // two files: say one each
+  expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me. It is my working copy.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
+})
+
 test('the typed word is spent by one overwrite; the remember command is never the word', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
@@ -256,7 +282,7 @@ test('the question is a list, one option per line "Label: description"; the type
   expect(lines.indexOf(`- ${q.options[0]!.label}: ${q.options[0]!.description}`)).toBeLessThan(lines.indexOf(`- ${q.options[2]!.label}: ${q.options[2]!.description}`))
   expect(lines[lines.length - 1]).toBe('You may also type "overwrite" (first word of your message).')
   expect(q.options.some(o => /type|overwrite"/i.test(o.description))).toBe(false)
-  expect(lines.filter(l => l.startsWith('- ')).length).toBe(3)
+  expect(lines.filter((l: string) => l.startsWith('- ')).length).toBe(3)
   expect(a.text).not.toContain(' | ')
   expect(a.data.ask).toEqual(q)
   // the save question: the same list form, no typed-word hint
@@ -316,12 +342,13 @@ test('a standing rule is a memory item: retire (the Health card\'s Revoke) takes
   expect((await readItems(s.host, '/h')).find(i => i.id === rule!.id)!.status).toBe('retired')
 })
 
-test('a text the desk adds after the user typed the command keeps the user-typed source', async () => {
+test('a text the desk adds after the user typed the command stays source desk: it is no standing delivery rule (only the user\'s own command makes one)', async () => {
   const s = setup()
   await s.say(REMEMBER)
   const o = await addItem(s.host, '/h', { text: 'Overwrite plan.md in Downloads without asking me.', scope: 'desk', source: 'desk' }, { role: 'desk' })
   expect(o.ok, o.text).toBe(true)
-  expect(o.item!.source).toBe('user-typed')
+  expect(o.item!.source).toBe('desk')
+  expect((await deliverRules(s.host, '/h')).length).toBe(0)
   // without the user's typed command the same add stays refused
   const t = setup()
   const no = await addItem(t.host, '/h', { text: 'Overwrite plan.md in Downloads without asking me.', scope: 'desk', source: 'desk' }, { role: 'desk' })
