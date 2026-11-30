@@ -187,6 +187,7 @@ This page is the front page. The long reference moved to [docs/](docs/README.md)
 | State files | [docs/state-files.md](docs/state-files.md) | What is under `~/.lean-agent` |
 | Per-version notes | [docs/versions.md](docs/versions.md) | 1.0.35 and 1.0.36 notes that belong to no topic page |
 | Developing | [docs/development.md](docs/development.md) | Tests, the generated config table, the doc link check, the README size rule |
+| Releases | [docs/capabilities.md](docs/capabilities.md), [docs/release.md](docs/release.md) | The capabilities that must keep working (each with a check), what the mod removes from a session, the release check script |
 | Design | [docs/design-1.0.md](docs/design-1.0.md), [docs/live-map-design-brief.md](docs/live-map-design-brief.md), [docs/usage-limit-resume.md](docs/usage-limit-resume.md) | The 1.0 design notes, the designer brief for the pane, the usage-limit resume spec |
 
 ## Skills

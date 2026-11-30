@@ -34,6 +34,11 @@ jobs:
         run: sh plugins/lean-agent/opener/open-desk.test.sh
       - name: Mod specs (*.test.ts, *.test.tsx)
         run: claude plugin test plugins/lean-agent
+      - name: Release check (docs/release.md)
+        run: |
+          # the checkout is shallow and has no tags: the check compares with the previous tag
+          git fetch --quiet --tags --unshallow || git fetch --quiet --tags
+          node scripts/release-check.mjs
   release:
     needs: [test]
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'

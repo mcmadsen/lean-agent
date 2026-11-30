@@ -27,6 +27,8 @@ The [README](../README.md) is the front page: what lean-agent is, install, upgra
 | [Design notes 1.0](design-1.0.md) | Why 1.0 is pure Claude Code: skills, subagents, a mod and plain state files |
 | [Pane design brief](live-map-design-brief.md) | The designer brief for the pane |
 | [Development](development.md) | Tests, the generated config table, the link check, the README size rule |
+| [Capabilities that must keep working](capabilities.md) | The registry of what the user relies on with its checks, the table of what the mod removes from a session, how a capability is added or removed |
+| [Release process](release.md) | `node scripts/release-check.mjs`, what each item checks, the capability review, the change size warning |
 
 ## Where the old README sections went
 

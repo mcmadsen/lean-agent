@@ -1,0 +1,22 @@
+# What a release must not add (scripts/release-check.mjs, item "privacy"): the lines a release adds (the diff against the previous tag, and the commit
+# messages) are matched against every rule below, case-insensitive. One rule per line:  label :: JavaScript regex     (# starts a comment)
+#
+# This file is committed, so it holds only GENERIC rules. The rules that name real things (a company, a person, a project, a thread / PR / work item number)
+# live in ~/.lean-agent/privacy-local.txt, which is never committed: one rule per line, a plain word or phrase (matched literally) or re:<regex>; a hit
+# of a local rule is reported by file and line only, never by the text. Example of that file:
+#     # companies and people
+#     Some Company
+#     re:\bPR ?#?4\d{3}\b
+#
+# The made-up names the specs and docs use are allowed on purpose (jdoe, alice, acme, example, ...): the repo stays anonymous with made-up names only.
+
+home path (macOS) :: /Users/(?!(?:jdoe|jane|john|joe|ann|alice|bob|me|you|user|name|username|someone|example|shared|runner|x|<)\b)[A-Za-z0-9._-]+
+home path (Windows) :: [A-Za-z]:\\Users\\(?!(?:jdoe|jane|john|joe|ann|alice|bob|me|you|user|name|username|someone|example|public|x)\b)[A-Za-z0-9._-]+
+home path (Linux) :: /home/(?!(?:jdoe|jane|john|joe|ann|alice|bob|me|you|user|name|username|someone|example|runner|x|<)\b)[a-z_][a-z0-9._-]*
+email address :: [A-Za-z0-9._%+-]+(?<!noreply)@(?![A-Za-z0-9.-]*?(?:(?<![A-Za-z0-9-])(?:noreply|example)\b|\.test\b|\.invalid\b|\.local\b|\.localhost\b))[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
+azure devops organisation :: dev\.azure\.com/(?!(?:acme|org|example|contoso|fabrikam|myorg|your-org|<|\{)\b)[A-Za-z0-9._-]+
+azure devops organisation (visualstudio.com) :: \b(?!(?:acme|org|example|contoso|fabrikam|myorg)\.)[A-Za-z0-9-]+\.visualstudio\.com
+github repo of someone else :: github\.com/(?!(?:mcmadsen|anthropics|acme|example|owner|org|you|user|<)\b)[A-Za-z0-9_-]+/[A-Za-z0-9._-]+
+access token :: \b(?:ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{20,}
+access token (bearer) :: bearer\s+[A-Za-z0-9._~+/-]{30,}
+private key block :: -----BEGIN [A-Z ]*PRIVATE KEY-----

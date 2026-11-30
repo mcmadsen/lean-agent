@@ -1,0 +1,710 @@
+{
+  "_": "The capabilities the user relies on and must keep working (schema and the rules: docs/capabilities.md). Every entry has at least one check: a spec (file of hooks/ + a test name or a part of it), a selftest id (selftest-ids.json, run by scripts/selftest.mjs against the real engine) or manual steps. Checked by scripts/capabilities.mjs (every file and name must exist), hooks/capabilities.test.ts (shape, floor) and scripts/release-check.mjs. hooks/capabilitydata.ts is generated from this file (node scripts/capabilities.mjs --write). Removing an entry lowers capabilities.floor.json by hand and names it in the CHANGELOG as \"Removed capability: <id>\".",
+  "version": 1,
+  "capabilities": [
+    {
+      "id": "desk-tools-present",
+      "title": "The desk has its lean_* tools and the app's own tools",
+      "area": "desk",
+      "why": "A desk without lean_thread, lean_doctor or the app's plan and window tools cannot route anything, and it fails silently.",
+      "owner": ["hooks/leantools.ts", "hooks/guard.ts", "hooks/squeeze.ts", "hooks/deskapptools.test.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "toolbudget.test.ts", "name": "the desk registers at most 6k tokens of lean-agent tool schemas" },
+        { "kind": "spec", "file": "deskapptools.test.ts", "name": "the desk tool pool keeps the app tools and the plan tools" },
+        { "kind": "spec", "file": "leantools.test.ts", "name": "desk: every built-in tool strict mode cannot allow is denied" },
+        { "kind": "selftest", "id": "desk-tools" }
+      ]
+    },
+    {
+      "id": "desk-guard-refuses-code",
+      "title": "The desk guard refuses reading and changing code",
+      "area": "desk",
+      "why": "The desk is a router: code reading, edits and chained shell commands in it burn the context the user pays for.",
+      "owner": ["hooks/guard.ts", "hooks/deskbaseline.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "guard.test.ts", "name": "desk strict mode: table of allowed and denied calls" },
+        { "kind": "spec", "file": "guard.test.ts", "name": "a throwing guard denies (fail closed)" }
+      ]
+    },
+    {
+      "id": "desk-static-baseline",
+      "title": "The desk keeps a read-only limit when the app drops the mod",
+      "area": "desk",
+      "why": "When the app removes the plugin's server mid-session the guard goes with it; the desk folder's own settings must still deny edits and ask for a shell.",
+      "owner": ["hooks/deskbaseline.ts", "docs/desk-tools-lost-in-the-app.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "deskbaseline.test.ts", "name": "written once: deny Edit / Write / NotebookEdit and ask for Bash" },
+        { "kind": "spec", "file": "deskbaseline.test.ts", "name": "idempotent: a second run changes nothing and writes nothing" },
+        { "kind": "selftest", "id": "desk-baseline" }
+      ]
+    },
+    {
+      "id": "desk-restart-continue",
+      "title": "Restart desk and the \".\" continue",
+      "area": "desk",
+      "why": "A full desk restarts with a handover and one \".\" carries on; the old desk is stopped only after the new one runs.",
+      "owner": ["hooks/olddesk.ts", "hooks/dotcontinue.ts", "hooks/handover.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "olddesk.test.ts", "name": "Restart desk records the old desk (id and title from the listing) BEFORE the new desk opens" },
+        { "kind": "spec", "file": "olddesk.test.ts", "name": "nothing is stopped before the handover is saved and the new desk runs" },
+        { "kind": "spec", "file": "dotcontinue.test.ts", "name": "with a pending handover is rewritten once" }
+      ]
+    },
+    {
+      "id": "desk-error-boundary",
+      "title": "A failing hook is recorded and never takes the desk down",
+      "area": "desk",
+      "why": "A throwing hook or timer must reach the mod log and hand the call on, or one bug stops every tool of the session.",
+      "owner": ["hooks/boundary.tsx", "hooks/modlog.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "modguard.test.ts", "name": "a hook that throws is recorded" },
+        { "kind": "spec", "file": "modguard.test.ts", "name": "the answers of a failed hook" }
+      ]
+    },
+    {
+      "id": "desk-heartbeat",
+      "title": "The mod writes its heartbeat",
+      "area": "desk",
+      "why": "The heartbeat is how /lean-agent:doctor and the diagnose script tell a mod the app unloaded from a mod that never loaded.",
+      "owner": ["hooks/heartbeat.ts", "scripts/diagnose.mjs"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "modguard.test.ts", "name": "the heartbeat: written at session start" },
+        { "kind": "selftest", "id": "heartbeat" }
+      ]
+    },
+    {
+      "id": "approvals-exact-labels",
+      "title": "Approvals use the exact labels, once, and refuse anything else",
+      "area": "desk",
+      "why": "A grant is created only by the canonical question's Allow label or a typed clear yes; a bent question, another label or a negation grants nothing.",
+      "owner": ["hooks/approvals.ts", "hooks/deskwrites.ts", "hooks/answers.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "allowask.test.ts", "name": "only the canonical question counts" },
+        { "kind": "spec", "file": "allowask.test.ts", "name": "Not now, a negation and any other text grant nothing" },
+        { "kind": "spec", "file": "approvals.test.ts", "name": "approvalLive: the card needs a text, a session that is not working" }
+      ]
+    },
+    {
+      "id": "setup-first-run",
+      "title": "Set up and Open desk on a fresh install",
+      "area": "setup",
+      "why": "A new user installs the plugin and must reach a working desk with one button and no manual file edits.",
+      "owner": ["hooks/setup.ts", "opener/open-desk.sh"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "setup.test.tsx", "name": "a plain session on a fresh home shows Set up" },
+        { "kind": "spec", "file": "setup.test.tsx", "name": "Open desk opens the new-session deep link for the desk folder" },
+        { "kind": "spec", "file": "../opener/open-desk.test.sh", "name": "opens the new-session deep link for the real desk path" },
+        { "kind": "selftest", "id": "login" }
+      ]
+    },
+    {
+      "id": "doctor-check-fix",
+      "title": "lean_doctor check reports and fix repairs",
+      "area": "setup",
+      "why": "The doctor is the one place that names what is wrong with the install and repairs it without touching what the user wrote.",
+      "owner": ["hooks/doctor.ts", "skills/doctor/SKILL.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "doctor.test.ts", "name": "check reports what to fix and the last opener line" },
+        { "kind": "spec", "file": "doctor.test.ts", "name": "fix is repeatable and never overwrites an unparsable ~/.claude.json" },
+        { "kind": "spec", "file": "doctor.test.ts", "name": "check reports version skew as a FIX row" }
+      ]
+    },
+    {
+      "id": "diagnose-script",
+      "title": "The plain-node diagnose script names one verdict",
+      "area": "setup",
+      "why": "When the mod is gone the diagnose script is the only thing left that runs; it must name a cause and the next step without the mod.",
+      "owner": ["scripts/diagnose.mjs", "scripts/diagnose-core.mjs", "docs/desk-tools-missing.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "diagnose.test.ts", "name": "a healthy desk session: NO-CAUSE-FOUND" },
+        { "kind": "spec", "file": "diagnose.test.ts", "name": "OLD-DESK: the recorded old desk" },
+        { "kind": "spec", "file": "modguard.test.ts", "name": "strict mode lets the desk run the plugin's own diagnose script" },
+        { "kind": "selftest", "id": "diagnose" }
+      ]
+    },
+    {
+      "id": "plugin-update-path",
+      "title": "claude plugin update lean-agent reaches a running desk and its threads",
+      "area": "setup",
+      "why": "An update must be noticed (version skew) and never leave a desk or thread on old code without saying so.",
+      "owner": ["hooks/skew.ts", "hooks/threads.ts", ".claude-plugin/plugin.json"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "skew.test.ts", "name": "the installed version is the highest of the plugin root manifest and the install registry" },
+        { "kind": "spec", "file": "threadskew.test.ts", "name": "the thread's mod records the version it runs once per session" },
+        { "kind": "selftest", "id": "plugin" }
+      ]
+    },
+    {
+      "id": "cleanup-auto",
+      "title": "Automatic cleanup of ~/.lean-agent removes only what is safe",
+      "area": "setup",
+      "why": "Cleanup deletes files: it must never touch a recent file, an open thread's folder or a symbolic link, and must say what it removed.",
+      "owner": ["hooks/cleanup.ts", "hooks/cleanuprules.ts", "docs/cleanup.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "cleanup.test.ts", "name": "protected, with the reason: a symbolic link" },
+        { "kind": "spec", "file": "cleanup.test.ts", "name": "nothing modified in the last 24 hours is touched whatever the rule says" },
+        { "kind": "spec", "file": "cleanupwire.test.ts", "name": "the desk session registers the cleanup check as a 10 minute timer" },
+        { "kind": "selftest", "id": "disk" }
+      ]
+    },
+    {
+      "id": "config-validate",
+      "title": "lean_config lists, sets and validates settings",
+      "area": "setup",
+      "why": "Settings are changed through lean_config; a bad value must change nothing and an old key must keep working.",
+      "owner": ["hooks/configtool.ts", "hooks/configkeys.ts", "docs/config.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "configtool.test.ts", "name": "set: each type is validated, written nested, and says when it applies" },
+        { "kind": "spec", "file": "configkeys.test.ts", "name": "registry: every key has a one-line description" },
+        { "kind": "spec", "file": "configcompat.test.ts", "name": "the doctor row names every invalid key" },
+        { "kind": "selftest", "id": "config" }
+      ]
+    },
+    {
+      "id": "thread-report-roundtrip",
+      "title": "A thread starts, works and ends with lean_report",
+      "area": "thread",
+      "why": "The desk learns what a thread did only from its report; a thread that ends without one is lost work the user has to dig out.",
+      "owner": ["hooks/threads.ts", "hooks/delivery.ts", "hooks/finish.ts", "hooks/endnudge.ts", "hooks/donecheck.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "delivery.test.ts", "name": "lean_report, lean_ask, lean_goal and lean_remember write" },
+        { "kind": "spec", "file": "endnudge.test.ts", "name": "threads.requireReport: a single-action thread that ends without a report is nudged" },
+        { "kind": "spec", "file": "finish.test.ts", "name": "finish: a done report and an idle session" },
+        { "kind": "spec", "file": "donecheck.test.ts", "name": "lean_report done with a missing output" },
+        { "kind": "selftest", "id": "thread-probe" }
+      ]
+    },
+    {
+      "id": "thread-resume-exact",
+      "title": "A resume carries the session id and no other flag",
+      "area": "thread",
+      "why": "On 2.1.332 any other flag on a resume starts a COPY of the thread; the user ends up with two sessions on one job.",
+      "owner": ["hooks/threadargv.ts", "hooks/threads.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "threadargv.test.ts", "name": "a resume is exactly" },
+        { "kind": "spec", "file": "threads.test.ts", "name": "a resume carries no flag besides --resume" }
+      ]
+    },
+    {
+      "id": "thread-env-no-desk-inherit",
+      "title": "A thread does not inherit desk-only settings",
+      "area": "thread",
+      "why": "The desk's env switches (connectors off, no subagents) are deliberate for the desk only; a thread that inherits them loses features silently.",
+      "owner": ["hooks/leantools.ts", "hooks/removals.ts", "hooks/threadargv.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "removals.test.ts", "name": "a desk-only removal never reaches a thread" },
+        { "kind": "spec", "file": "removals.test.ts", "name": "every key of DESK_ENV and THREAD_ENV is declared" },
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS true, the desk false" },
+        { "kind": "selftest", "id": "thread-env" }
+      ]
+    },
+    {
+      "id": "thread-handover",
+      "title": "The handover carries what the next session needs",
+      "area": "thread",
+      "why": "A restarted desk or thread starts from the handover: open items, the thread table and the user's last words must be in it, within its token bound.",
+      "owner": ["hooks/handover.ts", "hooks/snapshot.ts", "hooks/deskcompact.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "handovercore.test.ts", "name": "core is the default; handover.mode \"full\" is the bounded prompt" },
+        { "kind": "spec", "file": "handovercore.test.ts", "name": "core prompt with 25 reports and a big snapshot" },
+        { "kind": "spec", "file": "deskbudget.test.ts", "name": "desk handover core: open items, the thread table and an index" }
+      ]
+    },
+    {
+      "id": "thread-stuck-restart",
+      "title": "A stuck or over-limit thread is restarted with its handover",
+      "area": "thread",
+      "why": "A thread that stalls or fills its context must restart by itself with its state, or the user finds a dead session hours later.",
+      "owner": ["hooks/autorestart.ts", "hooks/stall.ts", "hooks/waitrestart.ts", "hooks/olderrestart.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "autorestart.test.ts", "name": "desk tick: restarts after 20 s idle with a notice naming size and cost" },
+        { "kind": "spec", "file": "stall.test.ts", "name": "truthOf: working + no activity for stallMinutes" },
+        { "kind": "spec", "file": "waitrestart.test.ts", "name": "restart while waiting with an open item" }
+      ]
+    },
+    {
+      "id": "thread-message-states",
+      "title": "A message to a thread is queued, delivered or read, and says which",
+      "area": "thread",
+      "why": "The user must know whether the thread has the message; a silent queue is a thread that never answers.",
+      "owner": ["hooks/msgstate.ts", "hooks/deliver-to-thread.ts", "hooks/delivery.ts", "hooks/sendhold.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "msgstate.test.ts", "name": "the thread-side mod reads the inbox at its next tool call" },
+        { "kind": "spec", "file": "deliver-to-thread.test.ts", "name": "live idle session: the message goes straight to it" },
+        { "kind": "selftest", "id": "message-state" }
+      ]
+    },
+    {
+      "id": "thread-keep-going",
+      "title": "A thread that announces a next step is continued",
+      "area": "thread",
+      "why": "A turn that ends on \"next I will ...\" must be continued, bounded, instead of waiting for the user to type continue.",
+      "owner": ["hooks/continuepending.ts", "hooks/nextwords.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "continuepending.test.ts", "name": "a turn end that announces a next action records continue-pending" },
+        { "kind": "spec", "file": "continuepending.test.ts", "name": "at most 2 continues in a row without a tool call" }
+      ]
+    },
+    {
+      "id": "mcp-thread-server",
+      "title": "A thread can reach the MCP server it requested",
+      "area": "mcp",
+      "why": "The user's monitoring and ticket servers are used from threads; a server the project lists must be loaded, never denied, and a deferred one found by ToolSearch.",
+      "owner": ["hooks/profile.ts", "hooks/mcpmirror.ts", "hooks/mcpscope.ts", "hooks/leantools.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "a server configured only for the project folder (local scope) is mirrored into a thread" },
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "the thread tool list asks for ToolSearch, so a deferred server stays reachable" },
+        { "kind": "spec", "file": "mcpgrant.test.ts", "name": "the project list is respected: a connector the project lists is never in a deny rule" },
+        { "kind": "selftest", "id": "thread-mcp" },
+        { "kind": "manual", "steps": "Start a thread on a project whose profile lists one MCP server and ask it to call one read tool of that server; it must answer from the server, not say the tool does not exist." }
+      ]
+    },
+    {
+      "id": "mcp-thread-connector",
+      "title": "A thread can reach a claude.ai connector it requested",
+      "area": "mcp",
+      "why": "Connectors (a monitoring account, a ticket system) are used from threads; the desk's connectors-off switch must never reach a thread.",
+      "owner": ["hooks/leantools.ts", "hooks/threads.ts", "hooks/threadargv.ts", "hooks/removals.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "start and resume spawn the thread with the connectors switch true" },
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "a user who switches the connectors off in their own settings is not overridden" },
+        { "kind": "spec", "file": "removals.test.ts", "name": "a desk-only removal never reaches a thread" },
+        { "kind": "selftest", "id": "thread-mcp" },
+        { "kind": "manual", "steps": "With a connector in the account, start a thread that requests it and ask for one read call; then run the pane's Health card: it must show the connectors switch true for threads." }
+      ]
+    },
+    {
+      "id": "mcp-allow-worker",
+      "title": "A worker reaches a server only through allow-mcp",
+      "area": "mcp",
+      "why": "Workers are read-only helpers; a server is theirs only when the brief grants it (allow-mcp, allow-mcp-write) and only a thread can grant.",
+      "owner": ["hooks/guard.ts", "hooks/mcpscope.ts", "agents/reader-mcp.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "mcpgrant.test.ts", "name": "brief lines: allow-mcp and allow-mcp-write are parsed apart" },
+        { "kind": "spec", "file": "mcpgrant.test.ts", "name": "guard: allow-mcp lines in an Agent call of the desk or a subagent are refused" },
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "allow-mcp names are tolerant" }
+      ]
+    },
+    {
+      "id": "mcp-desk-refused",
+      "title": "The desk refuses an MCP tool with the reason and the way",
+      "area": "mcp",
+      "why": "The desk calls no server; a refusal that names the thread route is the user's way to the connector.",
+      "owner": ["hooks/guard.ts", "hooks/mcpscope.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "the desk refuses an MCP tool with the reason and the way" }
+      ]
+    },
+    {
+      "id": "mcp-env-variable",
+      "title": "A missing MCP server variable is reported and can be set",
+      "area": "mcp",
+      "why": "A synced server with an unset variable fails with a host name nobody can resolve; the doctor must name the variable.",
+      "owner": ["hooks/mcpenv.ts", "hooks/doctor.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "mcpenv.test.ts", "name": "a variable the user settings env block sets (non-empty) is not reported" }
+      ]
+    },
+    {
+      "id": "mcp-local-mirror",
+      "title": "A project-local MCP server is mirrored into the thread, never with a secret",
+      "area": "mcp",
+      "why": "A server added with claude mcp add (local scope) is invisible to a thread unless mirrored; a literal token must never be copied.",
+      "owner": ["hooks/mcpmirror.ts", "hooks/mcpenv.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "mirror: only what was asked for" },
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "mirror never copies a literal secret" }
+      ]
+    },
+    {
+      "id": "pane-opens",
+      "title": "The pane opens beside the chat and shows the session cards",
+      "area": "pane",
+      "why": "The pane is the user's one view of threads, questions and health; an empty or missing pane means the mod is not working.",
+      "owner": ["hooks/pane.tsx", "hooks/threadpane.tsx", "hooks/register.tsx"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "sessionpane.test.tsx", "name": "the session pane is cards only" },
+        { "kind": "spec", "file": "pane.test.tsx", "name": "view: goals by tone, answers unread first, threads with state and last line" },
+        { "kind": "selftest", "id": "pane" }
+      ]
+    },
+    {
+      "id": "pane-late-load",
+      "title": "The pane opens when the app loads the mod after the session started",
+      "area": "pane",
+      "why": "The app can load the module late, with no session.start; the first hook must still register the commands and open the pane once.",
+      "owner": ["hooks/register.tsx", "hooks/boundary.tsx"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "modguard.test.ts", "name": "a module the engine loaded LATE (no session.start)" }
+      ]
+    },
+    {
+      "id": "pane-cheap-refresh",
+      "title": "The pane refresh runs no git, du or claude call",
+      "area": "pane",
+      "why": "The pane refreshes every 30 s; a git call per worktree there made the desk slow and the machine hot.",
+      "owner": ["hooks/worktreespace.ts", "hooks/panehealth.ts", "hooks/pane.tsx"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "worktreebounds.test.ts", "name": "the pane's refresh (check without heavy) runs no git, du or claude at all" },
+        { "kind": "spec", "file": "worktreebounds.test.ts", "name": "300 registered worktrees: one analysis makes at most 40 judgments" }
+      ]
+    },
+    {
+      "id": "pane-thread-cards",
+      "title": "Each thread has its own pane with state, diff and last report",
+      "area": "pane",
+      "why": "The thread pane is where the user reads a thread's result and answers it without opening the session.",
+      "owner": ["hooks/threadpane.tsx", "hooks/threadcards.ts", "hooks/threaddetail.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "threadpane.test.tsx", "name": "pane ids: only lean-agent-thread-tN names a thread" },
+        { "kind": "spec", "file": "threadpane.test.tsx", "name": "parseStat: files, the summary line" }
+      ]
+    },
+    {
+      "id": "forge-writes-via-actions",
+      "title": "Forge writes go only through desk actions",
+      "area": "pr",
+      "why": "A thread that curls a PR comment or a work item bypasses the user's approval; every write must be a reviewed action.",
+      "owner": ["hooks/forgewrite.ts", "hooks/deskactions.ts", "hooks/actionfallback.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "forgewrite.test.ts", "name": "the detector names forge writes by script" },
+        { "kind": "spec", "file": "forgewrite.test.ts", "name": "a thread's curl PATCH is refused with the action kinds" },
+        { "kind": "spec", "file": "actionfallback.test.ts", "name": "ado-pr-comment: az rest POST of the thread JSON" },
+        { "kind": "selftest", "id": "forge" }
+      ]
+    },
+    {
+      "id": "ado-work-item-writes",
+      "title": "Azure DevOps work items: create, update and link through actions",
+      "area": "pr",
+      "why": "The user's tasks live in work items; fields, state and PR links must write correctly and refuse what is not allowed.",
+      "owner": ["hooks/workitems.ts", "hooks/workitemflow.ts", "hooks/wifields.ts", "hooks/wilimits.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "workitemwrites.test.ts", "name": "update takes every field of the table in ONE patch" },
+        { "kind": "spec", "file": "workitemwrites.test.ts", "name": "what is not allowed is refused with the list" },
+        { "kind": "spec", "file": "workitemflow.test.ts", "name": "create with a stored work item is REFUSED: link it instead" },
+        { "kind": "spec", "file": "workitemkinds.test.ts", "name": "ado-pr-workitem-link renders the PATCH with placeholders" }
+      ]
+    },
+    {
+      "id": "pr-comments-batch-vote",
+      "title": "PR comments go as one batch with one vote",
+      "area": "pr",
+      "why": "A review round is one approval: replies, thread statuses and at most one vote, each failure reported and never repeated whole.",
+      "owner": ["hooks/deskactions.ts", "hooks/prvote.ts", "hooks/ownpr.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "prvotes.test.ts", "name": "a batch of comments may end with exactly ONE vote item" },
+        { "kind": "spec", "file": "deskactions-batch.test.ts", "name": "ado-pr-reply with a status: ONE request" },
+        { "kind": "spec", "file": "deskactions-batch.test.ts", "name": "reply + status: the reply is posted but the status fails" }
+      ]
+    },
+    {
+      "id": "pr-guide-checks",
+      "title": "PR title, template and work item are checked before opening",
+      "area": "pr",
+      "why": "A PR that misses the repo's template or title pattern comes back from the reviewer; the check names exactly what is missing.",
+      "owner": ["hooks/prchecks.ts", "hooks/prguide.ts", "hooks/prready.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "prchecks.test.ts", "name": "lintPr names the exact missing parts" },
+        { "kind": "spec", "file": "prready.test.ts", "name": "ready wording: ready state or" }
+      ]
+    },
+    {
+      "id": "approvals-standing",
+      "title": "A standing approval covers one PR or work item and ends with it",
+      "area": "pr",
+      "why": "The user approves a PR's replies once; the cover must stay on that target, count its writes and end when the user revokes it.",
+      "owner": ["hooks/deskwrites.ts", "hooks/ownpr.ts", "hooks/deskactions.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "deskwrites.test.ts", "name": "outside the grant it asks: another thread, another PR" },
+        { "kind": "spec", "file": "deskwrites.test.ts", "name": "revoke: the pane button (by id), the desk action, and the user's words" },
+        { "kind": "spec", "file": "standing.test.ts", "name": "the fourth choice" },
+        { "kind": "spec", "file": "grantlife.test.ts", "name": "a grant lives as long as the subagent" }
+      ]
+    },
+    {
+      "id": "review-prepare-record",
+      "title": "A review is prepared, recorded and saved per pass",
+      "area": "review",
+      "why": "Reviews are the user's quality gate: the diff is prepared by script, the reviewer's JSON block is saved, and a green verdict needs the evidence.",
+      "owner": ["hooks/reviewprep.ts", "hooks/reviewsave.ts", "hooks/reviewgate.ts", "hooks/reviews.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "reviewprep.test.ts", "name": "TS/JS: new exported symbols and a new file" },
+        { "kind": "spec", "file": "reviewsave.test.ts", "name": "the block is saved to scratch/review-" },
+        { "kind": "spec", "file": "reviewgate.test.ts", "name": "green is refused for a new symbol without a reuse entry" }
+      ]
+    },
+    {
+      "id": "review-push-gate",
+      "title": "git push needs a signed green review for the pushed commit",
+      "area": "review",
+      "why": "The push gate is the user's safety net: unsigned, wrong-sha or private-project pushes are refused in the guard and in the git hook.",
+      "owner": ["hooks/guard.ts", "hooks/githooks.ts", "hooks/push.ts", "hooks/reviews.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "guard.test.ts", "name": "push gate: only a signed green review for HEAD unlocks that sha" },
+        { "kind": "spec", "file": "guard.test.ts", "name": "protected branches are never force-pushed or deleted" },
+        { "kind": "spec", "file": "guard.test.ts", "name": "approve-push: the desk approves one sha once, for 2 h" },
+        { "kind": "spec", "file": "githooks.test.sh", "name": "FAIL: private push allowed" }
+      ]
+    },
+    {
+      "id": "review-report-gate",
+      "title": "A reviewer that ends without a report is not accepted as a review",
+      "area": "review",
+      "why": "A reviewer that used its budget and handed back nothing must produce a synthesised line, and a change far above the forge's file count stops the review.",
+      "owner": ["hooks/reviewdelivery.ts", "hooks/preflight-review.ts", "hooks/reviewguard.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "reviewdelivery.test.ts", "name": "a reviewer that ended with no report" },
+        { "kind": "spec", "file": "preflight-review.test.ts", "name": "mismatch: prepared above max(20, 3 x forge) stops with the exact words" },
+        { "kind": "spec", "file": "reviewguard.test.ts", "name": "a review refuses every git command that changes the PR checkout" }
+      ]
+    },
+    {
+      "id": "review-lessons",
+      "title": "Review lessons are learned and offered to the next review",
+      "area": "review",
+      "why": "What reviewers repeatedly ask for is the user's standard; lessons must be picked by path and symbol and never repeat a dropped line.",
+      "owner": ["hooks/reviewlessons.ts", "skills/review-learn/SKILL.md"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "reviewlessons.test.ts", "name": "selection on a 500-line store" },
+        { "kind": "spec", "file": "reviewlessons.test.ts", "name": "learn: near-duplicates are skipped" }
+      ]
+    },
+    {
+      "id": "deliver-new",
+      "title": "deliver copies a thread's file to the user's folder",
+      "area": "deliver",
+      "why": "The user gets a thread's output file in a folder they named; the copy needs their words, uses argv (no shell) and records what it wrote.",
+      "owner": ["hooks/deliver.ts", "hooks/deliverledger.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "deliver.test.ts", "name": "allowed when a recorded human prompt names the folder" },
+        { "kind": "spec", "file": "deliverledger.test.ts", "name": "a first delivery is recorded" },
+        { "kind": "selftest", "id": "deliver" }
+      ]
+    },
+    {
+      "id": "deliver-identical",
+      "title": "deliver of an identical file says so and copies nothing",
+      "area": "deliver",
+      "why": "A second deliver of the same file must not ask or copy again; the user sees \"already delivered, identical\".",
+      "owner": ["hooks/deliver.ts", "hooks/deliverledger.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "deliverledger.test.ts", "name": "(a) the same file at the target" }
+      ]
+    },
+    {
+      "id": "deliver-overwrite",
+      "title": "deliver never overwrites a different file without the user's choice",
+      "area": "deliver",
+      "why": "Overwriting a file the user edited loses their work; only the Overwrite label or the typed word allows one overwrite, with a backup.",
+      "owner": ["hooks/deliver.ts", "hooks/deliverledger.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "deliver.test.ts", "name": "never overwrites on its own" },
+        { "kind": "spec", "file": "deliverledger.test.ts", "name": "(b) the label Overwrite and a typed answer to the question both allow ONE overwrite" }
+      ]
+    },
+    {
+      "id": "deliver-standing-rule",
+      "title": "A standing deliver rule passes an unedited target and asks about an edited one",
+      "area": "deliver",
+      "why": "The user's \"always deliver here\" rule must save questions without ever replacing a file that changed since the last delivery.",
+      "owner": ["hooks/deliverledger.ts", "hooks/deliver.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "deliverrule.test.ts", "name": "the 4-delivery sequence of the field report" },
+        { "kind": "spec", "file": "deliverrule.test.ts", "name": "an edited target, or one the ledger does not know, is asked about anyway" }
+      ]
+    },
+    {
+      "id": "feedback-export",
+      "title": "Feedback export writes an anonymised file",
+      "area": "feedback",
+      "why": "The user sends bug reports without leaking home paths, emails or project names; the export must anonymise before anything leaves.",
+      "owner": ["hooks/feedbackexport.ts", "hooks/feedbackdest.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "feedbackexport.test.ts", "name": "the home dir and any user's home folder (macOS or Linux style) become ~" },
+        { "kind": "spec", "file": "feedbackexport.test.ts", "name": "emails, URLs (only the lean-agent repo stays), azure organisations" },
+        { "kind": "spec", "file": "feedbackdest.test.ts", "name": "folder: an existing file is never overwritten" }
+      ]
+    },
+    {
+      "id": "feedback-drafts",
+      "title": "Feedback drafts carry their version and say when they are old",
+      "area": "feedback",
+      "why": "A draft written on an old release must say so, so a fixed bug is not reported again.",
+      "owner": ["hooks/draftnote.ts", "hooks/feedback.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "draftnote.test.ts", "name": "a banner when the versions differ" },
+        { "kind": "spec", "file": "feedback.test.ts", "name": "parses the last LEAN-FEEDBACK line" }
+      ]
+    },
+    {
+      "id": "memory-capture-harness",
+      "title": "Memory capture never stores the harness's own text",
+      "area": "memory",
+      "why": "Run-button blocks and tags are the app's text, not the user's words; storing them pollutes every later session.",
+      "owner": ["hooks/memorycapture.ts", "hooks/harnesstext.ts", "hooks/memory.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "harnesstext.test.ts", "name": "the field shape: a Run-button prompt with bash-input / bash-stdout stores nothing" },
+        { "kind": "spec", "file": "harnesstext.test.ts", "name": "an item with a tag fragment or app text is refused for an automatic capture" },
+        { "kind": "spec", "file": "memorycapture.test.ts", "name": "explicit words are stored at once as user-typed" },
+        { "kind": "selftest", "id": "memory" }
+      ]
+    },
+    {
+      "id": "memory-index",
+      "title": "The memory index is ranked and bounded",
+      "area": "memory",
+      "why": "Remembered rules load into every session; the index must rank by scope and stay inside its token budget.",
+      "owner": ["hooks/memoryindex.ts", "hooks/memoryprompt.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "memoryindex.test.ts", "name": "the index ranks thread > task > project > global" },
+        { "kind": "spec", "file": "memoryindex.test.ts", "name": "the token budget cuts the lowest-ranked lines" }
+      ]
+    },
+    {
+      "id": "worktree-create-adopt",
+      "title": "Worktrees are created and adopted under one registry",
+      "area": "worktrees",
+      "why": "Threads never share a checkout: each gets a registered worktree, and a plain git worktree add branch can be adopted.",
+      "owner": ["hooks/worktreereg.ts", "skills/worktree/SKILL.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "worktreereg.test.ts", "name": "register adds a fresh entry with its fields" },
+        { "kind": "spec", "file": "worktreereg.test.ts", "name": "a key held by a worktree that is gone" },
+        { "kind": "selftest", "id": "worktree-registry" }
+      ]
+    },
+    {
+      "id": "worktree-prune",
+      "title": "Worktree prune removes only clean, merged worktrees of closed threads",
+      "area": "worktrees",
+      "why": "Prune deletes checkouts; a dirty, unpushed or open-owner worktree must be kept and named with the reason.",
+      "owner": ["hooks/worktreeprune.ts", "docs/worktree-space.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "worktreeprune.test.ts", "name": "a worktree of a closed owner, clean, merged and idle is SAFE" },
+        { "kind": "spec", "file": "worktreeprune.test.ts", "name": "each KEEP reason is named" }
+      ]
+    },
+    {
+      "id": "worktree-bounded",
+      "title": "Worktree analysis is bounded, cached and timed out",
+      "area": "worktrees",
+      "why": "With hundreds of worktrees an unbounded analysis made desk and thread startup crawl; every command needs a timeout and a cap.",
+      "owner": ["hooks/worktreespace.ts", "hooks/worktreeprune.ts", "hooks/doctor.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "worktreebounds.test.ts", "name": "a second analysis within 5 minutes uses the cache" },
+        { "kind": "spec", "file": "worktreebounds.test.ts", "name": "the doctor's stale-entry and closed-owner looks are capped too" }
+      ]
+    },
+    {
+      "id": "budget-window-caps",
+      "title": "Token caps per 5 h window warn at 80 % and 100 %",
+      "area": "budget",
+      "why": "The user sets a cap to stay inside their plan; the alert must come once per level per window with the top threads named.",
+      "owner": ["hooks/budgetalert.ts", "hooks/budgetcfg.ts", "hooks/windows.ts", "hooks/limits.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "budgetalert.test.ts", "name": "budget.windowTokens: a notice at 80% and another at 100%" },
+        { "kind": "spec", "file": "windows.test.ts", "name": "parseWindows is tolerant" },
+        { "kind": "spec", "file": "budgetthread.test.ts", "name": "lean_thread limit tN <tokens>: stored on the thread" }
+      ]
+    },
+    {
+      "id": "budget-weekly-cap",
+      "title": "The 7-day cap is read and shown next to the 5 h window",
+      "area": "budget",
+      "why": "A weekly limit ends the user's week early; the short line must show both windows with their reset time.",
+      "owner": ["hooks/weeklycap.ts", "hooks/weeklytick.ts", "hooks/windows.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "weeklycap.test.ts", "name": "windowShort: one line from the snapshot" },
+        { "kind": "spec", "file": "weeklycap.test.ts", "name": "lean_doctor stats starts with the short line" }
+      ]
+    },
+    {
+      "id": "budget-usage-display",
+      "title": "Token usage is counted with the plan's weights and shown by model, agent and thread",
+      "area": "budget",
+      "why": "The user decides from the usage numbers; a wrong weight or a lost ledger row makes every budget decision wrong.",
+      "owner": ["hooks/usage.ts", "hooks/budget.ts", "hooks/formatusage.ts", "hooks/stats.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "usage.test.ts", "name": "usageTokens: input + 1.25 x cache write + 0.1 x cache read + 5 x output" },
+        { "kind": "spec", "file": "budget.test.ts", "name": "summarize groups by model, agent and thread" }
+      ]
+    },
+    {
+      "id": "thread-orchestrated-start",
+      "title": "A new thread starts with the right model, folder and brief",
+      "area": "thread",
+      "why": "A thread started with the wrong model or the desk's folder costs money and edits the wrong tree.",
+      "owner": ["hooks/threads.ts", "hooks/newthread.tsx", "hooks/models.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "threads.test.ts", "name": "new and start pass --model/--effort" },
+        { "kind": "spec", "file": "threads.test.ts", "name": "reopen of a closed thread starts a NEW session" }
+      ]
+    },
+    {
+      "id": "thread-no-direct-questions",
+      "title": "Threads and workers never ask the user directly",
+      "area": "thread",
+      "why": "A thread that opens a prompt blocks a background job nobody watches; questions go through lean_ask to the desk.",
+      "owner": ["hooks/guard.ts", "hooks/threadask.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "guard.test.ts", "name": "threads never ask the user directly; neither do subagents" },
+        { "kind": "spec", "file": "threadask.test.ts", "name": "ask: no matching line starts a FRESH small session" }
+      ]
+    }
+  ]
+}

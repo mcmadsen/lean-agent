@@ -38,7 +38,7 @@ export const THREAD_NEVER: readonly string[] = [
 // settings.json `env` of "true" does not beat a process value of "false"; `--settings '{"env":..}'` does). A thread is started by the desk's
 // process, so what the desk's own settings put in its environment reaches the spawn: the thread's flag (threadSpawnArgv) must name it.
 export const CONNECTORS_ENV = 'ENABLE_CLAUDEAI_MCP_SERVERS'
-const DESK_ENV: Record<string, string> = {
+export const DESK_ENV: Record<string, string> = { // every key has an entry in removals.ts (the contract spec removals.test.ts fails otherwise)
   [CONNECTORS_ENV]: 'false', // the account's connectors: the desk calls none (its own server is a plugin's, not a connector); config desk.connectors true leaves it out
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS: '1', // the desk starts no subagent: no Explore / Plan entries
@@ -47,7 +47,7 @@ const DESK_ENV: Record<string, string> = {
   CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
   CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1',
 }
-const THREAD_ENV: Record<string, string> = {
+export const THREAD_ENV: Record<string, string> = { // same: every key, and THREAD_NEVER / BUILTIN_TOOLS, is declared in removals.ts
   [CONNECTORS_ENV]: 'true', // a thread is where the claude.ai connectors (a project's requested servers) are used; never inherited from the desk's "false"
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL: '1', // two long skill descriptions in every thread's skill listing
