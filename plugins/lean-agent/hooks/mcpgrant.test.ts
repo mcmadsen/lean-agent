@@ -73,5 +73,5 @@ test('the project list is respected: a connector the project lists is never in a
   expect(s.permissions.deny).toContain('mcp__claude_ai_Other__x')
   expect(s.permissions.deny).toContain('Glob')
   expect(threadSettings().permissions.deny.some(t => t.startsWith('mcp__'))).toBe(false) // by default no connector is touched
-  expect(Object.keys(threadSettings().env).some(k => /CLAUDEAI_MCP/.test(k))).toBe(false)
+  expect(threadSettings().env.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('true') // the connectors are switched ON for a thread (the desk's value is "false")
 })

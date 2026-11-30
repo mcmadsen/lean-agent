@@ -42,7 +42,7 @@ test('new records the sid, writes the folder, settings and trust', async () => {
   expect(h.files.has('/h/.lean-agent/githooks/private.list')).toBe(true)
   expect(JSON.parse(h.files.get('/h/.claude.json')!).projects['/h/.lean-agent/threads/t1'].hasTrustDialogAccepted).toBe(true)
   const argv = h.claudeCalls().find(a => a[0] === '--bg')!
-  expect(argv).toEqual(['--bg', '-n', 't1 · fix login', '--model', 'sonnet', '--effort', 'high', '--', 'fix the login bug'])
+  expect(argv).toEqual(['--bg', '-n', 't1 · fix login', '--model', 'sonnet', '--effort', 'high', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"true"}}', '--', 'fix the login bug']) // (the connectors switch is the thread's own, leantools.ts threadSpawn)
   expect(s.model).toBe('sonnet')
   expect(s.effortLevel).toBe('high')
   expect([t.model, t.effort]).toEqual(['sonnet', 'high'])
