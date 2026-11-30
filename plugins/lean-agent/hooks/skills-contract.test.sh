@@ -265,9 +265,14 @@ cleandoc="$root/../../docs/cleanup.md"
 if [ -d "$root/../../docs" ]; then
   [ -f "$cleandoc" ] || fail "docs/cleanup.md is missing (the automatic cleanup: folders, rules, defaults, safety, undo)"
   plain=$(tr -d '`' < "$cleandoc") # (the doc puts names in code spans; the table rows of FOLDERS are plain text)
+  # (POSIX sh: no process substitution, this script runs under dash in CI: the names go through a here-document)
+  foldernames=$(grep -o "{ name: '[^']*'" "$root/hooks/cleanuprules.ts" | sed "s/{ name: '//; s/'\$//")
   while IFS= read -r nm; do
+    [ -n "$nm" ] || continue
     printf '%s\n' "$plain" | grep -qF -- "$nm" || fail "docs/cleanup.md does not name the folder row of hooks/cleanuprules.ts FOLDERS: $nm"
-  done < <(grep -o "{ name: '[^']*'" "$root/hooks/cleanuprules.ts" | sed "s/{ name: '//; s/'\$//")
+  done <<EOF
+$foldernames
+EOF
   for k in $(grep -o "mk('cleanup\.[A-Za-z]*'" "$root/hooks/configkeys.ts" | sed "s/mk('//; s/'\$//"); do
     printf '%s\n' "$plain" | grep -qF -- "$k" || fail "docs/cleanup.md must name the config key $k"
   done
