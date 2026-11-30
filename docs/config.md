@@ -156,6 +156,9 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `actions.standing` (sensitive) | safety | json | [] | now | Standing approvals: a list of {project, kinds, statuses} that need no question. |
 | `private` (sensitive) | safety | on / off | on | now | Private projects: on keeps them hidden from lists, off shows them. |
 | `tools.plain.drop` | other | list | [] | next session | Tool names (globs allowed) taken away from plain sessions that are not the desk or a thread. |
+| `selftest.auto` | other | boolean | true | now | Run the runtime selftest once by itself after an update (2 minutes after the first desk start of a new version, desk idle). A failure is one notice. Off: type "run the selftest". |
+| `selftest.threadProbe` | other | boolean | true | now | The selftest starts ONE throw-away thread (haiku, low) once per version to prove threads see their MCP servers and connectors. Off: skipped (the only part that costs tokens). |
+| `selftest.mcp` | other | list | [] | now | MCP server / connector names the selftest probe checks in a thread besides the ones in the projects' profiles. |
 | `cleanup.auto` (sensitive) | other | true / ask / false | true | now | The automatic cleanup of ~/.lean-agent, one pass a day: true = removes what the cleanup.* rules say (the first pass only lists); ask = lists and waits for "cleanup now"; false = off. |
 | `cleanup.worktreeDays` (sensitive) | other | number >= 0 | 7 | now | Days a worktree (or an orphan folder) that the prune analysis finds safe must have been idle before the cleanup removes it (branches are never deleted; 0 = never). |
 | `cleanup.depsDays` (sensitive) | other | number >= 0 | 14 | now | Days a kept worktree (open thread, unmerged branch) must have been idle before the cleanup removes only its node_modules, build output and virtual environments (0 = never). |

@@ -38,6 +38,7 @@ import { memoryRow } from './memorydoctor'
 import { doctorRow as reportRuleRow } from './endnudge'
 import { authRows } from './authwatch'
 import { azRows } from './azlogin'
+import { selftestRow } from './selftest'
 
 export const OLD_LABEL = 'com.lean-agent.up'
 export const DESK_LABEL = 'com.lean-agent.desk'
@@ -260,6 +261,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean } = {}):
   out.push((await topRefusalsRow(h).catch(() => null)) ?? 'ok   no guard refusal pattern repeats') // refusals.ts: the same refusal again and again is a missing grant or command
   const staleMem = await staleMemoryCount(h).catch(() => 0) // forgewrite.ts: remembered items that describe a forge write by script (a thread gets "(retired ...)" instead)
   row(staleMem === 0, `${staleMem} remembered items describe forge writes by script${staleMem ? ' (threads get a retired note instead; run fix to retire them in the store, a backup is kept)' : ''}`)
+  out.push(await selftestRow(h, running.version).catch(() => 'note selftest: result not readable')) // selftest.ts: reads selftest.json only; "run the selftest" writes it
   const mem = await memoryRow(h, home).catch(() => null) // memorydoctor.ts: only when something is remembered
   if (mem) row(mem.ok, mem.text)
   const sh = await text(h, `${leanDir(home)}/bin/open-desk.sh`)

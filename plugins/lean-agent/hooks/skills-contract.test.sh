@@ -282,6 +282,8 @@ EOF
 fi
 # the lite thread guide (hooks/firstrequest.ts): every dropped line matches one line of templates/thread.md, the report rule stays, the guide shrinks (scripts/first-request.mjs)
 if [ -f "$root/../../scripts/first-request.mjs" ]; then node "$root/../../scripts/first-request.mjs" --check || fail "lite thread guide lines no longer match templates/thread.md (see above; hooks/firstrequest.ts LITE_DROP)"; fi
+# 1.0.40: the runtime selftest's check ids (selftest-ids.json, named by capabilities.json) are exactly the ids of scripts/selftest-core.mjs
+if [ -f "$root/scripts/selftest.mjs" ]; then node "$root/scripts/selftest.mjs" --check-ids || fail "selftest-ids.json differs from the check ids in scripts/selftest-core.mjs (see above)"; fi
 # 1.0.31: memory is ONE store: both guides say WHEN to remember and what never goes in (the skill carries the same), and the skill is short
 grep -qF 'only a standing rule or preference, a correction the user repeats, a decision with its reason, or a fact the user had to repeat (200 characters at most; no secrets, nothing the repo shows)' "$root/templates/front-desk.md" || fail "front-desk.md lacks the memory line (when to remember, what never)"
 grep -qF 'only a standing preference, a correction the user repeats, a decision with its reason or a fact the user had to repeat (200 characters at most; no secrets, nothing the repo shows)' "$root/templates/thread.md" || fail "thread.md lacks the memory line (when to remember, what never)"

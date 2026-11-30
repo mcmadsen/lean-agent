@@ -34,6 +34,8 @@ import { markNative, projectRule, resetContext, resetRuleLoader, ruleContext } f
 import { leanDir, readJson, threadsDir } from './state'
 import { chase } from './chaser'
 import { autoMigrate, check, checkReply, guardParents, guardTick, migrate } from './doctor'
+import { autoDue, pollProbe, runSelftest } from './selftest'
+import type { Env as SelftestEnv } from './selftest'
 import { mcpRows, setSettingsEnv } from './mcpenv'
 import { deskConnectorsOn, mcpScopeRows, mcpScopeText } from './mcpscope'
 import { bounded, openDesk, setupFix, setupText } from './setup'
@@ -271,7 +273,7 @@ const stopTimers = () => {
 export const currentRole = () => role
 
 const DOCTOR = 'lean_doctor'
-const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'mcp', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget-reset', 'worktrees', 'prune-worktrees', 'cleanup', 'cleanup-run'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare, mcp: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
+const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'mcp', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget-reset', 'worktrees', 'prune-worktrees', 'cleanup', 'cleanup-run', 'selftest'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id; selftest: all lists the passes too' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare, mcp: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
 // settings (configtool.ts, the config skill): the desk's only way to change ~/.lean-agent/config.json; a thread or worker never has it
 const CONFIG = 'lean_config'
 const CONFIG_SPEC = { name: CONFIG, description: 'Settings (config skill): list [group], get, set, unset, validate. A safety-loosening key changes only on the user\'s typed words.', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'get', 'set', 'unset', 'validate'] }, group: { type: 'string', description: 'list: one group' }, key: { type: 'string', description: 'get, set, unset: dotted key' }, value: { type: ['string', 'number', 'boolean', 'array'], description: 'set: the new value' } }, required: ['action'] } }
@@ -363,6 +365,19 @@ async function agentType($: any, id?: string, ev?: any): Promise<string | undefi
   return t
 }
 
+let paneRegistered = false // registerPane ran in this session (the selftest's pane row)
+// what the runtime selftest (selftest.ts) needs from this session: the id, the version, the lean tools it registered and the ones a desk must have
+// (the desk-only variables of leantools.ts DESK_ENV, read from the desk's own process by literal name: the Host reads only HOME)
+const selftestEnv = async ($: any): Promise<SelftestEnv> => {
+  const get = (v: Promise<unknown>) => Promise.resolve(v).then(x => (typeof x === 'string' ? x : undefined), () => undefined)
+  const processEnv = {
+    CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS: await get($.env.get('CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS')),
+    CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: await get($.env.get('CLAUDE_CODE_DISABLE_BUNDLED_SKILLS')),
+    CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: await get($.env.get('CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS')),
+    CLAUDE_CODE_DISABLE_ADVISOR_TOOL: await get($.env.get('CLAUDE_CODE_DISABLE_ADVISOR_TOOL')),
+  }
+  return { root: String($.plugin.root), version: VERSION, sid: lastSid, deskTools: [...seenSpecs.keys()], expectedTools: [TOOL, DOCTOR, SCRIPT_SPEC.name, CONFIG, MEMORY], pane: paneRegistered ? 'registered' : 'none', processEnv }
+}
 let inTurn = false // a main-thread turn is running: the snapshot and the restart checkpoint are written at its END only, never in the middle
 let turnStartedAt = 0
 let lastEnd = '' // the turn end last handled (tokens@time): session.measure and turn.complete both reach it, once is enough
@@ -685,7 +700,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       } as any)
       await registerOnce($, {
         name: DOCTOR,
-        description: 'lean-agent doctor (the doctor skill): check (read-only), fix, migrate, stats (computed here, never read the ledger yourself), compare, export (one anonymised feedback file; never posts), mcp-env (a NON-secret variable of an MCP server), mcp (read-only: every configured MCP server, where the desk and a thread see it, connectors, next steps), dismiss-old-desk, refusals, context, overhead, handover, memory (per scope: items, tokens, what the last sessions got, over budget), budget-reset (the all-time usage tokens start again now), worktrees (read-only: which worktrees are safe to prune), prune-worktrees (removes the safe ones; only when the user\'s own typed words ask for it), cleanup (read-only: what the automatic ~/.lean-agent cleanup would remove, what is protected), cleanup-run (one pass now; only when the user typed "cleanup now").',
+        description: 'lean-agent doctor (the doctor skill): check (read-only), fix, migrate, stats (computed here, never read the ledger yourself), compare, export (one anonymised feedback file; never posts), mcp-env (a NON-secret variable of an MCP server), mcp (read-only: every configured MCP server, where the desk and a thread see it, connectors, next steps), dismiss-old-desk, refusals, context, overhead, handover, memory (per scope: items, tokens, what the last sessions got, over budget), budget-reset (the all-time usage tokens start again now), worktrees (read-only: which worktrees are safe to prune), prune-worktrees (removes the safe ones; only when the user\'s own typed words ask for it), cleanup (read-only: what the automatic ~/.lean-agent cleanup would remove, what is protected), cleanup-run (one pass now; only when the user typed "cleanup now"), selftest (read-only runtime check of the features after an update; one small probe thread costs tokens; run it when the user says "run the selftest").',
         inputSchema: DOCTOR_SCHEMA,
         isDeferred: false,
       } as any)
@@ -704,6 +719,17 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           if (n.toast) $.ui.notify(n.text, { key: `lean-delivery-${n.id}` })
           pending.push(`[lean-agent] ${n.text}`)
         }
+      })
+      // the runtime selftest (selftest.ts, docs/selftest.md): by itself once per version (2 minutes after the desk started, only when no turn runs); a probe thread it
+      // started is read here every 10 s (its answer, or 5 minutes). A failure is ONE notice at the next turn; nothing is blocked.
+      const deskUpAt = (await $.clock.now()) || Date.now()
+      every($, 10_000, 'desk', async host2 => {
+        const now = await host2.clock.now()
+        const p = await pollProbe(host2, { root: String($.plugin.root), version: VERSION, sid: lastSid })
+        if (p.notice) pending.push(p.notice)
+        if (!(await autoDue(host2, { version: VERSION, sinceStartMs: now - deskUpAt, idle: !inTurn && !(busySince > 0 && now - busySince < BUSY_MAX_MS) }))) return
+        const r = await runSelftest(host2, { ...(await selftestEnv($)), auto: true })
+        if (r.notice) pending.push(r.notice)
       })
       // a turn that ended with "next: ..." (or any turn end of a keep-going thread) is continued by script after threads.continueSeconds (continuepending.ts)
       every($, 10_000, 'desk', async host2 => {
@@ -1381,6 +1407,7 @@ export const register: Register = on => {
   })
 
   registerPane(on, () => role)
+  paneRegistered = true
 
   // the desk pane's two companions, opened by its buttons (threadpane.tsx, newthread.tsx): one pane per thread and the new-thread form;
   // any other pane id goes on to the hook that draws it
@@ -1651,12 +1678,16 @@ export const register: Register = on => {
         const o = await pruneWorktreesFix(host, { self: startDir })
         return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
       }
+      if (e.action === 'selftest') { // the runtime selftest (selftest.ts): bounded 10 s per check, 60 s in all; the result is also written to ~/.lean-agent/selftest.json
+        const o = await runSelftest(host, { ...(await selftestEnv($)), force: true, verbose: String(e.name ?? '') === 'all' })
+        return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
+      }
       if (e.action === 'cleanup') return { result: await cleanupReport(host, { self: startDir }) } as any // read-only dry run per category: what would go, size, rule, undo, what is protected (cleanup.ts)
       if (e.action === 'cleanup-run') { // ONE pass now (the same limits as the daily one): only on the user's own recorded words "cleanup now"
         const o = await cleanupRunFix(host, { self: startDir })
         return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
       }
-      return { result: 'doctor: action must be check, fix, migrate, stats, compare, export, mcp-env, mcp, dismiss-old-desk, refusals, memory, window, budget-reset, worktrees, prune-worktrees, cleanup or cleanup-run', isError: true } as any
+      return { result: 'doctor: action must be check, fix, migrate, stats, compare, export, mcp-env, mcp, dismiss-old-desk, refusals, memory, window, budget-reset, worktrees, prune-worktrees, cleanup, cleanup-run or selftest', isError: true } as any
     } catch (err) {
       return { result: `doctor failed: ${String((err as Error)?.message ?? err)}`, isError: true } as any
     }
