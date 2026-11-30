@@ -41,7 +41,8 @@ export function rulePathsIn(brief: unknown): string[] {
   return [...new Set(found)].slice(0, 12)
 }
 // a review-learn or compare thread: its brief names the skill (the thread skill starts it with "Run lean-agent:review-learn for <project> ...")
-export const learnsRules = (brief: unknown): boolean => /lean-agent:(review-learn|compare)\b|(?<![\w-])review-learn(?![\w-])/i.test(typeof brief === 'string' ? brief.slice(0, 4000) : '')
+// (anchored to the start of the brief: "do not run review-learn" further down is not it)
+export const learnsRules = (brief: unknown): boolean => /^\s*(?:#[^\n]*\n\s*)?(?:run\s+)?\/?lean-agent:(review-learn|compare)\b/i.test(typeof brief === 'string' ? brief.slice(0, 400) : '')
 // does one of the briefs' named paths (each ~/ or absolute, normalised by the caller) equal the file's absolute path
 export const namesPath = (named: readonly string[], abs: string, home: string): boolean =>
   named.some(p => (p.startsWith('~/') ? `${home}/${p.slice(2)}` : p) === abs)

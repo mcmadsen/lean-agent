@@ -96,6 +96,26 @@ test('B: the text helpers', () => {
   expect(rulePathsIn(`see \`${RULE}\`, and ~/.lean-agent/b-2/rules/_project.md.`)).toEqual([RULE, '~/.lean-agent/b-2/rules/_project.md'])
   expect(rulePathsIn('/etc/rules/x.md and /h/acme/rules/x.md')).toEqual([])
   expect(learnsRules('Run lean-agent:review-learn for acme')).toBe(true)
-  expect(learnsRules('review-learn acme 4321')).toBe(true)
+  expect(learnsRules('# t9\nRun lean-agent:compare acme')).toBe(true)
+  expect(learnsRules('review-learn acme 4321')).toBe(false) // anchored to the start line
+  expect(learnsRules('Fix the build. Do not run lean-agent:review-learn here')).toBe(false)
   expect(learnsRules('learn from the review comments')).toBe(false)
+})
+
+test('B: a worker cannot give itself the permission: it never writes the thread brief, and shell / Notebook / Edit routes to drafts and rules stay closed', async () => {
+  const h = setup()
+  h.files.set(`${L}/threads/t1/brief.md`, 'Fix the build')
+  expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/threads/t1/brief.md`, content: 'Run lean-agent:review-learn for acme' })).toContain('own state')
+  expect(await as(h, W[0]!, { tool: 'Edit', file_path: `${L}/threads/t1/brief.md` })).toContain('own state')
+  expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/acme/rules/x.md`, content: 'x' })).toContain('own state')
+  expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/threads/t1/scratch/notes.md`, content: 'x' })).toBeNull() // its scratch still works
+  for (const c of [`echo x >> ${L}/threads/t1/brief.md`, `rm ${L}/feedback-drafts/old.md`, `echo x > ${L}/feedback-drafts/new.md`]) // (the shell wall is the older, narrower one: it names config, grants, approvals, reviews, threads and now the drafts folder)
+    expect(typeof (await as(h, W[0]!, { tool: 'Bash', command: c })), c).toBe('string')
+  expect(await as(h, W[0]!, { tool: 'NotebookEdit', notebook_path: `${L}/feedback-drafts/n.md` })).toContain('Write only')
+  // a draft that is a link to another file: the real path is judged, and it is outside the folder
+  h.files.set(`${L}/config.json`, '{}')
+  h.links.set(`${L}/feedback-drafts/d.md`, `${L}/config.json`)
+  expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/feedback-drafts/d.md`, content: 'x' })).toContain('own state')
+  h.links.set(`/h/Downloads-link.md`, `${L}/feedback-drafts/e.md`) // a link from outside onto a new draft name: judged as the draft
+  expect(await as(h, W[0]!, { tool: 'Write', file_path: `/h/Downloads-link.md`, content: 'x' })).toBeNull()
 })

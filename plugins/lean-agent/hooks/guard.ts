@@ -1098,7 +1098,7 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
     const rel = abs.slice(lean.length)
     if (/^\/worktrees\//.test(rel)) return null
     const th = /^\/threads\/([^/]+)\/(.*)$/.exec(rel)
-    if (th && own && th[1] === own && !/^(grants\.json$|approvals|reviews(\/|$))/.test(th[2]!)) return null
+    if (th && own && th[1] === own && !/^(grants\.json$|approvals|reviews(\/|$)|brief\.md$)/.test(th[2]!)) return null // (brief.md: the thread's brief is where a rules-file permission is read from (rulesBriefed): a worker never rewrites it)
     // 1.0.36 (ownwrite.ts): a NEW feedback draft (Write only, never over a file, <= 256 KB) and a project rules file the briefs name
     if (/^\/feedback-drafts(\/|$)/.test(rel)) {
       const content = typeof e?.content === 'string' ? new TextEncoder().encode(e.content).length : null
