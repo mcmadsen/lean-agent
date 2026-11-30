@@ -61,7 +61,7 @@ export function secretValue(value: string): boolean {
 }
 
 // ---- reading configs ---------------------------------------------------------------------------------------------------
-async function readObj(h: Host, path: string): Promise<Record<string, any> | null> {
+export async function readObj(h: Host, path: string): Promise<Record<string, any> | null> {
   try {
     const st = await h.fs.stat(path)
     if (Number(st?.size) > MAX_FILE) return null
@@ -113,9 +113,9 @@ export function refsOf(cfg: unknown): Ref[] {
   return [...byName.values()]
 }
 
-type Plugin = { id: string; name: string; root: string }
+export type Plugin = { id: string; name: string; root: string }
 // enabled plugins: installed ones switched on in the user settings, and plugins synced from claude.ai (on unless switched off)
-async function enabledPlugins(h: Host, home: string): Promise<Plugin[]> {
+export async function enabledPlugins(h: Host, home: string): Promise<Plugin[]> {
   const settings = (await readObj(h, userSettingsPath(home))) ?? {}
   const sw = isObj(settings.enabledPlugins) ? settings.enabledPlugins : {}
   const out: Plugin[] = []
@@ -151,7 +151,7 @@ async function enabledPlugins(h: Host, home: string): Promise<Plugin[]> {
 
 // the MCP servers a plugin declares: plugin.json `mcpServers` (a path inside the plugin, an inline map, or a list of those) and the
 // default .mcp.json at the plugin's root
-async function pluginServers(h: Host, p: Plugin): Promise<Record<string, any>> {
+export async function pluginServers(h: Host, p: Plugin): Promise<Record<string, any>> {
   const manifest = (await readObj(h, `${p.root}/.claude-plugin/plugin.json`)) ?? {}
   const decl: unknown[] = Array.isArray(manifest.mcpServers) ? manifest.mcpServers : manifest.mcpServers !== undefined ? [manifest.mcpServers] : []
   const items: unknown[] = [...decl, './.mcp.json']

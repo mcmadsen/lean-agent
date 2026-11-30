@@ -18,6 +18,7 @@ import { closedOwnerRows, pruneStale, staleEntries } from './worktreereg'
 import { pruneInfoRow } from './worktreeprune'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { importMcpEnv, importNote, mcpRows } from './mcpenv'
+import { deskConnectorsOn, mcpScopeProblems } from './mcpscope'
 import { deskLimitText, kTokens, lastCompaction, manualNote } from './deskcompact'
 import { oldDeskRows } from './olddesk'
 import { lookRows } from './look'
@@ -117,7 +118,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   lines.push(pinned ? `desk pinned to ${want.model} / effort ${want.effort}${was}` : 'desk .claude/settings.json does not parse: model not pinned, fix the file by hand')
   const opened = await mergeAdditionalDirectory(h, `${deskDir(home)}/.claude/settings.json`, leanDir(home))
   lines.push(opened ? 'desk can open files in ~/.lean-agent' : 'desk .claude/settings.json does not parse: ~/.lean-agent not added to the desk\'s folders, fix the file by hand')
-  const slim = await mergeDeskSettingsFile(h, `${deskDir(home)}/.claude/settings.json`)
+  const slim = await mergeDeskSettingsFile(h, `${deskDir(home)}/.claude/settings.json`, { connectors: await deskConnectorsOn(h, home) })
   lines.push(slim ? 'desk tools: the built-ins strict mode cannot allow are removed from its tool list' : 'desk .claude/settings.json does not parse: tool list not trimmed')
   const trusted = await trustFolder(h, deskDir(home))
   lines.push(trusted ? 'desk folder trusted (real path)' : '~/.claude.json does not parse: desk folder not trusted, accept the dialog once')
@@ -253,6 +254,7 @@ export async function check(h: Host, root: string): Promise<string[]> {
   const mcp = await mcpRows(h, home).catch(() => [] as string[])
   if (mcp.length) out.push(...mcp)
   else out.push('ok   no MCP server config references an unset variable')
+  out.push(...(await mcpScopeProblems(h, home).catch(() => [] as string[]))) // a server a project's profile lists that its threads cannot see, connectors switched off: lean_doctor mcp (mcpscope.ts)
   out.push(...(await authRows(h).catch(() => [] as string[]))) // threads that cannot run because the login does not work (authwatch.ts): the finding and its fix
   out.push(...(await azRows(h).catch(() => [] as string[]))) // the Azure DevOps login expired (azlogin.ts, 1.0.36): the finding, the threads waiting on it and the fix
   out.push(...(await reportRuleRow(h).catch(() => 'ok   report rule: injected (threads)')).split('\n')) // endnudge.ts: the counters of the end-nudge, + one FIX row per thread that ended its turns at once, with the reason (turnreason.ts)

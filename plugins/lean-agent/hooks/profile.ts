@@ -45,10 +45,31 @@ export function names(v: unknown, max = MAX_NAMES): string[] | undefined {
 // `plugin:figma:figma` (how a server is written) and `plugin_figma_figma` (how a tool name spells it) are the same server
 export const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '_')
 // `figma` names the server `plugin_figma_figma`, `azure-devops` names `azure-devops`: the whole name, or whole `_` words of it
+// Tolerant (1.0.39): case, `- _ .` and spaces are ignored (`Acme-Metrics` = `acme_metrics`), a tool prefix names the server (`mcp__Acme__`),
+// and so does the server's host (`metrics.acme.example`, a vendor's `acmehq`): the same server however the user writes it.
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
+const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 export function nameMatches(entry: string, server: string): boolean {
-  const e = norm(entry)
+  const prefixed = /^mcp__(.+?)(?:__.*)?$/.exec(entry.trim())
+  const raw = prefixed ? prefixed[1]! : entry
+  const e = norm(raw)
   const s = norm(server)
-  return !!e && (s === e || s.startsWith(`${e}_`) || s.endsWith(`_${e}`) || s.includes(`_${e}_`))
+  if (!e) return false
+  if (s === e || s.startsWith(`${e}_`) || s.endsWith(`_${e}`) || s.includes(`_${e}_`)) return true
+  const se = squash(raw)
+  const ss = squash(server)
+  if (!se || !ss) return false
+  if (se === ss || se === `${ss}hq`) return true
+  // a host: `mcp.acme.example` names the server `acme`: ONLY its registrable label (the one before the TLD, or before `co.uk`), so a sub-domain
+  // (`github.acme.example`) or a label of another vendor never names a server of that name
+  if (HOST.test(raw.trim())) {
+    const l = raw.trim().toLowerCase().split('.')
+    const tld = l.pop()!
+    if (l.length > 1 && tld.length === 2 && ['co', 'com', 'org', 'net', 'gov', 'ac'].includes(l[l.length - 1]!)) l.pop()
+    const reg = l[l.length - 1] ?? ''
+    return squash(reg) === ss || squash(reg) === `${ss}hq`
+  }
+  return false
 }
 // the server part of an MCP tool name (`mcp__<server>__<tool>`), '' for any other tool
 export function serverOf(tool: unknown): string {

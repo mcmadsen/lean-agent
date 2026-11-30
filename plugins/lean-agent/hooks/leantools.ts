@@ -34,8 +34,12 @@ export const THREAD_NEVER: readonly string[] = [
 ]
 
 // env switches of the engine (settings.json `env`), found in the engine's binary: their effect on a live session is the engine's
+// The engine reads this variable from its PROCESS environment before it looks at a folder's settings (checked live, 2.1.332: a folder
+// settings.json `env` of "true" does not beat a process value of "false"; `--settings '{"env":..}'` does). A thread is started by the desk's
+// process, so what the desk's own settings put in its environment reaches the spawn: the thread's flag (threadSpawnArgv) must name it.
+export const CONNECTORS_ENV = 'ENABLE_CLAUDEAI_MCP_SERVERS'
 const DESK_ENV: Record<string, string> = {
-  ENABLE_CLAUDEAI_MCP_SERVERS: 'false', // the account's connectors: the desk calls none (its own server is a plugin's, not a connector)
+  [CONNECTORS_ENV]: 'false', // the account's connectors: the desk calls none (its own server is a plugin's, not a connector); config desk.connectors true leaves it out
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS: '1', // the desk starts no subagent: no Explore / Plan entries
   CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: '1', // the desk lists only lean-agent's skills (skilltrim.ts); the bundled ones are text it never reads
@@ -44,6 +48,7 @@ const DESK_ENV: Record<string, string> = {
   CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1',
 }
 const THREAD_ENV: Record<string, string> = {
+  [CONNECTORS_ENV]: 'true', // a thread is where the claude.ai connectors (a project's requested servers) are used; never inherited from the desk's "false"
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL: '1', // two long skill descriptions in every thread's skill listing
   CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL: '1',
@@ -55,8 +60,33 @@ const uniq = (l: string[]) => [...new Set(l)]
 // the desk may call DESK_TOOLS (guard.ts) and lean-agent's own tools; everything else built in is removed
 // SendMessage is the engine's gate for the mod's own `$.session.send` (deliver-to-thread.ts, desk -> thread): a session whose deny list or tool pool lacks the tool is refused with
 // "this session has no SendMessage tool" (seen live; the pool cut is squeeze.ts trimTools), so the desk keeps it (guard.ts DESK_MOD_TOOLS). The desk MODEL still never calls it (guard.ts deskDenial).
-export function deskSettings(): ToolsSettings {
-  return { permissions: { deny: BUILTIN_TOOLS.filter(t => !DESK_TOOLS.includes(t) && !DESK_MOD_TOOLS.includes(t)) }, env: { ...DESK_ENV }, enableAllProjectMcpServers: false }
+// `connectors` (config desk.connectors, default false): true = the desk's env does not switch the claude.ai connectors off. (Strict mode still
+// routes: the desk's tool pool and guard stay lean-agent's own; the connectors' tools are for threads.)
+export function deskSettings(opts: { connectors?: boolean } = {}): ToolsSettings {
+  const env = { ...DESK_ENV }
+  if (opts.connectors) delete env[CONNECTORS_ENV]
+  return { permissions: { deny: BUILTIN_TOOLS.filter(t => !DESK_TOOLS.includes(t) && !DESK_MOD_TOOLS.includes(t)) }, env, enableAllProjectMcpServers: false }
+}
+
+// What a thread's `claude --bg` START carries so the connectors flag is the thread's own, whatever the desk's process has: `--settings` with the variable
+// (the flag layer beats a process value, checked live). A resume carries nothing (the session keeps its saved options).
+export const THREAD_SPAWN_ENV: Record<string, string> = { [CONNECTORS_ENV]: 'true' }
+export const threadSpawnArgv = (): string[] => ['--settings', JSON.stringify({ env: THREAD_SPAWN_ENV })]
+// the argv and env of a thread's session start, none when the user's own settings switch the connectors off (never forced on against that)
+// (argv only: the `--settings` layer is the one checked live to beat a process value; whether a spawn `env` merges with or replaces the process
+// environment was not verified, so none is passed)
+export async function threadSpawn(h: Host, home: string): Promise<{ argv: string[] }> {
+  return (await userDisablesConnectors(h, home)) ? { argv: [] } : { argv: threadSpawnArgv() }
+}
+// the user's own refusal of connectors (~/.claude/settings.json env or disableClaudeAiConnectors): lean-agent never forces them on against it
+export async function userDisablesConnectors(h: Host, home: string): Promise<boolean> {
+  try {
+    const s = JSON.parse(String(await h.fs.read(`${home}/.claude/settings.json`)))
+    const v = s?.env?.[CONNECTORS_ENV]
+    return s?.disableClaudeAiConnectors === true || (v !== undefined && /^(false|0|no|off)$/i.test(String(v).trim()))
+  } catch {
+    return false
+  }
 }
 
 // `mcp`: the project's profile.mcp (profile.ts), `extraDeny`: tools the user dropped (config.json tools.thread.drop style names)
@@ -82,7 +112,7 @@ export const leanDeskSettings = deskSettings
 export const leanThreadSettings = threadSettings
 
 // the desk folder's settings.json with deskSettings() merged in (the doctor's fix step); false = the file does not parse, nothing written
-export async function mergeDeskSettingsFile(h: Host, path: string): Promise<boolean> {
+export async function mergeDeskSettingsFile(h: Host, path: string, opts: { connectors?: boolean } = {}): Promise<boolean> {
   let cur: unknown = {}
   if (await h.fs.exists(path)) {
     try {
@@ -94,7 +124,9 @@ export async function mergeDeskSettingsFile(h: Host, path: string): Promise<bool
     if (!cur || typeof cur !== 'object' || Array.isArray(cur)) return false
   }
   await mkdirp(h, dirOf(path))
-  const merged = mergeSettings(cur, deskSettings())
+  const c: any = cur
+  if (opts.connectors && c.env && typeof c.env === 'object' && String(c.env[CONNECTORS_ENV]).toLowerCase() === 'false') delete c.env[CONNECTORS_ENV] // desk.connectors true: the "false" lean-agent wrote earlier goes
+  const merged = mergeSettings(cur, deskSettings(opts))
   merged.permissions.deny = merged.permissions.deny.filter((x: string) => !DESK_MOD_TOOLS.includes(x)) // an older file denied SendMessage: the mod's direct delivery needs it
   await atomicWrite(h, path, JSON.stringify(merged, null, 2) + '\n')
   return true

@@ -15,7 +15,7 @@ import { forgeReadOk, forgeReadRefusal, forgeTempOk, isForgeFetch } from './forg
 import { WHY_SONNET, jobOf } from './jobs'
 import { haikuRecord } from './workerruns'
 import { selfEditRoots } from './selfedit'
-import { mcpDecision, isMcpTool } from './mcpgrant'
+import { mcpDecision, isMcpTool, deskMcpRefusal } from './mcpgrant'
 import { isOwn, serverOf } from './profile'
 import type { Host } from './state'
 import type { Role } from './role'
@@ -341,7 +341,7 @@ async function deskDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   }
   if (DESK_FREE.has(e.tool) || e.tool.startsWith(LEAN_TOOLS)) return null
   if (DESK_MOD_TOOLS.includes(e.tool)) return modSending(e) ? null : `${ROUTE}: the desk does not message sessions itself; \`lean_thread send\` delivers a message to a thread (the mod sends it straight to the session)`
-  return `${ROUTE}: ${e.tool} is not for the desk`
+  return isMcpTool(e.tool) ? deskMcpRefusal(e.tool) : `${ROUTE}: ${e.tool} is not for the desk`
 }
 
 // ---- workers -------------------------------------------------------------------------------------------------

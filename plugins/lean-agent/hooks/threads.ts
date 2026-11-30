@@ -22,7 +22,7 @@ import { pendingChange } from './modelnext'
 import { waitLine } from './repeatreport'
 import { clearPendingMarkers } from './parkclear'
 import { denialRec } from './denial'
-import { agentsText } from './guard'
+import { agentsText, parseGrants } from './guard'
 import { ensureGitHooks, gitEnv } from './githooks'
 import { threadEnv, writeThreadSettings } from './mcpenv'
 import { RESTARTING_TEXT, hardStopped, isRestarting } from './contextstop'
@@ -65,7 +65,8 @@ import { prepareRules, ruleAction, ruleCount, storeRules } from './threadrules'
 import { afterRefs, applyRefs, isNone, newLine, parsePr, prepareRefs, refsShort, setRefAction } from './workitems'
 import { afterPrOpened } from './workitemflow'
 import type { PrRef, WorkItemRef } from './workitems'
-import { threadSettings as leanThreadSettings } from './leantools'
+import { CONNECTORS_ENV, threadSettings as leanThreadSettings, threadSpawn, userDisablesConnectors } from './leantools'
+import { connectorRefusal, mirrorArgv, mirrorFor, mirrorNote } from './mcpmirror'
 import { isLite, liteGuide, liteHolds } from './firstrequest'
 import { readLiteSetup } from './threadlean'
 
@@ -233,6 +234,7 @@ export async function threadSettings(h: Host, id: string, hooks = true, choice?:
   const cfg = await readJson<{ attribution?: unknown }>(h, `${lean}/config.json`, {})
   const lt = leanThreadSettings({ mcp }) // hooks/leantools.ts: the built-ins a thread never calls are denied (fewer tool schemas), the engine's own switches
   const env = { ...lt.env, ...extraEnv, ...(hooks ? gitEnv(await homeDir(h)) : {}) }
+  if (await userDisablesConnectors(h, await homeDir(h))) delete env[CONNECTORS_ENV] // the user's own refusal of connectors stands (leantools.ts)
   // Edit/Write/Bash without asking, inside the lean-agent folder (which holds the worktrees); nothing global.
   const abs = `//${lean.replace(/^\//, '')}`
   return JSON.stringify(
@@ -443,6 +445,16 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const { choice, note } = picked
   const held = await holdExpensive(h, t, choice.model, choice.effort, given, given.action === 'new' ? 'new' : given.action === 'reopen' || given.action === 'restart' ? given.action : 'start')
   if (held) return held
+  // the project's profile (plus this thread's needs): plugins outside it are switched off in the thread's settings; its MCP servers
+  // outside it are deferred by the thread's own mod, which reads loaded.json (profile.ts). No profile = nothing held back.
+  const loaded = await resolveLoaded(h, home, t.project, t.needs ?? [])
+  // a server the project configured only for its own folder (local scope, .mcp.json) is copied to the thread folder and passed with --mcp-config
+  // (mcpmirror.ts); a connector request the user's own settings refuse is refused HERE, before anything is saved (needs, model, effort stay as they were)
+  // and before a session exists (not discovered after the start)
+  const grants = parseGrants(prompt)
+  const mirror = await mirrorFor(h, home, t.id, t.project, loaded.mcp ?? t.needs ?? [], [...(grants.mcp ?? []), ...(grants.mcpWrite ?? [])])
+  const refused = connectorRefusal(mirror)
+  if (refused) return err(`${t.id} ${refused}`)
   t.model = choice.model
   t.effort = choice.effort
   if (given.effort !== undefined) t.effortSet = true
@@ -455,9 +467,6 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   if (disk) delete disk.nextEffort
   if (disk) await save(h, home, { ...disk, model: t.model, effort: t.effort, ...(t.effortSet ? { effortSet: true } : {}), ...(t.needs ? { needs: t.needs } : {}) })
   const hooks = await ensureGitHooks(h).then(() => true, () => false)
-  // the project's profile (plus this thread's needs): plugins outside it are switched off in the thread's settings; its MCP servers
-  // outside it are deferred by the thread's own mod, which reads loaded.json (profile.ts). No profile = nothing held back.
-  const loaded = await resolveLoaded(h, home, t.project, t.needs ?? [])
   const off = await disabledPlugins(h, loaded.plugins).catch(() => ({}))
   // MCP variables from ~/.lean-agent/mcp-env.json (a command's output or a plain value), run now, kept only in this thread's settings
   // (user-only file); a failure is a line in the reply (names only), never a failed start
@@ -477,7 +486,9 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const gen = old ? (t.gen ?? 1) + 1 : t.gen ? t.gen + 1 : 1 // (no old id but a recorded generation: an earlier start whose session id was not found)
   const name = sessionName(t.id, t.title, gen)
   const rc = await remoteControlArgv(h, name)
-  const r = await h.process.run(['claude', '--bg', '-n', name, '--model', choice.model, '--effort', choice.effort, ...rc, ...(await threadToolsArgv(h)), '--', prompt], { cwd: folder, timeoutMs: 120_000 })
+  // the connectors switch is the thread's own (leantools.ts threadSpawn): the desk's process may carry its "false"
+  const sp = await threadSpawn(h, home)
+  const r = await h.process.run(['claude', '--bg', '-n', name, '--model', choice.model, '--effort', choice.effort, ...rc, ...(await threadToolsArgv(h)), ...sp.argv, ...(await mirrorArgv(h, home, t.id)), '--', prompt], { cwd: folder, timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg failed: ${(r.stderr || r.stdout).slice(0, 300)}${rc.length ? ' (config threads.remoteControl is on: the flag --remote-control was passed; set it to auto if the CLI refuses it for a background session)' : ''}`)
   let sid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(r.stdout + '\n' + r.stderr)?.[0] ?? ''
   if (!sid) {
@@ -503,7 +514,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const { notes: settled, ended } = sid ? await settle(h, home, t, { sid, old, name }) : { notes: [] as string[], ended: false }
   const started = ended ? ENDED_AT_ONCE : 'started' // loud: the head of the reply says it
   const base = await readBase(h).catch(() => null)
-  const lt = (base ? ` · ${baseLine({ ...base, tools: (await threadToolsArgv(h))[1] ?? '' })}` : '') + ` · ${freeText((await threadLimitsFor(h, t.id)).limit, base?.parts?.fixed)}` + (note ? ` · ${note}` : '') + (restricted(loaded) ? ` · ${loadedText(loaded)}` : '') + (skew === UNREPORTED ? ` · ${t.id} ${UNREPORTED}` : skew ? ` · ${skew}${SKEW_ADVICE}` : '') + menv.lines.map(l => ` · ${l}`).join('') + settled.map(l => ` · ${l}`).join('')
+  const lt = (base ? ` · ${baseLine({ ...base, tools: (await threadToolsArgv(h))[1] ?? '' })}` : '') + ` · ${freeText((await threadLimitsFor(h, t.id)).limit, base?.parts?.fixed)}` + (note ? ` · ${note}` : '') + (restricted(loaded) ? ` · ${requestedText(loaded)}` : '') + (mirrorNote(mirror) ? ` · ${mirrorNote(mirror)}` : '') + (skew === UNREPORTED ? ` · ${t.id} ${UNREPORTED}` : skew ? ` · ${skew}${SKEW_ADVICE}` : '') + menv.lines.map(l => ` · ${l}`).join('') + settled.map(l => ` · ${l}`).join('')
   return sid ? { ok: true, text: `${t.id} ${started} (${sid}) · ${how}${lt}`, data: { fresh: true, ...(ended ? { ended: true } : {}) } } : { ok: true, text: `${t.id} started · ${how}, but its session id was not found; list will retry${lt}`, data: { fresh: true } }
 }
 
@@ -532,6 +543,11 @@ function addNeeds(t: Thread, v: unknown): string | null {
   if (n?.length) t.needs = [...new Set([...(t.needs ?? []), ...n])].slice(0, 50)
   return null
 }
+
+// What the start reply says about the profile: what was ASKED for (the allow-list and the thread's needs). The mod cannot see what the engine
+// really loaded (a claude.ai connector, a server that failed to start), so it never says "loaded": a tool call of the server is what proves it
+// (usage.json), and ToolSearch in the thread shows it at once.
+export const requestedText = (l: Loaded) => `requested ${loadedText(l)}${l.mcp?.length ? ' (not verified: ToolSearch in the thread shows which servers really appeared)' : ''}`
 
 // a profile applies (some list is an allow-list); otherwise nothing is held back and nothing is said
 const restricted = (l: Loaded | null) => !!l && (l.mcp !== null || l.plugins !== null)
@@ -839,7 +855,13 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
   const lead = opts.lead ?? resumeLead(await taskOf(h, home, t))
   const prompt = [lead, batchPrompt(msgs), wakeMark(upTo)].filter(Boolean).join('\n\n')
   const kind = msgs.length && !opts.limit ? await kindFor(h, home, t, msgs, opts.kind) : 'fyi' // (before the wake: the wake itself is activity)
-  const r = await h.process.run(['claude', '--bg', '--resume', t.sid, ...(await threadToolsArgv(h)), '--', prompt], { cwd: tpath(home, t.id), timeoutMs: 120_000 })
+  // Checked live (2.1.332): "background session X keeps its own saved options, so the flags you passed started a copy", and that holds for the SAME
+  // flags too (--tools, --settings, --mcp-config). So a resume with no tool list (the usual spec host, lean.orchestrate off) carries no flag and continues
+  // the session with the options it started with (connectors switch, mirror). A resume that already carries the tool list (threads.tools, unchanged
+  // behaviour) is a copy by that flag, and the copy has only the flags it is given: it gets the thread's whole set, so it keeps the connectors and the mirror.
+  const tools = await threadToolsArgv(h)
+  const sp = tools.length ? await threadSpawn(h, home) : { argv: [] as string[] }
+  const r = await h.process.run(['claude', '--bg', '--resume', t.sid, ...tools, ...sp.argv, ...(tools.length ? await mirrorArgv(h, home, t.id) : []), '--', prompt], { cwd: tpath(home, t.id), timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg --resume failed: ${(r.stderr || r.stdout).slice(0, 300)}`)
   // safety net: the CLI prints "started a copy as <id>" when it forked after all; the thread follows the copy
   const after = (await agents(h)) ?? []
@@ -1007,7 +1029,7 @@ const USES: Record<string, string[]> = {
   list: ['verbose'],
   resume: [...TEXTY, 'model', 'effort', 'reason'],
   start: [...TEXTY, 'model', 'effort', 'reason', 'keep', 'keepGoing', 'needs'],
-  restart: [...TEXTY, 'model', 'effort', 'reason'],
+  restart: [...TEXTY, 'model', 'effort', 'reason', 'needs'], // needs: a server or connector added without a new thread
   projects: ['all'],
   'project-add': ['project', 'path'],
   'project-remove': ['project'],
@@ -1399,6 +1421,8 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           // a session in the thread's own folder) and a NEW session starts with the handover (brief, goal, notes, reports, queued
           // messages, branch and worktree from the reports; the thread's recorded model and effort)
           if (t.state !== 'open' && t.state !== 'parked') return err(`${id} is ${t.state}: reopen it first`)
+          const badNeeds = addNeeds(t, i.needs) // (kept in thread.json once the new session started, like a start's)
+          if (badNeeds) return err(badNeeds)
           const wasParked = t.state === 'parked' // a parked thread is reopened by the restart itself, in one step
           t.state = 'open'
           const r = await freshSession(h, root, home, t, installed, 'Restarted from the pane.', i, true) // (a model named here is asked for like a start's)

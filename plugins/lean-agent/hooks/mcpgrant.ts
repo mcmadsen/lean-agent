@@ -20,6 +20,10 @@ export function isWriteTool(tool: string): boolean {
 export const isMcpTool = (tool: unknown): tool is string => typeof tool === 'string' && tool.startsWith('mcp__')
 const granted = (list: string[] | undefined, server: string) => (list ?? []).some(x => nameMatches(x, server))
 
+// the desk's refusal of any MCP tool that is neither lean-agent's nor the app's (guard.ts deskDenial): it says WHY and what to do instead
+export const deskMcpRefusal = (tool: string) =>
+  `lean-agent strict mode: ${tool} refused: the desk does not call MCP servers: start a thread; its reader-mcp worker uses allow-mcp: <server> (lean_doctor mcp shows what is visible)`
+
 // null = allow; else the refusal. lean-agent's own server is not judged here.
 export function mcpDecision(g: McpGrants, tool: string): string | null {
   const server = serverOf(tool)

@@ -233,7 +233,7 @@ test('new with a profile and needs: plugins off in the thread settings, the load
   plugins(h)
   profile(h, 'app', { mcp: ['db'], plugins: ['keep'] })
   const r = await call({ action: 'new', title: 'pr', text: 'brief', project: 'app', needs: ['azure-devops'] })
-  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE} · mcp: db,azure-devops · plugins: keep,azure-devops`) // one line: model/effort, the free context, then the loaded set
+  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE} · requested mcp: db,azure-devops · plugins: keep,azure-devops (not verified: ToolSearch in the thread shows which servers really appeared)`) // one line: model/effort, the free context, then the requested set (never "loaded": the mod cannot see it)
   const s = JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!)
   expect(s.enabledPlugins).toEqual({ 'skillsonly@mk': false }) // not lean-agent, not figma (it brings a server), not keep
   expect(s.model).toBe('sonnet') // the other keys stay
