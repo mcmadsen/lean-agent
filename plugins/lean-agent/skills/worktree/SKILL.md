@@ -1,7 +1,7 @@
 ---
 name: worktree
-description: Create, adopt, list and remove git worktrees under ~/.lean-agent/worktrees so threads never share a checkout. Use when a thread needs its own branch checkout, a plain `git worktree add` branch must be registered, or a worktree cleaned up.
-argument-hint: new <project> <branch> | adopt <path> | list | rm <project> <branch>
+description: Create, adopt, list, remove and bulk-clean (prune) git worktrees under ~/.lean-agent/worktrees so threads never share a checkout. Use when a thread needs its own branch checkout, a plain `git worktree add` branch must be registered, or worktrees cleaned up.
+argument-hint: new <project> <branch> | adopt <path> | list | rm <project> <branch> | prune
 roles: thread
 ---
 
@@ -53,5 +53,13 @@ Layout: `~/.lean-agent/worktrees/<project>/<branch-dir>` (slashes in the branch 
 - **rm**: refuse when `git status --porcelain` is not empty or unpushed commits exist (`git log @{u}..`) unless the
   user says to discard; then `git -C <repo> worktree remove <path>`. The registry entry is then stale (`lean_worktree` `list` shows it) and the doctor's `fix`
   drops it; a new worktree of the same branch replaces it by itself. Never edit `worktrees.json` by hand.
+- **prune** (bulk cleanup, by script, no model): `lean_worktree` `prune` is a DRY RUN of this project's worktrees: one line each, SAFE / KEEP (with the reason) / REVIEW, then
+  the totals and the disk the SAFE ones hold (KB). Show it to the user first. SAFE = nothing uncommitted (untracked files that are not ignored count), no unpushed commit,
+  the branch merged into the default branch (or its remote branch gone or merged, or its PR closed / merged when the forge answers), the owner thread closed, gone or none,
+  not `shared`, not the cwd of a running session, idle for `worktrees.pruneMinDays` (3; 0 = no age rule). KEEP names why (dirty: N files, unpushed: N commits, branch not
+  merged: sha, owner t5 open, shared, too recent, running session). REVIEW = git or the forge did not answer: nothing is guessed. Only when the user asked for the cleanup
+  and saw the dry run: `lean_worktree` `prune-confirm` removes exactly the SAFE ones with `git worktree remove` (never `--force`) and drops their registry entries. It never
+  deletes a branch, never touches a KEEP or REVIEW worktree, never the main checkout. Unregistered linked worktrees count only with `worktrees.pruneUnregistered`. The desk
+  does the same for every project, and removes only on the user's own typed words.
 
-Never delete a worktree you did not create or that another thread's entry points at.
+Never delete a worktree you did not create or that another thread's entry points at (prune excepted: it removes only what the analysis proves safe).

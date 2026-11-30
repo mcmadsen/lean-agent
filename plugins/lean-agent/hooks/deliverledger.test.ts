@@ -92,7 +92,7 @@ test('(b) a different file: the answer says own / edited / foreign; the typed wo
   // a next deliver of the same file is identical again: no second overwrite
   const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(again.text).toContain('already delivered, identical')
-  // the overwrite word is for ONE file: a long sentence that does not name this file is not the word; 30 minutes later it is gone
+  // the overwrite word is the FIRST word of a message: a sentence that only mentions it is not the word (1.0.37)
   s.h.files.set(FILE, 'deck v3')
   await s.say('please do not overwrite anything of mine unless I say so, I will think about it for a while')
   const asked: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -107,8 +107,8 @@ test('(b) the label Overwrite and a typed answer to the question both allow ONE 
   s.h.files.set(FILE, 'deck v2')
   const a: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   const asked = [{ question: a.data.ask.question, options: a.data.ask.options }]
-  // a bent option text, another question, another label: nothing
-  await bindDeliverAnswers(s.host, [{ question: a.data.ask.question, options: [{ ...a.data.ask.options[0], description: 'anything' }, ...a.data.ask.options.slice(1)] }], { [a.data.ask.question]: 'Overwrite' })
+  // a bent LABEL, another question, another answer: nothing (1.0.37: the description text is not compared: only the labels)
+  await bindDeliverAnswers(s.host, [{ question: a.data.ask.question, options: [{ ...a.data.ask.options[0], label: 'Overwrite everything' }, ...a.data.ask.options.slice(1)] }], { [a.data.ask.question]: 'Overwrite' })
   await bindDeliverAnswers(s.host, asked, { [a.data.ask.question]: 'yes' })
   await bindDeliverAnswers(s.host, asked, { [a.data.ask.question]: 'Do not save' })
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(false)

@@ -193,12 +193,13 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
   if (wrong) return { ok: false, text: `not remembered: ${wrong}` }
   if (scope.startsWith('thread:') && ctx.role !== 'thread' && !(await h.fs.exists(`${threadsDir(home)}/${scope.slice(7)}/thread.json`).catch(() => false))) return { ok: false, text: `not remembered: no thread ${scope.slice(7)}` }
   let status: 'active' | 'candidate' = req.status ?? 'active'
+  let source: Source = req.source
   if (loosensSafety(text)) {
     if (req.source === 'thread') return { ok: false, text: 'not remembered: it would loosen a safety rule (permissions, approvals, pushes, sends); a thread cannot add that: ask the user to say it with /lean-agent:remember' }
     if (!req.viaCommand && (req.auto || !(await userCommanded(h, text)))) {
-      if (req.source !== 'script' && !req.auto) return { ok: false, text: 'not remembered: it would loosen a safety rule (permissions, approvals, pushes, sends). Only the user\'s own /lean-agent:remember <text> (typed in the chat box) keeps it' }
+      if (req.source !== 'script' && !req.auto) return { ok: false, text: 'not remembered: it would loosen a safety rule (permissions, approvals, pushes, sends). Only the user\'s own typed command keeps it: ask the user to type /lean-agent:remember <the same text> in the chat box (a desk or thread add is always refused for such a text)' }
       status = 'candidate'
-    }
+    } else if (req.source === 'desk') source = 'user-typed' // 1.0.37: the desk stored it only after the user's own typed /lean-agent:remember (userCommanded): it rests on their words, so a standing delivery rule (deliverrule.ts) can count it
   }
   const cfg = await memConfig(h, home)
   const k: Kind = kind || (trig ? 'rule' : guessKind(text))
@@ -218,7 +219,7 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
       const three = [...here].sort((a, b) => a.uses - b.uses || a.created - b.created).slice(0, 3)
       return { ok: false, text: `not remembered: ${scope} holds ${here.length} of ${cfg.maxPerScope} items. Retire one first (lean_memory retire <id>): ${three.map(i => `${i.id} "${i.text.slice(0, 50)}" (uses ${i.uses}, ${ageText(now, i.created)})`).join('; ')}` } as Out
     }
-    const item: Item = { id: `m${s.next++}`, scope, kind: k, text, created: now, source: req.source, uses: 0, lastUsed: 0, status, ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) }
+    const item: Item = { id: `m${s.next++}`, scope, kind: k, text, created: now, source, uses: 0, lastUsed: 0, status, ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) }
     s.items.push(item)
     return { ok: true, id: item.id, item, text: status === 'candidate' ? `${item.id} kept as a candidate (${scope}): ${loosensSafety(text) ? 'it loosens a safety rule: only the user\'s /lean-agent:remember command activates it' : 'the user confirms or drops it'}` : `remembered as ${item.id} (${scope}, ${k}${trig ? `, ${trig}` : ''})` } as Out
   })
@@ -276,7 +277,7 @@ async function namedByUser(h: Host, id: string, text: string): Promise<boolean> 
 // ---- read ------------------------------------------------------------------------------------------------------------------------
 const order = (scope: string): number => (scope === 'desk' ? 0 : scope === 'global' ? 1 : scope.startsWith('project:') ? 2 : scope.startsWith('task:') ? 3 : 4)
 export function itemLine(i: Item, now: number): string {
-  return `${i.id} ${i.kind}${i.status === 'candidate' ? ' [candidate]' : ''}: ${i.text}${i.trigger ? ` · ${i.trigger}` : ''}${i.output ? ` → ${i.output}` : ''} · uses ${i.uses} · ${ageText(now, i.created)}`
+  return `${i.id} ${i.kind}${i.status === 'candidate' ? ' [candidate]' : ''}: ${i.text}${i.trigger ? ` · ${i.trigger}` : ''}${i.output ? ` → ${i.output}` : ''} · uses ${i.uses} · ${ageText(now, i.created)} · source ${i.source}`
 }
 export async function listItems(h: Host, home: string, scope = '', ctx: Ctx = { role: 'desk' }): Promise<string> {
   const now = await h.clock.now()

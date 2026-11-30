@@ -43,6 +43,7 @@ import { closedText, deskText, fmtTokens, foldedText, headerText } from './forma
 import { healthSummary, staleAreasLine } from './panehealth'
 import { setNotice } from './notices'
 import { grantByHuman, paneLine, revokeSelfEdit } from './selfedit'
+import { retireItem } from './memory'
 import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
 
@@ -204,6 +205,14 @@ export function makeDecisions(env: DecideEnv) {
     sayModel(out.ok ? `${id} was told to retry with a narrower brief` : out.text, !out.ok)
     tell()
   }
+  // a standing delivery rule (deliverrule.ts) is a memory item: Revoke is the memory retire path (the desk may retire any item)
+  const revokeRulePress = (id: string) => async () => {
+    resetViewCache()
+    const out = await retireItem(host, await homeDir(host), id, { role: 'desk' }).catch(() => ({ ok: false, text: `could not revoke ${id}` }))
+    resetViewCache()
+    sayModel(out.ok ? `revoked the standing delivery rule ${id}: deliver asks again before it overwrites` : out.text, !out.ok)
+    tell()
+  }
   const revokeSelfEditPress = (grant: string) => async () => {
     resetViewCache()
     const out = await revokeSelfEdit(host, { id: grant })
@@ -233,7 +242,7 @@ export function makeDecisions(env: DecideEnv) {
     sayModel(den.ok ? out.text : den.text, !den.ok)
     tell()
   }
-  return { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, denyWrite, holdNow, holdCancel }
+  return { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, revokeRulePress, denyWrite, holdNow, holdCancel }
 }
 
 export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain' })) {
@@ -656,7 +665,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       if (bad) lastError = notice
     }
     // the presses that decide something live once, above (makeDecisions): the same code runs from a thread's own pane
-    const { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, denyWrite, holdNow, holdCancel } = makeDecisions({ host, root: $.plugin.root, say: sayModel, tell, twoStep })
+    const { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, revokeRulePress, denyWrite, holdNow, holdCancel } = makeDecisions({ host, root: $.plugin.root, say: sayModel, tell, twoStep })
     const reopen = (id: string) => act(`reopen ${id}`, () => leanThread(host, $.plugin.root, { action: 'reopen', tN: id }))
     // a script the auditor judged adopt that the mod's rules did not adopt on their own: the user's two presses decide (logged as the
     // user's decision; a secret or privacy finding is never adopted, whatever is pressed)
@@ -874,6 +883,20 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             <Box key={`se-grant-${g.id}`} flexWrap="wrap" columnGap={1}>
               <Text dimColor wrap="wrap">{`${paneLine(g)} until ${new Date(g.exp).toISOString().slice(11, 16)} UTC`}</Text>
               <Button key={`se-revoke-${g.id}`} label="Revoke" onPress={revokeSelfEditPress(g.id)} />
+            </Box>
+          ))}
+        </Box>
+      ) : null
+
+    // ---- the user's standing delivery rules (deliverrule.ts): one grey line each, "overwrite plan.md in Downloads without asking (typed by you)", and Revoke ----
+    const dr = v?.deliverRules ?? []
+    const deliverRulesBlock =
+      dr.length > 0 ? (
+        <Box key="delivery-rules" flexDirection="column">
+          {dr.map(r => (
+            <Box key={`dr-${r.id}`} flexWrap="wrap" columnGap={1}>
+              <Text dimColor wrap="wrap">{r.line}</Text>
+              <Button key={`dr-revoke-${r.id}`} label="Revoke" onPress={revokeRulePress(r.id)} />
             </Box>
           ))}
         </Box>
@@ -1240,11 +1263,12 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     for (const n of looseNeeds) fixItems.push(needCard(n)) // (a script waiting, the desk's own model request: no thread card to carry them)
     const unreadGroups = cardless.filter(g => g.unread.length > 0)
     fixItems.push(...unreadGroups.map(inboxGroup)) // (messages from senders without a thread: the desk, the mod, an unknown id; each group says "N unread")
-    const standN = (stand?.sent.length ?? 0) + (stand?.grants.filter(g => !sentGrants.has(g.id)).length ?? 0) + (wr?.sent.length ?? 0) + (wr?.grants.filter(g => !wrSent.has(g.id)).length ?? 0) + (se?.grants.length ?? 0) + infoNotices.filter(n => !isHid(n)).length
+    const standN = (stand?.sent.length ?? 0) + (stand?.grants.filter(g => !sentGrants.has(g.id)).length ?? 0) + (wr?.sent.length ?? 0) + (wr?.grants.filter(g => !wrSent.has(g.id)).length ?? 0) + (se?.grants.length ?? 0) + dr.length + infoNotices.filter(n => !isHid(n)).length
     const standItems: any[] = [
       standingBlock,
       writtenBlock,
       selfEditBlock,
+      deliverRulesBlock,
       ...infoNotices.map(nt => {
         const hid = isHid(nt)
         return row(`own-${nt.key}`, '', undefined, `${short(nt.text, 160)}${hid ? ' (dismissed)' : ''}`, hid ? [] : [/^ownpr/.test(nt.key) ? <Button key={`own-revoke-${nt.key}`} label="Revoke" onPress={revokeOwnPress(nt)} /> : null, <Button key={`notice-dismiss-${nt.key}`} label="Dismiss" onPress={dismissLine([nt.dk])} />], hid)

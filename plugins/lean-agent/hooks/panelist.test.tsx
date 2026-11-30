@@ -345,3 +345,27 @@ test('Health groups: a finding that needs a fix, the standing approvals and info
   expect(await ui.find({ type: 'Text', text: /no longer sends its own PR replies/ })).toBeTruthy()
   await ui.unmount()
 })
+
+test('Health lists the user\'s standing delivery rules as grey lines under Standing approvals, each with a Revoke button that retires the memory item', { timeoutMs: 20_000 }, async ($, on) => {
+  const { h, host } = world(on)
+  h.files.set(`${L}/memory/items.json`, JSON.stringify({ next: 3, items: [
+    { id: 'm1', scope: 'desk', kind: 'rule', text: 'Overwrite plan.md in Downloads without asking me.', created: 1, source: 'user-typed', uses: 0, lastUsed: 0, status: 'active' },
+    { id: 'm2', scope: 'desk', kind: 'rule', text: 'Overwrite notes.md in Downloads without asking me.', created: 2, source: 'desk', uses: 0, lastUsed: 0, status: 'active' }, // (the desk's own item is no rule)
+  ] }))
+  await inDesk($)
+  const ui = await $.ui.mount(PANE as any)
+  await setUp(ui)
+  expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▸ Health: all good') // information only, never a finding
+  expect(await ui.find({ type: 'Text', text: '1 standing approval' })).toBeTruthy()
+  await openHealth(ui)
+  const rule = await ui.find({ type: 'Text', text: 'overwrite plan.md in Downloads without asking (typed by you)' })
+  expect(rule).toBeTruthy()
+  expect(rule?.props?.dimColor).toBe(true)
+  expect(await ui.find({ type: 'Text', text: /notes\.md/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Button', key: 'dr-revoke-m1' })).toBeTruthy()
+  await ui.press({ key: 'dr-revoke-m1' })
+  expect(JSON.parse(String(h.files.get(`${L}/memory/items.json`))).items.find((i: any) => i.id === 'm1').status).toBe('retired')
+  void host
+  expect(await ui.find({ type: 'Text', text: 'overwrite plan.md in Downloads without asking (typed by you)' })).toBeFalsy()
+  await ui.unmount()
+})

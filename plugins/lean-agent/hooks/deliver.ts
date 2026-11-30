@@ -16,6 +16,7 @@ import { feedbackConfig, wantsFolder } from './feedbackdest'
 import { VERSION_LINE, draftBanner, readChangelog, stampVersion } from './draftnote'
 import { readJson } from './state'
 import { fileSha, hhmm, keepBackup, readLedger, recordDelivery, short } from './deliverledger'
+import { ruleFor, ruleLine } from './deliverrule'
 
 // the installed plugin version ('' when unknown): what a draft is compared with (draftnote.ts)
 const installedOf = async (h: Host, root: string | undefined): Promise<string> => (root ? String((await readJson<{ version?: string }>(h, `${root}/.claude-plugin/plugin.json`, {}).catch(() => ({}) as { version?: string })).version ?? '') : '')
@@ -95,7 +96,24 @@ export const overwriteQuestion = (thread: string, name: string, label: string, b
     { label: NO_LABEL, description: 'Nothing is copied' },
   ],
 })
-const OVERWRITE_WORD = /(?<![\w-])overwrite(?![\w-])/i
+// 1.0.37: the typed word counts only as the FIRST word of the user's message ("overwrite", "Overwrite it", "overwrite - and also ..."); "overwrite" in the middle of a longer
+// sentence ("I would not overwrite this") and the remember command that merely holds the word are not the answer
+const OVERWRITE_WORD = /^\s*["'`“‘]?overwrite(?![\w-])/i
+// the question as the desk is told to ask it: the options one per line "- Label: description" (the typed-word hint is a separate last line, never part of a description)
+const optionLines = (q: { options: { label: string; description: string }[] }): string => q.options.map(o => `- ${o.label}: ${o.description}`).join('\n')
+const TYPED_HINT = 'You may also type "overwrite" (first word of your message).'
+const askText = (head: string, q: { question: string; options: { label: string; description: string }[] }, hint = ''): string =>
+  `${head}with AskUserQuestion, question ${JSON.stringify(q.question)}, options exactly (Label: description), one per line:\n${optionLines(q)}\nThen call deliver again. Nothing was copied${hint ? `\n${hint}` : ''}`
+type Pend = { thread: string; file: string; to: string; name?: string; over?: boolean; ts?: number }
+// the questions the desk was told to ask and nobody answered yet (30 minutes)
+async function pendingList(h: Host, now: number): Promise<Pend[]> {
+  const raw = await h.store.get(PENDING).catch(() => null)
+  return (Array.isArray(raw) ? raw : []).filter((p: any) => p && threadOk(p.thread) && typeof p.file === 'string' && typeof p.to === 'string' && (typeof p.ts !== 'number' || now - p.ts <= OK_TTL_MS)) as Pend[]
+}
+async function dropPending(h: Host, thread: string, file: string, to: string): Promise<void> {
+  const raw = await h.store.get(PENDING).catch(() => null)
+  if (Array.isArray(raw)) await h.store.set(PENDING, raw.filter((p: any) => !(p?.thread === thread && p?.file === file && p?.to === to))).catch(() => undefined)
+}
 
 // ---- a FEEDBACK DRAFT for the configured feedback folder (1.0.33; field: "no way for the desk to copy feedback drafts to the user's folder when threads do not work") --------------------------------
 // No thread is needed: `deliver` {file} (tN left out, or any tN) copies ONE file the mod itself wrote (~/.lean-agent/feedback-drafts, ~/.lean-agent/feedback-export), or a thread's scratch file named as
@@ -248,8 +266,17 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
       const oKey = OVER_KEY(keyOf(thread, real, target))
       const oAt = Number(await h.store.get(oKey).catch(() => 0))
       const usedTs = Number(await h.store.get(OVER_USED).catch(() => 0)) || 0 // a typed word allows ONE overwrite: the prompt it was in is spent after that
-      const typed = [...(await recentPrompts(h))].reverse().find(p => p.ts > usedTs && now - p.ts <= OK_TTL_MS && OVERWRITE_WORD.test(p.text) && (p.text.length <= 40 || p.text.includes(name)))
-      if ((oAt > 0 && now - oAt <= OK_TTL_MS) || typed) {
+      // the typed word answers the one pending overwrite question; with other questions pending it must be one of them, so a file nobody asked about is not covered by it
+      const pendOver = (await pendingList(h, now)).filter(p => p.over === true)
+      const asked = pendOver.some(p => p.thread === thread && p.file === real && p.to === (i.to ?? ''))
+      const typed = pendOver.length === 0 || asked ? [...(await recentPrompts(h))].reverse().find(p => p.ts > usedTs && now - p.ts <= OK_TTL_MS && OVERWRITE_WORD.test(p.text)) : undefined
+      // a USER-TYPED standing rule (deliverrule.ts) for this file: the mod's own unedited delivery (its sha equals the ledger's) is replaced without the question
+      const rule = await ruleFor(h, home, thread, name, dest)
+      const own = !!mine && mine.sha256 === old.sha
+      const answeredOver = oAt > 0 && now - oAt <= OK_TTL_MS
+      const viaRule = !!rule && own && !answeredOver && !typed && !answered // (the user's own answer, a typed word or "Save as a new copy" decides before a standing rule does)
+      const ruleNote = rule && !own ? `; your standing rule ${rule.id} (${ruleLine(rule)}) did not apply: ${mine ? `${name} was edited since the last delivery (the ledger has sha ${short(mine.sha256)}, the file has ${short(old.sha)})` : `${name} is not a delivery the mod recorded for ${thread}`}. Asking instead` : ''
+      if (answeredOver || typed || viaRule) {
         const keep = await keepBackup(h)
         const bak = `${target}.bak`
         const run = (argv: string[]) => h.process.run(argv, { timeoutMs: 60_000 }).catch((e: unknown) => ({ exitCode: 1, stdout: '', stderr: String((e as Error)?.message ?? e) }))
@@ -266,22 +293,25 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
         if (typed) await h.store.set(OVER_USED, typed.ts).catch(() => undefined)
         const nt = await fileSha(h, target)
         await recordDelivery(h, home, thread, { path: target, sha256: nt?.sha ?? src.sha, size: nt?.size ?? src.size, at: now, source: real })
-        await logHistory(h, thread, { kind: 'delivered', file: real, to: target, by: typed ? 'your typed word overwrite' : 'your answer Overwrite', overwrote: true })
-        return { ok: true, text: `overwrote ${target} (${mine && mine.sha256 === old.sha ? "it was the mod's own earlier delivery" : mine ? 'it had been edited since the mod delivered it' : 'it was not a recorded delivery'}; sha ${short(old.sha)} -> ${short(src.sha)}; ${keep ? `the old file is kept as ${bak}` : 'no backup kept: deliver.keepBackup is false'}). Tell the user the full path in one line` }
+        await dropPending(h, thread, real, i.to ?? '')
+        const by = answeredOver ? 'your answer Overwrite' : typed ? 'your typed word overwrite' : `your standing rule ${rule!.id}`
+        await logHistory(h, thread, { kind: 'delivered', file: real, to: target, by, overwrote: true })
+        const open = pendOver.filter(p => !(p.thread === thread && p.file === real && p.to === (i.to ?? ''))).map(p => baseName(p.name ?? p.file))
+        return { ok: true, text: `overwrote ${target} (${by}; ${own ? "it was the mod's own earlier delivery" : mine ? 'it had been edited since the mod delivered it' : 'it was not a recorded delivery'}; sha ${short(old.sha)} -> ${short(src.sha)}; ${keep ? `the old file is kept as ${bak}` : 'no backup kept: deliver.keepBackup is false'})${open.length ? `. It applied to ${name}; the question for ${open.join(', ')} is still open` : ''}. Tell the user the full path in one line` }
       }
       if (!answered) { // (an answer "Save as a new copy" = answered: the copy below)
         const q = overwriteQuestion(thread, name, dest.label, await keepBackup(h))
         const prev = await h.store.get(PENDING).catch(() => null)
-        await h.store.set(PENDING, [...(Array.isArray(prev) ? prev : []).filter((p: any) => !(p?.thread === thread && p?.file === real && p?.to === (i.to ?? ''))), { thread, file: real, to: i.to ?? '', over: true, ...(i.name ? { name: i.name } : {}) }].slice(-5)).catch(() => undefined)
-        return { ok: false, text: `${status}; the file to deliver has another sha (${short(src.sha)}). Ask with AskUserQuestion, question ${JSON.stringify(q.question)}, options exactly: ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}. The user may also type "overwrite". Then call deliver again. Nothing was copied`, data: { ask: q, targetState: mine && mine.sha256 === old.sha ? 'own' : mine ? 'edited' : 'foreign' } }
+        await h.store.set(PENDING, [...(Array.isArray(prev) ? prev : []).filter((p: any) => !(p?.thread === thread && p?.file === real && p?.to === (i.to ?? ''))), { thread, file: real, to: i.to ?? '', over: true, ts: now, ...(i.name ? { name: i.name } : {}) }].slice(-5)).catch(() => undefined)
+        return { ok: false, text: askText(`${status}; the file to deliver has another sha (${short(src.sha)})${ruleNote}. Ask `, q, TYPED_HINT), data: { ask: q, targetState: own ? 'own' : mine ? 'edited' : 'foreign' } }
       }
     }
   }
   if (!words && !answered) {
     const q = deliverQuestion(thread, name, dest.label)
     const prev = await h.store.get(PENDING).catch(() => null)
-    await h.store.set(PENDING, [...(Array.isArray(prev) ? prev : []).filter((p: any) => !(p?.thread === thread && p?.file === real && p?.to === (i.to ?? ''))), { thread, file: real, to: i.to ?? '', ...(i.name ? { name: i.name } : {}) }].slice(-5)).catch(() => undefined) // what the desk asked about: the answer is bound to it
-    return { ok: false, text: `no written instruction from the user names ${dest.label} (or says "save" / "put it in"): ask with AskUserQuestion, question ${JSON.stringify(q.question)}, options exactly: ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}. Then call deliver again. Nothing was copied`, data: { ask: q } }
+    await h.store.set(PENDING, [...(Array.isArray(prev) ? prev : []).filter((p: any) => !(p?.thread === thread && p?.file === real && p?.to === (i.to ?? ''))), { thread, file: real, to: i.to ?? '', ts: now, ...(i.name ? { name: i.name } : {}) }].slice(-5)).catch(() => undefined) // what the desk asked about: the answer is bound to it
+    return { ok: false, text: askText(`no written instruction from the user names ${dest.label} (or says "save" / "put it in"): ask `, q), data: { ask: q } }
   }
   const final = await freeName(h, dest.folder, name)
   if (!final) return { ok: false, text: `${dest.label} already holds ${name} and 98 numbered copies: refused` }
@@ -292,6 +322,7 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
     return { ok: false, text: /operation not permitted|permission denied|EPERM|EACCES/i.test(bad) ? eperm(dest.label) : `copy to ${dest.label} failed: ${bad.trim().slice(0, 160) || `exit ${r.exitCode}`}` }
   }
   await h.store.set(OK_KEY(key), null).catch(() => undefined)
+  await dropPending(h, thread, real, i.to ?? '')
   if (src) await recordDelivery(h, home, thread, { path: to, sha256: src.sha, size: src.size, at: now, source: real })
   await logHistory(h, thread, { kind: 'delivered', file: real, to, by: words ? 'your written words' : 'your answer', ...(words ? { quote: words.text.replace(/\s+/g, ' ').slice(0, 120) } : {}) })
   return { ok: true, text: `copied ${baseName(real)} to ${to}${final !== name ? ` (${name} existed: nothing was overwritten)` : ''}${words ? ` (your words: "${words.text.replace(/\s+/g, ' ').slice(0, 80)}")` : ''}. Tell the user the full path in one line` }
@@ -319,10 +350,11 @@ export async function bindDeliverAnswers(h: Host, questions: unknown, answers: u
       if (!('folder' in dest) || !name) continue
       const canon = isOver ? overwriteQuestion(p.thread, name, dest.label, await keepBackup(h)) : deliverQuestion(p.thread, name, dest.label)
       const opts = Array.isArray(q.options) ? (q.options as { label?: unknown; description?: unknown }[]) : []
-      if (text !== canon.question || q.multiSelect === true || opts.length !== canon.options.length || !canon.options.every((c, n) => opts[n]?.label === c.label && opts[n]?.description === c.description)) continue
+      // 1.0.37: the LABELS decide, whatever description text the desk pasted (in the field it appended the typed-word hint to the last description and the answer was not accepted)
+      if (text !== canon.question || q.multiSelect === true || opts.length !== canon.options.length || [...opts.map(o => o?.label)].sort().join('\n') !== [...canon.options.map(c => c.label)].sort().join('\n')) continue
       const a = given && typeof given[text] === 'string' ? (given[text] as string).trim() : ''
       const realFile = await realPath(h, norm(p.file))
-      const typedOver = OVERWRITE_WORD.test(a) && a.length <= 60 && ![SAVE_LABEL, NO_LABEL, COPY_LABEL].includes(a) // "Other": the user typed "overwrite" (field: they did, and deliver offered no such option)
+      const typedOver = OVERWRITE_WORD.test(a) && ![SAVE_LABEL, NO_LABEL, COPY_LABEL, OVERWRITE_LABEL].includes(a) // "Other": the user typed a message that STARTS with "overwrite" (any length: "overwrite - and also ...")
       const again = `call lean_thread deliver again with the same tN, file, to and name`
       if (isOver) {
         if (a === OVERWRITE_LABEL || typedOver) {

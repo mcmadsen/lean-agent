@@ -84,7 +84,7 @@ test('the human\'s answer to the canonical question allows that one copy; a bent
   const asked = [{ question: q.question, options: q.options }]
   await bindDeliverAnswers(s.host, asked, { [q.question]: 'Do not save' })
   await bindDeliverAnswers(s.host, asked, { [q.question]: 'yes' })
-  await bindDeliverAnswers(s.host, [{ question: q.question, options: [{ ...q.options[0], description: 'everything' }, q.options[1]] }], { [q.question]: 'Save it' })
+  await bindDeliverAnswers(s.host, [{ question: q.question, options: [{ ...q.options[0], label: 'Save everything' }, q.options[1]] }], { [q.question]: 'Save it' }) // (1.0.37: a bent LABEL; the description text is not compared)
   await bindDeliverAnswers(s.host, [{ question: 'Save evil.md (from t5) to Downloads?', options: q.options }], { 'Save evil.md (from t5) to Downloads?': 'Save it' })
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(false)
   const notes = await bindDeliverAnswers(s.host, asked, { [q.question]: 'Save it' })

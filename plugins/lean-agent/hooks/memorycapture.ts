@@ -7,6 +7,7 @@ import { isHumanPrompt } from './humanprompts'
 import { harnessProblem, typedText } from './harnesstext'
 import { addItem, flat, memConfig, mutate, readItems, TEXT_MAX, visible } from './memory'
 import type { Ctx, Item } from './memory'
+import { parseDeliverRule, remindsDeliver } from './deliverrule'
 import type { Host } from './state'
 
 const EXPLICIT = /\b(remember\b|from now on|going forward|(?:don'?t|do not|never)\b[^.!?\n]{0,80}\bagain\b|always\b|never\b)/i
@@ -48,9 +49,9 @@ export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, 
         if (mode !== 'soft') out.push(`[lean-agent] not remembered: ${text.length} characters, the limit is ${TEXT_MAX}. Tell the user in one line to say it shorter with /lean-agent:remember <text>`)
         return
       }
-      const o = await addItem(h, home, { text, source: 'user-typed', status: mode === 'soft' ? 'candidate' : 'active', viaCommand: mode === 'command', auto: mode !== 'command', ...(mode === 'soft' && ctx.role === 'desk' ? { scope: 'desk' } : {}), ...(mode === 'soft' ? { kind: 'correction' } : {}) }, ctx)
+      const o = await addItem(h, home, { text, source: 'user-typed', status: mode === 'soft' ? 'candidate' : 'active', viaCommand: mode === 'command', auto: mode !== 'command', ...((mode === 'soft' || (mode === 'command' && parseDeliverRule(text))) && ctx.role === 'desk' ? { scope: 'desk' } : {}), ...(mode === 'soft' ? { kind: 'correction' } : {}) }, ctx)
       if (!o.ok) {
-        if (o.ask) out.push(`[lean-agent] memory: "${text}" was not stored yet: ${o.text}. Ask the user, then lean_memory add with that scope`)
+        if (o.ask) out.push(`[lean-agent] memory: "${text}" was not stored yet: ${o.text}. Ask the user, then lean_memory add with that scope${mode === 'command' && remindsDeliver(text) ? `. For deliver: ${remindsDeliver(text)}` : ''}`)
         else if (mode !== 'soft') out.push(`[lean-agent] ${o.text}`)
         return
       }
@@ -60,7 +61,9 @@ export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, 
         out.push(`[lean-agent] not remembered automatically: "${text}" would loosen a safety rule (permissions, approvals, pushes, sends); ${o.id} is only a candidate. Tell the user in one line: it is kept only with /lean-agent:remember <text> typed by them`)
         return
       }
-      out.push(o.text.startsWith('already remembered') ? `[lean-agent] ${o.text}` : `[lean-agent] remembered: ${text} (${undo(o.id!, ctx)}). Tell the user in one line`)
+      // 1.0.37: the command says what a delivery rule will do, or that the text has no effect on deliver (deliverrule.ts)
+      const del = mode === 'command' ? remindsDeliver(text) : ''
+      out.push(o.text.startsWith('already remembered') ? `[lean-agent] ${o.text}${del ? `. For deliver: ${del}` : ''}` : `[lean-agent] remembered: ${text} (${undo(o.id!, ctx)})${del ? `. For deliver: ${del}` : ''}. Tell the user in one line`)
     }
     if (command !== undefined) {
       if (command) await one(command, 'command')
