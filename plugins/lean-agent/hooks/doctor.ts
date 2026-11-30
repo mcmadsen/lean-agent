@@ -6,6 +6,7 @@ import { trustFolder } from './threads'
 import { withFolderLock } from './folderlock'
 import { DESK_DEFAULT, deskChoice, deskModelConfigured, hasAdditionalDirectory, mergeAdditionalDirectory, mergeModelSettings, readModelSettings } from './models'
 import { mergeDeskSettingsFile } from './leantools'
+import { deskBaselineRow, fixDeskBaseline } from './deskbaseline'
 import { setNotice } from './notices'
 import { deskModelStatus } from './deskmodel'
 import { worktreeProjects } from './projects'
@@ -119,6 +120,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   lines.push(opened ? 'desk can open files in ~/.lean-agent' : 'desk .claude/settings.json does not parse: ~/.lean-agent not added to the desk\'s folders, fix the file by hand')
   const slim = await mergeDeskSettingsFile(h, `${deskDir(home)}/.claude/settings.json`)
   lines.push(slim ? 'desk tools: the built-ins strict mode cannot allow are removed from its tool list' : 'desk .claude/settings.json does not parse: tool list not trimmed')
+  lines.push(await fixDeskBaseline(h).catch(e => `desk static baseline not written (${String((e as Error)?.message ?? e).slice(0, 100)})`)) // deskbaseline.ts: holds when the plugin's server is gone
   const trusted = await trustFolder(h, deskDir(home))
   lines.push(trusted ? 'desk folder trusted (real path)' : '~/.claude.json does not parse: desk folder not trusted, accept the dialog once')
   lines.push(...(await guardParents(h).catch(() => [] as string[]))) // a stale 0.45 guide above the thread folders moves aside
@@ -190,6 +192,8 @@ export async function check(h: Host, root: string): Promise<string[]> {
   if (live) row(!live.bad, `desk session model: ${live.text}${live.bad ? '; lean_doctor fix tries the pin again' : ''}`)
   const access = await hasAdditionalDirectory(h, `${deskDir(home)}/.claude/settings.json`, leanDir(home))
   row(access, access ? 'desk can open files in ~/.lean-agent' : 'desk cannot open files in ~/.lean-agent (the app says "outside this session\'s folders"): ~/.lean-agent is missing from the desk settings permissions.additionalDirectories')
+  const base = await deskBaselineRow(h).catch(() => null) // deskbaseline.ts: the static read-only limit that holds without the plugin
+  if (base) row(base.ok, base.text)
   // the desk's restart limit (1.0.33): the configured one, and what the model's real window makes of it (never more than 90% of the window)
   row(true, await deskLimitText(h))
   // the desk's last compaction (deskcompact.ts): a veto or a failure is shown with its reason

@@ -6,7 +6,7 @@
 //     sits in a `desk:` segment of a line, or anywhere on a line headed `(desk)` / `(desk or thread)` / `(desk; ...)` outside a
 //     `thread:` segment. The commands are written to skills-desk-commands.ts (node cannot load guard.ts); skills-roles.test.ts
 //     runs them through deskBashOk, and this script fails when that file is stale (`node skills-contract.mjs --write` refreshes it).
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -105,6 +105,10 @@ for (const f of readdirSync(`${root}/commands`).filter(n => n.endsWith('.md'))) 
   const [head, ...body] = readFileSync(`${root}/commands/${f}`, 'utf8').split('\n---\n')
   if (!/^description:\s*\S.+$/m.test(head)) fail(`commands/${f}: needs a one-line description`)
   if (/\$ARGUMENTS/.test(body.join('\n')) && !/^argument-hint:\s*\S/m.test(head)) fail(`commands/${f}: takes $ARGUMENTS, so it needs an argument-hint`)
+  // 1.0.39: the app logs `Skipping legacy command "lean-agent:<name>" - name collides with skills/ entry` at every plugin scan and drops the command:
+  // a skill is already `/lean-agent:<name>`, so a command of the same name is a duplicate (the skill carries the text, the arguments and the direct call)
+  const same = f.replace(/\.md$/, '')
+  if (existsSync(`${root}/skills/${same}/SKILL.md`)) fail(`commands/${f}: a skill of the same name exists (skills/${same}): the app skips the command ("name collides with skills/ entry"). Delete the command file; the skill is /lean-agent:${same} already`)
 }
 //  6. the review thread's brief template names the skill every review runs through
 if (!/lean-agent:review/.test(readFileSync(`${root}/templates/review-brief.md`, 'utf8'))) fail('templates/review-brief.md must name lean-agent:review')

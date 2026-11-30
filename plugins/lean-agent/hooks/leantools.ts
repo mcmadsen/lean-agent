@@ -9,7 +9,7 @@
 //   mergeSettings(base, fragment) the fragment merged into an existing settings object (deny lists united, env merged, nothing else touched)
 //
 // The thread settings writer lives in threads.ts: add `leanThreadSettings` there (see the README "Fixed overhead").
-import { DESK_MOD_TOOLS, DESK_TOOLS } from './guard'
+import { DESK_MOD_TOOLS, DESK_PLAN_TOOLS, DESK_TOOLS } from './guard'
 import { nameMatches, serverOf } from './profile'
 import { atomicWrite, dirOf, mkdirp } from './state'
 import type { Host } from './state'
@@ -95,7 +95,7 @@ export async function mergeDeskSettingsFile(h: Host, path: string): Promise<bool
   }
   await mkdirp(h, dirOf(path))
   const merged = mergeSettings(cur, deskSettings())
-  merged.permissions.deny = merged.permissions.deny.filter((x: string) => !DESK_MOD_TOOLS.includes(x)) // an older file denied SendMessage: the mod's direct delivery needs it
+  merged.permissions.deny = merged.permissions.deny.filter((x: string) => !DESK_MOD_TOOLS.includes(x) && !DESK_PLAN_TOOLS.includes(x)) // an older file denied SendMessage (the mod's direct delivery needs it) and, until 1.0.38, the plan tools (the app's instructions require them)
   await atomicWrite(h, path, JSON.stringify(merged, null, 2) + '\n')
   return true
 }
