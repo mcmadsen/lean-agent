@@ -9,7 +9,7 @@
 // The main checkout, a project's own folder and the current session's folder are never candidates. `confirm` removes exactly the SAFE ones with
 // `git worktree remove` (never --force: git itself refuses a dirty or locked one), keeps every branch, drops the registry entries.
 import { ANALYSE_CAP, DU_MS, GIT_MS, clearHeavyCache, fromCache, toCache } from './heavy'
-import { findOrphans, gb, orphanLines, refreshSpace, removeOrphan } from './worktreespace'
+import { findOrphans, gb, orphanLines, refreshSpace, removeOrphan, scanFolder } from './worktreespace'
 import type { Orphan, OrphanScan } from './worktreespace'
 import { runGet } from './forgeget'
 import { parseOrigin } from './prhost'
@@ -399,8 +399,18 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
   // orphan folders (no repository knows them): only the SAFE-ORPHAN ones, one `rm -rf` of that exact folder each after its own checks (worktreespace.ts removeOrphan)
   const orphGone: string[] = []
   const orphFail: string[] = []
+  const minDays = o.minDays ?? (await pruneConfig(h, home)).minDays
+  // right before each `rm` (the git removals above can take a while): untouched for minDays still, and no running session in it now
+  const recheck = async (folder: string, real: string): Promise<string | null> => {
+    const sc = await scanFolder(h, folder)
+    const idle = sc.newestMs > 0 ? ((await h.clock.now()) - sc.newestMs) / DAY : Infinity
+    if (minDays > 0 && idle < minDays) return `touched ${idle < 0 ? 0 : idle.toFixed(1)} d ago since the analysis (rule: ${minDays} d)`
+    const ss = await runningSessions(h)
+    if (!ss) return 'running sessions unknown'
+    return ss.some(s => s.cwd === folder || s.cwd === real || s.cwd.startsWith(`${real}/`) || s.cwd.startsWith(`${folder}/`)) ? 'a running session is in it now' : null
+  }
   for (const x of a.orphans.filter(x => x.verdict === 'safe-orphan')) {
-    const r = await removeOrphan(h, x, { listed: a.listed, registered: a.registered })
+    const r = await removeOrphan(h, x, { listed: a.listed, registered: a.registered, recheck })
     if (r.ok) orphGone.push(r.text)
     else orphFail.push(r.text)
   }

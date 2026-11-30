@@ -3,8 +3,8 @@
 // Everything here is BOUNDED and read-only except removeOrphan, which only runs behind the typed-order gate of the worktree prune (worktreeprune.ts):
 //   - an orphan is looked at with one `du -sk` (DU_MS) and a walk of at most SCAN_ENTRIES directory entries (fs.list: the newest mtime, a file count);
 //     at most ANALYSE_CAP orphans per call, the rest is counted ("not analysed: N more");
-//   - the sizes of the big folders are computed ONLY by refreshSpace (an explicit doctor step, or one unawaited kick at the desk's start), at most hourly
-//     (the top-level sizes once a day), and written to ~/.lean-agent/space.json; the Health card and the doctor read that file and never compute.
+//   - the sizes of the big folders are computed ONLY by refreshSpace (an explicit doctor step, never at a session's start), at most hourly (the
+//     top-level sizes once a day, within a 30 s budget), and written to ~/.lean-agent/space.json; the Health card and the doctor read that file and never compute.
 //   - removeOrphan deletes ONE folder: its name is checked, the folder is no symlink, its real path is exactly <worktrees>/<project>/<name> under the real
 //     worktrees folder, and it is still no linked worktree and no registry entry. `rm -rf -- <real path>`; nothing else.
 import { ANALYSE_CAP, DU_MS, fromCache, toCache } from './heavy'
@@ -15,6 +15,7 @@ export const SCAN_ENTRIES = 400 // directory entries looked at per orphan folder
 export const SCAN_DIRS = 60 // directories listed per orphan folder
 export const SPACE_TTL_MS = 3_600_000 // the worktrees size: at most hourly
 export const DAILY_MS = 86_400_000 // the other top-level sizes: once a day
+export const REFRESH_BUDGET_MS = 30_000 // all the `du` of the other top-level folders in one refresh
 export const DU_BIG_MS = 15_000 // `du` of a folder that can hold dozens of GB (one per refresh, never on a hot path)
 export const SPACE_FILE = (home: string) => `${leanDir(home)}/space.json`
 export const worktreesRoot = (home: string) => `${leanDir(home)}/worktrees`
@@ -67,9 +68,13 @@ export async function scanFolder(h: Host, root: string): Promise<{ entries: numb
 
 // is this folder a linked worktree? Its `.git` is a FILE `gitdir: <repo>/.git/worktrees/<name>` and that folder exists. null = nothing says it is.
 // alive = the admin folder exists and names THIS folder; copy = it exists but names another folder (the folder was copied); gone = it does not exist
-export async function gitdirOf(h: Host, folder: string): Promise<{ state: 'none' | 'gone' | 'alive' | 'copy'; gitdir?: string }> {
+// clone = its `.git` is a FOLDER: a repository of its own (a clone somebody keeps there, with history nothing else holds): never an orphan, never removed
+export async function gitdirOf(h: Host, folder: string): Promise<{ state: 'none' | 'gone' | 'alive' | 'copy' | 'clone'; gitdir?: string }> {
   const t = await h.fs.read(`${folder}/.git`).catch(() => null)
-  if (typeof t !== 'string') return { state: 'none' } // no .git file (or a .git folder: a clone, not a linked worktree: the registry / list decides)
+  if (typeof t !== 'string') {
+    const dot: any = await h.fs.stat(`${folder}/.git`).catch(() => null)
+    return { state: dot && dot.kind === 'dir' ? 'clone' : 'none' }
+  }
   const m = /^gitdir:\s*(.+)$/m.exec(t)
   const gitdir = m?.[1]?.trim()
   if (!gitdir || !abs(gitdir)) return { state: 'none' }
@@ -120,8 +125,8 @@ export async function findOrphans(h: Host, o: OrphanOpts): Promise<OrphanScan> {
       continue
     }
     const g = await gitdirOf(h, f.path)
-    if (g.state === 'alive') {
-      linked++ // git's own admin folder names this folder: a worktree (of a repository the mod may not know), never an orphan
+    if (g.state === 'alive' || g.state === 'clone') {
+      linked++ // git's own admin folder names this folder: a worktree (of a repository the mod may not know); a clone is a repository of its own: never an orphan
       continue
     }
     orphanOf.push({ f, real, why: g.state === 'none' ? 'no .git file' : g.state === 'gone' ? `its gitdir is gone (${g.gitdir})` : `a copy: its .git belongs to another worktree (${g.gitdir})` })
@@ -178,7 +183,8 @@ export function orphanLines(scan: OrphanScan, home: string): string[] {
 
 // ---- the removal (behind the typed-order gate only) ----------------------------------------------------------------------------------------
 // One folder: `rm -rf -- <real path>` after every check. Returns the reason it refused, or the removed size.
-export async function removeOrphan(h: Host, o: Orphan, ctx: { listed: ReadonlySet<string>; registered: ReadonlySet<string> }): Promise<{ ok: boolean; text: string }> {
+// ctx.recheck (the confirm form): asked right before the `rm`, it says why NOT (the folder was touched, or a session is in it, since the analysis) or null
+export async function removeOrphan(h: Host, o: Orphan, ctx: { listed: ReadonlySet<string>; registered: ReadonlySet<string>; recheck?: (folder: string, real: string) => Promise<string | null> }): Promise<{ ok: boolean; text: string }> {
   const home = await homeDir(h)
   const label = `${o.project}/${o.name}`
   if (!NAME.test(o.project) || !NAME.test(o.name) || o.name === '.' || o.name === '..' || o.project === '..') return { ok: false, text: `${label}: not removed (the name is no plain folder name)` }
@@ -190,9 +196,13 @@ export async function removeOrphan(h: Host, o: Orphan, ctx: { listed: ReadonlySe
   const real = await realPath(h, path)
   if (real !== `${rootReal}/${o.project}/${o.name}`) return { ok: false, text: `${label}: not removed (its real path ${real} is not exactly ${rootReal}/${o.project}/${o.name}: a link inside the path)` }
   if (ctx.listed.has(real) || ctx.registered.has(real)) return { ok: false, text: `${label}: not removed (git or worktrees.json knows it as a worktree now)` }
-  if ((await gitdirOf(h, path)).state === 'alive') return { ok: false, text: `${label}: not removed (its .git points at a live worktree admin folder: git knows it)` }
-  const r = await h.process.run(['rm', '-rf', '--', real], { timeoutMs: 120_000 }).catch(() => ({ exitCode: 1, stdout: '', stderr: 'rm did not run' }))
-  if (r.exitCode !== 0) return { ok: false, text: `${label}: rm failed (${String(r.stderr ?? '').replace(/\s+/g, ' ').slice(0, 100) || `exit ${r.exitCode}`})` }
+  const g = (await gitdirOf(h, path)).state
+  if (g === 'alive') return { ok: false, text: `${label}: not removed (its .git points at a live worktree admin folder: git knows it)` }
+  if (g === 'clone') return { ok: false, text: `${label}: not removed (its .git is a folder: a repository of its own, not a leftover worktree)` }
+  const why = ctx.recheck ? await ctx.recheck(path, real).catch(() => 'the recheck did not answer') : null
+  if (why) return { ok: false, text: `${label}: not removed (${why})` }
+  const r = await h.process.run(['rm', '-rf', '--', real], { timeoutMs: 120_000 }).catch(() => ({ exitCode: 1, stdout: '', stderr: 'rm did not finish' }))
+  if (r.exitCode !== 0) return { ok: false, text: `${label}: rm failed (${String(r.stderr ?? '').replace(/\s+/g, ' ').slice(0, 100) || `exit ${r.exitCode}`}); the folder may be partly removed: run it again` }
   return { ok: true, text: `${label} (${o.kb === undefined ? 'size unknown' : gb(o.kb)})` }
 }
 
@@ -234,8 +244,9 @@ export async function refreshSpace(h: Host, counts: { worktrees: number; orphans
       const lean = leanDir(home)
       const folders: Space['folders'] = []
       const ledgers: Space['ledgers'] = []
+      const t0 = Date.now() // one budget for all the `du` of this refresh: a step must not wait for minutes (the rest is measured at the next daily refresh)
       for (const en of (await h.fs.list(lean).catch(() => [])).slice(0, 60) as any[]) {
-        if (en.kind === 'dir' && en.name !== 'worktrees' && !en.isLink && folders.length < 20) {
+        if (en.kind === 'dir' && en.name !== 'worktrees' && !en.isLink && folders.length < 20 && Date.now() - t0 < REFRESH_BUDGET_MS) {
           const kb = await duKb(h, `${lean}/${en.name}`, DU_BIG_MS)
           if (kb !== undefined) folders.push({ name: en.name, kb })
         } else if (en.kind === 'file' && /^ledger.*\.jsonl$/.test(en.name)) {

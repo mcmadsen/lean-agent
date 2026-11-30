@@ -11,6 +11,7 @@ export const KEEP_SESSIONS = 20
 export const WRITE_EVERY_MS = 60_000
 export const TICK_MS = 1_000
 export const KEEP_PHASE_MS = 50
+export const SUSPEND_MS = 5 * 60_000 // a tick this late (5 minutes) is the machine asleep, not the process busy: not counted
 
 type Entry = { sid: string; at: number; phases: Record<string, number>; maxLoopGapMs: number; maxLoopGapAt: number; worktrees: number; heartbeat: number }
 const cur = { phases: {} as Record<string, number>, maxGap: 0, maxGapAt: 0, last: 0, dirty: false, wroteAt: 0, startedAt: 0 }
@@ -38,7 +39,8 @@ export function phaseDone(name: string, ms: number): void {
 
 // The 1 s tick: how late it came is how long the process was blocked. Returns the gap it saw (ms past the tick).
 export function loopTick(now = Date.now()): number {
-  const gap = cur.last ? Math.max(0, now - cur.last - TICK_MS) : 0
+  let gap = cur.last ? Math.max(0, now - cur.last - TICK_MS) : 0
+  if (gap > SUSPEND_MS) gap = 0 // a sleeping laptop or a paused machine is no busy mod
   cur.last = now
   if (gap > cur.maxGap) {
     cur.maxGap = Math.round(gap)
@@ -51,7 +53,7 @@ export function loopTick(now = Date.now()): number {
 // Writes the file when asked (force: the end of the session start) or when something changed and a minute has passed since the last write. Never throws.
 export async function flushStartup(h: Host, o: { sid: string; worktrees: () => Promise<number>; heartbeat: number; force?: boolean }): Promise<boolean> {
   try {
-    if (!o.sid) return false
+    if (!o.sid || (!o.force && !cur.dirty)) return false // (nothing changed: no clock read, no host call)
     const now = Number(await h.clock.now()) || Date.now()
     if (!o.force && (!cur.dirty || (cur.wroteAt && now >= cur.wroteAt && now - cur.wroteAt < WRITE_EVERY_MS))) return false
     cur.wroteAt = now

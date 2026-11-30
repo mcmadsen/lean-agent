@@ -330,3 +330,34 @@ test('findOrphans on its own: a bounded scan (400 entries) says capped; a missin
   const empty = world(0)
   expect((await findOrphans(empty.h.host, { home: '/h', listed: new Set(), registered: new Set(), minDays: 3, now: NOW, sessions: async () => [] })).orphans).toEqual([])
 })
+
+test('a clone (its .git is a FOLDER) under worktrees/ is no orphan and is never removed; a folder touched or entered after the analysis is not removed by the confirm', async () => {
+  const w = world(0, { orphans: 1 })
+  const h = w.h.host
+  w.h.files.set(`${WT}/acme/clone/.git/HEAD`, 'ref: refs/heads/main')
+  w.h.files.set(`${WT}/acme/clone/a.ts`, 'x')
+  w.h.mtimes.set(`${WT}/acme/clone`, NOW - 30 * DAY)
+  expect((await gitdirOf(h, `${WT}/acme/clone`)).state).toBe('clone')
+  const a = await analyseWorktrees(h, { forge: false })
+  expect(a.orphans.map(o => o.name)).toEqual(['orphan0']) // the clone is not listed
+  expect(a.folders).toEqual({ total: 2, linked: 1 })
+  const base = { project: 'acme', entries: 1, capped: false, newestMs: 1, verdict: 'safe-orphan' as const, why: 'x' }
+  const r = await removeOrphan(h, { ...base, name: 'clone', path: `${WT}/acme/clone` }, { listed: new Set(), registered: new Set() })
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain('a repository of its own')
+  expect(w.h.files.has(`${WT}/acme/clone/a.ts`)).toBe(true)
+})
+
+test('the confirm rechecks right before each rm: an orphan that is touched while the git removals run is kept', async () => {
+  const w = world(1, { orphans: 2 })
+  const prev = w.h.git.handler
+  w.h.git.handler = (a, c) => {
+    if (a[2] === 'worktree' && a[3] === 'remove') w.h.mtimes.set(`${WT}/acme/orphan0/b.ts`, NOW - 1000) // somebody works in orphan0 meanwhile
+    return prev(a, c)
+  }
+  await w.say('prune the worktrees')
+  const r = await pruneWorktreesFix(w.h.host)
+  expect(r.text).toContain('acme/orphan0: not removed (touched 0.0 d ago since the analysis (rule: 3 d))')
+  expect(w.h.files.has(`${WT}/acme/orphan0/b.ts`)).toBe(true)
+  expect(w.h.files.has(`${WT}/acme/orphan1/b.ts`)).toBe(false) // the other one was untouched: removed
+})

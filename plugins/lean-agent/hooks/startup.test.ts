@@ -23,6 +23,9 @@ test('phases under 50 ms are not kept, a repeat keeps the larger one; a tick tha
   expect(startupState()).toMatchObject({ maxLoopGapMs: 49_000, maxLoopGapAt: 1_052_000 })
   expect(loopTick(1_053_000)).toBe(0)
   expect(startupState().maxLoopGapMs).toBe(49_000) // the longest stays
+  // a machine that slept is no busy mod: a tick 20 minutes late is not a gap
+  expect(loopTick(1_053_000 + 20 * 60_000)).toBe(0)
+  expect(startupState().maxLoopGapMs).toBe(49_000)
 })
 
 test('startup.json: written at the start, then at most once a minute and only when something changed; the last 20 sessions; this session\'s row is replaced, not repeated', async () => {

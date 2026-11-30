@@ -1037,7 +1037,11 @@ async function ensureCommands($: any): Promise<void> {
 // The heartbeat (heartbeat.ts): at session start, then at most once per 30 s from the hooks that run anyway
 async function heartbeat($: any, event: string, force = false): Promise<void> {
   if (role.kind !== 'desk' && role.kind !== 'thread') return
-  await beat(hostOf($), { sid: lastSid, role: role.kind, cwd, version: VERSION, event, force })
+  try {
+    await beat(hostOf($), { sid: lastSid, role: role.kind, cwd, version: VERSION, event, force })
+  } catch {
+    /* a heartbeat never stops a hook (several run inside the tool guard, which fails closed) */
+  }
 }
 
 // The 1 s tick of the event loop (startup.ts): it comes late when the process was busy; every minute at most it writes what changed to logs/startup.json.
@@ -1061,9 +1065,14 @@ async function worktreeCount(h: Host): Promise<number> {
 async function lateStart($: any, event: string): Promise<void> {
   if (sessionSeen) return
   sessionSeen = true
-  await ensureCommands($)
-  await redetect($, undefined, true)
-  await heartbeat($, event, true)
+  // never throws: the first tool call of a late-loaded session runs this inside the tool guard, whose `.catch` fails CLOSED (a failure here must not deny the call)
+  try {
+    await ensureCommands($)
+    await redetect($, undefined, true)
+    await heartbeat($, event, true)
+  } catch {
+    /* the next hook finds the role again (redetect) */
+  }
 }
 
 export const register: Register = on => {

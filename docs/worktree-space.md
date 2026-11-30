@@ -8,7 +8,8 @@ only looked at worktrees git lists or `worktrees.json` names; the leftovers were
 
 A folder `~/.lean-agent/worktrees/<project>/<name>` is an **orphan** when it is no linked worktree of any repository: it is not in `worktrees.json`, no repository's
 `git worktree list` names it, and its `.git` is missing, names a worktree admin folder that is gone, or names the admin folder of ANOTHER worktree (a copy). A `.git` whose admin
-folder exists and names this very folder is a worktree (of a repository the mod may not know) and is never an orphan.
+folder exists and names this very folder is a worktree (of a repository the mod may not know) and is never an orphan; neither is a folder whose `.git` is a FOLDER (a clone
+somebody keeps there: its history is held nowhere else, it is never listed and never removed).
 
 The analysis lists them apart from the worktrees, one line each, then one summary line ("11 orphan folders, 9.2 GB; 9 safe to remove"):
 
@@ -25,7 +26,8 @@ KEEP-RECENT  ~/.lean-agent/worktrees/acme/feat-y: its gitdir is gone (...); touc
 **Removal** only by `lean_worktree prune-confirm` / `lean_doctor prune-worktrees`, and only on the user's own typed order (the gate of the worktree prune: a message typed by the user
 in the last 2 hours that orders the cleanup; one order, one cleanup). It removes the SAFE worktrees as before and the SAFE-ORPHAN folders: one `rm -rf -- <real path>` per folder after
 these checks: the name is a plain folder name (no `..`, no `/`), the folder is no symlink, its real path is exactly `<real worktrees folder>/<project>/<name>`, git and the registry do not
-know it now, its `.git` does not point at a live admin folder. The answer names each removed folder and its size. Nothing else is ever deleted.
+know it now, its `.git` does not point at a live admin folder and is no folder, and, right before the `rm` (the git removals before it can take a while), it is still untouched
+for `worktrees.pruneMinDays` and no running session is in it. An `rm` that times out says the folder may be partly removed (run it again). The answer names each removed folder and its size. Nothing else is ever deleted.
 
 ## The size warning and where the space goes
 
