@@ -183,6 +183,7 @@ This page is the front page. The long reference moved to [docs/](docs/README.md)
 | MCP servers and connectors | [docs/mcp.md](docs/mcp.md) | Connectors on in threads, the project-local MCP mirror, `lean_doctor mcp`, `desk.connectors`, `threads.mirrorMcp` |
 | Deliver and feedback | [docs/deliver-feedback.md](docs/deliver-feedback.md) | Files for your folders (`lean_thread deliver`); where the feedback export goes |
 | Doctor | [docs/doctor.md](docs/doctor.md) | MCP servers that need a variable (`lean_doctor mcp-env`); the missing desk tools (`/lean-agent:status`, the `MOD-*` verdicts) are in [docs/desk-tools-missing.md](docs/desk-tools-missing.md), a desk that loses them while it runs in the app in [docs/desk-tools-lost-in-the-app.md](docs/desk-tools-lost-in-the-app.md) |
+| Selftest | [docs/selftest.md](docs/selftest.md) | After an update: what works on this machine (`lean_doctor selftest`, "run the selftest") |
 | Troubleshooting | [docs/troubleshooting.md](docs/troubleshooting.md) | Refusals, stuck threads and other trouble, with the fix |
 | State files | [docs/state-files.md](docs/state-files.md) | What is under `~/.lean-agent` |
 | Per-version notes | [docs/versions.md](docs/versions.md) | 1.0.35 and 1.0.36 notes that belong to no topic page |
