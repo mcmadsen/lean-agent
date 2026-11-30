@@ -48,7 +48,7 @@ import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
-export const VERSION = '1.0.36'
+export const VERSION = '1.0.37'
 const NOTE_MS = 30_000 // the one-time "lean-agent set the model" line is drawn this long, then only the header chip carries it
 const GROUP_ROWS = 20 // rows drawn in one unfolded inbox group
 const NARROW = 50 // a body narrower than this (cells) gets the short forms
@@ -1353,11 +1353,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const foldedLabel = `▸ ${foldedBits.join(' · ')}`
     const stackChips = foldedLabel.length > cols - 4 - rightLen
     const headerChips = (
-      <>
-        {fixChip}
-        {needsChip}
-        {restartCtl}
-      </>
+      <>{[fixChip, needsChip, restartCtl].filter((x): x is NonNullable<typeof x> => x != null)}</>
     )
     // the actions that used to hang after the sessions: the same handlers, one normal button each
     const headerActions = (

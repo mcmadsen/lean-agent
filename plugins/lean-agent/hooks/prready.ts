@@ -56,7 +56,8 @@ export async function threadRepoDir(h: Host, home: string, thread: string, cwd?:
 }
 
 export async function storedWorkItem(h: Host, home: string, thread: string): Promise<number | null> {
-  const tj = await readJson<{ workItem?: { id?: unknown }; workItems?: unknown; briefItems?: unknown }>(h, `${threadsDir(home)}/${thread}/thread.json`, {}).catch(() => ({}) as { workItem?: { id?: unknown } })
+  type ThreadRefs = { workItem?: { id?: unknown }; workItems?: unknown; briefItems?: unknown }
+  const tj = await readJson<ThreadRefs>(h, `${threadsDir(home)}/${thread}/thread.json`, {}).catch((): ThreadRefs => ({}))
   const id = Number(tj.workItem?.id)
   if (Number.isInteger(id) && id > 0) return id
   const more = [...(Array.isArray(tj.workItems) ? tj.workItems : []), ...(Array.isArray(tj.briefItems) ? tj.briefItems : [])].find((n): n is number => Number.isInteger(n))

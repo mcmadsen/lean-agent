@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.37
+
+### Added
+
+- Worktree cleanup, "prune" (no model call). `lean_worktree prune` (a thread, its project) and `lean_doctor worktrees` (the desk, every project) analyse the linked worktrees by script and print one line each plus totals and the disk the safe ones hold. SAFE means nothing uncommitted, nothing unpushed, the branch merged into the default branch (or its remote branch gone or merged, or its PR closed or merged when the forge answers), the owner thread closed, gone or none, not shared, not the folder of a running session, and older than `worktrees.pruneMinDays` (3). Everything else is KEEP with the reason, or REVIEW when git or the forge did not answer (never a guess). The doctor row says "N worktrees are safe to prune (X GB)".
+- `lean_worktree prune-confirm` and `lean_doctor prune-worktrees` remove exactly the SAFE worktrees with `git worktree remove` (never `--force`), drop their registry entries and say what was removed and kept; a branch is never deleted. Both run only on your own typed order ("prune the worktrees": an imperative, not older than 2 hours, one order for one cleanup). The line names ignored files (`.env`, `node_modules`) that go with a removed worktree. New keys `worktrees.pruneMinDays` and `worktrees.pruneUnregistered` (false: only registered worktrees).
+- Standing delivery rules. A rule you type with `/lean-agent:remember "Overwrite plan.md in Downloads without asking me."` (scope desk, global or the thread's own) lets `deliver` replace that file without the question while the target is the mod's own unedited delivery (its hash equals the ledger; `<name>.bak` kept). An edited or unknown target is asked about anyway, and the question says why the rule did not apply. The Health card lists each rule with a Revoke button, `lean_memory list` shows its source, and the `/lean-agent:remember` reply says what the rule does for deliver, or that it has no effect.
+
+### Changed
+
+- The overwrite question of `deliver` is a list ("- Overwrite: ...", "- Save as a new copy: ...", "- Do not save: ..."); the typed-word hint is a separate last line. The answer is matched by label whatever description text the desk pasted. A message counts as the typed word only when it starts with "overwrite" ("overwrite - and also ..." counts, "Overwrite? no ..." and "overwrite only if ..." do not); with several questions open the reply names the one it applied to.
+- A desk `lean_memory add` that loosens a safety rule stays refused, and the refusal names your command `/lean-agent:remember`. Only your own typed command makes a standing delivery rule.
+
+### Fixed
+
+- A saved "overwrite without asking" rule did not stop the question. The rule was never read: the `/lean-agent:remember` message itself was taken for the typed word "overwrite", that one overwrite spent it, and the next delivery asked again. Fixed as above, with a spec that reproduces the sequence.
+- "Overwrite" was not accepted when the desk had pasted the typed-word hint into the last option's description; labels decide now.
+- Eleven type warnings of `claude plugin validate` (a spec, the pane header, `prready.ts`) are gone.
+
 ## 1.0.36
 
 ### Added

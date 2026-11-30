@@ -7,7 +7,7 @@ import { harnessProblem, tagFragment, typedText } from './harnesstext'
 
 // 1.0.36 C: terminal output and other harness text is never stored as a standing rule
 const L = '/h/.lean-agent'
-const DESK = { role: 'desk', projects: [] } as const
+const DESK = { role: 'desk' as const, projects: [] as string[] }
 const typed = (text: string) => ({ text, origin: { kind: 'composer' } })
 const fresh = () => { resetMemory(); return fakeHost(null) }
 const APP = 'It was typed into the terminal pane (tab 0), so do not run it again; use read_terminal to see what it printed.'
