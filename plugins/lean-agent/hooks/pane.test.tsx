@@ -115,9 +115,9 @@ test('pane renders on every surface; Resume presses one claude --bg --resume', {
     if (surface === 'terminal') expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card
     await openSessions(ui)
     expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toContain('t1 one')
-    if (surface === 'terminal') expect(await ui.find({ type: 'Text', text: /1\.0\.38/ })).toBeFalsy() // the version line is on the unfolded header card (the fold is kept across mounts)
+    if (surface === 'terminal') expect(await ui.find({ type: 'Text', text: /1\.0\.39/ })).toBeFalsy() // the version line is on the unfolded header card (the fold is kept across mounts)
     await openHeader(ui)
-    expect(await ui.find({ type: 'Text', text: /1\.0\.38/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /1\.0\.39/ })).toBeTruthy()
     await ui.unmount()
   }
   const ui = await $.ui.mount(PANE as any)
@@ -211,7 +211,9 @@ test('1.0.32 the pane is ONE list of sessions (open and closed) with Health and 
   const h = setup(on, [])
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▾ Health: 1 finding/ })).toBeTruthy() // a missing setup is a finding and is never hidden
+  // a missing setup is a finding and is never hidden; the desk's static baseline (deskbaseline.ts) has already made the desk folder's settings.json without the connectors
+  // variable, so "MCP desk: ... ENABLE_CLAUDEAI_MCP_SERVERS=(not set)" is the second finding; the one press of Set up writes it and both go
+  expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▾ Health: 2 findings/ })).toBeTruthy()
   await setUp(ui)
   expect(await toolbarTitle(ui)).toContain('Sessions (3)') // t1, t2 and the closed t3 in one list
   expect(await toolbarLine(ui)).toContain('2 unread') // the total (a chip on the Sessions line); the messages are on the cards (t1, t2), there is no global inbox

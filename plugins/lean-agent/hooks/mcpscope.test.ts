@@ -187,7 +187,7 @@ test('a server configured only for the project folder (local scope) is mirrored 
   expect(bg().at(-1)!.argv).toContain('--mcp-config')
 })
 
-test('with the tool list on (orchestrate), a resume (a copy, by its --tools flag) carries the thread\'s whole set: tools, connectors switch, mirror', async () => {
+test('with the tool list on (orchestrate), the start carries tools, connectors switch and mirror; a resume carries none (the saved session keeps them)', async () => {
   resetLocks()
   const h = fakeHost(null, { orchestrate: true })
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')
@@ -206,8 +206,7 @@ test('with the tool list on (orchestrate), a resume (a copy, by its --tools flag
   h.clock.t += 60_000
   await leanThread(h.host, ROOT, { action: 'send', tN: 't1', text: 'one' })
   const res = h.claudeCalls().find(a => a.includes('--resume'))!
-  expect(res.filter(x => x.startsWith('-') && x !== '--bg' && x !== '--resume' && x !== '--').sort()).toEqual(['--mcp-config', '--settings', '--tools']) // the same set as the start: a copy keeps it
-  expect(Math.max(res.indexOf('--tools'), res.indexOf('--settings'), res.indexOf('--mcp-config'))).toBeLessThan(res.indexOf('--'))
+  expect(res).toEqual(['--bg', '--resume', SID, '--', res.at(-1)!]) // exactly `--bg --resume <id> -- <message>`: any flag would start a copy of the thread
 })
 
 test('mirror: only what was asked for, the project .mcp.json too, user-scope servers never, a brief allow-mcp counts, mirrorMcp false switches it off', async () => {

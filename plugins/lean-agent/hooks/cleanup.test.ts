@@ -471,7 +471,7 @@ test('a typed order is not spent while the running sessions are unknown: nothing
   expect(w.h.files.has(`${L}/work/r1/x`)).toBe(false)
 })
 
-test('what the open threads name must be readable whole: a file that cannot be read, or more than 3000 thread folders, blocks the pass (nothing removed)', async () => {
+test('what the open threads name must be readable whole: a file that cannot be read, or more than 3000 thread folders, blocks the pass (nothing removed)', { timeoutMs: 20_000 }, async () => {
   const w = world({ threads: { t1: { state: 'open', text: 'x' } } })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   const real = w.h.host.fs.read

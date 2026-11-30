@@ -39,8 +39,8 @@ one more message (the module loads at a turn start once the engine's flag check 
 
 ## Without the mod: `/lean-agent:status` and `/lean-agent:pane`
 
-Both are plain files (`commands/status.md`, `commands/pane.md`), and `skills/status/SKILL.md` is the same text for the desk and for threads, so the model can run the check by
-itself. They run `node ${CLAUDE_PLUGIN_ROOT}/scripts/diagnose.mjs --session ${CLAUDE_SESSION_ID}` through Bash (the doctor skill's run line) and report its first line and the
+Both are plain files: `/lean-agent:status` is the skill `skills/status/SKILL.md` (offered to the desk and to threads, so the model can run the check by itself; a skill is
+invoked by name like `/lean-agent:doctor`), `/lean-agent:pane` is `commands/pane.md` (no skill is named pane; a command with the name of a skill is skipped by the app). They run `node ${CLAUDE_PLUGIN_ROOT}/scripts/diagnose.mjs --session ${CLAUDE_SESSION_ID}` through Bash (the doctor skill's run line) and report its first line and the
 next step. `/lean-agent:pane` adds: when the `mod:` line says `ALIVE` and no `MOD-*` verdict came, type `/lean-agent` (the pane is the mod's own UI; the desk opens it by itself),
 else "the pane cannot show until the mod is back" and the step of the verdict. There is no command named `lean-agent` in the plugin: the mod registers `/lean-agent`. The generated
 desk guide carries one line: with the lean_* tools missing, run `/lean-agent:status` first, make no plan and no task list, and tell the user to type `/reload-plugins --force`.

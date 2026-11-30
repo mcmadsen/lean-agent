@@ -178,9 +178,11 @@ This page is the front page. The long reference moved to [docs/](docs/README.md)
 | Context size | [docs/context.md](docs/context.md) | Desk and thread context limits, keep mode, what a restarted thread receives |
 | Memory | [docs/memory.md](docs/memory.md) | `remember` without bloating context; the store that carries a session over |
 | Budget and window | [docs/budget.md](docs/budget.md) | Usage-token budgets, the 5 h / 7 d window, fewer turns, cheaper roles, visible cost |
-| Worktrees | [docs/worktrees.md](docs/worktrees.md) | Cleaning up worktrees: prune |
+| Worktrees | [docs/worktrees.md](docs/worktrees.md), [docs/worktree-space.md](docs/worktree-space.md) | Cleaning up worktrees: prune; orphan folders, what is measured, `worktrees.warnGB` |
+| Automatic cleanup | [docs/cleanup.md](docs/cleanup.md) | The daily cleanup of `~/.lean-agent`: rules by days, what is protected, the first pass only lists, the log, undo |
+| MCP servers and connectors | [docs/mcp.md](docs/mcp.md) | Connectors on in threads, the project-local MCP mirror, `lean_doctor mcp`, `desk.connectors`, `threads.mirrorMcp` |
 | Deliver and feedback | [docs/deliver-feedback.md](docs/deliver-feedback.md) | Files for your folders (`lean_thread deliver`); where the feedback export goes |
-| Doctor | [docs/doctor.md](docs/doctor.md) | MCP servers that need a variable (`lean_doctor mcp-env`); the missing desk tools are in [docs/desk-tools-missing.md](docs/desk-tools-missing.md) |
+| Doctor | [docs/doctor.md](docs/doctor.md) | MCP servers that need a variable (`lean_doctor mcp-env`); the missing desk tools (`/lean-agent:status`, the `MOD-*` verdicts) are in [docs/desk-tools-missing.md](docs/desk-tools-missing.md), a desk that loses them while it runs in the app in [docs/desk-tools-lost-in-the-app.md](docs/desk-tools-lost-in-the-app.md) |
 | Troubleshooting | [docs/troubleshooting.md](docs/troubleshooting.md) | Refusals, stuck threads and other trouble, with the fix |
 | State files | [docs/state-files.md](docs/state-files.md) | What is under `~/.lean-agent` |
 | Per-version notes | [docs/versions.md](docs/versions.md) | 1.0.35 and 1.0.36 notes that belong to no topic page |

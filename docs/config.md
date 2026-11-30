@@ -25,10 +25,12 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `desk.autoRelay` | desk | boolean | true | now | Hand a thread's report to the desk at once, without waiting for your next message. |
 | `desk.autoResume` | desk | boolean | true | now | Resume a thread blocked by the usage limit two minutes after the limit resets. |
 | `desk.autoRestart` | desk | boolean | false | now | Opt in to the old automatic desk restart (past the limit, after an update). Off (default): nothing restarts the desk by itself, however far over its limit; press Restart desk. |
+| `desk.baselineAsk` | desk | boolean | true | now | The desk folder's settings ask before any shell command, even without the plugin. Off: only Edit / Write / NotebookEdit stay denied; an ask the baseline added is removed, yours stays. |
 | `desk.dotContinue` | desk | boolean | true | now | After a desk restart, a first message of just "." makes the new desk continue from the handover (read it, resume the open work, say in 3 lines what is open). |
 | `desk.reportChars` | desk | number >= 0 | 400 | now | Characters of a thread report the desk gets (0 = the whole report). |
 | `desk.contextLimit` | desk | number >= 10000 | 200000 | now | Warning level of the desk: past this many context tokens the pane says so; the desk goes on until Restart desk. At most 90% of the model window (the older deskTokens counts when unset). |
 | `desk.autoRestartPerDay` | desk | number >= 1 <= 100 | 12 | now | Only used with desk.autoRestart true: automatic desk restarts allowed per 24 hours (and at most one every 30 minutes); past it only the Restart desk button. |
+| `desk.connectors` | desk | boolean | false | desk restart | false: the desk keeps the claude.ai connectors switched off (their tool lists cost tokens on every request; threads use them). true: the desk settings do not switch them off. |
 | `desk.closeOld` | desk | stop / remove / off | stop | now | After a desk restart, stop the old desk session (stop) or also remove it from the list (remove), when it is a claude --bg one; off leaves it. A desktop desk is archived by you. |
 | `deskToolResultChars` | desk | number >= 1 | 6000 | now | Largest tool result the desk keeps whole, in characters (longer ones are cut). |
 | `notify.toast` | desk | boolean | true | now | Show a toast for desk notices. |
@@ -64,9 +66,11 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threads.restartOlder` | threads | ask / auto / off | ask | now | Threads on an older plugin than installed: ask = one "Restart N older threads" step (Health card, lean_doctor); auto = idle ones restart by themselves, once per version; off = only the row. |
 | `worktrees.pruneMinDays` | threads | number >= 0 | 3 | now | Days a worktree must have been idle before the prune cleanup counts it as safe to remove (0 = no age rule). |
 | `worktrees.pruneUnregistered` | threads | boolean | false | now | The prune cleanup also looks at linked worktrees of the repository that worktrees.json does not know (default: only registered ones). |
+| `worktrees.warnGB` | threads | number >= 0 | 20 | now | Size in GB of ~/.lean-agent/worktrees above which the doctor and the Health card show one info line (0 = never). |
 | `threads.firstTurnSeconds` | threads | number >= 10 | 90 | now | Seconds a restarted thread has to make its first model request or tool call before the mod kicks it once and then tells the desk. |
 | `threads.skills` | threads | lean / all | lean | next session | Skills a thread lists: lean (lean-agent's only) or all. |
 | `threads.liteSetup` | threads | boolean | true | next session | A thread started as haiku / low with a one-step brief gets a lite first request: no review, PR, work item or memory guide lines, rarely used tools behind ToolSearch. |
+| `threads.mirrorMcp` | threads | boolean | true | next session | Show a thread the MCP server a project configured only for its own folder (local scope, .mcp.json) when its profile, needs or allow-mcp ask for it. Literal secrets are never copied. |
 | `threadTokens` | threads | number >= 10000 | 200000 | now | A thread restarts itself when its context passes this many tokens (at most 90% of the model window once known: 180000 on 200k). Higher = a bigger cached context re-read each turn. |
 | `threadWarnTokens` | threads | number >= 10000 | none | now | A thread is told to wrap up when its context passes this many tokens (default: the soft checkpoint size, 80% of the effective limit, at most 83%). |
 | `threadToolResultChars` | threads | number >= 2000 (0 = off) | 8000 | now | Largest tool result a thread keeps whole, in characters (0 = no cut). |
@@ -152,6 +156,21 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `actions.standing` (sensitive) | safety | json | [] | now | Standing approvals: a list of {project, kinds, statuses} that need no question. |
 | `private` (sensitive) | safety | on / off | on | now | Private projects: on keeps them hidden from lists, off shows them. |
 | `tools.plain.drop` | other | list | [] | next session | Tool names (globs allowed) taken away from plain sessions that are not the desk or a thread. |
+| `cleanup.auto` (sensitive) | other | true / ask / false | true | now | The automatic cleanup of ~/.lean-agent, one pass a day: true = removes what the cleanup.* rules say (the first pass only lists); ask = lists and waits for "cleanup now"; false = off. |
+| `cleanup.worktreeDays` (sensitive) | other | number >= 0 | 7 | now | Days a worktree (or an orphan folder) that the prune analysis finds safe must have been idle before the cleanup removes it (branches are never deleted; 0 = never). |
+| `cleanup.depsDays` (sensitive) | other | number >= 0 | 14 | now | Days a kept worktree (open thread, unmerged branch) must have been idle before the cleanup removes only its node_modules, build output and virtual environments (0 = never). |
+| `cleanup.logDays` (sensitive) | other | number >= 0 | 30 | now | Days after which a file in ~/.lean-agent/logs is removed (0 = never). |
+| `cleanup.logMaxMB` (sensitive) | other | number >= 0 | 20 | now | A log file over this many MB that was not written for a day is cut to its newest half (0 = never). |
+| `cleanup.scratchDays` (sensitive) | other | number >= 0 | 30 | now | Days after its thread closed that a thread's scratch folder goes, and the age of the review scratch repositories in ~/.lean-agent/scratch (0 = never; open threads' scratch is never touched). |
+| `cleanup.workDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an entry of the old ~/.lean-agent/work folder (0.45 per-run folders, nothing writes it now) is removed (0 = never). |
+| `cleanup.benchDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an entry of ~/.lean-agent/bench (nothing writes it now) is removed (0 = never). |
+| `cleanup.runsDays` (sensitive) | other | number >= 0 | 14 | now | Days after which a saved test / build log in ~/.lean-agent/runs (lean_run) is removed (0 = never). |
+| `cleanup.toolsDays` (sensitive) | other | number >= 0 | 60 | now | Days after which an entry of ~/.lean-agent/tools (nothing writes it now) that nobody touched is removed (0 = never). |
+| `cleanup.outputDays` (sensitive) | other | number >= 0 | 7 | now | Days after which a saved full tool output in ~/.lean-agent/output is removed (the writer prunes at 7 days only when it saves; 0 = never). |
+| `cleanup.backupDays` (sensitive) | other | number >= 0 | 14 | now | Days after which a ~/.lean-agent/cleanup-backup-* folder (left by an earlier manual cleanup) is removed (0 = never). |
+| `cleanup.ledgerArchiveDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an old ledger file (ledger-legacy.jsonl, a past month) that the rollup has fully counted is compressed to .gz; the cost history is never deleted (0 = never). |
+| `cleanup.mapsDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an entry of the regenerable ~/.lean-agent/maps cache is removed (0 = never). |
+| `cleanup.threadsClosedDays` (sensitive) | other | number >= 0 | 60 | now | Days after a thread closed that its temporary files (.tmp-*, .lock, tmp/) are removed; thread.json, the inbox with the reports, notes and the handover are always kept (0 = never). |
 | `stats.showUsd` | other | boolean | false | now | Add one line to lean_doctor stats with the estimated cost at API list prices (off: tokens only). |
 | `deliver.keepBackup` | other | boolean | true | now | When deliver overwrites a file at your word, keep the old one next to it as <name>.bak (false: no copy). |
 | `toolResultChars` | other | number >= 2000 (0 = off) | 20000 | now | Largest tool result kept whole, in characters (0 = no cut). |

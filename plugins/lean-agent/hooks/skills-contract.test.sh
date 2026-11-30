@@ -297,10 +297,13 @@ grep -qF 'Silence is a failure, the desk cannot see it.' "$root/templates/thread
 # 1.0.39: with the desk tools missing the doctor skill runs scripts/diagnose.mjs (plain node, no mod) and says "start a NEW session" only for NOT-DESK-FOLDER
 need doctor 'scripts/diagnose.mjs'
 need doctor 'ONLY when the verdict is'
-# 1.0.39: static files that work without the mod: /lean-agent:status and /lean-agent:pane run the same check (Bash, same run line and session id as the doctor skill),
+# 1.0.39: static files that work without the mod: /lean-agent:status (the skill: a skill is invoked by name like /lean-agent:doctor; a commands/status.md beside it is skipped by the app) and
+# /lean-agent:pane (a command: no skill is named pane) run the same check (Bash, same run line and session id as the doctor skill),
 # the status skill is offered to the desk and to threads, and the desk guide sends a desk without lean_* tools to it first. /reload-plugins --force is typed by the USER.
-[ -f "$root/commands/status.md" ] && [ -f "$root/commands/pane.md" ] && [ -f "$here/status/SKILL.md" ] || fail "commands/status.md, commands/pane.md and skills/status/SKILL.md must exist"
-for f in "$root/commands/status.md" "$root/commands/pane.md" "$here/status/SKILL.md"; do
+[ -f "$root/commands/pane.md" ] && [ -f "$here/status/SKILL.md" ] || fail "commands/pane.md and skills/status/SKILL.md must exist"
+[ ! -e "$root/commands/status.md" ] || fail "commands/status.md must not exist: skills/status is /lean-agent:status (a command of a skill's name is skipped by the app)"
+[ ! -e "$here/pane/SKILL.md" ] || fail "no skill named pane: /lean-agent:pane is commands/pane.md"
+for f in "$root/commands/pane.md" "$here/status/SKILL.md"; do
   grep -qF 'node ${CLAUDE_PLUGIN_ROOT}/scripts/diagnose.mjs --session ${CLAUDE_SESSION_ID}' "$f" || fail "$(basename "$(dirname "$f")")/$(basename "$f") must run the doctor skill's run line (node ${CLAUDE_PLUGIN_ROOT}/scripts/diagnose.mjs --session ${CLAUDE_SESSION_ID})"
   grep -qF '/reload-plugins --force' "$f" || fail "$(basename "$f") must name /reload-plugins --force"
   grep -qF 'ONLY' "$f" || fail "$(basename "$f") must say a new session is first ONLY for NOT-DESK-FOLDER"
@@ -312,6 +315,17 @@ grep -qF 'the pane cannot show until the mod is back' "$root/commands/pane.md" |
 grep -qF 'If the lean_* tools are missing, do not plan' "$root/templates/front-desk.md" || fail "front-desk.md must send a desk without lean_* tools to /lean-agent:status first"
 grep -qF 'tell the USER to type it' "$root/templates/front-desk.md" || fail "front-desk.md must say the USER types /reload-plugins --force"
 grep -rqF 'this session is not the desk: tell the user' "$here" "$root/commands" "$root/templates" && fail "a skill still gives the one fixed advice for missing desk tools (this session is not the desk: tell the user ...)"
+# 1.0.39: a RESUME carries NO flag (Claude Code 2.1.332: any flag on `claude --bg --resume <id>` starts a COPY of the thread). The argv is built in ONE place (hooks/threadargv.ts resumeArgv):
+# no other hooks file spells '--resume' into an argv, nobody runs `claude --bg` by hand, and a start (startArgv) gets the connectors setting from threadSpawn
+tav="$root/hooks/threadargv.ts"
+other_resume=$(grep -lE "['\"]--resume['\"]" "$root"/hooks/*.ts "$root"/hooks/*.tsx 2>/dev/null | grep -v '\.test\.' | grep -v '/threadargv\.ts$' || true)
+[ -z "$other_resume" ] || fail "a hooks file builds a --resume argv itself (use threadargv.ts resumeArgv; a resume takes no other flag, it would start a copy): $other_resume"
+[ "$(grep -cE "['\"]--resume['\"]" "$tav")" = 1 ] || fail "threadargv.ts must spell '--resume' exactly once (in resumeArgv)"
+grep -qF "export const resumeArgv = (sid: string, prompt: string): string[] => ['claude', '--bg', '--resume', sid, '--', prompt]" "$tav" || fail "resumeArgv must be exactly ['claude', '--bg', '--resume', sid, '--', prompt]: no other flag, a flag starts a copy"
+other_bg=$(grep -lE "\['claude', '--bg'" "$root"/hooks/*.ts "$root"/hooks/*.tsx 2>/dev/null | grep -v '\.test\.' | grep -v '/threadargv\.ts$' || true)
+[ -z "$other_bg" ] || fail "a hooks file spawns claude --bg itself (use threadargv.ts startArgv / resumeArgv): $other_bg"
+grep -qF 'resumeArgv(t.sid, prompt)' "$root/hooks/threads.ts" || fail "threads.ts must resume through resumeArgv(t.sid, prompt)"
+grep -qE "startArgv\(\{[^}]*spawn: sp\.argv" "$root/hooks/threads.ts" && grep -qF 'const sp = await threadSpawn(h, home)' "$root/hooks/threads.ts" || fail "threads.ts must start a session with the connectors setting (threadSpawn into startArgv spawn:)"
 grep -qF 'If the desk tools are missing' "$root/../../README.md" || fail "the README lacks the section 'If the desk tools are missing'"
 # the script runs from the repo with an empty home and no claude on PATH: ONE verdict first, the facts after it
 node_bin=$(command -v node)

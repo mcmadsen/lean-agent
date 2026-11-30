@@ -59,8 +59,8 @@ test('threads.tools: the list goes before the `--` and the prompt on a fresh sta
   const r = await leanThread(w.host, ROOT, { action: 'wake', tN: 't1' })
   expect(r.ok).toBe(true)
   const resume = bg(w).find((x: string[]) => x.includes('--resume'))!
-  expect(resume[resume.indexOf('--tools') + 1]).toBe('Agent,Bash,Read,Skill,SendMessage,TaskStop,Edit,Write,Grep,Glob')
-  expect(resume.indexOf('--tools')).toBeLessThan(resume.indexOf('--'))
+  expect(resume).not.toContain('--tools') // a resume carries NO flag (any flag starts a copy): the session keeps the tool list it started with
+  expect(resume.filter((x: string) => x.startsWith('-'))).toEqual(['--bg', '--resume', '--'])
 })
 
 test('threads.tools: junk is dropped, an empty list is no flag, and lean.orchestrate false uses the full set', async () => {

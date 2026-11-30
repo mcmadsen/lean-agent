@@ -67,6 +67,7 @@ import { afterPrOpened } from './workitemflow'
 import type { PrRef, WorkItemRef } from './workitems'
 import { CONNECTORS_ENV, threadSettings as leanThreadSettings, threadSpawn, userDisablesConnectors } from './leantools'
 import { connectorRefusal, mirrorArgv, mirrorFor, mirrorNote } from './mcpmirror'
+import { resumeArgv, startArgv } from './threadargv'
 import { isLite, liteGuide, liteHolds } from './firstrequest'
 import { readLiteSetup } from './threadlean'
 
@@ -496,7 +497,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const rc = await remoteControlArgv(h, name)
   // the connectors switch is the thread's own (leantools.ts threadSpawn): the desk's process may carry its "false"
   const sp = await threadSpawn(h, home)
-  const r = await h.process.run(['claude', '--bg', '-n', name, '--model', choice.model, '--effort', choice.effort, ...rc, ...(await threadToolsArgv(h)), ...sp.argv, ...(await mirrorArgv(h, home, t.id)), '--', prompt], { cwd: folder, timeoutMs: 120_000 })
+  const r = await h.process.run(startArgv({ name, model: choice.model, effort: choice.effort, remote: rc, tools: await threadToolsArgv(h), spawn: sp.argv, mirror: await mirrorArgv(h, home, t.id), prompt }), { cwd: folder, timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg failed: ${(r.stderr || r.stdout).slice(0, 300)}${rc.length ? ' (config threads.remoteControl is on: the flag --remote-control was passed; set it to auto if the CLI refuses it for a background session)' : ''}`)
   let sid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(r.stdout + '\n' + r.stderr)?.[0] ?? ''
   if (!sid) {
@@ -864,12 +865,9 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
   const prompt = [lead, batchPrompt(msgs), wakeMark(upTo)].filter(Boolean).join('\n\n')
   const kind = msgs.length && !opts.limit ? await kindFor(h, home, t, msgs, opts.kind) : 'fyi' // (before the wake: the wake itself is activity)
   // Checked live (2.1.332): "background session X keeps its own saved options, so the flags you passed started a copy", and that holds for the SAME
-  // flags too (--tools, --settings, --mcp-config). So a resume with no tool list (the usual spec host, lean.orchestrate off) carries no flag and continues
-  // the session with the options it started with (connectors switch, mirror). A resume that already carries the tool list (threads.tools, unchanged
-  // behaviour) is a copy by that flag, and the copy has only the flags it is given: it gets the thread's whole set, so it keeps the connectors and the mirror.
-  const tools = await threadToolsArgv(h)
-  const sp = tools.length ? await threadSpawn(h, home) : { argv: [] as string[] }
-  const r = await h.process.run(['claude', '--bg', '--resume', t.sid, ...tools, ...sp.argv, ...(tools.length ? await mirrorArgv(h, home, t.id) : []), '--', prompt], { cwd: tpath(home, t.id), timeoutMs: 120_000 })
+  // flags too (--tools, --settings, --mcp-config, --model ...). A resume carries NO flag (threadargv.ts resumeArgv): the session continues with the
+  // options it started with (tool list, connectors switch, mirror). A thread started before a version that added a flag keeps its old flags until restarted.
+  const r = await h.process.run(resumeArgv(t.sid, prompt), { cwd: tpath(home, t.id), timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg --resume failed: ${(r.stderr || r.stdout).slice(0, 300)}`)
   // safety net: the CLI prints "started a copy as <id>" when it forked after all; the thread follows the copy
   const after = (await agents(h)) ?? []

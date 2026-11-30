@@ -1,0 +1,27 @@
+// The argv of the two ways lean-agent spawns a background session. The ONE place either is built (threads.ts calls these; threadargv.test.ts greps the
+// hooks source and fails when any other file spells `--resume` into an argv).
+//
+// RESUME carries NO flag: `claude --bg --resume <full session id> -- <message>`. Checked live on Claude Code 2.1.332: a background session keeps the
+// options it started with ("the flags you passed started a copy"), and ANY other flag on a resume (--tools, --settings, --mcp-config, --permission-mode,
+// --plugin-dir, --model, --effort, -n ...) starts a COPY of the thread instead of continuing it. A thread started before a version that added a flag
+// (the connectors setting, the project-local MCP mirror) keeps its old flags until it is restarted.
+//
+// START (a new session) and RESTART (a new session from the handover) carry the full set: name, model, effort, remote control, the tool list, the
+// connectors setting (`--settings`, leantools.ts threadSpawn) and the project-local MCP mirror (`--mcp-config`, mcpmirror.ts).
+
+/** the argv of a resume: exactly `claude --bg --resume <id> -- <message>` */
+export const resumeArgv = (sid: string, prompt: string): string[] => ['claude', '--bg', '--resume', sid, '--', prompt]
+
+export type StartParts = {
+  name: string
+  model: string
+  effort: string
+  remote: string[] // threads.remoteControl: [] or ['--remote-control', name]
+  tools: string[] // threadToolsArgv (orchestrate.ts): [] or ['--tools', list]
+  spawn: string[] // threadSpawn (leantools.ts): the connectors --settings, [] when the user switched connectors off for threads
+  mirror: string[] // mirrorArgv (mcpmirror.ts): [] or ['--mcp-config', file]
+  prompt: string
+}
+
+/** the argv of a start or restart: a NEW session with the whole set of flags */
+export const startArgv = (p: StartParts): string[] => ['claude', '--bg', '-n', p.name, '--model', p.model, '--effort', p.effort, ...p.remote, ...p.tools, ...p.spawn, ...p.mirror, '--', p.prompt]

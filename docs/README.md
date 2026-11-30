@@ -13,12 +13,16 @@ The [README](../README.md) is the front page: what lean-agent is, install, upgra
 | [Memory](memory.md) | Remembering without bloating context; the store that carries a session over |
 | [Budget, window and cost](budget.md) | Usage-token budgets, the 5 h / 7 d window, fewer turns, cheaper roles |
 | [Worktrees](worktrees.md) | Cleaning up worktrees: prune |
+| [Where the space goes under ~/.lean-agent](worktree-space.md) | Orphan worktree folders, what `lean_doctor worktrees` measures and what it never touches, `worktrees.warnGB` |
+| [Automatic cleanup of ~/.lean-agent](cleanup.md) | The daily cleanup: what is removed after how many days, what is protected, the first pass that only lists, the log, undo |
+| [MCP servers and claude.ai connectors](mcp.md) | Why a plain session sees a server and the desk or a thread does not; connectors in threads, the project-local mirror, `lean_doctor mcp` |
 | [Deliver and feedback export](deliver-feedback.md) | Files for your folders; where the feedback export goes |
 | [Doctor: MCP servers that need a variable](doctor.md) | `lean_doctor mcp-env` |
 | [Troubleshooting](troubleshooting.md) | Refusals, stuck threads, and other trouble with the fix |
 | [State files](state-files.md) | What is under `~/.lean-agent` |
 | [Per-version notes](versions.md) | 1.0.35 and 1.0.36 notes that belong to no topic page |
-| [If the desk tools are missing](desk-tools-missing.md) | The verdict table of `scripts/diagnose.mjs` |
+| [If the desk tools are missing](desk-tools-missing.md) | The verdict table of `scripts/diagnose.mjs`, `/lean-agent:status` and `/lean-agent:pane`, the `MOD-*` verdicts |
+| [The desk loses all lean-agent tools in the app](desk-tools-lost-in-the-app.md) | The app removes the plugin's server in a running desk session: what was seen, what the desk guide now does, what to type |
 | [Usage-limit resume](usage-limit-resume.md) | The spec of resuming a thread stopped by the usage limit |
 | [Design notes 1.0](design-1.0.md) | Why 1.0 is pure Claude Code: skills, subagents, a mod and plain state files |
 | [Pane design brief](live-map-design-brief.md) | The designer brief for the pane |
