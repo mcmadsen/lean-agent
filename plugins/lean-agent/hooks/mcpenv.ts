@@ -221,7 +221,7 @@ export async function mcpNeeds(h: Host, home: string): Promise<Need[]> {
   return out
 }
 
-export const HOW = 'set a non-secret value with lean_doctor mcp-env NAME VALUE (it goes into the env block of ~/.claude/settings.json: every new session gets it); never a secret there (README: MCP servers that need a variable)'
+export const HOW = 'set a non-secret value with lean_doctor mcp-env NAME VALUE (it goes into the env block of ~/.claude/settings.json: every new session gets it); never a secret there (docs/doctor.md: MCP servers that need a variable)'
 // the doctor's `MCP ` rows (not FIX rows: nothing in lean-agent is broken, a server is not configured)
 export async function mcpRows(h: Host, home: string): Promise<string[]> {
   const needs = await mcpNeeds(h, home)
@@ -235,7 +235,7 @@ export async function setSettingsEnv(h: Host, home: string, name: unknown, value
   const bad = nameProblem(name) ?? valueProblem(value)
   if (bad) return { ok: false, text: `mcp-env: ${bad}` }
   const n = name as string
-  if (looksSecret(n)) return { ok: false, text: `mcp-env: ${n} looks like a secret (key, token, password...) and settings.json is plain text: not written. Sign in through the server (OAuth), or keep it out of files with a command in ~/.lean-agent/mcp-env.json (README: MCP servers that need a variable).` }
+  if (looksSecret(n)) return { ok: false, text: `mcp-env: ${n} looks like a secret (key, token, password...) and settings.json is plain text: not written. Sign in through the server (OAuth), or keep it out of files with a command in ~/.lean-agent/mcp-env.json (docs/doctor.md: MCP servers that need a variable).` }
   if (secretValue(value as string)) return { ok: false, text: `mcp-env: the value for ${n} looks like a credential (a URL with a password, a token, a long random string) and settings.json is plain text: not written. Use OAuth sign-in, or a command in ~/.lean-agent/mcp-env.json for threads.` }
   // an allowlist, not only a denylist: only a variable an MCP server config in effect (a plugin's or the user's own) references (a
   // prompt-injected caller cannot set PIP_INDEX_URL or any other name that changes how every later session behaves)

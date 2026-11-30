@@ -1,0 +1,237 @@
+# Approvals and typed actions
+
+Moved out of the [README](../README.md) (the text is unchanged). How a denied action or a remote write of a thread is approved: typed actions through the desk, PR replies, forge reads, Azure DevOps PR writes, what counts as your yes. Index of all docs: [README.md](README.md).
+
+### Approvals of a thread's denied action
+
+A PR reply or comment, a work item comment or update and a GitHub PR comment no longer wait for this: the thread asks with `action` and
+the desk sends it after your yes (next section). For any other action Claude Code's permission check denies in a thread, the thread
+reports `blocked` with the exact action and the pane shows "tN needs your yes in its own session". You answer **in that session**
+(**Open tN**). The desk never
+asks you for it with a question and never passes a yes on with `send`: Claude Code's permission check is not bypassed by a model or a
+message, and the classifier reads a relayed yes as the model undermining oversight. A plugin hook cannot carry the decision either:
+`PermissionRequest` answers asks that go to a person, a classifier's denial is not one, and `PermissionDenied` can only say `retry`,
+which runs the same check again (read from the engine's typings, not measured live; details in the changelog). The card exists only
+while the thread is really blocked: not working, and no tool call since its report. A thread reports `blocked` with an `approval`
+only for what the permission check denied, never for something it decides itself (a subagent cap, a model choice). An expensive model
+is the pane's Approve, a push the desk's `approve-push`.
+
+### When Claude Code's permission check denies a worker (no prompt exists)
+
+Claude Code's auto-mode classifier can deny a thread's worker call ("Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]"). In a background session that is a denial, not a question: **there is no permission prompt and nothing to press**. lean-agent says so (the pane card and the desk text read "no permission prompt exists for tN: the auto-mode classifier denied a worker call (reason ...)") and never shows an `Open tN` button unless the session list (`claude agents --json`) shows a real prompt. What helps:
+
+1. **The thread does the step itself.** After a denied worker call the thread's own Edit / Write / NotebookEdit / Read / Grep / Glob are allowed in its registered worktrees (plus the worktree folders and absolute paths the denied brief named) for the rest of that session, never in lean-agent's own state. The engine's own permission check still judges each edit. Logged as `delegation-denied` with the reason category.
+2. **Retry with a narrower brief.** A broad brief ("remove all legacy code across several packages and docs") looks destructive to the classifier; a small additive step does not. ONE file plus its spec, the exact change, one test command, an additive step first, your own words quoted as the authority (the mod gives the thread the ones it recorded), never one worker for a repo-wide removal or rewrite. A script checks the denied brief and says "this brief is broad: split it" with the counts.
+3. **Let the thread edit its worktree itself (your word).** Say it in the chat ("let tN edit its worktree itself", "go ahead, do it yourself"), press the pane's **Let tN edit its worktree itself** button, or answer the desk's question: the mod makes a signed grant (the thread's registered worktrees only, 24 h or until the thread closes) and shows your words in the pane ("tN may edit its worktree itself (your words: '...')") with a **Revoke** button. The mod only accepts words you typed that name the thread and carry an instruction; no tool action or thread text creates a grant. `/lean-agent:allow-edit <tN>`, `/lean-agent:revoke-edit <tN>`, or type "stop editing" / "revoke". Counted as `self-edit-grant`.
+
+### Remote writes go through the desk (typed actions)
+
+A thread may not make a remote write itself (Claude Code's permission check or classifier denies it, and the user would have to answer
+in the thread's own session). So it asks, and the desk's mod performs the write after the human said yes, the way `push` already works:
+no model ever bypasses a permission check, and no hook carries a decision.
+
+1. The thread calls `lean_report` (state blocked) with `action: {kind, params, why}`. The kinds are a fixed table
+   (`hooks/deskactions.ts`), nothing else: `ado-pr-reply` {org, project, repo, pr, thread, body, status?}, `ado-pr-thread-status` {org,
+   project, repo, pr, thread, status}, `ado-pr-comment` {org, project, repo, pr, body}, `ado-workitem-comment` {org, project, id, body},
+   `ado-workitem-update` {org, project, id, fields: state, assignedTo, tags, title, description, acceptanceCriteria, iteration, area,
+   priority, severity, or an allow-listed reference name; see "Work item writes"}, `gh-pr-comment` {repo (owner/name), pr,
+   body}, `gh-pr-thread-resolve` {repo, pr, thread (the review thread's node id)} and `batch` {items} (below). An unknown kind or param
+   is refused with the list; pushes, merges, deletes and settings changes are not in it.
+   - **Thread status.** `status` is one of active, fixed, wontFix, closed, byDesign, pending (case-insensitive; sent as the REST value in
+     `PATCH .../pullRequests/<pr>/threads/<thread>?api-version=7.1`). `ado-pr-thread-status` sets it alone and is rendered "set thread 7
+     of PR 42 to fixed". An optional `status` on `ado-pr-reply` is the same ONE request and ONE approval: the card shows the text AND
+     "then set the thread to fixed"; the mod posts the reply, then sets the status, and only if the reply worked. The result says what
+     happened to each ("reply: done; status: failed (...)"); a reply that fails sends nothing and the request stays retryable, a status
+     that fails after the reply leaves the request used (the reply is never posted twice) and the thread asks again for the status.
+     `gh-pr-thread-resolve` is the GitHub twin (`gh api graphql`, the `resolveReviewThread` mutation, argv only).
+   - **One approval for several writes.** `action: {kind: "batch", items: [{kind, params}, ...]}` holds up to 10 items of the kinds above
+     for ONE target (the same org, project, repo and pr, or the same GitHub repo and pr; a second target, a nested batch or an eleventh
+     item is refused); work item writes (update, comment, create) of ONE org and project may span several work items, up to 30 (see "Work
+     item writes"). The question and the card list every item, numbered `1/3 ...` in order, with its exact
+     text; the check code hashes all renderings, so one Approve covers exactly that list. The mod runs them in order, stops at the first
+     failure and reports each ("1: done; 2: failed (HTTP 409); 3: not run"). Deny, Edit first, expiry and the hash check work as for one
+     write; once any write went out the request is never repeated whole.
+2. The mod stores the request in its own store, signed (HMAC with the review key, like the push approval): id, thread, kind, params, the
+   exact rendering (method, URL, body) and the sha256 of it. The pane's "Needs you" shows "t5 wants to reply to PR thread 7 on PR 42
+   (org/project/repo): <the exact text>" with **Approve** / **Deny** (two presses each), and the desk's inbox line says what to do.
+3. The desk runs `lean_thread action-list`, which prints the question to ask; the desk asks the user with AskUserQuestion, pasting it:
+   it names the request id, a check code and the exact text, with the options Approve, Deny, Edit first. The mod reads the user's answer
+   from that tool's own result (`answers`, question text to the label chosen) in the desk's `tool.call` hook and records it for that one
+   request, only when the question the user saw carried the id, the check code and the exact text. A model cannot stand in for it: an
+   `answers` field in the call's input is refused, free text is no choice, and a spec reads the sources to keep the answer's writers to
+   the question hook and the pane's press.
+4. `lean_thread approve-action <id>` (desk only) is refused unless a signed human Approve for that request id and text is on record, the
+   request is under 2 h old and unused, and the text derived again from the params still has the signed check code. Single use. A model-made
+   call, another request's answer, a changed text, an expired or already used request are all refused with the reason.
+5. The mod sends it, never a model and never the thread's shell (argv, no shell): Azure DevOps through `az account get-access-token
+   --resource 499b84ac-...` and `curl` with the token and the body on STDIN as a curl config (never in an argument list, a log or an output),
+   GitHub through `gh api` with the body on stdin. It records the result (id / URL, or the error) in the thread's `history.jsonl` and sends
+   the thread a message so it carries on. A failing send leaves the request approved and unused and says why; a connection that broke
+   after the request may have arrived is marked used (never sent twice) and the thread is told the outcome is unknown. Deny tells the
+   thread "denied: report blocked or continue without it"; Edit first sends nothing and the thread makes a NEW request (new id, new check
+   code) with the changed text.
+
+Not run live: the answer is read from the engine's typed `AskUserQuestion` result (`{questions, answers, response?, annotations?}`, as
+`next(e)` of a `tool.call` hook resolves it; the 1.0.14 note that `classic.PostToolUse` carries `tool_response.answers` is the same
+data); the specs drive a stand-in for that tool beneath the plugin. If a real session's result turns out not to carry the answers, the
+desk says so ("could not be read by the mod") and the pane's Approve / Deny on the card is the human's decision instead.
+
+#### Standing approval for status changes (never for text)
+
+"Ask nothing of me" for the low-risk writes: only `ado-pr-thread-status` (status fixed, closed or active) and `gh-pr-thread-resolve`, never a
+reply, a comment, a work item update or any kind that carries text. Two ways, and both are the user's own act:
+
+- **From the card.** A Needs-you card of such a request (and the desk's question) has a third choice, "Approve, and allow status changes on
+  this PR for 24 h" (two presses in the pane). The mod sends this request and stores a signed grant {thread, org / project / repo / pr (or
+  the GitHub repo and pr), kinds, statuses, expiry}: valid 24 h or until the thread closes, for that thread and that PR only, logged in the
+  thread's `history.jsonl` (`standing-grant`). A tool cannot create one: no action kind, report or message writes the grant store, and a
+  spec (in `skills-contract.test.sh`) keeps the writer to the human's answer (the pane press, or the answer to the desk's question as the
+  tool result carries it).
+- **A rule you write yourself** in `~/.lean-agent/config.json` (sessions cannot write that file; the guard refuses it; type `/lean-agent:config actions.standing <the JSON list>` in the chat box and the mod writes it, see Settings):
+  `"actions": { "standing": [{ "project": "Shop App", "kinds": ["ado-pr-thread-status"], "statuses": ["fixed"] }] }`. `project` is the
+  Azure DevOps project (for `gh-pr-thread-resolve`: the repo, `owner/name` or the name, or the lean-agent project of the thread). The rule
+  is not bound to a thread or a PR. Only fixed, closed and active can be named.
+
+With a grant or a rule, a request of those kinds is executed by the mod at once, by the same executor as an approved request (signature,
+hash re-check, token on stdin), reported to the thread in the `lean_report` reply, and shown in the pane as "sent under your standing
+approval: set thread 7 of PR 42 to fixed" with a **Revoke** button for a grant (a rule is removed with `/lean-agent:config reset actions.standing`). A `batch` is
+covered only when EVERY item is covered; one reply or comment in it, another PR, another thread (for a grant) or another status and the
+user is asked as usual. `lean_thread action-list` shows the active grants and the number of rules; the desk does not ask again.
+
+#### Approvals: in advance or by question
+
+A thread's remote write goes out in one of two ways, both the human's: **in advance** (a written accept of the user's own, below) or **by
+question** (the desk asks with AskUserQuestion, naming the exact text, as above). A request whose every write is inside a live written
+grant is sent at once; anything else is asked.
+
+- **The user's words, captured by the mod** (`hooks/humanprompts.ts`). In the desk session the `prompt.submit` hook keeps the user's own
+  prompts of the last 24 h (text, time) in the mod store. The engine says where a prompt came from (`origin.kind`, a closed set it sets itself,
+  which no hook can change; and `isMeta` for a prompt the person does not see as typed): only `composer` (the person's Enter, typed or queued,
+  or a click on a transcript link) and `bridge` (the person's message through Remote Control, phone or web) are recorded. A thread report
+  relayed into the desk (a plugin's own `$.prompt.submit`, origin `plugin`), a scheduled wake, a task notification, another session's
+  message, a channel, the SDK host, an `unclassified` turn and any `isMeta` prompt are never recorded, and a hook's added context is not part of the
+  text. In a session an app shows (the Claude desktop app, an IDE, a phone) the person's typed turn arrives through the SDK host (`sdk`): it is recorded there, and only there; a `claude -p` run from a shell is `sdk` too but has no app surface, so it records nothing (and a subagent may not start a Claude session at all). An event with no `origin` records nothing: the desk then always asks. The engine marks no paste (it is expanded into
+  the text), so a prompt longer than 1500 characters is not recorded: an instruction is short, a long one is a pasted document. Nothing a tool
+  call or a thread writes lands there.
+- **The advance accept.** `lean_thread allow-writes` {tN, target: {pr: number or URL | workitem: id}, kinds?} (or the user's command
+  `/lean-agent:allow <tN> <PR or wi <id>>`, whose text is the user's prompt and counts as the instruction itself). The desk model may PROPOSE the
+  scope; the mod creates the grant only if ONE recorded human prompt of the last 24 h (a) names that target (the PR number or its URL, the work
+  item id: digits match as a whole token, never inside 1042, 142, 42.5 or 1,042; a number after "work item" is not a PR) and (b) carries an
+  instruction for that work from the script table in `hooks/writeinstr.ts` (fix | resolve | address | answer | reply to | handle | respond to |
+  close | update ... comments | threads | review | feedback | PR | work item, or approve | allow | go ahead | yes ... writes | replies | comments; a
+  verb right after "don't" / "never" does not count). No model judges it. Otherwise: "no written instruction from the user covers <target>:
+  ask with AskUserQuestion", nothing is created.
+- **The grant** is signed (the mod's key) and holds the thread, the exact target (org / project / repo / pr or work item, read from the thread's
+  project remote when only a number was written; a URL proposed without the URL in the user's words must be the project's own repo), the kinds
+  (a PR: reply with its status, thread status, comment; a work item: comment, update), an expiry (24 h, or the thread closing), a cap of
+  writes (`actions.maxWritesPerGrant` in `config.json`, default 40; a reply with a status is two) and the quote of the words it rests on.
+  It replaces a grant of the same thread and target. The grant row is re-signed with each count, so a hand-edited row is no grant.
+- **Execution.** A request whose EVERY item is inside a live grant (same thread, same target, allowed kind; a batch only when all are) is sent by
+  the mod at once through the same executor as an approved one (signature, hash re-check, token on stdin), counted against the cap, logged in
+  `history.jsonl` (`writes-sent`, with the grant id), reported to the thread in the `lean_report` reply, and shown in the pane as "sent under your
+  instruction '<quote>': reply to PR thread 7 on PR 42 (...): <text> (write 3 of 40)" with a **Revoke** button. GitHub: `gh-pr-comment` is
+  covered like the Azure kinds (its repo and PR are in the request); `gh-pr-thread-resolve` only after the mod verified by a read (`gh api graphql`,
+  the thread node's pull request and repository) that the thread belongs to the granted PR, else it is asked. Never covered by any grant: pushes,
+  merges, deletes, permission or settings changes, kinds outside the table, a target the user did not name, another thread's request.
+- **Revoking** only takes power away: the pane's Revoke, `lean_thread revoke-writes` (tN or id), `/lean-agent:revoke <tN>`, or the user typing
+  "stop writes" / "revoke" (with a tN or a PR number it takes only those; alone it takes all, and the 1.0.24 status-only grants with them).
+  A closed thread keeps no grant. No `lean_report` action, thread text or tool call creates or extends a grant; only `allow-writes` with the
+  user's recorded words does.
+
+Not run live: the engine's `origin` stamps (specs drive the recorder with the documented values), the pane line and Revoke button on a real
+surface, and `gh api graphql` against GitHub (specs use canned output).
+
+Avoidable blocks: `lean_doctor refusals` groups the guard's recorded refusals by pattern with a count and a one-line fix, and the
+doctor shows a `note top refusals` row when one pattern repeats (config `refusals.repeat`, default 3). Every refusal of the execution model
+(desk routing, thread orchestrate, worker budgets, briefs, grants, `lean_run`, desk actions, trimmed results, the auto-restart guard, the review
+and external-review gates) is one record (role, rule id, short text, version) in the same file, and a tool a session or worker needed and
+did not have (or a worker's `split:` / `missing:` / `refused:` line) is a `missing-tool` record: the feedback export lists both, under "Guard
+refusals" and "Missing tools". `lean_thread new` takes
+`allowEdit` (absolute paths, at least two levels deep) and `allowCmd` (plain read-only commands): they are written into the brief as the
+exact lines the thread copies into its workers' prompts, for work that needs a path outside the worktree (a repo's `.claude/skills/...`
+file). No allow rule is added to any settings file to get past a classifier, and the guard is not widened for anything that writes or runs
+a program.
+
+#### Approvals: exact labels, reason codes and how a request ends (1.0.31)
+
+**Exact label.** The desk's question offers Approve, Deny, Edit first and, for some requests, "Approve, and allow this kind on this PR (or work item) for 24 h". An answer is one of them only when it is exactly that label (spaces at the ends are ignored); a prefix, a different case, a part of a label or a position never counts. The plain Approve sends that request once and never makes a standing approval. Your typed words keep the 1.0.28 rule (a clear "yes" is one Approve; "always approve" is the 24 h choice where the request offers it).
+
+**Where a 24 h approval came from.** Its record says whether you pressed the pane's button, chose the dialog's option or typed words. At the desk's start and in `action-list` the mod checks each one against your signed answer. One without a matching press is revoked and marked "recorded without your choice" (reason and time kept as evidence, a FIX row in the pane). Approvals made before 1.0.31 that name no request cannot be judged and stay. The pane's 24 h button records your choice and sends the request it is on once; if the request was already approved with the plain Approve, it is sent once and the pane says no 24 h approval was made.
+
+**Why an answer was not recorded.** The reply names the first thing that is wrong: no such request; already resolved; not pending; id or check code mismatch; text differs (the heading, the exact text or the target line, with the first characters that differ); the options or multi-select differ; the answer is not exactly one of the options. The request stays pending, nothing is sent.
+
+**How a request ends.** It leaves the pending list only by executed, denied, expired or withdrawn, and the exit (kind, reason, time) is written to its record, which is kept. A request that was not sent tells its thread and the desk one line ("request r12 expired unsent: nobody decided in 24 h", "withdrawn unsent: you rejected it in chat", "denied"). Expiry is `actions.pendingHours` (default 24). Withdraw: `lean_thread withdraw-action` with the request id and your reason, or type "withdraw <request id> ..." to the desk. `action-list` shows the requests that left in the last 24 h.
+
+Not tested live: the real desktop dialog (what the engine returns in `answers`) and the pane's buttons.
+
+### Replying to and resolving PR threads without a block
+
+A thread **owns** a pull request only by an explicit signal: the desk started it FOR the PR (`new` with `pr`, a number or URL; a review thread's PR counts), it opened the PR with its own push, or your words named the PR for `/lean-agent:allow`. A PR number merely mentioned in a brief owns nothing (the `new` reply says "brief mentions PR <n>: it is not owned; pass pr to let <tN> reply without a question"). A work item is owned only when the thread created it, when the brief says `AB#N` / "work item N" and the branch name contains N as a whole token, or when your allow-writes named it; a number in a branch name alone is nothing. For its owned PR the thread replies, comments, links the PR to a work item and moves its own work item to Reviewing without asking you; the desk says so once and how ("<tN> owns PR <n> (you passed pr): ..."). What still asks you: resolving a thread (fixed / closed), votes, merges, pushes, deletes, creating a work item, anything on a PR or work item the thread does not own. Every send shows in the pane as a line with its exact text and a **Revoke** button; typing `stop writes` takes the default back, `actions.ownPrDefault: false` in `config.json` switches it off. Config: `actions.ownPrMaxPerDay` (default 20 writes per PR per day), `actions.ownWorkItemStates` (default Reviewing, Active, In Progress, Resolved).
+
+A request waiting for your Approve does not stop the thread: it stays `working`, wears "waiting for your Approve: ...", and goes on with the steps that do not need it. In the desk's dialog the fourth choice, "Approve, and allow this kind on this PR for 24 h", covers a reply, a GitHub comment, a PR link, a thread status of fixed / closed / active and a work item state; a clear typed answer ("yes", "always approve") counts as the press, anything else is told to the desk, never dropped.
+
+Threads can also create work items (`ado-workitem-create`) and link a PR to one (`ado-pr-workitem-link`); resolving a PR thread is `ado-pr-thread-status` with status `fixed`.
+
+#### Where to type it
+
+`/lean-agent:allow <tN> <n>` (or `lean-agent:allow <tN> <n>`, or `allow <tN> <n>`) goes to the **desk's prompt**, the chat box of the desk session, not a terminal. A shell-mode line (one that starts with `!`) runs in your shell and is **not seen by lean-agent**, so it is never recorded: that is why `! /lean-agent:allow <tN> <n>` ends in "no such file" and the same without the slash records nothing. You can also paste the PR URL (Azure DevOps with GUIDs, a work item URL or a GitHub PR) with "please handle this", or say "fix the comments on PR <n>". If it is refused, the answer lists these forms and quotes your last message when it was a near miss.
+
+If a refusal says "no message typed by you since HH:MM UTC names PR <n>", the mod saw no prompt of yours that names it. Give `/lean-agent:allow <tN> <n>` as **plain text** at the desk prompt, never in a code block with a **Run** button: Run executes it in a shell (`zsh: no such file or directory`), where lean-agent does not see it. Or answer the question the refusal carries (or the desk asks with `allow-ask`): "Allow <tN> to post replies and comments ... on PR <n> ... for 24 h? [Allow / Not now]". Your **Allow** answer in the dialog is the written yes: the same grant as your words (24 h, at most 40 writes, Revoke), history "by the user in a dialog". Nothing a model sends makes that grant.
+
+### Reading a forge
+
+A status check after an approved write ("did the thread statuses land?") is a read and needs no workaround. A reader, a worker, the
+reviewer and the thread may run a fixed allow-list of read-only forms (`hooks/forgeread.ts`); everything else stays as before, and a
+forge write still gets the "forge writes go through the desk" text:
+
+- `az`: `repos pr show|list`, `repos pr policy list`, `repos pr reviewer list`, `repos pr work-item list`, `repos show|list`, `repos ref list`,
+  `boards work-item show`, `boards query`, `pipelines runs show|list`, `pipelines build show|list`, `pipelines show|list`, `devops invoke`
+  with `--http-method GET` or no method, `rest` with `--method get` or no method and no `--body`, `account show`, `account get-access-token`.
+- `gh`: `pr view|list|checks|diff|status`, `run view|list`, `issue view|list`, `repo view`, `release view|list`, `api` only as a GET (no
+  `-X` other than GET, no `-f` / `-F` / `--field` / `--raw-field` / `--input`: those make it a POST), `api graphql` only when the query
+  text starts with `query` or `{` (a `mutation` is a write).
+- `curl` / `wget` to `dev.azure.com`, `*.visualstudio.com`, `api.github.com`, `github.com`: a plain GET (no `-X` other than GET, no
+  `-d` / `--data*` / `-F` / `--form` / `-T` / `--upload-file` / `--json`, no output file outside a temp or scratch folder).
+
+A read form outside the list is refused with "read it with lean_run get (forge reads by the mod), or one of: az repos pr show, az devops
+invoke (GET), gh pr view, gh api (GET)"; the refusal record's rule id is `forge-read`.
+
+`lean_run` `get` reads by the mod, so no token is ever needed in a shell: `{host: "ado", org, project, path, query?}` (a REST path under
+the project, e.g. `git/repositories/<repo>/pullRequests/<n>/threads`) or `{host: "github", path}` (e.g. `repos/<owner>/<repo>/pulls/<n>/comments`).
+GET only, forge hosts only, no `..` in the path. The Azure bearer token from `az account get-access-token` goes to `curl` on stdin (never
+argv, a log or the output); GitHub goes through `gh api`. The answer is the JSON, cut to 8000 characters, and `select` (a list of dotted
+field paths, e.g. `["value.id", "value.status"]`) keeps only those fields. The common check is a shortcut:
+`lean_run {get: {host: "ado", org, project, repo, pr, threads: true}}` returns one line per thread: id, status, the first comment's first
+80 characters. A thread and its workers may call it; builds are `lean_run {ci}`.
+
+### Why a thread gets blocked (measured)
+
+Measured on the feedback exports of three days (7 distinct files, lean-agent 1.0.5 to 1.0.12; the full table is in the changelog under
+"Unreleased"): of 78 guard refusals, 68 were a reader, reviewer or explorer refused a shell command (63 of them under the git-only
+wording that 1.0.9 and 1.0.14 widened; what is left, `cd`, redirects, `;`, `&&`, `$(...)`, `xargs`, paths outside the roots, refuses on
+purpose) and 10 were the desk refused in strict mode (it routes instead). No worker `allow-edit` refusal was recorded. The blocks a
+user had to answer in a thread's own session were 2 remote writes (an Azure DevOps work-item update, a PR thread reply) denied by Claude
+Code's own permission check or classifier, plus 1 push the thread tried itself (the push gate is the desk's). The other `blocked`
+reports were no permission block (an MCP server not signed in, a registry slot, a policy rule of the user's own project). So the
+avoidable ones are the remote writes and the grants a brief forgot.
+
+### Allowing a thread's remote writes: what counts as your yes
+
+The mod records only what you type in the chat box (or send from the phone). A slash command run by a Run button, or typed in a shell box, runs in the shell and never reaches lean-agent. Ways to give the go: write the PR or the go as plain words ("post the comments on PR 123"), type `/lean-agent:allow tN <PR>` in the chat box, or answer the desk's question (Allow / Not now): your Allow is recorded as the written yes, with the same 24 h scope and Revoke as typed words. If nothing was recorded, the refusal says so ("recorded prompts: 3, none names PR 123") and the desk asks with the question.
+
+### Review writes on an Azure DevOps PR (1.0.29)
+
+Six more kinds in the same table as `ado-pr-reply` and the others (`hooks/deskactions.ts`). Each is typed, shown to you with the exact text and URL, needs your Approve bound to the request id, and is sent by the same executor (the bearer token goes to curl on stdin, never in an argument list, a log or an output). Every one takes `org`, `project`, `repo`, `pr`.
+
+| Kind | Further params | What the desk sends | Without a question? |
+|---|---|---|---|
+| `ado-pr-vote` | `vote`: `approve` (10), `approve-with-suggestions` (5), `reject` (-10), `reset` (0), `wait-for-author` (-5) | `PUT .../pullRequests/<pr>/reviewers/<you>` `{vote}`. "You" is the identity the login belongs to, read by one `GET .../_apis/connectionData` right before the send; if it cannot be read, nothing is written | Only `reset` on a PR the thread owns. Approve, reject, wait-for-author and approve-with-suggestions are always yours to answer |
+| `ado-pr-update` | `title?`, `description?`, `draft?` (true / false), `status?` (`active` or `abandoned`) | `PATCH .../pullRequests/<pr>` with only the fields named | No |
+| `ado-pr-reviewer` | `op` (`add` / `remove`), `reviewer` (the id, or the unique email or display name as the API takes it), `required?` (add only) | `PUT` / `DELETE .../pullRequests/<pr>/reviewers/<reviewer>` | No |
+| `ado-pr-policy-queue` | `evaluationId` (GUID) | `PATCH <project>/_apis/policy/evaluations/<evaluationId>` (queue the evaluation again) | No |
+| `ado-pr-workitem-unlink` | `workitem` (`workItem` is accepted as the same field) | reads the work item's relations, finds the PR's link and removes it by position with a `test` guard on its url (`PATCH .../wit/workitems/<id>`); no link found: nothing is written | Yes, for a PR and a work item the thread owns (like the link) |
+| `ado-pr-label` | `op` (`add` / `remove`), `label` (at most 40 characters) | `POST .../pullRequests/<pr>/labels` `{name}` / `DELETE .../labels/<label>` | Yes, on a PR the thread owns |
+
+What a thread never does with `ado-pr-update`, and is refused with the reason "the user does this by hand": completing the PR (status `completed`), auto-complete, squash / merge options, bypassing policy, deleting the source branch. Votes and reviewer changes are never covered by the own-PR default, by a standing approval or by `allow-writes`: the answer is always yours. They can be part of a `batch` for one PR; one item that is not covered makes the whole batch a question.
+
+Not tested against a live organisation: the specs run on canned curl output, nothing is ever sent from them.

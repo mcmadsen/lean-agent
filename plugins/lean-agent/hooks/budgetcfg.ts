@@ -1,4 +1,4 @@
-// The config keys of the budget and window awareness (README "Budget and window awareness"): read the way every other key is read, nested
+// The config keys of the budget and window awareness (docs/budget.md "Budget and window awareness"): read the way every other key is read, nested
 // ({"review": {"maxTokens": 10000000}}) or flat ({"review.maxTokens": 10000000}). A value that is not a finite number in its range is the default (never a guess).
 // Since 1.0.33 every budget is in usage tokens (usage.ts); the USD keys are gone (configkeys.ts DEPRECATED).
 import { homeDir, leanDir, readJson } from './state'

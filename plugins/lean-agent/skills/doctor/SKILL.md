@@ -55,7 +55,7 @@ because the desk and threads are started from the Claude app and never see the u
   desk needs a NEW session before its own MCP server uses it; threads started afterwards have it already.
 - A **secret** (key, token, password, credential): never ask for it in chat and never pass it to `mcp-env` (it refuses such
   names, by design). For the desk, tell the user to sign in through the server (OAuth); for threads, the user can add a command
-  that prints it to `~/.lean-agent/mcp-env.json` by hand (README, "MCP servers that need a variable"). Do not write that file
+  that prints it to `~/.lean-agent/mcp-env.json` by hand (docs/doctor.md, "MCP servers that need a variable"). Do not write that file
   yourself: a command in it runs at thread start.
 - `mcp-env` only writes a name an enabled plugin's or the user's own MCP config references, and refuses a value that looks like a
   credential: a refusal is final, do not retry with another name or a reworded value. A name that already has a value is not

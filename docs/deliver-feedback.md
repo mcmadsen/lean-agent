@@ -1,0 +1,24 @@
+# Deliver and feedback export
+
+Moved out of the [README](../README.md) (the text is unchanged). Files for your folders (`lean_thread deliver`) and where the feedback export goes. Index of all docs: [README.md](README.md).
+
+### Files for your folders: `lean_thread deliver`
+
+A thread never writes to Downloads, Desktop or Documents itself (a worker gets EPERM on macOS, and a hook refuses it). It writes the file you asked for to its `scratch/` folder and the desk calls `deliver` (tN, file, to, name?): the mod copies it when your recorded words of the last 24 h name the folder or say "save" / "put it in"; otherwise the desk asks you with a question that names the file and the folder. Since 1.0.36 the mod keeps a ledger of what it delivered (see "1.0.36 fixes"): the same file is never copied twice, and a different file at the target is replaced only when you say "overwrite". If macOS blocks the Claude app from the folder, the reply says exactly where to allow it: System Settings > Privacy & Security > Files and Folders (or Full Disk Access).
+
+**Overwrite questions and standing delivery rules (1.0.37).** When the target holds a different file the question is a list, one option per line ("Overwrite: ...", "Save as a new copy: ...", "Do not save: ..."), and the typed-word hint is a separate last line (`You may also type "overwrite" (first word of your message).`). The answer is matched by the option's LABEL, whatever description text the desk pasted. A message counts as the typed answer only when it STARTS with the word "overwrite" ("overwrite", "Overwrite it", "overwrite - and also ..."); "I would not overwrite this" does not, and the `/lean-agent:remember` message that merely holds the word never does (that was why a saved rule seemed to work once and then asked again). With several questions open the reply says which one the word applied to ("the question for notes.md is still open"). To stop the question for one file, type `/lean-agent:remember "Overwrite plan.md in Downloads without asking me."`: the reply says what it will do ("applies to deliver of plan.md in Downloads when the target is your last delivery, unedited") or, for a text deliver does not recognise, "this has no effect on deliver". Such a rule (scope desk, global or the thread's own) lets `deliver` replace the file without the question only while the target's hash equals the thread's ledger entry, that is the mod's own unedited delivery (the old file stays as `<name>.bak` unless `deliver.keepBackup` is false). An edited target, or one the ledger does not know, is asked about anyway and the question says why the rule did not apply. A desk `lean_memory add` of such a text stays refused: only your own typed command stores it. `lean_memory list` shows each item's source, and the Health card lists "overwrite plan.md in Downloads without asking (typed by you)" under Standing approvals with a **Revoke** button (the memory retire path).
+
+### Where the feedback export goes
+
+`/lean-agent-feedback`, the pane's **Feedback export** and the desk's `lean_doctor export` always write ONE anonymised, size-capped file to `~/.lean-agent/feedback-export/<YYYY-MM-DD-HHMM>.md`. What happens next is your choice (`lean_config set feedback.destination folder`, or `config.json`):
+
+| Key | Values | Meaning |
+|---|---|---|
+| `feedback.destination` | `"local"` (default), `"folder"`, `"github"`, `"folder+github"` | `local`: the file stays in the export folder. `folder`: the mod also copies it into `feedback.folder`. `github`: the mod also offers it as a public GitHub issue. `folder+github`: both |
+| `feedback.folder` | a path, `~` expanded, e.g. `"~/Downloads"` | used by `folder` and `folder+github`; a real folder under your home (not hidden, not lean-agent's own state) |
+
+A wrong value falls back to `local` and shows as a `FIX feedback export` row in `lean_doctor check`. The pane's footer button names the destination.
+
+**Folder.** After the private-string check passed, the mod copies the file by script (no model, no desk turn) as `lean-agent-feedback-<stamp>.md`, never over an existing file (`-2`, `-3` ...). A folder that does not exist or is not writable falls back to the local copy and says so.
+
+**GitHub.** Posting is a remote write to a PUBLIC repository, so it is never automatic. The export ends with ONE request card, "post a public issue on the lean-agent repo", with the exact title and the full anonymised body. Only your Approve, bound to that request, makes the mod run `gh issue create` (by argv, no shell, no labels; the result is the issue URL). The repo is fixed: any other is refused. No standing approval, `allow` grant or own-PR default ever covers it, and a thread cannot ask for it. If `gh` is missing or not logged in, the export says so and keeps the local copy. Not tested against a real GitHub: check the card, then Approve.
