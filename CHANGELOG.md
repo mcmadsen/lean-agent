@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.40
+
+### Added
+
+- A selftest that checks, on your real machine, what the specs cannot: `lean_doctor selftest` ("run the selftest"), and `node plugins/lean-agent/scripts/selftest.mjs` for the checks that need no mod. After an update it checks the login, the plugin (installed, enabled, version equals the running code), the hooks heartbeat, the desk's tools, the desk baseline, the pane, the env a thread will receive (no desk-only setting such as `ENABLE_CLAUDEAI_MCP_SERVERS=false`), the deliver round trip (in a temp home), the worktree registry (bounded), a memory write / read / retire, config validity, the forge login of a project's origin, the disk size and the diagnose verdict. It also runs one real thread probe: a haiku / low thread, once per version, that proves each MCP server and connector your profile names has tools in a thread, and that a message reaches queued then delivered. Each check is PASS / FAIL / SKIP with a one-line reason and next step, at most 10 s per check and 60 s in all. The result is `~/.lean-agent/selftest.json` and one row in `lean_doctor check` and the Health card. It runs by itself once per version, 2 minutes after the first desk start of a new version and only when the desk is idle; a failure is one desk notice and never blocks anything. Settings `selftest.auto`, `selftest.threadProbe`, `selftest.mcp`. See `docs/selftest.md`.
+- A list of what must keep working. `plugins/lean-agent/capabilities.json` names 55 capabilities you rely on (desk, thread, mcp, pane, pr, review, deliver, memory, budget, worktrees, feedback, setup), each with an owner, a reason, a severity (`must` / `should`) and its checks: a spec, a selftest id or manual steps. Specs fail when a named spec does not exist, when a `must` capability has no check, or when the list shrinks below its floor. See `docs/capabilities.md`.
+- Removals are explicit. `hooks/removals.ts` declares every env switch, deny rule, settings key, baseline entry and deferral that takes something out of a desk or thread session: what, for whom, why, the capability it costs, since which release. A spec fails when a key of the desk env, the thread env or a deny list has no entry, and when a desk-only key reaches a thread. This is the check that would have caught the connectors being switched off in every thread.
+- `node scripts/release-check.mjs` runs the release checklist: the version in the four places, the CHANGELOG section, the README size cap, doc links, the config table, `claude plugin validate` with only the icon warning, the privacy grep over the diff, commit authors and trailers, the capability list, and a warning for a big release (more than 15 commits or 5 new keys). CI runs it. The process is in `docs/release.md`.
+
+### Changed
+
+- `README.md` has a Releases row; `docs/README.md` lists the new pages. The selftest adds one more 10 s desk timer.
+
+### Not tested live
+
+- The thread probe, the removal of the probe thread, the deliver path on a real macOS `/tmp` and the new CI step were not run on a real machine or runner here. Four desk-only switches declared as inherited by threads were never checked live; only the connectors switch was.
+
 ## 1.0.39
 
 ### lean-agent's desk and threads: what was fixed
