@@ -22,7 +22,8 @@ export type Facts = {
   oldDesk: { sid: string; title?: string; restartedAt?: number; closedAt?: number; how?: string } | null
   currentDesk: { sid: string; startedAt?: number } | null
   isOldDesk: boolean
-  oldWhy?: string
+  deskJsonOther: boolean
+  rootInCache: boolean
   replacedAtMs: number
   login: { state: 'logged-in' | 'expired' | 'not-logged-in' | 'unknown'; text: string; expiredAt?: number }
   plugin: { source: string; installed: boolean | null; version: string; enabled: boolean | null; expected: string; disabledBy: string[] }

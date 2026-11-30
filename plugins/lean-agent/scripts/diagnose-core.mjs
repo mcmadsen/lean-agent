@@ -11,6 +11,8 @@ const SEMVER = /^\d+\.\d+\.\d+/
 export const NOT_LOADED_LINE = 'lean-agent: hooks module not loaded'
 
 // ---- small helpers -----------------------------------------------------------------------------------------------------------------
+// one spelling of a path (Windows: backslashes, a drive letter in either case, a trailing slash) so folders compare
+const norm = p => String(p ?? '').replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, d) => `${d.toLowerCase()}:`).replace(/(.)\/+$/, '$1')
 const json = text => {
   try {
     return text == null ? null : JSON.parse(text)
@@ -49,11 +51,13 @@ export function collect(ctx) {
   const configDir = (env.CLAUDE_CONFIG_DIR || '').trim() || join(home, '.claude')
   const lean = join(home, '.lean-agent')
   const desk = join(home, 'lean-agent-desk')
-  const deskReal = io.real(desk)
-  const cwdReal = io.real(cwd)
+  const deskReal = norm(io.real(desk))
+  const cwdReal = norm(io.real(cwd))
   const f = { now, cwd, cwdReal, desk, deskReal }
   f.deskExists = io.exists(desk)
   f.inDesk = cwdReal === deskReal || cwdReal.startsWith(`${deskReal}/`)
+  // the plugin folder this check lives in is the one the session loaded when it sits in the plugin cache (a dev copy or a repo checkout does not)
+  f.rootInCache = norm(root).startsWith(`${norm(configDir)}/plugins/`)
 
   // this session's id: the skill's argument, then the environment, then (a guess) the newest session file of this folder
   const sid = { id: '', source: '' }
@@ -72,14 +76,10 @@ export function collect(ctx) {
   f.oldDesk = old && typeof old === 'object' && typeof old.sid === 'string' ? old : null
   const cur = json(io.read(join(lean, 'desk.json')))
   f.currentDesk = cur && typeof cur === 'object' && typeof cur.sid === 'string' && cur.sid ? cur : null
-  f.isOldDesk = false
-  if (sid.id && f.oldDesk && f.oldDesk.sid === sid.id) {
-    f.isOldDesk = true
-    f.oldWhy = 'its id is the old desk recorded when Restart desk ran'
-  } else if (sid.id && !sid.guess && f.inDesk && f.currentDesk && f.currentDesk.sid !== sid.id) {
-    f.isOldDesk = true
-    f.oldWhy = 'desk.json names another session as the desk'
-  }
+  // only the record Restart desk wrote makes a session the OLD desk. desk.json is written by the mod's hooks module alone: a NEW desk whose
+  // module is not loaded leaves it naming the previous desk, so it is a fact (render), never a verdict
+  f.isOldDesk = !!(sid.id && f.oldDesk && f.oldDesk.sid === sid.id)
+  f.deskJsonOther = !!(sid.id && !sid.guess && f.inDesk && f.currentDesk && f.currentDesk.sid !== sid.id && !f.isOldDesk)
   f.replacedAtMs = f.oldDesk && f.oldDesk.sid === sid.id && typeof f.oldDesk.restartedAt === 'number' ? f.oldDesk.restartedAt : typeof f.currentDesk?.startedAt === 'number' ? f.currentDesk.startedAt : 0
 
   // login
@@ -93,9 +93,9 @@ export function collect(ctx) {
     if (j && typeof j === 'object' && typeof j.loggedIn === 'boolean') {
       const exp = toMs(j.loginExpiresAt)
       if (!j.loggedIn) Object.assign(login, { state: 'not-logged-in', text: 'claude auth status says: not logged in' })
-      else if (exp && exp < now) Object.assign(login, { state: 'expired', text: `the login expired at ${new Date(exp).toISOString().slice(0, 16).replace('T', ' ')} UTC`, expiredAt: exp })
-      else Object.assign(login, { state: 'logged-in', text: `logged in${j.authMethod ? ` (${flat(j.authMethod, 30)})` : ''}${exp ? `, valid until ${new Date(exp).toISOString().slice(0, 16).replace('T', ' ')} UTC` : ''}` })
-    } else if (r.code !== 0 && /not logged in|expired|log ?in/i.test(`${r.stdout} ${r.stderr}`)) {
+      // (loggedIn true with a past loginExpiresAt is shown, not judged: a token usually refreshes on use, and an API key or cloud login has none)
+      else Object.assign(login, { state: 'logged-in', text: `logged in${j.authMethod ? ` (${flat(j.authMethod, 30)})` : ''}${exp ? `, ${exp < now ? 'login time' : 'valid until'} ${new Date(exp).toISOString().slice(0, 16).replace('T', ' ')} UTC${exp < now ? ' (passed; claude auth status still says logged in)' : ''}` : ''}` })
+    } else if (r.code !== 0 && /not logged in|expired/i.test(`${r.stdout} ${r.stderr}`)) {
       Object.assign(login, { state: /expired/i.test(`${r.stdout} ${r.stderr}`) ? 'expired' : 'not-logged-in', text: `claude auth status: ${firstLine(r.stderr || r.stdout)}` })
     } else login.text = `claude auth status gave no answer I could read (${r.code !== 0 ? `exit ${r.code}: ` : ''}${firstLine(r.stderr || r.stdout) || 'empty'})`
   }
@@ -158,7 +158,7 @@ export function collect(ctx) {
   // what /lean-agent-setup checks: desk folder, trust by real path, opener script, launch agent (macOS)
   const claudeJson = json(io.read(join(home, '.claude.json')))
   const proj = claudeJson && typeof claudeJson.projects === 'object' && claudeJson.projects ? claudeJson.projects : {}
-  const trusted = proj[deskReal]?.hasTrustDialogAccepted === true || proj[desk]?.hasTrustDialogAccepted === true
+  const trusted = Object.entries(proj).some(([k, v]) => (norm(k) === deskReal || norm(k) === norm(desk)) && v?.hasTrustDialogAccepted === true)
   const installedSh = io.read(join(lean, 'bin', 'open-desk.sh'))
   const shipped = io.read(join(root, 'opener', 'open-desk.sh'))
   const mac = ctx.platform === 'darwin'
@@ -191,7 +191,7 @@ export function decide(f) {
       verdict: 'LOGIN',
       text: `${f.login.text}. The mod's flag check cannot answer without a login, so its hooks module is not loaded and the desk tools are missing. Next: run \`claude auth login\` in a terminal, then send one more message in this session (the module loads at the next turn start).`,
     }
-  if (f.plugin.version && f.plugin.expected) {
+  if (f.plugin.version && f.plugin.expected && f.rootInCache) {
     const c = compareVersions(f.plugin.version, f.plugin.expected)
     if (c > 0)
       return {
@@ -236,7 +236,10 @@ export function render(f, d) {
       ? `old desk record: session ${shortId(o.sid)}${o.title ? ` '${flat(o.title, 60)}'` : ''}, replaced at ${hhmm(o.restartedAt) || '?'}${o.closedAt ? `, closed at ${hhmm(o.closedAt)} (${o.how || 'stopped'})` : ', not closed'}${o.sid === f.sid.id ? '; THIS session' : '; another session'}`
       : 'old desk record: none (Restart desk never ran, or its record ended)',
   )
-  out.push(`current desk (desk.json): ${f.currentDesk ? `${shortId(f.currentDesk.sid)}${f.currentDesk.sid === f.sid.id ? ' (this session)' : ''}` : 'not recorded'}`)
+  out.push(
+    `current desk (desk.json): ${f.currentDesk ? `${shortId(f.currentDesk.sid)}${f.currentDesk.sid === f.sid.id ? ' (this session)' : ''}` : 'not recorded'}${f.deskJsonOther ? '; it names another session than this one. Only the mod writes it, so a desk whose hooks module is not loaded leaves it as it was: that alone does not make this the old desk' : ''}`,
+  )
+  if (f.plugin.version && f.plugin.expected && !f.rootInCache && compareVersions(f.plugin.version, f.plugin.expected) !== 0) out.push(`note this copy of the check (${f.plugin.expected}) is not in the plugin cache (a dev copy?): its version is not compared with the installed ${f.plugin.version}`)
   out.push(`login: ${f.login.state === 'unknown' ? `unknown: ${f.login.text}` : f.login.text}`)
   const p = f.plugin
   out.push(

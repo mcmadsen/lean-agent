@@ -10,13 +10,17 @@ against this copy, and what `/lean-agent-setup` checks (desk folder, trust, open
 
 | Verdict | What it means | The step |
 |---|---|---|
-| `OLD-DESK` | this session is the desk that Restart desk replaced (the id is the recorded old desk, or `desk.json` names another session) | continue in the newest session of `~/lean-agent-desk`; what you type here is not seen by the new desk |
+| `OLD-DESK` | this session is the desk that Restart desk replaced (the session id is the one `desk/old-desk.json` records) | continue in the newest session of `~/lean-agent-desk`; what you type here is not seen by the new desk |
 | `PLUGIN-DISABLED` | lean-agent is installed but switched off (`claude plugin list`, or `enabledPlugins` false in a settings file) | `claude plugin enable lean-agent`, then `/reload-plugins` |
 | `LOGIN` | the Claude login expired or is gone: the mod's flag check cannot answer, so its hooks module is not loaded | `claude auth login`, then send one more message (the module loads at a turn start) |
 | `PLUGIN-OLD` | the session loaded another lean-agent version than the installed one, or the installed one is older than this copy | `claude plugin update lean-agent`, then open the desk again |
 | `NOT-DESK-FOLDER` | the session runs outside `~/lean-agent-desk` (by real path) | start a NEW session in `~/lean-agent-desk` (or **Open desk** in `/lean-agent`) |
 | `SETUP-MISSING` | desk folder, its trust or the opener script is missing | `/lean-agent-setup` |
 | `NO-CAUSE-FOUND` | nothing wrong from outside | send one more message in this session; `claude auth status`; `/lean-agent-setup` |
+
+`desk.json` naming another session is shown as a fact only: just the mod writes it, so a new desk whose hooks module is not loaded leaves it stale,
+and calling that session "old" would hide the real cause. `PLUGIN-OLD` compares versions only when the script lives in the plugin cache (a dev copy
+gets a note). A login that `claude auth status` still calls logged in is never `LOGIN`, whatever its expiry time says.
 
 The table is in the order the script decides in; the facts below the verdict still show every finding. Only `NOT-DESK-FOLDER` says "start a new
 session". The old desk itself keeps `lean_doctor` and `lean_thread` (the role comes from the folder), and every prompt typed there gets one line:

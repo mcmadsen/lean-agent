@@ -10,7 +10,7 @@ import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 
 const HOME = '/h'
-const ROOT = '/p'
+const ROOT = '/h/.claude/plugins/cache/acme/lean-agent/1.0.38' // the plugin cache folder the session loaded
 const DESK = `${HOME}/lean-agent-desk`
 const NOW = Date.parse('2026-11-30T12:00:00Z')
 const SID = '11111111-aaaa-bbbb-cccc-222222222222'
@@ -67,15 +67,18 @@ test('OLD-DESK: the recorded old desk, found by the session id, says when it was
   expect(r.lines.join('\n')).toContain('THIS session')
 })
 
-test('OLD-DESK: also when only desk.json names another session and the id is exact; a guessed id never says it', () => {
-  const w = world({ files: { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER, startedAt: Date.parse('2026-11-30T10:05:00Z') }) } })
-  expect(first(w)).toMatch(/^OLD-DESK: this session is the OLD desk, replaced at \d\d:\d\d by a newer desk/)
-  // no argument, no environment: the newest session file of the folder is only a guess, and a guess is never called "old"
-  const g = world({ newest: SID, files: { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER }) } })
+test('desk.json naming another session is a fact, never the OLD-DESK verdict (only the mod writes it: a new desk without its module leaves it stale)', () => {
+  const stale = { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER, startedAt: Date.parse('2026-11-30T10:05:00Z') }) }
+  // a NEW desk session whose module is not loaded (login gone): the real cause is the login
+  const loginGone = world({ files: stale, cmds: { 'claude auth status': { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
+  expect(first(loginGone)).toMatch(/^LOGIN: /)
+  const r = diagnose(ctx(loginGone)).lines.join('\n')
+  expect(r).toContain('it names another session than this one. Only the mod writes it')
+  expect(first(world({ files: stale }))).toMatch(/^NO-CAUSE-FOUND/)
+  // no argument, no environment: the newest session file of the folder is only a guess, and says so
+  const g = world({ newest: SID, files: stale })
   expect(first(g, { sid: '' })).toMatch(/^NO-CAUSE-FOUND/)
   expect(diagnose(ctx(g, { sid: '' })).lines.join('\n')).toContain('a guess: the newest session file of this folder')
-  // a session outside the desk folder is not an old desk either
-  expect(first(w, { cwd: '/work/acme' })).toMatch(/^NOT-DESK-FOLDER/)
 })
 
 test('the session id comes from the skill argument, then the environment; a placeholder the skill did not fill in is ignored', () => {
@@ -94,14 +97,20 @@ test('NOT-DESK-FOLDER: a session in another folder (even a subfolder name that o
   expect(first(world(), { cwd: `${HOME}/.lean-agent/threads/t5` })).toContain('a thread folder')
 })
 
-test('LOGIN: an expired login or no login says claude auth login and that the module loads at the next turn', () => {
-  const expired = world({ cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: true, loginExpiresAt: NOW - 3_600_000 }), stderr: '' } } })
-  const line = first(expired)
-  expect(line).toMatch(/^LOGIN: the login expired at 2026-11-30 11:00 UTC/)
+test('LOGIN: no login (or an "expired" answer) says claude auth login and that the module loads at the next turn; a past loginExpiresAt alone is only a fact', () => {
+  const past = world({ cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: true, loginExpiresAt: NOW - 3_600_000 }), stderr: '' } } })
+  expect(first(past)).toMatch(/^NO-CAUSE-FOUND/)
+  expect(diagnose(ctx(past)).lines.join('\n')).toContain('login time 2026-11-30 11:00 UTC (passed; claude auth status still says logged in)')
+  const out = world({ cmds: { 'claude auth status': { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
+  const line = first(out)
+  expect(line).toMatch(/^LOGIN: claude auth status says: not logged in/)
   expect(line).toContain('claude auth login')
   expect(line).toContain('send one more message in this session')
-  const out = world({ cmds: { 'claude auth status': { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
-  expect(first(out)).toMatch(/^LOGIN: claude auth status says: not logged in/)
+  const text = world({ cmds: { 'claude auth status': { code: 1, stdout: '', stderr: 'Error: login expired' } } })
+  expect(first(text)).toMatch(/^LOGIN: claude auth status: Error: login expired/)
+  // an error that merely mentions logging in is not a verdict
+  const net = world({ cmds: { 'claude auth status': { code: 1, stdout: '', stderr: 'could not reach the server to log in' } } })
+  expect(first(net)).toMatch(/^NO-CAUSE-FOUND/)
   // an unreadable answer is "unknown", not a verdict
   const odd = world({ cmds: { 'claude auth status': { code: 2, stdout: '', stderr: 'boom' } } })
   expect(first(odd)).toMatch(/^NO-CAUSE-FOUND/)
@@ -132,6 +141,38 @@ test('PLUGIN-OLD: the installed plugin is newer than this session loaded, or old
   const older = world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.36', enabled: true }]), stderr: '' } } })
   expect(first(older)).toMatch(/^PLUGIN-OLD: lean-agent 1\.0\.36 is installed, older than this copy \(1\.0\.38\)\. Next: run `claude plugin update lean-agent`/)
   expect(first(world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.9', enabled: true }]), stderr: '' } } }))).toMatch(/^PLUGIN-OLD/) // 1.0.9 < 1.0.38 by number, not text
+})
+
+test('PLUGIN-OLD is not claimed for a dev copy: a check that does not live in the plugin cache only gets a note', () => {
+  const dev = '/work/lean-agent/plugins/lean-agent'
+  const w = world({
+    files: { [`${dev}/.claude-plugin/plugin.json`]: JSON.stringify({ version: '1.0.39' }), [`${dev}/opener/open-desk.sh`]: OPENER },
+    cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', enabled: true }]), stderr: '' } },
+  })
+  expect(first(w, { root: dev })).toMatch(/^NO-CAUSE-FOUND/)
+  expect(diagnose(ctx(w, { root: dev })).lines.join('\n')).toContain('not in the plugin cache (a dev copy?)')
+})
+
+test('Windows paths: backslashes, a drive letter in either case and a trailing slash still find the desk folder and its trust', () => {
+  const home = 'C:\\Users\\acme'
+  const deskWin = `${home}/lean-agent-desk` // the script joins with "/", the engine and the registry write backslashes
+  const w = world({
+    files: {
+      [deskWin]: '',
+      [`${home}/.claude.json`]: JSON.stringify({ projects: { 'c:\\Users\\acme\\lean-agent-desk': { hasTrustDialogAccepted: true } } }),
+      [`${home}/.lean-agent/bin/open-desk.sh`]: OPENER,
+      [`${ROOT}/.claude-plugin/plugin.json`]: JSON.stringify({ version: '1.0.38' }),
+      [`${ROOT}/opener/open-desk.sh`]: OPENER,
+    },
+  })
+  const winIo: Io = { ...io(w), real: p => p.replace(/\//g, '\\') }
+  const c = (cwd: string) => ({ ...ctx(w, { home, cwd, env: { CLAUDE_CONFIG_DIR: '/h/.claude' } }), io: winIo })
+  expect(collect(c('C:\\Users\\acme\\lean-agent-desk')).inDesk).toBe(true)
+  expect(collect(c('c:\\Users\\acme\\lean-agent-desk\\')).inDesk).toBe(true)
+  expect(collect(c('C:\\Users\\acme\\lean-agent-desk\\sub')).inDesk).toBe(true)
+  expect(collect(c('C:\\Users\\acme\\lean-agent-desk-old')).inDesk).toBe(false)
+  expect(collect(c('C:\\Users\\acme\\lean-agent-desk')).setup.trusted).toBe(true)
+  expect(diagnose(c('C:\\Users\\acme\\lean-agent-desk')).decision.verdict).toBe('NO-CAUSE-FOUND')
 })
 
 test('SETUP-MISSING: untrusted desk folder, a stale opener, a missing launch agent on macOS; each names /lean-agent-setup', () => {
