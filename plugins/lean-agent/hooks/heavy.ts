@@ -2,12 +2,14 @@
 // worktrees per call, and what it found is kept for 5 minutes (by what it was computed from). The heavy analysis (the doctor's worktree
 // rows) runs only from an explicit step (lean_doctor check / worktrees / fix, /lean-agent-setup, the feedback export), NEVER from the pane's
 // refresh or a timer: those only PEEK at a fresh cached answer (a 1.0.37 pane re-ran the whole analysis every 30 s and a timed-out run kept going).
+import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 
 export const GIT_MS = 5_000 // one git command of an analysis
 export const DU_MS = 5_000 // one `du` of a worktree's size
 export const ANALYSE_CAP = 40 // worktrees (and registry entries) looked at per call; the rest is counted, not analysed
 export const CACHE_MS = 5 * 60_000
+export const SIZE_CUT = 'too big to measure (cut at 5 s)' // du did not answer within DU_MS: a size is informational, never needed for a verdict
 const MAX_ENTRIES = 100
 
 type Entry = { sig: string; at: number; value: unknown }
@@ -38,4 +40,13 @@ export async function peekCache<T>(h: Host, key: string): Promise<T | undefined>
 
 export async function toCache(h: Host, key: string, sig: string, value: unknown): Promise<void> {
   put(key, { sig, at: await h.clock.now(), value })
+}
+
+// The overall deadline of a step that still runs inside a tool call (config heavy.deadlineSeconds, default 20): an absolute Date.now(). The loops that ask git about many entries stop
+// asking after it and report what is left ("partial: N of M"); the heavy analyses themselves are background jobs (bgjob.ts) and never run in the desk.
+export const DEADLINE_SECONDS = 20
+export async function deadlineAt(h: Host): Promise<number> {
+  const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, {})
+  const v = cfg?.heavy?.deadlineSeconds ?? cfg?.['heavy.deadlineSeconds']
+  return Date.now() + (typeof v === 'number' && Number.isFinite(v) && v >= 1 ? v : DEADLINE_SECONDS) * 1000
 }

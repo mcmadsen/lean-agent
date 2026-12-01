@@ -1,6 +1,7 @@
 // Doctor and 0.45 -> 1.0 migration: the login opener install, the desk folder, trust by real path, and the one-time
 // conversion of the old state. Every step is idempotent; `migrate` writes ~/.lean-agent/migrated-1.0.json last.
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { trustFolder } from './threads'
 import { withFolderLock } from './folderlock'
@@ -15,11 +16,10 @@ import { compareVersions, installedVersion, running, runsText, skewRow, skewText
 import { modeAdvice, restartOlderMode } from './olderrestart'
 import { OPUS_SHARE_FIX, modelRows, opusShare } from './stats'
 import { fmtTokens } from './formatusage'
-import { closedOwnerRows, pruneStale, registryFile, staleEntriesCapped } from './worktreereg'
-import type { Stale } from './worktreereg'
-import { ANALYSE_CAP, GIT_MS, fromCache, peekCache, toCache } from './heavy'
-import { pruneInfoRow } from './worktreeprune'
-import { refreshSpace, spaceRows } from './worktreespace'
+import { pruneStale } from './worktreereg'
+import { spaceRows } from './worktreespace'
+import { jobHealth, lastJob } from './bgjob'
+import { ageText } from '../scripts/bgjob-core.mjs'
 import { cleanupRows } from './cleanup'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { importMcpEnv, importNote, mcpRows } from './mcpenv'
@@ -131,7 +131,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   lines.push(trusted ? 'desk folder trusted (real path)' : '~/.claude.json does not parse: desk folder not trusted, accept the dialog once')
   lines.push(...(await guardParents(h).catch(() => [] as string[]))) // a stale 0.45 guide above the thread folders moves aside
   try {
-    for (const d of await h.fs.list(threadsDir(home))) if (d.kind === 'dir') await trustFolder(h, `${threadsDir(home)}/${d.name}`)
+    for (const d of await liveNames(h, home)) if (d.kind === 'dir') await trustFolder(h, `${threadsDir(home)}/${d.name}`) // (the live threads: a reopened one is trusted when it starts; 1.0.41: not a write of ~/.claude.json per closed folder)
   } catch {
     /* no threads yet */
   }
@@ -156,29 +156,15 @@ export function checkReply(rows: string[], verbose: boolean): string {
   return [...fix, `${rest} other row(s) ${fix.length ? 'not shown' : 'ok: nothing to fix'}; verbose: true lists them`].join('\n')
 }
 
-// The worktree rows of a check. heavy = computed (at most ANALYSE_CAP worktrees / entries looked at, GIT_MS per git command), else only what a
-// heavy check kept in the last 5 minutes (none when nothing did). Never throws.
+// The worktree rows of a check, from the LAST background worktree analysis (jobwork.ts keeps them in the job's result): the check never runs git or du over the worktrees
+// itself (a check of 40 worktrees took minutes). No job yet: one note that says how to get the rows. Instant: a few small reads. Never throws.
 async function worktreeRows(h: Host, heavy: boolean): Promise<string[]> {
-  const KEY = 'check:worktrees'
-  if (!heavy) return (await peekCache<string[]>(h, KEY).catch(() => undefined)) ?? []
   try {
-    const home = await homeDir(h)
-    const sig = await h.fs.read(registryFile(home)).catch(() => '')
-    const hit = await fromCache<string[]>(h, KEY, sig)
-    if (hit) return hit
-    const lines: string[] = []
-    // stale worktree registry entries (the key blocks a new worktree of that branch); `fix` drops them
-    const { stale, more } = await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS).catch(() => ({ stale: [] as Stale[], more: 0 }))
-    if (stale.length) lines.push(`FIX  worktrees.json has ${stale.length} stale entr${stale.length === 1 ? 'y' : 'ies'}: ${stale.slice(0, 5).map(s => `${s.key} (${s.why}${s.path ? `: ${s.path}` : ''})`).join('; ')}${stale.length > 5 ? `; ${stale.length - 5} more` : ''}. Run fix to drop them`)
-    else if (!more) lines.push('ok   no stale worktree registry entry')
-    if (more) lines.push(`note ${more} worktree registry entr${more === 1 ? 'y' : 'ies'} not looked at (${ANALYSE_CAP} are asked of git per call)`)
-    // worktreeprune.ts: worktrees the analysis finds safe to prune (an info row, local git only); worktreereg.ts: the other worktrees owned by
-    // closed threads (info; nothing is re-owned here)
-    const prune = await pruneInfoRow(h).catch(() => ({ rows: [] as string[], skip: new Set<string>(), counts: null as null | { worktrees: number; orphans: number } }))
-    lines.push(...prune.rows, ...(await closedOwnerRows(h, prune.skip, { cap: ANALYSE_CAP, ms: GIT_MS }).catch(() => [] as string[])))
-    if (prune.counts) await refreshSpace(h, prune.counts) // worktreespace.ts: the sizes (hourly / daily, du with a timeout) go to space.json; the rows below read that file
-    await toCache(h, KEY, sig, lines)
-    return lines
+    const j = await lastJob(h, 'worktrees')
+    const rows = j?.result?.checkRows
+    if (!j || !Array.isArray(rows)) return heavy ? ['note worktree rows: no worktree analysis yet; ask the desk "show the worktrees" (a background job: it answers at once, the rows follow)'] : []
+    const age = Number(await h.clock.now()) - (j.finished ?? 0)
+    return [...rows.map(String), ...(age > 5 * 60_000 ? [`note worktree rows are from job ${j.id}, ${ageText(age)} ago: ask "show the worktrees" for a fresh analysis`] : [])]
   } catch {
     return []
   }
@@ -255,6 +241,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean } = {}):
   else if (os && os.total > 0) out.push(`ok   opus is ${Math.round(os.pct)}% of the last 7 days' spend`)
   // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for (o.heavy: lean_doctor check,
   // /lean-agent-setup, the feedback export), capped and kept 5 minutes; the pane's refresh shows the kept rows and never computes them (heavy.ts)
+  if (jobHealth()) out.push(`note ${jobHealth()}`) // bgjob.ts: the job that runs (or ended a moment ago), from the 15 s timer's last look
   out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h))) // (spaceRows reads space.json only: the size warning is one grey line in the Health card too)
   out.push(...(await cleanupRows(h))) // cleanup.ts: the last automatic pass (or the first list), one grey line from cleanup.json; nothing is computed
   out.push(...(await threadSessionRows(h).catch(() => [] as string[]))) // threadsessions.ts: stale thread sessions, session names
@@ -328,7 +315,7 @@ export async function foreignGuides(h: Host): Promise<string[]> {
   const lean = leanDir(home)
   const cand = [`${lean}/CLAUDE.md`, `${threadsDir(home)}/CLAUDE.md`, `${lean}/worktrees/CLAUDE.md`]
   const dirs = (p: string) => h.fs.list(p).catch(() => [] as { name: string; kind: string }[])
-  for (const t of await dirs(threadsDir(home))) if (t.kind === 'dir') cand.push(`${threadsDir(home)}/${t.name}/CLAUDE.md`)
+  for (const t of await liveNames(h, home)) if (t.kind === 'dir') cand.push(`${threadsDir(home)}/${t.name}/CLAUDE.md`) // (the live threads' own guides: a closed thread's folder is not a session's folder; 1.0.41: not every folder)
   for (const p of await dirs(`${lean}/worktrees`)) if (p.kind === 'dir') cand.push(`${lean}/worktrees/${p.name}/CLAUDE.md`)
   for (const p of await dirs(lean)) if (p.kind === 'dir' && !['threads', 'worktrees', 'desk', 'legacy-0.45', 'memory', 'logs', 'githooks', 'bin'].includes(p.name)) cand.push(`${lean}/${p.name}/CLAUDE.md`)
   const out: string[] = []

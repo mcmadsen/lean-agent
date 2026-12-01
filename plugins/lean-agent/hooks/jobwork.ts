@@ -1,0 +1,108 @@
+// The work of the background jobs (scripts/job.mjs, docs/jobs.md). Everything heavy the desk used to do inside a tool call or a timer runs here instead, in a detached
+// node process that loads this file as it is (scripts/job-loader.mjs) and hands it a node host. Nothing here needs the mod: the typed-order gates (prune, cleanup now)
+// are checked by the mod BEFORE it starts the job; the job only does the work. The same functions run in the specs with the fake host.
+import type { Host } from './state'
+import { analyseWorktrees, gbText, infoOf, pruneConfirm } from './worktreeprune'
+import { refreshSpace } from './worktreespace'
+import { closedOwnerRows, staleEntriesCapped } from './worktreereg'
+import type { Stale } from './worktreereg'
+import { cleanupPass, cleanupReport, cleanupTick } from './cleanup'
+import { pollProbe, readResult, runSelftest } from './selftest'
+import type { Env as SelftestEnv } from './selftest'
+import { exportFeedback } from './feedbackexport'
+import { GIT_MS } from './heavy'
+import { buildIndex } from './threadidx'
+import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
+
+export type WorkCtx = { progress: (done: number, total: number, label?: string) => Promise<void>; partial: (line: string) => Promise<void> }
+export type JobResult = { headline: string; text: string; ok?: boolean; notices?: string[]; checkRows?: string[]; [k: string]: unknown }
+export type Work = (h: Host, ctx: WorkCtx, args: Record<string, any>) => Promise<JobResult>
+const BIG = 1000 // in a job there is no per-call cap of 40: the job's own deadline (jobs.maxMinutes) bounds it
+
+// the doctor's worktree rows of a check (what `check` showed when it ran the analysis itself), kept in the job's result for the next check
+async function checkRows(h: Host, a: Awaited<ReturnType<typeof analyseWorktrees>>): Promise<string[]> {
+  const lines: string[] = []
+  const { stale, more } = await staleEntriesCapped(h, BIG, GIT_MS).catch(() => ({ stale: [] as Stale[], more: 0 }))
+  if (stale.length) lines.push(`FIX  worktrees.json has ${stale.length} stale entr${stale.length === 1 ? 'y' : 'ies'}: ${stale.slice(0, 5).map(s => `${s.key} (${s.why}${s.path ? `: ${s.path}` : ''})`).join('; ')}${stale.length > 5 ? `; ${stale.length - 5} more` : ''}. Run fix to drop them`)
+  else if (!more) lines.push('ok   no stale worktree registry entry')
+  const info = await infoOf(h, a)
+  lines.push(...info.rows, ...(await closedOwnerRows(h, info.skip, { cap: BIG, ms: GIT_MS }).catch(() => [] as string[])))
+  return lines
+}
+
+export const worktreesWork: Work = async (h, ctx, args) => {
+  const a = await analyseWorktrees(h, {
+    self: typeof args.self === 'string' ? args.self : undefined,
+    project: typeof args.project === 'string' && args.project ? args.project : undefined,
+    forge: args.forge !== false,
+    cap: BIG,
+    fresh: true,
+    onProgress: async (done, total, line) => {
+      await ctx.progress(done, total)
+      if (line) await ctx.partial(line)
+    },
+  })
+  await ctx.progress(a.folders.linked, a.folders.linked, 'sizes')
+  if (!args.project) await refreshSpace(h, { worktrees: a.folders.linked, orphans: a.orphans.length + a.orphanMore }, { force: true }) // (the size cache: du one folder at a time, 5 s each, in this process)
+  const head = `${a.safe.length} safe to prune (${gbText(a.kb)} GB)`
+  return { headline: `${head}, ${a.keep} kept, ${a.review} to review`, text: `${head}\n${a.text}`, safe: a.safe.length, kb: a.kb, checkRows: await checkRows(h, a) }
+}
+
+export const pruneWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'removing')
+  const r = await pruneConfirm(h, { self: typeof args.self === 'string' ? args.self : undefined, project: typeof args.project === 'string' && args.project ? args.project : undefined, cap: BIG })
+  return { headline: r.text.split('\n')[0] ?? 'prune finished', text: r.text, ok: r.ok, notices: [r.text] }
+}
+
+export const cleanupWork: Work = async (h, ctx, args) => {
+  const self = typeof args.self === 'string' ? args.self : undefined
+  await ctx.progress(0, 1, String(args.mode ?? 'dry'))
+  if (args.mode === 'auto') {
+    const notices = await cleanupTick(h, { self })
+    return { headline: notices[0]?.slice(0, 120) ?? 'cleanup: nothing to report', text: notices.join('\n') || 'cleanup: nothing to report', notices }
+  }
+  if (args.mode === 'run') {
+    const r = await cleanupPass(h, { self })
+    return { headline: r.text.split('\n')[0] ?? 'cleanup finished', text: r.text, ok: r.ok, notices: [r.text] }
+  }
+  const text = await cleanupReport(h, { self })
+  return { headline: text.split('\n').slice(-1)[0]?.slice(0, 120) ?? 'cleanup dry run', text }
+}
+
+// The selftest: the checks (60 s at most), then, when a probe thread was started, the wait for its answer (5 minutes at most) HERE, not in a desk timer.
+export const selftestWork: Work = async (h, ctx, args) => {
+  const env = (args.env && typeof args.env === 'object' ? args.env : {}) as SelftestEnv
+  const root = String(args.root ?? env.root ?? '')
+  const full: SelftestEnv = { ...env, root, version: String(args.version ?? env.version ?? ''), sid: String(env.sid ?? args.sid ?? ''), ...(args.force === true ? { force: true } : {}), ...(args.auto === true ? { auto: true } : {}), ...(args.verbose === true ? { verbose: true } : {}) }
+  await ctx.progress(0, 2, 'checks')
+  const r = await runSelftest(h, full)
+  let notice = r.notice ?? null
+  const probing = r.result?.probe?.state === 'running'
+  if (probing) {
+    await ctx.progress(1, 2, 'waiting for the probe thread')
+    const until = (await h.clock.now()) + PROBE_WAIT_MS + 60_000
+    while ((await h.clock.now()) < until) {
+      await (h.clock.sleep ? h.clock.sleep(5_000) : Promise.resolve())
+      const p = await pollProbe(h, full)
+      if (p.notice) notice = p.notice
+      if (p.done) break
+      if (!h.clock.sleep) break
+    }
+  }
+  const final = (await readResult(h)) ?? r.result
+  const text = final ? renderItems(final.items, full.verbose === true).join('\n') : r.text
+  return { headline: final?.summary ?? 'selftest finished', text, ok: r.ok, ...(notice ? { notices: [notice] } : {}) }
+}
+
+export const exportWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'building the export')
+  const o = await exportFeedback(h, String(args.root ?? ''), { notes: typeof args.notes === 'string' ? args.notes : undefined, version: String(args.version ?? '') })
+  return { headline: o.path ? `export written: ${o.path}` : o.text.split('\n')[0] ?? 'export finished', text: o.text, ok: o.ok, ...(o.path ? { path: o.path } : {}), ...(o.copy ? { copy: o.copy } : {}) }
+}
+
+export const indexWork: Work = async h => {
+  const r = await buildIndex(h)
+  return { headline: `${r.count} live threads of ${r.folders} folders`, text: `live-thread index built: ${r.count} open or parked of ${r.folders} thread folders` }
+}
+
+export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork }

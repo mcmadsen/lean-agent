@@ -1,0 +1,100 @@
+# Timers, hooks and tool actions: what the desk's mod may spend
+
+The rule (1.0.41, from a field report): **the desk has no slow downs, it needs to run agents.** The desk's mod does only milliseconds of work per hook, tool call and timer.
+Everything heavier (the worktree analysis, size measuring, cleanup passes, the selftest's probe wait, the feedback export, orphan analysis, anything that spawns more than one process
+or reads more than about 1 MB) runs **outside the mod**, as a detached background job ([jobs.md](jobs.md)) or in an agent.
+
+What happened: a desk with 44 worktree folders (33 listed by git) and about 2000 thread folders showed "MOD-SLOW: a lean-agent hook ran for 927 s (369 slow hooks in this session, the last:
+timer 10s #10 2.1 s)". Two causes, both found by reading and by the counting spec below:
+
+- `show the worktrees` ran the whole analysis (git per worktree, `du` per folder, the orphan walk) inside ONE tool call. Each command had a timeout, the whole had none.
+- The desk's 5 to 60 s timers each listed EVERY thread folder and read every `thread.json` (the wake sweep and the finish sweep did it twice a tick, plus delivery, continue, stall,
+  restart, budget ...), and the pane's refresh built its view the same way. A tick that reads 2000 files costs seconds. The timer called `timer 10s #10` is the first-turn watch: it listed
+  all folders to find the one or two threads with a restart record.
+
+## Cost classes
+
+| Class | What a handler may do per run |
+|---|---|
+| `instant` | no process (the mod's own file helpers `mv` / `rm` / `tee` / `mkdir` do not count), no directory scan (a listing of more than 50 entries), no file over 1 MB read, at most 60 file operations |
+| `light` | at most ONE process (timeout at most 15 s; `claude agents` is listed once per 10 s for all timers together), no scan, at most 150 file operations: the work is O(live threads) |
+| `job` | starts a background job and returns at once: exactly one detached `sh`, a few file reads, no git, no `du` |
+| `report` | an explicit, user-asked report or setup step; O(live threads), never O(every folder); each one has its own measured ceiling that may not grow |
+
+`hooks/desknever.test.ts` runs every handler of this table in a big desk (44 worktrees, 2000 thread folders of which 15 live, a 27 MB ledger, git that would throw if it were run) through a
+counting host and fails when a handler exceeds its class, spawns a process it should not, or costs more with 2000 folders than with 200 (it walks the live threads, never every folder).
+It also fails when the desk registers a timer that has no row here. The capability is `desk-never-slow` (`capabilities.json`).
+
+What made the timers cheap: `hooks/threadidx.ts` keeps `~/.lean-agent/threads-live.json` (the open and parked threads, the newest closed ones, a count; `threads.ts save()` keeps it current,
+a background job builds it and rebuilds it every 6 hours); the first-turn watch has its own small index; `ensureGitHooks` runs at most once a minute in the 10 s sweep; the pane's
+view is built at most every 8 s and for the live threads only.
+
+## Timers (the desk)
+
+Measured in the big desk, one steady-state run (file operations, with the thread folders at 2000 and at 200: the same). `#` is the number in the mod's error log
+("timer 10s #10 = first-turn watch"): the order of registration.
+
+| # | Period | Name | Class | File ops | What it does |
+|---|---|---|---|---|---|
+| 0 | 10 s | delivery sweep | light | 115 | wake sweep, finish sweep, unread reports, the direct-send / unanswered-question watch |
+| 1 | 10 s | selftest start | job | 5 | is a selftest due (once per version)? then START the selftest job. The probe thread's answer is read by the JOB, not by a timer |
+| 2 | 10 s | continue pending | instant | 47 | a turn that ended with "next:" is continued by script |
+| 3 | 5 s | held replies | instant | 0 | a covered reply held for its window is sent |
+| 4 | 60 s | goal chaser | instant | 6 | a goal untouched for an hour gets one status message |
+| 5 | 60 s | usage-limit resume | light | 32 | a thread blocked by the usage limit is resumed after the reset |
+| 6 | 30 s | desk compaction | instant | 2 | the desk compacts itself over its context limit |
+| 7 | 30 s | parent-guide guard | instant | 4 | a stale parent guide that reappears (stat only) |
+| 8 | 30 s | scheduled sends | instant | 1 | due lines of `scheduled.jsonl` go to their thread |
+| 9 | 30 s | thread auto-restart | light | 18 | a thread over its context limit is restarted once idle |
+| 10 | 10 s | first-turn watch | instant | 2 | a restarted session that shows no sign of work: one kick, one alert (it reads its own index file; 1.0.40 listed every folder: 2.1 s a tick) |
+| 11 | 30 s | older-version restart | light | 1 | idle threads on an older plugin version are restarted from their handover |
+| 12 | 10 s | checkpoint restart | light | 17 | a thread that called `lean_run checkpoint` is restarted by script |
+| 13 | 15 s | model change | light | 16 | a stored model / effort is applied by one restart once idle |
+| 14 | 15 s | login watch | instant | 17 | threads that cannot run because the login failed: one alert |
+| 15 | 30 s | az login watch | instant | 1 | the Azure DevOps login: one alert, one "works again" |
+| 16 | 30 s | stall watch | light | 120 | a working session with no tool call for `threads.stallMinutes`: one notice |
+| 17 | 60 s | plan windows | instant | 1 | a notice at 80 % and 90 % of a plan window |
+| 18 | 10 min | cleanup check | job | 5 | is the daily cleanup due? then START the cleanup job (1.0.40 ran the whole pass inside this timer) |
+| 19 | 60 s | budget parks | light | 113 | low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget |
+| 20 | 60 s | thread index | job | 1 | is the live-thread index missing or 6 h old? then START the index job |
+| 21 | 15 s | job progress | instant | 1 | one stat of the job pointer, a read of under 4 KB when it changed: the Health row "job j1: 18 of 44" and ONE notice when a job finished |
+| 22 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
+| 23 | 15 s | toasts | light | 2 | toasts for what needs you and for done reports (shares the pane's view, built at most every 8 s) |
+| 24 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
+| 25 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it) |
+
+The model rows of `lean_doctor check` / `stats` and the stale-session row read the live threads and the newest 60 closed ones, not every folder, and the "N closed" count of `lean_thread list` is the index's (a drift is healed by its 6-hour rebuild).
+
+A thread session has its own two: the status line every 5 s (reads the thread's own files) and the heartbeat. They are not part of the desk's table.
+
+## Hooks that run on every prompt and tool call
+
+| Hook | Class | File ops | Notes |
+|---|---|---|---|
+| `prompt.submit` (the user's typed prompt: records it, relays, rules) | instant | 59 | no process |
+| `tool.call` (the guard: every Read, Bash, Edit ... of the desk) | instant | about 20 | plus the mod's own file helpers; never git, never `du` |
+| `ui.render` (the pane) | light | see the next section | |
+| the others (`turn.complete`, `session.compact`, `session.start` ...) | instant | | `startup.test.ts` proves the session start runs no git and no `du` for the registry; the slowest run of each hook kind is in `~/.lean-agent/logs/startup.json` |
+
+## The pane's view (the `ui.render` hook)
+
+The pane refreshes every 5 s. The 5 s timer's refresh reuses a view under 8 s old (`loadViewCached`); a mount, a pressed button or a resize builds it now: the live threads, the newest 40 closed ones and a closed one that still has an
+unread message. Cold build in the big desk: 446 file operations, no scan, one `claude agents` (cached 10 s), the same with 200 folders (class `light`, ceiling 600 operations and 10 listings).
+
+## Tool actions
+
+| Tool action | Class | Notes |
+|---|---|---|
+| `lean_doctor worktrees`, `cleanup`, `selftest`, `export` | job | answer "started jN ..." at once, or the fresh result (under 5 minutes) of an earlier job, or the progress of the running one |
+| `lean_doctor prune-worktrees`, `cleanup-run` | instant when refused; job when ordered | the typed-order gate is checked in the mod; the removal is a job |
+| `lean_doctor job [name]` | instant | the newest jobs, or one job with progress, partial results and the result |
+| `lean_doctor check`, `fix` | report | ceilings: check 900 file operations and 5 processes, fix 950 and 55 (a setup step runs `claude`, `launchctl`, `git config` ... by nature). The worktree rows of a check come from the last analysis job |
+| `lean_doctor stats` | report | 2300 file operations (reads the usage rollup, the ledger tail and the threads that have usage) |
+| `lean_doctor` mcp, context, overhead, window, memory, refusals, mcp-env, dismiss-old-desk, restart-older, budget-reset, handover | report | a few dozen file operations at most |
+| `lean_thread list` | report | the live threads (`closed` and `all` list every folder: the user's own ask) |
+| `lean_thread projects`, `action-list` | report | under 100 file operations |
+
+## Adding a timer or a tool action
+
+Add its row to `hooks/desknever.ts` (period, name, class, a `run`) and, for a tool action, to `TOOLS` in `hooks/desknever.test.ts`. A timer needs a name in `every(...)` in
+`register.tsx` (the mod's error log prints `timer 10s #10 = first-turn watch`, so a slow one names itself). A handler that needs more than its class allows is not a timer: start a job.

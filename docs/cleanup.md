@@ -3,6 +3,8 @@
 `~/.lean-agent` grows without limit: worktrees (the biggest by far), old run folders, logs, saved tool outputs, scratch of threads that closed
 long ago. The desk now cleans it up by itself, **once a day, with fixed rules, no model call, and a log of every deletion**.
 
+**1.0.41:** the desk's check only asks "is a pass due?" (two small file reads); the pass itself, the dry run (`lean_doctor cleanup`) and `cleanup now` run as [background jobs](jobs.md).
+
 - It is on by default (`cleanup.auto` true), but **the first pass only lists** what it would remove (one desk notice) and deletes nothing.
   The pass after that (a day later) starts deleting. Type `cleanup now` to run it earlier, or set `cleanup.auto` false to stop it.
 - `cleanup.auto` **ask**: every day it lists what would go (a notice and the Health line) and waits for you to type `cleanup now`.

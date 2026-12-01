@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { deskBashOk } from './guard'
-import { caught as rawCaught, hooked as rawHooked, setBoundaryEnv, settleLog } from './boundary'
+import { caught as rawCaught, hooked as rawHooked, setBoundaryEnv, settleLog, timed } from './boundary'
 import type { BoundaryEnv } from './boundary'
 // (the log is written after the hook has answered: the specs wait for it)
 const hooked = async (event: string, $: any, e: any, body: () => any) => {
@@ -121,10 +121,18 @@ test('a hook over 2 s is recorded as slow, over 10 s the desk is told ONCE per s
   await hooked('command.run:lean-agent-setup', $, {}, async () => { clock.t += 60_000 })
   expect(sess.slow).toBe(3)
   expect(log(h).length).toBe(3)
-  // a lean_* tool that runs long is logged with its name, never counted, never a notice
-  await hooked('tool.call:lean_doctor', $, { tool: 'mcp__lean-agent__lean_doctor' }, async () => { clock.t += 30_000 })
-  expect(log(h).at(-1)).toMatchObject({ kind: 'slow', tool: 'lean_doctor' })
+  // a thread's lean_* tool that runs long (lean_run) is logged with its name, never counted, never a notice
+  await hooked('tool.call:lean_run', $, { tool: 'mcp__lean-agent__lean_run' }, async () => { clock.t += 30_000 })
+  expect(log(h).at(-1)).toMatchObject({ kind: 'slow', tool: 'lean_run' })
   expect(sess.slow).toBe(3)
+  // a DESK tool that holds the desk for 10 s or more IS counted (1.0.41: none runs a heavy step, it starts a job) and names what ran: 'lean_doctor worktrees'
+  await hooked('tool.call:lean_doctor', $, { tool: 'mcp__lean-agent__lean_doctor', action: 'worktrees' }, async () => { clock.t += 30_000 })
+  expect(log(h).at(-1)).toMatchObject({ kind: 'slow', tool: 'lean_doctor', what: 'lean_doctor worktrees', ms: 30000 })
+  expect(sess.slow).toBe(4)
+  // a timer is named too: 'timer 10s #10 = first-turn watch'
+  await timed({ sid: () => 's', version: 'v', veryslow: () => undefined, now: () => clock.t }, $, 'timer 10s #10', async () => { clock.t += 2_500 }, 'first-turn watch')
+  await settleLog()
+  expect(log(h).at(-1)).toMatchObject({ kind: 'slow', event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch' })
 })
 
 test('no more than 20 records a minute: the rest is counted and the next minute\'s first record names it; the file is capped at 200 KB (the newest half stays)', async () => {

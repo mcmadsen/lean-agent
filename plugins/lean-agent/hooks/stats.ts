@@ -4,6 +4,7 @@ import { LEDGER, addTo, dayOf, fileSize, firstRow, merge, normalizeRow, readFrom
 import type { Agg, Dim } from './ledger'
 import { projectDir, rulesStats, unverifiedLine } from './rules'
 import { deskDir, homeDir, leanDir, readJson, readJsonl, threadsDir } from './state'
+import { liveNames, viewNames } from './threadidx'
 import type { Host } from './state'
 import { deskChoice, modelFamily, threadChoice } from './models'
 import { loadOrch } from './orchestrate'
@@ -209,7 +210,7 @@ export async function opusShare(h: Host, days = STATS_DAYS): Promise<OpusShare> 
     }
   }
   const live = new Set<string>()
-  for (const e of (await h.fs.list(threadsDir(home)).catch(() => [])).filter(x => /^t\d+$/.test(x.name))) {
+  for (const e of (await liveNames(h, home)).filter(x => /^t\d+$/.test(x.name))) {
     const t = await readJson<{ model?: string; state?: string } | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)
     if (t?.model && family(t.model) === 'opus' && t.state !== 'closed') { ids.add(e.name); live.add(e.name) }
   }
@@ -262,7 +263,7 @@ export async function threadSpendLine(h: Host, id: string): Promise<string | nul
 export type SpendParts = { reviews: number; restarts: number; main: number; workers: number }
 export async function threadSpendParts(h: Host): Promise<Record<string, SpendParts>> {
   const u = await windowUsage(h)
-  const created = await threadCreated(h)
+  const created = await threadCreated(h, u.rows.filter(r => r.role === 'thread').map(r => r.tN)) // (only the threads that have rows in the window)
   const out: Record<string, SpendParts> = {}
   for (const r of u.rows) {
     if (r.role !== 'thread' || !/^t\d+$/.test(r.tN) || r.ts < (created[r.tN] ?? 0)) continue
@@ -355,7 +356,7 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
   const def = await threadChoice(h, home, {}, undefined, (await loadOrch(h).catch(() => undefined))?.on !== false)
   if (typeof def !== 'string') allowed.add(family(def.model))
   const sids = new Map<string, { id: string; model?: string }>()
-  for (const e of (await h.fs.list(threadsDir(home)).catch(() => [])).filter(x => /^t\d+$/.test(x.name))) {
+  for (const e of (await viewNames(h, home)).filter(x => /^t\d+$/.test(x.name))) {
     const t = await readJson<{ model?: string; sid?: string } | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)
     if (t?.model) allowed.add(family(t.model))
     if (t?.sid) sids.set(t.sid, { id: e.name, model: t.model })

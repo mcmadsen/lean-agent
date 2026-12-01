@@ -3,6 +3,7 @@ import { fakeHost } from './fake'
 import { autoMigrate, check, fix, guardParents, guardTick, resetGuardTick, legacyIndex, migrate, plist, tidyLegacy, GUARD_TEXT, MIGRATE_NOTICE, TIDY_VERSION } from './doctor'
 import { running, setRunning } from './skew'
 import { readNotices, setNotice } from './notices'
+import { doJob } from './jobfake'
 
 const L = '/h/.lean-agent'
 function legacy() {
@@ -116,6 +117,8 @@ test('check reports what to fix and the last opener line', async () => {
   await fix(h.host, '/plug')
   h.files.set('/h/lean-agent-desk/CLAUDE.md', 'x') // the fake has no empty folders
   h.files.set(`${L}/logs/opener.log`, 'old\n2026-11-18 desk opened (exit 0)\n')
+  expect((await check(h.host, '/plug', { heavy: true })).join('\n')).toContain('no worktree analysis yet') // (1.0.41: the check never analyses itself: it reads the last background job)
+  await doJob(h, 'worktrees', { forge: false })
   out = (await check(h.host, '/plug', { heavy: true })).join('\n') // (the worktree rows only in a heavy check: the pane's refresh asks without)
   expect(out).not.toContain('FIX')
   expect(out).toContain('last opener run: 2026-11-18 desk opened (exit 0)')
@@ -129,6 +132,7 @@ test('doctor: a stale worktree registry entry is a FIX row (the key blocks a new
   h.git.handler = a => (a.join(' ').includes('--show-toplevel') ? { exitCode: 0, stdout: a[1] + '\n' } : { exitCode: 1, stdout: '' })
   h.files.set('/w/live/.git', 'gitdir: x')
   h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'app/live': { path: '/w/live', branch: 'live', thread: 't1' }, 'app/old': { path: '/w/gone', branch: 'old', thread: 't2' }, 'app/nopath': { branch: 'x' } }))
+  await doJob(h, 'worktrees', { forge: false }) // (the analysis is a background job; the check shows its rows)
   const rows = await check(h.host, '/plug', { heavy: true })
   const row = rows.find(r => r.startsWith('FIX  worktrees.json has 2 stale entries'))
   expect(row).toBeTruthy()
@@ -139,6 +143,7 @@ test('doctor: a stale worktree registry entry is a FIX row (the key blocks a new
   const f = await fix(h.host, '/plug')
   expect(f.lines.join('\n')).toContain('worktree registry: dropped 2 stale entries (app/old: the folder is gone; app/nopath: no usable path)')
   expect(Object.keys(JSON.parse(h.files.get(`${L}/worktrees.json`)!))).toEqual(['app/live'])
+  await doJob(h, 'worktrees', { forge: false })
   expect((await check(h.host, '/plug', { heavy: true })).join('\n')).not.toContain('stale entr')
   // nothing stale: fix says nothing about the registry
   expect((await fix(h.host, '/plug')).lines.join('\n')).not.toContain('worktree registry')

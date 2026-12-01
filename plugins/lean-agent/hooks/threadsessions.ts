@@ -2,6 +2,7 @@
 // `doctor fix` with `claude rm`, never forced) and sessions the app lists under another name than the thread's "tN · title".
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
+import { viewNames } from './threadidx'
 import { listAgents } from './threads'
 import type { AgentRow, Thread } from './threads'
 import { RENAME_NOTE, inThreadFolder, liveOf, nameProblem, removeSession, sessionName, threadsConfig } from './threadstate'
@@ -12,7 +13,7 @@ type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; 
 async function find(h: Host, home: string): Promise<Found> {
   const threads: Thread[] = []
   try {
-    for (const e of await h.fs.list(threadsDir(home))) {
+    for (const e of await viewNames(h, home)) { // (live and the newest closed threads: 1.0.41, not every folder)
       if (!/^t\d+$/.test(e.name)) continue
       const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)
       if (t && t.id === e.name) threads.push(t)

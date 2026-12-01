@@ -8,7 +8,7 @@
 // Which worktrees: the ones worktrees.json knows, and with worktrees.pruneUnregistered also every other linked worktree git lists for the repo.
 // The main checkout, a project's own folder and the current session's folder are never candidates. `confirm` removes exactly the SAFE ones with
 // `git worktree remove` (never --force: git itself refuses a dirty or locked one), keeps every branch, drops the registry entries.
-import { ANALYSE_CAP, DU_MS, GIT_MS, clearHeavyCache, fromCache, toCache } from './heavy'
+import { ANALYSE_CAP, DU_MS, GIT_MS, SIZE_CUT, clearHeavyCache, fromCache, toCache } from './heavy'
 import { findOrphans, gb, orphanLines, refreshSpace, removeOrphan, scanFolder } from './worktreespace'
 import type { Orphan, OrphanScan } from './worktreespace'
 import { runGet } from './forgeget'
@@ -37,6 +37,7 @@ export type PruneOpts = {
   fresh?: boolean // ignore the 5-minute cache (the confirm form judges what is there now)
   cap?: number // worktrees analysed per call (default ANALYSE_CAP = 40)
   deadlineMs?: number // the automatic cleanup (cleanup.ts): an absolute Date.now() past which no further worktree is analysed (counted as "not analysed"), no size is measured and nothing is cached
+  onProgress?: (done: number, total: number, line?: string) => Promise<void> | void // a background job (jobwork.ts): told after every worktree (and the finished row's line), so "18 of 44" can be shown
 }
 
 const DAY = 86_400_000
@@ -311,6 +312,11 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
   const late = () => o.deadlineMs !== undefined && Date.now() > o.deadlineMs
   let budget = Math.max(0, o.cap ?? ANALYSE_CAP) // worktrees still allowed to be analysed in this call (a cached repository costs none)
   let more = 0
+  let seenN = 0 // worktrees looked at so far / listed by the repositories asked so far (the job's "18 of 44")
+  let listedN = 0
+  const tell = async (line?: string): Promise<void> => {
+    if (o.onProgress) await Promise.resolve(o.onProgress(seenN, listedN, line)).catch(() => undefined)
+  }
   const regSig = JSON.stringify(reg)
   for (const [rrepo, repo] of [...repos].sort((a, b) => a[1].localeCompare(b[1]))) {
     const l = await git(h, repo, 'worktree', 'list', '--porcelain')
@@ -324,6 +330,8 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
       continue
     }
     for (const w of parseLinked(l.out)) listed.add(await realPath(h, w.path)) // (for the orphan folders: what git knows, cached or not)
+    listedN += Math.max(0, parseLinked(l.out).length - 1) // (the main checkout is not a candidate)
+    await tell()
     // what this repository's answer rests on: its worktree list, the registry, the rules of the run (the thread / session states age out with the 5 minutes)
     const key = `prune:${rrepo}`
     const sig = JSON.stringify([l.out, regSig, unreg, c.minDays, c.forge, c.self, [...projectDirs].sort()])
@@ -332,6 +340,8 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
       for (const r of hit.rows) seen.add(await realPath(h, r.path))
       rows.push(...hit.rows.map(r => ({ ...r })))
       more += hit.more
+      seenN += Math.max(0, parseLinked(l.out).length - 1)
+      await tell()
       continue
     }
     const mine: PruneRow[] = []
@@ -339,8 +349,12 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
     for (const w of parseLinked(l.out).sort((a, b) => a.path.localeCompare(b.path))) {
       const real = await realPath(h, w.path)
       if (real === rrepo || seen.has(real)) continue // the main checkout, or listed by another project's repository already
+      seenN++
       const entries = owners.get(real) ?? []
-      if (!entries.length && !unreg) continue
+      if (!entries.length && !unreg) {
+        await tell()
+        continue
+      }
       seen.add(real)
       if (budget <= 0 || late()) {
         mineMore++ // past the cap (or the deadline): counted, not analysed (no git, no du)
@@ -349,6 +363,7 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
       budget--
       const v = await judge(c, repo, w, entries)
       mine.push({ repo, path: w.path, branch: w.branch, keys: entries.map(([k]) => k), ...v })
+      await tell(rowLine(home, mine[mine.length - 1]!).replace(SIZE_CUT, 'size pending')) // (the sizes follow, one folder at a time)
     }
     for (const r of mine) if (r.verdict === 'safe' && !late()) r.kb = await sizeKb(h, r.path)
     if (!late()) await toCache(h, key, sig, { rows: mine.map(r => ({ ...r })), more: mineMore } satisfies RepoRows) // (an answer cut short by the deadline is never reused)
@@ -362,6 +377,8 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
 }
 
 const shortPath = (home: string, p: string) => (p.startsWith(home + '/') ? `~${p.slice(home.length)}` : p)
+const TAG = { safe: 'SAFE  ', keep: 'KEEP  ', review: 'REVIEW' } as const
+export const rowLine = (home: string, r: PruneRow): string => `${TAG[r.verdict]} ${r.branch || '(detached)'} ${shortPath(home, r.path)}: ${r.why}${r.verdict === 'safe' ? `, ${r.kb === undefined ? SIZE_CUT : fmtKb(r.kb)}` : ''}`
 type Orph = { scan: OrphanScan; listed: ReadonlySet<string>; registered: ReadonlySet<string> }
 function finish(h: Host, home: string, rows: PruneRow[], failed?: string, more = 0, orph?: Orph): Analysis {
   const safe = rows.filter(r => r.verdict === 'safe')
@@ -369,9 +386,8 @@ function finish(h: Host, home: string, rows: PruneRow[], failed?: string, more =
   const review = rows.filter(r => r.verdict === 'review').length
   const kb = safe.reduce((n, r) => n + (r.kb ?? 0), 0)
   const unsized = safe.filter(r => r.kb === undefined).length
-  const tag = { safe: 'SAFE  ', keep: 'KEEP  ', review: 'REVIEW' } as const
-  const lines = rows.map(r => `${tag[r.verdict]} ${r.branch || '(detached)'} ${shortPath(home, r.path)}: ${r.why}${r.verdict === 'safe' ? `, ${r.kb === undefined ? 'size unknown' : fmtKb(r.kb)}` : ''}`)
-  const total = `${safe.length} safe to prune (${safe.length ? `${kb} KB = ${fmtKb(kb)}${unsized ? `, ${unsized} size unknown` : ''}` : '0 KB'}), ${keep} kept, ${review} to review`
+  const lines = rows.map(r => rowLine(home, r))
+  const total = `${safe.length} safe to prune (${safe.length ? `${kb} KB = ${fmtKb(kb)}${unsized ? `, ${unsized} not measured (cut at 5 s)` : ''}` : '0 KB'}), ${keep} kept, ${review} to review`
   const cut = more ? [`not analysed: ${more} more (${ANALYSE_CAP} worktrees are analysed per call; prune the safe ones, then ask again)`] : []
   const scan = orph?.scan ?? { orphans: [], more: 0, folders: 0, linked: 0 }
   const text = failed ? failed : [...lines, ...cut, total, ...orphanLines(scan, home)].join('\n')
@@ -471,19 +487,29 @@ async function askedPrune(h: Host): Promise<{ ts: number } | null> {
   return hit ? { ts: hit.ts } : null
 }
 export const userAskedPrune = async (h: Host): Promise<boolean> => !!(await askedPrune(h))
-export async function pruneWorktreesFix(h: Host, o: PruneOpts = {}): Promise<{ ok: boolean; text: string }> {
+// The gate: the user's own typed order (mod store: prompts, and the spent mark). The desk calls this, then starts the removal as a background job (jobwork.ts);
+// the job itself never needs the store. ok = ordered and now spent (one typed order = one cleanup).
+export async function pruneAuthorize(h: Host): Promise<{ ok: true } | { ok: false; text: string }> {
   const ask = await askedPrune(h)
   if (!ask) {
     return { ok: false, text: `not done: no message typed by you ${await seenSince(h)} (last 2 h) orders the cleanup of worktrees. Nothing was removed. Ask the user, then they type it (for example "prune the worktrees"). ${PLAIN_HINT}. lean_doctor worktrees shows what would go` }
   }
   await h.store.set(USED, ask.ts).catch(() => undefined) // spent
+  return { ok: true }
+}
+export async function pruneWorktreesFix(h: Host, o: PruneOpts = {}): Promise<{ ok: boolean; text: string }> {
+  const g = await pruneAuthorize(h)
+  if (!g.ok) return { ok: false, text: g.text }
   const r = await pruneConfirm(h, o)
   return { ok: r.ok, text: r.text }
 }
 
 // the doctor's info row (check): local git only, no network; paths already reported are returned so the old "closed thread" row skips them
 export async function pruneInfoRow(h: Host): Promise<{ rows: string[]; skip: Set<string>; counts: { worktrees: number; orphans: number } }> {
-  const a = await analyseWorktrees(h, { forge: false })
+  return infoOf(h, await analyseWorktrees(h, { forge: false }))
+}
+// the rows of a finished analysis (the background job keeps them for the doctor's check: jobwork.ts)
+export async function infoOf(h: Host, a: Analysis): Promise<{ rows: string[]; skip: Set<string>; counts: { worktrees: number; orphans: number } }> {
   const skip = new Set<string>()
   for (const r of a.safe) skip.add(await realPath(h, r.path))
   const orph = a.orphans.length + a.orphanMore

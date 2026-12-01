@@ -1,0 +1,243 @@
+// Background jobs (1.0.41, docs/jobs.md): the desk's mod only STARTS a heavy step, reads its small progress file and shows its result. Fake host, synthetic names.
+import { expect, test } from 'claude-code/testing'
+import { fakeHost } from './fake'
+import { counting, doJob, resetJobFake } from './jobfake'
+import { askJob, busyText, etaOf, jobAction, jobHealth, jobTick, resetJobTick } from './bgjob'
+import { POINTER_MAX, effective, jobFile, lockFile, pointerFile, pointerOf, readJob, readPointer, runJob, startArgv, startJob } from '../scripts/bgjob-core.mjs'
+import { worktreesStep } from './worktreeprune'
+import { WORK, worktreesWork } from './jobwork'
+
+const L = '/h/.lean-agent'
+const T0 = 1_000_000_000_000
+
+function world(o: { worktrees?: number } = {}) {
+  resetJobFake()
+  resetJobTick()
+  const h = fakeHost(null)
+  h.clock.t = T0
+  h.exec.handler = argv => (argv[0] === 'sh' ? { exitCode: 0, stdout: '' } : { exitCode: 127, stdout: '', stderr: 'unexpected' })
+  // git and du over a huge tree take minutes: any call of either in the desk would be the bug
+  h.git.handler = () => {
+    throw new Error('git ran inside the desk')
+  }
+  const reg: Record<string, unknown> = {}
+  for (let i = 0; i < (o.worktrees ?? 0); i++) {
+    h.files.set(`/w/t${i}/.git`, 'gitdir: x')
+    reg[`acme/b${i}`] = { path: `/w/t${i}`, repo: '/r/acme', branch: `b${i}`, thread: 't9' }
+  }
+  h.files.set(`${L}/projects.json`, JSON.stringify({ acme: { path: '/r/acme' } }))
+  h.files.set(`${L}/worktrees.json`, JSON.stringify(reg))
+  h.files.set(`${L}/space.json`, JSON.stringify({ at: 1, worktreesKb: 1, worktrees: o.worktrees ?? 0, orphans: 0, dailyAt: 1, folders: [], ledgers: [] }))
+  return h
+}
+const ask = (h: any, o: Record<string, unknown> = {}) => askJob(h.host, { root: '/plug', version: '1.0.41', kind: 'worktrees', args: { self: '/x' }, key: '/x', ...o })
+
+test('"show the worktrees" with 44 worktrees: one process (the detached script) starts and the call answers at once; git and du are never run by the mod', async () => {
+  const h = world({ worktrees: 44 })
+  const m = counting(h.host)
+  const r = await askJob(m.host, { root: '/plug', version: '1.0.41', kind: 'worktrees', args: { self: '/x' }, key: '/x', eta: await etaOf(m.host) })
+  expect(r.started).toBe(true)
+  expect(r.text).toContain('started j1: worktree analysis, 44 worktrees, about 2 min')
+  expect(r.text).toContain('ask: show job j1')
+  expect(m.ops.runs.map(a => a[0])).toEqual(['mv', 'mv', 'mv', 'sh']) // (three atomic file writes, then the one detached start)
+  expect(h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du' || c.argv[0] === 'claude')).toEqual([])
+  const sh = m.ops.runs.find(a => a[0] === 'sh')!
+  expect(sh.slice(0, 2)).toEqual(['sh', '-c'])
+  expect(sh[2]).toContain('nice -n 10') // low priority
+  expect(sh[2]).toContain('&') // returns at once
+  expect(sh.slice(3)).toEqual(['sh', `${L}/jobs/j1.log`, 'node', '/plug/scripts/job.mjs', 'worktrees', 'j1', '--home', '/h', '--args', `${L}/jobs/j1.args.json`])
+  expect(JSON.parse(h.files.get(`${L}/jobs/j1.args.json`)!)).toMatchObject({ self: '/x', root: '/plug' })
+  expect(m.ops.timeouts.every(t => t <= 2_000)).toBe(true)
+  expect(startArgv({ log: 'l', script: 's', args: ['a'] }).slice(3)).toEqual(['sh', 'l', 'node', 's', 'a'])
+})
+
+test('a second request while a job runs starts nothing: the same kind shows its progress, another kind waits for it', async () => {
+  const h = world()
+  await ask(h)
+  const before = h.calls.length
+  const same = await ask(h)
+  expect(same.started).toBeUndefined()
+  expect(same.text).toContain('j1 is already running: worktree analysis starting')
+  const other = await ask(h, { kind: 'cleanup', args: { mode: 'dry' }, key: 'dry' })
+  expect(other.text).toContain('job j1 (worktrees) is still running')
+  expect(other.text).toContain('cleanup starts after it')
+  expect(h.calls.slice(before).filter(c => c.argv[0] === 'sh')).toEqual([]) // no second process
+})
+
+test('the job script: progress, partial lines, the result, and a pointer under 4 KB however big the job file is; the lock is gone at the end', async () => {
+  const h = world()
+  const host = { ...h.host, alive: () => true }
+  await startJob(host, { home: '/h', root: '/plug', kind: 'worktrees' })
+  const seen: number[] = []
+  const job = await runJob(host, {
+    home: '/h',
+    id: 'j1',
+    kind: 'worktrees',
+    pid: 4242,
+    work: async ctx => {
+      for (let i = 1; i <= 3; i++) {
+        h.clock.t += 2_000 // (the progress is written at most once per second)
+        await ctx.progress(i, 3, 'row')
+        await ctx.partial(`SAFE b${i} /w/t${i}: merged`)
+        seen.push(Number(JSON.parse(h.files.get(pointerFile('/h'))!).progress.done))
+      }
+      return { headline: '3 safe', text: 'x'.repeat(300_000), notices: ['3 safe to prune'] }
+    },
+  })
+  expect(job.state).toBe('done')
+  expect(seen).toEqual([1, 2, 3])
+  expect(h.files.get(pointerFile('/h'))!.length).toBeLessThan(POINTER_MAX) // the timer reads this, never the 300 KB file
+  expect(JSON.parse(h.files.get(pointerFile('/h'))!)).toMatchObject({ id: 'j1', state: 'done', headline: '3 safe' })
+  const full = (await readJob(host, '/h', 'j1'))!
+  expect(full.partial).toEqual(['SAFE b1 /w/t1: merged', 'SAFE b2 /w/t2: merged', 'SAFE b3 /w/t3: merged'])
+  expect(full.pid).toBe(4242)
+  expect(h.files.has(lockFile('/h'))).toBe(false)
+})
+
+test('a job that never ends is stopped by its own deadline (jobs.maxMinutes) and says so; what it found stays', async () => {
+  const h = world()
+  const host = { ...h.host, alive: () => true }
+  const job = await runJob(host, { home: '/h', id: 'j1', kind: 'worktrees', pid: 1, limitMs: 40, work: async ctx => { await ctx.partial('SAFE a /w/a: merged'); await new Promise(() => undefined) } })
+  expect(job.state).toBe('error')
+  expect(job.error).toContain('own deadline')
+  expect(job.partial).toEqual(['SAFE a /w/a: merged'])
+})
+
+test('two jobs never run at once: a live pid in the lock refuses; a dead one does not', async () => {
+  const h = world()
+  h.files.set(lockFile('/h'), JSON.stringify({ id: 'j7', pid: 777, at: T0 }))
+  const live = await runJob({ ...h.host, alive: (pid: number) => pid === 777 }, { home: '/h', id: 'j8', kind: 'worktrees', pid: 8, work: async () => ({ headline: 'x', text: 'x' }) })
+  expect(live.state).toBe('error')
+  expect(live.error).toContain('another job runs (j7')
+  const dead = await runJob({ ...h.host, alive: () => false }, { home: '/h', id: 'j9', kind: 'worktrees', pid: 9, work: async () => ({ headline: 'x', text: 'x' }) })
+  expect(dead.state).toBe('done')
+})
+
+test('a job whose process is gone and never finished reads as interrupted (a new session never sees "running" for good); one that never got a pid did not start', async () => {
+  const h = world()
+  const running = { id: 'j1', kind: 'worktrees', state: 'running', pid: 55, started: T0, progress: { done: 18, total: 44 } }
+  expect(effective(running, T0 + 1000, { alive: () => true })!.state).toBe('running')
+  const e = effective(running, T0 + 1000, { alive: () => false })!
+  expect(e.state).toBe('interrupted')
+  expect(await jobAction({ ...h.host }, undefined)).toContain('no jobs yet')
+  h.files.set(jobFile('/h', 'j1'), JSON.stringify(running))
+  h.files.set(pointerFile('/h'), JSON.stringify(pointerOf(running)))
+  expect(effective({ id: 'j2', kind: 'x', state: 'starting', started: T0 }, T0 + 31_000)!.state).toBe('error')
+  expect(effective({ id: 'j2', kind: 'x', state: 'starting', started: T0 }, T0 + 5_000)!.state).toBe('starting')
+})
+
+test('a fresh result (under 5 minutes) is shown without starting anything; later a new job starts', async () => {
+  const h = world()
+  await doJob(h, 'worktrees', { self: '/x', forge: false }, { key: '/x' })
+  const before = h.calls.length
+  const r = await ask(h)
+  expect(r.fresh).toBe(true)
+  expect(r.text).toContain('0 safe to prune')
+  expect(r.text).toContain('(from job j1, 0 s ago')
+  expect(h.calls.length).toBe(before) // not one process
+  h.clock.t += 6 * 60_000
+  expect((await ask(h)).started).toBe(true)
+  // another project's analysis is not this one's
+  h.clock.t = T0
+  expect((await ask(h, { key: 'project:other' })).fresh).toBeUndefined()
+})
+
+test('the 15 s timer: one stat and a read of under 4 KB; the Health line while it runs; ONE notice when it finished, never twice; an old finish is not news', async () => {
+  const h = world()
+  const m = counting(h.host)
+  expect(await jobTick(m.host)).toEqual({ notices: [] })
+  expect(m.ops.stat).toBe(1)
+  expect(m.ops.read + m.ops.write + m.ops.runs.length).toBe(0)
+  const host = { ...h.host, alive: () => true }
+  await startJob(host, { home: '/h', root: '/plug', kind: 'worktrees' })
+  const done = runJob(host, { home: '/h', id: 'j1', kind: 'worktrees', pid: 4242, work: async ctx => { h.clock.t += 2_000; await ctx.progress(18, 44); return { headline: '5 safe to prune', text: 'x', notices: ['5 safe to prune (1.0 GB): ask show the worktrees'] } } })
+  await new Promise(r => (globalThis as any).setTimeout(r, 0))
+  await done
+  m.reset()
+  const r1 = await jobTick(m.host)
+  expect(r1.notices).toEqual(['5 safe to prune (1.0 GB): ask show the worktrees'])
+  expect(m.ops.read).toBeLessThanOrEqual(4) // pointer, told mark, the job's own file
+  expect(jobHealth()).toContain('job j1 worktrees: finished')
+  m.reset()
+  expect(await jobTick(m.host)).toEqual({ notices: [] }) // told once
+  expect(m.ops.read + m.ops.write).toBe(0) // the pointer did not change: a stat and nothing else
+  // a session that starts a day later finds a finished pointer nobody told: not news
+  resetJobTick()
+  h.files.delete(`${L}/jobs/told.json`)
+  h.clock.t += 2 * 86_400_000
+  expect((await jobTick(h.host)).notices).toEqual([])
+})
+
+test('lean_doctor job: no name lists the newest jobs, a name shows one with progress and partial lines, the finished one shows its result', async () => {
+  const h = world()
+  const host = { ...h.host, alive: () => true }
+  await startJob(host, { home: '/h', root: '/plug', kind: 'worktrees' })
+  const p = runJob(host, { home: '/h', id: 'j1', kind: 'worktrees', pid: 4242, work: async ctx => { h.clock.t += 2_000; await ctx.progress(18, 44); h.clock.t += 2_000; await ctx.partial('KEEP b1 /w/t1: dirty: 2 files'); await new Promise(r => (globalThis as any).setTimeout(r, 20)); return { headline: 'done', text: 'RESULT TEXT' } } })
+  await new Promise(r => (globalThis as any).setTimeout(r, 5))
+  const mid = await jobAction(h.host, 'j1')
+  expect(mid).toContain('job j1 worktrees: 18 of 44')
+  expect(mid).toContain('KEEP b1 /w/t1: dirty: 2 files')
+  expect(mid).toContain('show job j1')
+  await p
+  expect(await jobAction(h.host, 'j1')).toContain('RESULT TEXT')
+  expect(await jobAction(h.host)).toContain('job j1 worktrees: finished')
+  expect(await jobAction(h.host, 'j99')).toContain('no job j99')
+  expect(await jobAction(h.host, 'x')).toContain('job id like j3')
+  expect(await readPointer(host, '/h')).toMatchObject({ id: 'j1' })
+})
+
+test('the worktree step of the job reports progress per worktree and keeps the doctor rows; worktreesStep (in-process) still answers the same text', async () => {
+  const h = world()
+  const seen: string[] = []
+  const r = await worktreesWork(h.host, { progress: async (d, t) => void seen.push(`${d}/${t}`), partial: async () => undefined }, { forge: false })
+  expect(r.text).toBe(await worktreesStep(h.host, {}))
+  expect(Array.isArray(r.checkRows)).toBe(true)
+})
+
+test('every job kind runs its work and returns a headline and a text (prune, cleanup dry / auto, selftest without a probe, export, index)', async () => {
+  const h = world()
+  h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { threadProbe: false } }))
+  h.files.set('/plug/opener/open-desk.sh', 'x')
+  h.claude.handler = a => ({ exitCode: 0, stdout: a[0] === 'agents' ? '[]' : '2.1.333' })
+  const ctx = { progress: async () => undefined, partial: async () => undefined }
+  const out: string[] = []
+  for (const [kind, args] of [['prune', {}], ['cleanup', { mode: 'dry' }], ['cleanup', { mode: 'auto' }], ['selftest', { root: '/plug', version: '1.0.41', env: { sid: 's1' } }], ['export', { root: '/plug', version: '1.0.41' }], ['index', {}]] as const) {
+    const r = await WORK[kind]!(h.host, ctx, args)
+    expect([kind, typeof r.headline, typeof r.text]).toEqual([kind, 'string', 'string'])
+    out.push(`${kind}: ${r.headline}`)
+  }
+  expect(out[5]).toContain('live threads')
+  expect(out[1]).toContain('cleanup')
+  expect(Object.keys(WORK).sort()).toEqual(['cleanup', 'export', 'index', 'prune', 'selftest', 'worktrees'])
+})
+
+test('review fixes: a typed order is not spent while a job runs; a timer does not restart a kind that just failed; a prune voids the cached analysis; two starts in flight start one job; a live pid past the deadline is over', async () => {
+  const h = world()
+  // busy: the message says the order is NOT used
+  expect(await busyText(h.host)).toBeNull()
+  await ask(h)
+  expect(await busyText(h.host)).toContain('your order is not used')
+  // two asks in flight: one job
+  const h2 = world()
+  const [a, b] = await Promise.all([ask(h2), ask(h2, { kind: 'index', args: {}, key: 'index' })])
+  expect([a.started, b.started].filter(Boolean).length).toBe(1)
+  expect(h2.calls.filter(c => c.argv[0] === 'sh').length).toBe(1)
+  // backoff: the newest job of the kind failed 10 s ago: a timer-started ask does nothing
+  const h3 = world()
+  h3.files.set(jobFile('/h', 'j1'), JSON.stringify({ id: 'j1', kind: 'index', key: 'index', state: 'error', error: 'node too old', started: T0 - 20_000, finished: T0 - 10_000 }))
+  const before = h3.calls.length
+  const r = await askJob(h3.host, { root: '/plug', version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false, backoffMs: 600_000 })
+  expect(r.text).toContain('not started: the last index job (j1) failed')
+  expect(h3.calls.length).toBe(before)
+  h3.clock.t += 700_000
+  expect((await askJob(h3.host, { root: '/plug', version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false, backoffMs: 600_000 })).started).toBe(true)
+  // a prune that finished after the analysis voids it (the list would name worktrees that are gone)
+  const h4 = world()
+  await doJob(h4, 'worktrees', { self: '/x', forge: false }, { key: '/x' })
+  expect((await ask(h4)).fresh).toBe(true)
+  await doJob(h4, 'prune', { self: '/x' }, { key: '' })
+  expect((await ask(h4)).fresh).toBeUndefined()
+  // a pid that is alive but a job older than its deadline plus the grace: over (the pid may belong to another process after a reboot)
+  const old = { id: 'j1', kind: 'worktrees', state: 'running', pid: 55, started: T0 - 20 * 60_000, maxMinutes: 15 }
+  expect(effective(old, T0, { alive: () => true })!.state).toBe('interrupted')
+})

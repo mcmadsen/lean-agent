@@ -3,6 +3,7 @@
 // time from text or from the engine's rate-limit windows), the per-thread record and the desk's tick; threads.ts does the stop and
 // the resume (the `limit-resume` action) inside the thread's lock.
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 
 export const RESUME_DELAY_MS = 2 * 60_000
@@ -223,7 +224,7 @@ export async function limitTick(h: Host, deps: TickDeps): Promise<string[]> {
   const did: string[] = []
   let ents: { name: string }[] = []
   try {
-    ents = await h.fs.list(threadsDir(home))
+    ents = await liveNames(h, home)
   } catch {
     return did
   }

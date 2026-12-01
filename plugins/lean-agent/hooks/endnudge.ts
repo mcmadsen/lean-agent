@@ -11,6 +11,7 @@
 //    ONE desk alert (the desk sees it in its next turn; `lean_thread list` says "ended without a report, N min"). Config threads.endNudge (default true; false = no nudge, no alert).
 // Unverified claims: an ending text that matches UNVERIFIED_PHRASES (and no tool call followed it) makes the nudge say: verify it first.
 import { appendJsonl, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
+import { liveNames, viewNames } from './threadidx'
 import type { Host } from './state'
 import { deskState } from './delivery'
 import type { DeskRec } from './delivery'
@@ -109,7 +110,7 @@ export async function endedCount(h: Host, days = 7): Promise<number> {
   const home = await homeDir(h)
   const since = (await h.clock.now()) - days * 86_400_000
   let n = 0
-  for (const e of await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])) {
+  for (const e of await viewNames(h, home)) { // (live and the newest closed threads: the turns of the last 7 days; 1.0.41: not every folder)
     if (!/^t\d+$/.test(e.name)) continue
     n += (await readJsonl<{ at?: number }>(h, endLogFile(home, e.name)).catch(() => [] as { at?: number }[])).filter(x => Number(x?.at) >= since).length
   }
@@ -119,7 +120,7 @@ export async function endedCount(h: Host, days = 7): Promise<number> {
 export async function endedAtOnceRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
   const out: string[] = []
-  for (const e of await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])) {
+  for (const e of await liveNames(h, home)) {
     if (!/^t\d+$/.test(e.name)) continue
     const t = await readJson<{ state?: string; sid?: string; finished?: unknown } | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)
     if (!t || t.state !== 'open' || !t.sid || t.finished) continue

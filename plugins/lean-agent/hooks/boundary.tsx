@@ -34,15 +34,28 @@ export async function settleLog(): Promise<void> {
 }
 
 const ownTool = (e: any) => typeof e?.tool === 'string' && e.tool.startsWith('mcp__lean-agent__')
+const DESK_TOOLS = ['lean_doctor', 'lean_thread', 'lean_config', 'lean_memory']
 const WAITS = /^(tool\.call|session\.compact|command\.run)/ // their handler waits for what is beneath: not timed (a lean_* tool is logged, never counted)
 
-async function noteSlow(env: BoundaryEnv, $: any, event: string, ms: number, e: any): Promise<void> {
+// what ran, short: 'lean_doctor worktrees' for a lean_* tool (the action word only, never other arguments), the given name for a timer, else the event
+function whatOf(event: string, tool: string, e: any, name?: string): string {
+  if (name) return name.slice(0, 60)
+  if (tool) {
+    const inp = e?.input ?? e?.toolInput ?? e?.tool_input ?? e?.args ?? e?.arguments
+    const a = e?.action ?? (inp && typeof inp === 'object' ? (inp as any).action : undefined) // (a tool event carries its input fields at the top)
+    const word = typeof a === 'string' ? (a.trim().match(/^[\w-]{1,30}/)?.[0] ?? '') : ''
+    return word ? `${tool} ${word}`.slice(0, 60) : tool.slice(0, 60)
+  }
+  return event.slice(0, 60)
+}
+
+async function noteSlow(env: BoundaryEnv, $: any, event: string, ms: number, e: any, name?: string): Promise<void> {
   if (ms < SLOW_MS) return
   const own = ownTool(e)
   if (WAITS.test(event) && !own) return
   const tool = own ? String(e.tool).replace('mcp__lean-agent__', '') : ''
   // a lean_* tool that runs a long job (a test run, a review, the doctor) is the tool's business, not a stuck hook: logged, not counted for MOD-SLOW
-  await recordMod(hostOf($), { kind: 'slow', sid: env.sid(), event, ms, tool, version: env.version, countSlow: !tool && !WAITS.test(event) })
+  await recordMod(hostOf($), { kind: 'slow', sid: env.sid(), event, what: whatOf(event, tool, e, name), ms, tool, version: env.version, countSlow: (!tool && !WAITS.test(event)) || (DESK_TOOLS.includes(tool) && ms >= VERY_SLOW_MS) }) // (a DESK tool call is counted for MOD-SLOW from 10 s: since 1.0.41 none runs a heavy step itself; a thread's lean_run may run long on purpose)
   if (ms >= VERY_SLOW_MS && !tool && !WAITS.test(event) && !sess.veryTold) {
     sess.veryTold = true
     try {
@@ -132,7 +145,7 @@ export function caught(event: string, $: any, e: any, next: any, onFail?: () => 
 }
 
 // a timer tick, measured and never thrown (the callers keep their own try / catch)
-export async function timed(env: BoundaryEnv, $: any, name: string, fn: () => Promise<void>): Promise<void> {
+export async function timed(env: BoundaryEnv, $: any, name: string, fn: () => Promise<void>, display?: string): Promise<void> {
   const clock = () => (env.now ?? Date.now)()
   const t0 = clock()
   try {
@@ -140,5 +153,5 @@ export async function timed(env: BoundaryEnv, $: any, name: string, fn: () => Pr
   } catch (err) {
     later(recordMod(hostOf($), { kind: 'error', sid: env.sid(), event: name, err, version: env.version }))
   }
-  later(noteSlow(env, $, name, clock() - t0, null))
+  later(noteSlow(env, $, name, clock() - t0, null, display ? `${name} = ${display}` : name))
 }

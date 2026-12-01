@@ -34,7 +34,7 @@ export type Facts = {
   plugin: { source: string; installed: boolean | null; version: string; enabled: boolean | null; expected: string; disabledBy: string[] }
   setup: { trusted: boolean | null; opener: 'current' | 'missing' | 'differs'; mac: boolean; launchAgent: boolean | null }
   heartbeat: { ts: number; role: string; version: string; lastEvent: string; errors: number; lastError: string; slow: { n: number; maxMs: number; last: string } } | null
-  modLog: { errors: number; last: { ts: number; event: string; message: string } | null; slow: number; slowestMs: number; slowLast: string }
+  modLog: { errors: number; last: { ts: number; event: string; message: string } | null; slow: number; slowestMs: number; slowLast: string; culprits: { what: string; n: number; totalMs: number; maxMs: number; maxAt: number }[] }
   startup: { at: number; phase: { name: string; ms: number } | null; loopGapMs: number; loopGapAt: number; worktrees: number } | null
   inUse: boolean
   inThreadFolder: boolean

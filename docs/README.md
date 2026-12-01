@@ -13,6 +13,8 @@ The [README](../README.md) is the front page: what lean-agent is, install, upgra
 | [Memory](memory.md) | Remembering without bloating context; the store that carries a session over |
 | [Budget, window and cost](budget.md) | Usage-token budgets, the 5 h / 7 d window, fewer turns, cheaper roles |
 | [Worktrees](worktrees.md) | Cleaning up worktrees: prune |
+| [Background jobs](jobs.md) | The desk starts heavy steps as detached jobs (worktree analysis, prune, cleanup, selftest, export): files, commands, limits |
+| [Timers and what the desk may spend](timers.md) | Every timer with its cost class and measured cost, the pane view, the tool actions; the spec that guards them |
 | [Where the space goes under ~/.lean-agent](worktree-space.md) | Orphan worktree folders, what `lean_doctor worktrees` measures and what it never touches, `worktrees.warnGB` |
 | [Automatic cleanup of ~/.lean-agent](cleanup.md) | The daily cleanup: what is removed after how many days, what is protected, the first pass that only lists, the log, undo |
 | [MCP servers and claude.ai connectors](mcp.md) | Why a plain session sees a server and the desk or a thread does not; connectors in threads, the project-local mirror, `lean_doctor mcp` |

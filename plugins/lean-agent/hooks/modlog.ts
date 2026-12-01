@@ -12,12 +12,16 @@ export const PER_MINUTE = 20
 export const SLOW_MS = 2_000 // a hook over this is recorded
 export const VERY_SLOW_MS = 10_000 // over this the desk is told once per session
 
-export type ModRecord = { ts: number; kind: 'error' | 'slow'; sid: string; event: string; message?: string; stack?: string[]; ms?: number; tool?: string; version: string; dropped?: number }
+// `what`: a short human name of what ran (at most 60 chars): 'lean_doctor worktrees' for a tool call (the action word only), 'timer 10s #10 = stall watch' for a timer, the event for a hook
+export type ModRecord = { ts: number; kind: 'error' | 'slow'; sid: string; event: string; what?: string; message?: string; stack?: string[]; ms?: number; tool?: string; version: string; dropped?: number }
 
-// the counters of this session (reset at session start)
-export const sess = { errors: 0, lastError: '', lastErrorAt: 0, slow: 0, slowestMs: 0, lastSlow: '', lastSlowAt: 0, veryTold: false }
+export const WHAT_NAMES = 20 // the session keeps the slow time of this many names
+export type SlowStat = { n: number; totalMs: number; maxMs: number; lastAt: number }
+// the counters of this session (reset at session start); byWhat: slow time per `what`
+export const sess = { errors: 0, lastError: '', lastErrorAt: 0, slow: 0, slowestMs: 0, lastSlow: '', lastSlowAt: 0, veryTold: false, byWhat: new Map<string, SlowStat>() }
 export function resetModLog(): void {
   Object.assign(sess, { errors: 0, lastError: '', lastErrorAt: 0, slow: 0, slowestMs: 0, lastSlow: '', lastSlowAt: 0, veryTold: false })
+  sess.byWhat.clear()
   win.start = 0
   win.n = 0
   win.dropped = 0
@@ -65,15 +69,31 @@ async function writeRecord(h: Host, rec: ModRecord): Promise<void> {
 }
 
 // Counts the event for the session, writes the record unless the minute's 20 are used. Never throws.
-export async function recordMod(h: Host, r: { kind: 'error' | 'slow'; sid: string; event: string; message?: string; err?: unknown; ms?: number; tool?: string; version: string; countSlow?: boolean }): Promise<void> {
+export async function recordMod(h: Host, r: { kind: 'error' | 'slow'; sid: string; event: string; what?: string; message?: string; err?: unknown; ms?: number; tool?: string; version: string; countSlow?: boolean }): Promise<void> {
   try {
+    const what0 = r.what ? oneLine(r.what, '', 60) : ''
+    const now0 = Date.now()
     // counted at once (the heartbeat reads these), before any wait for the disk
     if (r.kind === 'error') sess.errors++
     else if (r.countSlow !== false) {
       sess.slow++
       sess.slowestMs = Math.max(sess.slowestMs, r.ms ?? 0)
+      const key = what0 || oneLine(r.event, '', 60)
+      let st = sess.byWhat.get(key)
+      if (!st && sess.byWhat.size >= WHAT_NAMES) {
+        let low = ''
+        let lowMs = Infinity
+        for (const [k, v] of sess.byWhat) if (v.totalMs < lowMs) [low, lowMs] = [k, v.totalMs]
+        sess.byWhat.delete(low) // the smallest name makes room
+      }
+      if (!st) sess.byWhat.set(key, (st = { n: 0, totalMs: 0, maxMs: 0, lastAt: 0 }))
+      st.n++
+      st.totalMs += r.ms ?? 0
+      st.maxMs = Math.max(st.maxMs, r.ms ?? 0)
+      st.lastAt = now0
     }
     const home = await homeDir(h).catch(() => '')
+    const what = what0 ? oneLine(what0, home, 60) : ''
     const now = Number(await h.clock.now()) || Date.now()
     const message = oneLine(r.message ?? (r.err as { message?: unknown })?.message ?? r.err, home)
     if (r.kind === 'error') {
@@ -95,7 +115,7 @@ export async function recordMod(h: Host, r: { kind: 'error' | 'slow'; sid: strin
       return
     }
     win.n++
-    const rec: ModRecord = { ts: now, kind: r.kind, sid: r.sid, event: r.event, ...(message ? { message } : {}), ...(r.kind === 'error' ? { stack: stackOf(r.err, home) } : {}), ...(r.ms !== undefined ? { ms: Math.round(r.ms) } : {}), ...(r.tool ? { tool: r.tool } : {}), version: r.version }
+    const rec: ModRecord = { ts: now, kind: r.kind, sid: r.sid, event: r.event, ...(what ? { what } : {}), ...(message ? { message } : {}), ...(r.kind === 'error' ? { stack: stackOf(r.err, home) } : {}), ...(r.ms !== undefined ? { ms: Math.round(r.ms) } : {}), ...(r.tool ? { tool: r.tool } : {}), version: r.version }
     if (carried) rec.dropped = carried
     await writeRecord(h, rec)
   } catch {

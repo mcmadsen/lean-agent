@@ -437,7 +437,24 @@ export const readState = async (h: Host): Promise<State> => {
 const writeState = async (h: Host, s: State): Promise<boolean> => atomicWrite(h, STATE_FILE(await homeDir(h)), JSON.stringify(s) + '\n').then(() => true, () => false)
 let busy = false
 
-// The desk's timer. Returns the notices of this pass (none when nothing is due, nothing to say, or the switch is off). Never throws.
+// Is a pass due now? Two small file reads (config.json, cleanup.json), no process, no scan: the desk's 10-minute timer asks this and, when it is true, only STARTS the
+// background job that runs cleanupTick (jobwork.ts): the pass itself never runs inside the mod.
+export async function cleanupDue(h: Host): Promise<boolean> {
+  try {
+    const home = await homeDir(h)
+    const cfg = await cleanupConfig(h, home)
+    if (cfg.auto === 'off') return false
+    const st = await readState(h)
+    const now = await h.clock.now()
+    const due = !st.lastRun || now - st.lastRun >= DAY || st.lastRun - now > DAY // (a clock set far back does not freeze the cleanup)
+    if (!due) return false
+    return !(st.lastTry && st.lastTry > (st.lastRun ?? 0) && now - st.lastTry < TRY_AGAIN_MS && now >= st.lastTry)
+  } catch {
+    return false
+  }
+}
+
+// The pass (the background job's work; a spec calls it directly). Returns the notices of this pass (none when nothing is due, nothing to say, or the switch is off). Never throws.
 export async function cleanupTick(h: Host, o: { self?: string } = {}): Promise<string[]> {
   if (busy) return []
   busy = true
@@ -447,9 +464,7 @@ export async function cleanupTick(h: Host, o: { self?: string } = {}): Promise<s
     if (cfg.auto === 'off') return []
     const st = await readState(h)
     const now = await h.clock.now()
-    const due = !st.lastRun || now - st.lastRun >= DAY || st.lastRun - now > DAY // (a clock set far back does not freeze the cleanup)
-    if (!due) return []
-    if (st.lastTry && st.lastTry > (st.lastRun ?? 0) && now - st.lastTry < TRY_AGAIN_MS && now >= st.lastTry) return []
+    if (!(await cleanupDue(h))) return []
     if (!(await writeState(h, { ...st, lastTry: now }))) return [] // cleanup.json cannot be written: no pass (it could not be counted as the day's)
     const t0 = Date.now() // ONE clock for the whole pass: looking gets PLAN_MS of the PASS_MS, removing the rest
     const plan = await buildPlan(h, { self: o.self, deadlineMs: t0 + PLAN_MS })
@@ -510,25 +525,39 @@ async function askedCleanup(h: Host): Promise<{ ts: number } | null> {
   return hit ? { ts: hit.ts } : null
 }
 export const userAskedCleanup = async (h: Host): Promise<boolean> => !!(await askedCleanup(h))
-export async function cleanupRunFix(h: Host, o: { self?: string } = {}): Promise<{ ok: boolean; text: string }> {
+// The gate of the typed order (mod store). The desk calls it, then starts the pass as a background job (jobwork.ts); ok = ordered, and the order is spent unless the pass finds
+// nothing could be looked at (cleanupRunFix gives it back; a job cannot: the user types the order again)
+export async function cleanupAuthorize(h: Host): Promise<{ ok: true; ts: number; before: number } | { ok: false; text: string }> {
   const ask = await askedCleanup(h)
   if (!ask) return { ok: false, text: `not done: no message typed by you ${await seenSince(h)} (last 2 h) orders the cleanup. Nothing was removed. Ask the user, then they type it (for example "cleanup now"). ${PLAIN_HINT}. lean_doctor cleanup shows what would go` }
-  if (busy) return { ok: false, text: 'a cleanup pass is running now: wait for its notice' }
-  busy = true
   const before = Number(await h.store.get(USED).catch(() => 0)) || 0
   await h.store.set(USED, ask.ts).catch(() => undefined) // spent: one typed order = one pass
+  return { ok: true, ts: ask.ts, before }
+}
+export async function cleanupRunFix(h: Host, o: { self?: string } = {}): Promise<{ ok: boolean; text: string }> {
+  const g = await cleanupAuthorize(h)
+  if (!g.ok) return { ok: false, text: g.text }
+  return cleanupPass(h, o, g.before)
+}
+// the pass of an ordered cleanup (the background job's work after the gate)
+export async function cleanupPass(h: Host, o: { self?: string } = {}, before?: number): Promise<{ ok: boolean; text: string }> {
+  const give = async (): Promise<void> => {
+    if (before !== undefined) await h.store.set(USED, before).catch(() => undefined)
+  }
+  if (busy) return { ok: false, text: 'a cleanup pass is running now: wait for its notice' }
+  busy = true
   try {
     const home = await homeDir(h)
     const t0 = Date.now()
     const plan = await buildPlan(h, { self: o.self, deadlineMs: t0 + PLAN_MS })
     if (plan.blocked) { // nothing could be looked at: the order is not spent, the day's pass is not used
-      await h.store.set(USED, before).catch(() => undefined)
+      await give()
       return { ok: false, text: `not done: ${plan.blocked}. Nothing was removed; the order stays valid, try again in a moment` }
     }
     const now = await h.clock.now()
     const st = await readState(h)
     if (!(await writeState(h, { v: 1, firstAt: st.firstAt ?? now, lastRun: now, lastTry: now, last: st.last }))) { // the day is spent before anything is removed
-      await h.store.set(USED, before).catch(() => undefined)
+      await give()
       return { ok: false, text: 'not done: ~/.lean-agent/cleanup.json cannot be written, so a pass could not be counted. Nothing was removed' }
     }
     const r = await executePlan(h, plan, { mode: 'now', self: o.self, deadlineMs: t0 + PASS_MS })

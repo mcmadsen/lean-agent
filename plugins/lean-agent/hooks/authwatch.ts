@@ -9,6 +9,7 @@
 //      script with its task (leanThread auto-restart: never a closed or parked thread), one line says so.
 //   3. `authHealth` / `authRows`: the finding the Health card and lean_doctor show (what is wrong and the fix).
 import { homeDir, readJson, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { deskState } from './delivery'
 import { setNotice } from './notices'
@@ -32,7 +33,7 @@ type T = { id: string; state?: string; sid?: string; finished?: unknown }
 async function scan(h: Host, home: string): Promise<{ failing: { id: string; kind: 'yes' | 'maybe'; sid: string }[]; workedAt: number }> {
   const failing: { id: string; kind: 'yes' | 'maybe'; sid: string }[] = []
   let workedAt = 0
-  for (const e of await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])) {
+  for (const e of await liveNames(h, home)) {
     if (!/^t\d+$/.test(e.name)) continue
     const tr = await readTurn(h, home, e.name)
     if (!tr) continue

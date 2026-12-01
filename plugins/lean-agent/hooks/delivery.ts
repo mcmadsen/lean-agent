@@ -3,6 +3,7 @@
 // max(thread.json.delivered, consumed.json.n) and marks them consumed, so each line is delivered once.
 // Thread -> desk: desk/inbox.jsonl (reports, questions), read marker desk/inbox-read.json.
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import type { Inbox, Thread } from './threads'
 import { MAX_EXPLORERS, checkRules, checkStale, recordRule, rulesStats, slugOk, verifyRules } from './rules'
@@ -17,8 +18,9 @@ import { lessonLines } from './reviewlessons'
 import { dupSummary, prPlanTool, retireUpstreamed } from './rulespr'
 import { fillProfile, profileText } from './profile'
 import { readRegistry, registerOwn, staleEntriesCapped } from './worktreereg'
-import { ANALYSE_CAP, GIT_MS } from './heavy'
-import { pruneDryRun, pruneWorktreesFix } from './worktreeprune'
+import { ANALYSE_CAP, GIT_MS, deadlineAt } from './heavy'
+import { pruneAuthorize, pruneDryRun, pruneWorktreesFix } from './worktreeprune'
+import { askJob, busyText } from './bgjob'
 import { notePending } from './approvals'
 import { blockedTruth } from './denial'
 import { THREAD_KINDS, addActionRequest, runStanding } from './deskactions'
@@ -469,7 +471,7 @@ export async function reportFailures(h: Host): Promise<ReportFailure[]> {
     .sort((a, b) => a.ts - b.ts)
 }
 
-export async function threadTool(h: Host, id: string, name: string, i: any, send?: Send): Promise<{ ok: boolean; text: string }> {
+export async function threadTool(h: Host, id: string, name: string, i: any, send?: Send, root?: string): Promise<{ ok: boolean; text: string }> {
   try {
     const home = await homeDir(h)
     const ts = await h.clock.now()
@@ -614,10 +616,10 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       if (i.action === 'list') {
         const { reg, damaged } = await readRegistry(h, home)
         if (damaged) return { ok: false, text: 'worktrees.json is not a JSON object (damaged)' }
-        const looked = await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS) // (git per entry: at most 40 per call, 5 s each; the rest are listed unchecked)
+        const looked = await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS, await deadlineAt(h)) // (git per entry: at most 40 per call, 5 s each, 20 s in all; the rest are listed unchecked)
         const stale = new Map(looked.stale.map(s => [s.key, s.why]))
         const rows = Object.entries(reg).map(([k, e]) => `${k} | ${typeof e?.path === 'string' ? e.path : '?'} | ${typeof e?.thread === 'string' ? e.thread : '-'} | ${stale.has(k) ? `STALE: ${stale.get(k)}` : 'ok'}`)
-        if (looked.more) rows.push(`(${looked.more} entries were not asked of git: ${ANALYSE_CAP} are checked per call, so their "ok" is unchecked)`)
+        if (looked.more) rows.push(`(${looked.more} entries were not asked of git: ${ANALYSE_CAP} are checked per call and 20 s in all, so their "ok" is unchecked; partial)`)
         return { ok: true, text: rows.length ? rows.join('\n') : 'no worktrees registered' }
       }
       if (i.action === 'prune' || i.action === 'prune-confirm') {
@@ -625,8 +627,16 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         const pp = th.project ?? '' // the thread's OWN project only (the project parameter is for register)
         if (!slugOk(pp)) return { ok: false, text: 'lean_worktree prune needs a project name (this thread has none)' }
         const o = { project: pp, self: tdir(home, id) }
+        // with the plugin root (always, in the mod) the analysis and the removal are BACKGROUND JOBS (bgjob.ts): the call answers at once; without it (a spec) they run here
+        if (i.action === 'prune' && root) return { ok: true, text: (await askJob(h, { root, version: '', kind: 'worktrees', args: o, key: `project:${pp}` })).text }
         if (i.action === 'prune') return { ok: true, text: (await pruneDryRun(h, o)).text }
         // removing needs the user's own typed order (recorded by the desk), the same gate as lean_doctor prune-worktrees: without it nothing is removed
+        if (root) {
+          const busy = await busyText(h)
+          if (busy) return { ok: false, text: busy }
+          const g = await pruneAuthorize(h)
+          return g.ok ? { ok: true, text: (await askJob(h, { root, version: '', kind: 'prune', args: o, reuse: false })).text } : { ok: false, text: g.text }
+        }
         const r = await pruneWorktreesFix(h, o)
         return { ok: r.ok, text: r.text }
       }
@@ -726,7 +736,7 @@ export async function sweep(h: Host, wake: (id: string) => Promise<unknown>): Pr
   const tried: string[] = []
   let ents: { name: string }[] = []
   try {
-    ents = await h.fs.list(threadsDir(home))
+    ents = await liveNames(h, home)
   } catch {
     return tried
   }

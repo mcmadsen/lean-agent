@@ -154,10 +154,12 @@ export async function rowsSinceX(h: Host, since: number): Promise<{ rows: Norm[]
 // Ledger rows carry the thread id (tN) of the session that made the request: a thread's own session, its restarts and its subagents; the desk and plain sessions
 // have none. A thread id can be handed out AGAIN (a removed folder): the new thread must not inherit the old holder's rows, so a thread counts only rows from its
 // own creation on (thread.json `created`). 1.0.33 summed every kept day of the id (budgetthread.ts threadTotals): a thread that reused an id started "over budget".
-export async function threadCreated(h: Host): Promise<Record<string, number>> {
+// `only` (1.0.41): just these ids (the threads that have usage rows in the window): a desk with thousands of closed thread folders reads none of them for a pane refresh
+export async function threadCreated(h: Host, only?: Iterable<string>): Promise<Record<string, number>> {
   const home = await homeDir(h)
   const out: Record<string, number> = {}
-  for (const e of await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])) {
+  const names = only ? [...new Set(only)].filter(n => /^t\d+$/.test(n)).map(name => ({ name })) : await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])
+  for (const e of names) {
     if (!/^t\d+$/.test(e.name)) continue
     const t = await readJson<{ created?: unknown } | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null).catch(() => null)
     const c = Number(t?.created)
@@ -177,7 +179,7 @@ export async function windowUsage(h: Host): Promise<WindowUsage> {
   const m = memo.get(h)
   if (m?.key === key) return { ...m.v, ...info } // (the pct and the clock stay live)
   const rows = (await rowsSince(h, info.start)).filter(r => r.ts <= info.now + 60_000)
-  const v: WindowUsage = { ...info, ...splitRows(rows, w, await threadCreated(h)), weights: w, rows }
+  const v: WindowUsage = { ...info, ...splitRows(rows, w, await threadCreated(h, rows.filter(r => r.role === 'thread').map(r => r.tN))), weights: w, rows }
   memo.set(h, { key, v })
   return v
 }
@@ -241,7 +243,8 @@ export async function allTimeUsage(h: Host): Promise<AllTime> {
 export async function threadTotals(h: Host): Promise<Record<string, number>> {
   const w = await weightsOf(h)
   const ro = await syncRollup(h)
-  const created = await threadCreated(h)
+  // only the threads that have usage in some kept day need their creation time (1.0.41: not a read of every thread folder, closed or not, per pane refresh)
+  const created = await threadCreated(h, Object.values(ro.days).flatMap(d => Object.keys(d.tN ?? {})))
   const days = Object.keys(ro.days).sort()
   const firstDay = new Map<string, string>() // id -> the creation day's aggregate exists
   for (const id of Object.keys(created)) if (created[id] && ro.days[dayOf(created[id]!)]?.tN?.[id]) firstDay.set(id, dayOf(created[id]!))

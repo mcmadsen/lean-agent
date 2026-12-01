@@ -1,0 +1,124 @@
+// @ts-nocheck
+// desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the table of what the desk's mod does per timer, with a declared COST CLASS, and the big desk the budget spec runs them in.
+// The principle (the user's): "the desk has no slow downs - it needs to run agents instead". The mod does only O(milliseconds) of work per hook, tool call and timer; everything heavier
+// (the worktree analysis, size measuring, cleanup passes, the selftest's probe wait, the feedback export, orphan analysis, anything that spawns more than one process or reads more than
+// about 1 MB) runs OUTSIDE the mod as a detached job (bgjob.ts, scripts/job.mjs) or in an agent. Specs only: not imported by the mod.
+//   instant  no process of work (the mod's own file helpers mv / rm / tee / mkdir do not count), no directory scan, no file over 1 MB read, a few file reads
+//   light    at most ONE process (a timeout of at most 15 s, shared by every timer: `claude agents` is listed once per 10 s in all), a few file reads, no scan
+//   job      starts a background job and returns at once: exactly one detached `sh`, a few file reads, no git, no du
+//   report   an explicit, user-asked report or setup step (lean_doctor check / fix / stats, lean_thread list): O(live threads), never O(every folder); each row has its own ceiling
+import { buildIndex, indexDue } from './threadidx'
+import { listAgentsCached, resetAgentsMemo } from './threads'
+import { askJob, jobTick, resetJobTick } from './bgjob'
+import { autoDue, resetSelftest } from './selftest'
+import { cleanupDue } from './cleanup'
+import { deliveryTick } from './deliver-to-thread'
+import { continueTick } from './continuepending'
+import { holdsTick } from './sendhold'
+import { chase } from './chaser'
+import { limitTick } from './limits'
+import { deskTick } from './deskcompact'
+import { guardTick } from './doctor'
+import { runSchedule } from './extras'
+import { autoRestartTick } from './autorestart'
+import { firstTurnTick } from './firstturn'
+import { olderDeps, olderTick } from './olderrestart'
+import { checkpointTick } from './checkpoint'
+import { modelChangeTick } from './modelnext'
+import { authTick } from './authwatch'
+import { azTick } from './azlogin'
+import { stallTick } from './stall'
+import { windowTick } from './windows'
+import { weeklyTick } from './weeklytick'
+import { softBudgetTick, softCheckpointTick, windowParkTick } from './budgettick'
+import { notifyTick } from './notify'
+import { loadView, loadViewCached, resetViewCache } from './view'
+import { deskSweep } from './register'
+import { resetGitHooksSoon } from './githooks'
+
+export type Cls = 'instant' | 'light' | 'job' | 'report'
+export const LIMITS: Record<Cls, { processes: number; fsOps: number; scans: number; lists: number; readBytes: number; timeoutMs: number }> = {
+  instant: { processes: 0, fsOps: 60, scans: 0, lists: 2, readBytes: 1_000_000, timeoutMs: 0 },
+  light: { processes: 1, fsOps: 150, scans: 0, lists: 3, readBytes: 1_000_000, timeoutMs: 15_000 },
+  job: { processes: 1, fsOps: 60, scans: 0, lists: 3, readBytes: 1_000_000, timeoutMs: 2_000 },
+  // an explicit, user-asked report or setup (check, fix, stats, a full thread list): bounded by the LIVE threads, never by every folder; each row pins its own measured ceiling (a ratchet: it may not grow)
+  report: { processes: 60, fsOps: 3000, scans: 1, lists: 30, readBytes: 1_000_000, timeoutMs: 60_000 },
+}
+
+export const NOW = 1_800_000_000_000
+export const L = '/h/.lean-agent'
+
+// the big desk of the incident: 44 worktrees registered (33 of them listed by git), 2000 thread folders (15 live), projects, a 27 MB ledger
+export async function bigWorld(fakeHost, folders = 2000, on: any = null) {
+  const h = fakeHost(on)
+  h.clock.t = NOW
+  h.exec.handler = argv => (argv[0] === 'sh' ? { exitCode: 0, stdout: '' } : { exitCode: 127, stdout: '', stderr: 'unexpected' })
+  h.git.handler = () => {
+    throw new Error('git ran inside the desk')
+  }
+  h.claude.handler = a => (a[0] === 'agents' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '2.1.333' })
+  const reg = {}
+  for (let i = 0; i < 44; i++) {
+    h.files.set(`/w/t${i}/.git`, 'gitdir: x')
+    reg[`acme/b${i}`] = { path: `/w/t${i}`, repo: '/r/acme', branch: `b${i}`, thread: `t${i + 1}` }
+  }
+  h.files.set(`${L}/worktrees.json`, JSON.stringify(reg))
+  h.files.set(`${L}/projects.json`, JSON.stringify({ acme: { path: '/r/acme' }, beta: { path: '/r/beta' }, gamma: { path: '/r/gamma' } }))
+  h.files.set(`${L}/config.json`, '{}')
+  h.files.set(`${L}/goals.json`, '{}')
+  for (let i = 1; i <= folders; i++) {
+    const state = i <= 12 ? 'open' : i <= 15 ? 'parked' : 'closed' // 15 live threads: a busy desk
+    h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `thread ${i}`, project: 'acme', state, sid: state === 'closed' ? '' : `sid-${i}`, created: NOW - 9e8, lastWake: NOW - 9e7, delivered: 0 }))
+  }
+  h.files.set(`${L}/ledger.jsonl`, '{"ts":1,"model":"haiku","in":1,"out":1}\n'.repeat(700_000)) // 27 MB
+  await buildIndex(h.host) // (the live-thread index: threadidx.ts)
+  return { h, now: NOW, root: '/plug', $: { plugin: { root: '/plug' }, ui: { notify() {}, toast() {}, status() {}, log() {} }, prompt: { submit: async () => undefined } } }
+}
+
+const ag = host => () => listAgentsCached(host)
+const noop = async () => ({ ok: true, text: '' })
+const run = { thread: noop }
+const deskDeps = {
+  notify() {},
+  tokens: async () => 0,
+  busy: () => false,
+  compact: async () => undefined,
+  notes: async () => undefined,
+  recent: async () => [],
+  sid: () => 'sid',
+  status() {},
+  reset() {},
+}
+
+// the timers in the order the desk registers them (register.tsx `every`, then the pane's and the heartbeat's): the spec checks the periods against the engine's own list
+export const ROWS = [
+  { kind: 'timer', ms: 10_000, name: 'delivery sweep', cls: 'light', what: 'wake sweep, finish sweep, unread reports, the direct-send / unanswered-question watch', run: async (host, w) => { await deskSweep(w.$, host); await deliveryTick(host, { agents: ag(host), restart: noop }) } },
+  { kind: 'timer', ms: 10_000, name: 'selftest start', cls: 'job', startsJob: true, what: 'is a selftest due (once per version)? then START the selftest job', run: async (host, w) => { resetSelftest(); if (await autoDue(host, { version: '1.0.41', sinceStartMs: 60 * 60_000, idle: true })) await askJob(host, { root: w.root, version: '1.0.41', kind: 'selftest', args: {}, key: 'auto', reuse: false }) } },
+  { kind: 'timer', ms: 10_000, name: 'continue pending', cls: 'instant', what: 'a turn that ended with "next:" is continued by script', run: (host) => continueTick(host, { agents: ag(host), send: noop }) },
+  { kind: 'timer', ms: 5_000, name: 'held replies', cls: 'instant', what: 'a covered reply held for its window is sent', run: (host) => holdsTick(host, { run: async () => null, tell: async () => undefined }) },
+  { kind: 'timer', ms: 60_000, name: 'goal chaser', cls: 'instant', what: 'a goal untouched for an hour gets one status message', run: (host) => chase(host, noop) },
+  { kind: 'timer', ms: 60_000, name: 'usage-limit resume', cls: 'light', what: 'a thread blocked by the usage limit is resumed after the reset', run: (host) => limitTick(host, { agents: ag(host), logs: async () => null, resume: noop }) },
+  { kind: 'timer', ms: 30_000, name: 'desk compaction', cls: 'instant', what: 'the desk compacts itself over its context limit', run: (host) => deskTick(host, deskDeps) },
+  { kind: 'timer', ms: 30_000, name: 'parent-guide guard', cls: 'instant', what: 'a stale parent guide that reappears (stat only)', run: (host) => guardTick(host) },
+  { kind: 'timer', ms: 30_000, name: 'scheduled sends', cls: 'instant', what: 'due lines of scheduled.jsonl go to their thread', run: (host) => runSchedule(host, noop) },
+  { kind: 'timer', ms: 30_000, name: 'thread auto-restart', cls: 'light', what: 'a thread over its context limit is restarted once idle', run: (host) => autoRestartTick(host, { agents: ag(host), restart: noop }) },
+  { kind: 'timer', ms: 10_000, name: 'first-turn watch', cls: 'instant', what: 'a restarted session that shows no sign of work: one kick, one alert (reads its own index file only)', run: (host) => firstTurnTick(host, { agents: ag(host), send: noop }) },
+  { kind: 'timer', ms: 30_000, name: 'older-version restart', cls: 'light', what: 'idle threads on an older plugin version are restarted from their handover', run: (host, w) => olderTick(host, w.root, olderDeps(host, w.root)) },
+  { kind: 'timer', ms: 10_000, name: 'checkpoint restart', cls: 'light', what: 'a thread that called lean_run checkpoint is restarted by script', run: (host) => checkpointTick(host, { agents: ag(host), restart: noop }) },
+  { kind: 'timer', ms: 15_000, name: 'model change', cls: 'light', what: 'a stored model / effort is applied by one restart once idle', run: (host) => modelChangeTick(host, '/h', { agents: ag(host), restart: noop }) },
+  { kind: 'timer', ms: 15_000, name: 'login watch', cls: 'instant', what: 'threads that cannot run because the login failed: one alert', run: (host) => authTick(host, { restart: noop }) },
+  { kind: 'timer', ms: 30_000, name: 'az login watch', cls: 'instant', what: 'the Azure DevOps login: one alert, one "works again"', run: (host) => azTick(host, { send: noop, probe: async () => null }) },
+  { kind: 'timer', ms: 30_000, name: 'stall watch', cls: 'light', what: 'a working session with no tool call for threads.stallMinutes: one notice', run: (host) => stallTick(host, { agents: ag(host), restart: noop }) },
+  { kind: 'timer', ms: 60_000, name: 'plan windows', cls: 'instant', what: 'a notice at 80 % and 90 % of a plan window', run: (host) => windowTick(host, { working: async () => [] }) },
+  { kind: 'timer', ms: 600_000, name: 'cleanup check', cls: 'job', startsJob: true, what: 'is the daily cleanup due? then START the cleanup job (two small reads)', run: async (host, w) => { if (await cleanupDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'cleanup', args: { mode: 'auto' }, key: 'auto', reuse: false }) } },
+  { kind: 'timer', ms: 60_000, name: 'budget parks', cls: 'light', what: 'low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget', run: async (host) => { await windowParkTick(host, run); await weeklyTick(host, { ...run, agents: ag(host) }); await softCheckpointTick(host, { ...run, agents: ag(host) }); await softBudgetTick(host, run) } },
+  { kind: 'timer', ms: 60_000, name: 'thread index', cls: 'job', startsJob: true, prep: w => w.h.files.delete(L + '/threads-live.json'), what: 'is the live-thread index missing or 6 h old? then START the index job', run: async (host, w) => { if (await indexDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false }) } },
+  { kind: 'timer', ms: 15_000, name: 'job progress', cls: 'instant', what: 'one stat of the job pointer, a read of under 4 KB when it changed; the Health row and ONE notice when a job finished', run: (host) => jobTick(host) },
+  { kind: 'timer', ms: 5_000, name: 'pane refresh', cls: 'instant', what: 'ui.invalidate: the pane renders again (its own cost is the ui.render hook)', run: async () => undefined },
+  { kind: 'timer', ms: 15_000, name: 'toasts', cls: 'light', what: 'toasts for what needs the user and for done reports (notify.ts)', run: (host) => notifyTick(host, () => undefined) },
+  { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { fsOps: 600, lists: 10 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
+  { kind: 'timer', ms: 60_000, name: 'heartbeat', cls: 'instant', what: 'the heartbeat file (one small atomic write at most every 30 s) so an idle desk shows as alive', unmeasured: 'needs the engine: heartbeat.test.ts' },
+  { kind: 'timer', ms: 1_000, name: 'loop tick', cls: 'instant', what: 'measures the event loop (an arithmetic gap, no file, no process)', unmeasured: 'no host call at all: startup.test.ts' },
+]
+export const PERIODS = ROWS.filter(r => r.kind === 'timer').map(r => r.ms)
+export { resetAgentsMemo, resetJobTick, resetGitHooksSoon }

@@ -9,6 +9,7 @@
 // The same restart is made for a turn that ANNOUNCES one ("Next: my context is near its cap, a fresh session continues ...", continuepending.ts) and for a report that asks
 // the desk for a restart (register.tsx). One desk line per restart: "t7 restarted itself at 104k (checkpoint)".
 import { homeDir, readJson, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { setNotice } from './notices'
 import { buildSnapshot, writeSnapshot } from './snapshot'
@@ -127,7 +128,7 @@ export async function checkpointTick(h: Host, deps: CheckpointDeps): Promise<Che
 
 async function tickOnce(h: Host, deps: CheckpointDeps): Promise<CheckpointNotice[]> {
   const home = await homeDir(h)
-  const ids = (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])).map(e => e.name).filter(n => /^t\d+$/.test(n))
+  const ids = (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n))
   const out: CheckpointNotice[] = []
   let rows: AgentRow[] | null | undefined
   const grace = await stopGraceMs(h, home)

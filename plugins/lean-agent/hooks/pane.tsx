@@ -11,7 +11,7 @@
 // Resume/Start/Restart/Close go through leanThread (the lean_thread tool), so the logic exists once.
 import { caught, hooked } from './boundary'
 import { mayRender } from './rendersurface'
-import { ACTION_CARD_MAX, OVER_PCT, READ_SHOWN, ackRows, loadView, resetViewCache, stateOf, threadStatus } from './view'
+import { ACTION_CARD_MAX, OVER_PCT, READ_SHOWN, ackRows, loadView, loadViewCached, resetViewCache, stateOf, threadStatus } from './view'
 import { CONFIRM_MS, confirming, isOpen, patchUi, readUi, resetPaneUi } from './panestate'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
 import { leanThread } from './threads'
@@ -23,7 +23,7 @@ import { fmtUntil } from './limits'
 import { scriptTool } from './scripts'
 import { hostOf } from './host'
 import { skillStat } from './skilltrim'
-import { exportFeedback } from './feedbackexport'
+import { askJob } from './bgjob'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupCheck, setupFix, setupText } from './setup'
 import type { Role } from './role'
@@ -281,7 +281,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
   // /lean-agent-feedback [notes]: ONE anonymised export file, written by the mod (no model turn, no network, never posts); any role
   on('command.run', { command: 'lean-agent-feedback' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent-feedback', $, e, async () => {
     try {
-      const o = await bounded($, exportFeedback(hostOf($), $.plugin.root, { notes: typeof e?.args === 'string' ? e.args : undefined, version: VERSION }), 'feedback export', 60_000)
+      const o = await askJob(hostOf($), { root: String($.plugin.root), version: VERSION, kind: 'export', args: { root: String($.plugin.root), version: VERSION, notes: typeof e?.args === 'string' ? e.args : undefined }, reuse: false }) // (a background job: the file is built outside the mod)
       return { text: o.text }
     } catch (err) {
       return { text: `Feedback export failed: ${String((err as Error)?.message ?? err).slice(0, 200)}. Nothing was posted.` }
@@ -302,7 +302,8 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     let v: View | null = null
     let fatal = ''
     try {
-      v = await loadView(host)
+      v = await loadViewCached(host, !timerRender) // (only the 5 s timer's refresh may reuse a view under 8 s old: a mount, a press or a resize builds it now)
+      timerRender = false
       lastRefresh = new Date(await host.clock.now()).toISOString().slice(11, 19)
     } catch (err) {
       fatal = String((err as Error)?.message ?? err).slice(0, 200)
@@ -570,9 +571,8 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // the anonymised feedback export (the /lean-agent-feedback command's function: one file, no network, never posts)
     const feedbackPress = async () => {
       try {
-        const r = await bounded($, exportFeedback(host, $.plugin.root, { version: VERSION }), 'feedback export', 60_000)
+        const r = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'export', args: { root: String($.plugin.root), version: VERSION }, reuse: false }) // (a background job: the pane answers at once)
         notice = short(r.text, 300)
-        if (!r.ok) lastError = notice
       } catch (err) {
         notice = lastError = `Feedback export failed: ${String((err as Error)?.message ?? err).slice(0, 160)}. Nothing was posted.`
       }
@@ -1520,12 +1520,16 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
 
 // Called by the mod's session.start once the role is known: /lean-agent exists everywhere, the pane opens by itself
 // only in the desk (and refreshes every 5 s); a thread gets its status line instead.
+let timerRender = false // the next render was asked by the 5 s timer (view.ts loadViewCached)
 // the role-dependent part of the pane: the desk opens it, a thread gets a status line; returns the timers' cancels
 export async function paneRole($: any, role: { kind: string; id?: string }): Promise<Array<() => void>> {
   const cancels: Array<() => void> = []
   if (role.kind === 'desk') {
     await openPane($).catch(() => undefined)
-    const t = $.clock.every(5_000, () => $.ui.invalidate('ui.render'))
+    const t = $.clock.every(5_000, () => {
+      timerRender = true
+      return $.ui.invalidate('ui.render')
+    })
     cancels.push(() => t.cancel())
     // toasts for what needs the user and for done reports (notify.ts, no model); the first pass only records what is already there
     const tick = () => notifyTick(hostOf($), (text: string) => $.ui.toast(text)).then(() => undefined, () => undefined)

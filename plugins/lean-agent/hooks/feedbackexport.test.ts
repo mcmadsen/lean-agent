@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
+import { doJob, resetJobFake } from './jobfake'
+import { readJob } from '../scripts/bgjob-core.mjs'
 import { readJsonl } from './state'
 import { applyFeedback } from './feedback'
 import { EXPORT_CAP, exportFeedback, logRefusal, makeAnonymiser } from './feedbackexport'
@@ -575,6 +577,7 @@ async function session($: any, on: any, cwd: string) {
   const h = fakeHost(on)
   resetLocks()
   resetViewCache()
+  resetJobFake()
   h.clock.t = T0
   on('clock.after', () => new Promise(() => {}))
   on('clock.every', () => ({ value: { cancel() {} } }))
@@ -592,7 +595,12 @@ async function session($: any, on: any, cwd: string) {
 
 test('/lean-agent-feedback works in any session: writes the file, prints its path, takes the notes as the argument', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, '/h/.claude/spares/spare-abc') // a plain session
-  const r: any = await $.command.run({ command: 'lean-agent-feedback', args: 'the opener failed in alpha' } as any)
+  const started: any = await $.command.run({ command: 'lean-agent-feedback', args: 'the opener failed in alpha' } as any)
+  // 1.0.41: building the file reads ledgers and transcripts, so it is a background job: the command answers at once and starts the detached script
+  expect(started.text).toContain('started j1: feedback export')
+  expect(h.calls.filter(c => c.argv[0] === 'sh').length).toBe(1)
+  await doJob(h, 'export', { root: PLUGIN, version: '1.0.39', notes: 'the opener failed in alpha' }) // (what the script does)
+  const r: any = { text: (await readJob(h.host, '/h', 'j1'))!.result!.text }
   // what the user sees: plain words, no instruction to a model
   expect(r.text).toMatch(new RegExp(`^Feedback export written: ${EXP}/2026-11-18-1407\\.md \\(\\d+ KB, anonymised\\)\\. Nothing was posted\\. Paste it to the maintainers, or ask the desk to post it\\.$`))
   expect(r.text).not.toMatch(/show the path|the user |explicit yes|gh /i)
@@ -603,8 +611,11 @@ test('/lean-agent-feedback works in any session: writes the file, prints its pat
 
 test('the desk\'s lean_doctor export writes the same file; a refusal is an error result', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, '/h/lean-agent-desk')
-  const r: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'export', notes: 'from the desk' } as any)
-  expect(r.isError).toBeUndefined()
+  const r0: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'export', notes: 'from the desk' } as any)
+  expect(r0.isError).toBeUndefined()
+  expect(r0.result).toContain('started j1: feedback export') // a background job (1.0.41)
+  await doJob(h, 'export', { root: PLUGIN, version: '1.0.39', notes: 'from the desk' })
+  const r: any = { result: (await readJob(h.host, '/h', 'j1'))!.result!.text }
   expect(r.result).toContain('Feedback export written')
   expect(h.files.get(`${EXP}/2026-11-18-1407.md`)).toContain('from the desk')
 })

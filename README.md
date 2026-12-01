@@ -179,6 +179,7 @@ This page is the front page. The long reference moved to [docs/](docs/README.md)
 | Memory | [docs/memory.md](docs/memory.md) | `remember` without bloating context; the store that carries a session over |
 | Budget and window | [docs/budget.md](docs/budget.md) | Usage-token budgets, the 5 h / 7 d window, fewer turns, cheaper roles, visible cost |
 | Worktrees | [docs/worktrees.md](docs/worktrees.md), [docs/worktree-space.md](docs/worktree-space.md) | Cleaning up worktrees: prune; orphan folders, what is measured, `worktrees.warnGB` |
+| Background jobs and timers | [docs/jobs.md](docs/jobs.md), [docs/timers.md](docs/timers.md) | The desk never runs heavy work itself: the worktree analysis, prune, cleanup, selftest and export are jobs; what every timer may spend |
 | Automatic cleanup | [docs/cleanup.md](docs/cleanup.md) | The daily cleanup of `~/.lean-agent`: rules by days, what is protected, the first pass only lists, the log, undo |
 | MCP servers and connectors | [docs/mcp.md](docs/mcp.md) | Connectors on in threads, the project-local MCP mirror, `lean_doctor mcp`, `desk.connectors`, `threads.mirrorMcp` |
 | Deliver and feedback | [docs/deliver-feedback.md](docs/deliver-feedback.md) | Files for your folders (`lean_thread deliver`); where the feedback export goes |

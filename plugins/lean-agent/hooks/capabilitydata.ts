@@ -815,7 +815,7 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "spec",
         "file": "worktreebounds.test.ts",
-        "name": "the pane's refresh (check without heavy) runs no git, du or claude at all"
+        "name": "the check (light or heavy) runs no git, du or claude at all"
       },
       {
         "kind": "spec",
@@ -1388,7 +1388,7 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "spec",
         "file": "worktreebounds.test.ts",
-        "name": "the doctor's stale-entry and closed-owner looks are capped too"
+        "name": "the stale-entry look of a fix is capped"
       }
     ]
   },
@@ -1517,6 +1517,43 @@ export const CAPABILITIES: Capability[] = [
         "name": "ask: no matching line starts a FRESH small session"
       }
     ]
+  },
+  {
+    "id": "desk-never-slow",
+    "title": "The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer",
+    "area": "desk",
+    "why": "A desk that spends seconds or minutes in a hook stalls its tools and pane (field 1.0.40: a worktree analysis held it for 927 s); it must run agents, not analyses.",
+    "owner": [
+      "hooks/bgjob.ts",
+      "hooks/jobwork.ts",
+      "hooks/threadidx.ts",
+      "hooks/desknever.ts",
+      "scripts/bgjob-core.mjs",
+      "scripts/job.mjs"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "every timer stays inside its declared cost class in a big desk"
+      },
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "every desk tool action that can be heavy starts a job or answers at once"
+      },
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "the table lists every timer the desk registers"
+      },
+      {
+        "kind": "spec",
+        "file": "bgjob.test.ts",
+        "name": "with 44 worktrees: one process (the detached script) starts and the call answers at once"
+      }
+    ]
   }
 ]
-export const FLOOR = 55 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 56 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
