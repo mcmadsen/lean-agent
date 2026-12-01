@@ -7,7 +7,8 @@
 // (the connectors setting, the project-local MCP mirror) keeps its old flags until it is restarted.
 //
 // START (a new session) and RESTART (a new session from the handover) carry the full set: name, model, effort, remote control, the tool list, the
-// connectors setting (`--settings`, leantools.ts threadSpawn) and the project-local MCP mirror (`--mcp-config`, mcpmirror.ts).
+// connectors setting (`--settings`, leantools.ts threadSpawn; since 1.0.43 its value is PER THREAD: true only when the thread asks for a claude.ai connector, connectors.ts, and a
+// restart asks again with the thread's current needs) and the project-local MCP mirror (`--mcp-config`, mcpmirror.ts). A resume still carries none of them.
 
 /** the argv of a resume: exactly `claude --bg --resume <id> -- <message>` */
 export const resumeArgv = (sid: string, prompt: string): string[] => ['claude', '--bg', '--resume', sid, '--', prompt]

@@ -276,6 +276,16 @@ export const CAPABILITIES: Capability[] = [
       },
       {
         "kind": "spec",
+        "file": "diagnose.test.ts",
+        "name": "MOD-SLOW counts only this session"
+      },
+      {
+        "kind": "spec",
+        "file": "diagnose.test.ts",
+        "name": "MOD-BUSY follows the same window"
+      },
+      {
+        "kind": "spec",
         "file": "modguard.test.ts",
         "name": "strict mode lets the desk run the plugin's own diagnose script"
       },
@@ -477,7 +487,7 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "spec",
         "file": "mcpscope.test.ts",
-        "name": "the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS true, the desk false"
+        "name": "the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and true per thread that asks, the desk false"
       },
       {
         "kind": "selftest",
@@ -654,7 +664,7 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "spec",
         "file": "mcpscope.test.ts",
-        "name": "start and resume spawn the thread with the connectors switch true"
+        "name": "start and resume spawn the thread with the connectors switch"
       },
       {
         "kind": "spec",
@@ -672,7 +682,93 @@ export const CAPABILITIES: Capability[] = [
       },
       {
         "kind": "manual",
-        "steps": "With a connector in the account, start a thread that requests it and ask for one read call; then run the pane's Health card: it must show the connectors switch true for threads."
+        "steps": "With a connector in the account, start a thread that requests it (needs, or the project's profile) and ask for one read call; then run lean_doctor mcp: it must show that thread's start with the connectors switch true (threads got: tN true)."
+      }
+    ]
+  },
+  {
+    "id": "thread-connectors-opt-in",
+    "title": "A thread that requests a connector gets it; a thread that does not pays nothing for connectors",
+    "area": "mcp",
+    "why": "A connector's tool-name list is in every request of a session that has connectors on; 1.0.39 to 1.0.42 gave it to every thread (the probe cost 44875 tokens). Only a thread that asks for one pays; it must reach it.",
+    "owner": [
+      "hooks/connectors.ts",
+      "hooks/connectorrec.ts",
+      "hooks/leantools.ts",
+      "hooks/threads.ts",
+      "hooks/threadargv.ts",
+      "hooks/selftest.ts",
+      "hooks/removals.ts",
+      "hooks/guard.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "connectors.test.ts",
+        "name": "a thread that asks for none starts with the switch false"
+      },
+      {
+        "kind": "spec",
+        "file": "connectors.test.ts",
+        "name": "the project profile.mcp naming a connector gets it"
+      },
+      {
+        "kind": "spec",
+        "file": "connectors.test.ts",
+        "name": "needs naming a connector, and an allow-mcp line of the brief naming one"
+      },
+      {
+        "kind": "spec",
+        "file": "connectors.test.ts",
+        "name": "config threads.connectors on gives every thread the connectors"
+      },
+      {
+        "kind": "spec",
+        "file": "connectors.test.ts",
+        "name": "restart recomputes the switch from the thread"
+      },
+      {
+        "kind": "spec",
+        "file": "connectors.test.ts",
+        "name": "lean_thread list says what each start carried"
+      },
+      {
+        "kind": "spec",
+        "file": "connectors.test.ts",
+        "name": "a connector asked for LATER"
+      },
+      {
+        "kind": "spec",
+        "file": "removals.test.ts",
+        "name": "a desk-only removal never reaches a thread"
+      },
+      {
+        "kind": "spec",
+        "file": "selftest.test.ts",
+        "name": "(g) thread env, per thread"
+      },
+      {
+        "kind": "spec",
+        "file": "selftest.test.ts",
+        "name": "the cap depends on what the probe asks for"
+      },
+      {
+        "kind": "spec",
+        "file": "selftest.test.ts",
+        "name": "the env the probe thread SAW is compared with what its start carried"
+      },
+      {
+        "kind": "selftest",
+        "id": "thread-env"
+      },
+      {
+        "kind": "selftest",
+        "id": "thread-probe"
+      },
+      {
+        "kind": "manual",
+        "steps": "Start a thread with no connector asked for and one with needs naming a connector of the account; lean_thread list must say connectors: off (none requested) and connectors: on (requested: <name>); ToolSearch of the connector's name in the second finds its tools, in the first nothing; run the selftest on a machine with connectors: the probe passes under 40000 usage tokens (selftest.json probe.tokens) unless selftest.mcp names a connector (cap 80000)."
       }
     ]
   },

@@ -3,7 +3,8 @@
 //
 //   deskSettings()                the desk's folder settings.json fragment: every built-in tool strict mode cannot allow, the
 //                                 claude.ai connectors, project MCP servers, and the engine's own extras (cron, bundled skills, git text)
-//   threadSettings(opts?)         a thread's fragment: the built-ins lean-agent threads never call. Connectors and MCP servers are NEVER
+//   threadSettings(opts?)         a thread's fragment: the built-ins lean-agent threads never call (and the connectors switch at its default,
+//                                 false: threads.ts overrides it for a thread that asks for a connector, connectors.ts). Connectors and MCP servers are NEVER
 //                                 removed here (a thread's profile only defers them, profile.ts, and a worker is granted one per job
 //                                 with `allow-mcp:`): a server listed in the project's profile.mcp is also kept out of any deny rule
 //   mergeSettings(base, fragment) the fragment merged into an existing settings object (deny lists united, env merged, nothing else touched)
@@ -49,7 +50,7 @@ export const DESK_ENV: Record<string, string> = { // every key has an entry in r
   CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1',
 }
 export const THREAD_ENV: Record<string, string> = { // same: every key, and THREAD_NEVER / BUILTIN_TOOLS, is declared in removals.ts
-  [CONNECTORS_ENV]: 'true', // a thread is where the claude.ai connectors (a project's requested servers) are used; never inherited from the desk's "false"
+  [CONNECTORS_ENV]: 'false', // 1.0.43: the connectors are PER THREAD (connectors.ts): false like the desk unless the thread asks for one (its start then carries "true"); a connector's tool list is tokens on every request
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL: '1', // two long skill descriptions in every thread's skill listing
   CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL: '1',
@@ -70,14 +71,16 @@ export function deskSettings(opts: { connectors?: boolean } = {}): ToolsSettings
 }
 
 // What a thread's `claude --bg` START carries so the connectors flag is the thread's own, whatever the desk's process has: `--settings` with the variable
-// (the flag layer beats a process value, checked live). A resume carries nothing (the session keeps its saved options).
-export const THREAD_SPAWN_ENV: Record<string, string> = { [CONNECTORS_ENV]: 'true' }
-export const threadSpawnArgv = (): string[] => ['--settings', JSON.stringify({ env: THREAD_SPAWN_ENV })]
-// the argv and env of a thread's session start, none when the user's own settings switch the connectors off (never forced on against that)
+// (the flag layer beats a process value, checked live). 1.0.43: "true" only for a thread that asked for a connector (or config threads.connectors on),
+// "false" for every other, like the desk (connectors.ts decides). A resume carries nothing (the session keeps its saved options).
+export const THREAD_SPAWN_ENV: Record<string, string> = { [CONNECTORS_ENV]: THREAD_ENV[CONNECTORS_ENV]! } // the default: connectors off
+export const threadSpawnEnv = (connectors = false): Record<string, string> => ({ ...THREAD_SPAWN_ENV, [CONNECTORS_ENV]: connectors ? 'true' : 'false' })
+export const threadSpawnArgv = (connectors = false): string[] => ['--settings', JSON.stringify({ env: threadSpawnEnv(connectors) })]
+// the argv of a thread's session start, none when the user's own settings switch the connectors off (never forced on against that)
 // (argv only: the `--settings` layer is the one checked live to beat a process value; whether a spawn `env` merges with or replaces the process
 // environment was not verified, so none is passed)
-export async function threadSpawn(h: Host, home: string): Promise<{ argv: string[] }> {
-  return (await userDisablesConnectors(h, home)) ? { argv: [] } : { argv: threadSpawnArgv() }
+export async function threadSpawn(h: Host, home: string, connectors = false): Promise<{ argv: string[] }> {
+  return (await userDisablesConnectors(h, home)) ? { argv: [] } : { argv: threadSpawnArgv(connectors) }
 }
 // the user's own refusal of connectors (~/.claude/settings.json env or disableClaudeAiConnectors): lean-agent never forces them on against it
 export async function userDisablesConnectors(h: Host, home: string): Promise<boolean> {

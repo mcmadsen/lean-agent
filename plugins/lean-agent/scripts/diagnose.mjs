@@ -5,6 +5,7 @@
 // The FIRST line of the output is one verdict (OLD-DESK, PLUGIN-DISABLED, LOGIN, PLUGIN-OLD, MOD-CRASHED, MOD-SLOW, MOD-UNLOADED, MOD-NEVER-LOADED,
 // NOT-DESK-FOLDER, SETUP-MISSING or NO-CAUSE-FOUND) with the exact next step; the facts it rests on follow, in plain words. Read-only: it changes nothing.
 // The MOD-* verdicts read what the mod left behind: ~/.lean-agent/heartbeat/<session>.json and ~/.lean-agent/logs/mod-errors.jsonl.
+// Only records of THIS session written in the last 60 minutes count (1.0.43); older ones are one "history:" line, never a verdict.
 // The doctor skill (skills/doctor/SKILL.md) runs it when `lean_doctor` is missing. This file is only the machine: the logic (collect, decide,
 // render) is in diagnose-core.mjs, which hooks/diagnose.test.ts runs against an in-memory home.
 import { execFileSync } from 'node:child_process'

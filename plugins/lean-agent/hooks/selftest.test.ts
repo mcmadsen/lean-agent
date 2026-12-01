@@ -7,7 +7,7 @@ import type { Item } from '../scripts/selftest-core.mjs'
 import { diagnoseCheck, diskCheck, forgeCheck, loginCheck, nodeVersionCheck, pluginCheck } from '../scripts/selftest-core.mjs'
 import {
   PROBE_MAX_CALLS, PROBE_PER_SERVER, PROBE_TITLE, autoDue, baselineCheck, configCheck, deliverCheck, deskToolsCheck, heartbeatCheck, ioOf, judgeProbe, markEnv, memoryCheck, paneCheck, pollProbe, probeBrief, probeCap, probeServers,
-  envLeaks, readResult, resetSelftest, runSelftest, selftestRow, threadEnvCheck, unprovenProbe, worktreeCheck,
+  PROBE_MAX_TOKENS, PROBE_MAX_TOKENS_CONNECTORS, envLeaks, envMismatch, probedText, readResult, resetSelftest, runSelftest, selftestRow, threadEnvCheck, unprovenProbe, worktreeCheck,
 } from './selftest'
 import { LITE_BRIEF_CHARS, isLite, oneStepBrief } from './firstrequest'
 import type { Env, ProbeIO } from './selftest'
@@ -131,28 +131,52 @@ test('(f) pane: PASS when registered or opened, FAIL when not, SKIP when unknown
 })
 
 // ---- (g) the env a thread receives ---------------------------------------------------------------------------------------------------------------------
-test('(g) thread env: PASS (the start carries connectors true, no desk-only key); FAIL when a desk-only key is in the desk process; a declared key passes; your own off switch is declared', async () => {
+test('(g) thread env: PASS (the start carries connectors false for a thread that asks for none, true for one that does, no desk-only key); FAIL when a desk-only key is in the desk process; a declared key passes; your own off switch is declared', async () => {
   const h = setup()
   const ok = await threadEnvCheck(h.host, env())
   expect(ok).toMatchObject({ status: 'PASS' })
-  expect(ok.reason).toContain('ENABLE_CLAUDEAI_MCP_SERVERS=true')
-  expect(ok.reason).toContain("a thread's START carries ENABLE_CLAUDEAI_MCP_SERVERS=true (the start settings; the probe proves what the thread sees)") // (1.0.42: what the row proves)
+  expect(ok.reason).toContain('ENABLE_CLAUDEAI_MCP_SERVERS=false for a thread that asks for no connector and true for one that does')
+  expect(ok.reason).toContain("a thread's START carries ENABLE_CLAUDEAI_MCP_SERVERS=false for a thread that asks for no connector and true for one that does (the start settings; the probe proves what the thread sees)") // (1.0.42: what the row proves)
   const processEnv = { CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1', CLAUDE_CODE_DISABLE_ADVISOR_TOOL: undefined }
   // a key of the desk's own process is named, not a failure (the desk's settings env may be applied to it)
   const seen = await threadEnvCheck(h.host, env({ processEnv }))
   expect(seen.status).toBe('PASS')
   expect(seen.reason).toContain('CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS')
   expect(seen.reason).not.toContain('ADVISOR')
-  // a desk-only key (or connectors false) in what a thread's start / settings carry IS a failure; a declared (shared) key is not in the desk-only list
+  // a desk-only key in what a thread's start / settings carry IS a failure; a declared (shared) key is not in the desk-only list
   const deskOnly = ['ENABLE_CLAUDEAI_MCP_SERVERS', 'CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS']
-  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'true' }, deskOnly, false)).toEqual([])
-  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'false', CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1' }, deskOnly, false)).toHaveLength(2)
-  expect(envLeaks({ CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1' }, ['ENABLE_CLAUDEAI_MCP_SERVERS'], false)).toHaveLength(1) // (connectors missing from a thread's start)
-  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'false' }, deskOnly, true)).toEqual([]) // (the user's own off switch)
+  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'true' }, deskOnly, false)).toEqual([]) // (the connectors switch is judged per thread: envMismatch)
+  expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'false', CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1' }, deskOnly, false)).toHaveLength(1)
+  expect(envLeaks({ CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1' }, ['ENABLE_CLAUDEAI_MCP_SERVERS'], false)).toEqual([])
   h.files.set(`${H}/.claude/settings.json`, JSON.stringify({ env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } }))
   const off = await threadEnvCheck(h.host, env())
   expect(off.status).toBe('PASS')
   expect(off.reason).toContain('declared')
+})
+
+// 1.0.43: the connectors switch of a start against what it SHOULD carry: false when no connector is requested, true when one is (config threads.connectors on / off change the expectation)
+test('(g) thread env, per thread: the start of a thread that asks for no connector must carry false and one that asks must carry true; the wrong value is a FAIL naming the thread and the cost; the user\'s own off stands', async () => {
+  const C = 'ENABLE_CLAUDEAI_MCP_SERVERS'
+  expect(envMismatch({ [C]: 'false' }, false, false)).toBeNull()
+  expect(envMismatch({ [C]: 'true' }, true, false)).toBeNull()
+  expect(envMismatch({ [C]: 'true' }, false, false)).toContain("false was due: it would carry the connectors' tool list in every request") // (1.0.39 to 1.0.42: every thread)
+  expect(envMismatch({ [C]: 'false' }, true, false)).toContain('true was due: it could not reach the connector it asked for') // (before 1.0.39: the desk's "false" reaching a thread that asked for a connector)
+  expect(envMismatch({}, false, false)).toContain('not set') // (unset = the engine's default, on)
+  expect(envMismatch({}, true, false)).toContain('not set')
+  expect(envMismatch({ [C]: 'false' }, true, true)).toBeNull() // (your own settings turn connectors off: never forced on, never a failure)
+  expect(envMismatch({ [C]: 'true' }, true, true)).toContain('against your own ~/.claude/settings.json')
+  // the check builds three starts with the functions the real start uses: all right in each mode of config threads.connectors
+  for (const mode of ['auto', 'on', 'off'] as const) {
+    const h = setup()
+    h.files.set(`${L}/config.json`, JSON.stringify({ threads: { connectors: mode } }))
+    const r = await threadEnvCheck(h.host, env())
+    expect([mode, r.status]).toEqual([mode, 'PASS'])
+    expect(r.reason).toContain(mode === 'auto' ? 'false for a thread that asks for no connector and true for one that does' : mode === 'on' ? 'true for every thread (config threads.connectors on)' : 'false for every thread (config threads.connectors off)')
+  }
+  // the probe's own request is the third start: a connector in selftest.mcp makes it a thread that asks (true), a plain server does not
+  const h = setup()
+  h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Acme', 'acme-docs'] } }))
+  expect((await threadEnvCheck(h.host, env())).status).toBe('PASS')
 })
 
 // ---- (i) deliver, (j) worktrees, (k) memory, (l) config -----------------------------------------------------------------------------------------------
@@ -277,6 +301,19 @@ test('(p) diagnose: NO-CAUSE-FOUND passes, any other verdict fails with it, MOD-
   h.exec.handler = () => ({ exitCode: 0, stdout: 'MOD-BUSY: busy' })
   expect((await diagnoseCheck(ctx(h))).status).toBe('SKIP')
   expect(h.calls.find(c => c.argv[1] === script)?.cwd).toBe(`${H}/lean-agent-desk`)
+  // 1.0.43: the row says what the script counted (this session's records of the last 60 minutes) and what it did not (older ones: one history line, never a failure)
+  const counted = "counted: this session's records since 2026-12-01 10:02 (the last 60 min): 0 errors, 0 slow hooks"
+  const history = 'history: 14 slow hooks before 2026-12-01 10:02, last: timer 10s #10 (first-turn watch): not counted'
+  h.exec.handler = () => ({ exitCode: 0, stdout: `NO-CAUSE-FOUND: nothing wrong\nfolder: x\n${counted}\n${history}\nstart: y` })
+  const old = await diagnoseCheck(ctx(h))
+  expect(old.status).toBe('PASS')
+  expect(old.reason).toContain(`[counted: ${counted.slice('counted: '.length)}; history: ${history.slice('history: '.length)}]`)
+  h.exec.handler = () => ({ exitCode: 0, stdout: `MOD-SLOW: a lean-agent step ran for 10 s: timer 10s #10\nfolder: x\ncounted: this session's records since 2026-12-01 10:02 (the last 60 min): 0 errors, 5 slow hooks` })
+  const slow = await diagnoseCheck(ctx(h))
+  expect(slow).toMatchObject({ status: 'FAIL', label: 'diagnose MOD-SLOW' })
+  expect(slow.reason).toContain('[counted: this session\'s records since 2026-12-01 10:02 (the last 60 min): 0 errors, 5 slow hooks]')
+  h.exec.handler = () => ({ exitCode: 0, stdout: 'NO-CAUSE-FOUND: nothing wrong\nfacts' }) // (an older script: no counted line, the row is as before)
+  expect((await diagnoseCheck(ctx(h))).reason).toBe('the diagnose script finds no cause of trouble (NO-CAUSE-FOUND)')
 })
 
 // ---- (h) the thread probe and (n) the message state --------------------------------------------------------------------------------------------------
@@ -370,6 +407,7 @@ test('the probe answer is read later: not yet = still running; the report finish
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['Dd'] } }))
+  h.files.set(`${H}/.claude.json`, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Dd'] })) // (Dd is a connector the account has connected: the probe asks for it and its thread sees true)
   const { io, log } = canned(h)
   await runSelftest(h.host, env({ probe: io }))
   expect(await pollProbe(h.host, env({ probe: io }))).toEqual({ done: false, notice: null })
@@ -377,7 +415,7 @@ test('the probe answer is read later: not yet = still running; the report finish
   const done = await pollProbe(h.host, env({ probe: io }))
   expect(done.done).toBe(true)
   expect(done.notice).toContain('selftest:')
-  expect(done.notice).toContain('server Dd in threads')
+  expect(done.notice).toContain('connector Dd in threads') // (Dd is a connector the account has connected, above)
   const res = (await readResult(h.host))!
   expect(res.probe).toMatchObject({ state: 'done', tokens: 4200 })
   expect(byId(res.items, 'thread-probe')).toMatchObject({ status: 'PASS' })
@@ -419,7 +457,7 @@ test('once per version: a run by itself never probes again; the user\'s run prob
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   const { io, log } = canned(h)
   await runSelftest(h.host, env({ probe: io }))
-  report(h, REPORT({}))
+  report(h, REPORT({}, 'false')) // (the probe asked for no connector: its thread sees false, 1.0.43)
   await pollProbe(h.host, env({ probe: io })) // (probe finished: thread-probe PASS, message-state FAIL: the ping stayed queued)
   await runSelftest(h.host, env({ probe: io, auto: true }))
   expect(log.started).toHaveLength(1)
@@ -574,7 +612,7 @@ test('1.0.42: a blocked or silent probe names its cause and how to clear it: usa
 test('1.0.42: the thread-env row says it proves the START only; with the probe skipped, blocked, silent or over its cap it says "start flags only: not proven in a live thread"', async () => {
   const h = setup()
   const envRow: Item = { id: 'thread-env', ...(await threadEnvCheck(h.host, env())), ms: 0 }
-  expect(envRow.reason).toContain("a thread's START carries ENABLE_CLAUDEAI_MCP_SERVERS=true (the start settings; the probe proves what the thread sees)")
+  expect(envRow.reason).toContain("a thread's START carries ENABLE_CLAUDEAI_MCP_SERVERS=false for a thread that asks for no connector and true for one that does (the start settings; the probe proves what the thread sees)")
   const row = (items: Item[]) => markEnv(items).find(i => i.id === 'thread-env')!.reason
   const probe = (status: 'PASS' | 'FAIL' | 'SKIP'): Item => ({ id: 'thread-probe', status, reason: 'x', ms: 0 })
   expect(row([envRow, probe('PASS')])).toContain('the probe proves what the thread sees') // (a live thread backed it)
@@ -597,6 +635,7 @@ test('1.0.42: the cost cap: a probe over selftest.probeMaxTokens before it repor
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['Dd'] } }))
+  h.files.set(`${H}/.claude.json`, JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Dd'] })) // (Dd is a connector: the probe asks for it, so its start carries the connectors and the cap is 80000)
   const c = canned(h, { tokens: 112003 })
   await runSelftest(h.host, env({ probe: c.io }))
   const out = await pollProbe(h.host, env({ probe: c.io }))
@@ -605,7 +644,7 @@ test('1.0.42: the cost cap: a probe over selftest.probeMaxTokens before it repor
   const res = (await readResult(h.host))!
   const row = byId(res.items, 'thread-probe')!
   expect(row.status).toBe('FAIL')
-  expect(row.reason).toContain('the probe used 112003 tokens, cap 40000: a server with a huge tool list? tell the desk')
+  expect(row.reason).toContain("the probe used 112003 tokens, cap 80000 (connectors probed: Dd): a connector's tool list is in every request of the probe: a server with a huge tool list? tell the desk")
   expect(row.label).toContain('FAIL-COST')
   expect(res.probe).toMatchObject({ state: 'done', tokens: 112003 })
   expect(res.probeSession).toEqual({ thread: 't7', sid: 's7', transcript: `${H}/.claude/projects/-p/s7.jsonl`, why: 'cost' })
@@ -616,6 +655,62 @@ test('1.0.42: the cost cap: a probe over selftest.probeMaxTokens before it repor
   resetSelftest()
   await runSelftest(h.host, env({ probe: c.io }))
   expect((await readResult(h.host))!.probeSession?.sid).toBe('s7')
+})
+
+// 1.0.43 (field, 1.0.42: "the thread probe cost 44,875 tokens against a 40,000 limit"): the connectors' tool lists were in every request of the probe. A probe that asks for no connector now starts with
+// them off (the floor of a lite thread, docs/selftest.md) and keeps the cap of 40000; a probe of a connector is a deliberate heavier one with a cap of 80000. Both numbers are named in the FAIL-COST text.
+test('1.0.43: the cap depends on what the probe asks for: 40000 with no connector, 80000 when connectors are probed, the user\'s own value for both; FAIL-COST names the cap and the connectors probed', async () => {
+  const h = setup()
+  expect([PROBE_MAX_TOKENS, PROBE_MAX_TOKENS_CONNECTORS]).toEqual([40000, 80000])
+  expect(await probeCap(h.host, H)).toBe(40000)
+  expect(await probeCap(h.host, H, false)).toBe(40000)
+  expect(await probeCap(h.host, H, true)).toBe(80000)
+  h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { probeMaxTokens: 15000 } }))
+  expect([await probeCap(h.host, H, false), await probeCap(h.host, H, true)]).toEqual([15000, 15000])
+  expect(probedText({ connectors: ['Dd', 'Ee'], connectorsOn: true })).toBe('Dd, Ee')
+  expect(probedText({ connectors: [], connectorsOn: false })).toBe('none')
+  expect(probedText(undefined)).toBe('none')
+  expect(probedText({ connectors: [], connectorsOn: true })).toContain('config threads.connectors on')
+  // the field case: 44875 usage tokens, a probe that asked for no connector (a plain server): FAIL-COST at the cap of 40000, "connectors probed: none"
+  const g = setup()
+  g.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
+  g.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['acme-docs'] } }))
+  g.files.set(`${H}/.claude.json`, JSON.stringify({ mcpServers: { 'acme-docs': { type: 'http', url: 'https://docs.example.com/mcp' } }, claudeAiMcpEverConnected: ['claude.ai Dd'] }))
+  const c = canned(g, { tokens: 44875 })
+  await runSelftest(g.host, env({ probe: c.io }))
+  expect((await readResult(g.host))!.probe).toMatchObject({ connectors: [], connectorsOn: false })
+  expect(await pollProbe(g.host, env({ probe: c.io }))).toMatchObject({ done: true })
+  const row = byId((await readResult(g.host))!.items, 'thread-probe')!
+  expect(row.status).toBe('FAIL')
+  expect(row.reason).toContain('the probe used 44875 tokens, cap 40000 (connectors probed: none): it asked for no connector, so the floor of a lite thread is over its cap: tell the desk')
+  // the same tokens with a connector probed: under the cap of 80000, no FAIL-COST
+  const k = setup()
+  k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
+  k.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Dd'] } }))
+  const d = canned(k, { tokens: 44875 })
+  await runSelftest(k.host, env({ probe: d.io }))
+  expect((await readResult(k.host))!.probe).toMatchObject({ connectors: ['claude_ai_Dd'], connectorsOn: true })
+  expect(await pollProbe(k.host, env({ probe: d.io }))).toEqual({ done: false, notice: null }) // (44875 < 80000 and no report yet: it runs on)
+  report(k, `SELFTEST-PROBE ${JSON.stringify({ env: 'true', servers: { claude_ai_Dd: { n: 1, first: 'mcp__claude_ai_Dd__search', q: 1 } } })}`)
+  await pollProbe(k.host, env({ probe: d.io }))
+  const ok = byId((await readResult(k.host))!.items, 'thread-probe')!
+  expect(ok.status).toBe('PASS')
+  expect(ok.reason).toContain('(the probe cost 44875 usage tokens, cap 80000; connectors probed: claude_ai_Dd)')
+})
+
+test('1.0.43: the env the probe thread SAW is compared with what its start carried: a probe that asked for no connector must see false, one that asked for a connector must see true', async () => {
+  const h = setup()
+  const { io } = canned(h)
+  const hints = async () => ''
+  const row = async (e: string, servers: string[], connectorsOn: boolean, userOff = false) => byId(await judgeProbe(h.host, io, REPORT({}, e), servers, { userOff, connectors: [], hints, connectorsOn }), 'thread-probe')!
+  expect(await row('false', [], false)).toMatchObject({ status: 'PASS' })
+  expect((await row('false', [], false)).reason).toContain('it saw ENABLE_CLAUDEAI_MCP_SERVERS=false')
+  expect(await row('true', ['claude_ai_Dd'], true)).toMatchObject({ status: 'PASS' })
+  expect(await row('false', ['claude_ai_Dd'], true)).toMatchObject({ status: 'FAIL', label: 'connectors off in threads' }) // (it asked for a connector and cannot reach it)
+  expect(await row('true', [], false)).toMatchObject({ status: 'FAIL', label: 'connectors on in a thread that asked for none' }) // (every thread would pay the tool lists)
+  expect((await row('true', [], false)).reason).toContain("every thread would carry the connectors' tool list in every request")
+  expect(await row('true', [], false, true)).toMatchObject({ status: 'PASS' }) // (the user's own settings: not judged)
+  expect(await row('', [], false)).toMatchObject({ status: 'PASS' }) // (nothing was read: no claim either way)
 })
 
 test('1.0.42: the cap is a config (selftest.probeMaxTokens, default 40000): under it the probe keeps running and is not closed; over it, stopped; a bad value is the default', async () => {
@@ -642,9 +737,10 @@ test('1.0.42: a probe that reported but used more than the cap is FAIL-COST too,
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['acme'] } }))
+  h.files.set(`${H}/.claude.json`, JSON.stringify({ mcpServers: { acme: { type: 'http', url: 'https://acme.example.com/mcp' } } })) // (a plain server: no connector asked for, the cap is 40000)
   const c = canned(h, { tokens: 70000 })
   await runSelftest(h.host, env({ probe: c.io }))
-  report(h, `SELFTEST-PROBE ${JSON.stringify({ env: 'true', servers: { acme: { n: 2, first: 'mcp__acme__list', q: 1 } } })}`)
+  report(h, `SELFTEST-PROBE ${JSON.stringify({ env: 'false', servers: { acme: { n: 2, first: 'mcp__acme__list', q: 1 } } })}`)
   await pollProbe(h.host, env({ probe: c.io }))
   const res = (await readResult(h.host))!
   expect(byId(res.items, 'thread-probe')).toMatchObject({ status: 'FAIL' })
@@ -654,11 +750,11 @@ test('1.0.42: a probe that reported but used more than the cap is FAIL-COST too,
   g.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   const ok = canned(g, { tokens: 9000 })
   await runSelftest(g.host, env({ probe: ok.io }))
-  report(g, REPORT({}))
+  report(g, REPORT({}, 'false')) // (no connector asked for: the thread sees false)
   await pollProbe(g.host, env({ probe: ok.io }))
   const pass = byId((await readResult(g.host))!.items, 'thread-probe')!
   expect(pass.status).toBe('PASS')
-  expect(pass.reason).toContain('(the probe cost 9000 usage tokens, cap 40000)')
+  expect(pass.reason).toContain('(the probe cost 9000 usage tokens, cap 40000; connectors probed: none)')
   expect((await readResult(g.host))!.probeSession).toBeUndefined()
 })
 

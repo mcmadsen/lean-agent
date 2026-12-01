@@ -77,9 +77,13 @@ test('removals: a desk-only removal never reaches a thread: what a thread start 
       if (computed === 'overridden') expect([k, spawnEnv[k]]).toEqual([k, THREAD_ENV[k]]) // the thread's value is on its start, not only in its settings file
     }
   }
-  // connectors in particular: off on the desk, on for a thread, and the flag carries it
+  // connectors in particular (1.0.43, per thread): off on the desk, off for a thread unless it asks for a connector, and the flag carries either value: the key is declared `same` on the
+  // desk side and `thread-connectors-opt-in` says what a requesting thread gets
   expect(DESK_ENV[CONNECTORS_ENV]).toBe('false')
-  expect(THREAD_ENV[CONNECTORS_ENV]).toBe('true')
-  expect(spawnEnv[CONNECTORS_ENV]).toBe('true')
+  expect(THREAD_ENV[CONNECTORS_ENV]).toBe('false')
+  expect(spawnEnv[CONNECTORS_ENV]).toBe('false')
+  expect(JSON.parse(String(threadSpawnArgv(true)[1])).env[CONNECTORS_ENV]).toBe('true') // the start of a thread that asks for a connector
+  expect(REMOVALS.find(r => r.id === 'desk-connectors-off')?.threads).toBe('same')
+  expect(REMOVALS.find(r => r.id === 'thread-connectors-opt-in')).toMatchObject({ for: 'thread', capability: 'thread-connectors-opt-in', keys: ['env:ENABLE_CLAUDEAI_MCP_SERVERS'] })
   expect(deskSettings({ connectors: true }).env[CONNECTORS_ENV]).toBeUndefined() // desk.connectors true: the desk leaves it out too
 })

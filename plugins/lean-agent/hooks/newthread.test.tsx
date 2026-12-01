@@ -131,7 +131,7 @@ test('Start: the lean_thread `new` path with the chosen project, model, effort a
   expect([t.title, t.project, t.model, t.effort, t.sid]).toEqual(['add a widget', 'app', 'haiku', 'medium', SID])
   expect(h.files.get(`${THREADS}/t1/brief.md`)).toBe('Add the widget.\nKeep it small.\n')
   const bg = h.claudeCalls().find(a => a[0] === '--bg')!
-  expect(bg).toEqual(['--bg', '-n', 't1 · add a widget', '--model', 'haiku', '--effort', 'medium', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"true"}}', '--', 'Add the widget.\nKeep it small.'])
+  expect(bg).toEqual(['--bg', '-n', 't1 · add a widget', '--model', 'haiku', '--effort', 'medium', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"false"}}', '--', 'Add the widget.\nKeep it small.'])
   expect(h.opened.filter(p => p.id !== 'lean-agent')).toEqual([{ id: 'lean-agent-thread-t1', title: 't1 · add a widget' }]) // the new thread's own pane (the desk opened its own at the start)
   expect(await text(ui, /t1 started/)).toBe(true)
   expect((await ui.find({ key: 'title' }))?.props.value).toBe('')

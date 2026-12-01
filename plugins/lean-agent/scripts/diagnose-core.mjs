@@ -11,6 +11,9 @@ export const STALE_MS = 3 * 60_000 // a heartbeat older than this, in a session 
 export const SLOW_VERDICT_MS = 10_000 // a hook this slow (or five slow ones) is MOD-SLOW
 const DESK_TOOLS = ['lean_doctor', 'lean_thread', 'lean_config', 'lean_memory'] // a slow call of one of these is a stalled desk (hooks/boundary.tsx counts the same)
 export const BUSY_MS = 5_000 // a start phase or an event-loop gap this long (hooks/startup.ts) is MOD-BUSY
+// 1.0.43: only records of THIS session (its id) written in the last 60 minutes count for MOD-CRASHED / MOD-SLOW / MOD-BUSY: a record of the mod from before a fix (the 1.0.40 timers
+// that walked every thread folder) kept the verdict for good. Older ones are ONE "history" line (historyText) and never fail anything.
+export const WINDOW_MS = 60 * 60_000
 export const DESK_LABEL = 'com.lean-agent.desk' // the macOS launch agent (doctor.ts DESK_LABEL)
 const SID = /^[A-Za-z0-9][A-Za-z0-9_-]{5,79}$/ // a session id (a uuid): a placeholder the skill did not fill in is not one
 const SEMVER = /^\d+\.\d+\.\d+/
@@ -28,6 +31,8 @@ const json = text => {
 }
 const pad = n => String(n).padStart(2, '0')
 export const hhmm = ms => (typeof ms === 'number' && ms > 0 ? `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}` : '')
+// "2026-12-01 10:02" (the machine's local time, like hhmm)
+export const stamp = ms => (typeof ms === 'number' && ms > 0 ? `${new Date(ms).getFullYear()}-${pad(new Date(ms).getMonth() + 1)}-${pad(new Date(ms).getDate())} ${hhmm(ms)}` : '')
 const flat = (s, n = 120) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 // the slow records of the session grouped by what ran (`what`, else `event`): the top 3 by max time then by total time
 const culpritsOf = rows => {
@@ -49,6 +54,18 @@ const culpritsOf = rows => {
 const sec = ms => Math.round(ms / 100) / 10
 const nice = w => w.replace(/ = (.+)$/, ' ($1)') // 'timer 10s #10 = first-turn watch' -> 'timer 10s #10 (first-turn watch)'
 const culpritText = c => (c.n > 1 ? `${nice(c.what)} ${c.n} x ${sec(c.totalMs / c.n)} s` : `${nice(c.what)} ${sec(c.maxMs)} s${hhmm(c.maxAt) ? ` at ${hhmm(c.maxAt)}` : ''}`)
+// The records of this session that are older than the window: ONE line, never a verdict ("14 slow hooks before 2026-12-01 10:02, last: timer 10s #10 (first-turn watch): not counted"). '' = none.
+export function historyText(m) {
+  const h = m?.history
+  if (!h) return ''
+  const before = `before ${stamp(m.window.since)}`
+  const parts = []
+  if (h.slow) parts.push(`${h.slow} slow hook${h.slow === 1 ? '' : 's'} ${before}, last: ${nice(h.lastSlow)}`)
+  if (h.errors) parts.push(`${h.errors} error${h.errors === 1 ? '' : 's'} ${before}, last: ${h.lastError}`)
+  if (h.undated) parts.push(`${h.undated} more in the heartbeat's own count (no time to judge them by)`)
+  return parts.length ? `${parts.join('; ')}: not counted` : ''
+}
+const windowMin = m => Math.round((m?.window?.ms ?? WINDOW_MS) / 60_000)
 const HEAVY = /worktrees|prune-worktrees|cleanup|selftest|export|check/i
 const slowNext = what =>
   /^timer /i.test(what)
@@ -127,17 +144,36 @@ export function collect(ctx) {
       const r = line.trim() ? json(line) : null
       if (r && typeof r === 'object' && r.sid === sid.id) logRows.push(r)
     }
-  const errs = logRows.filter(r => r.kind === 'error')
+  const winStart = now - WINDOW_MS
+  const recent = r => (Number(r.ts) || 0) >= winStart // (a record without a time is old)
+  const errsAll = logRows.filter(r => r.kind === 'error')
   // (a DESK tool (lean_doctor, lean_thread, lean_config, lean_memory) counts when it held the desk for 10 s or more: since 1.0.41 none runs a heavy step itself, it starts a job; a thread's lean_run / lean_review may run long on purpose)
-  const slows = logRows.filter(r => r.kind === 'slow' && (r.tool ? DESK_TOOLS.includes(String(r.tool)) && (Number(r.ms) || 0) >= SLOW_VERDICT_MS : !/^(tool\.call|session\.compact|command\.run)/.test(String(r.event))))
+  const slowsAll = logRows.filter(r => r.kind === 'slow' && (r.tool ? DESK_TOOLS.includes(String(r.tool)) && (Number(r.ms) || 0) >= SLOW_VERDICT_MS : !/^(tool\.call|session\.compact|command\.run)/.test(String(r.event))))
+  const errs = errsAll.filter(recent)
+  const slows = slowsAll.filter(recent)
+  const oldErrs = errsAll.filter(r => !recent(r))
+  const oldSlows = slowsAll.filter(r => !recent(r))
   const lastErr = errs.at(-1)
+  // the heartbeat's own counters (hooks/heartbeat.ts) are for the whole session and carry no time of any record: they never count for a verdict, they only say how many records the log does not show
+  const hbSlow = f.heartbeat?.slow.n ?? 0
+  const hbErrors = f.heartbeat?.errors ?? 0
   f.modLog = {
-    errors: Math.max(errs.length, f.heartbeat?.errors ?? 0),
+    errors: errs.length,
     last: lastErr ? { ts: Number(lastErr.ts) || 0, event: flat(lastErr.event, 60), message: flat(lastErr.message, 160) } : null,
-    slow: Math.max(slows.length, f.heartbeat?.slow.n ?? 0),
-    slowestMs: Math.max(0, ...slows.map(r => Number(r.ms) || 0), f.heartbeat?.slow.maxMs ?? 0),
+    slow: slows.length,
+    slowestMs: Math.max(0, ...slows.map(r => Number(r.ms) || 0)),
     culprits: culpritsOf(slows),
-    slowLast: slows.at(-1) ? `${flat(slows.at(-1).event, 40)} ${Math.round((Number(slows.at(-1).ms) || 0) / 100) / 10} s` : f.heartbeat?.slow.last ?? '',
+    slowLast: slows.at(-1) ? `${flat(slows.at(-1).event, 40)} ${Math.round((Number(slows.at(-1).ms) || 0) / 100) / 10} s` : '',
+    window: { ms: WINDOW_MS, since: winStart },
+    // what is not counted: this session's older records (with the last culprit), and the heartbeat's count beyond what the log shows (no time to judge it by)
+    history: {
+      slow: oldSlows.length,
+      errors: oldErrs.length,
+      lastSlow: oldSlows.at(-1) ? flat(oldSlows.at(-1).what || oldSlows.at(-1).event, 60) : '',
+      lastError: oldErrs.at(-1) ? flat(oldErrs.at(-1).event, 60) : '',
+      culprits: culpritsOf(oldSlows),
+      undated: Math.max(0, hbSlow - logRows.filter(r => r.kind === 'slow').length) + Math.max(0, hbErrors - errsAll.length),
+    },
   }
   // how long the mod's start took and the longest gap of its event loop (hooks/startup.ts: logs/startup.json, the last 20 sessions)
   const startupFile = json(io.read(join(lean, 'logs', 'startup.json')))
@@ -146,6 +182,9 @@ export function collect(ctx) {
   if (st && typeof st === 'object') {
     const phases = Object.entries(st.phases && typeof st.phases === 'object' ? st.phases : {}).filter(([, v]) => typeof v === 'number').sort((a, b) => b[1] - a[1])
     f.startup = { at: Number(st.at) || 0, phase: phases[0] ? { name: flat(phases[0][0], 80), ms: phases[0][1] } : null, loopGapMs: Number(st.maxLoopGapMs) || 0, loopGapAt: Number(st.maxLoopGapAt) || 0, worktrees: Number(st.worktrees) || 0 }
+    // the window applies here too: a start step is as old as the session's start, a gap as old as its time (no time = the start's)
+    f.startup.phaseRecent = f.startup.at >= winStart
+    f.startup.gapRecent = (f.startup.loopGapAt || f.startup.at) >= winStart
   }
   // is the session in use now? this check runs inside it (the environment names it), or its transcript was written lately
   const transcript = sid.id && !sid.guess && io.mtime ? io.mtime(join(configDir, 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'), `${sid.id}.jsonl`)) : 0
@@ -288,18 +327,20 @@ export function decide(f) {
     if (m.errors > 0)
       return {
         verdict: 'MOD-CRASHED',
-        text: `the mod threw ${m.errors} error${m.errors === 1 ? '' : 's'} in this session${m.last ? `; the last at ${hhmm(m.last.ts) || '?'} in ${m.last.event}: ${m.last.message}` : f.heartbeat?.lastError ? `; the last: ${f.heartbeat.lastError}` : ''}. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
+        text: `the mod threw ${m.errors} error${m.errors === 1 ? '' : 's'} in this session in the last ${windowMin(m)} min${m.last ? `; the last at ${hhmm(m.last.ts) || '?'} in ${m.last.event}: ${m.last.message}` : ''}. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
       }
     if (m.slowestMs >= SLOW_VERDICT_MS || m.slow >= 5)
       return {
         verdict: 'MOD-SLOW',
         text: m.culprits?.length
-          ? `a lean-agent step ran for ${sec(m.slowestMs)} s: ${nice(m.culprits[0].what)}. ${m.slow} slow step${m.slow === 1 ? '' : 's'} in this session; the worst: ${m.culprits.map(culpritText).join('; ')}: a step that long can stall ${where}'s tools and pane. Next: ${slowNext(m.culprits[0].what)}; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`
-          : `a lean-agent step ran for ${sec(m.slowestMs)} s (${m.slow} slow step${m.slow === 1 ? '' : 's'} in this session${m.slowLast ? `, the last: ${m.slowLast}` : ''}): a step that long can stall ${where}'s tools and pane. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
+          ? `a lean-agent step ran for ${sec(m.slowestMs)} s: ${nice(m.culprits[0].what)}. ${m.slow} slow step${m.slow === 1 ? '' : 's'} in this session (last ${windowMin(m)} min); the worst: ${m.culprits.map(culpritText).join('; ')}: a step that long can stall ${where}'s tools and pane. Next: ${slowNext(m.culprits[0].what)}; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`
+          : `a lean-agent step ran for ${sec(m.slowestMs)} s (${m.slow} slow step${m.slow === 1 ? '' : 's'} in this session (last ${windowMin(m)} min)${m.slowLast ? `, the last: ${m.slowLast}` : ''}): a step that long can stall ${where}'s tools and pane. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
       }
     const b = f.startup
-    if (b && (b.loopGapMs > BUSY_MS || (b.phase && b.phase.ms > BUSY_MS))) {
-      const gap = b.loopGapMs > BUSY_MS && b.loopGapMs >= (b.phase?.ms ?? 0)
+    const gapBusy = !!b && b.gapRecent !== false && b.loopGapMs > BUSY_MS // (older than the window: history, not a verdict)
+    const phaseBusy = !!b && b.phaseRecent !== false && !!b.phase && b.phase.ms > BUSY_MS
+    if (b && (gapBusy || phaseBusy)) {
+      const gap = gapBusy && b.loopGapMs >= (phaseBusy ? b.phase.ms : 0)
       const ms = gap ? b.loopGapMs : b.phase.ms
       return {
         verdict: 'MOD-BUSY',
@@ -332,9 +373,13 @@ export function decide(f) {
       verdict: 'SETUP-MISSING',
       text: `${missing.join('; ')}. Next: type /lean-agent-setup in this session (check and fix, any session); if that command is unknown, the hooks module is not loaded (see the last line below).`,
     }
+  // older records of this session are named, never judged: the culprits that ran before the window are told as such (a fixed handler's old records must not keep a verdict alive)
+  const m = f.modLog
+  const old = historyText(m)
+  const oldNames = (m?.history?.culprits ?? []).map(culpritText).join('; ')
   return {
     verdict: 'NO-CAUSE-FOUND',
-    text: 'nothing wrong was found from outside. Next: send one more message in this session (the hooks module loads at the next turn start); run `claude auth status` in a terminal; type /lean-agent-setup.',
+    text: `nothing wrong was found from outside${old ? ` (older records of this session do not count, only the last ${windowMin(m)} min: ${old}${oldNames ? `; the worst of them: ${oldNames}, all older than the window` : ''})` : ''}. Next: send one more message in this session (the hooks module loads at the next turn start); run \`claude auth status\` in a terminal; type /lean-agent-setup.`,
   }
 }
 
@@ -373,6 +418,10 @@ export function render(f, d) {
   out.push(
     `mod: ${hb ? `${f.now - hb.ts <= STALE_MS ? 'ALIVE' : 'NOT ALIVE'}: heartbeat at ${hhmm(hb.ts)} (${Math.max(0, Math.round((f.now - hb.ts) / 60_000))} min ago; ${hb.role || 'role ?'}, version ${hb.version || '?'}, last hook ${hb.lastEvent || '?'})` : f.sid.id && !f.sid.guess ? 'no heartbeat file for this session' : 'heartbeat not looked at (the session id is not known for sure)'}; ${m.errors} error${m.errors === 1 ? '' : 's'} in the mod's log${m.last ? ` (last: ${m.last.event}: ${m.last.message})` : ''}; ${m.slow} slow hook${m.slow === 1 ? '' : 's'}${m.slow ? ` (slowest ${Math.round(m.slowestMs / 100) / 10} s)` : ''}; the session is ${f.inUse ? 'in use' : 'not shown to be in use'}`,
   )
+  // 1.0.43: what the verdicts counted, and what they did not (the selftest's diagnose row repeats these two lines)
+  out.push(`counted: this session's records since ${stamp(m.window.since)} (the last ${windowMin(m)} min): ${m.errors} error${m.errors === 1 ? '' : 's'}, ${m.slow} slow hook${m.slow === 1 ? '' : 's'}`)
+  const hist = historyText(m)
+  if (hist) out.push(`history: ${hist}`)
   const su = f.startup
   out.push(
     su

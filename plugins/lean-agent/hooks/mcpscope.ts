@@ -14,6 +14,8 @@ import type { Host } from './state'
 import { enabledPlugins, looksSecret, pluginServers, readObj, secretValue } from './mcpenv'
 import { nameMatches, readProfile } from './profile'
 import { CONNECTORS_ENV, deskSettings, threadSettings, userDisablesConnectors } from './leantools'
+import { connectorModeOf, connectorsText, isConnectorName, readConnectors } from './connectorrec'
+import { liveNames } from './threadidx'
 
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 
@@ -31,7 +33,7 @@ export type Def = { name: string; scope: Scope; at: string; url: string; type: s
 
 // the tool prefix of a server: Claude Code turns every character outside [A-Za-z0-9_-] into `_`
 export const toolPrefix = (name: string) => `mcp__${name.replace(/[^A-Za-z0-9_-]/g, '_')}__`
-export const isConnectorName = (n: string) => /^claude[._ -]?ai([._ -]|$)/i.test(n.trim())
+export { isConnectorName } // (connectorrec.ts: one spelling of what names a claude.ai connector)
 
 // a URL as a report may show it: no user info, no query or fragment (their content is never printed), a path part that looks like a secret cut
 export function redactUrl(u: unknown): string {
@@ -94,7 +96,10 @@ async function profiles(h: Host, home: string, k: Known): Promise<Record<string,
 export async function envLines(h: Host, home: string, connectorsOnDesk: boolean): Promise<string[]> {
   const deskV = deskSettings({ connectors: connectorsOnDesk }).env[CONNECTORS_ENV] ?? '(not set: the engine default, on)'
   const own = await userDisablesConnectors(h, home)
-  const threadV = own ? 'false (your own ~/.claude/settings.json disables the connectors: lean-agent does not force them on)' : (threadSettings().env[CONNECTORS_ENV] ?? '?')
+  const mode = connectorModeOf(await readJson<any>(h, `${leanDir(home)}/config.json`, {}).catch(() => ({})))
+  const dflt = threadSettings().env[CONNECTORS_ENV] ?? '?'
+  const threadV = own ? 'false (your own ~/.claude/settings.json disables the connectors: lean-agent does not force them on)' : mode === 'on' ? 'true (config threads.connectors on: every thread)' : mode === 'off' ? 'false (config threads.connectors off: no thread)' : `${dflt} unless a thread asks for a connector (profile.mcp, needs, allow-mcp): then true (config threads.connectors auto)`
+  const rows = await threadRows(h, home)
   const file = await readObj(h, `${deskDir(home)}/.claude/settings.json`)
   const fileV = isObj(file?.env) && file!.env[CONNECTORS_ENV] !== undefined ? String(file!.env[CONNECTORS_ENV]) : undefined
   const want = deskSettings({ connectors: connectorsOnDesk }).env[CONNECTORS_ENV]
@@ -103,7 +108,21 @@ export async function envLines(h: Host, home: string, connectorsOnDesk: boolean)
     ...(drift ? [drift] : []),
     `ok   desk: ${CONNECTORS_ENV}=${deskV}${connectorsOnDesk ? ' (config desk.connectors true)' : ' (connectors off by design, desk.connectors false: the desk routes, its tool pool is lean-agent\'s tools; MCP lookups go to a thread)'}; project servers are not approved (enableAllProjectMcpServers false)`,
     `${own ? 'note' : 'ok  '} threads: ${CONNECTORS_ENV}=${threadV}, set in the thread's settings and on the claude --bg spawn (the desk's own value is never inherited)${own ? '; to use a connector in threads, remove that setting' : ''}`,
+    ...(rows.length ? [`     threads got: ${rows.join('; ')}`] : []),
   ]
+}
+// what the newest LIVE sessions' starts carried (connectors.json of each thread folder): "t7 true (requested: Acme), t8 false (none requested)"; at most ROWS_MAX, newest first
+// (one small read each: lean_doctor mcp has a budget of 30 file operations in a big desk, desknever.ts). lean_thread list says it for every thread.
+// Through the live-thread index (threadidx.ts), never a listing of every folder: lean_doctor check runs this on the desk's path (desknever.test.ts).
+const ROWS_MAX = 5
+async function threadRows(h: Host, home: string): Promise<string[]> {
+  const ids = (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n)).sort((a, b) => Number(b.slice(1)) - Number(a.slice(1))).slice(0, ROWS_MAX)
+  const out: string[] = []
+  for (const id of ids) {
+    const r = await readConnectors(h, home, id)
+    if (r) out.push(`${id} ${r.on ? 'true' : 'false'} (${connectorsText(r).replace(/^connectors: (on|off) \(/, '').replace(/\)$/, '')})`)
+  }
+  return out
 }
 
 // The WHOLE definition is walked (any key: headers, env, url, args, oauth.clientSecret, headersHelper ...). A `${VAR}` reference is taken out of a value

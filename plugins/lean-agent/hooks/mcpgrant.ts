@@ -22,14 +22,14 @@ const granted = (list: string[] | undefined, server: string) => (list ?? []).som
 
 // the desk's refusal of any MCP tool that is neither lean-agent's nor the app's (guard.ts deskDenial): it says WHY and what to do instead
 export const deskMcpRefusal = (tool: string) =>
-  `lean-agent strict mode: ${tool} refused: the desk does not call MCP servers: start a thread; its reader-mcp worker uses allow-mcp: <server> (lean_doctor mcp shows what is visible)`
+  `lean-agent strict mode: ${tool} refused: the desk does not call MCP servers: start a thread; its reader-mcp worker uses allow-mcp: <server> (lean_doctor mcp shows what is visible). A claude.ai connector also needs the thread started with needs: <connector>: connectors are off in a thread that does not ask for one`
 
 // null = allow; else the refusal. lean-agent's own server is not judged here.
 export function mcpDecision(g: McpGrants, tool: string): string | null {
   const server = serverOf(tool)
   if (!server || isOwn(server)) return null
   const list = g.mcp ?? []
-  if (!list.length && !(g.mcpWrite ?? []).length) return `lean-agent: ${tool} refused: this brief has no allow-mcp line (MCP is opt-in per job). The thread adds \`allow-mcp: <server>\` to the brief and sends it again; report blocked to the thread`
+  if (!list.length && !(g.mcpWrite ?? []).length) return `lean-agent: ${tool} refused: this brief has no allow-mcp line (MCP is opt-in per job). The thread adds \`allow-mcp: <server>\` to the brief and sends it again (a claude.ai connector is in the thread only when its start asked for it: needs: <connector>); report blocked to the thread`
   if (!granted(list, server) && !granted(g.mcpWrite, server)) return `lean-agent: ${tool} refused: server ${server} is not granted for this job (allow-mcp: ${list.join(', ') || 'none'}); use only those, or report blocked so the thread grants it`
   if (isWriteTool(tool)) {
     return granted(g.mcpWrite, server)
