@@ -5,7 +5,7 @@ import { leanThread, resetLocks } from './threads'
 import { resetFinish } from './finish'
 import { resetThreadCache } from './threaddetail'
 import { resetBase } from './base'
-import { BRIEF_SOFT, DEFAULT_BASE, briefHint, briefHintText, briefLint, fanWords, freeOf, freeText, globFiles, lintLine, lintRoots, pathWords, sourceBytes } from './briefsize'
+import { BRIEF_SOFT, DEFAULT_BASE, FILE_CAP_BYTES, IGNORE_TEXT, briefHint, briefHintText, briefLint, fanWords, freeOf, freeText, globFiles, lintLine, lintRoots, listOnly, pathWords, sourceBytes } from './briefsize'
 
 const L = '/h/.lean-agent'
 const APP = '/w/app'
@@ -16,7 +16,8 @@ function project() {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: APP } }))
   h.files.set(`${APP}/docs/living.md`, 'a'.repeat(40_000)) //  10k tokens
-  h.files.set(`${APP}/docs/history.md`, 'b'.repeat(240_000)) //  60k tokens
+  h.files.set(`${APP}/docs/history.md`, 'b'.repeat(240_000)) // a long file: counts as a 64 KB read (1.0.44), never whole
+  for (let i = 1; i <= 4; i++) h.files.set(`${APP}/docs/hist/h${i}.md`, 'h'.repeat(60_000)) // a folder of four: 60k tokens together
   h.files.set(`${APP}/reports/r1.md`, 'c'.repeat(20_000)) // a folder of three: 15k tokens together
   h.files.set(`${APP}/reports/r2.md`, 'c'.repeat(20_000))
   h.files.set(`${APP}/reports/r3.md`, 'c'.repeat(20_000))
@@ -31,8 +32,8 @@ test('the paths a brief names: files and folders, relative or absolute, never a 
   expect(pathWords(text)).toEqual(['docs/living.md', './docs/history.md', 'reports/', '/w/app/src/a.ts', 'nothere/ghost.md'])
   const h = project()
   const s = await sourceBytes(h.host, pathWords(text), [APP], '/h')
-  expect(s).toMatchObject({ bytes: 40_000 + 240_000 + 60_000 + 400, files: 6, found: 4, skipped: 0 }) // the folder counts its 3 files, not the one beneath it
-  expect(s.largest[0]).toEqual({ name: 'history.md', bytes: 240_000 })
+  expect(s).toMatchObject({ bytes: 40_000 + FILE_CAP_BYTES + 60_000 + 400, files: 6, found: 4, skipped: 0 }) // the folder counts its 3 files, not the one beneath it; history.md counts 64 KB of its 240 KB
+  expect(s.largest[0]).toEqual({ name: 'history.md', bytes: FILE_CAP_BYTES, real: 240_000 })
   expect(fanWords('all of it, every report, the full doc, each of them, overall')).toEqual(['all', 'every', 'full', 'each of'])
 })
 
@@ -40,8 +41,8 @@ test('free context = the limit minus the FIXED base (unknown: 40k); the lint fir
   const h = project()
   expect(freeOf(LIM, 28_200)).toBe(91_800)
   expect(freeOf(LIM, null)).toBe(120_000 - DEFAULT_BASE)
-  const big = await briefLint(h.host, 'read docs/history.md and write a plan', [APP], { limit: LIM, fixed: 28_200 }) // 60k tokens > 45.9k
-  expect(big?.line).toBe('this task reads about 60k tokens of sources into a thread with 92k free: split it: a READING thread that writes a summary file (one section per source) and a WRITING thread that reads only that file (counted 1 file from 1 named source, 240 KB, bytes / 4 = 60k tokens; largest: history.md 240 KB)')
+  const big = await briefLint(h.host, 'read docs/hist/ and write a plan', [APP], { limit: LIM, fixed: 28_200 }) // 60k tokens > 45.9k
+  expect(big?.line).toBe(`this task reads about 60k tokens of sources into a thread with 92k free: split it: a READING thread that writes a summary file (one section per source) and a WRITING thread that reads only that file (counted 4 files from 1 named source, 240 KB, bytes / 4 = 60k tokens; largest: h1.md 60 KB, h2.md 60 KB, h3.md 60 KB). ${IGNORE_TEXT}`)
   expect(big?.line.startsWith(lintLine(60_000, 91_800))).toBe(true)
   expect(await briefLint(h.host, 'read docs/living.md and fix the typo', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 10k of 92k free
   expect(await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 25k < 45.9k
@@ -61,11 +62,11 @@ test('no hint when the brief names no source that exists, or the estimate is und
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   expect((await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md'))?.line).toContain('(5 sources named) (counted 5 files from 5 named sources, 1 KB, bytes / 4 = 1k tokens')
   expect(await at('audit the extension build')).toBeNull() // still nothing named
-  // the unit: 240000 bytes of history.md are 60000 tokens (bytes / 4), shown as "60k", never as 240k or 60000k
+  // the unit: 240000 bytes of docs/hist/ are 60000 tokens (bytes / 4), shown as "60k", never as 240k or 60000k
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 60_001 } }))
-  expect(await at('read docs/history.md')).toBeNull() // 60000 < 60001
+  expect(await at('read docs/hist/')).toBeNull() // 60000 < 60001
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 60_000 } }))
-  expect((await at('read docs/history.md'))?.tokens).toBe(60_000)
+  expect((await at('read docs/hist/'))?.tokens).toBe(60_000)
 })
 
 test('a glob counts the files it matches (not node_modules, not binaries), once each; a glob that matches nothing names nothing', async () => {
@@ -92,15 +93,85 @@ test('a build folder: binaries, source maps, packages and lock files are not rea
   h.files.set(`${APP}/dist/pnpm-lock.yaml`, 'l'.repeat(3_000_000))
   h.files.set(`${APP}/dist/vendor.min.js`, 'v'.repeat(900_000))
   const s = await sourceBytes(h.host, pathWords('audit dist/ and dist/main.js'), [APP], '/h')
-  expect(s).toMatchObject({ bytes: 8_000, files: 1, found: 2, skipped: 5 }) // main.js once, although it is named and also in the folder
-  expect(await briefLint(h.host, 'audit dist/ and dist/main.js', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // small: no split advice for a 2k token task
-  // a really big text file is counted whole and named, so the thread can split on it
+  expect(s).toMatchObject({ bytes: 0, files: 0, found: 2, skipped: 6 }) // 1.0.44: everything below dist/ is output (main.js once, although it is named and also in the folder)
+  expect(await briefLint(h.host, 'audit dist/ and dist/main.js', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // nothing counted: no split advice
+  // 1.0.44: one file counts at most as much as a 64 KB read (no reader reads a file whole): an 8.8 MB dump is 16k tokens, named with its real size
   h.files.set(`${APP}/data/dump.json`, 'd'.repeat(8_800_000))
-  const big = await briefLint(h.host, 'audit data/dump.json', [APP], { limit: LIM, fixed: 28_200 })
-  expect(big?.line).toContain('reads about 2200k tokens')
-  expect(big?.line).toContain('(counted 1 file from 1 named source, 8.8 MB, bytes / 4 = 2200k tokens; largest: dump.json 8.8 MB)')
-  const both = await briefLint(h.host, 'audit data/dump.json and dist/', [APP], { limit: LIM, fixed: 28_200 })
-  expect(both?.line).toContain('5 binary or generated files not counted')
+  const one = await sourceBytes(h.host, pathWords('audit data/dump.json'), [APP], '/h')
+  expect(one).toMatchObject({ bytes: FILE_CAP_BYTES, files: 1, largest: [{ name: 'dump.json', bytes: FILE_CAP_BYTES, real: 8_800_000 }] })
+  expect(await briefLint(h.host, 'audit data/dump.json', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 16k tokens: under the floor
+  const both = await sourceBytes(h.host, pathWords('audit data/dump.json and dist/'), [APP], '/h')
+  expect(both).toMatchObject({ skipped: 6, files: 1 })
+})
+
+// ---- 1.0.44: no false "split this task" alarm (canned lists, no names of any real project) -----------------------------------------------
+const wt = '/w/acme-wt' // a worktree about to be removed
+function removalProject() {
+  const h = fakeHost(null)
+  for (let i = 1; i <= 36; i++) h.files.set(`${wt}/src/f${i}.ts`, 'x'.repeat(i % 3 === 0 ? 120_000 : 30_000)) // 36 files, ~1.1M bytes together
+  h.files.set(`${wt}/node_modules/.yarn-integrity`, 'i'.repeat(6_300_000)) // the 6.3 MB dependency integrity file
+  h.files.set(`${wt}/.yarn-integrity`, 'i'.repeat(6_300_000))
+  for (let i = 1; i <= 4; i++) h.files.set(`${wt}/setup/setup-${i}.log`, 'l'.repeat(263_000)) // setup logs of ~263 KB each
+  h.files.set(`${wt}/package.json`, '{}')
+  return h
+}
+const SRC36 = Array.from({ length: 36 }, (_, i) => `src/f${i + 1}.ts`).join(' ')
+
+test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders are not counted; a 6.3 MB file counts at most 64 KB', async () => {
+  const h = removalProject()
+  const s = await sourceBytes(h.host, pathWords(`${SRC36} ./.yarn-integrity node_modules/.yarn-integrity setup/setup-1.log setup/setup-2.log setup/setup-3.log setup/setup-4.log`), [wt], '/h')
+  expect(s).toMatchObject({ files: 36, found: 42, skipped: 6 }) // the 36 sources only: 2 integrity files and 4 logs are not counted
+  expect(h.files.get(`${wt}/node_modules/.yarn-integrity`)!.length).toBe(6_300_000) // (it is there, and not read)
+  // a non-integrity big text file is capped, and the warning names it with both sizes
+  h.files.set(`${wt}/data/big.txt`, 'b'.repeat(6_300_000))
+  const c = await sourceBytes(h.host, ['data/big.txt'], [wt], '/h')
+  expect(c.bytes).toBe(FILE_CAP_BYTES)
+  expect(c.largest[0]).toEqual({ name: 'big.txt', bytes: FILE_CAP_BYTES, real: 6_300_000 })
+  // a project that sits in a folder called build is not a build folder: only the path below the root counts
+  h.files.set('/w/build/proj/src/a.ts', 'a'.repeat(1000))
+  expect((await sourceBytes(h.host, ['src/a.ts'], ['/w/build/proj'], '/h')).files).toBe(1)
+  expect((await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).skipped).toBe(0) // (build/out.js does not exist: nothing found, nothing skipped)
+  h.files.set(`${wt}/build/out.js`, 'o'.repeat(5000))
+  expect(await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 }) // a file the brief names by its exact path is counted, in a build folder too
+  expect(await sourceBytes(h.host, ['build/'], [wt], '/h')).toMatchObject({ files: 0, skipped: 1 }) // the folder's listing is output
+  // only the known integrity names are skipped: a source whose name has the word is a source
+  h.files.set(`${wt}/src/dataIntegrity.ts`, 'i'.repeat(2000))
+  expect(await sourceBytes(h.host, ['src/dataIntegrity.ts'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 })
+})
+
+test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives reads no sources (the estimate is the brief itself); a brief that works does', async () => {
+  const h = removalProject()
+  const at = (t: string) => briefLint(h.host, t, [wt], { limit: LIM, fixed: 53_000 })
+  h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 1 } })) // a floor of 1 token: only the verb rule and the skips keep these quiet
+  const names = `${SRC36} setup/setup-1.log setup/setup-2.log node_modules/.yarn-integrity`
+  expect(await at(`Remove the worktree ${wt} and delete these files: ${names}. List what was removed and archive the logs.`)).toBeNull()
+  expect(await at(`Clean up: move ${names} to the archive folder, then prune the branch.`)).toBeNull()
+  expect(listOnly('remove the worktree and delete the branch')).toBe(true)
+  expect(listOnly('remove dead code from src/a.ts')).toBe(false) // removing code is work
+  expect(listOnly('delete the old worktree, then refactor src/a.ts')).toBe(false)
+  expect(listOnly('read and summarise the folder')).toBe(false) // no listing verb at all
+  // a listing / moving verb on SOURCE files is still a task on them (list, extract, move; globs and 5 or more source files), unless it is about a worktree, branch or log
+  expect(listOnly('List every public function in src/**/*.ts')).toBe(false)
+  expect(listOnly(`Extract the helpers from ${SRC36} and move them to lib`)).toBe(false)
+  expect(listOnly(`Delete the stale worktree and the files ${SRC36}`)).toBe(true)
+  expect(listOnly('Remove all console.log from src/**/*.ts')).toBe(false)
+  expect(listOnly('Delete the legacy auth module')).toBe(false)
+  // the same files with a reading verb are estimated (36 sources, capped files): the real refactor warns
+  const real = await at(`Refactor ${SRC36} so that every module uses the new loader, all of them.`)
+  expect(real).not.toBeNull()
+})
+
+test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contributors with their size and says how to ignore it', async () => {
+  const h = fakeHost(null)
+  for (let i = 1; i <= 40; i++) h.files.set(`${APP}/mod/m${i}.ts`, 'm'.repeat(i <= 3 ? 400_000 : 20_000 + i)) // three big modules (capped at 64 KB), 37 of ~20 KB
+  const names = Array.from({ length: 40 }, (_, i) => `mod/m${i + 1}.ts`).join(' ')
+  const l = await briefLint(h.host, `Refactor ${names}: every module moves to the new loader.`, [APP], { limit: LIM, fixed: 28_200 })
+  expect(l).not.toBeNull()
+  expect(l!.tokens).toBe(Math.round((3 * FILE_CAP_BYTES + [...Array(37)].reduce((s, _, j) => s + 20_000 + j + 4, 0)) / 4))
+  expect(l!.line).toContain('counted 40 files from 40 named sources')
+  expect(l!.line).toContain('largest: m1.ts 66 KB (of 400 KB), m2.ts 66 KB (of 400 KB), m3.ts 66 KB (of 400 KB)') // (64 KiB = 65536 bytes, shown as 66 KB)
+  expect(l!.line.endsWith(IGNORE_TEXT)).toBe(true)
+  expect(IGNORE_TEXT.split('. ').length).toBe(1) // one sentence
 })
 
 test('the count rule: five sources named, or two fan-out words with two sources, fire it (with the floor off: they are small)', async () => {
@@ -149,7 +220,7 @@ test('lean_thread send: an oversized brief gets the line in the reply and in the
   const h = threads()
   const small = await leanThread(h.host, '/p', { action: 'send', tN: 't1', text: 'check docs/living.md' })
   expect(small.text).not.toContain('split it')
-  const r = await leanThread(h.host, '/p', { action: 'send', tN: 't1', text: 'read docs/history.md and write a plan' })
+  const r = await leanThread(h.host, '/p', { action: 'send', tN: 't1', text: 'read docs/hist/ and write a plan' })
   expect(r.text).toContain('this task reads about 60k tokens of sources into a thread with 92k free: split it')
   expect(h.files.get(`${L}/threads/t1/inbox.jsonl`)).toContain('a READING thread that writes a summary file')
 })

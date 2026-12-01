@@ -1,6 +1,6 @@
 ---
 name: explorer
-description: Explores one area (or a group of areas) of a repository for the learn skill and returns only what the repo's own docs do not say, at most 25 lines per area: build/test commands, non-obvious conventions, gotchas. Read-only. Set the Agent parameter run_in_background to the boolean false; if it still starts in the background, wait for its result notification (no polling, no duplicate job).
+description: Explores one area (or a group of areas) of a repository for the learn skill and returns only what the repo's own docs do not say, at most 25 lines per area: build/test commands, non-obvious conventions, gotchas. Read-only. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: haiku
 effort: low
 tools: Read, Grep, Glob, Bash

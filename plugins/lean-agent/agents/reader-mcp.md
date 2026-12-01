@@ -1,6 +1,6 @@
 ---
 name: reader-mcp
-description: Read-only lookup through ONE MCP server or connector the thread granted for this job (a brief line `allow-mcp: <server>`), e.g. a monitoring or logs check. Haiku. Only for a job that needs an MCP tool; everything else uses reader-haiku. Set the Agent parameter run_in_background to the boolean false; if it still starts in the background, wait for its result notification (no polling, no duplicate job).
+description: Read-only lookup through ONE MCP server or connector the thread granted for this job (a brief line `allow-mcp: <server>`), e.g. a monitoring or logs check. Haiku. Only for a job that needs an MCP tool; everything else uses reader-haiku. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: haiku
 effort: low
 maxTurns: 12

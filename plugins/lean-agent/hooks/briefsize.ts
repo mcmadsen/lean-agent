@@ -7,6 +7,9 @@
 // a READING thread that writes a summary file and a WRITING thread that reads only that file. 1.0.32: only sources the brief names count (paths, folders,
 // globs that exist; binary and generated files are left out); no hint at all when it names none, or below config tasks.splitHintTokens (60000); the line says what
 // was counted. The unit is bytes / 4 from the size the engine's fs.stat reports for each file: no running counter of any kind goes into it.
+// 1.0.44 (false alarm on two worktree-removal briefs: 1123k and 2688k "tokens", a 6.3 MB integrity file and 263 KB setup logs): logs, lock / integrity files and everything below
+// a dependency or output folder are not counted; one file counts at most FILE_CAP_BYTES (64 KB); a brief with only listing / removing / moving / archiving verbs reads nothing
+// (listOnly); the line names the 3 biggest contributors with their size and says in one sentence how to ignore it (IGNORE_TEXT).
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { scratchList } from './scratchnotes'
@@ -44,8 +47,14 @@ export const fanWords = (text: string): string[] => [...text.matchAll(FAN)].map(
 // Files a thread never reads as text are not counted (1.0.31 counted a folder's every file: a build folder of bundles, source maps and packages
 // read as ~22M tokens): images, archives, packages (zip, crx, vsix), fonts, compiled output, source maps, lock files, minified bundles. They are
 // reported as `skipped`, so the line says what it left out.
-const SKIP_FILE = /\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|bz2|xz|7z|tar|rar|jar|war|crx|vsix|xpi|exe|dll|so|dylib|bin|wasm|class|o|a|node|woff2?|ttf|otf|eot|mp[34]|mov|avi|webm|map|lock|lockb|sqlite3?|db|pyc)$|\.min\.(js|css)$|(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|go\.sum|poetry\.lock)$/i
+// 1.0.44: also log files (a setup log is never a source), dependency integrity files (`.yarn-integrity`, `.package-lock.json`, anything with "integrity" in its name), and
+// every file below a dependency / output folder (node_modules, .yarn*, .pnpm-store, dist, build, coverage, .git), by the path under the project (not the folder the project sits in)
+const SKIP_FILE = /\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|bz2|xz|7z|tar|rar|jar|war|crx|vsix|xpi|exe|dll|so|dylib|bin|wasm|class|o|a|node|woff2?|ttf|otf|eot|mp[34]|mov|avi|webm|map|lock|lockb|sqlite3?|db|pyc|log)$|\.min\.(js|css)$|(^|\/)(package-lock\.json|\.package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|go\.sum|poetry\.lock|\.pnp\.c?js)$|(^|\/)\.?[\w.-]*integrity(\.json)?$/i
+const SKIP_DIR = /^(node_modules|\.yarn[^/]*|\.pnpm-store|dist|build|coverage|\.git)$/
+export const isSkippedDir = (name: string): boolean => SKIP_DIR.test(name)
 export const isUnread = (name: string): boolean => SKIP_FILE.test(name)
+// no reader reads a file whole: one file counts at most as much as a 64 KB read (a 6 MB file is 16k tokens, not 1.6M)
+export const FILE_CAP_BYTES = 64 * 1024
 // ---- globs ------------------------------------------------------------------------------------------------------------------------
 export const GLOB_DEPTH = 4
 export const GLOB_FILES = 200
@@ -63,7 +72,7 @@ export async function globFiles(h: Host, pattern: string): Promise<string[]> {
     const rows = ((await h.fs.list(base).catch(() => [])) as { name: string; kind: string }[]).filter(r => r && typeof r.name === 'string')
     if (s === '**') {
       await walk(base, tail, depth) // zero folders
-      for (const r of rows) if (isDirKind(r.kind) && r.name !== 'node_modules' && r.name !== '.git') await walk(`${base}/${r.name}`, rest, depth + 1)
+      for (const r of rows) if (isDirKind(r.kind) && !isSkippedDir(r.name)) await walk(`${base}/${r.name}`, rest, depth + 1)
       return
     }
     const re = segRe(s)
@@ -71,28 +80,36 @@ export async function globFiles(h: Host, pattern: string): Promise<string[]> {
       if (out.length >= GLOB_FILES) return
       if (!re.test(r.name)) continue
       if (!tail.length) { if (r.kind === 'file') out.push(`${base}/${r.name}`) }
-      else if (isDirKind(r.kind) && r.name !== 'node_modules' && r.name !== '.git') await walk(`${base}/${r.name}`, tail, depth + 1)
+      else if (isDirKind(r.kind) && !isSkippedDir(r.name)) await walk(`${base}/${r.name}`, tail, depth + 1)
     }
   }
   await walk(segs.slice(0, first).join('/') || '/', segs.slice(first), 0)
   return [...new Set(out)]
 }
 
-export type Sources = { bytes: number; files: number; found: number; skipped: number; largest: { name: string; bytes: number }[] }
+// `largest`: the 3 biggest contributors as COUNTED (bytes) with the real size when the per-file cap cut it (real)
+export type Sources = { bytes: number; files: number; found: number; skipped: number; realBytes?: number; largest: { name: string; bytes: number; real?: number }[] }
 export async function sourceBytes(h: Host, words: string[], roots: string[], home: string): Promise<Sources> {
   let bytes = 0
   let files = 0
   let found = 0
   let skipped = 0
-  const all: { name: string; bytes: number }[] = []
+  let real = 0 // the files' real sizes, before the per-file cap
+  const all: { name: string; bytes: number; real?: number }[] = []
   const seen = new Set<string>() // a file named on its own and again through its folder is counted once
-  const add = (p: string, n: number): void => {
+  // the path below the project root (or the home folder): a project that sits in a folder called build or dist is not a build folder
+  const prefixes = [...roots, home].map(r => r.replace(/\/+$/, '')).filter(Boolean).sort((a, b) => b.length - a.length)
+  const below = (p: string): string => { const pre = prefixes.find(r => p.startsWith(`${r}/`)); return pre ? p.slice(pre.length + 1) : p }
+  // `named`: the brief names this very file: it is counted although it sits in a build folder (the user asked for it); a folder listing and a glob are skipped by path
+  const add = (p: string, n: number, named = false): void => {
     if (seen.has(`f:${p}`)) return
     seen.add(`f:${p}`)
-    if (isUnread(p)) { skipped++; return }
-    bytes += n
+    if (isUnread(p) || (!named && below(p).split('/').slice(0, -1).some(isSkippedDir))) { skipped++; return }
+    const counted = Math.min(n, FILE_CAP_BYTES)
+    bytes += counted
+    real += n
     files++
-    all.push({ name: p.split('/').pop() ?? p, bytes: n })
+    all.push({ name: p.split('/').pop() ?? p, bytes: counted, ...(counted < n ? { real: n } : {}) })
   }
   const size = async (p0: string): Promise<boolean> => {
     const p = p0.length > 1 ? p0.replace(/\/+$/, '') : p0
@@ -100,7 +117,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
     const st = await h.fs.stat(p).catch(() => null)
     if (!st) return false
     seen.add(p)
-    if (st.kind === 'file') add(p, Number(st.size) || 0)
+    if (st.kind === 'file') add(p, Number(st.size) || 0, true)
     else if (st.kind === 'dir' || st.kind === 'directory') {
       const rows = (await h.fs.list(p).catch(() => [])).filter(r => r && r.kind === 'file').slice(0, FOLDER_FILES)
       for (const r of rows) {
@@ -114,7 +131,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
   for (const w of words) {
     const cands = w.startsWith('~/') ? [`${home}/${w.slice(2)}`] : w.startsWith('/') ? [w] : roots.map(r => `${r.replace(/\/$/, '')}/${w.replace(/^\.\//, '')}`)
     if (w.includes('*')) {
-      // a glob: the files it matches (not recursive past GLOB_DEPTH folders, never node_modules or .git), each counted once
+      // a glob: the files it matches (not recursive past GLOB_DEPTH folders, never node_modules, .git, dist, build ...), each counted once
       for (const c of cands) {
         const hit = await globFiles(h, c)
         if (!hit.length) continue
@@ -129,7 +146,22 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
     }
     for (const c of cands) if (await size(c)) { found++; break }
   }
-  return { bytes, files, found, skipped, largest: all.sort((a, b) => b.bytes - a.bytes).slice(0, 3) }
+  return { bytes, files, found, skipped, realBytes: real, largest: all.sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name)).slice(0, 3) }
+}
+
+// ---- a brief that only lists, deletes, moves or archives reads no sources (1.0.44) --------------------------------------------------
+// Worktree removal and cleanup briefs name many files (logs, a dependency folder) only to remove them. By verb, not by path: a brief with a
+// listing / removing verb and NO working verb reads nothing, so its estimate is the brief itself (no hint). `remove dead code from src/` is work.
+const KEEP_VERB = /\b(list|ls|delete|deleting|remove|removal|removing|rm|prune|pruning|clean(?:\s?up)?|cleanup|wipe|purge|discard|move|moving|mv|archive|archiving|unregister|tidy|drop)\b/i
+const WORK_VERB = /\b(read|reads|review|reviews|refactor\w*|rewrit\w*|rewrite|audit\w*|analy[sz]\w*|summari[sz]\w*|compare|implement\w*|migrat\w*|translat\w*|port|convert\w*|investigat\w*|inspect\w*|examin\w*|study|trace|explain|document|fix|fixes|edit|edits|update|updates|replace|rename|add|write|test|tests|debug\w*|find|search|scan|check|verify|extract|split|merge|count|inventory|collect|grep|restructur\w*|optimi[sz]\w*|generate|lint|format)\b/i
+// a brief that names 5 or more SOURCE files and nothing that says it is about removing a worktree, branch, log, cache ... is a task on those sources, whatever its verbs
+const SOURCE_PATH = /\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|cs|rb|php|c|cc|cpp|h|sql|sh)$/i
+const CLEANUP_NOUN = /\b(worktrees?|branch(?:es)?|checkouts?|logs?|caches?|artifacts?|backups?|temp|tmp|setup|leftovers?|stale)\b/i
+const CODE_REMOVAL = /\b(remove|delete|drop|strip|clean\s?up)\s+(?:\w+\s+){0,3}(code|imports?|functions?|usages?|dead|unused|deprecated|references?|calls?|comments?|lines?|flags?|dependenc\w*|methods?|classes|types?|duplicat\w*|legacy|modules?|features?|handlers?|console\.\w+|tests?|specs?|props?|options?|endpoints?)\b/i
+export const listOnly = (text: string): boolean => {
+  if (!KEEP_VERB.test(text) || WORK_VERB.test(text) || CODE_REMOVAL.test(text)) return false
+  const src = pathWords(text).filter(w => SOURCE_PATH.test(w))
+  return !((src.length >= 5 || src.some(w => w.includes('*'))) && !CLEANUP_NOUN.test(text))
 }
 
 export type Lint = { line: string; tokens: number; free: number; sources: number }
@@ -137,8 +169,10 @@ export const lintLine = (tokens: number, free: number): string =>
   `this task reads about ${k(tokens)} tokens of sources into a thread with ${k(free)} free: split it: a READING thread that writes a summary file (one section per source) and a WRITING thread that reads only that file`
 const mb = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`)
 // what the estimate counted, so the thread can split sensibly: files, bytes, tokens (bytes / 4), the largest files, what was left out
+// (1.0.44: each file counts at most FILE_CAP_BYTES, the 3 biggest contributors are named with the size counted and, when cut, the real size; IGNORE_TEXT says how to ignore it)
 export const countedText = (s: Sources, tokens: number): string =>
-  `counted ${s.files} file${s.files === 1 ? '' : 's'} from ${s.found} named source${s.found === 1 ? '' : 's'}, ${mb(s.bytes)}, bytes / 4 = ${k(tokens)} tokens${s.largest.length ? `; largest: ${s.largest.map(x => `${x.name} ${mb(x.bytes)}`).join(', ')}` : ''}${s.skipped ? `; ${s.skipped} binary or generated file${s.skipped === 1 ? '' : 's'} not counted` : ''}`
+  `counted ${s.files} file${s.files === 1 ? '' : 's'} from ${s.found} named source${s.found === 1 ? '' : 's'}, ${mb(s.bytes)}, bytes / 4 = ${k(tokens)} tokens${s.largest.length ? `; largest: ${s.largest.map(x => `${x.name} ${mb(x.bytes)}${x.real ? ` (of ${mb(x.real)})` : ''}`).join(', ')}` : ''}${s.skipped ? `; ${s.skipped} log, dependency, binary or generated file${s.skipped === 1 ? '' : 's'} not counted` : ''}${s.realBytes && s.realBytes > s.bytes * 2 ? `; one file counts at most 64 KB: ${mb(s.realBytes)} before the cap` : ''}`
+export const IGNORE_TEXT = 'If these files are not what the task reads, ignore this: it is advice only, and config tasks.splitHintTokens raises the floor.'
 
 // the free context: the limit minus the fixed base (unknown: DEFAULT_BASE)
 export const freeOf = (limit: number, fixed?: number | null): number => Math.max(0, limit - (typeof fixed === 'number' && fixed > 0 ? fixed : DEFAULT_BASE))
@@ -147,6 +181,8 @@ export async function briefLint(h: Host, text: string, roots: string[], o: { lim
   try {
     const words = pathWords(text)
     const fan = fanWords(text)
+    // a brief that only lists / deletes / moves / archives reads no sources: its estimate is the brief itself (far under the floor: no hint)
+    if (listOnly(text)) return null
     const src: Sources = words.length ? await sourceBytes(h, words, roots, await homeDir(h)) : { bytes: 0, files: 0, found: 0, skipped: 0, largest: [] }
     const tokens = Math.round(src.bytes / 4)
     const free = freeOf(o.limit, o.fixed)
@@ -157,7 +193,7 @@ export async function briefLint(h: Host, text: string, roots: string[], o: { lim
     const count = src.found >= 5 || (fan.length >= 2 && src.found >= 2) // (sources that exist: "and/or" is not one)
     if (!big && !count) return null
     const why = !big ? ` (${src.found} sources named${fan.length ? `, fan-out words: ${[...new Set(fan)].join(', ')}` : ''})` : ''
-    return { line: `${lintLine(tokens, free)}${why} (${countedText(src, tokens)})`, tokens, free, sources: src.found }
+    return { line: `${lintLine(tokens, free)}${why} (${countedText(src, tokens)}). ${IGNORE_TEXT}`, tokens, free, sources: src.found }
   } catch {
     return null
   }

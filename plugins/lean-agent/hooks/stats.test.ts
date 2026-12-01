@@ -7,6 +7,7 @@ import { costLine, modelMismatches, modelRows, statsText, threadCostsToday, thre
 import { allTimeUsage } from './usage'
 import { resetLocks } from './threads'
 import { record } from './budget'
+import { localHm, zoneName } from './budgetshort'
 
 const L = '/h/.lean-agent'
 const NOON = Date.UTC(2026, 10, 18, 12)
@@ -261,7 +262,7 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   expect(t.split('\n')[0]).toMatch(/^plan window: /) // the plan window leads (windows.ts)
   expect(t.split('\n')[1]).toBe('lean-agent stats: last 7 day(s) to 2026-11-18')
   expect(t).toContain('usage (weighted tokens): today 98k (13 req) · 7d 98k (15 req) · raw 7d in 98.3k out 40 cache r 30 w 20')
-  expect(t).toContain('window: 98k tokens, 13 req, since 07:00Z (rolling 5 h: the engine reports no current window)') // no snapshot: the rolling 5 h
+  expect(t).toContain(`window: 98k tokens, 13 req, since ${localHm(NOON - 5 * 3_600_000)} (rolling 5 h: the engine reports no current window; times in ${zoneName(NOON)})`) // no snapshot: the rolling 5 h (1.0.44: local time, the zone named)
   expect(t).toContain('all time since 2026-10-19 (the first usage; lean_config set budget.since today starts again): 1.1M tokens, 16 req')
   expect(t).toContain('token caps (optional; the window percentages are the main control): window 98k of none · all time 1.1M of none · per thread soft none, hard none')
   expect(t).toContain('daily: 11-12 0 · 11-13 0 · 11-14 0 · 11-15 250 · 11-16 238 · 11-17 0 · 11-18 98k')

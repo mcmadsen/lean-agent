@@ -1,6 +1,6 @@
 ---
 name: compare
-description: Measure what a lean-agent session costs at start against a clean Claude Code session (overhead: cheap) or run one read-only task both ways (task mode, costs money). Use for "compare <project>", "what does lean-agent cost per session", "optimize the overhead".
+description: Measure what a lean-agent session costs at start against a clean Claude Code session (overhead: cheap) or run one read-only task both ways (costs money). Use for "compare <project>", "what does lean-agent cost per session".
 argument-hint: <project> [--task "<read-only task>"] [--history]
 roles: desk, thread
 ---

@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Strict read-only reviewer of a diff, in ordered passes (completeness, correctness, behaviour before/after, reuse, scope, tests, defaults, style) with a structured JSON result. Never edits. Set the Agent parameter run_in_background to the boolean false; if it still starts in the background, wait for its result notification (no polling, no duplicate job).
+description: Strict read-only reviewer of a diff, in ordered passes (completeness, correctness, behaviour before/after, reuse, scope, tests, defaults, style) with a structured JSON result. Never edits. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: sonnet
 effort: high
 maxTurns: 22

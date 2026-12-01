@@ -1,6 +1,6 @@
 ---
 name: reader-sonnet
-description: Read-only analysis that needs reasoning: explain a flow, compare two code paths, trace a bug without changing anything. Set the Agent parameter run_in_background to the boolean false; if it still starts in the background, wait for its result notification (no polling, no duplicate job).
+description: Read-only analysis that needs reasoning: explain a flow, compare two code paths, trace a bug without changing anything. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: sonnet
 effort: medium
 maxTurns: 12

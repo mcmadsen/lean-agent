@@ -1,6 +1,6 @@
 ---
 name: stats
-description: Show what lean-agent sessions and workers used in usage tokens (per model, role, agent, thread; this 5 h window and all time), which learned rules load, and how workers rated their briefs. Use when the user asks about usage or whether the rules help.
+description: Show usage tokens (per model, role, agent, thread; 5 h window and all time), which learned rules load and how workers rated their briefs. Use for usage or "do the rules help".
 argument-hint: [days] [project]
 roles: desk, thread
 ---

@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (10)
+#### desk (11)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -62,8 +62,9 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 7 specs · selftest node-version |
 | `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 11 specs |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 5 specs |
+| `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 3 specs |
 
-#### thread (12)
+#### thread (14)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -79,6 +80,8 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `ci-wait` | lean_run ci waits for a running build inside the tool | must | 3 specs |
 | `remote-write-outcome-to-thread` | A thread is told the outcome (id, url, status) of every remote write that is sent | must | 3 specs |
 | `thread-no-permission-prompt` | A thread never sits on a permission prompt for a read-only command | must | 7 specs · selftest thread-permission |
+| `waiting-report-not-forwarded` | A thread's report that only says it still waits is held (one per 30 minutes goes through); a fact, question, state change, blocked, done or error always does | must | 3 specs |
+| `first-request-ceiling` | The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling | must | 2 specs |
 
 #### review (4)
 
@@ -138,13 +141,14 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `memory-capture-harness` | Memory capture never stores the harness's own text | must | 3 specs · selftest memory |
 | `memory-index` | The memory index is ranked and bounded | should | 2 specs |
 
-#### budget (3)
+#### budget (4)
 
 | id | what | severity | checks |
 |---|---|---|---|
 | `budget-window-caps` | Token caps per 5 h window warn at 80 % and 100 % | must | 3 specs |
 | `budget-weekly-cap` | The 7-day cap is read and shown next to the 5 h window | should | 2 specs |
 | `budget-usage-display` | Token usage is counted with the plan's weights and shown by model, agent and thread | should | 2 specs |
+| `budget-short-view` | /lean-agent:budget show is a short view: 12 lines, one time zone, the desk named desk, both windows, the top 5 threads and a 7 d pace line | must | 3 specs |
 
 #### worktrees (3)
 

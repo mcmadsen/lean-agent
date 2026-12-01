@@ -1,6 +1,6 @@
 ---
 name: worker-sonnet
-description: Default worker for ordinary implementation, tests and bug fixes that need some reasoning. Set the Agent parameter run_in_background to the boolean false; if it still starts in the background, wait for its result notification (no polling, no duplicate job).
+description: Default worker for ordinary implementation, tests and bug fixes that need some reasoning. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: sonnet
 effort: medium
 maxTurns: 15

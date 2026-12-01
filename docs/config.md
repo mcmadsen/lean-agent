@@ -52,7 +52,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threads.requireReport` | threads | boolean | true | now | A thread whose brief asks for ONE action that ends its turn without lean_report is nudged at once with the whole report rule (a mod cannot refuse a Stop). |
 | `threads.idleAlertMinutes` | threads | number >= 0 | 10 | now | Minutes a thread may be idle without a report before the desk gets one notice (0 = off). |
 | `threads.softCheckpointTokens` | threads | number >= 20000 <= 400000 | none | next session | A work thread this big is told once to checkpoint at its next boundary (an idle one is checkpointed by script). Default: 80% of the effective thread limit (160000 of 200000). |
-| `tasks.splitHintTokens` | threads | number >= 0 <= 10000000 | 60000 | now | The "split this task" hint for a big brief appears only when the files it names add up to at least this many tokens (bytes / 4); no hint when it names no files (0 = no floor). |
+| `tasks.splitHintTokens` | threads | number >= 0 <= 10000000 | 60000 | now | The "split this task" hint appears only when the files a brief names add up to at least this many tokens (bytes / 4; logs, lock and build files not counted, 64 KB per file at most); 0 = no floor. |
 | `workitems.afterPr` | threads | ask / off | ask | now | After a PR is opened the mod asks for one Approve to link it to the thread's work item and set it to Reviewing (off: never). |
 | `workitems.reviewState` | threads | string | Reviewing | now | The work item state that request sets after a PR is opened. |
 | `workitems.lookup` | threads | boolean | true | now | A request to create a work item reads your active assigned work items (read-only) to show the closest ones. |
