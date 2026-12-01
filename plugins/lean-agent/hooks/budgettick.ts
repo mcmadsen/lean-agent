@@ -5,6 +5,7 @@
 //   softCheckpointTick: a thread over its soft checkpoint size (threads.softCheckpointTokens, default 80k; the per-thread limit moves it) whose session is idle with work left
 //     is checkpointed and restarted by script (the automatic restart path: fresh session, handover, snapshot) once per session; a working thread was told by its own warn line.
 import { homeDir, readJson, readJsonl, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { windowState } from './throttle'
 import { deskState } from './delivery'
@@ -17,7 +18,7 @@ import type { DeskRec } from './delivery'
 import type { AgentRow, Out, Thread } from './threads'
 
 export type TickDeps = { thread: (i: { action: string; tN: string; reason?: string; force?: boolean; text?: string; internal?: boolean }) => Promise<Out> }
-const idsOf = async (h: Host, home: string): Promise<string[]> => (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])).map(e => e.name).filter(n => /^t\d+$/.test(n)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+const idsOf = async (h: Host, home: string): Promise<string[]> => (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
 const threadOf = (h: Host, home: string, id: string) => readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null).catch(() => null)
 
 export async function windowParkTick(h: Host, deps: TickDeps): Promise<string[]> {

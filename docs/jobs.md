@@ -1,0 +1,50 @@
+# Background jobs
+
+Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.md) has the rule and the table). A heavy step is a **job**: a standalone node script
+(`scripts/job.mjs`) that the mod starts detached and at low priority, and that writes its progress to `~/.lean-agent/jobs/`.
+
+| Kind | Started by | What it does |
+|---|---|---|
+| `worktrees` | `show the worktrees` (`lean_doctor worktrees`, a thread's `lean_worktree prune`) | the whole worktree analysis: git per worktree, the orphan folders, the size cache (`space.json`, one `du` at a time, cut at 5 s: "too big to measure (cut at 5 s)"); keeps the rows the doctor's check shows |
+| `prune` | `prune the worktrees` after your typed order | removes the SAFE worktrees and orphan folders (`git worktree remove`, never `--force`); the gate is checked in the mod before it starts |
+| `cleanup` | the daily check, `lean_doctor cleanup` (a dry run), `cleanup now` | the automatic cleanup pass or its dry run; the gate of `cleanup now` is checked in the mod |
+| `selftest` | once per version, or "run the selftest" | the checks (60 s at most), then the wait for the probe thread's answer (5 minutes at most): in the job, never in a desk timer |
+| `export` | `/lean-agent-feedback`, the pane's Feedback export, `lean_doctor export` | builds the anonymised export file (it reads ledgers and transcripts) |
+| `index` | a 60 s check, silent | rebuilds `threads-live.json`, the list of live threads the desk's timers walk |
+
+## What you see
+
+- The desk answers at once: `started j1: worktree analysis, 44 worktrees, about 2 min; it runs outside the desk (low priority) and the desk stays free; ask: show job j1`. The same
+  question again while it runs shows its progress; a finished result younger than 5 minutes is shown without starting anything.
+- The pane's Health shows `job j1 worktrees: 18 of 44 (2 min)` while it runs and for ten minutes after, and the desk gets ONE notice when it finished (or failed, or was interrupted).
+- `lean_doctor job` lists the newest jobs; `lean_doctor job j1` shows one: progress, the partial results found so far, and the result. "show job" is enough to ask for it.
+- A job that does not finish: the file says `interrupted` when its process is gone (a new session never reads "running" for good), or `stopped by its own deadline` after
+  `jobs.maxMinutes` (default 15); what it found stays in the partial results.
+
+## How it works
+
+- One job at a time. `jobs/lock.json` names the pid that runs; a second job refuses while that process lives, and the mod answers "job j1 is still running" instead of starting one.
+- Files, all written atomically: `jobs/<id>.json` (kind, started, pid, state, progress done / total, partial lines, result, finished, error), `jobs/current.json` (a pointer under 4 KB:
+  what the mod's 15 s timer reads), `jobs/<id>.args.json`, `jobs/<id>.log` (what the script printed: the reason when it did not start), `jobs/told.json` (the job the desk was told about).
+  The newest 30 are kept.
+- The script needs no mod. It loads the mod's own analysis code (`hooks/*.ts`) through node's type stripping (node 22.18 or newer; with 22.6 to 22.17 it restarts itself with
+  `--experimental-strip-types`; older node: the job file says "needs node 22.18 or newer") and a node host (`scripts/jobhost.mjs`): the analysis code is the same code the mod's specs run,
+  so there is one spec set. It keeps working if the mod unloads or the session ends. The protocol (`scripts/bgjob-core.mjs`) is plain functions, shared by the mod and the script.
+- Start command (one process spawn that returns at once): `sh -c 'log=$1; shift; nice -n 10 "$@" >"$log" 2>&1 </dev/null &' sh <log> node <plugin>/scripts/job.mjs <kind> <id> --home <home> --args <file>`.
+- Typed orders (`prune the worktrees`, `cleanup now`) are recorded by the desk's own `prompt.submit` hook, in the mod's store: the job cannot see that store, so the mod checks and spends
+  the order BEFORE it starts the job. A cleanup that finds nothing could be looked at does not give the order back (the user types it again).
+
+- A timer that starts a job (the selftest once per version, the daily cleanup, the thread index) does not start the same kind again for an hour (ten minutes for the index) after a failed or interrupted one:
+  the failure is announced once and "show job" has the reason; the desk is never left starting a job every 10 s.
+- A typed order is checked and spent only when no job runs: while one does, the desk answers "job j1 is running ... your order is not used: ask again when it has finished".
+- An analysis is reused for 5 minutes, but not after a prune or a cleanup pass finished: what it listed may be gone.
+- Until the live-thread index is built (the first minute after an update, or when its job cannot run), the desk's timers walk the 150 newest thread folders: never nothing, never every folder.
+
+## Run one by hand
+
+```sh
+node <plugin>/scripts/job.mjs worktrees j99 --home "$HOME" --args /dev/null
+```
+
+It writes `~/.lean-agent/jobs/j99.json` like any job (create `{"id":"j99","kind":"worktrees","started":0,"state":"starting"}` there first so its id is known), and prints nothing.
+The settings are `jobs.maxMinutes` and `heavy.deadlineSeconds` ([config.md](config.md)).

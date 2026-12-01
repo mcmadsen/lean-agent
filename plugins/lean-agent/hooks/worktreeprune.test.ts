@@ -4,6 +4,7 @@ import { threadTool } from './delivery'
 import { check } from './doctor'
 import { clearHeavyCache } from './heavy'
 import { recordHumanPrompt } from './humanprompts'
+import { doJob } from './jobfake'
 import { analyseWorktrees, asksPrune, gbText, prFrom, pruneConfirm, pruneConfig, pruneDryRun, pruneInfoRow, pruneWorktreesFix, worktreesStep } from './worktreeprune'
 import { closedOwnerRows } from './worktreereg'
 
@@ -386,6 +387,7 @@ test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor
 test('check carries the row as a note (grey info line), never a FIX', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' } })
   w.h.files.set('/plug/opener/open-desk.sh', 'x')
+  await doJob(w.h, 'worktrees', { forge: false }) // (1.0.41: the check shows the rows of the last background analysis)
   const rows = await check(w.h.host, '/plug', { heavy: true })
   const mine = rows.filter(r => /safe to prune/.test(r))
   expect(mine).toHaveLength(1)

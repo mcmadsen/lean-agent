@@ -1,6 +1,7 @@
 // Projects: ~/.lean-agent/projects.json (carried over from 0.45; guard.ts and githooks.ts read it) plus the learned rules
 // in ~/.lean-agent/<project>/ (learn.json). The desk lists them and adds, removes (unregisters only) or flips private.
 import { homeDir, leanDir, readJson, realPath, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { slugOk } from './rules'
 import type { Learn } from './rules'
@@ -97,12 +98,8 @@ export const privateHidden = async (h: Host, home: string) => (await readJson<Re
 
 async function threadsOf(h: Host, home: string): Promise<Thread[]> {
   const out: Thread[] = []
-  let ents: { name: string }[] = []
-  try {
-    ents = await h.fs.list(threadsDir(home))
-  } catch {
-    return out
-  }
+  // (both callers count the threads that are not closed: the live index, threadidx.ts; a small desk without an index is listed as before)
+  const ents = await liveNames(h, home)
   for (const e of ents) {
     if (!/^t\d+$/.test(e.name)) continue
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)

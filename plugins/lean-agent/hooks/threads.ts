@@ -5,6 +5,7 @@ import type { Restart } from './restartmodel'
 import { deskPush } from './push'
 import type { PrInput } from './push'
 import { appendJsonl, atomicWrite, homeDir, leanDir, mkdirp, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
+import { closedCount, liveNames, markThread } from './threadidx'
 import type { Host } from './state'
 import { deskState, goalsLocked, unconsumed, wakeMark } from './delivery'
 import type { DeskRec } from './delivery'
@@ -174,6 +175,20 @@ function agents(h: Host, timeoutMs?: number): Promise<AgentRow[] | null> {
   if (!agentsFlight) agentsFlight = listOnce(h, timeoutMs ?? AGENTS_MS).finally(() => { agentsFlight = null })
   return agentsFlight
 }
+// For the desk's TIMERS (1.0.41): the listing shared for 10 s, so a dozen 10-60 s ticks that each want the running sessions spawn `claude agents` once per 10 s in all (it takes about 2 s
+// on a desk with many sessions), and none when nothing needs it. A caller that acts on the answer right away (a stop, a restart) asks `listAgents`, always fresh.
+export const AGENTS_FRESH_MS = 10_000
+let agentsMemo: { at: number; rows: AgentRow[] | null } | null = null
+export const resetAgentsMemo = (): void => {
+  agentsMemo = null
+}
+export async function listAgentsCached(h: Host): Promise<AgentRow[] | null> {
+  const now = Number(await h.clock.now())
+  if (agentsMemo && now >= agentsMemo.at && now - agentsMemo.at < AGENTS_FRESH_MS) return agentsMemo.rows
+  const rows = await agents(h)
+  agentsMemo = { at: now, rows }
+  return rows
+}
 async function listOnce(h: Host, timeoutMs: number): Promise<AgentRow[] | null> {
   const r = await h.process.run(['claude', 'agents', '--json', '--all'], { timeoutMs }) // (a hung service is a failed listing)
   if (r.exitCode !== 0) return null
@@ -319,6 +334,7 @@ async function save(h: Host, home: string, t: Thread): Promise<void> {
   const ids = [...(Array.isArray(disk?.sids) ? disk!.sids : []), ...(t.sids ?? [])].filter((x): x is string => typeof x === 'string')
   const running = disk?.running && typeof disk.running === 'object' ? { running: disk.running as Thread['running'] } : {}
   await writeJson(h, file, { ...t, ...running, ...(ids.length ? { sids: [...new Set(ids)].slice(-20) } : {}) })
+  await markThread(h, home, t.id, t.state) // (threadidx.ts: the index of the live threads the timers walk)
 }
 // `budget tN weekly 97` / `limit tN weekly 97` / `weekly off` (weeklycap.ts): the thread is wrapped up when the 7-day window reaches that percent
 async function weeklyUntilReply(h: Host, home: string, t: Thread, id: string, wk: NonNullable<ReturnType<typeof parseWeekly>>): Promise<Out> {
@@ -926,10 +942,11 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
   let closedN = 0
   let ents: { name: string }[] = []
   try {
-    ents = await h.fs.list(threadsDir(home))
+    ents = scope === 'open' ? await liveNames(h, home) : await h.fs.list(threadsDir(home)) // (the plain list walks the live threads; closed / all is the user's own ask and lists every folder)
   } catch {
     /* none */
   }
+  const closedKnown = scope === 'open' ? await closedCount(h, home) : undefined
   for (const e of ents.filter(x => ID.test(x.name)).sort((a, b) => Number(a.name.slice(1)) - Number(b.name.slice(1)))) {
     const t = await load(h, home, e.name)
     if (!t) continue
@@ -983,7 +1000,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
   const nd = (nv?.dismissed.length ?? 0) + (nv?.dismissedNotices.length ?? 0)
   const need = nv && (nv.needs.length || nd) ? `\nNeeds you: ${nv.needs.length}${nd ? ` (${nd} dismissed, hidden until a newer one arrives)` : ''}` : ''
   const head = await throttleLine(h).catch(() => '') // "5h window 74%: throttled above 70%: ..." (throttle.ts); '' when the window is not measured
-  const closedLine = scope === 'open' && closedN ? `\n${closedN} closed (list closed)` : ''
+  const closedLine = scope === 'open' && (closedKnown ?? closedN) ? `\n${closedKnown ?? closedN} closed (list closed)` : ''
   return { ok: true, text: (head ? `${head}\n` : '') + text + need + closedLine, data: out }
 }
 

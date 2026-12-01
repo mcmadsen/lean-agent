@@ -15,7 +15,7 @@ against this copy, and what `/lean-agent-setup` checks (desk folder, trust, open
 | `LOGIN` | the Claude login expired or is gone: the mod's flag check cannot answer, so its hooks module is not loaded | `claude auth login`, then send one more message (the module loads at a turn start) |
 | `PLUGIN-OLD` | the session loaded another lean-agent version than the installed one, or the installed one is older than this copy | `claude plugin update lean-agent`, then open the desk again |
 | `MOD-CRASHED` | the mod's own error log (`~/.lean-agent/logs/mod-errors.jsonl`) or its heartbeat holds errors for THIS session: a hook, a render or a timer threw (the mod caught it, wrote it down and went on) | type `/reload-plugins --force`; send `~/.lean-agent/logs/mod-errors.jsonl` with your feedback (it holds no file contents) |
-| `MOD-SLOW` | a hook ran 10 s or longer, or five ran over 2 s (a lean_* tool that ran long, a tool call and a compaction do not count) | the same step |
+| `MOD-SLOW` | a step of the mod ran 10 s or longer, or five ran over 2 s (a thread's lean_* tool that ran long, a tool call and a compaction do not count; a desk tool such as `lean_doctor` does from 10 s). The verdict NAMES the culprits: "a lean-agent step ran for 927 s: lean_doctor worktrees ... the worst: lean_doctor worktrees 927 s at 14:02; timer 10s #10 (first-turn watch) 369 x 2.1 s" | for a heavy step: ask the desk "show the worktrees" (a background job answers at once), then "show job"; for a timer: `/reload-plugins --force` and send `~/.lean-agent/logs/mod-errors.jsonl` |
 | `MOD-BUSY` | `~/.lean-agent/logs/startup.json` shows, for THIS session, a start phase or an event-loop gap over 5 s: the mod was blocked ("the mod was blocked for 51 s at 13:31: its event loop did not answer; 44 worktrees are registered"); a busy mod cannot answer the app's own calls (the app reconciles the MCP tool servers when it warms a session) and may be dropped | type `/reload-plugins --force`; send `~/.lean-agent/logs/startup.json` with your feedback; `show the worktrees` when many are registered |
 | `MOD-UNLOADED` | a heartbeat exists for this session, is older than 3 minutes, and the session is in use: the mod ran here and then stopped without the session ending (Claude Code turned the hooks module off in this process: its own flag check or the login) | `claude auth status`; type `/reload-plugins --force`; if the tools do not come back, send one more message; only then open a new session in `~/lean-agent-desk` (the handover is ready, or the desk record names a session) |
 | `MOD-NEVER-LOADED` | no heartbeat file for this session although the plugin is installed and enabled, in a desk or thread folder | look for the `hooks module not loaded` line at the top of the session; type `/reload-plugins --force`; one more message; a new session last |
@@ -73,6 +73,52 @@ at most 40 per call, 5 s each), `fix` did the same without a bound (`worktreereg
 Not on the registry and left as they are: `push.ts` and `reviewtool.ts` ask git about ONE thread's own worktrees when that thread pushes or reviews; `denial.ts`, `selfedit.ts`,
 `deliver.ts` and `preflight.ts` only read `worktrees.json`. Session start, each hook kind, the tool registration and the pane run no git and no `du` for the registry:
 `hooks/startup.test.ts` proves it with 44 entries whose git answers after 2 s.
+
+## Heavy work never runs in the desk
+
+1.0.41: the desk's mod does only milliseconds of work per hook, tool call and timer. The worktree analysis, a prune, the cleanup, the selftest, the feedback export and the live-thread index run as
+**background jobs** (a detached node process, low priority, one at a time): the desk call answers at once ("started j1 ... ask: show job j1"). What each hook, tool action and timer is allowed to
+do is a table with a spec that fails when a handler exceeds it: [timers.md](timers.md); the jobs themselves: [jobs.md](jobs.md).
+
+## Look at the worktrees without the mod (safe terminal commands)
+
+When the desk is stalled or its tools are gone, these commands only READ. Nothing here deletes, moves or prunes anything; deleting is a separate decision (the desk's "prune the worktrees"
+after you typed it). `du` over a huge tree can take minutes: run it in a second terminal, it does no harm.
+
+How big is each worktree folder, biggest first, and the total:
+
+```sh
+du -sk ~/.lean-agent/worktrees/*/* 2>/dev/null | sort -rn | head -50
+du -sh ~/.lean-agent/worktrees
+```
+
+Which worktrees git knows for a repository, and which it would drop (a dry run: it removes nothing):
+
+```sh
+git -C <repo> worktree list
+git -C <repo> worktree prune --dry-run -v
+```
+
+Folders under a worktrees directory that git does NOT list (orphans; read-only: `git worktree list`, `grep`, `printf`). Tested with `sh` (dash):
+
+```sh
+repo=<the project's main checkout>
+dir=$HOME/.lean-agent/worktrees/<project>
+listed=$(git -C "$repo" worktree list --porcelain | grep '^worktree ' | cut -c10-)
+for d in "$dir"/*/; do
+  d=${d%/}
+  [ -d "$d" ] || continue
+  if printf '%s\n' "$listed" | grep -Fxq "$d"; then :; else printf 'not listed by git: %s\n' "$d"; fi
+done
+```
+
+What a lean-agent job or hook is doing (a job is a node process named `job.mjs`; its progress and log are plain files):
+
+```sh
+ps -eo pid,etime,args | grep job.mjs
+tail ~/.lean-agent/jobs/*.log
+cat ~/.lean-agent/jobs/current.json
+```
 
 ## Heavy work is bounded
 

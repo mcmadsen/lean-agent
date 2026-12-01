@@ -4,6 +4,7 @@
 // queued messages, branch and worktree), never a resume of the old conversation. A thread that reported done but is still working
 // (a final step) is left alone until it is idle; blocked, question and progress reports never finish a session.
 import { homeDir, readJson, readJsonl, threadsDir } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { deskState } from './delivery'
 import type { DeskRec } from './delivery'
@@ -40,7 +41,7 @@ export async function sweepFinished(h: Host, run: (id: string) => Promise<{ ok: 
     const did: string[] = []
     let ents: { name: string }[] = []
     try {
-      ents = await h.fs.list(threadsDir(home))
+      ents = await liveNames(h, home)
     } catch {
       return did
     }

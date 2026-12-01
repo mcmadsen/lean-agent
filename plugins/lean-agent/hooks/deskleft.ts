@@ -7,6 +7,7 @@
 //   held     replies held in their send window (sendhold.ts) that the desk's timer never released
 // The restart itself is the existing action: the desk's `lean_thread restart <tN>` (a fresh session from the handover), said once in the notice.
 import { homeDir, readJson, threadsDir } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { checkpointFile } from './checkpoint'
 import { markerFile } from './autorestart'
@@ -20,7 +21,7 @@ export async function leftUndone(h: Host): Promise<Left> {
   const home = await homeDir(h)
   const now = await h.clock.now()
   const threads: string[] = []
-  const ids = (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])).map(e => e.name).filter(n => /^t\d+$/.test(n))
+  const ids = (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n))
   for (const id of ids.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))) {
     const t = await readJson<{ state?: string; sid?: string; finished?: unknown } | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
     if (!t || t.state !== 'open' || t.finished || typeof t.sid !== 'string' || !t.sid) continue

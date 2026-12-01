@@ -17,6 +17,18 @@ import type { AgentRow, Out, Thread } from './threads'
 export const FIRST_TURN_SECONDS = 90
 export const recFile = (home: string, id: string) => `${threadsDir(home)}/${id}/first-turn.json`
 export const seenFile = (home: string, id: string) => `${threadsDir(home)}/${id}/first-turn-seen.json`
+// The watch index (1.0.41): the ids that have a first-turn record, one small file. The 10-second tick used to list EVERY thread folder and read each one's record (a desk with
+// hundreds of thread folders spent 2.1 s per tick, 369 times in a session); now it reads this file only and returns at once when it is empty.
+export const watchFile = (home: string) => `${leanDir(home)}/first-turn-watch.json`
+async function readWatch(h: Host, home: string): Promise<string[]> {
+  const v = await readJson<{ ids?: unknown } | null>(h, watchFile(home), null)
+  return Array.isArray(v?.ids) ? (v!.ids as unknown[]).filter((x): x is string => typeof x === 'string' && /^t\d+$/.test(x)) : []
+}
+async function setWatch(h: Host, home: string, id: string, on: boolean): Promise<void> {
+  const ids = await readWatch(h, home)
+  if (ids.includes(id) === on) return
+  await writeJson(h, watchFile(home), { ids: on ? [...ids, id] : ids.filter(x => x !== id) })
+}
 export type FirstRec = { sid: string; at: number; text: string; why: string; kicked?: number; alerted?: number }
 
 export async function firstTurnSeconds(h: Host, home: string): Promise<number> {
@@ -31,6 +43,7 @@ export async function noteFirstTurn(h: Host, id: string, o: { sid: string; text:
     if (!o.sid) return
     const home = await homeDir(h)
     await writeJson(h, recFile(home, id), { sid: o.sid, at: await h.clock.now(), text: o.text.slice(0, 600), why: o.why } satisfies FirstRec)
+    await setWatch(h, home, id, true)
   } catch {
     /* a missing record is no watch, never a failed restart */
   }
@@ -71,10 +84,18 @@ async function tickOnce(h: Host, deps: FirstDeps): Promise<FirstNotice[]> {
   const out: FirstNotice[] = []
   let rows: AgentRow[] | null | undefined
   const secs = await firstTurnSeconds(h, home)
-  for (const id of (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])).map(e => e.name).filter(n => /^t\d+$/.test(n))) {
+  const watch = await readWatch(h, home) // (the index: no listing of the thread folders, no read of a thread that has no record)
+  if (!watch.length) return out
+  for (const id of watch) {
     const rec = await readJson<Partial<FirstRec> | null>(h, recFile(home, id), null)
-    if (!rec || typeof rec.sid !== 'string' || !rec.sid || typeof rec.at !== 'number') continue
-    const drop = () => writeJson(h, recFile(home, id), {})
+    if (!rec || typeof rec.sid !== 'string' || !rec.sid || typeof rec.at !== 'number') {
+      await setWatch(h, home, id, false)
+      continue
+    }
+    const drop = async () => {
+      await writeJson(h, recFile(home, id), {})
+      await setWatch(h, home, id, false)
+    }
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
     const now = await h.clock.now()
     if (!t || t.state !== 'open' || t.sid !== rec.sid || t.finished) {
@@ -88,7 +109,11 @@ async function tickOnce(h: Host, deps: FirstDeps): Promise<FirstNotice[]> {
       await setNotice(h, `firstturn-${id}`, null).catch(() => undefined)
       continue
     }
-    if (rec.alerted || now - (rec.kicked ?? rec.at) < secs * 1000) continue
+    if (rec.alerted) {
+      await setWatch(h, home, id, false) // (one kick and one alert per restart: nothing more to watch)
+      continue
+    }
+    if (now - (rec.kicked ?? rec.at) < secs * 1000) continue
     rows ??= await deps.agents()
     if (!rows) continue // no listing: nothing is claimed
     const row = rows.find(a => a.sid === rec.sid)

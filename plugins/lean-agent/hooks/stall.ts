@@ -7,6 +7,7 @@
 // while the stall lasts (stallLines), and, when `threads.stallRestart` is true (default false), restarts the thread by script through the same
 // stop + fresh session path as the automatic restart at the context limit (leanThread action stall-restart, force) and says so.
 import { homeDir, readJson, readJsonl, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { deskState, unconsumed } from './delivery'
 import type { DeskRec } from './delivery'
@@ -52,7 +53,7 @@ export async function stallTick(h: Host, deps: StallDeps): Promise<StallNotice[]
 
 async function tickOnce(h: Host, deps: StallDeps): Promise<StallNotice[]> {
   const home = await homeDir(h)
-  const ents = await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])
+  const ents = await liveNames(h, home)
   const ids = ents.map(e => e.name).filter(n => /^t\d+$/.test(n))
   const cfg = await stallConfig(h, home)
   const stuckMinutes = (await threadsConfig(h, home)).stuckMinutes

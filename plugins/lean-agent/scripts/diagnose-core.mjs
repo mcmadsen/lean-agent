@@ -9,6 +9,7 @@ export const VERDICTS = ['OLD-DESK', 'PLUGIN-DISABLED', 'LOGIN', 'PLUGIN-OLD', '
 export const RELOAD = '/reload-plugins --force' // a Claude Code command the user types; it brought the mod back for a user (it is not in the plugin reference: docs/desk-tools-missing.md)
 export const STALE_MS = 3 * 60_000 // a heartbeat older than this, in a session that is in use, says the mod stopped
 export const SLOW_VERDICT_MS = 10_000 // a hook this slow (or five slow ones) is MOD-SLOW
+const DESK_TOOLS = ['lean_doctor', 'lean_thread', 'lean_config', 'lean_memory'] // a slow call of one of these is a stalled desk (hooks/boundary.tsx counts the same)
 export const BUSY_MS = 5_000 // a start phase or an event-loop gap this long (hooks/startup.ts) is MOD-BUSY
 export const DESK_LABEL = 'com.lean-agent.desk' // the macOS launch agent (doctor.ts DESK_LABEL)
 const SID = /^[A-Za-z0-9][A-Za-z0-9_-]{5,79}$/ // a session id (a uuid): a placeholder the skill did not fill in is not one
@@ -28,6 +29,33 @@ const json = text => {
 const pad = n => String(n).padStart(2, '0')
 export const hhmm = ms => (typeof ms === 'number' && ms > 0 ? `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}` : '')
 const flat = (s, n = 120) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+// the slow records of the session grouped by what ran (`what`, else `event`): the top 3 by max time then by total time
+const culpritsOf = rows => {
+  const by = new Map()
+  for (const r of rows) {
+    const k = flat(r.what || r.event, 60)
+    const ms = Number(r.ms) || 0
+    const c = by.get(k) ?? { what: k, n: 0, totalMs: 0, maxMs: 0, maxAt: 0 }
+    c.n++
+    c.totalMs += ms
+    if (ms >= c.maxMs) [c.maxMs, c.maxAt] = [ms, Number(r.ts) || 0]
+    by.set(k, c)
+  }
+  const all = [...by.values()]
+  const out = []
+  for (const c of [...all.sort((a, b) => b.maxMs - a.maxMs).slice(0, 3), ...all.sort((a, b) => b.totalMs - a.totalMs).slice(0, 3)]) if (!out.includes(c)) out.push(c)
+  return out.slice(0, 3)
+}
+const sec = ms => Math.round(ms / 100) / 10
+const nice = w => w.replace(/ = (.+)$/, ' ($1)') // 'timer 10s #10 = first-turn watch' -> 'timer 10s #10 (first-turn watch)'
+const culpritText = c => (c.n > 1 ? `${nice(c.what)} ${c.n} x ${sec(c.totalMs / c.n)} s` : `${nice(c.what)} ${sec(c.maxMs)} s${hhmm(c.maxAt) ? ` at ${hhmm(c.maxAt)}` : ''}`)
+const HEAVY = /worktrees|prune-worktrees|cleanup|selftest|export|check/i
+const slowNext = what =>
+  /^timer /i.test(what)
+    ? `a desk timer is slow: type ${RELOAD} in this session and send ~/.lean-agent/logs/mod-errors.jsonl with your feedback`
+    : HEAVY.test(what)
+      ? `run the worktree analysis as a job: ask the desk "show the worktrees" (it starts a job and answers at once), then "show job". If it still stalls, type ${RELOAD} in this session`
+      : `type ${RELOAD} in this session`
 const firstLine = s => flat(String(s ?? '').split('\n').find(l => l.trim()) ?? '', 160)
 const shortId = s => String(s).slice(0, 8)
 export function compareVersions(a, b) {
@@ -100,13 +128,15 @@ export function collect(ctx) {
       if (r && typeof r === 'object' && r.sid === sid.id) logRows.push(r)
     }
   const errs = logRows.filter(r => r.kind === 'error')
-  const slows = logRows.filter(r => r.kind === 'slow' && !r.tool && !/^(tool\.call|session\.compact|command\.run)/.test(String(r.event)))
+  // (a DESK tool (lean_doctor, lean_thread, lean_config, lean_memory) counts when it held the desk for 10 s or more: since 1.0.41 none runs a heavy step itself, it starts a job; a thread's lean_run / lean_review may run long on purpose)
+  const slows = logRows.filter(r => r.kind === 'slow' && (r.tool ? DESK_TOOLS.includes(String(r.tool)) && (Number(r.ms) || 0) >= SLOW_VERDICT_MS : !/^(tool\.call|session\.compact|command\.run)/.test(String(r.event))))
   const lastErr = errs.at(-1)
   f.modLog = {
     errors: Math.max(errs.length, f.heartbeat?.errors ?? 0),
     last: lastErr ? { ts: Number(lastErr.ts) || 0, event: flat(lastErr.event, 60), message: flat(lastErr.message, 160) } : null,
     slow: Math.max(slows.length, f.heartbeat?.slow.n ?? 0),
     slowestMs: Math.max(0, ...slows.map(r => Number(r.ms) || 0), f.heartbeat?.slow.maxMs ?? 0),
+    culprits: culpritsOf(slows),
     slowLast: slows.at(-1) ? `${flat(slows.at(-1).event, 40)} ${Math.round((Number(slows.at(-1).ms) || 0) / 100) / 10} s` : f.heartbeat?.slow.last ?? '',
   }
   // how long the mod's start took and the longest gap of its event loop (hooks/startup.ts: logs/startup.json, the last 20 sessions)
@@ -258,7 +288,9 @@ export function decide(f) {
     if (m.slowestMs >= SLOW_VERDICT_MS || m.slow >= 5)
       return {
         verdict: 'MOD-SLOW',
-        text: `a lean-agent hook ran for ${Math.round(m.slowestMs / 100) / 10} s (${m.slow} slow hook${m.slow === 1 ? '' : 's'} in this session${m.slowLast ? `, the last: ${m.slowLast}` : ''}): a hook that long can stall ${where}'s tools and pane. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
+        text: m.culprits?.length
+          ? `a lean-agent step ran for ${sec(m.slowestMs)} s: ${nice(m.culprits[0].what)}. ${m.slow} slow step${m.slow === 1 ? '' : 's'} in this session; the worst: ${m.culprits.map(culpritText).join('; ')}: a step that long can stall ${where}'s tools and pane. Next: ${slowNext(m.culprits[0].what)}; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`
+          : `a lean-agent step ran for ${sec(m.slowestMs)} s (${m.slow} slow step${m.slow === 1 ? '' : 's'} in this session${m.slowLast ? `, the last: ${m.slowLast}` : ''}): a step that long can stall ${where}'s tools and pane. Next: type ${RELOAD} in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`,
       }
     const b = f.startup
     if (b && (b.loopGapMs > BUSY_MS || (b.phase && b.phase.ms > BUSY_MS))) {

@@ -158,7 +158,7 @@ test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thre
   const totals = await threadTotals(h.host)
   expect(totals.t1).toBe(3_000_000) // never the desk's 50M, never t2's
   expect(totals.t2).toBe(5 * (4000 + 1000) + 2000) // its own requests and its subagent's: 27k
-  expect(totals.t3).toBe(0) // just started: nothing
+  expect(totals.t3 ?? 0).toBe(0) // just started: nothing (1.0.41: a thread with no usage row has no entry: the figure is read only for the threads that have usage)
   expect(totals.t2!).toBeLessThan(100_000) // a thread started minutes ago cannot exceed what it used
   // the budgets read the same numbers: a 1M soft budget flags t1 only; t2 and t3 are far under, whatever the desk used
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 1_000_000, hardTokens: 2_000_000 } }))

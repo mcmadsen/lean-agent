@@ -17,6 +17,7 @@
 // Config: threads.autoContinue (default true; false = no 'next' / 'todo' / 'remind' continues), threads.continueSeconds (default 20), threads.keepGoing (default true). Every check is repeated when the tick acts:
 // only an OPEN thread whose session is the recorded one (never parked, closed, finished) is continued.
 import { appendJsonl, homeDir, readJson, readJsonl, threadsDir, writeJson, leanDir } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { deskState } from './delivery'
 import type { DeskRec } from './delivery'
@@ -219,7 +220,7 @@ export async function continueTick(h: Host, deps: ContinueDeps): Promise<Continu
 
 async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> {
   const home = await homeDir(h)
-  const ids = (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])).map(e => e.name).filter(n => /^t\d+$/.test(n))
+  const ids = (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n))
   const cfg = await continueConfig(h, home)
   const out: ContinueNotice[] = []
   let rows: AgentRow[] | null | undefined

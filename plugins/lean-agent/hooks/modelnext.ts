@@ -4,6 +4,7 @@
 //   IDLE_MS, at most one try per 10 minutes. `restart tN` applies it at once (a fresh session reads the stored change: threads.ts withPending).
 // Nothing here calls a model. A session that is gone needs nothing from the tick: its next start reads the stored change.
 import { threadsDir, readJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { liveOf } from './threadstate'
 import type { AgentRow, Thread } from './threads'
@@ -25,7 +26,7 @@ export function pendingChange(t: Pick<Thread, 'model' | 'effort' | 'nextModel' |
 
 export async function modelChangeTick(h: Host, home: string, deps: ModelDeps): Promise<ModelNotice[]> {
   const out: ModelNotice[] = []
-  const ents = await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])
+  const ents = await liveNames(h, home)
   let rows: AgentRow[] | null | undefined
   for (const id of ents.map(e => e.name).filter(n => /^t\d+$/.test(n))) {
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)

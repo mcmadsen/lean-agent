@@ -299,15 +299,32 @@ test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session:
   expect(diagnose(ctx(world({ files: { [LOGF]: log } }))).lines.join('\n')).toContain("2 errors in the mod's log (last: ui.render: Cannot read properties of undefined)")
 })
 
-test('MOD-SLOW: a hook of 10 s or five slow ones; a lean_* tool that ran long (a doctor, a test run) and a tool call do not count; errors beat it', () => {
+test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran long (a test run) and a tool call do not count (a desk tool from 10 s does); errors beat it', () => {
   const slow = slowLine(SID, 'prompt.submit', 14_000)
-  expect(first(world({ files: { [LOGF]: slow } }))).toMatch(/^MOD-SLOW: a lean-agent hook ran for 14 s \(1 slow hook in this session, the last: prompt\.submit 14 s\)/)
+  expect(first(world({ files: { [LOGF]: slow } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 14 s: prompt\.submit\. 1 slow step in this session; the worst: prompt\.submit 14 s at /)
   expect(first(world({ files: { [LOGF]: slow } }))).toContain('type /reload-plugins --force in this session')
-  expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(5) } }))).toMatch(/^MOD-SLOW: a lean-agent hook ran for 3 s \(5 slow hooks/)
+  expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(5) } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 3 s: turn\.complete\. 5 slow steps/)
   expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(4) } }))).toMatch(/^NO-CAUSE-FOUND/)
-  expect(first(world({ files: { [LOGF]: JSON.stringify({ ts: NOW, kind: 'slow', sid: SID, event: 'tool.call:lean_doctor', tool: 'lean_doctor', ms: 40_000 }) + '\n' + slowLine(SID, 'tool.call:Bash', 90_000) } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [LOGF]: JSON.stringify({ ts: NOW, kind: 'slow', sid: SID, event: 'tool.call:lean_run', tool: 'lean_run', ms: 40_000 }) + '\n' + slowLine(SID, 'tool.call:Bash', 90_000) } }))).toMatch(/^NO-CAUSE-FOUND/)
   expect(first(world({ files: { [LOGF]: slow + errLine(SID, 'a', 'b') } }))).toMatch(/^MOD-CRASHED/)
-  expect(first(world({ files: { [HB]: beatFile(NOW - 30_000, { slow: { n: 2, maxMs: 12_000, last: 'turn.start 12 s' } }) } }))).toMatch(/^MOD-SLOW: a lean-agent hook ran for 12 s/)
+  expect(first(world({ files: { [HB]: beatFile(NOW - 30_000, { slow: { n: 2, maxMs: 12_000, last: 'turn.start 12 s' } }) } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 12 s/)
+})
+
+// 1.0.41: the verdict names WHAT ran (the incident: "a hook ran for 927 s ... the last: timer 10s #10 2.1 s" named no culprit)
+test('MOD-SLOW names the culprits: the worst step first, then the top three by max and by total, with the specific next step for a heavy step', () => {
+  const row = (event: string, what: string, ms: number, ts: number, tool = '') => JSON.stringify({ ts, kind: 'slow', sid: SID, event, what, ms, ...(tool ? { tool } : {}), version: '1.0.40' }) + '\n'
+  const log = row('tool.call:lean_doctor', 'lean_doctor worktrees', 927_000, NOW - 3_600_000, 'lean_doctor') + row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(369) + row('timer 60s #19', 'timer 60s #19 = budget parks', 3_000, NOW - 120_000).repeat(2)
+  const lines = diagnose(ctx(world({ files: { [LOGF]: log } }))).lines
+  expect(lines[0]).toMatch(/^MOD-SLOW: a lean-agent step ran for 927 s: lean_doctor worktrees\. 372 slow steps in this session; the worst: lean_doctor worktrees 927 s at \d\d:\d\d; /)
+  expect(lines[0]).toContain('timer 10s #10 (first-turn watch) 369 x 2.1 s')
+  expect(lines[0]).toContain('timer 60s #19 (budget parks) 2 x 3 s')
+  expect(lines[0]).toContain('run the worktree analysis as a job: ask the desk "show the worktrees"')
+  // a timer is the culprit: the advice is about timers, not about a job
+  const timers = diagnose(ctx(world({ files: { [LOGF]: row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(6) } }))).lines[0]!
+  expect(timers).toMatch(/^MOD-SLOW: a lean-agent step ran for 2\.1 s: timer 10s #10 \(first-turn watch\)\. 6 slow steps/)
+  expect(timers).toContain('a desk timer is slow')
+  // a desk tool under 10 s, and a thread's lean_run of any length, do not count
+  expect(first(world({ files: { [LOGF]: row('tool.call:lean_doctor', 'lean_doctor check', 9_000, NOW - 1000, 'lean_doctor') + row('tool.call:lean_run', 'lean_run', 400_000, NOW - 1000, 'lean_run') } }))).toMatch(/^NO-CAUSE-FOUND/)
 })
 
 const STARTUP = `${HOME}/.lean-agent/logs/startup.json`

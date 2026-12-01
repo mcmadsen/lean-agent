@@ -12,7 +12,7 @@
 // `from`. A worktree of a thread that is open, parked or closing is never taken over: the refusal names the owner and its state.
 import { homeDir, leanDir, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
-import { ANALYSE_CAP, GIT_MS } from './heavy'
+import { ANALYSE_CAP, GIT_MS, deadlineAt } from './heavy'
 
 export type WtEntry = { path?: unknown; repo?: unknown; branch?: unknown; thread?: unknown; shared?: unknown; adopted?: unknown; from?: unknown }
 export const registryFile = (home: string) => `${leanDir(home)}/worktrees.json`
@@ -207,7 +207,7 @@ export async function staleEntries(h: Host): Promise<Stale[]> {
   return (await staleEntriesCapped(h, Infinity)).stale
 }
 // the doctor's look: at most `cap` entries are asked of git (a folder that is gone costs none); `more` = the entries not looked at
-export async function staleEntriesCapped(h: Host, cap: number, ms?: number): Promise<{ stale: Stale[]; more: number }> {
+export async function staleEntriesCapped(h: Host, cap: number, ms?: number, deadlineMs?: number): Promise<{ stale: Stale[]; more: number }> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)
   const out: Stale[] = []
@@ -216,7 +216,7 @@ export async function staleEntriesCapped(h: Host, cap: number, ms?: number): Pro
   for (const [key, e] of Object.entries(reg)) {
     if (!e || typeof e !== 'object' || !abs(e.path)) out.push({ key, path: '', why: 'no usable path' })
     else if (!(await h.fs.exists(e.path).catch(() => false))) out.push({ key, path: e.path, why: 'the folder is gone' })
-    else if (asked >= cap) more++
+    else if (asked >= cap || (deadlineMs !== undefined && Date.now() > deadlineMs)) more++ // (past the cap or the overall deadline: counted, not asked)
     else {
       asked++
       const st = await worktreeState(h, e.path, ms)
@@ -231,7 +231,7 @@ export async function staleEntriesCapped(h: Host, cap: number, ms?: number): Pro
 export const pruneStale = (h: Host): Promise<Stale[]> =>
   serial(async () => {
     const home = await homeDir(h)
-    const stale = (await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS)).stale // (an explicit fix: at most 40 entries are asked of git per run, 5 s each; run fix again for the rest)
+    const stale = (await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS, await deadlineAt(h))).stale // (an explicit fix: at most 40 entries are asked of git per run, 5 s each, 20 s in all; run fix again for the rest)
     if (!stale.length) return []
     const { reg, damaged } = await readRegistry(h, home)
     if (damaged) return []

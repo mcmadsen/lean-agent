@@ -16,7 +16,7 @@ import { deskState } from './delivery'
 import { isRetiredNow } from './deskauto'
 import { homeDir, readJson, writeJson } from './state'
 import type { Host } from './state'
-import { loadView } from './view'
+import { loadViewCached } from './view'
 import type { View } from './view'
 
 export type NotifyCfg = { toast: boolean; sound: boolean }
@@ -49,7 +49,7 @@ export async function notifyTick(h: Host, toast: (text: string) => void, view?: 
     if (isRetiredNow()) return [] // a newer desk took over (deskauto.ts): its toasts and its seen-list are the newer desk's
     const home = await homeDir(h)
     const cfg = await notifyConfig(h)
-    const v = view ?? (await loadView(h))
+    const v = view ?? (await loadViewCached(h))
     const events = [...eventsOf(v), ...(await budgetEvents(h))] // (the budget alerts of today: budgetalert.ts)
     const file = await readJson<{ keys?: unknown } | null>(h, seenFile(home), null)
     const first = !file

@@ -3,6 +3,8 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'
+import { doJob } from './jobfake'
+import { staleEntriesCapped } from './worktreereg'
 import { recordHumanPrompt } from './humanprompts'
 import { ANALYSE_CAP, DU_MS, GIT_MS, clearHeavyCache } from './heavy'
 import { analyseWorktrees, pruneDryRun, pruneInfoRow, pruneWorktreesFix, worktreesStep } from './worktreeprune'
@@ -115,29 +117,32 @@ test('a second analysis within 5 minutes uses the cache (only the worktree list 
   expect(w.counts.get('status')).toBe(3 * ANALYSE_CAP)
 })
 
-test('the pane\'s refresh (check without heavy) runs no git, du or claude at all; a heavy check does, once per 5 minutes, and the light one then shows its rows', async () => {
+test('the check (light or heavy) runs no git, du or claude at all: it shows the rows of the last background analysis, or says there is none', async () => {
   const w = world(80, { orphans: 3 })
-  const light = await check(w.h.host, '/plug')
-  void light
-  expect(w.heavyCalls().filter(c => c.argv[0] === 'git' || c.argv[0] === 'du').map(c => c.argv.join(' '))).toEqual([]) // (the check's own `claude agents` listing has a timeout and one at a time: threads.ts agents())
-  const before = w.h.calls.length
+  const git = () => w.h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du' || c.argv[0] === 'gh').length
+  expect(await check(w.h.host, '/plug')).not.toContain('safe to prune')
+  const heavy0 = (await check(w.h.host, '/plug', { heavy: true })).join('\n')
+  expect(heavy0).toContain('no worktree analysis yet')
+  expect(git()).toBe(0) // (the check's own `claude agents` listing has a timeout and one at a time: threads.ts agents())
+  await doJob(w.h, 'worktrees', { forge: false }) // what the background job leaves behind
+  const n = git()
+  expect(n).toBeGreaterThan(0) // (the job did the git work, here in-process)
   const heavy = await check(w.h.host, '/plug', { heavy: true })
-  expect(w.h.calls.length).toBeGreaterThan(before)
   expect(heavy.join('\n')).toContain('safe to prune')
-  const n = w.h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du').length
-  await check(w.h.host, '/plug', { heavy: true })
-  expect(w.h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du').length).toBe(n) // the whole group is cached for 5 minutes
-  const after = await check(w.h.host, '/plug') // the pane again: no new git, the kept rows are shown
-  expect(w.h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du').length).toBe(n)
+  const after = await check(w.h.host, '/plug') // the pane's refresh: the same rows, still no git
   expect(after.join('\n')).toContain('safe to prune')
+  expect(git()).toBe(n)
 })
 
-test('the doctor\'s stale-entry and closed-owner looks are capped too (40 git questions per call)', async () => {
+test('the stale-entry look of a fix is capped (40 git questions per call) and has an overall deadline; the background job looks at every entry', async () => {
   const w = world(120)
-  const rows = await check(w.h.host, '/plug', { heavy: true })
-  const rev = w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length
-  expect(rev).toBeLessThanOrEqual(2 * ANALYSE_CAP)
-  expect(rows.join('\n')).toMatch(/registry entries not looked at \(40 are asked of git per call\)/)
+  const some = await staleEntriesCapped(w.h.host, ANALYSE_CAP, GIT_MS)
+  expect(some.more).toBe(120 - ANALYSE_CAP)
+  const asked = w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length
+  expect(asked).toBeLessThanOrEqual(ANALYSE_CAP)
+  const late = await staleEntriesCapped(w.h.host, ANALYSE_CAP, GIT_MS, Date.now() - 1) // the deadline is past: nothing is asked, everything is counted
+  expect(late.more).toBe(120)
+  expect(w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length).toBe(asked)
 })
 
 // ---- orphan folders ------------------------------------------------------------------------------------------------------------------------

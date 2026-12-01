@@ -5,6 +5,7 @@
 //     PARKED by script (threads.ts weekly-park: the wish is spent, nothing resumes it by itself: the user continues it after the reset).
 // What was sent is recorded per thread and per window (<thread>/weekly.json, keyed by the window's reset time), so a restart of the desk repeats nothing and a new window starts clean.
 import { homeDir, readJson, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { cfgNum } from './budgetcfg'
 import { priorityOf } from './throttle'
@@ -19,7 +20,7 @@ export type WeeklyDeps = { thread: (i: { action: string; tN: string; reason?: st
 export const capNudge = (pct: number, cap: number): string => `[lean-agent] The 7-day plan window is at ${Math.round(pct)}% (the user's cap is ${cap}%, window.capWeeklyPct): no new agent or reviewer starts now. Checkpoint at your next boundary (commit or save your work and notes), then report with lean_report: done, or blocked with what is left and the next step.`
 export const untilNudge = (pct: number, until: number): string => `[lean-agent] The 7-day plan window is at ${Math.round(pct)}%: the stop the user set for you (${until}%) is reached. Wrap up now: commit or save your work and notes, start no new agent, and report with lean_report (done, or blocked with what is left and the next step). The mod parks you after your report; the user continues you after the window resets.`
 
-const idsOf = async (h: Host, home: string): Promise<string[]> => (await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])).map(e => e.name).filter(n => /^t\d+$/.test(n)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+const idsOf = async (h: Host, home: string): Promise<string[]> => (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
 
 export async function weeklyTick(h: Host, deps: WeeklyDeps): Promise<string[]> {
   const out: string[] = []

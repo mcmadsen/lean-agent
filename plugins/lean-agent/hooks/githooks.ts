@@ -194,6 +194,18 @@ export async function ensureGitHooks(h: Host): Promise<void> {
   await setNotice(h, 'githooks', null)
 }
 
+// the desk's 10 s sweep: the same check, but at most once a minute (it spawns mkdir and chmod each time); an explicit step (a thread start, doctor) calls ensureGitHooks itself
+let hooksAt = 0
+export const resetGitHooksSoon = (): void => {
+  hooksAt = 0
+}
+export async function ensureGitHooksSoon(h: Host): Promise<void> {
+  const now = Number(await h.clock.now())
+  if (hooksAt > 0 && now >= hooksAt && now - hooksAt < 60_000) return
+  hooksAt = now
+  await ensureGitHooks(h)
+}
+
 async function writeGitHooks(h: Host): Promise<void> {
   const home = await homeDir(h)
   const dir = hooksDir(home)

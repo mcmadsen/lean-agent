@@ -7,7 +7,7 @@
 //     top-level sizes once a day, within a 30 s budget), and written to ~/.lean-agent/space.json; the Health card and the doctor read that file and never compute.
 //   - removeOrphan deletes ONE folder: its name is checked, the folder is no symlink, its real path is exactly <worktrees>/<project>/<name> under the real
 //     worktrees folder, and it is still no linked worktree and no registry entry. `rm -rf -- <real path>`; nothing else.
-import { ANALYSE_CAP, DU_MS, fromCache, toCache } from './heavy'
+import { ANALYSE_CAP, DU_MS, SIZE_CUT, fromCache, toCache } from './heavy'
 import { atomicWrite, homeDir, leanDir, readJson, realPath } from './state'
 import type { Host } from './state'
 
@@ -175,7 +175,7 @@ export function orphanLines(scan: OrphanScan, home: string): string[] {
   const kb = scan.orphans.reduce((n, o) => n + (o.kb ?? 0), 0)
   const safe = scan.orphans.filter(o => o.verdict === 'safe-orphan')
   return [
-    ...scan.orphans.map(o => `${o.verdict === 'safe-orphan' ? 'SAFE-ORPHAN ' : 'KEEP-RECENT '} ${short(o.path)}: ${o.why}, ${o.kb === undefined ? 'size unknown' : gb(o.kb)}, ${o.entries}${o.capped ? '+' : ''} entries`),
+    ...scan.orphans.map(o => `${o.verdict === 'safe-orphan' ? 'SAFE-ORPHAN ' : 'KEEP-RECENT '} ${short(o.path)}: ${o.why}, ${o.kb === undefined ? SIZE_CUT : gb(o.kb)}, ${o.entries}${o.capped ? '+' : ''} entries`),
     ...(scan.more ? [`not analysed: ${scan.more} more orphan folders (${ANALYSE_CAP} are analysed per call)`] : []),
     `${scan.orphans.length + scan.more} orphan folder${scan.orphans.length + scan.more === 1 ? '' : 's'}, ${gb(kb)}${scan.more ? ' (of those analysed)' : ''}; ${safe.length} safe to remove (${gb(safe.reduce((n, o) => n + (o.kb ?? 0), 0))})`,
   ]
@@ -203,7 +203,7 @@ export async function removeOrphan(h: Host, o: Orphan, ctx: { listed: ReadonlySe
   if (why) return { ok: false, text: `${label}: not removed (${why})` }
   const r = await h.process.run(['rm', '-rf', '--', real], { timeoutMs: 120_000 }).catch(() => ({ exitCode: 1, stdout: '', stderr: 'rm did not finish' }))
   if (r.exitCode !== 0) return { ok: false, text: `${label}: rm failed (${String(r.stderr ?? '').replace(/\s+/g, ' ').slice(0, 100) || `exit ${r.exitCode}`}); the folder may be partly removed: run it again` }
-  return { ok: true, text: `${label} (${o.kb === undefined ? 'size unknown' : gb(o.kb)})` }
+  return { ok: true, text: `${label} (${o.kb === undefined ? SIZE_CUT : gb(o.kb)})` }
 }
 
 // ---- the size cache --------------------------------------------------------------------------------------------------------------------------

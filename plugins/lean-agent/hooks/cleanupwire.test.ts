@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
+import { doJob, resetJobFake } from './jobfake'
+import { readJob } from '../scripts/bgjob-core.mjs'
 import { check } from './doctor'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
@@ -12,6 +14,7 @@ const every: number[] = []
 async function desk($: any, on: any) {
   resetLocks()
   resetViewCache()
+  resetJobFake()
   every.length = 0
   const h = fakeHost(on)
   h.clock.t = NOW
@@ -42,7 +45,10 @@ test('lean_doctor cleanup is a read-only dry run; cleanup-run refuses without th
   h.files.set(`${L}/work/r1/x`, 'x')
   h.mtimes.set(`${L}/work/r1`, NOW - 40 * DAY)
   h.mtimes.set(`${L}/work/r1/x`, NOW - 40 * DAY)
-  const dry: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'cleanup' } as any)
+  const start: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'cleanup' } as any)
+  expect([start.isError, String(start.result).slice(0, 100)]).toEqual([undefined, expect.stringContaining('started j1: cleanup')]) // 1.0.41: the dry run walks the folders: a background job
+  await doJob(h, 'cleanup', { mode: 'dry' }) // (what the script does)
+  const dry: any = { isError: undefined, result: (await readJob(h.host, '/h', 'j1'))!.result!.text }
   expect([dry.isError, String(dry.result).slice(0, 300)]).toEqual([undefined, expect.stringContaining('cleanup, a DRY RUN')])
   expect(dry.result).toContain('cleanup, a DRY RUN: nothing was removed')
   expect(dry.result).toContain('GO   ~/.lean-agent/work/r1')
@@ -53,7 +59,12 @@ test('lean_doctor cleanup is a read-only dry run; cleanup-run refuses without th
   expect(no.result).toContain('Nothing was removed')
   expect(h.files.has(`${L}/work/r1/x`)).toBe(true)
   await $.prompt.submit({ text: 'cleanup now', origin: { kind: 'composer' } } as any) // the desk records the user's typed words
-  const yes: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'cleanup-run' } as any)
+  h.files.delete('/h/.lean-agent/jobs/j1.json')
+  h.files.delete('/h/.lean-agent/jobs/current.json') // (the dry-run job is over: one job at a time)
+  const go: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'cleanup-run' } as any)
+  expect([go.isError, String(go.result).slice(0, 100)]).toEqual([undefined, expect.stringContaining('started j')])
+  await doJob(h, 'cleanup', { mode: 'run' }, { id: 'j9' })
+  const yes: any = { isError: undefined, result: (await readJob(h.host, '/h', 'j9'))!.result!.text }
   expect([yes.isError, String(yes.result).slice(0, 400)]).toEqual([undefined, expect.stringMatching(/^cleaned /)])
   expect(h.files.has(`${L}/work/r1/x`)).toBe(false)
   expect(JSON.parse(h.files.get(`${L}/cleanup.json`)!)).toMatchObject({ last: { mode: 'now' } })

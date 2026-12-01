@@ -3,6 +3,7 @@
 // refuses what the 1.0.4 explorer skill promises). The mod knows its own version (`running`, set once by register.tsx from
 // pane.tsx VERSION) and compares it with the installed one; a difference is shown (status line, one prompt line, doctor).
 import { homeDir, readJson, threadsDir } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 
 export const running = { version: '' } // the version of this code; '' = unknown (specs, helpers used alone)
@@ -93,7 +94,7 @@ export async function skewedThreads(h: Host, root: string): Promise<{ id: string
   if (!installed) return []
   const dir = threadsDir(await homeDir(h))
   const out: { id: string; run: string; installed: string }[] = []
-  for (const e of await h.fs.list(dir).catch(() => [] as { name: string }[])) {
+  for (const e of await liveNames(h, await homeDir(h))) {
     if (!/^t\d+$/.test(e.name)) continue
     const t = await readJson<{ state?: string; sid?: string; running?: unknown } | null>(h, `${dir}/${e.name}/thread.json`, null)
     // only a thread with a session that can still run: a closed one is never reopened for this, and a parked one has no session (its record is

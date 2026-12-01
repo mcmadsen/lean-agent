@@ -4,6 +4,8 @@ A desk that runs for weeks leaves worktrees behind. One user's `~/.lean-agent` h
 4.8 GB of `work`, a 27 MB `ledger-legacy.jsonl` untouched for weeks. The worktree prune (`lean_doctor worktrees` / `prune-worktrees`, `lean_worktree prune` / `prune-confirm`)
 only looked at worktrees git lists or `worktrees.json` names; the leftovers were invisible. Everything below is read-only until the user types the order.
 
+**1.0.41:** the analysis (git per worktree, the orphan walk, the sizes) is a **background job**, never run inside the desk: "show the worktrees" answers at once ("started j1 ... ask: show job j1") or with a fresh result, and a 448	. that does not answer within 5 s is reported as "too big to measure (cut at 5 s)" (sizes are informational: a verdict never needs them). See [jobs.md](jobs.md); without the mod, [desk-tools-missing.md](desk-tools-missing.md) has read-only terminal commands.
+
 ## Orphan folders
 
 A folder `~/.lean-agent/worktrees/<project>/<name>` is an **orphan** when it is no linked worktree of any repository: it is not in `worktrees.json`, no repository's

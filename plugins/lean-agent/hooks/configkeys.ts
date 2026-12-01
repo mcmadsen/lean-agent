@@ -95,6 +95,8 @@ export const REGISTRY: readonly Entry[] = [
   mk('worktrees.warnGB', 'number', 20, 'threads', 'now', 'worktreespace.ts', 'Size in GB of ~/.lean-agent/worktrees above which the doctor and the Health card show one info line (0 = never).', n(0, { flat: true })),
   // ---- the runtime selftest (selftest.ts, docs/selftest.md) ----
   mk('selftest.auto', 'boolean', true, 'other', 'now', 'selftest.ts', 'Run the runtime selftest once by itself after an update (2 minutes after the first desk start of a new version, desk idle). A failure is one notice. Off: type "run the selftest".', { flat: true }),
+  mk('jobs.maxMinutes', 'number', 15, 'other', 'now', 'bgjob.ts', 'Minutes a background job (worktree analysis, prune, cleanup, selftest, export) may run before it stops itself; what it found stays in its partial results (docs/jobs.md).', n(1, { flat: true })),
+  mk('heavy.deadlineSeconds', 'number', 20, 'other', 'now', 'heavy.ts', 'Seconds a step that still runs in a desk tool call (the stale-entry look of fix, lean_worktree list) may ask git before it reports "partial: N of M".', n(1, { flat: true })),
   mk('selftest.threadProbe', 'boolean', true, 'other', 'now', 'selftest.ts', 'The selftest starts ONE throw-away thread (haiku, low) once per version to prove threads see their MCP servers and connectors. Off: skipped (the only part that costs tokens).', { flat: true }),
   mk('selftest.mcp', 'list', [], 'other', 'now', 'selftest.ts', 'MCP server / connector names the selftest probe checks in a thread besides the ones in the projects\' profiles.', { flat: true }),
   // ---- the automatic cleanup of ~/.lean-agent (cleanup.ts, docs/cleanup.md): days a thing must have been idle before it goes; 0 = never ----

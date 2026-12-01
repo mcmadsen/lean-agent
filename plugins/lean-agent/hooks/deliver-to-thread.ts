@@ -12,6 +12,7 @@
 //   3. WAITING: a thread's question records waiting.json (threadstate.ts); `waiting` is its state word. Over `threads.waitReminderMinutes` (default 15)
 //      the question comes back ONCE as a notice line of the pane, a toast and a line for the desk.
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { wakeMark } from './delivery'
 import { setNotice } from './notices'
@@ -144,7 +145,7 @@ export async function deliveryTick(h: Host, deps: DeliveryDeps): Promise<Deliver
 
 async function tickOnce(h: Host, deps: DeliveryDeps): Promise<DeliveryNotice[]> {
   const home = await homeDir(h)
-  const ents = await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])
+  const ents = await liveNames(h, home)
   const ids = ents.map(e => e.name).filter(n => /^t\d+$/.test(n))
   const cfg = await deliverConfig(h, home)
   const out: DeliveryNotice[] = []

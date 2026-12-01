@@ -11,6 +11,7 @@
 // Guards: one automatic restart per thread per 10 minutes, a fresh session that starts over the limit stops and asks the user, only while the
 // desk runs (its timer), config threads.autoRestart (default true). The hard stop itself does not depend on any of these.
 import { appendJsonl, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { deskState } from './delivery'
 import { setNotice } from './notices'
@@ -159,7 +160,7 @@ export async function autoRestartTick(h: Host, deps: RestartDeps): Promise<Notic
 async function tickOnce(h: Host, deps: RestartDeps): Promise<Notice[]> {
   const home = await homeDir(h)
   if (!(await autoRestartOn(h, home))) return []
-  const ents = await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])
+  const ents = await liveNames(h, home)
   const ids = ents.map(e => e.name).filter(n => /^t\d+$/.test(n))
   const out: Notice[] = []
   let rows: AgentRow[] | null | undefined

@@ -157,6 +157,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `private` (sensitive) | safety | on / off | on | now | Private projects: on keeps them hidden from lists, off shows them. |
 | `tools.plain.drop` | other | list | [] | next session | Tool names (globs allowed) taken away from plain sessions that are not the desk or a thread. |
 | `selftest.auto` | other | boolean | true | now | Run the runtime selftest once by itself after an update (2 minutes after the first desk start of a new version, desk idle). A failure is one notice. Off: type "run the selftest". |
+| `jobs.maxMinutes` | other | number >= 1 | 15 | now | Minutes a background job (worktree analysis, prune, cleanup, selftest, export) may run before it stops itself; what it found stays in its partial results (docs/jobs.md). |
+| `heavy.deadlineSeconds` | other | number >= 1 | 20 | now | Seconds a step that still runs in a desk tool call (the stale-entry look of fix, lean_worktree list) may ask git before it reports "partial: N of M". |
 | `selftest.threadProbe` | other | boolean | true | now | The selftest starts ONE throw-away thread (haiku, low) once per version to prove threads see their MCP servers and connectors. Off: skipped (the only part that costs tokens). |
 | `selftest.mcp` | other | list | [] | now | MCP server / connector names the selftest probe checks in a thread besides the ones in the projects' profiles. |
 | `cleanup.auto` (sensitive) | other | true / ask / false | true | now | The automatic cleanup of ~/.lean-agent, one pass a day: true = removes what the cleanup.* rules say (the first pass only lists); ask = lists and waits for "cleanup now"; false = off. |

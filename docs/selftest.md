@@ -4,6 +4,9 @@ The specs run on a fake host. They cannot tell you that, on **your** machine, af
 valid, the mod is loaded or a file still reaches your Downloads folder. The selftest checks those things for real, reads only, and says in one line each what
 is wrong and what to do next.
 
+**1.0.41:** the selftest runs as a [background job](jobs.md): the desk starts it and answers at once; the checks and the wait for the probe thread's answer (5 minutes at most) happen in the
+job process, not in a desk timer. "show job" shows the result.
+
 ```
 selftest: 14 ok, 1 fail (connector Acme in threads), 2 skipped
 FAIL thread-mcp:Acme: connector Acme has no tools in a thread (the thread saw ENABLE_CLAUDEAI_MCP_SERVERS=false; claude mcp list: not listed). Next: lean_doctor mcp shows where Acme is configured ...

@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (7)
+#### desk (8)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -59,6 +59,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-error-boundary` | A failing hook is recorded and never takes the desk down | should | 2 specs |
 | `desk-heartbeat` | The mod writes its heartbeat | should | 1 spec · selftest heartbeat |
 | `approvals-exact-labels` | Approvals use the exact labels, once, and refuse anything else | must | 3 specs |
+| `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 4 specs |
 
 #### thread (9)
 

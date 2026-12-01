@@ -1,6 +1,7 @@
 // The desk pane's data (design 2.5): read straight from the files, never throws; every failure becomes a line in `errors`.
 import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
+import { viewNames } from './threadidx'
 import { approvalOf, deskState, unconsumed } from './delivery'
 import { answerInfo, answerText } from './msgstate'
 import { liveApproval } from './approvals'
@@ -178,9 +179,21 @@ const AGENTS_TTL = 10_000
 const BUDGET_TTL = 60_000
 let agentsCache: { at: number; out: { exitCode: number; stdout: string } } | null = null
 let budgetCache: { at: number; spend: Spend | null } | null = null
+let viewCache: { at: number; view: View } | null = null
 export const resetViewCache = () => {
   agentsCache = null
   budgetCache = null
+  viewCache = null
+}
+// The view the pane's refresh (every 5 s) and the 15 s toast tick share: built at most every VIEW_TTL, not once per ask. A pressed button drops it (resetViewCache).
+export const VIEW_TTL = 8_000
+let viewFlight: Promise<View> | null = null
+// `fresh`: build it now (a mount, a button press, a resize: the user asked); the pane's 5 s timer refresh and the toast tick take the cached one. Either way the result is kept.
+export async function loadViewCached(h: Host, fresh = false): Promise<View> {
+  const now = Number(await h.clock.now())
+  if (!fresh && viewCache && now >= viewCache.at && now - viewCache.at < VIEW_TTL) return viewCache.view
+  if (!viewFlight) viewFlight = loadView(h).then(view => ((viewCache = { at: now, view }), view)).finally(() => { viewFlight = null })
+  return viewFlight
 }
 
 // today, 7 days and today's usd per thread from the rollup; null when there is no ledger.
@@ -282,12 +295,8 @@ export async function loadView(h: Host): Promise<View> {
     const stallMinutes = (await stallConfig(h, home)).minutes
     const idleAlertMinutes = (await stallConfig(h, home)).idleAlertMinutes
     const ctxLimits = await threadLimits(h)
-    let ents: { name: string }[] = []
-    try {
-      ents = await h.fs.list(threadsDir(home))
-    } catch {
-      /* no threads yet */
-    }
+    // the live threads, the newest closed ones and the closed ones with an unread message (threadidx.ts): never every folder, and never a read of a closed thread the list does not show
+    const ents = await viewNames(h, home, unreadFrom)
     for (const e of ents.filter(x => ID.test(x.name)).sort((a, b) => Number(b.name.slice(1)) - Number(a.name.slice(1)))) {
       const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)
       if (!t) continue
