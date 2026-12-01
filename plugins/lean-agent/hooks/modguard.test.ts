@@ -24,6 +24,7 @@ import { LOG_CAP, MOD_ERRORS, newestHalf, resetModLog, sess } from './modlog'
 import { BEAT_EVERY_MS, HEARTBEAT_DIR, beat, pruneHeartbeats, resetHeartbeat } from './heartbeat'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
+import { tracked } from './slowphase'
 
 const L = '/h/.lean-agent'
 const LOG = MOD_ERRORS('/h')
@@ -123,9 +124,9 @@ test('a hook over 2 s is recorded as slow, over 10 s the desk is told ONCE per s
   await hooked('command.run:lean-agent-setup', $, {}, async () => { clock.t += 60_000 })
   expect(sess.slow).toBe(3)
   expect(log(h).length).toBe(3)
-  // a thread's lean_* tool that runs long (lean_run) is logged with its name, never counted, never a notice
+  // 1.0.43: a WAITING tool (lean_run: a test run or a CI check, the desk's loop is free while it waits for its child process) is no slow record at all: not logged, not counted, no notice
   await hooked('tool.call:lean_run', $, { tool: 'mcp__lean-agent__lean_run' }, async () => { clock.t += 30_000 })
-  expect(log(h).at(-1)).toMatchObject({ kind: 'slow', tool: 'lean_run' })
+  expect(log(h).length).toBe(3)
   expect(sess.slow).toBe(3)
   // a DESK tool that holds the desk for 10 s or more IS counted (1.0.41: none runs a heavy step, it starts a job) and names what ran: 'lean_doctor worktrees'
   await hooked('tool.call:lean_doctor', $, { tool: 'mcp__lean-agent__lean_doctor', action: 'worktrees' }, async () => { clock.t += 30_000 })
@@ -239,4 +240,21 @@ test('strict mode lets the desk run the plugin\'s own diagnose script and nothin
   expect(ok('node /h/.claude/plugins/cache/acme/lean-agent/1.0.39/scripts/diagnose.mjs; rm -rf /')).toBe(false)
   expect(ok('node -e "1"')).toBe(false)
   expect(ok('node /h/.claude/plugins/cache/acme/lean-agent/../evil/lean-agent/scripts/diagnose.mjs')).toBe(false)
+})
+
+test('1.0.43: a slow record names the phase (the longest process or step that overlapped it) and the budget of its handler; a waiting tool leaves none', async () => {
+  const { h, $, clock } = fresh()
+  await hooked('session.start', $, {}, async () => {
+    await tracked('process claude agents', new Promise(r => (globalThis as any).setTimeout(r, 120)))
+    clock.t += 5_300
+  })
+  const rec = log(h).at(-1)
+  expect(rec).toMatchObject({ kind: 'slow', event: 'session.start', ms: 5300, budget: 300 })
+  expect(rec.phase).toMatch(/^process claude agents 0\.\d s$/)
+  await timed({ sid: () => 's', version: 'v', veryslow: () => undefined, now: () => clock.t }, $, 'timer 10s #12', async () => { clock.t += 4_330 }, 'checkpoint restart')
+  await settleLog()
+  expect(log(h).at(-1)).toMatchObject({ kind: 'slow', what: 'timer 10s #12 = checkpoint restart', budget: 100 })
+  const n = log(h).length
+  await hooked('tool.call:lean_run', $, { tool: 'mcp__lean-agent__lean_run', ci: {} }, async () => { clock.t += 37_610 })
+  expect(log(h).length).toBe(n)
 })

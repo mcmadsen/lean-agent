@@ -13,7 +13,7 @@ export const SLOW_MS = 2_000 // a hook over this is recorded
 export const VERY_SLOW_MS = 10_000 // over this the desk is told once per session
 
 // `what`: a short human name of what ran (at most 60 chars): 'lean_doctor worktrees' for a tool call (the action word only), 'timer 10s #10 = stall watch' for a timer, the event for a hook
-export type ModRecord = { ts: number; kind: 'error' | 'slow'; sid: string; event: string; what?: string; message?: string; stack?: string[]; ms?: number; tool?: string; version: string; dropped?: number }
+export type ModRecord = { ts: number; kind: 'error' | 'slow'; sid: string; event: string; what?: string; message?: string; stack?: string[]; ms?: number; tool?: string; version: string; dropped?: number; phase?: string; budget?: number }
 
 export const WHAT_NAMES = 20 // the session keeps the slow time of this many names
 export type SlowStat = { n: number; totalMs: number; maxMs: number; lastAt: number }
@@ -69,7 +69,7 @@ async function writeRecord(h: Host, rec: ModRecord): Promise<void> {
 }
 
 // Counts the event for the session, writes the record unless the minute's 20 are used. Never throws.
-export async function recordMod(h: Host, r: { kind: 'error' | 'slow'; sid: string; event: string; what?: string; message?: string; err?: unknown; ms?: number; tool?: string; version: string; countSlow?: boolean }): Promise<void> {
+export async function recordMod(h: Host, r: { kind: 'error' | 'slow'; sid: string; event: string; what?: string; message?: string; err?: unknown; ms?: number; tool?: string; version: string; countSlow?: boolean; phase?: string; budget?: number }): Promise<void> {
   try {
     const what0 = r.what ? oneLine(r.what, '', 60) : ''
     const now0 = Date.now()
@@ -115,7 +115,7 @@ export async function recordMod(h: Host, r: { kind: 'error' | 'slow'; sid: strin
       return
     }
     win.n++
-    const rec: ModRecord = { ts: now, kind: r.kind, sid: r.sid, event: r.event, ...(what ? { what } : {}), ...(message ? { message } : {}), ...(r.kind === 'error' ? { stack: stackOf(r.err, home) } : {}), ...(r.ms !== undefined ? { ms: Math.round(r.ms) } : {}), ...(r.tool ? { tool: r.tool } : {}), version: r.version }
+    const rec: ModRecord = { ts: now, kind: r.kind, sid: r.sid, event: r.event, ...(what ? { what } : {}), ...(message ? { message } : {}), ...(r.kind === 'error' ? { stack: stackOf(r.err, home) } : {}), ...(r.ms !== undefined ? { ms: Math.round(r.ms) } : {}), ...(r.tool ? { tool: r.tool } : {}), ...(r.phase ? { phase: oneLine(r.phase, home, 80) } : {}), ...(r.budget ? { budget: r.budget } : {}), version: r.version }
     if (carried) rec.dropped = carried
     await writeRecord(h, rec)
   } catch {

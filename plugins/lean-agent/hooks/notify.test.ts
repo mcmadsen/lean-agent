@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { PER_TICK, eventsOf, notifyConfig, notifyTick } from './notify'
 import { paneRole } from './pane'
+import { runStartTail } from './afterstart'
 import { resetViewCache } from './view'
 import type { NeedRow, ThreadRow } from './view'
 
@@ -112,7 +113,7 @@ test(`more than ${PER_TICK} events in one pass: ${PER_TICK} toasts and one summa
   expect(out[PER_TICK]).toBe(`+${5 - PER_TICK} more: see the lean-agent pane`)
 })
 
-test('the desk starts the pass at once (it only records) and every 15 s; a due toast goes to $.ui.toast; the cancels stop both timers', async () => {
+test('the desk queues the first pass for after the start hook (it only records) and runs it every 15 s; a due toast goes to $.ui.toast; the cancels stop both timers', async () => {
   const w = world()
   const every: { ms: number; fn: () => unknown; cancelled: boolean }[] = []
   const shown: string[] = []
@@ -126,7 +127,7 @@ test('the desk starts the pass at once (it only records) and every 15 s; a due t
   }
   inbox(w.h, { ts: 100, from: 't1', kind: 'report', text: 'old news', state: 'done' })
   const cancels = await paneRole($, { kind: 'desk' })
-  await new Promise(r => (globalThis as any).setTimeout(r, 50)) // the first pass is not awaited by the start: let it finish
+  await runStartTail() // (1.0.43: the first pass is queued by the start and run after the hook answered, afterstart.ts: the loop tick or the first prompt starts it; here the spec does)
   expect(every.map(t => t.ms)).toEqual([5_000, 15_000])
   expect(shown).toEqual([]) // the first pass only recorded
   inbox(w.h, { ts: 200, from: 't2', kind: 'report', text: 'new news', state: 'done' })

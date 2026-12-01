@@ -5,6 +5,7 @@ import { fakeHost } from './fake'
 import { resetViewCache } from './view'
 import { resetLocks } from './threads'
 import { infoOf, missingOf } from './setup'
+import { seedDoctor } from './doctorseed'
 
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'terminal', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
 const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
@@ -27,13 +28,15 @@ test('a set-up home with a doctor finding shows "Doctor: 1 finding (1 fix, 0 inf
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => ({}))
   await $.session.start({ cwd: '/h/.claude/spares/spare-abc', surface: 'desktop', isInteractive: true } as any)
+  await seedDoctor(h, ROOT) // (1.0.43: the pane shows the rows of a doctor check job: the spec leaves them where the job would)
   let ui = await $.ui.mount(PANE as any)
   expect(await ui.find({ type: 'Text', text: /lean-agent is not set up/ })).toBeTruthy() // fresh home: really missing
   await ui.press({ key: 'setup' })
   await ui.unmount()
   // the setup is done; a thread's report could not be written: a finding, not a missing setup
   h.files.set('/h/.lean-agent/report-failure.json', JSON.stringify({ t9: { ts: 1_000_000, thread: 't9', error: 'ENOENT synthetic', text: 'synthetic text' } }))
-  h.clock.t += 31_000 // the pane remembers a check for 30 s: this one is older (the pane runs in the engine's own instance of the mod)
+  h.clock.t += 31_000 // the pane looks at the job's rows every 5 s (the pane runs in the engine's own instance of the mod)
+  await seedDoctor(h, ROOT) // (the next check job's rows)
   ui = await $.ui.mount(PANE as any)
   expect(await ui.find({ type: 'Text', text: /lean-agent is not set up/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', text: /Set up lean-agent/ })).toBeFalsy()

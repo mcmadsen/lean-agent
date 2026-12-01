@@ -12,6 +12,7 @@
 // `timed(name, fn)` is the same timer for a `$.clock.every` tick.
 import { VERY_SLOW_MS, SLOW_MS, recordMod, sess } from './modlog'
 import { hostOf } from './host'
+import { WAITING_TOOLS, budgetOf, fsCount, phaseOf } from './slowphase'
 
 export type BoundaryEnv = {
   sid: () => string
@@ -49,13 +50,22 @@ function whatOf(event: string, tool: string, e: any, name?: string): string {
   return event.slice(0, 60)
 }
 
-async function noteSlow(env: BoundaryEnv, $: any, event: string, ms: number, e: any, name?: string): Promise<void> {
+// where a handler began (wall clock, for the phase label) and how many file operations had run by then
+type Mark = { w0: number; fs0: number; w1?: number; fs1?: number }
+const markNow = (): Mark => ({ w0: Date.now(), fs0: fsCount() })
+const markEnd = (m: Mark): Mark => ((m.w1 = Date.now()), (m.fs1 = fsCount()), m)
+
+async function noteSlow(env: BoundaryEnv, $: any, event: string, ms: number, e: any, name?: string, mark?: Mark): Promise<void> {
   if (ms < SLOW_MS) return
   const own = ownTool(e)
   if (WAITS.test(event) && !own) return
   const tool = own ? String(e.tool).replace('mcp__lean-agent__', '') : ''
+  if (WAITING_TOOLS.includes(tool)) return // a waiting tool (lean_run: a test run, a CI check): the desk's loop is free while it waits, its time is the work's: not a slow record
+  const what = whatOf(event, tool, e, name)
+  const phase = mark ? phaseOf(mark.w0, mark.w1 ?? Date.now(), mark.fs0, mark.fs1) : ''
+  const budget = budgetOf(event, tool)
   // a lean_* tool that runs a long job (a test run, a review, the doctor) is the tool's business, not a stuck hook: logged, not counted for MOD-SLOW
-  await recordMod(hostOf($), { kind: 'slow', sid: env.sid(), event, what: whatOf(event, tool, e, name), ms, tool, version: env.version, countSlow: (!tool && !WAITS.test(event)) || (DESK_TOOLS.includes(tool) && ms >= VERY_SLOW_MS) }) // (a DESK tool call is counted for MOD-SLOW from 10 s: since 1.0.41 none runs a heavy step itself; a thread's lean_run may run long on purpose)
+  await recordMod(hostOf($), { kind: 'slow', sid: env.sid(), event, what, ms, tool, version: env.version, ...(phase ? { phase } : {}), ...(budget ? { budget } : {}), countSlow: (!tool && !WAITS.test(event)) || (DESK_TOOLS.includes(tool) && ms >= VERY_SLOW_MS) }) // (a DESK tool call is counted for MOD-SLOW from 10 s: since 1.0.41 none runs a heavy step itself; a thread's lean_run may run long on purpose)
   if (ms >= VERY_SLOW_MS && !tool && !WAITS.test(event) && !sess.veryTold) {
     sess.veryTold = true
     try {
@@ -95,6 +105,7 @@ let lastRecorded = '' // ... and by text, for an engine that hands the failure o
 export async function runHooked(env: BoundaryEnv, event: string, $: any, e: any, body: () => any): Promise<any> {
   const clock = () => (env.now ?? Date.now)()
   const t0 = clock()
+  const mark = markNow()
   try {
     env.seen?.(event)
   } catch {
@@ -107,7 +118,7 @@ export async function runHooked(env: BoundaryEnv, event: string, $: any, e: any,
     if (err && typeof err === 'object') recorded.add(err as object)
     lastRecorded = String((err as Error)?.message ?? err)
     later(recordMod(hostOf($), { kind: 'error', sid: env.sid(), event, err, version: env.version }))
-    later(noteSlow(env, $, event, clock() - t0, e))
+    later(noteSlow(env, $, event, clock() - t0, e, undefined, markEnd(mark)))
     throw err // the engine runs the hook's `.catch` (runCaught) with a replay-safe `next`
   }
   if (!WAITS.test(event)) {
@@ -117,7 +128,7 @@ export async function runHooked(env: BoundaryEnv, event: string, $: any, e: any,
       /* a note */
     }
   }
-  later(noteSlow(env, $, event, clock() - t0, e))
+  later(noteSlow(env, $, event, clock() - t0, e, undefined, markEnd(mark)))
   return out
 }
 
@@ -150,10 +161,11 @@ export function caught(event: string, $: any, e: any, next: any, onFail?: () => 
 export async function timed(env: BoundaryEnv, $: any, name: string, fn: () => Promise<void>, display?: string): Promise<void> {
   const clock = () => (env.now ?? Date.now)()
   const t0 = clock()
+  const mark = markNow()
   try {
     await fn()
   } catch (err) {
     later(recordMod(hostOf($), { kind: 'error', sid: env.sid(), event: name, err, version: env.version }))
   }
-  later(noteSlow(env, $, name, clock() - t0, null, display ? `${name} = ${display}` : name))
+  later(noteSlow(env, $, name, clock() - t0, null, display ? `${name} = ${display}` : name, markEnd(mark)))
 }

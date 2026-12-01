@@ -97,8 +97,9 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'selftest' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'export' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'job' }, cls: 'instant' },
-  { tool: 'lean_doctor', input: { action: 'check' }, cls: 'report', max: { processes: 5, fsOps: 900, lists: 12 } },
-  { tool: 'lean_doctor', input: { action: 'fix' }, cls: 'report', max: { processes: 55, fsOps: 950, lists: 12 } },
+  // 1.0.43: both are background jobs now (1.0.42: check 2.1 and 3.4 s, fix 2.2 s in the desk: four to 55 processes and 900 file operations inside the tool call)
+  { tool: 'lean_doctor', input: { action: 'check' }, cls: 'job' },
+  { tool: 'lean_doctor', input: { action: 'fix' }, cls: 'job', max: { fsOps: 80, lists: 4 } }, // (the fix also puts the desk's pin back: engine calls and a few file reads)
   { tool: 'lean_doctor', input: { action: 'stats' }, cls: 'report', max: { processes: 8, fsOps: 2300, lists: 14 } },
   { tool: 'lean_doctor', input: { action: 'compare' }, cls: 'report', max: {} },
   { tool: 'lean_doctor', input: { action: 'mcp' }, cls: 'report', max: { fsOps: 30 } },
@@ -114,6 +115,10 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'handover', name: 't1' }, cls: 'report', max: { processes: 12, fsOps: 80, lists: 8 } },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },
+  // 1.0.43 (desk-handlers-fast): a new thread and a grant's approval, in the big desk. What they still spend is the call's own child process (`claude --bg`, the forge request), awaited with the loop free:
+  // the ceilings are a ratchet on the mod's own work around it (no scan of the 2000 folders besides the one listing that hands out the next number)
+  { tool: 'lean_thread', input: { action: 'new', title: 'budget probe', project: 'acme', text: 'probe' }, cls: 'report', max: { processes: 4, fsOps: 200, lists: 2, scans: 1 } },
+  { tool: 'lean_thread', input: { action: 'approve-action', id: 'a1-1' }, cls: 'report', max: { processes: 3, fsOps: 120, lists: 1 } },
   { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } }, // (1.0.41: ends with the approvals list, one grants.json read per LIVE thread; never a scan of the folders)
   // 1.0.41 (revokeall.ts): without the user's typed order it only lists; with one it takes every approval back (a write per grant). Last: it empties the grants the rows above read.
   { tool: 'lean_thread', input: { action: 'revoke-all' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } },
@@ -167,6 +172,7 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
   const lines: string[] = []
   const fails: string[] = []
   await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'job' } as any) // (warm: the once-a-minute work of the first call)
+  await $.prompt.submit({ text: 'warm', origin: { kind: 'composer' } } as any) // (warm: the first prompt starts what the session start queued: git hooks, the heartbeat prune, the toast baseline, a thread's rules sync)
   for (const row of TOOLS) {
     for (const k of [...w.h.files.keys()]) if (k.startsWith('/h/.lean-agent/jobs/')) w.h.files.delete(k) // (a fresh start for each row: one job at a time would answer 'still running')
     resetJobTick()

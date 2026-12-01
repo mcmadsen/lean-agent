@@ -208,7 +208,13 @@ test('every job kind runs its work and returns a headline and a text (prune, cle
   }
   expect(out[5]).toContain('live threads')
   expect(out[1]).toContain('cleanup')
-  expect(Object.keys(WORK).sort()).toEqual(['cleanup', 'export', 'index', 'prune', 'selftest', 'worktrees'])
+  expect(Object.keys(WORK).sort()).toEqual(['check', 'cleanup', 'export', 'fix', 'index', 'prune', 'selftest', 'worktrees'])
+  // 1.0.43: the doctor's check and fix are jobs: the rows are in the result and in the pane's file (doctorsnap.ts)
+  const c = await WORK.check!(h.host, ctx, { root: '/plug', version: '1.0.43', session: { version: '1.0.43' } })
+  expect([typeof c.headline, Array.isArray(c.rows), typeof c.text]).toEqual(['string', true, 'string'])
+  expect(JSON.parse(String(h.files.get(`${L}/doctor-rows.json`))).rows).toEqual(c.rows)
+  const f = await WORK.fix!(h.host, ctx, { root: '/plug', version: '1.0.43' })
+  expect([typeof f.headline, Array.isArray(f.rows), typeof f.text]).toEqual(['string', true, 'string'])
 })
 
 test('review fixes: a typed order is not spent while a job runs; a timer does not restart a kind that just failed; a prune voids the cached analysis; two starts in flight start one job; a live pid past the deadline is over', async () => {

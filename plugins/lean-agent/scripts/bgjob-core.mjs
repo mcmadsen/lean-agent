@@ -199,6 +199,7 @@ async function startOne(h, o) {
 // the pointer: small, whatever the job holds (never the partial lines or the result)
 export function pointerOf(job) {
   const p = { id: job.id, kind: job.kind, state: job.state, started: job.started, pid: job.pid ?? 0, maxMinutes: job.maxMinutes ?? MAX_MINUTES, progress: job.progress ?? { done: 0, total: 0 }, updated: job.updated ?? job.started }
+  if (job.key) p.key = String(job.key).slice(0, 40) // (a job the pane's own timer started is silent: bgjob.ts quiet)
   if (job.finished) p.finished = job.finished
   if (job.error) p.error = String(job.error).slice(0, 200)
   if (job.result?.headline) p.headline = String(job.result.headline).slice(0, 200)

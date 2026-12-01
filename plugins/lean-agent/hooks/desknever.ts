@@ -10,6 +10,7 @@
 import { buildIndex, indexDue } from './threadidx'
 import { listAgentsCached, resetAgentsMemo } from './threads'
 import { askJob, jobTick, resetJobTick } from './bgjob'
+import { doctorTick, resetDoctorRows } from './doctorsnap'
 import { autoDue, resetSelftest } from './selftest'
 import { cleanupDue } from './cleanup'
 import { deliveryTick } from './deliver-to-thread'
@@ -117,6 +118,7 @@ export const ROWS = [
   { kind: 'timer', ms: 60_000, name: 'budget parks', cls: 'light', what: 'low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget', run: async (host) => { await windowParkTick(host, run); await weeklyTick(host, { ...run, agents: ag(host) }); await softCheckpointTick(host, { ...run, agents: ag(host) }); await softBudgetTick(host, run) } },
   { kind: 'timer', ms: 60_000, name: 'thread index', cls: 'job', startsJob: true, prep: w => w.h.files.delete(L + '/threads-live.json'), what: 'is the live-thread index missing or 6 h old? then START the index job', run: async (host, w) => { if (await indexDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false }) } },
   { kind: 'timer', ms: 15_000, name: 'job progress', cls: 'instant', what: 'one stat of the job pointer, a read of under 4 KB when it changed; the Health row and ONE notice when a job finished', run: (host) => jobTick(host) },
+  { kind: 'timer', ms: 15_000, name: 'doctor rows', cls: 'job', startsJob: true, prep: w => resetDoctorRows(), what: 'the pane\'s doctor rows: adopt the rows of a finished check or fix job (one stat, one read), START a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole check inside the pane\'s render)', run: async (host, w) => { await doctorTick(host, () => askJob(host, { root: w.root, version: '1.0.43', kind: 'check', args: {}, key: 'pane', reuse: false })) } },
   { kind: 'timer', ms: 5_000, name: 'pane refresh', cls: 'instant', what: 'ui.invalidate: the pane renders again (its own cost is the ui.render hook)', run: async () => undefined },
   { kind: 'timer', ms: 15_000, name: 'toasts', cls: 'light', what: 'toasts for what needs the user and for done reports (notify.ts)', run: (host) => notifyTick(host, () => undefined) },
   { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { fsOps: 600, lists: 10 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },

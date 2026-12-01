@@ -5,6 +5,7 @@
 // changed); phases under 50 ms are not kept. No prompt text, no file contents.
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
+import { noteStep } from './slowphase'
 
 export const STARTUP_FILE = (home: string) => `${leanDir(home)}/logs/startup.json`
 export const KEEP_SESSIONS = 20
@@ -30,6 +31,8 @@ export const startupState = () => ({ phases: { ...cur.phases }, maxLoopGapMs: cu
 // a phase that took `ms` (the first time only for the events that repeat; a repeat keeps the larger one)
 export function phaseDone(name: string, ms: number): void {
   const v = Math.round(ms)
+  if (!name.startsWith('hook:') && name !== 'session.start') noteStep(name, Date.now() - v) // the slow log's phase label (slowphase.ts): the named steps of the start
+
   if (v < KEEP_PHASE_MS && !(name in cur.phases)) return
   if (v > (cur.phases[name] ?? -1)) {
     cur.phases[name] = v

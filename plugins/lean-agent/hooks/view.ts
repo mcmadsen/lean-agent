@@ -19,8 +19,9 @@ import { NOTICE_SET, deskModelStatus, deskModelText, readDeskModel, readDeskSwit
 import { costBadge, costLine, spendNumbers, spendText, threadCostsToday, windowLine } from './stats'
 import type { Spend, ThreadCost } from './stats'
 import { deskText } from './formatusage'
-import { isRunning, isWorking, needsYou, parseAgents } from './threads'
+import { isRunning, isWorking, needsYou } from './threads'
 import { permissionText, readPermission } from './permwait'
+import { agentsSnapshot, resetSnapshotMemo } from './agentsnap'
 import { ENDED_AT_ONCE, endedAtOnce, isStuck, lastActivity, readWaiting, requestsOf, staleWorking, stallConfig, stallFor, stuckAdvice, threadsConfig, truthOf } from './threadstate'
 import type { Word } from './threadstate'
 import { endDue, idleNoReportMs, noReportChip } from './endnudge'
@@ -177,13 +178,11 @@ const lastLine = (t: string) => t.split('\n').map(s => s.trim()).filter(Boolean)
 
 // The pane refreshes every 5 s: `claude agents` and the whole-ledger sum are cached for a while (a pressed button
 // drops the cache so its result shows at once).
-const AGENTS_TTL = 10_000
 const BUDGET_TTL = 60_000
-let agentsCache: { at: number; out: { exitCode: number; stdout: string } } | null = null
 let budgetCache: { at: number; spend: Spend | null } | null = null
 let viewCache: { at: number; view: View } | null = null
 export const resetViewCache = () => {
-  agentsCache = null
+  resetSnapshotMemo() // (a pressed button: the next view asks for a fresh listing; it never waits for it)
   budgetCache = null
   viewCache = null
 }
@@ -191,11 +190,22 @@ export const resetViewCache = () => {
 export const VIEW_TTL = 8_000
 let viewFlight: Promise<View> | null = null
 // `fresh`: build it now (a mount, a button press, a resize: the user asked); the pane's 5 s timer refresh and the toast tick take the cached one. Either way the result is kept.
+// 1.0.43: a view built by a timer's refresh (not a mount, a press or a resize) never WAITS for the rebuild: the cold build is about 490 engine calls (1.5 s at 3 ms each: the render's budget is 50 ms),
+// so a view up to STALE_VIEW_MS old is shown at once and the rebuild runs on in the background (the 5 s refresh shows it); only a mount, a press, a resize or no view at all waits for one.
+export const STALE_VIEW_MS = 60_000
 export async function loadViewCached(h: Host, fresh = false): Promise<View> {
   const now = Number(await h.clock.now())
-  if (!fresh && viewCache && now >= viewCache.at && now - viewCache.at < VIEW_TTL) return viewCache.view
-  if (!viewFlight) viewFlight = loadView(h).then(view => ((viewCache = { at: now, view }), view)).finally(() => { viewFlight = null })
-  return viewFlight
+  const have = viewCache && now >= viewCache.at ? now - viewCache.at : Infinity
+  if (!fresh && have < VIEW_TTL) return viewCache!.view
+  const build = (): Promise<View> => {
+    if (!viewFlight) viewFlight = loadView(h).then(view => ((viewCache = { at: now, view }), view)).finally(() => { viewFlight = null })
+    return viewFlight
+  }
+  if (!fresh && have < STALE_VIEW_MS) {
+    void build().catch(() => undefined) // (loadView never throws: every failure is a line in `errors`)
+    return viewCache!.view
+  }
+  return build()
 }
 
 // today, 7 days and today's usd per thread from the rollup; null when there is no ledger.
@@ -256,19 +266,13 @@ export async function loadView(h: Host): Promise<View> {
   const rows = new Map<string, { run: boolean; working: boolean; needsYou: boolean; limit: boolean; agent: AgentRow }>()
   let agentsOk = true
   await guard('agents', async () => {
-    const t = await h.clock.now()
-    let r: { exitCode: number; stdout: string }
-    if (agentsCache && t - agentsCache.at < AGENTS_TTL && t >= agentsCache.at) r = agentsCache.out
-    else {
-      // a timeout, and a failed listing is kept as long as a good one: a pane refreshing every 5 s must not spawn `claude agents` again and again
-      r = await h.process.run(['claude', 'agents', '--json', '--all'], { timeoutMs: 10_000 }).catch(() => ({ exitCode: 124, stdout: '' }))
-      agentsCache = { at: t, out: r }
-    }
-    if (r.exitCode !== 0) {
+    // 1.0.43: the snapshot a detached refresh keeps (agentsnap.ts), never a `claude agents` of the render's own (2 to 4 s in the field, every 30 to 60 s while the pane was open)
+    const snap = await agentsSnapshot(h)
+    if (!snap.rows) {
       agentsOk = false
-      throw new Error(`claude agents exited ${r.exitCode}`)
+      throw new Error(snap.state === 'failed' ? `claude agents exited ${snap.exit}` : snap.state === 'none' ? 'the sessions listing is being read (refresh started)' : 'the sessions listing is older than a minute')
     }
-    for (const a of parseAgents(r.stdout)) rows.set(a.sid, { run: isRunning(a), working: isWorking(a), needsYou: needsYou(a), limit: isLimitRow(a), agent: a })
+    for (const a of snap.rows) rows.set(a.sid, { run: isRunning(a), working: isWorking(a), needsYou: needsYou(a), limit: isLimitRow(a), agent: a })
   })
   const asking = new Set<string>()
   const unreadFrom = new Set(v.answers.filter(a => a.unread).map(a => a.rec.from))

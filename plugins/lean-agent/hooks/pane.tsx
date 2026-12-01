@@ -25,7 +25,9 @@ import { hostOf } from './host'
 import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
 import { destText, feedbackConfig } from './feedbackdest'
-import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupCheck, setupFix, setupText } from './setup'
+import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
+import { afterStart } from './afterstart'
+import { doctorRowsNow, dropDoctorRows, resetDoctorRows, setDoctorRows } from './doctorsnap'
 import type { Role } from './role'
 import { kTokens, recentUser, restartingNow, sessionId, userRestartDesk } from './deskcompact'
 import { restartWaitMs } from './deskauto'
@@ -62,17 +64,16 @@ let notice = ''
 const noteSeen = new Map<string, number>() // a model-change note -> when the pane first drew it
 // setup state: the last doctor check (kept 30 s; any press drops it), the lines of the last fix, a press in flight
 let chk: { at: number; problems: string[]; notes: string[]; info?: string[]; mcp?: string[]; failed?: boolean } | null = null
-let checking: Promise<void> | null = null // a check in flight (a second pane shares it)
 let lastSetup: string[] = []
 let busy = false
-const CHECK_MS = 30_000
-// the pane's remembered doctor check is stale after a setup run elsewhere (the command, lean_doctor)
+// the pane's remembered doctor check is stale after a setup run elsewhere (the command, lean_doctor): the rows on screen stay until the new check job has finished (doctorsnap.ts)
 export const dropSetupCheck = () => {
   chk = null
+  dropDoctorRows()
 }
 export const resetPaneState = () => {
   chk = null
-  checking = null
+  resetDoctorRows()
   lastSetup = []
   busy = false
   lastError = ''
@@ -273,6 +274,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     try {
       const o = await bounded($, setupFix(hostOf($), $.plugin.root), 'setup', 60_000)
       chk = null
+      setDoctorRows(o.checked, Number(await hostOf($).clock.now()))
       return { text: setupText(o, roleOf().kind === 'desk') }
     } catch (err) {
       return { text: `setup failed: ${String((err as Error)?.message ?? err).slice(0, 200)}` }
@@ -352,19 +354,10 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    if (!chk || now - chk.at > CHECK_MS) {
-      checking ??= (async () => {
-        try {
-          const c = await bounded($, setupCheck(host, $.plugin.root), 'check', 20_000)
-          chk = { at: now, problems: c.problems, notes: c.notes, info: infoOf(c.checked), mcp: c.mcp }
-        } catch (err) {
-          chk = { at: now, problems: [], notes: [`check failed: ${String((err as Error)?.message ?? err).slice(0, 120)}`], failed: true }
-        }
-      })().finally(() => {
-        checking = null
-      })
-      await checking
-    }
+    // 1.0.43: the rows of the last doctor check JOB (doctorsnap.ts), from memory; the render never runs the check (2 to 4 s) and never waits for one. None yet (the first minute): no finding.
+    const snap = await doctorRowsNow(host)
+    if (snap) chk = { at: snap.at, problems: snap.problems, notes: snap.notes, info: snap.info, mcp: snap.mcp }
+    else chk ??= { at: now, problems: [], notes: [], info: [], mcp: [] }
     const problems = chk?.problems ?? []
     const notes = chk?.notes ?? []
     // "lean-agent is not set up" only when the setup itself is missing; everything else the doctor found is a finding (fix vs info)
@@ -427,6 +420,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       resetViewCache()
       const o = await restartOlderNow(host, $.plugin.root, olderDeps(host, $.plugin.root))
       chk = null // the doctor is asked again: the row is gone for the threads that restarted
+      dropDoctorRows()
       return { ok: o.ok, text: o.text }
     })
     const runSetup = setupPress('setup', async () => {
@@ -434,6 +428,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       const o = await setupFix(host, $.plugin.root)
       lastSetup = o.fixed
       chk = { at: await host.clock.now(), problems: o.problems, notes: o.notes, info: infoOf(o.checked), mcp: o.mcp }
+      setDoctorRows(o.checked, Number(await host.clock.now()))
     })
     const openIt = setupPress('open desk', () => openDesk(host, e.surface))
     const setupRows = lastSetup.map((l, i) => (
@@ -1555,7 +1550,7 @@ export async function paneRole($: any, role: { kind: string; id?: string }): Pro
     cancels.push(() => t.cancel())
     // toasts for what needs the user and for done reports (notify.ts, no model); the first pass only records what is already there
     const tick = () => notifyTick(hostOf($), (text: string) => $.ui.toast(text)).then(() => undefined, () => undefined)
-    void tick() // (not awaited: the session start must not wait for a second look at every thread)
+    afterStart('toast baseline', tick) // (1.0.43: queued, run after the start hook answered: a cold view of 75 threads was 216 file reads inside the 300 ms budget)
     const n = $.clock.every(15_000, tick)
     cancels.push(() => n.cancel())
   } else if (role.kind === 'thread' && role.id) {

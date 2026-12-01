@@ -1,5 +1,6 @@
 import { deskDir, homeDir, readJson, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
+import { liveNames, viewNames } from './threadidx'
 
 export type Role = { kind: 'desk' } | { kind: 'thread'; id: string } | { kind: 'plain' }
 
@@ -20,11 +21,15 @@ export async function detectRole($: Host, cwd: string): Promise<Role> {
 }
 
 // A session whose id is a thread's recorded `sid` IS that thread, wherever its working directory is.
-export async function sidHolders($: Host, sid: string): Promise<{ id: string; state: string }[]> {
+// 1.0.43: only the live threads of the index (threadidx.ts) and the newest closed ones are looked at, never every folder. 1.0.42 listed all thread folders and read every
+// thread.json (2000 folders: about 2.6 s a scan, two scans for a thread start: the 5.3 s of EVERY session.start in the field log). A closed thread keeps its old sid and never matches.
+// `closed`: also the newest closed threads (the explanation of a refusal names the thread a closed record belonged to); a role decision needs the live ones only
+export async function sidHolders($: Host, sid: string, closed = false): Promise<{ id: string; state: string }[]> {
   if (!sid) return []
-  const dir = threadsDir(await homeDir($))
+  const home = await homeDir($)
+  const dir = threadsDir(home)
   const hits: { id: string; state: string }[] = []
-  for (const e of await $.fs.list(dir).catch(() => [] as { name: string }[])) {
+  for (const e of await (closed ? viewNames($, home) : liveNames($, home)).catch(() => [] as { name: string }[])) {
     if (!/^t\d+$/.test(e.name)) continue
     try {
       const t = JSON.parse(String(await $.fs.read(`${dir}/${e.name}/thread.json`)))
@@ -92,7 +97,7 @@ export async function recordRunning($: Host, id: string, sid: string, version: s
 // why a role-bound tool refuses: the role, where the session started, what its id matched
 export async function roleReport($: Host, o: { tool: string; need: 'thread' | 'desk'; role: Role; startDir: string; sid: string }): Promise<string> {
   const have = o.role.kind === 'thread' ? `thread ${o.role.id}` : o.role.kind
-  const holders = o.sid ? await sidHolders($, o.sid).catch(() => []) : []
+  const holders = o.sid ? await sidHolders($, o.sid, true).catch(() => []) : []
   const idText = !o.sid ? 'session id unknown' : holders.length === 0 ? 'session id not in any thread.json' : holders.length > 1 ? `session id is in several thread.json files (${holders.map(x => x.id).join(', ')}), so it decides nothing` : holders[0]!.state === 'closed' ? `session id belongs to thread ${holders[0]!.id}, which is closed` : `session id belongs to thread ${holders[0]!.id}`
   return `lean-agent: ${o.tool} needs a ${o.need} session; this session is ${have} (started in ${o.startDir || 'an unknown folder'}, ${idText})`
 }

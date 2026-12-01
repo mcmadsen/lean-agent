@@ -34,14 +34,17 @@ import { capLine, checkStale, logRuleLoad, rulesUpdateCheck } from './rules'
 import { markNative, projectRule, resetContext, resetRuleLoader, ruleContext } from './ruleload'
 import { leanDir, readJson, threadsDir } from './state'
 import { chase } from './chaser'
-import { autoMigrate, check, checkReply, guardParents, guardTick, migrate } from './doctor'
+import { autoMigrate, guardParents, guardTick, migrate } from './doctor'
+import { doctorTick } from './doctorsnap'
+import { BUDGET, fsCount, noteOps } from './slowphase'
+import { afterStart, runStartTail } from './afterstart'
 import { autoDue } from './selftest'
-import { askJob, busyText, etaOf, jobAction, jobTick } from './bgjob'
+import { askJob, busyText, etaOf, jobAction, jobHealth, jobTick } from './bgjob'
 import { indexDue, liveNames } from './threadidx'
 import type { Env as SelftestEnv } from './selftest'
 import { mcpRows, setSettingsEnv } from './mcpenv'
 import { deskConnectorsOn, mcpScopeRows, mcpScopeText } from './mcpscope'
-import { bounded, openDesk, setupFix, setupText } from './setup'
+import { bounded, openDesk } from './setup'
 import { checkDeskModel, decideSwitch, deskModelStatus, forgetUserChoice, newSwitchState, noteSdkSwitch, noteSwitched, noteUserChoice } from './deskmodel'
 import { DESK_FAMILIES, deskChoice, modelFamily } from './models'
 import { isExpensiveModel } from './expensive'
@@ -49,7 +52,7 @@ import type { Engine } from './deskmodel'
 import { squeezeResult, trimTools } from './squeeze'
 import { readConfig } from './budget'
 import { hostOf } from './host'
-import { resetSkillStat, isMcpInstructions, isSkillAttachment, noteAttachment, noteCarried, noteSection, offeredTo, skillsCarried, skillsSeen, trimListing } from './skilltrim'
+import { seenNames, skillStat, resetSkillStat, isMcpInstructions, isSkillAttachment, noteAttachment, noteCarried, noteSection, offeredTo, skillsCarried, skillsSeen, trimListing } from './skilltrim'
 import { deepReal, hasGrants, parseGrants, pathsOf, recordGrant, releaseAgent, releaseGrant, sweepGrants } from './guard'
 import { jobOf, jobResult, retryCount, REVIEWER_STEPS, reviewerBudget } from './jobs'
 import { noteReviewerEnd, notDeliveredLine } from './reviewdelivery'
@@ -578,10 +581,13 @@ async function feedbackOf(host: Host, e: any, r: any): Promise<void> {
 // one failing step is reported (status line + debug log) and never stops the next one
 // (a step that hangs is given up after 5 s and counts as failed; the queue goes on)
 async function soft($: any, label: string, fn: () => Promise<unknown>): Promise<boolean> {
+  const fs0 = fsCount()
   try {
     await bounded($, Promise.resolve().then(fn), label)
+    noteOps(label, fsCount() - fs0)
     return true
   } catch (err) {
+    noteOps(label, fsCount() - fs0)
     const msg = `lean-agent: ${label} failed: ${String((err as Error)?.message ?? err).slice(0, 120)}`
     try {
       $.ui.status(msg)
@@ -641,6 +647,14 @@ function every($: any, ms: number, want: Role['kind'] | Role['kind'][], what: st
   if (t?.cancel) timers.push(() => t.cancel())
 }
 
+// The work of a session start that is O(worktrees) or O(files) (the learned rules copied into every worktree of the project, the pruning of old heartbeat files) runs AFTER the hook has
+// answered (1.0.43: the start's budget is 300 ms; the thread's rules sync was 284 directory listings, the heartbeat prune up to 200 file reads). Never awaited by the hook: the first prompt
+// waits for it (3 s at most) because its notes go with that prompt; a spec awaits `settleStart()`.
+// (afterstart.ts: the queue is drained by the first event after the hook answered: the 1 s loop tick, the first prompt)
+
+// what only this process knows and the doctor check (a background job, 1.0.43) prints: the running code's version, the hooks seen, the skill listing, the job line of the pane
+const sessionFacts = () => ({ version: VERSION, seen: seenNames(), skill: skillStat(), jobLine: jobHealth() })
+
 // All role-dependent setup, idempotent: the same role again does nothing; a changed role stops the old role's
 // timers and sets the new one up. Tools registered for an earlier role stay (their handlers refuse by role).
 // Returns session context lines (stale learned rules).
@@ -690,7 +704,8 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
     started = {}
   }
   await step('0.45 migration check', () => autoMigrate(host, $.plugin.root)) // leftover 0.45 service: unloaded at once, then the idempotent migrate
-  if (newRole.kind === 'desk' || newRole.kind === 'thread') await step('git hooks', () => ensureGitHooks(host))
+  // (1.0.43: after the hook answered, 30 reads and 3 processes of the 300 ms start; a thread is started by the desk, which makes the wrappers ready first: threads.ts startSession)
+  if (newRole.kind === 'desk' || newRole.kind === 'thread') afterStart('git hooks', () => ensureGitHooks(host))
   if (newRole.kind === 'desk') {
     await step('desk tools', async () => {
       await registerOnce($, {
@@ -888,6 +903,11 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         for (const text of r.notices) pending.push(text.startsWith('[lean-agent]') ? text : `[lean-agent] ${text}`)
         if (r.notices.length && r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
       })
+      // the pane's doctor rows (doctorsnap.ts, 1.0.43): the rows of the last check job are adopted; a check job is started when there are none, they were dropped or are 10 minutes old.
+      // The pane's render reads them from memory and never runs the doctor itself
+      every($, 15_000, 'desk', 'doctor rows', async host2 => {
+        await doctorTick(host2, () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, key: 'pane', reuse: false, backoffMs: 300_000 }))
+      })
     })
     // the desk folder's CLAUDE.md is generated: written only when it changed
     await step('desk CLAUDE.md', async () => {
@@ -927,26 +947,30 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
     } catch {
       /* rules are optional */
     }
-    try {
-      const projs = await readJson<Record<string, { path?: string }>>(host, `${leanDir(await homeDir(host))}/projects.json`, {})
-      const repo = th.project ? projs?.[th.project]?.path : undefined
-      if (th.project && typeof repo === 'string' && repo.startsWith('/')) {
-        // the learned rules, the adopted scripts' rule lines and recipe skills, into the checkout AND every worktree of the project (a plain
-        // `git worktree add` one too); what the caps touched is told, not dropped silently
-        const synced = await syncWithScripts(host, th.project, repo, true)
-        const notes: string[] = []
-        const cap = capLine(synced)
-        if (cap) notes.push(cap)
-        const stale = await checkStale(host, th.project, repo)
-        notes.push(...stale)
-        if (notes.length && !noticed.has(newRole.id)) {
-          noticed.add(newRole.id)
-          ctx.push(`[lean-agent] ${notes.join('; ')}`)
+    // (1.0.43: after the hook answered: 44 worktrees were 284 directory listings, about 1 s of the thread's start; the notes go with its first prompt)
+    const project = th.project
+    afterStart('rules sync', async () => {
+      try {
+        const projs = await readJson<Record<string, { path?: string }>>(host, `${leanDir(await homeDir(host))}/projects.json`, {})
+        const repo = project ? projs?.[project]?.path : undefined
+        if (project && typeof repo === 'string' && repo.startsWith('/')) {
+          // the learned rules, the adopted scripts' rule lines and recipe skills, into the checkout AND every worktree of the project (a plain
+          // `git worktree add` one too); what the caps touched is told, not dropped silently
+          const synced = await syncWithScripts(host, project, repo, true)
+          const notes: string[] = []
+          const cap = capLine(synced)
+          if (cap) notes.push(cap)
+          const stale = await checkStale(host, project, repo)
+          notes.push(...stale)
+          if (notes.length && !noticed.has(newRole.id)) {
+            noticed.add(newRole.id)
+            pending.push(`[lean-agent] ${notes.join('; ')}`)
+          }
         }
+      } catch {
+        /* rules are optional */
       }
-    } catch {
-      /* rules are optional */
-    }
+    })
   }
   // the tool pool depends on the role (the desk's is trimmed): ask the engine for it again
   await step('tool pool refresh', async () => void $.ui.invalidate('tool.list')) // once per role; retried if it failed
@@ -1107,6 +1131,7 @@ function startTick($: any): void {
   if (tickOn) return
   tickOn = true
   const t = $.clock.every(TICK_MS, () => {
+    void runStartTail() // (the first tick after the start hook answered: the start's O(worktrees) tail, never awaited here)
     loopTick()
     void flushStartup(hostOf($), { sid: lastSid || modSession, worktrees: () => worktreeCount(hostOf($)), heartbeat: lastBeatAt() })
   })
@@ -1189,8 +1214,8 @@ export const register: Register = on => {
     await ensureCommands($)
     await soft($, 'heartbeat', async () => {
       await heartbeat($, 'session.start', true)
-      await pruneHeartbeats(host)
     })
+    afterStart('heartbeat prune', () => pruneHeartbeats(host)) // (up to 200 file reads: after the hook answered)
     // what the role setup has to say (stale or over-cap rules): `session.start` carries no context, so it goes with the first prompt
     if (ctx.length) pending.push(...ctx)
     // how long the start took and a 1 s tick that measures the event loop (startup.ts: logs/startup.json)
@@ -1636,14 +1661,16 @@ export const register: Register = on => {
     const host = hostOf($)
     try {
       await ensureGitHooksSoon(host).catch(() => undefined) // (at most once a minute: it spawns mkdir and chmod; a thread start and the doctor's fix apply it themselves)
-      if (e.action === 'check') return { result: checkReply(await check(host, $.plugin.root, { heavy: true }), e.verbose === true) } as any
+      // 1.0.43: the doctor's check and fix run as background JOBS (jobwork.ts checkWork / fixWork: four processes and 900 file operations were 2.1 to 3.4 s in the desk); the call answers
+      // at once with "started jN" (the rows follow: show job jN, and one notice when it finished)
+      if (e.action === 'check') return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, verbose: e.verbose === true, session: sessionFacts() }, key: e.verbose === true ? 'verbose' : 'tool', reuse: false, eta: 'a few seconds' })).text } as any
       if (e.action === 'fix') {
-        const o = await setupFix(host, $.plugin.root)
+        const o = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'fix', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, reuse: false, eta: 'a few seconds' })
         dropSetupCheck()
-        // the session's own model too: the pin goes back when it runs another and no by-hand choice is on record for this session
+        // the session's own model too: the pin goes back when it runs another and no by-hand choice is on record for this session (engine calls, no process)
         await deskModelCheck($, '', true)
         const live = await deskModelStatus(host).catch(() => null)
-        return { result: setupText(o, true) + (live ? `\ndesk session model: ${live.text}` : '') } as any
+        return { result: o.text + (live ? `\ndesk session model: ${live.text}` : '') } as any
       }
       if (e.action === 'restart-older') { // threads that run an older plugin than the installed one: ONE step (olderrestart.ts; config threads.restartOlder)
         const o = await restartOlderNow(host, $.plugin.root, olderDeps(host, $.plugin.root))
@@ -2085,6 +2112,7 @@ export const register: Register = on => {
       const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false)
       pending.push(...(await memoryOnPrompt(host, e, role, inApp).catch(() => [] as string[])))
     }
+    await bounded($, runStartTail(), 'start tail', BUDGET.sessionStartMs).catch(() => undefined) // (the start's own O(worktrees) work, run after the hook answered: its notes go with this prompt when it is done within the start's budget, else with the next)
     let extra: string | null = pending.length ? pending.splice(0).join('\n') : null
     try {
       let more: string | null = null
