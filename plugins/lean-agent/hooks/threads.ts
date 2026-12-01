@@ -1,4 +1,5 @@
 import { writeApproval } from './reviews'
+import { pause } from './pause'
 import { noteRestart } from './restartmodel'
 import { noteFirstTurn } from './firstturn'
 import type { Restart } from './restartmodel'
@@ -348,7 +349,7 @@ async function weeklyUntilReply(h: Host, home: string, t: Thread, id: string, wk
 }
 
 // After a start, the new session's mod says which lean-agent code it loaded (thread.json `running`, written at its session start, a few
-// seconds after `claude --bg` returned): wait for it a little (a host that cannot sleep never waits) and answer "running X, installed Y"
+// seconds after `claude --bg` returned): wait for it a little (a host that cannot run `sleep` never waits) and answer "running X, installed Y"
 // when they differ, '' when they are the same or the session did not say yet (`list` shows it later). The session's real version is
 // also what the desk then believes it runs (thread.json `version`): a resume of a session that runs older code starts a fresh one.
 export const RUNNING_WAIT_MS = 6_000
@@ -359,16 +360,12 @@ async function reportedVersion(h: Host, home: string, t: Thread, root: string, i
   let waitedFully = false
   for (let waited = 0; ; waited += 500) {
     run = runningOf(await readJson<Thread | null>(h, `${tpath(home, t.id)}/thread.json`, null))
-    if (run || !h.clock.sleep) break
+    if (run) break
     if (waited >= RUNNING_WAIT_MS) {
       waitedFully = true
       break
     }
-    try {
-      await h.clock.sleep(500)
-    } catch {
-      break
-    }
+    if (!(await pause(h, 500))) break // a `sleep` process (a host that cannot run one never waits), not $.clock.sleep: the tool hook's own time is budgeted
   }
   if (!run) return waitedFully ? UNREPORTED : ''
   const disk = await load(h, home, t.id)

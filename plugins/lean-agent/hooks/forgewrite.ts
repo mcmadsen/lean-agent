@@ -90,6 +90,7 @@ export function forgeCommandWrite(command: string): string | null {
 const KIND_FOR: Array<[RegExp, string]> = [
   [/\bpr\s+work-item\s+add\b/, 'ado-pr-workitem-link'], [/\bpr\s+work-item\s+remove\b/, 'ado-pr-workitem-unlink'], [/\bpr\s+set-vote\b/, 'ado-pr-vote'], [/\bpr\s+reviewer\b/, 'ado-pr-reviewer'],
   [/\bpr\s+update\b/, 'ado-pr-update'], [/\bwork-item\s+update\b/, 'ado-workitem-update'], [/\bwork-item\s+create\b/, 'ado-workitem-create'],
+  [/\bpipelines\s+run\b/, 'ado-pipeline-run'], [/\bworkflow\s+run\b/, 'gh-workflow-run'],
 ]
 export function forgeHint(command: string): string {
   const t = command.replace(/['"]\s*,\s*['"]/g, ' ')

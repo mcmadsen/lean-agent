@@ -91,7 +91,8 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
 test('the start and restart reply says "running X, installed Y" when the new session\'s mod reports a different version in time; silent when the same or when it does not report', async () => {
   const { h, state, call } = setup()
   let reports: string | null = null // what the session's mod will write while the desk waits
-  ;(h.host.clock as any).sleep = async () => {
+  h.sleeper.on = true // the wait is a `sleep` process (pause.ts); the session's mod writes its version while it "runs"
+  h.sleeper.hook = async () => {
     if (reports) await recordRunning(h.host, 't1', rec(h).sid, reports)
   }
   reports = '1.0.9'

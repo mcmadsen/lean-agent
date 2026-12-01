@@ -21,6 +21,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
   const du = new Map<string, number>() // KB per path, for `du -sk` (default 0)
   const gzBad = new Set<string>() // .gz files that fail `gzip -t`
   const perms = new Map<string, { uid: number; mode: number }>() // owner and mode per file (default: uid 501 = what `id -u` answers, mode 600); chmod changes it
+  const sleeper = { on: false, hook: null as null | ((argv: string[]) => Promise<void> | void) } // hook: runs while a `sleep` process "runs" (a spec's other session writing its file)
   const exec = { handler: null as null | ((argv: string[], c: Call) => { exitCode: number; stdout: string; stderr?: string }) } // any other command (a user's mcp-env command)
   const noWrite = new Set<string>() // folders a `cp` may not write into (read-only)
   const made = new Set<string>() // folders a `mkdir` made (a folder alone has no file in `files`)
@@ -71,7 +72,8 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
         return ok()
       }
       if (c === 'mkdir') { for (const x of a.filter(y => !y.startsWith('-'))) made.add(x); return ok() }
-      if (c === 'sleep') return ok()
+      // `sleep` is how the mod waits (pause.ts): off = a host that cannot wait (exit 127, a caller stops waiting); on = it waits, the fake clock moves on by it
+      if (c === 'sleep') { if (!sleeper.on) return { exitCode: 127, stdout: '', stderr: 'sleep: not available' }; clock.t += Math.round(Number(a[0]) * 1000); return ok() }
       if (c === 'chmod') { const m = parseInt(a[0], 8); for (const x of a.slice(1)) perms.set(x, { uid: perms.get(x)?.uid ?? 501, mode: Number.isNaN(m) ? 0o600 : m }); return ok() }
       if (c === 'stat' && a[0] === '-c' && a[1] === '%d') { // the device of a path (the cleanup's same-device check): `devices` maps a path (and what is under it) to a device number, default 1
         const p = res(a[2])
@@ -136,7 +138,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
   const host: any = {
     env: { get: async (n: string) => impl.env(n) },
     fs: { read: async (p: string) => impl.read(p), write: async (p: string, t: string) => impl.write(p, t), exists: async (p: string) => impl.exists(p), list: async (p: string) => impl.list(p), stat: async (p: string) => impl.stat(p) },
-    process: { run: async (argv: string[], init?: any) => impl.run(argv, init) },
+    process: { run: async (argv: string[], init?: any) => { const r = impl.run(argv, init); if (argv[0] === 'sleep' && sleeper.on) await sleeper.hook?.(argv); return r } },
     clock: { now: async () => clock.t },
     store: { get: async (k: string) => store.get(k), set: async (k: string, v: unknown) => { store.set(k, v) } },
   }
@@ -153,7 +155,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
     on('process.run', (_: any, e: any) => ({ value: impl.run(e.argv, e.init) }))
   }
   if (on) on('clock.now', () => ({ value: clock.t }))
-  return { host, store, files, links, mtimes, devices, du, gzBad, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
+  return { host, sleeper, store, files, links, mtimes, devices, du, gzBad, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
 }
 
 // An auditor's LEAN-AUDIT line carries the sha256 of the text it was given. The specs' lines are written without it: this adds the
