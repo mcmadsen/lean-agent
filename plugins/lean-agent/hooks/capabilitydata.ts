@@ -414,6 +414,16 @@ export const CAPABILITIES: Capability[] = [
         "name": "lean_report done with a missing output"
       },
       {
+        "kind": "spec",
+        "file": "selftestguard.test.ts",
+        "name": "every tool and command the probe brief names is allowed by the thread guard"
+      },
+      {
+        "kind": "spec",
+        "file": "selftest.test.ts",
+        "name": "the cost cap: a probe over selftest.probeMaxTokens"
+      },
+      {
         "kind": "selftest",
         "id": "thread-probe"
       }

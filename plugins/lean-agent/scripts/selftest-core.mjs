@@ -87,14 +87,30 @@ export function renderItems(items, all = false) {
 
 // ---- the probe report -----------------------------------------------------------------------------------------------------------------
 // The probe thread ends with ONE line: SELFTEST-PROBE {"env":"true","servers":{"<name>":["mcp__x__y", ...]}}. null = no such line / not JSON.
+// 1.0.42: a server is {"n": 0-3 tools seen, "first": "<first tool name>", "q": 1 or 2 (the query that found it)} (the probe never lists a server's tools); an array of tool names (1.0.40) still parses.
+// "refused": the exact text of a refusal the thread met and could not get around (cut to 160 characters).
 export function parseProbeReport(text) {
   const m = /SELFTEST-PROBE\s+(\{[\s\S]*\})/.exec(String(text ?? ''))
   if (!m) return null
   const j = json(m[1].split('\n')[0]) ?? json(m[1])
   if (!j || typeof j !== 'object') return null
   const servers = {}
-  if (j.servers && typeof j.servers === 'object' && !Array.isArray(j.servers)) for (const [k, v] of Object.entries(j.servers)) servers[k] = Array.isArray(v) ? v.filter(x => typeof x === 'string') : []
-  return { env: typeof j.env === 'string' ? j.env.trim() : j.env === undefined || j.env === null ? '' : String(j.env), servers }
+  const detail = {}
+  if (j.servers && typeof j.servers === 'object' && !Array.isArray(j.servers)) {
+    for (const [k, v] of Object.entries(j.servers)) {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const first = typeof v.first === 'string' ? v.first.trim() : ''
+        const n = Number.isFinite(Number(v.n)) ? Math.max(0, Math.min(3, Math.floor(Number(v.n)))) : first ? 1 : 0
+        servers[k] = first && n > 0 ? [first] : []
+        detail[k] = { n: first ? Math.max(n, 1) : 0, first, q: Number(v.q) === 2 ? 2 : 1 }
+      } else {
+        servers[k] = Array.isArray(v) ? v.filter(x => typeof x === 'string') : []
+        detail[k] = { n: servers[k].length, first: servers[k][0] ?? '', q: 1 }
+      }
+    }
+  }
+  const refused = typeof j.refused === 'string' ? one(j.refused).slice(0, 160) : ''
+  return { env: typeof j.env === 'string' ? j.env.trim() : j.env === undefined || j.env === null ? '' : String(j.env), servers, detail, refused }
 }
 
 // ---- the checks that need no mod ------------------------------------------------------------------------------------------------------
