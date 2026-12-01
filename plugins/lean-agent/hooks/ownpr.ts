@@ -237,7 +237,8 @@ async function counts(h: Host): Promise<Record<string, number>> {
 
 // a request that was just made: when the own-PR default covers EVERY write, the mod sends it at once (the same executor). null: not covered (the user is
 // asked as usual). A covered request that a guard rail stops (the text lint, the day's cap) returns {sent: false, line}: the user is asked, and the line says why.
-export async function runOwnPr(h: Host, id: string): Promise<{ sent: boolean; line: string } | null> {
+// `inline` (1.0.41): the thread's own call waits for it: the outcome rides in the return (`outcome`), no message goes (deskactions.ts approveAction)
+export async function runOwnPr(h: Host, id: string, inline = false): Promise<{ sent: boolean; line: string; outcome?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
   const plan = await sound(h, r)
@@ -268,14 +269,14 @@ export async function runOwnPr(h: Host, id: string): Promise<{ sent: boolean; li
     const keep = Object.fromEntries(Object.entries(all).filter(([k]) => k.endsWith(`@${dayOf(now)}`)))
     await h.store.set(COUNT, { ...keep, [key]: taken })
     return true
-  })
+  }, inline)
   if (!out) return null
   const what = `${out.plan.headline}: ${(out.plan.steps ?? [out.plan]).map(s => s.text).join('; ')}`
-  if (!out.sent) return { sent: false, line: `sent under the own-PR default FAILED: ${out.text}` }
+  if (!out.sent) return { sent: false, line: `sent under the own-PR default FAILED: ${out.text}`, ...(out.outcome ? { outcome: out.outcome } : {}) }
   const line = `sent under the own-PR default (${r.thread} owns PR ${pr.id}): ${what} (write ${taken} of ${cfg.max} today)`
-  await recordOwnSent(h, { ts: now, thread: r.thread, text: line, since: pr.since })
+  await recordOwnSent(h, { ts: now, thread: r.thread, text: `${line}${out.result ? ` -> ${out.result}` : ''}` /* the pane's line carries the result */, since: pr.since })
   await logHistory(h, r.thread, { kind: 'own-pr-default', id, action: r.kind, pr: pr.id, count: taken, result: what.slice(0, 300) })
-  return { sent: true, line }
+  return { sent: true, line, ...(out.outcome ? { outcome: out.outcome } : {}) }
 }
 
 setOwnRunner(runOwnPr) // the after-PR request (workitemflow.ts) may be covered by the own-PR default

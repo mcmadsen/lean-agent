@@ -430,6 +430,34 @@ function mutate($: Host, role: Role, o: GrantOpts, f: (d: GrantDoc, now: number)
 }
 export const sweepGrants = ($: Host, role: Role, o: GrantOpts = {}): Promise<void> => mutate($, role, o, () => undefined)
 
+// 1.0.41 (revokeall.ts): the allow-* grants (allow-mcp, allow-mcp-write, and the ignored allow-edit / allow-cmd) a thread holds for its workers, still inside their TTL; and taking them back
+const grantList = (g: GrantRec): string[] => [...(g.mcp ?? []).map(x => `allow-mcp ${x}`), ...(g.mcpWrite ?? []).map(x => `allow-mcp-write ${x}`), ...(g.edit ?? []).map(x => `allow-edit ${x}`), ...(g.cmds ?? []).map(x => `allow-cmd ${x}`)]
+export async function workerGrantRows($: Host, thread: string): Promise<{ at: number; ttl: number; list: string[] }[]> {
+  const d = await readDoc($, `${threadsDir(await homeDir($))}/${thread}/grants.json`)
+  const now = await $.clock.now()
+  const ttl = GRANT_TTL_MIN * 60_000
+  return [...d.pending, ...Object.values(d.agents), ...Object.values(d.ended ?? {})]
+    .filter(g => !!g && typeof g.at === 'number' && now - g.at <= ttl && grantList(g).length > 0)
+    .map(g => ({ at: g.at!, ttl, list: grantList(g) }))
+}
+export async function revokeWorkerGrants($: Host, thread: string): Promise<number> {
+  let n = 0
+  await mutate($, { kind: 'thread', id: thread }, {}, d => {
+    const strip = (g: GrantRec) => {
+      if (!g || !grantList(g).length) return
+      n++
+      g.mcp = []
+      g.mcpWrite = []
+      g.edit = []
+      g.cmds = []
+    }
+    d.pending.forEach(strip)
+    Object.values(d.agents).forEach(strip)
+    Object.values(d.ended ?? {}).forEach(strip)
+  })
+  return n
+}
+
 export function recordGrant($: Host, role: Role, call: string, type: string | undefined, g: Grants, o: GrantOpts = {}): Promise<void> {
   return mutate($, role, o, (d, now) => {
     d.pending.push({ call, type, at: now, ...(o.sid ? { sid: o.sid } : {}), edit: [], cmds: [], mcp: g.mcp ?? [], mcpWrite: g.mcpWrite ?? [], ...(g.job ? { job: g.job } : {}), ...(g.rules?.length ? { rules: g.rules } : {}), ...(g.chars ? { chars: g.chars } : {}) })

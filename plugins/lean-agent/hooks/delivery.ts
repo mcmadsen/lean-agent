@@ -494,6 +494,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       let action: DeskAction | undefined
       let standing = '' // set when a standing approval sent the request: the report is a progress note, not a block
       let standingFail = ''
+      let outcomeText = '' // the outcome of a request a grant sent inside this call (id, url, status): in the reply, never also a message
       if (i.action !== undefined) {
         // a pending request does NOT block the thread (1.0.28): the report goes out as `working` with the request on the desk's Needs-you card; the result arrives as a message
         if (str(i.state) === 'done') return { ok: false, text: 'lean_report action: a done report ends the session, the request would wait for nobody. Report state working with the action, carry on with other steps, and finish after the result message' }
@@ -506,7 +507,9 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         // mod sends it at once (deskactions.ts runStanding) and nothing is left for the user to answer
         // (then the user's WRITTEN instruction, a grant of `lean_thread allow-writes`: deskwrites.ts runGranted, the same executor)
         // (then the own-PR default of 1.0.28, ownpr.ts: a reply, a link or its own work item's state on the PR the thread owns, by script, no question)
-        const std = (await runStanding(h, made.request!.id).catch(() => null)) ?? (await runGranted(h, made.request!.id).catch(() => null)) ?? (await runOwnPr(h, made.request!.id).catch(() => null))
+        // (1.0.41: inline = this call's reply carries the outcome of the send (id, url, status), and no separate message goes: one outcome, once)
+        const std = (await runStanding(h, made.request!.id, true).catch(() => null)) ?? (await runGranted(h, made.request!.id, true).catch(() => null)) ?? (await runOwnPr(h, made.request!.id, true).catch(() => null))
+        if (std?.outcome) outcomeText = std.outcome
         if (std?.sent) standing = std.line
         else {
           if (std) standingFail = std.line
@@ -526,7 +529,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       const failed = await writeReport(h, home, rec)
       if (failed) {
         await noteReportFailure(h, home, { ts, thread: id, error: failed, text: rec.text })
-        return { ok: false, text: `lean_report FAILED: the desk did NOT get this report (${failed}). Paste the text below to the user in your final message, and say the report failed.\n--- report (${rec.state}) ---\n${rec.text}` }
+        return { ok: false, text: `lean_report FAILED: the desk did NOT get this report (${failed}). Paste the text below to the user in your final message, and say the report failed.${outcomeText ? `\nThe write itself went out: ${outcomeText}` : ''}\n--- report (${rec.state}) ---\n${rec.text}` }
       }
       await clearUnverified(h, home, id) // the new session has reported: what it records is its own again (msgstate.ts)
       await clearReportFailure(h, home, id)
@@ -546,7 +549,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         sent += `\n${PROSE_REPLY}`
       }
       const base = missing.length >= 3 ? `reported to the desk${sent}. Reminder: a done report is the handover (the next session of this thread starts from it): also say ${missing.join(', ')}.` : `reported to the desk${sent}`
-      const waits = standing ? ` ${standing}: nothing waits for the user, carry on.` : action ? `${standingFail ? ` ${standingFail}.` : ''} Request ${action.id} (${action.headline}) waits for the user's Approve at the desk (your state stays working). Carry on with the other steps that do not need it (queue a run, tidy notes) and end your turn only when nothing else is left: the desk messages you the result, or "denied" (then continue without it). Do not try the write yourself.` : ''
+      const waits = standing ? ` ${standing}: nothing waits for the user, carry on.${outcomeText ? ` Outcome: ${outcomeText}` : ''}` : action ? `${outcomeText ? ` Outcome: ${outcomeText}` : standingFail ? ` ${standingFail}.` : ''} Request ${action.id} (${action.headline}) waits for the user's Approve at the desk (your state stays working). Carry on with the other steps that do not need it (queue a run, tidy notes) and end your turn only when nothing else is left: the desk messages you the result, or "denied" (then continue without it). Do not try the write yourself.` : ''
       const over = 'This session is over once your turn ends (a later message starts a new session from this report): finish only what is left, then stop.'
       return { ok: true, text: isDone ? `${base}${base.endsWith('.') ? ' ' : '. '}${over}` : `${base}${waits ? (base.endsWith('.') ? '' : '.') + waits : ''}` }
     }

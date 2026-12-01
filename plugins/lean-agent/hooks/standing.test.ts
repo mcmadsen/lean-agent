@@ -99,7 +99,7 @@ test('with a grant, a status change of the same thread on the same PR is sent at
   expect(history(s)).not.toContain(TOKEN)
   const view = await standingView(s.host)
   expect(view.sent).toHaveLength(1)
-  expect(view.sent[0]).toMatchObject({ thread: 't5', text: 'sent under your standing approval: set thread 8 of PR 42 to closed', grant: view.grants[0]!.id })
+  expect(view.sent[0]).toMatchObject({ thread: 't5', text: 'sent under your standing approval: set thread 8 of PR 42 to closed -> id 77 https://dev.azure.com/acme/_apis/x/77', grant: view.grants[0]!.id }) // (1.0.41: the pane's line carries the result of the send)
   expect(await listActions(s.host)).toEqual([]) // nothing waits for the user
   expect(await actionListText(s.host)).toContain(view.grants[0]!.id)
   expect(await actionListText(s.host)).toContain('do not ask the user again')

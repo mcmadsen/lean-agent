@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (8)
+#### desk (9)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -60,8 +60,9 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-heartbeat` | The mod writes its heartbeat | should | 1 spec · selftest heartbeat |
 | `approvals-exact-labels` | Approvals use the exact labels, once, and refuse anything else | must | 3 specs |
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 4 specs |
+| `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 5 specs |
 
-#### thread (10)
+#### thread (11)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -75,6 +76,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-orchestrated-start` | A new thread starts with the right model, folder and brief | must | 2 specs |
 | `thread-no-direct-questions` | Threads and workers never ask the user directly | should | 2 specs |
 | `ci-wait` | lean_run ci waits for a running build inside the tool | must | 3 specs |
+| `remote-write-outcome-to-thread` | A thread is told the outcome (id, url, status) of every remote write that is sent | must | 3 specs |
 
 #### review (4)
 
