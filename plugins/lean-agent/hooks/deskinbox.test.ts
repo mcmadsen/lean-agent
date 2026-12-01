@@ -95,6 +95,16 @@ test('inbox: unread only, one thread, one row in full, the cap, the notes, bad w
   expect((await leanThread(h.host, ROOT, { action: 'inbox', message: '2' })).text.split('\n')).toHaveLength(3)
 })
 
+test('inbox: a row with no ts and no from, and a numeric text, never print undefined or a stray separator', async () => {
+  const h = fakeHost(null)
+  h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ kind: 'report', text: 'odd row' }) + '\n')
+  const r = (await inboxText(h.host, '/h', '', '1')).text
+  expect(r).toContain('*#1 ? report: odd row')
+  expect(r).not.toContain('undefined')
+  expect((await inboxText(h.host, '/h', '', '#1')).text).toContain('#1* ? report:\nodd row')
+  expect((await leanThread(h.host, ROOT, { action: 'inbox', text: 2 as any })).ok).toBe(true) // (the tool entry may hand a number)
+})
+
 test('inbox: a cut row names the report file the mod wrote, when there is one', async () => {
   const h = bigInbox()
   const rows = (await leanThread(h.host, ROOT, { action: 'inbox', text: '#200' })).text

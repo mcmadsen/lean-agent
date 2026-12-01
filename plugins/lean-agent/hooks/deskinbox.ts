@@ -30,7 +30,7 @@ const ago = (ms: number): string => {
 export async function inboxText(h: Host, home: string, thread: string, arg: string): Promise<Out> {
   const t = thread.trim()
   if (t && !/^t\d+$/.test(t)) return { ok: false, text: `inbox: "${t.slice(0, 20)}" is not a thread id (tN); leave it out for every thread` }
-  const a = arg.trim().toLowerCase()
+  const a = String(arg ?? '').trim().toLowerCase()
   if (a === 'notes') {
     const file = `${deskState(home)}/notes.md`
     const body = String((await h.fs.read(file).catch(() => '')) ?? '').trim()
@@ -47,11 +47,11 @@ export async function inboxText(h: Host, home: string, thread: string, arg: stri
     const x = rows.find(y => y.n === Number(one[1]))
     if (!x) return { ok: false, text: `${head}; there is no row #${one[1]}${t ? ` of ${t}` : ''}` }
     const text = String(x.r.text ?? '').trim()
-    return { ok: true, text: `${head}\n#${x.n}${x.n > read ? '*' : ''} ${x.r.from} ${x.r.kind}${x.r.state ? ` [${x.r.state}]` : ''}, ${typeof x.r.ts === 'number' ? ago((await h.clock.now()) - x.r.ts) : ''}:\n${clip(text, INBOX_ROW_MAX)}${text.length > INBOX_ROW_MAX ? `\n(cut at ${INBOX_ROW_MAX} characters: ${await fullPath(h, home, x.r)})` : ''}` }
+    return { ok: true, text: `${head}\n#${x.n}${x.n > read ? '*' : ''} ${x.r.from ?? '?'} ${x.r.kind ?? '?'}${x.r.state ? ` [${x.r.state}]` : ''}${typeof x.r.ts === 'number' ? `, ${ago((await h.clock.now()) - x.r.ts)}` : ''}:\n${clip(text, INBOX_ROW_MAX)}${text.length > INBOX_ROW_MAX ? `\n(cut at ${INBOX_ROW_MAX} characters: ${await fullPath(h, home, x.r)})` : ''}` }
   }
   const unread = a === 'unread'
   const num = /^\d{1,3}$/.test(a) ? Number(a) : 0
-  if (a && !unread && !num) return { ok: false, text: `inbox: text is a number, "unread", "#N" (one row in full) or "notes"; got "${arg.slice(0, 30)}"` }
+  if (a && !unread && !(num > 0)) return { ok: false, text: `inbox: text is a number, "unread", "#N" (one row in full) or "notes"; got "${arg.slice(0, 30)}"` }
   const want = Math.min(INBOX_MAX, Math.max(1, num || INBOX_DEFAULT))
   const pick = rows.filter(x => !unread || x.n > read).slice(-want).reverse() // newest first
   if (!pick.length) return { ok: true, text: `${head}${unread ? ': nothing unread' : ''}` }
@@ -60,7 +60,7 @@ export async function inboxText(h: Host, home: string, thread: string, arg: stri
   for (const x of pick) {
     const text = flat(String(x.r.text ?? ''))
     const cut = text.length > INBOX_EACH
-    lines.push(`${x.n > read ? '*' : ' '}#${x.n} ${x.r.from} ${x.r.kind}${x.r.state ? ` [${x.r.state}]` : ''} ${typeof x.r.ts === 'number' ? ago(now - x.r.ts) : ''}: ${clip(text, INBOX_EACH)}${cut ? ` (whole row: inbox text "#${x.n}")` : ''}`)
+    lines.push(`${x.n > read ? '*' : ' '}#${x.n} ${x.r.from ?? '?'} ${x.r.kind ?? '?'}${x.r.state ? ` [${x.r.state}]` : ''}${typeof x.r.ts === 'number' ? ` ${ago(now - x.r.ts)}` : ''}: ${clip(text, INBOX_EACH)}${cut ? ` (whole row: inbox text "#${x.n}")` : ''}`)
   }
   return { ok: true, text: `${head}; newest first, ${pick.length} shown${rows.length > pick.length && !unread ? ' (inbox text "<n>" shows more, up to 30)' : ''}\n${lines.join('\n')}`, data: { rows: all.length, unread: all.length - read, shown: pick.map(x => x.n) } }
 }
