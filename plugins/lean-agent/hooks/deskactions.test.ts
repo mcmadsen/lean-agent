@@ -225,7 +225,7 @@ test('the human answer binds to the request: Approve from the question result, t
   expect(history).toContain('id 77')
   expect(history).not.toContain(TOKEN)
   // the thread was told, by name, with the result
-  expect(s.told.find(t => t.thread === 't5')!.text).toContain('the desk sent it')
+  expect(s.told.find(t => t.thread === 't5')!.text).toContain('was sent at')
   expect(s.told.find(t => t.thread === 't5')!.text).toContain('id 77')
   // replay: one approval, one write
   const again = await approveAction(s.h.host, v.id, s.tell)
@@ -451,7 +451,9 @@ test('a failing executor (a server error: transient) leaves the request approved
   expect(o.text).toContain('503')
   expect(o.text).toContain('unused')
   expect(o.text).not.toContain(TOKEN)
-  expect(s.told).toHaveLength(0)
+  expect(s.told).toHaveLength(1) // 1.0.41: the thread is told it was NOT sent (yet) and not to ask again; the retry's success is a second message
+  expect(s.told[0]!.text).toContain('NOT sent yet')
+  expect(s.told[0]!.text).not.toContain(TOKEN)
   expect((await listActions(s.h.host))[0]!.state).toBe('approved')
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('"kind":"action-failed"')
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN) // not in a log either (curl's own stderr had it: scrubbed)

@@ -706,6 +706,34 @@
         { "kind": "spec", "file": "guard.test.ts", "name": "threads never ask the user directly; neither do subagents" },
         { "kind": "spec", "file": "threadask.test.ts", "name": "ask: no matching line starts a FRESH small session" }
       ]
+    },
+    {
+      "id": "remote-write-outcome-to-thread",
+      "title": "A thread is told the outcome (id, url, status) of every remote write that is sent",
+      "area": "thread",
+      "why": "A thread that never hears the result of a create sent by a grant cannot use the new id and may request it again and make a duplicate.",
+      "owner": ["hooks/deskactions.ts", "hooks/deskwrites.ts", "hooks/delivery.ts", "hooks/dupcreate.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "outcome.test.ts", "name": "a grant that sends a create at once: the reply carries the id and url" },
+        { "kind": "spec", "file": "outcome.test.ts", "name": "an Approve later: the message carries the outcome" },
+        { "kind": "spec", "file": "outcome.test.ts", "name": "duplicate guard: the same title this thread created in the last 24 h is refused" }
+      ]
+    },
+    {
+      "id": "revoke-all-approvals",
+      "title": "The user can see and revoke every approval that lets something happen without a question, in one order",
+      "area": "desk",
+      "why": "Written, standing, own-PR, self-edit, worker and delivery approvals had each their own revoke path or none; the user must be able to take all of them back at once.",
+      "owner": ["hooks/revokeall.ts", "hooks/threads.ts", "hooks/pane.tsx", "hooks/deskwrites.ts", "hooks/deskactions.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "revokeall.test.ts", "name": "the list covers each kind, grouped" },
+        { "kind": "spec", "file": "revokeall.test.ts", "name": "revoke-all needs the user's own typed order" },
+        { "kind": "spec", "file": "revokeall.test.ts", "name": "revoke-all removes each kind in one call" },
+        { "kind": "spec", "file": "revokeall.test.ts", "name": "a scope in the same words narrows it" },
+        { "kind": "spec", "file": "revokeall.test.ts", "name": "a pending request is not dropped and its thread is told once" }
+      ]
     }
   ]
 }

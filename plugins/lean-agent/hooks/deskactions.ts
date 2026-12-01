@@ -36,6 +36,7 @@ import type { Anchor, AnchorInfo, Reader } from './anchor'
 import { checkOn, severityWord, withSeverity } from './prvote'
 import { checkMove, resolveAssignees } from './owntask'
 import { createCheck } from './workitemflow'
+import { dupCreate, markLifted } from './dupcreate'
 import { FALLBACK_KINDS, fallbackText } from './actionfallback'
 import { checkActionText, findingLines } from './adotext'
 import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
@@ -600,7 +601,8 @@ export function reviewListing(items: ReviewItem[], cutAt?: number): string {
 // ---- the stored request ---------------------------------------------------------------------------------------------------------------
 // `exit` (1.0.31): how and why the request left the pending list (set once, never removed: the record stays as evidence)
 // 1.0.33 'failed': the server answered the send with an error status (HTTP 400 ...) and nothing was written: "failed (HTTP 400): <short body>", never approved-and-waiting again; the thread asks with a NEW request
-export type RequestExit = { kind: 'executed' | 'denied' | 'expired' | 'withdrawn' | 'edit' | 'failed'; reason: string; ts: number }
+// 1.0.41 `result`: of an executed one, the short result line of the send ("created WI 4210 https://...", "sent: ok"): action-list and the pane show it
+export type RequestExit = { kind: 'executed' | 'denied' | 'expired' | 'withdrawn' | 'edit' | 'failed'; reason: string; ts: number; result?: string }
 export type ActionRequest = { id: string; thread: string; kind: ActionKind; params: Params; why: string; hash: string; ts: number; exp: number; sig: string; exit?: RequestExit; ado?: string[] /* 1.0.35: the Azure DevOps text findings of this request (adotext.ts), shown before the user approves; display only, not signed */ }
 // `via` (1.0.31): where the answer came from when it was not the plain press of an option: the user's typed words in the dialog
 export type Answer = { id: string; hash: string; answer: 'approve' | 'deny' | 'edit'; by: 'ask' | 'pane' | 'standing'; ts: number; sig: string; via?: 'typed' }
@@ -666,6 +668,7 @@ const inflight = new Set<string>() // ids being sent right now (this process): a
 export const resetActions = () => {
   inflight.clear()
   seq = 0
+  outcomeTeller = null
 }
 
 export async function rows(h: Host): Promise<ActionRequest[]> {
@@ -938,6 +941,9 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const notMine = await checkMove(h, c.kind, c.params, undefined, thread).catch(() => 'could not verify the owner/assignee: not moving it')
   if (notMine) return { ok: false, text: notMine }
   // a create is checked against what the task already has (workitemflow.ts): a stored work item refuses it; the closest known items are shown to the user in the card
+  // 1.0.41 (dupcreate.ts): the same title as a work item / issue THIS thread created in the last 24 h is refused with its id, before anything is shown (the user's "create another" lifts it once)
+  const same = await dupCreate(h, thread, c.kind, c.params, await rows(h), await h.clock.now()).catch(() => ({}) as { refuse?: string; lift?: number })
+  if (same.refuse) return { ok: false, text: same.refuse }
   const dup = c.kind === 'ado-workitem-create' ? await createCheck(h, thread, c.params).catch(() => null) : null
   if (dup?.refuse) return { ok: false, text: dup.refuse }
   const hash = hashOf(renderingOf(c.plan))
@@ -953,7 +959,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
       if (!v) continue
       if (st === 'pending' || st === 'approved') return { ok: true, text: `request ${r.id} is already waiting for the user (${st})`, request: v }
       if (st === 'denied') return { ok: false, text: `the user denied exactly this text (request ${r.id}): ${thread} goes on without it and reports blocked only if it cannot` }
-      if (st === 'used') return { ok: false, text: `this exact text was already sent (request ${r.id})` }
+      if (st === 'used' && !same.lift) return { ok: false, text: `this exact text was already sent (request ${r.id}): its outcome was given to ${thread} (in the reply or as a message): do not send it again` } // (the user's "create another" allows the same create once more)
     }
     let open = 0
     for (const r of all) if (r.thread === thread && ts <= r.exp && ['pending', 'approved'].includes(await stateOf(h, r, ts))) open++
@@ -965,6 +971,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
     const notes = [...(who?.notes ?? []), ...(adoChk?.findings.length ? findingLines(adoChk.findings) : [])]
     const rec: ActionRequest = { ...base, params: c.params, why, sig, ...(notes.length ? { ado: notes } : {}) }
     await save(h, [...all, rec])
+    if (same.lift) await markLifted(h, same.lift) // the typed words allowed this one duplicate
     await logHistory(h, thread, { kind: 'action-request', id: rec.id, action: rec.kind, hash: checkCode(hash), target: c.plan.url, why: why || undefined })
     const v = (await viewOf(h, rec, ts))!
     const lim = await limitNote(h, thread, rec.kind, rec.params, open + 1)
@@ -1186,7 +1193,8 @@ export async function standingCover(h: Host, thread: string, kind: ActionKind, p
 
 // a request that was just made: when the user's standing approval covers it, the mod answers (signed, by 'standing') and sends it at once.
 // Returns null when it is not covered (the user is asked), else whether it went out and the line for the thread and the pane.
-export async function runStanding(h: Host, id: string): Promise<{ sent: boolean; line: string } | null> {
+// `inline` (1.0.41): the thread's OWN call is waiting for this: the outcome rides in the return (`outcome`), no message goes
+export async function runStanding(h: Host, id: string, inline = false): Promise<Standing | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
   const plan = await sound(h, r)
@@ -1205,20 +1213,20 @@ export async function runStanding(h: Host, id: string): Promise<{ sent: boolean;
   })
   if (!claimed) return null
   await logHistory(h, r.thread, { kind: 'action-approve', id, action: r.kind, hash: checkCode(r.hash), by: `standing approval (${cover.label})` })
-  const out = await approveAction(h, id)
+  const out = await approveAction(h, id, undefined, { inline })
   const what = (plan.steps ?? [plan]).map(s => s.text).join('; ')
-  if (!out.ok) return { sent: false, line: `sent under your standing approval FAILED: ${out.text}` }
+  if (!out.ok) return { sent: false, line: `sent under your standing approval FAILED: ${out.text}`, ...(out.outcome ? { outcome: out.outcome } : {}) }
   const line = `sent under your standing approval: ${what}`
   const prev = await h.store.get(SENT).catch(() => null)
-  await h.store.set(SENT, [...(Array.isArray(prev) ? prev : []), { ts: now, thread: r.thread, text: line, ...(cover.grant ? { grant: cover.grant } : {}) } satisfies SentRec].slice(-10))
+  await h.store.set(SENT, [...(Array.isArray(prev) ? prev : []), { ts: now, thread: r.thread, text: `${line}${out.result ? ` -> ${out.result}` : ''}` /* the pane's line carries the result */, ...(cover.grant ? { grant: cover.grant } : {}) } satisfies SentRec].slice(-10))
   await logHistory(h, r.thread, { kind: 'standing-sent', id, action: r.kind, by: cover.label, result: what.slice(0, 300) })
-  return { sent: true, line }
+  return { sent: true, line, ...(out.outcome ? { outcome: out.outcome } : {}) }
 }
 
 // the user's WRITTEN instruction covers this request (deskwrites.ts decided): the mod records its own signed answer (by 'standing') and sends it through
 // the SAME executor (approveAction: signature, hash re-check, token on stdin). `before` runs inside the claim (the grant's write count is taken there,
 // and may refuse). Returns null when the request is no longer pending or `before` refused; else whether it went out.
-export async function claimAndSend(h: Host, id: string, label: string, before?: (r: ActionRequest, plan: Plan) => Promise<boolean>): Promise<{ sent: boolean; text: string; plan: Plan; r: ActionRequest; held?: { sent: boolean; line: string } } | null> {
+export async function claimAndSend(h: Host, id: string, label: string, before?: (r: ActionRequest, plan: Plan) => Promise<boolean>, inline = false): Promise<{ sent: boolean; text: string; plan: Plan; r: ActionRequest; held?: { sent: boolean; line: string }; outcome?: string; result?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
   const plan = await sound(h, r)
@@ -1236,19 +1244,19 @@ export async function claimAndSend(h: Host, id: string, label: string, before?: 
   })
   if (!claimed) return null
   await logHistory(h, r.thread, { kind: 'action-approve', id, action: r.kind, hash: checkCode(r.hash), by: label })
-  const out = await approveAction(h, id)
-  return { sent: out.ok, text: out.text, plan, r }
+  const out = await approveAction(h, id, undefined, { inline })
+  return { sent: out.ok, text: out.text, plan, r, ...(out.outcome ? { outcome: out.outcome } : {}), ...(out.result ? { result: out.result } : {}) }
 }
 
 // what the pane and `action-list` show: the active grants, and the recent standing sends (each with its grant while that is still active)
-export type StandingView = { grants: { id: string; thread: string; scope: string; statuses: string[]; exp: number }[]; sent: { ts: number; thread: string; text: string; grant?: string }[]; rules: number }
+export type StandingView = { grants: { id: string; thread: string; scope: string; statuses: string[]; exp: number; src?: string }[]; sent: { ts: number; thread: string; text: string; grant?: string }[]; rules: number }
 export async function standingView(h: Host): Promise<StandingView> {
   const now = await h.clock.now()
   const grants = await grantRows(h, now)
   const active = new Set(grants.map(g => g.id))
   const sentRaw = await h.store.get(SENT).catch(() => null)
   const sent = (Array.isArray(sentRaw) ? (sentRaw as SentRec[]) : []).filter(s => s && typeof s.text === 'string' && Number.isFinite(s.ts) && now - s.ts <= SENT_SHOWN_MS).map(s => ({ ts: s.ts, thread: String(s.thread), text: s.text, ...(s.grant && active.has(s.grant) ? { grant: s.grant } : {}) }))
-  return { grants: grants.map(g => ({ id: g.id, thread: g.thread, scope: g.scope, statuses: g.statuses, exp: g.exp })), sent, rules: (await configRules(h)).length }
+  return { grants: grants.map(g => ({ id: g.id, thread: g.thread, scope: g.scope, statuses: g.statuses, exp: g.exp, ...(g.src ? { src: g.src } : {}) })), sent, rules: (await configRules(h)).length }
 }
 // revoking only ever takes power away: the pane's Revoke button
 export async function revokeGrant(h: Host, id: string, by = 'user, in the pane'): Promise<{ ok: boolean; text: string }> {
@@ -1650,7 +1658,32 @@ const resultOf = (out: string, urlField: string): string => {
 }
 
 // `lean_thread approve-action <id>` (desk only). Every refusal says what is missing.
-export async function approveAction(h: Host, id: string, tell?: Tell): Promise<{ ok: boolean; text: string }> {
+// 1.0.41 (remote-write-outcome-to-thread): the thread is told the OUTCOME of every request that is sent, once. `tell` (the pane, approve-action) or the desk's default teller
+// (setOutcomeTeller: a grant sent it from a timer, an own-PR send) sends it as an internal message. `inline`: the caller is the thread's OWN call (a grant sent it inside
+// that call): the outcome is returned (`outcome`) for the reply and NO message goes (one outcome, once).
+let outcomeTeller: Tell | null = null
+export const setOutcomeTeller = (f: Tell | null): void => {
+  outcomeTeller = f
+}
+export type Standing = { sent: boolean; line: string; outcome?: string }
+const clockOf = (ts: number): string => new Date(ts).toISOString().slice(11, 19)
+// the short result of a send, in the words of its kind: a create names the new item, a kind without an id says "sent: ok"
+export function resultOfSend(kind: string, text: string): string {
+  const t = text.trim()
+  if (!t || t === 'sent') return 'sent: ok'
+  const wi = /^id (\d{1,9})(?: (\S+))?$/.exec(t)
+  if (kind === 'ado-workitem-create' && wi) return `created WI ${wi[1]}${wi[2] ? ` ${wi[2]}` : ''}`
+  if (kind === 'gh-issue-create' && /^https:\/\//.test(t)) return `created issue ${t}`
+  return t
+}
+export async function approveAction(h: Host, id: string, tell?: Tell, opts: { inline?: boolean } = {}): Promise<{ ok: boolean; text: string; outcome?: string; result?: string }> {
+  const to: Tell | undefined = opts.inline ? undefined : (tell ?? outcomeTeller ?? undefined)
+  let outcome: string | undefined // what the thread is told of this send (returned for an inline caller)
+  let result: string | undefined // the short result line of a send that went out
+  const say = async (thread: string, text: string): Promise<void> => {
+    if (opts.inline) outcome = text
+    if (to && (tell || thread !== DESK_THREAD)) await to(thread, text).catch(() => undefined) // (the default teller never writes to the desk's own thread)
+  }
   if (!idOk(id)) return { ok: false, text: 'approve-action needs the request id (like a1700000000000-1, from lean_thread action-list)' }
   const claim = await exclusive(async () => {
     const r = (await rows(h)).find(x => x.id === id)
@@ -1714,37 +1747,43 @@ export async function approveAction(h: Host, id: string, tell?: Tell): Promise<{
   // the exit is on the record: sent (or sent with an unknown outcome, or partly done) = executed; an anchor that does not stand = withdrawn unsent (the thread is told below, in its own words)
   const now2 = await h.clock.now()
   // (a definite failure that sent nothing leaves it approved and unused for a retry: no exit yet)
-  const exit: RequestExit | null = sent.ok ? { kind: 'executed', reason: `sent at ${new Date(now2).toISOString().slice(0, 16).replace('T', ' ')} UTC`, ts: now2 } : sent.unknown ? { kind: 'executed', reason: 'sent, outcome unknown', ts: now2 } : progress ? { kind: 'executed', reason: 'partly done', ts: now2 } : sent.refused ? { kind: 'withdrawn', reason: 'its anchor does not stand: nothing was written', ts: now2 } : httpFinal(sent.http) && !progress ? { kind: 'failed', reason: httpText(sent.http!), ts: now2 } : null
+  const exit: RequestExit | null = sent.ok ? { kind: 'executed', reason: `sent at ${new Date(now2).toISOString().slice(0, 16).replace('T', ' ')} UTC`, ts: now2, result: resultOfSend(r.kind, sent.text).slice(0, 300) } : sent.unknown ? { kind: 'executed', reason: 'sent, outcome unknown', ts: now2 } : progress ? { kind: 'executed', reason: 'partly done', ts: now2 } : sent.refused ? { kind: 'withdrawn', reason: 'its anchor does not stand: nothing was written', ts: now2 } : httpFinal(sent.http) && !progress ? { kind: 'failed', reason: httpText(sent.http!), ts: now2 } : null
   const exited = exit ? await exclusive(() => markExit(h, id, exit)).catch(() => null) : null
   if (exited) await announceExit(h, exited, tell, exit!.kind === 'executed') // (an executed one announces nothing; a refused one was told below in its own words)
   if (created.length) await noteOwnItems(h, r, created).catch(() => undefined)
   const lim0 = await limitNote(h, r.thread, r.kind, r.params).catch(() => '') // what counts against which limit (an Azure DevOps write): said in the reply and to the thread
   const lim = lim0 ? ` (${lim0})` : ''
   const fb = !sent.ok && !sent.unknown && !progress && !sent.refused ? await fallbackOf(h, r).catch(() => null) : null // failed twice: the command for the user's own shell rides on the desk's answer (actionfallback.ts)
-  if (sent.ok && tell) await tell(r.thread, `The user approved your request ${id} and the desk sent it (${r.kind}): ${sent.text}${lim}. Carry on.`).catch(() => undefined)
-  if (sent.unknown && tell) await tell(r.thread, `Your request ${id} (${r.kind}) was approved and sent, but the outcome is unknown (${sent.text}). Check the target before asking again.`).catch(() => undefined)
+  if (sent.ok) {
+    result = resultOfSend(r.kind, sent.text)
+    await say(r.thread, `Request ${id} (${r.kind}) was sent at ${clockOf(now2)} UTC: ${result}${lim}. Carry on; do not request it again.`)
+  }
+  if (sent.unknown) await say(r.thread, `Your request ${id} (${r.kind}) was approved and sent, but the outcome is unknown (${sent.text}). Check the target before asking again.`)
   if (progress && !sent.ok && !sent.unknown) {
     // some writes went out, one failed, the rest did not run: the request is used (never repeated whole); the thread asks for the rest as a NEW request
-    if (tell) await tell(r.thread, `Your request ${id} (${r.kind}) was approved but only partly done: ${sent.text}. Nothing is repeated: make a NEW request for what failed or did not run, if it is still needed.`).catch(() => undefined)
-    return { ok: false, text: `partly done: ${sent.text}. The request is marked used (never repeated whole); ${r.thread} was told to ask again for the rest${lim}` }
+    await say(r.thread, `Your request ${id} (${r.kind}) was approved but only partly done: ${sent.text}. Nothing is repeated: make a NEW request for what failed or did not run, if it is still needed.`)
+    return { ok: false, outcome, text: `partly done: ${sent.text}. The request is marked used (never repeated whole); ${r.thread} was told to ask again for the rest${lim}` }
   }
   if (sent.refused && /: not (moving|linking) it(?:; items this thread created are allowed| \(say 'link WI \d+ anyway'[^)]*\))?$/.test(sent.text)) { // (the link wording ends with how to allow it once)
-    if (tell) await tell(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent, nothing was written: ${sent.text}. Only the user's own tasks are moved: leave the work item as it is.`).catch(() => undefined)
-    return { ok: false, text: `not sent: ${sent.text}. Nothing was written; the request is closed, ${r.thread} was told` }
+    await say(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent, nothing was written: ${sent.text}. Only the user's own tasks are moved: leave the work item as it is.`)
+    return { ok: false, outcome, text: `not sent: ${sent.text}. Nothing was written; the request is closed, ${r.thread} was told` }
   }
   if (sent.refused) {
     // the PR's diff no longer has the line (a push since the request, or a wrong line): nothing was written; the request is closed and the thread corrects the anchor
-    if (tell) await tell(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent, nothing was written: ${sent.text}. Make a NEW request with an anchor on a line the PR changes.`).catch(() => undefined)
-    return { ok: false, text: `not sent: ${sent.text}. Nothing was written; the request is closed because the anchor does not stand, ${r.thread} was told to send a new one` }
+    await say(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent, nothing was written: ${sent.text}. Make a NEW request with an anchor on a line the PR changes.`)
+    return { ok: false, outcome, text: `not sent: ${sent.text}. Nothing was written; the request is closed because the anchor does not stand, ${r.thread} was told to send a new one` }
   }
   if (httpFinal(sent.http) && !progress && !sent.ok && !sent.unknown) {
     // the server refused it (HTTP 4xx / 5xx): nothing was written; the request is closed as failed (one approval sends once: no duplicate); the thread is told here and asks again with a NEW request
-    if (tell && r.thread !== DESK_THREAD) await tell(r.thread, `Your request ${id} (${r.kind}) was approved but the server refused it (${httpText(sent.http!)}). Nothing was written. If it is still needed make a NEW request (the reason says what the server did not accept: fix that field first), or continue without it.`).catch(() => undefined)
-    return { ok: false, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written. The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${lim}${fb ? `\n${fb}` : ''}` }
+    if (r.thread !== DESK_THREAD) await say(r.thread, `Your request ${id} (${r.kind}) was approved but the server refused it (${httpText(sent.http!)}). Nothing was written. If it is still needed make a NEW request (the reason says what the server did not accept: fix that field first), or continue without it.`)
+    return { ok: false, outcome, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written. The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${lim}${fb ? `\n${fb}` : ''}` }
   }
   if (sent.ok && r.thread === DESK_THREAD) return { ok: true, text: `posted: ${sent.text}` }
-  if (sent.ok) return { ok: true, text: `sent ${r.kind} for ${r.thread}: ${sent.text}; ${r.thread} was told${lim}` }
-  return { ok: false, text: sent.unknown ? `${sent.text}. The request is marked used (never sent twice); ${r.thread} was told` : `not sent: ${sent.text}. The request stays approved and unused until it expires (${hoursOf(r)} h after it was made): try again, or tell ${r.thread}${lim}${fb ? `\n${fb}` : ''}` }
+  if (sent.ok) return { ok: true, outcome, result, text: `sent ${r.kind} for ${r.thread}: ${sent.text}; ${r.thread} was told${lim}` }
+  // a send that did not go out and may be tried again (no token, no network, a 5xx): the thread is told too, so it neither waits for nothing nor asks again
+  const toldKey = `action.told.notsent.${id}` // (told once per request: a second failed attempt does not send a second message)
+  if (!sent.unknown && r.thread !== DESK_THREAD && !(await h.store.get(toldKey).catch(() => null)) && (await h.store.set(toldKey, now2).then(() => true, () => true))) await say(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent yet, nothing was written: ${sent.text}. It stays approved until it expires and the desk can send it again: do not send the same request again; if you need it, ask the desk with lean_report question, naming ${id}.`)
+  return { ok: false, outcome, text: sent.unknown ? `${sent.text}. The request is marked used (never sent twice); ${r.thread} was told` : `not sent: ${sent.text}. The request stays approved and unused until it expires (${hoursOf(r)} h after it was made): try again, or tell ${r.thread}${lim}${fb ? `\n${fb}` : ''}` }
 }
 
 // The work items a thread OWNS (thread.json `workItems`): the ones it created through `ado-workitem-create`, and the ones its own PR was linked to
@@ -1769,6 +1808,25 @@ async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<vo
   // (only a work item the thread CREATED becomes its own here; a link to a PR, a brief or a branch name is no ownership signal)
   await addOwnWorkItems(h, r.thread, ids)
   for (const id of ids.slice(-3)) await setNotice(h, `ownpr:${r.thread}:wi${id}`, `${r.thread} owns work item ${id} (it created the work item): moving it to Reviewing goes out without a question when ${r.thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`).catch(() => undefined)
+}
+
+// 1.0.41 (revokeall.ts): a request a standing approval had approved but that was never sent (a transient failure leaves it approved and unused) goes back to "waiting for your Approve" when
+// that approval is revoked: the signed answer of the mod is removed, the request itself is never dropped. Returns the requests moved.
+export async function backToWaiting(h: Host, threads: string[], keep?: (r: ActionRequest) => Promise<boolean>): Promise<{ id: string; thread: string }[]> {
+  const out: { id: string; thread: string }[] = []
+  await exclusive(async () => {
+    const now = await h.clock.now()
+    for (const r of await rows(h)) {
+      if (r.exit || !threads.includes(r.thread) || (await usedOf(h, r.id))) continue
+      if ((await stateOf(h, r, now)) !== 'approved') continue
+      const a = await answerOf(h, r)
+      if (!a || a.by !== 'standing') continue
+      if (keep && (await keep(r).catch(() => false))) continue // (something that stays still covers it)
+      await h.store.set(answerKey(r.id), null)
+      out.push({ id: r.id, thread: r.thread })
+    }
+  })
+  return out
 }
 
 // a thread that closed keeps no open request: each one that was still waiting leaves as withdrawn (the thread is gone: the desk is told, in a notice); its record stays
@@ -1820,7 +1878,7 @@ export async function actionListText(h: Host, tell?: Tell): Promise<string> {
   const left = (await rows(h)).filter(r => r.exit && now - r.exit.ts <= 24 * 3_600_000 && !swept.includes(exitLine(r, r.exit))).slice(-8)
   const fbOf = new Map<string, string>() // a closed request of a kind that failed twice: the command for the user's own shell (actionfallback.ts)
   for (const r of left) if (r.exit!.kind === 'failed') fbOf.set(r.id, (await fallbackOf(h, r).catch(() => null)) ?? '')
-  const exits = `${swept.length ? `\njust left the list: ${swept.join('; ')}` : ''}${left.length ? `\nleft the list in the last 24 h (a request leaves only executed, denied, expired or withdrawn; the thread was told of each that was not sent):${left.map(r => `\n  ${r.id} · ${r.thread} · ${r.kind} · ${r.exit!.kind}: ${r.exit!.reason}${fbOf.get(r.id) ? `\n    ${fbOf.get(r.id)!.split('\n').join('\n    ')}` : ''}`).join('')}` : ''}`
+  const exits = `${swept.length ? `\njust left the list: ${swept.join('; ')}` : ''}${left.length ? `\nleft the list in the last 24 h (a request leaves only executed, denied, expired or withdrawn; the thread is told of every one: the result of each that was sent, the reason of each that was not):${left.map(r => `\n  ${r.id} · ${r.thread} · ${r.kind} · ${r.exit!.kind}: ${r.exit!.reason}${r.exit!.result ? ` · ${r.exit!.result}` : ''}${fbOf.get(r.id) ? `\n    ${fbOf.get(r.id)!.split('\n').join('\n    ')}` : ''}`).join('')}` : ''}`
   const list = await listActions(h)
   const st = await standingView(h).catch(() => null)
   const stand = st && (st.grants.length || st.rules) ? `\nstanding approvals (a request they cover is sent by the mod at once: do not ask the user again):${st.grants.map(g => `\n  ${g.id} · ${g.thread} · ${g.scope} · status changes (${g.statuses.join(', ') || 'resolve'}) · until ${new Date(g.exp).toISOString().slice(0, 16).replace('T', ' ')} UTC (or the thread closes); the user revokes it in the pane`).join('')}${st.rules ? `\n  ${st.rules} rule${st.rules === 1 ? '' : 's'} in config.json actions.standing (written by the user)` : ''}` : ''

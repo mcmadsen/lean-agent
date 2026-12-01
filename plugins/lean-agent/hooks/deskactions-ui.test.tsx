@@ -60,7 +60,7 @@ test('a request is a Needs-you card with the exact text; Approve and Deny press 
   expect(await has(ui, /sent ado-pr-reply for t5: id 77/)).toBe(true)
   expect(await has(ui, /Needs you/)).toBe(false)
   expect(w.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('user, in the pane')
-  expect(w.h.files.get(`${L}/threads/t5/inbox.jsonl`)).toContain('the desk sent it') // the thread was told
+  expect(w.h.files.get(`${L}/threads/t5/inbox.jsonl`)).toContain('was sent at') // the thread was told
   await ui.unmount()
 })
 

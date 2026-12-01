@@ -45,6 +45,7 @@ import { closedText, deskText, fmtTokens, foldedText, headerText } from './forma
 import { healthSummary, staleAreasLine } from './panehealth'
 import { setNotice } from './notices'
 import { grantByHuman, paneLine, revokeSelfEdit } from './selfedit'
+import { revokeAllNow } from './revokeall'
 import { retireItem } from './memory'
 import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
@@ -617,6 +618,15 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       tell()
     }
     const closeOne = (id: string) => twoStep(`close:${id}`, () => closeIds([id]))
+    // 1.0.41 (revokeall.ts): the press is the user's own click = their typed order; two presses; it only takes power away (a request that waited on an approval goes back to waiting)
+    const revokeAllPress = (thread?: string) =>
+      twoStep(`revokeall:${thread ?? '*'}`, async () => {
+        resetViewCache()
+        const out = await revokeAllNow(host, thread ? { thread, label: `of ${thread}` } : { label: 'everything' }, 'user, in the pane', (to, text) => leanThread(host, $.plugin.root, { action: 'send', tN: to, text, internal: true }).then(() => undefined))
+        resetViewCache()
+        sayModel(out.text, !out.ok)
+        tell()
+      })
     // Dismiss on a Needs-you card (two presses): the user acknowledged THIS item (dismissstore.ts: who/when/what in the history, nobody is told);
     // the card goes until a NEWER item of its kind arrives, the record behind it stays. One mechanism for every kind of card.
     const dismissCard = (n: NeedRow) =>
@@ -892,6 +902,15 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       ) : null
 
+    // ---- everything that lets something happen without a question (revokeall.ts): ONE grey line and ONE button that takes it all back ----
+    const ap = v?.approvals
+    const approvalsBlock =
+      ap && ap.n > 0 ? (
+        <Box key="approvals-all" flexWrap="wrap" columnGap={1}>
+          <Text dimColor wrap="wrap">{`${ap.n} standing approval${ap.n === 1 ? '' : 's'} active`}</Text>
+          <Button key="approvals-revoke-all" label={confirming(ui, 'revokeall:*', now2) ? `Confirm: revoke all approvals (${ap.n})` : `Revoke all approvals (${ap.n})`} onPress={revokeAllPress()} />
+        </Box>
+      ) : null
     // ---- the user's standing delivery rules (deliverrule.ts): one grey line each, "overwrite plan.md in Downloads without asking (typed by you)", and Revoke ----
     const dr = v?.deliverRules ?? []
     const deliverRulesBlock =
@@ -1070,6 +1089,8 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       )
       const closeBtn = !t.working && !t.needsYou && <Button key={`close-${t.id}`} label={confirming(ui, `close:${t.id}`, now2) ? `Confirm close ${t.id}` : 'Close'} onPress={closeOne(t.id)} />
       const startBtn = t.resumable && <Button key={`start-${t.id}`} label="Start new session" onPress={thread('start', t.id)} />
+      const nAppr = v?.approvals?.byThread[t.id] ?? 0
+      const revokeBtn = nAppr > 0 && <Button key={`revoke-approvals-${t.id}`} label={confirming(ui, `revokeall:${t.id}`, now2) ? `Confirm: revoke ${t.id}'s approvals (${nAppr})` : `Revoke this thread's approvals (${nAppr})`} onPress={revokeAllPress(t.id)} />
       const msg = messagePieces(t.id)
       // Open at the right end of line 2, always; a thread blocked on an `approval` that is not working: Open tN (the idle process is released, then its own session opens)
       const approvalOpen = !!t.approval && !t.working
@@ -1103,7 +1124,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           {myNeeds.map(n => needCard(n, false, true))}
           {holdRows(t.id)}
           <Box flexWrap="wrap" columnGap={1}>
-            {blockedWord ? [restartBtn, resumeBtn, startBtn, closeBtn] : [resumeBtn, startBtn, restartBtn, closeBtn]}
+            {blockedWord ? [restartBtn, resumeBtn, startBtn, closeBtn, revokeBtn] : [resumeBtn, startBtn, restartBtn, closeBtn, revokeBtn]}
             {msg.buttons}
           </Box>
           {msg.body}
@@ -1269,6 +1290,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     fixItems.push(...unreadGroups.map(inboxGroup)) // (messages from senders without a thread: the desk, the mod, an unknown id; each group says "N unread")
     const standN = (stand?.sent.length ?? 0) + (stand?.grants.filter(g => !sentGrants.has(g.id)).length ?? 0) + (wr?.sent.length ?? 0) + (wr?.grants.filter(g => !wrSent.has(g.id)).length ?? 0) + (se?.grants.length ?? 0) + dr.length + infoNotices.filter(n => !isHid(n)).length
     const standItems: any[] = [
+      approvalsBlock,
       standingBlock,
       writtenBlock,
       selfEditBlock,

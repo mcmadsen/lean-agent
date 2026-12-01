@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (7)
+#### desk (8)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -59,8 +59,9 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-error-boundary` | A failing hook is recorded and never takes the desk down | should | 2 specs |
 | `desk-heartbeat` | The mod writes its heartbeat | should | 1 spec · selftest heartbeat |
 | `approvals-exact-labels` | Approvals use the exact labels, once, and refuse anything else | must | 3 specs |
+| `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 5 specs |
 
-#### thread (9)
+#### thread (10)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -73,6 +74,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-keep-going` | A thread that announces a next step is continued | should | 2 specs |
 | `thread-orchestrated-start` | A new thread starts with the right model, folder and brief | must | 2 specs |
 | `thread-no-direct-questions` | Threads and workers never ask the user directly | should | 2 specs |
+| `remote-write-outcome-to-thread` | A thread is told the outcome (id, url, status) of every remote write that is sent | must | 3 specs |
 
 #### review (4)
 

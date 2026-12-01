@@ -14,6 +14,7 @@ import type { Choice } from './models'
 import { addRequest, dropRequests, familyOf, isExpensiveModel, modelAllowed, revokeModelApprovals } from './expensive'
 import { actionListText, approveAction, dropActions, dropGrants, withdrawAction } from './deskactions'
 import { allowWrites, askWrites, dropWriteGrants, revokeWrites, writesListText } from './deskwrites'
+import { approvalEntries, approvalsText, revokeAllOrdered } from './revokeall'
 import { noteBrief, ownFromGrant, recordPassedPr } from './ownpr'
 import { allowSelfEdit, dropSelfEditGrants, revokeSelfEdit, userWordsFor } from './selfedit'
 import { deliver, saveDraft } from './deliver'
@@ -1050,6 +1051,7 @@ const USES: Record<string, string[]> = {
   'allow-writes': ['target', 'kinds'],
   'allow-ask': ['target', 'kinds'],
   'revoke-writes': ['id'],
+  'revoke-all': [], // 1.0.41 (revokeall.ts): the user's typed order only; the scope is in their words
   'allow-self-edit': [],
   'revoke-self-edit': ['id'],
   deliver: ['file', 'to', 'name'],
@@ -1197,7 +1199,11 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     // only a request the user approved; the thread is told the outcome through its inbox
     if (i.action === 'action-list' || i.action === 'approve-action') {
       const tell = (thread: string, text: string): Promise<void> => leanThread(h, root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)
-      if (i.action === 'action-list') return { ok: true, text: `${await actionListText(h, tell)}${await writesListText(h).catch(() => '')}` }
+      if (i.action === 'action-list') {
+        const all = await approvalEntries(h).catch(() => [])
+        const every = all.length > 0 ? `\n${approvalsText(all)}` : '' // 1.0.41: everything that lets something happen without a question, one list
+        return { ok: true, text: `${await actionListText(h, tell)}${await writesListText(h).catch(() => '')}${every}` }
+      }
       const o = await approveAction(h, (i.id ?? '').trim(), tell)
       return o.ok ? { ok: true, text: o.text } : err(o.text)
     }
@@ -1245,6 +1251,11 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     // 1.0.35: the desk writes a small draft (its own text) into feedback.folder, no thread (deliver.ts saveDraft)
     if (i.action === 'save-draft') {
       const o = await saveDraft(h, { text: i.text ?? i.message, name: i.name, to: i.to, root })
+      return o.ok ? { ok: true, text: o.text } : err(o.text)
+    }
+    if (i.action === 'revoke-all') {
+      // 1.0.41: every approval of the list, only on the user's own typed order (revokeall.ts); a thread whose request waits again is told once
+      const o = await revokeAllOrdered(h, (thread, text) => leanThread(h, root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
       return o.ok ? { ok: true, text: o.text } : err(o.text)
     }
     if (i.action === 'revoke-writes') {

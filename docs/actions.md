@@ -138,6 +138,25 @@ grant is sent at once; anything else is asked.
   A closed thread keeps no grant. No `lean_report` action, thread text or tool call creates or extends a grant; only `allow-writes` with the
   user's recorded words does.
 
+#### Revoke all approvals (1.0.41)
+
+`lean_thread action-list` ends with ONE list of everything that currently lets something happen without a question, grouped by kind, newest first, one line
+each (id, thread, what it covers, when it was given, its source, when it expires; at most 40 lines, then "N more"): written approvals, standing 24 h approvals
+(the pane's or the dialog's fourth choice), thread status approvals, own-PR defaults, self-edit grants, the allow-mcp / allow-edit / allow-cmd grants a thread holds
+for its workers, the user-typed standing delivery rules (memory items) and the rules written in config.json `actions.standing` (listed, never revoked by the mod:
+it is the user's own file).
+
+`lean_thread revoke-all` revokes every revocable entry of that list in one call, **only on the user's own typed order**: "revoke all approvals", "revoke all
+standing approvals", "stop all writes", `/lean-agent:revoke all` (an imperative, recorded by the desk, at most 2 h old, no negation, no question; a thread's or a
+tool's text never counts; one order is one revoke-all, the gate of `cleanup-run`). The same words narrow it: "revoke all approvals of t5", "... for work items",
+"... for PRs", "... for deliver", "... for edits", "... for MCP". The pane does the same with two presses: Health's **Revoke all approvals (N)** (a grey line "N standing
+approvals active" says N) and, on a thread's unfolded card, **Revoke this thread's approvals (N)**; the press is the user's own click.
+
+What it does not do: it never cancels a request that was already sent. A pending request is never dropped: one that a revoked approval had approved but not yet
+sent, or was holding in its hold window, goes back to "waiting for your Approve", and its thread is told once ("your standing approval X was revoked; your request aN
+is waiting for the user"). The reply says exactly what was revoked, with counts per kind, which requests went back to waiting, and what was left and why. A delivery
+rule is retired like `lean_memory retire` (the item stays in the store as retired).
+
 Not run live: the engine's `origin` stamps (specs drive the recorder with the documented values), the pane line and Revoke button on a real
 surface, and `gh api graphql` against GitHub (specs use canned output).
 

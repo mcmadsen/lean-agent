@@ -52,13 +52,13 @@ async function markOwnRevoked(h: Host, who: string[], at: number): Promise<void>
   await h.store.set(OWN_REVOKED, r)
 }
 // the open threads that own a PR (thread.json `pr`)
-async function ownRows(h: Host): Promise<{ id: string; pr: number }[]> {
+export async function ownRows(h: Host): Promise<{ id: string; pr: number; since: number; state: string }[]> {
   const dir = threadsDir(await homeDir(h))
   const names = await h.fs.list(dir).then(l => l.map(e => e.name), () => [] as string[])
-  const out: { id: string; pr: number }[] = []
+  const out: { id: string; pr: number; since: number; state: string }[] = []
   for (const n of names) {
-    const pr = threadOk(n) ? (await readJson<{ pr?: { id?: unknown } } | null>(h, `${dir}/${n}/thread.json`, null).catch(() => null))?.pr : undefined
-    if (pr) out.push({ id: n, pr: Number(pr.id) })
+    const t = threadOk(n) ? await readJson<{ pr?: { id?: unknown; since?: unknown }; state?: unknown } | null>(h, `${dir}/${n}/thread.json`, null).catch(() => null) : null
+    if (t?.pr) out.push({ id: n, pr: Number(t.pr.id), since: Number(t.pr.since) || 0, state: String(t.state ?? '') })
   }
   return out
 }
@@ -556,7 +556,8 @@ setBudgetReader(async (h, thread) => {
 })
 
 // a request that was just made: when the user's written instruction covers it, the mod sends it at once (the same executor). null: the user is asked
-export async function runGranted(h: Host, id: string): Promise<{ sent: boolean; line: string } | null> {
+// `inline` (1.0.41): the thread's own call waits for it: the outcome rides in the return (`outcome`), no message goes (deskactions.ts approveAction)
+export async function runGranted(h: Host, id: string, inline = false): Promise<{ sent: boolean; line: string; outcome?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
   const plan = await sound(h, r)
@@ -575,19 +576,27 @@ export async function runGranted(h: Host, id: string): Promise<{ sent: boolean; 
     await saveGrants(h, all.map(x => (x.id === cur.id ? next : x)))
     taken = next
     return true
-  })
+  }, inline)
   if (!out) return null
   if (out.held) return out.held // held by sendhold.ts (a newer instruction, or its hold window): the write count is taken when it really goes out
   const g: WGrant = taken ?? cover.g
   const what = `${out.plan.headline}: ${out.plan.text}`
-  if (!out.sent) return { sent: false, line: `sent under your instruction '${g.quote}' FAILED: ${out.text}` }
+  if (!out.sent) return { sent: false, line: `sent under your instruction '${g.quote}' FAILED: ${out.text}`, ...(out.outcome ? { outcome: out.outcome } : {}) }
   const lim = await limitNote(h, r.thread, r.kind, r.params).catch(() => '') // an Azure DevOps write says what counts against which limit
   const line = `sent under your instruction '${g.quote}': ${what} (write ${g.used} of ${g.cap}${lim ? `; ${lim}` : ''})`
   const now = await h.clock.now()
   const prev = await h.store.get(WSENT).catch(() => null)
-  await h.store.set(WSENT, [...(Array.isArray(prev) ? prev : []), { ts: now, thread: r.thread, text: line, grant: g.id } satisfies WSent].slice(-10))
+  await h.store.set(WSENT, [...(Array.isArray(prev) ? prev : []), { ts: now, thread: r.thread, text: `${line}${out.result ? ` -> ${out.result}` : ''}` /* the pane's line carries the result */, grant: g.id } satisfies WSent].slice(-10))
   await logHistory(h, r.thread, { kind: 'writes-sent', id, action: r.kind, grant: g.id, by: 'your written instruction', quote: g.quote, count: g.used, result: what.slice(0, 300) })
-  return { sent: true, line }
+  return { sent: true, line, ...(out.outcome ? { outcome: out.outcome } : {}) }
+}
+
+// 1.0.41 (revokeall.ts): does a written approval still cover this request (after another one was revoked)?
+export async function coverStillHolds(h: Host, id: string): Promise<boolean> {
+  const r = (await rows(h)).find(x => x.id === id)
+  if (!r) return false
+  const plan = await sound(h, r)
+  return !!plan && !!(await coverOf(h, r.thread, r.kind, r.params, plan, await h.clock.now()))
 }
 
 // ---- what the pane and action-list show ---------------------------------------------------------------------------------------------------------
