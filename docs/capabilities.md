@@ -60,7 +60,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-heartbeat` | The mod writes its heartbeat | should | 1 spec · selftest heartbeat |
 | `approvals-exact-labels` | Approvals use the exact labels, once, and refuse anything else | must | 3 specs |
 
-#### thread (9)
+#### thread (10)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -73,6 +73,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-keep-going` | A thread that announces a next step is continued | should | 2 specs |
 | `thread-orchestrated-start` | A new thread starts with the right model, folder and brief | must | 2 specs |
 | `thread-no-direct-questions` | Threads and workers never ask the user directly | should | 2 specs |
+| `ci-wait` | lean_run ci waits for a running build inside the tool | must | 3 specs |
 
 #### review (4)
 
@@ -83,7 +84,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-report-gate` | A reviewer that ends without a report is not accepted as a review | must | 3 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 2 specs |
 
-#### pr (5)
+#### pr (6)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -92,6 +93,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `pr-comments-batch-vote` | PR comments go as one batch with one vote | must | 3 specs |
 | `pr-guide-checks` | PR title, template and work item are checked before opening | should | 2 specs |
 | `approvals-standing` | A standing approval covers one PR or work item and ends with it | must | 4 specs |
+| `pipeline-run-action` | A thread can queue a pipeline run through a typed desk action | should | 5 specs |
 
 #### deliver (4)
 

@@ -342,4 +342,22 @@ rm -rf "$tmp_home"
 case "$(printf '%s\n' "$diag" | head -1)" in NOT-DESK-FOLDER:*'start a NEW session in ~/lean-agent-desk'*) ;; *) fail "scripts/diagnose.mjs: first line must be the NOT-DESK-FOLDER verdict for a session outside the desk (got: $(printf '%s\n' "$diag" | head -1))";; esac
 printf '%s\n' "$diag" | grep -qF 'lean-agent: hooks module not loaded' || fail "scripts/diagnose.mjs must name the hooks-module line to look for"
 [ "$(printf '%s\n' "$diag" | grep -cE '^(OLD-DESK|NOT-DESK-FOLDER|LOGIN|PLUGIN-DISABLED|PLUGIN-OLD|MOD-CRASHED|MOD-SLOW|MOD-BUSY|MOD-UNLOADED|MOD-NEVER-LOADED|SETUP-MISSING|NO-CAUSE-FOUND): ')" = "1" ] || fail "scripts/diagnose.mjs must print exactly one verdict line"
+# 1.0.41: queueing a CI run is a typed action (ado-pipeline-run, gh-workflow-run): ONE line in both thread guides, one in the pr skill, both kinds in the table
+queue_line='Queue a CI run: lean_report action ado-pipeline-run {org, project, pipeline (id or exact name), branch?, commit?, templateParameters?, variables?, stagesToSkip?} or gh-workflow-run {repo, workflow, ref, inputs?}; no secrets in it, one approval; then watch the run with lean_run ci (id = the run id of the result), never az / gh.'
+grep -qF "$queue_line" "$root/templates/thread.md" || fail "thread.md must carry the queue-a-CI-run line (ado-pipeline-run, gh-workflow-run, then lean_run ci)"
+grep -qF 'Queue a CI run: a thread asks with the action kind ado-pipeline-run {' "$here/thread/SKILL.md" || fail "the thread skill (the desk's) must carry the queue-a-CI-run line (ado-pipeline-run, gh-workflow-run, the result names the run id)"
+grep -qF 'ado-pipeline-run' "$here/pr/SKILL.md" || fail "the pr skill must name the action kind ado-pipeline-run (queue a pipeline run, then lean_run ci)"
+for k in ado-pipeline-run gh-workflow-run; do
+  grep -qF "'$k'" "$root/hooks/deskactions.ts" || fail "deskactions.ts lacks the action kind $k"
+done
+# 1.0.41: a hook's own time is budgeted by the engine and a $.clock.sleep IS that time (a $.process.run is not): lean_run {ci, waitMinutes: 10} failed in 1.0.40
+# because its poll loop slept through the clock inside the tool hook. A wait in a tool or hook path is a `sleep` PROCESS (hooks/pause.ts). The allowed
+# clock.sleep sites (a timer or a job that is not a tool hook) are listed here, one "file:count" each: none today.
+allowed_sleeps=""
+sleep_sites=$(grep -cE "(^|[^A-Za-z_'\"])sleep\(|\.sleep\(" "$root"/hooks/*.ts "$root"/hooks/*.tsx 2>/dev/null | grep -v '\.test\.' | grep -v ':0$' || true)
+for s in $sleep_sites; do
+  case " $allowed_sleeps " in *" $(basename "${s%%:*}"):${s##*:} "*) ;; *) fail "a clock.sleep call in hooks (a tool / hook path must wait with hooks/pause.ts, a sleep process; list a real timer site in allowed_sleeps): $s" ;; esac
+done
+grep -qF "await pause(h, CI_POLL_MS)" "$root/hooks/runjob.ts" || fail "runjob.ts must wait between CI polls with pause (a sleep process)"
+grep -qF 'clock: { now: () => $.clock.now() }' "$root/hooks/host.ts" || fail "host.ts: the Host clock has now only (a wait in a tool or hook is a process: hooks/pause.ts)"
 echo "ok skills-contract"

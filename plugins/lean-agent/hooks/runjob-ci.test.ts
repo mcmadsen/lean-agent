@@ -23,10 +23,10 @@ function setup(replies: Record<string, Reply[]>) {
     const i = (seen[key] = (seen[key] ?? -1) + 1)
     return list[Math.min(i, list.length - 1)]!
   }
-  let slept = 0
-  const host = { ...h.host, clock: { now: async () => h.clock.t, sleep: async (ms: number) => { slept++; h.clock.t += ms } } }
+  h.sleeper.on = true // the wait between polls is a `sleep` PROCESS (pause.ts): the fake runs it and moves its clock on by it
   const calls = () => h.calls.filter(c => ['az', 'gh'].includes(c.argv[0]!)).map(c => c.argv)
-  return { h, host, calls, slept: () => slept }
+  const sleeps = () => h.calls.filter(c => c.argv[0] === 'sleep')
+  return { h, host: h.host, calls, sleeps, slept: () => sleeps().length }
 }
 const ok = (stdout: string): Reply => ({ exitCode: 0, stdout })
 
@@ -84,7 +84,7 @@ test('the wait is over: "still running after N min", no error, the run named', a
   const r = await runCi(s.host, { ...ADO, id: 104, waitMinutes: 2 })
   expect(r.timedOut).toBe(true)
   expect(r.failed).toBe(false)
-  expect(r.text).toMatch(/^still running after [12] min/)
+  expect(r.text).toMatch(/^build 104 still inProgress after [12] min \(asked to wait 2\): call again/)
   expect(r.text).toContain('104: inProgress [still running]')
   expect(s.slept()).toBeGreaterThanOrEqual(2)
   expect(s.calls().length).toBe(s.slept() + 1)
@@ -94,11 +94,45 @@ test('the wait is over: "still running after N min", no error, the run named', a
   expect(z.calls()).toHaveLength(1)
   expect(z.slept()).toBe(0)
   expect(zr.text).toContain('still running after 0 min (no wait asked)')
-  // a host that cannot sleep never waits
+  // a host that cannot run `sleep` never waits: one check, the state, no error
   const h = fakeHost(null)
   h.exec.handler = () => ok(run(104, 'inProgress'))
   const nr = await runCi(h.host, { ...ADO, id: 104, waitMinutes: 5 })
   expect(nr.timedOut).toBe(true)
+  expect(h.calls.filter(c => c.argv[0] === 'az')).toHaveLength(1)
+  expect(nr.text).toContain('build 104 still inProgress')
+})
+
+test('the wait is a sleep process with a timeout above the sleep; one call waits at most 9 minutes and says "call again"', async () => {
+  const s = setup({ 'runs show --id 47690': [ok(run(47690, 'inProgress'))] })
+  const r = await runCi(s.host, { ...ADO, id: 47690, waitMinutes: 30 })
+  expect(r.timedOut).toBe(true)
+  expect(r.failed).toBe(false)
+  expect(r.text.split('\n')[0]).toBe('build 47690 still inProgress after 9 min (asked to wait 30; one call waits at most 9): call again')
+  for (const c of s.sleeps()) {
+    expect(c.argv).toEqual(['sleep', '45'])
+    expect(c.timeoutMs!).toBeGreaterThan(45_000)
+  }
+  expect(s.slept()).toBe(12) // 12 x 45 s = 9 min, then the answer
+  // a wait inside the cap is not capped
+  const w = setup({ 'runs show --id 7': [ok(run(7, 'inProgress'))] })
+  const wr = await runCi(w.host, { ...ADO, id: 7, waitMinutes: 3 })
+  expect(wr.text.split('\n')[0]).toBe('build 7 still inProgress after 3 min (asked to wait 3): call again')
+  // the sleep process fails (no sleep command): the state, not an error
+  const f = setup({ 'runs show --id 8': [ok(run(8, 'inProgress'))] })
+  f.h.sleeper.on = false
+  const fr = await runCi(f.host, { ...ADO, id: 8, waitMinutes: 9 })
+  expect(fr.timedOut).toBe(true)
+  expect(fr.text).toContain('build 8 still inProgress')
+})
+
+test('the build a run action named: ci {build: 47690} is the same as id, never together with id or ids', async () => {
+  const s = setup({ 'runs show --id 47690': [ok(run(47690, 'completed', 'succeeded'))] })
+  const r = await runCi(s.host, { ...ADO, build: 47690 })
+  expect(s.calls()).toEqual([['az', 'pipelines', 'runs', 'show', '--id', '47690', ...WHERE]])
+  expect(r.text).toContain('47690: completed / succeeded')
+  await expect(runCi(s.host, { ...ADO, build: 1, id: 2 })).rejects.toThrow('not two of them')
+  await expect(runCi(s.host, { ...ADO, build: 'x' })).rejects.toThrow()
 })
 
 test('Azure DevOps by branch (no id) lists the latest runs; GitHub by pr and by branch', async () => {
@@ -209,4 +243,41 @@ test('lean_run {ci} through the engine: a result, an error on a failed run, a re
   expect(JSON.stringify(both)).toContain('either command or ci')
   expect(h.calls.filter(c => ['az', 'gh'].includes(c.argv[0]!))).toHaveLength(writes.length) // the refused ones ran nothing
   expect(h.files.get(`${L}/refusals.jsonl`) ?? '').toContain('run-refused')
+})
+
+// ---- the engine counts a tool hook's own time (10 s per dispatch) and a $.clock.sleep is that time: a wait through the clock fails the
+// hook ("the hook outran its budget"), a wait through $.process.run costs it nothing (1.0.40: lean_run {ci, waitMinutes: 10} failed) ------
+test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would fail it, so none is ever made', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = fakeHost(on, { orchestrate: true })
+  resetLocks()
+  h.sleeper.on = true
+  h.clock.t = 1_000_000
+  h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
+  h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
+  h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.1.327 (Claude Code)\n' : '[]' })
+  let n = 0
+  h.exec.handler = argv => (argv.includes('301') ? ok(run(301, ++n < 4 ? 'inProgress' : 'completed', n < 4 ? '' : 'succeeded')) : ok(run(302, 'inProgress')))
+  let clockSleeps = 0
+  ;(on as any)('clock.sleep', () => {
+    clockSleeps++
+    throw new Error('the hook outran its budget (simulated: a $.clock.sleep inside a tool hook)')
+  })
+  on('clock.after', () => new Promise(() => {}))
+  on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: [] }))
+  ;(on as any)('ui.status', () => ({ value: null }))
+  ;(on as any)('clock.every', () => ({ value: { cancel: () => {} } }))
+  await $.session.start({ cwd: `${L}/threads/t1`, surface: 'desktop', isInteractive: true } as any)
+  const call = (extra: Record<string, unknown>) => $.tool.call({ tool: 'mcp__lean-agent__lean_run', ...extra } as any) as Promise<any>
+  // default wait (10, so 9 here): the run finishes on the 4th poll, three sleeps between
+  const done: any = await call({ ci: { ...ADO, id: 301 } })
+  expect(done.isError).toBeUndefined()
+  expect(JSON.stringify(done)).toContain('301: completed / succeeded')
+  expect(h.calls.filter(c => c.argv[0] === 'sleep')).toHaveLength(3)
+  // an unfinished run: capped at 9 minutes, the state and "call again", not an error; waitMinutes 30 is the same
+  const still: any = await call({ ci: { ...ADO, build: 302, waitMinutes: 30 } })
+  expect(still.isError).toBeUndefined()
+  expect(JSON.stringify(still)).toContain('build 302 still inProgress after 9 min (asked to wait 30; one call waits at most 9): call again')
+  expect(clockSleeps).toBe(0) // the budget-counted wait was never used
 })

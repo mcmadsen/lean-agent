@@ -4,6 +4,7 @@ import { dirOf, leanDir, mkdirp } from './state'
 import type { Host } from './state'
 import { analyze } from './shell'
 import { digest } from './rundigest'
+import { pause } from './pause'
 
 export const RUN_TIMEOUT_MS = 600_000
 export type RunResult = { exit: number; body: string; one: boolean; file: string } // body: rundigest.ts (1.0.27), one: a clean run, one line
@@ -31,12 +32,13 @@ export async function runSummary(h: Host, a: { command: string; cwd?: string; ho
 
 // ---- the read-only CI check: `lean_run {ci: {...}}` waits INSIDE the tool (a script polls, no model turn per check) -------------------------
 // argv only (never a shell), built from a fixed table of read-only subcommands: az pipelines runs show / list, gh run view / list, gh pr checks.
-export const CI_WAIT_MAX = 30 // minutes
+export const CI_WAIT_MAX = 30 // minutes: the accepted range of waitMinutes
+export const CI_CALL_MAX = 9 // minutes one call waits at most (a bash call aborts at 10): a longer ask returns the state and says "call again"
 export const CI_POLL_MS = 45_000 // between two polls (30-60 s)
 export const CI_IDS_MAX = 10
 const CI_ALLOW = [['az', 'pipelines', 'runs', 'show'], ['az', 'pipelines', 'runs', 'list'], ['gh', 'run', 'view'], ['gh', 'run', 'list'], ['gh', 'pr', 'checks']]
 const CI_WRITE_ARGS = new Set(['--method', '-X', '--input', '--body', '--body-file', '-f', '-F', '--field', '--raw-field', '--web', '-w', '--watch', '--fail-fast'])
-export type CiRequest = { host?: unknown; org?: unknown; project?: unknown; repo?: unknown; id?: unknown; ids?: unknown; branch?: unknown; pr?: unknown; waitMinutes?: unknown }
+export type CiRequest = { host?: unknown; org?: unknown; project?: unknown; repo?: unknown; id?: unknown; ids?: unknown; build?: unknown; branch?: unknown; pr?: unknown; waitMinutes?: unknown }
 export type CiRun = { id: string; status: string; result: string; failed: string[]; url: string; note?: string; done: boolean; errors: number }
 export type CiResult = { text: string; failed: boolean; timedOut: boolean; runs: CiRun[] }
 
@@ -58,13 +60,14 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 type Plan = { host: 'ado' | 'github'; ids: number[]; pr: number | null; branch: string; wait: number; list: (id: number | null) => string[] }
 function ciPlan(c: CiRequest): Plan {
-  const keys = new Set(['host', 'org', 'project', 'repo', 'id', 'ids', 'branch', 'pr', 'waitMinutes'])
-  for (const k of Object.keys(c)) if (!keys.has(k)) throw new Error(`ci: unknown field "${k.slice(0, 30)}" (host, org, project, repo, id or ids, branch, pr, waitMinutes)`)
+  const keys = new Set(['host', 'org', 'project', 'repo', 'id', 'ids', 'build', 'branch', 'pr', 'waitMinutes'])
+  for (const k of Object.keys(c)) if (!keys.has(k)) throw new Error(`ci: unknown field "${k.slice(0, 30)}" (host, org, project, repo, id or ids or build, branch, pr, waitMinutes)`)
   const host = c.host === 'ado' || c.host === 'github' ? c.host : null
   if (!host) throw new Error('ci.host must be "ado" or "github"')
   const wait = c.waitMinutes === undefined ? 10 : typeof c.waitMinutes === 'number' && Number.isFinite(c.waitMinutes) && c.waitMinutes >= 0 && c.waitMinutes <= CI_WAIT_MAX ? c.waitMinutes : null
   if (wait === null) throw new Error(`ci.waitMinutes must be a number from 0 to ${CI_WAIT_MAX}`)
-  const raw = c.ids !== undefined ? c.ids : c.id !== undefined ? [c.id] : []
+  if (c.build !== undefined && (c.id !== undefined || c.ids !== undefined)) throw new Error('ci: give build or id or ids, not two of them')
+  const raw = c.ids !== undefined ? c.ids : c.id !== undefined ? [c.id] : c.build !== undefined ? [c.build] : [] // build: the id a run action's result names
   if (!Array.isArray(raw) || raw.length > CI_IDS_MAX) throw new Error(`ci.ids is a list of at most ${CI_IDS_MAX} run numbers`)
   const ids = raw.map(whole)
   if (ids.some(i => i === null)) throw new Error('ci run ids are positive whole numbers')
@@ -148,7 +151,8 @@ export async function runCi(h: Host, c: CiRequest): Promise<CiResult> {
     }
   }
   const start = await h.clock.now()
-  const deadline = start + p.wait * 60_000
+  const waitMin = Math.min(p.wait, CI_CALL_MAX) // what THIS call waits; a longer ask is capped and says "call again"
+  const deadline = start + waitMin * 60_000
   const runs = new Map<string, CiRun>()
   const order: string[] = []
   const put = (r: CiRun) => {
@@ -163,6 +167,7 @@ export async function runCi(h: Host, c: CiRequest): Promise<CiResult> {
   }
   const poll = async (): Promise<void> => {
     for (const id of ids) {
+      if (runs.size && (await h.clock.now()) > deadline + 30_000) break // a slow round (many ids, a slow az) never carries one call past a bash call's 10 minutes
       const key = id === null ? (p.pr !== null ? `pr ${p.pr}` : `branch ${p.branch}`) : String(id)
       if (id !== null && runs.get(key)?.done) continue
       try {
@@ -186,18 +191,19 @@ export async function runCi(h: Host, c: CiRequest): Promise<CiResult> {
     await poll()
     if ([...runs.values()].every(r => r.done)) break
     const now = await h.clock.now()
-    if (!h.clock.sleep || now + CI_POLL_MS > deadline) {
+    // the wait is a `sleep` PROCESS (pause.ts), never the clock: a hook's own time is budgeted, a process call's is not; a host that
+    // cannot wait answers false and the call returns the state it has
+    if (now + CI_POLL_MS > deadline || !(await pause(h, CI_POLL_MS))) {
       timedOut = true
       break
     }
-    await h.clock.sleep(CI_POLL_MS)
   }
   const list = order.map(k => runs.get(k)!).filter(Boolean)
   const mins = Math.max(0, Math.round(((await h.clock.now()) - start) / 60_000))
-  return { ...ciText(list, timedOut, p.wait, mins), runs: list }
+  return { ...ciText(list, timedOut, p.wait, mins, p.host), runs: list }
 }
 
-function ciText(list: CiRun[], timedOut: boolean, wait: number, mins: number): Omit<CiResult, 'runs'> {
+function ciText(list: CiRun[], timedOut: boolean, wait: number, mins: number, host: 'ado' | 'github' = 'ado'): Omit<CiResult, 'runs'> {
   const bad = (r: CiRun) => r.done && (r.errors > 0 || FAILED.test(r.result))
   const lines = list.map(r => {
     const state = r.errors > 0 ? `could not read it (${r.note ?? 'error'})` : `${r.status}${r.result ? ` / ${r.result}` : ''}`
@@ -205,7 +211,13 @@ function ciText(list: CiRun[], timedOut: boolean, wait: number, mins: number): O
     return [`${r.id}: ${state}${flag}`, r.failed.length ? `failed: ${r.failed.join('; ')}` : '', r.url].filter(Boolean).join(' · ')
   })
   const running = list.filter(r => !r.done)
-  const head = timedOut ? `still running after ${mins} min${wait === 0 ? ' (no wait asked)' : ` (asked to wait ${wait})`}: ${running.map(r => r.id).join(', ')}` : `all ${list.length} finished${mins ? ` after ${mins} min` : ''}`
+  const noun = host === 'ado' ? 'build' : 'run'
+  const ask = wait === 0 ? ' (no wait asked)' : wait > CI_CALL_MAX ? ` (asked to wait ${wait}; one call waits at most ${CI_CALL_MAX})` : ` (asked to wait ${wait})`
+  const head = timedOut
+    ? wait === 0
+      ? `still running after ${mins} min${ask}: ${running.map(r => r.id).join(', ')}`
+      : `${running.map(r => `${noun} ${r.id} still ${r.status}`).join(', ')} after ${mins} min${ask}: call again`
+    : `all ${list.length} finished${mins ? ` after ${mins} min` : ''}`
   return { text: [head, ...lines].join('\n'), failed: list.some(bad), timedOut }
 }
 

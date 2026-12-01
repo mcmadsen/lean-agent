@@ -43,7 +43,7 @@ export function hostOf($: any): Host {
       ),
     },
     env: { get: () => $.env.get('HOME') }, // the only variable the mod reads (the engine wants it as a literal)
-    clock: { now: () => $.clock.now(), sleep: (ms: number) => Promise.resolve($.clock.sleep(ms)).then(() => undefined) },
+    clock: { now: () => $.clock.now() }, // no sleep here on purpose: a wait on a tool / hook path is a process (pause.ts); skills-contract.test.sh guards it
     store: { get: (k: string) => $.store.get(k), set: (k: string, v: unknown) => $.store.set(k, v) },
     ui: { open: (pane: { id: string; title?: string }) => $.ui.open(pane) }, // only openThreadPane / openNewThread use it
   }

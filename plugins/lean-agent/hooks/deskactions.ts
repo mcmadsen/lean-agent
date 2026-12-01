@@ -40,6 +40,7 @@ import { FALLBACK_KINDS, fallbackText } from './actionfallback'
 import { checkActionText, findingLines } from './adotext'
 import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
 import { budgetOf, limitText, recordCreated } from './wilimits'
+import { DISPATCHED, PIPELINE_RUN_KEYS, PIPELINE_RUN_TEXT, RUN_KINDS, WORKFLOW_RUN_KEYS, WORKFLOW_RUN_TEXT, checkPipelineRun, checkWorkflowRun, isDispatch, rerunRefusal, resolvePipeline, runResult } from './pipelinerun'
 
 export const ACTION_TTL_MS = 24 * 60 * 60 * 1000 // the default wait (config actions.pendingHours; was 2 h before 1.0.31)
 export const ACTIONS_MAX = 40 // requests kept in the store
@@ -52,7 +53,7 @@ export const DESK_THREAD = 't0' // the desk's own requests (the feedback export)
 export const DESK_ONLY_KINDS: string[] = ['gh-issue-create'] // never asked for by a thread (lean_report); the mod makes them
 
 // ---- the table: the ONLY kinds, with the params each takes ---------------------------------------------------------------------------
-export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'batch'
+export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'batch'
 export const BATCH_MAX = 10
 export const COMMENT_BATCH_MAX = 60 // a batch of ONLY PR comments (inline or general) for ONE PR: a review is one request
 export const WI_BATCH_DEFAULT = 30 // 1.0.38: a batch of ONLY work item writes (update / comment / create) of ONE org and project: config actions.batchWorkItems, 1 to WI_BATCH_CAP
@@ -100,6 +101,8 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'ado-pr-label': 'org, project, repo, pr, op (add | remove), label (text of at most 40 characters)',
   'gh-issue-create': `${FEEDBACK_REPO} only: title, body (the anonymised feedback export). Made by the mod for the desk's feedback export (config.json feedback.destination github), never by a thread`,
   'gh-pr-review': `repo (owner/name), pr, event (${Object.keys(GH_EVENTS).join(' | ')}), optional body: the review state of the PR; sent after the comments of the same request`,
+  'ado-pipeline-run': PIPELINE_RUN_TEXT, // 1.0.41 (pipelinerun.ts): queue a pipeline run; never part of a batch
+  'gh-workflow-run': WORKFLOW_RUN_TEXT,
   batch: `items: up to ${BATCH_MAX} {kind, params} of the kinds above (not batch) for ONE PR (same org, project, repo, pr), up to ${WI_BATCH_DEFAULT} (config actions.batchWorkItems) when ALL are work item writes (ado-workitem-update / -comment / -create) of ONE org and project, even of several work items, up to ${COMMENT_BATCH_MAX} when ALL are PR comments of one PR (plus ONE last vote item: ado-pr-vote or gh-pr-review); one approval covers the list, run in order (an item sees the effect of the items before it: an assignment first, then the state), stopped at the first failure (continueOnError: a failing item is reported and the rest run; the default for PR comments)`,
 }
 const PARAM_KEYS: Record<ActionKind, string[]> = {
@@ -121,6 +124,8 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
   'ado-pr-label': ['org', 'project', 'repo', 'pr', 'op', 'label'],
   'gh-issue-create': ['repo', 'title', 'body'],
   'gh-pr-review': ['repo', 'pr', 'event', 'body'],
+  'ado-pipeline-run': PIPELINE_RUN_KEYS,
+  'gh-workflow-run': WORKFLOW_RUN_KEYS,
   'batch': ['items', 'continueOnError'],
 }
 export const isKind = (k: unknown): k is ActionKind => typeof k === 'string' && Object.prototype.hasOwnProperty.call(ACTION_KINDS, k)
@@ -390,10 +395,18 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     const query = 'mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { id isResolved } } }'
     return { ok: true, kind: k, params, plan: { tool: 'github', method: 'POST', url: 'https://api.github.com/graphql', contentType: 'application/json', body: json({ query, variables: { id: thread } }), headline: `resolve a review thread on GitHub PR ${repo}#${pr}`, text } }
   }
+  if (k === 'gh-workflow-run') {
+    const w = checkWorkflowRun(p, params)
+    return 'error' in w ? refuse(w.error) : { ok: true, kind: k, params, plan: w.plan }
+  }
   const az = azure()
   if (!az) return bad('org and project are required names')
   const where0 = `${az.org}/${az.project}`
   if (REVIEW_KINDS.includes(k)) return checkReview(k, p, az, params, bad)
+  if (k === 'ado-pipeline-run') {
+    const w = checkPipelineRun(p, az, params)
+    return 'error' in w ? refuse(w.error) : { ok: true, kind: k, params, plan: w.plan }
+  }
   if (k === 'ado-pr-workitem-link') {
     const repo = name('repo')
     const pr = num('pr')
@@ -527,7 +540,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
 
 // a batch: up to BATCH_MAX checked items for ONE target; the plan holds every write flat and in order, numbered by item
 export const targetOf = (kind: ActionKind, p: Params): string =>
-  kind === 'gh-issue-create' ? `a public issue on ${p.repo}` : kind === 'ado-workitem-create' ? `Azure DevOps work item ${p.org}/${p.project}#new` : kind.startsWith('ado-workitem') ? `Azure DevOps work item ${p.org}/${p.project}#${p.id}` : kind.startsWith('ado-pr') ? `Azure DevOps PR ${p.org}/${p.project}/${p.repo}#${p.pr}` : `GitHub PR ${p.repo}#${p.pr}`
+  kind === 'gh-issue-create' ? `a public issue on ${p.repo}` : kind === 'ado-pipeline-run' ? `Azure DevOps pipeline ${p.org}/${p.project}#${p.pipeline}` : kind === 'gh-workflow-run' ? `GitHub workflow ${p.repo}/${p.workflow}` : kind === 'ado-workitem-create' ? `Azure DevOps work item ${p.org}/${p.project}#new` : kind.startsWith('ado-workitem') ? `Azure DevOps work item ${p.org}/${p.project}#${p.id}` : kind.startsWith('ado-pr') ? `Azure DevOps PR ${p.org}/${p.project}/${p.repo}#${p.pr}` : `GitHub PR ${p.repo}#${p.pr}`
 function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   const p = x.params && typeof x.params === 'object' && !Array.isArray(x.params) ? (x.params as Params) : null
   if (p) for (const key of Object.keys(p)) if (!PARAM_KEYS.batch.includes(key)) return refuse(`action batch: unknown param "${key.slice(0, 30)}" (the batch takes items and continueOnError)`)
@@ -553,7 +566,7 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   for (const [i, it] of items.entries()) {
     const kind = it && typeof it === 'object' ? (it as { kind?: unknown }).kind : undefined
     if (kind === 'batch') return refuse(`batch item ${i + 1}: a batch cannot hold a batch`)
-    if (typeof kind === 'string' && DESK_ONLY_KINDS.includes(kind.trim())) return refuse(`batch item ${i + 1}: ${kind.trim()} is its own request, never part of a batch`)
+    if (typeof kind === 'string' && (DESK_ONLY_KINDS.includes(kind.trim()) || RUN_KINDS.includes(kind.trim()))) return refuse(`batch item ${i + 1}: ${kind.trim()} is its own request, never part of a batch`)
     const c = checkAction(it, opts)
     if (!c.ok) return refuse(`batch item ${i + 1}: ${c.text}`)
     checked.push(c)
@@ -732,7 +745,7 @@ export async function openCount(h: Host, thread: string): Promise<number> {
 // 1.0.38: what counts against which limit, said in every Azure DevOps write reply and in the action list (empty for a GitHub write): "create budget: 12 of 40 writes used (only create kinds
 // count); updates, comments and votes do not count against it; pending: 3 of 10"
 export async function limitNote(h: Host, thread: string, kind: string, params: Params, pending?: number): Promise<string> {
-  const ado = kind.startsWith('ado-') || (kind === 'batch' && (Array.isArray(params.items) ? (params.items as { kind?: unknown }[]) : []).some(i => typeof i?.kind === 'string' && i.kind.startsWith('ado-')))
+  const ado = (kind.startsWith('ado-') && kind !== 'ado-pipeline-run') || (kind === 'batch' && (Array.isArray(params.items) ? (params.items as { kind?: unknown }[]) : []).some(i => typeof i?.kind === 'string' && i.kind.startsWith('ado-')))
   if (!ado || thread === DESK_THREAD) return ''
   return limitText(await budgetOf(h, thread), pending ?? (await openCount(h, thread)), await maxPendingOf(h))
 }
@@ -921,7 +934,10 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const who = thread !== DESK_THREAD && (kind0.startsWith('ado-workitem') || kind0 === 'batch') ? await resolveAssignees(h, kind0, adoChk ? adoChk.params : a1.params).catch(() => ({ error: 'could not look up the assignee (an error while reading Azure DevOps): nothing was shown to the user; try again, or use "me"' })) : null
   if (who && 'error' in who) return { ok: false, text: who.error }
   const params1 = who ? who.params : adoChk ? adoChk.params : a1.params
-  const c = checkAction({ ...a1, params: params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
+  // 1.0.41 (pipelinerun.ts): a pipeline NAME is looked up now by one bounded read; an unknown or ambiguous one is refused before anything is shown to the user
+  const piped = kind0 === 'ado-pipeline-run' && params1 && typeof params1 === 'object' && !Array.isArray(params1) ? await resolvePipeline(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-pipeline-run: could not look up the pipeline (an error while reading Azure DevOps): nothing was shown to the user; give the definition id, or try again' })) : null
+  if (piped && 'error' in piped) return { ok: false, text: piped.error }
+  const c = checkAction({ ...a1, params: piped ? piped.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
   if (!c.ok) return { ok: false, text: c.text }
   // 1.0.31: the PR this thread opened is the user's work: the mod never approves it (nor completes it: that kind does not exist)
   const mine = await ownApproval(h, thread, c.kind, c.params)
@@ -941,6 +957,9 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const dup = c.kind === 'ado-workitem-create' ? await createCheck(h, thread, c.params).catch(() => null) : null
   if (dup?.refuse) return { ok: false, text: dup.refuse }
   const hash = hashOf(renderingOf(c.plan))
+  // a run request again within five minutes is the first run (pipelinerun.ts rerunRefusal); after that, or after the user's "run it again", it is a new request
+  const again = await rerunRefusal(h, { thread, kind: c.kind, hash, params: c.params, rows: await rows(h) })
+  if (again) return { ok: false, text: again }
   const why = [dup?.note, typeof a.why === 'string' ? a.why : ''].filter(Boolean).join(' · ').replace(/\s+/g, ' ').trim().slice(0, 400)
   return exclusive(async () => {
     const ts = await h.clock.now()
@@ -953,7 +972,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
       if (!v) continue
       if (st === 'pending' || st === 'approved') return { ok: true, text: `request ${r.id} is already waiting for the user (${st})`, request: v }
       if (st === 'denied') return { ok: false, text: `the user denied exactly this text (request ${r.id}): ${thread} goes on without it and reports blocked only if it cannot` }
-      if (st === 'used') return { ok: false, text: `this exact text was already sent (request ${r.id})` }
+      if (st === 'used' && !RUN_KINDS.includes(r.kind)) return { ok: false, text: `this exact text was already sent (request ${r.id})` } // (a run is allowed again after five minutes: the guard above)
     }
     let open = 0
     for (const r of all) if (r.thread === thread && ts <= r.exp && ['pending', 'approved'].includes(await stateOf(h, r, ts))) open++
@@ -1398,6 +1417,7 @@ async function send(h: Host, plan: Plan): Promise<Sent> {
       if (http) return { ok: false, http, text: http.short ? `GitHub refused it (${httpText(http)})` : `gh api failed: ${oneLine(r.stderr || r.stdout, 200) || `exit ${r.exitCode}`} (is gh installed and logged in: gh auth login)` }
       return { ok: false, text: `gh api failed: ${oneLine(r.stderr || r.stdout, 200) || `exit ${r.exitCode}`} (is gh installed and logged in: gh auth login)` }
     }
+    if (isDispatch(plan.url)) return { ok: true, text: DISPATCHED } // 204: GitHub answers no run id (gh-workflow-run)
     if (plan.url.endsWith('/graphql')) return /"isResolved"\s*:\s*true/.test(r.stdout) ? { ok: true, text: 'thread resolved' } : { ok: false, text: `GitHub answered but the thread is not reported resolved: ${oneLine(r.stdout, 200)}` }
     return { ok: true, text: resultOf(r.stdout, 'html_url') }
   }
@@ -1478,6 +1498,8 @@ async function send(h: Host, plan: Plan): Promise<Sent> {
     }
     return UNKNOWN_EXIT.has(r.exitCode) ? { ok: false, unknown: true, text: `the connection broke after the request may have been sent (${why}): outcome unknown, check the target before asking again` } : { ok: false, text: `Azure DevOps refused or could not be reached: ${why}` }
   }
+  const run = runResult(plan.url, r.stdout) // ado-pipeline-run: "run 47690 <web url>" (pipelinerun.ts)
+  if (run) return { ok: true, text: scrub(run.text), ...(run.id ? { id: run.id } : {}) }
   return { ok: true, text: scrub(resultOf(r.stdout, 'url')), id: idIn(r.stdout) }
 }
 // a READ of Azure DevOps (a GET, the token on curl's stdin like every write): the JSON object it answered, or null (no token, no network, an error status)

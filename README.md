@@ -242,9 +242,10 @@ All work goes to small workers; the guard enforces it (hooks/orchestrate.ts), no
   check): `{host: "ado", org, project, id | ids | branch, waitMinutes}` runs `az pipelines runs show --id <n> --org ... --project ...`
   (`runs list --branch` without an id); `{host: "github", repo, id | ids | pr | branch, waitMinutes}` runs `gh run view <id> --json
   status,conclusion,jobs,...`, `gh pr checks` or `gh run list --branch`. argv only, from a fixed table of read-only subcommands (a write
-  subcommand or a write flag is refused before anything runs). It polls every 45 s until every run finished or `waitMinutes` (0-30,
-  default 10) is over and returns ONE line per run: id, status / result, the failed stage / job / step / test names when the JSON has
-  them, the URL; or "still running after N min". A failed run is an error result; a timeout is not.
+  subcommand or a write flag is refused before anything runs). It polls every 45 s (waiting in a `sleep` process, never
+  the hook clock) until every run finished or `waitMinutes` (0-30, default 10; one call waits at most 9) is over and returns ONE line
+  per run: id, status / result, the failed stage / job / step / test names, the URL; or "build N still inProgress after 9 min: call
+  again". A failed run is an error result; a timeout is not. `id` (alias `build`) takes the run id a run action returned.
 - `hooks/preflight.ts` (`preflightText`) computes a fresh start's facts by script: branch, HEAD, `git status --short`, diff stat, last
   report line, open tasks, PR / work-item reference.
 - `lean_doctor context [session]` measures a session from its transcript by script: tokens added by tool and result size, the ten

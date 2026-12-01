@@ -1517,6 +1517,73 @@ export const CAPABILITIES: Capability[] = [
         "name": "ask: no matching line starts a FRESH small session"
       }
     ]
+  },
+  {
+    "id": "ci-wait",
+    "title": "lean_run ci waits for a running build inside the tool",
+    "area": "thread",
+    "why": "A thread that cannot wait for its pipeline run has to be prompted for every status check; in 1.0.40 any waitMinutes above 0 failed with the hook outran its budget.",
+    "owner": [
+      "hooks/runjob.ts",
+      "hooks/pause.ts",
+      "hooks/host.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "runjob-ci.test.ts",
+        "name": "lean_run {ci} waits through the process API"
+      },
+      {
+        "kind": "spec",
+        "file": "runjob-ci.test.ts",
+        "name": "the wait is a sleep process with a timeout above the sleep"
+      },
+      {
+        "kind": "spec",
+        "file": "skills-contract.test.sh",
+        "name": "a clock.sleep call in hooks"
+      }
+    ]
+  },
+  {
+    "id": "pipeline-run-action",
+    "title": "A thread can queue a pipeline run through a typed desk action",
+    "area": "pr",
+    "why": "Without ado-pipeline-run and gh-workflow-run a thread has to ask the user to type az pipelines run by hand: forge writes by az or gh are refused.",
+    "owner": [
+      "hooks/pipelinerun.ts",
+      "hooks/deskactions.ts"
+    ],
+    "severity": "should",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "pipelinerun.test.ts",
+        "name": "nothing is sent before the user approves"
+      },
+      {
+        "kind": "spec",
+        "file": "pipelinerun.test.ts",
+        "name": "a pipeline name is resolved by one bounded read"
+      },
+      {
+        "kind": "spec",
+        "file": "pipelinerun.test.ts",
+        "name": "no secrets through a run"
+      },
+      {
+        "kind": "spec",
+        "file": "pipelinerun.test.ts",
+        "name": "the same run again within five minutes is refused"
+      },
+      {
+        "kind": "spec",
+        "file": "pipelinerun.test.ts",
+        "name": "gh-workflow-run: sent only after Approve"
+      }
+    ]
   }
 ]
-export const FLOOR = 55 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 57 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
