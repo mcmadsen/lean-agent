@@ -175,6 +175,53 @@ const DIFF_OK = /^--(stat|shortstat|numstat|name-only|name-status)(=.*)?$/
 const OTHER_CLI = new Set(['lean-agent', 'claude', 'gh', 'az']) // the other guards judge these (gh / az reads; a forge WRITE by gh / az / curl is refused first, in threadDenial, and in guard.ts for a subagent)
 const LIST = new Set(['ls', 'cat', 'head', 'tail', 'wc', 'find', 'mkdir'])
 const SEARCH = new Set(['grep', 'rg'])
+const SEARCH_RUNS = /^--(pre|hostname-bin)(=|$)/ // rg --pre <program> runs it on every file
+// 1.0.43 (field: `rg -n -A14 -M 300 '<regex>' <own scratch note>` was read as three operands, the pattern's neighbour `300` among them): flags that take their value as the NEXT word.
+// The value is no operand; -e / --regexp gives the pattern, so every operand is then a path; a flag that reads a file of patterns / ignore rules or runs a program is refused.
+// One table per command: -E, -T, -t, -g, -j and --color take a value in rg only (in grep they are switches: sharing the table read grep's pattern as a value).
+const GREP_VALUE = new Set(['-A', '-B', '-C', '-m', '-d', '--after-context', '--before-context', '--context', '--max-count', '--include', '--exclude', '--exclude-dir', '--label'])
+const RG_VALUE = new Set(['-A', '-B', '-C', '-m', '-M', '-d', '-g', '-t', '-T', '-j', '-E', '--after-context', '--before-context', '--context', '--max-count', '--max-columns', '--max-depth', '--glob', '--iglob', '--type', '--type-not', '--threads', '--sort', '--sortr', '--color', '--encoding'])
+const SEARCH_PATTERN = new Set(['-e', '--regexp'])
+// the paths a listing command names (1.0.43): find's are the words before its expression (`find <dir> -name '*.md'`: the pattern is no path); head / tail's -n / -c value is no path
+// (`head -n 20 <file>`); wc --files0-from reads a list of names from a file (never plain)
+const LIST_VALUE = new Set(['-n', '-c', '--lines', '--bytes'])
+function listPaths(c: string, w: string[]): string[] {
+  if (c === 'find') {
+    const out: string[] = []
+    for (const a of w.slice(1)) {
+      if (/^-([HLP]|O\d|D\w+)$/.test(a)) continue // find's own options come before the paths
+      if (a.startsWith('-') || a === '(' || a === '!') break // the expression starts here
+      out.push(a)
+    }
+    return out
+  }
+  const out: string[] = []
+  for (let i = 1; i < w.length; i++) {
+    const a = w[i]!
+    if (/^--files0-from(=|$)/.test(a)) return []
+    if ((c === 'head' || c === 'tail') && LIST_VALUE.has(a)) { i++; continue }
+    if (!a.startsWith('-')) out.push(a)
+  }
+  return out
+}
+const SEARCH_READS_FILE = /^(-f|--file|--ignore-file|--pre-glob|--pre|--hostname-bin)(=|$)/
+export function searchOperands(w: string[]): { pattern: string; paths: string[] } | null {
+  const operands: string[] = []
+  let pattern: string | null = null
+  const SEARCH_VALUE = w[0] === 'rg' ? RG_VALUE : GREP_VALUE
+  for (let i = 1; i < w.length; i++) {
+    const a = w[i]!
+    if (a === '--') { operands.push(...w.slice(i + 1)); break }
+    if (SEARCH_READS_FILE.test(a) || SEARCH_RUNS.test(a)) return null
+    if (SEARCH_PATTERN.has(a)) { if (i + 1 >= w.length) return null; pattern = w[++i]!; continue }
+    if (SEARCH_VALUE.has(a)) { if (i + 1 >= w.length) return null; i++; continue } // (-M 300: the value is not an operand)
+    if (a.startsWith('-') && a !== '-') continue
+    operands.push(a)
+  }
+  if (pattern === null) pattern = operands.shift() ?? ''
+  return operands.length ? { pattern, paths: operands } : null
+}
+const FIND_WRITES = /^-(exec|execdir|ok|okdir|delete|fprint0?|fprintf|fls)$/ // find runs a program (-exec ...) or deletes / writes files
 const PKG = new Set(['npm', 'pnpm', 'yarn', 'bun'])
 const REFNAME = /^[\w./@^~+-]+$/
 // text filters at the end of a pipeline (`gh pr list --json number | jq ...`): they read stdin only (no file operand, no flag that reads or writes a file)
@@ -185,6 +232,7 @@ function filterOk(w: string[]): boolean {
   if (c === 'tr') return args.length >= 1 && !args.some(a => a.startsWith('-') && a !== '-d' && a !== '-s')
   if (['head', 'tail', 'wc', 'uniq', 'cut', 'sort', 'nl'].includes(c)) {
     if (args.some(a => /^(-o|--output|-f$|--files0|-T|--temporary|--compress|--random-source|-S$|-m$)/.test(a) && !(c === 'cut' && /^-f/.test(a)))) return false
+    if (c === 'sort' && args.some(a => /^-[a-zA-Z]*o/.test(a) || /^--(o|com)/.test(a))) return false // sort -o FILE, -uoFILE, --out=FILE (any abbreviation of --output), --compress-program: a write or a program
     return args.every(a => /^-[\w,.:;|=/-]*$/.test(a) || /^\d+$/.test(a)) // flags with attached values, `-n 5`; never a file name
   }
   if (c === 'jq') {
@@ -240,6 +288,7 @@ function bashSegOk(ctx: OCtx, w: string[], piped = false): boolean {
   if (c === 'git') {
     const g = gitSub(w)
     if (!g) return false
+    if (gitDir(ctx, w) === null || w.some(a => /^--(output|config-env|exec-path)(=|$)/.test(a))) return false // 1.0.43: git -c key=value (core.pager, core.fsmonitor) runs a program, --output writes a file: never a plain read
     if (GIT_OK.has(g.sub)) return g.sub !== 'diff' || g.rest.some(a => DIFF_OK.test(a))
     return gitOwnWork(ctx, w, g.sub, g.rest)
   }
@@ -250,8 +299,16 @@ function bashSegOk(ctx: OCtx, w: string[], piped = false): boolean {
   const operands = w.slice(1).filter(a => !a.startsWith('-'))
   // `rm` of files inside the thread's own scratch folder (mkdir -p there is a LIST command)
   if (c === 'rm') return !!ctx.threadDir && w.slice(1).every(a => /^-[rRf]+$/.test(a) || (a.startsWith('/') && under(normPath(a), `${ctx.threadDir}/scratch`))) && operands.length >= 1
-  if (SEARCH.has(c)) return operands.length >= 2 && operands.slice(1).every(a => a.startsWith('/') && inLean(ctx, a))
-  if (LIST.has(c)) return operands.length >= 1 && operands.every(a => a.startsWith('/') && inLean(ctx, a))
+  // 1.0.43: a flag that makes a read command run a program or write a file is not a read (threadallow.ts: an allow rule removes the permission prompt of what this guard vets)
+  if (SEARCH.has(c)) {
+    const s = searchOperands(w)
+    return !!s && s.paths.length >= 1 && s.paths.every(a => a.startsWith('/') && inLean(ctx, a))
+  }
+  if (LIST.has(c)) {
+    if (c === 'find' && w.some(a => FIND_WRITES.test(a))) return false
+    const paths = listPaths(c, w)
+    return paths.length >= 1 && paths.every(a => a.startsWith('/') && inLean(ctx, a))
+  }
   return false
 }
 

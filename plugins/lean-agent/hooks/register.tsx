@@ -19,6 +19,7 @@ import { ownFromGrant } from './ownpr'
 import { bindConfigAnswers, configTool } from './configtool'
 import { missingWhat, refusalsText, ruleOf, workerLines } from './refusals'
 import { noteCall, resetApprovals } from './approvals'
+import { clearPermission, notePermission } from './permwait'
 import { VERSION, dropSetupCheck, makeDecisions, paneRole, registerPane, resetPaneState } from './pane'
 import { lookStep } from './look'
 import { caught, hooked, setBoundaryEnv, timed } from './boundary'
@@ -286,7 +287,7 @@ const MEMORY = 'lean_memory' // the desk's memory tool (memorytool.ts); a thread
 const SCHEMA = {
   type: 'object',
   properties: {
-    action: { type: 'string', enum: ['new', 'send', 'wake', 'close', 'park', 'reopen', 'list', 'resume', 'start', 'projects', 'project-add', 'project-remove', 'project-private', 'profile', 'goal-set', 'goal-clear', 'approve-push', 'push', 'action-list', 'approve-action', 'allow-writes', 'allow-ask', 'revoke-writes', 'revoke-all', 'allow-self-edit', 'revoke-self-edit', 'deliver', 'save-draft', 'restart', 'keep', 'keep-going', 'action-cancel', 'withdraw-action', 'find', 'ask', 'report', 'messages', 'dismiss', 'rule', 'set', 'limit', 'budget'] },
+    action: { type: 'string', enum: ['new', 'send', 'wake', 'close', 'park', 'reopen', 'list', 'resume', 'start', 'projects', 'project-add', 'project-remove', 'project-private', 'profile', 'goal-set', 'goal-clear', 'approve-push', 'push', 'action-list', 'approve-action', 'allow-writes', 'allow-ask', 'revoke-writes', 'revoke-all', 'allow-self-edit', 'allow-rule', 'revoke-self-edit', 'deliver', 'save-draft', 'restart', 'keep', 'keep-going', 'action-cancel', 'withdraw-action', 'find', 'ask', 'report', 'messages', 'dismiss', 'rule', 'set', 'limit', 'budget'] },
     priority: { type: 'string', enum: ['low', 'normal', 'urgent'], description: 'new: low waits and is parked while the 5h window is hot; urgent starts even above the block line' },
     tN: { type: 'string', description: 'thread id like t3 (every action except new, list, project-*)' },
     message: { type: 'string', description: 'alias of text' },
@@ -1274,6 +1275,12 @@ export const register: Register = on => {
     await noteDenied($, role, cwd, deniedSeen, e, 'PermissionDenied', String(e?.reason ?? e?.message ?? '')).catch(() => undefined)
     return next(e) // never `retry`
   })).catch(($, e: any, next) => caught('classic.PermissionDenied', $, e, next))
+  // a thread's permission prompt: which tool and command the engine asks about, for the desk's card (permwait.ts). It only LISTENS: the event goes on unchanged,
+  // nothing is allowed or denied here (a background session nobody answers is what the allow rules of threadallow.ts prevent; this says so when one still happens)
+  on('classic.PermissionRequest', async ($, e: any, next) => hooked('classic.PermissionRequest', $, e, async () => {
+    if (role.kind === 'thread') await notePermission(hostOf($), role.id, e, typeof e?.agentId === 'string' ? `a worker of ${role.id}` : undefined).catch(() => undefined)
+    return next(e)
+  })).catch(($, e: any, next) => caught('classic.PermissionRequest', $, e, next))
   // the API error that ended a turn (its word and details): the turn record's "error: ..." (turnreason.ts); it may arrive before or after turn.complete
   on('classic.StopFailure', async ($, e: any, next) => hooked('classic.StopFailure', $, e, async () => {
     if (role.kind === 'thread' && !e?.agentId) {
@@ -1983,6 +1990,7 @@ export const register: Register = on => {
     if (role.kind === 'thread' && !e.agentId && r?.deny === undefined) noteToolResult(String(e.tool ?? ''), texts((r as any)?.result).join(' '), await host.clock.now()) // the last tool result, in memory (synthline.ts)
     // a thread that reported blocked with an approval and now calls a tool has carried on: its "needs your yes" card ends (approvals.ts)
     if (role.kind === 'thread' && !e.agentId) await noteCall(host, role.id, String(e.tool ?? '')).catch(() => false)
+    if (role.kind === 'thread' && r?.deny === undefined) await clearPermission(host, role.id).catch(() => undefined) // a call completed: the permission it asked for was answered (permwait.ts)
     // learned rules for a thread and its subagents: the engine loads them only beneath the session root, so the mod appends the rules
     // whose `paths:` match the files this call touches, once per context (ruleload.ts)
     if (role.kind === 'thread' && r?.deny === undefined) {

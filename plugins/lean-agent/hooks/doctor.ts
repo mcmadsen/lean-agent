@@ -9,6 +9,7 @@ import { withFolderLock } from './folderlock'
 import { DESK_DEFAULT, deskChoice, deskModelConfigured, hasAdditionalDirectory, mergeAdditionalDirectory, mergeModelSettings, readModelSettings } from './models'
 import { mergeDeskSettingsFile } from './leantools'
 import { deskBaselineRow, fixDeskBaseline } from './deskbaseline'
+import { refreshThreadAllow } from './threadallow'
 import { setNotice } from './notices'
 import { deskModelStatus } from './deskmodel'
 import { worktreeProjects } from './projects'
@@ -131,6 +132,21 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   const trusted = await trustFolder(h, deskDir(home))
   lines.push(trusted ? 'desk folder trusted (real path)' : '~/.claude.json does not parse: desk folder not trusted, accept the dialog once')
   lines.push(...(await guardParents(h).catch(() => [] as string[]))) // a stale 0.45 guide above the thread folders moves aside
+  // 1.0.43 (threadallow.ts): the narrow read-only allow rules into the settings.json of every live thread folder (a thread started before this version has none): merged, a user's own
+  // entries kept, never a thread restarted. Whether a RUNNING session rereads the file is the engine's (it has a settings change detector; not verified live): a restart reads it for sure.
+  try {
+    let wrote = 0
+    let same = 0
+    for (const d of await liveNames(h, home)) {
+      if (d.kind !== 'dir' || !/^t\d{1,9}$/.test(d.name)) continue
+      const r = await refreshThreadAllow(h, d.name).catch(() => null)
+      if (r?.state === 'written') wrote++
+      else if (r?.state === 'present') same++
+    }
+    lines.push(wrote ? `thread permission rules: ${wrote} thread folder(s) got the read-only allow rules (${same} already had them); a running thread reads them when the engine rereads its settings, a restarted one does for sure (docs/thread-permissions.md)` : same ? `thread permission rules: in place in ${same} thread folder(s)` : 'thread permission rules: no live thread folder to update (new threads get them at start)')
+  } catch {
+    lines.push('thread permission rules: not written (the thread folders could not be read)')
+  }
   try {
     for (const d of await liveNames(h, home)) if (d.kind === 'dir') await trustFolder(h, `${threadsDir(home)}/${d.name}`) // (the live threads: a reopened one is trusted when it starts; 1.0.41: not a write of ~/.claude.json per closed folder)
   } catch {

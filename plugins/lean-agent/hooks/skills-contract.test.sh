@@ -135,10 +135,16 @@ grep -q "worker-opus" "$root/templates/thread.md" && grep -q "only when the user
 need thread 'never choose opus'
 need review 'always sonnet'
 # a thread's approval of a denied action (hooks/approvals.ts): the user answers in the thread's own session. No hook carries a decision for the
-# user (a classifier's denial is no ask a PermissionRequest hook hears, PermissionDenied only retries: see the changelog), so no module registers
-# one, and the desk is told where the user answers, never to ask it with AskUserQuestion or relay a yes with send
+# user (a classifier's denial is no ask a PermissionRequest hook hears, PermissionDenied only retries: see the changelog), so no module ANSWERS one, and the desk
+# is told where the user answers, never to ask it with AskUserQuestion or relay a yes with send. 1.0.43 (permwait.ts): register.tsx alone may LISTEN to the event
+# (it records which command a thread waits on for the desk's card) and hands it on unchanged: its handler never names a decision, an allow or a deny
 hooked=$(grep -lE "on\([[:space:]]*['\"]classic.PermissionRequest" $mods | while read -r f; do basename "$f"; done | tr '\n' ' ')
-[ -z "$hooked" ] || fail "no module may register a PermissionRequest hook: a hook cannot carry the user's yes past a denial (found in: $hooked)"
+[ "$hooked" = "register.tsx " ] || [ -z "$hooked" ] || fail "only register.tsx may register a PermissionRequest hook, and only to listen (found in: $hooked)"
+if [ -n "$hooked" ]; then
+  handler=$(grep -A4 -E "on\([[:space:]]*['\"]classic.PermissionRequest" "$root/hooks/register.tsx")
+  printf '%s\n' "$handler" | grep -q 'return next(e)' || fail "the PermissionRequest hook must hand the event on unchanged (return next(e))"
+  ! printf '%s\n' "$handler" | grep -qiE "decision|behavior|allow|deny|updatedPermissions" || fail "the PermissionRequest hook must never answer: no decision, allow or deny in it"
+fi
 # PermissionDenied is only RECORDED (a worker call the permission check denied: the thread may do that step itself), by register.tsx alone, and never answered with retry
 hooked=$(grep -lE "on\([[:space:]]*['\"]classic.PermissionDenied" $mods | while read -r f; do basename "$f"; done | tr '\n' ' ')
 [ "$hooked" = "register.tsx " ] || [ -z "$hooked" ] || fail "only register.tsx may register a PermissionDenied hook (found in: $hooked)"

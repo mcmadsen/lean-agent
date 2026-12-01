@@ -13,6 +13,7 @@ The [README](../README.md) is the front page: what lean-agent is, install, upgra
 | [Memory](memory.md) | Remembering without bloating context; the store that carries a session over |
 | [Budget, window and cost](budget.md) | Usage-token budgets, the 5 h / 7 d window, fewer turns, cheaper roles |
 | [Worktrees](worktrees.md) | Cleaning up worktrees: prune |
+| [Thread permissions](thread-permissions.md) | Why a thread must never sit on a permission prompt: the allow table (hooks/threadallow.ts), what the engine does with allow / deny rules in auto mode, the card for a wait that still happens, existing threads |
 | [Background jobs](jobs.md) | The desk starts heavy steps as detached jobs (worktree analysis, prune, cleanup, selftest, export): files, commands, limits |
 | [Timers and what the desk may spend](timers.md) | Every timer with its cost class and measured cost, the pane view, the tool actions; the spec that guards them |
 | [Where the space goes under ~/.lean-agent](worktree-space.md) | Orphan worktree folders, what `lean_doctor worktrees` measures and what it never touches, `worktrees.warnGB` |

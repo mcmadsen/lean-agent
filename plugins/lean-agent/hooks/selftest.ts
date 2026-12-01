@@ -27,13 +27,14 @@ import type { DeskRec } from './delivery'
 import { leanThread } from './threads'
 import { threadTotals } from './usage'
 import { findTranscript } from './contextstat'
+import { readPermission } from './permwait'
 
 export const RESULT_FILE = (home: string) => `${leanDir(home)}/selftest.json`
 export const PROBE_TITLE = 'selftest probe'
 const PING = 'selftest ping: nothing to answer, the mod only watches how this message is delivered'
 const AUTO_DEFER_MS = 2 * 60_000 // the first desk session start after an update: wait this long, and until the desk is idle
 const BEAT_FRESH_MS = 3 * 60_000
-const SERVERS_MAX = 5 // 2 ToolSearch calls per server at most + lean_run + lean_report = 12 calls in all (PROBE_MAX_CALLS); more servers would make the brief contradict itself
+const SERVERS_MAX = 4 // 2 ToolSearch calls per server at most + lean_run + Bash + lean_report = 11 calls (1.0.43: was 5 servers and 12 calls before the Bash step); within PROBE_MAX_CALLS, more servers would make the brief contradict itself
 const START_MS = 20_000 // the probe thread's start (claude --bg) may take longer than the 10 s of any other check; the 60 s in all still hold
 
 export type ProbeState = { state: 'running' | 'done'; version: string; id?: string; startedAt?: number; servers?: string[]; tokens?: number | null; at?: number; pingFrom?: number }
@@ -311,6 +312,13 @@ export async function probeServers(h: Host): Promise<string[]> {
   return names.slice(0, SERVERS_MAX)
 }
 
+// 1.0.43 (threadallow.ts): ONE plain Bash call of the class a thread really makes (the screenshot's `rg -n -A14 -M 300 '<regex>' <own scratch note>`): a read-only rg over a file in
+// its own folder. The thread guard permits it (orchestrate.ts: absolute path in lean-agent's state, never the old `$` form fix 1.0.42 removed), the engine must not ask about it:
+// the thread reports bash=ok, or the job finds the probe thread stuck on a permission prompt (pollProbe) and FAILs. The file is the thread's own brief.md (written by the start,
+// holds the word PROBE): the thread knows its folder (its working directory), the job never needs the id before the start. `<cwd>` is the thread's working directory.
+export const PROBE_BASH_LINE = 'Bash command=rg -n -A1 PROBE <cwd>/brief.md (<cwd> = your working dir).'
+export const PROBE_BASH_EXAMPLE = 'rg -n -A1 PROBE <cwd>/brief.md'
+
 // The probe brief (1.0.42). Why the 1.0.41 one was blocked and cost 112003 usage tokens (field report):
 //   blocked  it asked for a plain `echo $ENABLE_CLAUDEAI_MCP_SERVERS` in Bash; a thread's Bash is refused by orchestrate.ts (bashBad: a `$` is not a plain command) with "run tests and builds
 //            with lean_run ...". lean_run is the thread's own route (threadDenial lets every mcp__lean-agent__ tool through): the command is `printenv NAME`, no `$`.
@@ -322,13 +330,14 @@ export async function probeServers(h: Host): Promise<string[]> {
 // thread at selftest.probeMaxTokens (pollProbe). Every tool and command named here is checked against the thread guard by selftest.test.ts.
 export const probeBrief = (servers: string[]): string =>
   [
-    `Selftest probe. Only these calls, at most ${PROBE_MAX_CALLS} calls in all, ${PROBE_PER_SERVER} per server: no edits, no sub-agents, no shell tool, never list a server's tools.`,
+    `Selftest probe: at most ${PROBE_MAX_CALLS} calls in all, ${PROBE_PER_SERVER} per server; no edits, no sub-agents, never list a server's tools.`,
     servers.length
       ? `Per server in [${servers.join(' | ')}]: ToolSearch query=<name> max_results=3; no mcp__ tool of it: once more with query=+<name>.`
       : 'No servers to look up.',
     'lean_run command=printenv ENABLE_CLAUDEAI_MCP_SERVERS.',
-    'A refused call: use lean_run; if that refuses too, copy its exact text into refused and go on.',
-    'End with lean_report state=done, text one line: SELFTEST-PROBE {"env":"<value>","refused":"","servers":{"<name>":{"n":<0-3 seen>,"first":"<tool>","q":<1 or 2>}}}',
+    PROBE_BASH_LINE,
+    'Refused: use lean_run; if that refuses too, put its exact text in refused.',
+    'End: lean_report state=done, one line: SELFTEST-PROBE {"env":"<value>","bash":"ok","refused":"","servers":{"<name>":{"n":<0-3 seen>,"first":"<tool>","q":<1 or 2>}}}',
   ].join('\n')
 
 // A probe that proved nothing about threads (1.0.42): a SKIP that names the cause and how to clear it, never "run again when the block is gone". `text` is what the thread (or the
@@ -361,6 +370,11 @@ export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, se
   if (/^(false|0|no|off)$/i.test(rep.env) && !o.userOff) items.push({ id: 'thread-probe', ...fail(`a thread sees ENABLE_CLAUDEAI_MCP_SERVERS=${rep.env}: the claude.ai connectors are off in threads`, 'lean_doctor mcp; the thread start must carry --settings with the variable true (leantools.ts threadSpawn)', { label: 'connectors off in threads' }), ms: 0 })
   else if (!rep.env && rep.refused) items.push({ id: 'thread-probe', ...skip(`the thread guard refused ${refusedStep(rep.refused)}: "${rep.refused}": the env value was not read, so what a thread sees was not proven (the servers below were still judged)`, `the refusal is a bug of the probe brief, not of your setup: lean_doctor export, then tell the desk; lean_doctor check lists the guard rule that repeats`), ms: 0 })
   else items.push({ id: 'thread-probe', ...pass(`the probe thread (haiku, low) ran as a normal thread and reported; it saw ENABLE_CLAUDEAI_MCP_SERVERS=${seen}${refused}`), ms: 0 })
+  // 1.0.43: a thread's plain read-only Bash command (rg over a file of its own folder) ran with no permission prompt; a thread that waited on one never reaches this report (pollProbe)
+  const bash = rep.bash.trim()
+  if (bash.toLowerCase() === 'ok') items.push({ id: 'thread-permission', ...pass('a thread ran a plain read-only Bash command (rg -n -A1 PROBE on a file of its own folder) with no permission prompt'), ms: 0 })
+  else if (bash) items.push({ id: 'thread-permission', ...skip(`the probe thread's read-only Bash call did not run as asked ("${bash.slice(0, 100)}"): the permission rules were not proven`, 'the thread guard or a tool of the thread refused it: lean_doctor check lists the guard rule that repeats; docs/thread-permissions.md'), ms: 0 })
+  else items.push({ id: 'thread-permission', ...skip('the probe thread did not say whether its read-only Bash call ran: the permission rules were not proven', 'run the selftest again; docs/thread-permissions.md'), ms: 0 })
   let list = ''
   for (const name of servers) {
     const key = Object.keys(rep.servers).find(k => k.toLowerCase() === name.toLowerCase()) ?? name
@@ -402,7 +416,11 @@ async function removeProbe(h: Host, io: ProbeIO, id: string): Promise<string> {
   return ''
 }
 
-const PROBE_IDS = /^(thread-probe|thread-mcp|message-state)(:|$)/
+const PROBE_IDS = /^(thread-probe|thread-permission|thread-mcp|message-state)(:|$)/
+
+// 1.0.43: the probe thread that sits on a permission prompt (its own mod recorded the ask: permwait.ts): the one FAIL this selftest exists for. Seen after 20 s of waiting, not after 5 minutes.
+export const PERMISSION_WAIT_MS = 20_000
+export const permissionFail = (command: string): Out => fail(`a thread prompts for a read-only command: permission rules missing (${command.replace(/\s+/g, ' ').slice(0, 120)})`, 'lean_doctor fix writes the read-only allow rules (threadallow.ts) into the live thread folders, new threads get them at start; docs/thread-permissions.md says which rule covers which command; one thread: lean_thread allow-rule tN <class>', { label: 'FAIL thread prompts for a read-only command' })
 
 // Called by the selftest JOB (jobwork.ts selftestWork, every 5 s; never a desk timer) while selftest.json says a probe runs: reads the probe's report; the answer, a timeout (5 min),
 // a block, the cost cap (selftest.probeMaxTokens: the probe thread is stopped) or nothing yet. The probe thread is closed and removed only after one of those: a later
@@ -423,11 +441,14 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
     const rec = mine.find(r => r.state === 'done' && /SELFTEST-PROBE/.test(r.text))
     const blocked = mine.find(r => r.state === 'blocked') // (a usage limit or an approval the probe waits for: not a fault of lean-agent)
     const late = now - (p.startedAt ?? now) > PROBE_WAIT_MS
+    // 1.0.43: the probe thread sits on a permission prompt for a Bash command (its own mod recorded the ask, permwait.ts) and has not reported: the rules are missing, not a slow model
+    const asked = !rec ? await readPermission(h, home, p.id).catch(() => null) : null
+    const prompted = asked && asked.tool === 'Bash' && now - asked.ts > PERMISSION_WAIT_MS ? asked : null
     // the cost cap (selftest.probeMaxTokens, usage tokens): a probe that has not reported yet and has used more than the cap is stopped here, not left to run (1.0.42)
     const cap = await probeCap(h, home)
     let tokens: number | null = null
     let over = false
-    if (!rec && !blocked && !late) {
+    if (!rec && !blocked && !late && !prompted) {
       tokens = await io.tokens(p.id).catch(() => null)
       if (tokens === null || tokens <= cap) return { done: false, notice: null }
       over = true
@@ -439,14 +460,15 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       const connectors = (await scanMcp(h, home).catch(() => null))?.connectors ?? []
       const hints = async (name: string) => (await mcpScopeRows(h, home, {}).catch(() => [] as string[])).find(l => l.toLowerCase().includes(name.toLowerCase()))?.replace(/\s+/g, ' ').slice(0, 140) ?? ''
       let judged: Item[] = []
-      if (rec || (!blocked && !over)) judged = await judgeProbe(h, io, rec ? rec.text : null, p.servers ?? [], { userOff: await userDisablesConnectors(h, home), connectors, hints, thread: p.id })
+      if (prompted) judged = [{ id: 'thread-probe', ...skip(`the probe thread waits on a permission prompt (${one(prompted.command).slice(0, 80)}): nothing else was proven about threads`, 'the FAIL of thread-permission above names the command and the fix'), ms: 0 }, { id: 'thread-permission', ...permissionFail(prompted.command), ms: 0 }]
+      else if (rec || (!blocked && !over)) judged = await judgeProbe(h, io, rec ? rec.text : null, p.servers ?? [], { userOff: await userDisablesConnectors(h, home), connectors, hints, thread: p.id })
       else if (blocked && !over) judged = [unprovenProbe('blocked', blocked.text, p.id)]
       const msg = await messageItem(h, home, p.id)
       if (tokens === null) tokens = await io.tokens(p.id).catch(() => null)
       over = over || (tokens !== null && tokens > cap)
       // why a probe that did not pass keeps its transcript (read BEFORE the folder is removed)
       const probeRow = judged.find(i => i.id === 'thread-probe')
-      const why: ProbeSession['why'] | null = over ? 'cost' : !rec && blocked ? 'blocked' : !rec ? 'silent' : probeRow?.status === 'SKIP' ? 'refused' : null
+      const why: ProbeSession['why'] | null = over ? 'cost' : prompted || (!rec && blocked) ? 'blocked' : !rec ? 'silent' : probeRow?.status === 'SKIP' ? 'refused' : null
       if (why) {
         const s = await (io.session?.(p.id) ?? Promise.resolve(null)).catch(() => null)
         if (s) session = { thread: p.id, sid: s.sid, transcript: s.transcript, why }

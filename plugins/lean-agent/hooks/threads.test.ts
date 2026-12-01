@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadSettings as leanThreadSettings } from './leantools'
+import { ALLOW_RULES, DENY_RULES } from './threadallow'
 import { leanThread, parseAgents, resetLocks, threadClaudeMd, trustFolder } from './threads'
 import { PROMPT_MAX, olderVersion, reportHistory } from './handover'
 
@@ -35,7 +36,9 @@ test('new records the sid, writes the folder, settings and trust', async () => {
   expect(h.files.get('/h/.lean-agent/threads/t1/CLAUDE.md')).toBe('# t1 fix login')
   const s = JSON.parse(h.files.get('/h/.lean-agent/threads/t1/.claude/settings.json')!)
   expect(s.permissions.allow).toContain('Edit(//h/.lean-agent/**)')
-  expect(s.permissions.deny).toEqual(leanThreadSettings().permissions.deny) // the built-ins a thread never calls are removed from its tool list (leantools.ts)
+  expect(s.permissions.deny).toEqual([...leanThreadSettings().permissions.deny, ...DENY_RULES]) // the built-ins a thread never calls are removed from its tool list (leantools.ts), then the rules that go with the allow rules (threadallow.ts)
+  expect(s.permissions.allow).toEqual(['Bash', 'Edit(//h/.lean-agent/**)', 'Write(//h/.lean-agent/**)', ...ALLOW_RULES]) // 1.0.43: a read-only command the guard permits is no prompt in a background session
+  expect(JSON.parse(h.files.get('/h/.lean-agent/threads/t1/allow-ours.json')!)).toEqual({ allow: ALLOW_RULES, deny: DENY_RULES }) // which of them are lean-agent's
   expect(s.env).toEqual({ ...leanThreadSettings().env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_VALUE_0: '/h/.lean-agent/githooks' })
   // thread start installs the chaining wrappers and the private list
   for (const n of ['pre-push', 'pre-commit', 'commit-msg', 'reference-transaction']) expect(h.files.get(`/h/.lean-agent/githooks/${n}`)).toContain('chain')

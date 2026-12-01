@@ -514,15 +514,18 @@ test('1.0.42: the probe brief is a lite brief (one paragraph, no numbered step, 
   expect(b).toContain("never list a server's tools")
   expect(b).toContain('no sub-agents')
   // a refusal is reported, not a reason to stop
-  expect(b).toContain('A refused call: use lean_run; if that refuses too, copy its exact text into refused and go on')
+  expect(b).toContain('Refused: use lean_run; if that refuses too, put its exact text in refused')
+  // 1.0.43: the one plain Bash read (rg over a file of the thread's own folder) is in the brief, and its answer is in the report line
+  expect(b).toContain('Bash command=rg -n -A1 PROBE <cwd>/brief.md')
+  expect(b).toContain('"bash":"ok"')
 })
 
-test('1.0.42: the call limits of the brief never contradict each other: at most 5 servers, 2 calls each, plus lean_run and lean_report, is within the 12 calls in all', async () => {
+test('1.0.42 / 1.0.43: the call limits of the brief never contradict each other: at most 4 servers, 2 calls each, plus lean_run, the Bash read and lean_report, is within the 12 calls in all', async () => {
   const h = setup()
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'] } }))
   const names = await probeServers(h.host)
-  expect(names).toHaveLength(5)
-  expect(names.length * PROBE_PER_SERVER + 2).toBeLessThanOrEqual(PROBE_MAX_CALLS)
+  expect(names).toHaveLength(4)
+  expect(names.length * PROBE_PER_SERVER + 3).toBeLessThanOrEqual(PROBE_MAX_CALLS)
 })
 
 test('1.0.42: judged rows say what was proven: the count and first tool only, "found after the second query", "no tools found for <name>: not connected for threads", the refusal text', async () => {

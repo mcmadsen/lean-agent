@@ -22,7 +22,7 @@ export function runChecks(checks: { id: string; fn: () => Out | Promise<Out>; ms
 export const counts: (items: Item[]) => { ok: number; fail: number; skip: number }
 export const summaryLine: (items: Item[]) => string
 export const renderItems: (items: Item[], all?: boolean) => string[]
-export function parseProbeReport(text: unknown): { env: string; servers: Record<string, string[]>; detail: Record<string, { n: number; first: string; q: 1 | 2 }>; refused: string } | null
+export function parseProbeReport(text: unknown): { env: string; servers: Record<string, string[]>; detail: Record<string, { n: number; first: string; q: 1 | 2 }>; refused: string; bash: string } | null
 export function loginCheck(ctx: Ctx): Promise<Out>
 export function pluginCheck(ctx: Ctx): Promise<Out>
 export function forgeCheck(ctx: Ctx): Promise<Out>

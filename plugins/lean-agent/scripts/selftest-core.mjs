@@ -14,9 +14,9 @@ export const TOTAL_MS = 60_000
 export const PROBE_WAIT_MS = 5 * 60_000
 
 // Every check id (docs/selftest.md; plugins/lean-agent/selftest-ids.json / capabilities.json name them). thread-mcp has one item per probed server: thread-mcp:<name>.
-export const IDS = ['login', 'plugin', 'heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'thread-mcp', 'deliver', 'worktree-registry', 'memory', 'config', 'forge', 'message-state', 'disk', 'diagnose', 'node-version']
+export const IDS = ['login', 'plugin', 'heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'thread-permission', 'thread-mcp', 'deliver', 'worktree-registry', 'memory', 'config', 'forge', 'message-state', 'disk', 'diagnose', 'node-version']
 // the ones a terminal run cannot do (they need the running mod): shown as SKIP there
-export const MOD_ONLY = ['heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'deliver', 'worktree-registry', 'memory', 'config', 'message-state']
+export const MOD_ONLY = ['heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'thread-permission', 'deliver', 'worktree-registry', 'memory', 'config', 'message-state']
 
 export const pass = (reason, extra = {}) => ({ status: 'PASS', reason, ...extra })
 export const fail = (reason, next, extra = {}) => ({ status: 'FAIL', reason, ...(next ? { next } : {}), ...extra })
@@ -110,7 +110,9 @@ export function parseProbeReport(text) {
     }
   }
   const refused = typeof j.refused === 'string' ? one(j.refused).slice(0, 160) : ''
-  return { env: typeof j.env === 'string' ? j.env.trim() : j.env === undefined || j.env === null ? '' : String(j.env), servers, detail, refused }
+  // 1.0.43: "bash": "ok" = the plain read-only Bash call (rg -n -A1 PROBE <file>) ran with no prompt; anything else is what the thread saw (cut to 160 characters); '' = not reported
+  const bash = typeof j.bash === 'string' ? one(j.bash).slice(0, 160) : ''
+  return { env: typeof j.env === 'string' ? j.env.trim() : j.env === undefined || j.env === null ? '' : String(j.env), servers, detail, refused, bash }
 }
 
 // ---- the checks that need no mod ------------------------------------------------------------------------------------------------------

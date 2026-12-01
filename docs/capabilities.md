@@ -62,7 +62,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 7 specs · selftest node-version |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 5 specs |
 
-#### thread (11)
+#### thread (12)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -77,6 +77,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-no-direct-questions` | Threads and workers never ask the user directly | should | 2 specs |
 | `ci-wait` | lean_run ci waits for a running build inside the tool | must | 3 specs |
 | `remote-write-outcome-to-thread` | A thread is told the outcome (id, url, status) of every remote write that is sent | must | 3 specs |
+| `thread-no-permission-prompt` | A thread never sits on a permission prompt for a read-only command | must | 7 specs · selftest thread-permission |
 
 #### review (4)
 

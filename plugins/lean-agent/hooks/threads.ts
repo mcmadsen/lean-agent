@@ -28,6 +28,7 @@ import { denialRec } from './denial'
 import { agentsText, parseGrants } from './guard'
 import { ensureGitHooks, gitEnv } from './githooks'
 import { threadEnv, writeThreadSettings } from './mcpenv'
+import { DENY_RULES, allowRule, recordAllowOurs } from './threadallow'
 import { RESTARTING_TEXT, hardStopped, isRestarting } from './contextstop'
 import { INSTR_LEAD, buildHandover, instrBlock, olderVersion, pluginVersion, resumeLead, taskOf } from './handover'
 import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, removeSession, requestsOf, sessionName, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
@@ -262,13 +263,15 @@ export async function threadSettings(h: Host, id: string, hooks = true, choice?:
   const env = { ...lt.env, ...extraEnv, ...(hooks ? gitEnv(await homeDir(h)) : {}) }
   if (await userDisablesConnectors(h, await homeDir(h))) delete env[CONNECTORS_ENV] // the user's own refusal of connectors stands (leantools.ts)
   // Edit/Write/Bash without asking, inside the lean-agent folder (which holds the worktrees); nothing global.
+  // The bare `Bash` rule is ignored by the engine in auto mode (a classifier bypass), so the narrow read-only rules of threadallow.ts follow it: with them a
+  // read-only command the thread guard permits is never a prompt in a session nobody watches (docs/thread-permissions.md)
   const abs = `//${lean.replace(/^\//, '')}`
   return JSON.stringify(
     {
       permissions: {
-        allow: ['Bash', `Edit(${abs}/**)`, `Write(${abs}/**)`],
+        allow: ['Bash', `Edit(${abs}/**)`, `Write(${abs}/**)`, ...(lt.permissions.allow ?? [])],
         additionalDirectories: [lean],
-        deny: lt.permissions.deny,
+        deny: [...lt.permissions.deny, ...DENY_RULES], // (the rules that keep an allowed read from running a program or writing a file go with the allow rules: threadallow.ts)
       },
       // git itself refuses a push from a private project (githooks.ts); without working wrappers core.hooksPath is not set,
       // so the repo's own hooks keep running (the failure shows as a notice)
@@ -500,6 +503,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
     return false
   })
   if (hasEnv && !kept) menv.lines = [...menv.lines.filter(l => !l.startsWith('mcp env for this thread')), "mcp env: the thread's settings file could not be made user-only, so its variables were left out"]
+  await recordAllowOurs(h, t.id).catch(() => undefined) // which allow rules of settings.json are lean-agent's (threadallow.ts)
   await writeLoaded(h, home, t.id, loaded).catch(() => undefined)
   await startUsage(h, home, t.id).catch(() => undefined)
   // the guide's model line is the one this session starts with (a recorded opus may start on sonnet): written from the choice made now
@@ -625,6 +629,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   await h.fs.write(`${dir}/CLAUDE.md`, await threadClaudeMd(h, root, id, title, t.project, pre, await resolveLoaded(h, home, t.project, t.needs ?? []), t.lite === true))
   const hooks = await ensureGitHooks(h).then(() => true, () => false)
   await h.fs.write(`${dir}/.claude/settings.json`, await threadSettings(h, id, hooks, pre))
+  await recordAllowOurs(h, id).catch(() => undefined)
   const brief = ((i.text ?? '').trim() || title) + grants
   await h.fs.write(`${dir}/brief.md`, brief + '\n')
   await save(h, home, t)
@@ -1069,6 +1074,7 @@ const USES: Record<string, string[]> = {
   'revoke-writes': ['id'],
   'revoke-all': [], // 1.0.41 (revokeall.ts): the user's typed order only; the scope is in their words
   'allow-self-edit': [],
+  'allow-rule': TEXTY, // 1.0.43 (threadallow.ts): text = ONE command class of the table (search, list, filter, git-read ...), never a rule of its own
   'revoke-self-edit': ['id'],
   deliver: ['file', 'to', 'name'],
   'save-draft': [...TEXTY, 'name'], // 1.0.35: text = the draft, name = a .md / .txt file name (deliver.ts saveDraft)
@@ -1252,6 +1258,11 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     // the user may let a thread whose worker was denied edit its worktree itself (selfedit.ts): the mod checks the user's recorded words
     if (i.action === 'allow-self-edit') {
       const o = await allowSelfEdit(h, (i.tN ?? '').trim())
+      return o.ok ? { ok: true, text: o.text } : err(o.text)
+    }
+    // a read-only command class the thread's session asks about (the card names it): its allow rules into the thread's own settings.json (threadallow.ts)
+    if (i.action === 'allow-rule') {
+      const o = await allowRule(h, (i.tN ?? '').trim(), i.text ?? i.message ?? '')
       return o.ok ? { ok: true, text: o.text } : err(o.text)
     }
     if (i.action === 'revoke-self-edit') {

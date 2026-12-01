@@ -798,6 +798,24 @@
         { "kind": "spec", "file": "revokeall.test.ts", "name": "a scope in the same words narrows it" },
         { "kind": "spec", "file": "revokeall.test.ts", "name": "a pending request is not dropped and its thread is told once" }
       ]
+    },
+    {
+      "id": "thread-no-permission-prompt",
+      "title": "A thread never sits on a permission prompt for a read-only command",
+      "area": "thread",
+      "why": "A thread is a background session: a read-only command the guard permits but the engine asks about stalls it for good; narrow allow rules remove the prompt, the guard stays the gate, and a wait that still happens is named on the desk.",
+      "owner": ["hooks/threadallow.ts", "hooks/permwait.ts", "hooks/threads.ts", "hooks/orchestrate.ts", "hooks/selftest.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "threadallow.test.ts", "name": "every allow entry is a class the guard permits for the role it names" },
+        { "kind": "spec", "file": "threadallow.test.ts", "name": "the command of the field report" },
+        { "kind": "spec", "file": "threadallow.test.ts", "name": "every command the guard refuses, and every write, is covered by no allow rule" },
+        { "kind": "spec", "file": "threadallow.test.ts", "name": "applyThreadRules: adds what is missing" },
+        { "kind": "spec", "file": "threadallow.test.ts", "name": "1.0.43 guard: a value flag is no operand" },
+        { "kind": "spec", "file": "permwait.test.ts", "name": "the desk: a thread that waits on a prompt shows the command on its card and notifies ONCE" },
+        { "kind": "spec", "file": "selftestguard.test.ts", "name": "every tool and command the probe brief names is allowed by the thread guard" },
+        { "kind": "selftest", "id": "thread-permission" }
+      ]
     }
   ]
 }

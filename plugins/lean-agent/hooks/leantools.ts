@@ -11,10 +11,11 @@
 // The thread settings writer lives in threads.ts: add `leanThreadSettings` there (see the README "Fixed overhead").
 import { DESK_MOD_TOOLS, DESK_PLAN_TOOLS, DESK_TOOLS } from './guard'
 import { nameMatches, serverOf } from './profile'
+import { ALLOW_RULES } from './threadallow'
 import { atomicWrite, dirOf, mkdirp } from './state'
 import type { Host } from './state'
 
-export type ToolsSettings = { permissions: { deny: string[] }; env: Record<string, string>; enableAllProjectMcpServers?: boolean }
+export type ToolsSettings = { permissions: { deny: string[]; allow?: string[] }; env: Record<string, string>; enableAllProjectMcpServers?: boolean }
 
 // every built-in tool name this plugin knows of (a deny rule for a name an engine does not have is harmless)
 export const BUILTIN_TOOLS: readonly string[] = [
@@ -95,16 +96,18 @@ export function threadSettings(opts: { mcp?: string[]; extraDeny?: string[] } = 
     const s = serverOf(t)
     return !s || !(opts.mcp ?? []).some(x => nameMatches(x, s)) // a deny rule on a listed server's tool is never written
   }
-  return { permissions: { deny: uniq([...THREAD_NEVER, ...(opts.extraDeny ?? [])]).filter(keep) }, env: { ...THREAD_ENV } }
+  // `allow`: the narrow read-only rules of threadallow.ts (1.0.43): a thread is a background session and a prompt nobody answers stalls it
+  return { permissions: { deny: uniq([...THREAD_NEVER, ...(opts.extraDeny ?? [])]).filter(keep), allow: [...ALLOW_RULES] }, env: { ...THREAD_ENV } }
 }
 
-// the fragment merged into a settings object: deny lists united, env merged (the existing value wins), nothing else touched
+// the fragment merged into a settings object: deny lists united, allow lists united (only where the fragment has one), env merged (the existing value wins), nothing else touched
 export function mergeSettings(base: any, f: ToolsSettings): any {
   const b = base && typeof base === 'object' && !Array.isArray(base) ? base : {}
   const perm = b.permissions && typeof b.permissions === 'object' && !Array.isArray(b.permissions) ? b.permissions : {}
   const deny = uniq([...(Array.isArray(perm.deny) ? perm.deny.filter((x: unknown) => typeof x === 'string') : []), ...f.permissions.deny])
+  const allow = f.permissions.allow ? { allow: uniq([...(Array.isArray(perm.allow) ? perm.allow.filter((x: unknown) => typeof x === 'string') : []), ...f.permissions.allow]) } : {} // (the user's own entries first, kept)
   const env = { ...f.env, ...(b.env && typeof b.env === 'object' && !Array.isArray(b.env) ? b.env : {}) }
-  return { ...b, permissions: { ...perm, deny }, env, ...(f.enableAllProjectMcpServers === undefined || 'enableAllProjectMcpServers' in b ? {} : { enableAllProjectMcpServers: f.enableAllProjectMcpServers }) }
+  return { ...b, permissions: { ...perm, ...allow, deny }, env, ...(f.enableAllProjectMcpServers === undefined || 'enableAllProjectMcpServers' in b ? {} : { enableAllProjectMcpServers: f.enableAllProjectMcpServers }) }
 }
 
 // the names the thread settings writer imports (threads.ts has its own threadSettings)

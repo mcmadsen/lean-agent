@@ -7,6 +7,7 @@ import { fakeHost } from './fake'
 import { decide } from './guard'
 import type { Call } from './guard'
 import { analyze } from './shell'
+import { coveredBy } from './threadallow'
 import { LITE_DEFERRED_TOOLS } from './firstrequest'
 import { PROBE_TITLE, probeBrief, resetSelftest, runSelftest } from './selftest'
 import type { Env, ProbeIO } from './selftest'
@@ -19,11 +20,14 @@ const ctx = { role: thread, cwd: `${H}/.lean-agent/threads/t7` }
 const TOOL_WORDS = /\b(Bash|Agent|Task|Read|Edit|Write|NotebookEdit|Grep|Glob|WebFetch|WebSearch|ToolSearch|Skill|lean_[a-z_]+)\b/g
 const mentionedTools = (text: string): string[] => [...new Set(text.match(TOOL_WORDS) ?? [])]
 const commandsOf = (text: string): string[] => [...text.matchAll(/\blean_run command=(.+?)\.(?:\n|$)/g)].map(m => m[1]!)
+// 1.0.43: the plain Bash read the probe asks for (`Bash command=rg -n -A1 PROBE <cwd>/brief.md (...)`), <cwd> = the thread's working directory
+const bashCommandsOf = (text: string): string[] => [...text.matchAll(/\bBash command=(.+?) \(/g)].map(m => m[1]!.replace('<cwd>', ctx.cwd))
 
 // the call each mentioned tool makes, as the brief describes it; a tool the brief names with no call described here is an error of the spec (add it, and the guard judges it)
 function callsFor(tool: string, brief: string, servers: string[]): Call[] {
   if (tool === 'ToolSearch') return servers.flatMap(s => [{ tool, query: s, max_results: 3 }, { tool, query: `+${s}`, max_results: 3 }])
   if (tool === 'lean_run') return commandsOf(brief).map(command => ({ tool: 'mcp__lean-agent__lean_run', command }))
+  if (tool === 'Bash' && bashCommandsOf(brief).length) return bashCommandsOf(brief).map(command => ({ tool: 'Bash', command })) // a Bash step with its command is judged by the guard; a bare "Bash" (the old brief) is judged bare and refused
   if (tool === 'lean_report') return [{ tool: 'mcp__lean-agent__lean_report', state: 'done', text: 'SELFTEST-PROBE {"env":"true","refused":"","servers":{}}' }]
   return [{ tool }] // Bash, Agent ...: judged bare, and the spec also fails on them being named at all (below)
 }
@@ -59,12 +63,16 @@ test('1.0.42: the old probe step (a plain Bash `echo $VAR`) IS refused by the th
   expect(await decide(h.host, ctx, { tool: 'Bash', command: 'printenv ENABLE_CLAUDEAI_MCP_SERVERS' })).toContain('lean_run')
 })
 
-test('1.0.42: every tool and command the probe brief names is allowed by the thread guard (and none of Bash, Agent, Edit, Write is named); the old brief is caught by the same check', async () => {
+test('1.0.42 / 1.0.43: every tool and command the probe brief names is allowed by the thread guard (and none of Agent, Edit, Write is named; Bash only as the ONE plain read-only rg line the allow rules cover); the old brief is caught by the same check', async () => {
   const h = fakeHost(null, { orchestrate: true })
   const servers = ['acme', 'dd', 'ee']
   const brief = probeBrief(servers)
-  expect(mentionedTools(brief).sort()).toEqual(['ToolSearch', 'lean_report', 'lean_run'])
+  expect(mentionedTools(brief).sort()).toEqual(['Bash', 'ToolSearch', 'lean_report', 'lean_run'])
   expect(commandsOf(brief)).toEqual(['printenv ENABLE_CLAUDEAI_MCP_SERVERS'])
+  // 1.0.43: the Bash step is the class of the field report (rg over a file of the thread's own folder): the guard permits it, and the thread's allow rules cover it, so the engine asks nothing
+  expect(bashCommandsOf(brief)).toEqual([`rg -n -A1 PROBE ${ctx.cwd}/brief.md`])
+  expect(await decide(h.host, ctx, { tool: 'Bash', command: bashCommandsOf(brief)[0]! })).toBeNull()
+  expect(coveredBy(bashCommandsOf(brief)[0]!)).toBe(true)
   expect(await refusalsOf(h, brief, servers)).toEqual([])
   // the tools the probe needs are on the lite thread's first request (ToolSearch is the engine's): none is deferred behind another search
   for (const t of mentionedTools(brief).filter(t => t.startsWith('lean_'))) expect(LITE_DEFERRED_TOOLS).not.toContain(t)
