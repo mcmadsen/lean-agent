@@ -33,6 +33,7 @@ function setup(opts: { reads?: (url: string) => Reply | null; write?: Reply; own
       const own = opts.reads?.(url)
       if (own) return own
       if (url.includes('/_apis/connectionData')) return { exitCode: 0, stdout: JSON.stringify({ authenticatedUser: { id: ME } }) }
+      if (url.includes('/pullrequests/4321')) return { exitCode: 0, stdout: JSON.stringify({ createdBy: { id: 'bbbbbbbb-1111-2222-3333-444444444444', displayName: 'Ben Example' } }) } // 1.0.41: an approve vote reads who created the PR (someone else here; reviewvote.test.ts has the rest)
       return { exitCode: 0, stdout: JSON.stringify({ id: url.includes('/_apis/projects/') ? PROJECT_ID : REPO_ID }) }
     }
     return opts.write ?? { exitCode: 0, stdout: JSON.stringify({ id: 77, url: 'https://dev.azure.com/acme/_apis/x/77' }) }
@@ -110,7 +111,8 @@ test('ado-pr-vote: only an approved request is sent; "me" is read by a GET of co
   expect(w!.stdin).toContain('data-binary = "{\\"vote\\":5}"')
   expect(w!.stdin).toContain(`Bearer ${TOKEN}`)
   const reads = s.h.calls.filter(c => c.argv[0] === 'curl' && c.argv[c.argv.indexOf('-X') + 1] === 'GET')
-  expect(reads.map(c => c.argv[c.argv.length - 1])).toEqual(['https://dev.azure.com/acme/_apis/connectionData?api-version=7.1-preview.1'])
+  // at the request: who the login is and who created the PR (an approve vote is never for the user's own PR); at the send: "me" again, for the reviewer id in the URL
+  expect(reads.map(c => c.argv[c.argv.length - 1])).toEqual(['https://dev.azure.com/acme/_apis/connectionData?api-version=7.1-preview.1', 'https://dev.azure.com/acme/Shop%20App/_apis/git/repositories/shop-api/pullrequests/4321?api-version=7.1', 'https://dev.azure.com/acme/_apis/connectionData?api-version=7.1-preview.1'])
   noToken(s)
   expect(o.text).not.toContain(TOKEN)
   const again = await approveAction(s.host, v.id, s.tell)
@@ -137,9 +139,9 @@ test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; appro
     expect([vote, r]).toEqual([vote, null])
   }
   for (const vote of ['approve', 'approve-with-suggestions']) {
-    // 1.0.31: an approval of the PR the thread opened is not even asked
-    const r = await addActionRequest(s.host, 't5', { kind: 'ado-pr-vote', params: { ...BASE, vote }, why: 'the review round' })
-    expect([vote, r.ok, r.text]).toEqual([vote, false, 't5 opened this PR for the user: the mod never approves it (no approve vote on your own PR); report the review result to the user instead'])
+    // 1.0.41: asked (not covered by the default) when the PR was created by someone else, whatever the thread's record of the PR says ...
+    const r = await own(s, 'ado-pr-vote', { ...BASE, vote })
+    expect([vote, r]).toEqual([vote, null])
   }
   expect(await own(s, 'ado-pr-vote', { ...BASE, pr: 9999, vote: 'reset' })).toBeNull() // not the owned PR
   expect(s.sends()).toHaveLength(0)
@@ -150,6 +152,12 @@ test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; appro
   const none = setup({ owns: false })
   expect(await own(none, 'ado-pr-vote', { ...BASE, vote: 'reset' })).toBeNull() // a thread without a PR of its own is always asked
   expect(none.sends()).toHaveLength(0)
+  const mine = setup({ reads: url => (url.includes('/pullrequests/4321') ? { exitCode: 0, stdout: JSON.stringify({ createdBy: { id: ME, displayName: 'Ada Example' } }) } : null) })
+  for (const vote of ['approve', 'approve-with-suggestions']) {
+    // ... and refused (1.0.31) only when the user created it, with the creator named (reviewvote.test.ts has the unreadable and GitHub variants)
+    const r = await addActionRequest(mine.host, 't5', { kind: 'ado-pr-vote', params: { ...BASE, vote }, why: 'the review round' })
+    expect([vote, r.ok, r.text]).toEqual([vote, false, 'this PR was created by you (Ada Example): the mod never approves your own PR; report the review result to the user instead'])
+  }
 })
 
 // ---- 2 ado-pr-update -------------------------------------------------------------------------------------------------------------------

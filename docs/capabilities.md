@@ -83,7 +83,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-report-gate` | A reviewer that ends without a report is not accepted as a review | must | 3 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 2 specs |
 
-#### pr (5)
+#### pr (6)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -92,6 +92,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `pr-comments-batch-vote` | PR comments go as one batch with one vote | must | 3 specs |
 | `pr-guide-checks` | PR title, template and work item are checked before opening | should | 2 specs |
 | `approvals-standing` | A standing approval covers one PR or work item and ends with it | must | 4 specs |
+| `review-vote-on-others-pr` | A review thread can request an approve vote on someone else's PR | must | 6 specs |
 
 #### deliver (4)
 

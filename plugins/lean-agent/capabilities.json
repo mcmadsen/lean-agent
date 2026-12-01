@@ -459,6 +459,22 @@
       ]
     },
     {
+      "id": "review-vote-on-others-pr",
+      "title": "A review thread can request an approve vote on someone else's PR",
+      "area": "pr",
+      "why": "A user who reviews a colleague's PR and says 'Yes, approve' must get a pending vote. Only a PR the user created is refused, decided by the forge's creator, never by the thread's record of the PR.",
+      "owner": ["hooks/prcreator.ts", "hooks/deskactions.ts", "hooks/ownpr.ts", "hooks/reviewvote.test.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "reviewvote.test.ts", "name": "a review thread on a PR created by someone else may request every vote" },
+        { "kind": "spec", "file": "reviewvote.test.ts", "name": "a PR created by the signed-in user is refused for approve votes with the creator named" },
+        { "kind": "spec", "file": "reviewvote.test.ts", "name": "a creator or a login that cannot be read is a refusal with the reason" },
+        { "kind": "spec", "file": "reviewvote.test.ts", "name": "GitHub: gh-pr-review approve on a PR by someone else is a pending request" },
+        { "kind": "spec", "file": "reviewvote.test.ts", "name": "every approve-vote refusal names the creator or the reason" },
+        { "kind": "spec", "file": "reviewvote.test.ts", "name": "the start reply of a review thread says it reviews the PR" }
+      ]
+    },
+    {
       "id": "review-prepare-record",
       "title": "A review is prepared, recorded and saved per pass",
       "area": "review",

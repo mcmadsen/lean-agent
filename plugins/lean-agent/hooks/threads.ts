@@ -14,7 +14,7 @@ import type { Choice } from './models'
 import { addRequest, dropRequests, familyOf, isExpensiveModel, modelAllowed, revokeModelApprovals } from './expensive'
 import { actionListText, approveAction, dropActions, dropGrants, withdrawAction } from './deskactions'
 import { allowWrites, askWrites, dropWriteGrants, revokeWrites, writesListText } from './deskwrites'
-import { noteBrief, ownFromGrant, recordPassedPr } from './ownpr'
+import { REVIEW_HOW, noteBrief, ownFromGrant, recordPassedPr } from './ownpr'
 import { allowSelfEdit, dropSelfEditGrants, revokeSelfEdit, userWordsFor } from './selfedit'
 import { deliver, saveDraft } from './deliver'
 import { cancelHeld, extendHeld } from './sendhold'
@@ -619,7 +619,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   const r = await startSession(h, home, t, brief, i, installed, root)
   // A PR is the thread's own ONLY when `pr` was passed (or a review thread's review.pr), never because the brief mentions one (ownpr.ts); the reply says which
   const passed = (i as { pr?: unknown }).pr ?? (i as { review?: { pr?: unknown } }).review?.pr
-  const own = r.ok && passed !== undefined ? await recordPassedPr(h, id, passed, (i as { pr?: unknown }).pr !== undefined ? 'you passed pr' : 'you started a review for it').catch(() => ({}) as { line?: string; note?: string }) : null
+  const own = r.ok && passed !== undefined ? await recordPassedPr(h, id, passed, (i as { pr?: unknown }).pr !== undefined ? 'you passed pr' : REVIEW_HOW).catch(() => ({}) as { line?: string; note?: string }) : null
   const mention = r.ok && passed === undefined ? await noteBrief(h, id, brief).catch(() => null) : null
   const more = own?.line ? `${own.line}. Tell the user this in one line` : own?.note ?? mention
   return r.ok ? { ...r, ...(more || ruleNote || refNote ? { text: `${r.text}${ruleNote ? `\n${ruleNote}` : ''}${refNote ? `\n${refNote}` : ''}${more ? `\n${more}` : ''}` } : {}), data: t } : r
