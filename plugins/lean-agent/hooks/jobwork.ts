@@ -15,7 +15,7 @@ import { buildIndex } from './threadidx'
 import { pause } from './pause'
 import { check, checkReply } from './doctor'
 import type { SessionFacts } from './doctor'
-import { setupFix, setupText } from './setup'
+import { mcpOf, notesOf, problemsOf, setupFix, setupText } from './setup'
 import { writeDoctorRows } from './doctorsnap'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
 
@@ -117,10 +117,14 @@ export const checkWork: Work = async (h, ctx, args) => {
 }
 export const fixWork: Work = async (h, ctx, args) => {
   await ctx.progress(0, 1, 'repairing')
-  const o = await setupFix(h, String(args.root ?? ''))
+  const root = String(args.root ?? '')
+  const done = await setupFix(h, root)
+  // the check after the repair runs in this process, which has none of the mod's in-memory facts (the running version, the hooks seen): one more, with them, makes the rows
+  const rows = await check(h, root, { heavy: true, session: SESSION(args) ?? {} })
+  const o = { ...done, checked: rows, problems: problemsOf(rows), notes: notesOf(rows), mcp: mcpOf(rows) }
   const text = setupText(o, true)
-  await writeDoctorRows(h, o.checked)
-  return { headline: o.problems.length ? `${o.problems.length} still to fix` : 'set up', text, rows: o.checked, ok: o.problems.length === 0, ...(o.fixed.length ? { notices: [text] } : {}) }
+  await writeDoctorRows(h, rows)
+  return { headline: o.problems.length ? `${o.problems.length} still to fix` : 'set up', text, rows, ok: o.problems.length === 0, ...(o.fixed.length ? { notices: [text] } : {}) }
 }
 
 export const indexWork: Work = async h => {

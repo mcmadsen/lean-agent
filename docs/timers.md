@@ -96,12 +96,15 @@ check (four processes, 900 file operations) every 30 s and `claude agents` every
 
 `claude agents --json --all` takes 2 to 4 s on a desk with hundreds of sessions. The timers that want the running sessions (checkpoint restart, delivery sweep, usage-limit resume, continue, stall, restart ...) and the pane's
 view used to wait for it (4.3 and 6.0 s, 6.1 s, 2.2 s, 2.0 to 4.1 s in the field log). Now `hooks/agentsnap.ts` keeps `~/.lean-agent/agents-live.json` `{ at, rows }`: a detached low-priority `sh` (one spawn that
-returns at once, one running at a time) writes it atomically; a handler reads it (a stat, a read only when it changed) and asks for a refresh when it is older than 10 s, never waiting for it. A snapshot older than a
+returns at once, one running at a time) writes it atomically; a handler reads it (a stat, a read only when it changed) and asks for a refresh when it is older than 10 s, never waiting for it. The refresh is bounded (30 s: a hung `claude` is killed, one refresh at a time, a run marker claimed atomically). A snapshot older than a
 minute, a failed listing (`{ at, exit }`) and "none yet" are no listing (`null`), which every caller already reads as "do not act on a guess". A call that ACTS on the answer right away (a stop, a restart, a resume,
 `lean_thread restart`) still asks `listAgents`: fresh, awaited, the user's own order.
 
 The pane's Health rows come from `hooks/doctorsnap.ts`: the "doctor rows" timer starts a `check` job (key `pane`, silent) when there are no rows, a press dropped them or they are 10 minutes old, and adopts the rows of
 the newest finished `check` or `fix` job. A press that changes the setup keeps the old rows on screen until the new ones are there.
+
+A known limit: the role lookup by session id reads the live index; in the first minute after an update, before the index job has built it, a desk with more than 100 folders looks at the 150 newest folders only, so a live
+thread older than that, resumed in that minute, is recognised by its folder (a thread's own working directory), not by its session id.
 
 ## Budgets (1.0.43, "desk-handlers-fast")
 

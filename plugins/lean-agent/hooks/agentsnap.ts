@@ -19,7 +19,7 @@ export const REFRESH_TAG = 'lean-agents-refresh'
 export const refreshArgv = (file: string): string[] => [
   'sh',
   '-c',
-  `# ${REFRESH_TAG}\nout=$1; run="$out.run"; tmp="$out.tmp"; raw="$out.raw"\nif [ -f "$run" ] && ! find "$run" -mmin +2 2>/dev/null | grep -q .; then exit 0; fi\n: >"$run"\n( nice -n 10 claude agents --json --all </dev/null >"$raw" 2>/dev/null; rc=$?; if [ "$rc" -eq 0 ]; then { printf '{"at":%s000,"rows":' "$(date +%s)"; cat "$raw"; printf '}'; } >"$tmp"; else printf '{"at":%s000,"exit":%s}' "$(date +%s)" "$rc" >"$tmp"; fi; mv -f "$tmp" "$out"; rm -f "$raw" "$tmp" "$run" ) >/dev/null 2>&1 &`,
+  `# ${REFRESH_TAG}\nout=$1; run="$out.run"; tmp="$out.tmp"; raw="$out.raw"\nif ! ( set -C; : >"$run" ) 2>/dev/null; then\n  if find "$run" -mmin +2 2>/dev/null | grep -q .; then rm -f "$run"; ( set -C; : >"$run" ) 2>/dev/null || exit 0; else exit 0; fi\nfi\n( nice -n 10 claude agents --json --all </dev/null >"$raw" 2>/dev/null & p=$!; ( sleep 30; kill $p ) >/dev/null 2>&1 & w=$!; wait $p; rc=$?; kill $w >/dev/null 2>&1; if [ "$rc" -eq 0 ]; then { printf '{"at":%s000,"rows":' "$(date +%s)"; cat "$raw"; printf '}'; } >"$tmp"; else printf '{"at":%s000,"exit":%s}' "$(date +%s)" "$rc" >"$tmp"; fi; mv -f "$tmp" "$out"; rm -f "$raw" "$tmp" "$run" ) >/dev/null 2>&1 &`,
   'sh',
   file,
 ]

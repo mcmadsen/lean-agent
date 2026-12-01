@@ -1658,7 +1658,7 @@ export const register: Register = on => {
       // at once with "started jN" (the rows follow: show job jN, and one notice when it finished)
       if (e.action === 'check') return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, verbose: e.verbose === true, session: sessionFacts() }, key: e.verbose === true ? 'verbose' : 'tool', reuse: false, eta: 'a few seconds' })).text } as any
       if (e.action === 'fix') {
-        const o = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'fix', args: { root: String($.plugin.root), version: VERSION }, reuse: false, eta: 'a few seconds' })
+        const o = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'fix', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, reuse: false, eta: 'a few seconds' })
         dropSetupCheck()
         // the session's own model too: the pin goes back when it runs another and no by-hand choice is on record for this session (engine calls, no process)
         await deskModelCheck($, '', true)
