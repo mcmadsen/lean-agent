@@ -49,6 +49,24 @@ What each part can save, in words (the section "by worker tier and job" and the 
 - **Per-tier cost and the haiku record** save nothing by themselves: they show which edit jobs sonnet ran that haiku had already done well in the project, so the next brief can start on haiku.
 - **The soft thread budget** (an optional token budget since 1.0.33) warns before a thread's usage gets big.
 
+## The short view: `/lean-agent:budget show` (1.0.44)
+
+`/lean-agent:budget` (or `show`) answers with `lean_doctor budget`: **12 lines at most**, by script, in **one time zone** (the machine's local zone, named once in the first line: "all times Europe/Berlin, CET"; the full dump below used UTC next to local times):
+
+```
+usage tokens (weighted); all times Europe/Berlin, CET
+5 h  1.5M of ~5.7M (26%), resets 19:10 (in 3h 20m)
+7 d  18M of ~30M (60%), resets Sat 11:00 (in 4d 0h)
+pace 7 d: now 60%, at this pace 88% at the reset on Sat 11:00
+top threads (7 d, 5 of 9):
+  t7  4.1M  23%
+  ...
+desk  3.2M  18%
+full dump: /lean-agent:budget stats
+```
+
+Used is the weighted usage tokens in the window; the engine reports only a percent, so the limit is **derived** (used / percent, marked `~`) and moves a little with every reading. The 7 d pace is linear from the window's start to now ("at this pace" = percent / elapsed share of the week); with too little data (a window younger than 6 h, or under 2 %) the line says so instead of guessing, and with no 7 d reading it says that. The desk row is the desk's own sessions (never "-"; plain Claude sessions with the mod, when there are any, follow on the same line). The top 5 are the threads' own tokens over the 7 d window, their workers and reviewers included. `/lean-agent:budget stats` (or "full") is the old full dump (`lean_doctor stats`: by model, role, agent, thread, daily, rules, ledger); its window line now shows local times too, with the zone, and its "by thread" table names the desk "desk (and plain sessions)".
+
 ## Budgets: usage tokens (1.0.33)
 
 lean-agent counts in **usage tokens**, not dollars: on a plan the limits are the 5 h and the 7 d windows. One usage token is input-equivalent and weighted,

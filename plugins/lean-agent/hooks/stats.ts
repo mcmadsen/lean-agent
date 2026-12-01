@@ -22,6 +22,7 @@ import type { Raw, Weights } from './usage'
 import { cardBadge, cardText, fmtTokens, headerText } from './formatusage'
 import type { UsageHead } from './formatusage'
 import { cfgBool, cfgNum } from './budgetcfg'
+import { localHm, zoneName } from './budgetshort'
 export { windowLine } // for the pane (pane.tsx is not edited here): `windowLine(h)` is one line of text
 
 export const STATS_DAYS = 7
@@ -102,7 +103,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(...table(`by role x model (${n}d; a model you did not configure shows here)`, Object.fromEntries(Object.entries(sum.rm).map(([k, a]) => [k.replace('|', ' / '), a])), w))
   out.push(...table(`by role (${n}d)`, sum.role, w))
   out.push(...table(`by agent (${n}d; main = the session itself)`, sum.agent, w))
-  out.push(...table(`by thread (${n}d)`, sum.tN, w))
+  out.push(...table(`by thread (${n}d)`, Object.fromEntries(Object.entries(sum.tN).map(([k, a]) => [k === '-' ? 'desk (and plain sessions)' : k, a])), w)) // 1.0.44: the ledger's "-" is the desk, not a thread
   out.push(...(await tierJobSection(h, now, n).catch(() => [])))
   out.push(...(await longAnswerLines(h, now, n).catch(() => [])))
   // small messages (cap.ts): characters of Bash / MCP output that were cut before they entered a thread's conversation
@@ -280,12 +281,11 @@ export async function threadSpendParts(h: Host): Promise<Record<string, SpendPar
 export const spendText = (s: Spend): string => headerText(s)
 
 // the scopes of `lean_doctor stats`: the current window (with the engine's percentage, by kind and by thread), all time since budget.since, and the optional caps
-const hm = (ts: number) => new Date(ts).toISOString().slice(11, 16)
 async function usageScopeLines(h: Host, w: Weights): Promise<string[]> {
   const out: string[] = []
   const u = await windowUsage(h)
   const pct = u.pct === null ? '' : ` (${Math.round(u.pct)}% of the window)`
-  out.push(`window: ${fmtTokens(u.total.tokens)} tokens${pct}, ${u.total.requests} req, since ${hm(u.start)}Z ${u.rolling ? '(rolling 5 h: the engine reports no current window)' : `(resets ${hm(u.resetsAt)}Z)`} · raw ${rawText(u.total.raw)}`)
+  out.push(`window: ${fmtTokens(u.total.tokens)} tokens${pct}, ${u.total.requests} req, since ${localHm(u.start)} ${u.rolling ? '(rolling 5 h: the engine reports no current window' : `(resets ${localHm(u.resetsAt)}`}; times in ${zoneName(u.now)}) · raw ${rawText(u.total.raw)}`)
   const kinds = KINDS.map(k => [k, u.byKind[k]?.tokens ?? 0] as const).filter(([, t]) => t > 0)
   if (kinds.length) out.push(`  window by kind: ${kinds.map(([k, t]) => `${k} ${fmtTokens(t)}`).join(' · ')}`)
   const th = Object.entries(u.byThread).sort((a, b) => b[1].tokens - a[1].tokens || a[0].localeCompare(b[0])).slice(0, TOP)

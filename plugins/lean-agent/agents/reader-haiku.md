@@ -1,6 +1,6 @@
 ---
 name: reader-haiku
-description: Read-only lookup: find where something is defined or used and summarise it. Cheapest reader. Set the Agent parameter run_in_background to the boolean false; if it still starts in the background, wait for its result notification (no polling, no duplicate job).
+description: Read-only lookup: find where something is defined or used and summarise it. Cheapest reader. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: haiku
 effort: low
 maxTurns: 12

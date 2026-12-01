@@ -12,6 +12,7 @@ The [README](../README.md) is the front page: what lean-agent is, install, upgra
 | [Context size](context.md) | Context limits, keep mode, what a restarted thread receives |
 | [Memory](memory.md) | Remembering without bloating context; the store that carries a session over |
 | [Budget, window and cost](budget.md) | Usage-token budgets, the 5 h / 7 d window, fewer turns, cheaper roles |
+| [A thread's first request](first-request.md) | What the first request of a thread is made of (the table by part and attachment), the trims, the ceilings, how to read your own thread |
 | [Worktrees](worktrees.md) | Cleaning up worktrees: prune |
 | [Background jobs](jobs.md) | The desk starts heavy steps as detached jobs (worktree analysis, prune, cleanup, selftest, export): files, commands, limits |
 | [Timers and what the desk may spend](timers.md) | Every timer with its cost class and measured cost, the pane view, the tool actions; the spec that guards them |

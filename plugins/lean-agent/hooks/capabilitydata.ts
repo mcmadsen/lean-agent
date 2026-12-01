@@ -1766,6 +1766,119 @@ export const CAPABILITIES: Capability[] = [
         "name": "a pending request is not dropped and its thread is told once"
       }
     ]
+  },
+  {
+    "id": "split-warning-no-false-alarm",
+    "title": "The \"split this task\" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors",
+    "area": "desk",
+    "why": "Two worktree-removal briefs were warned as 1123k and 2688k tokens of sources (a 6.3 MB integrity file, setup logs): a false alarm teaches the desk to ignore the real one.",
+    "owner": [
+      "hooks/briefsize.ts",
+      "hooks/threads.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "briefsize.test.ts",
+        "name": "1.0.44 no false alarm: logs, lock and integrity files, dependency folders are not counted"
+      },
+      {
+        "kind": "spec",
+        "file": "briefsize.test.ts",
+        "name": "1.0.44 no false alarm: a brief that only lists, deletes, moves or archives reads no sources"
+      },
+      {
+        "kind": "spec",
+        "file": "briefsize.test.ts",
+        "name": "the warning of a real 40-source refactor names the 3 biggest contributors"
+      }
+    ]
+  },
+  {
+    "id": "waiting-report-not-forwarded",
+    "title": "A thread's report that only says it still waits is held (one per 30 minutes goes through); a fact, question, state change, blocked, done or error always does",
+    "area": "thread",
+    "why": "Repeated \"still waiting\" reports each started a desk turn (about a quarter of a 5 h window was the desk); the card carries the wait, the desk reads only what is new.",
+    "owner": [
+      "hooks/repeatreport.ts",
+      "hooks/waitwords.ts",
+      "hooks/delivery.ts",
+      "scripts/waiting-reports.mjs"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "waitreport.test.ts",
+        "name": "a wait run: waiting phrases that differ are held for 30 minutes, then ONE goes through"
+      },
+      {
+        "kind": "spec",
+        "file": "waitreport.test.ts",
+        "name": "a fact, a question, another state, blocked, done, an error or `important` always goes through"
+      },
+      {
+        "kind": "spec",
+        "file": "fix751.test.ts",
+        "name": "the same \"still waiting\" report is recorded and not forwarded"
+      }
+    ]
+  },
+  {
+    "id": "budget-short-view",
+    "title": "/lean-agent:budget show is a short view: 12 lines, one time zone, the desk named desk, both windows, the top 5 threads and a 7 d pace line",
+    "area": "budget",
+    "why": "The default view led to the full stats dump with mixed UTC and local times and the desk shown as \"-\"; the user could not read how much of the plan was left.",
+    "owner": [
+      "hooks/budgetshort.ts",
+      "hooks/stats.ts",
+      "hooks/register.tsx",
+      "skills/budget/SKILL.md"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "budgetshort.test.ts",
+        "name": "the short view: at most 12 lines, both windows"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetshort.test.ts",
+        "name": "the pace: now 60%, at this pace 88% at the reset"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetshort.test.ts",
+        "name": "the full dump (stats) names the desk"
+      }
+    ]
+  },
+  {
+    "id": "first-request-ceiling",
+    "title": "The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling",
+    "area": "thread",
+    "why": "A thread starts at about 53k tokens before any work; the part lean-agent controls must not grow unnoticed, so each part has a ceiling a change must raise on purpose.",
+    "owner": [
+      "scripts/first-request.mjs",
+      "hooks/firstrequest.ts",
+      "templates/thread.md",
+      "hooks/skilltrim.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "firstprompt.test.ts",
+        "name": "a thread session registers at most 3250 tokens of lean-agent tool schemas"
+      },
+      {
+        "kind": "spec",
+        "file": "skills-contract.test.sh",
+        "name": "skills-contract"
+      }
+    ]
   }
 ]
-export const FLOOR = 61 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 65 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

@@ -1,6 +1,6 @@
 ---
 name: worker-haiku
-description: Cheap worker for small mechanical edits, renames, formatting and simple lookups. Use first for anything routine. Set the Agent parameter run_in_background to the boolean false; if it still starts in the background, wait for its result notification (no polling, no duplicate job).
+description: Cheap worker for small mechanical edits, renames, formatting and simple lookups. Use first for anything routine. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: haiku
 effort: low
 maxTurns: 12

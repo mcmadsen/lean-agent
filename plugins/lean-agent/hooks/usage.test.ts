@@ -5,6 +5,7 @@ import { fakeHost } from './fake'
 import { DEFAULT_WEIGHTS, WINDOW_MS, allTimeUsage, capReached, kindOf, parseSince, rawOfAgg, rawOfRow, rawOfUsage, splitRows, tokenCaps, usageTokens, weightsFrom, weightsOf, windowInfo, windowUsage } from './usage'
 import { cardBadge, cardText, closedText, deskText, fmtTokens, foldedText, headerText, parseTokenCount } from './formatusage'
 import { syncRollup } from './ledger'
+import { localHm, zoneName } from './budgetshort'
 import { agentWindowDenial, newWorkGate, reviewWindowGate, throttleLine, windowState } from './throttle'
 import { configTool } from './configtool'
 import { statsText } from './stats'
@@ -239,7 +240,8 @@ test('lean_doctor stats: usage tokens (weighted, with the raw sums), the window 
   ])
   const text = await statsText(h.host, { days: 1 })
   expect(text).toContain('usage (weighted tokens): today 6.3k (3 req)')
-  expect(text).toContain('window: 6.3k tokens (12% of the window), 3 req, since 09:00Z (resets 14:00Z) · raw in 3.5k out 100 cache r 10.0k w 1.0k')
+  // 1.0.44: local times with the zone named (the same zone as the short budget view), whatever zone the machine is in
+  expect(text).toContain(`window: 6.3k tokens (12% of the window), 3 req, since ${localHm(Date.UTC(2026, 10, 18, 9))} (resets ${localHm(Date.UTC(2026, 10, 18, 14))}; times in ${zoneName(Date.UTC(2026, 10, 18, 12))}) · raw in 3.5k out 100 cache r 10.0k w 1.0k`)
   expect(text).toContain('window by kind: main 4.3k · reviewers 2k')
   expect(text).toContain('window by thread: t1 3.8k · t2 2k')
   expect(text).toContain('all time since 2026-11-18 (the first usage;')
