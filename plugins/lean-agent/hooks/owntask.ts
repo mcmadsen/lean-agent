@@ -24,7 +24,7 @@ const lc = (s: unknown) => String(s ?? '').trim().toLowerCase()
 const me = new Map<string, Promise<Who | null>>()
 export const resetOwnTask = (): void => me.clear()
 
-const whoOf = (v: unknown): Who | null => {
+export const whoOf = (v: unknown): Who | null => {
   if (typeof v === 'string') return v.trim() ? { unique: lc(v), name: v.trim() } : null // (an older shape: "Name <mail>")
   if (!v || typeof v !== 'object') return null
   const o = v as Record<string, unknown>
@@ -33,7 +33,7 @@ const whoOf = (v: unknown): Who | null => {
   const name = typeof o.displayName === 'string' && o.displayName ? o.displayName : unique ?? ''
   return id || unique ? { id, unique, name: name || 'someone else' } : null
 }
-const same = (a: Who, b: Who): boolean => (!!a.id && a.id === b.id) || (!!a.unique && a.unique === b.unique) || (!!a.unique && !!b.name && a.unique === lc(b.name))
+export const same = (a: Who, b: Who): boolean => (!!a.id && a.id === b.id) || (!!a.unique && a.unique === b.unique) || (!!a.unique && !!b.name && a.unique === lc(b.name))
 
 export function identity(h: Host, org: string): Promise<Who | null> {
   let p = me.get(org)

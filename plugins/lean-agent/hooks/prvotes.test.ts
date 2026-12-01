@@ -44,13 +44,18 @@ function setup(config: unknown = { actions: { holdSeconds: 0 } }, owns = false) 
       }
       const path = argv.find(a => a.startsWith('repos/')) ?? 'user'
       if (path === 'user') return { exitCode: 0, stdout: JSON.stringify({ login: w.me }) }
-      if (path === 'repos/acme/shop/pulls/7') return w.head ? { exitCode: 0, stdout: JSON.stringify({ head: w.head, user: { login: w.author } }) } : { exitCode: 1, stdout: '', stderr: 'HTTP 404' }
+      if (/^repos\/acme\/shop\/pulls\/\d+$/.test(path)) return w.head ? { exitCode: 0, stdout: JSON.stringify({ head: w.head, user: { login: w.author } }) } : { exitCode: 1, stdout: '', stderr: 'HTTP 404' }
       return { exitCode: 1, stdout: '', stderr: 'unknown' }
     }
     if (argv[0] === 'curl') {
       const url = argv[argv.length - 1]!
       const method = argv[argv.indexOf('-X') + 1]
-      if (method === 'GET') return url.includes('/_apis/connectionData') ? { exitCode: 0, stdout: JSON.stringify({ authenticatedUser: { id: ME } }) } : { exitCode: 1, stdout: '' }
+      if (method === 'GET') {
+        if (url.includes('/_apis/connectionData')) return { exitCode: 0, stdout: JSON.stringify({ authenticatedUser: { id: ME } }) }
+        // 1.0.41: an approve vote reads who created the PR (the same author as the GitHub PR: the user's own when author is the user)
+        if (/\/pullrequests\/\d+/.test(url)) return { exitCode: 0, stdout: JSON.stringify({ createdBy: { id: w.author === w.me ? ME : 'bbbbbbbb-1111-2222-3333-444444444444', displayName: w.author } }) }
+        return { exitCode: 1, stdout: '' }
+      }
       w.log.push(`${method} ${url.replace(PRS, '')}`)
       if (url.includes('/threads')) return w.failComments ? { exitCode: 22, stdout: '', stderr: 'HTTP 403' } : { exitCode: 0, stdout: JSON.stringify({ id: 700 }) }
       return { exitCode: 0, stdout: JSON.stringify({ id: 1 }) }
@@ -175,8 +180,8 @@ test('gh-pr-review: sent through gh api (argv, the body on stdin) with the head 
 
 test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing written); another author\'s PR is approved only through the user\'s Approve; no head, nothing written', { timeoutMs: 20_000 }, async () => {
   const s = setup()
+  const mine = await ask(s, ghV('approve', null)) // (1.0.41: the request itself is refused when the PR is the user's: reviewvote.test.ts; the send re-checks, here after the PR changed hands)
   s.w.author = 'the-user'
-  const mine = await ask(s, ghV('approve', null))
   const r = await approve(s, mine)
   expect(r.ok).toBe(false)
   expect(r.text).toContain('never approves your own PR')
@@ -200,8 +205,9 @@ test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing writte
 
 test('an approval is not sent when the gh login cannot be read (it could be the user\'s own PR)', { timeoutMs: 20_000 }, async () => {
   const s = setup()
-  s.w.me = ''
-  const r = await approve(s, await ask(s, ghV('approve', null)))
+  const asked = await ask(s, ghV('approve', null))
+  s.w.me = '' // the login is gone between the request and the Approve
+  const r = await approve(s, asked)
   expect(r.ok).toBe(false)
   expect(r.text).toContain('an approval is not sent without knowing')
   expect(s.w.log).toEqual([])
@@ -228,10 +234,11 @@ test('severity: the word of the finding starts the comment text (added when miss
 })
 
 // ---- 4f the thread's own PR is never approved --------------------------------------------------------------------------------------------------
-test('an approval of the PR the thread opened is refused at the request (Azure DevOps and GitHub, alone or last in a batch); a reject, a wait-for-author and another PR are not', async () => {
-  const s = setup(undefined, true) // the thread owns Azure DevOps PR 4321
+test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub, alone or last in a batch); a reject, a wait-for-author and a PR of someone else are not', async () => {
+  const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321 (1.0.41: the record decides nothing, the creator read from the forge does: reviewvote.test.ts)
   s.h.files.set(`${L}/threads/t6/thread.json`, JSON.stringify({ id: 't6', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { host: 'github', org: 'acme', project: 'acme', repo: 'shop', id: 7, url: 'https://github.com/acme/shop/pull/7', since: 500_000 } }))
-  const never = 'opened this PR for the user: the mod never approves it'
+  const never = 'created by you (the-user): the mod never approves your own PR'
+  s.w.author = s.w.me // the PR was created by the user
   for (const a of [adoV('approve'), adoV('approve-with-suggestions'), batch([adoC(1), adoV('approve')])]) {
     const r = await addActionRequest(s.h.host, 't5', { ...a, why: 'the review' })
     expect([r.ok, r.text]).toEqual([false, expect.stringContaining(never)])
@@ -240,6 +247,8 @@ test('an approval of the PR the thread opened is refused at the request (Azure D
     const r = await addActionRequest(s.h.host, 't6', { ...a, why: 'the review' })
     expect([r.ok, r.text]).toEqual([false, expect.stringContaining(never)])
   }
+  s.w.author = 'someone-else'
+  for (const a of [adoV('approve'), adoV('approve-with-suggestions')]) expect((await addActionRequest(s.h.host, 't5', { ...a, why: 'the review' })).ok).toBe(true) // the same PR, created by another person
   for (const a of [adoV('wait-for-author'), adoV('reject'), { ...adoV('approve'), params: { ...BASE, pr: 9, vote: 'approve' } }]) expect((await addActionRequest(s.h.host, 't5', { ...a, why: 'the review' })).ok).toBe(true)
   expect((await addActionRequest(s.h.host, 't6', { ...ghV('request-changes'), why: 'the review' })).ok).toBe(true)
   expect((await addActionRequest(s.h.host, 't6', { ...{ kind: 'gh-pr-review', params: { repo: 'acme/shop', pr: 8, event: 'approve' } }, why: 'the review' })).ok).toBe(true) // another PR of the same repo

@@ -23,6 +23,7 @@ import { setNotice } from './notices'
 import type { ActionKind, Params } from './deskactions'
 import { ownActive, ownRevoked, parseForgeUrl, recordOwnSent, remoteOf, resolveRef } from './deskwrites'
 import type { ForgeRef } from './deskwrites'
+import { creatorName } from './prcreator'
 import { afterPrOpened, setOwnRunner } from './workitemflow'
 import { afterRefs, prNumber } from './workitems'
 import type { RefHolder } from './workitems'
@@ -49,8 +50,14 @@ export async function ownConfig(h: Host): Promise<{ on: boolean; max: number; st
   }
 }
 // the one line to the user; it names HOW the ownership came about ('you passed pr', 'it opened the PR', 'you allowed writes on it', 'it created the work item')
-export const ownLine = (thread: string, pr: Pick<OwnPr, 'id' | 'how'>): string =>
-  `${thread} owns PR ${pr.id} (${pr.how ?? 'you passed pr'}): its replies and moving its own work item to Reviewing go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges still ask`
+// 1.0.41: a REVIEW thread (how REVIEW_HOW) reviews a PR that is usually someone else's: it does not "own" it, and the line says who created it when the forge could be read cheaply
+// (`by`: the creator's name; none = omitted). The grants are the same as ever (replies and comments on that PR; the work item move needs the user's own PR and task, owntask.ts);
+// the votes, resolving and merges ask, and an approve vote on the user's OWN PR is refused whatever this line says (prcreator.ts)
+export const REVIEW_HOW = 'you started a review for it'
+export const ownLine = (thread: string, pr: Pick<OwnPr, 'id' | 'how'>, by?: string | null): string =>
+  pr.how === REVIEW_HOW
+    ? `${thread} reviews PR ${pr.id}${by ? ` (created by ${by})` : ''}: its replies and comments on it go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges ask you`
+    : `${thread} owns PR ${pr.id} (${pr.how ?? 'you passed pr'}): its replies and moving its own work item to Reviewing go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges still ask`
 export const ownItemLine = (thread: string, id: number, how: string): string =>
   `${thread} owns work item ${id} (${how}): moving it to Reviewing goes out without a question when ${thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`
 
@@ -83,7 +90,8 @@ async function takePr(h: Host, thread: string, ref: Omit<OwnPr, 'since' | 'url' 
   await afterRefs(h, await homeDir(h), { ...(t as RefHolder), id: thread, pr: pr as unknown as Record<string, unknown> }, { wi: (t as RefHolder).workItem?.id, pr: prNumber(t as RefHolder) }).catch(() => undefined) // the WI -> threads map follows the PR
   const cfg = await ownConfig(h)
   if (!cfg.on) return null
-  const line = ownLine(thread, pr)
+  const by = how === REVIEW_HOW ? await creatorName(h, pr.host === 'azure' ? { forge: 'azure', org: pr.org, project: pr.project, repo: pr.repo, pr: pr.id } : { forge: 'github', repo: `${pr.org}/${pr.repo}`, pr: pr.id }).catch(() => null) : null
+  const line = ownLine(thread, pr, by)
   await setNotice(h, `ownpr:${thread}:${pr.id}`, line).catch(() => undefined) // the user sees it in the pane at once, whoever reads the tool result
   return { line }
 }
@@ -101,7 +109,7 @@ export async function recordPushPr(h: Host, thread: string, url: string): Promis
 }
 
 // the PR the user passed: `new` with `pr` (a number, read against the thread's project remote, or a URL checked against it), or a review thread's `review.pr`
-export async function recordPassedPr(h: Host, thread: string, given: unknown, how: 'you passed pr' | 'you started a review for it'): Promise<{ line?: string; note?: string }> {
+export async function recordPassedPr(h: Host, thread: string, given: unknown, how: 'you passed pr' | typeof REVIEW_HOW): Promise<{ line?: string; note?: string }> {
   if (!threadOk(thread)) return {}
   const raw = typeof given === 'string' ? given.trim() : given
   let ref: Ref | null = null

@@ -35,6 +35,7 @@ import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } fro
 import type { Anchor, AnchorInfo, Reader } from './anchor'
 import { checkOn, severityWord, withSeverity } from './prvote'
 import { checkMove, resolveAssignees } from './owntask'
+import { prCreator } from './prcreator'
 import { createCheck } from './workitemflow'
 import { FALLBACK_KINDS, fallbackText } from './actionfallback'
 import { checkActionText, findingLines } from './adotext'
@@ -889,20 +890,20 @@ export const logHistory = async (h: Host, thread: string, rec: Record<string, un
 }
 export type Tell = (thread: string, text: string) => Promise<void>
 
-// an approval (ado-pr-vote approve | approve-with-suggestions, gh-pr-review approve) of the PR the thread itself opened: the refusal text, or null
-async function ownApproval(h: Host, thread: string, kind: ActionKind, params: Params): Promise<string | null> {
+// an approval (ado-pr-vote approve | approve-with-suggestions, gh-pr-review approve) of a PR the USER created: the refusal text, or null. "Own" is the forge's creator of THAT PR
+// being the signed-in user (prcreator.ts), never what the thread's record says about the PR (pr.how: a review thread's PR is someone else's as often as not). A creator or a login
+// that cannot be read is a refusal with the reason, never a guess. Only approve votes read it: wait-for-author, reject, reset and request-changes need no creator.
+async function ownApproval(h: Host, kind: ActionKind, params: Params): Promise<string | null> {
   const raw = kind === 'batch' ? (Array.isArray(params.items) ? (params.items as { kind?: unknown; params?: Params }[]) : []) : [{ kind, params }]
   const approving = raw.filter(it => (it.kind === 'ado-pr-vote' && String(it.params?.vote).startsWith('approve')) || (it.kind === 'gh-pr-review' && it.params?.event === 'approve'))
-  if (!approving.length) return null
-  const t = await readJson<{ pr?: { host?: string; org?: string; project?: string; repo?: string; id?: number; url?: string } }>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, {}).catch(() => ({}) as { pr?: undefined })
-  const pr = t?.pr
-  if (!pr || typeof pr.id !== 'number') return null
-  const lc = (s: unknown) => String(s ?? '').toLowerCase()
-  const own = approving.some(it => {
+  for (const it of approving) {
     const p = it.params ?? {}
-    return it.kind === 'ado-pr-vote' ? pr.host === 'azure' && lc(pr.org) === lc(p.org) && lc(pr.project) === lc(p.project) && lc(pr.repo) === lc(p.repo) && pr.id === p.pr : lc(pr.url).includes(`${lc(p.repo)}/pull/${String(p.pr)}`)
-  })
-  return own ? `${thread} opened this PR for the user: the mod never approves it (no approve vote on your own PR); report the review result to the user instead` : null
+    const azure = it.kind === 'ado-pr-vote'
+    const c = await prCreator(h, azure ? { forge: 'azure', org: String(p.org), project: String(p.project), repo: String(p.repo), pr: Number(p.pr) } : { forge: 'github', repo: String(p.repo), pr: Number(p.pr) })
+    if (!c.ok) return `could not read who created the PR: ${c.why}; an approve vote is not requested without knowing it is not your own PR (${azure ? 'az login' : 'gh auth login'}, then ask again)`
+    if (c.mine) return `this PR was created by you (${c.name}): the mod never approves your own PR; report the review result to the user instead`
+  }
+  return null
 }
 
 // ---- a thread asks ---------------------------------------------------------------------------------------------------------------------------
@@ -923,8 +924,8 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const params1 = who ? who.params : adoChk ? adoChk.params : a1.params
   const c = checkAction({ ...a1, params: params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
   if (!c.ok) return { ok: false, text: c.text }
-  // 1.0.31: the PR this thread opened is the user's work: the mod never approves it (nor completes it: that kind does not exist)
-  const mine = await ownApproval(h, thread, c.kind, c.params)
+  // 1.0.31: a PR the user created is the user's work: the mod never approves it (nor completes it: that kind does not exist). 1.0.41: decided by the forge's creator, not the thread's record
+  const mine = await ownApproval(h, c.kind, c.params)
   if (mine) return { ok: false, text: mine }
   // an inline comment is shown to the user only after its line was read against the PR's diff now (checked again right before it is sent)
   const anchored = anchorsOf(c.plan)
@@ -1363,8 +1364,8 @@ async function reviewBody(h: Host, plan: Plan): Promise<{ body: string } | { tex
   if (event === 'APPROVE') {
     const me = ((await rd.gh('user')) as { login?: unknown } | null)?.login
     const author = info?.user?.login
-    if (typeof me !== 'string' || !me || typeof author !== 'string' || !author) return { text: `could not tell who wrote PR ${pr} and who the gh login is: an approval is not sent without knowing it is not your own PR` }
-    if (me.toLowerCase() === author.toLowerCase()) return { text: `PR ${pr} is yours (${author}): the mod never approves your own PR; nothing was written`, refused: true }
+    if (typeof me !== 'string' || !me || typeof author !== 'string' || !author) return { text: `could not read who created the PR: the author of PR ${pr} or the gh login could not be read; an approval is not sent without knowing it is not your own PR (gh auth login, then ask again); nothing was written` }
+    if (me.toLowerCase() === author.toLowerCase()) return { text: `this PR was created by you (${author}): the mod never approves your own PR; nothing was written`, refused: true }
   }
   return { body: JSON.stringify({ ...(JSON.parse(plan.body) as Record<string, unknown>), commit_id: head }) }
 }
