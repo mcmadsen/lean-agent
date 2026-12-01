@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.42
+
+### Fixed
+
+- The selftest's thread probe was refused by the thread guard and cost too much. On 1.0.41 the probe thread was asked for a plain Bash call (`echo $ENABLE_CLAUDEAI_MCP_SERVERS`); a thread's own Bash is limited by the execution model, so the call was refused, the thread reported blocked, and the row said "nothing was proven about threads" after 112003 usage tokens. Now the probe reads the variable through `lean_run printenv`, retries through `lean_run` when a step is refused, and reports the exact refusal text in its answer. A spec runs every tool and command the probe brief names through the real thread guard.
+- The probe is cheap and capped. The brief is one short paragraph, so the probe thread gets the lite first request. It does one `ToolSearch` per server with at most 3 results, reports only a count and the first tool name, and makes at most 12 calls over at most 5 servers. A server with hundreds of tools no longer floods the context. The new `selftest.probeMaxTokens` (default 40000 usage tokens) stops the probe thread over the cap and records FAIL-COST; the row prints the tokens used.
+- The selftest's result text says what was proven. The `thread-env` PASS row says it proves the start flags, and "start flags only: not proven in a live thread" when the probe was skipped, blocked, silent, refused or over its cap. A skipped probe names its cause and how to clear it (usage limit, the guard's refusal text, no report in 5 minutes). A server found only on the second query, or with no tools, is named as such with the `lean_doctor mcp` hint.
+- The probe thread is closed only after its report, a block, the 5-minute limit or the cap. A later `lean_thread send` to it answering "no thread" is expected. When the probe did not pass, `selftest.json` keeps `probeSession` (thread, session id, transcript path, why) until the next probe.
+
 ## 1.0.41
 
 ### Fixed: the desk never slows down
