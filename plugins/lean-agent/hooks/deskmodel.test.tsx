@@ -7,7 +7,9 @@ import { check, fix } from './doctor'
 import { modelMismatches, modelRows } from './stats'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
+import { seedDoctor } from './doctorseed'
 
+const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const L = '/h/.lean-agent'
 const NOON = Date.UTC(2026, 10, 18, 12)
 const PIN = { model: 'sonnet', effort: 'high' }
@@ -167,6 +169,7 @@ test('the pane shows ONE top row for it, and the notice is not listed a second t
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
+  await seedDoctor(h, ROOT) // (1.0.43: the pane shows the rows of a doctor check job: the spec leaves them where the job would)
   const ui = await $.ui.mount({ plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as any)
   expect(await ui.find({ type: 'Text', text: "the desk runs claude-opus-5-5; pick Sonnet in the app's model menu (lean-agent pins sonnet / high)" })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /error: the desk runs/ })).toBeFalsy()
@@ -243,6 +246,7 @@ test('a side request on a small model does not move the pin: the session\'s own 
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   expect(sets).toEqual([{ key: 'effort', value: 'high' }]) // only the effort row differed
+  await seedDoctor(h, ROOT) // (1.0.43: the pane shows the rows of a doctor check job: the spec leaves them where the job would)
   const st = $.turn.step({ turnId: 't', index: 0, model: 'claude-haiku-5-5', messageCount: 1 } as any)
   for (;;) { const n = await st.next(); if (n.done) break }
   expect(h.files.has(stateFile)).toBe(false) // a title request on haiku is nobody's pin

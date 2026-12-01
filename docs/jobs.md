@@ -11,6 +11,7 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
 | `selftest` | once per version, or "run the selftest" | the checks (60 s at most), then the wait for the probe thread's answer (5 minutes at most): in the job, never in a desk timer |
 | `export` | `/lean-agent-feedback`, the pane's Feedback export, `lean_doctor export` | builds the anonymised export file (it reads ledgers and transcripts) |
 | `index` | a 60 s check, silent | rebuilds `threads-live.json`, the list of live threads the desk's timers walk |
+| `check`, `fix` | `lean_doctor check` / `fix` (1.0.43), and for `check` the 15 s "doctor rows" timer (key `pane`, silent: no notice) | the doctor's check (or the setup repair, then a check) in a process of its own; the rows are in the job's result and in `doctor-rows.json`, which the pane reads. 1.0.42 ran them in the tool call (2.1 to 3.4 s) and the pane's render ran the check every 30 s |
 
 ## What you see
 

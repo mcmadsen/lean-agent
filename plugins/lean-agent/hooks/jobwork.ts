@@ -13,6 +13,10 @@ import { exportFeedback } from './feedbackexport'
 import { GIT_MS } from './heavy'
 import { buildIndex } from './threadidx'
 import { pause } from './pause'
+import { check, checkReply } from './doctor'
+import type { SessionFacts } from './doctor'
+import { setupFix, setupText } from './setup'
+import { writeDoctorRows } from './doctorsnap'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
 
 export type WorkCtx = { progress: (done: number, total: number, label?: string) => Promise<void>; partial: (line: string) => Promise<void> }
@@ -101,9 +105,27 @@ export const exportWork: Work = async (h, ctx, args) => {
   return { headline: o.path ? `export written: ${o.path}` : o.text.split('\n')[0] ?? 'export finished', text: o.text, ok: o.ok, ...(o.path ? { path: o.path } : {}), ...(o.copy ? { copy: o.copy } : {}) }
 }
 
+// 1.0.43 (desk-handlers-fast): `lean_doctor check` and `fix`, and the pane's Health rows, ran in the mod (2.1 to 3.4 s: four processes, `claude --version` among them, and 900 file operations).
+// The rows are made here, in the job process, and kept in the job's result for the pane and the tool's "show job".
+const SESSION = (a: Record<string, any>) => (a.session && typeof a.session === 'object' ? (a.session as SessionFacts) : undefined)
+export const checkWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'checking')
+  const rows = await check(h, String(args.root ?? ''), { heavy: true, session: SESSION(args) ?? {} })
+  const fixN = rows.filter(r => /^FIX/.test(r)).length
+  await writeDoctorRows(h, rows)
+  return { headline: fixN ? `${fixN} thing${fixN === 1 ? '' : 's'} to fix` : 'nothing to fix', text: checkReply(rows, args.verbose === true), rows, ok: fixN === 0 }
+}
+export const fixWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'repairing')
+  const o = await setupFix(h, String(args.root ?? ''))
+  const text = setupText(o, true)
+  await writeDoctorRows(h, o.checked)
+  return { headline: o.problems.length ? `${o.problems.length} still to fix` : 'set up', text, rows: o.checked, ok: o.problems.length === 0, ...(o.fixed.length ? { notices: [text] } : {}) }
+}
+
 export const indexWork: Work = async h => {
   const r = await buildIndex(h)
   return { headline: `${r.count} live threads of ${r.folders} folders`, text: `live-thread index built: ${r.count} open or parked of ${r.folders} thread folders` }
 }
 
-export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork }
+export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork }

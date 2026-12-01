@@ -58,10 +58,11 @@ Measured in the big desk, one steady-state run (file operations, with the thread
 | 19 | 60 s | budget parks | light | 113 | low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget |
 | 20 | 60 s | thread index | job | 1 | is the live-thread index missing or 6 h old? then START the index job |
 | 21 | 15 s | job progress | instant | 1 | one stat of the job pointer, a read of under 4 KB when it changed: the Health row "job j1: 18 of 44" and ONE notice when a job finished |
-| 22 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
-| 23 | 15 s | toasts | light | 2 | toasts for what needs you and for done reports (shares the pane's view, built at most every 8 s) |
-| 24 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
-| 25 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it) |
+| 22 | 15 s | doctor rows | job | 4 | the pane's Health rows: adopts the rows of a finished `check` / `fix` job (one stat of the pointer, one read), STARTS a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole doctor check inside the pane's render) |
+| 23 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
+| 24 | 15 s | toasts | light | 2 | toasts for what needs you and for done reports (shares the pane's view, built at most every 8 s) |
+| 25 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
+| 26 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it); also starts what the session start queued (`hooks/afterstart.ts`) |
 
 Two paths that are not timers of their own but run inside them, each with a row in `desknever.ts`:
 
@@ -80,13 +81,45 @@ A thread session has its own two: the status line every 5 s (reads the thread's 
 |---|---|---|---|
 | `prompt.submit` (the user's typed prompt: records it, relays, rules) | instant | 59 | no process |
 | `tool.call` (the guard: every Read, Bash, Edit ... of the desk) | instant | about 20 | plus the mod's own file helpers; never git, never `du` |
-| `ui.render` (the pane) | light | see the next section | |
+| `ui.render` (the pane) | light | see the next section | no process since 1.0.43 (budget 50 ms, "Budgets" below) |
 | the others (`turn.complete`, `session.compact`, `session.start` ...) | instant | | `startup.test.ts` proves the session start runs no git and no `du` for the registry; the slowest run of each hook kind is in `~/.lean-agent/logs/startup.json` |
 
 ## The pane's view (the `ui.render` hook)
 
 The pane refreshes every 5 s. The 5 s timer's refresh reuses a view under 8 s old (`loadViewCached`); a mount, a pressed button or a resize builds it now: the live threads, the newest 40 closed ones and a closed one that still has an
-unread message. Cold build in the big desk: 486 file operations (40 of them the approvals count, below), no scan, one `claude agents` (cached 10 s), the same with 200 folders (class `light`, ceiling 600 operations and 10 listings).
+unread message. Cold build in the big desk: 486 file operations (40 of them the approvals count, below), no scan, no process, the same with 200 folders (class `light`, ceiling 600 operations and 10 listings).
+Since 1.0.43 a refresh the 5 s timer asked for never waits for the rebuild: a view up to a minute old is shown at once and the rebuild runs on in the background (the cold build is about 490 engine calls, 1.5 s at
+3 ms each); only a mount, a press, a resize or no view at all waits for one. The render starts no process and runs no doctor check: the sessions come from the agents snapshot (below) and the Health rows from the last check job's rows in memory. 1.0.42's render ran the doctor
+check (four processes, 900 file operations) every 30 s and `claude agents` every 10 s: 2.0 to 4.1 s per render in the field.
+
+## The agents snapshot and the doctor rows (1.0.43)
+
+`claude agents --json --all` takes 2 to 4 s on a desk with hundreds of sessions. The timers that want the running sessions (checkpoint restart, delivery sweep, usage-limit resume, continue, stall, restart ...) and the pane's
+view used to wait for it (4.3 and 6.0 s, 6.1 s, 2.2 s, 2.0 to 4.1 s in the field log). Now `hooks/agentsnap.ts` keeps `~/.lean-agent/agents-live.json` `{ at, rows }`: a detached low-priority `sh` (one spawn that
+returns at once, one running at a time) writes it atomically; a handler reads it (a stat, a read only when it changed) and asks for a refresh when it is older than 10 s, never waiting for it. A snapshot older than a
+minute, a failed listing (`{ at, exit }`) and "none yet" are no listing (`null`), which every caller already reads as "do not act on a guess". A call that ACTS on the answer right away (a stop, a restart, a resume,
+`lean_thread restart`) still asks `listAgents`: fresh, awaited, the user's own order.
+
+The pane's Health rows come from `hooks/doctorsnap.ts`: the "doctor rows" timer starts a `check` job (key `pane`, silent) when there are no rows, a press dropped them or they are 10 minutes old, and adopts the rows of
+the newest finished `check` or `fix` job. A press that changes the setup keeps the old rows on screen until the new ones are there.
+
+## Budgets (1.0.43, "desk-handlers-fast")
+
+The wall-time budget of each handler of the desk. One call to the engine ($.fs, $.process, $.env ...) costs about 3 ms, so a budget is also a number of calls: `hooks/slowphase.ts` has the numbers, the specs
+(`deskfast.test.ts`, `desknever.test.ts`) fail above them (the counts are exact, the wall time uses 10 times the budget so a loaded CI machine does not fail it). The slow log (`logs/mod-errors.jsonl`) names the
+`phase`: the longest process or step that overlapped the slow record ("process claude agents 2.1 s, 480 file ops") and the `budget` of its handler.
+
+| Handler | Budget | What makes it that | 1.0.42 in the field (one desk session) |
+|---|---|---|---|
+| `session.start` | 300 ms | the session id is looked up in the live-thread index (15 reads), HOME is asked once per host, the rules sync of a thread, the heartbeat prune, the git hook wrappers and the pane's first toast pass run AFTER the hook (`afterstart.ts`: the 1 s loop tick or the first prompt) | 5.3 to 5.4 s, every start: a scan of all 2000 thread folders (list + a `thread.json` read each) for the session id, twice for a thread |
+| `ui.render` | 50 ms | memory and small snapshot files only: the agents snapshot, the doctor rows, the 8 s view cache; no process, no scan | 2.0 to 4.1 s, one every 30 to 60 s |
+| a timer tick | 100 ms | the live index and the agents snapshot; anything heavier is a job (`job` class) | checkpoint restart 4.3 and 6.0 s, delivery sweep 6.1 s, usage-limit resume 2.2 s (each waited for `claude agents`) |
+| a desk tool call | 500 ms of the mod's own work | `lean_doctor check` / `fix` and the heavy actions are jobs; `lean_thread` actions read the live threads | `lean_doctor check` 2.1 and 3.4 s, `fix` 2.2 s, `lean_thread new` 2.3 s (twice), `approve-action` 3.1 s |
+| a waiting tool (`lean_run`) | not counted | the call waits for a child process the thread asked for (a test run, a CI check) with the desk's loop free: no slow record, no MOD-SLOW | 4.8 to 37.6 s, logged as slow |
+
+What is left of the 500 ms for `lean_thread new` / `start` / `restart` and `approve-action` is the call's own child process: `claude --bg` (the session starts) and the forge request (curl or gh). They are
+awaited, not computed: the loop is free while they run, and the slow record's `phase` says `process claude --bg 2.1 s` or `process curl`. Making the start itself a job needs a reply that carries the new session id
+later (a "started, result follows" protocol for `thread.json`'s `sid`): it is not in this release.
 
 ## Tool actions
 
@@ -95,7 +128,7 @@ unread message. Cold build in the big desk: 486 file operations (40 of them the 
 | `lean_doctor worktrees`, `cleanup`, `selftest`, `export` | job | answer "started jN ..." at once, or the fresh result (under 5 minutes) of an earlier job, or the progress of the running one |
 | `lean_doctor prune-worktrees`, `cleanup-run` | instant when refused; job when ordered | the typed-order gate is checked in the mod; the removal is a job |
 | `lean_doctor job [name]` | instant | the newest jobs, or one job with progress, partial results and the result |
-| `lean_doctor check`, `fix` | report | ceilings: check 900 file operations and 5 processes, fix 950 and 55 (a setup step runs `claude`, `launchctl`, `git config` ... by nature). The worktree rows of a check come from the last analysis job |
+| `lean_doctor check`, `fix` | job | 1.0.43: both start a background job (`jobwork.ts` `checkWork` / `fixWork`) and answer "started jN: doctor check, a few seconds; ask: show job jN" at once; the rows are in the job's result and, for the pane, in memory (`doctorsnap.ts`). 1.0.42 ran them in the tool call: 2.1 and 3.4 s (check), 2.2 s (fix), with four to 55 processes and 900 file operations. The worktree rows of a check come from the last analysis job. The `fix` also puts the desk's model pin back (engine calls, a few reads) |
 | `lean_doctor stats` | report | 2300 file operations (reads the usage rollup, the ledger tail and the threads that have usage) |
 | `lean_doctor` mcp, context, overhead, window, memory, refusals, mcp-env, dismiss-old-desk, restart-older, budget-reset, handover | report | a few dozen file operations at most |
 | `lean_thread list` | report | the live threads (`closed` and `all` list every folder: the user's own ask) |

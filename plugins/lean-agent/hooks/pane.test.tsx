@@ -4,6 +4,7 @@ import { openCard, openHeader, openSessions, openToolbar, toolbarLine, toolbarTi
 import { ackRows, loadView, resetViewCache, threadStatus } from './view'
 import { deskClaudeMd, resetLocks } from './threads'
 import { hashText } from './recipe'
+import { seedDoctor } from './doctorseed'
 
 const SID = '11111111-2222-3333-4444-555555555555'
 const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
@@ -15,10 +16,11 @@ const PANE = {
   props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
+let cur: ReturnType<typeof fakeHost> | null = null
 function setup(on: any = null, rows: any[] = []) {
   resetLocks()
   resetViewCache()
-  const h = fakeHost(on)
+  const h = (cur = fakeHost(on))
   const f = (p: string, o: unknown) => h.files.set(`/h/.lean-agent/${p}`, typeof o === 'string' ? o : JSON.stringify(o))
   // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
   h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
@@ -51,7 +53,11 @@ const openHealth = async (ui: any) => {
   if (b && String(b.text).startsWith('▸')) await ui.press({ key: 'sec-health' })
 }
 // a pane test runs in the desk unless it says otherwise
-const inDesk = ($: any, cwd = '/h/lean-agent-desk') => $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any)
+// (1.0.43: the pane shows the rows of a doctor check JOB, not a check of its own render: the spec leaves them where the job would, from the world as it is when the desk has started)
+const inDesk = async ($: any, cwd = '/h/lean-agent-desk') => {
+  await $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any)
+  if (cur) await seedDoctor(cur, ROOT)
+}
 
 test('view: goals by tone, answers unread first, threads with state and last line', async () => {
   const h = setup(null, [{ sessionId: SID, name: 'x', cwd: '/x', status: 'busy', startedAt: 1 }])

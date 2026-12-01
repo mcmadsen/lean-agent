@@ -4,6 +4,7 @@ import { openHeader, openToolbar, toolbarTitle } from './panetools'
 import { resetViewCache } from './view'
 import { resetLocks } from './threads'
 import { newSessionLink, openDesk, openerArgv, platformOf } from './setup'
+import { seedDoctor } from './doctorseed'
 
 const PANE = {
   plugin: 'lean-agent',
@@ -27,7 +28,8 @@ function fresh(on: any, cwd: string) {
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.0.0' : a[0] === 'agents' ? '[]' : '' })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => ({}))
-  return { h, start: ($: any) => $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any) }
+  // (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would, from the world as it is when the session has started)
+  return { h, start: async ($: any) => { await $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any); await seedDoctor(h, ROOT) } }
 }
 const mkdirs = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'mkdir').length
 const fixes = (h: any) => h.writes.filter((w: string) => w.endsWith('/bin/open-desk.sh') || w.includes('open-desk.sh.tmp')).length

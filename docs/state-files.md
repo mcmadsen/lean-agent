@@ -17,6 +17,7 @@ Everything is plain JSON or JSONL under `~/.lean-agent` (one folder, resolved fr
 | `config.json`, `ledger.jsonl` | settings and usage |
 | `jobs/<id>.json`, `jobs/current.json`, `jobs/lock.json`, `jobs/<id>.log`, `jobs/told.json` | background jobs (1.0.41, [jobs.md](jobs.md)): one job's progress and result, the pointer the desk's timer reads (under 4 KB), the pid that runs now, what the script printed, the job the desk announced |
 | `threads-live.json`, `first-turn-watch.json` | the open and parked threads (and the newest closed ones) the desk's timers walk instead of every folder; the threads with a restart record to watch ([timers.md](timers.md)) |
+| `agents-live.json`, `doctor-rows.json` | the desk's two snapshots (1.0.43, [timers.md](timers.md)): the sessions a detached refresh listed (`{ at, rows }` or `{ at, exit }`; the timers and the pane read it, never `claude agents` themselves) and the rows of the last doctor check or fix job (the pane's Health) |
 | `bin/open-desk.sh`, `logs/opener.log`, `migrated-1.0.json`, `legacy-0.45/` | opener, its log, migration marker and archive |
 | `mcp-env.json` (user-only, `chmod 600`), `mcp-env-import.json` | MCP variables a thread gets from a command or a value; what the 0.45 import did (names only) |
 

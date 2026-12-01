@@ -8,7 +8,7 @@ import type { Job, Pointer } from '../scripts/bgjob-core.mjs'
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 
-export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export' }
+export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix' }
 const name = (kind: string): string => JOB_NAMES[kind] ?? kind
 
 export type JobCfg = { maxMinutes: number }
@@ -104,7 +104,7 @@ export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: str
   }
   const e = effective(p, now)
   if (!e) return { notices: [] }
-  if (SILENT.includes(String(e.kind)) && e.state === 'done') {
+  if ((SILENT.includes(String(e.kind)) || (e.kind === 'check' && (e as { key?: string }).key === 'pane')) && e.state === 'done') {
     seen.health = ''
     return { notices: [] } // (the live-thread index: nobody needs to hear about it)
   }

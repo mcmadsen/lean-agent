@@ -1,4 +1,5 @@
 import type { Host } from './state'
+import { countFs, tracked } from './slowphase'
 
 type Run = (argv: readonly string[], init?: any) => Promise<any>
 
@@ -26,18 +27,22 @@ export function safeRun(run: Run, home: () => Promise<string | undefined>, exist
 }
 
 // $ is only ever spelled $.noun.event(...): the helpers get this thin host instead of $ itself
+// (1.0.43) the label of a process in the slow log's "phase": the first two words only, and only when they are plain words (an argument may be a prompt)
+const word = (s: unknown): string => (typeof s === 'string' && /^[\w.-]{1,24}$/.test(s) ? s : '')
+const labelOf = (argv: readonly string[]): string => `process ${[word(argv[0]), word(argv[1])].filter(Boolean).join(' ')}`.trim()
+
 export function hostOf($: any): Host {
   return {
     fs: {
-      read: (p: string) => $.fs.read(p),
-      write: (p: string, t: string) => $.fs.write(p, t),
-      exists: (p: string) => $.fs.exists(p),
-      list: (p?: string) => $.fs.list(p),
-      stat: (p: string, o?: { resolve?: boolean }) => $.fs.stat(p, o?.resolve ? { resolve: true } : undefined),
+      read: (p: string) => (countFs(), $.fs.read(p)),
+      write: (p: string, t: string) => (countFs(), $.fs.write(p, t)),
+      exists: (p: string) => (countFs(), $.fs.exists(p)),
+      list: (p?: string) => (countFs(), $.fs.list(p)),
+      stat: (p: string, o?: { resolve?: boolean }) => (countFs(), $.fs.stat(p, o?.resolve ? { resolve: true } : undefined)),
     },
     process: {
       run: safeRun(
-        (argv, init) => $.process.run(argv, init),
+        (argv, init) => tracked(labelOf(argv), Promise.resolve($.process.run(argv, init))),
         () => $.env.get('HOME'),
         (p: string) => $.fs.exists(p),
       ),

@@ -31,6 +31,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
     return d
   }
 
+  const agentsOff = { on: false } // a spec's switch: the snapshot refresh never finishes (the real one may take seconds)
   const strict = { on: false, sessionGone: false }
   const store = new Map<string, unknown>()
   const clock = { t: 1_000_000 }
@@ -60,6 +61,16 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       const [c, ...rest] = argv
       const a = c === 'mv' ? rest.filter(y => !y.startsWith('-')) : rest
       if (c === 'mv') { const s = files.get(a[0]); if (s === undefined) { const ks = [...files.keys()].filter(k => k.startsWith(a[0] + '/')); if (!ks.length) return { exitCode: 1, stdout: '', stderr: 'no such file' }; for (const k of ks) { files.set(a[1] + k.slice(a[0].length), files.get(k)!); files.delete(k) } return ok() } files.set(a[1], s); files.delete(a[0]); return ok() }
+      // the detached refresh of the agents snapshot (agentsnap.ts): the real one lists in the background; here the listing "finishes" at once, from the same `claude agents` handler
+      if (c === 'sh' && rest[0] === '-c' && String(rest[1]).includes('lean-agents-refresh') && rest[3]) {
+        if (agentsOff.on) return ok()
+        const lc: Call = { argv: ['claude', 'agents', '--json', '--all'] }
+        calls.push(lc)
+        const r = claude.handler(['agents', '--json', '--all'], lc)
+        if (r.exitCode === 0) { files.set(rest[3], `{"at":${clock.t},"rows":${r.stdout || '[]'}}`); mtimes.set(rest[3], clock.t) }
+        else { files.set(rest[3], `{"at":${clock.t},"exit":${r.exitCode}}`); mtimes.set(rest[3], clock.t) } // (a failed listing is recorded as such: the rows of an earlier one are gone)
+        return ok()
+      }
       if (c === 'sh' && rest[0] === '-c' && !exec.handler) return ok() // the detached start of a background job (bgjob-core.mjs startArgv): the call is recorded, nothing runs (a spec runs the job's work itself: jobfake.ts doJob)
       if (c === 'node' && a[0] === '--version' && !exec.handler) return ok('v22.23.4\n') // the node the background jobs use (the doctor row and the selftest check ask; a spec with its own exec handler answers it itself)
       if (c === 'rm') { for (const x of a.filter(y => !y.startsWith('-'))) for (const k of [...files.keys()]) if (k === x || k.startsWith(x + '/')) files.delete(k); return ok() }
@@ -156,7 +167,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
     on('process.run', (_: any, e: any) => ({ value: impl.run(e.argv, e.init) }))
   }
   if (on) on('clock.now', () => ({ value: clock.t }))
-  return { host, sleeper, store, files, links, mtimes, devices, du, gzBad, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
+  return { host, sleeper, store, files, links, mtimes, devices, du, gzBad, calls, writes, noWrite, made, gh, claude, opener, git, app, os, clock, home, perms, exec, strict, agentsOff, claudeCalls: () => calls.filter(c => c.argv[0] === 'claude').map(c => c.argv.slice(1)) }
 }
 
 // An auditor's LEAN-AUDIT line carries the sha256 of the text it was given. The specs' lines are written without it: this adds the

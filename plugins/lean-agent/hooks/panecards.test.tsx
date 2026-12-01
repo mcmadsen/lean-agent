@@ -7,6 +7,7 @@ import { branchIn, claimsPushed, loadView, resetViewCache, shasIn, stateOf } fro
 import type { ThreadRow } from './view'
 import { writeReview } from './reviews'
 import { resetLocks } from './threads'
+import { seedDoctor } from './doctorseed'
 
 const L = '/h/.lean-agent'
 const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
@@ -18,11 +19,12 @@ const inbox = (h: any, ...recs: unknown[]) => h.files.set(`${L}/desk/inbox.jsonl
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
 const withProps = (props: Record<string, unknown>, surface = 'desktop') => ({ ...PANE, surface, props: { ...PANE.props, ...props } }) as any
 
+let cur: ReturnType<typeof fakeHost> | null = null
 function world(on: any = null, agents: any[] = []) {
   opened.length = 0
   resetLocks()
   resetViewCache()
-  const h = fakeHost(on)
+  const h = (cur = fakeHost(on))
   // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
   h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
   h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
@@ -44,7 +46,11 @@ function world(on: any = null, agents: any[] = []) {
 const opened: { id: string; title?: string }[] = []
 // the panes a button opened (the desk's own pane, opened at the session start, is not one of them)
 const byButton = () => opened.filter(o => o.id !== 'lean-agent')
-const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
+// (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would, from the world as it is when the desk has started)
+const inDesk = async ($: any) => {
+  await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
+  if (cur) await seedDoctor(cur, ROOT)
+}
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 // 1.0.32: a tap on a card's title unfolds it; the fake home is not set up (a finding: Health is unfolded and counts it), one press makes Health quiet; Health is folded on startup
 // (1.0.35: the session cards are inside the Sessions card; openCard unfolds that first, once)
@@ -485,7 +491,8 @@ test('1.0.35 older plugin: the Health row of threads on an older plugin has ONE 
   expect(await ui.find({ type: 'Button', text: 'Restart 1 older thread' })).toBeTruthy()
   await ui.unmount()
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { restartOlder: 'auto' } }))
-  h.clock.t += 31_000 // (the pane keeps a doctor check for 30 s)
+  h.clock.t += 31_000 // (the pane looks at the doctor job's rows every 5 s)
+  await seedDoctor(h, ROOT) // (the next check job's rows: restartOlder is auto now)
   resetViewCache()
   const ui2 =await $.ui.mount(PANE as any)
   await setUp(ui2)

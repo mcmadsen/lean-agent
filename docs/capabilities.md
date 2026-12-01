@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (9)
+#### desk (10)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -60,6 +60,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-heartbeat` | The mod writes its heartbeat | should | 1 spec · selftest heartbeat |
 | `approvals-exact-labels` | Approvals use the exact labels, once, and refuse anything else | must | 3 specs |
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 7 specs · selftest node-version |
+| `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 11 specs |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 5 specs |
 
 #### thread (11)

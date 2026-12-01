@@ -171,8 +171,13 @@ async function worktreeRows(h: Host, heavy: boolean): Promise<string[]> {
   }
 }
 
-export async function check(h: Host, root: string, o: { heavy?: boolean } = {}): Promise<string[]> {
+// 1.0.43: a check runs as a background JOB (jobwork.ts checkWork; the desk's tool answers "started"), in a process that has none of the mod's in-memory facts: `session` carries them
+// (the running code's version, the hooks seen, the skill listing, the job line); the mod's own callers (the pane's setup press, the fix) pass none and the live values are used
+export type SessionFacts = { version?: string; seen?: string; skill?: string; jobLine?: string }
+export async function check(h: Host, root: string, o: { heavy?: boolean; session?: SessionFacts } = {}): Promise<string[]> {
   const home = await homeDir(h)
+  const sf = o.session
+  const runningVersion = sf ? String(sf.version ?? '') : running.version
   const out: string[] = []
   const row = (ok: boolean, what: string) => out.push(`${ok ? 'ok  ' : 'FIX '} ${what}`)
   const v = await run(h, ['claude', '--version'])
@@ -182,10 +187,10 @@ export async function check(h: Host, root: string, o: { heavy?: boolean } = {}):
   const nver = nv.ok ? nodeVersionOf(nv.out) : null
   if (nver && (nver.major > 22 || (nver.major === 22 && nver.minor >= 6))) out.push(`ok   node ${nver.text} (background jobs: worktrees, cleanup, selftest)${nver.major === 22 && nver.minor < 18 ? '; Node 22.18 or newer needs no flag' : ''}`)
   else row(false, nver ? `node ${nver.text} is too old (22.6 at least): ${NODE_NEXT}` : `node is not found on PATH: ${NODE_NEXT}`)
-  if (running.version) {
+  if (runningVersion) {
     const inst = await installedVersion(h, root)
-    if (inst && compareVersions(inst, running.version) > 0) row(false, skewText(running.version, inst))
-    else out.push(`ok   lean-agent code ${running.version}${inst ? ' = installed' : ' (installed version could not be read)'}`)
+    if (inst && compareVersions(inst, runningVersion) > 0) row(false, skewText(runningVersion, inst))
+    else out.push(`ok   lean-agent code ${runningVersion}${inst ? ' = installed' : ' (installed version could not be read)'}`)
   }
   // threads whose session runs another plugin version than the installed one (the thread's own mod reports it, thread.json `running`):
   // an older one is ONE FIX row holding the cause and what the user can do (never a pointer to another row); a newer one (a dev copy) only a note
@@ -247,14 +252,14 @@ export async function check(h: Host, root: string, o: { heavy?: boolean } = {}):
   else if (os && os.total > 0) out.push(`ok   opus is ${Math.round(os.pct)}% of the last 7 days' spend`)
   // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for (o.heavy: lean_doctor check,
   // /lean-agent-setup, the feedback export), capped and kept 5 minutes; the pane's refresh shows the kept rows and never computes them (heavy.ts)
-  if (jobHealth()) out.push(`note ${jobHealth()}`) // bgjob.ts: the job that runs (or ended a moment ago), from the 15 s timer's last look
+  if (sf ? sf.jobLine : jobHealth()) out.push(`note ${sf ? sf.jobLine : jobHealth()}`) // bgjob.ts: the job that runs (or ended a moment ago), from the 15 s timer's last look
   out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h))) // (spaceRows reads space.json only: the size warning is one grey line in the Health card too)
   out.push(...(await cleanupRows(h))) // cleanup.ts: the last automatic pass (or the first list), one grey line from cleanup.json; nothing is computed
   out.push(...(await threadSessionRows(h).catch(() => [] as string[]))) // threadsessions.ts: stale thread sessions, session names
   out.push((await topRefusalsRow(h).catch(() => null)) ?? 'ok   no guard refusal pattern repeats') // refusals.ts: the same refusal again and again is a missing grant or command
   const staleMem = await staleMemoryCount(h).catch(() => 0) // forgewrite.ts: remembered items that describe a forge write by script (a thread gets "(retired ...)" instead)
   row(staleMem === 0, `${staleMem} remembered items describe forge writes by script${staleMem ? ' (threads get a retired note instead; run fix to retire them in the store, a backup is kept)' : ''}`)
-  out.push(await selftestRow(h, running.version).catch(() => 'note selftest: result not readable')) // selftest.ts: reads selftest.json only; "run the selftest" writes it
+  out.push(await selftestRow(h, runningVersion).catch(() => 'note selftest: result not readable')) // selftest.ts: reads selftest.json only; "run the selftest" writes it
   const mem = await memoryRow(h, home).catch(() => null) // memorydoctor.ts: only when something is remembered
   if (mem) row(mem.ok, mem.text)
   const sh = await text(h, `${leanDir(home)}/bin/open-desk.sh`)
@@ -287,8 +292,8 @@ export async function check(h: Host, root: string, o: { heavy?: boolean } = {}):
   out.push(...(await reportRuleRow(h).catch(() => 'ok   report rule: injected (threads)')).split('\n')) // endnudge.ts: the counters of the end-nudge, + one FIX row per thread that ended its turns at once, with the reason (turnreason.ts)
   const imp = await importNote(h, home).catch(() => null)
   if (imp) out.push(`ok   ${imp}`)
-  out.push(`desk skill listing: ${skillStat()}`)
-  out.push(`seen this session - ${seenNames()}`)
+  out.push(`desk skill listing: ${sf ? (sf.skill ?? 'unknown') : skillStat()}`)
+  out.push(`seen this session - ${sf ? (sf.seen ?? '') : seenNames()}`)
   return out
 }
 

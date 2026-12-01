@@ -7,21 +7,27 @@ import { openCard, openSessions } from './panetools'
 import { addRequest, listRequests, modelAllowed } from './expensive'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
+import { seedDoctor } from './doctorseed'
 
 const SID = '11111111-2222-3333-4444-555555555555'
 const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const L = '/h/.lean-agent'
 const T1 = `${L}/threads/t1`
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
-const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
+// (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would, from the world as it is when the desk has started)
+const inDesk = async ($: any) => {
+  await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
+  if (cur) await seedDoctor(cur, ROOT)
+}
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const has = async (ui: any, re: RegExp) => (await texts(ui)).some(t => re.test(t))
 
 // the mod's own store beneath the pane is a map the spec can read: the requests, the signing key and the approvals live in it
+let cur: ReturnType<typeof fakeHost> | null = null
 function world(on: any) {
   resetLocks()
   resetViewCache()
-  const h = fakeHost(on)
+  const h = (cur = fakeHost(on))
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')
   h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
   h.claude.handler = (a: string[]) => (a[0] === '--bg' ? { exitCode: 0, stdout: `started ${SID}\n` } : a[0] === 'agents' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '' })

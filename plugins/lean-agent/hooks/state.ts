@@ -19,10 +19,17 @@ export type Host = {
 
 let seq = 0
 
+// (1.0.43) asked of the engine once per host object: one round trip is about 3 ms and a session start asked 142 times (a thread's 167). A handler makes its host once (hostOf) and
+// passes it on; the home folder does not change under a running session. (The spec hosts' env can differ per spec: they build a new host each.)
+const homes = new WeakMap<object, string>()
 export async function homeDir($: Host): Promise<string> {
+  const known = homes.get($ as object)
+  if (known) return known
   const h = await $.env.get('HOME')
   if (!h) throw new Error('HOME is not set')
-  return h.replace(/\/+$/, '')
+  const home = h.replace(/\/+$/, '')
+  if ($ && typeof $ === 'object') homes.set($ as object, home)
+  return home
 }
 
 export async function realPath($: Host, p: string): Promise<string> {

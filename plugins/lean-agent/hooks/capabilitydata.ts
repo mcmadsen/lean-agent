@@ -1630,6 +1630,79 @@ export const CAPABILITIES: Capability[] = [
     ]
   },
   {
+    "id": "desk-handlers-fast",
+    "title": "Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job",
+    "area": "desk",
+    "why": "Field 1.0.42: session.start 5.3 s (a scan of 2000 thread folders), the pane's render 2 to 4 s (doctor check, claude agents), timers 2 to 6 s, doctor check and fix 2 to 3 s. The desk must run agents.",
+    "owner": [
+      "hooks/slowphase.ts",
+      "hooks/agentsnap.ts",
+      "hooks/doctorsnap.ts",
+      "hooks/afterstart.ts",
+      "hooks/role.ts",
+      "hooks/boundary.tsx",
+      "hooks/desknever.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "the budgets are one set of numbers"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "session.start of the desk in a desk of 2000 thread folders"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "session.start of a thread whose session id is new"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "sidHolders: a live thread holding the id is found through the index"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "a `claude` that needs 2.5 s makes no timer tick slower"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "the agents snapshot: read from the file"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "the pane view (what ui.render draws) in a big desk with a slow claude"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "the doctor rows of the pane come from memory"
+      },
+      {
+        "kind": "spec",
+        "file": "deskfast.test.ts",
+        "name": "the phase label of a slow record"
+      },
+      {
+        "kind": "spec",
+        "file": "modguard.test.ts",
+        "name": "1.0.43: a slow record names the phase"
+      },
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "every desk tool action that can be heavy starts a job or answers at once"
+      }
+    ]
+  },
+  {
     "id": "ci-wait",
     "title": "lean_run ci waits for a running build inside the tool",
     "area": "thread",
@@ -1768,4 +1841,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 61 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 62 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

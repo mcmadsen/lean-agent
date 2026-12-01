@@ -7,6 +7,7 @@ import { deskPush } from './push'
 import type { PrInput } from './push'
 import { appendJsonl, atomicWrite, homeDir, leanDir, mkdirp, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
 import { closedCount, liveNames, markThread } from './threadidx'
+import { FRESH_MS, agentsSnapshot, resetSnapshotMemo } from './agentsnap'
 import type { Host } from './state'
 import { deskState, goalsLocked, unconsumed, wakeMark } from './delivery'
 import type { DeskRec } from './delivery'
@@ -179,17 +180,12 @@ function agents(h: Host, timeoutMs?: number): Promise<AgentRow[] | null> {
 }
 // For the desk's TIMERS (1.0.41): the listing shared for 10 s, so a dozen 10-60 s ticks that each want the running sessions spawn `claude agents` once per 10 s in all (it takes about 2 s
 // on a desk with many sessions), and none when nothing needs it. A caller that acts on the answer right away (a stop, a restart) asks `listAgents`, always fresh.
-export const AGENTS_FRESH_MS = 10_000
-let agentsMemo: { at: number; rows: AgentRow[] | null } | null = null
-export const resetAgentsMemo = (): void => {
-  agentsMemo = null
-}
+// 1.0.43: not a `claude agents` of its own any more (2 to 4 s in the field, every timer waited for it): the snapshot file a detached refresh keeps (agentsnap.ts). null = no listing
+// (none yet, or older than a minute): the callers do not act on a guess.
+export const AGENTS_FRESH_MS = FRESH_MS
+export const resetAgentsMemo = (): void => resetSnapshotMemo()
 export async function listAgentsCached(h: Host): Promise<AgentRow[] | null> {
-  const now = Number(await h.clock.now())
-  if (agentsMemo && now >= agentsMemo.at && now - agentsMemo.at < AGENTS_FRESH_MS) return agentsMemo.rows
-  const rows = await agents(h)
-  agentsMemo = { at: now, rows }
-  return rows
+  return (await agentsSnapshot(h)).rows
 }
 async function listOnce(h: Host, timeoutMs: number): Promise<AgentRow[] | null> {
   const r = await h.process.run(['claude', 'agents', '--json', '--all'], { timeoutMs }) // (a hung service is a failed listing)

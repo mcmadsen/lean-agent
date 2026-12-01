@@ -23,15 +23,18 @@ test('trimListing handles the plain, backticked and star-bullet shapes and says 
   expect(trimListing('- lean-agent:a: x\n- lean-agent:b: y').reason).toBe('already only lean-agent skills (2)')
 })
 
-// the mod's own state is read the way a user does: through the doctor's check output
+// the mod's own state is read the way a user does: through the doctor's check. 1.0.43: the check is a background job; the mod hands the job what only it knows (the skill listing, the hooks
+// seen) in the job's arguments file, and the job prints them as the last two rows of the check (doctor.ts check, session facts): the spec reads them from that file
+let cur: ReturnType<typeof fakeHost> | null = null
 const stat = async ($: any) => {
   const r: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'check', verbose: true } as any)
-  return String(r?.result ?? r?.text ?? r)
+  const args = JSON.parse(String(cur!.files.get('/h/.lean-agent/jobs/j1.args.json') ?? '{}'))
+  return [String(r?.result ?? r?.text ?? r), `desk skill listing: ${args.session?.skill}`, `seen this session - ${args.session?.seen}`].join('\n')
 }
 
 function desk(on: any, cwd = '/h/lean-agent-desk') {
   resetLocks()
-  const h = fakeHost(on)
+  const h = (cur = fakeHost(on))
   on('prompt.attachment', (_: any, e: any) => ({ text: e.text })) // the engine's own answer: the text as it rendered it
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
