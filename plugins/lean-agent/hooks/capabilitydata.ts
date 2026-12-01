@@ -1919,4 +1919,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 62 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 63 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
