@@ -92,6 +92,12 @@ A thread keeps the settings it started with. A new session from a handover (rest
 `<thread folder>/allow-ours.json`, and are removed again when the table shrinks). Whether a **running** session rereads its folder settings: the engine has a settings
 change detector (a file watcher in the binary) so it probably does; **not verified live**. A restart reads it for sure.
 
+## The desk is not in this table (1.0.45)
+
+The table is for threads, which are background sessions nobody answers. The desk is a session the user watches and its shell asks on purpose ([threads.md](threads.md), "The desk
+looks at its own state without a prompt"): nothing of this table is added to the desk's settings. What the desk needs from lean-agent's own state it gets from the Read tool
+(`~/.lean-agent` is an additional directory of the desk folder) and from `lean_thread inbox` / `report` / `find`; no text it reads tells it to run `tail`, `cat` or `rg`.
+
 ## The selftest
 
 `thread-permission` (docs/selftest.md): the probe thread runs `rg -n -A1 PROBE <its folder>/brief.md` through the Bash tool. PASS = it ran; FAIL = the probe thread sat on a

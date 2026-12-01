@@ -146,7 +146,8 @@ export function sectionOf(text: string, want: string): { title: string; body: st
 export async function reportText(h: Host, home: string, id: string, o: { section?: string; full?: boolean } = {}): Promise<Out> {
   const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
   if (!t) return { ok: false, text: `no thread ${id}` }
-  const recs = (await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)).filter(r => r.from === id && (r.kind === 'report' || r.kind === 'ask') && !(r as { mod?: boolean }).mod)
+  const inboxAll = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)
+  const recs = inboxAll.filter(r => r.from === id && (r.kind === 'report' || r.kind === 'ask') && !(r as { mod?: boolean }).mod)
   const reports = recs.filter(r => r.kind === 'report')
   const asks = recs.filter(r => r.kind === 'ask')
   const last = reports[reports.length - 1]
@@ -167,7 +168,7 @@ export async function reportText(h: Host, home: string, id: string, o: { section
   let path = 'none (no report yet)'
   if (newest) {
     const f = reportFile(home, newest)
-    path = (await h.fs.exists(f).catch(() => false)) ? f : `${deskState(home)}/inbox.jsonl (the row with ts ${newest.ts})`
+    path = (await h.fs.exists(f).catch(() => false)) ? f : `lean_thread inbox with text "#${inboxAll.indexOf(newest) + 1}" (the row with ts ${newest.ts}; no shell command)` // (1.0.45: never the inbox file's path: a shell read of it asks the user)
   }
   const now = await h.clock.now()
   const age = last ? `${Math.max(0, Math.round((now - last.ts) / 60_000))} min ago` : ''

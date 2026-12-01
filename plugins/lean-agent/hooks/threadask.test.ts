@@ -113,7 +113,8 @@ test('report: a script summary (state, sha, verdict, open questions, counts, pat
   expect(lines[0]).toMatch(/^t1 \(fix login redirect\): open · last report working \d+ min ago$/)
   expect(lines[1]).toBe('sha: abc1234567 on fix-login-redirect · review: none for this sha · tree: 1 changed file(s)')
   expect(lines[2]).toMatch(/^open questions: 1 \(latest: which cookie domain should the redirect use\?\) · reports: 1 · questions asked: 1 · context /)
-  expect(lines[3]).toBe(`full text: ${L}/desk/inbox.jsonl (the row with ts 200)`)
+  expect(lines[3]).toMatch(/^full text: lean_thread inbox with text "#\d+" \(the row with ts 200; no shell command\)$/) // 1.0.45: a typed step, never the inbox file for a shell read
+  expect(lines[3]).not.toContain('inbox.jsonl')
   expect(r.text).not.toContain('review pending') // the prose of the report is not in it
   expect(r.data).toMatchObject({ state: 'open', sha: 'abc1234567890def', open: 1, reports: 1, asks: 1 })
   // the full text file, when the desk wrote one, is the path

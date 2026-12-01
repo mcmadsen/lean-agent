@@ -48,13 +48,14 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (11)
+#### desk (12)
 
 | id | what | severity | checks |
 |---|---|---|---|
 | `desk-tools-present` | The desk has its lean_* tools and the app's own tools | must | 3 specs · selftest desk-tools |
 | `desk-guard-refuses-code` | The desk guard refuses reading and changing code | must | 2 specs |
 | `desk-static-baseline` | The desk keeps a read-only limit when the app drops the mod | must | 2 specs · selftest desk-baseline |
+| `desk-no-prompt-for-own-state` | The desk looks at lean-agent's own state (inbox rows, handoff notes, reports) without a permission prompt | must | 6 specs · selftest desk-no-read-prompt |
 | `desk-restart-continue` | Restart desk and the "." continue | must | 3 specs |
 | `desk-error-boundary` | A failing hook is recorded and never takes the desk down | should | 2 specs |
 | `desk-heartbeat` | The mod writes its heartbeat | should | 1 spec · selftest heartbeat |

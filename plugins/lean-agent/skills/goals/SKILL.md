@@ -20,4 +20,4 @@ has (no new tool, no Write), the mod writes the file in one step, and it works f
 
 The chaser runs in the desk mod: every minute, a goal untouched for an hour whose thread is open and has no unread
 question gets one "status?" message (the thread is woken if idle), then it is left alone for another hour. If a
-thread stays red after the chase, read `threads/tN/notes.md` and decide: send guidance, park or close.
+thread stays red after the chase, Read `threads/tN/notes.md` (the Read tool) or ask `report tN`, and decide: send guidance, park or close.

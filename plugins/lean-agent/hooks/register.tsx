@@ -291,11 +291,11 @@ const MEMORY = 'lean_memory' // the desk's memory tool (memorytool.ts); a thread
 const SCHEMA = {
   type: 'object',
   properties: {
-    action: { type: 'string', enum: ['new', 'send', 'wake', 'close', 'park', 'reopen', 'list', 'resume', 'start', 'projects', 'project-add', 'project-remove', 'project-private', 'profile', 'goal-set', 'goal-clear', 'approve-push', 'push', 'action-list', 'approve-action', 'allow-writes', 'allow-ask', 'revoke-writes', 'revoke-all', 'allow-self-edit', 'allow-rule', 'revoke-self-edit', 'deliver', 'save-draft', 'restart', 'keep', 'keep-going', 'action-cancel', 'withdraw-action', 'find', 'ask', 'report', 'messages', 'dismiss', 'rule', 'set', 'limit', 'budget'] },
+    action: { type: 'string', enum: ['new', 'send', 'wake', 'close', 'park', 'reopen', 'list', 'resume', 'start', 'projects', 'project-add', 'project-remove', 'project-private', 'profile', 'goal-set', 'goal-clear', 'approve-push', 'push', 'action-list', 'approve-action', 'allow-writes', 'allow-ask', 'revoke-writes', 'revoke-all', 'allow-self-edit', 'allow-rule', 'revoke-self-edit', 'deliver', 'save-draft', 'restart', 'keep', 'keep-going', 'action-cancel', 'withdraw-action', 'find', 'ask', 'report', 'inbox', 'messages', 'dismiss', 'rule', 'set', 'limit', 'budget'] },
     priority: { type: 'string', enum: ['low', 'normal', 'urgent'], description: 'new: low waits and is parked while the 5h window is hot; urgent starts even above the block line' },
     tN: { type: 'string', description: 'thread id like t3 (every action except new, list, project-*)' },
     message: { type: 'string', description: 'alias of text' },
-    text: { type: 'string', description: 'new: the brief; send: the message; restart / reopen / start / wake / resume: NEW instructions for the session it starts (last in its first prompt, wins over the handover; not a separate send); goal-set: the goal; list: closed | all; find: words; ask: the question' },
+    text: { type: 'string', description: 'new: the brief; send: the message; restart / reopen / start / wake / resume: NEW instructions for the session it starts (last in its first prompt, wins over the handover; not a separate send); goal-set: the goal; list: closed | all; find: words; ask: the question; inbox: n | unread | #N | notes (newest report rows, never a shell; tN filters)' },
     title: { type: 'string', description: 'new: short title' },
     project: { type: 'string', description: 'new, project-*: a registered project' },
     id: { type: 'string', description: 'approve-action: the id from action-list, only after the USER chose Approve for exactly that request' },

@@ -61,6 +61,7 @@ import { readParts } from './ctxparts'
 import { briefLint, freeText, lintRoots } from './briefsize'
 import { ctxOf, decide, keepText, notKeepText, overText, readContext, resumedText, threadLimits, threadLimitsFor } from './threadcontext'
 import { askText, findText, reportText } from './threadask'
+import { inboxText } from './deskinbox'
 import { holdWarning } from './windows'
 import { parseWeekly, windowShort } from './weeklycap'
 import { newWorkGate, priorityOf, threadPriority, throttleLine } from './throttle'
@@ -1089,6 +1090,7 @@ const USES: Record<string, string[]> = {
   find: TEXTY,
   ask: TEXTY,
   report: ['section', 'full'],
+  inbox: TEXTY, // 1.0.45 (deskinbox.ts): text = a count, unread, #N or notes; tN filters
   messages: [],
   dismiss: ['kind', 'notice'],
 }
@@ -1115,9 +1117,10 @@ export function unusedField(e: Record<string, unknown>): string | null {
 // window.holdAbove (windows.ts). Everything else is leanThreadCore.
 export async function leanThread(h: Host, root: string, i: Input): Promise<Out> {
   try {
-    if (i.action === 'find' || i.action === 'ask' || i.action === 'report' || i.action === 'messages') {
+    if (i.action === 'find' || i.action === 'ask' || i.action === 'report' || i.action === 'messages' || i.action === 'inbox') {
       const home = await homeDir(h)
       if (i.action === 'find') return await findText(h, home, i.text ?? '')
+      if (i.action === 'inbox') return await inboxText(h, home, i.tN ?? '', i.text ?? i.message ?? '') // (1.0.45, deskinbox.ts: the desk's inbox rows and notes without a shell; tN is only a filter)
       if (!ID.test(i.tN ?? '')) return err(`${i.action} needs tN (like t3)`)
       if (i.action === 'messages') return (await load(h, home, i.tN!)) ? { ok: true, text: await messagesText(h, home, i.tN!, await h.clock.now()) } : err(`no thread ${i.tN}`)
       return i.action === 'ask' ? await askText(h, home, i.tN!, i.text ?? '') : await reportText(h, home, i.tN!, { section: typeof i.section === 'string' ? i.section : undefined, full: i.full === true })

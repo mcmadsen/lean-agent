@@ -11,7 +11,9 @@ import { deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir, wri
 import type { Host } from './state'
 import { readConfig } from './budget'
 import { HEARTBEAT_DIR } from './heartbeat'
-import { deskBaselineRow } from './deskbaseline'
+import { deskBaselineRow, deskSettingsPath } from './deskbaseline'
+import { inboxText } from './deskinbox'
+import { hasAdditionalDirectory } from './models'
 import { CONNECTORS_ENV, deskSettings, threadSettings, threadSpawn, userDisablesConnectors } from './leantools'
 import { SAVE_LABEL, bindDeliverAnswers, deliver } from './deliver'
 import { readLedger } from './deliverledger'
@@ -143,6 +145,18 @@ export async function baselineCheck(h: Host): Promise<Out> {
   const r = await deskBaselineRow(h).catch(() => null)
   if (!r) return skip('no desk baseline row (not a desk with a settings file yet)')
   return r.ok ? pass(r.text.replace(/^desk static baseline: /, '')) : fail(r.text, 'lean_doctor fix writes the baseline')
+}
+
+// 1.0.45 (deskinbox.ts): the desk looks at lean-agent's own state WITHOUT a permission prompt. Its shell asks for every command (the baseline above), so what it needs is not a shell:
+// the Read tool (no prompt under ~/.lean-agent: the desk folder's settings list it as an additional directory, lean_doctor fix writes it) and the typed step lean_thread inbox, which
+// answers here (the same code the desk calls). Nothing widens the desk's Bash: the baseline row above still holds.
+export async function readPromptCheck(h: Host): Promise<Out> {
+  const home = await homeDir(h)
+  const path = deskSettingsPath(home)
+  if (!(await h.fs.exists(path).catch(() => false))) return skip('the desk has no settings file yet (lean_doctor fix writes it)')
+  if (!(await hasAdditionalDirectory(h, path, leanDir(home)))) return fail('the desk cannot Read its own state without a prompt: ~/.lean-agent is not in the desk settings permissions.additionalDirectories', 'lean_doctor fix adds it')
+  const r = await inboxText(h, home, '', '1').catch(e => ({ ok: false, text: String((e as Error)?.message ?? e) }))
+  return r.ok ? pass('the desk Reads ~/.lean-agent and calls lean_thread inbox without a prompt (its shell still asks)') : fail(`lean_thread inbox does not answer: ${r.text.slice(0, 120)}`, 'report it with lean_doctor export')
 }
 
 export function paneCheck(env: Env): Out {
@@ -587,6 +601,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
       { id: 'heartbeat', fn: () => heartbeatCheck(h, env) },
       { id: 'desk-tools', fn: () => deskToolsCheck(env) },
       { id: 'desk-baseline', fn: () => baselineCheck(h) },
+      { id: 'desk-no-read-prompt', fn: () => readPromptCheck(h) },
       { id: 'pane', fn: () => paneCheck(env) },
       { id: 'thread-env', fn: () => threadEnvCheck(h, env) },
       { id: 'thread-probe', fn: skipProbe ? () => skip(!probeOn ? 'config selftest.threadProbe is off' : inFlight ? 'a probe thread is still running' : `already probed for ${env.version}: ${probePassed ? 'it passed' : 'its rows are kept'}`) : probeStart, ms: START_MS }, // (starting a session is the one step that may take longer than 10 s)

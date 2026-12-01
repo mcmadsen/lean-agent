@@ -7,7 +7,7 @@ roles: desk, thread
 
 # Find
 
-Search under `~/.lean-agent` with Grep (or `rg` through Bash where there is no Grep tool), most useful first:
+Search under `~/.lean-agent`, most useful first. The desk: `lean_thread find <words>` (titles, goals, branches, reports, notes, remembered items), `lean_thread inbox` (the newest report rows) and the Read tool; never a shell search (the desk's shell asks the user for every command). A thread: Grep, or a read-only search through its shell.
 
 1. `threads/*/thread.json` and `brief.md` (titles, briefs) to name the thread, then its `notes.md`.
 2. `memory/`, `handovers/`, `<project>/gaps.jsonl`, `todo.json`.

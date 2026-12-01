@@ -366,4 +366,14 @@ for s in $sleep_sites; do
 done
 grep -qF "await pause(h, CI_POLL_MS)" "$root/hooks/runjob.ts" || fail "runjob.ts must wait between CI polls with pause (a sleep process)"
 grep -qF 'clock: { now: () => $.clock.now() }' "$root/hooks/host.ts" || fail "host.ts: the Host clock has now only (a wait in a tool or hook is a process: hooks/pause.ts)"
+# 1.0.45 (capability desk-no-prompt-for-own-state): the DESK's shell asks the user for every command (the desk baseline, deskbaseline.ts), so no text the desk reads may tell it to
+# look at lean-agent state with one. The desk reads with the Read tool (no prompt under ~/.lean-agent) and the typed steps (lean_thread inbox / report / find). The desk-facing
+# texts: the desk guide, every command and every skill the desk loads; not the thread-only skills (learn, review-learn, rules-pr, review, lean-mode: a thread's shell has its own
+# allow rules, threadallow.ts). `node .../diagnose.mjs` (status, doctor, pane) is the one deliberate shell step: it exists for a session whose lean_* tools are gone.
+desk_texts=$(ls "$root"/templates/front-desk.md "$root"/commands/*.md "$here"/*/SKILL.md | grep -v "/skills/\(learn\|review-learn\|rules-pr\|review\|lean-mode\)/")
+shell_read="(^|[^A-Za-z_./-])(tail|head|cat|rg|jq|wc|ls)[ ](-|~|/|<|\{|\\$|'|\")|\`(tail|head|cat|rg|jq|wc|ls|grep)\`|claude (agents|logs)|(tail|head|cat|rg|grep) [^|]*(inbox\.jsonl|notes\.md)"
+bad=$(grep -nE "$shell_read" $desk_texts || true)
+[ -z "$bad" ] || fail "a desk-facing text tells the desk to read lean-agent state with a shell command (it asks the user): use lean_thread inbox / report / find or the Read tool: $bad"
+grep -qF 'lean_thread inbox' "$root/templates/front-desk.md" || fail "the desk guide must name lean_thread inbox (the desk's look at its inbox and notes without a shell)"
+grep -qF '`inbox`' "$here/thread/SKILL.md" || fail "the thread skill must list the inbox action"
 echo "ok skills-contract"

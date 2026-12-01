@@ -14,9 +14,9 @@ export const TOTAL_MS = 60_000
 export const PROBE_WAIT_MS = 5 * 60_000
 
 // Every check id (docs/selftest.md; plugins/lean-agent/selftest-ids.json / capabilities.json name them). thread-mcp has one item per probed server: thread-mcp:<name>.
-export const IDS = ['login', 'plugin', 'heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'thread-permission', 'thread-mcp', 'deliver', 'worktree-registry', 'memory', 'config', 'forge', 'message-state', 'disk', 'diagnose', 'node-version']
+export const IDS = ['login', 'plugin', 'heartbeat', 'desk-tools', 'desk-baseline', 'desk-no-read-prompt', 'pane', 'thread-env', 'thread-probe', 'thread-permission', 'thread-mcp', 'deliver', 'worktree-registry', 'memory', 'config', 'forge', 'message-state', 'disk', 'diagnose', 'node-version']
 // the ones a terminal run cannot do (they need the running mod): shown as SKIP there
-export const MOD_ONLY = ['heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'thread-permission', 'deliver', 'worktree-registry', 'memory', 'config', 'message-state']
+export const MOD_ONLY = ['heartbeat', 'desk-tools', 'desk-baseline', 'desk-no-read-prompt', 'pane', 'thread-env', 'thread-probe', 'thread-permission', 'deliver', 'worktree-registry', 'memory', 'config', 'message-state']
 
 export const pass = (reason, extra = {}) => ({ status: 'PASS', reason, ...extra })
 export const fail = (reason, next, extra = {}) => ({ status: 'FAIL', reason, ...(next ? { next } : {}), ...extra })

@@ -25,6 +25,7 @@ import type { Host } from './state'
 import { readConfig } from './budget'
 import { deskState } from './delivery'
 import type { DeskRec } from './delivery'
+import { DESK_INBOX_HOW } from './deskinbox'
 import { openQuestions } from './extras'
 import { indexText } from './memoryindex'
 import { listActions, standingView } from './deskactions'
@@ -98,7 +99,7 @@ export const forgetContext = (): void => {
 }
 
 export const DESK_COMPACT_INSTRUCTIONS =
-  "lean-agent desk compaction. KEEP: the user's goals; the open threads table (id, title, project, state, last report line); every unanswered thread question; the user's stated preferences and decisions of this session; pending approvals. DROP: tool outputs and old report texts (they are in the desk inbox, ~/.lean-agent/desk/inbox.jsonl)."
+  "lean-agent desk compaction. KEEP: the user's goals; the open threads table (id, title, project, state, last report line); every unanswered thread question; the user's stated preferences and decisions of this session; pending approvals. DROP: tool outputs and old report texts (the desk finds them again with lean_thread inbox: no shell command)."
 
 // config desk.autoRestart (1.0.33: default FALSE, opt-in): with it off NOTHING restarts, compacts or stops the desk by itself, however far over its limit it is. The limit is a warning
 // level only: the handover is written in the background (script only) so the click on Restart desk is instant, the pane says so (a quiet chip in the header line and one amber
@@ -463,7 +464,7 @@ async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid:
   const dot = (await dotEnabled(h)) ? ` - ${DOT_HINT}` : '' // (the first line tells the user what the new desk waits for: a lone "." is enough, dotcontinue.ts)
   const parts = [
     `# Desk handover (written ${when}, context ${tokens > 0 ? kTokens(tokens) : 'size unknown'})${dot}`,
-    `This desk session replaces the previous one (restarted, or its context was too large). Read this at the start, then carry on; the full report texts are in ${deskState(home)}/inbox.jsonl (${unread} row(s) unread), earlier handoff notes in ${deskState(home)}/notes.md.`,
+    `This desk session replaces the previous one (restarted, or its context was too large). Read this at the start, then carry on; the report texts: ${DESK_INBOX_HOW} (${unread} row(s) unread); earlier handoff notes: lean_thread inbox notes. Never a shell command for them (it asks the user).`,
     deskMem ? `## Standing orders\n${deskMem}` : '', // the desk's own and the user's habits (memoryindex.ts: its own token budget)
     `## Unanswered thread questions\n${qs.length ? qs.join('\n') : 'none'}`,
     `## Pending requests (wait for the user's yes)\n${reqs.length ? reqs.join('\n') : 'none'}`,
@@ -484,7 +485,7 @@ async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid:
     `This desk session replaces the previous one. Open items and threads are below; everything else is a pull (index at the end).`,
     ...(open.length ? open : ['## Open items\nnone: no unanswered question, pending request, pending approval or grant']),
     `## Open threads\n| id | title | project | state | doing | last report |\n|---|---|---|---|---|---|\n${rows.length ? rows.join('\n') : '| - | no open threads | | | | |'}`,
-    `## Index (pull what you need; nothing here is loaded for you)\n- thread reports: ${deskState(home)}/inbox.jsonl (${unread} unread)\n- handoff notes: ${deskState(home)}/notes.md\n- goals: ${goalLines.length} set (lean_thread list shows them; ${leanDir(home)}/goals.json)\n- remembered items: ${memory} (${leanDir(home)}/memory/notes.jsonl; lean_thread find <words>)${recent.length && !tight ? `\n- the user's last words: ${recent.length} messages in the old conversation (ask the user if a preference matters)` : ''}`,
+    `## Index (pull what you need; nothing here is loaded for you)\n- thread reports: ${unread} unread; lean_thread inbox (newest first, * = unread; text "#N" = one row in full, tN = one thread)\n- handoff notes: lean_thread inbox notes\n- goals: ${goalLines.length} set (lean_thread list shows them)\n- remembered items: ${memory} (lean_thread find <words>)${recent.length && !tight ? `\n- the user's last words: ${recent.length} messages in the old conversation (ask the user if a preference matters)` : ''}`,
     sidOk(sid) ? `<!-- lean-agent: written-by-session ${sid} -->` : '',
   ]
   return (core ? coreParts : parts).filter(Boolean).join('\n\n') + '\n'
@@ -500,7 +501,7 @@ export async function deskHandover(h: Host, tokens: number, recent: string[], si
   if (text.length <= HANDOVER_MAX_CHARS) return text
   const tail = WRITER.exec(text)?.[0] ?? '\n'
   const head = text.slice(0, text.length - tail.length)
-  return `${head.slice(0, HANDOVER_MAX_CHARS - tail.length - 200).trimEnd()}\n\n(cut: the rest is in ${deskState(await homeDir(h))}/inbox.jsonl)${tail.startsWith('\n') ? tail : `\n${tail}`}`
+  return `${head.slice(0, HANDOVER_MAX_CHARS - tail.length - 200).trimEnd()}\n\n(cut: the rest is in the inbox: lean_thread inbox unread)${tail.startsWith('\n') ? tail : `\n${tail}`}`
 }
 
 // `sid`: the writing desk session. Unknown, no writer is named (desk.json may still hold an older desk's id): any desk may then serve it.
@@ -536,7 +537,7 @@ export async function serveHandover(h: Host, sid = ''): Promise<string | null> {
     const drop = old.slice(0, Math.max(0, old.length - KEEP_READ_HANDOVERS)).filter(n => `${deskState(home)}/${n}` !== to)
     if (drop.length) await h.process.run(['rm', '-f', ...drop.map(n => `${deskState(home)}/${n}`)]).catch(() => undefined)
     servedText = body
-    return `a desk handover${written ? ` (written ${written})` : ''} from an earlier desk session is waiting in ${to}: read it now (goals, open threads, questions, approvals; disregard it if it is old news), then carry on`
+    return `a desk handover${written ? ` (written ${written})` : ''} from an earlier desk session is waiting in ${to}: Read it now with the Read tool, no shell command (goals, open threads, questions, approvals; disregard it if it is old news), then carry on`
   } catch {
     return null
   }

@@ -42,6 +42,23 @@
       ]
     },
     {
+      "id": "desk-no-prompt-for-own-state",
+      "title": "The desk looks at lean-agent's own state (inbox rows, handoff notes, reports) without a permission prompt",
+      "area": "desk",
+      "why": "Field 1.0.44: the handover pointed at inbox.jsonl, the desk ran tail and the app asked the user to allow a shell command. The desk's shell asks on purpose, so its own state comes from lean_thread inbox and Read, never a shell text.",
+      "owner": ["hooks/deskinbox.ts", "hooks/deskcompact.ts", "templates/front-desk.md", "docs/threads.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "deskinbox.test.ts", "name": "inbox on a canned inbox of 200 rows: the newest rows first, the unread ones marked, each text cut" },
+        { "kind": "spec", "file": "deskinbox.test.ts", "name": "inbox: unread only, one thread, one row in full, the cap, the notes, bad words" },
+        { "kind": "spec", "file": "deskinbox.test.ts", "name": "every text the mod hands the desk about its inbox and notes names the typed step, never a shell command or the file" },
+        { "kind": "spec", "file": "deskinbox.test.ts", "name": "the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule" },
+        { "kind": "spec", "file": "skills-contract.test.sh", "name": "skills-contract" },
+        { "kind": "spec", "file": "desknever.test.ts", "name": "every desk tool action that can be heavy starts a job or answers at once, in a big desk" },
+        { "kind": "selftest", "id": "desk-no-read-prompt" }
+      ]
+    },
+    {
       "id": "desk-restart-continue",
       "title": "Restart desk and the \".\" continue",
       "area": "desk",

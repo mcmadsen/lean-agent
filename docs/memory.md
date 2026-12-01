@@ -87,7 +87,9 @@ Everything here is done by script (the thread's or the desk's mod), never by a m
 - **Answers from the store.** `lean_thread find <words|PR|branch|project>` lists matching lines with thread id and source file.
   `lean_thread ask tN "<question>"` answers from the store by script when lines match, else starts a FRESH small session (haiku, low;
   config `ask.model`, `ask.effort`) with the handover and the question; the big old session is never resumed. `lean_thread report tN`
-  gives a script summary: state, sha, review verdict, open questions, counts and the path of the full text.
+  gives a script summary: state, sha, review verdict, open questions, counts and the path of the full text (or the `inbox` row that holds it).
+  `lean_thread inbox [tN] [n | unread | #N | notes]` is the desk's own look at its inbox rows (newest first, `*` = unread) and handoff notes
+  without a shell command, which would ask the user (see [threads.md](threads.md), "The desk looks at its own state without a prompt").
 - **Plan window.** Each session's mod snapshots the 5 hour and 7 day rate-limit windows to `desk/windows.json`. `lean_doctor stats` leads with
   `5h window: 78% used, resets 14:20 (in 1h 13m) | 7d: 41%` and the snapshot age. The desk notices at 80 % and 90 % (once per window) and
   names the working threads. Above `window.holdAbove` (config, default 85) the replies of `new` and `start` carry a warning; nothing is refused.

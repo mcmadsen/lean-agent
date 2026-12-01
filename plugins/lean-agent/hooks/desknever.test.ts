@@ -114,6 +114,10 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'restart-older' }, cls: 'report', max: { fsOps: 8 } },
   { tool: 'lean_doctor', input: { action: 'budget-reset' }, cls: 'report', max: { fsOps: 8 } },
   { tool: 'lean_doctor', input: { action: 'handover', name: 't1' }, cls: 'report', max: { processes: 12, fsOps: 80, lists: 8 } },
+  // 1.0.45 (deskinbox.ts): the desk's own look at its inbox and notes, a few file reads and no process of its own: `light` only because every desk lean_* tool call ends with the git-hooks
+  // refresh (register.tsx ensureGitHooksSoon: one chmod, at most once a minute), which is the tool wrapper's and not the step's
+  { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
+  { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },
   // 1.0.43 (desk-handlers-fast): a new thread and a grant's approval, in the big desk. What they still spend is the call's own child process (`claude --bg`, the forge request), awaited with the loop free:

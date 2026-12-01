@@ -133,7 +133,7 @@ export async function deskStartLines(h: Host, sid: string, o: { served: string |
   const out: string[] = []
   if (o.served) out.push(o.served)
   const auto = await takeAutoStart(h, sid)
-  if (auto) out.push(`this desk was started automatically at ${clockText(auto.at)} because ${auto.reason}; ${o.served ? 'the handover was read' : 'no handover was found (read desk/handover.md if it exists)'}`)
+  if (auto) out.push(`this desk was started automatically at ${clockText(auto.at)} because ${auto.reason}; ${o.served ? 'the handover was read' : 'no handover was found (Read desk/handover.md with the Read tool if it exists)'}`)
   const dig = o.served && o.body ? handoverDigest(o.body) : ''
   if (dig) out.push(dig)
   if (o.oldDesk) out.push(o.oldDesk)
