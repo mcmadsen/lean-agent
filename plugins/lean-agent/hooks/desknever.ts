@@ -35,6 +35,8 @@ import { notifyTick } from './notify'
 import { loadView, loadViewCached, resetViewCache } from './view'
 import { deskSweep } from './register'
 import { resetGitHooksSoon } from './githooks'
+import { approvalCount } from './revokeall'
+import { leanThread } from './threads'
 
 export type Cls = 'instant' | 'light' | 'job' | 'report'
 export const LIMITS: Record<Cls, { processes: number; fsOps: number; scans: number; lists: number; readBytes: number; timeoutMs: number }> = {
@@ -71,6 +73,7 @@ export async function bigWorld(fakeHost, folders = 2000, on: any = null) {
     h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `thread ${i}`, project: 'acme', state, sid: state === 'closed' ? '' : `sid-${i}`, created: NOW - 9e8, lastWake: NOW - 9e7, delivered: 0 }))
   }
   h.files.set(`${L}/ledger.jsonl`, '{"ts":1,"model":"haiku","in":1,"out":1}\n'.repeat(700_000)) // 27 MB
+  for (let i = 1; i <= 12; i++) h.files.set(`${L}/threads/t${i}/grants.json`, JSON.stringify({ pending: [{ call: 'c1', at: NOW - 60_000, mcp: ['tracker'] }], agents: {}, ended: {} })) // every open thread holds a worker grant (fix921: the approvals list reads them, the live threads only)
   await buildIndex(h.host) // (the live-thread index: threadidx.ts)
   return { h, now: NOW, root: '/plug', $: { plugin: { root: '/plug' }, ui: { notify() {}, toast() {}, status() {}, log() {} }, prompt: { submit: async () => undefined } } }
 }
@@ -95,7 +98,7 @@ export const ROWS = [
   { kind: 'timer', ms: 10_000, name: 'delivery sweep', cls: 'light', what: 'wake sweep, finish sweep, unread reports, the direct-send / unanswered-question watch', run: async (host, w) => { await deskSweep(w.$, host); await deliveryTick(host, { agents: ag(host), restart: noop }) } },
   { kind: 'timer', ms: 10_000, name: 'selftest start', cls: 'job', startsJob: true, what: 'is a selftest due (once per version)? then START the selftest job', run: async (host, w) => { resetSelftest(); if (await autoDue(host, { version: '1.0.41', sinceStartMs: 60 * 60_000, idle: true })) await askJob(host, { root: w.root, version: '1.0.41', kind: 'selftest', args: {}, key: 'auto', reuse: false }) } },
   { kind: 'timer', ms: 10_000, name: 'continue pending', cls: 'instant', what: 'a turn that ended with "next:" is continued by script', run: (host) => continueTick(host, { agents: ag(host), send: noop }) },
-  { kind: 'timer', ms: 5_000, name: 'held replies', cls: 'instant', what: 'a covered reply held for its window is sent', run: (host) => holdsTick(host, { run: async () => null, tell: async () => undefined }) },
+  { kind: 'timer', ms: 5_000, name: 'held replies', cls: 'instant', what: 'a covered reply held for its window is sent; each tick also hands the desk\'s outcome teller to deskactions (setOutcomeTeller: one assignment, no work: the thread is told the outcome of a released hold by its path row below)', run: (host) => holdsTick(host, { run: async () => null, tell: async () => undefined }) },
   { kind: 'timer', ms: 60_000, name: 'goal chaser', cls: 'instant', what: 'a goal untouched for an hour gets one status message', run: (host) => chase(host, noop) },
   { kind: 'timer', ms: 60_000, name: 'usage-limit resume', cls: 'light', what: 'a thread blocked by the usage limit is resumed after the reset', run: (host) => limitTick(host, { agents: ag(host), logs: async () => null, resume: noop }) },
   { kind: 'timer', ms: 30_000, name: 'desk compaction', cls: 'instant', what: 'the desk compacts itself over its context limit', run: (host) => deskTick(host, deskDeps) },
@@ -117,6 +120,8 @@ export const ROWS = [
   { kind: 'timer', ms: 5_000, name: 'pane refresh', cls: 'instant', what: 'ui.invalidate: the pane renders again (its own cost is the ui.render hook)', run: async () => undefined },
   { kind: 'timer', ms: 15_000, name: 'toasts', cls: 'light', what: 'toasts for what needs the user and for done reports (notify.ts)', run: (host) => notifyTick(host, () => undefined) },
   { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { fsOps: 600, lists: 10 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
+  { kind: 'view', ms: 0, name: 'pane approvals count', cls: 'light', max: { fsOps: 150, lists: 3 }, what: 'the count behind "Revoke all approvals (N)" and a thread card\'s button: one cached read of the live threads (threadidx.ts) and their grants, once per cold view build (revokeall.ts approvalCount); never a scan of the thread folders', run: async host => { await approvalCount(host) } },
+  { kind: 'path', ms: 0, name: 'outcome message', cls: 'light', what: 'the thread is told the outcome of a request a grant or a released hold sent (setOutcomeTeller): one internal message into its inbox, never a wake (the one process is the once-a-minute refresh of the git hooks every lean_thread call makes)', run: async (host, w) => { await leanThread(host, w.root, { action: 'send', tN: 't5', text: 'Request a1-1 (ado-pr-reply) was sent at 10:00:00 UTC: id 9', internal: true } as any) } },
   { kind: 'timer', ms: 60_000, name: 'heartbeat', cls: 'instant', what: 'the heartbeat file (one small atomic write at most every 30 s) so an idle desk shows as alive', unmeasured: 'needs the engine: heartbeat.test.ts' },
   { kind: 'timer', ms: 1_000, name: 'loop tick', cls: 'instant', what: 'measures the event loop (an arithmetic gap, no file, no process)', unmeasured: 'no host call at all: startup.test.ts' },
 ]

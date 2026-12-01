@@ -66,6 +66,15 @@ test('a healthy desk session: NO-CAUSE-FOUND, with the three things to try', () 
   expect(r.lines[0]).toContain('/lean-agent-setup')
 })
 
+test('the facts name the node the background jobs use: "node: v22.x", a flag note from 22.6 to 22.17, a too old node and a missing node say what to install; the verdict stays', () => {
+  const line = (cmds: World['cmds']) => diagnose(ctx(world({ cmds }))).lines.find(l => l.startsWith('node: '))
+  expect(line({ 'node --version': { code: 0, stdout: 'v22.23.4\n', stderr: '' } })).toBe('node: v22.23.4')
+  expect(line({ 'node --version': { code: 0, stdout: 'v22.9.0\n', stderr: '' } })).toContain('restart themselves with a flag')
+  expect(line({ 'node --version': { code: 0, stdout: 'v20.11.0\n', stderr: '' } })).toBe('node: v20.11.0 is too old for the background jobs (worktrees, cleanup, selftest): install Node 22.18 or newer')
+  expect(line({})).toBe('node: not found on the PATH: background jobs (worktrees, cleanup, selftest) need it: install Node 22.18 or newer')
+  expect(diagnose(ctx(world({ cmds: { 'node --version': { code: 0, stdout: 'v18.0.0', stderr: '' } } }))).decision.verdict).toBe('NO-CAUSE-FOUND') // (a fact line, not a cause)
+})
+
 test('OLD-DESK: the recorded old desk, found by the session id, says when it was replaced and where to continue', () => {
   const restartedAt = Date.parse('2026-11-30T09:41:00Z')
   const w = world({ files: { [`${HOME}/.lean-agent/desk/old-desk.json`]: JSON.stringify({ sid: SID, title: 'acme desk', restartedAt, closedAt: restartedAt + 60_000, how: 'stop' }), [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER }) } })

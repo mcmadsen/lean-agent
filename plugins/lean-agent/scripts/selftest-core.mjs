@@ -14,7 +14,7 @@ export const TOTAL_MS = 60_000
 export const PROBE_WAIT_MS = 5 * 60_000
 
 // Every check id (docs/selftest.md; plugins/lean-agent/selftest-ids.json / capabilities.json name them). thread-mcp has one item per probed server: thread-mcp:<name>.
-export const IDS = ['login', 'plugin', 'heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'thread-mcp', 'deliver', 'worktree-registry', 'memory', 'config', 'forge', 'message-state', 'disk', 'diagnose']
+export const IDS = ['login', 'plugin', 'heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'thread-mcp', 'deliver', 'worktree-registry', 'memory', 'config', 'forge', 'message-state', 'disk', 'diagnose', 'node-version']
 // the ones a terminal run cannot do (they need the running mod): shown as SKIP there
 export const MOD_ONLY = ['heartbeat', 'desk-tools', 'desk-baseline', 'pane', 'thread-env', 'thread-probe', 'deliver', 'worktree-registry', 'memory', 'config', 'message-state']
 
@@ -174,6 +174,23 @@ export async function diskCheck(ctx) {
   return pass(`${total}, limit ${warn > 0 ? `${warn} GB` : 'off'}${age >= 2 ? ` (measured ${age} days ago)` : ''}`)
 }
 
+// the `node` background jobs run (scripts/job.mjs: worktrees, cleanup, selftest, export) loads the mod's .ts files through node's type stripping: node 22.6 or newer (22.18+ needs no flag;
+// job.mjs adds the flag itself on 22.6 to 22.17). `node --version` is asked through the same PATH the job runner is started with.
+export const NODE_NEXT = 'install Node 22.18 or newer: background jobs (worktrees, cleanup, selftest) need it'
+export const nodeVersionOf = text => {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(one(text))
+  return m ? { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), text: `${m[1]}.${m[2]}.${m[3]}` } : null
+}
+export async function nodeVersionCheck(ctx) {
+  const r = await ctx.io.run(['node', '--version'], 5_000)
+  if (!r) return skip('node is not on the PATH, so the background jobs cannot start', NODE_NEXT, { label: 'node not found' })
+  const v = nodeVersionOf(r.stdout)
+  if (r.code !== 0 || !v) return fail(`node --version printed no version (exit ${r.code}): ${cut(r.stderr || r.stdout, 80)}`, NODE_NEXT, { label: 'node version unknown' })
+  if (v.major > 22 || (v.major === 22 && v.minor >= 18)) return pass(`node ${v.text}: background jobs run the mod's TypeScript without a flag`)
+  if (v.major === 22 && v.minor >= 6) return pass(`node ${v.text}: background jobs work (they restart themselves with a flag); 22.18 or newer needs none`)
+  return fail(`node ${v.text} is too old for the background jobs (they need 22.6 at least)`, NODE_NEXT, { label: `node ${v.text} too old` })
+}
+
 // scripts/diagnose.mjs: the first line is its verdict; NO-CAUSE-FOUND = healthy
 export async function diagnoseCheck(ctx) {
   const script = `${ctx.root}/scripts/diagnose.mjs`
@@ -192,6 +209,7 @@ export async function diagnoseCheck(ctx) {
 export const plainChecks = ctx => [
   { id: 'login', fn: () => loginCheck(ctx) },
   { id: 'plugin', fn: () => pluginCheck(ctx) },
+  { id: 'node-version', fn: () => nodeVersionCheck(ctx) },
   { id: 'forge', fn: () => forgeCheck(ctx) },
   { id: 'disk', fn: () => diskCheck(ctx) },
   { id: 'diagnose', fn: () => diagnoseCheck(ctx) },

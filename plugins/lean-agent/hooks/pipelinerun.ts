@@ -231,7 +231,7 @@ export function checkWorkflowRun(p: Params, params: Params): Out<{ plan: Plan }>
 }
 
 // ---- what a send answers ------------------------------------------------------------------------------------------------------------------
-// the result line of an Azure DevOps run: "run 47690 https://dev.azure.com/acme/Shop%20App/_build/results?buildId=47690" and the run id; null for any other write
+// the result line of an Azure DevOps run: "run 8123 https://dev.azure.com/acme/Shop%20App/_build/results?buildId=8123" and the run id; null for any other write
 export function runResult(planUrl: string, stdout: string): { text: string; id?: string } | null {
   const m = /^https:\/\/dev\.azure\.com\/([^/]+)\/([^/]+)\/_apis\/pipelines\/\d+\/runs\?/.exec(planUrl)
   if (!m) return null

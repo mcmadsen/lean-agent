@@ -6,6 +6,7 @@
 // A read that fails is never a guess: the answer says why it could not be read.
 import type { Host } from './state'
 import { readerOf } from './deskactions'
+import { pause } from './pause'
 import { identity, same, whoOf } from './owntask'
 import type { Who } from './owntask'
 
@@ -53,7 +54,8 @@ export async function creatorName(h: Host, t: PrTarget): Promise<string | null> 
   const key = t.forge === 'azure' ? `azure/${t.org}/${t.project}/${t.repo}#${t.pr}`.toLowerCase() : `github/${t.repo}#${t.pr}`.toLowerCase()
   const kept = names.get(key)
   if (kept) return kept
-  const bound: Promise<null> = h.clock.sleep ? h.clock.sleep(BOUND_MS).then(() => null, () => null) : new Promise<null>(() => undefined) // (a host without a real wait: the read's own timeout bounds it)
+  // the bound is a `sleep` process (pause.ts), never $.clock.sleep (the tool hook's own time is budgeted); a host that cannot run one: the read's own timeout bounds it
+  const bound: Promise<null> = pause(h, BOUND_MS).then(ok => (ok ? null : new Promise<null>(() => undefined)))
   const read = authorOf(h, t).then(a => ('name' in a ? a.name : null), () => null)
   const name = await Promise.race([read, bound])
   if (name) names.set(key, name)

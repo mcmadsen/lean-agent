@@ -5,7 +5,8 @@
 // What goes: written approvals, standing 24 h approvals (pane / dialog), thread status approvals, own-PR defaults, self-edit grants, the allow-mcp / allow-edit / allow-cmd grants
 // threads hold for workers, and the user-typed standing delivery rules (memory items: retired, kept as retired items). What stays: requests already sent; the rules the user wrote in
 // config.json (their file); a pending request is never dropped: one a revoked approval had approved or was holding goes back to "waiting for your Approve" and its thread is told once.
-import { homeDir, threadsDir } from './state'
+import { homeDir } from './state'
+import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { PLAIN_HINT, recentPrompts, seenSince } from './humanprompts'
 import { STANDING_TTL_MS, backToWaiting, logHistory, revokeGrant, rows, standingCover, standingView } from './deskactions'
@@ -87,8 +88,9 @@ export async function approvalEntries(h: Host): Promise<Entry[]> {
     for (const r of await ownRows(h)) if (r.state !== 'closed' && ownActive(rev, r.id, r.since)) out.push({ id: `own:${r.id}`, kind: 'own-PR default', thread: r.id, covers: `replies, comments, PR links and work item moves on PR ${r.pr}`, ts: r.since, source: 'the thread owns the PR (it opened it, or you passed it)', exp: null, cats: ['pr', 'workitem'], revocable: true })
   }
   for (const g of (await selfEditView(h)).grants) out.push({ id: g.id, kind: 'self-edit', thread: g.thread, covers: `its own edits in ${g.roots.join(', ')}`, ts: g.exp - SELF_EDIT_TTL_MS, source: g.by === 'words' ? `your typed words "${g.quote.slice(0, 50)}"` : g.by === 'pane' ? 'pane button' : "answer to the desk's question", exp: g.exp, cats: ['edit'], revocable: true })
-  const names = await (async () => { try { return (await h.fs.list(threadsDir(home))).map(e => e.name) } catch { return [] as string[] } })()
-  for (const t of names.filter(n => /^t\d{1,9}$/.test(n))) {
+  // the live threads only (threadidx.ts): a closed thread holds no grant, and the list must cost the same in a desk with 2000 thread folders (desknever.test.ts)
+  const names = await liveNames(h, home).catch(() => [] as { name: string }[])
+  for (const t of names.map(n => n.name).filter(n => /^t\d{1,9}$/.test(n))) {
     const rowsOf = await workerGrantRows(h, t).catch(() => [])
     for (const g of rowsOf) out.push({ id: `g:${t}:${g.at}`, kind: 'worker grant', thread: t, covers: g.list.join(', '), ts: g.at, source: "the thread's own Agent call (allow-* lines)", exp: g.at + g.ttl, cats: ['mcp'], revocable: true })
   }

@@ -19,7 +19,7 @@ SKIP forge: no project has a GitHub or Azure DevOps origin to check
 |---|---|
 | Type **run the selftest** in the desk (`lean_doctor selftest`) | Every check, at most 10 s per check and 60 s in all. Failures and skips are listed with their next step; `name: all` lists the passes too. |
 | By itself, once per version | The first desk start of a version that differs from `~/.lean-agent/selftest.json` waits 2 minutes and for an idle desk (never in a turn), then runs once. Config `selftest.auto` (default on). |
-| `node plugins/lean-agent/scripts/selftest.mjs` in a terminal | Only the checks that need no mod (login, plugin, forge, disk, diagnose). The others show as SKIP. It writes no file; `--json` prints the items. Exit code 1 when a check failed. |
+| `node plugins/lean-agent/scripts/selftest.mjs` in a terminal | Only the checks that need no mod (login, plugin, node-version, forge, disk, diagnose). The others show as SKIP. It writes no file; `--json` prints the items. Exit code 1 when a check failed. |
 | `lean_doctor check` | One row: `ok selftest: 14 ok`, `FIX selftest: ... 1 fail (...)`, or the grey note `selftest not run for 1.0.40: type "run the selftest"`. It only reads `selftest.json`. |
 
 Never from the pane's refresh and never from a hook on the hot path. A failure is **one** desk notice at the next turn and a Health FIX row; nothing is blocked.
@@ -32,6 +32,7 @@ The result is `~/.lean-agent/selftest.json`: `version`, `ts`, `items` (id, PASS 
 |---|---|---|
 | `login` | `claude auth status` says logged in | Threads cannot call the model. Run `claude auth login` in a terminal. |
 | `plugin` | lean-agent is installed, enabled, and the installed version equals the running code | The update is installed but an old mod is running (Restart desk), or the plugin is switched off. |
+| `node-version` | `node --version` (the `node` the [background jobs](jobs.md) start through the PATH) is 22.6 or newer. 22.18 and newer run the mod's TypeScript with no flag; 22.6 to 22.17 work because the job script restarts itself with `--experimental-strip-types` | Worktree analysis, cleanup, the selftest and the feedback export cannot run. **Install Node 22.18 or newer.** SKIP with the same step when `node` is not found. `lean_doctor check` shows the same row, `node scripts/diagnose.mjs` the line `node: v22.x` |
 | `heartbeat` | The hooks module of this session wrote a heartbeat in the last 3 minutes | The mod unloaded or hangs: `node scripts/diagnose.mjs` names the cause. |
 | `desk-tools` | Every desk tool (`lean_thread`, `lean_doctor`, `lean_script`, `lean_config`, `lean_memory`) was registered in this session | Tools are missing in this desk: start a new desk session; see [desk-tools-missing.md](desk-tools-missing.md). |
 | `desk-baseline` | The desk folder's settings keep Edit / Write / NotebookEdit denied (and Bash asking) even without the plugin | `lean_doctor fix` writes it. |

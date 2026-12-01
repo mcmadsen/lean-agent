@@ -2,6 +2,7 @@
 // conversion of the old state. Every step is idempotent; `migrate` writes ~/.lean-agent/migrated-1.0.json last.
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
 import { liveNames } from './threadidx'
+import { NODE_NEXT, nodeVersionOf } from '../scripts/selftest-core.mjs'
 import type { Host } from './state'
 import { trustFolder } from './threads'
 import { withFolderLock } from './folderlock'
@@ -176,6 +177,11 @@ export async function check(h: Host, root: string, o: { heavy?: boolean } = {}):
   const row = (ok: boolean, what: string) => out.push(`${ok ? 'ok  ' : 'FIX '} ${what}`)
   const v = await run(h, ['claude', '--version'])
   row(v.ok, v.ok ? `claude ${v.out}` : 'claude is not on PATH')
+  // 1.0.41: the background jobs (worktrees, cleanup, selftest, export) run the mod's .ts through node's type stripping: node 22.6 or newer (selftest id node-version, the diagnose script's "node:" line)
+  const nv = await run(h, ['node', '--version'])
+  const nver = nv.ok ? nodeVersionOf(nv.out) : null
+  if (nver && (nver.major > 22 || (nver.major === 22 && nver.minor >= 6))) out.push(`ok   node ${nver.text} (background jobs: worktrees, cleanup, selftest)${nver.major === 22 && nver.minor < 18 ? '; Node 22.18 or newer needs no flag' : ''}`)
+  else row(false, nver ? `node ${nver.text} is too old (22.6 at least): ${NODE_NEXT}` : `node is not found on PATH: ${NODE_NEXT}`)
   if (running.version) {
     const inst = await installedVersion(h, root)
     if (inst && compareVersions(inst, running.version) > 0) row(false, skewText(running.version, inst))

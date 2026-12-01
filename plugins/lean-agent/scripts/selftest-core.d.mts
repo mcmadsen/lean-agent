@@ -28,4 +28,7 @@ export function pluginCheck(ctx: Ctx): Promise<Out>
 export function forgeCheck(ctx: Ctx): Promise<Out>
 export function diskCheck(ctx: Ctx): Promise<Out>
 export function diagnoseCheck(ctx: Ctx): Promise<Out>
+export const NODE_NEXT: string
+export function nodeVersionOf(text: unknown): { major: number; minor: number; patch: number; text: string } | null
+export function nodeVersionCheck(ctx: Ctx): Promise<Out>
 export const plainChecks: (ctx: Ctx) => { id: string; fn: () => Promise<Out> }[]

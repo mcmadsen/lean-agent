@@ -465,7 +465,7 @@ test('no network and no posting: the only processes are claude --version, uname 
   await run(h, { notes: 'hello' })
   const used = new Set(h.calls.map(c => c.argv[0]))
   for (const bad of ['gh', 'curl', 'wget', 'git', 'ssh', 'nc', 'open']) expect(used.has(bad), bad).toBe(false)
-  expect([...used].every(c => ['claude', 'uname', 'mkdir', 'mv', 'rm', 'tee', 'sleep'].includes(c!))).toBe(true)
+  expect([...used].every(c => ['claude', 'uname', 'mkdir', 'mv', 'rm', 'tee', 'sleep', 'node'].includes(c!))).toBe(true)
   // (the doctor check the export runs lists live sessions for 1.0.6's model check: local, read-only)
   expect(h.calls.filter(c => c.argv[0] === 'claude').every(c => c.argv[1] === '--version' || (c.argv[1] === 'agents' && c.argv.includes('--json')))).toBe(true)
 })

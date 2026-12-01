@@ -172,6 +172,11 @@ export function collect(ctx) {
   }
   f.login = login
 
+  // node: the `node` the background jobs (scripts/job.mjs) are started with needs type stripping: 22.6 or newer (22.18+ without a flag)
+  const nr = io.run(['node', '--version'])
+  const nm = nr && nr.code === 0 ? /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(nr.stdout).trim()) : null
+  f.node = !nr ? { state: 'missing', text: '' } : nm ? { state: Number(nm[1]) > 22 || (Number(nm[1]) === 22 && Number(nm[2]) >= 6) ? 'ok' : 'old', text: `v${nm[1]}.${nm[2]}.${nm[3]}`, flag: Number(nm[1]) === 22 && Number(nm[2]) < 18 } : { state: 'unknown', text: firstLine(nr.stderr || nr.stdout) || `exit ${nr.code}` }
+
   // the plugin: installed version and enabled / disabled (claude plugin list --json; else the registry and settings files)
   const plugin = { source: 'none', installed: null, version: '', enabled: null, expected: '', disabledBy: [] }
   plugin.expected = (() => {
@@ -349,6 +354,16 @@ export function render(f, d) {
   )
   if (f.plugin.version && f.plugin.expected && !f.rootInCache && compareVersions(f.plugin.version, f.plugin.expected) !== 0) out.push(`note this copy of the check (${f.plugin.expected}) is not in the plugin cache (a dev copy?): its version is not compared with the installed ${f.plugin.version}`)
   out.push(`login: ${f.login.state === 'unknown' ? `unknown: ${f.login.text}` : f.login.text}`)
+  const nd = f.node ?? { state: 'unknown', text: '' }
+  out.push(
+    nd.state === 'ok'
+      ? `node: ${nd.text}${nd.flag ? ' (background jobs restart themselves with a flag; node 22.18 or newer needs none)' : ''}`
+      : nd.state === 'old'
+        ? `node: ${nd.text} is too old for the background jobs (worktrees, cleanup, selftest): install Node 22.18 or newer`
+        : nd.state === 'missing'
+          ? 'node: not found on the PATH: background jobs (worktrees, cleanup, selftest) need it: install Node 22.18 or newer'
+          : `node: unknown (${nd.text}): background jobs need Node 22.6 or newer`,
+  )
   const p = f.plugin
   out.push(
     `plugin: ${p.installed === null ? `could not be read (${p.source})` : p.installed ? `lean-agent ${p.version || '(version unknown)'} installed, ${p.enabled === false ? `DISABLED${p.disabledBy.length ? ` by ${p.disabledBy.join(', ')} settings` : ''}` : p.enabled ? 'enabled' : 'enabled state unknown'}` : 'lean-agent is not in the registry (a dev copy loaded by folder?)'} (from ${p.source}); this copy of the check is ${p.expected || 'of unknown version'}`,

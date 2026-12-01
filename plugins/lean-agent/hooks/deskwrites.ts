@@ -17,6 +17,7 @@
 //     call creates or extends one. Revoking only takes power away.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
+import { liveNames } from './threadidx'
 import { macOf } from './reviews'
 import { parseOrigin } from './prhost'
 import type { PrHost } from './prhost'
@@ -54,7 +55,7 @@ async function markOwnRevoked(h: Host, who: string[], at: number): Promise<void>
 // the open threads that own a PR (thread.json `pr`)
 export async function ownRows(h: Host): Promise<{ id: string; pr: number; since: number; state: string }[]> {
   const dir = threadsDir(await homeDir(h))
-  const names = await h.fs.list(dir).then(l => l.map(e => e.name), () => [] as string[])
+  const names = await liveNames(h, await homeDir(h)).then(l => l.map(e => e.name), () => [] as string[]) // (1.0.41: the live threads of the index, never every folder: the pane counts approvals on each refresh)
   const out: { id: string; pr: number; since: number; state: string }[] = []
   for (const n of names) {
     const t = threadOk(n) ? await readJson<{ pr?: { id?: unknown; since?: unknown }; state?: unknown } | null>(h, `${dir}/${n}/thread.json`, null).catch(() => null) : null
@@ -67,6 +68,10 @@ const ownThreadsOf = async (h: Host, nums: string[]): Promise<string[]> => (awai
 export async function revokeOwn(h: Host, by: { thread?: string; all?: boolean }, who: string): Promise<number> {
   const now = await h.clock.now()
   const threads = by.all ? await ownThreads(h) : by.thread ? (await ownThreads(h)).filter(t => t === by.thread) : []
+  if (by.all && !threads.length) {
+    await markOwnRevoked(h, ['*'], now) // (1.0.41: ownRows walks the live threads only: "revoke all" still covers a closed thread that owns a PR and is reopened later)
+    return 0
+  }
   if (!threads.length) return 0
   await markOwnRevoked(h, by.all ? ['*'] : threads, now)
   for (const t of threads) await logHistory(h, t, { kind: 'own-pr-revoked', by: who })

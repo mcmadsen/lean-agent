@@ -1597,6 +1597,25 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "bgjob.test.ts",
         "name": "with 44 worktrees: one process (the detached script) starts and the call answers at once"
+      },
+      {
+        "kind": "selftest",
+        "id": "node-version"
+      },
+      {
+        "kind": "spec",
+        "file": "selftest.test.ts",
+        "name": "(q) node-version"
+      },
+      {
+        "kind": "spec",
+        "file": "doctor.test.ts",
+        "name": "check: a node row"
+      },
+      {
+        "kind": "spec",
+        "file": "diagnose.test.ts",
+        "name": "the facts name the node the background jobs use"
       }
     ]
   },

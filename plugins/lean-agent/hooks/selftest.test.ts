@@ -4,7 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { IDS, MOD_ONLY, bounded, counts, parseProbeReport, renderItems, runChecks, summaryLine } from '../scripts/selftest-core.mjs'
 import type { Item } from '../scripts/selftest-core.mjs'
-import { diagnoseCheck, diskCheck, forgeCheck, loginCheck, pluginCheck } from '../scripts/selftest-core.mjs'
+import { diagnoseCheck, diskCheck, forgeCheck, loginCheck, nodeVersionCheck, pluginCheck } from '../scripts/selftest-core.mjs'
 import {
   PROBE_TITLE, autoDue, baselineCheck, configCheck, deliverCheck, deskToolsCheck, heartbeatCheck, ioOf, judgeProbe, memoryCheck, paneCheck, pollProbe, probeBrief, probeServers,
   envLeaks, readResult, resetSelftest, runSelftest, selftestRow, threadEnvCheck, worktreeCheck,
@@ -228,6 +228,33 @@ test('(o) disk: PASS under worktrees.warnGB, FAIL over it (labelled), SKIP when 
   h.files.set(`${L}/config.json`, JSON.stringify({ worktrees: { warnGB: 4 } }))
   expect(await diskCheck(ctx(h))).toMatchObject({ status: 'FAIL', label: 'disk 5 GB over 4' })
   expect(h.calls.some(c => c.argv[0] === 'du')).toBe(false)
+})
+
+test('(q) node-version: PASS from 22.6 (22.18 and newer need no flag), FAIL below with the install step, SKIP when node is not found with the same step', async () => {
+  const h = setup()
+  const NEXT = 'install Node 22.18 or newer: background jobs (worktrees, cleanup, selftest) need it'
+  const say = (stdout: string, exitCode = 0) => (h.exec.handler = a => (a[0] === 'node' ? { exitCode, stdout, stderr: '' } : { exitCode: 127, stdout: '' }))
+  say('v22.23.4\n')
+  expect(await nodeVersionCheck(ctx(h))).toMatchObject({ status: 'PASS', reason: expect.stringContaining('node 22.23.4') })
+  say('v24.1.0\n')
+  expect((await nodeVersionCheck(ctx(h))).status).toBe('PASS')
+  say('v22.18.0\n')
+  expect((await nodeVersionCheck(ctx(h))).status).toBe('PASS')
+  say('v22.6.0\n')
+  const flag = await nodeVersionCheck(ctx(h))
+  expect(flag.status).toBe('PASS')
+  expect(flag.reason).toContain('restart themselves with a flag')
+  say('v22.5.1\n')
+  expect(await nodeVersionCheck(ctx(h))).toMatchObject({ status: 'FAIL', next: NEXT, label: 'node 22.5.1 too old' })
+  say('v20.11.0\n')
+  expect(await nodeVersionCheck(ctx(h))).toMatchObject({ status: 'FAIL', next: NEXT })
+  say('not a version', 0)
+  expect(await nodeVersionCheck(ctx(h))).toMatchObject({ status: 'FAIL', next: NEXT })
+  h.exec.handler = () => ({ exitCode: 127, stdout: '', stderr: 'not found' }) // (the fake's "not installed" answer is a missing program: null)
+  const none = await nodeVersionCheck({ ...ctx(h), io: { ...ctx(h).io, run: async () => null } })
+  expect(none).toMatchObject({ status: 'SKIP', next: NEXT })
+  expect(h.calls.filter(c => c.argv[0] === 'node').every(c => c.argv.join(' ') === 'node --version')).toBe(true) // (the one program it starts, with no script)
+  expect(IDS).toContain('node-version')
 })
 
 test('(p) diagnose: NO-CAUSE-FOUND passes, any other verdict fails with it, MOD-BUSY is a SKIP, no script is a SKIP', async () => {

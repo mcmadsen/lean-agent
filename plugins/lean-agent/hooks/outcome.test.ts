@@ -140,7 +140,7 @@ test('a kind without an id says "sent: ok"; a comment keeps its id and url; the 
   expect(await actionListText(s.host)).toContain('executed: sent at')
   expect(await actionListText(s.host)).toContain('· sent: ok')
   expect(s.told).toEqual([])
-  expect(resultOfSend('ado-pr-reply', 'id 9 https://dev.azure.com/x')).toBe('id 9 https://dev.azure.com/x')
+  expect(resultOfSend('ado-pr-reply', 'id 9 https://dev.azure.com/acme/x')).toBe('id 9 https://dev.azure.com/acme/x')
   expect(resultOfSend('ado-workitem-create', 'id 4210')).toBe('created WI 4210')
   expect(resultOfSend('gh-issue-create', 'https://github.com/acme/shop-api/issues/5')).toBe('created issue https://github.com/acme/shop-api/issues/5')
 })

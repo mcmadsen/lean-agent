@@ -734,7 +734,11 @@
         { "kind": "spec", "file": "desknever.test.ts", "name": "every timer stays inside its declared cost class in a big desk" },
         { "kind": "spec", "file": "desknever.test.ts", "name": "every desk tool action that can be heavy starts a job or answers at once" },
         { "kind": "spec", "file": "desknever.test.ts", "name": "the table lists every timer the desk registers" },
-        { "kind": "spec", "file": "bgjob.test.ts", "name": "with 44 worktrees: one process (the detached script) starts and the call answers at once" }
+        { "kind": "spec", "file": "bgjob.test.ts", "name": "with 44 worktrees: one process (the detached script) starts and the call answers at once" },
+        { "kind": "selftest", "id": "node-version" },
+        { "kind": "spec", "file": "selftest.test.ts", "name": "(q) node-version" },
+        { "kind": "spec", "file": "doctor.test.ts", "name": "check: a node row" },
+        { "kind": "spec", "file": "diagnose.test.ts", "name": "the facts name the node the background jobs use" }
       ]
     },
     {

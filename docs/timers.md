@@ -39,7 +39,7 @@ Measured in the big desk, one steady-state run (file operations, with the thread
 | 0 | 10 s | delivery sweep | light | 115 | wake sweep, finish sweep, unread reports, the direct-send / unanswered-question watch |
 | 1 | 10 s | selftest start | job | 5 | is a selftest due (once per version)? then START the selftest job. The probe thread's answer is read by the JOB, not by a timer |
 | 2 | 10 s | continue pending | instant | 47 | a turn that ended with "next:" is continued by script |
-| 3 | 5 s | held replies | instant | 0 | a covered reply held for its window is sent |
+| 3 | 5 s | held replies | instant | 0 | a covered reply held for its window is sent. Each tick also hands the desk's outcome teller to `deskactions.ts` (`setOutcomeTeller`: one assignment, no work); what it does when a released hold has been sent is the "outcome message" below |
 | 4 | 60 s | goal chaser | instant | 6 | a goal untouched for an hour gets one status message |
 | 5 | 60 s | usage-limit resume | light | 32 | a thread blocked by the usage limit is resumed after the reset |
 | 6 | 30 s | desk compaction | instant | 2 | the desk compacts itself over its context limit |
@@ -63,6 +63,13 @@ Measured in the big desk, one steady-state run (file operations, with the thread
 | 24 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
 | 25 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it) |
 
+Two paths that are not timers of their own but run inside them, each with a row in `desknever.ts`:
+
+| Path | Class | File ops | What it does |
+|---|---|---|---|
+| pane approvals count | light | 40 | the number behind "Revoke all approvals (N)" and a thread card's button: the approvals list (`revokeall.ts`) over the LIVE threads of the index and their grants, built once per cold view build (at most every 8 s), never a scan of the folders. 1.0.41 first listed every folder (2471 operations in the big desk): it now reads `threads-live.json` |
+| outcome message | light | 48 | the thread is told what a sent request did (id, link, status): one internal message into its inbox (a closed thread is not reopened). Called by the hold timer (a released hold), by an Approve and by the pane; the one process is the once-a-minute git hook refresh every `lean_thread` call makes |
+
 The model rows of `lean_doctor check` / `stats` and the stale-session row read the live threads and the newest 60 closed ones, not every folder, and the "N closed" count of `lean_thread list` is the index's (a drift is healed by its 6-hour rebuild).
 
 A thread session has its own two: the status line every 5 s (reads the thread's own files) and the heartbeat. They are not part of the desk's table.
@@ -79,7 +86,7 @@ A thread session has its own two: the status line every 5 s (reads the thread's 
 ## The pane's view (the `ui.render` hook)
 
 The pane refreshes every 5 s. The 5 s timer's refresh reuses a view under 8 s old (`loadViewCached`); a mount, a pressed button or a resize builds it now: the live threads, the newest 40 closed ones and a closed one that still has an
-unread message. Cold build in the big desk: 446 file operations, no scan, one `claude agents` (cached 10 s), the same with 200 folders (class `light`, ceiling 600 operations and 10 listings).
+unread message. Cold build in the big desk: 486 file operations (40 of them the approvals count, below), no scan, one `claude agents` (cached 10 s), the same with 200 folders (class `light`, ceiling 600 operations and 10 listings).
 
 ## Tool actions
 
@@ -92,7 +99,9 @@ unread message. Cold build in the big desk: 446 file operations, no scan, one `c
 | `lean_doctor stats` | report | 2300 file operations (reads the usage rollup, the ledger tail and the threads that have usage) |
 | `lean_doctor` mcp, context, overhead, window, memory, refusals, mcp-env, dismiss-old-desk, restart-older, budget-reset, handover | report | a few dozen file operations at most |
 | `lean_thread list` | report | the live threads (`closed` and `all` list every folder: the user's own ask) |
-| `lean_thread projects`, `action-list` | report | under 100 file operations |
+| `lean_thread projects` | report | under 100 file operations |
+| `lean_thread action-list` | report | 130 file operations: it ends with the list of every approval (one `grants.json` read per live thread, never a folder scan) |
+| `lean_thread revoke-all` | report | without the user's typed order it only lists and refuses (130 file operations); with the order it takes every approval back, a write per grant (173 file operations in the big desk, 12 live threads each holding a worker grant; ceiling 300). The pane's "Revoke all approvals" press is the same code |
 
 ## Adding a timer or a tool action
 

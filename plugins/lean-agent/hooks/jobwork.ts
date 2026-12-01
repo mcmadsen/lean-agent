@@ -12,6 +12,7 @@ import type { Env as SelftestEnv } from './selftest'
 import { exportFeedback } from './feedbackexport'
 import { GIT_MS } from './heavy'
 import { buildIndex } from './threadidx'
+import { pause } from './pause'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
 
 export type WorkCtx = { progress: (done: number, total: number, label?: string) => Promise<void>; partial: (line: string) => Promise<void> }
@@ -82,11 +83,11 @@ export const selftestWork: Work = async (h, ctx, args) => {
     await ctx.progress(1, 2, 'waiting for the probe thread')
     const until = (await h.clock.now()) + PROBE_WAIT_MS + 60_000
     while ((await h.clock.now()) < until) {
-      await (h.clock.sleep ? h.clock.sleep(5_000) : Promise.resolve())
+      const waited = await pause(h, 5_000) // a `sleep` process (pause.ts): the one way the mod waits; a host that cannot run one polls once and stops
       const p = await pollProbe(h, full)
       if (p.notice) notice = p.notice
       if (p.done) break
-      if (!h.clock.sleep) break
+      if (!waited) break
     }
   }
   const final = (await readResult(h)) ?? r.result

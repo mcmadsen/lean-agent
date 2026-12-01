@@ -1,4 +1,4 @@
 {
   "_": "The ids of the runtime selftest's checks (docs/selftest.md). plugins/lean-agent/capabilities.json names them in its checks of kind selftest; thread-mcp has one item per probed server (thread-mcp:<name>). `node scripts/selftest.mjs --check-ids` compares this list with scripts/selftest-core.mjs.",
-  "ids": ["login", "plugin", "heartbeat", "desk-tools", "desk-baseline", "pane", "thread-env", "thread-probe", "thread-mcp", "deliver", "worktree-registry", "memory", "config", "forge", "message-state", "disk", "diagnose"]
+  "ids": ["login", "plugin", "heartbeat", "desk-tools", "desk-baseline", "pane", "thread-env", "thread-probe", "thread-mcp", "deliver", "worktree-registry", "memory", "config", "forge", "message-state", "disk", "diagnose", "node-version"]
 }

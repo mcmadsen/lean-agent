@@ -417,7 +417,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
       return skip(`probe thread ${s.id} started (haiku, low${servers.length ? `, asked about ${servers.join(', ')}` : ''}${ping.ok ? '' : `; the ping failed: ${ping.text.slice(0, 60)}`}): its answer comes in about a minute and these rows update`, 'lean_doctor check shows the finished selftest')
     }
     const checks: { id: string; fn: () => Promise<Out> | Out; ms?: number }[] = [
-      ...plain.filter(c => ['login', 'plugin'].includes(c.id)),
+      ...plain.filter(c => ['login', 'plugin', 'node-version'].includes(c.id)),
       { id: 'heartbeat', fn: () => heartbeatCheck(h, env) },
       { id: 'desk-tools', fn: () => deskToolsCheck(env) },
       { id: 'desk-baseline', fn: () => baselineCheck(h) },

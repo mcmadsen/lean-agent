@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.0.41
+
+### Fixed: the desk never slows down
+
+- Field report on 1.0.40: "a lean-agent hook ran for 927 s", 369 slow hooks in one session. Cause: `show the worktrees` (and prune, cleanup, the selftest, the feedback export, the space cache refresh, the orphan analysis) ran the whole git / `du` work inside ONE tool call, and the desk's 5 to 60 s timers each listed every thread folder and read every `thread.json` (2.1 s a tick with hundreds of folders). Now each heavy step is a **background job**: a detached, low-priority node process (`scripts/job.mjs`, one at a time, ends itself after `jobs.maxMinutes`, default 15) that writes `~/.lean-agent/jobs/<id>.json` (progress, partial results, result, error). The desk call answers at once ("started j1: 44 worktrees, about 2 min; ask: show job j1"), the pane's Health shows "job j1 worktrees: 18 of 44", the desk gets one notice when it finishes, and `lean_doctor job [name]` shows the jobs. A job runs the mod's own analysis code through node's type stripping (node 22.18 or newer; 22.6 and up with a flag it adds itself) and keeps working if the mod unloads. See `docs/jobs.md`.
+- Timers are cheap. They walk `threads-live.json` (the open and parked threads and the newest closed ones; `save()` keeps it current, a background job builds it and rebuilds it every 6 hours) instead of every folder; the first-turn watch has its own small index; the pane's view is built at most every 8 s and `claude agents` is listed once per 10 s for all timers together; the daily cleanup pass is a job, not a pass inside its 10-minute timer. In a desk with 2000 thread folders `lean_doctor check` went from 10568 file operations and 5 directory scans to 823 and none, `fix` from 20448 operations and about 2000 process spawns to 837 and 50, `lean_thread list` from 2992 to 1008.
+- MOD-SLOW names the culprit: the slow-hook record names what ran ("lean_doctor worktrees", "timer 10s #10 = first-turn watch"), `diagnose.mjs` prints the top steps by longest and by total time and gives the next step for each ("ask the desk 'show the worktrees' ... then 'show job'").
+- `lean_doctor check` no longer runs git or `du` over the worktrees: its worktree rows come from the last analysis job. The stale-entry look of `fix` and `lean_worktree list` has an overall deadline (`heavy.deadlineSeconds`, default 20).
+- New capability `desk-never-slow` (`must`). `docs/timers.md` lists every timer, hook and tool action with a cost class (instant, light, job, report); `hooks/desknever.test.ts` runs each in a desk with 44 worktrees, 2000 thread folders and a 27 MB ledger and fails when one exceeds its class or costs more with 2000 folders than with 200. The pane's "Revoke all approvals" count, the outcome message and `revoke-all` have rows too.
+- `docs/desk-tools-missing.md` has read-only terminal commands to look at the worktrees without the mod. New settings `jobs.maxMinutes`, `heavy.deadlineSeconds`.
+
+### Fixed: what threads are told
+
+- A thread is told the outcome of every remote write that is sent. A request a grant or your written instruction sent at once used to give the thread only "sent under your instruction ...", never the id or url, so it asked 21 minutes later and could request the create again. Now the reply of its own `lean_report` carries `Outcome: Request a1-2 (ado-workitem-create) was sent at 12:31:04 UTC: created WI 4210 https://...`; a send the desk makes (an Approve, Send now, a hold that ended, the own-PR default) reaches the thread as one internal message (never reopens a closed thread). A failed send names the status and the first 200 characters of the service's message.
+- `lean_thread action-list` shows each executed request's result, and the pane's "sent" lines carry it.
+- A create whose title is the title of one the same thread made in the last 24 h is refused with the first one's id and url; "create another" in the chat lifts it once.
+
+### Added: approvals (revoke all, votes on someone else's PR)
+
+- One list and one order for everything that lets something happen without a question. `lean_thread action-list` ends with the list (written approvals, standing 24 h approvals, thread status approvals, own-PR defaults, self-edit grants, the allow-mcp / allow-edit / allow-cmd grants a thread holds for its workers, your standing delivery rules, the `actions.standing` rules of your config). `lean_thread revoke-all` takes every revocable entry back in one call, only on your own typed order ("revoke all approvals", "stop all writes", `/lean-agent:revoke all`; "of t5", "for work items" narrow it). A request already sent stays sent; a pending one that depended on a revoked approval goes back to "waiting for your Approve" and its thread is told once. The Health card has "Revoke all approvals (N)" and a thread's card "Revoke this thread's approvals (N)".
+- An approve vote on someone else's pull request is no longer refused as "no approve vote on your own PR". The mod now asks the forge who created the PR (Azure DevOps `createdBy` against the token's identity, GitHub `pulls/<n>` user against `gh api user`): a PR created by someone else is a pending request you confirm (`ado-pr-vote`, `gh-pr-review`); your own PR is still never approved, with a correct sentence; a creator that cannot be read refuses with the next step (`az login` / `gh auth login`). The start reply of a review thread says "reviews PR 4321 (created by <name>)", not "owns".
+
+### Fixed: CI (lean_run ci waits; queue a pipeline run)
+
+- `lean_run {ci}` waits again. On 1.0.40 any `waitMinutes` above 0 (the default is 10) failed with "the hook outran its budget": the engine counts a `$.clock.sleep` as the hook's own time and a process in flight as free. The wait between polls is now a `sleep` process (`hooks/pause.ts`) and no `clock.sleep` is left in the hooks (a guard in `skills-contract.test.sh` keeps it so). One call waits at most 9 minutes (a longer ask is capped and says "call again").
+- Queue a pipeline run: `ado-pipeline-run` and `gh-workflow-run` (typed desk actions, `docs/actions.md`). A thread no longer asks you to type `az pipelines run`: it sends a request, the card shows every value, you Approve, the result is "run 8123 <url>" (or "dispatched; find the run with lean_run ci"). Names are resolved by one bounded read; a variable or input named like a secret is refused; a run is never covered by a grant or a standing approval; the same run again within five minutes is refused. `lean_run {ci: {..., id}}` takes the run id of that result.
+
+### Changed: small items
+
+- The selftest and `lean_doctor check` check the node the background jobs use (selftest id `node-version`): pass from 22.6 (22.18 needs no flag), fail with "install Node 22.18 or newer: background jobs (worktrees, cleanup, selftest) need it", skip when node is not found. `diagnose.mjs` prints "node: v22.x".
+- The error row for a hook timeout names the event and says "the engine's time budget for this hook" instead of "(1000 ms)", which was the catch handler's grace, not the budget the hook outran.
+- New capabilities (55 to 61): `review-vote-on-others-pr`, `desk-never-slow`, `ci-wait`, `pipeline-run-action`, `remote-write-outcome-to-thread`, `revoke-all-approvals`.
+
+### Not tested live
+
+- The background jobs were not run on a real desk with 44 worktrees here (the specs run them in a counting fake and the job script on a temp home); the pipeline and workflow requests were not sent to a real Azure DevOps or GitHub; the creator reading was not run against a real forge.
+
 ## 1.0.40
 
 ### Added

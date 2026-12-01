@@ -123,7 +123,9 @@ export async function runHooked(env: BoundaryEnv, event: string, $: any, e: any,
 
 export async function runCaught(env: BoundaryEnv, event: string, $: any, e: any, next: any, onFail?: () => any): Promise<any> {
   const f = next?.error
-  const message = f?.kind === 'timeout' ? `the hook outran its budget (${Number(f.budget) || 0} ms)${f.message ? `: ${String(f.message).slice(0, 100)}` : ''}` : String(f?.message ?? 'the hook failed')
+  // 1.0.41: a timeout names the EVENT and the engine's time budget for the hook, in words. `next.error.budget` is the catch handler's grace (1000 ms), not the budget the hook outran
+  // (10 s per dispatch, 20 minutes for a tool hook), and the engine's HookFailure carries no other number: printing one would be made up, so none is
+  const message = f?.kind === 'timeout' ? `the ${event} hook outran the engine's time budget for this hook${f.message ? `: ${String(f.message).slice(0, 100)}` : ''}` : String(f?.message ?? 'the hook failed')
   // (the handler runs under a short grace (next.error.budget): it answers at once; what only the engine saw is written without waiting for the disk)
   if (f?.kind === 'timeout' || String(f?.message ?? '') !== lastRecorded) later(recordMod(hostOf($), { kind: 'error', sid: env.sid(), event, message, version: env.version }))
   lastRecorded = ''

@@ -61,6 +61,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       const a = c === 'mv' ? rest.filter(y => !y.startsWith('-')) : rest
       if (c === 'mv') { const s = files.get(a[0]); if (s === undefined) { const ks = [...files.keys()].filter(k => k.startsWith(a[0] + '/')); if (!ks.length) return { exitCode: 1, stdout: '', stderr: 'no such file' }; for (const k of ks) { files.set(a[1] + k.slice(a[0].length), files.get(k)!); files.delete(k) } return ok() } files.set(a[1], s); files.delete(a[0]); return ok() }
       if (c === 'sh' && rest[0] === '-c' && !exec.handler) return ok() // the detached start of a background job (bgjob-core.mjs startArgv): the call is recorded, nothing runs (a spec runs the job's work itself: jobfake.ts doJob)
+      if (c === 'node' && a[0] === '--version' && !exec.handler) return ok('v22.23.4\n') // the node the background jobs use (the doctor row and the selftest check ask; a spec with its own exec handler answers it itself)
       if (c === 'rm') { for (const x of a.filter(y => !y.startsWith('-'))) for (const k of [...files.keys()]) if (k === x || k.startsWith(x + '/')) files.delete(k); return ok() }
       if (c === 'cp' && !exec.handler) { // (a spec with its own exec handler answers cp itself) cp -n SRC DEST: never overwrites (silently skips); a folder in noWrite answers EACCES like a read-only one
         const x = a.filter(y => !y.startsWith('-'))

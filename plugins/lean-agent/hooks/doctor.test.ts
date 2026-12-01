@@ -107,6 +107,20 @@ test('fix is repeatable and never overwrites an unparsable ~/.claude.json', asyn
   expect(h.calls.filter(c => c.argv[1] === 'bootstrap').length).toBe(1)
 })
 
+test('check: a node row (the background jobs need node 22.6 or newer): ok with the version, FIX with the install step when it is too old or not found', async () => {
+  const h = fakeHost(null)
+  h.claude.handler = () => ({ exitCode: 0, stdout: '2.1.327' })
+  const row = async () => (await check(h.host, '/plug')).find(l => /node /.test(l) && !/claude/.test(l)) ?? ''
+  h.exec.handler = a => (a[0] === 'node' ? { exitCode: 0, stdout: 'v22.23.4\n' } : { exitCode: 127, stdout: '' })
+  expect(await row()).toBe('ok   node 22.23.4 (background jobs: worktrees, cleanup, selftest)')
+  h.exec.handler = a => (a[0] === 'node' ? { exitCode: 0, stdout: 'v22.7.0\n' } : { exitCode: 127, stdout: '' })
+  expect(await row()).toContain('ok   node 22.7.0')
+  h.exec.handler = a => (a[0] === 'node' ? { exitCode: 0, stdout: 'v20.11.0\n' } : { exitCode: 127, stdout: '' })
+  expect(await row()).toBe('FIX  node 20.11.0 is too old (22.6 at least): install Node 22.18 or newer: background jobs (worktrees, cleanup, selftest) need it')
+  h.exec.handler = () => ({ exitCode: 127, stdout: '' })
+  expect(await row()).toBe('FIX  node is not found on PATH: install Node 22.18 or newer: background jobs (worktrees, cleanup, selftest) need it')
+})
+
 test('check reports what to fix and the last opener line', async () => {
   const h = fakeHost(null)
   h.files.set('/plug/opener/open-desk.sh', 'x')

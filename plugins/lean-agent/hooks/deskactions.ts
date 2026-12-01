@@ -1507,7 +1507,7 @@ async function send(h: Host, plan: Plan): Promise<Sent> {
     }
     return UNKNOWN_EXIT.has(r.exitCode) ? { ok: false, unknown: true, text: `the connection broke after the request may have been sent (${why}): outcome unknown, check the target before asking again` } : { ok: false, text: `Azure DevOps refused or could not be reached: ${why}` }
   }
-  const run = runResult(plan.url, r.stdout) // ado-pipeline-run: "run 47690 <web url>" (pipelinerun.ts)
+  const run = runResult(plan.url, r.stdout) // ado-pipeline-run: "run 8123 <web url>" (pipelinerun.ts)
   if (run) return { ok: true, text: scrub(run.text), ...(run.id ? { id: run.id } : {}) }
   return { ok: true, text: scrub(resultOf(r.stdout, 'url')), id: idIn(r.stdout) }
 }

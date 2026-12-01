@@ -114,7 +114,10 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'handover', name: 't1' }, cls: 'report', max: { processes: 12, fsOps: 80, lists: 8 } },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },
-  { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 80, lists: 2 } },
+  { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } }, // (1.0.41: ends with the approvals list, one grants.json read per LIVE thread; never a scan of the folders)
+  // 1.0.41 (revokeall.ts): without the user's typed order it only lists; with one it takes every approval back (a write per grant). Last: it empties the grants the rows above read.
+  { tool: 'lean_thread', input: { action: 'revoke-all' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } },
+  { tool: 'lean_thread', input: { action: 'revoke-all (ordered)' }, cls: 'report', max: { processes: 3, fsOps: 300, lists: 3 }, call: async $ => { await $.prompt.submit({ text: 'revoke all approvals', origin: { kind: 'composer' } } as any); return $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'revoke-all' } as any) } },
 ]
 
 function counted(on: any, ops: Ops, big: { maxRead: number }) {

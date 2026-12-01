@@ -104,11 +104,11 @@ test('the wait is over: "still running after N min", no error, the run named', a
 })
 
 test('the wait is a sleep process with a timeout above the sleep; one call waits at most 9 minutes and says "call again"', async () => {
-  const s = setup({ 'runs show --id 47690': [ok(run(47690, 'inProgress'))] })
-  const r = await runCi(s.host, { ...ADO, id: 47690, waitMinutes: 30 })
+  const s = setup({ 'runs show --id 8123': [ok(run(8123, 'inProgress'))] })
+  const r = await runCi(s.host, { ...ADO, id: 8123, waitMinutes: 30 })
   expect(r.timedOut).toBe(true)
   expect(r.failed).toBe(false)
-  expect(r.text.split('\n')[0]).toBe('build 47690 still inProgress after 9 min (asked to wait 30; one call waits at most 9): call again')
+  expect(r.text.split('\n')[0]).toBe('build 8123 still inProgress after 9 min (asked to wait 30; one call waits at most 9): call again')
   for (const c of s.sleeps()) {
     expect(c.argv).toEqual(['sleep', '45'])
     expect(c.timeoutMs!).toBeGreaterThan(45_000)
@@ -126,11 +126,11 @@ test('the wait is a sleep process with a timeout above the sleep; one call waits
   expect(fr.text).toContain('build 8 still inProgress')
 })
 
-test('the build a run action named: ci {build: 47690} is the same as id, never together with id or ids', async () => {
-  const s = setup({ 'runs show --id 47690': [ok(run(47690, 'completed', 'succeeded'))] })
-  const r = await runCi(s.host, { ...ADO, build: 47690 })
-  expect(s.calls()).toEqual([['az', 'pipelines', 'runs', 'show', '--id', '47690', ...WHERE]])
-  expect(r.text).toContain('47690: completed / succeeded')
+test('the build a run action named: ci {build: 8123} is the same as id, never together with id or ids', async () => {
+  const s = setup({ 'runs show --id 8123': [ok(run(8123, 'completed', 'succeeded'))] })
+  const r = await runCi(s.host, { ...ADO, build: 8123 })
+  expect(s.calls()).toEqual([['az', 'pipelines', 'runs', 'show', '--id', '8123', ...WHERE]])
+  expect(r.text).toContain('8123: completed / succeeded')
   await expect(runCi(s.host, { ...ADO, build: 1, id: 2 })).rejects.toThrow('not two of them')
   await expect(runCi(s.host, { ...ADO, build: 'x' })).rejects.toThrow()
 })
