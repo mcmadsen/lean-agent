@@ -15,7 +15,9 @@ import { forgeReadOk, forgeReadRefusal, forgeTempOk, isForgeFetch } from './forg
 import { WHY_SONNET, jobOf } from './jobs'
 import { haikuRecord } from './workerruns'
 import { selfEditRoots } from './selfedit'
-import { mcpDecision, isMcpTool, deskMcpRefusal } from './mcpgrant'
+import { mcpDecision, isMcpTool, isWriteTool, deskMcpRefusal } from './mcpgrant'
+import { mcpUserWrite } from './mcpwrite'
+import { noteGuardRefusal } from './guardrefusal'
 import { isOwn, serverOf } from './profile'
 import { connectorsAmong, connectorsOffText, readConnectors } from './connectorrec'
 import type { Host } from './state'
@@ -1169,7 +1171,13 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
   const edits = e.tool === 'Edit' || e.tool === 'Write' || e.tool === 'NotebookEdit'
   if (e.tool === 'AskUserQuestion') return 'lean-agent: a subagent never asks the user; report the question to the thread'
   // MCP is opt-in per job: a lean-agent subagent reaches a server only when the brief says `allow-mcp: <server>` (read-only tools)
-  if (isMcpTool(e.tool) && !isOwn(serverOf(e.tool)) && (t === 'unresolved' || LEAN_TYPE.test(t))) return mcpDecision(await grantFor($, ctx), e.tool)
+  // 1.0.45: a WRITE tool is also let through by the user's own signed grant for this thread and server (mcpwrite.ts, the desk's allow-mcp-write); a brief alone never does
+  if (isMcpTool(e.tool) && !isOwn(serverOf(e.tool)) && (t === 'unresolved' || LEAN_TYPE.test(t))) {
+    const user = ctx.role.kind === 'thread' && isWriteTool(e.tool) ? await mcpUserWrite($, ctx.role.id, e.tool).catch(() => null) : null
+    const why = mcpDecision(await grantFor($, ctx), e.tool, user)
+    if (why && ctx.role.kind === 'thread' && isWriteTool(e.tool) && /allow-mcp-write/.test(why)) await noteGuardRefusal($, ctx.role.id, { code: 'mcp-write', tool: e.tool, text: why }).catch(() => undefined) // (the blocked report names the guard, not the classifier: denial.ts)
+    return why
+  }
   const wideReader = /^(reader-|explorer$|reviewer$)/.test(ownName(t) ?? '') // (the reviewer has the readers' shell rule since 1.0.22; the auditor stays on the read-only list)
   if (e.tool === 'Bash' && (isWorker(t) || wideReader)) {
     const c = String(e.command ?? '')

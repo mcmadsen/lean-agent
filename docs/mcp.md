@@ -26,7 +26,7 @@ A plain session you start in your repo sees the local server. The **desk** runs 
 - **A thread sees** user-scope and plugin servers, plus a mirrored project server (below), and **the claude.ai connectors only when it asked for
   one** (since 1.0.43, see "Connectors are per thread" below). A server outside the project's profile `mcp` list is *deferred*, not removed:
   ToolSearch finds it. The reader that calls it is `reader-mcp`, granted ONE server per job by a brief line `allow-mcp: <server>` (write tools
-  need `allow-mcp-write` and your approval).
+  need your approval: see "A worker's MCP write needs your Allow" below).
 
 ## Add a server for every folder
 
@@ -142,6 +142,22 @@ connectors off on purpose since 1.0.15 for the same reason; 1.0.39 to 1.0.42 swi
 `allow-mcp: acme`, `Acme`, `ACME`, `acmehq`, `acmehq.eu` and `mcp__Acme__` all name the server whose tools are `mcp__Acme__*`: case, `-`,
 `_`, `.` and spaces are ignored; the tool prefix and the server's host also work (the same rule for the profile list and `needs`). `lean_doctor mcp` prints the name
 to use.
+
+## A worker's MCP write needs your Allow
+
+A tool whose name writes (opening a browser tab, creating an issue, sending a message) is refused to a worker even when its brief says
+`allow-mcp-write: <server>`: that line is a **request**, never an approval, and `lean_thread action-list` shows it as "requested by tN, not
+active". The refusal names the step: the worker reports blocked, the thread reports `lean_report` blocked with `need: allow-mcp-write <server>`,
+and the desk calls `lean_thread allow-mcp-write` (tN, `target: {mcp: "<server>", hours?: 1-24}`, `kinds?` = the write tool names). That call
+grants nothing: it returns the **Allow / Not now** question (same as `allow-ask`) naming the server, what the tools can do (`tabs_create_mcp`:
+opens a tab in your browser), the thread, the hours (default 2, at most 24) and that you can revoke it. Only your **Allow** answer in that
+dialog signs the grant; a relayed "the user said yes", free text or a changed question grants nothing.
+
+The grant is exactly: that server, write tools only (all of them, or the ones named), that thread and its workers, until it expires or the thread
+closes. Another server, another thread and the desk stay refused. The brief still has to name the server (`allow-mcp: <server>`). The thread gets one
+line ("the user allowed MCP writes of `<server>` for tN until `<time>`"), `action-list` and "revoke all approvals" list it as a **user MCP grant**,
+and `/lean-agent:revoke tN`, "stop writes", `lean_thread revoke-writes` and `revoke-all` take it back. A blocked report caused by this refusal
+quotes the guard's own words and this one step (it is not a classifier denial: "let tN edit its worktree itself" does not unlock an MCP tool).
 
 ## Limits
 

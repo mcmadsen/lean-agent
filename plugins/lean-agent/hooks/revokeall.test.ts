@@ -6,6 +6,7 @@ relaxOwnTaskForSpecs() // these specs test the approvals, not whose task it is (
 import { addActionRequest, answerAction, listActions, resetActions, setOutcomeTeller } from './deskactions'
 import { allowWrites, resetWrites } from './deskwrites'
 import { grantByHuman, resetSelfEdit, selfEditView } from './selfedit'
+import { askMcpWrite, bindMcpAnswers, resetMcpWrite } from './mcpwrite'
 import { captureTyped } from './memorycapture'
 import { deliverRules } from './deliverrule'
 import { readItems } from './memory'
@@ -30,6 +31,7 @@ function setup(o: { hold?: number } = {}) {
   resetActions()
   resetWrites()
   resetSelfEdit()
+  resetMcpWrite()
   setOutcomeTeller(null)
   h.clock.t = 1_000_000
   const th = (id: string, extra: Record<string, unknown> = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0, ...extra }))
@@ -87,7 +89,11 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   const s = setup()
   await allKinds(s)
   s.th('t7', { pr: PR_OWN }) // (the own-PR default: t7 owns PR 4321)
+  // 1.0.45: the user's MCP write approval (mcpwrite.ts): signed by the user's Allow answer, listed as a USER grant (the worker grant above stays apart)
+  const ask = (await askMcpWrite(s.host, 't5', { mcp: 'acme-browser' })).ask!
+  expect(await bindMcpAnswers(s.host, [{ question: ask.question, options: ask.options }], { [ask.question]: 'Allow' })).toEqual([expect.stringContaining('the user allowed MCP writes of acme-browser for t5')])
   const es = await approvalEntries(s.host)
+  expect(es.filter(e => e.kind === 'user MCP grant')[0]).toMatchObject({ thread: 't5', cats: ['mcp'], revocable: true, source: "answer to the desk's question" })
   expect([...new Set(es.map(e => e.kind))].sort()).toEqual([...KINDS].sort())
   const by = (k: string) => es.filter(e => e.kind === k)
   expect(by('written approval')[0]).toMatchObject({ thread: 't5', revocable: true, cats: ['pr'] })

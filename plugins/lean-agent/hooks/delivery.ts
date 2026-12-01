@@ -520,7 +520,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       // a classifier / rule denial has no permission prompt (denial.ts): the mod rewrites the thread's "press Open" into what is true and drops the approval
       const truth = !action && !standing && str(i.state) === 'blocked' ? await blockedTruth(h, id, str(i.text), approval0).catch(() => null) : null
       const approval = truth ? truth.approval : approval0
-      const rText = standing ? `${str(i.text)}\n(${standing})` : truth?.category ? truth.text : str(i.text)
+      const rText = standing ? `${str(i.text)}\n(${standing})` : truth?.category || truth?.guard ? truth.text : str(i.text) // (1.0.45: truth.guard = lean-agent's own guard refused the worker: its wording and step, denial.ts)
       const rState = standing || action ? 'working' : str(i.state) || 'working' // (a request waiting for the user is no "blocked": the thread goes on with what does not need it)
       const rec = { ts, from: id, kind: 'report', text: rText, state: rState, ...(i.superseded === true ? { superseded: true } : {}), ...(approval ? { approval } : {}), ...(action ? { action } : {}) } satisfies DeskRec
       // 1.0.35 (repeatreport.ts): the same "still waiting" report as the previous one is recorded and not forwarded to the desk again

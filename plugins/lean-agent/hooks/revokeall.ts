@@ -12,14 +12,17 @@ import { PLAIN_HINT, recentPrompts, seenSince } from './humanprompts'
 import { STANDING_TTL_MS, backToWaiting, logHistory, revokeGrant, rows, standingCover, standingView } from './deskactions'
 import { WRITES_TTL_MS, coverStillHolds, ownActive, ownRevoked, ownRows, revokeOwn, revokeWrites, writesView } from './deskwrites'
 import { SELF_EDIT_TTL_MS, revokeSelfEdit, selfEditView } from './selfedit'
+import { mcpWriteView, revokeMcpWrite } from './mcpwrite'
+import { sameServer } from './mcpgrant'
+import { nameMatches } from './profile'
 import { deliverRules, ruleLine } from './deliverrule'
 import { readItems, retireItem } from './memory'
 import { revokeWorkerGrants, workerGrantRows } from './guard'
 import { cancelHeld, holdsView } from './sendhold'
 import { ownConfig, ownCovers } from './ownpr'
 
-export type Kind = 'written approval' | 'standing 24 h approval' | 'status approval' | 'own-PR default' | 'self-edit' | 'worker grant' | 'delivery rule' | 'config rule'
-export const KINDS: Kind[] = ['written approval', 'standing 24 h approval', 'status approval', 'own-PR default', 'self-edit', 'worker grant', 'delivery rule', 'config rule']
+export type Kind = 'written approval' | 'standing 24 h approval' | 'status approval' | 'own-PR default' | 'self-edit' | 'user MCP grant' | 'worker grant' | 'delivery rule' | 'config rule'
+export const KINDS: Kind[] = ['written approval', 'standing 24 h approval', 'status approval', 'own-PR default', 'self-edit', 'user MCP grant', 'worker grant', 'delivery rule', 'config rule']
 export type Cat = 'pr' | 'workitem' | 'deliver' | 'edit' | 'mcp'
 export type Entry = { id: string; kind: Kind; thread: string; covers: string; ts: number; source: string; exp: number | null; cats: Cat[]; revocable: boolean }
 export type Scope = { thread?: string; cat?: Cat; label: string }
@@ -88,11 +91,17 @@ export async function approvalEntries(h: Host): Promise<Entry[]> {
     for (const r of await ownRows(h)) if (r.state !== 'closed' && ownActive(rev, r.id, r.since)) out.push({ id: `own:${r.id}`, kind: 'own-PR default', thread: r.id, covers: `replies, comments, PR links and work item moves on PR ${r.pr}`, ts: r.since, source: 'the thread owns the PR (it opened it, or you passed it)', exp: null, cats: ['pr', 'workitem'], revocable: true })
   }
   for (const g of (await selfEditView(h)).grants) out.push({ id: g.id, kind: 'self-edit', thread: g.thread, covers: `its own edits in ${g.roots.join(', ')}`, ts: g.exp - SELF_EDIT_TTL_MS, source: g.by === 'words' ? `your typed words "${g.quote.slice(0, 50)}"` : g.by === 'pane' ? 'pane button' : "answer to the desk's question", exp: g.exp, cats: ['edit'], revocable: true })
+  // 1.0.45: an MCP write the USER allowed through the desk's question (mcpwrite.ts): a grant of its own, signed, with its server, tools and expiry
+  for (const g of (await mcpWriteView(h)).grants) out.push({ id: g.id, kind: 'user MCP grant', thread: g.thread, covers: `MCP writes of ${g.server} (${g.tools.length ? g.tools.join(', ') : 'every write tool'}) for ${g.thread} and its workers`, ts: g.ts, source: "answer to the desk's question", exp: g.exp, cats: ['mcp'], revocable: true })
   // the live threads only (threadidx.ts): a closed thread holds no grant, and the list must cost the same in a desk with 2000 thread folders (desknever.test.ts)
   const names = await liveNames(h, home).catch(() => [] as { name: string }[])
   for (const t of names.map(n => n.name).filter(n => /^t\d{1,9}$/.test(n))) {
     const rowsOf = await workerGrantRows(h, t).catch(() => [])
-    for (const g of rowsOf) out.push({ id: `g:${t}:${g.at}`, kind: 'worker grant', thread: t, covers: g.list.join(', '), ts: g.at, source: "the thread's own Agent call (allow-* lines)", exp: g.at + g.ttl, cats: ['mcp'], revocable: true })
+    // an `allow-mcp-write` line of a brief is a REQUEST: the guard does not honour it alone, so it is no active grant (requestedMcpWrites lists it apart)
+    for (const g of rowsOf) {
+      const active = g.list.filter(x => !x.startsWith('allow-mcp-write '))
+      if (active.length) out.push({ id: `g:${t}:${g.at}`, kind: 'worker grant', thread: t, covers: active.join(', '), ts: g.at, source: "the thread's own Agent call (allow-* lines)", exp: g.at + g.ttl, cats: ['mcp'], revocable: true })
+    }
   }
   const items = await readItems(h, home).catch(() => [])
   for (const r of await deliverRules(h, home)) out.push({ id: r.id, kind: 'delivery rule', thread: r.scope === 'desk' || r.scope === 'global' ? r.scope : r.scope.replace(/^thread:/, ''), covers: ruleLine(r), ts: items.find(i => i.id === r.id)?.created ?? 0, source: 'your /lean-agent:remember (typed)', exp: null, cats: ['deliver'], revocable: true })
@@ -120,6 +129,27 @@ export function approvalsText(all: Entry[], head = true): string {
   if (all.length > shown) lines.push(`... ${all.length - shown} more`)
   return `${head ? `everything that lets something happen without a question (${all.length}; the user types "revoke all approvals", then lean_thread revoke-all takes it all back):\n` : ''}${lines.join('\n')}`
 }
+// the `allow-mcp-write: <server>` lines of the briefs a thread gave its workers (still inside their TTL): REQUESTS, not approvals (the guard does not honour them alone),
+// unless the user has since allowed that server for that thread through the desk (then the user's grant above is the active one)
+export async function requestedMcpWrites(h: Host): Promise<string[]> {
+  const home = await homeDir(h)
+  const user = (await mcpWriteView(h)).grants
+  const out: string[] = []
+  const names = await liveNames(h, home).catch(() => [] as { name: string }[])
+  for (const t of names.map(n => n.name).filter(n => /^t\d{1,9}$/.test(n))) {
+    const asked = new Set<string>()
+    for (const g of await workerGrantRows(h, t).catch(() => [])) for (const x of g.list) if (x.startsWith('allow-mcp-write ')) asked.add(x.slice('allow-mcp-write '.length))
+    for (const s of asked) {
+      if (user.some(u => u.thread === t && (sameServer(u.server, s) || nameMatches(s, u.server)))) continue // (display only: the brief's tolerant name)
+      out.push(`  ${t} · allow-mcp-write ${s} · requested by ${t}, not active: needs the user's approval (desk: allow-mcp-write ${t}, target {mcp: "${s}"}, asked with Allow / Not now)`)
+    }
+  }
+  return out
+}
+export async function requestedMcpText(h: Host): Promise<string> {
+  const l = await requestedMcpWrites(h)
+  return l.length ? `\nMCP writes requested in worker briefs (no approval: the guard still refuses them until the user allows them):\n${l.join('\n')}` : ''
+}
 export async function approvalCount(h: Host): Promise<number> {
   return (await approvalEntries(h).catch(() => [])).filter(e => e.revocable).length
 }
@@ -139,6 +169,7 @@ export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: To
     else if (e.kind === 'status approval') ok = (await revokeGrant(h, e.id, who)).ok
     else if (e.kind === 'own-PR default') ok = (await revokeOwn(h, { thread: e.thread }, who)) > 0
     else if (e.kind === 'self-edit') ok = (await revokeSelfEdit(h, { id: e.id }, who)).ok
+    else if (e.kind === 'user MCP grant') ok = (await revokeMcpWrite(h, { id: e.id }, who)).ok
     else if (e.kind === 'worker grant') ok = (await revokeWorkerGrants(h, e.thread)) > 0
     else if (e.kind === 'delivery rule') ok = (await retireItem(h, home, e.id, { role: 'desk' }).catch(() => ({ ok: false }))).ok
     if (ok) done.push(e)
