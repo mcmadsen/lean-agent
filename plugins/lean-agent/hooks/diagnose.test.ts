@@ -2,7 +2,7 @@
 // its own next step, and only NOT-DESK-FOLDER may say "start a NEW session". Plus the old desk through the hooks of a live session: it keeps its
 // desk tools and every prompt gets the one "replaced" line.
 import { expect, test } from 'claude-code/testing'
-import { VERDICTS, collect, decide, diagnose, hhmm, render } from '../scripts/diagnose-core.mjs'
+import { VERDICTS, collect, decide, diagnose, hhmm, render, stamp } from '../scripts/diagnose-core.mjs'
 import type { Ctx, Io, RunResult, Verdict } from '../scripts/diagnose-core.mjs'
 import { retiredLine } from './deskauto'
 import { fakeHost } from './fake'
@@ -295,9 +295,12 @@ test('MOD-NEVER-LOADED: no heartbeat file for this session, the plugin installed
 test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session: count, last time, event, message, /reload-plugins --force and the log file to send; another session\'s errors are none of its business', () => {
   const log = errLine(SID, 'turn.start', 'x is not a function', NOW - 48 * 60_000) + errLine(SID, 'ui.render', 'Cannot read properties of undefined', NOW - 5 * 60_000) + errLine(OTHER, 'prompt.submit', 'elsewhere')
   const line = first(world({ files: { [LOGF]: log } }))
-  expect(line).toBe(`MOD-CRASHED: the mod threw 2 errors in this session; the last at ${hhmm(NOW - 5 * 60_000)} in ui.render: Cannot read properties of undefined. Next: type /reload-plugins --force in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`)
+  expect(line).toBe(`MOD-CRASHED: the mod threw 2 errors in this session in the last 60 min; the last at ${hhmm(NOW - 5 * 60_000)} in ui.render: Cannot read properties of undefined. Next: type /reload-plugins --force in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`)
   expect(first(world({ files: { [LOGF]: errLine(OTHER, 'turn.start', 'elsewhere') } }))).toMatch(/^NO-CAUSE-FOUND/)
-  expect(first(world({ files: { [HB]: beatFile(NOW - 60_000, { errors: 3, lastError: 'tool.call: boom' }) } }), INSIDE)).toMatch(/^MOD-CRASHED: the mod threw 3 errors in this session; the last: tool\.call: boom/)
+  // (1.0.43) the heartbeat's own count has no time of any record: it is named, never a verdict (the log's records carry the time)
+  const beatOnly = diagnose(ctx(world({ files: { [HB]: beatFile(NOW - 60_000, { errors: 3, lastError: 'tool.call: boom' }) } }), INSIDE))
+  expect(beatOnly.lines[0]).toMatch(/^NO-CAUSE-FOUND/)
+  expect(beatOnly.lines.join('\n')).toContain("history: 3 more in the heartbeat's own count (no time to judge them by): not counted")
   expect(first(world({ files: { [LOGF]: errLine(SID, 'x', 'y') + 'not json\n' } }))).toMatch(/^MOD-CRASHED: the mod threw 1 error in/)
   // before MOD-UNLOADED, after the login and the plugin
   expect(first(world({ files: { [LOGF]: log, [HB]: beatFile(NOW - 60 * 60_000) } }), INSIDE)).toMatch(/^MOD-CRASHED/)
@@ -310,21 +313,65 @@ test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session:
 
 test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran long (a test run) and a tool call do not count (a desk tool from 10 s does); errors beat it', () => {
   const slow = slowLine(SID, 'prompt.submit', 14_000)
-  expect(first(world({ files: { [LOGF]: slow } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 14 s: prompt\.submit\. 1 slow step in this session; the worst: prompt\.submit 14 s at /)
+  expect(first(world({ files: { [LOGF]: slow } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 14 s: prompt\.submit\. 1 slow step in this session \(last 60 min\); the worst: prompt\.submit 14 s at /)
   expect(first(world({ files: { [LOGF]: slow } }))).toContain('type /reload-plugins --force in this session')
   expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(5) } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 3 s: turn\.complete\. 5 slow steps/)
   expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(4) } }))).toMatch(/^NO-CAUSE-FOUND/)
   expect(first(world({ files: { [LOGF]: JSON.stringify({ ts: NOW, kind: 'slow', sid: SID, event: 'tool.call:lean_run', tool: 'lean_run', ms: 40_000 }) + '\n' + slowLine(SID, 'tool.call:Bash', 90_000) } }))).toMatch(/^NO-CAUSE-FOUND/)
   expect(first(world({ files: { [LOGF]: slow + errLine(SID, 'a', 'b') } }))).toMatch(/^MOD-CRASHED/)
-  expect(first(world({ files: { [HB]: beatFile(NOW - 30_000, { slow: { n: 2, maxMs: 12_000, last: 'turn.start 12 s' } }) } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 12 s/)
+  // (1.0.43) the heartbeat's own slow count has no time of any record: named in the history line, never a verdict
+  const beatOnly = diagnose(ctx(world({ files: { [HB]: beatFile(NOW - 30_000, { slow: { n: 2, maxMs: 12_000, last: 'turn.start 12 s' } }) } })))
+  expect(beatOnly.lines[0]).toMatch(/^NO-CAUSE-FOUND/)
+  expect(beatOnly.lines.join('\n')).toContain("history: 2 more in the heartbeat's own count (no time to judge them by): not counted")
+})
+
+// 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest): the 14 slow records of the 1.0.40 timers kept the verdict long after 1.0.41 fixed them. Only THIS session's records of the last 60
+// minutes count; older ones are one history line and never a verdict. The same rule for errors and for the start's busy step / event-loop gap.
+const OLD_TIMER = (ts: number) => JSON.stringify({ ts, kind: 'slow', sid: SID, event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch', ms: 10_000, version: '1.0.40' }) + '\n'
+test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give NO-CAUSE-FOUND and ONE history line naming the culprit; current ones give MOD-SLOW naming the culprits', () => {
+  const before = NOW - 61 * 60_000
+  const old = OLD_TIMER(before).repeat(14)
+  const r = diagnose(ctx(world({ files: { [LOGF]: old } })))
+  expect(r.decision.verdict).toBe('NO-CAUSE-FOUND')
+  expect(r.lines[0]).toContain(`(older records of this session do not count, only the last 60 min: 14 slow hooks before ${stamp(NOW - 60 * 60_000)}, last: timer 10s #10 (first-turn watch): not counted; the worst of them: timer 10s #10 (first-turn watch) 14 x 10 s, all older than the window)`)
+  const hist = r.lines.filter(l => l.startsWith('history: '))
+  expect(hist).toEqual([`history: 14 slow hooks before ${stamp(NOW - 60 * 60_000)}, last: timer 10s #10 (first-turn watch): not counted`])
+  expect(r.lines.find(l => l.startsWith('counted: '))).toBe(`counted: this session's records since ${stamp(NOW - 60 * 60_000)} (the last 60 min): 0 errors, 0 slow hooks`)
+  // the same records inside the window are the verdict, with the culprit named
+  const now = diagnose(ctx(world({ files: { [LOGF]: OLD_TIMER(NOW - 59 * 60_000).repeat(14) } })))
+  expect(now.decision.verdict).toBe('MOD-SLOW')
+  expect(now.lines[0]).toMatch(/^MOD-SLOW: a lean-agent step ran for 10 s: timer 10s #10 \(first-turn watch\)\. 14 slow steps in this session \(last 60 min\); the worst: timer 10s #10 \(first-turn watch\) 14 x 10 s/)
+  expect(now.lines.filter(l => l.startsWith('history: '))).toEqual([])
+  // old and current together: the verdict counts the current ones only, the old ones are the history line
+  const both = diagnose(ctx(world({ files: { [LOGF]: old + OLD_TIMER(NOW - 60_000).repeat(5) } })))
+  expect(both.decision.verdict).toBe('MOD-SLOW')
+  expect(both.lines[0]).toContain('5 slow steps in this session (last 60 min)')
+  expect(both.lines.find(l => l.startsWith('history: '))).toContain('14 slow hooks before')
+  // another session's records are neither counted nor in the history; a record without a time is old
+  expect(diagnose(ctx(world({ files: { [LOGF]: OLD_TIMER(NOW - 60_000).replace(SID, OTHER).repeat(9) } }))).lines.filter(l => l.startsWith('history: '))).toEqual([])
+  expect(first(world({ files: { [LOGF]: JSON.stringify({ kind: 'slow', sid: SID, event: 'turn.start', ms: 30_000 }) + '\n' } }))).toMatch(/^NO-CAUSE-FOUND.*1 slow hook before/)
+  // errors too: an old error is history, a recent one is MOD-CRASHED
+  expect(first(world({ files: { [LOGF]: errLine(SID, 'ui.render', 'boom', before) } }))).toMatch(/^NO-CAUSE-FOUND.*1 error before .*, last: ui\.render: not counted/)
+  expect(first(world({ files: { [LOGF]: errLine(SID, 'ui.render', 'boom', before) + errLine(SID, 'turn.start', 'again', NOW - 60_000) } }))).toMatch(/^MOD-CRASHED: the mod threw 1 error in this session in the last 60 min/)
+  // the window edge: exactly 60 minutes old still counts
+  expect(first(world({ files: { [LOGF]: OLD_TIMER(NOW - 60 * 60_000) } }))).toMatch(/^MOD-SLOW/)
+})
+
+test('MOD-BUSY follows the same window: a start step or an event-loop gap older than 60 minutes is not a verdict', () => {
+  const STARTUP = `${HOME}/.lean-agent/logs/startup.json`
+  const file = (o: Record<string, unknown>) => JSON.stringify({ sessions: [{ sid: SID, at: NOW - 40 * 60_000, phases: {}, maxLoopGapMs: 0, maxLoopGapAt: 0, worktrees: 1, heartbeat: NOW - 60_000, ...o }] })
+  expect(first(world({ files: { [STARTUP]: file({ maxLoopGapMs: 51_000, maxLoopGapAt: NOW - 30 * 60_000 }) } }))).toMatch(/^MOD-BUSY/)
+  expect(first(world({ files: { [STARTUP]: file({ maxLoopGapMs: 51_000, maxLoopGapAt: NOW - 90 * 60_000 }) } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [STARTUP]: file({ at: NOW - 2 * 3_600_000, phases: { 'session.start': 20_000 } }) } }))).toMatch(/^NO-CAUSE-FOUND/)
+  expect(first(world({ files: { [STARTUP]: file({ phases: { 'session.start': 20_000 } }) } }))).toMatch(/^MOD-BUSY/)
 })
 
 // 1.0.41: the verdict names WHAT ran (the incident: "a hook ran for 927 s ... the last: timer 10s #10 2.1 s" named no culprit)
 test('MOD-SLOW names the culprits: the worst step first, then the top three by max and by total, with the specific next step for a heavy step', () => {
   const row = (event: string, what: string, ms: number, ts: number, tool = '') => JSON.stringify({ ts, kind: 'slow', sid: SID, event, what, ms, ...(tool ? { tool } : {}), version: '1.0.40' }) + '\n'
-  const log = row('tool.call:lean_doctor', 'lean_doctor worktrees', 927_000, NOW - 3_600_000, 'lean_doctor') + row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(369) + row('timer 60s #19', 'timer 60s #19 = budget parks', 3_000, NOW - 120_000).repeat(2)
+  const log = row('tool.call:lean_doctor', 'lean_doctor worktrees', 927_000, NOW - 30 * 60_000, 'lean_doctor') + row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(369) + row('timer 60s #19', 'timer 60s #19 = budget parks', 3_000, NOW - 120_000).repeat(2)
   const lines = diagnose(ctx(world({ files: { [LOGF]: log } }))).lines
-  expect(lines[0]).toMatch(/^MOD-SLOW: a lean-agent step ran for 927 s: lean_doctor worktrees\. 372 slow steps in this session; the worst: lean_doctor worktrees 927 s at \d\d:\d\d; /)
+  expect(lines[0]).toMatch(/^MOD-SLOW: a lean-agent step ran for 927 s: lean_doctor worktrees\. 372 slow steps in this session \(last 60 min\); the worst: lean_doctor worktrees 927 s at \d\d:\d\d; /)
   expect(lines[0]).toContain('timer 10s #10 (first-turn watch) 369 x 2.1 s')
   expect(lines[0]).toContain('timer 60s #19 (budget parks) 2 x 3 s')
   expect(lines[0]).toContain('run the worktree analysis as a job: ask the desk "show the worktrees"')

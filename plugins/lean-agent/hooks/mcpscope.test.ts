@@ -73,8 +73,8 @@ test('toolPrefix, redactUrl and hostOf: the prefix Claude Code gives, no query, 
 })
 
 // ---- the connectors switch ---------------------------------------------------------------------------------------
-test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS true, the desk false (desk.connectors true leaves it out)', async () => {
-  expect(threadSettings().env[CONNECTORS_ENV]).toBe('true')
+test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and true per thread that asks, the desk false (desk.connectors true leaves it out)', async () => {
+  expect(threadSettings().env[CONNECTORS_ENV]).toBe('false') // (1.0.43: a thread that asks for a connector gets true from its start: connectors.test.ts)
   expect(deskSettings().env[CONNECTORS_ENV]).toBe('false')
   expect(deskSettings({ connectors: true }).env[CONNECTORS_ENV]).toBeUndefined()
   // the desk's file: the "false" lean-agent wrote earlier goes when the config says true; without it a user's own value stays untouched
@@ -91,9 +91,9 @@ test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS true, the desk false (
   expect(REGISTRY.find(e => e.key === 'threads.mirrorMcp')?.default).toBe(true)
 })
 
-test('start and resume spawn the thread with the connectors switch true in the settings flag and the env, whatever the desk has', async () => {
+test('start and resume spawn the thread with the connectors switch in the settings flag and the env (true when it asks for a connector, false otherwise), whatever the desk has', async () => {
   const { h, call, bg, state } = setup()
-  await call({ action: 'new', title: 'a', text: 'brief', project: 'app' })
+  await call({ action: 'new', title: 'a', text: 'brief', project: 'app', needs: ['claude_ai_Acme'] })
   const s = bg()[0]!
   expect(s.env).toBeUndefined() // (no spawn env: the --settings layer is what was checked live; whether a spawn env merges or replaces was not)
   const at = s.argv.indexOf('--settings')
@@ -101,6 +101,9 @@ test('start and resume spawn the thread with the connectors switch true in the s
   expect(JSON.parse(s.argv[at + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'true' } })
   expect(s.argv.indexOf('--')).toBeGreaterThan(at) // before the prompt
   expect(JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!).env[CONNECTORS_ENV]).toBe('true')
+  // a thread that asks for none: the same flag with false (1.0.43; the desk's own "false" is never what a thread inherits by accident)
+  await call({ action: 'new', title: 'b', text: 'brief', project: 'other' })
+  expect(JSON.parse(bg()[1]!.argv[bg()[1]!.argv.indexOf('--settings') + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'false' } })
   // a resume without a tool list carries NO flag: the live CLI starts a COPY for any flag, even an identical one ("keeps its own saved options"),
   // so the session keeps the connectors switch and mirror it started with (the orchestrate-on case, where --tools makes it a copy, is the next spec)
   state.rows = [{ sessionId: SID, name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', status: 'done', startedAt: 1 }]
@@ -265,7 +268,7 @@ test('doctor mcp: a local-scope server is not visible to a thread, with the exac
   const rows = (await mcpScopeRows(h.host, '/h')).join('\n')
   expect(rows).toContain('ENABLE_CLAUDEAI_MCP_SERVERS=false')
   expect(rows).toContain('connectors off by design')
-  expect(rows).toContain('threads: ENABLE_CLAUDEAI_MCP_SERVERS=true')
+  expect(rows).toContain('threads: ENABLE_CLAUDEAI_MCP_SERVERS=false unless a thread asks for a connector (profile.mcp, needs, allow-mcp): then true (config threads.connectors auto)')
   expect(rows).toContain('acme-metrics  local scope of /r/app · https://mcp.example.com/v1/mcp?… · desk: no (by design) · thread: no (local scope of another folder) · tools mcp__acme-metrics__ · allow-mcp: acme-metrics')
   expect(rows).toContain('user-wide  user scope · https://u.example.com/mcp · desk: no (by design) · thread: yes')
   expect(rows).toContain('claude mcp add --scope user acme-metrics --transport http <its url>')

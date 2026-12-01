@@ -21,6 +21,8 @@ import { ANALYSE_CAP, GIT_MS } from './heavy'
 import { configRow } from './configtool'
 import { messageRecs } from './msgstate'
 import { nameMatches, readProfile, serverOf } from './profile'
+import { connectorMode, connectorValue, requestedConnectors, threadConnectors } from './connectors'
+import { readConnectors } from './connectorrec'
 import { mcpScopeRows, scanMcp } from './mcpscope'
 import { deskState } from './delivery'
 import type { DeskRec } from './delivery'
@@ -36,7 +38,8 @@ const BEAT_FRESH_MS = 3 * 60_000
 const SERVERS_MAX = 5 // 2 ToolSearch calls per server at most + lean_run + lean_report = 12 calls in all (PROBE_MAX_CALLS); more servers would make the brief contradict itself
 const START_MS = 20_000 // the probe thread's start (claude --bg) may take longer than the 10 s of any other check; the 60 s in all still hold
 
-export type ProbeState = { state: 'running' | 'done'; version: string; id?: string; startedAt?: number; servers?: string[]; tokens?: number | null; at?: number; pingFrom?: number }
+// connectors: the claude.ai connectors among the probe's servers (what its start asked for); connectorsOn: whether its start carried ENABLE_CLAUDEAI_MCP_SERVERS=true (1.0.43)
+export type ProbeState = { state: 'running' | 'done'; version: string; id?: string; startedAt?: number; servers?: string[]; connectors?: string[]; connectorsOn?: boolean; tokens?: number | null; at?: number; pingFrom?: number }
 // the probe thread's session, kept for the user when the probe did not pass (cost cap, blocked, refused, silent): the thread itself is closed and removed, its conversation stays in the app's list
 // and in this transcript, until the next probe replaces it (1.0.42)
 export type ProbeSession = { thread: string; sid: string; transcript: string; why: 'cost' | 'blocked' | 'refused' | 'silent' }
@@ -45,7 +48,10 @@ export type Result = { version: string; ts: number; items: Item[]; summary: stri
 // what the thread-env row proves, and the line it gets when no live thread backed it (1.0.42)
 export const ENV_START_NOTE = '(the start settings; the probe proves what the thread sees)'
 export const ENV_UNPROVEN_NOTE = '(start flags only: not proven in a live thread)'
-export const PROBE_MAX_TOKENS = 40_000 // config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread
+// config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread. Not set: 40000 for a probe that asks for no connector (its context holds no connector tool list),
+// 80000 for a probe that probes connectors (1.0.43: a connector's deferred tool-name list is in every request of the thread; docs/mcp.md has the sizes)
+export const PROBE_MAX_TOKENS = 40_000
+export const PROBE_MAX_TOKENS_CONNECTORS = 80_000
 export const PROBE_MAX_CALLS = 12 // tool calls of the whole probe (the brief says it)
 export const PROBE_PER_SERVER = 2 // tool calls per server (the brief says it): the name query, and the +name query when the first found nothing
 
@@ -146,29 +152,51 @@ export function paneCheck(env: Env): Out {
 // A thread's own settings (threadSettings) and the argv of its start (threadSpawn) must not carry what only the DESK is given: ENABLE_CLAUDEAI_MCP_SERVERS=false and the other
 // DESK_ENV keys. `declared` = keys a thread may share on purpose (CLAUDE_CODE_DISABLE_CRON and CLAUDE_CODE_DISABLE_AUTO_MEMORY are in both tables by design).
 const SHARED = ['CLAUDE_CODE_DISABLE_CRON', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY']
+// 1.0.43: the connectors switch is PER THREAD (connectors.ts): a thread that asks for no connector must carry false, one that asks for one true (config threads.connectors on: true for every
+// thread, off: false for every thread). The check builds the start of three threads with the functions the real start uses (the connectors decision, the settings fragment, the spawn argv) and
+// compares what each carries with what it SHOULD carry: a thread without a request that carries true pays for a connector's tool list on every request; one with a request that carries false
+// cannot reach it.
 export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   const home = await homeDir(h)
   const shared = new Set([...SHARED, ...(env.declared ?? [])])
   const deskOnly = Object.keys(deskSettings().env).filter(k => !shared.has(k))
-  const spawn = await threadSpawn(h, home)
-  let spawnEnv: Record<string, string> = {}
-  try {
-    const i = spawn.argv.indexOf('--settings')
-    if (i >= 0) spawnEnv = JSON.parse(spawn.argv[i + 1] ?? '{}')?.env ?? {}
-  } catch {
-    spawnEnv = {}
-  }
-  const given: Record<string, string> = { ...threadSettings().env, ...spawnEnv } // what a thread's own start and settings carry
   const userOff = await userDisablesConnectors(h, home) // the user's own refusal: lean-agent never forces connectors on against it
-  const leaks = envLeaks(given, deskOnly, userOff)
+  const mode = await connectorMode(h, home)
+  const probeAsk = (await probeServers(h).catch(() => [] as string[])).filter(n => PROBE_NAME.test(n))
+  const cases: { label: string; asked: string[]; want: boolean }[] = [
+    { label: 'a thread that asks for no connector', asked: [], want: mode === 'on' },
+    { label: 'a thread that asks for a connector', asked: ['claude_ai_Acme'], want: mode !== 'off' },
+    { label: 'the probe thread', asked: probeAsk, want: mode === 'on' || (mode === 'auto' && (await requestedConnectors(h, home, probeAsk)).length > 0) },
+  ]
+  const bad: string[] = []
+  let first: Record<string, string> = {}
+  for (const c of cases) {
+    const conn = await threadConnectors(h, home, c.asked)
+    const spawn = await threadSpawn(h, home, conn.on)
+    let spawnEnv: Record<string, string> = {}
+    try {
+      const i = spawn.argv.indexOf('--settings')
+      if (i >= 0) spawnEnv = JSON.parse(spawn.argv[i + 1] ?? '{}')?.env ?? {}
+    } catch {
+      spawnEnv = {}
+    }
+    const given: Record<string, string> = { ...threadSettings().env, [CONNECTORS_ENV]: connectorValue(conn), ...spawnEnv } // what this thread's own start and settings carry (threads.ts startSession)
+    if (c === cases[0]) first = given
+    const m = envMismatch(given, c.want, userOff)
+    if (m) bad.push(`${c.label}: ${m}`)
+  }
+  const leaks = envLeaks(first, deskOnly, userOff)
   if (leaks.length) return fail(`a thread would receive desk-only settings: ${leaks.join('; ')}`, 'lean_doctor mcp shows where connectors are on; the thread start argv is built in leantools.ts threadSpawn', { label: `thread env leak (${leaks.length})` })
+  if (bad.length) return fail(`a thread's start carries the wrong connectors switch: ${bad.join('; ')}`, 'lean_doctor mcp shows what each thread got; connectors.ts decides, leantools.ts threadSpawn builds the flag; config threads.connectors', { label: `thread connectors env wrong (${bad.length})` })
   // The desk's own settings env may be applied to the desk's process, and a thread started from it inherits that: seen, named, not a failure by itself (the thread probe is the proof of
   // what a thread really sees); a key a thread may share on purpose goes in `declared`.
   const inherited = deskOnly.filter(k => k !== CONNECTORS_ENV && (env.processEnv?.[k] ?? '') !== '')
   const note = inherited.length ? `; the desk's process also has ${inherited.join(', ')} (a thread started from it may inherit them: the probe shows what a thread sees)` : ''
   // 1.0.42: what this row proves is the START (settings and argv); only the probe thread proves what a thread sees (markEnv rewrites the note when no live thread backed it)
-  return pass((userOff ? `connectors are off by your own settings (declared) ${ENV_START_NOTE}; none of ${deskOnly.length - 1} desk-only keys is in a thread's settings` : `a thread's START carries ${CONNECTORS_ENV}=true ${ENV_START_NOTE}; none of ${deskOnly.length - 1} desk-only keys is in its settings`) + note)
+  const what = mode === 'on' ? 'true for every thread (config threads.connectors on)' : mode === 'off' ? 'false for every thread (config threads.connectors off)' : 'false for a thread that asks for no connector and true for one that does'
+  return pass((userOff ? `connectors are off by your own settings (declared) ${ENV_START_NOTE}; none of ${deskOnly.length - 1} desk-only keys is in a thread's settings` : `a thread's START carries ${CONNECTORS_ENV}=${what} ${ENV_START_NOTE}; none of ${deskOnly.length - 1} desk-only keys is in its settings`) + note)
 }
+const PROBE_NAME = /^[\w.:@-]+$/ // the names the probe passes as `needs` (a display name with a space is not one)
 
 // the thread-env row after the probe's outcome is known: PASS keeps its note only when a live thread backed it (the thread-probe row passed or is still running);
 // a probe that was skipped, blocked, silent, refused or over its cost cap leaves "start flags only: not proven in a live thread"
@@ -179,12 +207,21 @@ export function markEnv(items: Item[]): Item[] {
   return items.map(i => (i.id === 'thread-env' && i.status === 'PASS' && i.reason.includes(ENV_START_NOTE) ? { ...i, reason: i.reason.replace(ENV_START_NOTE, ENV_UNPROVEN_NOTE) } : i))
 }
 
-// what a thread's own start and settings (`given`) carry that only the desk should: a desk-only key, or connectors not true (unless the user's own settings turn them off)
-export function envLeaks(given: Record<string, string>, deskOnly: string[], userOff: boolean): string[] {
-  const leaks = deskOnly.filter(k => k !== CONNECTORS_ENV && k in given).map(k => `${k} is in a thread's settings`)
-  const conn = given[CONNECTORS_ENV]
-  if (!userOff && !/^(true|1|yes|on)$/i.test(String(conn ?? ''))) leaks.push(`${CONNECTORS_ENV}=${conn ?? 'not set'} for a thread (the desk has false; threads need true)`)
-  return leaks
+// what a thread's own start and settings (`given`) carry that only the desk should: a desk-only key (the connectors switch is judged per thread by envMismatch)
+export function envLeaks(given: Record<string, string>, deskOnly: string[], _userOff = false): string[] {
+  return deskOnly.filter(k => k !== CONNECTORS_ENV && k in given).map(k => `${k} is in a thread's settings`)
+}
+
+// the connectors switch a thread's start carries (`given`) against what it should carry (`want`: it asked for a connector, or config threads.connectors on); null = right.
+// The user's own refusal stands: lean-agent never carries true against it.
+export function envMismatch(given: Record<string, string>, want: boolean, userOff: boolean): string | null {
+  const v = given[CONNECTORS_ENV]
+  const isTrue = /^(true|1|yes|on)$/i.test(String(v ?? ''))
+  const isFalse = /^(false|0|no|off)$/i.test(String(v ?? ''))
+  if (userOff) return isTrue ? `${CONNECTORS_ENV}=${v} against your own ~/.claude/settings.json (lean-agent never forces connectors on)` : null
+  if (want && !isTrue) return `${CONNECTORS_ENV}=${v ?? 'not set'}, true was due: it could not reach the connector it asked for`
+  if (!want && !isFalse) return `${CONNECTORS_ENV}=${v ?? 'not set'}, false was due: it would carry the connectors' tool list in every request`
+  return null
 }
 
 // write a file, deliver it through the real deliver code path to a temp target, ask again (identical = already delivered); nothing outside a temp folder
@@ -289,13 +326,16 @@ export function realProbeIO(h: Host, root: string): ProbeIO {
   }
 }
 
-// config selftest.probeMaxTokens: the usage tokens the probe thread may use before the job stops it (default 40000; a number above 0, anything else is the default)
-export async function probeCap(h: Host, home: string): Promise<number> {
+// config selftest.probeMaxTokens: the usage tokens the probe thread may use before the job stops it. Not set (or not a number of 1000 or more): 40000, and 80000 when the probe probes
+// connectors (`connectors`: the probe's start carried the connectors switch on; their tool lists are in its context, docs/mcp.md). A value the user set is used as it is for both.
+export async function probeCap(h: Host, home: string, connectors = false): Promise<number> {
   const cfg: any = await readConfig(h, home).catch(() => ({}))
   const v = cfg?.selftest?.probeMaxTokens ?? cfg?.['selftest.probeMaxTokens']
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v
-  return typeof n === 'number' && Number.isFinite(n) && n >= 1000 ? Math.floor(n) : PROBE_MAX_TOKENS
+  return typeof n === 'number' && Number.isFinite(n) && n >= 1000 ? Math.floor(n) : connectors ? PROBE_MAX_TOKENS_CONNECTORS : PROBE_MAX_TOKENS
 }
+// "connectors probed: acme-metrics" | "connectors probed: none" | "connectors probed: all threads (config threads.connectors on)"
+export const probedText = (p: Pick<ProbeState, 'connectors' | 'connectorsOn'> | undefined): string => (p?.connectors?.length ? p.connectors.join(', ') : p?.connectorsOn ? 'every thread has them on: config threads.connectors on' : 'none')
 
 // every server the probe asks for: the profiles' mcp lists of the registered projects, and config selftest.mcp
 export async function probeServers(h: Host): Promise<string[]> {
@@ -348,7 +388,8 @@ export function unprovenProbe(kind: 'blocked' | 'silent', text: string, thread: 
 }
 
 // The probe's answer, judged by script: each requested server must have at least one tool of ITS OWN in the thread (a name the thread made up does not count)
-export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, servers: string[], o: { userOff: boolean; connectors: string[]; hints: (name: string) => Promise<string>; thread?: string }): Promise<Item[]> {
+// o.connectorsOn: whether the probe's own start carried the connectors switch true (1.0.43: only a probe that asks for a connector does); the env it SAW is compared with that
+export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, servers: string[], o: { userOff: boolean; connectors: string[]; hints: (name: string) => Promise<string>; thread?: string; connectorsOn?: boolean }): Promise<Item[]> {
   const items: Item[] = []
   const rep = report === null ? null : parseProbeReport(report)
   if (!rep) {
@@ -358,7 +399,11 @@ export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, se
   }
   const seen = rep.env || 'empty'
   const refused = rep.refused ? ` (a step was refused on the way: "${rep.refused}")` : ''
-  if (/^(false|0|no|off)$/i.test(rep.env) && !o.userOff) items.push({ id: 'thread-probe', ...fail(`a thread sees ENABLE_CLAUDEAI_MCP_SERVERS=${rep.env}: the claude.ai connectors are off in threads`, 'lean_doctor mcp; the thread start must carry --settings with the variable true (leantools.ts threadSpawn)', { label: 'connectors off in threads' }), ms: 0 })
+  const sawFalse = /^(false|0|no|off)$/i.test(rep.env)
+  const sawTrue = /^(true|1|yes|on)$/i.test(rep.env)
+  const wantOn = o.connectorsOn ?? servers.length > 0 // (no record of the start: a probe that looked up servers is taken to have asked for them, the 1.0.42 rule)
+  if (sawFalse && wantOn && !o.userOff) items.push({ id: 'thread-probe', ...fail(`the probe thread asked for ${servers.join(', ') || 'connectors'} and sees ENABLE_CLAUDEAI_MCP_SERVERS=${rep.env}: the claude.ai connectors are off in a thread that asked for one`, 'lean_doctor mcp; a thread that asks for a connector (profile.mcp, needs, allow-mcp) must carry --settings with the variable true (leantools.ts threadSpawn, connectors.ts)', { label: 'connectors off in threads' }), ms: 0 })
+  else if (sawTrue && o.connectorsOn === false && !o.userOff) items.push({ id: 'thread-probe', ...fail(`the probe thread asked for no connector and sees ENABLE_CLAUDEAI_MCP_SERVERS=${rep.env}: every thread would carry the connectors' tool list in every request`, 'lean_doctor mcp shows what each thread got; connectors.ts decides, leantools.ts threadSpawn builds the flag; config threads.connectors', { label: 'connectors on in a thread that asked for none' }), ms: 0 })
   else if (!rep.env && rep.refused) items.push({ id: 'thread-probe', ...skip(`the thread guard refused ${refusedStep(rep.refused)}: "${rep.refused}": the env value was not read, so what a thread sees was not proven (the servers below were still judged)`, `the refusal is a bug of the probe brief, not of your setup: lean_doctor export, then tell the desk; lean_doctor check lists the guard rule that repeats`), ms: 0 })
   else items.push({ id: 'thread-probe', ...pass(`the probe thread (haiku, low) ran as a normal thread and reported; it saw ENABLE_CLAUDEAI_MCP_SERVERS=${seen}${refused}`), ms: 0 })
   let list = ''
@@ -424,7 +469,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
     const blocked = mine.find(r => r.state === 'blocked') // (a usage limit or an approval the probe waits for: not a fault of lean-agent)
     const late = now - (p.startedAt ?? now) > PROBE_WAIT_MS
     // the cost cap (selftest.probeMaxTokens, usage tokens): a probe that has not reported yet and has used more than the cap is stopped here, not left to run (1.0.42)
-    const cap = await probeCap(h, home)
+    const cap = await probeCap(h, home, p.connectorsOn === true)
     let tokens: number | null = null
     let over = false
     if (!rec && !blocked && !late) {
@@ -439,7 +484,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       const connectors = (await scanMcp(h, home).catch(() => null))?.connectors ?? []
       const hints = async (name: string) => (await mcpScopeRows(h, home, {}).catch(() => [] as string[])).find(l => l.toLowerCase().includes(name.toLowerCase()))?.replace(/\s+/g, ' ').slice(0, 140) ?? ''
       let judged: Item[] = []
-      if (rec || (!blocked && !over)) judged = await judgeProbe(h, io, rec ? rec.text : null, p.servers ?? [], { userOff: await userDisablesConnectors(h, home), connectors, hints, thread: p.id })
+      if (rec || (!blocked && !over)) judged = await judgeProbe(h, io, rec ? rec.text : null, p.servers ?? [], { userOff: await userDisablesConnectors(h, home), connectors, hints, thread: p.id, ...(p.connectorsOn === undefined ? {} : { connectorsOn: p.connectorsOn }) })
       else if (blocked && !over) judged = [unprovenProbe('blocked', blocked.text, p.id)]
       const msg = await messageItem(h, home, p.id)
       if (tokens === null) tokens = await io.tokens(p.id).catch(() => null)
@@ -454,11 +499,11 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       gone = await removeProbe(h, io, p.id).catch(() => '')
       if (over) {
         // FAIL-COST replaces the probe row (the rows of what it did report stay): the cost is a fact about the probe, whatever it answered
-        const cost = fail(`the probe used ${tokens} tokens, cap ${cap}: a server with a huge tool list? tell the desk${rec ? ' (it did report: its rows below were judged)' : ' (the thread was stopped before it reported)'}`, `lean_doctor export, then tell the desk; ${session ? `the transcript is ${session.transcript} (selftest.json: probeSession)` : 'the conversation stays in the app\'s list'}; lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `FAIL-COST thread probe ${tokens} tokens over ${cap}` })
+        const cost = fail(`the probe used ${tokens} tokens, cap ${cap} (connectors probed: ${probedText(p)}): ${p.connectorsOn ? "a connector's tool list is in every request of the probe: a server with a huge tool list? " : 'it asked for no connector, so the floor of a lite thread is over its cap: '}tell the desk${rec ? ' (it did report: its rows below were judged)' : ' (the thread was stopped before it reported)'}`, `lean_doctor export, then tell the desk; ${session ? `the transcript is ${session.transcript} (selftest.json: probeSession)` : 'the conversation stays in the app\'s list'}; lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `FAIL-COST thread probe ${tokens} tokens over ${cap}` })
         judged = [{ id: 'thread-probe', ...cost, ms: 0 }, ...judged.filter(i => i.id !== 'thread-probe')]
       }
       const probeItem = judged.find(i => i.id === 'thread-probe')
-      if (probeItem) probeItem.reason += `${over ? '' : tokens === null ? ` (its usage tokens could not be read, so the cap of ${cap} was not enforced)` : ` (the probe cost ${tokens} usage tokens, cap ${cap})`}${gone}`
+      if (probeItem) probeItem.reason += `${over ? '' : tokens === null ? ` (its usage tokens could not be read, so the cap of ${cap} was not enforced)` : ` (the probe cost ${tokens} usage tokens, cap ${cap}; connectors probed: ${probedText(p)})`}${gone}`
       items = markEnv([...res.items.filter(i => !PROBE_IDS.test(i.id)), ...judged, msg])
     } catch (e) {
       // whatever went wrong, the probe is finished: the file says so (never "running" for good) and the failure is the one notice
@@ -502,9 +547,13 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const plain = plainChecks(ctx)
     const probeStart = async (): Promise<Out> => {
       const servers = await probeServers(h)
-      const s = await io.start(probeBrief(servers), servers.filter(n => /^[\w.:@-]+$/.test(n)))
+      const needs = servers.filter(n => PROBE_NAME.test(n))
+      const s = await io.start(probeBrief(servers), needs)
       if (!s.ok || !s.id) return fail(`the probe thread could not be started: ${s.text.slice(0, 140)}`, 'lean_thread list; claude --version; the selftest runs again with: run the selftest')
-      started.probe = { state: 'running', version: env.version, id: s.id, startedAt: await h.clock.now(), servers }
+      // what the probe's start carried: the thread's own record (connectors.json, written by the start), else what the start decides for these names (a canned probe has no folder)
+      const rec = await readConnectors(h, home, s.id)
+      const conn = await threadConnectors(h, home, needs)
+      started.probe = { state: 'running', version: env.version, id: s.id, startedAt: await h.clock.now(), servers, connectors: rec ? rec.names : conn.names, connectorsOn: rec ? rec.on : conn.on }
       // recorded at once: a start that finishes after its 20 s limit (or after the run saved) is still found and cleaned up by pollProbe, never left running unseen
       const cur = await readResult(h)
       if (cur) await save(h, { ...cur, probe: started.probe })
@@ -538,8 +587,8 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const keptSession = probe ? undefined : (finished ?? (sameVersion ? prev : null))?.probeSession
     const result: Result = { version: env.version, ts: await h.clock.now(), items, summary: summaryLine(items), probe: probe ?? (finished ? finished.probe : sameVersion ? prev?.probe : undefined), ...(keptSession ? { probeSession: keptSession } : {}) }
     await save(h, result)
-    const cap = await probeCap(h, home)
-    const text = [...renderItems(items, env.verbose === true), ...(probe ? [`The probe thread ${probe.id} is running: its rows update when it reports (about a minute; at most 5 minutes). It is stopped when it passes ${cap} usage tokens (selftest.probeMaxTokens); a probe normally costs a few thousand, once per version.`] : [])].join('\n')
+    const cap = await probeCap(h, home, probe?.connectorsOn === true)
+    const text = [...renderItems(items, env.verbose === true), ...(probe ? [`The probe thread ${probe.id} is running: its rows update when it reports (about a minute; at most 5 minutes). It is stopped when it passes ${cap} usage tokens (selftest.probeMaxTokens; connectors probed: ${probedText(probe)}); a probe normally costs a few thousand, once per version.`] : [])].join('\n')
     return { ok: true, text, result, notice: env.auto && !probe && counts(items).fail ? noticeText(result) : null }
   } finally {
     busy = false

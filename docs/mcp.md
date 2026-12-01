@@ -23,9 +23,10 @@ A plain session you start in your repo sees the local server. The **desk** runs 
   the claude.ai connectors off (`ENABLE_CLAUDEAI_MCP_SERVERS=false`, no connector tool list in every desk request) and never approve a
   project `.mcp.json` (`enableAllProjectMcpServers: false`). `desk.connectors: true` (config) leaves the connectors switch out of the
   desk's settings; strict mode still routes the work to threads.
-- **A thread sees** user-scope and plugin servers and the connectors, plus a mirrored project server (below). A server outside the project's
-  profile `mcp` list is *deferred*, not removed: ToolSearch finds it. The reader that calls it is `reader-mcp`, granted ONE server per job
-  by a brief line `allow-mcp: <server>` (write tools need `allow-mcp-write` and your approval).
+- **A thread sees** user-scope and plugin servers, plus a mirrored project server (below), and **the claude.ai connectors only when it asked for
+  one** (since 1.0.43, see "Connectors are per thread" below). A server outside the project's profile `mcp` list is *deferred*, not removed:
+  ToolSearch finds it. The reader that calls it is `reader-mcp`, granted ONE server per job by a brief line `allow-mcp: <server>` (write tools
+  need `allow-mcp-write` and your approval).
 
 ## Add a server for every folder
 
@@ -77,16 +78,64 @@ Connectors in the Claude app). Two things decide whether a thread gets its tools
 1. **`ENABLE_CLAUDEAI_MCP_SERVERS`.** The desk's settings set it to `false` (token saving). A thread is started by the desk's process; the engine reads
    this variable from the process environment first, and a folder's `settings.json` `env` does **not** override it (tested with Claude Code 2.1.332 in
    a folder without a trust record: a process value `false` beat the folder's `true`; the `--settings` flag beat the process value, also in a
-   `--bg` session whose shell printed `true`). Before 1.0.39 nothing set it back, so a thread could start with the connectors off. Now
-   every `claude --bg` start carries `--settings '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"true"}}'` and the same variable in its spawn env, and
-   the thread's own settings carry it too. (A resume carries no flag, see the mirror; a thread that started before this version needs one
+   `--bg` session whose shell printed `true`). Before 1.0.39 nothing set it back, so a thread could start with the connectors off. Since 1.0.39
+   every `claude --bg` start carries `--settings '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"..."}}'` and the thread's own settings carry the same value; the value
+   is per thread since 1.0.43 (next section). (A resume carries no flag, see the mirror; a thread that started before this version needs one
    `lean_thread restart`.) If **your own** `~/.claude/settings.json` switches connectors off (`disableClaudeAiConnectors`, or the variable
-   `false`), lean-agent does not force them on and refuses to start a thread that is asked for a connector (`claude_ai_*` / `claude.ai ...`) with the reason.
+   `false`), lean-agent does not force them on, passes no flag, and refuses to start a thread that is asked for a connector (`claude_ai_*` / `claude.ai ...`) with the reason.
 2. **The account.** The connector must be connected for the account (and enabled where the app asks). If `ToolSearch "<name>"` in a thread finds nothing and
    `lean_doctor mcp` shows the thread value `true`, check this in the Claude app, then `lean_thread restart tN needs ["claude_ai_<Name>"]`.
 
 `needs` and the start reply say **requested**, not loaded: the mod cannot see what the engine loaded. A tool call of the server (usage counter) proves it;
 ToolSearch in the thread shows it at once. `lean_thread restart` takes `needs` since 1.0.39 (a server or connector can be added without a new thread).
+
+## Connectors are per thread (1.0.43): what they cost, and the rule
+
+**What a connector adds to every request.** With the connectors on, the engine lists every tool of every connected connector by **name** in the context
+(one `mcp__claude_ai_<Server>__<tool>` per line; the schemas load through ToolSearch only when asked for). That list is in **every request** of the
+session: written to the cache once (x 1.25), read back on every later request (x 0.1). A monitoring server with `toolsets=all` has hundreds of tools; other
+connectors add theirs. Sizes (**estimated**: chars / 4 of made-up names of the length a real connector's have, `node scripts/first-request.mjs --connectors
+"acme-mail:40,acme-docs:25,acme-metrics:600"`; no connector is connected on the machine this was written on, so there is no engine count of a connector's row, see below):
+
+| connector (made up) | tool names listed | tokens in the list, every request | usage tokens over a 3-request thread (x 1.45) | usage tokens over a 13-request probe (x 2.45) |
+|---|---:|---:|---:|---:|
+| `acme-docs` | 25 | 260 | 377 | 637 |
+| `acme-mail` | 40 | 413 | 599 | 1,012 |
+| `acme-metrics` | 600 | 6,673 | 9,676 | 16,349 |
+| `acme-metrics`, `toolsets=all` | 1,200 | 13,646 | 19,787 | 33,433 |
+| the first three together | 665 | 7,346 | 10,652 | 17,998 |
+
+The lite one-step thread's own first request is about 11,970 tokens (`node scripts/first-request.mjs`, column 1), so 600 tool names add about **55 %** to
+every request of it, 1,200 names about **114 %**. The usage tokens are `list x (1.25 + 0.1 x (requests - 1))`; the selftest's weight is input + 1.25 x
+cache write + 0.1 x cache read + 5 x output. Real tokenizers count a snake_case name at more than chars / 4 (about 3 to 3.5 characters a token), so
+read the table as a lower bound.
+
+**What was measured on the machine this was written on.** The engine's own count (`threads/tN/context-parts.json`, the "mcp tools" row by server) of nine
+thread sessions: the only server is lean-agent's own, **4,019 to 4,236 tokens** (its tool schemas); no claude.ai connector is connected there, so the connector
+rows above are not an engine count. On a machine with connectors, `lean_doctor overhead` and the same file show them by server: read the row of the thread you
+care about and compare it with this table.
+
+**Why it matters for the selftest.** The probe is a lite one-step thread of about 3 to 13 requests. On a machine with a monitoring connector and a few more,
+every one of them carried 7,000 to 18,000 usage tokens of tool names (the table): the 1.0.42 probe cost 44,875 against a cap of 40,000. The desk had the
+connectors off on purpose since 1.0.15 for the same reason; 1.0.39 to 1.0.42 switched them on for **every** thread so that a thread that asks for one can reach it.
+
+**The rule since 1.0.43 (config `threads.connectors`, default `auto`).**
+
+| value | what a thread's start carries |
+|---|---|
+| `auto` | `ENABLE_CLAUDEAI_MCP_SERVERS=true` only for a thread that **asks for a connector**: a name in its project's `profile.mcp`, in its `needs`, or in an `allow-mcp:` / `allow-mcp-write:` line of its start brief that is a claude.ai connector (`claude_ai_*` / `claude.ai ...`, or the display name of a connector the account has connected: `~/.claude.json` `claudeAiMcpEverConnected`, so `acme-metrics` names `claude.ai Acme Metrics`; a user-scope server, a plugin or a typo is none). Every other thread: `false`, like the desk. If the account's list is missing from that file, spell the request `claude_ai_<Name>` |
+| `on` | `true` for every thread (what 1.0.39 to 1.0.42 did) |
+| `off` | `false` for every thread; a request for a connector is said to be not given |
+
+- The start reply and `lean_thread list` say **`connectors: on (requested: acme-metrics)`** or **`connectors: off (none requested)`**; `lean_doctor mcp` shows
+  the value each of the newest sessions got (`threads got: t7 true (requested: acme-metrics); t8 false (none requested)`). The record is `threads/tN/connectors.json`.
+- `lean_thread restart tN needs ["acme-metrics"]` asks again: the new session carries `true`. A restart without `needs` still asks for what the thread's
+  `needs` already hold. A **resume carries no flag** (it keeps what its start gave it, see the mirror): a thread started before 1.0.43 keeps `true` until it is restarted.
+- A connector asked for **later** ("use acme-metrics" in a message) cannot be switched on in a running session. A worker brief with `allow-mcp: <connector>`
+  in a thread whose start did not ask for one is refused with: *connectors are off for this thread: ask the desk to restart it with needs: <name>*; the thread
+  reports blocked and the desk restarts it. Nothing is lost silently.
+- The selftest's probe asks for connectors only when `selftest.mcp` or a project profile names one, so by default it is a cheap lite thread (cap 40,000);
+  a probe of a connector is a deliberate, heavier one (cap 80,000): docs/selftest.md.
 
 ## `allow-mcp` names
 

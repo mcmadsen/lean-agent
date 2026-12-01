@@ -134,4 +134,33 @@ out.push(`${'of which ours (*)'.padEnd(w)}  ${cols.map(c => String(sumOurs(c)).p
 out.push(`lite detection: ${cols.map(c => `${c.p.name}: ${c.lite ? 'lite' : 'normal'}`).join('; ')}; one-step brief: small ${oneStepBrief(SMALL.brief)}, big ${oneStepBrief(BIGP.brief)}`)
 out.push(`saved by lite (small profile): ${sumOurs(cols[1]) - sumOurs(cols[0])} tokens`)
 for (const r of cols[0].rows) if (r.note) out.push(`  ${r.part.slice(0, 2).trim()}: ${r.note}`)
+
+// ---- --connectors "acme-metrics:600,acme-mail:40": what connectors add (ESTIMATED: chars / 4 of a made-up tool-name list, docs/mcp.md) ----
+// With ENABLE_CLAUDEAI_MCP_SERVERS true the engine lists every tool of every connected connector by NAME in the context (deferred tools: the schemas load through ToolSearch only when
+// asked for), one `mcp__claude_ai_<Server>__<tool>` per line, in EVERY request of the session. The list is a cache read after the first request: 1.25 x for the write once, 0.1 x for each
+// later request (the weights of the selftest's usage tokens). The names here are made up from verbs and nouns (a real connector's are about as long); a real count comes from a thread's
+// context-parts.json ("mcp tools" by server) when the machine has a connector connected.
+const VERBS = ['get', 'list', 'search', 'create', 'update', 'delete', 'query', 'fetch', 'describe', 'count', 'export', 'validate']
+const NOUNS = ['monitor', 'dashboard', 'incident', 'alert', 'log_event', 'trace', 'metric', 'host', 'service', 'slo', 'notebook', 'team', 'user', 'role', 'maintenance', 'event', 'span', 'ledger_account', 'scheduled_check', 'pipeline', 'ticket', 'comment', 'project', 'release', 'deployment', 'tag', 'integration', 'access_key', 'usage_summary', 'audit_trail', 'schedule', 'playbook', 'rotation_plan', 'status_board', 'template', 'workflow', 'dataset', 'query_result', 'report', 'widget', 'channel', 'message', 'thread', 'file', 'folder', 'document', 'contact', 'calendar_event', 'invoice', 'subscription']
+const fakeNames = (server, n) => {
+  const out = []
+  for (let i = 0; out.length < n; i++) out.push(`mcp__claude_ai_${server.replace(/[^A-Za-z0-9_-]/g, '_')}__${VERBS[i % VERBS.length]}_${NOUNS[Math.floor(i / VERBS.length) % NOUNS.length]}${i >= VERBS.length * NOUNS.length ? `_${Math.floor(i / (VERBS.length * NOUNS.length)) + 1}` : ''}`)
+  return out
+}
+if (arg('--connectors') !== undefined) {
+  const REQUESTS = Number(arg('--requests') ?? 13) // a probe: at most 12 tool calls = 13 requests
+  const weight = 1.25 + 0.1 * (REQUESTS - 1)
+  const spec = String(arg('--connectors')).split(',').map(s => s.trim()).filter(Boolean).map(s => ({ server: s.split(':')[0], n: Number(s.split(':')[1] ?? 100) }))
+  const floor = sum(cols[0]) // the lite one-step thread (first column)
+  out.push('', `claude.ai connectors in a thread (ESTIMATE: chars / 4 of ${spec.reduce((a, s) => a + s.n, 0)} made-up tool names, one per line; ${REQUESTS} requests = 1 cache write + ${REQUESTS - 1} cache reads, weight ${weight.toFixed(2)})`)
+  out.push(`${'server'.padEnd(22)}${'tool names'.padStart(11)}${'tokens, list'.padStart(14)}${`usage tokens in ${REQUESTS} requests`.padStart(34)}`)
+  let tn = 0
+  for (const s of spec) {
+    const t = tok(fakeNames(s.server, s.n).join('\n') + '\n')
+    tn += t
+    out.push(`${s.server.padEnd(22)}${String(s.n).padStart(11)}${String(t).padStart(14)}${String(Math.round(t * weight)).padStart(34)}`)
+  }
+  out.push(`${'all of them'.padEnd(22)}${String(spec.reduce((a, s) => a + s.n, 0)).padStart(11)}${String(tn).padStart(14)}${String(Math.round(tn * weight)).padStart(34)}`)
+  out.push(`the lite thread's own first request is ${floor} tokens (rows a, b, c, d, e, f, g above): connectors on add ${Math.round((tn / floor) * 100)}% to every request of it`)
+}
 console.log(out.join('\n'))

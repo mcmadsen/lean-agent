@@ -332,7 +332,7 @@ grep -qF "export const resumeArgv = (sid: string, prompt: string): string[] => [
 other_bg=$(grep -lE "\['claude', '--bg'" "$root"/hooks/*.ts "$root"/hooks/*.tsx 2>/dev/null | grep -v '\.test\.' | grep -v '/threadargv\.ts$' || true)
 [ -z "$other_bg" ] || fail "a hooks file spawns claude --bg itself (use threadargv.ts startArgv / resumeArgv): $other_bg"
 grep -qF 'resumeArgv(t.sid, prompt)' "$root/hooks/threads.ts" || fail "threads.ts must resume through resumeArgv(t.sid, prompt)"
-grep -qE "startArgv\(\{[^}]*spawn: sp\.argv" "$root/hooks/threads.ts" && grep -qF 'const sp = await threadSpawn(h, home)' "$root/hooks/threads.ts" || fail "threads.ts must start a session with the connectors setting (threadSpawn into startArgv spawn:)"
+grep -qE "startArgv\(\{[^}]*spawn: sp\.argv" "$root/hooks/threads.ts" && grep -qF 'const sp = await threadSpawn(h, home, conn.on)' "$root/hooks/threads.ts" || fail "threads.ts must start a session with the connectors setting of THIS thread (threadSpawn(h, home, conn.on) into startArgv spawn:, 1.0.43: per thread)"
 grep -qF 'If the desk tools are missing' "$root/../../README.md" || fail "the README lacks the section 'If the desk tools are missing'"
 # the script runs from the repo with an empty home and no claude on PATH: ONE verdict first, the facts after it
 node_bin=$(command -v node)

@@ -31,13 +31,13 @@ export type Removal = {
 export const REMOVALS: Removal[] = [
   {
     id: 'desk-connectors-off',
-    what: "the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out). A thread's own value is set by its start flag, except when the user's own settings switch connectors off (never forced on against that)",
+    what: "the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out). Desk only: a thread is false too unless its start asked for a connector (its start flag then says true: thread-connectors-opt-in), and never forced on against the user's own settings",
     for: 'desk',
     reason: 'the desk calls no connector; their tool schemas are tokens on every desk request',
     capability: 'mcp-thread-connector',
     since: '1.0.15',
     keys: ['env:ENABLE_CLAUDEAI_MCP_SERVERS'],
-    threads: 'overridden',
+    threads: 'same',
   },
   {
     id: 'desk-cron-off',
@@ -152,12 +152,12 @@ export const REMOVALS: Removal[] = [
     keys: ['guard:desk-mcp'],
   },
   {
-    id: 'thread-connectors-on',
-    what: 'ENABLE_CLAUDEAI_MCP_SERVERS=true in the thread settings and in the thread start (--settings): the desk\'s "false" must never reach a thread',
+    id: 'thread-connectors-opt-in',
+    what: 'ENABLE_CLAUDEAI_MCP_SERVERS=false in the thread settings and in the thread start (--settings) unless the thread asks for a claude.ai connector (its project profile.mcp, its needs, an allow-mcp line of its brief; config threads.connectors auto): then true. Per thread since 1.0.43 (1.0.39 to 1.0.42: true for every thread)',
     for: 'thread',
-    reason: 'a thread is where the claude.ai connectors (a project\'s requested servers) are used; the engine reads the variable from the process environment first',
-    capability: 'mcp-thread-connector',
-    since: '1.0.39',
+    reason: "a connector's deferred tool-name list is in the context of every request of a session that has connectors on (docs/mcp.md has the sizes); only a thread that asks for one pays for it. The engine reads the variable from the process environment first, so the start flag names it either way",
+    capability: 'thread-connectors-opt-in',
+    since: '1.0.43',
     keys: ['env:ENABLE_CLAUDEAI_MCP_SERVERS'],
   },
   {

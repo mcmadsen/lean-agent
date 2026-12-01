@@ -23,6 +23,11 @@ against this copy, and what `/lean-agent-setup` checks (desk folder, trust, open
 | `SETUP-MISSING` | desk folder, its trust or the opener script is missing | `/lean-agent-setup` |
 | `NO-CAUSE-FOUND` | nothing wrong from outside | send one more message in this session; `claude auth status`; `/lean-agent-setup` |
 
+**The window (1.0.43).** `MOD-CRASHED`, `MOD-SLOW` and `MOD-BUSY` count only records of **this session** (its id) written in the **last 60 minutes**. Older records of the same session are ONE line,
+`history: 14 slow hooks before 2026-12-01 10:02, last: timer 10s #10 (first-turn watch): not counted`, and the verdict (`NO-CAUSE-FOUND`) names the worst of them and says they are older than the window; the
+`counted:` line says what was counted. Before 1.0.43 the records of the 1.0.40 timers (fixed in 1.0.41) kept `MOD-SLOW` alive for as long as the session lived, and the selftest failed on it. The heartbeat's own
+counters carry no time of any record, so they are named in the history line and never decide a verdict. A step that is slow **now** is in the window: the handler the verdict names is the one to look at.
+
 The `MOD-*` verdicts come after the causes outside the mod (`OLD-DESK`, `PLUGIN-DISABLED`, `LOGIN`, `PLUGIN-OLD`) and before the folder: they read what the mod left
 behind. The mod writes `~/.lean-agent/heartbeat/<session id>.json` (`ts`, `role` desk or thread, `cwd`, `version`, `lastEvent`, `errors`, `lastError`, `slow`) at the
 session's start and then at most once per 30 s from the hooks it runs anyway and a 60 s tick (one small atomic write; files older than 2 days are removed at a session's

@@ -213,12 +213,17 @@ export async function diagnoseCheck(ctx) {
   if (!(await ctx.io.exists(script))) return skip('scripts/diagnose.mjs is not in this copy of the plugin')
   const r = await ctx.io.run(['node', script, ...(ctx.sid ? ['--session', ctx.sid] : [])], 9_000, ctx.deskDir)
   if (!r) return skip('node is not on the PATH')
-  const first = one(String(r.stdout).split('\n')[0])
+  const lines = String(r.stdout).split('\n').map(one)
+  const first = lines[0] ?? ''
   const verdict = /^([A-Z][A-Z-]+)/.exec(first)?.[1] ?? ''
-  if (verdict === 'NO-CAUSE-FOUND') return pass('the diagnose script finds no cause of trouble (NO-CAUSE-FOUND)')
-  if (verdict === 'MOD-BUSY') return skip('the diagnose script saw the session busy (MOD-BUSY)', 'run the selftest again when the desk is idle')
+  // 1.0.43: the script counts only this session's records of the last 60 minutes (diagnose-core.mjs WINDOW_MS); the row says what it counted and what it did not
+  const counted = lines.find(l => l.startsWith('counted: '))?.slice('counted: '.length) ?? ''
+  const history = lines.find(l => l.startsWith('history: '))?.slice('history: '.length) ?? ''
+  const what = `${counted ? ` [counted: ${counted}${history ? `; history: ${history}` : ''}]` : ''}`
+  if (verdict === 'NO-CAUSE-FOUND') return pass(`the diagnose script finds no cause of trouble (NO-CAUSE-FOUND)${what}`)
+  if (verdict === 'MOD-BUSY') return skip(`the diagnose script saw the session busy (MOD-BUSY)${what}`, 'run the selftest again when the desk is idle')
   if (!verdict) return fail(`the diagnose script printed no verdict (exit ${r.code}): ${cut(r.stderr || r.stdout, 100)}`, 'node scripts/diagnose.mjs in a terminal')
-  return fail(cut(first, 200), 'follow the next step named in that verdict (node scripts/diagnose.mjs prints the facts)', { label: `diagnose ${verdict}` })
+  return fail(`${cut(first, 200)}${what}`, 'follow the next step named in that verdict (node scripts/diagnose.mjs prints the facts)', { label: `diagnose ${verdict}` })
 }
 
 // the checks of this file, in the order they run

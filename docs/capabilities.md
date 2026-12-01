@@ -108,12 +108,13 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `deliver-overwrite` | deliver never overwrites a different file without the user's choice | must | 2 specs |
 | `deliver-standing-rule` | A standing deliver rule passes an unedited target and asks about an edited one | should | 2 specs |
 
-#### mcp (6)
+#### mcp (7)
 
 | id | what | severity | checks |
 |---|---|---|---|
 | `mcp-thread-server` | A thread can reach the MCP server it requested | must | 3 specs · selftest thread-mcp · manual |
 | `mcp-thread-connector` | A thread can reach a claude.ai connector it requested | must | 3 specs · selftest thread-mcp · manual |
+| `thread-connectors-opt-in` | A thread that requests a connector gets it; a thread that does not pays nothing for connectors | must | 11 specs · selftest thread-env, thread-probe · manual |
 | `mcp-allow-worker` | A worker reaches a server only through allow-mcp | must | 3 specs |
 | `mcp-desk-refused` | The desk refuses an MCP tool with the reason and the way | should | 1 spec |
 | `mcp-env-variable` | A missing MCP server variable is reported and can be set | should | 1 spec |
@@ -164,7 +165,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 |---|---|---|---|
 | `setup-first-run` | Set up and Open desk on a fresh install | must | 3 specs · selftest login |
 | `doctor-check-fix` | lean_doctor check reports and fix repairs | must | 3 specs |
-| `diagnose-script` | The plain-node diagnose script names one verdict | must | 3 specs · selftest diagnose |
+| `diagnose-script` | The plain-node diagnose script names one verdict | must | 5 specs · selftest diagnose |
 | `plugin-update-path` | claude plugin update lean-agent reaches a running desk and its threads | must | 2 specs · selftest plugin |
 | `cleanup-auto` | Automatic cleanup of ~/.lean-agent removes only what is safe | must | 3 specs · selftest disk |
 | `config-validate` | lean_config lists, sets and validates settings | must | 3 specs · selftest config |
@@ -185,7 +186,7 @@ A removal is something the mod takes out of a session so that session does not p
 
 | id | for | what is removed | why | capability it costs | since | in a thread |
 |---|---|---|---|---|---|---|
-| `desk-connectors-off` | desk | the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out). A thread's own value is set by its start flag, except when the user's own settings switch connectors off (never forced on against that) | the desk calls no connector; their tool schemas are tokens on every desk request | `mcp-thread-connector` | 1.0.15 | overridden |
+| `desk-connectors-off` | desk | the account's claude.ai connectors (ENABLE_CLAUDEAI_MCP_SERVERS=false in the desk's settings env; config desk.connectors true leaves it out). Desk only: a thread is false too unless its start asked for a connector (its start flag then says true: thread-connectors-opt-in), and never forced on against the user's own settings | the desk calls no connector; their tool schemas are tokens on every desk request | `mcp-thread-connector` | 1.0.15 | same |
 | `desk-cron-off` | desk | the engine's cron tools (CLAUDE_CODE_DISABLE_CRON) | the desk schedules nothing itself; lean-agent has its own timers | `desk-tools-present` | 1.0.15 | same |
 | `desk-explore-plan-agents-off` | desk | the Explore and Plan subagents (CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS) | the desk starts no subagent; two agent entries less in every request | `desk-tools-present` | 1.0.15 | inherited |
 | `desk-bundled-skills-off` | desk | the engine's bundled skills (CLAUDE_CODE_DISABLE_BUNDLED_SKILLS) | the desk lists only lean-agent's skills (skilltrim.ts); the bundled ones are text it never reads | `desk-tools-present` | 1.0.15 | inherited |
@@ -197,7 +198,7 @@ A removal is something the mod takes out of a session so that session does not p
 | `desk-baseline-no-edit` | desk | Edit, Write and NotebookEdit denied in the desk folder's own project settings (the static baseline) | the guard is the mod; when the app drops the mod mid-session the desk must still not change a file | `desk-static-baseline` | 1.0.39 |  |
 | `desk-baseline-ask-bash` | desk | Bash asks the user in the desk folder settings (config desk.baselineAsk, default true) | a shell command needs the user's yes whenever the guard is not there to judge it | `desk-static-baseline` | 1.0.39 |  |
 | `desk-guard-mcp-refused` | desk | any MCP tool call of the desk that is not lean-agent's own or an allowed app server (mcp__ccd_*) is refused by the desk guard | the desk routes; a server call is thread work (guard.ts deskDenial, DESK_APP_TOOLS) | `mcp-desk-refused` | 1.0.15 |  |
-| `thread-connectors-on` | thread | ENABLE_CLAUDEAI_MCP_SERVERS=true in the thread settings and in the thread start (--settings): the desk's "false" must never reach a thread | a thread is where the claude.ai connectors (a project's requested servers) are used; the engine reads the variable from the process environment first | `mcp-thread-connector` | 1.0.39 |  |
+| `thread-connectors-opt-in` | thread | ENABLE_CLAUDEAI_MCP_SERVERS=false in the thread settings and in the thread start (--settings) unless the thread asks for a claude.ai connector (its project profile.mcp, its needs, an allow-mcp line of its brief; config threads.connectors auto): then true. Per thread since 1.0.43 (1.0.39 to 1.0.42: true for every thread) | a connector's deferred tool-name list is in the context of every request of a session that has connectors on (docs/mcp.md has the sizes); only a thread that asks for one pays for it. The engine reads the variable from the process environment first, so the start flag names it either way | `thread-connectors-opt-in` | 1.0.43 |  |
 | `thread-cron-off` | thread | the engine's cron tools in a thread (CLAUDE_CODE_DISABLE_CRON) | a thread schedules nothing; its timers are the desk's | `thread-report-roundtrip` | 1.0.15 |  |
 | `thread-bundled-api-skills-off` | thread | the claude-api and claude-code bundled skills in a thread (CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL, CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL) | two long skill descriptions in every thread's skill listing | `thread-report-roundtrip` | 1.0.15 |  |
 | `thread-auto-memory-off` | thread | the engine's auto memory in a thread (CLAUDE_CODE_DISABLE_AUTO_MEMORY) | a thread's memory is lean-agent's own (memory.ts) | `memory-index` | 1.0.15 |  |

@@ -17,6 +17,7 @@ import { haikuRecord } from './workerruns'
 import { selfEditRoots } from './selfedit'
 import { mcpDecision, isMcpTool, deskMcpRefusal } from './mcpgrant'
 import { isOwn, serverOf } from './profile'
+import { connectorsAmong, connectorsOffText, readConnectors } from './connectorrec'
 import type { Host } from './state'
 import type { Role } from './role'
 import { modSending } from './modsend'
@@ -1340,6 +1341,19 @@ async function decideRaw($: Host, ctx: Ctx, e: Call): Promise<string | null> {
     if (g.mcp?.length || g.mcpWrite?.length) { // (allow-edit / allow-cmd lines are ignored, never refused)
       const who = ctx.agentId ? 'a subagent' : `a ${ctx.role.kind} session`
       return `lean-agent: this Agent call carries ${[g.mcp?.length ? 'allow-mcp' : '', g.mcpWrite?.length ? 'allow-mcp-write' : ''].filter(Boolean).join(' and ')} lines, but ${who} cannot own grants (only a thread's own session records them), so the subagent could do nothing. Remove the lines or run this from a thread`
+    }
+  }
+  // 1.0.43: a connector asked for later (the user's message "use Acme") in a thread whose start did not ask for one: its tools are not in this session (the connectors are
+  // off unless the start asked), so the worker could do nothing. Said at once, with the way out, never a silent miss. (No record = a thread started before 1.0.43: not judged.)
+  if ((e.tool === 'Agent' || e.tool === 'Task') && /^(lean-agent:)?(worker-|reader-|reviewer$|explorer$|auditor$)/.test(sub) && ctx.role.kind === 'thread' && !ctx.agentId) {
+    const g = parseGrants(e.prompt)
+    const wanted = [...(g.mcp ?? []), ...(g.mcpWrite ?? [])].filter(n => !isOwn(n))
+    if (wanted.length) {
+      const home = await homeDir($)
+      const rec = await readConnectors($, home, ctx.role.id)
+      const conn = rec && !rec.on ? await connectorsAmong($, wanted, home) : []
+      if (conn.length && rec && (rec.why === 'config-off' || rec.why === 'user-off')) return `lean-agent: this Agent call asks for ${conn.join(', ')} (allow-mcp), but connectors are switched off ${rec.why === 'user-off' ? "by the user's own ~/.claude/settings.json" : 'by config threads.connectors off'}: a restart does not change that. Report blocked to the desk with that, or use a server that is not a connector`
+      if (conn.length) return `lean-agent: this Agent call asks for ${conn.join(', ')} (allow-mcp), but ${connectorsOffText(conn)}. Report blocked to the desk with that, or use a server that is not a connector`
     }
   }
   // the script auditor judges what it is given: its prompt is exactly the brief the mod generated (a thread cannot add instructions)
