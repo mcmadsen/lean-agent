@@ -58,10 +58,10 @@ version**: a run by itself never repeats it, and your own run repeats it only wh
 **The cost cap (1.0.42, `selftest.probeMaxTokens`, default 40000 usage tokens).** The first probe (1.0.41) used 112003 usage tokens. Why: its brief was three numbered steps, so the probe
 thread did not get the small ("lite") first request that a one-step haiku brief gets (the full thread guide and every tool schema, on every request); it asked for "the tool
 names" of each server with no limit, so a server with hundreds of tools put them all into the thread's context, where every later call read them again; and nothing stopped it. Now the
-brief is one short paragraph (the lite start), asks for at most 3 tools per query (the count and the first name, never a list), allows 3 calls per server and 12 in all, no
-sub-agents, and the selftest job reads the thread's usage every 5 seconds: when it passes the cap before the thread has reported, the job stops it (`claude stop`, through
+brief is one short paragraph, and the mod starts the probe lite explicitly (whatever the server names say: a server called `github` would otherwise make the brief "not lite"). It asks for at most 3 tools per query (the count and the first name, never a list), allows 2 calls per server (at most 5 servers are probed) and 12 in all, no
+sub-agents, and the selftest job reads the usage the mod records for the thread every 5 seconds: when it passes the cap before the thread has reported, the job stops it (`claude stop`, through
 `lean_thread close`) and the row says `FAIL-COST: the probe used N tokens, cap M: a server with a huge tool list? tell the desk`. A probe that reported but used more than the cap is a
-FAIL-COST too (its server rows stay). Raise the cap with `lean_config set selftest.probeMaxTokens <n>` (at least 1000); a probe that passes under it names both numbers.
+FAIL-COST too (its server rows stay; the `thread-env` row then says "start flags only", because the probe is not counted as a clean proof). When the usage cannot be read the row says the cap was not enforced. Raise the cap with `lean_config set selftest.probeMaxTokens <n>` (at least 1000); a probe that passes under it names both numbers.
 
 **Why the first probe was blocked (1.0.41).** Its step 2 was a plain Bash call, `echo $ENABLE_CLAUDEAI_MCP_SERVERS`. A thread's own Bash is limited by the execution model
 (`orchestrate.ts`: a `$` is not a plain command), so the call was refused with "run tests and builds with lean_run ..."; the thread stopped instead of trying another way. The brief now

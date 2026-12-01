@@ -33,7 +33,7 @@ export const PROBE_TITLE = 'selftest probe'
 const PING = 'selftest ping: nothing to answer, the mod only watches how this message is delivered'
 const AUTO_DEFER_MS = 2 * 60_000 // the first desk session start after an update: wait this long, and until the desk is idle
 const BEAT_FRESH_MS = 3 * 60_000
-const SERVERS_MAX = 12
+const SERVERS_MAX = 5 // 2 ToolSearch calls per server at most + lean_run + lean_report = 12 calls in all (PROBE_MAX_CALLS); more servers would make the brief contradict itself
 const START_MS = 20_000 // the probe thread's start (claude --bg) may take longer than the 10 s of any other check; the 60 s in all still hold
 
 export type ProbeState = { state: 'running' | 'done'; version: string; id?: string; startedAt?: number; servers?: string[]; tokens?: number | null; at?: number; pingFrom?: number }
@@ -47,7 +47,7 @@ export const ENV_START_NOTE = '(the start settings; the probe proves what the th
 export const ENV_UNPROVEN_NOTE = '(start flags only: not proven in a live thread)'
 export const PROBE_MAX_TOKENS = 40_000 // config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread
 export const PROBE_MAX_CALLS = 12 // tool calls of the whole probe (the brief says it)
-export const PROBE_PER_SERVER = 3 // tool calls per server (the brief says it)
+export const PROBE_PER_SERVER = 2 // tool calls per server (the brief says it): the name query, and the +name query when the first found nothing
 
 // what the register wiring knows and the checks need (nothing here is read from a global)
 export type Env = {
@@ -268,7 +268,8 @@ export function realProbeIO(h: Host, root: string): ProbeIO {
   const out = (o: { ok: boolean; text: string; data?: unknown }) => ({ ok: o.ok, text: o.text })
   return {
     start: async (brief, needs) => {
-      const o = await leanThread(h, root, { action: 'new', title: PROBE_TITLE, text: brief, model: 'haiku', effort: 'low', ...(needs.length ? { needs } : {}) })
+      // lite: true = the small first request whatever the server names say (a server called github or review would make the brief "not lite" by its words, firstrequest.ts BIG)
+      const o = await leanThread(h, root, { action: 'new', title: PROBE_TITLE, text: brief, model: 'haiku', effort: 'low', lite: true, ...(needs.length ? { needs } : {}) })
       return { ok: o.ok, id: (o.data as { id?: string } | undefined)?.id, text: o.text }
     },
     send: async (id, text) => out(await leanThread(h, root, { action: 'send', tN: id, text })),
@@ -457,14 +458,15 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
         judged = [{ id: 'thread-probe', ...cost, ms: 0 }, ...judged.filter(i => i.id !== 'thread-probe')]
       }
       const probeItem = judged.find(i => i.id === 'thread-probe')
-      if (probeItem) probeItem.reason += `${over || tokens === null ? '' : ` (the probe cost ${tokens} usage tokens, cap ${cap})`}${gone}`
+      if (probeItem) probeItem.reason += `${over ? '' : tokens === null ? ` (its usage tokens could not be read, so the cap of ${cap} was not enforced)` : ` (the probe cost ${tokens} usage tokens, cap ${cap})`}${gone}`
       items = markEnv([...res.items.filter(i => !PROBE_IDS.test(i.id)), ...judged, msg])
     } catch (e) {
       // whatever went wrong, the probe is finished: the file says so (never "running" for good) and the failure is the one notice
       gone = await removeProbe(h, io, p.id).catch(() => '')
       items = markEnv([...res.items.filter(i => !PROBE_IDS.test(i.id)), { id: 'thread-probe', ...fail(`the probe answer could not be judged: ${String((e as Error)?.message ?? e).slice(0, 100)}${gone}`, 'run the selftest again; if it repeats, lean_doctor export', { label: 'thread probe not judged' }), ms: 0 }])
     }
-    const { probeSession: _old, ...rest } = res
+    const rest: Result = { ...res }
+    delete rest.probeSession // (the earlier probe's pointer is replaced by this one's, when there is one)
     const next: Result = { ...rest, ts: now, items, summary: summaryLine(items), probe: { ...p, state: 'done', tokens, at: now }, ...(session ? { probeSession: session } : {}) }
     await save(h, next)
     return { done: true, notice: counts(items).fail ? noticeText(next) : null }

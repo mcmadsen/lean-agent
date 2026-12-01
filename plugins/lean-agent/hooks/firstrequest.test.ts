@@ -4,6 +4,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { REPORT_RULE, withReportRule } from './endnudge'
+import { probeBrief } from './selftest'
 import { LITE_DEFERRED_TOOLS, LITE_DROP, LITE_LINES, REPORT_SENTENCE, isLite, liteGuide, liteHolds, oneStepBrief } from './firstrequest'
 import { leanThread, resetLocks, threadClaudeMd } from './threads'
 import { liteSetupOn } from './threadlean'
@@ -125,6 +126,23 @@ test('new: a haiku / low thread with a one-step brief gets the lite guide and th
   expect(g).toContain('lean_report')
   expect(g).not.toContain('A remote write you may not make')
   expect(g).toContain(LITE_LINES[1]!)
+})
+
+test('1.0.42 new: the mod\'s own lite start (the selftest probe) is lite whatever the server names in its brief say, but only for haiku / low with the config on', async () => {
+  const brief = probeBrief(['claude.ai Google Drive', 'github', 'azure-devops', 'review-tool', 'next-gen'])
+  expect(isLite({ enabled: true, model: 'haiku', effort: 'low', brief })).toBe(false) // (its words alone would make it a normal thread)
+  const lite = setup()
+  expect((await lite.call({ action: 'new', title: 'selftest probe', text: brief, model: 'haiku', effort: 'low', lite: true })).ok).toBe(true)
+  expect(threadOf(lite.h).lite).toBe(true)
+  for (const [config, input] of [
+    [{}, { model: 'sonnet', effort: 'high' }],
+    [{}, { model: 'haiku', effort: 'high' }],
+    [{ threads: { liteSetup: false } }, { model: 'haiku', effort: 'low' }],
+  ] as const) {
+    const { h, call } = setup(config)
+    await call({ action: 'new', title: 'x', text: brief, lite: true, ...input })
+    expect(threadOf(h).lite).toBeUndefined()
+  }
 })
 
 test('new: a normal thread is the template byte for byte (sonnet / high, haiku / low with several steps, a PR brief, the config off)', async () => {
