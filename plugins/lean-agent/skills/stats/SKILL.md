@@ -5,7 +5,7 @@ argument-hint: [days] [project]
 roles: desk, thread
 ---
 
-Desk: call `lean_doctor` with `action: stats` (optional `days`, default 7, max 90; `project` for one project's rules). The mod
+Desk: "what is using my budget" is NOT this dump: call `lean_doctor` `summary` (= `stats` summary) and answer with its first line, then stop (the budget skill). For the dump, call `lean_doctor` with `action: stats` (optional `days`, default 7, max 90; `project` for one project's rules). The mod
 computes everything, so one call answers: the usage tokens (weighted; raw sums beside them) of today and the period with request counts, the current 5 h window (with the engine's percentage, by kind and by thread), all time since `budget.since`, the optional token caps,
 tables by model with a line "opus share: x% of usage tokens (threads tN used opus or are on it; on opus now: ...)" (an expensive model needs the user's approval in the pane, so a high share is worth a sentence), by role x model (a model lean-agent did not configure shows up there), by role, by agent and by
 thread (top 10 and the rest), by thread model/effort (the choice each thread was started with, from the ledger rows, with

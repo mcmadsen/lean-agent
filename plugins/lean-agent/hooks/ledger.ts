@@ -52,7 +52,20 @@ export type Agg = [usd: number, input: number, output: number, cacheRead: number
 export type Dim = Record<string, Agg>
 // rm: `role|model`; rmm: the same, main requests only; tme: the rows of a real thread that carry an effort (written since this version; a
 // row or a day folded earlier has none), keyed `tN|model|effort` = the thread's own choice (thread.json)
-export type Day = { t: Agg; model: Dim; agent: Dim; role: Dim; tN: Dim; rm: Dim; rmm: Dim; tme?: Dim }
+// tk (1.0.47): `tN|kind` (kind = main | workers | readers | reviewers | other, kindOf): what each thread's own session, workers, readers and reviewers used, so a reviewer's tokens stay tied to the
+// thread that spawned it ('-' = the desk and plain sessions). A day folded before 1.0.47 has no `tk` (its threads show a total only, never a guessed split).
+export type Day = { t: Agg; model: Dim; agent: Dim; role: Dim; tN: Dim; rm: Dim; rmm: Dim; tme?: Dim; tk?: Dim }
+// the kinds the doctor and the pane split by: the session itself, reviewers, workers, readers (explorer / auditor are readers: read-only)
+export type Kind = 'main' | 'reviewers' | 'workers' | 'readers' | 'other'
+export const KINDS: readonly Kind[] = ['main', 'reviewers', 'workers', 'readers', 'other']
+export function kindOf(agent: string): Kind {
+  const a = String(agent ?? '').replace(/^lean-agent:/, '')
+  if (!a || a === 'main') return 'main'
+  if (/^reviewer/.test(a)) return 'reviewers'
+  if (/^worker/.test(a)) return 'workers'
+  if (/^(reader|explorer|auditor)/.test(a)) return 'readers'
+  return 'other'
+}
 // files: bytes folded per ledger file; ids: the start of each file's first line (a file is the same file only while its start is)
 // old: the totals of the days pruned past KEEP_DAYS (first day, last day, the sums): the all-time usage tokens (usage.ts) still count them
 export type Rollup = { v: 2; files: Record<string, number>; ids: Record<string, string>; days: Record<string, Day>; rows: number; legacy: number; bad: number; old?: { from: string; to: string; t: Agg } }
@@ -72,7 +85,7 @@ export function merge(a: Agg, b: Agg) {
   for (let i = 0; i < 6; i++) a[i] = (a[i] ?? 0) + (b[i] ?? 0)
 }
 const bump = (d: Dim, k: string, r: Norm) => addTo((d[k] ??= zero()), r)
-const emptyDay = (): Day => ({ t: zero(), model: {}, agent: {}, role: {}, tN: {}, rm: {}, rmm: {} })
+const emptyDay = (): Day => ({ t: zero(), model: {}, agent: {}, role: {}, tN: {}, rm: {}, rmm: {}, tk: {} })
 export const emptyRollup = (): Rollup => ({ v: 2, files: {}, ids: {}, days: {}, rows: 0, legacy: 0, bad: 0 })
 
 export function addRow(ro: Rollup, r: Norm) {
@@ -81,7 +94,9 @@ export function addRow(ro: Rollup, r: Norm) {
   bump(d.model, r.model, r)
   bump(d.agent, r.agent, r)
   bump(d.role, r.role, r)
-  bump(d.tN, r.role === 'desk' || r.role === 'plain' ? '-' : r.tN, r) // a desk or plain row is in no thread's figure, whatever its tN says (usage.ts: a thread's usage is its own)
+  const own = r.role === 'desk' || r.role === 'plain' ? '-' : r.tN
+  bump(d.tN, own, r) // a desk or plain row is in no thread's figure, whatever its tN says (usage.ts: a thread's usage is its own)
+  if (d.tk) bump(d.tk, `${own}|${kindOf(r.agent)}`, r) // (only a day that has the dimension: a day folded before it is never half split)
   bump(d.rm, `${r.role}|${r.model}`, r)
   if (r.agent === 'main') bump(d.rmm, `${r.role}|${r.model}`, r) // the session's own requests: a worker's model is chosen per call
   if (r.role === 'thread' && /^t\d{1,9}$/.test(r.tN) && r.effort) bump((d.tme ??= {}), `${r.tN}|${r.tmodel || r.model}|${r.effort}`, r) // a worker's rows count for the thread's choice (compare's throw-away t9<time> folders are no thread)

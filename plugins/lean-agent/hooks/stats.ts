@@ -22,6 +22,8 @@ import type { Raw, Weights } from './usage'
 import { cardBadge, cardText, fmtTokens, headerText } from './formatusage'
 import type { UsageHead } from './formatusage'
 import { cfgBool, cfgNum } from './budgetcfg'
+import { consumersOf, spanFromRollup } from './budgetsummary'
+import type { Consumer } from './budgetsummary'
 import { localHm, zoneName } from './budgetshort'
 export { windowLine } // for the pane (pane.tsx is not edited here): `windowLine(h)` is one line of text
 
@@ -42,16 +44,27 @@ export function lastDays(now: number, days: number): string[] {
 }
 
 // top TOP by usage tokens, the rest in one line
-function table(title: string, d: Dim, w: Weights, top = TOP): string[] {
+// extra: one more column per row (1.0.47: the thread table's tokens per request and context); total: the tail line says its share of it
+function table(title: string, d: Dim, w: Weights, top = TOP, extra?: (k: string, a: Agg) => string, total?: number): string[] {
   const rows = Object.entries(d).sort((a, b) => tokensOf(b[1], w) - tokensOf(a[1], w) || a[0].localeCompare(b[0]))
   if (!rows.length) return []
-  const out = [`${title}:`, ...rows.slice(0, top).map(([k, a]) => line(k, a, w))]
+  const out = [`${title}:`, ...rows.slice(0, top).map(([k, a]) => line(k, a, w) + (extra?.(k, a) ?? ''))]
   if (rows.length > top) {
     const rest = zero()
     for (const [, a] of rows.slice(top)) merge(rest, a)
-    out.push(line(`(+${rows.length - top} more)`, rest, w))
+    out.push(line(`(+${rows.length - top} more)`, rest, w) + (total && total > 0 ? `  ${Math.round((tokensOf(rest, w) / total) * 100)}% of the total` : ''))
   }
   return out
+}
+
+// 1.0.47: "  ·  59k tokens/request · avg context 142k · context grew 2.1x (80k to 168k)" for a thread row (budgetsummary.ts: the same figures as `lean_doctor summary`)
+const DESK_LABEL = 'desk (and plain sessions)'
+const threadColumn = (by: Map<string, Consumer>, w: Weights) => (k: string, a: Agg): string => {
+  const c = by.get(k === DESK_LABEL ? '-' : k)
+  const per = (a[5] ?? 0) > 0 ? `${fmtTokens(tokensOf(a, w) / a[5]!)} tokens/request` : ''
+  const ctx = c?.ctx != null ? ` · avg context ${Math.round(c.ctx / 1000)}k` : ''
+  const grew = c?.grew ? ` · context grew ${(c.grew.to / c.grew.from).toFixed(1)}x (${Math.round(c.grew.from / 1000)}k to ${Math.round(c.grew.to / 1000)}k)` : ''
+  return per ? `  ·  ${per}${ctx}${grew}` : ''
 }
 
 const mergeDim = (into: Dim, from: Dim) => {
@@ -103,7 +116,9 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(...table(`by role x model (${n}d; a model you did not configure shows here)`, Object.fromEntries(Object.entries(sum.rm).map(([k, a]) => [k.replace('|', ' / '), a])), w))
   out.push(...table(`by role (${n}d)`, sum.role, w))
   out.push(...table(`by agent (${n}d; main = the session itself)`, sum.agent, w))
-  out.push(...table(`by thread (${n}d)`, Object.fromEntries(Object.entries(sum.tN).map(([k, a]) => [k === '-' ? 'desk (and plain sessions)' : k, a])), w)) // 1.0.44: the ledger's "-" is the desk, not a thread
+  // 1.0.44: the ledger's "-" is the desk, not a thread. 1.0.47: tokens per request, the main session's average context and the "context grew" flag next to each total; the tail line has its share
+  const cons = consumersOf(spanFromRollup(ro, now, n), w)
+  out.push(...table(`by thread (${n}d)`, Object.fromEntries(Object.entries(sum.tN).map(([k, a]) => [k === '-' ? DESK_LABEL : k, a])), w, TOP, threadColumn(new Map(cons.rows.map(r => [r.id, r])), w), tokensOf(sum.t, w)))
   out.push(...(await tierJobSection(h, now, n).catch(() => [])))
   out.push(...(await longAnswerLines(h, now, n).catch(() => [])))
   // small messages (cap.ts): characters of Bash / MCP output that were cut before they entered a thread's conversation
@@ -288,8 +303,11 @@ async function usageScopeLines(h: Host, w: Weights): Promise<string[]> {
   out.push(`window: ${fmtTokens(u.total.tokens)} tokens${pct}, ${u.total.requests} req, since ${localHm(u.start)} ${u.rolling ? '(rolling 5 h: the engine reports no current window' : `(resets ${localHm(u.resetsAt)}`}; times in ${zoneName(u.now)}) · raw ${rawText(u.total.raw)}`)
   const kinds = KINDS.map(k => [k, u.byKind[k]?.tokens ?? 0] as const).filter(([, t]) => t > 0)
   if (kinds.length) out.push(`  window by kind: ${kinds.map(([k, t]) => `${k} ${fmtTokens(t)}`).join(' · ')}`)
-  const th = Object.entries(u.byThread).sort((a, b) => b[1].tokens - a[1].tokens || a[0].localeCompare(b[0])).slice(0, TOP)
-  if (th.length) out.push(`  window by thread: ${th.map(([id, t]) => `${id} ${fmtTokens(t.tokens)}`).join(' · ')}`)
+  const allTh = Object.entries(u.byThread).sort((a, b) => b[1].tokens - a[1].tokens || a[0].localeCompare(b[0]))
+  const th = allTh.slice(0, TOP)
+  const tail = allTh.slice(TOP) // 1.0.47: the tail is one more item with its sum and share, never dropped
+  const tailSum = tail.reduce((s, [, t]) => s + t.tokens, 0)
+  if (th.length) out.push(`  window by thread: ${th.map(([id, t]) => `${id} ${fmtTokens(t.tokens)}`).join(' · ')}${tail.length ? ` · +${tail.length} more ${fmtTokens(tailSum)}${u.total.tokens > 0 ? ` (${Math.round((tailSum / u.total.tokens) * 100)}%)` : ''}` : ''}`)
   const roles = Object.entries(u.byRole).sort((a, b) => b[1].tokens - a[1].tokens)
   if (roles.length) out.push(`  window by role: ${roles.map(([r, t]) => `${r} ${fmtTokens(t.tokens)}`).join(' · ')}`)
   const a = await allTimeUsage(h)

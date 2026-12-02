@@ -4,7 +4,12 @@
 //     (window-resume). A thread the user parked is never touched (thread.json windowParked marks ours). One notice each way.
 //   softCheckpointTick: a thread over its soft checkpoint size (threads.softCheckpointTokens, default 80k; the per-thread limit moves it) whose session is idle with work left
 //     is checkpointed and restarted by script (the automatic restart path: fresh session, handover, snapshot) once per session; a working thread was told by its own warn line.
-import { homeDir, readJson, readJsonl, threadsDir, writeJson } from './state'
+import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
+import { dayOf } from './ledger'
+import { cfgNum } from './budgetcfg'
+import { consumersOf, spanFromRollup, warmRollup } from './budgetsummary'
+import { weightsOf } from './usage'
+import { fmtTokens } from './formatusage'
 import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { windowState } from './throttle'
@@ -106,6 +111,51 @@ export async function softBudgetTick(h: Host, deps: TickDeps): Promise<string[]>
     /* a timer never throws */
   }
   return out
+}
+
+// 1.0.47 (config budget.threadShareWarnPct, default 25, 0 = off): ONE desk notice per thread per day when a thread used that share of the last 7 days' usage tokens, with its average
+// context and tokens per request. No automatic action: the desk asks the user ("restart it or split the task?"). The figures come from the rollup (budgetsummary.ts: the same numbers
+// as `lean_doctor summary`); a rollup that was never folded is skipped (a job folds it); the check itself runs at most every 10 minutes; a week under SHARE_WARN_MIN_TOKENS never warns
+// (one thread of a fresh install is 100% of nothing). Only an open or parked thread is named: a closed one cannot be restarted or split.
+export const SHARE_WARN_MIN_TOKENS = 2_000_000
+export const SHARE_EVERY_MS = 10 * 60_000
+export const SHARE_MAX_THREADS = 10
+let shareAt = 0
+export const resetShareWarn = (): void => {
+  shareAt = 0
+}
+const shareFile = (home: string) => `${leanDir(home)}/budget-share-warned.json`
+export async function shareWarnTick(h: Host): Promise<string[]> {
+  try {
+    const now = await h.clock.now()
+    if (now >= shareAt && now - shareAt < SHARE_EVERY_MS) return []
+    shareAt = now
+    const pct = await cfgNum(h, 'budget.threadShareWarnPct')
+    if (!pct || pct <= 0) return []
+    const ro = await warmRollup(h, now)
+    if (!ro) return []
+    const c = consumersOf(spanFromRollup(ro, now, 7), await weightsOf(h))
+    if (c.total < SHARE_WARN_MIN_TOKENS) return []
+    const home = await homeDir(h)
+    const day = dayOf(now)
+    const warned = await readJson<Record<string, string>>(h, shareFile(home), {})
+    const out: string[] = []
+    let changed = false
+    for (const r of c.rows.slice(0, SHARE_MAX_THREADS)) { // (a very low threshold never walks every thread of the week)
+      const share = (r.tokens / c.total) * 100
+      if (share < pct) break // (sorted by tokens: nothing below is over the line)
+      if (r.id === '-' || !/^t\d+$/.test(r.id) || warned[r.id] === day) continue
+      const t = await threadOf(h, home, r.id)
+      warned[r.id] = day // (a closed thread too: it is not read again today)
+      changed = true
+      if (!t || t.state === 'closed' || t.state === 'closing') continue
+      out.push(`${r.id} used ${Math.round(share)}% of this week (${fmtTokens(r.tokens)}), ${r.ctx === null ? '' : `average context ${kk(r.ctx)}, `}${fmtTokens(r.req > 0 ? r.tokens / r.req : 0)} tokens per request: restart it or split the task?`)
+    }
+    if (changed) await writeJson(h, shareFile(home), Object.fromEntries(Object.entries(warned).filter(([, d]) => d >= dayOf(now - 7 * 86_400_000))))
+    return out
+  } catch {
+    return [] // a timer never throws
+  }
 }
 
 export const SOFT_IDLE_MS = 120_000 // the session ended its turn this long ago (a thread that is still being worked with is left alone)

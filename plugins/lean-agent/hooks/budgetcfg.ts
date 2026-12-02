@@ -13,6 +13,7 @@ export const KEYS = {
   'review.maxTokens': { type: 'number', dflt: 10_000_000, min: 0, max: 1e12, what: 'a review expected to use more than this many usage tokens is refused unless confirm: true' },
   'budget.windowTokens': { type: 'number', dflt: null, min: 0, max: 1e12, what: 'optional cap in usage tokens per current 5-hour window: at it all new work is held until the window resets (none by default; 0 = none)' },
   'budget.allTimeTokens': { type: 'number', dflt: null, min: 0, max: 1e12, what: 'optional cap in usage tokens since budget.since: at it all new work is held until you raise it or start again (none by default; 0 = none)' },
+  'budget.threadShareWarnPct': { type: 'number', dflt: 25, min: 0, max: 100, what: 'one desk notice (at most once a day per thread) when a thread used this percent or more of the last 7 days of usage tokens (0 = off)' },
   'stats.showUsd': { type: 'boolean', dflt: false, what: 'add one line to lean_doctor stats with the estimated cost at API list prices' },
   'review.preflight': { type: 'boolean', dflt: true, what: 'prepare compares the prepared file count with the forge PR file count before any reviewer starts' },
   'review.preflightMinFiles': { type: 'number', dflt: 20, min: 1, max: 100000, what: 'the forge count check never stops a review of at most this many prepared files' },

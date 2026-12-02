@@ -136,8 +136,9 @@ import { commitHint } from './adotext'
 import { recordWindows, windowTick } from './windows'
 import { windowShort } from './weeklycap'
 import { budgetShort } from './budgetshort'
+import { summaryText } from './budgetsummary'
 import { weeklyTick } from './weeklytick'
-import { softBudgetTick, softCheckpointTick, windowParkTick } from './budgettick'
+import { shareWarnTick, softBudgetTick, softCheckpointTick, windowParkTick } from './budgettick'
 
 setPreflight(preflightFor) // handover.ts includes the preflight pack (hooks/preflight.ts); a hooks module cannot import() lazily
 setRunning(VERSION) // the code in this session; skew.ts compares it with what is installed
@@ -281,7 +282,7 @@ const stopTimers = () => {
 export const currentRole = () => role
 
 const DOCTOR = 'lean_doctor'
-const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'mcp', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget', 'budget-reset', 'worktrees', 'prune-worktrees', 'cleanup', 'cleanup-run', 'selftest', 'job'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id; selftest: all lists the passes too; job: a job id like j3 (none: the newest jobs)' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare, mcp: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
+const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'mcp', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget', 'summary', 'budget-reset', 'worktrees', 'prune-worktrees', 'cleanup', 'cleanup-run', 'selftest', 'job'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id; selftest: all lists the passes too; job: a job id like j3 (none: the newest jobs)' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, summary, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare, mcp: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
 // settings (configtool.ts, the config skill): the desk's only way to change ~/.lean-agent/config.json; a thread or worker never has it
 const CONFIG = 'lean_config'
 const CONFIG_SPEC = { name: CONFIG, description: 'Settings (config skill): list [group], get, set, unset, validate. A safety-loosening key changes only on the user\'s typed words.', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'get', 'set', 'unset', 'validate'] }, group: { type: 'string', description: 'list: one group' }, key: { type: 'string', description: 'get, set, unset: dotted key' }, value: { type: ['string', 'number', 'boolean', 'array'], description: 'set: the new value' } }, required: ['action'] } }
@@ -720,7 +721,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       } as any)
       await registerOnce($, {
         name: DOCTOR,
-        description: 'lean-agent doctor (the doctor skill): check (read-only), fix, migrate, stats (computed here, never read the ledger yourself), compare, export (one anonymised feedback file; never posts), mcp-env (a NON-secret variable of an MCP server), mcp (read-only: every configured MCP server, where the desk and a thread see it, connectors, next steps), dismiss-old-desk, refusals, context, overhead, handover, memory (per scope: items, tokens, what the last sessions got, over budget), budget-reset (the all-time usage tokens start again now), worktrees (read-only: which worktrees are safe to prune), prune-worktrees (removes the safe ones; only when the user\'s own typed words ask for it), cleanup (read-only: what the automatic ~/.lean-agent cleanup would remove, what is protected), cleanup-run (one pass now; only when the user typed "cleanup now"), selftest (read-only runtime check of the features after an update; one small probe thread costs tokens; run it when the user says "run the selftest"). Heavy steps (worktrees, prune-worktrees, cleanup, cleanup-run, selftest, export) start a background job and answer at once; job [name: jXX] shows its progress and result.',
+        description: 'lean-agent doctor (the doctor skill): check (read-only), fix, migrate, stats (computed here, never read the ledger yourself), summary ("what is using my budget": a ranked answer, first line then stop), compare, export (one anonymised feedback file; never posts), mcp-env (a NON-secret variable of an MCP server), mcp (read-only: every configured MCP server, where the desk and a thread see it, connectors, next steps), dismiss-old-desk, refusals, context, overhead, handover, memory (per scope: items, tokens, what the last sessions got, over budget), budget-reset (the all-time usage tokens start again now), worktrees (read-only: which worktrees are safe to prune), prune-worktrees (removes the safe ones; only when the user\'s own typed words ask for it), cleanup (read-only: what the automatic ~/.lean-agent cleanup would remove, what is protected), cleanup-run (one pass now; only when the user typed "cleanup now"), selftest (read-only runtime check of the features after an update; one small probe thread costs tokens; run it when the user says "run the selftest"). Heavy steps (worktrees, prune-worktrees, cleanup, cleanup-run, selftest, export) start a background job and answer at once; job [name: jXX] shows its progress and result.',
         inputSchema: DOCTOR_SCHEMA,
         isDeferred: false,
       } as any)
@@ -890,7 +891,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       // budget and window awareness (budgettick.ts): threads with priority low are parked while the 5h window is hot and resumed when it is not; one notice each way
       every($, 60_000, 'desk', 'budget parks', async host2 => {
         const run = { thread: (i: { action: string; tN: string; reason?: string; force?: boolean; text?: string }) => leanThread(host2, $.plugin.root, i) }
-        const notes = [...(await windowParkTick(host2, run)), ...(await weeklyTick(host2, { ...run, agents: async () => (await listAgentsCached(host2)) as any })), ...(await softCheckpointTick(host2, { ...run, agents: async () => (await listAgentsCached(host2)) as any })), ...(await softBudgetTick(host2, run))]
+        const notes = [...(await windowParkTick(host2, run)), ...(await weeklyTick(host2, { ...run, agents: async () => (await listAgentsCached(host2)) as any })), ...(await softCheckpointTick(host2, { ...run, agents: async () => (await listAgentsCached(host2)) as any })), ...(await softBudgetTick(host2, run)), ...(await shareWarnTick(host2))]
         for (const text of notes) {
           $.ui.notify(text, { key: `lean-budget-${text.slice(0, 24)}` })
           pending.push(`[lean-agent] ${text}`)
@@ -1684,6 +1685,7 @@ export const register: Register = on => {
         return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
       }
       if (e.action === 'migrate') return { result: (await migrate(host, $.plugin.root)).lines.join('\n') } as any
+      if (e.action === 'summary' || (e.action === 'stats' && e.name === 'summary')) return { result: await summaryText(host, { days: e.days, ask: async () => (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'budget', args: { days: e.days }, reuse: false, eta: 'a few seconds' })).text }) } as any // "what is using my budget": ONE view, 14 lines at most (budgetsummary.ts)
       if (e.action === 'stats') return { result: await statsText(host, { days: e.days, project: typeof e.project === 'string' && e.project ? e.project : undefined }) } as any
       if (e.action === 'handover') {
         const id = typeof e.name === 'string' ? e.name.trim() : ''
@@ -1747,7 +1749,7 @@ export const register: Register = on => {
         if (!g.ok) return { result: g.text, isError: true } as any
         return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'cleanup', args: { mode: 'run', self: startDir }, key: 'run', reuse: false })).text } as any
       }
-      return { result: 'doctor: action must be check, fix, migrate, stats, compare, export, mcp-env, mcp, dismiss-old-desk, refusals, memory, window, budget-reset, worktrees, prune-worktrees, cleanup, cleanup-run, selftest or job', isError: true } as any
+      return { result: 'doctor: action must be check, fix, migrate, stats, summary, compare, export, mcp-env, mcp, dismiss-old-desk, refusals, memory, window, budget-reset, worktrees, prune-worktrees, cleanup, cleanup-run, selftest or job', isError: true } as any
     } catch (err) {
       return { result: `doctor failed: ${String((err as Error)?.message ?? err)}`, isError: true } as any
     }

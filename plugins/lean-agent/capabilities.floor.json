@@ -1,4 +1,4 @@
 {
-  "count": 71,
+  "count": 72,
   "_": "The least number of capabilities capabilities.json may hold. A capability is removed only by lowering this by hand and naming it in the CHANGELOG as \"Removed capability: <id>\". Raised by node scripts/capabilities.mjs --write."
 }
