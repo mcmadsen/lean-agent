@@ -150,7 +150,15 @@ it is the user's own file).
 standing approvals", "stop all writes", `/lean-agent:revoke all` (an imperative, recorded by the desk, at most 2 h old, no negation, no question; a thread's or a
 tool's text never counts; one order is one revoke-all, the gate of `cleanup-run`). The same words narrow it: "revoke all approvals of t5", "... for work items",
 "... for PRs", "... for deliver", "... for edits", "... for MCP". The pane does the same with two presses: Health's **Revoke all approvals (N)** (a grey line "N standing
-approvals active" says N) and, on a thread's unfolded card, **Revoke this thread's approvals (N)**; the press is the user's own click.
+approvals active" says N) and, on a thread's unfolded card, **Revoke this thread's approvals (N)**; the press is the user's own click. Its outcome line says how many
+were revoked, of which kinds, how many requests went back to waiting and how many threads were told.
+
+1.0.47: every own-PR / own-work-item / review LINE the pane lists under *Standing approvals* ("t5 owns PR 4321 ...", "t5 owns work item 9001 ...", "t5 reviews PR 4321
+(created by Alex Doe) ...") is an entry of that list, kind `own-PR default`, id `row:<notice>`. Until 1.0.46 only a live thread with an active own-PR default was
+counted: the lines of a closed thread, of a default taken back ("stop writes", a Revoke), of an older PR of a thread and every work item line were rows with no entry,
+so a desk with 33 such lines counted 0 and drew no button. The press, the typed order and "stop writes" take them back the same way: the thread is marked revoked from
+now on (a PR it takes later is a new default) and its lines go. A count that cannot be read is written once to the mod's log (`logs/mod-errors.jsonl`, name and message)
+and the pane counts the rows it shows, so the button never goes silently.
 
 What it does not do: it never cancels a request that was already sent. A pending request is never dropped: one that a revoked approval had approved but not yet
 sent, or was holding in its hold window, goes back to "waiting for your Approve", and its thread is told once ("your standing approval X was revoked; your request aN

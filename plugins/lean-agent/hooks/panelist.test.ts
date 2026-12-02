@@ -18,7 +18,7 @@ test('modelChip: model/effort with the effort abbreviated (low, med, high, xhigh
   expect(modelChip('', '')).toBe('')
   expect(modelChip('  ', undefined)).toBe('')
 })
-import { healthSummary } from './panehealth'
+import { STAND_FOLD, approvalsShown, healthSummary, standRowsFolded } from './panehealth'
 import { loadView, noticeInfo, resetViewCache } from './view'
 import type { ClosedRow, ThreadRow } from './view'
 import { ownLine } from './ownpr'
@@ -197,4 +197,18 @@ test('a CLOSED thread with an unread message is always a row of the list (the ca
   expect(v.closed.some(x => x.id === 't1')).toBe(true)
   expect(v.closed.some(x => x.id === 't2')).toBe(false)
   expect(v.closed.find(x => x.id === 't45')!.activity).toBe(1045) // closedAt
+})
+
+// 1.0.47 (revoke-all-approvals): the number of "Revoke all approvals (N)" is never 0 while the group shows rows; a count that could not be read (v.approvals unset) is the number of rows; a long list folds
+test('the Standing approvals group: N is the count and never less than the rows shown; an unread count falls back to the rows; more than 8 rows show 8 and "+N more (fold)"', () => {
+  expect(approvalsShown(undefined, 33)).toBe(33) // (the view's count step failed: the rows are the count)
+  expect(approvalsShown(0, 33)).toBe(33) // (1.0.46: 0 counted, 33 rows shown, no button)
+  expect(approvalsShown(35, 33)).toBe(35) // (2 grants without a row of their own: a worker grant, an MCP grant)
+  expect(approvalsShown(Number.NaN, 4)).toBe(4)
+  expect(approvalsShown(undefined, 0)).toBe(0)
+  const rows = Array.from({ length: 33 }, (_, i) => `row ${i}`)
+  expect(standRowsFolded(rows, false)).toEqual({ shown: rows.slice(0, STAND_FOLD), more: 25 })
+  expect(standRowsFolded(rows, true)).toEqual({ shown: rows, more: 0 })
+  expect(standRowsFolded(rows.slice(0, 8), false)).toEqual({ shown: rows.slice(0, 8), more: 0 }) // (8 rows: no fold)
+  expect(STAND_FOLD).toBe(8)
 })

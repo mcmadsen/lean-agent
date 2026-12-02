@@ -42,13 +42,33 @@ export async function peekNotice(h: Host, key: string): Promise<string | null> {
   }
 }
 
+// 1.0.47: every notice whose file name starts with `prefix` is removed (a revoke takes the own-PR lines of the thread away with the default); at most `max` files, the number removed comes back
+export async function dropNotices(h: Host, prefix: string | string[], max = 300): Promise<number> {
+  try {
+    const d = dirOf(await homeDir(h))
+    const ps = Array.isArray(prefix) ? prefix : [prefix]
+    let n = 0
+    for (const e of await h.fs.list(d).catch(() => [])) {
+      if (e.kind === 'dir' || !e.name.endsWith('.txt') || !ps.some(p => e.name.startsWith(p)) || n >= max) continue
+      await setNotice(h, e.name.slice(0, -4), null)
+      n++
+    }
+    return n
+  } catch {
+    return 0
+  }
+}
+
 // every notice with its id (the file name without .txt), for the pane's Dismiss
-export async function readNoticeRows(h: Host): Promise<{ key: string; text: string }[]> {
+// 1.0.47: `only` (a file-name prefix) and `max` bound the reads: the approvals count reads the own-PR lines only, and at most `max` of them
+export async function readNoticeRows(h: Host, opts: { only?: string; max?: number } = {}): Promise<{ key: string; text: string }[]> {
   try {
     const d = dirOf(await homeDir(h))
     const out: { key: string; text: string }[] = []
     for (const e of await h.fs.list(d).catch(() => [])) {
       if (e.kind === 'dir' || !e.name.endsWith('.txt')) continue
+      if (opts.only && !e.name.startsWith(opts.only)) continue
+      if (opts.max !== undefined && out.length >= opts.max) break
       const t = await h.fs.read(`${d}/${e.name}`).catch(() => '')
       if (typeof t === 'string' && t.trim()) out.push({ key: e.name.slice(0, -4), text: t.trim() })
     }

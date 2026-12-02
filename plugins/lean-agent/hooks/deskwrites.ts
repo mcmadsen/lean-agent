@@ -18,6 +18,7 @@
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { liveNames } from './threadidx'
+import { dropNotices } from './notices'
 import { macOf } from './reviews'
 import { parseOrigin } from './prhost'
 import type { PrHost } from './prhost'
@@ -65,15 +66,35 @@ export async function ownRows(h: Host): Promise<{ id: string; pr: number; since:
 }
 const ownThreads = async (h: Host): Promise<string[]> => (await ownRows(h)).map(r => r.id)
 const ownThreadsOf = async (h: Host, nums: string[]): Promise<string[]> => (await ownRows(h)).filter(r => nums.includes(`#${r.pr}`)).map(r => r.id)
+// 1.0.47: the pane lists a line per own PR / own work item (notices ownpr:tN:...: "tN owns PR 4321 ..."). The line is only information, it lives on after the thread closed, after "stop writes"
+// and after a newer PR of the thread; a revoke takes the thread's lines away with the default (a revoke of a thread that owns nothing now still clears its stale lines: the count of "Revoke all
+// approvals" (revokeall.ts) lists each of those lines, so a line that stays would be an approval that cannot be revoked)
+export const ownLinePrefix = (thread?: string): string => (thread ? `ownpr_${thread}_` : 'ownpr_')
+// 1.0.47: ONE write for many threads (revokeall.ts: the lines of 33 threads are 33 entries): the default of each is taken back and their lines go; the caller logs it
+export async function revokeOwnThreads(h: Host, threads: string[]): Promise<void> {
+  const ok = [...new Set(threads.filter(threadOk))]
+  if (!ok.length) return
+  await markOwnRevoked(h, ok, await h.clock.now())
+  await dropNotices(h, ok.map(ownLinePrefix))
+}
 export async function revokeOwn(h: Host, by: { thread?: string; all?: boolean }, who: string): Promise<number> {
   const now = await h.clock.now()
   const threads = by.all ? await ownThreads(h) : by.thread ? (await ownThreads(h)).filter(t => t === by.thread) : []
   if (by.all && !threads.length) {
     await markOwnRevoked(h, ['*'], now) // (1.0.41: ownRows walks the live threads only: "revoke all" still covers a closed thread that owns a PR and is reopened later)
+    await dropNotices(h, ownLinePrefix())
     return 0
   }
-  if (!threads.length) return 0
+  if (!threads.length) {
+    if (by.thread && threadOk(by.thread)) {
+      await markOwnRevoked(h, [by.thread], now) // (a closed thread, or one that owns no PR now: a PR it takes later is a new default)
+      await dropNotices(h, ownLinePrefix(by.thread))
+    }
+    return 0
+  }
   await markOwnRevoked(h, by.all ? ['*'] : threads, now)
+  if (by.all) await dropNotices(h, ownLinePrefix())
+  else for (const t of threads) await dropNotices(h, ownLinePrefix(t))
   for (const t of threads) await logHistory(h, t, { kind: 'own-pr-revoked', by: who })
   return threads.length
 }

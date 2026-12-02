@@ -2095,6 +2095,9 @@ export const CAPABILITIES: Capability[] = [
       "hooks/revokeall.ts",
       "hooks/threads.ts",
       "hooks/pane.tsx",
+      "hooks/panehealth.ts",
+      "hooks/view.ts",
+      "hooks/notices.ts",
       "hooks/deskwrites.ts",
       "hooks/deskactions.ts"
     ],
@@ -2124,6 +2127,36 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "revokeall.test.ts",
         "name": "a pending request is not dropped and its thread is told once"
+      },
+      {
+        "kind": "spec",
+        "file": "revokeall.test.ts",
+        "name": "the desk of the screenshot: every own-PR, own-work-item and review LINE is counted"
+      },
+      {
+        "kind": "spec",
+        "file": "revokeall.test.ts",
+        "name": "\"Revoke all approvals\" takes back what every line promises"
+      },
+      {
+        "kind": "spec",
+        "file": "revokeall.test.ts",
+        "name": "the view fills the count from the lines it read; when the count step fails"
+      },
+      {
+        "kind": "spec",
+        "file": "panelist.test.tsx",
+        "name": "the Standing approvals group of the screenshot (30 own-PR / own-work-item / review lines)"
+      },
+      {
+        "kind": "spec",
+        "file": "panelist.test.ts",
+        "name": "the Standing approvals group: N is the count and never less than the rows shown"
+      },
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "the approvals count with 33 own-PR / work item / review lines costs the same with 2000 thread folders as with 200"
       }
     ]
   },

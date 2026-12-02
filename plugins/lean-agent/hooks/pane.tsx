@@ -44,7 +44,7 @@ import { revokeOwn, revokeWrites } from './deskwrites'
 import { ARROW, SORTS, SORT_LABEL, ageText, canHide, capItems, effectiveDir, isHidden, itemsOf, modelChip, paneConfig, readHidden, saveHidden, saveSort, saveSortDir, sortItems } from './panelist'
 import type { Item, SortKey } from './panelist'
 import { closedText, deskText, fmtTokens, foldedText, headerText } from './formatusage'
-import { healthSummary, staleAreasLine } from './panehealth'
+import { STAND_FOLD, approvalsShown, healthSummary, staleAreasLine, standRowsFolded } from './panehealth'
 import { setNotice } from './notices'
 import { grantByHuman, paneLine, revokeSelfEdit } from './selfedit'
 import { revokeAllNow } from './revokeall'
@@ -619,7 +619,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         resetViewCache()
         const out = await revokeAllNow(host, thread ? { thread, label: `of ${thread}` } : { label: 'everything' }, 'user, in the pane', (to, text) => leanThread(host, $.plugin.root, { action: 'send', tN: to, text, internal: true }).then(() => undefined))
         resetViewCache()
-        sayModel(out.text, !out.ok)
+        sayModel(out.line, !out.ok) // (1.0.47: the short line: how many were revoked, how many threads were told; the long text stays for lean_thread revoke-all)
         tell()
       })
     // Dismiss on a Needs-you card (two presses): the user acknowledged THIS item (dismissstore.ts: who/when/what in the history, nobody is told);
@@ -846,79 +846,59 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // ---- the user's standing approvals (deskactions.ts): what the mod sent under one, and the grants still active, each with a Revoke button ----
     const stand = v?.standing
     const sentGrants = new Set((stand?.sent ?? []).map(s => s.grant).filter(Boolean))
-    const standingBlock =
-      stand && (stand.sent.length > 0 || stand.grants.length > 0) ? (
-        <Box key="standing-approvals" flexDirection="column">
-          {stand.sent.map(s => (
+    // (1.0.47: each block is a list of ROWS, so the group can fold them: more than STAND_FOLD rows show the first STAND_FOLD and "+N more (fold)")
+    const standingRows: any[] = stand
+      ? [
+          ...stand.sent.map(s => (
             <Box key={`std-sent-${s.ts}-${s.thread}`} flexWrap="wrap" columnGap={1}>
               <Text wrap="wrap">{`${s.thread}: ${s.text}`}</Text>
               {!!s.grant && <Button key={`std-revoke-${s.grant}-${s.ts}`} label="Revoke" onPress={revokeStanding(s.grant)} />}
             </Box>
-          ))}
-          {stand.grants.filter(g => !sentGrants.has(g.id)).map(g => (
+          )),
+          ...stand.grants.filter(g => !sentGrants.has(g.id)).map(g => (
             <Box key={`std-grant-${g.id}`} flexWrap="wrap" columnGap={1}>
               <Text dimColor wrap="wrap">{`${g.thread}: standing approval for status changes on ${g.scope.replace(/^(Azure DevOps|GitHub) /, '')} until ${new Date(g.exp).toISOString().slice(11, 16)} UTC`}</Text>
               <Button key={`std-revoke-${g.id}`} label="Revoke" onPress={revokeStanding(g.id)} />
             </Box>
-          ))}
-        </Box>
-      ) : null
+          )),
+        ]
+      : []
     // ---- the user's written approvals (deskwrites.ts): each write sent under one with its exact text, and the grants still live, each with Revoke ----
     const wr = v?.writes
     const wrSent = new Set((wr?.sent ?? []).map(s => s.grant).filter(Boolean))
-    const writtenBlock =
-      wr && (wr.sent.length > 0 || wr.grants.length > 0) ? (
-        <Box key="written-approvals" flexDirection="column">
-          {wr.sent.map(s => (
+    const writtenRows: any[] = wr
+      ? [
+          ...wr.sent.map(s => (
             <Box key={`wr-sent-${s.ts}-${s.thread}`} flexWrap="wrap" columnGap={1}>
               <Text wrap="wrap">{`${s.thread}: ${s.text}`}</Text>
               {!!s.grant && <Button key={`wr-revoke-${s.grant}-${s.ts}`} label="Revoke" onPress={revokeWritten(s.grant)} />}
             </Box>
-          ))}
-          {wr.grants.filter(g => !wrSent.has(g.id)).map(g => (
+          )),
+          ...wr.grants.filter(g => !wrSent.has(g.id)).map(g => (
             <Box key={`wr-grant-${g.id}`} flexWrap="wrap" columnGap={1}>
               <Text dimColor wrap="wrap">{`${g.thread}: your instruction '${g.quote.slice(0, 80)}' allows ${g.kinds.join(', ')} on ${g.scope.replace(/^(Azure DevOps|GitHub) /, '')} (${g.used}/${g.cap} writes) until ${new Date(g.exp).toISOString().slice(11, 16)} UTC`}</Text>
               <Button key={`wr-revoke-${g.id}`} label="Revoke" onPress={revokeWritten(g.id)} />
             </Box>
-          ))}
-        </Box>
-      ) : null
+          )),
+        ]
+      : []
     // ---- the threads the user let edit their worktree themselves (selfedit.ts): the user's words, and a Revoke button ----
     const se = v?.selfEdit
-    const selfEditBlock =
-      se && se.grants.length > 0 ? (
-        <Box key="self-edit-grants" flexDirection="column">
-          {se.grants.map(g => (
-            <Box key={`se-grant-${g.id}`} flexWrap="wrap" columnGap={1}>
-              <Text dimColor wrap="wrap">{`${paneLine(g)} until ${new Date(g.exp).toISOString().slice(11, 16)} UTC`}</Text>
-              <Button key={`se-revoke-${g.id}`} label="Revoke" onPress={revokeSelfEditPress(g.id)} />
-            </Box>
-          ))}
-        </Box>
-      ) : null
+    const selfEditRows: any[] = (se?.grants ?? []).map(g => (
+      <Box key={`se-grant-${g.id}`} flexWrap="wrap" columnGap={1}>
+        <Text dimColor wrap="wrap">{`${paneLine(g)} until ${new Date(g.exp).toISOString().slice(11, 16)} UTC`}</Text>
+        <Button key={`se-revoke-${g.id}`} label="Revoke" onPress={revokeSelfEditPress(g.id)} />
+      </Box>
+    ))
 
-    // ---- everything that lets something happen without a question (revokeall.ts): ONE grey line and ONE button that takes it all back ----
-    const ap = v?.approvals
-    const approvalsBlock =
-      ap && ap.n > 0 ? (
-        <Box key="approvals-all" flexWrap="wrap" columnGap={1}>
-          <Text dimColor wrap="wrap">{`${ap.n} standing approval${ap.n === 1 ? '' : 's'} active`}</Text>
-          <Button key="approvals-revoke-all" label={confirming(ui, 'revokeall:*', now2) ? `Confirm: revoke all approvals (${ap.n})` : `Revoke all approvals (${ap.n})`} onPress={revokeAllPress()} />
-        </Box>
-      ) : null
     // ---- the user's standing delivery rules (deliverrule.ts): one grey line each, "overwrite plan.md in Downloads without asking (typed by you)", and Revoke ----
     const dr = v?.deliverRules ?? []
-    const deliverRulesBlock =
-      dr.length > 0 ? (
-        <Box key="delivery-rules" flexDirection="column">
-          {dr.map(r => (
-            <Box key={`dr-${r.id}`} flexWrap="wrap" columnGap={1}>
-              <Text dimColor wrap="wrap">{r.line}</Text>
-              <Button key={`dr-revoke-${r.id}`} label="Revoke" onPress={revokeRulePress(r.id)} />
-            </Box>
-          ))}
-        </Box>
-      ) : null
+    const deliverRulesRows: any[] = dr.map(r => (
+      <Box key={`dr-${r.id}`} flexWrap="wrap" columnGap={1}>
+        <Text dimColor wrap="wrap">{r.line}</Text>
+        <Button key={`dr-revoke-${r.id}`} label="Revoke" onPress={revokeRulePress(r.id)} />
+      </Box>
+    ))
 
     // ---- the session list (1.0.33): EVERY session is a card (open, done or closed), all folded on startup; only the user's tap unfolds one ----
     // A folded card is exactly two lines, the same for every state: line 1 = title (cut with an ellipsis, one line) + the state chip; line 2 = "N new", "N to decide",
@@ -1244,7 +1224,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       const n = await revokeOwn(host, { thread: nt.thread ?? '' }, 'user, pane').catch(() => 0)
       if (n > 0) for (const o of (v?.notices ?? []).filter(x => x.info && x.thread === nt.thread && /^ownpr/.test(x.key))) await setNotice(host, o.key, null) // (every own-PR line of that thread: the default is gone)
       resetViewCache()
-      sayModel(n > 0 ? `${nt.thread} no longer sends its own PR replies without a question` : `nothing to revoke for ${nt.thread}: it owns no PR now`, n === 0)
+      sayModel(n > 0 ? `${nt.thread} no longer sends its own PR replies without a question` : `${nt.thread} owns no PR now (it is closed, or you took the default back): its old line is removed`, false) // (1.0.47: revokeOwn clears the lines of a thread that owns nothing too)
       tell()
     }
     const looseNeeds = needs.filter(n => !n.thread || !(v?.threads ?? []).some(t => t.id === n.thread)) // (no card to carry them: a script waiting, the desk's own model request)
@@ -1283,19 +1263,33 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     for (const n of looseNeeds) fixItems.push(needCard(n)) // (a script waiting, the desk's own model request: no thread card to carry them)
     const unreadGroups = cardless.filter(g => g.unread.length > 0)
     fixItems.push(...unreadGroups.map(inboxGroup)) // (messages from senders without a thread: the desk, the mod, an unknown id; each group says "N unread")
-    const standN = (stand?.sent.length ?? 0) + (stand?.grants.filter(g => !sentGrants.has(g.id)).length ?? 0) + (wr?.sent.length ?? 0) + (wr?.grants.filter(g => !wrSent.has(g.id)).length ?? 0) + (se?.grants.length ?? 0) + dr.length + infoNotices.filter(n => !isHid(n)).length
-    const standItems: any[] = [
-      approvalsBlock,
-      standingBlock,
-      writtenBlock,
-      selfEditBlock,
-      deliverRulesBlock,
-      ...infoNotices.map(nt => {
-        const hid = isHid(nt)
-        return row(`own-${nt.key}`, '', undefined, `${short(nt.text, 160)}${hid ? ' (dismissed)' : ''}`, hid ? [] : [/^ownpr/.test(nt.key) ? <Button key={`own-revoke-${nt.key}`} label="Revoke" onPress={revokeOwnPress(nt)} /> : null, <Button key={`notice-dismiss-${nt.key}`} label="Dismiss" onPress={dismissLine([nt.dk])} />], hid)
-      }),
-    ].filter(Boolean)
-    const infoItems: any[] = []
+    // 1.0.47: a line "t5 linked its PR to work item ..." (wipr, workitemflow.ts) is the record of something that was SENT, no approval and nothing to revoke: it is an Info line. The rows of this group
+    // are approvals, and the group's first line is ALWAYS "N standing approvals active" + "Revoke all approvals (N)" when it has any row (the count of revokeall.ts, and never less than the rows shown:
+    // when the count could not be read, v.approvals is unset and the rows are the count). More than STAND_FOLD rows: the first STAND_FOLD and "+N more (fold)".
+    const noticeRow = (nt: NoticeRow) => {
+      const hid = isHid(nt)
+      return row(`own-${nt.key}`, '', undefined, `${short(nt.text, 160)}${hid ? ' (dismissed)' : ''}`, hid ? [] : [/^ownpr/.test(nt.key) ? <Button key={`own-revoke-${nt.key}`} label="Revoke" onPress={revokeOwnPress(nt)} /> : null, <Button key={`notice-dismiss-${nt.key}`} label="Dismiss" onPress={dismissLine([nt.dk])} />], hid)
+    }
+    const standNotices = infoNotices.filter(n => !/^wipr/.test(n.key))
+    const standRows: any[] = [...standingRows, ...writtenRows, ...selfEditRows, ...deliverRulesRows, ...standNotices.map(noticeRow)]
+    const shownRows = standRows.length - standNotices.filter(isHid).length // (a dismissed line is shown only with "show dismissed": it is no live row)
+    const ap = v?.approvals
+    const apN = approvalsShown(ap?.n, shownRows)
+    const standOpen = isOpen(ui, 'standing-rows', false)
+    const folded = standRowsFolded(standRows, standOpen)
+    const approvalsBlock =
+      apN > 0 ? (
+        <Box key="approvals-all" flexWrap="wrap" columnGap={1}>
+          <Text dimColor wrap="wrap">{`${apN} standing approval${apN === 1 ? '' : 's'} active`}</Text>
+          <Button key="approvals-revoke-all" label={confirming(ui, 'revokeall:*', now2) ? `Confirm: revoke all approvals (${apN})` : `Revoke all approvals (${apN})`} onPress={revokeAllPress()} />
+        </Box>
+      ) : null
+    const moreButton = standRows.length > STAND_FOLD ? (
+      <Button key="standing-rows-more" label={standOpen ? `show the first ${STAND_FOLD} only (fold)` : `+${folded.more} more (fold)`} onPress={toggleSection('standing-rows', false)} />
+    ) : null
+    const standN = apN
+    const standItems: any[] = [approvalsBlock, ...folded.shown, moreButton].filter(Boolean)
+    const infoItems: any[] = infoNotices.filter(n => /^wipr/.test(n.key)).map(noticeRow)
     for (const [i, m] of info.entries()) infoItems.push(row(`di-${i}`, '', undefined, short(m, 160), [<Button key={`doctor-dismiss-info-${i}`} label="Dismiss" onPress={dismissLine([docId(m)])} />], true))
     if (showSetNote) infoItems.push(row('h-setnote', '', undefined, setNote, [], true))
     const staleLine = staleAreasLine(v?.projects) // the count that lost its home with the More card (1.0.35): one grey line, nothing at 0

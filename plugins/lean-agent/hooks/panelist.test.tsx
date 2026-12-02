@@ -4,10 +4,10 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle } from './panetools'
 import { ownRevoked } from './deskwrites'
-import { ownLine } from './ownpr'
+import { REVIEW_HOW, ownItemLine, ownLine } from './ownpr'
 import { paneConfig } from './panelist'
 import { writeReview } from './reviews'
-import { resetViewCache } from './view'
+import { resetApprovalsLog, resetViewCache } from './view'
 import { resetLocks } from './threads'
 
 const L = '/h/.lean-agent'
@@ -369,3 +369,60 @@ test('Health lists the user\'s standing delivery rules as grey lines under Stand
   expect(await ui.find({ type: 'Text', text: 'overwrite plan.md in Downloads without asking (typed by you)' })).toBeFalsy()
   await ui.unmount()
 })
+
+// ---- 1.0.47: the Standing approvals group always opens with "N standing approvals active" and "Revoke all approvals (N)" (the field screenshot of 1.0.45 / 1.0.46: 33 rows, no button) ----
+// 30 lines of threads that were closed (a line outlives its thread): own PR (it opened it), review of someone else's PR, own work item. Synthetic names and numbers.
+function screenshotLines(h: any, thr: (id: string, o?: Record<string, unknown>) => void): string[] {
+  const keys: string[] = []
+  for (let i = 1; i <= 30; i++) {
+    const t = `t${i}`
+    thr(t, { state: 'closed' })
+    const [key, text] = i % 3 === 0 ? [`ownpr_${t}_wi${9000 + i}`, ownItemLine(t, 9000 + i, 'it created the work item')] : i % 3 === 1 ? [`ownpr_${t}_${4300 + i}`, ownLine(t, { id: 4300 + i, how: 'it opened the PR' })] : [`ownpr_${t}_${4300 + i}`, ownLine(t, { id: 4300 + i, how: REVIEW_HOW }, 'Alex Doe')]
+    h.files.set(`${L}/notices/${key}.txt`, text + '\n')
+    keys.push(key)
+  }
+  return keys
+}
+const rowTexts = (all: string[]) => all.filter(t => /^t\d+ (owns|reviews) /.test(t))
+const btnKeys = async (ui: any, prefix: string): Promise<string[]> => (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key)).filter((k: string) => k.startsWith(prefix))
+
+test('the Standing approvals group of the screenshot (30 own-PR / own-work-item / review lines): it opens with "30 standing approvals active" and "Revoke all approvals (30)", shows 8 rows and "+22 more (fold)" that unfolds; the press asks twice and says how many were revoked and how many threads were told', { timeoutMs: 20_000 }, async ($, on) => {
+  resetApprovalsLog()
+  const { h, thr } = world(on)
+  const keys = screenshotLines(h, thr)
+  await inDesk($)
+  const ui = await $.ui.mount(PANE as any)
+  await setUp(ui)
+  await openHealth(ui)
+  let all = await texts(ui)
+  const head = all.indexOf('30 standing approvals active')
+  expect(head).toBeGreaterThan(-1)
+  expect((await ui.find({ type: 'Button', key: 'approvals-revoke-all' }))?.text).toBe('Revoke all approvals (30)')
+  // the button comes first: the group's heading, the count line, then the rows
+  expect(all.indexOf('Standing approvals')).toBeLessThan(head)
+  expect(rowTexts(all)).toHaveLength(8)
+  expect(all.indexOf(rowTexts(all)[0]!)).toBeGreaterThan(head)
+  expect((await ui.find({ type: 'Button', key: 'standing-rows-more' }))?.text).toBe('+22 more (fold)')
+  // every row keeps its own Revoke (the own-PR lines) and Dismiss
+  expect((await btnKeys(ui, 'own-revoke-')).length).toBe(8)
+  expect((await btnKeys(ui, 'notice-dismiss-')).length).toBe(8)
+  await ui.press({ key: 'standing-rows-more' })
+  all = await texts(ui)
+  expect(rowTexts(all)).toHaveLength(30)
+  expect((await ui.find({ type: 'Button', key: 'standing-rows-more' }))?.text).toBe('show the first 8 only (fold)')
+  await ui.press({ key: 'standing-rows-more' })
+  expect(rowTexts(await texts(ui))).toHaveLength(8)
+  // the press: two steps (the first arms, the second does it)
+  await ui.press({ key: 'approvals-revoke-all' })
+  expect((await ui.find({ type: 'Button', key: 'approvals-revoke-all' }))?.text).toBe('Confirm: revoke all approvals (30)')
+  expect(h.files.has(`${L}/notices/${keys[0]}.txt`)).toBe(true) // (nothing revoked by the first press)
+  await ui.press({ key: 'approvals-revoke-all' })
+  const done = await ui.find({ type: 'Text', text: /^revoked 30 of 30 approvals/ })
+  expect(done).toBeTruthy()
+  expect(String(done?.text)).toContain('0 threads told')
+  expect(keys.every(k => !h.files.has(`${L}/notices/${k}.txt`))).toBe(true)
+  expect(rowTexts(await texts(ui))).toHaveLength(0)
+  expect(await ui.find({ type: 'Button', key: 'approvals-revoke-all' })).toBeFalsy()
+  await ui.unmount()
+})
+

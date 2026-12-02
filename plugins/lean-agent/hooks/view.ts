@@ -8,7 +8,8 @@ import { liveApproval } from './approvals'
 import { denialCard, noPromptText, sessionAlive } from './denial'
 import { selfEditView } from './selfedit'
 import { deliverRules, ruleLine } from './deliverrule'
-import { approvalEntries } from './revokeall'
+import { approvalEntries, countOf } from './revokeall'
+import { recordMod } from './modlog'
 import type { SelfEditView } from './selfedit'
 import type { DeskRec } from './delivery'
 import { openQuestions } from './extras'
@@ -225,6 +226,10 @@ async function paneAck(h: Host, home: string): Promise<PaneAck> {
   return { upTo: Number(a.upTo) || 0, ns: Array.isArray(a.ns) ? a.ns.filter(x => Number.isInteger(x)) : [] }
 }
 
+let approvalsLogged = '' // the last failure of the approvals count that went to the mod's log (one line per distinct failure)
+export const resetApprovalsLog = (): void => {
+  approvalsLogged = ''
+}
 export async function loadView(h: Host): Promise<View> {
   const v: View = { window: '', scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, projects: [], goals: [], answers: [], inbox: [], archived: 0, needs: [], openQuestions: [], unread: 0, total: 0, threads: [], closed: [], budget: 'n/a', spend: null, desk: { context: 0, limit: 0, model: '', effort: '', note: '' }, errors: [], dismissed: [], notices: [], dismissedNotices: [], modelRequests: [] }
   const guard = async (what: string, f: () => Promise<void>) => {
@@ -483,11 +488,21 @@ export async function loadView(h: Host): Promise<View> {
     v.deliverRules = (await deliverRules(h, home)).map(r => ({ id: r.id, line: ruleLine(r) }))
   })
   // the count behind the Health card's "Revoke all approvals (N)" and a thread card's "revoke this thread's approvals" (revokeall.ts; this view is cached: the list is read once per refresh)
+  // 1.0.47: the notices are read ONCE (the own-PR lines among them are entries of the list: a line is an approval the press takes back); when the step fails, the error is written ONCE to the
+  // mod's log (name and message) and v.approvals stays unset: the pane then counts the rows it shows, so the button never goes silently
+  const noticeFiles = await readNoticeRows(h)
   await guard('approvals count', async () => {
-    const es = (await approvalEntries(h)).filter(e => e.revocable)
-    const byThread: Record<string, number> = {}
-    for (const e of es) byThread[e.thread] = (byThread[e.thread] ?? 0) + 1
-    v.approvals = { n: es.length, byThread }
+    try {
+      v.approvals = countOf(await approvalEntries(h, { notices: noticeFiles }))
+      approvalsLogged = ''
+    } catch (e) {
+      const msg = `${String((e as Error)?.name ?? 'Error')}: ${String((e as Error)?.message ?? e).slice(0, 160)}`
+      if (msg !== approvalsLogged) {
+        approvalsLogged = msg
+        await recordMod(h, { kind: 'error', sid: '', event: 'view', what: 'view approvals count', message: msg, version: '' }).catch(() => undefined)
+      }
+      throw e
+    }
   })
   // the header chip (the pinned model and effort, or what it really runs when that is another) and the context bar
   // (the model lookup is guarded on its own: the size, the limit and the "cannot compact" note, with its Restart desk button, never depend on it)
@@ -505,7 +520,7 @@ export async function loadView(h: Host): Promise<View> {
   const setNote = await peekNotice(h, NOTICE_SET)
   if (setNote) v.deskModelSet = setNote
   const day = dayOf(now)
-  const allNotices: NoticeRow[] = (await readNoticeRows(h)).filter(n => n.text !== deskModelNote && n.text !== setNote).map(n => ({ key: n.key, text: n.text, dk: noticeDk(n.key, n.text, day), ...(BUDGET_KEY.test(n.key) ? { budget: true } : {}), ...(WARN_KEY.test(n.key) ? { warn: true } : {}), ...noticeInfo(n.key) }))
+  const allNotices: NoticeRow[] = noticeFiles.filter(n => n.text !== deskModelNote && n.text !== setNote).map(n => ({ key: n.key, text: n.text, dk: noticeDk(n.key, n.text, day), ...(BUDGET_KEY.test(n.key) ? { budget: true } : {}), ...(WARN_KEY.test(n.key) ? { warn: true } : {}), ...noticeInfo(n.key) }))
   // the inbox by thread, read rows older than a week hidden (they stay in inbox.jsonl)
   v.inbox = groupInbox(v.answers, now, new Map([...v.closed, ...v.threads].map(t => [t.id, t.title] as const))).groups
   // the user's Dismiss (dismissstore.ts): the card goes from `needs` (and from every count) until a newer item of its kind has another id

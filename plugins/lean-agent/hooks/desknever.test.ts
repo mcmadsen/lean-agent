@@ -8,6 +8,7 @@ import type { Ops } from './jobfake'
 import { LIMITS, PERIODS, ROWS, bigWorld, resetAgentsMemo, resetGitHooksSoon, resetJobTick } from './desknever'
 import type { Cls } from './desknever'
 import { resetLocks } from './threads'
+import { approvalCount } from './revokeall'
 
 const FILE_HELPERS = new Set(['mv', 'rm', 'tee', 'mkdir']) // the mod's own file API (the engine's fs has no rename or append): not "a process spawn" of work
 const foreign = (o: Ops) => o.runs.filter(a => !FILE_HELPERS.has(a[0]!))
@@ -194,6 +195,31 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
   }
   ;(globalThis as any).console?.log(`desk-budget (tool actions through the engine, big desk)\n${lines.join('\n')}`)
   expect(fails).toEqual([])
+})
+
+// 1.0.47 (revoke-all-approvals): the pane lists a line per own PR / own work item / review (33 in the field): each is an entry of the count behind "Revoke all approvals (N)". The count reads the
+// notices folder once (one listing, the own-PR files only), never the thread folders: the same cost with 2000 folders as with 200, and the number is exact (12 worker grants + 33 lines).
+test('the approvals count with 33 own-PR / work item / review lines costs the same with 2000 thread folders as with 200, and counts every line', { timeoutMs: 60_000 }, async () => {
+  const run = async (folders: number) => {
+    resetLocks()
+    resetAgentsMemo()
+    resetJobTick()
+    resetGitHooksSoon()
+    const w = await bigWorld(fakeHost, folders)
+    for (let i = 1; i <= 33; i++) w.h.files.set(`/h/.lean-agent/notices/ownpr_t${i}_${i % 4 === 0 ? `wi${9000 + i}` : 4300 + i}.txt`, `t${i} owns PR ${4300 + i} (it opened the PR): its replies go out without a question\n`)
+    const m = counting(w.h.host)
+    const n = await approvalCount(m.host)
+    return { n, ops: m.ops }
+  }
+  const big = await run(2000)
+  const small = await run(200)
+  expect(big.n).toBe(12 + 33) // (the 12 open threads' worker grants, one entry per line)
+  expect(small.n).toBe(big.n)
+  expect(fsOps(big.ops)).toBeLessThanOrEqual(fsOps(small.ops) + 2)
+  expect(big.ops.list).toBeLessThanOrEqual(3)
+  expect(big.ops.scans).toBe(0)
+  expect(foreign(big.ops)).toEqual([])
+  expect(fsOps(big.ops)).toBeLessThanOrEqual(150) // (the row "pane approvals count" of desknever.ts)
 })
 
 test('a job-class timer that is DUE starts exactly one detached sh and nothing else; the guard itself fails a handler that exceeds its class (a negative control)', { timeoutMs: 60_000 }, async () => {

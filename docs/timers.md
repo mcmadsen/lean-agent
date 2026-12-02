@@ -68,7 +68,7 @@ Two paths that are not timers of their own but run inside them, each with a row 
 
 | Path | Class | File ops | What it does |
 |---|---|---|---|
-| pane approvals count | light | 40 | the number behind "Revoke all approvals (N)" and a thread card's button: the approvals list (`revokeall.ts`) over the LIVE threads of the index and their grants, built once per cold view build (at most every 8 s), never a scan of the folders. 1.0.41 first listed every folder (2471 operations in the big desk): it now reads `threads-live.json` |
+| pane approvals count | light | 40 | the number behind "Revoke all approvals (N)" and a thread card's button: the approvals list (`revokeall.ts`) over the LIVE threads of the index and their grants, built once per cold view build (at most every 8 s), never a scan of the folders. 1.0.41 first listed every folder (2471 operations in the big desk): it now reads `threads-live.json`. 1.0.47: it also counts the own-PR lines of the pane (the view hands the notices it already read; a caller without them lists the notices folder once and reads the `ownpr_*` files, at most 500), the same cost with 2000 folders as with 200 |
 | outcome message | light | 48 | the thread is told what a sent request did (id, link, status): one internal message into its inbox (a closed thread is not reopened). Called by the hold timer (a released hold), by an Approve and by the pane; the one process is the once-a-minute git hook refresh every `lean_thread` call makes |
 
 The model rows of `lean_doctor check` / `stats` and the stale-session row read the live threads and the newest 60 closed ones, not every folder, and the "N closed" count of `lean_thread list` is the index's (a drift is healed by its 6-hour rebuild).

@@ -10,7 +10,8 @@ import { liveNames } from './threadidx'
 import type { Host } from './state'
 import { PLAIN_HINT, recentPrompts, seenSince } from './humanprompts'
 import { STANDING_TTL_MS, backToWaiting, logHistory, revokeGrant, rows, standingCover, standingView } from './deskactions'
-import { WRITES_TTL_MS, coverStillHolds, ownActive, ownRevoked, ownRows, revokeOwn, revokeWrites, writesView } from './deskwrites'
+import { WRITES_TTL_MS, coverStillHolds, ownActive, ownRevoked, ownRows, revokeOwnThreads, revokeWrites, writesView } from './deskwrites'
+import { readNoticeRows } from './notices'
 import { SELF_EDIT_TTL_MS, revokeSelfEdit, selfEditView } from './selfedit'
 import { mcpWriteView, revokeMcpWrite } from './mcpwrite'
 import { sameServer } from './mcpgrant'
@@ -24,7 +25,7 @@ import { ownConfig, ownCovers } from './ownpr'
 export type Kind = 'written approval' | 'standing 24 h approval' | 'status approval' | 'own-PR default' | 'self-edit' | 'user MCP grant' | 'worker grant' | 'delivery rule' | 'config rule'
 export const KINDS: Kind[] = ['written approval', 'standing 24 h approval', 'status approval', 'own-PR default', 'self-edit', 'user MCP grant', 'worker grant', 'delivery rule', 'config rule']
 export type Cat = 'pr' | 'workitem' | 'deliver' | 'edit' | 'mcp'
-export type Entry = { id: string; kind: Kind; thread: string; covers: string; ts: number; source: string; exp: number | null; cats: Cat[]; revocable: boolean }
+export type Entry = { id: string; kind: Kind; thread: string; covers: string; ts: number; source: string; exp: number | null; cats: Cat[]; revocable: boolean; row?: string /* 1.0.47: the pane's own-PR line (notice key) this entry stands for */ }
 export type Scope = { thread?: string; cat?: Cat; label: string }
 export const MAX_LINES = 40
 const WORDS_MS = 2 * 60 * 60 * 1000
@@ -75,9 +76,15 @@ function sourceOfQuote(q: string): string {
   if (/in the desk's dialog on request|in a dialog \(offer/.test(q)) return "answer to the desk's question"
   return `your typed words "${q.slice(0, 50)}"`
 }
-export async function approvalEntries(h: Host): Promise<Entry[]> {
+// 1.0.47: the pane lists a LINE per own PR / own work item / review (notice ownpr:tN:<pr> or ownpr:tN:wi<id>, ownpr.ts). A line outlives what it says: the thread closed, "stop writes" took
+// the default back, the thread took a newer PR, or it is a work item line (no entry of its own until now). Each of those lines is an entry too, so the count behind "Revoke all approvals (N)"
+// is never 0 while the pane shows the lines, and the press takes back what each line promises (the thread's default is marked revoked and the line goes).
+const OWN_LINE = /^ownpr[_:](t\d{1,9})[_:](wi)?(\d{1,9})$/
+export const MAX_LINE_ENTRIES = 500
+export async function approvalEntries(h: Host, opts: { notices?: { key: string; text: string }[] } = {}): Promise<Entry[]> {
   const home = await homeDir(h)
   const out: Entry[] = []
+  const ownPr = new Map<string, number>() // thread -> the PR its active default is for
   for (const g of (await writesView(h)).grants) {
     const human = /^you (pressed|chose|typed) /.test(g.quote) || /^you answered /.test(g.quote)
     const wi = /work item/.test(g.scope)
@@ -88,7 +95,19 @@ export async function approvalEntries(h: Host): Promise<Entry[]> {
   const cfgOn = (await ownConfig(h).catch(() => ({ on: false }))).on
   if (cfgOn) {
     const rev = await ownRevoked(h)
-    for (const r of await ownRows(h)) if (r.state !== 'closed' && ownActive(rev, r.id, r.since)) out.push({ id: `own:${r.id}`, kind: 'own-PR default', thread: r.id, covers: `replies, comments, PR links and work item moves on PR ${r.pr}`, ts: r.since, source: 'the thread owns the PR (it opened it, or you passed it)', exp: null, cats: ['pr', 'workitem'], revocable: true })
+    for (const r of await ownRows(h)) if (r.state !== 'closed' && ownActive(rev, r.id, r.since)) {
+      ownPr.set(r.id, r.pr)
+      out.push({ id: `own:${r.id}`, kind: 'own-PR default', thread: r.id, covers: `replies, comments, PR links and work item moves on PR ${r.pr}`, ts: r.since, source: 'the thread owns the PR (it opened it, or you passed it)', exp: null, cats: ['pr', 'workitem'], revocable: true, row: `ownpr_${r.id}_${r.pr}` })
+    }
+  }
+  // the pane's own-PR lines (the view hands the notices it read; a caller without them reads the own-PR files only, at most MAX_LINE_ENTRIES: one listing of the notices folder, never the thread folders)
+  const lines = (opts.notices ?? (await readNoticeRows(h, { only: 'ownpr_', max: MAX_LINE_ENTRIES }).catch(() => []))).filter(n => OWN_LINE.test(n.key)) // (notices the view read are all counted: the pane shows every one)
+  for (const n of lines) {
+    const m = OWN_LINE.exec(n.key)!
+    const thread = m[1]!
+    const wi = !!m[2]
+    if (!wi && ownPr.get(thread) === Number(m[3])) continue // (the line of the active default: the entry above)
+    out.push({ id: `row:${n.key}`, kind: 'own-PR default', thread, covers: wi ? `work item ${m[3]}: its move to Reviewing when ${thread} owns a PR (a line in the pane)` : `PR ${m[3]}: its replies and comments (a line in the pane${ownPr.has(thread) ? ': an older PR of the thread' : '; no active default behind it now: the thread closed, or you took it back'})`, ts: 0, source: 'the own-PR line of the pane (ownpr.ts)', exp: null, cats: wi ? ['workitem'] : ['pr', 'workitem'], revocable: true, row: n.key })
   }
   for (const g of (await selfEditView(h)).grants) out.push({ id: g.id, kind: 'self-edit', thread: g.thread, covers: `its own edits in ${g.roots.join(', ')}`, ts: g.exp - SELF_EDIT_TTL_MS, source: g.by === 'words' ? `your typed words "${g.quote.slice(0, 50)}"` : g.by === 'pane' ? 'pane button' : "answer to the desk's question", exp: g.exp, cats: ['edit'], revocable: true })
   // 1.0.45: an MCP write the USER allowed through the desk's question (mcpwrite.ts): a grant of its own, signed, with its server, tools and expiry
@@ -111,7 +130,7 @@ export async function approvalEntries(h: Host): Promise<Entry[]> {
 const inScope = (e: Entry, s: Scope): boolean => (!s.thread || e.thread === s.thread) && (!s.cat || e.cats.includes(s.cat))
 
 export function entryLine(e: Entry): string {
-  return `  ${e.id} · ${e.thread} · ${e.covers} · ${e.ts ? `given ${utc(e.ts)}` : 'given: by your file'} · ${e.source} · ${e.exp ? `until ${utc(e.exp)}` : e.kind === 'config rule' ? 'until you edit the file' : e.kind === 'delivery rule' ? 'until retired' : 'until the thread closes'}`
+  return `  ${e.id} · ${e.thread} · ${e.covers} · ${e.ts ? `given ${utc(e.ts)}` : e.row ? 'given: when the line was written' : 'given: by your file'} · ${e.source} · ${e.exp ? `until ${utc(e.exp)}` : e.kind === 'config rule' ? 'until you edit the file' : e.kind === 'delivery rule' ? 'until retired' : 'until the thread closes'}`
 }
 // grouped by kind, newest first, at most 40 entry lines, then "N more"
 export function approvalsText(all: Entry[], head = true): string {
@@ -153,21 +172,31 @@ export async function requestedMcpText(h: Host): Promise<string> {
 export async function approvalCount(h: Host): Promise<number> {
   return (await approvalEntries(h).catch(() => [])).filter(e => e.revocable).length
 }
+// the pane's number: what can be revoked, and by thread
+export function countOf(all: Entry[]): { n: number; byThread: Record<string, number> } {
+  const es = all.filter(e => e.revocable)
+  const byThread: Record<string, number> = {}
+  for (const e of es) byThread[e.thread] = (byThread[e.thread] ?? 0) + 1
+  return { n: es.length, byThread }
+}
 
 // ---- revoke ----------------------------------------------------------------------------------------------------------------------------------
 export type Told = (thread: string, text: string) => Promise<void>
 const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`
-export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: Told): Promise<{ ok: boolean; text: string; n: number }> {
+export type Revoked = { ok: boolean; text: string; n: number; line: string /* 1.0.47: the short outcome the pane shows: how many, which kinds, how many requests went back to waiting, how many threads were told */; told: number }
+export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: Told): Promise<Revoked> {
   const all = (await approvalEntries(h)).filter(e => inScope(e, scope))
   const todo = all.filter(e => e.revocable)
   const left = all.filter(e => !e.revocable)
   const done: Entry[] = []
   const home = await homeDir(h)
+  // 1.0.47: the own-PR default of every thread in the list (its active default and each line of the pane) goes in ONE write: the threads are marked revoked from now on and their lines go
+  const ownOk = await revokeOwnThreads(h, [...new Set(todo.filter(e => e.kind === 'own-PR default').map(e => e.thread))]).then(() => true, () => false)
   for (const e of todo) {
     let ok = false
     if (e.kind === 'written approval' || e.kind === 'standing 24 h approval') ok = e.id.startsWith('w') ? (await revokeWrites(h, { id: e.id }, who)).ok : false
     else if (e.kind === 'status approval') ok = (await revokeGrant(h, e.id, who)).ok
-    else if (e.kind === 'own-PR default') ok = (await revokeOwn(h, { thread: e.thread }, who)) > 0
+    else if (e.kind === 'own-PR default') ok = ownOk
     else if (e.kind === 'self-edit') ok = (await revokeSelfEdit(h, { id: e.id }, who)).ok
     else if (e.kind === 'user MCP grant') ok = (await revokeMcpWrite(h, { id: e.id }, who)).ok
     else if (e.kind === 'worker grant') ok = (await revokeWorkerGrants(h, e.thread)) > 0
@@ -204,7 +233,11 @@ export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: To
     ? `nothing to revoke ${scope.label === 'everything' ? '' : `${scope.label}: `}no approval the mod can revoke is active${scope.label === 'everything' ? '' : ' for that'}${left.length ? `. Left: ${left.map(e => `${e.covers} (written by you in your own file; edit config.json or lean_config to change it)`).join('; ')}` : ''}. Requests already sent stay sent`
     : `revoked ${done.length} (${scope.label}): ${counts.map(c => `${c.n} ${c.k}${c.n === 1 ? '' : 's'}`).join(', ') || 'none'}${notDone ? `; ${plural(notDone, 'entry')} could not be revoked (already gone, or the store refused)` : ''}. ${back.size ? `${[...back.values()].flat().length} request${[...back.values()].flat().length === 1 ? '' : 's'} (${[...back.values()].flat().join(', ')}) went back to "waiting for your Approve" (never dropped); ${told} thread${told === 1 ? '' : 's'} told once. ` : ''}Left: ${left.length ? `${left.map(e => `${e.covers} (${e.id}: written by you in your own file; edit config.json or lean_config to change it)`).join('; ')}; ` : ''}requests already sent stay sent (a send cannot be taken back). Nothing was sent now. Written words you typed earlier ("stop writes") may already have ended some before this call`
   for (const t of threads) await logHistory(h, t, { kind: 'revoke-all', by: who, count: done.filter(e => e.thread === t).length }).catch(() => undefined)
-  return { ok: true, text, n: done.length }
+  const waiting = [...back.values()].flat().length
+  const line = !todo.length
+    ? `nothing to revoke${scope.label === 'everything' ? '' : ` (${scope.label})`}: no approval the mod can revoke is active. 0 threads told`
+    : `revoked ${done.length} of ${todo.length} approval${todo.length === 1 ? '' : 's'} (${scope.label}): ${counts.map(c => `${c.n} ${c.k}${c.n === 1 ? '' : 's'}`).join(', ') || 'none'}; ${plural(told, 'thread')} told${waiting ? ` (${plural(waiting, 'request')} went back to "waiting for your Approve", never dropped)` : ' (no request of theirs was waiting on an approval)'}. Nothing was sent now`
+  return { ok: true, text, n: done.length, line, told }
 }
 
 // `lean_thread revoke-all`: only on the user's own typed order
