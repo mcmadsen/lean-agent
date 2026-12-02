@@ -5,7 +5,7 @@ import { fakeHost } from './fake'
 import { counting } from './jobfake'
 import { bigWorld, L as BIGL, NOW } from './desknever'
 import { buildIndex } from './threadidx'
-import { MAX_ROWS, MAX_STATS, askedList, buildTable, shortPath, tableBlock } from './desktable'
+import { MAX_ROWS, MAX_STATS, askedList, buildTable, forgetSeen, pendingDeliver, shortPath, tableBlock } from './desktable'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 
@@ -100,6 +100,45 @@ test('(ii) a quiet desk (open threads, nothing finished, nothing waiting) adds n
   expect(await tableBlock(h.host, { asked: true })).toContain('no open or recent threads')
 })
 
+test('a new desk session or a compaction forgets the table it was handed: the next news (a delivery already in the ledger) hands it again', async () => {
+  const h = await canned()
+  expect(await tableBlock(h.host, { sid: 'S1' })).toContain('[lean-agent] table:')
+  expect(await tableBlock(h.host, { sid: 'S1' })).toBeNull()
+  expect(await tableBlock(h.host, { sid: 'S2' })).toContain('~/Downloads/dash.json') // a new desk session: its context never saw the table
+  expect(await tableBlock(h.host, { sid: 'S2' })).toBeNull()
+  await forgetSeen(h.host) // a compaction
+  expect(await tableBlock(h.host, { sid: 'S2' })).toContain('~/Downloads/dash.json')
+})
+
+test('"+N more" counts only the threads the 8-row cap left out, not the closed ones the setting keeps out; a later progress report does not hide an unanswered question', async () => {
+  const h = await canned()
+  h.files.set(`${L}/config.json`, JSON.stringify({ threads: { recentTable: 0 } }))
+  expect((await buildTable(h.host)).text).not.toContain('more')
+  h.files.set(`${L}/config.json`, '{}')
+  h.files.set(`${L}/desk/inbox.jsonl`, [{ ts: T - MIN, from: 't5', kind: 'ask', text: 'which?' }, { ts: T - 30_000, from: 't5', kind: 'report', state: 'working', text: 'still going' }].map(r => JSON.stringify(r)).join('\n') + '\n')
+  const b = await buildTable(h.host)
+  expect(b.text).toContain('| t5 job t5 | asking |')
+  expect(b.text.split('\n')[2]).toContain('t5') // the user's turn comes first
+})
+
+test('a path is never cut (it has to open); a pipe is escaped; long names stay whole', async () => {
+  const h = await canned()
+  const long = `/h/Downloads/${'d'.repeat(150)}/a|b.json`
+  h.files.set(`${L}/threads/t5/deliveries.json`, ledger([{ path: long, at: T }]))
+  h.files.set(long, 'x')
+  const b = await buildTable(h.host)
+  expect(b.text).toContain(`~/Downloads/${'d'.repeat(150)}/a\\|b.json verified: exists, 1 B`)
+})
+
+test('the pending deliver is named only for a report that asks for one: "nothing to deliver" and an already delivered file name are not', async () => {
+  const l = (path: string, at: number): any => ({ path, at, sha256: 'a'.repeat(64), size: 1, source: '/h/.lean-agent/threads/t6/scratch/dash.json' })
+  expect(pendingDeliver('done: wrote scratch/dash.json; deliver it to Downloads', 100, [])).toBe(true)
+  expect(pendingDeliver('done: notes in scratch/notes.md, nothing to deliver', 100, [])).toBe(false)
+  expect(pendingDeliver('done: Documents unchanged', 100, [])).toBe(false)
+  expect(pendingDeliver('done: scratch/dash.json is ready to deliver', 100, [l('/h/Downloads/dash-2.json', 50)])).toBe(false) // the ledger knows that source file
+  expect(pendingDeliver('done: scratch/dash.json is ready to deliver', 100, [l('/h/Downloads/other.json', 50)].map(d => ({ ...d, source: '/x/other.json' })))).toBe(true)
+})
+
 test('the words that ask for the list', () => {
   for (const t of ['list', 'threads', 'List threads', 'show the threads', '/lean-agent:list', '/lean-agent:threads', 'list closed', 'threads?']) expect(askedList(t), t).toBe(true)
   for (const t of ['list the files in Downloads', 'what about the threads of last week', '', undefined]) expect(askedList(t), String(t)).toBe(false)
@@ -140,7 +179,7 @@ test('at most 8 rows and 8 stat calls, whatever the number of threads; the rest 
   expect(b.rows).toHaveLength(MAX_ROWS)
   expect(m.ops.stat).toBeLessThanOrEqual(MAX_STATS + 1) // (+1: the desk's report file)
   expect(b.text.split('\n')).toHaveLength(2 + MAX_ROWS + 1)
-  expect(b.text).toContain('(+6 more: list)')
+  expect(b.text).toContain('(+6 more: lean_thread list)')
   expect(b.text).toContain('| t14 a b c |')
 })
 

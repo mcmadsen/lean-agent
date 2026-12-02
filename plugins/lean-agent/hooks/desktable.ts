@@ -33,6 +33,20 @@ export type Built = { rows: Row[]; more: number; text: string; sig: string; news
 const num = (id: string): number => Number(id.slice(1))
 const one = (s: unknown, max: number): string => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
 
+// a path in a table cell: never cut (it has to open), a pipe escaped, a control character a space
+const pathCell = (p: string): string => p.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\|/g, '\\|')
+
+// a deliver the thread's report asks the desk for that has not happened: the report names a file in scratch/ and a deliver (or a user folder), says nothing like "nothing to deliver",
+// and the ledger holds no delivery of a file of that name (or any delivery after the report)
+export function pendingDeliver(text: string, at: number, ledger: Delivery[]): boolean {
+  const m = /\bscratch\/([^\s,;:)'"`]+)/i.exec(text)
+  if (!m) return false
+  if (!/\bdeliver\w*\b|\bto (~\/)?(Downloads|Desktop|Documents)\b/i.test(text)) return false
+  if (/\b(nothing|no|not|never|n't)\b[^.\n]{0,24}\bdeliver/i.test(text)) return false
+  const name = (m[1] ?? '').split('/').pop()!.toLowerCase()
+  return !ledger.some(d => d.at >= at || d.path.toLowerCase().endsWith(`/${name}`) || String(d.source ?? '').toLowerCase().endsWith(`/${name}`))
+}
+
 // a path under the user's folder is written with ~ (complete enough to open); a path outside it shows only the file name, so another user's folders never appear
 export function shortPath(p: string, home: string): string {
   if (p === home) return '~'
@@ -74,7 +88,13 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
   const last = new Map<string, Rec>()
   const rf = `${leanDir(home)}/desk/inbox.jsonl`
   const st = await h.fs.stat(rf).catch(() => null)
-  if (st && st.kind === 'file' && Number(st.size) <= RECORDS_MAX) for (const r of await readJsonl<Rec>(h, rf).catch(() => [] as Rec[])) if (r && typeof r.from === 'string') last.set(r.from, r)
+  const needs = new Map<string, Rec>() // the newest question / blocked / waiting record of each thread (a later progress report does not answer it)
+  if (st && st.kind === 'file' && Number(st.size) <= RECORDS_MAX)
+    for (const r of await readJsonl<Rec>(h, rf).catch(() => [] as Rec[])) {
+      if (!r || typeof r.from !== 'string') continue
+      last.set(r.from, r)
+      if (r.kind === 'ask' || (r.kind === 'report' && (r.state === 'blocked' || r.state === 'waiting'))) needs.set(r.from, r)
+    }
 
   const rows: Row[] = []
   const paths = new Map<string, { d: Delivery; n: number }>()
@@ -95,21 +115,23 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
     if (isClosed) word = `closed ${age(now - Number(t.closedAt))} ago`
     else if (t.state === 'parked') word = 'parked'
     else if (t.state === 'closing') word = 'closing'
-    else if (rec && (rec.kind === 'ask' || (rec.kind === 'report' && rec.state === 'blocked'))) {
+    else if (needs.has(id) && !(rec?.state === 'done' && recTs > Number(needs.get(id)!.ts))) {
+      // unanswered: no message of the desk after it, and the thread did not report done since
+      const nd = needs.get(id)!
       const a = await answerInfo(h, home, id).catch(() => ({ lastAt: 0 }))
-      if (!(Number(a.lastAt) > recTs)) {
+      if (!(Number(a.lastAt) > Number(nd.ts))) {
         waiting = true
-        word = rec.kind === 'ask' ? 'asking' : 'blocked'
+        word = nd.kind === 'ask' ? 'asking' : nd.state === 'waiting' ? 'waiting' : 'blocked'
       }
     }
     if (!isClosed && !waiting && t.state === 'open') {
       if (Number(t.finished) > 0 || (rec?.state === 'done' && recTs > (Number(t.lastWake) || 0))) word = 'done'
     }
     // a deliver the brief asked for that has not happened: only when the report says a file waits in scratch/ for the desk's deliver (the ledger has none after it)
-    const pending = word === 'done' && !(d && d.at >= recTs) && /\bscratch\//i.test(String(rec?.text ?? '')) && /\b(deliver|Downloads|Desktop|Documents)\b/i.test(String(rec?.text ?? ''))
-    const news = Math.max(d?.at ?? 0, isClosed ? Number(t.closedAt) : 0, word === 'done' ? recTs || Number(t.finished) || 0 : 0, waiting ? recTs : 0)
+    const pending = word === 'done' && !isClosed && pendingDeliver(String(rec?.text ?? ''), recTs, ledger)
+    const news = Math.max(d?.at ?? 0, isClosed ? Number(t.closedAt) : 0, word === 'done' ? recTs || Number(t.finished) || 0 : 0, waiting ? Number(needs.get(id)?.ts) || 0 : 0)
     const rank = waiting ? 0 : isClosed ? 4 : word === 'done' ? 1 : t.state === 'parked' ? 5 : 2
-    const row: Row = { id, title, state: word, rank, waiting, delivered: pending ? 'not delivered yet' : '-', next: waiting ? (rec!.kind === 'ask' ? `answer ${id}` : `report ${id}`) : pending ? `deliver ${id}` : isClosed ? '-' : word === 'done' ? `close ${id}` : t.state === 'parked' ? `wake ${id}` : word === 'closing' ? '-' : 'wait', news, check: pending ? 'pending' : '' }
+    const row: Row = { id, title, state: word, rank, waiting, delivered: pending ? 'not delivered yet' : '-', next: waiting ? (word === 'asking' ? `answer ${id}` : `report ${id}`) : pending ? `deliver ${id}` : isClosed ? '-' : word === 'done' ? `close ${id}` : t.state === 'parked' ? `wake ${id}` : word === 'closing' ? '-' : 'wait', news, check: pending ? 'pending' : '' }
     if (d) paths.set(id, { d, n: ledger.length })
     rows.push(row)
   }
@@ -117,12 +139,17 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
   rows.sort((a, b) => a.rank - b.rank || num(b.id) - num(a.id))
   const shown: Row[] = []
   let nClosed = 0
+  let cut = 0 // threads left out by the row cap (the closed ones the setting keeps out are not "more")
   for (const r of rows) {
-    if (shown.length >= MAX_ROWS) break
     if (r.rank === 4 && nClosed >= keepRows) continue
+    if (shown.length >= MAX_ROWS) {
+      cut++
+      continue
+    }
     if (r.rank === 4) nClosed++
     shown.push(r)
   }
+  if (idx) cut += Math.max(0, Object.keys(idx.ids).length - LIVE_LOOK) // live threads past the look cap
   // the delivered files of the shown rows: ONE fs.stat each (the newest delivery), at most MAX_STATS: the desk cannot Read under Downloads, so the mod looks
   let stats = 0
   let attention = false
@@ -141,28 +168,35 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
       r.next = r.rank === 4 ? '-' : `redeliver ${r.id}`
     }
     r.check = verified
-    r.delivered = `${one(shortPath(p.d.path, home), 120)}${verified ? ` ${verified}` : ''}${more > 0 ? ` (+${more})` : ''}`
+    r.delivered = `${pathCell(shortPath(p.d.path, home))}${verified ? ` ${verified}` : ''}${more > 0 ? ` (+${more})` : ''}`
   }
-  const hidden = rows.length - shown.length
+  const hidden = cut
   const sig = shown.map(r => `${r.id}|${r.state.replace(/ \d+[mh] ago$/, '')}|${r.delivered}`).join('\n')
   const text = shown.length
-    ? ['| thread | state | delivered | next |', '| --- | --- | --- | --- |', ...shown.map(r => `| ${r.id} ${r.title} | ${r.state} | ${r.delivered} | ${r.next} |`), ...(hidden > 0 ? [`(+${hidden} more: list)`] : [])].join('\n')
+    ? ['| thread | state | delivered | next |', '| --- | --- | --- | --- |', ...shown.map(r => `| ${r.id} ${r.title} | ${r.state} | ${r.delivered} | ${r.next} |`), ...(hidden > 0 ? [`(+${hidden} more: lean_thread list)`] : [])].join('\n')
     : ''
   return { rows: shown, more: Math.max(0, hidden), text, sig, news: Math.max(0, ...shown.map(r => r.news)), attention: attention || shown.some(r => r.waiting), stats }
 }
 
-type Seen = { at: number; sig: string }
+type Seen = { at: number; sig: string; sid?: string }
 export const seenFile = (home: string): string => `${leanDir(home)}/desk/table-seen.json`
 
-// the show-rule. Returns the block for the desk (null: no news, no block) and remembers what it handed over.
-export async function tableBlock(h: Host, o: { asked?: boolean } = {}): Promise<string | null> {
+// the model that was handed a table lost it with its context: a compaction forgets what was handed over (register.tsx session.compact)
+export async function forgetSeen(h: Host): Promise<void> {
+  await writeJson(h, seenFile(await homeDir(h)), { at: 0, sig: '' }).catch(() => undefined)
+}
+
+// the show-rule. Returns the block for the desk (null: no news, no block) and remembers what it handed over, for THIS desk session (`sid`): a new session starts without a table seen.
+export async function tableBlock(h: Host, o: { asked?: boolean; sid?: string } = {}): Promise<string | null> {
   const home = await homeDir(h)
+  const t0 = Number(await h.clock.now()) // (the time of the look, not of the write: news that lands while the files are read is news at the next look)
   const b = await buildTable(h, home)
-  const seen = await readJson<Seen | null>(h, seenFile(home), null).catch(() => null)
+  let seen = await readJson<Seen | null>(h, seenFile(home), null).catch(() => null)
+  if (seen && o.sid && seen.sid !== o.sid) seen = null
   const prevAt = seen && Number.isFinite(seen.at) ? seen.at : 0
   const changed = !seen || seen.sig !== b.sig
   const show = o.asked ? true : changed && (b.news > prevAt || b.attention)
   if (!show) return null
-  await writeJson(h, seenFile(home), { at: Number(await h.clock.now()), sig: b.sig }).catch(() => undefined)
+  await writeJson(h, seenFile(home), { at: t0, sig: b.sig, ...(o.sid ? { sid: o.sid } : {}) } satisfies Seen).catch(() => undefined)
   return `[lean-agent] table: END your reply with this block exactly as it is (copy it, change nothing, add nothing):\n${b.text || 'no open or recent threads'}`
 }

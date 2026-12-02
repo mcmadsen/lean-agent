@@ -83,7 +83,7 @@ import { syncWithScripts } from './rulelines'
 import { logMissingTool, logRefusal } from './feedback'
 import { autoRestartDesk, contextSize, deskTick, noteWindow, deskTurnEnded, forgetContext, hasUsage, limitLineOnce, noteUsage, recentUser, resetDeskCompact, restartDesk, serveHandover, servedBody, sessionId } from './deskcompact'
 import { deskStartLines, retiredInfo, retiredLine } from './deskauto'
-import { askedList, tableBlock } from './desktable'
+import { askedList, forgetSeen, tableBlock } from './desktable'
 import { armDot, dotStep } from './dotcontinue'
 import { dismissOldDesk, oldDeskStep, resetOldDesk } from './olddesk'
 import { reviewReport } from './reviewevidence'
@@ -1577,7 +1577,7 @@ export const register: Register = on => {
     const sentText = typeof e.text === 'string' ? e.text : typeof e.message === 'string' ? e.message : ''
     if (out.ok && e.action === 'send' && typeof e.tN === 'string' && sentText) await recordAnswer(host, e.tN, sentText).catch(() => undefined)
     // a deliver or a close is news inside this turn: the reply carries the table block, so the desk ends THIS reply with it (desktable.ts; null when nothing changed)
-    const table = out.ok && (e.action === 'deliver' || e.action === 'close') ? await tableBlock(host).catch(() => null) : null
+    const table = out.ok && (e.action === 'deliver' || e.action === 'close') ? await tableBlock(host, { sid: lastSid }).catch(() => null) : null
     return { result: table ? `${out.text}\n${table}` : out.text, ...(out.ok ? {} : { isError: true as const }) } as any
   })).catch(($, e: any, next) => caught('tool.call:lean_thread', $, e, next))
 
@@ -2088,6 +2088,7 @@ export const register: Register = on => {
     if (!e.agentId && went) forgetContext() // compacted: the context size is read again at the next request
     // the rule text a thread was given is summarised away: it may be given again (its `_project.md` is a prompt section and stays);
     // only when the compaction really went ahead (a skipped one keeps the text in context: giving it again would be a duplicate)
+    if (role.kind === 'desk' && !e.agentId && went) await forgetSeen(hostOf($)).catch(() => undefined) // the table the desk was handed is summarised away: the next news hands it again
     if (role.kind === 'thread' && went) await resetContext(hostOf($), typeof e.agentId === 'string' ? e.agentId : '', await threadProject(hostOf($)).catch(() => '')).catch(() => undefined)
     return res
   }))
@@ -2144,7 +2145,7 @@ export const register: Register = on => {
         const tip = await takeTip(host, e.text).catch(() => null) // a coaching tip: the table in intents.ts decides, at most one line, never blocks
         if (tip) more = more ? `${more}\n${tip}` : tip
         // the table of recent threads and their deliveries (desktable.ts): built by the mod, only when there is news or the user asked for the list; the desk copies it
-        const table = e.agentId ? null : await tableBlock(host, { asked: askedList(e.text) }).catch(() => null)
+        const table = e.agentId ? null : await tableBlock(host, { asked: askedList(e.text), sid: lastSid }).catch(() => null)
         if (table) more = more ? `${more}\n${table}` : table
       }
       if (more) extra = extra ? `${extra}\n${more}` : more

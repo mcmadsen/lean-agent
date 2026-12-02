@@ -88,7 +88,7 @@ test('the table lists every timer the desk registers, in order, with its period 
 export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; max?: Partial<(typeof LIMITS)[Cls]>; call?: ($: any) => Promise<any> }[] = [
   // the desk's hook kinds that run on EVERY prompt and tool call (a hook that stalls here stalls the desk)
   // light since 1.0.46: the desk's table of recent threads and deliveries (desktable.ts) looks at the live index's threads and their ledgers on every desk prompt (about 46 fs operations, measured in the "desk table" timer row; "show me the list" asks for it, the dearest case)
-  { tool: 'hook', input: { action: 'prompt.submit' }, cls: 'light', max: { processes: 0 }, call: $ => $.prompt.submit({ text: 'show me the list', origin: { kind: 'composer' } } as any) },
+  { tool: 'hook', input: { action: 'prompt.submit' }, cls: 'light', max: { processes: 0, fsOps: 100, lists: 2 }, call: $ => $.prompt.submit({ text: 'show me the list', origin: { kind: 'composer' } } as any) },
   { tool: 'hook', input: { action: 'tool.call (a guarded Read)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Read', file_path: '/r/x.ts' } as any) },
   { tool: 'hook', input: { action: 'tool.call (a Bash command)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Bash', command: 'ls' } as any) },
   { tool: 'lean_doctor', input: { action: 'worktrees' }, cls: 'job' },

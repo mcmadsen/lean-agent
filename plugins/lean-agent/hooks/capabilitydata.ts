@@ -1882,6 +1882,11 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "spec",
         "file": "desktable.test.ts",
+        "name": "a new desk session or a compaction forgets the table it was handed"
+      },
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
         "name": "through the hooks: the desk's prompt carries the table"
       },
       {

@@ -819,6 +819,7 @@
         { "kind": "spec", "file": "desktable.test.ts", "name": "(i) the canned desk" },
         { "kind": "spec", "file": "desktable.test.ts", "name": "(ii) the show-rule: news = a block" },
         { "kind": "spec", "file": "desktable.test.ts", "name": "(ii) a quiet desk" },
+        { "kind": "spec", "file": "desktable.test.ts", "name": "a new desk session or a compaction forgets the table it was handed" },
         { "kind": "spec", "file": "desktable.test.ts", "name": "through the hooks: the desk's prompt carries the table" },
         { "kind": "spec", "file": "desktable.test.ts", "name": "(iii) a desk with 2,000 thread folders" },
         { "kind": "spec", "file": "desknever.test.ts", "name": "every timer stays inside its declared cost class in a big desk" },
