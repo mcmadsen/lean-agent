@@ -7,7 +7,7 @@
 // only then is the approval consumed and git push run (never --force, never a tag, never the default branch).
 import { appendJsonl, leanDir, readJson, realPath, threadsDir } from './state'
 import type { Host } from './state'
-import { greenReview, hasApproval, takeApproval } from './reviews'
+import { hasApproval, pushReview, takeApproval } from './reviews'
 import { DEFAULT_PUSH_DENY, PROTECTED, guardedBy } from './guard'
 import type { Inbox, Out, Thread } from './threads'
 import { registerWorktree, takeoverCandidate, unregisteredAt, worktreeState } from './worktreereg'
@@ -293,7 +293,9 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (!deflt || !nameOk(deflt)) return err(`not pushed: the default branch of ${remote} is unknown (no ${remote}/HEAD here, asking the remote: ${asked}); the user can run git remote set-head ${remote} -a`)
   if (branch === deflt) return err(`not pushed: ${branch} is the default branch of ${remote}`)
   // 4. a green review record for this very commit (what the thread's push gate checks first)
-  if (!(await greenReview(h, t.project, sha))) return err(`not pushed: no green review record for ${short} (project ${t.project}): have ${id} run the review skill on this commit`)
+  const rv = await pushReview(h, t.project, sha)
+  if (rv && !rv.ok) return err(`not pushed: ${short} (project ${t.project}): ${rv.text}`)
+  if (!rv) return err(`not pushed: no green review record for ${short} (project ${t.project}): have ${id} run the review skill on this commit`)
   // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push
   if (!(await hasApproval(h, t.project, sha, id))) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)`)
   // 1.0.31: the PR text follows the repo's guidelines, the diff holds no secret, and a PR without a green test run is proposed as a draft (prchecks.ts; config pr.checks): refused before anything changes

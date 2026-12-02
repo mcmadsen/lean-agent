@@ -64,17 +64,38 @@ export function chooseModel(prep: Prep, diff: string, opts: { rereview?: boolean
   return { model: 'sonnet', runs: r.runs, why: r.why }
 }
 
-// The reviewer's effort (config.json review.effort: low | medium | high | auto; default and fallback high = the frontmatter's effort, nothing
-// changes unless the user sets it). auto: medium for a change of light risk (no classifyRisk reason, or docs/tests only: one pass), high
-// otherwise. `says` is '' at high; below high it is the phrase the reviewer's one summary line carries, so a thin review is never taken for a full one.
+// The reviewer's effort (config.json review.effort: auto (the default) | low | medium | high). auto follows the SIZE and the RISK of the change
+// (autoEffort, the table below). A review about to be PUSHED is never lowered (`pushBound`: the push gate needs high effort, reviews.ts
+// pushReview). `says` is '' at high; below high it is the phrase the reviewer's one summary line carries, so a thin review is never taken for a full one.
+//
+//   area review (diff above BIG_FILES / BIG_LINES)      -> high
+//   risk unknown (nothing changed listed, lists cut)    -> high
+//   any classifyRisk reason (security, concurrency, ...) -> high   (small or large)
+//   light risk, large (> SMALL_FILES files, > SMALL_LINES lines or > SMALL_BYTES of diff) -> high
+//   light risk, small (docs/tests-only counts as light)  -> medium
+export const SMALL_FILES = 8
+export const SMALL_LINES = 200
+export const SMALL_BYTES = 30_000
+export type EffortSize = { files: number; lines: number; bytes: number; risk: string[] | null; area: boolean }
+export function autoEffort(s: EffortSize): { effort: 'medium' | 'high'; why: string } {
+  if (s.area) return { effort: 'high', why: 'area review of a very large diff' }
+  if (s.risk === null) return { effort: 'high', why: 'risk unknown' }
+  if (s.risk.length) return { effort: 'high', why: `risk: ${s.risk.slice(0, 2).join(', ')}` }
+  if (s.files > SMALL_FILES || s.lines > SMALL_LINES || s.bytes > SMALL_BYTES) return { effort: 'high', why: 'large change' }
+  return { effort: 'medium', why: 'small change, light risk' }
+}
 export type EffortChoice = { effort: 'low' | 'medium' | 'high'; why: string; says: string }
 const docsTestsOnly = (prep: Prep): boolean => prep.changed.length > 0 && prep.changed.every(n => isDocs(n) || isTestPath(n))
-const lowered = (effort: 'low' | 'medium', why: string): EffortChoice => ({ effort, why, says: `reviewed at ${effort} effort (${why})` })
-export function chooseEffort(prep: Prep, diff: string, config?: unknown): EffortChoice {
+const NOT_GATE = 'this review does not open the push gate'
+const lowered = (effort: 'low' | 'medium', why: string): EffortChoice => ({ effort, why, says: `reviewed at ${effort} effort (${why}); ${NOT_GATE}` })
+export function chooseEffort(prep: Prep, diff: string, config?: unknown, opts: { pushBound?: boolean; area?: boolean } = {}): EffortChoice {
   const c = typeof config === 'string' ? config.trim().toLowerCase() : ''
+  if (opts.pushBound) return { effort: 'high', why: 'push-bound review', says: '' }
+  if (c === 'high') return { effort: 'high', why: 'review.effort high', says: '' }
   if (c === 'low' || c === 'medium') return lowered(c, `review.effort ${c}`)
-  if (c === 'auto' && (docsTestsOnly(prep) || classifyRisk(prep, diff).length === 0)) return lowered('medium', 'review.effort auto, light risk')
-  return { effort: 'high', why: '', says: '' }
+  const unknown = !prep.changed.length || prep.truncated === true
+  const a = autoEffort({ files: prep.changed.length, lines: prep.lines, bytes: diff.length, risk: unknown ? null : docsTestsOnly(prep) ? [] : classifyRisk(prep, diff), area: opts.area === true })
+  return a.effort === 'medium' ? lowered('medium', `review.effort auto, ${a.why}`) : { effort: 'high', why: `review.effort auto, ${a.why}`, says: '' }
 }
 
 // a new abstraction or a big diff: a cheap search-only reuse pass first (needs something new to look for)

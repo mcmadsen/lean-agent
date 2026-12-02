@@ -10,7 +10,9 @@ import { sha256 } from './sha'
 
 // level / mode / verdicts / counts are display data for the evidence a review thread's report carries (reviewevidence.ts); only project, sha
 // and green are signed. mode 'external': a review of someone else's branch or PR (reviewext.ts): never green, never counts for the push gate.
-export type Review = { green: boolean; sha: string; project: string; passes?: number; findings?: string[]; base?: string; branch?: string; model?: string; level?: 'light' | 'full'; mode?: 'external'; verdicts?: string[]; counts?: Record<string, number>; areas?: Record<string, { verdict: string; open: number; counts?: Record<string, number>; ts?: number }> /* a PR reviewed by area (reviewarea.ts): one entry per area record */; scoped?: import('./reviewchange').Scoped /* 1.0.31: changed files and lines reviewed, findings dropped outside the change, the lean-agent version the thread ran */; superseded?: { at: number; prepare: string; areas: NonNullable<Review['areas']> }[] /* area records of an earlier prepare that a later prepare replaced: history only, never required (reviewprepared.ts) */; lessons?: string /* the lessons the prepare brief offered (ids), or "lessons: not offered" */; ts?: number; sig?: string }
+export type ReviewEffort = 'low' | 'medium' | 'high'
+const efforts: readonly string[] = ['low', 'medium', 'high']
+export type Review = { green: boolean; sha: string; project: string; passes?: number; findings?: string[]; base?: string; branch?: string; model?: string; effort?: ReviewEffort /* 1.0.47: the effort the reviewer ran at, signed with the green flag (the push gate needs high) */; level?: 'light' | 'full'; mode?: 'external'; verdicts?: string[]; counts?: Record<string, number>; areas?: Record<string, { verdict: string; open: number; counts?: Record<string, number>; ts?: number }> /* a PR reviewed by area (reviewarea.ts): one entry per area record */; scoped?: import('./reviewchange').Scoped /* 1.0.31: changed files and lines reviewed, findings dropped outside the change, the lean-agent version the thread ran */; superseded?: { at: number; prepare: string; areas: NonNullable<Review['areas']> }[] /* area records of an earlier prepare that a later prepare replaced: history only, never required (reviewprepared.ts) */; lessons?: string /* the lessons the prepare brief offered (ids), or "lessons: not offered" */; ts?: number; sig?: string }
 export const reviewFile = (home: string, project: string, sha: string) => `${leanDir(home)}/${project}/reviews/${sha}.json`
 const KEY = 'review.key'
 const LEGACY = (home: string) => `${leanDir(home)}/review.key`
@@ -42,9 +44,11 @@ export function hmac(key: Uint8Array, msg: Uint8Array): Uint8Array {
   const cat = (p: number, x: Uint8Array) => { const o = new Uint8Array(64 + x.length); for (let i = 0; i < 64; i++) o[i] = k[i]! ^ p; o.set(x, 64); return o }
   return sha256(cat(0x5c, sha256(cat(0x36, msg))))
 }
-async function sign(key: string, project: string, sha: string, green: boolean): Promise<string> {
+// `effort` is part of the message only when the record says one (a record from before 1.0.47 is signed without it and still verifies, as a
+// record of an unknown effort: the push gate counts it as not high; a record edited to claim an effort fails the check below)
+async function sign(key: string, project: string, sha: string, green: boolean, effort?: string): Promise<string> {
   const enc = new TextEncoder()
-  return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}`)))
+  return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}${effort ? `\neffort=${effort}` : ''}`)))
 }
 
 // A MAC over a caller's own message with the same store key (the first line of the message names what it is for, so a signature of one
@@ -63,9 +67,10 @@ export async function writeReview(h: Host, r: Review): Promise<string> {
   await dropLegacy(h, home)
   const key = await secret(h, true)
   const green = r.green === true
-  const sig = await sign(key, r.project, r.sha, green)
+  const effort = efforts.includes(String(r.effort)) ? r.effort : undefined
+  const sig = await sign(key, r.project, r.sha, green, effort)
   const file = reviewFile(home, r.project, r.sha)
-  await writeJson(h, file, { ...r, green, ts: await h.clock.now(), sig })
+  await writeJson(h, file, { ...r, effort, green, ts: await h.clock.now(), sig })
   return file
 }
 
@@ -76,8 +81,16 @@ export async function readReview(h: Host, project: string, sha: string): Promise
   if (!rec || typeof rec.sig !== 'string' || !rec.sig || rec.sha !== sha || rec.project !== project) return null
   const key = await secret(h, false)
   if (!key) return null
-  const want = await sign(key, project, sha, rec.green === true)
-  return rec.sig === want ? (rec as Review) : null
+  const sig = await signedEffort(key, project, sha, rec as Review & { sig: string })
+  return sig.valid ? { ...(rec as Review), effort: sig.effort } : null // a claimed effort that the signature does not cover is dropped (= unknown)
+}
+
+// the signature of a record holds when it matches the green flag alone (a record from before 1.0.47: effort unknown) or the green flag AND the
+// effort it claims (then that effort is the one the mod wrote)
+async function signedEffort(key: string, project: string, sha: string, rec: Partial<Review> & { sig: string }): Promise<{ valid: boolean; effort?: ReviewEffort }> {
+  const claimed = efforts.includes(String(rec.effort)) ? rec.effort : undefined
+  if (claimed && rec.sig === (await sign(key, project, sha, rec.green === true, claimed))) return { valid: true, effort: claimed }
+  return { valid: rec.sig === (await sign(key, project, sha, rec.green === true)) }
 }
 
 // true only for a green record whose HMAC matches
@@ -87,8 +100,26 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
   if (!rec || rec.green !== true || typeof rec.sig !== 'string' || !rec.sig) return false
   const key = await secret(h, false)
   if (!key) return false
-  const want = await sign(key, project, sha, true)
-  return rec.sig.length === want.length && rec.sig === want
+  return (await signedEffort(key, project, sha, rec as Review & { sig: string })).valid
+}
+
+// The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort on sonnet or better. null = no
+// green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47,
+// or by a prepare the mod has no note of) counts as NOT high.
+export type PushReview = { ok: true } | { ok: false; text: string }
+export const pushGateText = (ran: string, why = ''): string => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high${why}`
+export async function pushReview(h: Host, project: string, sha: string): Promise<PushReview | null> {
+  if (!(await greenReview(h, project, sha))) return null
+  const raw = await readJson<Partial<Review> | null>(h, reviewFile(await homeDir(h), project, sha), null)
+  const key = await secret(h, false)
+  if (!raw || !key) return null
+  const sig = await signedEffort(key, project, sha, raw as Review & { sig: string })
+  const rec = { ...raw, effort: sig.effort } // an effort the signature does not cover is dropped (= unknown)
+  const model = String(rec.model ?? '').toLowerCase()
+  if (!rec.effort) return { ok: false, text: pushGateText('unknown', ' (this record does not say its effort: records from before 1.0.47 count as not high)') }
+  if (rec.effort !== 'high') return { ok: false, text: pushGateText(rec.effort) }
+  if (/haiku/.test(model)) return { ok: false, text: pushGateText('high on haiku') }
+  return { ok: true }
 }
 
 // ---- push approval: the user's yes for ONE sha, given in the desk (a thread has no tool that writes it) ----------------

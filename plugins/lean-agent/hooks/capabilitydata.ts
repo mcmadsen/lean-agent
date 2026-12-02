@@ -1307,12 +1307,48 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "spec",
         "file": "reviewgate.test.ts",
-        "name": "reviewer effort: the default stays high"
+        "name": "reviewer effort (auto, the default)"
       },
       {
         "kind": "spec",
         "file": "reviewgate.test.ts",
-        "name": "lean_review prepare: review.effort unset keeps high"
+        "name": "lean_review prepare: auto is the default"
+      }
+    ]
+  },
+  {
+    "id": "push-gate-needs-high-review",
+    "title": "The push gate opens only for a green review at high effort on sonnet or better",
+    "area": "review",
+    "why": "review.effort auto lowers effort at a checkpoint, never before a push: the record signs the effort the mod chose, a medium or effort-less record is refused.",
+    "owner": [
+      "hooks/reviews.ts",
+      "hooks/guard.ts",
+      "hooks/push.ts",
+      "hooks/reviewtool.ts",
+      "hooks/reviewrisk.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "guard.test.ts",
+        "name": "push gate needs a review at high effort (sonnet or better)"
+      },
+      {
+        "kind": "spec",
+        "file": "push.test.ts",
+        "name": "push needs a green review at high effort"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewgate.test.ts",
+        "name": "the push gate reads the effort the mod noted at prepare"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewgate.test.ts",
+        "name": "a small light checkpoint runs medium, says it does not open the push gate"
       }
     ]
   },
@@ -2333,4 +2369,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 72 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 73 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

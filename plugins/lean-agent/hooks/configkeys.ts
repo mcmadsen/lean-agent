@@ -154,7 +154,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('lean.orchestrate', 'boolean', true, 'safety', 'next-session', ['orchestrate.ts', 'fake.ts'], 'The desk only routes and threads only brief workers (off: threads edit and run things themselves).', { flat: true, ...S }),
   // ---- review ----
   mk('review.model', 'string', 'auto', 'review', 'now', ['reviewtool.ts', 'reviewrisk.ts'], 'Model of the reviewer (auto picks by the risk of the change).'),
-  mk('review.effort', 'enum', 'high', 'review', 'now', ['reviewtool.ts', 'reviewrisk.ts'], 'Effort of the reviewer (high; auto = medium for a light-risk change, high otherwise).', { values: [...EFFORTS, 'auto'] }),
+  mk('review.effort', 'enum', 'auto', 'review', 'now', ['reviewtool.ts', 'reviewrisk.ts', 'reviews.ts'], 'Effort of the reviewer (auto follows the size and the risk of the change: medium for a small light-risk change, high otherwise; a review before a push always runs at high: the push gate needs it).', { values: [...EFFORTS, 'auto'] }),
   mk('review.perMilestone', 'boolean', true, 'review', 'now', 'reviewtool.ts', 'Review again at every milestone (off: skip the pass between milestones).', S),
   mk('review.minLines', 'number', 60, 'review', 'now', 'reviewtool.ts', 'Changed lines since the last pass below which a milestone review is skipped.', n(0, { int: true, ...S })),
   mk('review.exclude', 'list', [], 'review', 'now', ['reviewtool.ts', 'reviewexclude.ts'], 'Globs of files left out of a review (generated files are always left out).', S),
