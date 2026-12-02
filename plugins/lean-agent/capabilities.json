@@ -351,7 +351,29 @@
       "checks": [
         { "kind": "spec", "file": "mcpgrant.test.ts", "name": "brief lines: allow-mcp and allow-mcp-write are parsed apart" },
         { "kind": "spec", "file": "mcpgrant.test.ts", "name": "guard: allow-mcp lines in an Agent call of the desk or a subagent are refused" },
-        { "kind": "spec", "file": "mcpscope.test.ts", "name": "allow-mcp names are tolerant" }
+        { "kind": "spec", "file": "mcpscope.test.ts", "name": "allow-mcp names are tolerant" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "a worker-brief allow-mcp-write alone stays refused and is not listed as active; action-list shows it as requested, and the user grant as a USER grant" }
+      ]
+    },
+    {
+      "id": "mcp-write-grant-by-user",
+      "title": "A worker's MCP write needs the user's Allow, recorded by the desk",
+      "area": "mcp",
+      "why": "A brief's allow-mcp-write is only a request and nothing recorded the user's yes: the desk asks Allow / Not now, only that answer signs a grant (one server, one thread, 1-24 h).",
+      "owner": ["hooks/mcpwrite.ts", "hooks/mcpgrant.ts", "hooks/guardrefusal.ts", "hooks/denial.ts", "hooks/revokeall.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "the guard refuses a worker's browser write with no grant, and its text names the exact step" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "a grant of the user lets exactly that server's write tools through, for that thread only, until it expires, and not after a revoke" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "a grant with tools covers exactly those tools; hours 1-24, default 2; a thread that closes keeps nothing" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "the desk action only asks: no grant without the user's Allow answer; a text relay, free text, another label or a changed question grant nothing" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "a worker-brief allow-mcp-write alone stays refused and is not listed as active; action-list shows it as requested, and the user grant as a USER grant" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "revoke: revoke-writes (tN or id), the user's typed words and revoke-all take the MCP grant back; nothing else is touched" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "a tampered or unsigned grant in the store is never honoured" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "mcpDecision: a user grant opens only a write of its own server and tool" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "the blocked report of a guard refusal uses the guard's own words and the matching offer; a classifier denial keeps its own text" },
+        { "kind": "spec", "file": "mcpwrite.test.ts", "name": "the desk question names the tools the thread tried, from the guard's own record" },
+        { "kind": "spec", "file": "revokeall.test.ts", "name": "the list covers each kind, grouped, one line each with the thread, what it covers, when given, the source and when it ends; the cap is 40 lines then \"N more\"" }
       ]
     },
     {

@@ -17,7 +17,8 @@ import type { Choice } from './models'
 import { addRequest, dropRequests, familyOf, isExpensiveModel, modelAllowed, revokeModelApprovals } from './expensive'
 import { actionListText, approveAction, dropActions, dropGrants, withdrawAction } from './deskactions'
 import { allowWrites, askWrites, dropWriteGrants, revokeWrites, writesListText } from './deskwrites'
-import { approvalEntries, approvalsText, revokeAllOrdered } from './revokeall'
+import { approvalEntries, approvalsText, requestedMcpText, revokeAllOrdered } from './revokeall'
+import { askMcpWrite, dropMcpWriteGrants, revokeMcpWrite } from './mcpwrite'
 import { REVIEW_HOW, noteBrief, ownFromGrant, recordPassedPr } from './ownpr'
 import { allowSelfEdit, dropSelfEditGrants, revokeSelfEdit, userWordsFor } from './selfedit'
 import { deliver, saveDraft } from './deliver'
@@ -310,7 +311,7 @@ export async function deskClaudeMd(h: Host, root: string): Promise<string> {
 }
 
 // ---- the tool ------------------------------------------------------------------------------------------------
-export type Input = { action: string; priority?: string; rewind?: number /* answer-restart only (the delivery tick) */; tN?: string; text?: string; message?: string; title?: string; project?: string; model?: string; effort?: string; path?: string; on?: boolean; keep?: boolean; keepGoing?: boolean; all?: boolean; confirm?: boolean; sha?: string; reason?: string; needs?: string[]; mcp?: string[]; plugins?: string[]; fill?: boolean; pr?: PrInput; id?: string; allowEdit?: string[]; allowCmd?: string[]; force?: boolean; kind?: string; notice?: string; target?: { pr?: number | string; workitem?: number | string }; kinds?: string[]; section?: string; full?: boolean; verbose?: boolean; file?: string; to?: string; name?: string; rules?: string[]; inherit?: string | boolean; trigger?: string; output?: string; workitem?: number | string; continues?: string; internal?: boolean /* a send of the mod itself (chaser, timer, tell): never reopens a closed thread */; lite?: boolean /* the mod's own start (the selftest probe): the lite first request whatever the brief's words say; still only for haiku / low (not a lean_thread tool parameter) */ }
+export type Input = { action: string; priority?: string; rewind?: number /* answer-restart only (the delivery tick) */; tN?: string; text?: string; message?: string; title?: string; project?: string; model?: string; effort?: string; path?: string; on?: boolean; keep?: boolean; keepGoing?: boolean; all?: boolean; confirm?: boolean; sha?: string; reason?: string; needs?: string[]; mcp?: string[]; plugins?: string[]; fill?: boolean; pr?: PrInput; id?: string; allowEdit?: string[]; allowCmd?: string[]; force?: boolean; kind?: string; notice?: string; target?: { pr?: number | string; workitem?: number | string; mcp?: string; hours?: number }; kinds?: string[]; section?: string; full?: boolean; verbose?: boolean; file?: string; to?: string; name?: string; rules?: string[]; inherit?: string | boolean; trigger?: string; output?: string; workitem?: number | string; continues?: string; internal?: boolean /* a send of the mod itself (chaser, timer, tell): never reopens a closed thread */; lite?: boolean /* the mod's own start (the selftest probe): the lite first request whatever the brief's words say; still only for haiku / low (not a lean_thread tool parameter) */ }
 export type Out = { ok: boolean; text: string; data?: unknown }
 
 const err = (text: string): Out => ({ ok: false, text })
@@ -1076,6 +1077,7 @@ const USES: Record<string, string[]> = {
   'approve-action': ['id'],
   'allow-writes': ['target', 'kinds'],
   'allow-ask': ['target', 'kinds'],
+  'allow-mcp-write': ['target', 'kinds'], // 1.0.45 (mcpwrite.ts): target {mcp, hours?}, kinds = write tool names; returns the Allow / Not now question, grants nothing itself
   'revoke-writes': ['id'],
   'revoke-all': [], // 1.0.41 (revokeall.ts): the user's typed order only; the scope is in their words
   'allow-self-edit': [],
@@ -1231,7 +1233,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
       if (i.action === 'action-list') {
         const all = await approvalEntries(h).catch(() => [])
         const every = all.length > 0 ? `\n${approvalsText(all)}` : '' // 1.0.41: everything that lets something happen without a question, one list
-        return { ok: true, text: `${await actionListText(h, tell)}${await writesListText(h).catch(() => '')}${every}` }
+        return { ok: true, text: `${await actionListText(h, tell)}${await writesListText(h).catch(() => '')}${every}${await requestedMcpText(h).catch(() => '')}` }
       }
       const o = await approveAction(h, (i.id ?? '').trim(), tell)
       return o.ok ? { ok: true, text: o.text } : err(o.text)
@@ -1254,6 +1256,11 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     // the user's dialog answer as the written yes (deskwrites.ts askWrites / bindOfferAnswers): a signed offer and its canonical question
     if (i.action === 'allow-ask') {
       const o = await askWrites(h, (i.tN ?? '').trim(), i.target, i.kinds)
+      return o.ok ? { ok: true, text: o.text, data: { ask: o.ask } } : err(o.text)
+    }
+    // an MCP write of a thread's workers (mcpwrite.ts): the mod stores a signed offer and returns the question; only the user's Allow answer signs the grant
+    if (i.action === 'allow-mcp-write') {
+      const o = await askMcpWrite(h, (i.tN ?? '').trim(), i.target, i.kinds)
       return o.ok ? { ok: true, text: o.text, data: { ask: o.ask } } : err(o.text)
     }
     if (i.action === 'allow-writes') {
@@ -1294,8 +1301,10 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     }
     if (i.action === 'revoke-writes') {
       const tn = (i.tN ?? '').trim()
-      const o = await revokeWrites(h, i.id ? { id: i.id.trim() } : tn ? { thread: tn } : { all: true }, 'user, by the desk')
-      return o.ok ? { ok: true, text: o.text } : err(o.text)
+      const by = i.id ? { id: i.id.trim() } : tn ? { thread: tn } : { all: true }
+      const o = await revokeWrites(h, by, 'user, by the desk')
+      const m = await revokeMcpWrite(h, by, 'user, by the desk') // (1.0.45: the user's MCP write approvals go the same way)
+      return o.ok || m.ok ? { ok: true, text: [o.ok ? o.text : '', m.ok ? m.text : ''].filter(Boolean).join('; ') } : err(o.text)
     }
     if (/^projects$|^project-(add|remove|private)$/.test(i.action)) {
       const r = await projectsAction(h, i)
@@ -1581,6 +1590,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           await dropGrants(h, id).catch(() => undefined) // and its standing approvals end with it
           await dropWriteGrants(h, id).catch(() => undefined) // and so do the written approvals (deskwrites.ts)
           await dropSelfEditGrants(h, id) // and the user's "let it edit itself" (selfedit.ts)
+          await dropMcpWriteGrants(h, id) // and the user's MCP write approval (mcpwrite.ts)
           const removed = await clearGoal(h, home, id) // a closed thread has no goal for the chaser to watch; its text is kept for a reopen's handover
           if (removed) t.lastGoal = removed
           const cleared = removed !== null

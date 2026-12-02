@@ -13,6 +13,7 @@
 import { homeDir, leanDir } from './state'
 import type { Host } from './state'
 import { readRegistry } from './worktreereg'
+import { guardBlockedText, guardRefusalIn, guardRefusalRec } from './guardrefusal'
 
 export const DENIAL_TTL_MS = 6 * 60 * 60 * 1000
 export type DenialKind = 'worker' | 'reader' | 'other'
@@ -118,10 +119,27 @@ export const withoutPress = (text: string): string => text.replace(PRESS, ' ').r
 
 // A blocked report as the mod records it: when the session has no permission prompt (a denial of a worker call the mod saw, or a report that quotes
 // the classifier's own denial), the approval is dropped and the text says so. Otherwise unchanged (a real prompt keeps today's Open row).
-export async function blockedTruth(h: Host, thread: string, text: string, approval: string): Promise<{ text: string; approval: string; category?: string }> {
+// The SOURCE decides (1.0.45): a refusal of lean-agent's own guard (guardrefusal.ts: it carries its code and its wording) is answered with the guard's own words and
+// its matching offer, never with the classifier text and never with "let it edit its worktree itself". Claude Code's own words ("Permission for this action was denied")
+// in the report win; else the newer of the two records (the guard's refusal, the classifier denial) decides, or the guard's wording in the report text.
+const ENGINE = /permission for this action was denied|denied by the claude code auto[ -]mode classifier/i
+// A live permission prompt (`approval`) is never a guard refusal. The stored record counts only when the report concerns what the guard refused (its server, a tool it
+// named, or an MCP / allow-mcp-write word) and is not older than the classifier's own record; the guard's wording quoted in the report counts by itself.
+async function guardSource(h: Host, thread: string, text: string, rec: DenialRec | null, approval: string): Promise<{ server: string; tools: string[]; text?: string } | null> {
+  if (approval) return null
+  const gr = await guardRefusalRec(h, thread)
+  const inText = guardRefusalIn(text)
+  if (inText) return gr && gr.server === inText.server ? gr : inText
+  if (!gr || (rec && gr.ts < rec.ts)) return null
+  const low = text.toLowerCase()
+  return /\bmcp\b|allow-mcp/.test(low) || low.includes(gr.server.toLowerCase()) || gr.tools.some(t => low.includes(t.toLowerCase())) ? gr : null
+}
+export async function blockedTruth(h: Host, thread: string, text: string, approval: string): Promise<{ text: string; approval: string; category?: string; guard?: boolean }> {
   const rec = await denialRec(h, thread)
   const said = classifierDenial(`${text}\n${approval}`)
   const about = !!approval || /denied|classifier|permission|worker|approv/i.test(text) // a recorded denial explains a blocked report that talks about one
+  const guard = ENGINE.test(`${text}\n${approval}`) ? null : await guardSource(h, thread, text, rec, approval)
+  if (guard) return { text: `${guardBlockedText(thread, guard)}\n--- ${thread} said ---\n${withoutPress(text) || text}`.slice(0, 4000), approval: '', guard: true }
   const category = (about ? rec?.category : undefined) ?? said?.category
   if (!category) return { text, approval }
   const body = withoutPress(text)
@@ -136,6 +154,7 @@ export const sessionAlive = (a: { pid?: number; state?: string } | undefined): b
 export async function denialCard(h: Host, thread: string, o: { blocked: boolean; approval: string; noPrompt: boolean; reportTs: number; working: boolean; text: string }): Promise<{ category: string } | null> {
   if (!o.blocked || o.working) return null
   const rec = await denialRec(h, thread)
+  if (!ENGINE.test(o.text) && (await guardSource(h, thread, o.text, rec, ''))) return null // lean-agent's own guard refused it: no classifier card (the report names the step)
   const fresh = !!rec && rec.ts <= o.reportTs + 60_000 && o.reportTs - rec.ts <= DENIAL_TTL_MS
   const said = classifierDenial(o.text)
   if (o.noPrompt && o.approval) return { category: (fresh && rec!.category) || said?.category || 'unspecified' }

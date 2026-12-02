@@ -114,14 +114,15 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `deliver-overwrite` | deliver never overwrites a different file without the user's choice | must | 2 specs |
 | `deliver-standing-rule` | A standing deliver rule passes an unedited target and asks about an edited one | should | 2 specs |
 
-#### mcp (7)
+#### mcp (8)
 
 | id | what | severity | checks |
 |---|---|---|---|
 | `mcp-thread-server` | A thread can reach the MCP server it requested | must | 3 specs · selftest thread-mcp · manual |
 | `mcp-thread-connector` | A thread can reach a claude.ai connector it requested | must | 3 specs · selftest thread-mcp · manual |
 | `thread-connectors-opt-in` | A thread that requests a connector gets it; a thread that does not pays nothing for connectors | must | 11 specs · selftest thread-env, thread-probe · manual |
-| `mcp-allow-worker` | A worker reaches a server only through allow-mcp | must | 3 specs |
+| `mcp-allow-worker` | A worker reaches a server only through allow-mcp | must | 4 specs |
+| `mcp-write-grant-by-user` | A worker's MCP write needs the user's Allow, recorded by the desk | must | 11 specs |
 | `mcp-desk-refused` | The desk refuses an MCP tool with the reason and the way | should | 1 spec |
 | `mcp-env-variable` | A missing MCP server variable is reported and can be set | should | 1 spec |
 | `mcp-local-mirror` | A project-local MCP server is mirrored into the thread, never with a secret | should | 2 specs |
