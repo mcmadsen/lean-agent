@@ -83,6 +83,8 @@ export const REGISTRY: readonly Entry[] = [
   mk('workitems.onlyOwn', 'boolean', true, 'safety', 'now', ['owntask.ts', 'workitemflow.ts'], 'Link and move only a work item assigned to you for a PR you created (off: any work item the thread has).', { flat: true, ...S }),
   mk('workitems.lookup', 'boolean', true, 'threads', 'now', 'workitemflow.ts', 'A request to create a work item reads your active assigned work items (read-only) to show the closest ones.', { flat: true }),
   mk('threads.escalate', 'boolean', true, 'threads', 'now', 'deliver-to-thread.ts', 'Restart a thread that ignored a message from the desk (off: ask you first).'),
+  mk('threads.recentTable', 'number', 5, 'threads', 'now', 'desktable.ts', 'Rows of the desk\'s table of recently closed threads and their deliveries (at most 8 rows in all; 0 = open threads only).', n(0, { max: 8, int: true })),
+  mk('threads.recentTableMinutes', 'number', 60, 'threads', 'now', 'desktable.ts', 'Minutes a closed thread stays in the desk\'s table of recent threads and deliveries.', n(0, { max: 10080, int: true })),
   mk('threads.answerWaitSeconds', 'number', 45, 'threads', 'now', 'deliver-to-thread.ts', 'Seconds a thread has to react to a message before it counts as ignored.', n(1)),
   mk('threads.waitReminderMinutes', 'number', 15, 'threads', 'now', 'deliver-to-thread.ts', 'Minutes an unanswered thread question waits before it comes back once.', n(1)),
   mk('threads.stuckMinutes', 'number', 10, 'threads', 'now', 'threadstate.ts', 'Minutes an unread message may wait before the thread counts as stuck.', n(1)),

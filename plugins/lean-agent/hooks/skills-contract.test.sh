@@ -131,6 +131,8 @@ writers=$(grep -lE "action\.(answer|used|requests)" $mods | while read -r f; do 
 [ "$(grep -c "tool: 'AskUserQuestion'" "$root/hooks/register.tsx")" = "1" ] || fail "register.tsx must hook the desk's AskUserQuestion exactly once (the user's answer is read from its result)"
 grep -q 'answers belong to the user' "$root/hooks/register.tsx" || fail "register.tsx must refuse an AskUserQuestion whose input carries answers"
 grep -q 'Never choose opus' "$root/templates/front-desk.md" || fail "front-desk.md must say the desk never chooses opus"
+# desk-recent-table: the desk ends a reply with the mod's table block, copied, never composed or repeated by the model
+grep -qF '[lean-agent] table:' "$root/templates/front-desk.md" && grep -qF 'END your reply with it, copied exactly' "$root/templates/front-desk.md" && grep -qF 'never write, change or repeat one yourself' "$root/templates/front-desk.md" || fail "front-desk.md must tell the desk to end a reply with the mod's table block exactly, and never compose or repeat one"
 grep -q "worker-opus" "$root/templates/thread.md" && grep -q "only when the user asks" "$root/templates/thread.md" || fail "thread.md must say worker-opus is only for when the user asks"
 need thread 'never choose opus'
 need review 'always sonnet'

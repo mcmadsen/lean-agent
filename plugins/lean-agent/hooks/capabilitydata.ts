@@ -1851,6 +1851,67 @@ export const CAPABILITIES: Capability[] = [
     ]
   },
   {
+    "id": "desk-recent-table",
+    "title": "The desk ends a reply with a compact table of recent threads and their deliveries (built by the mod) when there is news, and never repeats it",
+    "area": "desk",
+    "why": "A delivered file's path was one sentence in a long reply and the closed thread left the table; the desk cannot Read under Downloads, so the mod checks the file.",
+    "owner": [
+      "hooks/desktable.ts",
+      "hooks/register.tsx",
+      "hooks/deliverledger.ts",
+      "hooks/threadidx.ts",
+      "templates/front-desk.md"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
+        "name": "(i) the canned desk"
+      },
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
+        "name": "(ii) the show-rule: news = a block"
+      },
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
+        "name": "(ii) a quiet desk"
+      },
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
+        "name": "through the hooks: the desk's prompt carries the table"
+      },
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
+        "name": "(iii) a desk with 2,000 thread folders"
+      },
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "every timer stays inside its declared cost class in a big desk"
+      },
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
+        "name": "(v) a path under the home folder is shown with ~"
+      },
+      {
+        "kind": "spec",
+        "file": "desktable.test.ts",
+        "name": "at most 8 rows and 8 stat calls"
+      },
+      {
+        "kind": "spec",
+        "file": "skills-contract.test.sh",
+        "name": "skills-contract"
+      }
+    ]
+  },
+  {
     "id": "desk-handlers-fast",
     "title": "Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job",
     "area": "desk",
@@ -2230,4 +2291,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 70 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 71 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

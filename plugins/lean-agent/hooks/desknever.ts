@@ -38,6 +38,7 @@ import { deskSweep } from './register'
 import { resetGitHooksSoon } from './githooks'
 import { approvalCount } from './revokeall'
 import { leanThread } from './threads'
+import { tableBlock } from './desktable'
 
 export type Cls = 'instant' | 'light' | 'job' | 'report'
 export const LIMITS: Record<Cls, { processes: number; fsOps: number; scans: number; lists: number; readBytes: number; timeoutMs: number }> = {
@@ -124,6 +125,7 @@ export const ROWS = [
   { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { fsOps: 600, lists: 10 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
   { kind: 'view', ms: 0, name: 'pane approvals count', cls: 'light', max: { fsOps: 150, lists: 3 }, what: 'the count behind "Revoke all approvals (N)" and a thread card\'s button: one cached read of the live threads (threadidx.ts) and their grants, once per cold view build (revokeall.ts approvalCount); never a scan of the thread folders', run: async host => { await approvalCount(host) } },
   { kind: 'path', ms: 0, name: 'outcome message', cls: 'light', what: 'the thread is told the outcome of a request a grant or a released hold sent (setOutcomeTeller): one internal message into its inbox, never a wake (the one process is the once-a-minute refresh of the git hooks every lean_thread call makes)', run: async (host, w) => { await leanThread(host, w.root, { action: 'send', tN: 't5', text: 'Request a1-1 (ado-pr-reply) was sent at 10:00:00 UTC: id 9', internal: true } as any) } },
+  { kind: 'path', ms: 0, name: 'desk table', cls: 'light', max: { fsOps: 100, lists: 0 }, what: 'the desk\'s prompt (and the reply of deliver / close) asks for the table of recent threads and their deliveries (desktable.ts): the live index (never a listing), at most 16 live + 10 closed thread.json, their ledgers, the report file once, at most 8 fs.stat; here with the list asked, the dearest case', run: async host => { await tableBlock(host, { asked: true }) } },
   { kind: 'timer', ms: 60_000, name: 'heartbeat', cls: 'instant', what: 'the heartbeat file (one small atomic write at most every 30 s) so an idle desk shows as alive', unmeasured: 'needs the engine: heartbeat.test.ts' },
   { kind: 'timer', ms: 1_000, name: 'loop tick', cls: 'instant', what: 'measures the event loop (an arithmetic gap, no file, no process)', unmeasured: 'no host call at all: startup.test.ts' },
 ]

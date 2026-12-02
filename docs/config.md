@@ -57,6 +57,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `workitems.reviewState` | threads | string | Reviewing | now | The work item state that request sets after a PR is opened. |
 | `workitems.lookup` | threads | boolean | true | now | A request to create a work item reads your active assigned work items (read-only) to show the closest ones. |
 | `threads.escalate` | threads | boolean | true | now | Restart a thread that ignored a message from the desk (off: ask you first). |
+| `threads.recentTable` | threads | number >= 0 <= 8 | 5 | now | Rows of the desk's table of recently closed threads and their deliveries (at most 8 rows in all; 0 = open threads only). |
+| `threads.recentTableMinutes` | threads | number >= 0 <= 10080 | 60 | now | Minutes a closed thread stays in the desk's table of recent threads and deliveries. |
 | `threads.answerWaitSeconds` | threads | number >= 1 | 45 | now | Seconds a thread has to react to a message before it counts as ignored. |
 | `threads.waitReminderMinutes` | threads | number >= 1 | 15 | now | Minutes an unanswered thread question waits before it comes back once. |
 | `threads.stuckMinutes` | threads | number >= 1 | 10 | now | Minutes an unread message may wait before the thread counts as stuck. |

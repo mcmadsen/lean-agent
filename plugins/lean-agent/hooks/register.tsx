@@ -83,6 +83,7 @@ import { syncWithScripts } from './rulelines'
 import { logMissingTool, logRefusal } from './feedback'
 import { autoRestartDesk, contextSize, deskTick, noteWindow, deskTurnEnded, forgetContext, hasUsage, limitLineOnce, noteUsage, recentUser, resetDeskCompact, restartDesk, serveHandover, servedBody, sessionId } from './deskcompact'
 import { deskStartLines, retiredInfo, retiredLine } from './deskauto'
+import { askedList, tableBlock } from './desktable'
 import { armDot, dotStep } from './dotcontinue'
 import { dismissOldDesk, oldDeskStep, resetOldDesk } from './olddesk'
 import { reviewReport } from './reviewevidence'
@@ -1575,7 +1576,9 @@ export const register: Register = on => {
     await ensureGitHooks(host).catch(() => undefined)
     const sentText = typeof e.text === 'string' ? e.text : typeof e.message === 'string' ? e.message : ''
     if (out.ok && e.action === 'send' && typeof e.tN === 'string' && sentText) await recordAnswer(host, e.tN, sentText).catch(() => undefined)
-    return { result: out.text, ...(out.ok ? {} : { isError: true as const }) } as any
+    // a deliver or a close is news inside this turn: the reply carries the table block, so the desk ends THIS reply with it (desktable.ts; null when nothing changed)
+    const table = out.ok && (e.action === 'deliver' || e.action === 'close') ? await tableBlock(host).catch(() => null) : null
+    return { result: table ? `${out.text}\n${table}` : out.text, ...(out.ok ? {} : { isError: true as const }) } as any
   })).catch(($, e: any, next) => caught('tool.call:lean_thread', $, e, next))
 
   // the user's memory (memory.ts): the desk's tool; scripts decide the scope, refuse secrets and long texts, merge duplicates, cap each scope
@@ -2140,6 +2143,9 @@ export const register: Register = on => {
         if (lim) more = more ? `${more}\n${lim}` : lim
         const tip = await takeTip(host, e.text).catch(() => null) // a coaching tip: the table in intents.ts decides, at most one line, never blocks
         if (tip) more = more ? `${more}\n${tip}` : tip
+        // the table of recent threads and their deliveries (desktable.ts): built by the mod, only when there is news or the user asked for the list; the desk copies it
+        const table = e.agentId ? null : await tableBlock(host, { asked: askedList(e.text) }).catch(() => null)
+        if (table) more = more ? `${more}\n${table}` : table
       }
       if (more) extra = extra ? `${extra}\n${more}` : more
       // memory by script (memoryindex.ts): a keyword trigger, and at most 3 items that match this prompt or brief and are not in the standing orders

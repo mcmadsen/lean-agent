@@ -40,6 +40,24 @@ The desk's shell asks the user for every command on purpose (the [static baselin
 - **No text says "run a shell command" for lean-agent state.** The desk handover (core and full), the compaction instructions, the served-handover line, `report tN` (the "full text" line names `lean_thread inbox` with `#N`, or the report file), the desk guide and the skills the desk loads name `lean_thread inbox` / `report` / `find` or the Read tool. Specs: `deskinbox.test.ts` scans every generated text, and `skills-contract.test.sh` scans the desk guide, the commands and the desk's skills (not the thread-only ones). The one deliberate shell step left is `node <plugin>/scripts/diagnose.mjs` of the `status`, `doctor` and `pane` texts: it exists for a session whose `lean_*` tools are gone, so there is no typed step to use (the app asks once, and that is the user's say).
 - **Nothing is allowed that was not.** No `permissions.allow` entry is added to the desk: Bash keeps asking, Edit / Write / NotebookEdit stay denied (`deskbaseline.test.ts`, and a check in `deskinbox.test.ts` that the fix writes no allow). A narrow allow table like the threads' ([thread-permissions.md](thread-permissions.md)) was the third choice and was not needed.
 
+### The desk's table of recent threads and deliveries (1.0.46)
+
+Field (1.0.45): a thread wrote a file to its `scratch/`, the desk delivered it to Downloads and named the path inside a long reply, the thread was closed (it left the table of open threads), and the user later asked "you never moved it?". The desk's own Read is refused under Downloads, so it could not check either. The table was also composed by the model from memory. Now **the mod builds it** (`hooks/desktable.ts`, a pure function of the live-thread index `threadidx.ts` the pane reads, the delivery ledger `deliveries.json`, the desk's report file and the files themselves) and **the desk only copies it**:
+
+```
+| thread | state | delivered | next |
+| t6 job t6 | done | ~/Downloads/dash.json verified: exists, 14 KB | close t6 |
+| t7 job t7 | closed 20m ago | ~/Downloads/report-2.json verified: exists, 2 KB | - |
+| t9 job t9 | done | ~/Downloads/gone.json NOT found | redeliver t9 |
+```
+
+- **When.** A block comes with the desk's next prompt (a relayed report is a prompt) and with the reply of `deliver` / `close`, as a line "[lean-agent] table:" and the block, when the table differs from the last one handed over **and** a thread finished, closed or delivered since then, a thread waits for the user (asking, blocked) or a delivered file is NOT found; or when the user typed `list` / `threads`. An unchanged table is never repeated, a reply with no news has no table. `front-desk.md` says it in two lines: end the reply with the block, copied exactly; never write, change or repeat one.
+- **What.** At most 8 rows, one line each: the user's turn first (asking, blocked), done, working, the recently closed (`threads.recentTable` rows, default 5, for `threads.recentTableMinutes`, default 60), parked; the rest is one line "(+N more: list)". A closed thread older than the window is not shown, delivered or not. The delivered column is the full final path the ledger recorded (a de-duplicated `report-2.json` stays whole), with the home folder as `~` (a path outside it shows only its file name), then **verified by the mod** with one `fs.stat` (at most 8): "verified: exists, 14 KB" or "NOT found", `+N` for more deliveries. A done thread whose last report names a file in `scratch/` and a deliver, with no delivery after it, says "not delivered yet" and `deliver tN`.
+- **Cost.** Light (`desknever.ts` row "desk table"): the index, at most 16 live and 10 closed `thread.json` with their ledgers, the report file when under 512 KB, at most 8 stat calls, never a listing of the thread folders; the same with 2,000 folders as with 200. State: `desk/table-seen.json` (when and which table was handed over last).
+- **Why not a card or a tool.** An after-reply card (`ui.render` of `AssistantMessage`) draws per assistant message, not per reply, shows nothing on a host without a surface, and cannot be seen by the model; a table that only comes with a `lean_thread` call needs the model to decide to call it. A prompt block needs neither.
+
+Not verified: the real desk render (how the app shows the copied table at the end of a reply). The specs run on a fake host and through the hooks of a live desk session.
+
 ### A thread restarts itself near its context cap (checkpoint)
 
 A thread cannot restart itself, and the mod used to restart only at the limit (`threadTokens`, default 200k since 1.0.35, 120k before). A thread that saw the warning and had written its notes could then only ask a person. Now it has a call of its own:
