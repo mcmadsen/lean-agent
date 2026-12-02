@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.47
+
+### Fixed
+
+- **"Revoke all approvals (N)" was missing under Health, Standing approvals (field screenshot of 1.0.45 / 1.0.46: 33 rows, no button).** The button's N came from `approvalEntries` (`revokeall.ts`), which counted only a LIVE thread with an ACTIVE own-PR default, while the rows ("t5 owns PR 4321 ...", "t5 owns work item 9001 ...", "t5 reviews PR 4321 (created by Alex Doe) ...") come from the notice files `ownpr:tN:...`, which outlive what they say: a thread that closed, a default taken back by "stop writes" or by a row's Revoke (the line stayed), an older PR of a thread that took a newer one, and every "owns work item" line had a row and NO entry. With only such lines the count was 0 and the pane drew no button (`ap.n > 0`). Every own-PR / own-work-item / review line is now an entry of the list (kind `own-PR default`, id `row:<notice>`), so N is never below the rows shown.
+- **A row's Revoke for a thread that owns nothing now removes its stale line** (it said "nothing to revoke" and the line stayed for ever, only Dismiss hid it). "stop writes" and Revoke all take the lines of the revoked threads away with the default; the thread is marked revoked from now on, a PR it takes later is a new default.
+- **The count step of the pane's view logs its failure.** When `approvalEntries` fails in the view, the error (name and message) is written once to `logs/mod-errors.jsonl` and the pane still draws the button with the number of rows it shows; before, `v.approvals` stayed unset and the button went without a trace (the red "approvals count: ..." line was the only sign).
+
+### Changed
+
+- The "Standing approvals" group always opens with "N standing approvals active" and **Revoke all approvals (N)** when it has any row; N = the revocable approvals of the list, never less than the rows shown. More than 8 rows show the first 8 and "+N more (fold)", which unfolds the rest (a row keeps its Revoke and Dismiss). A line "t5 linked its PR to work item ..." (a record of a send, nothing to revoke) moves to Info.
+- The press stays two presses; its outcome line now says how many approvals were revoked (of how many), of which kinds, how many requests went back to "waiting for your Approve" and how many threads were told. The typed order ("revoke all approvals", `lean_thread revoke-all`) revokes the same list.
+- `lean_thread action-list` lists the lines as `own-PR default` entries ("given: when the line was written").
+- `lean_doctor stats` "by thread": tokens per request and average context of the thread's own session next to every total, a "context grew 2.3x (60k to 140k)" flag when the context at the end of the period is more than 1.5x the start (the ledger records no per-request context: start and end are the first and the last day with at least 3 requests of the session), and the "(+58 more)" tail line carries its share of the total; "window by thread" lists its tail as one more item with sum and share.
+
+### Added
+
+- Specs under the existing capability `revoke-all-approvals` (`revokeall.test.ts`: the desk of the screenshot with 30 own-PR / own-work-item / review lines of live, closed and taken-back threads counted line by line; the press, the typed order and "stop writes" each remove every line; a scope narrows it; the view fills the count and logs a failing count step once; `panelist.test.tsx`: the group with its button first, 8 rows, "+22 more (fold)" and the two-step press with its outcome line; `panelist.test.ts`: N never below the rows, the fold; `desknever.test.ts`: the count with 33 lines costs the same in a desk of 2,000 thread folders as in one of 200 and is exact).
+- **`lean_doctor summary` (also `stats` with `name: summary`): "what is using my budget?" in one view of 14 lines at most.** Line 1 is the ANSWER ("one thread uses 70%: t5 ..."), then the top 5 threads of the last 7 days (`days` moves it) with share, split into main, workers, readers and reviewers, average context, requests and tokens per request, the desk, the rest in one line (the shares add up to exactly 100%), "reviewers in total: 26.7M (10%), triggered by: t5 18M, t9 6M, other 2.7M" (a reviewer's tokens are tied to the thread whose session spawned it; the desk's are "unattributed"), a line per PR / work item that took several threads (threads that share a PR and project or a work item are one task; shown only when its total changes the ranking, top 3), and the 5 h window in one line. Every number is computed by script from the usage ledger's rollup (new thread x kind dimension `tk`, days folded before this version show a total only and say so); the desk copies the first line and stops (budget and stats skills). The rollup is read incrementally (no ledger read on the desk's path); a rollup that was never folded is folded by a background job (`usage summary`) that writes `~/.lean-agent/budget-summary.json`, and the call answers with that snapshot and its age. `lean_doctor` gets one more action name (`summary`), no new parameter, no new thread-tool parameter.
+- **Share warning (`budget.threadShareWarnPct`, default 25, 0 = off).** The desk gets ONE notice per thread per day when an open or parked thread used that share of the last 7 days (and the week is at least 2M tokens): "t5 used 70% of this week (184.5M), average context 142k, 59k tokens per request: restart it or split the task?". No automatic action.
+- Capability `budget-attribution-summary` (must), docs/budget.md, docs/state-files.md.
+
 ## 1.0.46
 
 ### Fixed
