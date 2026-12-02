@@ -1,11 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
-import { greenReview } from './reviews'
+import { greenReview, pushReview } from './reviews'
 import { enforce, isDeclined, normalize } from './reviewgate'
 import type { Context } from './reviewgate'
 import type { Prep } from './reviewprep'
-import { chooseModel, classifyRisk, requiredRuns, wantSecondOpinion } from './reviewrisk'
+import { SMALL_BYTES, SMALL_FILES, SMALL_LINES, autoEffort, chooseEffort, chooseModel, classifyRisk, requiredRuns, wantSecondOpinion } from './reviewrisk'
 import { digestOf, mergeRuns, sameBlocks } from './reviewmerge'
 import { builtinGenerated, excludedText, generatedFiles, globRe } from './reviewexclude'
 import { grantModelApproval, listRequests } from './expensive'
@@ -678,7 +678,7 @@ test('lean_review prepare: the reviewer prompt carries the thread\'s own worktre
 
 test('lean_review prepare names the level, the passes and the expected usage in its first line', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
-  expect(prepMeta(await tool(h, { action: 'prepare', base: 'main' })).summary).toMatch(/^LIGHT review, 1 pass \(sonnet\), expected ~[\d.]+[kM] usage tokens$/)
+  expect(prepMeta(await tool(h, { action: 'prepare', base: 'main' })).summary).toMatch(/^LIGHT review, 1 pass \(sonnet(, medium effort)?\), expected ~[\d.]+[kM] usage tokens$/)
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', level: 'full' })).summary).toMatch(/^FULL review, 1 pass \(sonnet\), expected ~/)
 })
 
@@ -721,4 +721,74 @@ test('lean_review prepare, full: a second prepare for a head with a full record 
   await tool(l, { action: 'prepare', base: 'main' })
   await tool(l, { sha: H2, base: 'main', review: ok })
   expect(prepMeta(await tool(l, { action: 'prepare', base: 'main', level: 'full' })).skip).toBeUndefined()
+})
+
+// ---- review.effort: the reviewer's effort (default high = the agent's own; auto = medium for a light-risk change) ----------------------
+test('reviewer effort (auto, the default): small+light is medium; small+risky, large+light, large+risky, an area review and an unknown risk are high; push-bound and an explicit high are never lowered', () => {
+  const small = prep({ changed: ['src/a.ts'], lines: 20 })
+  const risky = prep({ changed: ['src/auth.ts'], lines: 20 })
+  const large = prep({ changed: Array.from({ length: SMALL_FILES + 1 }, (_, i) => `src/f${i}.ts`), lines: 120 })
+  const manyLines = prep({ changed: ['src/a.ts'], lines: SMALL_LINES + 1 })
+  const MED = { effort: 'medium', why: 'review.effort auto, small change, light risk', says: 'reviewed at medium effort (review.effort auto, small change, light risk); this review does not open the push gate' }
+  const HI = (why: string) => ({ effort: 'high', why: `review.effort auto, ${why}`, says: '' })
+  expect(chooseEffort(small, '')).toEqual(MED) // unset = auto
+  expect(chooseEffort(small, '', 'auto')).toEqual(MED)
+  expect(chooseEffort(small, '', 'bogus')).toEqual(MED)
+  expect(chooseEffort(prep({ changed: ['README.md'], lines: 5 }), '')).toEqual(MED) // docs only is light
+  expect(chooseEffort(risky, '+const token = secret').effort).toBe('high') // small + risky
+  expect(chooseEffort(risky, '+const token = secret').why).toContain('risk: security-sensitive')
+  expect(chooseEffort(large, '')).toEqual(HI('large change')) // large + light
+  expect(chooseEffort(manyLines, '')).toEqual(HI('large change'))
+  expect(chooseEffort(prep({ changed: ['src/a.ts'], lines: 20 }), 'x'.repeat(SMALL_BYTES + 1))).toEqual(HI('large change'))
+  expect(chooseEffort(prep({ ...large, changed: [...large.changed, 'src/auth.ts'] }), '').effort).toBe('high') // large + risky
+  expect(chooseEffort(small, '', 'auto', { area: true })).toEqual(HI('area review of a very large diff'))
+  expect(chooseEffort(prep({ changed: [] }), '')).toEqual(HI('risk unknown')) // nothing listed
+  expect(chooseEffort(prep({ changed: ['src/a.ts'], truncated: true }), '')).toEqual(HI('risk unknown')) // lists cut
+  expect(autoEffort({ files: 1, lines: 1, bytes: 1, risk: null, area: false }).effort).toBe('high')
+  expect(chooseEffort(small, '', 'auto', { pushBound: true })).toEqual({ effort: 'high', why: 'push-bound review', says: '' })
+  expect(chooseEffort(small, '', 'medium', { pushBound: true }).effort).toBe('high')
+  expect(chooseEffort(small, '', 'high')).toEqual({ effort: 'high', why: 'review.effort high', says: '' })
+  expect(chooseEffort(risky, '', 'medium').effort).toBe('medium') // an explicit medium is the user's own
+  expect(chooseEffort(small, '', 'low').effort).toBe('low')
+})
+
+test('lean_review prepare: auto is the default; a small light checkpoint runs medium, says it does not open the push gate and records medium; a push-bound (full) review runs high without a question', async () => {
+  const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
+  const m = await tool(h, { action: 'prepare', base: 'main' }) // light checkpoint, no config: auto
+  expect(prepMeta(m)).toMatchObject({ model: 'sonnet', effort: 'medium' })
+  expect(m.text).toContain('reviewer effort: medium')
+  expect(m.text).toContain('reviewed at medium effort (review.effort auto, small change, light risk); this review does not open the push gate')
+  const rr = await tool(h, { sha: H2, base: 'main', level: 'light' }) // recorded (not green: a light review never is): the record says what the mod chose at prepare
+  expect(rr.text).toContain('this review does not open the push gate')
+  expect(rec(h, H2)).toMatchObject({ effort: 'medium', model: 'sonnet', green: false })
+  // about to push = a full review of our own branch: high, no effort line, no question, whatever the config says
+  const p = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
+  p.files.set(`${L}/config.json`, JSON.stringify({ review: { effort: 'medium' } }))
+  const f = await tool(p, { action: 'prepare', base: 'main', level: 'full' })
+  expect(f.text).not.toContain('reviewer effort')
+  expect(prepMeta(f).effort).toBeUndefined()
+  expect((await tool(p, { sha: H2, base: 'main' })).ok).toBe(true)
+  expect(rec(p, H2)).toMatchObject({ effort: 'high' })
+  // effort: "high" in a light call is the same decision
+  const e = await tool(h, { action: 'prepare', base: 'main', effort: 'high' })
+  expect(e.text).not.toContain('reviewer effort')
+  // a risky change at a checkpoint stays high under auto
+  const r = riskSetup()
+  const k = await tool(r, { action: 'prepare', base: 'main' })
+  expect(prepMeta(k).effort).toBeUndefined()
+  expect(k.text).not.toContain('reviewer effort')
+})
+
+test('the push gate reads the effort the mod noted at prepare: a green record without a prepare of this sha, or after a medium prepare, does not open the gate; after a full prepare it does', async () => {
+  const d = newFileDiff('src/cache.ts', 'export class Cache {}')
+  const h = setup({ '*': d }, { '*': 'A\tsrc/cache.ts\n' })
+  const ok = { ...base, reuse: reuseOf('Cache'), searches: [{ for: 'caches', found: 'none' }] }
+  await tool(h, { action: 'prepare', base: 'main', level: 'full' })
+  const g = await tool(h, { sha: H2, base: 'main', green: true, review: ok })
+  expect(g.ok).toBe(true)
+  expect(rec(h, H2)).toMatchObject({ green: true, effort: 'high', model: 'sonnet' })
+  expect(await pushReview(h.host, 'app', H2)).toEqual({ ok: true })
+  const none = setup({ '*': d }, { '*': 'A\tsrc/cache.ts\n' }) // no prepare at all: effort unknown
+  await tool(none, { sha: H2, base: 'main', green: true, review: ok })
+  expect(await pushReview(none.host, 'app', H2)).toMatchObject({ ok: false, text: expect.stringContaining('this one ran at unknown') })
 })

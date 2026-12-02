@@ -6,7 +6,7 @@ import { NODE_NEXT, nodeVersionOf } from '../scripts/selftest-core.mjs'
 import type { Host } from './state'
 import { trustFolder } from './threads'
 import { withFolderLock } from './folderlock'
-import { DESK_DEFAULT, deskChoice, deskModelConfigured, hasAdditionalDirectory, mergeAdditionalDirectory, mergeModelSettings, readModelSettings } from './models'
+import { DESK_DEFAULT, DESK_EFFORT_CHANGED, DESK_EFFORT_RUNNING, OLD_DESK_EFFORT, deskChoice, deskEffortConfigured, deskModelConfigured, hasAdditionalDirectory, mergeAdditionalDirectory, mergeModelSettings, readModelSettings } from './models'
 import { mergeDeskSettingsFile } from './leantools'
 import { deskBaselineRow, fixDeskBaseline } from './deskbaseline'
 import { refreshThreadAllow } from './threadallow'
@@ -233,7 +233,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   const have = await readModelSettings(h, `${deskDir(home)}/.claude/settings.json`)
   const same = have?.model === want.model && have?.effort === want.effort
   const exists = await h.fs.exists(`${deskDir(home)}/.claude/settings.json`)
-  row(same, same ? `desk model ${want.model} / effort ${want.effort}` : exists && have === null ? 'desk .claude/settings.json does not parse: fix the file by hand' : `desk model is ${have?.model ?? 'not set'} / effort ${have?.effort ?? 'not set'}, want ${want.model} / ${want.effort}${typeof have?.model === 'string' && have.model && have.model !== want.model ? ((await deskModelConfigured(h, home)) ? ' (config.json desk)' : have.model === 'opus' && have.effort === 'high' ? ' (1.0.10 and 1.0.11 pinned opus: doctor fix replaces it with sonnet)' : ' (doctor fix updates it)') : ''}`)
+  row(same, same ? `desk model ${want.model} / effort ${want.effort}` : exists && have === null ? 'desk .claude/settings.json does not parse: fix the file by hand' : `desk model is ${have?.model ?? 'not set'} / effort ${have?.effort ?? 'not set'}, want ${want.model} / ${want.effort}${typeof have?.model === 'string' && have.model && have.model !== want.model ? ((await deskModelConfigured(h, home)) ? ' (config.json desk)' : have.model === 'opus' && have.effort === 'high' ? ' (1.0.10 and 1.0.11 pinned opus: doctor fix replaces it with sonnet)' : ' (doctor fix updates it)') : ''}${have?.effort === OLD_DESK_EFFORT && want.effort === DESK_DEFAULT.effort && !(await deskEffortConfigured(h, home)) ? `; ${DESK_EFFORT_CHANGED}; ${DESK_EFFORT_RUNNING}` : ''}`)
   // what the live desk session runs and why (the pin applied at start, the app's choice the pin could not replace, a by-hand choice kept for the session)
   const live = await deskModelStatus(h).catch(() => null)
   if (live) row(!live.bad, `desk session model: ${live.text}${live.bad ? '; lean_doctor fix tries the pin again' : ''}`)

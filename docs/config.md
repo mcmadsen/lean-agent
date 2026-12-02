@@ -20,7 +20,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | Setting | Group | Type | Default | Applies | What it does |
 | --- | --- | --- | --- | --- | --- |
 | `desk.model` | desk | haiku / sonnet / opus | sonnet | desk restart | Which model the desk session runs on. |
-| `desk.effort` | desk | low / medium / high | high | desk restart | How much effort the desk session puts in. |
+| `desk.effort` | desk | low / medium / high | medium | desk restart | How much effort the desk session puts in (medium since 1.0.47; it was high). |
 | `desk.blockAppModel` | desk | boolean | false | now | Refuse the app switching the desk to another model (default: it asks you first). |
 | `desk.autoRelay` | desk | boolean | true | now | Hand a thread's report to the desk at once, without waiting for your next message. |
 | `desk.autoResume` | desk | boolean | true | now | Resume a thread blocked by the usage limit two minutes after the limit resets. |
@@ -91,6 +91,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `ask.model` | workers | haiku / sonnet / opus | haiku | now | Model that answers a thread question put to the desk. |
 | `ask.effort` | workers | low / medium / high | low | now | Effort of the model that answers a thread question put to the desk. |
 | `review.model` | review | string | auto | now | Model of the reviewer (auto picks by the risk of the change). |
+| `review.effort` | review | low / medium / high / auto | auto | now | Effort of the reviewer (auto follows the size and the risk of the change: medium for a small light-risk change, high otherwise; a review before a push always runs at high: the push gate needs it). |
 | `review.perMilestone` (sensitive) | review | boolean | true | now | Review again at every milestone (off: skip the pass between milestones). |
 | `review.minLines` (sensitive) | review | number >= 0 | 60 | now | Changed lines since the last pass below which a milestone review is skipped. |
 | `review.exclude` (sensitive) | review | list | [] | now | Globs of files left out of a review (generated files are always left out). |

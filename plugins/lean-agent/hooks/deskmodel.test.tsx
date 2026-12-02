@@ -64,14 +64,14 @@ test('a model the app chose is set through the Model and Effort rows once; the n
   expect(e4.sets[0]).toEqual({ key: 'model', value: 'sonnet[1m]' }) // no exact option: the family
 })
 
-test('the DEFAULT desk pin is sonnet / high (the 1.0.10 opus pin is reverted): an opus or fable session is set to Sonnet, or the row says to pick Sonnet; a desk already on Sonnet is left alone; config.json desk.model wins', async () => {
+test('the DEFAULT desk pin is sonnet / medium (the 1.0.10 opus pin is reverted): an opus or fable session is set to Sonnet, or the row says to pick Sonnet; a desk already on Sonnet is left alone; config.json desk.model wins', async () => {
   const SONNET = 'claude-sonnet-5-5'
   const h = world(null) // no config.json: the default
-  const e = engine([modelRow(), effortRow()], { models: [SONNET] })
+  const e = engine([modelRow(), effortRow({ value: 'high' })], { models: [SONNET] })
   const r = await checkDeskModel(h.host, e.engine, OPUS, true)
   expect(r.kind).toBe('set')
-  expect(e.sets).toEqual([{ key: 'model', value: 'sonnet' }, { key: 'effort', value: 'high' }])
-  expect(r.text).toBe(`the desk was on ${OPUS} (the app chose it); lean-agent set sonnet / high through /config (the app may keep that as your default for new sessions)`)
+  expect(e.sets).toEqual([{ key: 'model', value: 'sonnet' }, { key: 'effort', value: 'medium' }])
+  expect(r.text).toBe(`the desk was on ${OPUS} (the app chose it); lean-agent set sonnet / medium through /config (the app may keep that as your default for new sessions)`)
   // another expensive family is switched too (a deny-by-default rule, not a name list)
   const f = world(null)
   const fe = engine([modelRow(), effortRow()], { models: [SONNET] })
@@ -81,17 +81,32 @@ test('the DEFAULT desk pin is sonnet / high (the 1.0.10 opus pin is reverted): a
   const none = engine([effortRow()])
   const r2 = await checkDeskModel(u.host, none.engine, OPUS, true)
   expect(r2.kind).toBe('unsettable')
-  expect(r2.text).toBe("the desk runs claude-opus-5-5; the pin could not be applied (no model row); pick Sonnet in the app's model menu (lean-agent pins sonnet / high)")
+  expect(r2.text).toBe("the desk runs claude-opus-5-5; the pin could not be applied (no model row); pick Sonnet in the app's model menu (lean-agent pins sonnet / medium)")
   expect(notice(u, 'desk-model')).toContain('pick Sonnet in the app')
   const ok = world(null)
-  const same = engine([modelRow({ value: 'sonnet' }), effortRow({ value: 'high' })])
+  const same = engine([modelRow({ value: 'sonnet' }), effortRow({ value: 'medium' })])
   expect((await checkDeskModel(ok.host, same.engine, SONNET, true)).kind).toBe('match')
   expect(same.sets).toEqual([])
   // a config.json desk.model the user set wins over the default: opus configured, an opus session is on the pin
   const c = world(JSON.stringify({ desk: { model: 'opus' } }))
-  const cs = engine([modelRow({ value: 'opus' }), effortRow({ value: 'high' })])
+  const cs = engine([modelRow({ value: 'opus' }), effortRow({ value: 'medium' })])
   expect((await checkDeskModel(c.host, cs.engine, OPUS, true)).kind).toBe('match')
   expect(cs.sets).toEqual([])
+})
+
+test('desk.effort default medium (1.0.47): a desk still on high is set to medium and the notice says so once and how to go back; an explicit desk.effort high stays high, silently', async () => {
+  const SONNET = 'claude-sonnet-5-5'
+  const h = world(null) // unset config: the shipped default
+  const old = engine([modelRow({ value: 'sonnet' }), effortRow({ value: 'high' })])
+  const r = await checkDeskModel(h.host, old.engine, SONNET, true)
+  expect(r.kind).toBe('set')
+  expect(old.sets).toEqual([{ key: 'effort', value: 'medium' }])
+  expect(r.text).toContain('lean_config set desk.effort high')
+  expect(r.text).not.toContain('until the desk is restarted') // it was just set live: the restart clause is for the doctor row only
+  const k = world(JSON.stringify({ desk: { effort: 'high' } })) // the user chose high: never changed
+  const keep = engine([modelRow({ value: 'sonnet' }), effortRow({ value: 'high' })])
+  expect((await checkDeskModel(k.host, keep.engine, SONNET, true)).kind).toBe('match')
+  expect(keep.sets).toEqual([])
 })
 
 test('already on the pin: nothing is written; only an effort that differs is set', async () => {

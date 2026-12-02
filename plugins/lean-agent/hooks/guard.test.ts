@@ -86,6 +86,35 @@ test('desk strict mode: table of allowed and denied calls', async () => {
   expect(await run(h, desk, { tool: 'Edit', file_path: '/x' }, '/h/lean-agent-desk')).toContain('route this to a thread')
 })
 
+test('push gate needs a review at high effort (sonnet or better): a medium record and an effort-less old record are refused with the exact text; a high sonnet record opens it', async () => {
+  const push = { tool: 'Bash', command: 'git push origin feature' }
+  const text = (ran: string) => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high`
+  const h = setup()
+  await writeReview(h.host, { green: true, effort: 'medium', model: 'sonnet', sha: SHA, project: 'app' })
+  const med = await run(h, thread, push)
+  expect(med).toContain(text('medium'))
+  // an old record (no effort, signed the old way) counts as NOT high, and says why in one line
+  const old = setup()
+  await writeReview(old.host, { green: true, sha: SHA, project: 'app' })
+  const o = await run(old, thread, push)
+  expect(o).toContain(text('unknown'))
+  expect(o).toContain('records from before 1.0.47 count as not high')
+  // a record edited to claim high effort fails its signature: it is no record
+  const f = setup()
+  await writeReview(f.host, { green: true, effort: 'medium', model: 'sonnet', sha: SHA, project: 'app' })
+  const file = `/h/.lean-agent/app/reviews/${SHA}.json`
+  f.files.set(file, f.files.get(file)!.replace('"medium"', '"high"'))
+  expect(await run(f, thread, push)).toContain('no green review')
+  // haiku is not "sonnet or better"
+  const q = setup()
+  await writeReview(q.host, { green: true, effort: 'high', model: 'haiku', sha: SHA, project: 'app' })
+  expect(await run(q, thread, push)).toContain('the push gate needs a review at high effort (sonnet or better)')
+  // high on sonnet opens the gate
+  const ok = setup()
+  await writeReview(ok.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
+  expect(await run(ok, thread, push)).toBeNull()
+})
+
 test('push gate: only a signed green review for HEAD unlocks that sha, and only registered projects are gated', async () => {
   const h = setup()
   const push = { tool: 'Bash', command: 'git push origin feature' }
@@ -97,7 +126,7 @@ test('push gate: only a signed green review for HEAD unlocks that sha, and only 
   expect(await run(h, thread, push)).toContain('no green review')
   h.files.set(`/h/.lean-agent/app/reviews/${SHA}.json`, JSON.stringify({ green: true, sig: 'f'.repeat(64) }))
   expect(await run(h, thread, push)).toContain('no green review')
-  await writeReview(h.host, { green: true, sha: SHA, project: 'app' })
+  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
   expect(await run(h, thread, push)).toBeNull()
   expect(await run(h, plain, { tool: 'Bash', command: 'cd /r/app && git push' })).toBeNull()
   h.git.handler = () => ({ exitCode: 0, stdout: 'ffff' + SHA.slice(4) + '\n' }) // HEAD moved on
@@ -118,7 +147,7 @@ test('push parsing is per git push segment: chained commands are neither over- n
     if (a.includes('--abbrev-ref') || a.includes('config')) return { exitCode: 1, stdout: '' }
     return { exitCode: 0, stdout: SHA + '\n' }
   }
-  await writeReview(h.host, { green: true, sha: SHA, project: 'app' })
+  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
   const r = (command: string) => run(h, thread, { tool: 'Bash', command })
   expect(await r('git push -u origin HEAD && gh pr create --fill')).toContain('forge writes go through the desk') // (1.0.34: the review lets the push go; the PR is a forge write, which a thread never makes by shell)
   expect(await r('git push origin feature && gh pr create --base main')).toContain('forge writes go through the desk')
@@ -150,7 +179,7 @@ test('review records are HMAC-signed with a key only in the mod store: forged, c
   const h = setup()
   const push = { tool: 'Bash', command: 'git push origin feature' }
   const file = `/h/.lean-agent/app/reviews/${SHA}.json`
-  await writeReview(h.host, { green: true, sha: SHA, project: 'app' })
+  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
   expect(await run(h, thread, push)).toBeNull()
   expect(h.store.get('review.key')).toMatch(/^[0-9a-f]{64}$/)
   expect([...h.files.keys()].some(k => k.includes('review.key'))).toBe(false) // no file holds the key
@@ -173,7 +202,7 @@ test('review records are HMAC-signed with a key only in the mod store: forged, c
   expect(await run(h, thread, push)).toContain('no green review')
   // a legacy key file is deleted when the mod next writes a record
   h.files.set('/h/.lean-agent/review.key', 'x'.repeat(64) + '\n')
-  await writeReview(h.host, { green: true, sha: SHA, project: 'app' })
+  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
   expect(h.files.has('/h/.lean-agent/review.key')).toBe(false)
   expect(await run(h, thread, push)).toBeNull()
   // no path or glob guard remains: ordinary review*/rev* commands and Read/Write are not denied
@@ -273,11 +302,11 @@ test('push gate: the review must be green for the pushed ref, not for HEAD', asy
   const h = setup()
   const OTHER = '9999999def5678abc1234def5678abc1234def56'
   h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'git@h:o/r.git\n' } : a.some(x => x.startsWith('topic')) ? { exitCode: 0, stdout: OTHER + '\n' } : { exitCode: 0, stdout: SHA + '\n' })
-  await writeReview(h.host, { green: true, sha: SHA, project: 'app' }) // HEAD is green, topic is not
+  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' }) // HEAD is green, topic is not
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin HEAD:feature' })).toBeNull()
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin topic:feature' })).toContain('9999999')
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin HEAD:a topic:b' })).toContain('9999999')
-  await writeReview(h.host, { green: true, sha: OTHER, project: 'app' })
+  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: OTHER, project: 'app' })
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin HEAD:a topic:b' })).toBeNull()
 })
 

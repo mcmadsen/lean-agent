@@ -542,6 +542,34 @@
       ]
     },
     {
+      "id": "effort-defaults",
+      "title": "The desk defaults to medium effort and the reviewer's effort is the user's choice",
+      "area": "desk",
+      "why": "Effort is a cost lever: the desk ships on medium (an explicit desk.effort, high included, is never changed) and review.effort lowers the reviewer's effort only when the user sets it, saying so in the verdict line.",
+      "owner": ["hooks/models.ts", "hooks/configkeys.ts", "hooks/deskmodel.ts", "hooks/doctor.ts", "hooks/reviewrisk.ts", "hooks/reviewtool.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "models.test.ts", "name": "desk.effort: unset config is medium; an explicit high stays high" },
+        { "kind": "spec", "file": "deskmodel.test.tsx", "name": "desk.effort default medium (1.0.47)" },
+        { "kind": "spec", "file": "reviewgate.test.ts", "name": "reviewer effort (auto, the default)" },
+        { "kind": "spec", "file": "reviewgate.test.ts", "name": "lean_review prepare: auto is the default" }
+      ]
+    },
+    {
+      "id": "push-gate-needs-high-review",
+      "title": "The push gate opens only for a green review at high effort on sonnet or better",
+      "area": "review",
+      "why": "review.effort auto lowers effort at a checkpoint, never before a push: the record signs the effort the mod chose, a medium or effort-less record is refused.",
+      "owner": ["hooks/reviews.ts", "hooks/guard.ts", "hooks/push.ts", "hooks/reviewtool.ts", "hooks/reviewrisk.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "guard.test.ts", "name": "push gate needs a review at high effort (sonnet or better)" },
+        { "kind": "spec", "file": "push.test.ts", "name": "push needs a green review at high effort" },
+        { "kind": "spec", "file": "reviewgate.test.ts", "name": "the push gate reads the effort the mod noted at prepare" },
+        { "kind": "spec", "file": "reviewgate.test.ts", "name": "a small light checkpoint runs medium, says it does not open the push gate" }
+      ]
+    },
+    {
       "id": "review-prepare-record",
       "title": "A review is prepared, recorded and saved per pass",
       "area": "review",

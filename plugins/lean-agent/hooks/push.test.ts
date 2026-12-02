@@ -52,7 +52,7 @@ async function setup(o: Opts = {}) {
   for (const [id, state] of Object.entries(o.threads ?? {})) h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: 'x', project: 'app', state, sid: '', created: 1, lastWake: 0, delivered: 0 }))
   for (const p of o.live ?? []) h.files.set(`${p}/.git`, 'gitdir: x')
   h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify(o.registry ?? { 'app/feat': { path: WT, repo: '/r/app', branch, thread: 't1' } }))
-  if (o.review !== false) await writeReview(h.host, { green: true, sha: SHA, project: 'app' })
+  if (o.review !== false) await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
   if (o.approve !== false) await writeApproval(h.host, { project: 'app', sha: SHA, thread: 't1' })
   const pushes = () => log.filter(a => a.includes('push'))
   const pushCall = () => h.calls.find(c => c.argv.includes('push'))
@@ -63,6 +63,14 @@ async function setup(o: Opts = {}) {
   const inbox = () => String(h.files.get('/h/.lean-agent/threads/t1/inbox.jsonl') ?? '')
   return { h, push, pushes, pushCall, log, ghCalls, history, inbox }
 }
+
+test('push needs a green review at high effort: a medium record is refused with the gate text, nothing is pushed, the approval is kept', async () => {
+  const s = await setup({ review: false })
+  await writeReview(s.h.host, { green: true, effort: 'medium', model: 'sonnet', sha: SHA, project: 'app' })
+  const r = await s.push()
+  expect(r.text).toContain('the push gate needs a review at high effort (sonnet or better); this one ran at medium: run lean_review again with effort high')
+  expect(s.pushes()).toEqual([])
+})
 
 test('push refuses with the precise reason before anything leaves the machine, and keeps the approval', async () => {
   const refused: [string, Opts, Record<string, unknown>, string, ((s: Awaited<ReturnType<typeof setup>>) => void | Promise<void>)?][] = [

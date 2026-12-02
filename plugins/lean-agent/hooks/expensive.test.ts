@@ -23,7 +23,7 @@ test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown 
   expect(isExpensiveModel('')).toBe(false) // nothing was named
   expect(isExpensiveModel(undefined)).toBe(false)
   expect([familyOf('claude-opus-5-5'), familyOf('opusplan'), familyOf('claude-fable-5-2'), familyOf('sonnet[1m]'), familyOf('gpt-5'), familyOf('$MODEL')]).toEqual(['opus', 'opus', 'fable', 'sonnet', 'gpt', 'unknown'])
-  expect([DESK_DEFAULT, THREAD_DEFAULT]).toEqual([{ model: 'sonnet', effort: 'high' }, { model: 'sonnet', effort: 'high' }]) // the 1.0.10 opus pin is reverted
+  expect([DESK_DEFAULT, THREAD_DEFAULT]).toEqual([{ model: 'sonnet', effort: 'medium' }, { model: 'sonnet', effort: 'high' }]) // the 1.0.10 opus pin is reverted
 })
 
 test('a claude command line: --model, --model=, -m, an env variable, quotes and wrappers; a flag of another command is none', () => {

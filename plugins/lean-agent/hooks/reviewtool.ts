@@ -20,7 +20,7 @@ import { areaCount, areaOf, areasCoverage, bigText, countsText, coverageNote, in
 import { REVIEWER_STEPS, reviewerBudget } from './jobs'
 import { loadOrch } from './orchestrate'
 import type { Range } from './reviewprep'
-import { requiredRuns, wantSecondOpinion, wantedModel } from './reviewrisk'
+import { chooseEffort, requiredRuns, wantSecondOpinion, wantedModel } from './reviewrisk'
 import { addDecline, declinesFor, declinesText, enforce, findingLine, normalize } from './reviewgate'
 import type { Context, Finding, Result } from './reviewgate'
 import { prefillText } from './reviewprefill'
@@ -60,10 +60,12 @@ export const levelArg = (v: unknown): Level | null => {
   return !s ? 'light' : s === 'light' || s === 'full' ? s : null
 }
 const levelKey = (project: string) => `review.level.${project}`
-async function noteLevel(h: Host, project: string, sha: string, level: Level): Promise<void> {
+// (1.0.47: the effort and model this prepare chose live in the same note: the record takes them from here, never from the thread's call, so the
+// push gate's "high effort" is what the mod decided, see reviews.ts pushReview)
+async function noteLevel(h: Host, project: string, sha: string, level: Level, ran?: { effort: string; model: string }): Promise<void> {
   const v = await h.store.get(levelKey(project)).catch(() => undefined)
-  const all: Record<string, { level: Level; ts: number }> = v && typeof v === 'object' && !Array.isArray(v) ? (v as any) : {}
-  all[sha] = { level, ts: await h.clock.now() }
+  const all: Record<string, { level: Level; ts: number; effort?: string; model?: string }> = v && typeof v === 'object' && !Array.isArray(v) ? (v as any) : {}
+  all[sha] = { level, ts: await h.clock.now(), ...(ran ?? {}) }
   const keep = Object.entries(all).sort((a, b) => (b[1]?.ts ?? 0) - (a[1]?.ts ?? 0)).slice(0, 20)
   await h.store.set(levelKey(project), Object.fromEntries(keep)).catch(() => undefined)
 }
@@ -71,6 +73,11 @@ async function preparedLevel(h: Host, project: string, sha: string): Promise<Lev
   const v = (await h.store.get(levelKey(project)).catch(() => undefined)) as Record<string, { level?: unknown }> | undefined
   const l = v && typeof v === 'object' ? v[sha]?.level : undefined
   return l === 'light' || l === 'full' ? l : null
+}
+async function preparedRan(h: Host, project: string, sha: string): Promise<{ effort?: 'low' | 'medium' | 'high'; model?: string }> {
+  const v = (await h.store.get(levelKey(project)).catch(() => undefined)) as Record<string, { effort?: unknown; model?: unknown }> | undefined
+  const e = v && typeof v === 'object' ? v[sha] : undefined
+  return { ...(e?.effort === 'low' || e?.effort === 'medium' || e?.effort === 'high' ? { effort: e.effort } : {}), ...(typeof e?.model === 'string' ? { model: e.model } : {}) }
 }
 
 // The two arguments this file adds to the lean_review tool's inputSchema (delivery.ts spreads them into its properties)
@@ -246,7 +253,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     if (skip) return { ok: true, text: skip + (await costNote(h, project, thread, range.head)) }
   }
   const rereview = !!earlier
-  const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { model?: unknown } }
+  const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { model?: unknown; effort?: unknown } }
   // The reviewer is sonnet (twice for a high-risk diff, on the full level). A model that config.json review.model or the brief names is
   // used only when it is cheap, or an expensive one the user approved for THIS thread in the pane; otherwise sonnet runs and the request
   // waits in the pane. The light level is always ONE sonnet pass.
@@ -268,6 +275,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
       held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread (a request is in the pane's "Needs you", Approve there); sonnet runs meanwhile.`
     }
   }
+  const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area }) // config.json review.effort (default auto: size and risk); the thread passes it as the Agent call's effort. "About to push" is decided by script: a FULL review of our own branch (the review skill asks for full only before "ready to push", the push gate's own path) or effort: "high" in the call: it runs at high without a question
   const exp = await expectedReviewCost(h, project, nRuns, level)
   const fan = fanOutText(exp, 1)
   const costStop = await spendStop(h, project, exp.tokens, fan, i.confirm === true) // above review.askAboveTokens / maxTokens: the user decides first (reviewspend.ts)
@@ -279,7 +287,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const brief = area ? scopedPrep(brief0, keep, areaDiff) : brief0
   const second = !light && !rereview && wantSecondOpinion(prepFor)
   const spent = await costNote(h, project, thread, range.head) // what the passes of an earlier prepare of this sha already cost (before this prepare is noted)
-  await noteLevel(h, project, range.head, level)
+  await noteLevel(h, project, range.head, level, { effort: eff.effort, model })
   await addPrepNote(h, project, { ts: await h.clock.now(), sha: range.head, level })
   // generated files stay out of the diff the reviewer reads (its own `git diff` takes the pathspecs as written)
   const specs = excludeSpecs(brief.excluded)
@@ -318,8 +326,8 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   if (ctx.prep.truncated) lines.push('(the diff was over the size cap: the lists above may be incomplete; read the diff itself)')
   const d = declinesText(ctx.declines)
   if (d) lines.push(d)
-  const meta = { ...(area ? { scope: area.name } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
-  const who = nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`
+  const meta = { ...(area ? { scope: area.name } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, ...(eff.says ? { effort: eff.effort } : {}), summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}${eff.says ? `, ${eff.effort} effort` : ''}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
+  const who = (nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`) + (eff.says ? `\nreviewer effort: ${eff.effort} (${eff.why}): pass effort: "${eff.effort}" on each reviewer Agent call, and end your one verdict line with "${eff.says}" so a thin review is never taken for a full one.` : '')
   const lvl = light
     ? 'level: LIGHT (default at a checkpoint: one sonnet pass, correctness + behaviour + reuse; it never records green). Before "ready to push" run prepare again with level: "full": the push gate needs the full review\'s record.'
     : 'level: FULL (the strict review the push gate needs; a green record is possible).'
@@ -442,14 +450,16 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   } else raw = parseResult(await blockOf(h, thread, i.review)) // (a path of the file merge wrote is read here)
   const strings = Array.isArray(i.findings) ? i.findings.filter((x: unknown): x is string => typeof x === 'string') : undefined
   const rec: Review = { project, sha, green: false, passes: Number(i.passes) || undefined, findings: strings, ...(external ? { mode: 'external' as const } : {}) }
-  const model = str(i.model)
+  const ran = await preparedRan(h, project, sha) // the effort and model the mod chose at prepare (the push gate reads them); none = a record without a prepare: effort unknown
+  const model = ran.model ?? str(i.model)
   if (model) rec.model = model
+  if (ran.effort) rec.effort = ran.effort
   if (!raw || typeof raw !== 'object') {
     // no reviewer result: never green (the gate needs the structured result to hold the review to its rules)
     const file = await writeReview(h, rec)
     return wantGreen
       ? { ok: false, text: `green refused: lean_review needs the reviewer's JSON block (review) and base to check it against the diff; recorded NOT green in ${file}` }
-      : { ok: true, text: `review recorded (not green) in ${file}` }
+      : { ok: true, text: `review recorded (not green) in ${file}${rec.effort && rec.effort !== 'high' ? `\nthis review ran at ${rec.effort} effort; this review does not open the push gate` : ''}` }
   }
   const base = str(i.base)
   const branch = str(i.branch)
@@ -540,7 +550,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
   // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
   const openText = v.open.length <= 10 ? `open findings:\n${v.open.map(findingLine).join('\n')}` : `open findings: ${v.open.length} (${countsText(v.open)}); top 10 (all of them are in ${file}):\n${topRows(v.open).join('\n')}`
-  const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', lessonsNote, dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
+  const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', lessonsNote, rec.effort && rec.effort !== 'high' ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
   const spent = await costNote(h, project, thread, sha)
   const left = area ? (await requiredAreas(h, thread, project, sha)).areas.filter(n => !(rec.areas ?? {})[n]) : [] // (the areas of the thread's LAST prepare)
   const areaLine = area ? `${replaced ? `\n${replaced}` : ''}\narea ${area.name} recorded (${Object.keys(rec.areas ?? {}).length} of ${areasAll.length} areas done${left.length ? `; still to review: ${left.join(', ')}` : '; all areas recorded: list each area\'s verdict in your final report'})` : ''

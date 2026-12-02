@@ -2,7 +2,7 @@
 // read-only and --allow-edit grants for worker subagents. `decide` answers a deny text or null (allow).
 // register.tsx wraps it fail-closed: a throwing guard denies.
 import { homeDir, leanDir, mkdirp, readJson, realPath, threadsDir, writeJson } from './state'
-import { greenReview, hasApproval, takeApproval } from './reviews'
+import { hasApproval, pushReview, takeApproval } from './reviews'
 import { markerOf } from './reviewkind'
 import { reviewGitDenial } from './reviewguard'
 import { analyze, isGlobWord, plainPipeline, plainWords, privateText, readOnlyForge, type Verdict } from './shell'
@@ -287,8 +287,10 @@ async function pushDenial($: Host, c: string, cwd: string, role?: Role): Promise
   const thread = role?.kind === 'thread' ? role.id : ''
   const need: string[] = []
   for (const sha of [...new Set(shas)]) {
-    if (await greenReview($, p.slug, sha)) continue
+    const rv = await pushReview($, p.slug, sha) // a green record opens the gate only at high effort on sonnet or better (reviews.ts)
+    if (rv?.ok) continue
     if (await hasApproval($, p.slug, sha, thread)) { need.push(sha); continue }
+    if (rv) return `lean-agent push gate: ${sha.slice(0, 8)} (project ${p.slug}): ${rv.text}`
     const first = pushArgs(segs[0] ?? []).rest
     const manual = `git -C ${dir} push ${first[0] ?? '<remote>'} ${first[1] ?? '<branch>'}`
     if (role?.kind === 'thread') return `lean-agent push gate: a thread does not push (its own permission check refuses it, and the user's yes goes to the desk). ${sha.slice(0, 8)} has no green review in project ${p.slug}: run the review skill, then lean_report "ready to push ${sha} (<branch>, <PR title>)" and stop; the desk asks the user and pushes. Or the user can push by hand: ${manual}`

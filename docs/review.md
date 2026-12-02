@@ -115,6 +115,26 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
   run found still blocks; a high-risk diff with one block, two identical blocks or a hand-written `runs: 2` is never green);
   `reviewer: sonnet (...)` otherwise and on every re-review. Opus reviews only when `config.json` `review.model` is `opus` or the brief
   explicitly asks AND you approved it for that thread in the pane; without that approval sonnet runs and a request waits in "Needs you".
+- **Reviewer effort (1.0.47)**: `review.effort` is `auto` by default (also low / medium / high). `auto` follows the size and the risk of the
+  change (a script, no model; sizes are the numbers prepare already has):
+
+  | change | effort |
+  |---|---|
+  | area review (a diff above 300 files / 20000 lines) | high |
+  | risk unknown (no changed file listed, lists cut) | high |
+  | any risk reason above (security, concurrency, migration, public API, ...) | high, small or large |
+  | light risk, large (over 8 files, 200 lines or 30 KB of diff) | high |
+  | light risk, small (docs / tests only counts as light) | medium |
+
+  **The push gate is not auto.** A review before a push (`level: "full"` of your own branch, or `effort: "high"` in the call: how
+  prepare knows, by script) always runs at high, without a question, and its record carries the effort and model the mod chose at prepare
+  (signed with the green flag). The gate (`git push` guard, `lean_thread push`) opens only for a green record at high effort on sonnet or
+  better; a medium record, a lowered one or an old record that does not say its effort is refused with "the push gate needs a review at
+  high effort (sonnet or better); this one ran at <effort>: run lean_review again with effort high" (the user's own approve-push still
+  works). A review below high says so ("reviewed at medium effort (review.effort auto, small change, light risk); this review does not open
+  the push gate"). The gate trusts the effort and model the mod chose at prepare: it cannot see what the thread's Agent call really ran
+  at. A later light prepare of the same sha replaces the note (the gate then refuses: prepare full again). The pane and `lean_thread ask`
+  still show "green" for any green record, including one the gate refuses. What it saves is not measured. The auditor keeps its own effort (high): it is started from the scripts skill's brief, not from a prepare.
 - **Re-review**: pass 2+ gives the reviewer only the open findings, the declines and the diff since the last reviewed sha (plus the
   reuse, scope and platform passes on the files changed since). An earlier round's `reuse` and `coverage` entries still count (kept in
   the mod's own store, which a session cannot write), an earlier blocker or major must be listed again or named in `fixed`, and a new

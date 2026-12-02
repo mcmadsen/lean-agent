@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (13)
+#### desk (14)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -60,6 +60,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-error-boundary` | A failing hook is recorded and never takes the desk down | should | 2 specs |
 | `desk-heartbeat` | The mod writes its heartbeat | should | 1 spec · selftest heartbeat |
 | `approvals-exact-labels` | Approvals use the exact labels, once, and refuse anything else | must | 3 specs |
+| `effort-defaults` | The desk defaults to medium effort and the reviewer's effort is the user's choice | should | 4 specs |
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 7 specs · selftest node-version |
 | `desk-recent-table` | The desk ends a reply with a compact table of recent threads and their deliveries (built by the mod) when there is news, and never repeats it | must | 10 specs |
 | `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 11 specs |
@@ -85,10 +86,11 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `waiting-report-not-forwarded` | A thread's report that only says it still waits is held (one per 30 minutes goes through); a fact, question, state change, blocked, done or error always does | must | 3 specs |
 | `first-request-ceiling` | The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling | must | 2 specs |
 
-#### review (4)
+#### review (5)
 
 | id | what | severity | checks |
 |---|---|---|---|
+| `push-gate-needs-high-review` | The push gate opens only for a green review at high effort on sonnet or better | must | 4 specs |
 | `review-prepare-record` | A review is prepared, recorded and saved per pass | must | 3 specs |
 | `review-push-gate` | git push needs a signed green review for the pushed commit | must | 4 specs |
 | `review-report-gate` | A reviewer that ends without a report is not accepted as a review | must | 3 specs |
