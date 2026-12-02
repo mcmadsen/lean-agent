@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.45
+
+### Fixed
+
+- **The desk no longer asks "Allow Claude to run this command?" for a read of its own state.** Field (1.0.44): the desk handover said "the full report texts are in desk/inbox.jsonl, earlier handoff notes in notes.md"; the new desk ran `tail -n 4 .../inbox.jsonl` and the app asked the user (the desk's shell asks on purpose). The cause was our own text. Now: the handover (core and full), the compaction instructions, the "handover is waiting" line, the desk start line, the `report tN` "full text" line, the desk guide and the `find` and `goals` skills name the typed step `lean_thread inbox` or the Read tool, never a shell command. The desk's permissions are NOT widened: Bash still asks, Edit / Write / NotebookEdit stay denied, no allow rule is added.
+
+### Added
+
+- **`lean_thread inbox [tN] [text]`**: the desk's own look at its inbox and handoff notes, no shell, no model turn, no process. Default the 6 newest rows of the desk inbox, newest first, `#N` = row position, `*` = not yet handed to the desk, text cut at 200 characters; `text`: a number (up to 30), `unread`, `#N` (one row in full) or `notes` (the end of `desk/notes.md`). `tN` keeps one thread's rows. About 25 tokens in the desk's tool schemas (desk total 3.9k of the 6k cap).
+- Capability `desk-no-prompt-for-own-state` (must): specs in `deskinbox.test.ts` (a canned inbox of 200 rows: newest 4, unread marker, cut text; a scan of every generated desk text; the baseline unchanged), a scan of the desk guide, commands and the desk's skills in `skills-contract.test.sh`, the `desknever` cost row; selftest row `desk-no-read-prompt` (the desk reads `~/.lean-agent` with Read and `lean_thread inbox` answers).
+
+### Changed
+
+- `report tN`: when a report has no file of its own, the "full text" line names `lean_thread inbox` with `#N` instead of the path of `inbox.jsonl`.
+- The desk guide: "search with read-only rg / grep / find / ls / cat" is gone (the desk's shell asks for each); it names Read and the typed steps.
+
+### Not verified
+
+- Live in the Claude app (the build container has no app): that the Read tool opens files under `~/.lean-agent` without a prompt rests on the desk folder's `additionalDirectories` (the doctor row checks it) and the engine's documentation, as for the existing desk reads; the `node .../diagnose.mjs` step of the status / doctor / pane texts (a desk whose lean_* tools are gone) still asks once.
+
 ## 1.0.44
 
 ### Fixed: the desk's handlers are fast (field log of 1.0.42)
