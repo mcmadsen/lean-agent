@@ -8,7 +8,7 @@ import type { Job, Pointer } from '../scripts/bgjob-core.mjs'
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 
-export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix' }
+export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix', budget: 'usage summary' }
 const name = (kind: string): string => JOB_NAMES[kind] ?? kind
 
 export type JobCfg = { maxMinutes: number }

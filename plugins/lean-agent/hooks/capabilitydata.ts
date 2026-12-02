@@ -2271,6 +2271,64 @@ export const CAPABILITIES: Capability[] = [
     ]
   },
   {
+    "id": "budget-attribution-summary",
+    "title": "lean_doctor summary answers \"what is using my budget\" in one view of 14 lines at most: the answer first, the top 5 threads split into main, workers, readers and reviewers, who triggered the reviewers, a PR across threads, a share warning once a day",
+    "area": "budget",
+    "why": "The data was spread over about 15 stats sections; the desk added it up by hand to find that one thread used 70% of the week, and a PR that took several threads showed as none of them.",
+    "owner": [
+      "hooks/budgetsummary.ts",
+      "hooks/budgettick.ts",
+      "hooks/ledger.ts",
+      "hooks/stats.ts",
+      "hooks/jobwork.ts",
+      "hooks/register.tsx",
+      "skills/budget/SKILL.md"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "budgetsummary.test.ts",
+        "name": "the summary: line 1 is the ANSWER"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetsummary.test.ts",
+        "name": "the reviewers: the total, and who triggered them"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetsummary.test.ts",
+        "name": "the PR roll-up: five threads of one PR"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetsummary.test.ts",
+        "name": "the share warning: one desk notice per thread per day"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetsummary.test.ts",
+        "name": "tokens per request and context per thread"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetsummary.test.ts",
+        "name": "a cold rollup is never folded on the desk path"
+      },
+      {
+        "kind": "spec",
+        "file": "budgetsummary.test.ts",
+        "name": "2,000 threads in the ledger"
+      },
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "every desk tool action that can be heavy starts a job or answers at once"
+      }
+    ]
+  },
+  {
     "id": "first-request-ceiling",
     "title": "The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling",
     "area": "thread",
@@ -2296,4 +2354,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 71 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 72 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

@@ -17,6 +17,7 @@ import { check, checkReply } from './doctor'
 import type { SessionFacts } from './doctor'
 import { mcpOf, notesOf, problemsOf, setupFix, setupText } from './setup'
 import { writeDoctorRows } from './doctorsnap'
+import { refreshSummary } from './budgetsummary'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
 
 export type WorkCtx = { progress: (done: number, total: number, label?: string) => Promise<void>; partial: (line: string) => Promise<void> }
@@ -132,4 +133,12 @@ export const indexWork: Work = async h => {
   return { headline: `${r.count} live threads of ${r.folders} folders`, text: `live-thread index built: ${r.count} open or parked of ${r.folders} thread folders` }
 }
 
-export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork }
+// 1.0.47: the usage summary of a rollup that was never folded: the fold of a big ledger is this process's work, the desk then answers from the snapshot it writes (budgetsummary.ts)
+export const budgetWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'folding the usage ledger')
+  const days = Number(args.days)
+  const text = await refreshSummary(h, { days: days >= 1 ? days : undefined })
+  return { headline: text.split('\n')[0]?.slice(0, 120) ?? 'usage summary', text }
+}
+
+export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork }

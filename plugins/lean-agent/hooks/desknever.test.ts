@@ -108,6 +108,8 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'overhead' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'window' }, cls: 'report', max: { fsOps: 5 } },
   { tool: 'lean_doctor', input: { action: 'budget' }, cls: 'report', max: { fsOps: 40 } }, // 1.0.44 the short budget read (budgetshort.ts): two ledger tails, no process
+  // 1.0.47 the usage summary (budgetsummary.ts): the big desk's rollup was never folded, so the call starts the fold as a job (one detached sh) and reads a snapshot file: never the 27 MB ledger
+  { tool: 'lean_doctor', input: { action: 'summary' }, cls: 'report', max: { processes: 1, fsOps: 25, lists: 3 } },
   { tool: 'lean_doctor', input: { action: 'memory' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'refusals' }, cls: 'report', max: { fsOps: 5 } },
   { tool: 'lean_doctor', input: { action: 'mcp-env' }, cls: 'report', max: { fsOps: 20 } },

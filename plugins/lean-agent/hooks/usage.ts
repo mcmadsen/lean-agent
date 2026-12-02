@@ -6,8 +6,8 @@
 // ALL TIME (since config budget.since, default the first usage the mod has; `lean_config set budget.since today` starts again). No USD in here.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
-import { LEDGER, dayOf, fileSize, ledgerFiles, normalizeRow, readFrom, syncRollup } from './ledger'
-import type { Agg, Norm } from './ledger'
+import { KINDS, LEDGER, dayOf, fileSize, kindOf, ledgerFiles, normalizeRow, readFrom, syncRollup } from './ledger'
+import type { Agg, Kind, Norm } from './ledger'
 import { cfgNum, cfgRaw } from './budgetcfg'
 
 export type Raw = { input: number; cacheWrite: number; cacheRead: number; output: number }
@@ -53,17 +53,9 @@ export function addTally(t: Tally, r: Raw, requests: number, w: Weights): void {
 }
 const bump = (m: Record<string, Tally>, k: string, r: Raw, n: number, w: Weights) => addTally((m[k] ??= emptyTally()), r, n, w)
 
-// the kinds the doctor and the pane split by: the session itself, reviewers, workers, readers (explorer / auditor are readers: read-only)
-export type Kind = 'main' | 'reviewers' | 'workers' | 'readers' | 'other'
-export const KINDS: readonly Kind[] = ['main', 'reviewers', 'workers', 'readers', 'other']
-export function kindOf(agent: string): Kind {
-  const a = String(agent ?? '').replace(/^lean-agent:/, '')
-  if (!a || a === 'main') return 'main'
-  if (/^reviewer/.test(a)) return 'reviewers'
-  if (/^worker/.test(a)) return 'workers'
-  if (/^(reader|explorer|auditor)/.test(a)) return 'readers'
-  return 'other'
-}
+// the kinds the doctor and the pane split by (ledger.ts, where the rollup's thread x kind dimension needs them)
+export { KINDS, kindOf }
+export type { Kind }
 
 export type Split = { total: Tally; byRole: Record<string, Tally>; byKind: Record<string, Tally>; byThread: Record<string, Tally> }
 export const emptySplit = (): Split => ({ total: emptyTally(), byRole: {}, byKind: {}, byThread: {} })

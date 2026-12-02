@@ -67,6 +67,36 @@ full dump: /lean-agent:budget stats
 
 Used is the weighted usage tokens in the window; the engine reports only a percent, so the limit is **derived** (used / percent, marked `~`) and moves a little with every reading. The 7 d pace is linear from the window's start to now ("at this pace" = percent / elapsed share of the week); with too little data (a window younger than 6 h, or under 2 %) the line says so instead of guessing, and with no 7 d reading it says that. The desk row is the desk's own sessions (never "-"; plain Claude sessions with the mod, when there are any, follow on the same line). The top 5 are the threads' own tokens over the 7 d window, their workers and reviewers included. `/lean-agent:budget stats` (or "full") is the old full dump (`lean_doctor stats`: by model, role, agent, thread, daily, rules, ledger); its window line now shows local times too, with the zone, and its "by thread" table names the desk "desk (and plain sessions)".
 
+## What is using my budget: `lean_doctor summary` (1.0.47)
+
+"What is using our budget, is it reviews or something else?" used to take the full `stats` dump (about 15 sections) and a hand count. `lean_doctor summary` (also `stats` with `name: summary`; the `/lean-agent:budget` skill tells the desk to use it) is **one ranked view of at most 14 lines**, computed by script from the ledger's rollup; the desk copies the first line (the ANSWER) and stops. Made-up numbers:
+
+```
+ANSWER (7 d): one thread uses 70%: t5 "Fix login flow" (184.5M of 263.5M tokens); desk 10%, reviewers 10% (inside the threads)
+  t5 Fix login flow: 184.5M (70%) = main 120M, workers 40M, readers 5M, reviewers 19M; avg context 142k; 3,100 requests; 59k tokens/request; context grew 2.3x (60k to 140k)
+  t9 Review round: 9M (3%) = ...                      (top 5 threads)
+  desk (and plain sessions): 26M (10%) = main 26M, workers 0, readers 0, reviewers 0; avg context 40k; 900 requests; 29k tokens/request
+  other (58 threads): 27M (10%); 1,100 requests       (the rest: the shares of the rows add up to exactly 100%)
+reviewers in total: 26.7M (10%), triggered by: t5 18M, t9 6M, other 2.7M, unattributed 0.3M
+PR 4321: 5 threads over 3 days, 32M (12%): t20, t21, t22, t23, t24
+5 h window since 14:20, resets 19:20 (Europe/Copenhagen, CET): 8.4M tokens, 16% of the plan window: t5 ... 60% = main ... · desk ... · other (4 threads) ...
+7 d = the last 7 UTC days to 2026-12-02: 263.5M tokens, 12,400 requests, 76% of the plan's 7 d window
+```
+
+Where each number comes from (usage tokens, weighted by `usageTokens`, the one weighting of `budget.weights`; never dollars):
+
+- **Per thread and per kind** (main = the thread's own session, workers, readers, reviewers): the rollup's thread x kind dimension `tk` (`ledger.ts`, `tN|kind` per day), folded from the ledger rows, which carry the thread id of the session that made the request **and of its subagents**. So a reviewer's tokens are tied to the thread whose session spawned it; a reviewer row of the desk has no thread and is "unattributed". A day folded before 1.0.47 has no split: its threads show a total only, "(+X not split)", and the notes line says how many days (line 1 and the reviewers line then say "at least"; they age out of a 7 d view in a week; deleting `rollup.json` refolds everything).
+- **Average context** = (input + cache read + cache write) per request of the thread's own session, the size of the prompt of an average request. **Tokens/request** = the thread's tokens / its requests (all kinds). **Context grew** is shown when the context at the end of the span is more than 1.5x the start: the ledger records no per-request context, so start and end are the average of the first and the last day that has at least 3 requests of the session (the 5 h window: the first and the last third of the window).
+- **The desk row** is the desk and plain sessions (ledger `-`). **Other** is total minus the rows above it, so the shares add up to 100%. The reviewers line is a share OF the total, inside the thread rows (not an extra row).
+- **PR / work item roll-up**: threads that share a PR (and project) or a work item are one task (a thread that continues another inherits both, so the chain is found by the references in `thread.json`); one line per task, top 3, **only when the total changes the ranking** (it passes a thread that was ahead of the task's biggest thread). `thread.json` is read for the 30 biggest threads only (the notes line says when more exist).
+- **The 5 h window**: the ledger rows of the window (`usage.ts windowUsage`, a tail read), top 3 threads with their split, the desk and the rest; the percent is the engine's.
+
+**The desk stays O(ms)**: the call reads the rollup (only the bytes the ledger grew by since the last read) and at most 30 `thread.json`; no folder listing, no process. A rollup that was never folded (a fresh install, a deleted `rollup.json`), is more than 1 MB of ledger behind, or whose ledger file moved (a monthly rotation) is **not** folded on the desk's path (the share tick skips it too): the call starts a background job (`usage summary`, `lean_doctor job jN`) that folds it and writes `~/.lean-agent/budget-summary.json`, and answers with the last snapshot and its age (or "no summary yet, ask again in a minute").
+
+**The share warning** (`budget.threadShareWarnPct`, default 25, 0 = off): the budget tick (`budgettick.ts`, every minute, the check itself at most every 10 minutes) puts ONE desk notice per thread per day when an open or parked thread used that share of the last 7 days: "t5 used 70% of this week (184.5M), average context 142k, 59k tokens per request: restart it or split the task?". No automatic action. A week under 2M tokens never warns. The days a thread was told are in `~/.lean-agent/budget-share-warned.json`.
+
+`lean_doctor stats` "by thread" has the same figures as an extra column (tokens per request, average context, "context grew"), its tail line carries the sum and share, and "window by thread" lists its tail too.
+
 ## Budgets: usage tokens (1.0.33)
 
 lean-agent counts in **usage tokens**, not dollars: on a plan the limits are the 5 h and the 7 d windows. One usage token is input-equivalent and weighted,

@@ -144,7 +144,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `memory-capture-harness` | Memory capture never stores the harness's own text | must | 3 specs · selftest memory |
 | `memory-index` | The memory index is ranked and bounded | should | 2 specs |
 
-#### budget (4)
+#### budget (5)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -152,6 +152,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `budget-weekly-cap` | The 7-day cap is read and shown next to the 5 h window | should | 2 specs |
 | `budget-usage-display` | Token usage is counted with the plan's weights and shown by model, agent and thread | should | 2 specs |
 | `budget-short-view` | /lean-agent:budget show is a short view: 12 lines, one time zone, the desk named desk, both windows, the top 5 threads and a 7 d pace line | must | 3 specs |
+| `budget-attribution-summary` | lean_doctor summary answers "what is using my budget" in one view of 14 lines at most: the answer first, the top 5 threads split into main, workers, readers and reviewers, who triggered the reviewers, a PR across threads, a share warning once a day | must | 8 specs |
 
 #### worktrees (3)
 

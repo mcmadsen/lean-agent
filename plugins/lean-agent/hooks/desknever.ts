@@ -31,7 +31,7 @@ import { azTick } from './azlogin'
 import { stallTick } from './stall'
 import { windowTick } from './windows'
 import { weeklyTick } from './weeklytick'
-import { softBudgetTick, softCheckpointTick, windowParkTick } from './budgettick'
+import { shareWarnTick, softBudgetTick, softCheckpointTick, windowParkTick } from './budgettick'
 import { notifyTick } from './notify'
 import { loadView, loadViewCached, resetViewCache } from './view'
 import { deskSweep } from './register'
@@ -116,7 +116,7 @@ export const ROWS = [
   { kind: 'timer', ms: 30_000, name: 'stall watch', cls: 'light', what: 'a working session with no tool call for threads.stallMinutes: one notice', run: (host) => stallTick(host, { agents: ag(host), restart: noop }) },
   { kind: 'timer', ms: 60_000, name: 'plan windows', cls: 'instant', what: 'a notice at 80 % and 90 % of a plan window', run: (host) => windowTick(host, { working: async () => [] }) },
   { kind: 'timer', ms: 600_000, name: 'cleanup check', cls: 'job', startsJob: true, what: 'is the daily cleanup due? then START the cleanup job (two small reads)', run: async (host, w) => { if (await cleanupDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'cleanup', args: { mode: 'auto' }, key: 'auto', reuse: false }) } },
-  { kind: 'timer', ms: 60_000, name: 'budget parks', cls: 'light', what: 'low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget', run: async (host) => { await windowParkTick(host, run); await weeklyTick(host, { ...run, agents: ag(host) }); await softCheckpointTick(host, { ...run, agents: ag(host) }); await softBudgetTick(host, run) } },
+  { kind: 'timer', ms: 60_000, name: 'budget parks', cls: 'light', what: 'low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget', run: async (host) => { await windowParkTick(host, run); await weeklyTick(host, { ...run, agents: ag(host) }); await softCheckpointTick(host, { ...run, agents: ag(host) }); await softBudgetTick(host, run); await shareWarnTick(host) } },
   { kind: 'timer', ms: 60_000, name: 'thread index', cls: 'job', startsJob: true, prep: w => w.h.files.delete(L + '/threads-live.json'), what: 'is the live-thread index missing or 6 h old? then START the index job', run: async (host, w) => { if (await indexDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false }) } },
   { kind: 'timer', ms: 15_000, name: 'job progress', cls: 'instant', what: 'one stat of the job pointer, a read of under 4 KB when it changed; the Health row and ONE notice when a job finished', run: (host) => jobTick(host) },
   { kind: 'timer', ms: 15_000, name: 'doctor rows', cls: 'job', startsJob: true, prep: w => resetDoctorRows(), what: 'the pane\'s doctor rows: adopt the rows of a finished check or fix job (one stat, one read), START a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole check inside the pane\'s render)', run: async (host, w) => { await doctorTick(host, () => askJob(host, { root: w.root, version: '1.0.43', kind: 'check', args: {}, key: 'pane', reuse: false })) } },
