@@ -8,10 +8,10 @@ Moved out of the [README](../README.md) (the text is unchanged). The desk pane: 
 
 Top to bottom (the desk's pane; any other session sees only the way to the desk or to setup):
 
-1. **Header.** The desk's model and effort as a chip (`[sonnet/high]`; `≠ pin` and a yellow line when the desk really runs another
+1. **Header.** The desk's model and effort as a chip (`[sonnet/med]`, the pin the desk runs, not a newer default it will get at its next restart; `≠ pin` and a yellow line when the desk really runs another
    model), the window's usage tokens with the 5 h and 7 d percentages (`window 1.2M tokens (1%) · 7d 65%`), the desk's context as a bar against `deskTokens` (green, yellow from 80 %, red from
    100 %) with **Restart desk** beside it from 80 %, and the version and refresh time, small and dim. The one-time line "lean-agent set
-   sonnet / high" is drawn for 30 seconds after it first appears; after that the chip says "(set by lean-agent)".
+   sonnet / medium" is drawn for 30 seconds after it first appears; after that the chip says "(set by lean-agent)".
 2. **Needs you (N)**, only when something waits: a thread blocked on an approval (**Open tN** opens its own session, where you
    answer; the card goes away as soon as the thread works again), an unanswered thread question, a report that is ready to push (its sha and branch, review green, not yet pushed: "ask the
    desk to push"; there is no push button, the desk pushes), a blocked thread or one waiting on a prompt, a script waiting for your

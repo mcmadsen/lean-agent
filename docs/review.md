@@ -115,6 +115,10 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
   run found still blocks; a high-risk diff with one block, two identical blocks or a hand-written `runs: 2` is never green);
   `reviewer: sonnet (...)` otherwise and on every re-review. Opus reviews only when `config.json` `review.model` is `opus` or the brief
   explicitly asks AND you approved it for that thread in the pane; without that approval sonnet runs and a request waits in "Needs you".
+- **Reviewer effort (1.0.47)**: `review.effort` (low / medium / high / auto; default high, as the reviewer agent's own effort, so nothing
+  changes unless you set it). `auto` = medium for a change of light risk (no risk reason above, or docs / tests only), high otherwise. A
+  reviewer started below high says so in the verdict line ("reviewed at medium effort (review.effort auto, light risk)"). What it saves
+  is not measured. The auditor keeps its own effort (high): it is started from the scripts skill's brief, not from a prepare.
 - **Re-review**: pass 2+ gives the reviewer only the open findings, the declines and the diff since the last reviewed sha (plus the
   reuse, scope and platform passes on the files changed since). An earlier round's `reuse` and `coverage` entries still count (kept in
   the mod's own store, which a session cannot write), an earlier blocker or major must be listed again or named in `fixed`, and a new

@@ -5,7 +5,7 @@ import { greenReview } from './reviews'
 import { enforce, isDeclined, normalize } from './reviewgate'
 import type { Context } from './reviewgate'
 import type { Prep } from './reviewprep'
-import { chooseModel, classifyRisk, requiredRuns, wantSecondOpinion } from './reviewrisk'
+import { chooseEffort, chooseModel, classifyRisk, requiredRuns, wantSecondOpinion } from './reviewrisk'
 import { digestOf, mergeRuns, sameBlocks } from './reviewmerge'
 import { builtinGenerated, excludedText, generatedFiles, globRe } from './reviewexclude'
 import { grantModelApproval, listRequests } from './expensive'
@@ -721,4 +721,35 @@ test('lean_review prepare, full: a second prepare for a head with a full record 
   await tool(l, { action: 'prepare', base: 'main' })
   await tool(l, { sha: H2, base: 'main', review: ok })
   expect(prepMeta(await tool(l, { action: 'prepare', base: 'main', level: 'full' })).skip).toBeUndefined()
+})
+
+// ---- review.effort: the reviewer's effort (default high = the agent's own; auto = medium for a light-risk change) ----------------------
+test('reviewer effort: the default stays high; an explicit medium or low is used; auto is medium for a light-risk change and high for a risky one', () => {
+  const light = prep({ changed: ['src/a.ts'] })
+  const risky = prep({ changed: ['src/auth.ts'] })
+  expect(chooseEffort(light, '')).toEqual({ effort: 'high', why: '', says: '' }) // unset: nothing changes
+  expect(chooseEffort(light, '', 'high')).toEqual({ effort: 'high', why: '', says: '' })
+  expect(chooseEffort(light, '', 'bogus')).toEqual({ effort: 'high', why: '', says: '' })
+  expect(chooseEffort(risky, '', 'medium')).toEqual({ effort: 'medium', why: 'review.effort medium', says: 'reviewed at medium effort (review.effort medium)' })
+  expect(chooseEffort(light, '', 'low').effort).toBe('low')
+  expect(chooseEffort(light, '', 'auto')).toEqual({ effort: 'medium', why: 'review.effort auto, light risk', says: 'reviewed at medium effort (review.effort auto, light risk)' })
+  expect(chooseEffort(risky, '+const token = secret', 'auto')).toEqual({ effort: 'high', why: '', says: '' })
+})
+
+test('lean_review prepare: review.effort unset keeps high and says nothing; auto on a light change passes medium and names it in the verdict line; a risky change stays high', async () => {
+  const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
+  const d = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
+  expect(d.text).not.toContain('reviewer effort')
+  expect(prepMeta(d).effort).toBeUndefined()
+  h.files.set(`${L}/config.json`, JSON.stringify({ review: { effort: 'auto' } }))
+  const m = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
+  expect(prepMeta(m)).toMatchObject({ model: 'sonnet', effort: 'medium' })
+  expect(m.text).toContain('reviewer effort: medium')
+  expect(m.text).toContain('reviewed at medium effort (review.effort auto, light risk)')
+  const r = riskSetup()
+  r.files.set(`${L}/config.json`, JSON.stringify({ review: { effort: 'auto' } }))
+  const k = await tool(r, { action: 'prepare', base: 'main', level: 'full' })
+  expect(prepMeta(k)).toMatchObject({ runs: 2 })
+  expect(prepMeta(k).effort).toBeUndefined()
+  expect(k.text).not.toContain('reviewer effort')
 })

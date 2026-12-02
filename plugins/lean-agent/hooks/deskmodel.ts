@@ -1,4 +1,4 @@
-// The desk's model and effort pin (sonnet / high, the user's decision; config.json `desk` overrides) against what the session really runs on.
+// The desk's model and effort pin (sonnet / medium since 1.0.47, the user's decision; config.json `desk` overrides) against what the session really runs on.
 // A desk the app started on an expensive model (opus, fable) is switched to the pin here; when that is not possible the pane says so in a
 // red "Needs you" row (view.ts), never silently.
 //
@@ -16,7 +16,7 @@
 // Never in a thread: a thread is started with `--model` / `--effort` on the command line.
 import { atomicWrite, homeDir, leanDir, mkdirp, readJson } from './state'
 import type { Host } from './state'
-import { DESK_FAMILIES, deskChoice, modelFamily } from './models'
+import { DESK_DEFAULT, DESK_EFFORT_CHANGED, DESK_FAMILIES, deskChoice, deskEffortConfigured, modelFamily } from './models'
 import type { Choice } from './models'
 import { setNotice } from './notices'
 
@@ -139,7 +139,8 @@ export async function checkDeskModel(h: Host, eng: Engine | null, running: strin
   if (!need) {
     await clearState(h)
     if (done?.effort) {
-      const text = `the desk's effort was not ${pin.effort}: lean-agent set it through /config (the app may keep that as your default for new sessions)`
+      const dflt = pin.effort === DESK_DEFAULT.effort && !(await deskEffortConfigured(h, await homeDir(h))) // the shipped default, not the user's own value
+      const text = `the desk's effort was not ${pin.effort}: lean-agent set it through /config (the app may keep that as your default for new sessions)${dflt ? `; ${DESK_EFFORT_CHANGED}` : ''}`
       await setNotice(h, NOTICE_SET, text)
       return { kind: 'set', text }
     }

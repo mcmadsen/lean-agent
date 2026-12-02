@@ -20,7 +20,7 @@ import { areaCount, areaOf, areasCoverage, bigText, countsText, coverageNote, in
 import { REVIEWER_STEPS, reviewerBudget } from './jobs'
 import { loadOrch } from './orchestrate'
 import type { Range } from './reviewprep'
-import { requiredRuns, wantSecondOpinion, wantedModel } from './reviewrisk'
+import { chooseEffort, requiredRuns, wantSecondOpinion, wantedModel } from './reviewrisk'
 import { addDecline, declinesFor, declinesText, enforce, findingLine, normalize } from './reviewgate'
 import type { Context, Finding, Result } from './reviewgate'
 import { prefillText } from './reviewprefill'
@@ -246,7 +246,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     if (skip) return { ok: true, text: skip + (await costNote(h, project, thread, range.head)) }
   }
   const rereview = !!earlier
-  const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { model?: unknown } }
+  const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { model?: unknown; effort?: unknown } }
   // The reviewer is sonnet (twice for a high-risk diff, on the full level). A model that config.json review.model or the brief names is
   // used only when it is cheap, or an expensive one the user approved for THIS thread in the pane; otherwise sonnet runs and the request
   // waits in the pane. The light level is always ONE sonnet pass.
@@ -268,6 +268,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
       held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread (a request is in the pane's "Needs you", Approve there); sonnet runs meanwhile.`
     }
   }
+  const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort) // config.json review.effort (default high = the agent's own effort); the thread passes it as the Agent call's effort
   const exp = await expectedReviewCost(h, project, nRuns, level)
   const fan = fanOutText(exp, 1)
   const costStop = await spendStop(h, project, exp.tokens, fan, i.confirm === true) // above review.askAboveTokens / maxTokens: the user decides first (reviewspend.ts)
@@ -318,8 +319,8 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   if (ctx.prep.truncated) lines.push('(the diff was over the size cap: the lists above may be incomplete; read the diff itself)')
   const d = declinesText(ctx.declines)
   if (d) lines.push(d)
-  const meta = { ...(area ? { scope: area.name } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
-  const who = nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`
+  const meta = { ...(area ? { scope: area.name } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, ...(eff.says ? { effort: eff.effort } : {}), summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}${eff.says ? `, ${eff.effort} effort` : ''}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
+  const who = (nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`) + (eff.says ? `\nreviewer effort: ${eff.effort} (${eff.why}): pass effort: "${eff.effort}" on each reviewer Agent call, and end your one verdict line with "${eff.says}" so a thin review is never taken for a full one.` : '')
   const lvl = light
     ? 'level: LIGHT (default at a checkpoint: one sonnet pass, correctness + behaviour + reuse; it never records green). Before "ready to push" run prepare again with level: "full": the push gate needs the full review\'s record.'
     : 'level: FULL (the strict review the push gate needs; a green record is possible).'

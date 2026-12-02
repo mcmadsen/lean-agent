@@ -1,4 +1,4 @@
-// Which model and effort a session runs on. The desk is pinned (sonnet, high; config.json `desk` wins); a thread gets sonnet/high unless the
+// Which model and effort a session runs on. The desk is pinned (sonnet, medium since 1.0.47, high before; config.json `desk` wins); a thread gets sonnet/high unless the
 // brief asks for more or less. config.json: `desk: { model, effort }`, `threads: { model, effort }` override the defaults. Opus or any
 // other model that is not haiku or sonnet needs the user's approval in the pane for a thread (expensive.ts).
 import { atomicWrite, dirOf, leanDir, mkdirp, readJson } from './state'
@@ -7,7 +7,11 @@ import type { Host } from './state'
 export const MODELS = ['haiku', 'sonnet', 'opus'] as const
 export const EFFORTS = ['low', 'medium', 'high'] as const
 export type Choice = { model: string; effort: string }
-export const DESK_DEFAULT: Choice = { model: 'sonnet', effort: 'high' } // the alias `sonnet` is the latest Sonnet; config.json `desk` overrides
+export const DESK_DEFAULT: Choice = { model: 'sonnet', effort: 'medium' } // the alias `sonnet` is the latest Sonnet; config.json `desk` overrides (an explicit desk.effort, high included, is never changed)
+// 1.0.47: the shipped desk effort went from high to medium; the text that says so once and how to go back
+export const OLD_DESK_EFFORT = 'high'
+export const DESK_EFFORT_CHANGED = `the desk's default effort is medium since 1.0.47 (it was high); \`lean_config set desk.effort high\` goes back`
+export const DESK_EFFORT_RUNNING = 'a running desk keeps its effort until the desk is restarted' // true for a settings file that still says high, not for an effort just set live
 export const THREAD_DEFAULT: Choice = { model: 'sonnet', effort: 'high' }
 
 // `claude-sonnet-5-5` and `sonnet` are the same family; a name of no known family is returned as it is
@@ -27,6 +31,11 @@ async function cfg(h: Host, home: string, key: 'desk' | 'threads'): Promise<Part
 // does config.json set the desk's model (then that wins over the default, and a pin that differs from the default is the user's own)?
 export async function deskModelConfigured(h: Host, home: string): Promise<boolean> {
   return okModel((await cfg(h, home, 'desk')).model)
+}
+
+// does config.json set the desk's effort (an explicit value, high included, is the user's own and never replaced by the default)?
+export async function deskEffortConfigured(h: Host, home: string): Promise<boolean> {
+  return okEffort((await cfg(h, home, 'desk')).effort)
 }
 
 export async function deskChoice(h: Host, home: string): Promise<Choice> {

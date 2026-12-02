@@ -127,7 +127,7 @@ tool's refusal: do what it says.
    removed side effects and a goal-blocking gap are majors too). A refusal is recorded as not green: send the reviewer back for the
    missing entries (same prompt, the refusal text added), or fix the open findings, then record again for the same or the new sha.
    Never record green for a sha you did not review, and never without the reviewer's JSON.
-9. Say the verdict in one line (green or not, the model, open findings by severity). Private projects are never pushed whatever the record says.
+9. Say the verdict in one line (green or not, the model, open findings by severity). When prepare printed a `reviewer effort:` line (config `review.effort` below high), pass its `effort` on each reviewer Agent call and end this line with the words it gives ("reviewed at medium effort (review.effort auto, light risk)"), so a thin review is never taken for a full one. Private projects are never pushed whatever the record says.
 
 ### External review
 

@@ -1280,6 +1280,43 @@ export const CAPABILITIES: Capability[] = [
     ]
   },
   {
+    "id": "effort-defaults",
+    "title": "The desk defaults to medium effort and the reviewer's effort is the user's choice",
+    "area": "desk",
+    "why": "Effort is a cost lever: the desk ships on medium (an explicit desk.effort, high included, is never changed) and review.effort lowers the reviewer's effort only when the user sets it, saying so in the verdict line.",
+    "owner": [
+      "hooks/models.ts",
+      "hooks/configkeys.ts",
+      "hooks/deskmodel.ts",
+      "hooks/doctor.ts",
+      "hooks/reviewrisk.ts",
+      "hooks/reviewtool.ts"
+    ],
+    "severity": "should",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "models.test.ts",
+        "name": "desk.effort: unset config is medium; an explicit high stays high"
+      },
+      {
+        "kind": "spec",
+        "file": "deskmodel.test.tsx",
+        "name": "desk.effort default medium (1.0.47)"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewgate.test.ts",
+        "name": "reviewer effort: the default stays high"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewgate.test.ts",
+        "name": "lean_review prepare: review.effort unset keeps high"
+      }
+    ]
+  },
+  {
     "id": "review-prepare-record",
     "title": "A review is prepared, recorded and saved per pass",
     "area": "review",
@@ -2296,4 +2333,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 71 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 72 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

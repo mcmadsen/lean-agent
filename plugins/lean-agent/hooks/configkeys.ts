@@ -41,7 +41,7 @@ const S = { sensitive: true } as const
 export const REGISTRY: readonly Entry[] = [
   // ---- desk ----
   mk('desk.model', 'enum', 'sonnet', 'desk', 'desk-restart', 'models.ts', 'Which model the desk session runs on.', { values: MODELS }),
-  mk('desk.effort', 'enum', 'high', 'desk', 'desk-restart', 'models.ts', 'How much effort the desk session puts in.', { values: EFFORTS }),
+  mk('desk.effort', 'enum', 'medium', 'desk', 'desk-restart', 'models.ts', 'How much effort the desk session puts in (medium since 1.0.47; it was high).', { values: EFFORTS }),
   mk('desk.blockAppModel', 'boolean', false, 'desk', 'now', 'register.tsx', 'Refuse the app switching the desk to another model (default: it asks you first).'),
   mk('desk.autoRelay', 'boolean', true, 'desk', 'now', 'register.tsx', 'Hand a thread\'s report to the desk at once, without waiting for your next message.'),
   mk('desk.autoResume', 'boolean', true, 'desk', 'now', 'limits.ts', 'Resume a thread blocked by the usage limit two minutes after the limit resets.'),
@@ -154,6 +154,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('lean.orchestrate', 'boolean', true, 'safety', 'next-session', ['orchestrate.ts', 'fake.ts'], 'The desk only routes and threads only brief workers (off: threads edit and run things themselves).', { flat: true, ...S }),
   // ---- review ----
   mk('review.model', 'string', 'auto', 'review', 'now', ['reviewtool.ts', 'reviewrisk.ts'], 'Model of the reviewer (auto picks by the risk of the change).'),
+  mk('review.effort', 'enum', 'high', 'review', 'now', ['reviewtool.ts', 'reviewrisk.ts'], 'Effort of the reviewer (high; auto = medium for a light-risk change, high otherwise).', { values: [...EFFORTS, 'auto'] }),
   mk('review.perMilestone', 'boolean', true, 'review', 'now', 'reviewtool.ts', 'Review again at every milestone (off: skip the pass between milestones).', S),
   mk('review.minLines', 'number', 60, 'review', 'now', 'reviewtool.ts', 'Changed lines since the last pass below which a milestone review is skipped.', n(0, { int: true, ...S })),
   mk('review.exclude', 'list', [], 'review', 'now', ['reviewtool.ts', 'reviewexclude.ts'], 'Globs of files left out of a review (generated files are always left out).', S),

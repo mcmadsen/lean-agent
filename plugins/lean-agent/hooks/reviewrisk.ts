@@ -47,7 +47,7 @@ export function classifyRisk(prep: Prep, diff: string): string[] {
 export type ReviewChoice = { model: string; runs: 1 | 2; why: string }
 export function requiredRuns(prep: Prep, diff: string, rereview = false): { runs: 1 | 2; why: string } {
   if (rereview) return { runs: 1, why: 're-review' }
-  if (prep.changed.length && prep.changed.every(n => isDocs(n) || isTestPath(n))) return { runs: 1, why: 'docs/tests only' }
+  if (docsTestsOnly(prep)) return { runs: 1, why: 'docs/tests only' }
   const why = classifyRisk(prep, diff)
   if (why.length) return { runs: 2, why: `risk: ${why.slice(0, 4).join(', ')}` }
   return { runs: 1, why: `${prep.lines} lines, no sensitive paths` }
@@ -62,6 +62,19 @@ export function chooseModel(prep: Prep, diff: string, opts: { rereview?: boolean
   if (want) return { model: want.model, runs: 1, why: want.why }
   const r = requiredRuns(prep, diff, opts.rereview)
   return { model: 'sonnet', runs: r.runs, why: r.why }
+}
+
+// The reviewer's effort (config.json review.effort: low | medium | high | auto; default and fallback high = the frontmatter's effort, nothing
+// changes unless the user sets it). auto: medium for a change of light risk (no classifyRisk reason, or docs/tests only: one pass), high
+// otherwise. `says` is '' at high; below high it is the phrase the reviewer's one summary line carries, so a thin review is never taken for a full one.
+export type EffortChoice = { effort: 'low' | 'medium' | 'high'; why: string; says: string }
+const docsTestsOnly = (prep: Prep): boolean => prep.changed.length > 0 && prep.changed.every(n => isDocs(n) || isTestPath(n))
+const lowered = (effort: 'low' | 'medium', why: string): EffortChoice => ({ effort, why, says: `reviewed at ${effort} effort (${why})` })
+export function chooseEffort(prep: Prep, diff: string, config?: unknown): EffortChoice {
+  const c = typeof config === 'string' ? config.trim().toLowerCase() : ''
+  if (c === 'low' || c === 'medium') return lowered(c, `review.effort ${c}`)
+  if (c === 'auto' && (docsTestsOnly(prep) || classifyRisk(prep, diff).length === 0)) return lowered('medium', 'review.effort auto, light risk')
+  return { effort: 'high', why: '', says: '' }
 }
 
 // a new abstraction or a big diff: a cheap search-only reuse pass first (needs something new to look for)
