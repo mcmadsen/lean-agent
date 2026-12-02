@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.46
+
+### Fixed
+
+- **A delivered file or a closed thread is no longer lost in a long desk reply.** Field (1.0.45): the desk delivered a thread's file to Downloads and named the path inside a long reply, the thread was closed (it left the table of open threads), and the user later asked "you never moved it?". The table was open threads only and composed by the model; the desk's own Read is refused under Downloads, so nothing checked the file. Now the mod builds the table (`hooks/desktable.ts`, from the live-thread index the pane uses, the delivery ledger, the desk's report file and one `fs.stat` per delivered file) and the desk only copies it at the end of its reply: `| thread | state | delivered | next |`, at most 8 rows of one line, the full final path with `~` for the home folder (a de-duplicated `report-2.json` stays whole), "verified: exists, 14 KB" or "NOT found", "not delivered yet" for a thread whose report says a file waits in `scratch/` for the desk's deliver. It comes with the desk's next prompt and with the reply of `deliver` / `close`, only when a thread finished, closed or delivered since the last table, a thread waits for the user, a delivered file is NOT found, or the user typed `list` / `threads`; an unchanged table is never repeated. A thread closed right after its deliver stays for the last 5 rows or 60 minutes.
+
+### Added
+
+- Settings `threads.recentTable` (rows of recently closed threads, default 5, at most 8 rows in all; 0 = open threads only) and `threads.recentTableMinutes` (default 60).
+- Capability `desk-recent-table` (must): specs in `desktable.test.ts` (the canned desk with open, done and delivered, closed 20 min ago, closed 3 h ago, a delivered file that is missing; the show-rule; the home path and another user's path; at most 8 rows and 8 stat calls; a desk with 2,000 thread folders through the live index with a counted number of fs calls; the same through the hooks of a live desk), the `desknever` cost row "desk table" (light, at most 100 fs operations, no listing), a check of the desk guide in `skills-contract.test.sh`.
+
+### Changed
+
+- The desk's `prompt.submit` hook is cost class light (was instant) in `desknever.test.ts`, pinned at 100 fs operations and no listing (measured 66 with the table; the "desk table" row measures 46 and costs the same with 2,000 thread folders as with 200). The table is remembered per desk session: a new desk session or a compaction hands it again at the next news.
+- The desk guide: "Answer with a short table first: thread, state, next step" became "Answer short" plus the rule for the mod's table block (end the reply with it, copied exactly; never write, change or repeat one; without the "[lean-agent] table:" line add no table).
+
+### Not verified
+
+- Live in the Claude app: how the desk's reply shows the copied table, and that the model copies the block at the end of its reply (the specs run on a fake host and through the hooks of a live desk session; the model's copying is the guide's rule, not enforced by the mod). A "not delivered yet" row rests on a heuristic over the thread's last report text (a file in `scratch/` and the words deliver / Downloads / Desktop / Documents, no delivery after it).
+
 ## 1.0.45
 
 ### Fixed
