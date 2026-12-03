@@ -2458,6 +2458,34 @@ export const CAPABILITIES: Capability[] = [
         "name": "skills-contract"
       }
     ]
+  },
+  {
+    "id": "ado-commit-links",
+    "title": "A bare commit hash in Azure DevOps PR text becomes a link to the commit",
+    "area": "pr",
+    "why": "Azure DevOps shows a bare hash as plain text; the mod writes [hash](repo url/commit/full sha) before the user approves, and leaves unresolved, backticked and URL hashes alone.",
+    "owner": [
+      "hooks/adotext.ts",
+      "hooks/prchecks.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "adotext.test.ts",
+        "name": "three hashes in a PR comment become links in convert AND in the default warn mode (the user wants them clickable); in a work item comment only in convert"
+      },
+      {
+        "kind": "spec",
+        "file": "adotext.test.ts",
+        "name": "a hash git cannot resolve stays text with a one-line warning; the others are still linked"
+      },
+      {
+        "kind": "spec",
+        "file": "adotext.test.ts",
+        "name": "a backticked hash, a hash in a URL, in a code block and in an existing link are untouched; converting twice changes nothing"
+      }
+    ]
   }
 ]
-export const FLOOR = 74 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 75 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

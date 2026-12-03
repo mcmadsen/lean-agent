@@ -4,8 +4,10 @@
 // check (prguide / prchecks: title and description before a push), by the typed action requests at REQUEST time (deskactions.ts: the findings show on the pane card, in action-list and in
 // the question BEFORE the user approves), and by the commit-message lint after a `git commit -m` (register.tsx: a hint line, never a refusal). GitHub origins are never checked here.
 //
-// Config `ado.textRules`: warn (default: findings only, the text goes out as written) | convert (also the documented, unambiguous conversions) | off.
-// Auto-conversions are only: a "#<id>" whose number is a KNOWN PR of the task -> "!<id>", and (convert) a mention the user did not write -> inside backticks. Everything else warns.
+// Config `ado.textRules`: warn (default: findings only, the text goes out as written, EXCEPT a bare commit hash in a PR comment or description, see below) | convert (also the conversions) | off.
+// Auto-conversions are only: a "#<id>" whose number is a KNOWN PR of the task -> "!<id>", (convert) a mention the user did not write -> inside backticks, and (1.0.48) a bare commit hash
+// that git resolves in the thread's repo -> "[hash](<repo web url>/commit/<full sha>)" (convert: every markdown kind; warn: PR comments and PR descriptions too, because Azure DevOps shows a
+// bare hash as plain text and the user wants them clickable; a work item comment only in convert). Everything else warns.
 //
 // WHAT MICROSOFT DOCUMENTS (checked 2026-11-25 through search excerpts of learn.microsoft.com, the pages themselves were blocked by the network proxy; where it says "not documented" the rule only warns):
 //   * "#<id>" = work item, "!<id>" = pull request: "Reference work items by using #workitemID and other PRs by using !pullrequestID"
@@ -17,18 +19,22 @@
 //   * line breaks: "add two spaces at the end of the line before you press Enter" (markdown-guidance); a single newline joins the lines of a paragraph.
 //   * HTML: "the HTML break tag works only in wikis" (markdown-guidance); other tags in PR / work item text are not documented: warn.
 //   * commit hashes: Azure DevOps does NOT document auto-linking of bare 7 to 40 hex strings in PR descriptions, PR comments or work item comments (the PR and markdown pages above are silent;
-//     the only documented commit linking is "#<workitem>" in a commit message). So a bare hash only WARNS ("may render as a link or stay plain text"); it is never rewritten.
+//     the only documented commit linking is "#<workitem>" in a commit message) and the field (1.0.47) shows it stays plain text. So the mod writes the link itself, a markdown link to
+//     <https://dev.azure.com/{org}/{project}/_git/{repo}>/commit/<full sha> (the origin remote, normalised); a hash git cannot resolve stays text with a warning. Never in code, links or URLs.
 //   * length: a PR description is "up to 4000 characters" (https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update). No maximum is documented for PR comments or
 //     work item comments: no length check for them. The "/" attachment shortcut is not documented: not checked.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { recentPrompts } from './humanprompts'
+import { threadRepoDir } from './prready'
 
 export type AdoKind = 'pr-title' | 'pr-description' | 'pr-comment' | 'workitem-comment' | 'workitem-html' | 'commit'
 export type AdoMode = 'warn' | 'convert' | 'off'
 export type AdoFinding = { token: string; what: string; did: 'converted' | 'warned' }
 export type AdoResult = { text: string; findings: AdoFinding[] }
-export type AdoOpts = { kind: AdoKind; mode?: AdoMode; knownPrs?: readonly number[]; userText?: string }
+// commits: the repo web URL and each bare hash of the text resolved to its full sha ('' = git does not know it); made by commitContext (async), checkAdoText stays pure
+export type CommitCtx = { web: string; full: Record<string, string> }
+export type AdoOpts = { kind: AdoKind; mode?: AdoMode; knownPrs?: readonly number[]; userText?: string; commits?: CommitCtx | null }
 
 export const PR_DESCRIPTION_MAX = 4000 // https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update ("Description (up to 4000 characters)")
 export const isAdoUrl = (url: string): boolean => /(^|[@/.])(dev\.azure\.com|ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)\b|\.visualstudio\.com\b/i.test(url)
@@ -44,6 +50,46 @@ function masked(text: string, urls: boolean): string {
 }
 const uniq = <T>(a: T[]): T[] => [...new Set(a)]
 const one = (s: string, n = 40) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
+
+// a bare commit hash: 7 to 40 hex characters with a digit and a letter, not part of a word, path, #id or @name
+const HASH = /(?<![\w/.#@-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])/g
+// the text a hash is looked for in: no code, no URLs, no markdown link (so a converted hash is never converted again)
+const hashText = (text: string): string => blank(masked(text, true), /\[[^\]\n]*\]\([^)\n]*\)/g)
+export const bareHashes = (text: string): string[] => uniq([...hashText(text).matchAll(HASH)].map(m => m[0]))
+
+// the web URL of an Azure DevOps repository from its origin remote (https with or without credentials, the two ssh hosts, the {org} visualstudio host), no credentials, names
+// with spaces as %20; null when it is no Azure DevOps remote
+export function adoWebUrl(origin: string): string | null {
+  const u = origin.trim()
+  const dec = (s: string) => {
+    try {
+      return decodeURIComponent(s)
+    } catch {
+      return s
+    }
+  }
+  const enc = (s: string) => encodeURIComponent(dec(s)).replace(/[()]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+  let org = ''
+  let path: string[] = []
+  let m = /^https?:\/\/(?:[^@/]*@)?dev\.azure\.com\/([^/]+)\/(.+)$/i.exec(u)
+  if (m) {
+    org = m[1]!
+    path = m[2]!.split('/')
+  } else if ((m = /^https?:\/\/(?:[^@/]*@)?([^./@]+)\.visualstudio\.com\/(.+)$/i.exec(u))) {
+    org = m[1]!
+    path = m[2]!.split('/')
+    if (/^DefaultCollection$/i.test(path[0] ?? '')) path.shift()
+  } else if ((m = /^(?:ssh:\/\/)?(?:[^@/]+@)?(?:ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)[:/]v3\/([^/]+)\/(.+)$/i.exec(u))) {
+    org = m[1]!
+    const p = m[2]!.split('/')
+    path = p.length >= 2 ? [p[0]!, '_git', p[1]!] : []
+  } else return null
+  const i = path.indexOf('_git')
+  const repo = (path[i + 1] ?? '').replace(/\.git$/i, '')
+  const project = i === 0 ? repo : (path[i - 1] ?? '')
+  if (i < 0 || !org || !repo || !project) return null
+  return `https://dev.azure.com/${enc(org)}/${enc(project)}/_git/${enc(repo)}`
+}
 
 export function checkAdoText(text: string, o: AdoOpts): AdoResult {
   const mode = o.mode ?? 'warn'
@@ -82,9 +128,24 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
     if (who.length) add(who.join(' '), `this mentions ${who.length} ${who.length === 1 ? 'person' : 'people'} who may get a notification (${who.map(w => one(w)).join(', ')}) and the user did not write ${who.length === 1 ? 'it' : 'them'}: remove ${who.length === 1 ? 'it' : 'them'}${backticks || mode !== 'convert' ? (backticks ? '' : mode === 'convert' ? '' : ' (ado.textRules convert puts them in backticks)') : ''}`, backticks ? 'converted' : 'warned')
   }
 
-  // 3. a bare commit hash (7 to 40 hex characters with a digit and a letter): not documented, so only a warning
+  // 3. a bare commit hash: Azure DevOps shows it as plain text. Resolved by git (o.commits) -> written as a markdown link to the commit: always in convert mode, in warn mode for PR comments and
+  // descriptions (the user wants them clickable), never for a work item comment in warn mode (that one only says the link text to write). Not resolved -> text and a warning.
   if (markdown) {
-    for (const m of m1.matchAll(/(?<![\w/.#@-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])/g)) add(one(m[0], 12), `a bare commit hash: Azure DevOps does not document whether it becomes a link in PR text and work item comments, so it may render as a link or stay plain text (not changed; for plain text put it in backticks, for a link use the commit's URL)`)
+    const c = o.commits
+    const link = c && (mode === 'convert' || o.kind === 'pr-comment' || o.kind === 'pr-description')
+    for (const m of hashText(text).matchAll(HASH)) {
+      const tok = one(m[0], 12)
+      const full = c?.full[m[0]]
+      if (c && full) {
+        const md = `[${m[0]}](${c.web}/commit/${full})`
+        if (link) {
+          edits.push({ at: m.index!, end: m.index! + m[0].length, to: md })
+          add(tok, `${m[0]} is a bare commit hash and Azure DevOps shows it as plain text: written as the link ${md}`, 'converted')
+        } else add(tok, `${m[0]} is a bare commit hash and Azure DevOps shows it as plain text: write ${md} (ado.textRules convert does it for you)`)
+      } else if (c && full === undefined) add(tok, `${m[0]}: too many hashes in one text, this one was not looked up: left as plain text`)
+      else if (c) add(tok, `${m[0]} is not a commit of this repository (git could not resolve it): left as plain text`)
+      else add(tok, `a bare commit hash: Azure DevOps shows it as plain text (not a link); write [hash](<repo web url>/commit/<full sha>), or put it in backticks for plain text`)
+    }
   }
 
   if (markdown) {
@@ -153,6 +214,27 @@ export async function adoContext(h: Host, thread: string): Promise<{ mode: AdoMo
   return mode === 'off' ? { mode, knownPrs: [], userText: '' } : { mode, knownPrs: await knownPrsOf(h, thread), userText: await userWords(h) }
 }
 
+// the repo web URL (origin remote) and the full sha of each bare hash of the text (git rev-parse --verify <hash>^{commit} in dir); null when there is no hash, no folder or no Azure DevOps origin.
+// A hash git does not know (or more than 50 hashes) maps to '' = left as text. Never throws.
+export async function commitContext(h: Host, dir: string, text: string, remote = 'origin'): Promise<CommitCtx | null> {
+  try {
+    const cands = bareHashes(text)
+    if (!cands.length || !dir.startsWith('/')) return null
+    const r = await h.process.run(['git', '-C', dir, 'remote', 'get-url', remote], { timeoutMs: 10_000 }).catch(() => null)
+    const web = r && r.exitCode === 0 ? adoWebUrl(r.stdout) : null
+    if (!web) return null
+    const full: Record<string, string> = {}
+    for (const c of cands.slice(0, 50)) {
+      const g = await h.process.run(['git', '-C', dir, 'rev-parse', '--verify', '--quiet', `${c}^{commit}`], { timeoutMs: 10_000 }).catch(() => null)
+      const sha = g && g.exitCode === 0 ? g.stdout.trim().toLowerCase() : ''
+      full[c] = /^[0-9a-f]{40}$/.test(sha) && sha.startsWith(c) ? sha : '' // (a branch or tag named like the hash resolves to another commit: not linked)
+    }
+    return { web, full }
+  } catch {
+    return null
+  }
+}
+
 // ---- the text of one typed action request (deskactions.ts addActionRequest, before the request is signed) -------------------------------------------
 // `in: 'fields'`: the field sits in the request's `fields` map (a work item update keeps its fields there; a create keeps description and acceptanceCriteria flat)
 type TextField = { field: string; kind: AdoKind; in?: 'fields' }
@@ -165,14 +247,15 @@ const TEXT_FIELDS: Record<string, TextField[]> = {
   'ado-workitem-create': [...WI_HTML, ...WI_HTML.map(f => ({ ...f, in: 'fields' as const }))],
   'ado-workitem-update': [...WI_HTML.map(f => ({ ...f, in: 'fields' as const })), ...WI_HTML], // (the fields map; the flat spelling too)
 }
-// params with the converted text (convert mode only changes anything) and the findings; a batch is walked item by item. Never throws.
+// params with the converted text (convert mode changes more; warn mode links resolvable hashes in PR comments and descriptions) and the findings; a batch is walked item by item. Never throws.
 export async function checkActionText(h: Host, thread: string, kind: string, params: unknown): Promise<{ params: unknown; findings: AdoFinding[] }> {
   try {
     if (!params || typeof params !== 'object') return { params, findings: [] }
     const ctx = await adoContext(h, thread)
     if (ctx.mode === 'off') return { params, findings: [] }
     const findings: AdoFinding[] = []
-    const walk = (k: string, p: Record<string, unknown>): Record<string, unknown> => {
+    let dir: string | null = null // the thread's checkout, looked up once and only when a text holds a bare hash
+    const walk = async (k: string, p: Record<string, unknown>): Promise<Record<string, unknown>> => {
       const fields = TEXT_FIELDS[k]
       if (!fields) return p
       const next = { ...p }
@@ -180,7 +263,9 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
         const holder = f.in === 'fields' ? (p.fields && typeof p.fields === 'object' && !Array.isArray(p.fields) ? (p.fields as Record<string, unknown>) : null) : p
         const v = holder?.[f.field]
         if (typeof v !== 'string' || !v) continue
-        const r = checkAdoText(v, { kind: f.kind, mode: ctx.mode, knownPrs: ctx.knownPrs, userText: ctx.userText })
+        if (bareHashes(v).length && dir === null) dir = await threadRepoDir(h, await homeDir(h), thread)
+        const commits = dir ? await commitContext(h, dir, v) : null
+        const r = checkAdoText(v, { kind: f.kind, mode: ctx.mode, knownPrs: ctx.knownPrs, userText: ctx.userText, commits })
         if (f.in === 'fields') next.fields = { ...(next.fields as Record<string, unknown>), [f.field]: r.text }
         else next[f.field] = r.text
         for (const x of r.findings) if (!findings.some(y => y.token === x.token)) findings.push(x)
@@ -190,25 +275,29 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
     if (kind === 'batch') {
       const p = params as { items?: unknown }
       if (!Array.isArray(p.items)) return { params, findings: [] }
-      const items = p.items.map(it => (it && typeof it === 'object' && typeof (it as { kind?: unknown }).kind === 'string' && (it as { params?: unknown }).params && typeof (it as { params?: unknown }).params === 'object' ? { ...(it as object), params: walk((it as { kind: string }).kind, (it as { params: Record<string, unknown> }).params) } : it))
+      const items: unknown[] = []
+      for (const it of p.items) items.push(it && typeof it === 'object' && typeof (it as { kind?: unknown }).kind === 'string' && (it as { params?: unknown }).params && typeof (it as { params?: unknown }).params === 'object' ? { ...(it as object), params: await walk((it as { kind: string }).kind, (it as { params: Record<string, unknown> }).params) } : it)
       return { params: { ...p, items }, findings }
     }
-    return { params: walk(kind, params as Record<string, unknown>), findings }
+    return { params: await walk(kind, params as Record<string, unknown>), findings }
   } catch {
     return { params, findings: [] }
   }
 }
 
 // ---- a PR title and description before a push (prchecks.ts) -------------------------------------------------------------------------------------
-export async function checkPrText(h: Host, thread: string, o: { title: string; body: string }): Promise<{ title: string; body: string; findings: AdoFinding[] }> {
+// `dir` (and the remote name) is the checkout the hashes are looked up in; without it the thread's registered worktree
+export async function checkPrText(h: Host, thread: string, o: { title: string; body: string; dir?: string; remote?: string }): Promise<{ title: string; body: string; findings: AdoFinding[] }> {
   try {
     const ctx = await adoContext(h, thread)
-    if (ctx.mode === 'off') return { ...o, findings: [] }
+    if (ctx.mode === 'off') return { title: o.title, body: o.body, findings: [] }
+    const dir = bareHashes(o.body).length ? o.dir || (await threadRepoDir(h, await homeDir(h), thread)) : ''
+    const commits = dir ? await commitContext(h, dir, o.body, o.remote) : null
     const t = checkAdoText(o.title, { kind: 'pr-title', ...ctx })
-    const b = checkAdoText(o.body, { kind: 'pr-description', ...ctx })
+    const b = checkAdoText(o.body, { kind: 'pr-description', ...ctx, commits })
     return { title: t.text, body: b.text, findings: [...t.findings, ...b.findings.filter(f => !t.findings.some(x => x.token === f.token))] }
   } catch {
-    return { ...o, findings: [] }
+    return { title: o.title, body: o.body, findings: [] }
   }
 }
 
@@ -240,4 +329,4 @@ export async function commitHint(h: Host, thread: string, cmd: string, cwd: stri
 }
 
 // the guide line for threads and the pr skill (one place, specs pin it)
-export const ADO_GUIDE_LINE = 'Azure DevOps: a PR is !<id>, a work item is #<id> (GitHub uses #<id> for both); an @name mentions a person, a bare commit hash may or may not link: write them only when the user asked.'
+export const ADO_GUIDE_LINE = 'Azure DevOps: a PR is !<id>, a work item is #<id> (GitHub uses #<id> for both); an @name mentions a person (only when the user asked); Azure DevOps does not link a bare commit hash, the mod links it ([hash](commit url)).'
