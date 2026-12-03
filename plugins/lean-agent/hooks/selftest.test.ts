@@ -698,6 +698,31 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
   expect(ok.reason).toContain('(the probe cost 44875 usage tokens, cap 80000; connectors probed: claude_ai_Dd)')
 })
 
+// 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed: the figure is the whole probe's usage, not the first prompt; when the user's own servers are the excess
+// it is a SKIP naming the biggest parts; when lean-agent's own share is over the cap it stays a FAIL (with the parts)
+test('1.0.48: a probe over the cap names its parts: the user\'s servers as the excess are a SKIP, lean-agent\'s own part over the cap stays a FAIL', async () => {
+  const run = async (servers: Record<string, number>, fixed: number) => {
+    const k = setup()
+    k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
+    k.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Dd'] } }))
+    const d = canned(k, { tokens: 99042 })
+    await runSelftest(k.host, env({ probe: d.io }))
+    k.files.set(`${L}/threads/t7/context-parts.json`, JSON.stringify({ sid: 's7', at: 1, first: { system: 2000, tools: 900, mcp: 0, skills: 1000, memory: 300, agents: 800, mcpInstr: 0, other: 0, messages: 100, fixed, total: fixed + 100, full: true, mcpServers: servers } }))
+    await pollProbe(k.host, env({ probe: d.io }))
+    return byId((await readResult(k.host))!.items, 'thread-probe')!
+  }
+  const envHeavy = await run({ 'lean-agent': 4200, claude_ai_Dd: 6500, 'acme-docs': 300 }, 15000)
+  expect(envHeavy.status).toBe('SKIP')
+  expect(envHeavy.reason).toContain("lean-agent's own part is about 54143 (within the cap), the rest is your environment")
+  expect(envHeavy.reason).toContain("lean-agent's tool schemas 4200, other servers and connectors 6800; biggest: server claude_ai_Dd 6500, server acme-docs 300, CLAUDE.md and rules 300, skills 1000")
+  expect(envHeavy.label).toContain('6800 of its context are your servers')
+  const modHeavy = await run({ 'lean-agent': 4200, 'acme-docs': 300 }, 15000)
+  expect(modHeavy.status).toBe('FAIL')
+  expect(modHeavy.reason).toContain('the probe used 99042 tokens, cap 80000')
+  expect(modHeavy.reason).toContain("lean-agent's tool schemas 4200, other servers and connectors 300")
+  expect(modHeavy.label).toContain('FAIL-COST thread probe 99042 tokens over 80000')
+})
+
 test('1.0.43: the env the probe thread SAW is compared with what its start carried: a probe that asked for no connector must see false, one that asked for a connector must see true', async () => {
   const h = setup()
   const { io } = canned(h)

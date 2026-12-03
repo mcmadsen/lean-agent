@@ -275,6 +275,23 @@ test('4: withdraw needs a reason, ends the request unsent, tells the thread and 
   expect(s.writers().length).toBe(0)
 })
 
+test('4: a request withdrawn because a later one of the thread was approved and SENT is no error line; with no sent successor it stays one', { timeoutMs: 20_000 }, async () => {
+  const s = setup()
+  const old = await ask(s, 'ado-workitem-update', WI('Active'))
+  const next = await ask(s, 'ado-workitem-update', WI('Resolved'))
+  await answerAction(s.host, next.id, 'approve', 'pane', s.tell)
+  expect((await approveAction(s.host, next.id, s.tell)).ok).toBe(true)
+  const other = await ask(s, 'ado-workitem-update', WI('Closed'), 't6') // another thread's request does not count as a successor
+  expect((await withdrawAction(s.host, old.id, `Superseded by ${next.id}, which the user approved and which was sent.`, s.tell)).ok).toBe(true)
+  expect(await record(s, old.id)).toMatchObject({ exit: { kind: 'withdrawn' } })
+  expect(notice(s, old.id)).toBeUndefined() // no red row in the pane's Health block
+  expect(s.told.join('\n')).toContain(`request ${old.id} was replaced by ${next.id}, which was sent`)
+  expect(s.told.join('\n')).not.toContain('Send it again')
+  const lone = await ask(s, 'ado-workitem-update', WI('Active', 5))
+  expect((await withdrawAction(s.host, lone.id, `Superseded by ${other.id}, which was sent.`, s.tell)).ok).toBe(true)
+  expect(notice(s, lone.id)).toContain('withdrawn unsent: Superseded by') // a pending (not sent) or other-thread successor: still a real error
+})
+
 test('4: typed words "withdraw <id>" (a recorded human prompt) withdraw that request; other words do nothing', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update', WI('Active'))

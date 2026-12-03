@@ -1,6 +1,6 @@
 ---
 name: worker-sonnet
-description: Default worker for ordinary implementation, tests and bug fixes that need some reasoning. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
+description: Sonnet worker for implementation and bug fixes that need reasoning haiku lacks. The prompt needs a line `why-sonnet: <reason>` or the call is refused; use worker-haiku first. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: sonnet
 effort: medium
 maxTurns: 15

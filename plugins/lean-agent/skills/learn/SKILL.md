@@ -52,7 +52,7 @@ goes to an `UNVERIFIED` list in your final report, never into a rule.
    - *Cost.* Small areas (about 40 files or fewer, one or two docs) the lead explores itself, inline: no subagent. Explorers
      are for big areas only; every one costs a brief, a model run and your re-check of its answer.
    - *Model.* Judgment-heavy areas (comparing code with several docs, cross-area contracts, conflicting conventions) go to
-     `lean-agent:reader-sonnet`; command and listing work (build/test commands, what lives where) to `lean-agent:explorer`
+     `lean-agent:reader-sonnet` (its brief carries a line `why-sonnet: <reason>`, else the call is refused); command and listing work (build/test commands, what lives where) to `lean-agent:explorer`
      (haiku). When an area has docs to reconcile, choose sonnet: the delta needs reading, not listing.
    - *Preflight, ONE explorer first.* Brief: "run `git -C <repo> ls-files <folder> | head -3` and `rg -n <word> <file>`;
      report which worked and the exact refusal text of what did not." Launch the rest only when both worked. If one is
