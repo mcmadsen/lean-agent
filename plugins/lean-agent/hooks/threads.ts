@@ -55,7 +55,11 @@ import { waitingOn } from './waitevent'
 import { endDue, endedNote } from './endnudge'
 import { SYNTH_MARK, readSynth } from './synthline'
 import { dismissAction } from './dismiss'
-import { loadView } from './view'
+import { loadView, loadViewCached } from './view'
+import { overviewText } from './overviewtext'
+import { buildTable } from './desktable'
+import { doctorRowsNow } from './doctorsnap'
+import { paneConfig } from './panelist'
 import { loadOrch, threadToolsArgv } from './orchestrate'
 import { cfgRaw } from './budgetcfg'
 import { threadSpendLine } from './stats'
@@ -1063,6 +1067,7 @@ const USES: Record<string, string[]> = {
   park: [],
   reopen: [...TEXTY, 'model', 'effort', 'reason', 'needs'],
   list: ['verbose'],
+  overview: [], // 1.0.48 (overviewtext.ts): the pane's sections as markdown tables, built by the mod from the cached view
   resume: [...TEXTY, 'model', 'effort', 'reason'],
   start: [...TEXTY, 'model', 'effort', 'reason', 'keep', 'keepGoing', 'needs'],
   restart: [...TEXTY, 'model', 'effort', 'reason', 'needs'], // needs: a server or connector added without a new thread
@@ -1227,6 +1232,11 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     const home = await homeDir(h)
     await ensureGitHooks(h).catch(() => undefined) // every action (resume and wake too) refreshes the private registry
     if (i.action === 'list') return await list(h, home, root, i.verbose === true, listScope(i.text ?? i.message))
+    if (i.action === 'overview') {
+      // the cached view the pane reads (never a folder scan), the doctor rows it holds in memory, the desk's recent table (desktable.ts); one pure function makes the text
+      const [view, doctor, recent, cfg, version] = await Promise.all([loadViewCached(h), doctorRowsNow(h).catch(() => null), buildTable(h, home).catch(() => null), paneConfig(h).catch(() => null), pluginVersion(h, root).catch(() => '')])
+      return { ok: true, text: overviewText({ view, now: Number(await h.clock.now()), version, doctor, recent: recent?.text ?? '', ...(cfg ? { sort: { key: cfg.sort, dir: cfg.sortDir } } : {}) }) }
+    }
     if (i.action === 'rule') return await ruleAction(h, home, i).then(o => (o.ok ? { ok: true, text: o.text } : err(o.text))) // a standing rule of ONE thread: the one memory store (threadrules.ts)
     if (i.action === 'profile') return await profileAction(h, home, i)
     // typed remote writes a thread asked for with lean_report `action` (deskactions.ts): the desk lists them, asks the USER, and sends

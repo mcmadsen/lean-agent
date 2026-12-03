@@ -125,6 +125,9 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
+  // 1.0.48 (overview-command): the pane as tables. It reads the view the pane reads (view.ts loadViewCached: the cached one; the first call after a start builds it, the pane's cold build, O(live threads)), the in-memory doctor rows and the desk's recent table (desktable.ts): light, never a scan of the folders
+  { tool: 'lean_thread', input: { action: 'overview' }, cls: 'light', max: { processes: 2, fsOps: 700, lists: 13 } }, // (the git hooks refresh every lean_thread call makes; the cold view build and the table)
+  { tool: 'lean_thread', input: { action: 'overview (view cached)' }, cls: 'light', max: { processes: 2, fsOps: 130, lists: 2 }, call: $ => $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'overview' } as any) }, // (the view is cached by the row above: only the table is read)
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },
   // 1.0.43 (desk-handlers-fast): a new thread and a grant's approval, in the big desk. What they still spend is the call's own child process (`claude --bg`, the forge request), awaited with the loop free:
   // the ceilings are a ratchet on the mod's own work around it (no scan of the 2000 folders besides the one listing that hands out the next number)
