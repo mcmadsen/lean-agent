@@ -8,7 +8,9 @@
 // the line that says to prefer scripts over model work.
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
-import { matches, pathsIn, projectDir, ruleProblems, slugOk, syncAll, syncRules, withRulesLock } from './rules'
+import { HARD_FACTOR, MAX_LINE_WIDTH, capsOf, droppedFile, droppedText, matches, pathsIn, projectDir, readDropped, ruleMetrics, ruleProblems, slugOk, syncAll, syncRules, withRulesLock } from './rules'
+export const RESERVE_LINES = 3 // what the scripts block may add above a soft cap (or above what the rule already has), under the hard cap
+export const RESERVE_CHARS = 500
 import type { Learn, SyncAll } from './rules'
 import { expandRun, hashText } from './recipe'
 import type { Meta } from './recipe'
@@ -35,8 +37,19 @@ async function lineOf(h: Host, r: Row): Promise<string> {
   const edited = typeof code !== 'string' || hashText(code) !== r.meta.sha256
   const suffix = edited ? ' (edited, unaudited)' : r.meta.state === 'needs-update' ? ' (needs update)' : ''
   const purpose = r.meta.purpose.replace(/[<>`]/g, '').replace(/\s+/g, ' ').slice(0, 140) // no angle bracket or backtick at all: nothing can open or close a comment or a code span
-  return `- ${purpose}: run \`${expandRun(r.meta, r.dir)}\` (script, do not compute this by reading files)${suffix}`
+  const run = expandRun(r.meta, r.dir)
+  const build = (p: string, tail: string) => `- ${p}: run \`${run}\`${tail}${suffix}`
+  // the line must fit the width cap (a line over it makes the whole rule skipped or the line dropped): the purpose is cut to fit, then
+  // the explanation after the run line goes; only a run line that is itself too long leaves the line over (and the caller says so)
+  const TAIL = ' (script, do not compute this by reading files)'
+  for (const tail of [TAIL, '']) {
+    const room = MAX_LINE_WIDTH - build('', tail).length
+    if (build(purpose, tail).length <= MAX_LINE_WIDTH) return build(purpose, tail)
+    if (room >= 24) return build(cut(purpose, room), tail)
+  }
+  return build(cut(purpose, 12), '')
 }
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 
 // (under the project's rules lock: a learn thread's `record` rewrites the same files)
 export async function rebuildScriptRules(h: Host, project: string): Promise<string[]> {
@@ -52,13 +65,18 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
   if (!own.length && !global.length && !files.length) return []
   const learn = await readJson<Learn>(h, `${pdir}/learn.json`, { sha: '', areas: {} })
   const lines = new Map<string, string[]>()
-  const put = (file: string, line: string) => lines.set(file, [...(lines.get(file) ?? []), line])
+  const nameOf = new Map<string, string>() // rule line -> script name (what a dropped line is called)
+  const put = async (file: string, r: Row) => {
+    const line = await lineOf(h, r)
+    nameOf.set(line, r.meta.name)
+    lines.set(file, [...(lines.get(file) ?? []), line])
+  }
   for (const r of own) {
     const paths = pathsIn([...r.meta.inputs, ...r.meta.outputs].join(' '))
     const area = Object.entries(learn.areas ?? {}).find(([n, a]) => files.includes(`${n}.md`) && paths.some(p => matches(a.globs ?? [], p)))?.[0]
-    put(area ? `${area}.md` : '_project.md', await lineOf(h, r))
+    await put(area ? `${area}.md` : '_project.md', r)
   }
-  for (const r of global) put('_project.md', await lineOf(h, r))
+  for (const r of global) await put('_project.md', r)
   const written: string[] = []
   const save = async (file: string, have: string | null, next: string) => {
     if (have === next) return
@@ -67,8 +85,21 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
   }
   // Every cap of the rule holds (lines, characters, line width: rules.ts ruleProblems), because sync skips a rule over any of them
   // and the learned rule would stop loading: a script line that does not fit goes to _project, and there to one pointer line.
-  const fits = (file: string, base: string, ls: string[]) => ruleProblems(file, withBlock(base, ls)).length === 0
+  // A script line is never dropped for a rule that is ALREADY at or over a soft cap (a learned _project of 8 lines / 626 characters has no
+  // room under 600): the block may take RESERVE_LINES lines and RESERVE_CHARS characters above the soft cap (or above what the rule already
+  // has), as long as the rule stays under the hard cap (HARD_FACTOR x, which sync still copies, with a warning) and every script line stays
+  // within the width cap. The width is never stretched: a line is shortened (lineOf) instead.
+  const fits = (file: string, base: string, ls: string[], reserve = false) => {
+    const text = withBlock(base, ls)
+    if (ruleProblems(file, text).length === 0) return true
+    if (!reserve || file !== '_project.md') return false // the reserve is only for _project and only when no script line fits under the soft cap (below); an area rule is path-scoped: what does not fit goes to _project
+    const m = ruleMetrics(text)
+    const b = ruleMetrics(base)
+    const cap = capsOf(file)
+    return ls.every(l => l.length <= MAX_LINE_WIDTH) && ruleProblems(file, text, HARD_FACTOR).length === 0 && m.lines <= Math.max(cap.lines, b.lines) + RESERVE_LINES && m.chars <= Math.max(cap.chars, b.chars) + RESERVE_CHARS
+  }
   const overflow: string[] = []
+  const dropped: string[] = []
   for (const f of files.filter(n => n !== '_project.md')) {
     const text = String(await h.fs.read(`${pdir}/rules/${f}`).catch(() => ''))
     const base = BLOCK.test(text) ? text.replace(BLOCK, '\n') : text
@@ -79,21 +110,42 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
   const ptext = files.includes('_project.md') ? String(await h.fs.read(`${pdir}/rules/_project.md`).catch(() => '')) : null
   const pbase = ptext === null ? '# project\n' : BLOCK.test(ptext) ? ptext.replace(BLOCK, '\n') : ptext
   const scripts = [...(lines.get('_project.md') ?? []), ...overflow]
-  if (fits('_project.md', pbase, [PREFACE])) {
-    // the prefer-scripts line always stays; of the script lines what fits, then one pointer that counts the rest
+  const pointer = (n: number) => `- ${n} more scripts: see the lean-agent-script-* skills`
+  const fill = (pre: string[], reserve: boolean) => {
     const kept: string[] = []
     for (const s of scripts) {
-      if (!fits('_project.md', pbase, [PREFACE, ...kept, s])) break
+      if (!fits('_project.md', pbase, [...pre, ...kept, s], reserve)) break
       kept.push(s)
     }
-    const pointer = (n: number) => `- ${n} more scripts: see the lean-agent-script-* skills`
-    while (kept.length < scripts.length && kept.length && !fits('_project.md', pbase, [PREFACE, ...kept, pointer(scripts.length - kept.length)])) kept.pop()
-    const rest = scripts.length - kept.length
-    const shown = [PREFACE, ...kept, ...(rest && fits('_project.md', pbase, [PREFACE, ...kept, pointer(rest)]) ? [pointer(rest)] : [])]
-    await save('_project.md', ptext, withBlock(pbase, shown))
-  } else if (ptext !== null && BLOCK.test(ptext)) {
-    await save('_project.md', ptext, pbase) // not even the one line fits: the old block (a retired script's line) must not stay
+    while (kept.length < scripts.length && kept.length && !fits('_project.md', pbase, [...pre, ...kept, pointer(scripts.length - kept.length)], reserve)) kept.pop()
+    return kept
   }
+  let pre = fits('_project.md', pbase, [PREFACE]) ? [PREFACE] : []
+  let res = false
+  let kept = pre.length ? fill(pre, false) : []
+  // no script line fits under the soft cap: the reserve (above) makes room. The prefer-scripts line stays when it fits too; if not, a
+  // script line comes before it (a generic line never takes a script's room)
+  if (scripts.length && !kept.length) {
+    res = true
+    const prefOk = fits('_project.md', pbase, [PREFACE], true)
+    kept = prefOk ? fill([PREFACE], true) : []
+    if (!kept.length) kept = fill([], true)
+    pre = kept.length ? (fits('_project.md', pbase, [PREFACE, ...kept], true) ? [PREFACE] : []) : prefOk ? [PREFACE] : []
+  }
+  if (pre.length || kept.length) {
+    const rest = scripts.length - kept.length
+    const shown = [...pre, ...kept, ...(rest && fits('_project.md', pbase, [...pre, ...kept, pointer(rest)], res) ? [pointer(rest)] : [])]
+    await save('_project.md', ptext, withBlock(pbase, shown))
+    dropped.push(...scripts.slice(kept.length).map(l => nameOf.get(l) ?? '?')) // (the pointer, when it fits, only counts them: the lines are gone)
+  } else {
+    if (ptext !== null && BLOCK.test(ptext)) await save('_project.md', ptext, pbase) // not even the one line fits: the old block (a retired script's line) must not stay
+    dropped.push(...scripts.map(l => nameOf.get(l) ?? '?'))
+  }
+  // never silent: what the caps dropped is kept for the answer of the sync, lean_rules check and lean_doctor (rules.ts readDropped)
+  const dropFile = droppedFile(home, project)
+  const names = [...new Set(dropped)]
+  if (names.length) await atomicWrite(h, dropFile, JSON.stringify(names))
+  else if (await h.fs.exists(dropFile).catch(() => false)) await atomicWrite(h, dropFile, '[]')
   return written
 }
 
@@ -101,7 +153,10 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
 // summary line each: rules.ts syncAll)
 export async function syncWithScripts(h: Host, project: string, repo: string, all = false): Promise<SyncAll> {
   await rebuildScriptRules(h, project).catch(() => [])
-  return syncAll(h, project, repo, all)
+  const r = await syncAll(h, project, repo, all)
+  const dropped = await readDropped(h, project).catch(() => [] as string[])
+  if (!dropped.length) return r
+  return { ...r, lines: [...r.lines, droppedText(dropped)], dropped }
 }
 
 // after a script changed (adopted, retired, updated, rolled back, flagged): the rule lines of its project (a global script: of every

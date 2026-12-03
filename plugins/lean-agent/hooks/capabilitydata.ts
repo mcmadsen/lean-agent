@@ -2719,6 +2719,46 @@ export const CAPABILITIES: Capability[] = [
         "name": "a backticked hash, a hash in a URL, in a code block and in an existing link are untouched; converting twice changes nothing"
       }
     ]
+  },
+  {
+    "id": "adopted-scripts-visible-and-counted",
+    "title": "An adopted script run through lean_run is counted, its rule line is never dropped silently, a thread is told it exists, and an update with only already accepted reasons is a refresh",
+    "area": "thread",
+    "why": "Adopted scripts showed 0 uses and no rule line, so threads built by hand; the counter, the rule-line writer and the thread's first prompt must all see them.",
+    "owner": [
+      "hooks/scripts.ts",
+      "hooks/rulelines.ts",
+      "hooks/rules.ts",
+      "hooks/register.tsx"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "scriptuses.test.ts",
+        "name": "lean_run of an adopted script counts one use"
+      },
+      {
+        "kind": "spec",
+        "file": "scriptuses.test.ts",
+        "name": "still gets the prefer-scripts line and the script line"
+      },
+      {
+        "kind": "spec",
+        "file": "scriptuses.test.ts",
+        "name": "dropped LOUDLY"
+      },
+      {
+        "kind": "spec",
+        "file": "scriptuses.test.ts",
+        "name": "a thread gets ONE line naming the adopted scripts"
+      },
+      {
+        "kind": "spec",
+        "file": "scriptuses.test.ts",
+        "name": "the update is adopted as a refresh"
+      }
+    ]
   }
 ]
-export const FLOOR = 78 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 79 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

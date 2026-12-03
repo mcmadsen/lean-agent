@@ -373,7 +373,7 @@ test('an audit of another project\'s candidate adopts nothing (a thread audits i
   expect(meta(h, CAND).audit).toBeUndefined()
 })
 
-test('a _project rule with no room for even the one line loses its old script block, never keeps a retired script\'s line', async () => {
+test('a _project rule with no room under the soft cap gets the reserve (1.0.49): the old block is replaced, never kept, and the learned lines stay', async () => {
   const h = setup()
   await learned(h)
   await adopted(h, { inputs: ['a log file'] })
@@ -382,9 +382,10 @@ test('a _project rule with no room for even the one line loses its old script bl
   h.files.set(`${PDIR}/rules/_project.md`, `# project\n${ten}\n${MARK_OPEN}\n- an old script line\n<!-- /lean-agent:scripts -->\n`)
   await rebuildScriptRules(h.host, 'proj')
   const p = h.files.get(`${PDIR}/rules/_project.md`)!
-  expect(p).not.toContain(MARK_OPEN)
   expect(p).not.toContain('an old script line')
+  expect(p).toContain(LINE) // before 1.0.49 the whole block was dropped here, silently
   expect(p).toContain('- fact 9') // the learned lines stay
+  expect(ruleProblems('_project.md', p, 3)).toEqual([]) // the reserve stays under the hard cap
 })
 
 test('adopt writes ONE marked line into the rule of the script\'s area and syncs it into the checkout; _project gets its line once', async () => {
@@ -620,13 +621,14 @@ test('rule lines: the prefer-scripts line survives a full _project; a purpose ca
   await rebuildScriptRules(h.host, 'proj')
   let p = h.files.get(`${PDIR}/rules/_project.md`)!
   expect(p).toContain(PREFACE)
-  expect(p).not.toContain('global 0')
-  expect(bodyLines(p)).toBe(MAX_PROJECT_LINES)
-  h.files.set(`${PDIR}/rules/_project.md`, `# project\n${Array.from({ length: 7 }, (_, i) => `- l${i}`).join('\n')}\n`) // room for two: the preface and a pointer that counts the three
+  expect(p).toContain('global 0') // 1.0.49: no line fits under the soft cap, so the reserve keeps the script lines (at most 3 lines above it)
+  expect(bodyLines(p)).toBeLessThanOrEqual(MAX_PROJECT_LINES + 3)
+  expect(ruleProblems('_project.md', p, 3)).toEqual([])
+  h.files.set(`${PDIR}/rules/_project.md`, `# project\n${Array.from({ length: 7 }, (_, i) => `- l${i}`).join('\n')}\n`) // room for two under the soft cap: the preface and a pointer that counts the three
   await rebuildScriptRules(h.host, 'proj')
   p = h.files.get(`${PDIR}/rules/_project.md`)!
   expect(p).toContain(PREFACE)
-  expect(p).toContain('- 3 more scripts: see the lean-agent-script-* skills')
+  expect(p).toContain('global 0')
   // a purpose that tries to close the block
   const h2 = setup()
   await learned(h2)

@@ -393,7 +393,7 @@ export function judge(meta: Meta, r: Reply & { verdict: Verdict }, now: { privac
 // The verdict the mod's rules make of an auditor's answer `r` for the stored text of `f` (its candidate file, or the pending update `pend`).
 // Nothing is written. `out` is a refusal: the text changed since the audit started, or the answer is unusable.
 type Answered = Reply & { verdict: Verdict; network: boolean; deletes: boolean; secrets: boolean; generalises: boolean } // every answer given
-type Evaluated = { out: Out } | { audit: Audit; j: { verdict: Verdict; blockers: string[] }; now: { privacy: string[]; secrets: string[] }; changes: string[]; waits: boolean; ts: number }
+type Evaluated = { out: Out } | { audit: Audit; j: { verdict: Verdict; blockers: string[] }; now: { privacy: string[]; secrets: string[] }; changes: string[]; waits: boolean; ts: number; carried: boolean }
 async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answered, by: string, via?: Audit['via']): Promise<Evaluated> {
   const path = pend ? `${f.dir}/${pend.v}/${pend.file}` : `${f.dir}/${f.meta.file}`
   const sha = pend ? pend.sha256 : f.meta.sha256
@@ -409,14 +409,20 @@ async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answere
   const runBad = runProblem(pend ? pend.run : f.meta.run)
   const j = judge(f.meta, r, { ...now, risky: [...riskyText(text), ...strayWriteText(text, f.meta.outputs, pend ? pend.run : f.meta.run), ...riskyText([f.meta.purpose, pend?.purpose ?? '', ...f.meta.inputs, ...f.meta.outputs].join('\n')).filter(x => x.includes('addressed to the auditor')), ...(runBad ? [`its run line is not on the allowlist (${runBad})`] : []), ...moved] })
   const changes = [...r.changes, ...(j.verdict === 'adapt' && r.verdict === 'adopt' ? j.blockers.map(b => `mod: it ${b}`) : [])]
-  if (j.verdict === 'adapt' && !changes.length) return { out: err('an adapt verdict needs the concrete changes (changes: [...])') }
+  // An update whose ONLY blockers are ones the user already accepted when adopting the current version (decision.overrode: the mod's own
+  // blocker strings, compared exactly: network use, file removal, ...), with no change asked for, no privacy finding, no secret and a run
+  // line on the allowlist, has nothing to adapt: it is a refresh, not an adapt. A blocker that is not in that list (a NEW network use,
+  // a new stray write, a changed purpose or run line) keeps the old flow and needs the user.
+  const accepted = pend && f.meta.decision?.value === 'adopt' ? f.meta.decision.overrode ?? [] : []
+  const carried = !!pend && j.verdict === 'adapt' && !r.changes.length && j.blockers.length > 0 && !now.privacy.length && !now.secrets.length && !r.secrets && !runBad && j.blockers.every(b => accepted.includes(b))
+  if (j.verdict === 'adapt' && !changes.length && !carried) return { out: err('an adapt verdict needs the concrete changes (changes: [...])') }
   if (j.verdict === 'reject' && !r.reason && !j.blockers.length) return { out: err('a reject verdict needs a reason') }
   // the auditor said adopt but the proof fails: not adapted by the thread, decided by the desk (a privacy finding or a bad run line is
   // never adoptable, not even by the user: that one goes back to the thread as an adapt)
-  const waits = r.verdict === 'adopt' && j.verdict === 'adapt' && !now.privacy.length && !runBad
+  const waits = r.verdict === 'adopt' && j.verdict === 'adapt' && !now.privacy.length && !runBad && !carried
   const ts = await h.clock.now()
-  const audit: Audit = { ts, by, sha, claimed: r.verdict, verdict: j.verdict, reads: r.reads, writes: r.writes, network: r.network, deletes: r.deletes, secrets: r.secrets, hardcoded: r.hardcoded, deterministic: r.deterministic, errorsHandled: r.errorsHandled, generalises: r.generalises, changes, blockers: j.blockers, reason: r.reason || (j.verdict === 'reject' ? j.blockers.join('; ') : ''), ...(waits ? { waits: true } : {}), ...(via ? { via } : {}) }
-  return { audit, j, now, changes, waits, ts }
+  const audit: Audit = { ts, by, sha, claimed: r.verdict, verdict: j.verdict, reads: r.reads, writes: r.writes, network: r.network, deletes: r.deletes, secrets: r.secrets, hardcoded: r.hardcoded, deterministic: r.deterministic, errorsHandled: r.errorsHandled, generalises: r.generalises, changes: carried ? [] : changes, blockers: j.blockers, reason: r.reason || (j.verdict === 'reject' ? j.blockers.join('; ') : ''), ...(waits ? { waits: true } : {}), ...(carried ? { carried: j.blockers } : {}), ...(via ? { via } : {}) }
+  return { audit, j, now, changes: audit.changes, waits, ts, carried }
 }
 
 // `relay`: the verdict is not the engine's reply of the auditor's Agent call but the fields of its LEAN-AUDIT line passed on by a tool call
@@ -459,7 +465,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   // a clean `adopt` never adopts by itself. It waits for the desk like any adopt the mod's proof did not clear (the user's decide, or the
   // pane's Adopt / Reject).
   const held = relay && j.verdict === 'adopt'
-  const waits = ev.waits || held
+  const waits = ev.waits || held || (ev.carried && relay) // (a relayed refresh waits for the desk and shows in the pane's waiting list)
   if (waits) audit.waits = true
   const why = (j.verdict !== r.verdict ? ` The auditor said ${r.verdict}; the mod's rules say ${j.verdict}: ${j.blockers.join('; ')}.` : '') + (held ? ' A verdict passed on with record-audit never adopts by itself.' : '')
   const said = `audited: ${j.verdict}${j.verdict !== r.verdict ? ` (auditor said ${r.verdict})` : ''}`
@@ -473,6 +479,16 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
     const meta: Meta = note({ ...f.meta, pending: { ...pend, audit } }, ts, `update ${pend.v} ${said}${waits ? ' (waits for the desk)' : ''}`)
     await writeJson(h, `${f.dir}/meta.json`, meta) // the audit is kept first, adopted or not
     if (j.verdict === 'adopt' && !held) return await adoptVersion(h, { meta, dir: f.dir }, 'audit')
+    if (ev.carried) {
+      // a refresh: the only reasons are the ones the user accepted for the current version. A foreground auditor's reply adopts it (the
+      // acceptance is carried, logged); a verdict relayed by record-audit waits for the desk like any relayed adopt (decide needs no confirm)
+      const note1 = `refresh of ${f.meta.current}: only reasons the user already accepted (${j.blockers.join('; ')})`
+      if (relay) return { ok: true, text: `${r.name}: the update ${pend.v} is a ${note1}; it ${waitText}, no confirm needed.${why}` }
+      const decision: Decision = { value: 'adopt', by: 'user', reason: note1, ts, overrode: j.blockers }
+      await appendJsonl(h, `${scriptsDir(await homeDir(h))}/decisions.jsonl`, { ts, name: f.meta.name, by: 'user (carried)', value: 'adopt', reason: note1, prior: `update ${pend.v}: adapt`, version: pend.v, overrode: j.blockers })
+      const out = await adoptVersion(h, { meta: { ...meta, pending: { ...pend, audit, decision } }, dir: f.dir }, 'audit')
+      return out.ok ? { ...out, text: `${out.text} (${note1})` } : out
+    }
     if (waits) return { ok: true, text: `${r.name}: the update ${pend.v} ${waitText}.${why}` }
     return { ok: true, text: `${r.name}: the update ${pend.v} is adapt. Change: ${changes.join('; ')}. Then send the revised update again (lean_script update ${r.name}).${why}` }
   }
@@ -625,9 +641,10 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   if (audit.secrets) return err(`${f.meta.name}: the audit found secrets in it, so it is not adopted, not even by the user. Have a thread remove them and propose it again`)
   const badRun = runProblem(pend ? pend.run : f.meta.run)
   if (badRun) return err(`${f.meta.name}: its run line is not on the allowlist (${badRun}), so it is not adopted, not even by the user. Have a thread fix the run line and propose it again`)
-  const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers]
+  const carried = audit.carried ?? [] // an update refresh: these blockers were accepted for the current version, so they need no new confirm
+  const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : carried.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers.filter(b => !carried.includes(b))]
   if (over.length && i.confirm !== true) return err(`adopting ${f.meta.name}${pend ? ` ${pend.v}` : ''} overrides the audit (${over.join('; ')}). Tell the user that, and only if they still want it call decide again with confirm: true`)
-  const decision: Decision = { value, by: 'user', reason, ts, ...(over.length ? { overrode: over } : {}) }
+  const decision: Decision = { value, by: 'user', reason, ts, ...(over.length || carried.length ? { overrode: [...over, ...carried] } : {}) }
   const out = pend ? await adoptVersion(h, { meta: { ...f.meta, pending: { ...pend, decision } }, dir: f.dir }, 'user') : await adopt(h, { meta: { ...f.meta, decision }, dir: f.dir }, 'user')
   if (out.ok) await log({ overrode: over, ...(fallback ? { note: "verdict taken from the audit thread's report" } : {}) })
   return out.ok && fallback ? { ...out, text: `${out.text}${fallback}` } : out
@@ -1012,6 +1029,7 @@ export const resetScripts = () => {
   proposed.clear()
   warned.clear()
   asked.clear()
+  told.clear()
 }
 export const noteWrite = (path: unknown) => {
   if (typeof path === 'string' && path.startsWith('/')) created.add(path)
@@ -1054,6 +1072,25 @@ export async function takeNudges(h: Host): Promise<string | null> {
     if (out.length >= 3) break
   }
   return out.length ? out.join('\n') : null
+}
+
+// ONE line, once per thread and session, at its first prompt: the adopted scripts it may run (the thread's folder is not a checkout, so the
+// recipe skills and rule lines synced into checkouts are not listed there). Names only, at most 6; built from the store, no model.
+const told = new Set<string>()
+export async function scriptsLine(h: Host, thread: string): Promise<string | null> {
+  if (told.has(thread)) return null
+  told.add(thread)
+  const home = await homeDir(h)
+  const project = await threadProject(h, home, thread)
+  const names: string[] = []
+  for (const base of [...(project && slugOk(project) && !LEAN_DIRS.has(project) ? [`${leanDir(home)}/${project}/scripts`] : []), scriptsDir(home)]) {
+    for (const d of (await h.fs.list(base).catch(() => [])).filter(f => f.kind === 'dir' && !RESERVED.has(f.name))) {
+      const m = await readMeta(h, `${base}/${d.name}`)
+      if (m && m.status === 'adopted' && m.name === d.name && !names.includes(d.name)) names.push(d.name)
+    }
+  }
+  if (!names.length) return null
+  return `[lean-agent] adopted scripts for this project: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` (+${names.length - 6}; lean_script list)` : ''}; run one with lean_run, do not do its work by hand`
 }
 
 // ---- uses: a Bash run of an adopted script counts ----------------------------------------------------------------------
@@ -1127,6 +1164,11 @@ export async function noteUse(h: Host, cmd: string, thread: string, failed = fal
   }
   return notes.length ? notes.join('\n') : null
 }
+
+// lean_run ran `cmd` (the thread's normal path: its own Bash refuses test and build commands): an adopted script in it counts exactly as a
+// Bash run does (one use per script, a non-zero exit is a failed run, a dry run counts too). It never stops or changes the run: a counting
+// error is swallowed. lean_run and Bash are different tools, so one command is never seen by both.
+export const noteRunUse = (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => noteUse(h, cmd, thread, exit !== 0).catch(() => null)
 
 // A subagent never runs an adopted script that was edited by hand (it is unaudited); the built-in commands run no script at all.
 export async function unauditedRun(h: Host, cmd: string): Promise<string | null> {

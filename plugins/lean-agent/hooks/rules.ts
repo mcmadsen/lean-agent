@@ -32,6 +32,13 @@ export type Learn = { sha: string; areas: Record<string, Area> }
 
 export const projectDir = (home: string, project: string) => `${leanDir(home)}/${project}`
 const learnFile = (home: string, project: string) => `${projectDir(home, project)}/learn.json`
+// the adopted scripts whose rule line the size caps dropped at the last rebuild (rulelines.ts writes it, never silent: sync, check and doctor say it)
+export const droppedFile = (home: string, project: string) => `${projectDir(home, project)}/scripts-dropped.json`
+export const droppedText = (names: string[]) => `${names.length} rule line(s) dropped by the size cap: ${names.join(', ')} (the recipe skills still list them; shorten the rule: learn --trim)`
+export async function readDropped(h: Host, project: string): Promise<string[]> {
+  const v = await readJson<unknown>(h, droppedFile(await homeDir(h), project), [])
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+}
 export const slugOk = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(s)
 
 // `a.{ts,tsx}` (Claude Code's path rules accept braces): one level, expanded into alternatives
@@ -288,7 +295,7 @@ export async function checkoutsOf(h: Host, project: string, repo: string): Promi
   return out
 }
 
-export type SyncAll = { lines: string[]; detail: { path: string; out: SyncOut | null; error?: string }[]; over: string[]; skipped: string[] }
+export type SyncAll = { lines: string[]; detail: { path: string; out: SyncOut | null; error?: string }[]; over: string[]; skipped: string[]; dropped?: string[] } // dropped: script rule lines the caps dropped (rulelines.ts)
 // sync one checkout, or with `all` every checkout of the project; `lines` is what the tool answers
 export async function syncAll(h: Host, project: string, repo: string, all: boolean): Promise<SyncAll> {
   const paths = all ? await checkoutsOf(h, project, repo) : [repo]
@@ -316,10 +323,11 @@ export async function syncAll(h: Host, project: string, repo: string, all: boole
 }
 
 // The thread's first-context line about rules the caps touch (empty = nothing to say): what `learn --trim` / `lean_rules check` fix
-export function capLine(s: { over: string[]; skipped: string[] }): string | null {
-  if (!s.over.length && !s.skipped.length) return null
+export function capLine(s: { over: string[]; skipped: string[]; dropped?: string[] }): string | null {
+  const drop = s.dropped?.length ? `${s.dropped.length} script rule line(s) dropped by the size cap: ${s.dropped.join(', ')}` : ''
+  if (!s.over.length && !s.skipped.length) return drop ? `rules: ${drop}; run learn --trim or lean_rules check` : null
   const names = (l: string[]) => l.map(x => x.split(':')[0]).join(', ')
-  return `rules: ${s.skipped.length} skipped (over cap${s.skipped.length ? `: ${names(s.skipped)}` : ''})${s.over.length ? `, ${s.over.length} over the cap but loaded anyway (${names(s.over)})` : ''}; run learn --trim or lean_rules check`
+  return `rules: ${s.skipped.length} skipped (over cap${s.skipped.length ? `: ${names(s.skipped)}` : ''})${s.over.length ? `, ${s.over.length} over the cap but loaded anyway (${names(s.over)})` : ''}${drop ? `, ${drop}` : ''}; run learn --trim or lean_rules check`
 }
 
 // ---- record ------------------------------------------------------------------------------------------------------
@@ -498,6 +506,8 @@ export async function checkRules(h: Host, project: string, maxExplorers = MAX_EX
     if (bad.length) over++
     lines.push(`${n}: ${m.lines}/${cap.lines} lines, ${m.chars}/${cap.chars} chars, widest ${m.widest}${bad.length ? ` OVER: ${bad.join(', ')}` : warn.length ? ` WARN: ${warn.join(', ')}` : ' ok'}`)
   }
+  const dropped = await readDropped(h, project)
+  if (dropped.length) { over++; lines.push(`_project.md: ${droppedText(dropped)}`) }
   if (names.length > MAX_RULE_FILES) { over++; lines.push(`${names.length} rule files (max ${MAX_RULE_FILES}): sync skips the rest`) }
   for (const [a, v] of Object.entries(l.areas)) {
     if (v.coveredBy) lines.push(`${a}: covered by ${v.coveredBy} (no rule)`)
@@ -514,6 +524,8 @@ export async function overCapGlobs(h: Host): Promise<string[]> {
   const out: string[] = []
   for (const name of Object.keys(projs && typeof projs === 'object' ? projs : {})) {
     if (!slugOk(name)) continue
+    const dropped = await readDropped(h, name)
+    if (dropped.length) out.push(`rule ${name}: ${droppedText(dropped)}`) // (a script that is in the store but not in the rules)
     const dir = `${projectDir(home, name)}/rules`
     for (const f of (await h.fs.list(dir).catch(() => [])).filter(x => x.kind === 'file' && x.name.endsWith('.md')).sort((a, b) => a.name.localeCompare(b.name))) {
       const t = String(await h.fs.read(`${dir}/${f.name}`).catch(() => ''))

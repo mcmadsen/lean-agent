@@ -78,7 +78,7 @@ import { azureToken } from './prhost'
 import { addTurnError, emptyFacts, factsOf, recordTurn, stopFailureText } from './turnreason'
 import type { TurnFacts } from './turnreason'
 import { noteSynthAtTurnEnd, noteToolResult } from './synthline'
-import { AUDIT_ASYNC_NOTE, SCRIPT_SPEC, SCRIPT_TOOL, auditFromReply, bashFailed, isAuditorCall, isLeanCall, markAuditStarted, doneQuestion, noteBash, noteUse, noteWrite, resetScripts, scriptTool, takeNudges } from './scripts'
+import { AUDIT_ASYNC_NOTE, SCRIPT_SPEC, SCRIPT_TOOL, auditFromReply, bashFailed, isAuditorCall, isLeanCall, markAuditStarted, doneQuestion, noteBash, noteRunUse, noteUse, noteWrite, resetScripts, scriptTool, scriptsLine, takeNudges } from './scripts'
 import { syncWithScripts } from './rulelines'
 import { logMissingTool, logRefusal } from './feedback'
 import { autoRestartDesk, contextSize, deskTick, noteWindow, deskTurnEnded, forgetContext, hasUsage, limitLineOnce, noteUsage, recentUser, resetDeskCompact, restartDesk, serveHandover, servedBody, sessionId } from './deskcompact'
@@ -1837,7 +1837,8 @@ export const register: Register = on => {
       }
       const r = await runSummary(hostOf($), { command: String(e.command ?? ''), cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : undefined, home })
       await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', r.exit, r.body.split('\n')[0] ?? '') // the commit this run was on (a PR without a green run opens as a draft)
-      return { result: runText(r), ...(r.exit === 0 ? {} : { isError: true as const }) } as any
+      const said = await noteRunUse(hostOf($), String(e.command ?? ''), role.id, r.exit) // an adopted script run here counts as one run through Bash does (it never stops the command)
+      return { result: said ? `${runText(r)}\n${said}` : runText(r), ...(r.exit === 0 ? {} : { isError: true as const }) } as any
     } catch (err) {
       const why = await azThread(hostOf($), role.id, `lean_run refused: ${String((err as Error)?.message ?? err)}`)
       await logRefusal(hostOf($), { role: 'thread', rule: 'run-refused', text: why, tool: RUN, thread: role.id, version: VERSION })
@@ -2158,6 +2159,8 @@ export const register: Register = on => {
       }
       const nudge = role.kind === 'thread' ? await takeNudges(host) : null
       if (nudge) extra = extra ? `${extra}\n${nudge}` : nudge
+      const known = role.kind === 'thread' && !e.agentId ? await scriptsLine(host, role.id) : null // the adopted scripts of its project, once (scripts.ts)
+      if (known) extra = extra ? `${extra}\n${known}` : known
     } catch {
       /* the prompt goes through without it */
     }

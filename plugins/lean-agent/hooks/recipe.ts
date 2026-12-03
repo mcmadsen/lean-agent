@@ -21,6 +21,7 @@ export type Audit = {
   changes: string[]
   blockers: string[]
   reason: string
+  carried?: string[] // an UPDATE whose only blockers are ones the user already accepted for the current version (decision.overrode): nothing to change, scripts.ts evaluate
   waits?: boolean // the auditor said adopt but the mod's rules did not let it adopt on its own: it waits for the desk's decision
   via?: 'record-audit' | 'thread-report' // how the verdict came, when not from the auditor's own Agent reply: a record-audit tool call, or the audit thread's report (decide's fallback)
 }
