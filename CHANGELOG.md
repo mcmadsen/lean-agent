@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.49
+
+### Fixed
+
+- **Fixed: an adopted script run through `lean_run` showed "0 uses".** Only the Bash tool hook counted a run, and a thread's own Bash refuses test and build commands ("run tests and builds with lean_run"), so the normal path never counted. `lean_run` now counts a command that runs an adopted script the same way: one use per script per command, a non-zero exit is a failed run (the second failure marks the script needs-update, the same lines are added to the result), a dry run counts too; counting never stops or changes the run, and another command counts nothing. A worker's Bash run still counts once. (hooks/scripts.ts `noteRunUse`, hooks/register.tsx)
+- **Fixed: a script's rule line was dropped silently by the size caps.** A learned `_project` rule of 8 lines / 626 characters is already over the 600-character cap, so not even the prefer-scripts line fitted and the whole script block vanished; a script line wider than 240 characters was dropped too (a purpose of 140 characters plus a long run line came to about 280). Now (hooks/rulelines.ts): the script line is cut to the width cap (purpose first, then the explanation after the run line) instead of dropped; when no script line fits under the soft cap, `_project` may take up to 3 lines and 500 characters above it (never beyond the hard 3x cap that sync still copies); and whatever still must be dropped is said: "N rule line(s) dropped by the size cap: <names>" in the answer of `lean_rules sync`, in `lean_rules check`, in `lean_doctor` (a FIX row) and in the thread's first rules line.
+- **Fixed: an update audit that said "adapt" only because of reasons the user had already accepted needed an invented change.** When the auditor's answer has no change asked for and every blocker the mod derives (network use, file removal, ...) is one the user accepted when adopting the current version (`decision.overrode`, compared exactly; no privacy finding, no secret, run line on the allowlist, purpose and run line unchanged), the update is a refresh: a foreground auditor's reply adopts it and logs "user (carried)" in decisions.jsonl, a verdict relayed by `record-audit` waits for the desk and `decide adopt` needs no `confirm`. A new reason (a network use or a delete the user never accepted) keeps the old flow and needs the user.
+
+### Added
+
+- **A thread hears of the adopted scripts of its project.** The recipe skills and rule lines are synced into checkouts and worktrees, not into the thread's own folder (`~/.lean-agent/threads/<id>`, which is not a checkout), so a thread started there did not list them. The thread's first prompt now carries ONE line built by the mod from the script store, at most 6 names: "adopted scripts for this project: a, b, c (+N; lean_script list); run one with lean_run, do not do its work by hand". Nothing is added when no script is adopted; the tool schemas, guide and skills listing are unchanged (first-request ceiling specs green).
+- New capability `adopted-scripts-visible-and-counted` (hooks/scriptuses.test.ts).
+
 ## 1.0.48
 
 ### Fixed
