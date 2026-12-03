@@ -188,3 +188,14 @@ test('lean_review prs reads the creator from the existing text field (default: t
   expect(any.text).toContain('filter: creator: any (no creator filter)')
   expect(lists[1]).not.toContain('--creator')
 })
+
+test('a look at a PR outside a correctly filtered last-N round leaves its counts alone; a creator with a space is refused', async () => {
+  const { h } = rig()
+  await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 3 })
+  await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 28 }) // not the owner's, not in the set
+  const kept = (await lastFetchCounts(h.host, 'widgets'))!
+  expect(kept.prs).toEqual([24, 18, 12])
+  expect(kept.counts.seen).toBe(3)
+  const bad = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', creator: 'recent PRs please' })
+  expect(bad.ok).toBe(false)
+})

@@ -247,7 +247,7 @@ export async function fetchPrs(h: Host, project: string, i: FetchIn): Promise<{ 
   const base = (i.base ?? '').trim()
   if (base && !/^[A-Za-z0-9_][\w./-]*$/.test(base)) return { ok: false, text: 'prs: base must be a plain branch name' }
   const creator = (i.creator ?? '').trim()
-  if (creator.length > 120 || creator.startsWith('-') || /[\r\n\0]/.test(creator)) return { ok: false, text: 'prs: creator must be an id, a login or a unique name (or "any")' }
+  if (creator.length > 120 || creator.startsWith('-') || /[\s\0]/.test(creator)) return { ok: false, text: 'prs: creator must be an id, a login or a unique name (or "any")' }
   const notes: string[] = []
   const f = host.kind === 'github' ? await fromGithub(h, repo, host, n, last, base, creator, notes) : await fromAzure(h, host, n, last, base, creator, notes)
   if (typeof f === 'string') return { ok: false, text: f }
@@ -269,6 +269,9 @@ async function recordFetch(h: Host, project: string, host: string, n: number, f:
   const prev = await readJson<FetchRec | null>(h, file, null)
   const fresh = !!prev && typeof prev.at === 'number' && !!prev.counts && at - prev.at <= FRESH
   if (fresh && (prev!.prs ?? []).includes(n)) return
+  // a look at another PR leaves a last-N round that WAS filtered by a creator alone (it is the round being learned from); a round for "any"
+  // creator, or one without a filter line (older), is the stale first fetch the thread re-fetches PR by PR to repair
+  if (fresh && prev!.mode === 'last' && /^creator: (?!any\b)/.test(prev!.filter ?? '')) return
   if (fresh && prev!.mode === 'one') return writeJson(h, file, { at, host, mode: 'one', filter: prev!.filter, prs: [...(prev!.prs ?? []), ...nums], counts: addCounts({ ...noCounts(), ...prev!.counts }, f.counts) })
   return writeJson(h, file, { at, host, mode: 'one', filter: 'PRs fetched by number', prs: nums, counts: f.counts })
 }
@@ -368,7 +371,7 @@ async function fromAzure(h: Host, host: Extract<PrHost, { kind: 'azure' }>, n: n
       prs = [...prs, ...more].slice(0, last)
     }
     filter = `creator: ${how}${id && id !== want ? `, id ${id}` : ''}, status: completed, ${prs.length} of ${last}${base ? `, base: ${base} first` : ''}`
-    if (dropped) notes.push(`${dropped} PR(s) by other creators came back from az and were dropped`)
+    if (dropped) notes.push(`${dropped} PR(s) by other creators came back from az and were dropped${prs.length ? '' : ` (if az's own filter matched, the creator may be written differently there than "${want}": pass the id or unique name in text)`}`)
     if (prs.length < last) notes.push(`found ${prs.length} of ${last} completed PR(s) for creator ${want || 'any'} within ${capped ? `${MAX_PAGES} pages` : `${scanned} page${scanned === 1 ? '' : 's'}`}`)
   }
   const tok = await azureToken(h)
