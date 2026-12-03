@@ -22,7 +22,7 @@ import { readRegistry, staleEntriesCapped } from './worktreereg'
 import { ANALYSE_CAP, GIT_MS } from './heavy'
 import { configRow } from './configtool'
 import { messageRecs } from './msgstate'
-import { nameMatches, readProfile, serverOf } from './profile'
+import { isOwn, nameMatches, readProfile, serverOf } from './profile'
 import { connectorMode, connectorValue, requestedConnectors, threadConnectors } from './connectors'
 import { readConnectors } from './connectorrec'
 import { mcpScopeRows, scanMcp } from './mcpscope'
@@ -357,10 +357,12 @@ export async function probeCap(h: Host, home: string, connectors = false): Promi
 export function costSplit(p: Parts | undefined, tokens: number, cap: number): { env: number; modShare: number; text: string } | null {
   if (!p || !(p.fixed > 0) || !(tokens > 0)) return null
   const by = Object.entries(p.mcpServers ?? {})
-  const env = by.filter(([n]) => n !== 'lean-agent').reduce((n, [, t]) => n + t, 0)
+  const others = by.filter(([n]) => !isOwn(n)) // (however the own server is spelled: plugin_lean-agent_lean-agent too)
+  const own = by.filter(([n]) => isOwn(n)).reduce((n, [, t]) => n + t, 0)
+  const env = others.reduce((n, [, t]) => n + t, 0)
   const modShare = Math.round((tokens * Math.max(0, p.fixed - env)) / p.fixed)
-  const top = [...by.filter(([n]) => n !== 'lean-agent').sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, t]) => `server ${n} ${t}`), `CLAUDE.md and rules ${p.memory}`, `skills ${p.skills}`, `agents ${p.agents}`].join(', ')
-  const text = `its first request held ${p.fixed} tokens: lean-agent's tool schemas ${p.mcpServers?.['lean-agent'] ?? 'not counted'}, other servers and connectors ${env}; biggest: ${top}`
+  const top = [...others.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, t]) => `server ${n} ${t}`), `CLAUDE.md and rules ${p.memory}`, `skills ${p.skills}`, `agents ${p.agents}`].join(', ')
+  const text = `its recorded first request held ${p.fixed} tokens: lean-agent's tool schemas ${own || 'not counted'}, other servers and connectors ${env}; biggest: ${top} (an estimate: usage is taken as proportional to that context)`
   return { env: modShare <= cap ? env : 0, modShare, text }
 }
 // "connectors probed: acme-metrics" | "connectors probed: none" | "connectors probed: all threads (config threads.connectors on)"

@@ -792,7 +792,7 @@ export async function withdrawAction(h: Host, id: string, reason: string, tell?:
     const all = await rows(h)
     for (const sid of new Set([...why.matchAll(/(?<![\w-])a\d{1,16}-\d{1,9}(?![\w-])/g)].map(x => x[0]))) {
       const s = sid === id ? undefined : all.find(x => x.id === sid)
-      if (s && s.thread === r.thread && s.exit?.kind !== 'failed' && (await stateOf(h, s, now)) === 'used') successor = sid
+      if (s && s.thread === r.thread && s.kind === r.kind && s.exit?.kind !== 'failed' && (await stateOf(h, s, now)) === 'used') successor = sid
     }
     const m = await markExit(h, id, { kind: 'withdrawn', reason: why, ts: now })
     return m ? { ok: true as const, r: m, successor } : { ok: false as const, text: `request ${id} already left the list: nothing to withdraw` }

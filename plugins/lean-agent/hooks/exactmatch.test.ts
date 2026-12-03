@@ -287,6 +287,12 @@ test('4: a request withdrawn because a later one of the thread was approved and 
   expect(notice(s, old.id)).toBeUndefined() // no red row in the pane's Health block
   expect(s.told.join('\n')).toContain(`request ${old.id} was replaced by ${next.id}, which was sent`)
   expect(s.told.join('\n')).not.toContain('Send it again')
+  const kinds = await ask(s, 'ado-workitem-update', WI('Active', 6)) // a sent request of ANOTHER kind is no replacement
+  const linkNext = await ask(s, 'ado-pr-workitem-link', LINK)
+  await answerAction(s.host, linkNext.id, 'approve', 'pane', s.tell)
+  expect((await approveAction(s.host, linkNext.id, s.tell)).ok).toBe(true)
+  expect((await withdrawAction(s.host, kinds.id, `Superseded by ${linkNext.id}, which was sent.`, s.tell)).ok).toBe(true)
+  expect(notice(s, kinds.id)).toContain('withdrawn unsent: Superseded by')
   const lone = await ask(s, 'ado-workitem-update', WI('Active', 5))
   expect((await withdrawAction(s.host, lone.id, `Superseded by ${other.id}, which was sent.`, s.tell)).ok).toBe(true)
   expect(notice(s, lone.id)).toContain('withdrawn unsent: Superseded by') // a pending (not sent) or other-thread successor: still a real error

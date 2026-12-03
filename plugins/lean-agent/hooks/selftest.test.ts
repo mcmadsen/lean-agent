@@ -721,6 +721,16 @@ test('1.0.48: a probe over the cap names its parts: the user\'s servers as the e
   expect(modHeavy.reason).toContain('the probe used 99042 tokens, cap 80000')
   expect(modHeavy.reason).toContain("lean-agent's tool schemas 4200, other servers and connectors 300")
   expect(modHeavy.label).toContain('FAIL-COST thread probe 99042 tokens over 80000')
+  const prefixed = await run({ 'plugin_lean-agent_lean-agent': 4200, 'acme-docs': 300 }, 15000) // the own server under its plugin spelling is lean-agent's, not the environment's
+  expect(prefixed.status).toBe('FAIL')
+  expect(prefixed.reason).toContain("lean-agent's tool schemas 4200, other servers and connectors 300")
+  const k = setup() // no recorded parts: the FAIL stands as before
+  k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
+  k.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Dd'] } }))
+  const d = canned(k, { tokens: 99042 })
+  await runSelftest(k.host, env({ probe: d.io }))
+  await pollProbe(k.host, env({ probe: d.io }))
+  expect(byId((await readResult(k.host))!.items, 'thread-probe')!.status).toBe('FAIL')
 })
 
 test('1.0.43: the env the probe thread SAW is compared with what its start carried: a probe that asked for no connector must see false, one that asked for a connector must see true', async () => {
