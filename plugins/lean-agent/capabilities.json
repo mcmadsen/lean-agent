@@ -837,6 +837,29 @@
       ]
     },
     {
+      "id": "pr-check-from-overview",
+      "title": "A thread card shows its PR as a link and a Check PR button: a read-only check (comments, pipeline failures, conflicts, state) that runs as a job and never on the render path or a timer",
+      "area": "pane",
+      "why": "The user had to open each thread or the forge to see whether a PR got comments or a failed pipeline; the check must stay read-only, off the desk's path and never poll a forge.",
+      "owner": ["hooks/prcheck.ts", "hooks/prcheckstep.ts", "hooks/jobwork.ts", "hooks/pane.tsx", "hooks/view.ts", "hooks/desknever.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "the PR link: GitHub and Azure DevOps" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "check, GitHub: new comments and a failed pipeline" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "check, Azure DevOps: unresolved threads" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "a completed PR and an abandoned one" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "new since the last check: the hash tells" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "a forge call that fails is ONE line by kind" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "the real getter: gh api (GET) and curl with the token on stdin" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "a PR of another project is shown but the check refuses it in one line" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "the typed step: no PR is refused" },
+        { "kind": "spec", "file": "prcheckpane.test.tsx", "name": "the card: a PR link (GitHub and Azure DevOps), Check PR and the last snapshot with its age, on the terminal and the desktop" },
+        { "kind": "spec", "file": "prcheckpane.test.tsx", "name": "the render never reads the forge" },
+        { "kind": "spec", "file": "desknever.test.ts", "name": "every timer stays inside its declared cost class in a big desk" },
+        { "kind": "spec", "file": "desknever.test.ts", "name": "every desk tool action that can be heavy starts a job or answers at once" }
+      ]
+    },
+    {
       "id": "desk-recent-table",
       "title": "The desk ends a reply with a compact table of recent threads and their deliveries (built by the mod) when there is news, and never repeats it",
       "area": "desk",

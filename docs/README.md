@@ -44,6 +44,7 @@ Every heading that left the README, with its page. The headings keep their level
 | [The pane](pane.md#the-pane) | pane.md |
 | [The pane (1.0.30)](pane.md#the-pane-1030) | pane.md |
 | [The pane overview (1.0.32, cards only since 1.0.33)](pane.md#the-pane-overview-1032-cards-only-since-1033) | pane.md |
+| ↳ [The PR on a card, and Check PR (1.0.48)](pane.md#the-pr-on-a-card-and-check-pr-1048) | pane.md |
 | ↳ [Approvals of a thread's denied action](actions.md#approvals-of-a-threads-denied-action) | actions.md |
 | ↳ [When Claude Code's permission check denies a worker (no prompt exists)](actions.md#when-claude-codes-permission-check-denies-a-worker-no-prompt-exists) | actions.md |
 | ↳ [Remote writes go through the desk (typed actions)](actions.md#remote-writes-go-through-the-desk-typed-actions) | actions.md |

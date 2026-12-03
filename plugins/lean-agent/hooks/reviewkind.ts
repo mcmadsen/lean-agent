@@ -2,7 +2,9 @@
 // templates/review-brief.md (it names the lean-agent:review skill: load it, prepare at level full, run the passes, record, report).
 // The marker (the mod's store, key review.marker.tN) says the thread is a review thread; the sha it prepared last lives in the mod's
 // store (a session cannot write it), and reviewevidence.ts holds the report to a lean_review record for that sha.
+import { homeDir } from './state'
 import type { Host } from './state'
+import { reviewThreadEffort } from './models'
 
 export type ReviewTarget = { ref: string; label: string; base?: string }
 export type ReviewMarker = { kind: 'review'; project: string; ref: string; base?: string; ts: number }
@@ -49,7 +51,7 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   const raised = str(i.model) === 'haiku'
   const model = !str(i.model) || raised ? 'sonnet' : str(i.model)
   const title = str(i.title) || `Review ${t.label}`
-  const r = await create({ ...i, title, project, model, effort: str(i.effort) || 'high', text: await reviewBrief(h, root, t, project, str(i.text)) })
+  const r = await create({ ...i, title, project, model, effort: str(i.effort) || (await reviewThreadEffort(h, await homeDir(h))), text: await reviewBrief(h, root, t, project, str(i.text)) })
   if (!r.ok) return r
   const id = (r.data as { id?: string } | undefined)?.id
   if (id) {

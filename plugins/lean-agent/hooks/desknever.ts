@@ -39,6 +39,7 @@ import { resetGitHooksSoon } from './githooks'
 import { approvalCount } from './revokeall'
 import { leanThread } from './threads'
 import { tableBlock } from './desktable'
+import { prRowOf } from './prcheckstep'
 
 export type Cls = 'instant' | 'light' | 'job' | 'report'
 export const LIMITS: Record<Cls, { processes: number; fsOps: number; scans: number; lists: number; readBytes: number; timeoutMs: number }> = {
@@ -51,6 +52,7 @@ export const LIMITS: Record<Cls, { processes: number; fsOps: number; scans: numb
 
 export const NOW = 1_800_000_000_000
 export const L = '/h/.lean-agent'
+export const BIG_PR = i => ({ host: 'github', org: 'acme', project: '', repo: 'app', id: 4000 + i, number: 4000 + i, url: `https://github.com/acme/app/pull/${4000 + i}` }) // (no `since` / `how`: a record of the task's PR, not an own-PR default, so the approvals rows do not count it)
 
 // the big desk of the incident: 44 worktrees registered (33 of them listed by git), 2000 thread folders (15 live), projects, a 27 MB ledger
 export async function bigWorld(fakeHost, folders = 2000, on: any = null) {
@@ -72,7 +74,8 @@ export async function bigWorld(fakeHost, folders = 2000, on: any = null) {
   h.files.set(`${L}/goals.json`, '{}')
   for (let i = 1; i <= folders; i++) {
     const state = i <= 12 ? 'open' : i <= 15 ? 'parked' : 'closed' // 15 live threads: a busy desk
-    h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `thread ${i}`, project: 'acme', state, sid: state === 'closed' ? '' : `sid-${i}`, created: NOW - 9e8, lastWake: NOW - 9e7, delivered: 0 }))
+    h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `thread ${i}`, project: 'acme', state, sid: state === 'closed' ? '' : `sid-${i}`, created: NOW - 9e8, lastWake: NOW - 9e7, delivered: 0, ...(i <= 12 ? { pr: BIG_PR(i) } : {}) })) // (1.0.48: every open thread has a PR and a "Check PR" snapshot: the pane's PR rows are part of the view)
+    if (i <= 12) h.files.set(`${L}/threads/t${i}/pr-check.json`, JSON.stringify({ v: 1, at: NOW - 240_000, ok: true, pr: 4000 + i, url: BIG_PR(i).url, hash: 'h', lines: ['no change since the last check', `PR ${4000 + i}: open`, 'comments: 3', 'pipeline: passed'] }))
   }
   h.files.set(`${L}/ledger.jsonl`, '{"ts":1,"model":"haiku","in":1,"out":1}\n'.repeat(700_000)) // 27 MB
   for (let i = 1; i <= 12; i++) h.files.set(`${L}/threads/t${i}/grants.json`, JSON.stringify({ pending: [{ call: 'c1', at: NOW - 60_000, mcp: ['tracker'] }], agents: {}, ended: {} })) // every open thread holds a worker grant (fix921: the approvals list reads them, the live threads only)
@@ -124,6 +127,9 @@ export const ROWS = [
   { kind: 'timer', ms: 15_000, name: 'toasts', cls: 'light', what: 'toasts for what needs the user and for done reports (notify.ts)', run: (host) => notifyTick(host, () => undefined) },
   { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { fsOps: 600, lists: 10 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
   { kind: 'view', ms: 0, name: 'pane approvals count', cls: 'light', max: { fsOps: 150, lists: 3 }, what: 'the count behind "Revoke all approvals (N)" and a thread card\'s button: one cached read of the live threads (threadidx.ts) and their grants, once per cold view build (revokeall.ts approvalCount); never a scan of the thread folders', run: async host => { await approvalCount(host) } },
+  // 1.0.48 (prcheck.ts): the PR link and the last "Check PR" snapshot of each open thread's card: ONE file read per thread that has a PR, never a process and never the forge. The check itself is a job
+  // (a detached sh started by the button or `lean_thread pr-check`); no timer calls it: the forge is not polled.
+  { kind: 'view', ms: 0, name: 'pane PR rows', cls: 'instant', max: { fsOps: 14, lists: 0 }, what: 'the card of each live thread with a PR: its link and the snapshot pr-check.json (12 threads here: 12 reads), no process, no forge call', run: async (host) => { for (let i = 1; i <= 12; i++) await prRowOf(host, `t${i}`, BIG_PR(i)) } },
   { kind: 'path', ms: 0, name: 'outcome message', cls: 'light', what: 'the thread is told the outcome of a request a grant or a released hold sent (setOutcomeTeller): one internal message into its inbox, never a wake (the one process is the once-a-minute refresh of the git hooks every lean_thread call makes)', run: async (host, w) => { await leanThread(host, w.root, { action: 'send', tN: 't5', text: 'Request a1-1 (ado-pr-reply) was sent at 10:00:00 UTC: id 9', internal: true } as any) } },
   { kind: 'path', ms: 0, name: 'desk table', cls: 'light', max: { fsOps: 100, lists: 0 }, what: 'the desk\'s prompt (and the reply of deliver / close) asks for the table of recent threads and their deliveries (desktable.ts): the live index (never a listing), at most 16 live + 10 closed thread.json, their ledgers, the report file once, at most 8 fs.stat; here with the list asked, the dearest case', run: async host => { await tableBlock(host, { asked: true }) } },
   { kind: 'timer', ms: 60_000, name: 'heartbeat', cls: 'instant', what: 'the heartbeat file (one small atomic write at most every 30 s) so an idle desk shows as alive', unmeasured: 'needs the engine: heartbeat.test.ts' },

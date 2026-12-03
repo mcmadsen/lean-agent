@@ -28,7 +28,9 @@ only; a new commit needs a new review. `review-learn` turns repeated reviewer co
 commands and layout, into rules: it learns from every author except the lean-agent owner's own comments.
 
 **Every review goes through the skill.** `/lean-agent:review <pr|branch|sha|url> [base]` on the desk (or `lean_thread new` with
-`review: {pr | branch | sha, base?}` and `project`) starts a review thread on sonnet / high; its brief comes from
+`review: {pr | branch | sha, base?}` and `project`) starts a review thread on sonnet / medium (since 1.0.48; it was high): the thread only coordinates (prepare, the reviewer passes, merge), the
+reviewer subagents do the reading and keep their own effort (`review.effort`, `reviewer.md`: unchanged), and the push gate reads the effort the
+reviewer ran at (signed in the record), never the thread's. `lean_thread new effort:` and `threads.effort` still win. Its brief comes from
 `templates/review-brief.md`. It reads the ref read-only into a scratch repository (never your tree), runs the passes and records with
 `mode: "external"`: such a record is never green and never counts for the push gate. The thread cannot report done without a full-level
 record for the reviewed sha; the mod appends the evidence (sha, level, passes, verdicts, findings by severity) to the report itself.

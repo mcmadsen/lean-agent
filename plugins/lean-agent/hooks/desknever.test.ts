@@ -120,6 +120,8 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'handover', name: 't1' }, cls: 'report', max: { processes: 12, fsOps: 80, lists: 8 } },
   // 1.0.45 (deskinbox.ts): the desk's own look at its inbox and notes, a few file reads and no process of its own: `light` only because every desk lean_* tool call ends with the git-hooks
   // refresh (register.tsx ensureGitHooksSoon: one chmod, at most once a minute), which is the tool wrapper's and not the step's
+  // 1.0.48 (prcheckstep.ts): the typed step shows the last snapshot and STARTS the check as a job (one detached sh); the desk never runs gh, curl or az
+  { tool: 'lean_thread', input: { action: 'pr-check', tN: 't1' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 3 } }, // (the one detached sh, plus the tool wrapper's two chmod of the git-hooks refresh)
   { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },

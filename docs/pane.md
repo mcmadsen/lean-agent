@@ -94,3 +94,37 @@ The desk pane is a sessions-first overview. All of it is drawn from state the mo
 - Nothing in the session's pane sits outside a card; a card with nothing in it is a quiet grey line. `pane.foldAll false` unfolds TO DECIDE when something waits. A closed or missing thread, or a pane opened outside the desk, is one card too.
 - A fix in the session's HEALTH card is a stale or stuck session, a gone worktree, a context over the limit or a failed read; the thread's guard refusals of the last 24 h are one information line.
 - The edit of a rule goes through the desk (the pane has no text field): the RULES card says so and has the Remove button.
+
+## The PR on a card, and Check PR (1.0.48)
+
+A thread that has a PR (the thread's recorded `pr`: you passed `pr` to `new`, a review thread's PR, the PR its own push opened, or one you allowed writes on) shows it on its unfolded card, between the goal and the last report:
+**the PR as a link** (`PR 4321`; GitHub `https://github.com/<owner>/<repo>/pull/<n>`, Azure DevOps `https://dev.azure.com/<org>/<project>/_git/<repo>/pullrequest/<n>`, built from the record the way the PR is opened),
+**how old the last check is** (`checked 4 min ago`, or `not checked yet`) and a **Check PR** button. `lean_thread list` carries the same URL on the thread's row. A thread without a PR has no link and no button.
+
+**Check PR is read-only and runs as a job.** The button (or `lean_thread` `pr-check` with `tN`) shows the last snapshot and starts a detached job (`prcheck`, [jobs.md](jobs.md)); the desk never waits for the forge and never
+runs `gh`, `curl` or `az` itself. The job reads the PR with GETs only (`gh api`; Azure DevOps REST with the bearer token on curl's stdin, never printed) and writes `~/.lean-agent/threads/<tN>/pr-check.json`:
+the time, the result lines and a hash. The card shows the last snapshot, one short block (at most 10 lines; the same block the typed step returns):
+
+```
+checked 4 min ago
+2 new comments, pipeline failed: build / unit tests
+PR 4321: open, merge conflict
+comments: 5, 1 unresolved thread
+pipeline: failed (2 jobs)
+  build: tsc: error TS2322 in a.ts
+  unit tests: 2 tests failed
+```
+
+- **What is read:** the PR's state (open / completed / abandoned) and whether it has merge conflicts; the review comments (system messages, deleted comments and an approval with no text left out) and, on Azure DevOps, the unresolved
+  threads (GitHub's REST has no "resolved" flag, so the GitHub line gives the comment count only); the pipeline: on GitHub the check runs of the PR's head commit, on Azure DevOps the newest build of each pipeline for the PR's
+  merge ref and its timeline. Failed jobs are named with the first error line, at most 5. A completed or abandoned PR reads no pipeline.
+- **New since the last check:** the hash of the state (comments, threads, failed jobs, conflict, PR state) tells. The first line says what changed (`2 new comments, pipeline failed: build / unit tests`, `merge conflict`, `PR completed`),
+  or `no change since the last check`; the first check says what is wrong now. A line that says something happened is amber on the card.
+- **A forge call that fails** is one line, by kind, on the card and in the reply: `not logged in to GitHub (gh auth login)`, `not logged in to Azure DevOps (az login)`, `no network (the forge could not be reached)`,
+  `GitHub rate limit reached: try again later`, `gh is not installed`, a 403 / 404 in words. It never throws into the pane, and the last good check stays the base of the next one.
+- **Safety:** nothing is written to a forge; no token is printed. A PR URL of another org or project than the thread's own remote is still shown as a link, but the check refuses with one line
+  (`this URL points at <org/repo>, not the project of tN (<org/repo>)`).
+- **No polling.** Nothing checks a forge by itself: no timer, no render. The forge is read only when you press **Check PR** or the desk runs `pr-check`; a second press within 30 seconds shows the snapshot again.
+  Drawing the pane reads one small file per thread that has a PR and starts no process (`desknever.test.ts`, rows "pane PR rows" and `lean_thread pr-check`). One job runs at a time, so a check waits for a running
+  worktree analysis or selftest ("job j1 is still running"): press again.
+- Not judged visually here (no desktop app in the container): the specs check the tree on the terminal and the desktop surface, not the look.
