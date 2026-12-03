@@ -15,10 +15,15 @@ roles: desk, thread
 
 1. Collect with ONE call: `lean_review` `prs` (`project`; `pr` = a number, or `last` = how many, default 10; `base` = the branch the work
    goes into). It is the same fetch the `pr` skill uses for `comments` (`hooks/prhost.ts`) and picks the host from the project's origin
-   URL: `github.com` -> `gh` (owner = `gh api user --jq .login`; the last merged PRs, `gh pr view <n> --json reviews,comments` and
+   URL. **The PRs are the owner's own by default** (the signed-in user; `text: "<id or login>"` names someone else, `text:
+   "any"` means everyone's, only when the user asked for it: `text` is the one free-text input the action has). The creator is filtered BEFORE the limit, never after (rows by
+   other authors are dropped, more pages are read up to 10), and the answer's `filter:` line says what was applied ("creator: <owner>
+   (signed-in az user), status: completed, 5 of 5"; "found 3 of 5 within 10 pages" when fewer exist): quote it, and never re-fetch PR by
+   PR to repair a wrong list. If the signed-in user cannot be resolved the tool says so in one line and returns nothing. `github.com` ->
+   `gh` (owner = `gh api user --jq .login`; the last merged PRs by `--author <owner>`, `gh pr view <n> --json reviews,comments` and
    `gh api repos/{owner}/{repo}/pulls/<n>/comments`); `dev.azure.com` or `*.visualstudio.com` -> `az` (owner = the signed-in az
-   user, `az account show --query user.name`; the last completed PRs, `az repos pr list --status completed --top <N> --target-branch
-   <base>`, then PRs into other targets when fewer than N; the threads from REST `.../pullRequests/<n>/threads` with a bearer token from
+   user, `az account show --query user.name`; the last completed PRs, `az repos pr list --status completed --top <N>
+   --creator <owner> --target-branch <base>`, then PRs into other targets when fewer than N; the threads from REST `.../pullRequests/<n>/threads` with a bearer token from
    `az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798`: never a PAT, never printed). Any other host: the tool
    says it is not supported. To look at one PR's threads again by hand: `lean_run` `get` (`threads: true`, or a `path` with `select`).
 2. The tool has already dropped what is never a lesson, each counted in its first lines: the owner's own comments (Only the owner's own

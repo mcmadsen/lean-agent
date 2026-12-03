@@ -1447,6 +1447,39 @@ export const CAPABILITIES: Capability[] = [
     ]
   },
   {
+    "id": "review-prs-owner-filter",
+    "title": "review-learn reads the owner's own PRs and says which filter it applied",
+    "area": "review",
+    "why": "lean_review prs must filter by creator (the signed-in user by default) before it limits to the last N, say the filter, refuse when the user is unknown, and let learn count the PRs actually learned from.",
+    "owner": [
+      "hooks/prhost.ts",
+      "skills/review-learn/SKILL.md"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "prhost-creator.test.ts",
+        "name": "CAUSE: the old call"
+      },
+      {
+        "kind": "spec",
+        "file": "prhost-creator.test.ts",
+        "name": "az ignoring --creator"
+      },
+      {
+        "kind": "spec",
+        "file": "prhost-creator.test.ts",
+        "name": "the signed-in user cannot be resolved"
+      },
+      {
+        "kind": "spec",
+        "file": "prhost-creator.test.ts",
+        "name": "counts follow the PRs learned from"
+      }
+    ]
+  },
+  {
     "id": "review-lessons",
     "title": "Review lessons are learned and offered to the next review",
     "area": "review",

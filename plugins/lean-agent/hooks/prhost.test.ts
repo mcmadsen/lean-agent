@@ -90,7 +90,7 @@ test('Azure: the owner is the signed-in az user; the last N completed PRs by tar
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 3, base: 'main' })
   expect(r.ok).toBe(true)
   const list = seen.filter(s => s.argv.slice(0, 4).join(' ') === 'az repos pr list')
-  expect(list[0]!.argv).toEqual(['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', '3', '--target-branch', 'main', '--output', 'json', '--organization', 'https://dev.azure.com/acme', '--project', 'Big Project', '--repository', 'widgets'])
+  expect(list[0]!.argv).toEqual(['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', '3', '--creator', 'owner@example.org', '--target-branch', 'main', '--output', 'json', '--organization', 'https://dev.azure.com/acme', '--project', 'Big Project', '--repository', 'widgets'])
   expect(list[1]!.argv).not.toContain('--target-branch') // fewer than asked: the other targets fill up
   expect(r.fetched!.prs.map(p => `${p.n}→${p.target}`)).toEqual(['11→main', '12→main', '20→release'])
   expect(r.fetched!.notes.join(' ')).toContain('only 2 completed PR(s) into main: 1 from other targets added')
@@ -104,7 +104,8 @@ test('Azure: the owner is the signed-in az user; the last N completed PRs by tar
   for (const s of seen) expect(s.argv.join(' ')).not.toContain(TOKEN) // never in an argument list
   expect(r.text).not.toContain(TOKEN)
   // the digest: counts, thread status and file, nothing from system threads or the owner
-  expect(r.text).toContain('LEAN-PR-COMMENTS {"host":"azure","owner":"owner@example.org","prs":[11,12,20],"counts":{"seen":33,')
+  expect(r.text).toContain('LEAN-PR-COMMENTS {"host":"azure","owner":"owner@example.org","prs":[11,12,20],"filter":"creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first","counts":{"seen":33,')
+  expect(r.text).toContain('filter: creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first')
   expect(r.text).toContain('excluded: the owner\'s own 3, system threads 9, deleted 6; dropped as approval 3, as typo fix 3')
   expect(r.text).toContain('[thread active · /src/api/client.ts:42] one@example.org: We already have fetchJson')
   expect(r.text).toContain('[thread wontFix · /src/util.ts:7] two@example.org: never log the whole request object')

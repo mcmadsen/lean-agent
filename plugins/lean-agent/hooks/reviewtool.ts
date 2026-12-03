@@ -592,9 +592,11 @@ async function reviewToolRun(h: Host, project: string, i: any, thread = ''): Pro
   if (action === 'reset-prepare') return { ok: true, text: await resetPrepare(h, thread, str(i.ref)) }
   if (action === 'merge') return doMerge(h, project, i, thread)
   if (action === 'prs') {
-    // the PR comments of a project's recent PRs (or one), from the host in its origin URL: prhost.ts, the one fetch the pr and review-learn skills share
+    // the PR comments of a project's recent PRs (or one), from the host in its origin URL: prhost.ts, the one fetch the pr and review-learn skills share.
+    // The PRs are the signed-in user's own; `text` (the schema's existing free-text field: the thread tool schema has no room for a new one, toolbudget.test.ts)
+    // = an id or login for another creator, or "any" for everyone's.
     const num = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined)
-    const r = await fetchPrs(h, project, { repo: await repoOf(h, project, str(i.repo) || undefined), pr: num(i.pr), last: num(i.last), base: str(i.base) })
+    const r = await fetchPrs(h, project, { repo: await repoOf(h, project, str(i.repo) || undefined), pr: num(i.pr), last: num(i.last), base: str(i.base), creator: str(i.text) })
     return { ok: r.ok, text: r.text }
   }
   if (action === 'decline') return doDecline(h, project, i)
