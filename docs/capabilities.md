@@ -130,7 +130,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `mcp-env-variable` | A missing MCP server variable is reported and can be set | should | 1 spec |
 | `mcp-local-mirror` | A project-local MCP server is mirrored into the thread, never with a secret | should | 2 specs |
 
-#### pane (4)
+#### pane (5)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -138,6 +138,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `pane-late-load` | The pane opens when the app loads the mod after the session started | must | 1 spec |
 | `pane-cheap-refresh` | The pane refresh runs no git, du or claude call | must | 2 specs |
 | `pane-thread-cards` | Each thread has its own pane with state, diff and last report | should | 2 specs |
+| `pr-check-from-overview` | A thread card shows its PR as a link and a Check PR button: a read-only check (comments, pipeline failures, conflicts, state) that runs as a job and never on the render path or a timer | must | 13 specs |
 
 #### memory (2)
 

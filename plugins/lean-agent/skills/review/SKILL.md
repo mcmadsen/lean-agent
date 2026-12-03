@@ -19,8 +19,8 @@ The desk never reviews itself (it has no reviewer agents and no review tool): it
 2. The project is the registered one the repo belongs to (`lean_thread` `projects`; a URL's repo name matches the project's origin).
    When two fit or none does, ask the user; never guess.
 3. `lean_thread` action `new` with `project` and `review` (`{pr | branch | sha, base?}`). Pass no `text` and no `model`: the mod builds the
-   brief from its own template (load this skill, prepare at level full, run the passes, record, report) and the thread runs on sonnet / high
-   (a haiku is raised to sonnet, and the reply says so). Add `text` only for an extra instruction from the user.
+   brief from its own template (load this skill, prepare at level full, run the passes, record, report) and the thread runs on sonnet / medium
+   (it only coordinates: the reviewers keep their own effort; a haiku is raised to sonnet, and the reply says so). Add `text` only for an extra instruction from the user.
 4. Say the thread id and that its done report carries the evidence (record sha, level, passes, verdicts, findings by severity) from the
    mod's store; a review thread cannot report done without a record. A user who asks to review a thread's OWN work: that thread runs this
    skill (`send` it the request); the desk does not.

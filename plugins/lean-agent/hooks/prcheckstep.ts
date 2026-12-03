@@ -1,0 +1,37 @@
+// 1.0.48: the typed desk step `lean_thread pr-check tN` and the card's "Check PR" button (docs/pr.md). Both do the same thing, and neither waits for the forge: the desk stays
+// O(milliseconds) (docs/timers.md). The step shows the last snapshot (pr-check.json, with its age) and STARTS the detached job that reads the PR and writes the next one; a snapshot
+// younger than FRESH_MS is shown again instead (a double press does not ask the forge twice). No timer calls this: the forge is read only on the button or this step.
+import { homeDir, readJson, threadsDir } from './state'
+import type { Host } from './state'
+import { askJob } from './bgjob'
+import { FRESH_MS, blockText, prLabelOf, prUrlOf, readSnap } from './prcheck'
+import type { PrSnap } from './prcheck'
+
+export type PrRow = { url: string; label: string; check?: { at: number; lines: string[]; ok: boolean; news?: string } }
+
+// the card's data of one thread: its PR link and its last snapshot. ONE file read (pr-check.json), only for a thread that has a PR; never a process, never the forge.
+export async function prRowOf(h: Host, thread: string, pr: unknown): Promise<PrRow | null> {
+  const url = prUrlOf(pr)
+  if (!url) return null
+  const snap: PrSnap | null = await readSnap(h, thread).catch(() => null)
+  return { url, label: prLabelOf(pr) || 'PR', ...(snap ? { check: { at: snap.at, lines: snap.lines, ok: snap.ok, ...(snap.news ? { news: snap.news } : {}) } } : {}) }
+}
+
+export async function prCheckStep(h: Host, root: string, thread: string): Promise<{ ok: boolean; text: string }> {
+  if (!/^t\d+$/.test(thread)) return { ok: false, text: 'pr-check: tN names a thread (t5)' }
+  const home = await homeDir(h)
+  const t = await readJson<{ pr?: unknown; state?: unknown } | null>(h, `${threadsDir(home)}/${thread}/thread.json`, null).catch(() => null)
+  if (!t) return { ok: false, text: `no thread ${thread}` }
+  if (!prUrlOf(t.pr)) return { ok: false, text: `${thread} has no PR to check (a PR is recorded when you pass pr to new, or when the thread's push opens one)` }
+  const now = Number(await h.clock.now())
+  const snap = await readSnap(h, thread)
+  // ONE block of at most 10 lines: the status of this step rides on its first line (the age line)
+  const withNote = (s: PrSnap, note: string): string => {
+    const [age, ...rest] = blockText(s, now).split('\n')
+    return [`${age} (${note})`, ...rest].join('\n')
+  }
+  if (snap && now - snap.at >= 0 && now - snap.at < FRESH_MS) return { ok: true, text: withNote(snap, 'the forge was not asked again') }
+  const job = await askJob(h, { root, version: '', kind: 'prcheck', args: { thread }, key: thread, reuse: false, eta: 'a few seconds' })
+  const note = job.started ? `started ${job.id}: new check, ask pr-check ${thread} again in a minute` : job.text.split('\n')[0]!.slice(0, 120)
+  return { ok: true, text: snap ? withNote(snap, note) : `no check yet: ${note}` }
+}

@@ -72,5 +72,6 @@ with the token in the header, read from an environment variable and never printe
   with `select`; GitHub `{host: "github", path: "repos/<owner>/<repo>/pulls/<n>/comments"}`; no token in a shell.
 - **update status** (thread only): `lean_report` with the action kind `ado-pr-update` (`status` abandoned|active, or `draft`); never by shell (1.0.34: `az repos pr update` and `gh pr close` are refused like every forge write); completing is the user's. github: the user does it.
 - **queue a pipeline run** (thread only): `lean_report` with the action kind `ado-pipeline-run` (`gh-workflow-run` on GitHub), then `lean_run` `ci` with `id` = the run id of the result; never `az pipelines run` / `gh workflow run` (refused like every forge write).
+- **check a thread's PR** (desk: `lean_thread` `pr-check` with `tN`; the card's **Check PR** button is the same): the last snapshot (comments, failed pipeline jobs, conflicts, state; 10 lines) and a read-only job for the next; never by timer.
 - Merging, completing, closing and deleting remote branches are the user's call. thread: ask first with `lean_ask`; desk: ask with AskUserQuestion,
   then `send` the decision to the thread.

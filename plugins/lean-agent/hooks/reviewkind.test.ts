@@ -51,7 +51,7 @@ test('new with review: the brief comes from the template and names the skill; ha
   let seen: any
   const create = async (x: any) => { seen = x; return { ok: true, text: 't4 started', data: { id: 't4' } } }
   const r = await newOrReview(h.host, '/root', { action: 'new', project: 'app', model: 'haiku', text: 'be quick', review: { pr: 12, base: 'main' } }, create)
-  expect(seen).toMatchObject({ model: 'sonnet', effort: 'high', title: 'Review PR #12', project: 'app' })
+  expect(seen).toMatchObject({ model: 'sonnet', effort: 'medium', title: 'Review PR #12', project: 'app' }) // 1.0.48: the thread only coordinates (reviewthreadeffort.test.ts)
   expect(seen.text).toContain('Review PR #12 of app via lean-agent:review (12 and base "main")')
   expect(seen.text).toContain('From the user: be quick')
   expect(r.text).toContain('haiku was raised to sonnet')

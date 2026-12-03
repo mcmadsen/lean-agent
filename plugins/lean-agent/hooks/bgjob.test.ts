@@ -208,7 +208,7 @@ test('every job kind runs its work and returns a headline and a text (prune, cle
   }
   expect(out[5]).toContain('live threads')
   expect(out[1]).toContain('cleanup')
-  expect(Object.keys(WORK).sort()).toEqual(['budget', 'check', 'cleanup', 'export', 'fix', 'index', 'prune', 'selftest', 'worktrees'])
+  expect(Object.keys(WORK).sort()).toEqual(['budget', 'check', 'cleanup', 'export', 'fix', 'index', 'prcheck', 'prune', 'selftest', 'worktrees'])
   // 1.0.43: the doctor's check and fix are jobs: the rows are in the result and in the pane's file (doctorsnap.ts)
   const c = await WORK.check!(h.host, ctx, { root: '/plug', version: '1.0.43', session: { version: '1.0.43' } })
   expect([typeof c.headline, Array.isArray(c.rows), typeof c.text]).toEqual(['string', true, 'string'])

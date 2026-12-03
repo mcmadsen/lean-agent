@@ -18,6 +18,7 @@ import type { SessionFacts } from './doctor'
 import { mcpOf, notesOf, problemsOf, setupFix, setupText } from './setup'
 import { writeDoctorRows } from './doctorsnap'
 import { refreshSummary } from './budgetsummary'
+import { runPrCheck } from './prcheck'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
 
 export type WorkCtx = { progress: (done: number, total: number, label?: string) => Promise<void>; partial: (line: string) => Promise<void> }
@@ -141,4 +142,14 @@ export const budgetWork: Work = async (h, ctx, args) => {
   return { headline: text.split('\n')[0]?.slice(0, 120) ?? 'usage summary', text }
 }
 
-export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork }
+// 1.0.48 (pr-check-from-overview): the READ-ONLY check of a thread's PR (prcheck.ts): the forge reads and the snapshot write happen here, never in the desk. Started by the card's
+// button or `lean_thread pr-check tN`, never by a timer.
+export const prcheckWork: Work = async (h, ctx, args) => {
+  const thread = String(args.thread ?? '')
+  await ctx.progress(0, 1, 'reading the PR')
+  const r = await runPrCheck(h, thread)
+  const head = r.snap?.lines[0] ?? r.text.split('\n')[0] ?? 'PR check finished'
+  return { headline: `${thread}: ${head}`.slice(0, 160), text: r.text, ok: r.ok, notices: [`${thread} PR check: ${head}`.slice(0, 200)] }
+}
+
+export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork }

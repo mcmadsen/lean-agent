@@ -41,6 +41,9 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
 - An analysis is reused for 5 minutes, but not after a prune or a cleanup pass finished: what it listed may be gone.
 - Until the live-thread index is built (the first minute after an update, or when its job cannot run), the desk's timers walk the 150 newest thread folders: never nothing, never every folder.
 
+- 1.0.48: `prcheck` is a job kind too (the card's **Check PR** button and `lean_thread pr-check tN`; [pane.md](pane.md#the-pr-on-a-card-and-check-pr-1048)). It is started only by that button or step, never by a timer, and it only
+  reads the forge (GET) and writes `threads/<tN>/pr-check.json`.
+
 ## Run one by hand
 
 ```sh

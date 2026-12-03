@@ -24,6 +24,7 @@ import { scriptTool } from './scripts'
 import { hostOf } from './host'
 import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
+import { snapAge } from './prcheck'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
 import { afterStart } from './afterstart'
@@ -293,7 +294,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($: any, e: any, next: any) => hooked('ui.render', $, e, async () => {
     if (!mayRender(e)) return next(e) // a warm-up session has no surface: no tree (rendersurface.ts)
-    const { Box, Text, Button, Progress } = $.ui.resolve(e)
+    const { Box, Text, Button, Progress, Link } = $.ui.resolve(e)
     // every block of the pane is a card (1.0.33): the same border and padding; `color` is the amber / red border, `dim` the quiet one (the default without a color)
     const cardProps = (o: { color?: string; dim?: boolean } = {}) => ({ flexDirection: 'column' as const, borderStyle: 'round' as const, borderColor: o.color, borderDimColor: o.dim ?? !o.color, paddingX: 1 })
     const card = (key: string, children: any, o: { color?: string; dim?: boolean } = {}) => (
@@ -524,7 +525,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    const thread = (action: 'resume' | 'start', tN: string) => act(`${action} ${tN}`, () => leanThread(host, $.plugin.root, { action, tN }))
+    const thread = (action: 'resume' | 'start' | 'pr-check', tN: string) => act(`${action} ${tN}`, () => leanThread(host, $.plugin.root, { action, tN }))
 
     // ---- view state: folded sections, expanded rows, a pending confirm (kept in $.state, see panestate.ts) ----
     const ui = await readUi($)
@@ -1024,6 +1025,25 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           </Box>
         )
       }
+    // 1.0.48 (pr-check-from-overview): the thread's PR as a link, "Check PR" (the read-only check is a job: prcheckstep.ts) and the last snapshot with its age. Reads nothing: the view holds it.
+    const prCard = (p: NonNullable<ThreadRow['pr']>, id: string) => (
+      <Box key={`pr-${id}`} flexDirection="column">
+        <Box flexWrap="wrap" columnGap={1}>
+          <Text key={`pr-link-${id}`}>
+            <Link href={p.url}>{p.label}</Link>
+          </Text>
+          <Text dimColor>{p.check ? snapAge(p.check.at, now2) : 'not checked yet'}</Text>
+          <Button key={`pr-check-${id}`} label="Check PR" onPress={thread('pr-check', id)} />
+        </Box>
+        {p.check
+          ? p.check.lines.map((l, i) => (
+              <Text key={`pr-line-${id}-${i}`} wrap="wrap" color={i === 0 && (p.check!.news || !p.check!.ok) ? 'warning' : undefined} dimColor={!(i === 0 && (p.check!.news || !p.check!.ok))}>
+                {l}
+              </Text>
+            ))
+          : null}
+      </Box>
+    )
     const threadRow = (t: ThreadRow) => {
       const sc = stateOf(t)
       const myNeeds = needs.filter(n => n.thread === t.id)
@@ -1093,6 +1113,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           {t.pending && myNeeds.length === 0 ? <Text color="warning" wrap="wrap">{t.pending}</Text> : null}
           {t.pausedUntil ? <Text color="warning">{`paused until ${fmtUntil(t.pausedUntil, now2)}`}</Text> : null}
           {goal ? <Text dimColor wrap="wrap">{`goal (${goal.tone}): ${short(goal.text, 160)}`}</Text> : null}
+          {t.pr ? prCard(t.pr, t.id) : null}
           <Text dimColor wrap="wrap">
             {short(t.lastReport, 200) || 'no report yet'}
           </Text>
