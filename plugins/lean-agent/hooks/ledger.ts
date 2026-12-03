@@ -133,6 +133,11 @@ export async function fileSize(h: Host, path: string): Promise<number | null> {
 }
 // the text of `path` from byte `offset` (a whole read at 0, else `tail -c +N`: a big ledger is never read again from the top)
 export async function readFrom(h: Host, path: string, offset: number): Promise<string> {
+  if ((h as any).renderOnly === true) { // the render's own host: no process, a bounded read (a bigger ledger is the tick's)
+    const size = await fileSize(h, path)
+    if (size === null || size > RENDER_READ_MAX) throw new Error(`${path} is too big for the pane's render`)
+    return dec.decode(enc.encode(String((await h.fs.read(path)) ?? '')).subarray(Math.max(0, offset)))
+  }
   if (offset <= 0) {
     // `$.fs.read` rejects a file over 4 MiB (a 27 MB ledger): the whole text then comes from `tail -c +1`, never as an empty string
     try {
@@ -175,7 +180,30 @@ const prune = (ro: Rollup, now: number) => {
 
 // Bring the rollup up to date with every ledger file: only bytes past each file's offset are read. A file shorter than its
 // offset (truncated by hand) or a damaged rollup starts the whole fold again. Returns the rollup (also written when it changed).
+// 1.0.48 (docs/timers.md "The render path"): the pane's view build is `renderOnly` (renderhost.ts): it never folds the ledger and never reads a tail of it by process (the field's
+// `tail -c +N` of 0.2 to 0.4 s per render, the ledger grows with every request of every session). What it reads is the SNAPSHOT of the last full read (the 15 s toast tick, a tool call,
+// a job: warmUsage in stats.ts), in memory; with none yet, the rollup.json file as it is, and no rows. A ledger of at most RENDER_READ_MAX bytes is still read whole by fs.read (one read).
+export const RENDER_READ_MAX = 1_000_000
+const snaps = new Map<string, unknown>()
+export const snapGet = <T>(h: Host, key: string): T | undefined => ((h as any).renderOnly === true ? (snaps.get(key) as T | undefined) : undefined)
+export const snapPut = (key: string, v: unknown): void => {
+  if (snaps.size >= 64) snaps.delete(snaps.keys().next().value as string) // (a bounded set: one key per window start / thread creation)
+  snaps.set(key, v)
+}
+export const resetSnaps = (): void => snaps.clear()
 export async function syncRollup(h: Host, now?: number): Promise<Rollup> {
+  const home = await homeDir(h)
+  if ((h as any).renderOnly === true) {
+    const have = snaps.get(`rollup|${home}`) as Rollup | undefined
+    if (have) return have
+    const stored = await readJson<unknown>(h, rollupFile(home), null)
+    return valid(stored) ? stored : emptyRollup()
+  }
+  const ro = await foldRollup(h, now)
+  snaps.set(`rollup|${home}`, ro)
+  return ro
+}
+async function foldRollup(h: Host, now?: number): Promise<Rollup> {
   const home = await homeDir(h)
   const t = now ?? (await h.clock.now())
   const stored = await readJson<unknown>(h, rollupFile(home), null)

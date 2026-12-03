@@ -45,11 +45,31 @@ export const noteOps = (label: string, n: number): void => {
 export const opsByStep = (): [string, number][] => [...stepOps].sort((a, b) => b[1] - a[1])
 export const resetPhases = (): void => {
   ring.length = 0
+  renders.length = 0
   ops = 0
   stepOps.clear()
 }
+// 1.0.48: the pane's own build of the view leaves ONE label for the whole call, with its counters ("render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s)"): the file operations and the
+// time of every named step were counted by renderhost.ts as the step ran (a counter and a timestamp, no file work), so a slow ui.render says WHICH step was slow, not only "N file ops".
+const renders: { label: string; start: number; end: number }[] = []
+export function noteRender(label: string, start: number, end = Date.now()): void {
+  renders.push({ label: label.slice(0, 110), start, end })
+  if (renders.length > 8) renders.shift()
+}
+const renderLabel = (from: number, to: number): string => {
+  for (let i = renders.length - 1; i >= 0; i--) if (renders[i]!.end >= from && renders[i]!.start <= to) return renders[i]!.label
+  return ''
+}
 // "process claude agents 2.1 s, 2000 file ops": the longest entry that overlaps [from, to], and the file operations since `fs0`; '' when nothing stands out
-export function phaseOf(from: number, to: number, fs0: number, fs1 = ops): string {
+export function phaseOf(from: number, to: number, fs0: number, fs1 = ops, event = ''): string {
+  if (event === 'ui.render') {
+    const r = renderLabel(from, to)
+    const n = fs1 - fs0
+    // the view's own label covers the build; what ran outside it (the cards, a process, another handler's file work meanwhile) is named: "render rest: 12 file ops"
+    const rest = r ? Math.max(0, n - Number(/: (\d+) file ops/.exec(r)?.[1] ?? 0)) : n
+    const own = phaseOf(from, to, fs0, fs1)
+    return [r || (n >= 100 ? `render view: ${n} file ops` : ''), rest >= 20 && r ? `rest: ${rest} file ops` : '', /^process /.test(own) ? own.replace(/, \d+ file ops$/, '') : ''].filter(Boolean).join(', ').slice(0, 140)
+  }
   let best: Entry | null = null
   let bestMs = 0
   for (const e of ring) {

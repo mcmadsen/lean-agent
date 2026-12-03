@@ -6,6 +6,7 @@ import { fakeHost } from './fake'
 import { PERM_COMMAND_CHARS, PERM_WAIT_MAX_MS, classesOf, clearPermission, commandOf, notePermission, permFile, permissionText, readPermission, resetPermWait } from './permwait'
 import { notifyTick } from './notify'
 import { resetViewCache } from './view'
+import { agentsSnapshot } from './agentsnap' // (the sweep / tick refresh of the sessions snapshot: the render only reads it, 1.0.48)
 
 const H = '/h'
 const L = `${H}/.lean-agent`
@@ -79,7 +80,7 @@ test('the desk: a thread that waits on a prompt shows the command on its card an
   h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 0, stdout: JSON.stringify(agents) } : { exitCode: 0, stdout: '' })
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'synthetic t1', project: 'proj', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0 }))
   const toasts: string[] = []
-  const tick = async () => { resetViewCache(); return notifyTick(h.host, t => toasts.push(t)) }
+  const tick = async () => { resetViewCache(); await agentsSnapshot(h.host); return notifyTick(h.host, t => toasts.push(t)) }
   const row = (waiting: boolean) => ({ sessionId: SID, name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1, ...(waiting ? { waitingFor: 'permission prompt' } : {}) })
   await tick() // first pass
   agents.push(row(false))

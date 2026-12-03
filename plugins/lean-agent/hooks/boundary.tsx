@@ -62,7 +62,7 @@ async function noteSlow(env: BoundaryEnv, $: any, event: string, ms: number, e: 
   const tool = own ? String(e.tool).replace('mcp__lean-agent__', '') : ''
   if (WAITING_TOOLS.includes(tool)) return // a waiting tool (lean_run: a test run, a CI check): the desk's loop is free while it waits, its time is the work's: not a slow record
   const what = whatOf(event, tool, e, name)
-  const phase = mark ? phaseOf(mark.w0, mark.w1 ?? Date.now(), mark.fs0, mark.fs1) : ''
+  const phase = mark ? phaseOf(mark.w0, mark.w1 ?? Date.now(), mark.fs0, mark.fs1, event) : ''
   const budget = budgetOf(event, tool)
   // a lean_* tool that runs a long job (a test run, a review, the doctor) is the tool's business, not a stuck hook: logged, not counted for MOD-SLOW
   await recordMod(hostOf($), { kind: 'slow', sid: env.sid(), event, what, ms, tool, version: env.version, ...(phase ? { phase } : {}), ...(budget ? { budget } : {}), countSlow: (!tool && !WAITS.test(event)) || (DESK_TOOLS.includes(tool) && ms >= VERY_SLOW_MS) }) // (a DESK tool call is counted for MOD-SLOW from 10 s: since 1.0.41 none runs a heavy step itself; a thread's lean_run may run long on purpose)

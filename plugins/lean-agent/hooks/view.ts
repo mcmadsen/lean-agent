@@ -23,6 +23,9 @@ import { deskText } from './formatusage'
 import { isRunning, isWorking, needsYou } from './threads'
 import { permissionText, readPermission } from './permwait'
 import { agentsSnapshot, resetSnapshotMemo } from './agentsnap'
+import { renderHost, resetRenderMemo, tallied, tallyLabel } from './renderhost'
+import type { RenderTally } from './renderhost'
+import { noteRender } from './slowphase'
 import { ENDED_AT_ONCE, endedAtOnce, isStuck, lastActivity, readWaiting, requestsOf, staleWorking, stallConfig, stallFor, stuckAdvice, threadsConfig, truthOf } from './threadstate'
 import type { Word } from './threadstate'
 import { endDue, idleNoReportMs, noReportChip } from './endnudge'
@@ -186,10 +189,16 @@ export const resetViewCache = () => {
   resetSnapshotMemo() // (a pressed button: the next view asks for a fresh listing; it never waits for it)
   budgetCache = null
   viewCache = null
+  closedMemo.clear()
+  resetRenderMemo()
 }
+// 1.0.48: a CLOSED thread's thread.json and notes.md, kept between builds for CLOSED_TTL (the newest 40 closed rows cost 80 reads per build); a press drops them (resetViewCache)
+const CLOSED_TTL = 20_000 // (a thread reopened by a tool shows as closed for at most this long on a timer refresh)
+const closedMemo = new Map<string, { at: number; t: Thread; notes: string }>()
 // The view the pane's refresh (every 5 s) and the 15 s toast tick share: built at most every VIEW_TTL, not once per ask. A pressed button drops it (resetViewCache).
 export const VIEW_TTL = 8_000
 let viewFlight: Promise<View> | null = null
+let flightReuse = false
 // `fresh`: build it now (a mount, a button press, a resize: the user asked); the pane's 5 s timer refresh and the toast tick take the cached one. Either way the result is kept.
 // 1.0.43: a view built by a timer's refresh (not a mount, a press or a resize) never WAITS for the rebuild: the cold build is about 490 engine calls (1.5 s at 3 ms each: the render's budget is 50 ms),
 // so a view up to STALE_VIEW_MS old is shown at once and the rebuild runs on in the background (the 5 s refresh shows it); only a mount, a press, a resize or no view at all waits for one.
@@ -199,7 +208,11 @@ export async function loadViewCached(h: Host, fresh = false): Promise<View> {
   const have = viewCache && now >= viewCache.at ? now - viewCache.at : Infinity
   if (!fresh && have < VIEW_TTL) return viewCache!.view
   const build = (): Promise<View> => {
-    if (!viewFlight) viewFlight = loadView(h).then(view => ((viewCache = { at: now, view }), view)).finally(() => { viewFlight = null })
+    if (viewFlight && fresh && flightReuse) viewFlight = null // (a press or a mount does not join a timer build that reuses kept files)
+    if (!viewFlight) {
+      flightReuse = !fresh
+      const mine: Promise<View> = (viewFlight = loadView(h, { snapshot: true, reuse: !fresh }).then(view => ((viewCache = { at: now, view }), view)).finally(() => { if (viewFlight === mine) viewFlight = null }))
+    }
     return viewFlight
   }
   if (!fresh && have < STALE_VIEW_MS) {
@@ -230,11 +243,16 @@ let approvalsLogged = '' // the last failure of the approvals count that went to
 export const resetApprovalsLog = (): void => {
   approvalsLogged = ''
 }
-export async function loadView(h: Host): Promise<View> {
+// `snapshot` (the pane's render and the toast tick, through loadViewCached): the usage ledger is read from memory only (ledger.ts snapshot), no process, every file at most once (renderhost.ts)
+// `reuse` (only the 5 s timer's refresh): the closed rows and the slow files of a live card kept up to a minute / 30 s are not read again (renderhost.ts SLOW_TTL, CLOSED_TTL)
+export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolean } = {}): Promise<View> {
+  const tally: RenderTally = { ops: 0, hits: 0, steps: [] }
+  const h = renderHost(h0, tally, o.snapshot === true, o.reuse === true)
+  const t0 = Date.now()
   const v: View = { window: '', scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, projects: [], goals: [], answers: [], inbox: [], archived: 0, needs: [], openQuestions: [], unread: 0, total: 0, threads: [], closed: [], budget: 'n/a', spend: null, desk: { context: 0, limit: 0, model: '', effort: '', note: '' }, errors: [], dismissed: [], notices: [], dismissedNotices: [], modelRequests: [] }
   const guard = async (what: string, f: () => Promise<void>) => {
     try {
-      await f()
+      await tallied(tally, what, f)
     } catch (e) {
       v.errors.push(`${what}: ${String((e as Error)?.message ?? e).slice(0, 160)}`)
     }
@@ -272,7 +290,10 @@ export async function loadView(h: Host): Promise<View> {
   let agentsOk = true
   await guard('agents', async () => {
     // 1.0.43: the snapshot a detached refresh keeps (agentsnap.ts), never a `claude agents` of the render's own (2 to 4 s in the field, every 30 to 60 s while the pane was open)
-    const snap = await agentsSnapshot(h)
+    // the render reads the snapshot; the 10 s delivery sweep and the 15 s tick keep it fresh. Only when there is NO usable listing (none yet, older than a minute, failed) the render asks once
+    // for a refresh: ONE detached low-priority sh that returns at once (the recovery case; a desk with a snapshot never spawns from here)
+    let snap = await agentsSnapshot(h, o.snapshot !== true)
+    if (!snap.rows && o.snapshot === true) snap = await agentsSnapshot(h, true)
     if (!snap.rows) {
       agentsOk = false
       throw new Error(snap.state === 'failed' ? `claude agents exited ${snap.exit}` : snap.state === 'none' ? 'the sessions listing is being read (refresh started)' : 'the sessions listing is older than a minute')
@@ -309,10 +330,16 @@ export async function loadView(h: Host): Promise<View> {
     // the live threads, the newest closed ones and the closed ones with an unread message (threadidx.ts): never every folder, and never a read of a closed thread the list does not show
     const ents = await viewNames(h, home, unreadFrom)
     for (const e of ents.filter(x => ID.test(x.name)).sort((a, b) => Number(b.name.slice(1)) - Number(a.name.slice(1)))) {
-      const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)
+      const kept = closedMemo.get(e.name)
+      const fresh = o.reuse === true && kept && now >= kept.at && now - kept.at < CLOSED_TTL ? kept : null
+      const t = fresh ? fresh.t : await readJson<Thread | null>(h, `${threadsDir(home)}/${e.name}/thread.json`, null)
       if (!t) continue
-      const notes = (await h.fs.read(`${threadsDir(home)}/${e.name}/notes.md`).catch(() => '')) as string
+      const notes = fresh ? fresh.notes : ((await h.fs.read(`${threadsDir(home)}/${e.name}/notes.md`).catch(() => '')) as string)
       if (t.state === 'closed') {
+        if (!fresh && o.snapshot === true) {
+          if (closedMemo.size > 300) closedMemo.clear()
+          closedMemo.set(e.name, { at: now, t, notes: typeof notes === 'string' ? notes : '' })
+        }
         // a closed thread is a row of the pane's list (1.0.32): the newest CLOSED_MAX, and always one that still has an unread message (nothing unread is lost)
         if (v.closed.length < CLOSED_MAX || unreadFrom.has(t.id)) v.closed.push({ id: t.id, title: t.title, last: lastLine(typeof notes === 'string' ? notes : '') || owner.get(t.id) || '', activity: Math.max(Number(t.closedAt) || 0, lastRec.get(t.id)?.ts ?? 0, Number(t.lastWake) || 0, Number(t.created) || 0), cost: v.spend?.byThread[t.id] ?? 0, ...(t.model ? { model: t.model } : {}), ...(t.effort ? { effort: t.effort } : {}) })
         continue
@@ -530,6 +557,7 @@ export async function loadView(h: Host): Promise<View> {
   v.dismissed = all.filter(n => n.dk && gone.has(dkey(n.dk)))
   v.notices = allNotices.filter(n => !gone.has(dkey(n.dk)))
   v.dismissedNotices = allNotices.filter(n => gone.has(dkey(n.dk)))
+  noteRender(tallyLabel('render view', tally, Date.now() - t0), t0, Date.now()) // (the slow log names the whole build: "render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s)")
   return v
 }
 

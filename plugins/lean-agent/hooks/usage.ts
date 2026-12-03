@@ -6,7 +6,7 @@
 // ALL TIME (since config budget.since, default the first usage the mod has; `lean_config set budget.since today` starts again). No USD in here.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
-import { KINDS, LEDGER, dayOf, fileSize, kindOf, ledgerFiles, normalizeRow, readFrom, syncRollup } from './ledger'
+import { KINDS, LEDGER, dayOf, fileSize, kindOf, ledgerFiles, normalizeRow, readFrom, snapGet, snapPut, syncRollup } from './ledger'
 import type { Agg, Kind, Norm } from './ledger'
 import { cfgNum, cfgRaw } from './budgetcfg'
 
@@ -105,6 +105,19 @@ export const rowsSince = async (h: Host, since: number): Promise<Norm[]> => (awa
 // reached: the read got back past `since` (an older row was seen, or every file was read whole), so no row at or after it is missing
 export async function rowsSinceX(h: Host, since: number): Promise<{ rows: Norm[]; reached: boolean }> {
   const home = await homeDir(h)
+  const key = `rows|${home}|${since}`
+  // the pane's render reads the last full read from memory (ledger.ts snapshot); the tick refreshes it. A window that rolled or a thread created since the tick (another key) shows the newest
+  // snapshot of the desk until the next tick, never an empty one
+  const have = snapGet<{ rows: Norm[]; reached: boolean }>(h, key) ?? snapGet<{ rows: Norm[]; reached: boolean }>(h, `rows|${home}|latest`)
+  if (have) return have
+  const got = await rowsSinceRead(h, home, since)
+  if ((h as any).renderOnly !== true && got.rows.length <= 200_000) {
+    snapPut(key, got)
+    snapPut(`rows|${home}|latest`, got)
+  }
+  return got
+}
+async function rowsSinceRead(h: Host, home: string, since: number): Promise<{ rows: Norm[]; reached: boolean }> {
   const names = await ledgerFiles(h, home)
   const order = [LEDGER, ...names.filter(n => n !== LEDGER && !/^ledger-legacy/.test(n)).reverse()].slice(0, MAX_FILES)
   const out: Norm[] = []

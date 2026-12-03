@@ -33,6 +33,8 @@ import { kTokens, recentUser, restartingNow, sessionId, userRestartDesk } from '
 import { restartWaitMs } from './deskauto'
 import { openNewThread, openThreadPane } from './panelinks'
 import { notifyTick } from './notify'
+import { agentsSnapshot } from './agentsnap'
+import { warmUsage } from './stats'
 // grantModelApproval is called from here and from nowhere else: only the user's press in this pane approves an expensive model (expensive.ts)
 import { denyRequest, grantModelApproval, removeRequest } from './expensive'
 import type { ModelRequest } from './expensive'
@@ -1543,7 +1545,13 @@ export async function paneRole($: any, role: { kind: string; id?: string }): Pro
     })
     cancels.push(() => t.cancel())
     // toasts for what needs the user and for done reports (notify.ts, no model); the first pass only records what is already there
-    const tick = () => notifyTick(hostOf($), (text: string) => $.ui.toast(text)).then(() => undefined, () => undefined)
+    // 1.0.48: the reads the pane's render no longer does (the usage ledger, the sessions snapshot refresh) are this tick's: the render shows them from memory (docs/timers.md "The render path")
+    const tick = async () => {
+      const host = hostOf($)
+      await warmUsage(host)
+      await agentsSnapshot(host).catch(() => undefined)
+      await notifyTick(host, (text: string) => $.ui.toast(text)).then(() => undefined, () => undefined)
+    }
     afterStart('toast baseline', tick) // (1.0.43: queued, run after the start hook answered: a cold view of 75 threads was 216 file reads inside the 300 ms budget)
     const n = $.clock.every(15_000, tick)
     cancels.push(() => n.cancel())
