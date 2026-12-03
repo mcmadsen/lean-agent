@@ -2,11 +2,10 @@
 // The text is BUILT BY THE MOD, never by a model turn: a pure function of the SAME view model the pane reads (view.ts loadViewCached) plus the two things the pane reads beside it
 // (the doctor rows, the recent-threads table of desktable.ts). A field the pane gets later is one more cell here (THREAD_COLS, the row lists below), not a second data path.
 // One table per section, in the pane's order, under a one-line heading; an empty section says "nothing". No prose.
-import { stateOf } from './view'
+import { OVER_PCT, stateOf } from './view'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
-import { headerText } from './formatusage'
-import { fmtTokens } from './formatusage'
-import { approvalsShown } from './panehealth'
+import { fmtTokens, headerText } from './formatusage'
+import { approvalsShown, staleAreasLine } from './panehealth'
 import { itemsOf, sortItems, ageText, modelChip, DEFAULT_DIR } from './panelist'
 import type { SortDir, SortKey } from './panelist'
 import { paneLine } from './selfedit'
@@ -72,11 +71,18 @@ function healthRows(v: View, doctor: OverviewIn['doctor']): string[][] {
   if (v.deskModel && !v.deskModelRed) rows.push(['desk model', v.deskModel])
   const withCard = new Set(v.threads.map(t => t.id))
   for (const n of v.needs.filter(x => !x.thread || !withCard.has(x.thread))) rows.push([n.kind, n.text])
+  const d = v.desk
+  if (d.limit > 0 && d.context > 0 && Math.round((d.context / d.limit) * 100) >= OVER_PCT) rows.push([d.restarting ? 'info' : 'fix', d.restarting ? `restarting the desk (context ${fmtTokens(d.context)} of ${fmtTokens(d.limit)}): a new session opens by itself` : `desk context ${fmtTokens(d.context)} of ${fmtTokens(d.limit)}: press Restart desk when it suits you`])
+  const carded = new Set([...v.threads, ...v.closed].map(t => t.id))
+  for (const g of v.inbox.filter(x => !carded.has(x.from) && x.unread.length > 0)) rows.push(['fix', `${g.from}: ${g.unread.length} unread message(s) (the pane's Health card shows them)`]) // senders without a thread card
   for (const m of doctor?.problems ?? []) rows.push(['fix', m])
   for (const m of doctor?.notes ?? []) rows.push(['fix', m])
   for (const n of v.notices.filter(x => x.info && /^wipr/.test(x.key))) rows.push(['info', n.text])
   for (const m of doctor?.info ?? []) rows.push(['info', m])
   if (v.deskModelStatus && !v.deskModel) rows.push(['info', v.deskModelStatus])
+  const stale = staleAreasLine(v.projects)
+  if (stale) rows.push(['info', stale])
+  if (!doctor) rows.push(['info', 'no setup check has run yet (the pane shows its findings after the first one); mcp findings are shown by the pane only'])
   if (v.archived) rows.push(['info', `${v.archived} read message(s) older than 7 days are archived`])
   return rows
 }

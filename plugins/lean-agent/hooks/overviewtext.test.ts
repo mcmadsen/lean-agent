@@ -56,12 +56,25 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
 })
 
 test('an empty view renders "nothing" in every section and nothing else but the headings', () => {
-  const text = overviewText({ view: empty(), now: NOW })
+  const text = overviewText({ view: empty(), now: NOW, doctor: { problems: [], notes: [], info: [] } })
   const lines = text.split('\n').filter(Boolean)
   expect(lines.filter(l => l === 'nothing').length).toBe(SECTION_IDS.length)
   expect(lines.filter(l => l.startsWith('### ')).length).toBe(SECTION_IDS.length)
   expect(lines.length).toBe(1 + SECTION_IDS.length * 2) // the header, then a heading and "nothing" per section
   expect(text).not.toContain('|')
+})
+
+test('the Health rows beside the cards: an unread message of a sender without a card, the desk over its context, stale rule areas, and "no check yet" is said, not shown as all clear', () => {
+  const v = canned()
+  v.desk = { context: 190_000, limit: 200_000, model: 'sonnet', effort: '', note: '' }
+  v.projects = [{ stale: 2 } as any]
+  v.inbox = [{ from: 'desk', title: '', unread: [{ n: 1, unread: true, rec: {} as any }], read: [], newest: 1 }]
+  const text = overviewText({ view: v, now: NOW })
+  expect(text).toContain('| fix | desk: 1 unread message(s)')
+  expect(text).toContain('| fix | desk context 190k of 200k: press Restart desk')
+  expect(text).toContain('stale rule areas')
+  expect(text).toContain('no setup check has run yet')
+  expect(overviewText({ view: v, now: NOW, doctor: { problems: [], notes: [], info: [] } })).not.toContain('no setup check has run yet')
 })
 
 test('a pipe or a newline in a cell never breaks the table, and the text stays under the tool result cap (40 live + 40 closed threads, long reports)', () => {
