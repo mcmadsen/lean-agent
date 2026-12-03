@@ -52,7 +52,7 @@ thread, a ready report, a model or write request, a script) has a two-press **Di
 the message of a pane action) a one-press one: it is logged in the history (who, when, what), hides that item until a newer one of its kind arrives (a
 newer question, prompt wait, blocked report; the next threshold or day; changed text), never answers a question, and the record stays. "Needs you (N)" and
 `lean_thread list` leave dismissed items out; "N dismissed" has a **show** toggle. `lean_thread dismiss tN`, `dismiss tN kind:<kind>` or `dismiss notice <id|all>` does the same on your word. `/lean-agent:list` lists threads
-(`/lean-agent:threads` is the old name). When you ask the desk for something a direct command does, it adds one line "Tip: do this directly
+(`/lean-agent:threads` is the old name). `/lean-agent:overview` prints what the pane shows (usage, health, standing approvals, sessions, closed threads, recent deliveries) as one markdown table per section, built by the mod from the pane's own cached view (`lean_thread overview`, `hooks/overviewtext.ts`), never by a model turn. When you ask the desk for something a direct command does, it adds one line "Tip: do this directly
 with /lean-agent:review <pr>" (once per command per day, quiet for a week after you used the command; `config.json` `"tips": false` turns it off).
 
 ## The pane (1.0.30)

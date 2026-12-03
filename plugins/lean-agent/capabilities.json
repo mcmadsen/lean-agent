@@ -940,6 +940,23 @@
       ]
     },
     {
+      "id": "overview-command",
+      "title": "The user can list what the pane displays as plain tables in chat, built by script from the pane's own view",
+      "area": "desk",
+      "why": "/lean-agent:list shows only id, title, state; the pane shows much more (usage, health, standing approvals, sessions, recent deliveries) and a model turn must never compose that from memory.",
+      "owner": ["hooks/overviewtext.ts", "hooks/threads.ts", "hooks/register.tsx", "hooks/desknever.ts", "commands/overview.md"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "overviewtext.test.ts", "name": "a canned view (3 live threads, one needing the user, 2 approvals, one closed, a budget) renders every section as a table" },
+        { "kind": "spec", "file": "overviewtext.test.ts", "name": "an empty view renders \"nothing\" in every section and nothing else but the headings" },
+        { "kind": "spec", "file": "overviewtext.test.ts", "name": "a pipe or a newline in a cell never breaks the table, and the text stays under the tool result cap (40 live + 40 closed threads, long reports)" },
+        { "kind": "spec", "file": "overviewtext.test.ts", "name": "every card the pane draws has a section in the text (a pane card without an entry in PANE_CARDS fails here)" },
+        { "kind": "spec", "file": "overviewtext.test.ts", "name": "lean_thread overview answers from the files: the sections of the pane, no model, and the list answer is unchanged" },
+        { "kind": "spec", "file": "desknever.test.ts", "name": "every desk tool action that can be heavy starts a job or answers at once, in a big desk" },
+        { "kind": "spec", "file": "toolbudget.test.ts", "name": "the desk registers at most 6k tokens of lean-agent tool schemas" }
+      ]
+    },
+    {
       "id": "thread-no-permission-prompt",
       "title": "A thread never sits on a permission prompt for a read-only command",
       "area": "thread",
