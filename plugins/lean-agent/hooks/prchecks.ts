@@ -122,7 +122,7 @@ export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
   let out: { title?: string; body?: string } = {}
   const origin = ((await git(h, a.dir, 'remote', 'get-url', a.remote)) ?? '').trim()
   if (origin && isAdoUrl(origin)) {
-    const r = await checkPrText(h, a.thread, { title: a.title, body: a.body })
+    const r = await checkPrText(h, a.thread, { title: a.title, body: a.body, dir: a.dir, remote: a.remote })
     if (r.findings.length) notes.push(findingsText(r.findings))
     if (r.title !== a.title || r.body !== a.body) out = { title: r.title, body: r.body }
   }
@@ -147,7 +147,7 @@ export async function runPrGuide(h: Host, thread: string, input: unknown, cwd: u
     lines.push(missing.length ? `lint: refused:\n- ${missing.join('\n- ')}` : 'lint: the title and the description follow the guidelines')
     const origin = ((await git(h, dir, 'remote', 'get-url', 'origin')) ?? '').trim()
     if (origin && isAdoUrl(origin)) {
-      const ado = await checkPrText(h, thread, text) // (adotext.ts: "#<id>" is a work item here, a PR is "!<id>"; mentions, hashes, emoji, HTML, 4000 characters)
+      const ado = await checkPrText(h, thread, { ...text, dir }) // (adotext.ts: "#<id>" is a work item here, a PR is "!<id>"; mentions, hashes, emoji, HTML, 4000 characters)
       if (ado.findings.length) lines.push(findingsText(ado.findings))
     }
   }

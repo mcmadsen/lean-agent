@@ -97,7 +97,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-prs-owner-filter` | review-learn reads the owner's own PRs and says which filter it applied | must | 4 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 2 specs |
 
-#### pr (7)
+#### pr (8)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -108,6 +108,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `approvals-standing` | A standing approval covers one PR or work item and ends with it | must | 4 specs |
 | `review-vote-on-others-pr` | A review thread can request an approve vote on someone else's PR | must | 6 specs |
 | `pipeline-run-action` | A thread can queue a pipeline run through a typed desk action | should | 5 specs |
+| `ado-commit-links` | A bare commit hash in Azure DevOps PR text becomes a link to the commit | must | 3 specs |
 
 #### deliver (4)
 
