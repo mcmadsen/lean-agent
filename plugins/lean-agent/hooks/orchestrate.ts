@@ -341,7 +341,7 @@ function agentCallDenial(c: OrchConfig, ctx: OCtx, e: Call): string | null {
   if (isSmall(ctx.agentType)) return 'a worker never spawns workers; answer `split: <rest>` and the thread starts the next step'
   const s = bare(typeof e.subagent_type === 'string' ? e.subagent_type : '')
   const p = String(e.prompt ?? e.description ?? '')
-  if ((s === 'worker-sonnet' || s === 'reader-sonnet') && !/^\s*why-sonnet:\s*\S/m.test(p)) return `haiku by default: add a prompt line \`why-sonnet: <reason>\` or use lean-agent:${s.replace('sonnet', 'haiku')}${ctx.haiku ? `; ${ctx.haiku}` : ''}`
+  if ((s === 'worker-sonnet' || s === 'reader-sonnet') && !/^\s*why-sonnet:\s*\S/m.test(p)) return `haiku by default: add a prompt line \`why-sonnet: <reason>\` (what haiku cannot do here, one sentence; the same call otherwise) or use lean-agent:${s.replace('sonnet', 'haiku')}${ctx.haiku ? `; ${ctx.haiku}` : ''}`
   if (!isSmall(s)) return null
   if (p.length > c.briefChars) return `one step per job: the brief is ${p.length} chars, at most ${c.briefChars} (workers.briefChars); split it, one job per step`
   if (c.requireJob && !jobOf(p)) return 'the first line of the brief names the job: `job: lookup|edit|run|check` (workers.requireJob)'

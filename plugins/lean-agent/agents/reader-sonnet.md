@@ -1,6 +1,6 @@
 ---
 name: reader-sonnet
-description: Read-only analysis that needs reasoning: explain a flow, compare two code paths, trace a bug without changing anything. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
+description: Read-only analysis that needs reasoning: explain a flow, compare two code paths, trace a bug. The prompt needs a line `why-sonnet: <reason>` or the call is refused; use reader-haiku first. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: sonnet
 effort: medium
 maxTurns: 12

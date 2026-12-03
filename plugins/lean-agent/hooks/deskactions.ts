@@ -714,10 +714,16 @@ async function markExit(h: Host, id: string, exit: RequestExit): Promise<ActionR
   await save(h, all.map(x => (x.id === id ? { ...x, exit } : x)))
   return { ...r, exit }
 }
-async function announceExit(h: Host, r: ActionRequest, tell?: Tell, toThread = true): Promise<void> {
+async function announceExit(h: Host, r: ActionRequest, tell?: Tell, toThread = true, successor?: string): Promise<void> {
   const e = r.exit!
   await logHistory(h, r.thread, { kind: 'action-exit', id: r.id, action: r.kind, exit: e.kind, reason: e.reason.slice(0, 200) })
   if (e.kind === 'executed') return
+  // 1.0.48: a request replaced by a later one of the same thread that WAS sent is the normal outcome, not an error: no red notice line, and the thread is not told to send it again
+  if (successor) {
+    await setNotice(h, `request-exit.${r.id}`, null)
+    if (toThread && tell) await tell(r.thread, `Your request ${r.id} was replaced by ${successor}, which was sent: nothing more to do for it.`).catch(() => undefined)
+    return
+  }
   const line = exitLine(r, e)
   await setNotice(h, `request-exit.${r.id}`, `${r.thread}: ${line}`)
   if (e.kind === 'failed' && (await failuresOf(h, r.thread, r.kind)).n >= FALLBACK_AFTER && (await fallbackOf(h, r).catch(() => null))) await setNotice(h, `request-fallback.${r.thread}.${r.kind}`, `${r.thread}: ${r.kind} failed twice. A command to run in your own shell is in the desk's action list (lean_thread action-list) and on the next request card of that kind`)
@@ -781,11 +787,18 @@ export async function withdrawAction(h: Host, id: string, reason: string, tell?:
     const now = await h.clock.now()
     const st = await stateOf(h, r, now)
     if (st !== 'pending' && st !== 'approved') return { ok: false as const, text: `request ${id} is ${stateWhy(r, st)}: nothing to withdraw` }
+    // the reason names a later request of this thread that was sent ("Superseded by a1-2 ..."): this one is replaced, not failed
+    let successor: string | undefined
+    const all = await rows(h)
+    for (const sid of new Set([...why.matchAll(/(?<![\w-])a\d{1,16}-\d{1,9}(?![\w-])/g)].map(x => x[0]))) {
+      const s = sid === id ? undefined : all.find(x => x.id === sid)
+      if (s && s.thread === r.thread && s.kind === r.kind && s.exit?.kind !== 'failed' && (await stateOf(h, s, now)) === 'used') successor = sid
+    }
     const m = await markExit(h, id, { kind: 'withdrawn', reason: why, ts: now })
-    return m ? { ok: true as const, r: m } : { ok: false as const, text: `request ${id} already left the list: nothing to withdraw` }
+    return m ? { ok: true as const, r: m, successor } : { ok: false as const, text: `request ${id} already left the list: nothing to withdraw` }
   })
   if (!res.ok) return res
-  await announceExit(h, res.r, tell)
+  await announceExit(h, res.r, tell, true, res.successor)
   return { ok: true, text: `withdrew ${id} (${res.r.kind}) unsent: ${why}; ${res.r.thread} was told` }
 }
 // the user's own typed words ("withdraw a1700000000000-1 ..."), from a recorded human prompt only: the named request that is still waiting is withdrawn, the words are the reason

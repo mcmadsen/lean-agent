@@ -22,7 +22,7 @@ import { readRegistry, staleEntriesCapped } from './worktreereg'
 import { ANALYSE_CAP, GIT_MS } from './heavy'
 import { configRow } from './configtool'
 import { messageRecs } from './msgstate'
-import { nameMatches, readProfile, serverOf } from './profile'
+import { isOwn, nameMatches, readProfile, serverOf } from './profile'
 import { connectorMode, connectorValue, requestedConnectors, threadConnectors } from './connectors'
 import { readConnectors } from './connectorrec'
 import { mcpScopeRows, scanMcp } from './mcpscope'
@@ -31,6 +31,8 @@ import type { DeskRec } from './delivery'
 import { leanThread } from './threads'
 import { threadTotals } from './usage'
 import { findTranscript } from './contextstat'
+import { readParts } from './ctxparts'
+import type { Parts } from './ctxparts'
 import { readPermission } from './permwait'
 
 export const RESULT_FILE = (home: string) => `${leanDir(home)}/selftest.json`
@@ -349,6 +351,20 @@ export async function probeCap(h: Host, home: string, connectors = false): Promi
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v
   return typeof n === 'number' && Number.isFinite(n) && n >= 1000 ? Math.floor(n) : connectors ? PROBE_MAX_TOKENS_CONNECTORS : PROBE_MAX_TOKENS
 }
+// 1.0.48: what part of a probe that went over the cap is lean-agent's and what is the user's environment. `p` is the thread's first request by part (ctxparts.ts); the probe's usage is about
+// proportional to that context (it is re-read by every request), so lean-agent's share is the tokens x (fixed context less the other MCP servers' tool lists) / fixed context.
+// env > 0 only when the share is within the cap, so the cap still catches lean-agent's own growth. null: no breakdown was recorded (the FAIL stands as before).
+export function costSplit(p: Parts | undefined, tokens: number, cap: number): { env: number; modShare: number; text: string } | null {
+  if (!p || !(p.fixed > 0) || !(tokens > 0)) return null
+  const by = Object.entries(p.mcpServers ?? {})
+  const others = by.filter(([n]) => !isOwn(n)) // (however the own server is spelled: plugin_lean-agent_lean-agent too)
+  const own = by.filter(([n]) => isOwn(n)).reduce((n, [, t]) => n + t, 0)
+  const env = others.reduce((n, [, t]) => n + t, 0)
+  const modShare = Math.round((tokens * Math.max(0, p.fixed - env)) / p.fixed)
+  const top = [...others.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, t]) => `server ${n} ${t}`), `CLAUDE.md and rules ${p.memory}`, `skills ${p.skills}`, `agents ${p.agents}`].join(', ')
+  const text = `its recorded first request held ${p.fixed} tokens: lean-agent's tool schemas ${own || 'not counted'}, other servers and connectors ${env}; biggest: ${top} (an estimate: usage is taken as proportional to that context)`
+  return { env: modShare <= cap ? env : 0, modShare, text }
+}
 // "connectors probed: acme-metrics" | "connectors probed: none" | "connectors probed: all threads (config threads.connectors on)"
 export const probedText = (p: Pick<ProbeState, 'connectors' | 'connectorsOn'> | undefined): string => (p?.connectors?.length ? p.connectors.join(', ') : p?.connectorsOn ? 'every thread has them on: config threads.connectors on' : 'none')
 
@@ -532,10 +548,14 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
         const s = await (io.session?.(p.id) ?? Promise.resolve(null)).catch(() => null)
         if (s) session = { thread: p.id, sid: s.sid, transcript: s.transcript, why }
       }
+      const parts = over ? await readParts(h, home, p.id).catch(() => null) : null // (before the folder goes: the thread's own mod recorded its first request by part)
       gone = await removeProbe(h, io, p.id).catch(() => '')
       if (over) {
+        // 1.0.48: the figure is the WHOLE probe's usage (every request, cache write 1.25 x, read 0.1 x), not the first prompt. When what the user's own environment put into the context
+        // (other MCP servers and connectors) is the excess, lean-agent's part is within the cap: a SKIP that names the biggest parts, not a FAIL that blames the mod
+        const split = costSplit(parts?.first ?? parts?.last, tokens ?? 0, cap)
         // FAIL-COST replaces the probe row (the rows of what it did report stay): the cost is a fact about the probe, whatever it answered
-        const cost = fail(`the probe used ${tokens} tokens, cap ${cap} (connectors probed: ${probedText(p)}): ${p.connectorsOn ? "a connector's tool list is in every request of the probe: a server with a huge tool list? " : 'it asked for no connector, so the floor of a lite thread is over its cap: '}tell the desk${rec ? ' (it did report: its rows below were judged)' : ' (the thread was stopped before it reported)'}`, `lean_doctor export, then tell the desk; ${session ? `the transcript is ${session.transcript} (selftest.json: probeSession)` : 'the conversation stays in the app\'s list'}; lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `FAIL-COST thread probe ${tokens} tokens over ${cap}` })
+        const cost = split?.env ? skip(`the probe used ${tokens} tokens, cap ${cap}: lean-agent's own part is about ${split.modShare} (within the cap), the rest is your environment: ${split.text}`, `nothing in lean-agent to fix; switch off or trim the biggest server above (lean_doctor overhead lists them by thread), or lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `thread probe ${tokens} tokens, ${split.env} of its context are your servers` }) : fail(`the probe used ${tokens} tokens, cap ${cap} (connectors probed: ${probedText(p)}): ${p.connectorsOn ? "a connector's tool list is in every request of the probe: a server with a huge tool list? " : 'it asked for no connector, so the floor of a lite thread is over its cap: '}tell the desk${rec ? ' (it did report: its rows below were judged)' : ' (the thread was stopped before it reported)'}${split ? `; ${split.text}` : ''}`, `lean_doctor export, then tell the desk; ${session ? `the transcript is ${session.transcript} (selftest.json: probeSession)` : 'the conversation stays in the app\'s list'}; lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `FAIL-COST thread probe ${tokens} tokens over ${cap}` })
         judged = [{ id: 'thread-probe', ...cost, ms: 0 }, ...judged.filter(i => i.id !== 'thread-probe')]
       }
       const probeItem = judged.find(i => i.id === 'thread-probe')

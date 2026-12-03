@@ -76,6 +76,7 @@ test('the why-sonnet refusal names the haiku record of the project for that job 
   const call = (agent: string, prompt: string) => decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app' }, { tool: 'Agent', subagent_type: `lean-agent:${agent}`, prompt })
   const refused = await call('worker-sonnet', 'job: edit\nrename foo to bar in a.ts')
   expect(refused).toContain('haiku by default')
+  expect(refused).toContain('the same call otherwise') // 1.0.48: the refusal says what the retry is: the same call plus one line
   expect(refused).toContain('haiku succeeded 6 of 7 times on edit here: try haiku with a narrower brief first')
   expect(await call('worker-sonnet', 'job: run\nrun the tests')).not.toContain('haiku succeeded') // 2 successes only
   expect(await call('worker-sonnet', 'job: lookup\nfind foo')).not.toContain('haiku succeeded') // no record of that job
