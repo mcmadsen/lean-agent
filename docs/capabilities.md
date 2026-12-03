@@ -86,7 +86,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `waiting-report-not-forwarded` | A thread's report that only says it still waits is held (one per 30 minutes goes through); a fact, question, state change, blocked, done or error always does | must | 3 specs |
 | `first-request-ceiling` | The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling | must | 2 specs |
 
-#### review (5)
+#### review (6)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -94,6 +94,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-prepare-record` | A review is prepared, recorded and saved per pass | must | 3 specs |
 | `review-push-gate` | git push needs a signed green review for the pushed commit | must | 4 specs |
 | `review-report-gate` | A reviewer that ends without a report is not accepted as a review | must | 3 specs |
+| `review-prs-owner-filter` | review-learn reads the owner's own PRs and says which filter it applied | must | 4 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 2 specs |
 
 #### pr (7)

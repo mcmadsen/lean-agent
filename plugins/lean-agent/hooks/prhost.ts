@@ -137,12 +137,14 @@ export const countsLine = (c: Counts) => `comments seen ${c.seen}, kept ${c.kept
 
 // ---- the digest the model reads ------------------------------------------------------------------------------------------
 export type PrRow = { n: number; title: string; target: string; url?: string }
-export type Fetched = { host: PrHost; owner: string; prs: PrRow[]; comments: PrComment[]; counts: Counts; notes: string[] }
+// `filter`: which PRs were asked for, in one line ("creator: x (signed-in az user), status: completed, 5 of 5"): the model must never read a
+// list without knowing whether it is the owner's own
+export type Fetched = { host: PrHost; owner: string; prs: PrRow[]; comments: PrComment[]; counts: Counts; notes: string[]; filter?: string }
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, n - 1) + '…')
 export function renderFetched(f: Fetched): string {
   const where = f.host.kind === 'github' ? `github ${f.host.owner}/${f.host.repo}` : f.host.kind === 'azure' ? `azure ${f.host.org}/${f.host.project}/${f.host.repo}` : `other (${f.host.host})`
-  const head = `LEAN-PR-COMMENTS ${JSON.stringify({ host: f.host.kind, owner: f.owner || null, prs: f.prs.map(p => p.n), counts: f.counts })}`
-  const lines = [head, `${where} · owner ${f.owner || 'unknown'} · ${f.prs.length} PR(s): ${f.prs.map(p => `#${p.n}${p.target ? `→${p.target}` : ''}`).join(' ') || 'none'}`, countsLine(f.counts), ...f.notes.map(x => `note: ${x}`)]
+  const head = `LEAN-PR-COMMENTS ${JSON.stringify({ host: f.host.kind, owner: f.owner || null, prs: f.prs.map(p => p.n), filter: f.filter || null, counts: f.counts })}`
+  const lines = [head, `${where} · owner ${f.owner || 'unknown'} · ${f.prs.length} PR(s): ${f.prs.map(p => `#${p.n}${p.target ? `→${p.target}` : ''}`).join(' ') || 'none'}`, ...(f.filter ? [`filter: ${f.filter}`] : []), countsLine(f.counts), ...f.notes.map(x => `note: ${x}`)]
   for (const p of f.prs) {
     const mine = f.comments.filter(c => c.pr === p.n)
     lines.push('', `## #${p.n} ${cut(p.title, 100)}${p.url ? ` ${p.url}` : ''} (${mine.length} comment(s) kept)`)
@@ -211,7 +213,21 @@ export function joinPages(text: string): unknown[] {
   return out
 }
 
-export type FetchIn = { repo: string; pr?: number; last?: number; base?: string }
+// `creator`: '' = the signed-in user (the owner: the default, review-learn learns from the owner's own PRs), 'any' = no creator filter
+// (said in the result), anything else = that id, login or unique name
+export type FetchIn = { repo: string; pr?: number; last?: number; base?: string; creator?: string }
+export const MAX_PAGES = 10 // Azure: pages of PRs scanned for the creator before it says "found 3 of 5 within 10 pages"
+// who is asked for: `want` goes to the forge ('' = nobody filtered), `how` is what the result says about where it came from
+export function creatorWant(raw: string | undefined, owner: string, signedIn: string): { want: string; how: string } {
+  const c = (raw ?? '').trim()
+  if (!c) return { want: owner, how: `${owner} (${signedIn})` }
+  if (c.toLowerCase() === 'any') return { want: '', how: 'any (no creator filter)' }
+  return { want: c, how: `${c} (given)` }
+}
+const same = (a: unknown, b: string) => typeof a === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase()
+// a PR row that names its creator must be the one asked for (the forge filter is checked, never trusted); one that names nobody cannot be checked
+const byAzure = (x: any, who: string) => { const c = obj(x.createdBy); return !Object.keys(c).length || [c.uniqueName, c.displayName, c.id].some(v => same(v, who)) }
+const byGithub = (x: any, who: string) => { const l = obj(x.author).login; return typeof l !== 'string' || same(l, who) }
 // `project` only names where the last fetch's counts are kept (learn reports them next to its own result)
 export async function fetchPrs(h: Host, project: string, i: FetchIn): Promise<{ ok: boolean; text: string; fetched?: Fetched }> {
   const repo = i.repo
@@ -230,40 +246,64 @@ export async function fetchPrs(h: Host, project: string, i: FetchIn): Promise<{ 
   const last = Math.max(1, Math.min(MAX_PRS, Number.isInteger(i.last) ? (i.last as number) : DEFAULT_PRS))
   const base = (i.base ?? '').trim()
   if (base && !/^[A-Za-z0-9_][\w./-]*$/.test(base)) return { ok: false, text: 'prs: base must be a plain branch name' }
+  const creator = (i.creator ?? '').trim()
+  if (creator.length > 120 || creator.startsWith('-') || /[\r\n\0]/.test(creator)) return { ok: false, text: 'prs: creator must be an id, a login or a unique name (or "any")' }
   const notes: string[] = []
-  const f = host.kind === 'github' ? await fromGithub(h, repo, host, n, last, base, notes) : await fromAzure(h, host, n, last, base, notes)
+  const f = host.kind === 'github' ? await fromGithub(h, repo, host, n, last, base, creator, notes) : await fromAzure(h, host, n, last, base, creator, notes)
   if (typeof f === 'string') return { ok: false, text: f }
-  // (only a fetch of the last N: learn reports it, and a look at one PR must not replace the numbers of the round it is learning from)
-  if (!n) await writeJson(h, `${leanDir(await homeDir(h))}/${project}/pr-fetch.json`, { at: await h.clock.now(), host: host.kind, prs: f.prs.map(p => p.n), counts: f.counts }).catch(() => undefined) // (a note for learn's report, never a failed fetch)
+  await recordFetch(h, project, host.kind, n, f).catch(() => undefined) // (a note for learn's report, never a failed fetch)
   return { ok: true, text: renderFetched(f), fetched: f }
 }
 
-// the counts of the last fetch of a project, for `learn`'s report (at most 12 hours old)
-export async function lastFetchCounts(h: Host, project: string): Promise<{ counts: Counts; prs: number[] } | null> {
-  const r = await readJson<{ at?: number; counts?: Counts; prs?: number[] } | null>(h, `${leanDir(await homeDir(h))}/${project}/pr-fetch.json`, null)
-  if (!r || typeof r.at !== 'number' || !r.counts || (await h.clock.now()) - r.at > 12 * 3_600_000) return null
-  return { counts: { ...noCounts(), ...r.counts }, prs: Array.isArray(r.prs) ? r.prs : [] }
+// What learn reports its counts from: the PRs the model was actually given. Every last-N fetch replaces the record (a wrong first fetch is
+// gone once the right one is made). A look at ONE PR by number leaves the record alone when that PR is in it; otherwise the PRs fetched by
+// number are the set being learned from (the thread re-fetched PR by PR): the record becomes those PRs, each added once, counts summed.
+type FetchRec = { at?: number; host?: string; mode?: 'last' | 'one'; filter?: string; counts?: Counts; prs?: number[] }
+const fetchFile = async (h: Host, project: string) => `${leanDir(await homeDir(h))}/${project}/pr-fetch.json`
+const FRESH = 12 * 3_600_000
+async function recordFetch(h: Host, project: string, host: string, n: number, f: Fetched): Promise<void> {
+  const at = await h.clock.now()
+  const file = await fetchFile(h, project)
+  const nums = f.prs.map(p => p.n)
+  if (!n) return writeJson(h, file, { at, host, mode: 'last', filter: f.filter, prs: nums, counts: f.counts })
+  const prev = await readJson<FetchRec | null>(h, file, null)
+  const fresh = !!prev && typeof prev.at === 'number' && !!prev.counts && at - prev.at <= FRESH
+  if (fresh && (prev!.prs ?? []).includes(n)) return
+  if (fresh && prev!.mode === 'one') return writeJson(h, file, { at, host, mode: 'one', filter: prev!.filter, prs: [...(prev!.prs ?? []), ...nums], counts: addCounts({ ...noCounts(), ...prev!.counts }, f.counts) })
+  return writeJson(h, file, { at, host, mode: 'one', filter: 'PRs fetched by number', prs: nums, counts: f.counts })
 }
 
-async function fromGithub(h: Host, repo: string, host: Extract<PrHost, { kind: 'github' }>, n: number, last: number, base: string, notes: string[]): Promise<Fetched | string> {
+// the counts of the PRs the last fetch(es) gave the model, for `learn`'s report (at most 12 hours old)
+export async function lastFetchCounts(h: Host, project: string): Promise<{ counts: Counts; prs: number[]; filter?: string } | null> {
+  const r = await readJson<FetchRec | null>(h, await fetchFile(h, project), null)
+  if (!r || typeof r.at !== 'number' || !r.counts || (await h.clock.now()) - r.at > FRESH) return null
+  return { counts: { ...noCounts(), ...r.counts }, prs: Array.isArray(r.prs) ? r.prs : [], filter: r.filter }
+}
+
+async function fromGithub(h: Host, repo: string, host: Extract<PrHost, { kind: 'github' }>, n: number, last: number, base: string, creator: string, notes: string[]): Promise<Fetched | string> {
   const who = await sh(h, ['gh', 'api', 'user', '--jq', '.login'], { cwd: repo })
-  if (!who.ok) return `prs: gh cannot tell who you are (${oneLine(who.err, 120)}): gh is not installed or not logged in (gh auth login)`
+  if (!who.ok || !who.out.trim()) return `prs: gh cannot tell who the signed-in user is (${oneLine(who.err, 120)}): gh is not installed or not logged in (gh auth login); no PRs fetched`
   const owner = who.out.trim()
+  const { want, how } = creatorWant(creator, owner, 'signed-in gh user')
   let prs: PrRow[] = []
   const row = (x: any): PrRow => ({ n: Number(x.number), title: str(x.title), target: str(x.baseRefName), url: str(x.url) || undefined })
+  let filter = `pr #${n} (by number, no creator filter)`
   if (n) {
     const v = await sh(h, ['gh', 'pr', 'view', String(n), '--json', 'number,title,baseRefName,url'], { cwd: repo })
     const o = obj(json(v.out))
     if (!v.ok || !o.number) return `prs: gh pr view ${n} failed: ${oneLine(v.err, 160)}`
     prs = [row(o)]
   } else {
-    const q = async (b: string) => arr(json((await sh(h, ['gh', 'pr', 'list', '--state', 'merged', '--limit', String(last), ...(b ? ['--base', b] : []), '--json', 'number,title,baseRefName,url'], { cwd: repo })).out)).map(row)
+    // the creator is filtered by gh BEFORE the limit (--author), then checked on the rows
+    const q = async (b: string) => arr(json((await sh(h, ['gh', 'pr', 'list', '--state', 'merged', ...(want ? ['--author', want] : []), '--limit', String(last), ...(b ? ['--base', b] : []), '--json', 'number,title,baseRefName,url,author'], { cwd: repo })).out)).filter(x => !want || byGithub(x, want)).map(row)
     prs = base ? await q(base) : await q('')
     if (base && prs.length < last) {
       const more = (await q('')).filter(p => !prs.some(x => x.n === p.n))
       if (more.length) notes.push(`only ${prs.length} merged PR(s) into ${base}: ${Math.min(more.length, last - prs.length)} from other targets added`)
       prs = [...prs, ...more].slice(0, last)
     }
+    filter = `creator: ${how}, status: merged, ${prs.length} of ${last}${base ? `, base: ${base} first` : ''}`
+    if (prs.length < last) notes.push(`found ${prs.length} of ${last} merged PR(s) for creator ${want || 'any'}`)
   }
   let raw: Raw[] = []
   for (const p of prs) {
@@ -275,32 +315,61 @@ async function fromGithub(h: Host, repo: string, host: Extract<PrHost, { kind: '
     raw = raw.concat(githubComments(p.n, json(view.out), joinPages(inline.out)))
   }
   const { kept, counts } = keepLessons(raw, owner)
-  return { host, owner, prs, comments: kept, counts, notes }
+  return { host, owner, prs, comments: kept, counts, notes, filter }
 }
 
-async function fromAzure(h: Host, host: Extract<PrHost, { kind: 'azure' }>, n: number, last: number, base: string, notes: string[]): Promise<Fetched | string> {
+async function fromAzure(h: Host, host: Extract<PrHost, { kind: 'azure' }>, n: number, last: number, base: string, creator: string, notes: string[]): Promise<Fetched | string> {
   const flags = azureFlags(host)
   const who = await sh(h, ['az', 'account', 'show', '--query', 'user.name', '--output', 'tsv'])
   if (!who.ok || !who.out.trim()) {
     await azFailed(h, who.err)
-    return `prs: az is not logged in or not installed (${oneLine(who.err, 120)}): az login`
+    return `prs: az cannot tell who the signed-in user is (${oneLine(who.err, 120)}): az is not logged in or not installed (az login); no PRs fetched`
   }
   const owner = who.out.trim()
+  const { want, how } = creatorWant(creator, owner, 'signed-in az user')
   const row = (x: any): PrRow => ({ n: Number(x.pullRequestId), title: str(x.title), target: str(x.targetRefName).replace(/^refs\/heads\//, ''), url: undefined })
   let prs: PrRow[] = []
+  let filter = `pr #${n} (by number, no creator filter)`
   if (n) {
     const v = await sh(h, ['az', 'repos', 'pr', 'show', '--id', String(n), '--output', 'json', ...flags.slice(0, 2)])
     const o = obj(json(v.out))
     if (!v.ok || !o.pullRequestId) return `prs: az repos pr show --id ${n} failed: ${oneLine(v.err, 160)}`
     prs = [row(o)]
   } else {
-    const q = async (b: string) => arr(json((await sh(h, ['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', String(last), ...(b ? ['--target-branch', b] : []), '--output', 'json', ...flags])).out)).map(row)
+    // `az repos pr list --creator` filters on the server BEFORE --top; every row is checked against the creator anyway (a filter that matched
+    // nothing by name would hand back everyone's PRs), and more pages (--skip) are read until N matches or MAX_PAGES
+    let scanned = 0
+    let dropped = 0
+    let id = ''
+    let capped = false
+    const q = async (b: string): Promise<PrRow[]> => {
+      const rows: PrRow[] = []
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const r = await sh(h, ['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', String(last), ...(page ? ['--skip', String(page * last)] : []), ...(want ? ['--creator', want] : []), ...(b ? ['--target-branch', b] : []), '--output', 'json', ...flags])
+        const list = arr(json(r.out))
+        if (!r.ok && !page) notes.push(`az repos pr list failed (${oneLine(r.err, 120)})`)
+        scanned++
+        for (const x of list) {
+          if (want && !byAzure(x, want)) dropped++
+          else if (!rows.some(p => p.n === Number(x.pullRequestId)) && rows.length < last) {
+            rows.push(row(x))
+            if (!id && want) id = str(obj(x.createdBy).id)
+          }
+        }
+        if (rows.length >= last || list.length < last) return rows
+        if (page === MAX_PAGES - 1) capped = true
+      }
+      return rows
+    }
     prs = base ? await q(base) : await q('')
     if (base && prs.length < last) {
       const more = (await q('')).filter(p => !prs.some(x => x.n === p.n))
       if (more.length) notes.push(`only ${prs.length} completed PR(s) into ${base}: ${Math.min(more.length, last - prs.length)} from other targets added`)
       prs = [...prs, ...more].slice(0, last)
     }
+    filter = `creator: ${how}${id && id !== want ? `, id ${id}` : ''}, status: completed, ${prs.length} of ${last}${base ? `, base: ${base} first` : ''}`
+    if (dropped) notes.push(`${dropped} PR(s) by other creators came back from az and were dropped`)
+    if (prs.length < last) notes.push(`found ${prs.length} of ${last} completed PR(s) for creator ${want || 'any'} within ${capped ? `${MAX_PAGES} pages` : `${scanned} page${scanned === 1 ? '' : 's'}`}`)
   }
   const tok = await azureToken(h)
   if ('error' in tok) return `prs: ${tok.error}`
@@ -314,5 +383,5 @@ async function fromAzure(h: Host, host: Extract<PrHost, { kind: 'azure' }>, n: n
     else raw = raw.concat(azureComments(p.n, parsed))
   }
   const { kept, counts } = keepLessons(raw, owner)
-  return { host, owner, prs, comments: kept, counts, notes }
+  return { host, owner, prs, comments: kept, counts, notes, filter }
 }

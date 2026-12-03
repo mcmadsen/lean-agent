@@ -398,7 +398,7 @@ test('learn reports what the last PR fetch dropped (owner, system, deleted, appr
   expect((await learn({ checklist: ['Check the retry limit of every new client call'] })).text).not.toContain('comments seen')
   h.files.set(`${L}/proj/pr-fetch.json`, JSON.stringify({ at: h.clock.t - 60_000, host: 'azure', prs: [11, 12], counts: { seen: 40, owner: 6, system: 20, deleted: 2, approvals: 5, typos: 3, kept: 4 } }))
   const r = await learn({ checklist: ['Never log whole request objects in handlers'] })
-  expect(r.text).toContain("from 2 PR(s): comments seen 40, kept 4; excluded: the owner's own 6, system threads 20, deleted 2; dropped as approval 5, as typo fix 3")
+  expect(r.text).toContain("from 2 PR(s) (#11 #12): comments seen 40, kept 4; excluded: the owner's own 6, system threads 20, deleted 2; dropped as approval 5, as typo fix 3")
   h.files.set(`${L}/proj/pr-fetch.json`, JSON.stringify({ at: h.clock.t - 13 * 3_600_000, host: 'azure', prs: [11], counts: { seen: 1 } }))
   expect((await learn({ checklist: ['Prefer the shared logger over console calls'] })).text).not.toContain('comments seen') // too old: another round's numbers
 })

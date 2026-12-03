@@ -25,7 +25,10 @@ Not tested against a real server: the shape of `pullRequestThreadContext` / `ite
 `review` runs the read-only `lean-agent:reviewer` on the diff, one full pass and then deltas, and writes
 `~/.lean-agent/<project>/reviews/<sha>.json`. A green record unlocks `git push` and PR publishing for that commit
 only; a new commit needs a new review. `review-learn` turns repeated reviewer comments into lessons (below) and, for one area's
-commands and layout, into rules: it learns from every author except the lean-agent owner's own comments.
+commands and layout, into rules: it learns from every author except the lean-agent owner's own comments. Its PR list is the owner's own
+completed (Azure DevOps) or merged (GitHub) PRs, newest first: `lean_review` `prs` filters by creator before it limits (`az repos pr list
+--creator`, `gh pr list --author`, more pages when a forge returns other authors), takes the creator in `text` (an id or login, or `any`; the thread tool schema has no room for a new field), says the filter it
+applied, refuses with one line when the signed-in user is unknown, and `learn` counts the PRs the last `prs` calls gave it.
 
 **Every review goes through the skill.** `/lean-agent:review <pr|branch|sha|url> [base]` on the desk (or `lean_thread new` with
 `review: {pr | branch | sha, base?}` and `project`) starts a review thread on sonnet / high; its brief comes from

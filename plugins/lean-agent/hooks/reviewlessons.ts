@@ -662,7 +662,8 @@ async function learnTool(h: Host, project: string, i: any): Promise<{ ok: boolea
   }
   // what the last `prs` fetch dropped before the model saw it, next to what this call did
   const seen = await lastFetchCounts(h, project)
-  if (seen) rows.push(`from ${seen.prs.length} PR(s): ${countsLine(seen.counts)}`)
+  // (the PRs the model was given: a later last-N fetch replaces an earlier one, PRs fetched by number add up: prhost.ts recordFetch)
+  if (seen) rows.push(`from ${seen.prs.length} PR(s) (${seen.prs.slice(0, 15).map(n => `#${n}`).join(' ')}${seen.prs.length > 15 ? ' …' : ''}${seen.filter ? `; ${seen.filter}` : ''}): ${countsLine(seen.counts)}`)
   return { ok: true, text: rows.length ? rows.join('\n') : 'nothing to add' }
 }
 
