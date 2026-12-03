@@ -63,9 +63,9 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `effort-defaults` | The desk defaults to medium effort and the reviewer's effort is the user's choice | should | 4 specs |
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 7 specs · selftest node-version |
 | `desk-recent-table` | The desk ends a reply with a compact table of recent threads and their deliveries (built by the mod) when there is news, and never repeats it | must | 10 specs |
-| `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 15 specs |
+| `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 17 specs |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 11 specs |
-| `overview-command` | The user can list what the pane displays as plain tables in chat, built by script from the pane's own view | must | 7 specs |
+| `overview-command` | The user can list what the pane displays as plain tables in chat, built by script from the pane's own view | must | 8 specs |
 | `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 3 specs |
 
 #### thread (14)
@@ -95,7 +95,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-prepare-record` | A review is prepared, recorded and saved per pass | must | 3 specs |
 | `review-push-gate` | git push needs a signed green review for the pushed commit | must | 4 specs |
 | `review-report-gate` | A reviewer that ends without a report is not accepted as a review | must | 3 specs |
-| `review-prs-owner-filter` | review-learn reads the owner's own PRs and says which filter it applied | must | 4 specs |
+| `review-prs-owner-filter` | review-learn reads the owner's own PRs and says which filter it applied | must | 5 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 2 specs |
 
 #### pr (8)
@@ -141,7 +141,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `pane-late-load` | The pane opens when the app loads the mod after the session started | must | 1 spec |
 | `pane-cheap-refresh` | The pane refresh runs no git, du or claude call | must | 2 specs |
 | `pane-thread-cards` | Each thread has its own pane with state, diff and last report | should | 2 specs |
-| `pr-check-from-overview` | A thread card shows its PR as a link and a Check PR button: a read-only check (comments, pipeline failures, conflicts, state) that runs as a job and never on the render path or a timer | must | 13 specs |
+| `pr-check-from-overview` | A thread card shows its PR as a link and a Check PR button: a read-only check (comments, pipeline failures, conflicts, state) that runs as a job and never on the render path or a timer | must | 17 specs |
 
 #### memory (2)
 
@@ -156,7 +156,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 |---|---|---|---|
 | `budget-window-caps` | Token caps per 5 h window warn at 80 % and 100 % | must | 3 specs |
 | `budget-weekly-cap` | The 7-day cap is read and shown next to the 5 h window | should | 2 specs |
-| `budget-usage-display` | Token usage is counted with the plan's weights and shown by model, agent and thread | should | 2 specs |
+| `budget-usage-display` | Token usage is counted with the plan's weights and shown by model, agent and thread | should | 3 specs |
 | `budget-short-view` | /lean-agent:budget show is a short view: 12 lines, one time zone, the desk named desk, both windows, the top 5 threads and a 7 d pace line | must | 3 specs |
 | `budget-attribution-summary` | lean_doctor summary answers "what is using my budget" in one view of 14 lines at most: the answer first, the top 5 threads split into main, workers, readers and reviewers, who triggered the reviewers, a PR across threads, a share warning once a day | must | 8 specs |
 

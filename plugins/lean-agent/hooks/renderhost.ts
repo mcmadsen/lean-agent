@@ -20,7 +20,7 @@ const SLOW = /\/threads\/t\d+\/(?:context|contextstop|checkpoint|grants)\.json$|
 const slowMemo = new Map<string, { at: number; slot: Slot }>()
 export const resetRenderMemo = (): void => slowMemo.clear()
 
-export function renderHost(h: Host, tally: RenderTally, snapshot: boolean, reuse = false): Host {
+export function renderHost(h: Host, tally: RenderTally, snapshot: boolean, reuse = false, alive: () => boolean = () => true): Host {
   const memo = new Map<string, Promise<Slot>>()
   const once = (key: string, f: () => Promise<unknown>): Promise<unknown> => {
     let p = memo.get(key)
@@ -38,9 +38,12 @@ export function renderHost(h: Host, tally: RenderTally, snapshot: boolean, reuse
           (e): Slot => ({ ok: false, e }),
         )
         if (path && SLOW.test(path)) {
-          if (slowMemo.size > 600) slowMemo.clear() // (bounded: the live threads' files)
           const at = Date.now()
-          void p.then(slot => slowMemo.set(path, { at, slot })) // (a missing file is kept too: most cards have no checkpoint or context stop; one that appears shows within SLOW_TTL, a press shows it at once)
+          void p.then(slot => {
+            if (!alive()) return // (a build older than the last press or fresh build keeps nothing: view.ts viewGen)
+            if (slowMemo.size > 600) slowMemo.clear() // (bounded: the live threads' files)
+            slowMemo.set(path, { at, slot })
+          }) // (a missing file is kept too: most cards have no checkpoint or context stop; one that appears shows within SLOW_TTL, a press shows it at once)
         }
       }
       memo.set(key, p)
@@ -48,7 +51,8 @@ export function renderHost(h: Host, tally: RenderTally, snapshot: boolean, reuse
     return p.then(s => (s.ok ? s.v : Promise.reject(s.e)))
   }
   const drop = (p: string) => {
-    for (const k of [`r ${p}`, `s ${p}`, `e ${p}`, `l ${dirOf(p)}`]) memo.delete(k)
+    for (const k of [`r ${p}`, `s ${p}`, `s ${p} resolve`, `e ${p}`, `l ${dirOf(p)}`]) memo.delete(k)
+    slowMemo.delete(p) // (a write to a SLOW file: grants.json, notes.md, checkpoint.json: the next build reuses nothing stale)
   }
   return {
     ...h,

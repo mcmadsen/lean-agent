@@ -187,10 +187,13 @@ const lastLine = (t: string) => t.split('\n').map(s => s.trim()).filter(Boolean)
 const BUDGET_TTL = 60_000
 let budgetCache: { at: number; spend: Spend | null } | null = null
 let viewCache: { at: number; view: View } | null = null
+let viewGen = 0 // 1.0.48: bumped by a press (resetViewCache) and by every fresh build; a build writes viewCache, closedMemo and slowMemo only while its generation is the current one
 export const resetViewCache = () => {
   resetSnapshotMemo() // (a pressed button: the next view asks for a fresh listing; it never waits for it)
   budgetCache = null
   viewCache = null
+  viewGen++ // (a build still running was started before the press: it writes none of the caches, see loadViewCached)
+  viewFlight = null
   closedMemo.clear()
   resetRenderMemo()
 }
@@ -213,7 +216,10 @@ export async function loadViewCached(h: Host, fresh = false): Promise<View> {
     if (viewFlight && fresh && flightReuse) viewFlight = null // (a press or a mount does not join a timer build that reuses kept files)
     if (!viewFlight) {
       flightReuse = !fresh
-      const mine: Promise<View> = (viewFlight = loadView(h, { snapshot: true, reuse: !fresh }).then(view => ((viewCache = { at: now, view }), view)).finally(() => { if (viewFlight === mine) viewFlight = null }))
+      if (fresh) viewGen++ // (a timer build that is still running is now older than this one: it must not overwrite what this one keeps)
+      const gen = viewGen
+      const alive = () => gen === viewGen
+      const mine: Promise<View> = (viewFlight = loadView(h, { snapshot: true, reuse: !fresh, alive }).then(view => (alive() && (viewCache = { at: now, view }), view)).finally(() => { if (viewFlight === mine) viewFlight = null }))
     }
     return viewFlight
   }
@@ -247,9 +253,9 @@ export const resetApprovalsLog = (): void => {
 }
 // `snapshot` (the pane's render and the toast tick, through loadViewCached): the usage ledger is read from memory only (ledger.ts snapshot), no process, every file at most once (renderhost.ts)
 // `reuse` (only the 5 s timer's refresh): the closed rows and the slow files of a live card kept up to a minute / 30 s are not read again (renderhost.ts SLOW_TTL, CLOSED_TTL)
-export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolean } = {}): Promise<View> {
+export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolean; alive?: () => boolean } = {}): Promise<View> {
   const tally: RenderTally = { ops: 0, hits: 0, steps: [] }
-  const h = renderHost(h0, tally, o.snapshot === true, o.reuse === true)
+  const h = renderHost(h0, tally, o.snapshot === true, o.reuse === true, o.alive)
   const t0 = Date.now()
   const v: View = { window: '', scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, projects: [], goals: [], answers: [], inbox: [], archived: 0, needs: [], openQuestions: [], unread: 0, total: 0, threads: [], closed: [], budget: 'n/a', spend: null, desk: { context: 0, limit: 0, model: '', effort: '', note: '' }, errors: [], dismissed: [], notices: [], dismissedNotices: [], modelRequests: [] }
   const guard = async (what: string, f: () => Promise<void>) => {
@@ -338,7 +344,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       if (!t) continue
       const notes = fresh ? fresh.notes : ((await h.fs.read(`${threadsDir(home)}/${e.name}/notes.md`).catch(() => '')) as string)
       if (t.state === 'closed') {
-        if (!fresh && o.snapshot === true) {
+        if (!fresh && o.snapshot === true && (o.alive?.() ?? true)) {
           if (closedMemo.size > 300) closedMemo.clear()
           closedMemo.set(e.name, { at: now, t, notes: typeof notes === 'string' ? notes : '' })
         }

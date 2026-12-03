@@ -18,7 +18,7 @@ const thirty = Array.from({ length: 30 }, (_, k) => mk(30 - k, OWNER_IDS.include
 // one comment per PR, by a reviewer: the counts' "seen" is then the number of PRs the model was given
 const threadsOf = (id: number) => [{ id: 1, status: 'active', properties: {}, comments: [{ id: 1, author: { uniqueName: 'rev@example.org' }, content: `Reuse helper number ${id} from src/lib/x.ts`, commentType: 'text' }] }]
 
-function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean } = {}) {
+function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean; failSkip?: number } = {}) {
   const all = opts.all ?? thirty
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
@@ -34,6 +34,7 @@ function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean } =
       let rows = all
       if (creator && opts.serverFilters !== false) rows = rows.filter(r => [r.createdBy.uniqueName, r.createdBy.id].includes(creator!))
       const skip = argv.includes('--skip') ? Number(at('--skip')) : 0
+      if (opts.failSkip !== undefined && skip === opts.failSkip) return { exitCode: 1, stdout: '', stderr: 'ERROR: the request timed out' }
       return { exitCode: 0, stdout: JSON.stringify(rows.slice(skip, skip + Number(at('--top')))) }
     }
     if (argv[0] === 'az' && argv[3] === 'show') return { exitCode: 0, stdout: JSON.stringify(all.find(r => r.pullRequestId === Number(argv[argv.indexOf('--id') + 1]))) }
@@ -85,6 +86,16 @@ test('fewer than N by the creator: it says "found 3 of 5 within K pages", and wi
   expect(nums(b)).toEqual([]) // the owner's only PR is on page 24: beyond the cap
   expect(big.lists).toHaveLength(MAX_PAGES)
   expect(b.text).toContain(`found 0 of 5 completed PR(s) for creator ${OWNER} within ${MAX_PAGES} pages`)
+})
+
+test('a failed az page after the first (page 3) is said, with its number; it is not a silent "found N of M"', async () => {
+  const many = Array.from({ length: 120 }, (_, k) => mk(120 - k, k === 119))
+  const { h } = rig({ all: many, serverFilters: false, failSkip: 10 }) // (--top 5: page 3 starts at --skip 10)
+  const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5 })
+  expect(r.text).toContain('az repos pr list failed on page 3')
+  expect(r.text).toContain('the scan stopped there')
+  expect(r.text).toContain('found 0 of 5')
+  expect(r.text).not.toContain(`within ${MAX_PAGES} pages`) // (the scan was cut by the failure, not by the page cap)
 })
 
 test('creator: another id or login is passed through, "any" is no filter and says so', async () => {

@@ -30,7 +30,7 @@ export async function prCheckStep(h: Host, root: string, thread: string): Promis
     const [age, ...rest] = blockText(s, now).split('\n')
     return [`${age} (${note})`, ...rest].join('\n')
   }
-  if (snap && now - snap.at >= 0 && now - snap.at < FRESH_MS) return { ok: true, text: withNote(snap, 'the forge was not asked again') }
+  if (snap && snap.ok && now - snap.at >= 0 && now - snap.at < FRESH_MS) return { ok: true, text: withNote(snap, 'the forge was not asked again') }
   const job = await askJob(h, { root, version: '', kind: 'prcheck', args: { thread }, key: thread, reuse: false, eta: 'a few seconds' })
   const note = job.started ? `started ${job.id}: new check, ask pr-check ${thread} again in a minute` : job.text.split('\n')[0]!.slice(0, 120)
   return { ok: true, text: snap ? withNote(snap, note) : `no check yet: ${note}` }

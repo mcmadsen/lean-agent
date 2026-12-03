@@ -38,10 +38,10 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(heads).toEqual(['### Usage', '### Health', '### Standing approvals (2 active)', '### Sessions (3 · 2 need you · 3 unread)', '### Closed (1)', '### Recent threads and deliveries'])
   expect(text.split('\n')[0]).toBe('lean-agent overview 1.0.48 · the pane as tables')
   expect(text).not.toContain('nothing')
-  // the sessions table: id, title, state, running, queued, needs you, branch / review, usage, last
-  expect(text).toContain('| id | title | state | running | queued | needs you | branch / review | usage | last |')
-  expect(text).toContain('| t8 | job t8 | asking | running | 2 | question | - | - | report of t8 |')
-  expect(text).toContain('| t7 | job t7 | working | running | 1 | - | fix-a | 48k | report of t7 |')
+  // the sessions table: id, title, state, running, queued, needs you, branch / review, usage, PR, last
+  expect(text).toContain('| id | title | state | running | queued | needs you | branch / review | usage | PR | last |')
+  expect(text).toContain('| t8 | job t8 | asking | running | 2 | question | - | - | - | report of t8 |')
+  expect(text).toContain('| t7 | job t7 | working | running | 1 | - | fix-a | 48k | - | report of t7 |')
   expect(text).toContain('abc1234 green · ready to push')
   expect(text.indexOf('| t9 | job t9 |')).toBeLessThan(text.indexOf('| t7 | job t7 |')) // the pane's default order: the highest thread number first
   expect(text).toContain('| desk model | sonnet/med |')
@@ -53,6 +53,20 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(text).toContain('| t9 | replied on PR 12 under your instruction |')
   expect(text).toContain('| t3 | old t3 | 30 min ago | 12k | delivered |')
   expect(text).toContain('| t9 job | done | ~/Downloads/a.md | close t9 |')
+})
+
+test('a thread with a PR and a failed check: its row carries the whole PR link and the check\'s first line (the pane card\'s data); a thread without a PR has an empty cell', () => {
+  const v = empty()
+  const url = 'https://dev.azure.com/acme/shop%20floor/_git/app/pullrequest/4321'
+  v.threads = [
+    row('t1', { pr: { url, label: 'PR 4321', check: { at: NOW - MIN, ok: true, news: 'pipeline failed', lines: ['first check: pipeline failed: unit tests', 'PR 4321: open', 'pipeline: failed (1 job)'] } } }),
+    row('t2'),
+  ]
+  const text = overviewText({ view: v, now: NOW })
+  expect(text).toContain('| PR |')
+  const l1 = text.split('\n').find(l => l.startsWith('| t1'))!
+  expect(l1).toContain(`${url} · first check: pipeline failed: unit tests`)
+  expect(text.split('\n').find(l => l.startsWith('| t2'))!).not.toContain('http')
 })
 
 test('an empty view renders "nothing" in every section and nothing else but the headings', () => {

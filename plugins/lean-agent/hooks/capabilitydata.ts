@@ -1476,6 +1476,11 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "prhost-creator.test.ts",
         "name": "counts follow the PRs learned from"
+      },
+      {
+        "kind": "spec",
+        "file": "prhost-creator.test.ts",
+        "name": "a failed az page after the first (page 3) is said"
       }
     ]
   },
@@ -1850,6 +1855,11 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "budget.test.ts",
         "name": "summarize groups by model, agent and thread"
+      },
+      {
+        "kind": "spec",
+        "file": "usagesnap.test.ts",
+        "name": "a 7 d read as the last non-render call does not become the 5 h window total"
       }
     ]
   },
@@ -2018,6 +2028,26 @@ export const CAPABILITIES: Capability[] = [
       },
       {
         "kind": "spec",
+        "file": "prcheck.test.ts",
+        "name": "check, GitHub: a failing run on page 2 is found"
+      },
+      {
+        "kind": "spec",
+        "file": "prcheck.test.ts",
+        "name": "check, GitHub: startup_failure, action_required and cancelled are failing"
+      },
+      {
+        "kind": "spec",
+        "file": "prcheck.test.ts",
+        "name": "check, GitHub: a failed legacy commit status fails the pipeline"
+      },
+      {
+        "kind": "spec",
+        "file": "prcheckstep.test.ts",
+        "name": "a failed check 10 s ago: a press starts a job again"
+      },
+      {
+        "kind": "spec",
         "file": "prcheckpane.test.tsx",
         "name": "the card: a PR link (GitHub and Azure DevOps), Check PR and the last snapshot with its age, on the terminal and the desktop"
       },
@@ -2181,6 +2211,16 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "deskfast.test.ts",
         "name": "the doctor rows of the pane come from memory"
+      },
+      {
+        "kind": "spec",
+        "file": "viewgen.test.ts",
+        "name": "a slow timer build that ends after a press and a fresh build writes neither the view cache nor the memos"
+      },
+      {
+        "kind": "spec",
+        "file": "viewgen.test.ts",
+        "name": "a write through a render host to a SLOW file drops the kept copy"
       },
       {
         "kind": "spec",
@@ -2388,6 +2428,11 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "overviewtext.test.ts",
         "name": "a canned view (3 live threads, one needing the user, 2 approvals, one closed, a budget) renders every section as a table"
+      },
+      {
+        "kind": "spec",
+        "file": "overviewtext.test.ts",
+        "name": "a thread with a PR and a failed check: its row carries the whole PR link"
       },
       {
         "kind": "spec",

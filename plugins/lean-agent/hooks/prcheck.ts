@@ -159,17 +159,30 @@ async function readGithub(g: Getter, ref: ForgeRef): Promise<Facts | { why: stri
   const failed: Facts['failed'] = []
   const sha = str(obj(p.head).sha)
   if (state === 'open' && sha) {
-    const runs = await g.gh(`${base}/commits/${enc(sha)}/check-runs?per_page=100`)
+    // 1.0.48: ALL pages of the check runs (`gh api --paginate` prints one {total_count, check_runs} object per page; joinPages reads the check_runs arrays and joins them: an array), not the first 100
+    const runs = await g.gh(`${base}/commits/${enc(sha)}/check-runs?per_page=100`, true)
     if (!runs.ok) return { why: runs.why }
-    const list = arr(obj(runs.data).check_runs).map(obj)
+    const list = (Array.isArray(runs.data) ? runs.data : arr(obj(runs.data).check_runs)).map(obj)
+    // failing: failure, timed_out, startup_failure (the job never started), action_required (it waits for a person: not a pass), and cancelled (decided: a cancelled check on the head commit
+    // never finished, so "passed" would be wrong; it is named as failed with the word "cancelled")
+    const BAD = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'cancelled'])
     for (const r of list) {
       const c = str(r.conclusion)
-      if (c === 'failure' || c === 'timed_out') {
+      if (BAD.has(c)) {
         const out = obj(r.output)
         failed.push({ name: str(r.name) || 'a check', error: firstLine(out.summary) || firstLine(out.title) || firstLine(out.text) || c })
       }
     }
-    pipeline = failed.length ? 'failed' : list.some(r => str(r.status) !== 'completed') ? 'running' : list.length ? 'passed' : 'none'
+    // the legacy commit statuses (a CI that reports through the status API, not a check run): the combined status lists each context
+    const st = await g.gh(`${base}/commits/${enc(sha)}/status?per_page=100`)
+    if (!st.ok) return { why: st.why }
+    const statuses = arr(obj(st.data).statuses).map(obj)
+    for (const s of statuses) {
+      const c = str(s.state)
+      if (c === 'failure' || c === 'error') failed.push({ name: str(s.context) || 'a status', error: firstLine(s.description) || c })
+    }
+    const waiting = list.some(r => str(r.status) !== 'completed') || statuses.some(s => str(s.state) === 'pending')
+    pipeline = failed.length ? 'failed' : waiting ? 'running' : list.length || statuses.length ? 'passed' : 'none'
   }
   return { state, conflict, ids, unresolved: null /* REST has no resolved flag of a review thread */, pipeline, failed }
 }

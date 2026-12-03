@@ -34,13 +34,13 @@ const cell = (s: unknown, max = 120): string => {
 // a session / closed row cuts each cell at CELL_MAX (a desk of 75 threads stays far under the tool result cap, cap.ts); the health and approval rows are few and say it all (TEXT_MAX)
 const CELL_MAX = 48
 const TEXT_MAX = 240
-const table = (head: string[], rows: string[][], max = CELL_MAX): string => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.map(c => cell(c, max) || '-').join(' | ')} |`)].join('\n')
+const table = (head: string[], rows: string[][], max = CELL_MAX, maxes: number[] = []): string => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.map((c, i) => cell(c, maxes[i] ?? max) || '-').join(' | ')} |`)].join('\n')
 const section = (title: string, body: string): string => `### ${title}\n${body || 'nothing'}`
 const utc = (ms: number): string => `${new Date(ms).toISOString().slice(11, 16)} UTC`
 const stripHost = (scope: string): string => scope.replace(/^(Azure DevOps|GitHub) /, '')
 
 // a thread's row: every column is one function of the pane's ThreadRow, so a field added to the row (a PR link, a check) is one more entry here
-export const THREAD_COLS: { head: string; cell: (t: ThreadRow, needs: NeedRow[]) => string }[] = [
+export const THREAD_COLS: { head: string; max?: number; cell: (t: ThreadRow, needs: NeedRow[]) => string }[] = [
   { head: 'id', cell: t => t.id },
   { head: 'title', cell: t => t.title },
   { head: 'state', cell: t => stateOf(t).word },
@@ -49,6 +49,8 @@ export const THREAD_COLS: { head: string; cell: (t: ThreadRow, needs: NeedRow[])
   { head: 'needs you', cell: (t, needs) => needs.filter(n => n.thread === t.id).map(n => n.kind).join(', ') || (t.pending ? 'approve' : t.noReport ? 'no report' : '') },
   { head: 'branch / review', cell: t => [t.branch, t.sha ? `${t.sha} ${t.review}` : '', t.ready ? 'ready to push' : ''].filter(Boolean).join(' · ') },
   { head: 'usage', cell: t => (t.cost > 0 ? fmtTokens(t.cost) : '') },
+  // 1.0.48: the PR link (never cut: a cut link is no link) and the first line of the last "Check PR" snapshot, as the pane's PR card shows them
+  { head: 'PR', max: 200, cell: t => (t.pr ? [t.pr.url, t.pr.check?.lines[0]].filter(Boolean).join(' · ') : '') },
   { head: 'last', cell: t => t.lastReport || t.last },
 ]
 
@@ -118,7 +120,7 @@ export function overviewText(i: OverviewIn): string {
     usage: section('Usage', usageRows(v, i.version).length ? table(['what', 'value'], usageRows(v, i.version), TEXT_MAX) : ''),
     health: section('Health', healthRows(v, i.doctor).length ? table(['kind', 'text'], healthRows(v, i.doctor), TEXT_MAX) : ''),
     standing: section(`Standing approvals${apN > 0 ? ` (${apN} active)` : ''}`, stand.length ? table(['thread', 'approval'], stand, TEXT_MAX) : ''),
-    sessions: section(`Sessions (${live.length}${bits.length ? ` · ${bits.join(' · ')}` : ''})`, live.length ? table(THREAD_COLS.map(c => c.head), live.map(t => THREAD_COLS.map(c => c.cell(t, v.needs)))) : ''),
+    sessions: section(`Sessions (${live.length}${bits.length ? ` · ${bits.join(' · ')}` : ''})`, live.length ? table(THREAD_COLS.map(c => c.head), live.map(t => THREAD_COLS.map(c => c.cell(t, v.needs))), CELL_MAX, THREAD_COLS.map(c => c.max ?? CELL_MAX)) : ''),
     closed: section(`Closed (${closed.length})`, closed.length ? table(['id', 'title', 'closed', 'usage', 'last'], closed.map(c => [c.id, c.title, ageText(c.activity, i.now), c.cost > 0 ? fmtTokens(c.cost) : '', c.last])) : ''),
     recent: section('Recent threads and deliveries', i.recent ?? ''),
   }

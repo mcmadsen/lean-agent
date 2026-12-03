@@ -107,13 +107,16 @@ export async function rowsSinceX(h: Host, since: number): Promise<{ rows: Norm[]
   const home = await homeDir(h)
   const key = `rows|${home}|${since}`
   // the pane's render reads the last full read from memory (ledger.ts snapshot); the tick refreshes it. A window that rolled or a thread created since the tick (another key) shows the newest
-  // snapshot of the desk until the next tick, never an empty one
-  const have = snapGet<{ rows: Norm[]; reached: boolean }>(h, key) ?? snapGet<{ rows: Norm[]; reached: boolean }>(h, `rows|${home}|latest`)
+  // snapshot of the desk until the next tick. 1.0.48: the newest snapshot serves only a read that starts at or after the one it was made for (its rows cut at `since`): a 7 d read never
+  // answers a 5 h ask (which would sum the week), and a snapshot for a later start never answers a window that begins before it. No usable snapshot: the window's OWN read (a render keeps nothing from it).
+  const have = snapGet<{ rows: Norm[]; reached: boolean }>(h, key)
   if (have) return have
+  const latest = snapGet<{ since: number; got: { rows: Norm[]; reached: boolean } }>(h, `rows|${home}|latest`)
+  if (latest && latest.since <= since) return { rows: latest.got.rows.filter(r => r.ts >= since), reached: latest.got.reached }
   const got = await rowsSinceRead(h, home, since)
   if ((h as any).renderOnly !== true && got.rows.length <= 200_000) {
     snapPut(key, got)
-    snapPut(`rows|${home}|latest`, got)
+    snapPut(`rows|${home}|latest`, { since, got })
   }
   return got
 }
@@ -183,7 +186,7 @@ export async function windowUsage(h: Host): Promise<WindowUsage> {
   const key = `${home}|${size}|${info.start}|${JSON.stringify(w)}`
   const m = memo.get(h)
   if (m?.key === key) return { ...m.v, ...info } // (the pct and the clock stay live)
-  const rows = (await rowsSince(h, info.start)).filter(r => r.ts <= info.now + 60_000)
+  const rows = (await rowsSince(h, info.start)).filter(r => r.ts >= info.start && r.ts <= info.now + 60_000)
   const v: WindowUsage = { ...info, ...splitRows(rows, w, await threadCreated(h, rows.filter(r => r.role === 'thread').map(r => r.tN))), weights: w, rows }
   memo.set(h, { key, v })
   return v

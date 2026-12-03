@@ -620,7 +620,8 @@
         { "kind": "spec", "file": "prhost-creator.test.ts", "name": "CAUSE: the old call" },
         { "kind": "spec", "file": "prhost-creator.test.ts", "name": "az ignoring --creator" },
         { "kind": "spec", "file": "prhost-creator.test.ts", "name": "the signed-in user cannot be resolved" },
-        { "kind": "spec", "file": "prhost-creator.test.ts", "name": "counts follow the PRs learned from" }
+        { "kind": "spec", "file": "prhost-creator.test.ts", "name": "counts follow the PRs learned from" },
+        { "kind": "spec", "file": "prhost-creator.test.ts", "name": "a failed az page after the first (page 3) is said" }
       ]
     },
     {
@@ -805,7 +806,8 @@
       "severity": "should",
       "checks": [
         { "kind": "spec", "file": "usage.test.ts", "name": "usageTokens: input + 1.25 x cache write + 0.1 x cache read + 5 x output" },
-        { "kind": "spec", "file": "budget.test.ts", "name": "summarize groups by model, agent and thread" }
+        { "kind": "spec", "file": "budget.test.ts", "name": "summarize groups by model, agent and thread" },
+        { "kind": "spec", "file": "usagesnap.test.ts", "name": "a 7 d read as the last non-render call does not become the 5 h window total" }
       ]
     },
     {
@@ -867,6 +869,10 @@
         { "kind": "spec", "file": "prcheck.test.ts", "name": "the real getter: gh api (GET) and curl with the token on stdin" },
         { "kind": "spec", "file": "prcheck.test.ts", "name": "a PR of another project is shown but the check refuses it in one line" },
         { "kind": "spec", "file": "prcheck.test.ts", "name": "the typed step: no PR is refused" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "check, GitHub: a failing run on page 2 is found" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "check, GitHub: startup_failure, action_required and cancelled are failing" },
+        { "kind": "spec", "file": "prcheck.test.ts", "name": "check, GitHub: a failed legacy commit status fails the pipeline" },
+        { "kind": "spec", "file": "prcheckstep.test.ts", "name": "a failed check 10 s ago: a press starts a job again" },
         { "kind": "spec", "file": "prcheckpane.test.tsx", "name": "the card: a PR link (GitHub and Azure DevOps), Check PR and the last snapshot with its age, on the terminal and the desktop" },
         { "kind": "spec", "file": "prcheckpane.test.tsx", "name": "the render never reads the forge" },
         { "kind": "spec", "file": "desknever.test.ts", "name": "every timer stays inside its declared cost class in a big desk" },
@@ -913,6 +919,8 @@
         { "kind": "spec", "file": "deskfast.test.ts", "name": "the agents snapshot: read from the file" },
         { "kind": "spec", "file": "deskfast.test.ts", "name": "the pane view (what ui.render draws) in a big desk with a slow claude" },
         { "kind": "spec", "file": "deskfast.test.ts", "name": "the doctor rows of the pane come from memory" },
+        { "kind": "spec", "file": "viewgen.test.ts", "name": "a slow timer build that ends after a press and a fresh build writes neither the view cache nor the memos" },
+        { "kind": "spec", "file": "viewgen.test.ts", "name": "a write through a render host to a SLOW file drops the kept copy" },
         { "kind": "spec", "file": "deskfast.test.ts", "name": "the phase label of a slow record" },
         { "kind": "spec", "file": "modguard.test.ts", "name": "1.0.43: a slow record names the phase" },
         { "kind": "spec", "file": "desknever.test.ts", "name": "every desk tool action that can be heavy starts a job or answers at once" }
@@ -989,6 +997,7 @@
       "severity": "must",
       "checks": [
         { "kind": "spec", "file": "overviewtext.test.ts", "name": "a canned view (3 live threads, one needing the user, 2 approvals, one closed, a budget) renders every section as a table" },
+        { "kind": "spec", "file": "overviewtext.test.ts", "name": "a thread with a PR and a failed check: its row carries the whole PR link" },
         { "kind": "spec", "file": "overviewtext.test.ts", "name": "an empty view renders \"nothing\" in every section and nothing else but the headings" },
         { "kind": "spec", "file": "overviewtext.test.ts", "name": "a pipe or a newline in a cell never breaks the table, and the text stays under the tool result cap (40 live + 40 closed threads, long reports)" },
         { "kind": "spec", "file": "overviewtext.test.ts", "name": "every card the pane draws has a section in the text (a pane card without an entry in PANE_CARDS fails here)" },

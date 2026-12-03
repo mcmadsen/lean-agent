@@ -344,13 +344,15 @@ async function fromAzure(h: Host, host: Extract<PrHost, { kind: 'azure' }>, n: n
     let scanned = 0
     let dropped = 0
     let id = ''
-    let capped = false
+    let capped = false // the LAST q call's: each call starts it again (the second pass is not "capped" because the first was)
     const q = async (b: string): Promise<PrRow[]> => {
       const rows: PrRow[] = []
+      capped = false
       for (let page = 0; page < MAX_PAGES; page++) {
         const r = await sh(h, ['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', String(last), ...(page ? ['--skip', String(page * last)] : []), ...(want ? ['--creator', want] : []), ...(b ? ['--target-branch', b] : []), '--output', 'json', ...flags])
         const list = arr(json(r.out))
-        if (!r.ok && !page) notes.push(`az repos pr list failed (${oneLine(r.err, 120)})`)
+        // a page that failed ends the scan (it reads as an empty list): said at ANY page, with its number, never a silent "found N of M"
+        if (!r.ok) notes.push(`az repos pr list failed on page ${page + 1}${b ? ` (target ${b})` : ''} (${oneLine(r.err, 120)}): the scan stopped there, later pages were not read`)
         scanned++
         for (const x of list) {
           if (want && !byAzure(x, want)) dropped++

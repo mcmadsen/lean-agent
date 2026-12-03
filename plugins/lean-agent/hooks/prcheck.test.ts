@@ -25,7 +25,7 @@ function world(pr: unknown, origin = 'https://github.com/acme/app.git') {
 }
 
 // ---- canned forge answers --------------------------------------------------------------------------------------------------------------------
-type GH = { state?: string; merged?: boolean; mergeable?: boolean; comments?: number; checks?: unknown[] }
+type GH = { state?: string; merged?: boolean; mergeable?: boolean; comments?: number; checks?: unknown[]; statuses?: unknown[] }
 const github = (o: GH = {}): { get: Getter; asked: string[] } => {
   const asked: string[] = []
   const ids = (n: number, from = 1) => Array.from({ length: n }, (_, i) => ({ id: from + i }))
@@ -40,6 +40,7 @@ const github = (o: GH = {}): { get: Getter; asked: string[] } => {
         if (path.endsWith('/issues/4321/comments')) return { ok: true, data: [] }
         if (path.endsWith('/pulls/4321/reviews')) return { ok: true, data: [{ id: 900, body: '' }] } // an approval with no text: no comment
         if (path.includes('/check-runs')) return { ok: true, data: { check_runs: o.checks ?? [{ name: 'build', status: 'completed', conclusion: 'success' }] } }
+        if (path.includes('/status')) return { ok: true, data: { state: 'success', statuses: o.statuses ?? [] } }
         return { ok: false, why: `unexpected ${path}` }
       },
     },
@@ -231,8 +232,9 @@ test('the typed step: no PR is refused; with a PR it starts the detached job and
   // the job runs (in the specs: in process) and writes the snapshot; the step then returns the same block
   h.gh.handler = a => {
     if (/pulls\/4321$/.test(a[a.length - 1]!)) return { exitCode: 0, stdout: JSON.stringify({ state: 'open', merged: false, mergeable: true, head: { sha: 'abc' } }) }
-    if (a.includes('--paginate')) return { exitCode: 0, stdout: '[]' }
-    return { exitCode: 0, stdout: JSON.stringify({ check_runs: [{ name: 'build', status: 'completed', conclusion: 'failure', output: { summary: 'compile error' } }] }) }
+    if (/\/status/.test(a[a.length - 1]!)) return { exitCode: 0, stdout: JSON.stringify({ state: 'pending', statuses: [] }) }
+    if (a.includes('--paginate') && !/check-runs/.test(a[a.length - 1]!)) return { exitCode: 0, stdout: '[]' }
+    return { exitCode: 0, stdout: JSON.stringify({ total_count: 1, check_runs: [{ name: 'build', status: 'completed', conclusion: 'failure', output: { summary: 'compile error' } }] }) }
   }
   const job: any = await doJob(h, 'prcheck', { thread: 't5' })
   expect(job.state ?? job.job?.state ?? 'done').toMatch(/done|ok/)
@@ -256,4 +258,42 @@ test('the block: the age line first, never over 10 lines or 160 characters; the 
   expect(snapAge(0, 20_000)).toBe('checked just now')
   expect(snapAge(0, 3 * 3_600_000)).toBe('checked 3 h ago')
   expect(snapAge(0, 3 * 86_400_000)).toBe('checked 3 d ago')
+})
+
+// 1.0.48 review fix 3: every page of the check runs, startup_failure / action_required / cancelled count as failing, and the legacy commit statuses are read
+const runOf = (name: string, conclusion: string | null, status = 'completed') => ({ name, status, conclusion })
+const page = (runs: unknown[]) => JSON.stringify({ total_count: 150, check_runs: runs })
+async function ghLines(checkPages: string, status: unknown = { state: 'pending', statuses: [] }) {
+  const { h } = world(GH_PR)
+  h.gh.handler = a => {
+    const path = a[a.length - 1]!
+    if (/pulls\/4321$/.test(path)) return { exitCode: 0, stdout: JSON.stringify({ state: 'open', merged: false, mergeable: true, head: { sha: 'abc' } }) }
+    if (/check-runs/.test(path)) return { exitCode: 0, stdout: a.includes('--paginate') ? checkPages : page([]) } // (an unpaginated ask would see no run at all)
+    if (/\/status/.test(path)) return { exitCode: 0, stdout: JSON.stringify(status) }
+    return { exitCode: 0, stdout: '[]' }
+  }
+  return (await runPrCheck(h.host, 't5')).snap!.lines
+}
+
+test('check, GitHub: a failing run on page 2 is found (gh api --paginate), the pipeline is not "passed"', async () => {
+  const p1 = page(Array.from({ length: 100 }, (_, i) => runOf(`ok${i}`, 'success')))
+  const p2 = page([runOf('deploy', 'failure')])
+  const lines = await ghLines(p1 + p2)
+  expect(lines).toContain('pipeline: failed (1 job)')
+  expect(lines).toContain('  deploy: failure')
+})
+
+test('check, GitHub: startup_failure, action_required and cancelled are failing (cancelled decided: it never finished), named with the word', async () => {
+  const lines = await ghLines(page([runOf('build', 'success'), runOf('a', 'startup_failure'), runOf('b', 'action_required'), runOf('c', 'cancelled')]))
+  expect(lines).toContain('pipeline: failed (3 jobs)')
+  expect(lines).toEqual(expect.arrayContaining(['  a: startup_failure', '  b: action_required', '  c: cancelled']))
+})
+
+test('check, GitHub: a failed legacy commit status fails the pipeline; a pending one is running; a success is passed; no run and no status is none', async () => {
+  const green = page([runOf('build', 'success')])
+  expect(await ghLines(green, { state: 'failure', statuses: [{ context: 'ci/legacy', state: 'failure', description: 'build broke' }] })).toEqual(expect.arrayContaining(['pipeline: failed (1 job)', '  ci/legacy: build broke']))
+  expect(await ghLines(green, { state: 'pending', statuses: [{ context: 'ci/legacy', state: 'pending' }] })).toContain('pipeline: running')
+  expect(await ghLines(green, { state: 'success', statuses: [{ context: 'ci/legacy', state: 'success' }] })).toContain('pipeline: passed')
+  expect(await ghLines(page([]), { state: 'pending', statuses: [{ context: 'ci/legacy', state: 'error', description: '' }] })).toContain('pipeline: failed (1 job)') // statuses alone, no check run
+  expect(await ghLines(page([]))).toContain('pipeline: none found')
 })
