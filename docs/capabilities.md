@@ -63,7 +63,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `effort-defaults` | The desk defaults to medium effort and the reviewer's effort is the user's choice | should | 4 specs |
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 7 specs · selftest node-version |
 | `desk-recent-table` | The desk ends a reply with a compact table of recent threads and their deliveries (built by the mod) when there is news, and never repeats it | must | 10 specs |
-| `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 11 specs |
+| `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 15 specs |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 11 specs |
 | `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 3 specs |
 

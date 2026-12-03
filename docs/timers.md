@@ -93,6 +93,36 @@ Since 1.0.43 a refresh the 5 s timer asked for never waits for the rebuild: a vi
 3 ms each); only a mount, a press, a resize or no view at all waits for one. The render starts no process and runs no doctor check: the sessions come from the agents snapshot (below) and the Health rows from the last check job's rows in memory. 1.0.42's render ran the doctor
 check (four processes, 900 file operations) every 30 s and `claude agents` every 10 s: 2.0 to 4.1 s per render in the field.
 
+## The render path (1.0.48, "desk-handlers-fast")
+
+Field 1.0.44 and 1.0.45: slow `ui.render` records of 2.5 to 4.6 s with the phase "process tail -c 0.2 s, 600 to 900 file ops" and one "tail:toast baseline 4.3 s, 596 file ops". Measured on 1.0.47 in a canned desk
+(`hooks/renderpath.test.tsx`: 2000 thread folders, 15 live threads, 12 open with a worker grant, 55 rows in the list, a 50 MB usage ledger, a toast baseline file, 200 inbox rows): every build of the view still ran
+`tail -c +N` on the usage ledger (the window's rows are re-read whenever the ledger has grown, and every request of every session grows it; the per-host memo never held because the pane makes a new host each render) and spawned the
+sessions refresh, and read `config.json` 47 times, `memory/items.json` 18 times and every `thread.json` 2 to 3 times. The 600 to 900 operations of the field were this, not the named process: the process was 0.2 to 0.4 s of 2.5 to 4.6 s.
+
+What the render does now: it reads memory and snapshot files only, each file at most once per build (`hooks/renderhost.ts`: a build-scoped memo, and a count of the real file operations and the time of every named step).
+
+- no process: the usage ledger is read by the 15 s toast tick (`warmUsage`, the ONE tail) and by tool calls; the render reads the snapshot from memory (`ledger.ts` snapshot; with none yet: `rollup.json` as it is, no rows, and a ledger of at most 1 MB by one `fs.read`). The sessions refresh is the tick's and the 10 s delivery sweep's, never the render's.
+- no directory listing of the thread folders (the live index, `threadidx.ts`); the 4 to 9 listings that remain are the projects, the scripts, the notices and the desk's folder.
+- the 5 s timer's refresh keeps what changes slowly: a CLOSED row (`thread.json`, `notes.md`) for 20 s and the slow files of a live card (`context.json`, `contextstop.json`, `checkpoint.json`, `grants.json`, `history.jsonl`, `notes.md`) for 30 s. A mount, a press and a resize read them again. A card can therefore show a push record, a grant or a context size up to 30 s late on a timer refresh.
+- the slow log's `phase` covers the whole call: "render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s)", then "rest: N file ops" for what ran outside the view (the cards, another handler's work meanwhile), so the next field record says which step was slow.
+
+Measured on the canned desk (counts of the engine's own fs / process events; NOT the user's real desk, where thread and file counts differ; wall time is not asserted). Spawns do not count the mod's own file helpers (`mv`, `rm`, `tee`, `mkdir`):
+
+| Phase | 1.0.47 spawns | reads | stats | lists | exists | 1.0.48 spawns | reads | stats | lists | exists | fs total before / after |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| first render of the pane (mount, both surfaces) | 2 (`sh` sessions refresh, `tail -c +N`) | 476 | 7 | 9 | 2 | 0 | 595 | 5 | 8 | 3 | 494 / 611 (see below) |
+| render after a state change (press: ack all) | 3 (sh, tail, `mv` helper) | about 475 | about 3 | about 9 | 2 | 0 (+1 `mv` helper: the ack write) | 299 | 2 | 4 | 2 | about 490 / 308 |
+| view build, cold (mount; view builder alone) | 2 | 475 | 6 | 9 | 2 | 0 | 292 | 2 | 4 | 2 | 493 / 300 |
+| second render, cached (timer, view under 8 s old) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
+| refresh (timer, view 9 s old, the background rebuild) | 2 | 472 | 5 | 9 | 1 | 0 | 91 | 2 | 4 | 1 | 487 / 98 |
+| render right after a state change (view builder alone) | 1 | 475 | 5 | 8 | 2 | 0 | 292 | 2 | 4 | 2 | 490 / 300 |
+| the 15 s toast tick's usage read (new) | | | | | | 1 (`tail`) | 11 | 3 | 2 | | about 15 |
+
+The first mount of a desk session is two cold builds in the spec's engine (611 = 2 x 300 plus the mount): the pane's first mount renders twice there; both are fresh builds by design (a mount builds now). The numbers do not change with the number of folders (200 or 2000: same counts, asserted). Ceilings the specs pin (`renderpath.test.tsx`, `desknever.ts`): cached render at most 10 operations (measured 0), timer refresh at most 110 (measured 98), a build the user asked for (mount, press) at most 330 (measured 300) and the first mount at most 640; every phase 0 spawns, the refresh at most 6 listings.
+
+Where the target was not reached: a build the user asked for (mount, press, resize) is 300 operations, not 120. The floor is the live threads' own state: 15 live threads read `thread.json`, `inbox.jsonl`, `consumed.json`, `waiting.json`, `activity.json` and, fresh, six more each (165), plus the desk's own 40 shared files. It does not depend on the 2000 folders. Going below needs one per-thread card snapshot file written by the thread's events, which is a larger change than this fix.
+
 ## The agents snapshot and the doctor rows (1.0.43)
 
 `claude agents --json --all` takes 2 to 4 s on a desk with hundreds of sessions. The timers that want the running sessions (checkpoint restart, delivery sweep, usage-limit resume, continue, stall, restart ...) and the pane's
@@ -116,7 +146,7 @@ The wall-time budget of each handler of the desk. One call to the engine ($.fs, 
 | Handler | Budget | What makes it that | 1.0.42 in the field (one desk session) |
 |---|---|---|---|
 | `session.start` | 300 ms | the session id is looked up in the live-thread index (15 reads), HOME is asked once per host, the rules sync of a thread, the heartbeat prune, the git hook wrappers and the pane's first toast pass run AFTER the hook (`afterstart.ts`: the 1 s loop tick or the first prompt) | 5.3 to 5.4 s, every start: a scan of all 2000 thread folders (list + a `thread.json` read each) for the session id, twice for a thread |
-| `ui.render` | 50 ms | memory and small snapshot files only: the agents snapshot, the doctor rows, the 8 s view cache; no process, no scan | 2.0 to 4.1 s, one every 30 to 60 s |
+| `ui.render` | 50 ms | memory and small snapshot files only: the agents snapshot, the doctor rows, the 8 s view cache; no process, no scan (1.0.48: also no usage-ledger tail, every file once per build: "The render path") | 2.0 to 4.1 s, one every 30 to 60 s |
 | a timer tick | 100 ms | the live index and the agents snapshot; anything heavier is a job (`job` class) | checkpoint restart 4.3 and 6.0 s, delivery sweep 6.1 s, usage-limit resume 2.2 s (each waited for `claude agents`) |
 | a desk tool call | 500 ms of the mod's own work | `lean_doctor check` / `fix` and the heavy actions are jobs; `lean_thread` actions read the live threads | `lean_doctor check` 2.1 and 3.4 s, `fix` 2.2 s, `lean_thread new` 2.3 s (twice), `approve-action` 3.1 s |
 | a waiting tool (`lean_run`) | not counted | the call waits for a child process the thread asked for (a test run, a CI check) with the desk's loop free: no slow record, no MOD-SLOW | 4.8 to 37.6 s, logged as slow |

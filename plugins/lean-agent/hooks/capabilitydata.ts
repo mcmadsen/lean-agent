@@ -2083,10 +2083,32 @@ export const CAPABILITIES: Capability[] = [
       "hooks/afterstart.ts",
       "hooks/role.ts",
       "hooks/boundary.tsx",
-      "hooks/desknever.ts"
+      "hooks/desknever.ts",
+      "hooks/renderhost.ts",
+      "hooks/view.ts"
     ],
     "severity": "must",
     "checks": [
+      {
+        "kind": "spec",
+        "file": "renderpath.test.tsx",
+        "name": "in the big canned desk: no process, a bounded number of file operations"
+      },
+      {
+        "kind": "spec",
+        "file": "renderpath.test.tsx",
+        "name": "the view build of the pane in phases"
+      },
+      {
+        "kind": "spec",
+        "file": "renderpath.test.tsx",
+        "name": "the slow log names the render"
+      },
+      {
+        "kind": "spec",
+        "file": "desknever.test.ts",
+        "name": "every timer stays inside its declared cost class in a big desk"
+      },
       {
         "kind": "spec",
         "file": "deskfast.test.ts",

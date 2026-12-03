@@ -34,6 +34,7 @@ import { weeklyTick } from './weeklytick'
 import { shareWarnTick, softBudgetTick, softCheckpointTick, windowParkTick } from './budgettick'
 import { notifyTick } from './notify'
 import { loadView, loadViewCached, resetViewCache } from './view'
+import { warmUsage } from './stats'
 import { deskSweep } from './register'
 import { resetGitHooksSoon } from './githooks'
 import { approvalCount } from './revokeall'
@@ -125,7 +126,11 @@ export const ROWS = [
   { kind: 'timer', ms: 15_000, name: 'doctor rows', cls: 'job', startsJob: true, prep: w => resetDoctorRows(), what: 'the pane\'s doctor rows: adopt the rows of a finished check or fix job (one stat, one read), START a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole check inside the pane\'s render)', run: async (host, w) => { await doctorTick(host, () => askJob(host, { root: w.root, version: '1.0.43', kind: 'check', args: {}, key: 'pane', reuse: false })) } },
   { kind: 'timer', ms: 5_000, name: 'pane refresh', cls: 'instant', what: 'ui.invalidate: the pane renders again (its own cost is the ui.render hook)', run: async () => undefined },
   { kind: 'timer', ms: 15_000, name: 'toasts', cls: 'light', what: 'toasts for what needs the user and for done reports (notify.ts)', run: (host) => notifyTick(host, () => undefined) },
-  { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { fsOps: 600, lists: 10 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
+  // 1.0.48 (docs/timers.md "The render path"): the pane's render pinned to the canned desk's measured numbers: no process, never a listing of the thread folders
+  { kind: 'view', ms: 0, name: 'pane render, cached', cls: 'light', max: { processes: 0, fsOps: 10, lists: 0 }, what: 'the 5 s timer\'s render inside the 8 s view cache: memory only', run: async host => { await loadViewCached(host) } },
+  { kind: 'view', ms: 0, name: 'pane render, timer refresh', cls: 'light', max: { processes: 0, fsOps: 110, lists: 6 }, what: 'the 5 s timer\'s refresh once the view is 8 s old: the closed rows (20 s) and the slow files of a live card (30 s) are kept, the usage ledger is read from the snapshot', run: async (host, w) => { if (!w.warm) { w.warm = true; resetViewCache(); await warmUsage(host); await loadViewCached(host, true); w.h.clock.t += 9_000; return } w.h.clock.t += 9_000; await loadView(host, { snapshot: true, reuse: true }) } },
+  { kind: 'view', ms: 0, name: 'toast tick usage read', cls: 'light', max: { processes: 1, fsOps: 60, lists: 3 }, what: 'the 15 s toast tick reads the usage ledger (the ONE process: a tail of the new bytes) so the render never does', run: async host => { await warmUsage(host) } },
+  { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { processes: 0, fsOps: 330, lists: 6 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
   { kind: 'view', ms: 0, name: 'pane approvals count', cls: 'light', max: { fsOps: 150, lists: 3 }, what: 'the count behind "Revoke all approvals (N)" and a thread card\'s button: one cached read of the live threads (threadidx.ts) and their grants, once per cold view build (revokeall.ts approvalCount); never a scan of the thread folders', run: async host => { await approvalCount(host) } },
   // 1.0.48 (prcheck.ts): the PR link and the last "Check PR" snapshot of each open thread's card: ONE file read per thread that has a PR, never a process and never the forge. The check itself is a job
   // (a detached sh started by the button or `lean_thread pr-check`); no timer calls it: the forge is not polled.

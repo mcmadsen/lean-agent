@@ -422,3 +422,16 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
   return { fix: out, info }
 }
 export { addTo }
+
+// 1.0.48 (docs/timers.md "The render path"): the full reads of the usage the pane's render does NOT do any more (no `tail -c +N`, no fold of the ledger on the render path): the rollup, the
+// window's rows and the per-thread costs are read here, by the 15 s toast tick (and at the start), and the render picks them up from memory (ledger.ts snapshot). Never throws.
+export async function warmUsage(h: Host): Promise<void> {
+  try {
+    await syncRollup(h)
+    const s = await spendNumbers(h)
+    await threadCostsToday(h, s)
+    await windowLine(h)
+  } catch {
+    /* the next tick tries again */
+  }
+}

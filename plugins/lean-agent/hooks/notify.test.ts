@@ -4,6 +4,7 @@ import { PER_TICK, eventsOf, notifyConfig, notifyTick } from './notify'
 import { paneRole } from './pane'
 import { runStartTail } from './afterstart'
 import { resetViewCache } from './view'
+import { agentsSnapshot } from './agentsnap'
 import type { NeedRow, ThreadRow } from './view'
 
 const L = '/h/.lean-agent'
@@ -22,6 +23,7 @@ function world() {
   const toasts: string[] = []
   const tick = async () => {
     resetViewCache()
+    await agentsSnapshot(h.host) // (the sweep / tick refresh of the sessions snapshot: the render only reads it, 1.0.48)
     return notifyTick(h.host, t => toasts.push(t))
   }
   return { h, toasts, tick, agents, failAgents: (b: boolean) => { agentsFail = b } }
