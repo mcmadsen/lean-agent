@@ -267,8 +267,11 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const next: Lesson = { ...l, paths: [], broad: undefined }
       let notes: string[] = []
       let say = ''
-      if (ex.broad === true && !ex.paths?.length) { next.broad = true; say = `#${l.id}: now broad: stored with paths [] and applies to every change (was ${was})` } else {
-        const s = settlePaths(next, inp.files ?? null, { paths: ex.paths, broad: ex.broad })
+      // paths that were GIVEN and all failed validation never fall back to words-derived folders (that would rescope the line to unrelated ones)
+      const given = ex.paths?.length ? checkPaths(ex.paths, inp.files ?? null) : null
+      if (given && !given.keep.length && ex.broad !== true) { out.notes.push(...given.notes.map(n => `#${l.id}: ${n}`)); out.skipped.push(`scope not changed: no valid path in ${ex.paths!.join(', ').slice(0, 80)}: ${l.text.slice(0, 60)}`); return }
+      if (ex.broad === true && !given?.keep.length) { next.broad = true; notes = (given?.notes ?? []).map(n => `#${l.id}: ${n}`); say = `#${l.id}: now broad: stored with paths [] and applies to every change (was ${was})` } else {
+        const s = settlePaths(next, inp.files ?? null, { paths: given?.keep, broad: ex.broad })
         notes = s.notes
         if (!s.ok || (!next.paths.length && !next.broad)) { out.notes.push(...notes); out.skipped.push(`already there, scope not changed (no valid path given): ${l.text.slice(0, 80)}`); return }
         say = `#${l.id}: ${next.broad ? 'now broad: stored with paths []' : `scope changed to ${next.paths.join(', ')}`} (was ${was})`

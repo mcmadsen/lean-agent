@@ -204,3 +204,21 @@ test('learn: a live line with two paths hit by {text, file} keeps both paths (a 
   expect(p.text).toContain('scope changed to src/lib/**')
   expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/lib/**'])
 })
+
+test('learn: paths that were all invalid never rescope a live line to folders derived from its words; broad: true with bad paths still goes broad', { timeoutMs: 20_000 }, async () => {
+  const { h, tool } = rig()
+  const text = 'Check the vault group membership before changing it'
+  await tool({ action: 'learn', checklist: [{ text, paths: ['src/auth/**'] }] })
+  const r = await tool({ action: 'learn', checklist: [{ text, paths: ['vaultId/groupId'] }] })
+  expect(r.text).toContain('scope not changed: no valid path in vaultId/groupId')
+  expect(r.text).toContain('rejected')
+  expect(r.text).not.toContain('derived')
+  const l = (await readLessons(h.host, 'proj'))[0]!
+  expect(l.paths).toEqual(['src/auth/**']) // (not src/vault/**, which its words would derive)
+  expect(l.broad).toBeUndefined()
+  const b = await tool({ action: 'learn', checklist: [{ text, paths: ['vaultId/groupId'], broad: true }] })
+  expect(b.text).toContain('now broad')
+  const w = (await readLessons(h.host, 'proj'))[0]!
+  expect(w.paths).toEqual([])
+  expect(w.broad).toBe(true)
+})
