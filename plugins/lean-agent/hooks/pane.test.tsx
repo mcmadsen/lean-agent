@@ -448,6 +448,31 @@ test('a script waiting for the desk shows Adopt / Reject; each is two-step, Reje
   await ui.unmount()
 })
 
+test('a carried refresh waits with its scope next to what was accepted, says "refresh: confirm the scope", and Adopt (confirm scope) is two presses', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = setup(on, [])
+  const t1 = 'print(1)\n'
+  const t2 = 'print(2)\n'
+  const dir = '/h/.lean-agent/scripts/keep'
+  const audit = { ts: 1, by: 't1', sha: hashText(t2), claimed: 'adapt', verdict: 'adapt', reads: ['/srv/in.csv'], writes: ['stdout'], network: true, deletes: false, secrets: false, hardcoded: [], deterministic: true, errorsHandled: true, generalises: true, changes: [], blockers: ['uses the network'], reason: '', waits: true, carried: ['uses the network'] }
+  h.files.set(`${dir}/keep.py`, t1)
+  h.files.set(`${dir}/run`, t1)
+  h.files.set(`${dir}/v2/keep.py`, t2)
+  h.files.set(`${dir}/meta.json`, JSON.stringify({ name: 'keep', purpose: 'Print one', run: 'python3 {script}', inputs: ['none'], outputs: ['stdout'], project: 'global', author: 't1', created: 1, sha256: hashText(t1), file: 'keep.py', status: 'adopted', current: 'v1', decision: { value: 'adopt', by: 'user', reason: 'x', ts: 1, overrode: ['uses the network'] }, audit: { ...audit, sha: hashText(t1), waits: undefined, carried: undefined }, pending: { v: 'v2', file: 'keep.py', sha256: hashText(t2), author: 't1', ts: 2, purpose: 'Print one', run: 'python3 {script}', audit } }))
+  await inDesk($)
+  const ui = await $.ui.mount(PANE as any)
+  await setUp(ui)
+  await ui.press({ key: 'health-chip' })
+  expect(await ui.find({ type: 'Text', text: /keep v2 \(global\) waits for you: refresh: confirm the scope/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /network yes, deletes no, reads \/srv\/in\.csv, writes stdout; accepted for v1: uses the network/ })).toBeTruthy() // the scope next to what was accepted
+  expect(await ui.find({ type: 'Button', key: 'sa-keep', text: 'Adopt (confirm scope)' })).toBeTruthy()
+  await ui.press({ key: 'sa-keep' })
+  expect(await ui.find({ type: 'Button', key: 'sa-keep', text: /Confirm adopt keep: I checked the scope/ })).toBeTruthy()
+  expect(JSON.parse(h.files.get(`${dir}/meta.json`)!).current).toBe('v1') // armed only
+  await ui.press({ key: 'sa-keep' })
+  expect(JSON.parse(h.files.get(`${dir}/meta.json`)!).current).toBe('v2')
+  await ui.unmount()
+})
+
 test('Close is two-step (arm, confirm within 10 s); it closes through lean_thread close, clears the goal, and the row moves to Closed with Reopen', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   await inDesk($)

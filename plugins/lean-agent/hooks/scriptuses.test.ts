@@ -50,8 +50,14 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   for (const [cmd, exit] of [[`python3 ${DIR}/run --help`, 2], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
   expect(meta(h).failures ?? 0).toBe(0)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 6 })
-  // a probe flag elsewhere in the chain does not hide a real failure of the script segment; a real run that exits 2 is a failure too
-  const first = await noteRunUse(h.host, `ls --help ; python3 ${DIR}/run /tmp/x.log`, 't1', 1)
+  // in a CHAIN the exit code belongs to the whole chain: the use counts, no failure (gen ok + npm test fails; script | grep exits 1)
+  expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && npm test`, 't1', 1)).toBeNull()
+  expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log | grep nothing`, 't1', 1)).toBeNull()
+  expect(await noteRunUse(h.host, `cd /tmp && python3 ${DIR}/run /tmp/x.log`, 't1', 1)).toBeNull() // (a leading cd is a chain too: not accepted)
+  expect(meta(h).failures ?? 0).toBe(0)
+  expect(await useCounts(h.host)).toEqual({ 'count-lines': 9 })
+  // the script's own run alone (env assignments before it are fine): -h with another argument is a host flag, not a probe; exit 2 is a failure
+  const first = await noteRunUse(h.host, `FOO=1 python3 ${DIR}/run -h myhost`, 't1', 1)
   expect(first).toContain('failed (1 failure')
   expect(meta(h).failures).toBe(1)
   const second = await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 2)
@@ -59,7 +65,9 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   expect(meta(h).state).toBe('needs-update')
   const rows = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/uses.jsonl')
   expect(rows.filter(r => r.failed).length).toBe(2)
-  expect(rows.length).toBe(8)
+  expect(rows.length).toBe(11)
+  // another scripts/ path (a repo's own scripts/build.sh) is not an adopted script: nothing counts, no failure
+  expect(await noteRunUse(h.host, 'bash /repo/scripts/build.sh', 't1', 1)).toBeNull()
   const before = rows.length
   expect(await noteRunUse(h.host, 'npm test', 't1', 0)).toBeNull()
   expect(await noteRunUse(h.host, 'ls /h/.lean-agent/proj/scripts/count-lines/', 't1', 0)).toBeNull()
@@ -310,6 +318,16 @@ test('scriptsLine remembers "nothing to say" per thread and session: no re-listi
   expect(await scriptsLine(h.host, 't1')).toBeNull() // (a comment in scripts.ts says so: lean_script list shows it)
   resetScripts()
   expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // a new session asks again
+})
+
+test('scriptsLine caches "nothing to say" only after a complete look: an unreadable meta leaves it uncached, the next prompt retries', async () => {
+  const h = setup()
+  h.files.set(`${PDIR}/scripts/broken/meta.json`, '{not json')
+  expect(await scriptsLine(h.host, 't1')).toBeNull()
+  h.files.delete(`${PDIR}/scripts/broken/meta.json`)
+  await prop(h)
+  await aud(h, line())
+  expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // looked again
 })
 
 // ---- through the registered tool.call hook of lean_run -----------------------------------------------------------------------------

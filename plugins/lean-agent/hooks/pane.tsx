@@ -800,7 +800,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             {n.kind === 'denial' && !!n.thread && <Button key={`denial-self-${n.thread}`} label={selfEditLabel(n.thread)} onPress={selfEditPress(n.thread)} />}
             {n.kind === 'denial' && !!n.thread && <Button key={`denial-retry-${n.thread}`} label={RETRY_LABEL} onPress={retryPress(n.thread)} />}
             {(n.kind === 'question' || n.kind === 'push' || n.kind === 'blocked') && !!n.thread && <Button key={`pane-${n.thread}`} label="Open" onPress={openPaneOne(n.thread)} />}
-            {!!w && <Button key={`sa-${w.name}`} label={confirming(ui, armKey(w, 'adopt'), now2) ? `Confirm adopt ${w.name}` : 'Adopt'} onPress={scriptDecide(w, 'adopt')} />}
+            {!!w && <Button key={`sa-${w.name}`} label={confirming(ui, armKey(w, 'adopt'), now2) ? (w.carried ? `Confirm adopt ${w.name}: I checked the scope` : `Confirm adopt ${w.name}`) : w.carried ? 'Adopt (confirm scope)' : 'Adopt'} onPress={scriptDecide(w, 'adopt')} />}
             {!!w && <Button key={`sr-${w.name}`} label={confirming(ui, armKey(w, 'reject'), now2) ? `Confirm reject ${w.name}` : 'Reject'} onPress={scriptDecide(w, 'reject')} />}
             {!!mr && mr.state === 'pending' && <Button key={`model-approve-${mr.id}`} label={confirming(ui, `model:approve:${mr.id}`, now2) ? `Confirm approve ${mr.family} for ${mr.thread}` : 'Approve'} onPress={approveModel(mr)} />}
             {!!mr && mr.state === 'pending' && <Button key={`model-deny-${mr.id}`} label={confirming(ui, `model:deny:${mr.id}`, now2) ? `Confirm deny ${mr.family}` : 'Deny'} onPress={denyModel(mr)} />}
@@ -815,6 +815,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             {!!n.dk && !(mr && mr.state === 'denied') && <Button key={`dismiss-${n.dk.thread}-${n.dk.kind}${['model', 'action', 'script'].includes(n.dk.kind) ? `-${n.dk.id.split(':')[0]}` : ''}`} label={confirming(ui, `dismiss:${n.key}`, now2) ? `Confirm dismiss ${n.thread ?? 'it'}` : 'Dismiss'} onPress={dismissCard(n)} />}
           </Box>
           <Text wrap="wrap">{n.text}</Text>
+          {!!w?.carried && !!w.scope && <Text color="warning" wrap="wrap">{`refresh: confirm the scope. ${w.scope}`}</Text>}
           {!!ar && ar.state === 'pending' && ar.items && ar.items.length > 0 && reviewLines(ar)}
           {!!ar && ar.state === 'pending' && ar.text.length > ACTION_CARD_MAX && <Text color="warning" wrap="wrap">{`Approve in the desk question: this card cannot approve it (${ar.text.length} characters, the question shows all of it).`}</Text>}
           {!!ar && ar.state === 'pending' && (ar.items?.length || ar.text.length > ACTION_CARD_MAX) ? <Button key={`action-full-${ar.id}`} plain label={ui.rows[`full${ar.id}`] ? 'hide full text' : 'show full text'} onPress={toggleRow(`full${ar.id}`)} /> : null}

@@ -483,8 +483,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
       // a refresh: the only reasons are the ones the user accepted for the current version, matched by the generic blocker text, so the
       // update may reach a NEW host or delete target the acceptance never named. It never adopts by itself, foreground or relayed: it waits
       // for the desk (decide adopt with confirm: true, as for any override) and the text shows the update's scope next to what was accepted.
-      const list = (x: string[]) => (x.length ? x.join(', ') : 'none')
-      const scope = `this update: network ${r.network ? 'yes' : 'no'}, deletes ${r.deletes ? 'yes' : 'no'}, reads ${list(r.reads)}, writes ${list(r.writes)}; accepted for ${f.meta.current}: ${j.blockers.join('; ')}`
+      const scope = refreshScope({ ...audit, carried: j.blockers }, f.meta.current)
       return { ok: true, text: `${r.name}: the update ${pend.v} is a refresh of ${f.meta.current} with only reasons the user already accepted, but the generic acceptance may not cover a new host or target, so it ${waitText}, and the adopt needs confirm: true. Check the scope (${scope}).${why}` }
     }
     if (waits) return { ok: true, text: `${r.name}: the update ${pend.v} ${waitText}.${why}` }
@@ -642,7 +641,7 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers]
   // A refresh (audit.carried: only reasons accepted for the current version) is matched on the generic blocker text, so it may reach a new
   // host or delete other files: it needs the same explicit confirm, and the prompt shows the update's scope next to what was accepted.
-  const scope = audit.carried?.length ? ` This update is a refresh of reasons accepted for the current version, but check its scope: network ${audit.network ? 'yes' : 'no'}, deletes ${audit.deletes ? 'yes' : 'no'}, reads ${audit.reads.join(', ') || 'none'}, writes ${audit.writes.join(', ') || 'none'}.` : ''
+  const scope = audit.carried?.length ? ` This update is a refresh of reasons accepted for the current version, but check its scope: ${refreshScope(audit, f.meta.current)}.` : ''
   if (over.length && i.confirm !== true) return err(`adopting ${f.meta.name}${pend ? ` ${pend.v}` : ''} overrides the audit (${over.join('; ')}).${scope} Tell the user that, and only if they still want it call decide again with confirm: true`)
   const decision: Decision = { value, by: 'user', reason, ts, ...(over.length ? { overrode: over } : {}) }
   const out = pend ? await adoptVersion(h, { meta: { ...f.meta, pending: { ...pend, decision } }, dir: f.dir }, 'user') : await adopt(h, { meta: { ...f.meta, decision }, dir: f.dir }, 'user')
@@ -894,14 +893,21 @@ async function show(h: Host, who: Who, i: any): Promise<Out> {
 
 // scripts the auditor judged adopt that the mod's rules did not adopt on their own: they wait for the desk (candidates in status
 // `audited`, and updates whose audit waits). What the pane shows with Adopt / Reject.
-export type Waiting = { name: string; project: string; why: string; sha: string; update?: string }
+export type Waiting = { name: string; project: string; why: string; sha: string; update?: string; carried?: boolean; scope?: string } // carried: a refresh (only reasons accepted for the current version); scope: what the user must see next to them
+// the scope of a refresh next to what was accepted for the current version: the confirm prompt, the audit's answer and the pane's row show this one text
+export const refreshScope = (a: Pick<Audit, 'network' | 'deletes' | 'reads' | 'writes'> & { blockers: string[]; carried?: string[] }, current: string): string =>
+  `this update: network ${a.network ? 'yes' : 'no'}, deletes ${a.deletes ? 'yes' : 'no'}, reads ${a.reads.join(', ') || 'none'}, writes ${a.writes.join(', ') || 'none'}; accepted for ${current}: ${(a.carried ?? a.blockers).join('; ')}`
 export async function waitingScripts(h: Host): Promise<Waiting[]> {
   const out: Waiting[] = []
   for (const x of await allScripts(h)) {
     const m = x.meta
     const pend = m.status === 'adopted' ? m.pending : undefined
     const a = pend ? pend.audit : m.status === 'audited' ? m.audit : undefined
-    if (a?.waits && a.sha === (pend ? pend.sha256 : m.sha256)) out.push({ name: m.name, project: m.project, why: short(a.blockers.join('; ') || a.reason || 'the mod\'s rules', 140), sha: a.sha, ...(pend ? { update: pend.v } : {}) })
+    if (a?.waits && a.sha === (pend ? pend.sha256 : m.sha256)) {
+      // a refresh shows "refresh: confirm the scope" first (the row text is cut short) and carries the scope for the pane to draw next to the buttons
+      const carried = !!pend && !!a.carried?.length
+      out.push({ name: m.name, project: m.project, why: carried ? 'refresh: confirm the scope (reasons accepted before; the update may reach a new host or target)' : short(a.blockers.join('; ') || a.reason || 'the mod\'s rules', 140), sha: a.sha, ...(pend ? { update: pend.v } : {}), ...(carried ? { carried: true, scope: refreshScope(a, m.current ?? 'v1') } : {}) })
+    }
   }
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -1084,15 +1090,19 @@ export async function scriptsLine(h: Host, thread: string): Promise<string | nul
   const home = await homeDir(h)
   const project = await threadProject(h, home, thread)
   const names: string[] = []
+  let clean = true // every listing and meta read worked
   for (const base of [...(project && slugOk(project) && !LEAN_DIRS.has(project) ? [`${leanDir(home)}/${project}/scripts`] : []), scriptsDir(home)]) {
-    for (const d of (await h.fs.list(base).catch(() => [])).filter(f => f.kind === 'dir' && !RESERVED.has(f.name))) {
+    const listed = await h.fs.list(base).catch(() => null)
+    if (listed === null && (await h.fs.exists(base).catch(() => true))) clean = false // a folder that is there but cannot be listed: look again at the next prompt
+    for (const d of (listed ?? []).filter(f => f.kind === 'dir' && !RESERVED.has(f.name))) {
       const m = await readMeta(h, `${base}/${d.name}`)
+      if (!m && (await h.fs.exists(`${base}/${d.name}/meta.json`).catch(() => true))) clean = false // an unreadable meta: not a verdict of "nothing"
       // (a script that needs an update or was edited by hand is not offered)
       if (m && m.status === 'adopted' && m.name === d.name && m.state !== 'needs-update' && !names.includes(d.name) && (await integrity(h, `${base}/${d.name}`, m)).ok) names.push(d.name)
     }
   }
   if (!names.length) {
-    nothing.add(thread) // nothing to say: not looked at again this session (a script adopted later is not announced to this thread; lean_script list shows it)
+    if (clean) nothing.add(thread) // nothing to say, and the look was complete: not repeated this session (a script adopted later is not announced to this thread; lean_script list shows it)
     return null
   }
   told.add(thread)
@@ -1174,15 +1184,26 @@ export async function noteUse(h: Host, cmd: string, thread: string, failed = fal
 // lean_run ran `cmd` (the thread's normal path: its own Bash refuses test and build commands): an adopted script in it counts exactly as a
 // Bash run does (one use per script; a dry run counts too; failures: see below). It never stops or changes the run: a counting
 // error is swallowed. lean_run and Bash are different tools, so one command is never seen by both.
-// The use always counts. A FAILURE counts for a non-zero exit unless the segment that runs the adopted script is a probe (--help, -h,
-// --version, --dry-run in THAT segment, not elsewhere in a chained command): two probes cannot mark a good script needs-update, and a
-// real run that exits 2 is a failure like any other.
-const PROBE = /(?:^|\s)(?:--help|-h|--version|--dry-run)(?=\s|$)/
-export const noteRunUse = (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => {
-  const segs = cmd.split(SEG).filter(s => (runTarget(s) ?? '').includes('/scripts/'))
-  const probe = segs.length > 0 && segs.every(s => PROBE.test(s))
-  return noteUse(h, cmd, thread, exit !== 0 && !probe).catch(() => null)
+// The use always counts. A FAILURE counts only when the command IS the adopted script's own run: ONE segment (env assignments before it are
+// ignored; a leading cd, any && ; | || chain around it is not: the exit code then belongs to the whole chain, e.g. `gen.py && npm test`
+// or `script | grep x`), a non-zero exit, and not a probe: --help, --version, --dry-run among its arguments, or a bare -h as its ONLY
+// argument (-h is a host / human flag in many scripts). In a chain the use counts and no failure does, so a healthy script is never
+// marked needs-update by its neighbour. A real run that exits 2 is a failure like any other.
+export function runFailure(h: Host, cmd: string, exit: number): Promise<boolean> {
+  return (async () => {
+    const segs = cmd.split(SEG).map(s => s.trim()).filter(Boolean)
+    if (exit === 0 || segs.length !== 1) return false
+    const seg = segs[0]!
+    if (!(await adoptedRuns(h, seg)).length) return false // (only a segment adoptedRuns resolved to an adopted script, not any scripts/ path)
+    const file = runTarget(seg)
+    const words = seg.split(/\s+/)
+    const i = words.findIndex(w => w.replace(/^["']|["']$/g, '') === file)
+    const args = i >= 0 ? words.slice(i + 1) : []
+    const probe = args.some(a => a === '--help' || a === '--version' || a === '--dry-run') || (args.length === 1 && args[0] === '-h')
+    return !probe
+  })().catch(() => false)
 }
+export const noteRunUse = async (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => noteUse(h, cmd, thread, await runFailure(h, cmd, exit)).catch(() => null)
 
 // A subagent never runs an adopted script that was edited by hand (it is unaudited); the built-in commands run no script at all.
 export async function unauditedRun(h: Host, cmd: string): Promise<string | null> {

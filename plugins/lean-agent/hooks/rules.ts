@@ -34,8 +34,10 @@ export const projectDir = (home: string, project: string) => `${leanDir(home)}/$
 const learnFile = (home: string, project: string) => `${projectDir(home, project)}/learn.json`
 // the adopted scripts whose rule line the size caps dropped at the last rebuild (rulelines.ts writes it, never silent: sync, check and doctor say it)
 export const droppedFile = (home: string, project: string) => `${projectDir(home, project)}/scripts-dropped.json`
-export const droppedText = (names: string[]) => `${names.length} rule line(s) dropped by the size cap: ${names.join(', ')} (the recipe skills still list them; shorten the rule: learn --trim)`
-export const scriptDropText = (names: string[]) => `${names.length} script rule line(s) dropped by the size cap: ${names.join(', ')} (the recipe skills still list them; shorten the rule: learn --trim)`
+// the ONE formatter of "rule lines dropped by the size cap" (the sync answer says "rule", check / doctor / the thread's rules line "script rule")
+export const dropText = (names: string[], what: 'rule' | 'script rule' = 'rule', tail = true) => `${names.length} ${what} line(s) dropped by the size cap: ${names.join(', ')}${tail ? ' (the recipe skills still list them; shorten the rule: learn --trim)' : ''}`
+export const droppedText = (names: string[]) => dropText(names)
+export const scriptDropText = (names: string[]) => dropText(names, 'script rule')
 // doctor: one row per registered project that has script rule lines the caps dropped (its own row, not a glob-cap row)
 export async function droppedScriptRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
@@ -343,7 +345,7 @@ export async function syncAll(h: Host, project: string, repo: string, all: boole
 
 // The thread's first-context line about rules the caps touch (empty = nothing to say): what `learn --trim` / `lean_rules check` fix
 export function capLine(s: { over: string[]; skipped: string[]; dropped?: string[] }): string | null {
-  const drop = s.dropped?.length ? `${s.dropped.length} script rule line(s) dropped by the size cap: ${s.dropped.join(', ')}` : ''
+  const drop = s.dropped?.length ? dropText(s.dropped, 'script rule', false) : ''
   if (!s.over.length && !s.skipped.length) return drop ? `rules: ${drop}; run learn --trim or lean_rules check` : null
   const names = (l: string[]) => l.map(x => x.split(':')[0]).join(', ')
   return `rules: ${s.skipped.length} skipped (over cap${s.skipped.length ? `: ${names(s.skipped)}` : ''})${s.over.length ? `, ${s.over.length} over the cap but loaded anyway (${names(s.over)})` : ''}${drop ? `, ${drop}` : ''}; run learn --trim or lean_rules check`
