@@ -276,7 +276,7 @@ test('through the engine: lean_run of an adopted script counts in uses.jsonl and
   resetScripts()
   resetLocks()
   on('clock.after', () => new Promise(() => {}))
-  on('clock.every', () => ({ value: { cancel() {} } }))
+  on('clock.every', (() => ({ value: { cancel() {} } })) as any)
   h.files.set('/p/templates/thread.md', '# {{id}}')
   h.files.set('/p/templates/front-desk.md', 'desk {{lean}}')
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'proj', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
