@@ -261,14 +261,14 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const hit = live(all).map(l => ({ l, s: jaccard(wset(l.text), wset(o)) })).filter(x => x.s >= 0.7).sort((a, b) => b.s - a.s || a.l.id - b.l.id)[0]
       if (hit) { upd(hit.l, n); out.updated.push(`corrected #${hit.l.id}: ${n}`) } else out.skipped.push(`replace: no line like "${o.slice(0, 60)}"`)
     }
-    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths []; {text, paths|file} narrows it)
+    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths []; {text, paths} replaces them; {text, file} never does)
     const rescope = (l: Lesson, ex: PathExtra) => {
       const was = l.broad ? 'broad (paths [])' : l.paths.join(', ') || 'no path'
       const next: Lesson = { ...l, paths: [], broad: undefined }
       let notes: string[] = []
       let say = ''
       if (ex.broad === true && !ex.paths?.length) { next.broad = true; say = `#${l.id}: now broad: stored with paths [] and applies to every change (was ${was})` } else {
-        const s = settlePaths(next, inp.files ?? null, { file: ex.file, paths: ex.paths, broad: ex.broad })
+        const s = settlePaths(next, inp.files ?? null, { paths: ex.paths, broad: ex.broad })
         notes = s.notes
         if (!s.ok || (!next.paths.length && !next.broad)) { out.notes.push(...notes); out.skipped.push(`already there, scope not changed (no valid path given): ${l.text.slice(0, 80)}`); return }
         say = `#${l.id}: ${next.broad ? 'now broad: stored with paths []' : `scope changed to ${next.paths.join(', ')}`} (was ${was})`
@@ -298,12 +298,13 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const t = lineOf(String(typeof c === 'string' ? c : o.text ?? ''))
       if (!t) continue
       const ex: PathExtra = typeof c === 'string' ? {} : { file: typeof o.file === 'string' ? o.file : undefined, paths: Array.isArray(o.paths) ? o.paths.filter((x: unknown): x is string => typeof x === 'string') : undefined, broad: o.broad === true }
-      const scoped = ex.broad === true || !!ex.paths?.length || !!ex.file // an explicit scope = an explicit ask (a bare string is a guess from a PR)
+      // an explicit scope = broad: true or a non-empty paths array. A `file` is the normal form for every finding: it only supplies paths for a NEW line
+      const scoped = ex.broad === true || !!ex.paths?.length
       const there = live(all).find(l => similar(l.text, t))
       if (there) { if (scoped && there.family === 'review-checklist') rescope(there, ex); else out.skipped.push(`already there: ${t.slice(0, 80)}`) }
       else if (removedByUser(all).some(l => similar(l.text, t))) {
         if (scoped) add('review-checklist', t, ex, true)
-        else out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)} (to add it again give a scope: {text, broad: true} or {text, paths: [...]} or {text, file})`)
+        else out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)} (to add it again give {text, broad: true} or {text, paths: [...]}; a file alone does not)`)
       } else add('review-checklist', t, ex)
     }
     for (const hv of Array.isArray(inp.helpers) ? inp.helpers : []) {

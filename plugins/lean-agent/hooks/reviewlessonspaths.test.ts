@@ -178,7 +178,11 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   await tool({ action: 'lessons-rm', which: 'feature flag' })
   const bare = await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
   expect(bare.text).toContain('removed earlier, not added again')
-  expect(bare.text).toContain('give a scope: {text, broad: true}')
+  expect(bare.text).toContain('give {text, broad: true} or {text, paths: [...]}; a file alone does not')
+  expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
+  // a file alone (the normal form of a finding) does not revive it either
+  const byFile = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', file: 'src/auth/sso.ts' }] })
+  expect(byFile.text).toContain('removed earlier, not added again')
   expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
   const re = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })
   expect(re.text).toContain('(re-added: it was removed earlier)')
@@ -186,4 +190,17 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   expect(live).toHaveLength(1)
   expect(live[0]!.paths).toEqual([])
   expect(live[0]!.broad).toBe(true)
+})
+
+test('learn: a live line with two paths hit by {text, file} keeps both paths (a file never rescopes); {text, paths} replaces them', { timeoutMs: 20_000 }, async () => {
+  const { h, tool } = rig()
+  await tool({ action: 'learn', checklist: [{ text: 'Check the owner of every shared helper before reuse', paths: ['src/vault/**', 'src/auth/**'] }] })
+  expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/vault/**', 'src/auth/**'])
+  const r = await tool({ action: 'learn', checklist: [{ text: 'Check the owner of every shared helper before reuse', file: 'src/vault/groups.ts' }] })
+  expect(r.text).toContain('already there')
+  const l = (await readLessons(h.host, 'proj'))[0]!
+  expect(l.paths).toEqual(['src/vault/**', 'src/auth/**'])
+  const p = await tool({ action: 'learn', checklist: [{ text: 'Check the owner of every shared helper before reuse', paths: ['src/lib/**'] }] })
+  expect(p.text).toContain('scope changed to src/lib/**')
+  expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/lib/**'])
 })
