@@ -129,12 +129,17 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
   let kept = pre.length ? fill(pre, false) : []
   // no script line fits under the soft cap: the reserve (above) makes room. The prefer-scripts line stays when it fits too; if not, a
   // script line comes before it (a generic line never takes a script's room)
-  if (scripts.length && !kept.length) {
-    res = true
+  // (also when some lines fit and others do not: the remainder is retried with the reserve, so it holds them)
+  if (scripts.length && kept.length < scripts.length) {
     const prefOk = fits('_project.md', pbase, [PREFACE], true)
-    kept = prefOk ? fill([PREFACE], true) : []
-    if (!kept.length) kept = fill([], true)
-    pre = kept.length ? (fits('_project.md', pbase, [PREFACE, ...kept], true) ? [PREFACE] : []) : prefOk ? [PREFACE] : []
+    let more = prefOk ? fill([PREFACE], true) : []
+    if (!more.length) more = fill([], true)
+    const morePre = more.length ? (fits('_project.md', pbase, [PREFACE, ...more], true) ? [PREFACE] : []) : prefOk ? [PREFACE] : []
+    if (more.length > kept.length || !kept.length) {
+      kept = more
+      pre = morePre
+      res = true
+    }
   }
   if (pre.length || kept.length) {
     const rest = scripts.length - kept.length

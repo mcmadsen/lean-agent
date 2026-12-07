@@ -30,7 +30,7 @@ import { deskLimitText, kTokens, lastCompaction, manualNote } from './deskcompac
 import { oldDeskRows } from './olddesk'
 import { lookRows } from './look'
 import { reportFailures } from './delivery'
-import { overCapGlobs } from './rules'
+import { droppedScriptRows, overCapGlobs } from './rules'
 import { importLegacyLessons, lessonLines } from './reviewlessons'
 import { topRefusalsRow } from './refusals'
 import { feedbackRow } from './feedbackdest'
@@ -253,6 +253,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   out.push(...(await lookRows(h).catch(() => [] as string[]))) // the optional pane theme: off, or on with isDrawn and why not (look.ts)
   // a lean_report that could not be written (the thread was given the text and the error): shown until that thread reports again (or 24 h)
   for (const rf of await reportFailures(h).catch(() => [])) row(false,`a lean_report from ${rf.thread} could not be written at ${new Date(rf.ts).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${rf.error} (the thread had to paste the text; cause: its session folder is usually gone, e.g. a removed worktree it had cd'ed into). Text: ${rf.text.replace(/\s+/g, ' ').slice(0, 120)}`)
+  for (const d of await droppedScriptRows(h).catch(() => [] as string[])) row(false, d) // adopted scripts whose rule line the size cap dropped (not a glob row)
   const bigGlobs = await overCapGlobs(h).catch(() => [] as string[])
   for (const g of bigGlobs.slice(0, 5)) row(false, g)
   if (bigGlobs.length > 5) row(false, `${bigGlobs.length - 5} more rule path pattern(s) over the glob caps (lean_rules check names them)`)

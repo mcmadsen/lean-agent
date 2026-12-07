@@ -35,6 +35,19 @@ const learnFile = (home: string, project: string) => `${projectDir(home, project
 // the adopted scripts whose rule line the size caps dropped at the last rebuild (rulelines.ts writes it, never silent: sync, check and doctor say it)
 export const droppedFile = (home: string, project: string) => `${projectDir(home, project)}/scripts-dropped.json`
 export const droppedText = (names: string[]) => `${names.length} rule line(s) dropped by the size cap: ${names.join(', ')} (the recipe skills still list them; shorten the rule: learn --trim)`
+export const scriptDropText = (names: string[]) => `${names.length} script rule line(s) dropped by the size cap: ${names.join(', ')} (the recipe skills still list them; shorten the rule: learn --trim)`
+// doctor: one row per registered project that has script rule lines the caps dropped (its own row, not a glob-cap row)
+export async function droppedScriptRows(h: Host): Promise<string[]> {
+  const home = await homeDir(h)
+  const projs = await readJson<Record<string, unknown>>(h, `${leanDir(home)}/projects.json`, {})
+  const out: string[] = []
+  for (const name of Object.keys(projs && typeof projs === 'object' ? projs : {})) {
+    if (!slugOk(name)) continue
+    const dropped = await readDropped(h, name)
+    if (dropped.length) out.push(`rule ${name}: ${scriptDropText(dropped)}`)
+  }
+  return out
+}
 export async function readDropped(h: Host, project: string): Promise<string[]> {
   const home = await homeDir(h)
   const v = await readJson<unknown>(h, droppedFile(home, project), [])
@@ -513,7 +526,7 @@ export async function checkRules(h: Host, project: string, maxExplorers = MAX_EX
     lines.push(`${n}: ${m.lines}/${cap.lines} lines, ${m.chars}/${cap.chars} chars, widest ${m.widest}${bad.length ? ` OVER: ${bad.join(', ')}` : warn.length ? ` WARN: ${warn.join(', ')}` : ' ok'}`)
   }
   const dropped = await readDropped(h, project)
-  if (dropped.length) { over++; lines.push(`_project.md: ${droppedText(dropped)}`) }
+  if (dropped.length) lines.push(`scripts: ${scriptDropText(dropped)}`) // (its own line and count: not an "over the cap, copied anyway" rule)
   if (names.length > MAX_RULE_FILES) { over++; lines.push(`${names.length} rule files (max ${MAX_RULE_FILES}): sync skips the rest`) }
   for (const [a, v] of Object.entries(l.areas)) {
     if (v.coveredBy) lines.push(`${a}: covered by ${v.coveredBy} (no rule)`)
@@ -530,8 +543,6 @@ export async function overCapGlobs(h: Host): Promise<string[]> {
   const out: string[] = []
   for (const name of Object.keys(projs && typeof projs === 'object' ? projs : {})) {
     if (!slugOk(name)) continue
-    const dropped = await readDropped(h, name)
-    if (dropped.length) out.push(`rule ${name}: ${droppedText(dropped)}`) // (a script that is in the store but not in the rules)
     const dir = `${projectDir(home, name)}/rules`
     for (const f of (await h.fs.list(dir).catch(() => [])).filter(x => x.kind === 'file' && x.name.endsWith('.md')).sort((a, b) => a.name.localeCompare(b.name))) {
       const t = String(await h.fs.read(`${dir}/${f.name}`).catch(() => ''))

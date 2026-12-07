@@ -450,7 +450,7 @@ test('the caps hold: a full area rule sends the line to _project; a full _projec
   }
   await rebuildScriptRules(h.host, 'proj')
   const p = h.files.get(`${PDIR}/rules/_project.md`)!
-  expect(bodyLines(p)).toBeLessThanOrEqual(MAX_PROJECT_LINES)
+  expect(bodyLines(p)).toBeLessThanOrEqual(MAX_PROJECT_LINES + 3) // 1.0.49: the reserve holds what the soft cap could not (at most 3 lines above it)
   expect(p).toMatch(/- \d+ more scripts: see the lean-agent-script-\* skills/)
   expect(blocks(p)).toBe(1)
 })

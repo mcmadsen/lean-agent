@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, withSha } from './fake'
 import { readJsonl } from './state'
-import { MAX_LINE_WIDTH, capLine, checkRules, overCapGlobs, readDropped, ruleMetrics, ruleProblems } from './rules'
+import { MAX_LINE_WIDTH, capLine, checkRules, droppedScriptRows, overCapGlobs, readDropped, ruleMetrics, ruleProblems } from './rules'
 import { resetLocks } from './threads'
 import { hashText } from './recipe'
 import { PREFACE, RESERVE_CHARS, RESERVE_LINES, rebuildScriptRules, syncWithScripts } from './rulelines'
@@ -46,19 +46,20 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && python3 ${DIR}/run /tmp/y.log`, 't1', 0)).toBeNull()
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 2 }) // two segments naming the same script: one use per command
-  // a probe never counts a failure: exit 2 (a usage error), --help, --version, --dry-run, -h: the use counts, no failure
-  for (const [cmd, exit] of [[`python3 ${DIR}/run /tmp/x.log`, 2], [`python3 ${DIR}/run --help`, 1], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
+  // a probe SEGMENT never counts a failure (--help, --version, --dry-run, -h in the segment that runs the script): the use counts, no failure
+  for (const [cmd, exit] of [[`python3 ${DIR}/run --help`, 2], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
   expect(meta(h).failures ?? 0).toBe(0)
-  expect(await useCounts(h.host)).toEqual({ 'count-lines': 7 })
-  const first = await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 3)
+  expect(await useCounts(h.host)).toEqual({ 'count-lines': 6 })
+  // a probe flag elsewhere in the chain does not hide a real failure of the script segment; a real run that exits 2 is a failure too
+  const first = await noteRunUse(h.host, `ls --help ; python3 ${DIR}/run /tmp/x.log`, 't1', 1)
   expect(first).toContain('failed (1 failure')
   expect(meta(h).failures).toBe(1)
-  const second = await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 1)
+  const second = await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 2)
   expect(second).toContain('marked needs-update')
   expect(meta(h).state).toBe('needs-update')
   const rows = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/uses.jsonl')
   expect(rows.filter(r => r.failed).length).toBe(2)
-  expect(rows.length).toBe(9)
+  expect(rows.length).toBe(8)
   const before = rows.length
   expect(await noteRunUse(h.host, 'npm test', 't1', 0)).toBeNull()
   expect(await noteRunUse(h.host, 'ls /h/.lean-agent/proj/scripts/count-lines/', 't1', 0)).toBeNull()
@@ -122,8 +123,11 @@ test('when a script line still cannot fit it is dropped LOUDLY: the sync answer,
   expect(s.dropped).toEqual(['count-lines'])
   expect(s.lines.join('\n')).toContain('1 rule line(s) dropped by the size cap: count-lines')
   expect(capLine(s)).toContain('dropped by the size cap: count-lines')
-  expect((await checkRules(h.host, 'proj')).lines.join('\n')).toContain('1 rule line(s) dropped by the size cap: count-lines')
-  expect((await overCapGlobs(h.host)).join('\n')).toContain('dropped by the size cap: count-lines')
+  const chk = await checkRules(h.host, 'proj')
+  expect(chk.lines.join('\n')).toContain('1 script rule line(s) dropped by the size cap: count-lines')
+  expect(chk.lines.filter(l => l.startsWith('scripts:')).length).toBe(1) // its own line (the "over the cap" count in the header is the rule's own lines)
+  expect((await overCapGlobs(h.host)).join('\n')).not.toContain('dropped') // not a glob-cap row
+  expect((await droppedScriptRows(h.host)).join('\n')).toContain('1 script rule line(s) dropped by the size cap: count-lines') // doctor's own row
   // the rule was shortened afterwards: the next rebuild clears it
   h.files.set(`${PDIR}/rules/_project.md`, '# project\n- one short line\n')
   await rebuildScriptRules(h.host, 'proj')
@@ -157,7 +161,8 @@ test('the thread line is the same size with six adopted scripts of long names (t
     h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/meta.json`, JSON.stringify({ name: `monthly-customer-export-totals-${i}`, status: 'adopted', file: 'x.py', sha256: 'abc', ...(i === 0 ? { state: 'needs-update' } : {}) }))
     h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/x.py`, 'print(1)\n') // (the text does not hash to "abc": hand-edited, skipped)
   }
-  expect(await scriptsLine(h.host, 't1')).toBeNull() // none is clean: no line, and not told yet
+  expect(await scriptsLine(h.host, 't1')).toBeNull() // none is clean: no line
+  resetScripts() // (nothing to say is remembered per session: a new one asks again)
   const code = 'print(2)\n'
   for (let i = 1; i < 9; i++) {
     const d = `/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}`
@@ -179,7 +184,7 @@ async function acceptedNetwork(h: any) {
   expect(meta(h).decision.overrode).toContain('uses the network')
 }
 
-test('adapt with no change asked and only a blocker the user accepted when adopting: a refresh that WAITS for the desk (never adopted by itself), the text shows the scope, decide needs no confirm', async () => {
+test('adapt with no change asked and only a blocker the user accepted when adopting: a refresh that WAITS for the desk (never adopted by itself), the text shows the scope, decide adopt still needs confirm: true', async () => {
   const h = setup()
   await acceptedNetwork(h)
   expect((await scriptTool(h.host, T, { action: 'update', name: 'count-lines', edits: EDIT })).ok).toBe(true)
@@ -190,8 +195,14 @@ test('adapt with no change asked and only a blocker the user accepted when adopt
   expect(out).toContain('network yes, deletes no, reads /srv/in.csv, writes stdout; accepted for v1: uses the network') // what the user approves, next to what was accepted
   expect(meta(h).current).toBe('v1')
   expect(meta(h).pending.audit.waits).toBe(true)
-  const dec = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before' })
-  expect(dec.ok).toBe(true) // no confirm
+  const ask = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before' })
+  expect(ask.ok).toBe(false) // a refresh still needs the explicit confirm, and the prompt shows the scope
+  expect(ask.text).toContain('overrides the audit')
+  expect(ask.text).toContain('network yes, deletes no, reads /srv/in.csv, writes stdout')
+  expect(ask.text).toContain('confirm: true')
+  expect(meta(h).current).toBe('v1')
+  const dec = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before', confirm: true })
+  expect(dec.ok).toBe(true)
   expect(meta(h).current).toBe('v2')
   expect(meta(h).decision.overrode).toContain('uses the network') // carried on: the next update can be a refresh too
 })
@@ -217,7 +228,7 @@ test('a first adopt of a candidate with only "network" and no change is not a re
   expect(meta(h2).current).toBe('v1')
 })
 
-test('a verdict relayed by record-audit is a refresh that waits for the desk, and decide needs no confirm', async () => {
+test('a verdict relayed by record-audit is a refresh that waits for the desk, and decide needs confirm: true', async () => {
   const h = setup()
   await acceptedNetwork(h)
   await scriptTool(h.host, T, { action: 'update', name: 'count-lines', edits: EDIT })
@@ -227,10 +238,11 @@ test('a verdict relayed by record-audit is a refresh that waits for the desk, an
   const sha = meta(h).pending.sha256
   const rec = await scriptTool(h.host, T, { action: 'record-audit', name: 'count-lines', sha, verdict: 'adapt', network: true, deletes: false, secrets: false, generalises: true })
   expect(rec.text).toContain('refresh of v1')
-  expect(rec.text).toContain('no confirm needed')
+  expect(rec.text).toContain('the adopt needs confirm: true')
   expect(meta(h).pending.audit.waits).toBe(true) // the pane's waiting list needs it
   expect(meta(h).current).toBe('v1')
-  const dec = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before' })
+  expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before' })).ok).toBe(false)
+  const dec = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before', confirm: true })
   expect(dec.ok).toBe(true)
   expect(meta(h).current).toBe('v2')
 })
@@ -268,6 +280,36 @@ test('a long line keeps a short "(script)" tail and the purpose is cut first', a
   expect(l.length).toBeLessThanOrEqual(MAX_LINE_WIDTH)
   expect(l).toContain('…')
   expect(l.endsWith(' (script)')).toBe(true)
+})
+
+test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: one fits under the soft cap, the reserve holds the other (both kept, none dropped)', async () => {
+  const h = setup()
+  const base = ['# project', ...Array.from({ length: 6 }, (_, i) => `- learned line ${i + 1} ${'x'.repeat(17)}`)].join('\n') + '\n'
+  h.files.set(`${PDIR}/rules/_project.md`, base)
+  expect(ruleMetrics(base).chars).toBeLessThan(260)
+  await prop(h)
+  expect(await aud(h, line())).toContain('adopted')
+  const code = 'print(4)\n'
+  h.files.set(`${PDIR}/scripts/sum-lines/run`, code)
+  h.files.set(`${PDIR}/scripts/sum-lines/meta.json`, JSON.stringify({ name: 'sum-lines', status: 'adopted', purpose: 'Sum the lines of a file', run: 'python3 {script} <file>', inputs: ['a file'], outputs: ['stdout'], file: 'run', sha256: hashText(code), project: 'proj' }))
+  await rebuildScriptRules(h.host, 'proj')
+  const p = h.files.get(`${PDIR}/rules/_project.md`)!
+  expect(p).toContain('count-lines/run')
+  expect(p).toContain('sum-lines/run')
+  expect(p).not.toContain('more scripts')
+  expect(ruleMetrics(p).chars).toBeGreaterThan(600) // the second one is in the reserve
+  expect(ruleProblems('_project.md', p, 3)).toEqual([])
+  expect(h.files.has(`${PDIR}/scripts-dropped.json`)).toBe(false)
+})
+
+test('scriptsLine remembers "nothing to say" per thread and session: no re-listing; a script adopted later is not announced to that thread', async () => {
+  const h = setup()
+  expect(await scriptsLine(h.host, 't1')).toBeNull()
+  await prop(h)
+  await aud(h, line())
+  expect(await scriptsLine(h.host, 't1')).toBeNull() // (a comment in scripts.ts says so: lean_script list shows it)
+  resetScripts()
+  expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // a new session asks again
 })
 
 // ---- through the registered tool.call hook of lean_run -----------------------------------------------------------------------------

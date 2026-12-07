@@ -482,10 +482,10 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
     if (ev.carried) {
       // a refresh: the only reasons are the ones the user accepted for the current version, matched by the generic blocker text, so the
       // update may reach a NEW host or delete target the acceptance never named. It never adopts by itself, foreground or relayed: it waits
-      // for the desk (decide needs no confirm) and the text shows the update's scope next to what was accepted.
+      // for the desk (decide adopt with confirm: true, as for any override) and the text shows the update's scope next to what was accepted.
       const list = (x: string[]) => (x.length ? x.join(', ') : 'none')
       const scope = `this update: network ${r.network ? 'yes' : 'no'}, deletes ${r.deletes ? 'yes' : 'no'}, reads ${list(r.reads)}, writes ${list(r.writes)}; accepted for ${f.meta.current}: ${j.blockers.join('; ')}`
-      return { ok: true, text: `${r.name}: the update ${pend.v} is a refresh of ${f.meta.current} with only reasons the user already accepted, but the generic acceptance may not cover a new host or target, so it ${waitText}, no confirm needed. Check the scope (${scope}).${why}` }
+      return { ok: true, text: `${r.name}: the update ${pend.v} is a refresh of ${f.meta.current} with only reasons the user already accepted, but the generic acceptance may not cover a new host or target, so it ${waitText}, and the adopt needs confirm: true. Check the scope (${scope}).${why}` }
     }
     if (waits) return { ok: true, text: `${r.name}: the update ${pend.v} ${waitText}.${why}` }
     return { ok: true, text: `${r.name}: the update ${pend.v} is adapt. Change: ${changes.join('; ')}. Then send the revised update again (lean_script update ${r.name}).${why}` }
@@ -639,10 +639,12 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   if (audit.secrets) return err(`${f.meta.name}: the audit found secrets in it, so it is not adopted, not even by the user. Have a thread remove them and propose it again`)
   const badRun = runProblem(pend ? pend.run : f.meta.run)
   if (badRun) return err(`${f.meta.name}: its run line is not on the allowlist (${badRun}), so it is not adopted, not even by the user. Have a thread fix the run line and propose it again`)
-  const carried = audit.carried ?? [] // an update refresh: these blockers were accepted for the current version, so they need no new confirm
-  const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : carried.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers.filter(b => !carried.includes(b))]
-  if (over.length && i.confirm !== true) return err(`adopting ${f.meta.name}${pend ? ` ${pend.v}` : ''} overrides the audit (${over.join('; ')}). Tell the user that, and only if they still want it call decide again with confirm: true`)
-  const decision: Decision = { value, by: 'user', reason, ts, ...(over.length || carried.length ? { overrode: [...over, ...carried] } : {}) }
+  const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers]
+  // A refresh (audit.carried: only reasons accepted for the current version) is matched on the generic blocker text, so it may reach a new
+  // host or delete other files: it needs the same explicit confirm, and the prompt shows the update's scope next to what was accepted.
+  const scope = audit.carried?.length ? ` This update is a refresh of reasons accepted for the current version, but check its scope: network ${audit.network ? 'yes' : 'no'}, deletes ${audit.deletes ? 'yes' : 'no'}, reads ${audit.reads.join(', ') || 'none'}, writes ${audit.writes.join(', ') || 'none'}.` : ''
+  if (over.length && i.confirm !== true) return err(`adopting ${f.meta.name}${pend ? ` ${pend.v}` : ''} overrides the audit (${over.join('; ')}).${scope} Tell the user that, and only if they still want it call decide again with confirm: true`)
+  const decision: Decision = { value, by: 'user', reason, ts, ...(over.length ? { overrode: over } : {}) }
   const out = pend ? await adoptVersion(h, { meta: { ...f.meta, pending: { ...pend, decision } }, dir: f.dir }, 'user') : await adopt(h, { meta: { ...f.meta, decision }, dir: f.dir }, 'user')
   if (out.ok) await log({ overrode: over, ...(fallback ? { note: "verdict taken from the audit thread's report" } : {}) })
   return out.ok && fallback ? { ...out, text: `${out.text}${fallback}` } : out
@@ -1028,6 +1030,7 @@ export const resetScripts = () => {
   warned.clear()
   asked.clear()
   told.clear()
+  nothing.clear()
 }
 export const noteWrite = (path: unknown) => {
   if (typeof path === 'string' && path.startsWith('/')) created.add(path)
@@ -1075,8 +1078,9 @@ export async function takeNudges(h: Host): Promise<string | null> {
 // ONE line, once per thread and session, at its first prompt: the adopted scripts it may run (the thread's folder is not a checkout, so the
 // recipe skills and rule lines synced into checkouts are not listed there). Names only, at most 6; built from the store, no model.
 const told = new Set<string>()
+const nothing = new Set<string>() // threads that had no qualifying script when asked (reset with told)
 export async function scriptsLine(h: Host, thread: string): Promise<string | null> {
-  if (told.has(thread)) return null
+  if (told.has(thread) || nothing.has(thread)) return null
   const home = await homeDir(h)
   const project = await threadProject(h, home, thread)
   const names: string[] = []
@@ -1087,8 +1091,11 @@ export async function scriptsLine(h: Host, thread: string): Promise<string | nul
       if (m && m.status === 'adopted' && m.name === d.name && m.state !== 'needs-update' && !names.includes(d.name) && (await integrity(h, `${base}/${d.name}`, m)).ok) names.push(d.name)
     }
   }
-  if (!names.length) return null
-  told.add(thread) // only once a line was given
+  if (!names.length) {
+    nothing.add(thread) // nothing to say: not looked at again this session (a script adopted later is not announced to this thread; lean_script list shows it)
+    return null
+  }
+  told.add(thread)
   return `[lean-agent] adopted scripts for this project: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` (+${names.length - 6}; lean_script list)` : ''}; run one with lean_run, do not do its work by hand`
 }
 
@@ -1167,11 +1174,15 @@ export async function noteUse(h: Host, cmd: string, thread: string, failed = fal
 // lean_run ran `cmd` (the thread's normal path: its own Bash refuses test and build commands): an adopted script in it counts exactly as a
 // Bash run does (one use per script; a dry run counts too; failures: see below). It never stops or changes the run: a counting
 // error is swallowed. lean_run and Bash are different tools, so one command is never seen by both.
-// The use always counts. A FAILURE counts only for a real failing run: exit 2 (a usage error: a script's own argument parsing says 2) and a
-// command that asks for help, a version or a dry run (--help, -h, --version, --dry-run) never count one, so two probes cannot mark a good
-// script needs-update.
+// The use always counts. A FAILURE counts for a non-zero exit unless the segment that runs the adopted script is a probe (--help, -h,
+// --version, --dry-run in THAT segment, not elsewhere in a chained command): two probes cannot mark a good script needs-update, and a
+// real run that exits 2 is a failure like any other.
 const PROBE = /(?:^|\s)(?:--help|-h|--version|--dry-run)(?=\s|$)/
-export const noteRunUse = (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => noteUse(h, cmd, thread, exit !== 0 && exit !== 2 && !PROBE.test(cmd)).catch(() => null)
+export const noteRunUse = (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => {
+  const segs = cmd.split(SEG).filter(s => (runTarget(s) ?? '').includes('/scripts/'))
+  const probe = segs.length > 0 && segs.every(s => PROBE.test(s))
+  return noteUse(h, cmd, thread, exit !== 0 && !probe).catch(() => null)
+}
 
 // A subagent never runs an adopted script that was edited by hand (it is unaudited); the built-in commands run no script at all.
 export async function unauditedRun(h: Host, cmd: string): Promise<string | null> {
