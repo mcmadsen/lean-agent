@@ -42,6 +42,10 @@ roles: desk, thread
      (`vaultId/groupId`, `fail-open/fail-closed`): the tool rejects those and derives globs from the finding's file or the line's words,
      and says what it derived. Give `{text, file}` (the file of the finding) or `{text, paths}` when you know them; `{text, broad: true}` only for a
      line that holds for every change (stored with `paths: []`). A line that gets no valid path is refused with how to fix it.
+     **Changing a line's scope:** give the same text with a scope: `{text, broad: true}` widens a live line to every change (paths `[]`),
+     `{text, paths}` or `{text, file}` narrows it; the answer says "now broad" or "scope changed". The same text as a bare string is "already there".
+     A line the user removed (`lessons-rm`) is not learned again from a bare string (a re-read PR must not bring it back); an item WITH a scope
+     is an explicit ask and re-adds it ("re-added: it was removed earlier").
      **One test for where a line goes:** would a reviewer check it in ANY change (a string, stored here), or does it only describe one
      area's commands or layout (how that folder builds, tests or is laid out)? Give the second kind as `{text, area}` (`area` = the
      folder or rule name): the tool does not store it, it hands it back under "NOT stored" and you put it into that area's rule with the

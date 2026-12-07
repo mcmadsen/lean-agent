@@ -1504,6 +1504,11 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "reviewlessons.test.ts",
         "name": "learn: near-duplicates are skipped"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewlessonspaths.test.ts",
+        "name": "learn with an explicit scope: broad: true widens a live path-limited line, a scoped item re-adds a removed line, a bare string stays blocked"
       }
     ]
   },
