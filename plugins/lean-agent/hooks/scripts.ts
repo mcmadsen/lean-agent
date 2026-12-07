@@ -483,7 +483,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
       // a refresh: the only reasons are the ones the user accepted for the current version, matched by the generic blocker text, so the
       // update may reach a NEW host or delete target the acceptance never named. It never adopts by itself, foreground or relayed: it waits
       // for the desk (decide adopt with confirm: true, as for any override) and the text shows the update's scope next to what was accepted.
-      const scope = refreshScope({ ...audit, carried: j.blockers }, f.meta.current)
+      const scope = refreshScope({ ...audit, carried: j.blockers }, f.meta.current ?? 'v1')
       return { ok: true, text: `${r.name}: the update ${pend.v} is a refresh of ${f.meta.current} with only reasons the user already accepted, but the generic acceptance may not cover a new host or target, so it ${waitText}, and the adopt needs confirm: true. Check the scope (${scope}).${why}` }
     }
     if (waits) return { ok: true, text: `${r.name}: the update ${pend.v} ${waitText}.${why}` }
@@ -641,7 +641,7 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers]
   // A refresh (audit.carried: only reasons accepted for the current version) is matched on the generic blocker text, so it may reach a new
   // host or delete other files: it needs the same explicit confirm, and the prompt shows the update's scope next to what was accepted.
-  const scope = audit.carried?.length ? ` This update is a refresh of reasons accepted for the current version, but check its scope: ${refreshScope(audit, f.meta.current)}.` : ''
+  const scope = audit.carried?.length ? ` This update is a refresh of reasons accepted for the current version, but check its scope: ${refreshScope(audit, f.meta.current ?? 'v1')}.` : ''
   if (over.length && i.confirm !== true) return err(`adopting ${f.meta.name}${pend ? ` ${pend.v}` : ''} overrides the audit (${over.join('; ')}).${scope} Tell the user that, and only if they still want it call decide again with confirm: true`)
   const decision: Decision = { value, by: 'user', reason, ts, ...(over.length ? { overrode: over } : {}) }
   const out = pend ? await adoptVersion(h, { meta: { ...f.meta, pending: { ...pend, decision } }, dir: f.dir }, 'user') : await adopt(h, { meta: { ...f.meta, decision }, dir: f.dir }, 'user')
