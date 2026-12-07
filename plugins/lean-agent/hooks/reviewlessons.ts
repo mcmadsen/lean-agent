@@ -110,7 +110,8 @@ export function helperParts(text: string): { name: string; where: string; what: 
 export const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 export const jaccard = (a: Set<string>, b: Set<string>) => { let n = 0; for (const x of a) if (b.has(x)) n++; const u = a.size + b.size - n; return u ? n / u : 0 }
 export const wset = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])
-export const similar = (a: string, b: string, cut = 0.6) => jaccard(wset(a), wset(b)) >= cut
+const sameText = (a: string, b: string) => { const f = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!?;:,]+$/, '').trim(); return f(a) === f(b) }
+export const similar =(a: string, b: string, cut = 0.6) => jaccard(wset(a), wset(b)) >= cut
 
 // a lesson from a line; paths and keywords are derived (a helper's own `where` is its path)
 export function makeLesson(id: number, family: Family, text: string, o: { source: string; added: string; topic?: string; batch?: string }): Lesson {
@@ -304,14 +305,20 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const ex: PathExtra = typeof c === 'string' ? {} : { file: typeof o.file === 'string' ? o.file : undefined, paths: Array.isArray(o.paths) ? o.paths.filter((x: unknown): x is string => typeof x === 'string') : undefined, broad: o.broad === true }
       // an explicit scope = broad: true or a non-empty paths array. A `file` is the normal form for every finding: it only supplies paths for a NEW line
       const scoped = ex.broad === true || !!ex.paths?.length
-      const there = live(all).find(l => similar(l.text, t))
-      if (there) { if (scoped && there.family === 'review-checklist') rescope(there, ex); else out.skipped.push(`already there: ${t.slice(0, 80)}`) }
-      else if (removedByUser(all).some(l => similar(l.text, t))) {
+      // a scope is changed (or a removed line revived) only for the SAME text (lower case, whitespace collapsed, trailing punctuation off): a merely similar line is another finding
+      const same = (a: string) => sameText(a, t)
+      const there = live(all).find(l => same(l.text)) ?? live(all).find(l => similar(l.text, t))
+      if (there) {
+        if (!scoped) out.skipped.push(`already there: ${t.slice(0, 80)}`)
+        else if (!same(there.text)) out.skipped.push(`similar to #${there.id} (${there.text.slice(0, 60)}): scope not changed; give the same text to change its scope`)
+        else if (there.family === 'review-checklist') rescope(there, ex)
+        else out.skipped.push(`already there: ${t.slice(0, 80)}`)
+      } else if (removedByUser(all).some(l => similar(l.text, t))) {
         // ONLY broad: true brings back a line the USER removed; paths and file are the normal form of any finding and never revive anything.
         // A line dropped as `upstreamed` (it now lives in the repo's own files) is not the user's removal: broad does not bring it back either
         const gone = removedByUser(all).filter(l => similar(l.text, t))
-        if (ex.broad === true && gone.some(l => l.droppedWhy === 'removed')) add('review-checklist', t, ex, true)
-        else if (gone.some(l => l.droppedWhy === 'removed')) out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)} (to bring it back give {text, broad: true})`)
+        if (ex.broad === true && gone.some(l => l.droppedWhy === 'removed' && same(l.text))) add('review-checklist', t, ex, true)
+        else if (gone.some(l => l.droppedWhy === 'removed')) out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)} (to bring it back give {text, broad: true} with the same text)`)
         else out.skipped.push(`upstreamed (it now lives in the repo's own rules or files), not added again: ${t.slice(0, 80)}`)
       } else add('review-checklist', t, ex)
     }

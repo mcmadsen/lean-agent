@@ -42,7 +42,7 @@ roles: desk, thread
      (`vaultId/groupId`, `fail-open/fail-closed`): the tool rejects those and derives globs from the finding's file or the line's words,
      and says what it derived. Give `{text, file}` (the file of the finding) or `{text, paths}` when you know them; `{text, broad: true}` only for a
      line that holds for every change (stored with `paths: []`). A line that gets no valid path is refused with how to fix it.
-     **Changing a line's scope:** give the same text with a scope: `{text, broad: true}` widens a live line to every change (paths `[]`),
+     **Changing a line's scope:** give the SAME text (not merely similar wording: a similar line is another finding and is left alone, the answer says "similar to #N") with a scope: `{text, broad: true}` widens a live line to every change (paths `[]`),
      `{text, paths}` ADDS the valid paths to its own (de-duplicated, at most 6; a finding in another folder widens a line, never moves it); the
      answer says "now broad" or "paths added". The same text as a bare string or with only a `file` is "already there" (a `file` only gives
      paths to a NEW line). A line the user removed (`lessons-rm`) is not learned again from a bare string, a `file` or `paths` (a re-read PR must

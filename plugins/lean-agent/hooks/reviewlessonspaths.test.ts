@@ -248,3 +248,30 @@ test('learn: paths that were all invalid never rescope a live line to folders de
   expect(w.paths).toEqual([])
   expect(w.broad).toBe(true)
 })
+
+test('learn: only the SAME text rescopes a live line or revives a removed one; a merely similar line is left alone and says so', { timeoutMs: 20_000 }, async () => {
+  const { h, tool } = rig()
+  await tool({ action: 'learn', checklist: [{ text: 'Check vault IDs are validated', paths: ['src/vault/**'] }] })
+  const other = 'Check vault IDs are validated in the CLI'
+  const sim = await tool({ action: 'learn', checklist: [{ text: other, broad: true }] })
+  expect(sim.text).toContain('similar to #1 (Check vault IDs are validated): scope not changed; give the same text to change its scope')
+  const sp = await tool({ action: 'learn', checklist: [{ text: other, paths: ['src/auth/**'] }] })
+  expect(sp.text).toContain('similar to #1')
+  let l = (await readLessons(h.host, 'proj'))[0]!
+  expect(l.paths).toEqual(['src/vault/**'])
+  expect(l.broad).toBeUndefined()
+  // the same text (case, spaces and trailing punctuation do not matter) widens
+  const eq = await tool({ action: 'learn', checklist: [{ text: '  check vault ids  are validated. ', broad: true }] })
+  expect(eq.text).toContain('now broad')
+  l = (await readLessons(h.host, 'proj'))[0]!
+  expect(l.paths).toEqual([])
+  expect(l.broad).toBe(true)
+  // removed: the same text + broad: true re-adds; a similar text + broad: true stays blocked
+  await tool({ action: 'lessons-rm', which: '1' })
+  const simRm = await tool({ action: 'learn', checklist: [{ text: other, broad: true }] })
+  expect(simRm.text).toContain('removed earlier, not added again')
+  expect((await readLessons(h.host, 'proj')).filter(x => !x.dropped)).toHaveLength(0)
+  const re = await tool({ action: 'learn', checklist: [{ text: 'Check vault IDs are validated', broad: true }] })
+  expect(re.text).toContain('(re-added: it was removed earlier)')
+  expect((await readLessons(h.host, 'proj')).filter(x => !x.dropped)).toHaveLength(1)
+})
