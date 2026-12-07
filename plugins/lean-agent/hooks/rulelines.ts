@@ -42,12 +42,13 @@ async function lineOf(h: Host, r: Row): Promise<string> {
   // the line must fit the width cap (a line over it makes the whole rule skipped or the line dropped): the purpose is cut to fit, then
   // the explanation after the run line goes; only a run line that is itself too long leaves the line over (and the caller says so)
   const TAIL = ' (script, do not compute this by reading files)'
-  for (const tail of [TAIL, '']) {
+  const SHORT = ' (script)' // the fixed short tail: the purpose is cut first, the marker that says "script" stays
+  for (const tail of [TAIL, SHORT]) {
     const room = MAX_LINE_WIDTH - build('', tail).length
     if (build(purpose, tail).length <= MAX_LINE_WIDTH) return build(purpose, tail)
     if (room >= 24) return build(cut(purpose, room), tail)
   }
-  return build(cut(purpose, 12), '')
+  return build(cut(purpose, 12), SHORT)
 }
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 
@@ -62,7 +63,10 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
   const own = await adopted(h, `${pdir}/scripts`)
   const global = await adopted(h, `${leanDir(home)}/scripts`)
   const files = (await h.fs.list(`${pdir}/rules`).catch(() => [])).filter(f => f.kind === 'file' && f.name.endsWith('.md')).map(f => f.name)
-  if (!own.length && !global.length && !files.length) return []
+  if (!own.length && !global.length && !files.length) {
+    if (await h.fs.exists(droppedFile(home, project)).catch(() => false)) await atomicWrite(h, droppedFile(home, project), '[]') // (a stale record must not outlive its scripts)
+    return []
+  }
   const learn = await readJson<Learn>(h, `${pdir}/learn.json`, { sha: '', areas: {} })
   const lines = new Map<string, string[]>()
   const nameOf = new Map<string, string>() // rule line -> script name (what a dropped line is called)

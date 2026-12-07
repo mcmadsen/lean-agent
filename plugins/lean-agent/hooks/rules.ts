@@ -36,8 +36,14 @@ const learnFile = (home: string, project: string) => `${projectDir(home, project
 export const droppedFile = (home: string, project: string) => `${projectDir(home, project)}/scripts-dropped.json`
 export const droppedText = (names: string[]) => `${names.length} rule line(s) dropped by the size cap: ${names.join(', ')} (the recipe skills still list them; shorten the rule: learn --trim)`
 export async function readDropped(h: Host, project: string): Promise<string[]> {
-  const v = await readJson<unknown>(h, droppedFile(await homeDir(h), project), [])
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  const home = await homeDir(h)
+  const v = await readJson<unknown>(h, droppedFile(home, project), [])
+  const out: string[] = []
+  for (const x of Array.isArray(v) ? v : []) {
+    // only a script that is still in the store (a retired or removed one is no longer dropped from anything)
+    if (typeof x === 'string' && ((await h.fs.exists(`${projectDir(home, project)}/scripts/${x}/meta.json`).catch(() => false)) || (await h.fs.exists(`${leanDir(home)}/scripts/${x}/meta.json`).catch(() => false)))) out.push(x)
+  }
+  return out
 }
 export const slugOk = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(s)
 

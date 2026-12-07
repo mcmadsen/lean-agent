@@ -3,7 +3,9 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, withSha } from './fake'
 import { readJsonl } from './state'
-import { MAX_LINE_WIDTH, capLine, checkRules, overCapGlobs, ruleMetrics, ruleProblems } from './rules'
+import { MAX_LINE_WIDTH, capLine, checkRules, overCapGlobs, readDropped, ruleMetrics, ruleProblems } from './rules'
+import { resetLocks } from './threads'
+import { hashText } from './recipe'
 import { PREFACE, RESERVE_CHARS, RESERVE_LINES, rebuildScriptRules, syncWithScripts } from './rulelines'
 import { auditFromReply as audited0, briefBlock, markAuditStarted, noteBash, noteRunUse, noteUse, resetScripts, scriptCounts, scriptTool, scriptsLine, useCounts } from './scripts'
 import type { Who } from './scripts'
@@ -44,7 +46,11 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && python3 ${DIR}/run /tmp/y.log`, 't1', 0)).toBeNull()
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 2 }) // two segments naming the same script: one use per command
-  const first = await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 2)
+  // a probe never counts a failure: exit 2 (a usage error), --help, --version, --dry-run, -h: the use counts, no failure
+  for (const [cmd, exit] of [[`python3 ${DIR}/run /tmp/x.log`, 2], [`python3 ${DIR}/run --help`, 1], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
+  expect(meta(h).failures ?? 0).toBe(0)
+  expect(await useCounts(h.host)).toEqual({ 'count-lines': 7 })
+  const first = await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 3)
   expect(first).toContain('failed (1 failure')
   expect(meta(h).failures).toBe(1)
   const second = await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 1)
@@ -52,7 +58,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   expect(meta(h).state).toBe('needs-update')
   const rows = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/uses.jsonl')
   expect(rows.filter(r => r.failed).length).toBe(2)
-  expect(rows.length).toBe(4)
+  expect(rows.length).toBe(9)
   const before = rows.length
   expect(await noteRunUse(h.host, 'npm test', 't1', 0)).toBeNull()
   expect(await noteRunUse(h.host, 'ls /h/.lean-agent/proj/scripts/count-lines/', 't1', 0)).toBeNull()
@@ -138,9 +144,30 @@ test('a thread gets ONE line naming the adopted scripts of its project (at most 
   expect(l!.length).toBeLessThan(160)
   resetScripts()
   for (let i = 0; i < 8; i++) {
-    h.files.set(`/h/.lean-agent/proj/scripts/s${i}/meta.json`, JSON.stringify({ name: `s${i}`, status: 'adopted', file: 'x.py', sha256: 'abc' }))
+    h.files.set(`/h/.lean-agent/proj/scripts/s${i}/x.py`, 'print(3)\n')
+    h.files.set(`/h/.lean-agent/proj/scripts/s${i}/meta.json`, JSON.stringify({ name: `s${i}`, status: 'adopted', file: 'x.py', sha256: hashText('print(3)\n') }))
   }
   expect(await scriptsLine(h.host, 't1')).toContain('(+3; lean_script list)')
+})
+
+test('the thread line is the same size with six adopted scripts of long names (the first-request ceiling holds), skips needs-update ones, and is "told" only once a line was given', async () => {
+  const h = setup()
+  expect(await scriptsLine(h.host, 't1')).toBeNull()
+  for (let i = 0; i < 9; i++) {
+    h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/meta.json`, JSON.stringify({ name: `monthly-customer-export-totals-${i}`, status: 'adopted', file: 'x.py', sha256: 'abc', ...(i === 0 ? { state: 'needs-update' } : {}) }))
+    h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/x.py`, 'print(1)\n') // (the text does not hash to "abc": hand-edited, skipped)
+  }
+  expect(await scriptsLine(h.host, 't1')).toBeNull() // none is clean: no line, and not told yet
+  const code = 'print(2)\n'
+  for (let i = 1; i < 9; i++) {
+    const d = `/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}`
+    h.files.set(`${d}/x.py`, code)
+    h.files.set(`${d}/meta.json`, JSON.stringify({ name: `monthly-customer-export-totals-${i}`, status: 'adopted', file: 'x.py', sha256: hashText(code) }))
+  }
+  const l = (await scriptsLine(h.host, 't1'))!
+  expect(l).not.toContain('totals-0') // needs-update: not offered
+  expect((l.match(/monthly-customer-export-totals-\d/g) ?? []).length).toBe(6)
+  expect(l.length / 4).toBeLessThan(100) // tokens (chars / 4): the line a thread's first prompt gets stays small
 })
 
 // ---- d: an update whose only reasons were already accepted ---------------------------------------------------------------------------------
@@ -152,17 +179,21 @@ async function acceptedNetwork(h: any) {
   expect(meta(h).decision.overrode).toContain('uses the network')
 }
 
-test('adapt with no change asked and only a blocker the user accepted when adopting: the update is adopted as a refresh (logged), no change invented', async () => {
+test('adapt with no change asked and only a blocker the user accepted when adopting: a refresh that WAITS for the desk (never adopted by itself), the text shows the scope, decide needs no confirm', async () => {
   const h = setup()
   await acceptedNetwork(h)
   expect((await scriptTool(h.host, T, { action: 'update', name: 'count-lines', edits: EDIT })).ok).toBe(true)
-  const out = await aud(h, line({ verdict: 'adapt', network: true }))
-  expect(out).toContain('count-lines is now v2')
+  const out = await aud(h, line({ verdict: 'adapt', network: true, reads: ['/srv/in.csv'], writes: ['stdout'] }))
+  expect(out).not.toContain('is now v2')
   expect(out).toContain('refresh of v1')
+  expect(out).toContain('waits for the desk')
+  expect(out).toContain('network yes, deletes no, reads /srv/in.csv, writes stdout; accepted for v1: uses the network') // what the user approves, next to what was accepted
+  expect(meta(h).current).toBe('v1')
+  expect(meta(h).pending.audit.waits).toBe(true)
+  const dec = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before' })
+  expect(dec.ok).toBe(true) // no confirm
   expect(meta(h).current).toBe('v2')
   expect(meta(h).decision.overrode).toContain('uses the network') // carried on: the next update can be a refresh too
-  const log = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/decisions.jsonl')
-  expect(log[log.length - 1]).toMatchObject({ by: 'user (carried)', value: 'adopt', version: 'v2' })
 })
 
 test('adapt with a NEW reason (a delete the user never accepted) keeps the old flow: needs the concrete changes', async () => {
@@ -211,4 +242,64 @@ test('worker Bash run of an adopted script still counts once (the Bash path is u
   noteBash(`python3 ${DIR}/run /tmp/x`, '/h/.lean-agent', 't1')
   await noteUse(h.host, `python3 ${DIR}/run /tmp/x`, 't1', false)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
+})
+
+test('a stale scripts-dropped record is reset when nothing is left (no scripts, no rule files) and names no longer in the store are ignored', async () => {
+  const h = setup()
+  h.files.set(`${PDIR}/scripts-dropped.json`, JSON.stringify(['gone-script']))
+  expect(await readDropped(h.host, 'proj')).toEqual([]) // not in the store
+  await prop(h)
+  await aud(h, line())
+  h.files.set(`${PDIR}/scripts-dropped.json`, JSON.stringify(['count-lines']))
+  expect(await readDropped(h.host, 'proj')).toEqual(['count-lines'])
+  await scriptTool(h.host, D, { action: 'retire', name: 'count-lines', reason: 'x' })
+  for (const k of [...h.files.keys()]) if (k.startsWith(`${PDIR}/rules/`)) h.files.delete(k) // no rule files, no scripts
+  h.files.set(`${PDIR}/scripts-dropped.json`, JSON.stringify(['count-lines']))
+  await rebuildScriptRules(h.host, 'proj')
+  expect(h.files.get(`${PDIR}/scripts-dropped.json`)).toBe('[]')
+  expect((await checkRules(h.host, 'proj')).lines.join('\n')).not.toContain('dropped by the size cap')
+})
+
+test('a long line keeps a short "(script)" tail and the purpose is cut first', async () => {
+  const h = setup()
+  await prop(h, { purpose: LONG, run: `python3 {script} /srv/data/${'a'.repeat(105)}/<file>` })
+  expect(await aud(h, line())).toContain('adopted')
+  const l = h.files.get(`${PDIR}/rules/_project.md`)!.split('\n').find(x => x.includes('count-lines/run'))!
+  expect(l.length).toBeLessThanOrEqual(MAX_LINE_WIDTH)
+  expect(l).toContain('…')
+  expect(l.endsWith(' (script)')).toBe(true)
+})
+
+// ---- through the registered tool.call hook of lean_run -----------------------------------------------------------------------------
+test('through the engine: lean_run of an adopted script counts in uses.jsonl and a failing run adds the failure line to the result', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = fakeHost(on)
+  resetScripts()
+  resetLocks()
+  on('clock.after', () => new Promise(() => {}))
+  on('clock.every', () => ({ value: { cancel() {} } }))
+  h.files.set('/p/templates/thread.md', '# {{id}}')
+  h.files.set('/p/templates/front-desk.md', 'desk {{lean}}')
+  h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'proj', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
+  h.files.set(SRC, CODE)
+  h.git.handler = a => (a[0] === 'rev-parse' ? { exitCode: 0, stdout: '/repo/.git\n' } : { exitCode: 1, stdout: '' })
+  h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
+  let exit = 0
+  h.exec.handler = argv => (argv[0] === 'bash' ? { exitCode: exit, stdout: '' } : { exitCode: 127, stdout: '', stderr: 'unknown' })
+  on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/h/.lean-agent/threads/t1', surface: 'desktop', isInteractive: true } as any)
+  await prop(h)
+  expect(await aud(h, line())).toContain('adopted')
+  const ok: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_run', command: `python3 ${DIR}/run /tmp/x.log` } as any)
+  expect(String(ok.result)).toContain('exit 0')
+  expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
+  exit = 3
+  const bad: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_run', command: `python3 ${DIR}/run /tmp/x.log` } as any)
+  expect(bad.isError).toBe(true)
+  expect(String(bad.result)).toContain('count-lines failed (1 failure')
+  const rows = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/uses.jsonl')
+  expect(rows.map(r => !!r.failed)).toEqual([false, true])
+  const other: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_run', command: 'echo hi' } as any)
+  expect(String(other.result)).not.toContain('count-lines')
+  expect((await readJsonl<any>(h.host, '/h/.lean-agent/scripts/uses.jsonl')).length).toBe(2)
 })

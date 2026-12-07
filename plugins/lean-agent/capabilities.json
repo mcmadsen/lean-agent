@@ -1118,7 +1118,7 @@
         { "kind": "spec", "file": "scriptuses.test.ts", "name": "still gets the prefer-scripts line and the script line" },
         { "kind": "spec", "file": "scriptuses.test.ts", "name": "dropped LOUDLY" },
         { "kind": "spec", "file": "scriptuses.test.ts", "name": "a thread gets ONE line naming the adopted scripts" },
-        { "kind": "spec", "file": "scriptuses.test.ts", "name": "the update is adopted as a refresh" }
+        { "kind": "spec", "file": "scriptuses.test.ts", "name": "a refresh that WAITS for the desk" }
       ]
     }
   ]

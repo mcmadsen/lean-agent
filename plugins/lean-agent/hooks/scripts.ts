@@ -465,7 +465,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   // a clean `adopt` never adopts by itself. It waits for the desk like any adopt the mod's proof did not clear (the user's decide, or the
   // pane's Adopt / Reject).
   const held = relay && j.verdict === 'adopt'
-  const waits = ev.waits || held || (ev.carried && relay) // (a relayed refresh waits for the desk and shows in the pane's waiting list)
+  const waits = ev.waits || held || ev.carried // (a refresh waits for the desk and shows in the pane's waiting list)
   if (waits) audit.waits = true
   const why = (j.verdict !== r.verdict ? ` The auditor said ${r.verdict}; the mod's rules say ${j.verdict}: ${j.blockers.join('; ')}.` : '') + (held ? ' A verdict passed on with record-audit never adopts by itself.' : '')
   const said = `audited: ${j.verdict}${j.verdict !== r.verdict ? ` (auditor said ${r.verdict})` : ''}`
@@ -480,14 +480,12 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
     await writeJson(h, `${f.dir}/meta.json`, meta) // the audit is kept first, adopted or not
     if (j.verdict === 'adopt' && !held) return await adoptVersion(h, { meta, dir: f.dir }, 'audit')
     if (ev.carried) {
-      // a refresh: the only reasons are the ones the user accepted for the current version. A foreground auditor's reply adopts it (the
-      // acceptance is carried, logged); a verdict relayed by record-audit waits for the desk like any relayed adopt (decide needs no confirm)
-      const note1 = `refresh of ${f.meta.current}: only reasons the user already accepted (${j.blockers.join('; ')})`
-      if (relay) return { ok: true, text: `${r.name}: the update ${pend.v} is a ${note1}; it ${waitText}, no confirm needed.${why}` }
-      const decision: Decision = { value: 'adopt', by: 'user', reason: note1, ts, overrode: j.blockers }
-      await appendJsonl(h, `${scriptsDir(await homeDir(h))}/decisions.jsonl`, { ts, name: f.meta.name, by: 'user (carried)', value: 'adopt', reason: note1, prior: `update ${pend.v}: adapt`, version: pend.v, overrode: j.blockers })
-      const out = await adoptVersion(h, { meta: { ...meta, pending: { ...pend, audit, decision } }, dir: f.dir }, 'audit')
-      return out.ok ? { ...out, text: `${out.text} (${note1})` } : out
+      // a refresh: the only reasons are the ones the user accepted for the current version, matched by the generic blocker text, so the
+      // update may reach a NEW host or delete target the acceptance never named. It never adopts by itself, foreground or relayed: it waits
+      // for the desk (decide needs no confirm) and the text shows the update's scope next to what was accepted.
+      const list = (x: string[]) => (x.length ? x.join(', ') : 'none')
+      const scope = `this update: network ${r.network ? 'yes' : 'no'}, deletes ${r.deletes ? 'yes' : 'no'}, reads ${list(r.reads)}, writes ${list(r.writes)}; accepted for ${f.meta.current}: ${j.blockers.join('; ')}`
+      return { ok: true, text: `${r.name}: the update ${pend.v} is a refresh of ${f.meta.current} with only reasons the user already accepted, but the generic acceptance may not cover a new host or target, so it ${waitText}, no confirm needed. Check the scope (${scope}).${why}` }
     }
     if (waits) return { ok: true, text: `${r.name}: the update ${pend.v} ${waitText}.${why}` }
     return { ok: true, text: `${r.name}: the update ${pend.v} is adapt. Change: ${changes.join('; ')}. Then send the revised update again (lean_script update ${r.name}).${why}` }
@@ -1079,17 +1077,18 @@ export async function takeNudges(h: Host): Promise<string | null> {
 const told = new Set<string>()
 export async function scriptsLine(h: Host, thread: string): Promise<string | null> {
   if (told.has(thread)) return null
-  told.add(thread)
   const home = await homeDir(h)
   const project = await threadProject(h, home, thread)
   const names: string[] = []
   for (const base of [...(project && slugOk(project) && !LEAN_DIRS.has(project) ? [`${leanDir(home)}/${project}/scripts`] : []), scriptsDir(home)]) {
     for (const d of (await h.fs.list(base).catch(() => [])).filter(f => f.kind === 'dir' && !RESERVED.has(f.name))) {
       const m = await readMeta(h, `${base}/${d.name}`)
-      if (m && m.status === 'adopted' && m.name === d.name && !names.includes(d.name)) names.push(d.name)
+      // (a script that needs an update or was edited by hand is not offered)
+      if (m && m.status === 'adopted' && m.name === d.name && m.state !== 'needs-update' && !names.includes(d.name) && (await integrity(h, `${base}/${d.name}`, m)).ok) names.push(d.name)
     }
   }
   if (!names.length) return null
+  told.add(thread) // only once a line was given
   return `[lean-agent] adopted scripts for this project: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` (+${names.length - 6}; lean_script list)` : ''}; run one with lean_run, do not do its work by hand`
 }
 
@@ -1166,9 +1165,13 @@ export async function noteUse(h: Host, cmd: string, thread: string, failed = fal
 }
 
 // lean_run ran `cmd` (the thread's normal path: its own Bash refuses test and build commands): an adopted script in it counts exactly as a
-// Bash run does (one use per script, a non-zero exit is a failed run, a dry run counts too). It never stops or changes the run: a counting
+// Bash run does (one use per script; a dry run counts too; failures: see below). It never stops or changes the run: a counting
 // error is swallowed. lean_run and Bash are different tools, so one command is never seen by both.
-export const noteRunUse = (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => noteUse(h, cmd, thread, exit !== 0).catch(() => null)
+// The use always counts. A FAILURE counts only for a real failing run: exit 2 (a usage error: a script's own argument parsing says 2) and a
+// command that asks for help, a version or a dry run (--help, -h, --version, --dry-run) never count one, so two probes cannot mark a good
+// script needs-update.
+const PROBE = /(?:^|\s)(?:--help|-h|--version|--dry-run)(?=\s|$)/
+export const noteRunUse = (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => noteUse(h, cmd, thread, exit !== 0 && exit !== 2 && !PROBE.test(cmd)).catch(() => null)
 
 // A subagent never runs an adopted script that was edited by hand (it is unaudited); the built-in commands run no script at all.
 export async function unauditedRun(h: Host, cmd: string): Promise<string | null> {

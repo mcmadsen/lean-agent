@@ -2756,7 +2756,7 @@ export const CAPABILITIES: Capability[] = [
       {
         "kind": "spec",
         "file": "scriptuses.test.ts",
-        "name": "the update is adopted as a refresh"
+        "name": "a refresh that WAITS for the desk"
       }
     ]
   }
