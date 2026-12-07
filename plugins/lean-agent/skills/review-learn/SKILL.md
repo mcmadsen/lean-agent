@@ -43,9 +43,11 @@ roles: desk, thread
      and says what it derived. Give `{text, file}` (the file of the finding) or `{text, paths}` when you know them; `{text, broad: true}` only for a
      line that holds for every change (stored with `paths: []`). A line that gets no valid path is refused with how to fix it.
      **Changing a line's scope:** give the same text with a scope: `{text, broad: true}` widens a live line to every change (paths `[]`),
-     `{text, paths}` replaces its paths; the answer says "now broad" or "scope changed". The same text as a bare string or with only a `file` is
-     "already there" (a `file` only gives paths to a NEW line). A line the user removed (`lessons-rm`) is not learned again from a bare string or a
-     `file` (a re-read PR must not bring it back); `{text, broad: true}` or `{text, paths}` is an explicit ask and re-adds it ("re-added: it was removed earlier").
+     `{text, paths}` ADDS the valid paths to its own (de-duplicated, at most 6; a finding in another folder widens a line, never moves it); the
+     answer says "now broad" or "paths added". The same text as a bare string or with only a `file` is "already there" (a `file` only gives
+     paths to a NEW line). A line the user removed (`lessons-rm`) is not learned again from a bare string, a `file` or `paths` (a re-read PR must
+     not bring it back); only `{text, broad: true}` is an explicit ask and brings it back ("re-added: it was removed earlier"). A line dropped as
+     upstreamed (now in the repo's own files) is not brought back at all.
      **One test for where a line goes:** would a reviewer check it in ANY change (a string, stored here), or does it only describe one
      area's commands or layout (how that folder builds, tests or is laid out)? Give the second kind as `{text, area}` (`area` = the
      folder or rule name): the tool does not store it, it hands it back under "NOT stored" and you put it into that area's rule with the

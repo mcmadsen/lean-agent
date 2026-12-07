@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
-import { checkPaths, derivePaths, globSyntax, makeLesson, readLessons } from './reviewlessons'
+import { checkPaths, derivePaths, globSyntax, makeLesson, readLessons, removeLesson } from './reviewlessons'
 
 // 1.0.31: a lesson's paths are path GLOBS that the repo's own files can match; junk is rejected, the rest derived by script
 const L = '/h/.lean-agent'
@@ -169,16 +169,20 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   expect((await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })).text).toContain('already there')
   await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
   expect((await readLessons(h.host, 'proj'))[0]!.broad).toBe(true)
-  // a narrowing paths item works the other way
-  await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/auth/**'] }] })
+  // paths on a broad line never narrow it (a broad line already covers them)
+  const onBroad = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/auth/**'] }] })
+  expect(onBroad.text).toContain('already there')
   const l2 = (await readLessons(h.host, 'proj'))[0]!
-  expect(l2.paths).toEqual(['src/auth/**'])
-  expect(l2.broad).toBeUndefined()
-  // removed: a bare re-add stays blocked and says how; the same text with a scope is an explicit re-add
+  expect(l2.paths).toEqual([])
+  expect(l2.broad).toBe(true)
+  // removed: a bare re-add stays blocked and says how; ONLY broad: true brings it back (paths and file never do)
   await tool({ action: 'lessons-rm', which: 'feature flag' })
   const bare = await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
   expect(bare.text).toContain('removed earlier, not added again')
-  expect(bare.text).toContain('give {text, broad: true} or {text, paths: [...]}; a file alone does not')
+  expect(bare.text).toContain('to bring it back give {text, broad: true}')
+  expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
+  const byPaths = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/auth/**'] }] })
+  expect(byPaths.text).toContain('removed earlier, not added again')
   expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
   // a file alone (the normal form of a finding) does not revive it either
   const byFile = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', file: 'src/auth/sso.ts' }] })
@@ -192,7 +196,32 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   expect(live[0]!.broad).toBe(true)
 })
 
-test('learn: a live line with two paths hit by {text, file} keeps both paths (a file never rescopes); {text, paths} replaces them', { timeoutMs: 20_000 }, async () => {
+test('learn: a line dropped as upstreamed is not "removed earlier" and broad: true does not bring it back (own wording)', { timeoutMs: 20_000 }, async () => {
+  const { h, tool } = rig()
+  await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/vault/**'] }] })
+  await removeLesson(h.host, 'proj', 1, 'upstreamed')
+  for (const item of [{ text: 'Never ship a feature flag without an owner', broad: true }, { text: 'Never ship a feature flag without an owner', paths: ['src/auth/**'] }]) {
+    const r = await tool({ action: 'learn', checklist: [item] })
+    expect(r.text).toContain("upstreamed (it now lives in the repo's own rules or files), not added again")
+    expect(r.text).not.toContain('removed earlier')
+  }
+  expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
+})
+
+test('learn: {text, paths} on a live line ADDS the valid paths (de-duplicated, cap 6) and says so; it never replaces or moves them', { timeoutMs: 20_000 }, async () => {
+  const { h, tool } = rig()
+  const text = 'Check the billing owner before changing the invoice rules'
+  await tool({ action: 'learn', checklist: [{ text, paths: ['src/vault/**'] }] })
+  const r = await tool({ action: 'learn', checklist: [{ text, paths: ['src/auth/**', 'src/vault/**'] }] })
+  expect(r.text).toContain('paths added: src/auth/** (now src/vault/**, src/auth/**)')
+  expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/vault/**', 'src/auth/**'])
+  expect((await tool({ action: 'learn', checklist: [{ text, paths: ['src/auth/**'] }] })).text).toContain('already there')
+  const cap = await tool({ action: 'learn', checklist: [{ text, paths: ['a1/**', 'a2/**', 'a3/**', 'a4/**', 'a5/**'] }] })
+  expect(cap.text).toContain('the cap is 6 paths, a5/** not kept')
+  expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/vault/**', 'src/auth/**', 'a1/**', 'a2/**', 'a3/**', 'a4/**'])
+})
+
+test('learn: a live line with two paths hit by {text, file} keeps both paths (a file never rescopes)', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   await tool({ action: 'learn', checklist: [{ text: 'Check the owner of every shared helper before reuse', paths: ['src/vault/**', 'src/auth/**'] }] })
   expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/vault/**', 'src/auth/**'])
@@ -200,9 +229,6 @@ test('learn: a live line with two paths hit by {text, file} keeps both paths (a 
   expect(r.text).toContain('already there')
   const l = (await readLessons(h.host, 'proj'))[0]!
   expect(l.paths).toEqual(['src/vault/**', 'src/auth/**'])
-  const p = await tool({ action: 'learn', checklist: [{ text: 'Check the owner of every shared helper before reuse', paths: ['src/lib/**'] }] })
-  expect(p.text).toContain('scope changed to src/lib/**')
-  expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/lib/**'])
 })
 
 test('learn: paths that were all invalid never rescope a live line to folders derived from its words; broad: true with bad paths still goes broad', { timeoutMs: 20_000 }, async () => {

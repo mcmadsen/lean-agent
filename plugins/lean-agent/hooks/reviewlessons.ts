@@ -261,20 +261,21 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const hit = live(all).map(l => ({ l, s: jaccard(wset(l.text), wset(o)) })).filter(x => x.s >= 0.7).sort((a, b) => b.s - a.s || a.l.id - b.l.id)[0]
       if (hit) { upd(hit.l, n); out.updated.push(`corrected #${hit.l.id}: ${n}`) } else out.skipped.push(`replace: no line like "${o.slice(0, 60)}"`)
     }
-    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths []; {text, paths} replaces them; {text, file} never does)
+    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths []; {text, paths} ADDS the valid ones (cap 6); {text, file} never does)
     const rescope = (l: Lesson, ex: PathExtra) => {
       const was = l.broad ? 'broad (paths [])' : l.paths.join(', ') || 'no path'
-      const next: Lesson = { ...l, paths: [], broad: undefined }
-      let notes: string[] = []
-      let say = ''
-      // paths that were GIVEN and all failed validation never fall back to words-derived folders (that would rescope the line to unrelated ones)
+      const next: Lesson = { ...l, paths: [...l.paths], broad: l.broad }
+      // paths that were GIVEN and all failed validation change nothing and never fall back to words-derived folders
       const given = ex.paths?.length ? checkPaths(ex.paths, inp.files ?? null) : null
-      if (given && !given.keep.length && ex.broad !== true) { out.notes.push(...given.notes.map(n => `#${l.id}: ${n}`)); out.skipped.push(`scope not changed: no valid path in ${ex.paths!.join(', ').slice(0, 80)}: ${l.text.slice(0, 60)}`); return }
-      if (ex.broad === true && !given?.keep.length) { next.broad = true; notes = (given?.notes ?? []).map(n => `#${l.id}: ${n}`); say = `#${l.id}: now broad: stored with paths [] and applies to every change (was ${was})` } else {
-        const s = settlePaths(next, inp.files ?? null, { paths: given?.keep, broad: ex.broad })
-        notes = s.notes
-        if (!s.ok || (!next.paths.length && !next.broad)) { out.notes.push(...notes); out.skipped.push(`already there, scope not changed (no valid path given): ${l.text.slice(0, 80)}`); return }
-        say = `#${l.id}: ${next.broad ? 'now broad: stored with paths []' : `scope changed to ${next.paths.join(', ')}`} (was ${was})`
+      const notes = (given?.notes ?? []).map(n => `#${l.id}: ${n}`)
+      let say = ''
+      if (ex.broad === true) { next.broad = true; next.paths = []; say = `#${l.id}: now broad: stored with paths [] and applies to every change (was ${was})` } else if (!given?.keep.length) {
+        out.notes.push(...notes); out.skipped.push(`scope not changed: no valid path in ${(ex.paths ?? []).join(', ').slice(0, 80)}: ${l.text.slice(0, 60)}`); return
+      } else if (!l.broad) { // new valid paths are ADDED to the line's own (a finding in another folder widens a line, never moves it); a broad line already covers them
+        const merged = [...new Set([...l.paths, ...given.keep])]
+        next.paths = merged.slice(0, 6)
+        const added = next.paths.filter(p => !l.paths.includes(p))
+        say = `#${l.id}: paths added: ${added.join(', ')} (now ${next.paths.join(', ')})${merged.length > 6 ? `; the cap is 6 paths, ${merged.slice(6).join(', ')} not kept` : ''}`
       }
       if (!!next.broad === !!l.broad && next.paths.join('\n') === l.paths.join('\n')) { out.skipped.push(`already there: ${l.text.slice(0, 80)}`); return }
       out.notes.push(...notes, say)
@@ -306,8 +307,12 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const there = live(all).find(l => similar(l.text, t))
       if (there) { if (scoped && there.family === 'review-checklist') rescope(there, ex); else out.skipped.push(`already there: ${t.slice(0, 80)}`) }
       else if (removedByUser(all).some(l => similar(l.text, t))) {
-        if (scoped) add('review-checklist', t, ex, true)
-        else out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)} (to add it again give {text, broad: true} or {text, paths: [...]}; a file alone does not)`)
+        // ONLY broad: true brings back a line the USER removed; paths and file are the normal form of any finding and never revive anything.
+        // A line dropped as `upstreamed` (it now lives in the repo's own files) is not the user's removal: broad does not bring it back either
+        const gone = removedByUser(all).filter(l => similar(l.text, t))
+        if (ex.broad === true && gone.some(l => l.droppedWhy === 'removed')) add('review-checklist', t, ex, true)
+        else if (gone.some(l => l.droppedWhy === 'removed')) out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)} (to bring it back give {text, broad: true})`)
+        else out.skipped.push(`upstreamed (it now lives in the repo's own rules or files), not added again: ${t.slice(0, 80)}`)
       } else add('review-checklist', t, ex)
     }
     for (const hv of Array.isArray(inp.helpers) ? inp.helpers : []) {
