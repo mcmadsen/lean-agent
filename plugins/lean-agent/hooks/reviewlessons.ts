@@ -111,7 +111,7 @@ export const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').t
 export const jaccard = (a: Set<string>, b: Set<string>) => { let n = 0; for (const x of a) if (b.has(x)) n++; const u = a.size + b.size - n; return u ? n / u : 0 }
 export const wset = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])
 const sameText = (a: string, b: string) => { const f = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!?;:,]+$/, '').trim(); return f(a) === f(b) }
-export const similar =(a: string, b: string, cut = 0.6) => jaccard(wset(a), wset(b)) >= cut
+export const similar = (a: string, b: string, cut = 0.6) => jaccard(wset(a), wset(b)) >= cut
 
 // a lesson from a line; paths and keywords are derived (a helper's own `where` is its path)
 export function makeLesson(id: number, family: Family, text: string, o: { source: string; added: string; topic?: string; batch?: string }): Lesson {
