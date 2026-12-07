@@ -261,7 +261,26 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const hit = live(all).map(l => ({ l, s: jaccard(wset(l.text), wset(o)) })).filter(x => x.s >= 0.7).sort((a, b) => b.s - a.s || a.l.id - b.l.id)[0]
       if (hit) { upd(hit.l, n); out.updated.push(`corrected #${hit.l.id}: ${n}`) } else out.skipped.push(`replace: no line like "${o.slice(0, 60)}"`)
     }
-    const add = (family: Family, text: string, ex: PathExtra = {}) => {
+    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths []; {text, paths|file} narrows it)
+    const rescope = (l: Lesson, ex: PathExtra) => {
+      const was = l.broad ? 'broad (paths [])' : l.paths.join(', ') || 'no path'
+      const next: Lesson = { ...l, paths: [], broad: undefined }
+      let notes: string[] = []
+      let say = ''
+      if (ex.broad === true && !ex.paths?.length) { next.broad = true; say = `#${l.id}: now broad: stored with paths [] and applies to every change (was ${was})` } else {
+        const s = settlePaths(next, inp.files ?? null, { file: ex.file, paths: ex.paths, broad: ex.broad })
+        notes = s.notes
+        if (!s.ok || (!next.paths.length && !next.broad)) { out.notes.push(...notes); out.skipped.push(`already there, scope not changed (no valid path given): ${l.text.slice(0, 80)}`); return }
+        say = `#${l.id}: ${next.broad ? 'now broad: stored with paths []' : `scope changed to ${next.paths.join(', ')}`} (was ${was})`
+      }
+      if (!!next.broad === !!l.broad && next.paths.join('\n') === l.paths.join('\n')) { out.skipped.push(`already there: ${l.text.slice(0, 80)}`); return }
+      out.notes.push(...notes, say)
+      ops.push({ kind: 'update', id: l.id, old: { ...l, broad: l.broad ?? false } }) // (undo copies the keys back: `broad: false` clears a flag the update set)
+      l.paths = next.paths
+      if (next.broad) l.broad = true; else delete l.broad
+      out.updated.push(`scope of #${l.id}: ${next.broad ? 'broad (paths [])' : next.paths.join(', ')}: ${l.text.slice(0, 80)}`)
+    }
+    const add = (family: Family, text: string, ex: PathExtra = {}, readd = false) => {
       if (!text) return
       if (live(all).length >= cap.max) { out.refused.push(text); return }
       const fresh = makeLesson(nextId(all), family, text, { source, added: day(now), batch })
@@ -272,16 +291,20 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       }
       all.push(fresh)
       ops.push({ kind: 'add', id: fresh.id })
-      out.added.push(`#${fresh.id} ${family}: ${text}`)
+      out.added.push(`#${fresh.id} ${family}: ${text}${readd ? ' (re-added: it was removed earlier)' : ''}`)
     }
     for (const c of Array.isArray(inp.checklist) ? inp.checklist : []) {
       const o = asObj(c)
       const t = lineOf(String(typeof c === 'string' ? c : o.text ?? ''))
       if (!t) continue
       const ex: PathExtra = typeof c === 'string' ? {} : { file: typeof o.file === 'string' ? o.file : undefined, paths: Array.isArray(o.paths) ? o.paths.filter((x: unknown): x is string => typeof x === 'string') : undefined, broad: o.broad === true }
-      if (live(all).some(l => similar(l.text, t))) out.skipped.push(`already there: ${t.slice(0, 80)}`)
-      else if (removedByUser(all).some(l => similar(l.text, t))) out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)}`)
-      else add('review-checklist', t, ex)
+      const scoped = ex.broad === true || !!ex.paths?.length || !!ex.file // an explicit scope = an explicit ask (a bare string is a guess from a PR)
+      const there = live(all).find(l => similar(l.text, t))
+      if (there) { if (scoped && there.family === 'review-checklist') rescope(there, ex); else out.skipped.push(`already there: ${t.slice(0, 80)}`) }
+      else if (removedByUser(all).some(l => similar(l.text, t))) {
+        if (scoped) add('review-checklist', t, ex, true)
+        else out.skipped.push(`removed earlier, not added again: ${t.slice(0, 80)} (to add it again give a scope: {text, broad: true} or {text, paths: [...]} or {text, file})`)
+      } else add('review-checklist', t, ex)
     }
     for (const hv of Array.isArray(inp.helpers) ? inp.helpers : []) {
       const t = helperLine(hv)
@@ -337,7 +360,7 @@ export async function undoLessons(h: Host, project: string): Promise<{ ok: boole
     for (const op of [...batch.ops].reverse()) {
       const l = all.find(x => x.id === op.id)
       if (op.kind === 'add') { all = all.filter(x => x.id !== op.id); n++ } else if (!l) continue
-      else if (op.kind === 'update' && op.old) { Object.assign(l, op.old); n++ } else if (op.kind === 'rm') { delete l.dropped; delete l.droppedWhy; n++ }
+      else if (op.kind === 'update' && op.old) { Object.assign(l, op.old); if (!l.broad) delete l.broad; n++ } else if (op.kind === 'rm') { delete l.dropped; delete l.droppedWhy; n++ }
     }
     await writeLessons(h, home, project, all)
     await atomicWrite(h, batchFile(home, project), JSON.stringify(log, null, 1) + '\n')

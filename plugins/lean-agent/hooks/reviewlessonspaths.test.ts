@@ -147,3 +147,43 @@ test('lessons-check lists junk and empty paths and generic-only lines with a der
   expect(nr.ok).toBe(false)
   expect(none.h.files.get(STORE)).toBe(before)
 })
+
+test('learn with an explicit scope: broad: true widens a live path-limited line, a scoped item re-adds a removed line, a bare string stays blocked', { timeoutMs: 20_000 }, async () => {
+  const { h, tool } = rig()
+  await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/vault/**'] }] })
+  expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/vault/**'])
+  // the same text again with broad: true: the live line becomes broad, paths [], and the answer says so
+  const wide = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })
+  expect(wide.text).toContain('now broad: stored with paths [] and applies to every change (was src/vault/**)')
+  expect(wide.text).not.toContain('already there')
+  const l1 = (await readLessons(h.host, 'proj'))[0]!
+  expect(l1.paths).toEqual([])
+  expect(l1.broad).toBe(true)
+  // lessons-undo brings the narrow scope back and clears broad
+  expect((await tool({ action: 'lessons-undo' })).ok).toBe(true)
+  const back = (await readLessons(h.host, 'proj'))[0]!
+  expect(back.paths).toEqual(['src/vault/**'])
+  expect(back.broad).toBeUndefined()
+  await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })
+  // the same again changes nothing; a bare string never rescopes
+  expect((await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })).text).toContain('already there')
+  await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
+  expect((await readLessons(h.host, 'proj'))[0]!.broad).toBe(true)
+  // a narrowing paths item works the other way
+  await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/auth/**'] }] })
+  const l2 = (await readLessons(h.host, 'proj'))[0]!
+  expect(l2.paths).toEqual(['src/auth/**'])
+  expect(l2.broad).toBeUndefined()
+  // removed: a bare re-add stays blocked and says how; the same text with a scope is an explicit re-add
+  await tool({ action: 'lessons-rm', which: 'feature flag' })
+  const bare = await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
+  expect(bare.text).toContain('removed earlier, not added again')
+  expect(bare.text).toContain('give a scope: {text, broad: true}')
+  expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
+  const re = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })
+  expect(re.text).toContain('(re-added: it was removed earlier)')
+  const live = (await readLessons(h.host, 'proj')).filter(l => !l.dropped)
+  expect(live).toHaveLength(1)
+  expect(live[0]!.paths).toEqual([])
+  expect(live[0]!.broad).toBe(true)
+})
