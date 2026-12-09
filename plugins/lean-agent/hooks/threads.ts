@@ -522,11 +522,17 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   await writeLoaded(h, home, t.id, loaded).catch(() => undefined)
   await startUsage(h, home, t.id).catch(() => undefined)
   // the guide's model line is the one this session starts with (a recorded opus may start on sonnet): written from the choice made now
-  if (root) await refreshGuide(h, root, home, t, choice)
   // 1.0.50 threads.cwd worktree: the session starts in its worktree (recorded by `new`; a worktree that is gone starts in the folder, and says so)
   // (only while the registry still gives it to this thread: otherwise the session's role would be plain at its first prompt)
   const wtOk = !!t.wt && !!t.wtBranch && (await h.fs.exists(t.wt).catch(() => false)) && (await roleByWorktree(h, t.wt).catch(() => null))?.id === t.id
   const wtNote = t.wt && !wtOk ? `its worktree ${t.wt} is gone or no longer registered to it: started in the thread folder` : ''
+  const wtGone = wtNote && t.wt ? { wt: t.wt, branch: t.wtBranch } : null
+  // the guide says "the working folder is the worktree" only when the session really starts there: on the fallback it is the normal guide, and the record is cleared
+  if (wtGone) {
+    delete t.wt
+    delete t.wtBranch
+  }
+  if (root) await refreshGuide(h, root, home, t, choice)
   if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}\n\n${prompt}`
   const wtGuide = wtOk ? String(await h.fs.read(`${folder}/CLAUDE.md`).catch(() => '')) : '' // (no folder CLAUDE.md loads from the worktree: the guide is the system prompt's tail)
   // the session's name: "tN · title", then "(2)", "(3)" for each session that replaces an older one (the sidebar shows two rows otherwise)
