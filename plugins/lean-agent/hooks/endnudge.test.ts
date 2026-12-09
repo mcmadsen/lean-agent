@@ -412,3 +412,19 @@ test('threads.requireReport: a single-action thread that ends without a report i
   expect(pend(o).req).toBeUndefined()
   expect(NUDGE_TEXT(false)).not.toContain('Refused')
 })
+
+test('1.0.50 a thread stopped by a safeguard flag: the idle alert carries the turn line with the flag note; a normal ended turn does not', { timeoutMs: 20_000 }, async () => {
+  const h = setup()
+  h.files.set(`${T1}/turn-reason.json`, JSON.stringify({ at: T0, sid: S1, run: 1, reason: 'refusal', steps: 1, calls: 0, denied: 0, usage: true, ms: 2000, line: '1 model request, model refused: cyber: x, 0 tool calls, 2 s; stopped by a safeguard flag. Tell the user plainly' }))
+  h.files.set(`${T1}/activity.json`, JSON.stringify({ at: T0, kind: 'tool' }))
+  h.clock.t = T0 + 12 * MIN
+  const idle = (await stallTick(h.host, deps)).filter(n => n.text.includes('t1 idle for'))
+  expect(idle).toHaveLength(1)
+  expect(idle[0]!.text).toContain('stopped by a safeguard flag')
+  const g = setup()
+  g.files.set(`${T1}/turn-reason.json`, JSON.stringify({ at: T0, sid: S1, run: 1, reason: 'answer', steps: 1, calls: 0, denied: 0, usage: true, ms: 2000, line: '1 model request, answered, no report, 0 tool calls, 2 s' }))
+  g.files.set(`${T1}/activity.json`, JSON.stringify({ at: T0, kind: 'tool' }))
+  g.clock.t = T0 + 12 * MIN
+  const n2 = (await stallTick(g.host, deps)).filter(n => n.text.includes('t1 idle for'))
+  for (const n of n2) expect(n.text).not.toContain('safeguard')
+})

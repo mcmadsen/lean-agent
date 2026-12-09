@@ -2543,21 +2543,10 @@ export const CAPABILITIES: Capability[] = [
     "why": "Two worktree-removal briefs were warned as 1123k and 2688k tokens of sources (a 6.3 MB integrity file, setup logs): a false alarm teaches the desk to ignore the real one.",
     "owner": [
       "hooks/briefsize.ts",
-      "hooks/secbrief.ts",
       "hooks/threads.ts"
     ],
     "severity": "must",
     "checks": [
-      {
-        "kind": "spec",
-        "file": "secbrief.test.ts",
-        "name": "hint: a security-shaped brief with no context or scope gets the one advice line"
-      },
-      {
-        "kind": "spec",
-        "file": "secbrief.test.ts",
-        "name": "no hint: a normal brief, a lone weak word, or a brief that gives context or scope"
-      },
       {
         "kind": "spec",
         "file": "briefsize.test.ts",
@@ -2572,6 +2561,36 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "briefsize.test.ts",
         "name": "the warning of a real 40-source refactor names the 3 biggest contributors"
+      }
+    ]
+  },
+  {
+    "id": "security-brief-hint-and-flag-stop",
+    "title": "A security-verification brief without context or scope gets one advice line (never a block); a thread stopped by a safeguard flag is named so in its alert and not nudged",
+    "area": "desk",
+    "why": "Bare exploit-shaped briefs tripped the model's safeguards and stopped threads; the desk must write briefs with context and scope, and tell the user when a flag stopped a thread instead of rewording around it.",
+    "owner": [
+      "hooks/secbrief.ts",
+      "hooks/threads.ts",
+      "hooks/turnreason.ts",
+      "hooks/stall.ts"
+    ],
+    "severity": "should",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "hint: a security-shaped brief with no context or scope gets the one advice line"
+      },
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "no hint: a normal brief, a lone weak word, or a brief that gives context or scope"
+      },
+      {
+        "kind": "spec",
+        "file": "endnudge.test.ts",
+        "name": "a thread stopped by a safeguard flag: the idle alert carries the turn line"
       }
     ]
   },
@@ -2787,4 +2806,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 79 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 80 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

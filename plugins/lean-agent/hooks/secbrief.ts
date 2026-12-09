@@ -5,7 +5,7 @@
 const STRONG = /\b(exploits?|exploitable|vulnerabilit\w*|bypass\w*|injection|sqli|xss|csrf|ssrf|privilege[- ]escalation|escalat\w+ privileges?|pentest\w*|penetration test\w*|cves?|proof[- ]of[- ]concept|poc|payloads?)\b/i
 const WEAK = /\b(reproduc\w*|findings?|attack\w*|auth(?:entication|orization)? bypass)\b/i
 // the context a brief should give first: whose code, why it is checked, where it runs; and the scope line
-const CONTEXT = /\b(our own|my own|the user'?s own|we own|owned by|own project|internal (?:review|check|audit)|before (?:the )?release|test instance|local (?:test |dev |instance|copy|server|environment|target)|staging|sandbox|localhost|127\.0\.0\.1|authori[sz]ed|permission|permitted|context:)/i
+const CONTEXT = /\b(our own|my own|the user'?s own|we own|owned by|own project|internal (?:review|check|audit)|before (?:the )?release|test instance|local (?:test |dev |instance|copy|server|environment|target)|staging (?:environment|instance|copy)|sandbox|localhost|127\.0\.0\.1|authori[sz]ed (?:test|review|check|scope)|with (?:the owner's )?permission|context:)/i
 const SCOPE = /\b(out of scope|not in scope|no (?:fixes|production|real)|local(?:ly)? only|test targets? only|do not (?:fix|touch|call)|never (?:call|touch))\b/i
 
 // true when the text reads like security verification: a strong word, or two different weak ones
