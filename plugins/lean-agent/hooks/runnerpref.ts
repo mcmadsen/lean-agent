@@ -13,6 +13,7 @@ export type RunnerKind = 'workers' | 'readers'
 export type Pref = { model?: 'haiku' | 'sonnet'; effort?: 'low' | 'medium' | 'high' }
 const MODEL_RANK: Record<string, number> = { haiku: 0, sonnet: 1 }
 const EFFORT_RANK: Record<string, number> = { low: 0, medium: 1, high: 2 }
+const CALL_EFFORT_RANK: Record<string, number> = { ...EFFORT_RANK, xhigh: 3, max: 4 } // what a call can carry: above any ceiling a preference can name
 export const WHY_EFFORT = /^\s*why-effort:\s*\S/m
 
 // the runner kind of a lean-agent subagent type (worker-opus is none: a preference never touches it); null = not a preference's business
@@ -71,9 +72,12 @@ export function judge(pref: Pref, c: RunnerCall): Verdict {
     else over.push(`model ${fam} is above your preference ${pref.model}`)
   }
   const ef = c.effort.toLowerCase()
-  if (pref.effort && ef in EFFORT_RANK && EFFORT_RANK[ef]! > EFFORT_RANK[pref.effort]!) {
-    if (WHY_EFFORT.test(c.prompt)) escalated.push(`effort ${ef} over ${pref.effort} (why-effort)`)
-    else over.push(`effort ${ef} is above your preference ${pref.effort}`)
+  if (pref.effort) {
+    if (!(ef in CALL_EFFORT_RANK)) over.push(`its effort is not stated (the call and the agent file name ${ef ? `none the guard can rank: "${ef.slice(0, 20)}"` : 'none'}, so the runner would inherit the session's effort), above or not your preference ${pref.effort} is unknown: pass an explicit effort`)
+    else if (CALL_EFFORT_RANK[ef]! > EFFORT_RANK[pref.effort]!) {
+      if (WHY_EFFORT.test(c.prompt)) escalated.push(`effort ${ef} over ${pref.effort} (why-effort)`)
+      else over.push(`effort ${ef} is above your preference ${pref.effort}`)
+    }
   }
   if (over.length) {
     const kind = runnerKind(c.type) ?? 'workers'

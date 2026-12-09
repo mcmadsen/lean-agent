@@ -61,6 +61,25 @@ test('effort: a runner above workers.effort is refused; the call with the lower 
   expect(await run(call({ subagent_type: 'lean-agent:worker-haiku', prompt: 'job: edit\nrename a' }))).toBeNull()
 })
 
+test('effort ceiling: xhigh and max rank above high; an effort named nowhere (call and agent file) is refused with a text asking for an explicit one, the agent file\'s own effort counts', async () => {
+  const { h, run } = guarded()
+  cfg(h, { workers: { model: 'sonnet', effort: 'high' } })
+  for (const ef of ['xhigh', 'max', 'MAX']) expect([ef, ((await run(call({ ...WS, effort: ef, prompt: 'job: edit\nwhy-sonnet: x' }))) ?? '').includes(`effort ${ef.toLowerCase()} is above your preference high`)]).toEqual([ef, true])
+  expect(await run(call({ ...WS, effort: 'xhigh', prompt: 'job: edit\nwhy-sonnet: x\nwhy-effort: a long refactor' }))).toBeNull() // the recorded escalation still works
+  expect(judge({ effort: 'high' }, { type: 'worker-sonnet', model: 'sonnet', effort: 'xhigh', prompt: '' }).deny).toContain('above your preference high')
+  expect(judge({ effort: 'high' }, { type: 'worker-sonnet', model: 'sonnet', effort: 'high', prompt: '' })).toEqual({})
+  // the agent file names no effort and the call none: the runner inherits the session's effort, so it is unknown: refused
+  h.files.set(`${ROOT}/agents/worker-sonnet.md`, '---\nname: worker-sonnet\nmodel: sonnet\n---\nbody\n')
+  const no = (await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!
+  expect(no).toContain('its effort is not stated')
+  expect(no).toContain('pass an explicit effort')
+  expect(no).toContain('effort "high"')
+  expect(await run(call({ ...WS, effort: 'medium', prompt: 'job: edit\nwhy-sonnet: x' }))).toBeNull() // stated: judged as before
+  // no effort ceiling set: an unstated effort is not judged (today's behaviour)
+  cfg(h, { workers: { model: 'sonnet' } })
+  expect(await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' }))).toBeNull()
+})
+
 test('the preference never rewrites UP: a lower call than the key goes as it is', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'sonnet', effort: 'high' } })
