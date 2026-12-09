@@ -731,6 +731,60 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   expect(blind.pushes()).toEqual([])
 })
 
+// ---- 1.0.50 integration: the approval (remote branch, on: true) and the review chain judge different things ---------------------------------
+const MB0 = '1'.repeat(40)
+const A0 = 'a'.repeat(40)
+// git answers for the chain: every start is an ancestor, the base branch's merge base with the pushed sha is MB0
+function chainGit(s: Awaited<ReturnType<typeof setup>>) {
+  const old = s.h.git.handler
+  s.h.git.handler = a => {
+    const j = a.join(' ')
+    if (j.includes('merge-base --is-ancestor')) return { exitCode: 0, stdout: '' }
+    if (j.includes('merge-base --end-of-options')) return { exitCode: 0, stdout: `${MB0}\n` }
+    return old!(a)
+  }
+}
+const chainRecords = async (s: Awaited<ReturnType<typeof setup>>, gap: boolean) => {
+  if (!gap) await writeReview(s.h.host, { project: 'app', sha: A0, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB0 })
+  await writeReview(s.h.host, { project: 'app', sha: SHA, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB0, from: A0 })
+}
+
+test('a chain-green record (whole range A + delta A..SHA) is accepted when pushing at the PR branch the approval names; a gap in the chain is refused unless the approval signed on: true', async () => {
+  // chain complete + approval naming the PR branch (no override): accepted, pushed to the PR branch
+  const ok = await owner('feature/form-finder', 'OPEN', { review: false })
+  chainGit(ok)
+  await chainRecords(ok, false)
+  await approveFor(ok, { branch: 'feature/form-finder' })
+  const r = await ok.push()
+  expect(r.ok, r.text).toBe(true)
+  expect(ok.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
+  expect(r.text).not.toContain('no green review')
+  // the same push with a gap (A was never reviewed): refused with the chain reason, the approval is kept, nothing pushed
+  const gap = await owner('feature/form-finder', 'OPEN', { review: false })
+  chainGit(gap)
+  await chainRecords(gap, true)
+  await approveFor(gap, { branch: 'feature/form-finder' })
+  const rg = await gap.push()
+  expect(rg.ok).toBe(false)
+  expect(rg.text).toContain('has no usable green review')
+  expect(gap.pushes()).toEqual([])
+  // approving again with on: true (sha + remote branch + the waiver, one approval) pushes in spite of the gap, to the PR branch
+  await approveFor(gap, { branch: 'feature/form-finder', override: true })
+  const ro = await gap.push()
+  expect(ro.ok, ro.text).toBe(true)
+  expect(ro.text).toContain('the user approved the push in spite of it')
+  expect(gap.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
+  // the chain does not weaken the branch rule: a complete chain still refuses a push at a branch other than the PR's when the approval names none
+  const other = await owner('feature/form-finder', 'OPEN', { review: false })
+  chainGit(other)
+  await chainRecords(other, false)
+  await approveFor(other)
+  const rx = await other.push()
+  expect(rx.ok).toBe(false)
+  expect(rx.text).toContain('owns PR 7 from the branch feature/form-finder')
+  expect(other.pushes()).toEqual([])
+})
+
 test('a SHARED worktree at the approved sha is pushed from (only the sha counts); the registry is not changed, the other gates still apply', async () => {
   const shared = { registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2', shared: true } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'open' }, live: ['/w/feat'] } as Opts
   // another thread's branch name is not what the user saw: an approval without the remote branch is refused (and kept)
