@@ -39,6 +39,9 @@ async function setup(o: Opts = {}) {
   h.exec.handler = (argv, c) => {
     const isAz = /(^|\/)az$/.test(argv[0]!)
     if (argv[1] === '--version') return { exitCode: (isAz ? o.az : o.gh) === false ? 127 : 0, stdout: 'version 2\n' }
+    // 1.0.50: reading the source branch of the PR a thread owns (read-only, not a write: not recorded): the PR is from the thread's own branch
+    if (argv[1] === 'pr' && argv[2] === 'view') return { exitCode: 0, stdout: JSON.stringify({ headRefName: branch, state: 'OPEN' }) }
+    if (isAz && argv[3] === 'show') return { exitCode: 0, stdout: JSON.stringify({ status: 'active', sourceRefName: `refs/heads/${branch}` }) }
     ghCalls.push({ argv, cwd: c.cwd, body: c.stdin ?? '<none>', env: c.env, timeoutMs: c.timeoutMs })
     if (isAz) {
       if (argv[3] === 'list') return { exitCode: 0, stdout: o.azList ?? '[]' }
@@ -648,14 +651,14 @@ test('without a recorded green run the PR opens as a DRAFT with the reason; draf
 })
 
 // ---- 1.0.50: the remote branch, a shared worktree, one question ------------------------------------------------------------------------
-const OWNED = { host: 'github', org: 'o', project: '', repo: 'r', id: 7, url: 'https://github.com/o/r/pull/7', since: 1, how: 'you passed pr' }
-const GH_URLS = { urls: { origin: 'git@github.com:o/r.git' } }
+const OWNED = { host: 'github', org: 'o', project: '', repo: 'r', id: 7, url: 'https://git.example.org/o/r/pull/7', since: 1, how: 'you passed pr' }
+const GH_URLS = { urls: { origin: 'git@git.example.org:o/r.git' } }
 // thread t1 owns the PR; `gh pr view` answers with its source branch
 async function owner(src: string, state = 'OPEN', o: Opts = {}) {
   const s = await setup({ approve: false, ...GH_URLS, ...o })
   s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: OWNED }))
   const old = s.h.exec.handler
-  s.h.exec.handler = (argv, c) => (argv[0] === 'gh' && argv[1] === 'pr' && argv[2] === 'view' ? { exitCode: 0, stdout: JSON.stringify({ headRefName: src, state }) } : old(argv, c))
+  s.h.exec.handler = (argv, c) => (argv[0] === 'gh' && argv[1] === 'pr' && argv[2] === 'view' ? { exitCode: 0, stdout: JSON.stringify({ headRefName: src, state }) } : old!(argv, c))
   return s
 }
 const approveFor = (s: Awaited<ReturnType<typeof setup>>, a: { branch?: string; override?: boolean } = {}) => writeApproval(s.h.host, { project: 'app', sha: SHA, thread: 't1', ...a })
@@ -768,7 +771,7 @@ test('ONE question: sha, remote branch and "no green review" are one approval (a
   await approveFor(m, { override: true })
   expect((await m.push()).ok).toBe(true)
   // the approval is single use
-  expect((await m.push()).text).toContain('no valid approval')
+  expect((await m.push()).text).toContain('the push gate needs a review at high effort') // (the override went with it: the gate speaks again)
   // approve-push through the tool: name and on are signed, a bad name is refused
   const t = await setup({ review: false, approve: false })
   const bad = await leanThread(t.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: '--force' } as any)

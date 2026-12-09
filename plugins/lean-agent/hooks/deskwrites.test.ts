@@ -329,7 +329,7 @@ test('ado-pr-update: granted on an own PR (title / description only, only when a
   expect(await go(s, 'ado-pr-update', UPDATE)).toBeNull()
   const g = await allowWrites(s.host, 't5', { pr: 42 }, ['update'])
   expect(g.ok, g.text).toBe(true)
-  expect((await go(s, 'ado-pr-update', UPDATE))?.sent).toBe(true)
+  expect((await go(s, 'ado-pr-update', { ...UPDATE, description: 'What changed, and why (t326).' }))?.sent).toBe(true) // (the denied text above would be refused again)
   expect(s.writers()).toHaveLength(1)
   expect(await go(s, 'ado-pr-update', { ...UPDATE, draft: true })).toBeNull() // a flag beyond title / description: asked
   expect(await go(s, 'ado-pr-update', { ...UPDATE, pr: 43 })).toBeNull() // another PR: asked
