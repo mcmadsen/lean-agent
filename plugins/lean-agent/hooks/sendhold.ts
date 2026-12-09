@@ -98,7 +98,8 @@ async function newer(h: Host, home: string, thread: string, now: number): Promis
 }
 
 // ---- the desk's timer: a window that ended -------------------------------------------------------------------------------------------
-export type HoldDeps = { run: (id: string) => Promise<HoldResult | null>; tell: (thread: string, text: string) => Promise<void> }
+// `sent` (1.0.50): the request already went out (the user's Approve, approve-action): its hold is dropped silently, never reported as "not sent"
+export type HoldDeps = { run: (id: string) => Promise<HoldResult | null>; tell: (thread: string, text: string) => Promise<void>; sent?: (id: string) => Promise<boolean> }
 export type HoldNotice = { id: string; text: string }
 let ticking = false
 export async function holdsTick(h: Host, deps: HoldDeps): Promise<HoldNotice[]> {
@@ -109,8 +110,9 @@ export async function holdsTick(h: Host, deps: HoldDeps): Promise<HoldNotice[]> 
     const now = await h.clock.now()
     const out: HoldNotice[] = []
     for (const x of await holds(h)) {
+      if (deps.sent && (await deps.sent(x.id).catch(() => false))) { await dropHold(h, x.id); continue }
       if (now < x.until) continue
-      const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${x.thread}/thread.json`, null)
+      const t =await readJson<Thread | null>(h, `${threadsDir(home)}/${x.thread}/thread.json`, null)
       if (!t || t.state !== 'open') {
         await dropHold(h, x.id)
         out.push({ id: x.thread, text: `${x.thread}: the held send ${x.id} was not sent (the thread is ${t?.state ?? 'gone'})` })

@@ -273,10 +273,11 @@ export async function unregisteredAt(h: Host, home: string, repo: string, sha: s
 // The desk's push, second chance: a live linked worktree of the project's repository at `sha`, on a branch, that is registered to OTHER
 // threads only, all of them closed (or gone). Read-only: the registry is written by registerWorktree once the push's gates hold. A
 // worktree of an open, parked or closing thread, a shared one, or one registered without a thread is never a candidate: `why` says so.
-export async function takeoverCandidate(h: Host, home: string, repo: string, sha: string, self: string): Promise<{ one?: Linked & { from: string }; why?: string }> {
+export async function takeoverCandidate(h: Host, home: string, repo: string, sha: string, self: string): Promise<{ one?: Linked & { from: string }; why?: string; shared?: Linked }> {
   const { reg, damaged } = await readRegistry(h, home)
   if (damaged) return {}
   const hits: (Linked & { from: string })[] = []
+  const sharedAt: Linked[] = [] // 1.0.50: never taken over, but the desk's push may run from it (it needs only the committed sha)
   let why = ''
   for (const w of await linkedWorktrees(h, repo)) {
     if (w.head !== sha || !w.branch) continue
@@ -285,7 +286,7 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
     let odd = ''
     for (const e of Object.values(reg)) {
       if (!e || typeof e !== 'object' || !abs(e.path) || (await realPath(h, e.path)) !== real) continue
-      if (e.shared === true) odd = `${w.path} is a shared worktree: it is never taken over`
+      if (e.shared === true) { odd = `${w.path} is a shared worktree: it is never taken over`; if (!sharedAt.includes(w)) sharedAt.push(w) }
       else if (typeof e.thread !== 'string' || !e.thread) odd = odd || `${w.path} is registered without a thread: run lean_worktree register from ${self}`
       else if (!owners.includes(e.thread)) owners.push(e.thread)
     }
@@ -302,7 +303,7 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
   }
   if (hits.length === 1) return { one: hits[0]! }
   if (hits.length > 1) return { why: `${hits.length} worktrees of closed threads are at ${sha.slice(0, 8)} (${hits.map(w => w.path).join(', ')}): register the right one (lean_worktree register)` }
-  return why ? { why } : {}
+  return why ? { why, ...(sharedAt.length === 1 && why.includes('is a shared worktree') ? { shared: sharedAt[0]! } : {}) } : {}
 }
 
 // doctor: worktrees whose registered thread is closed or gone (live ones only: a gone folder is a stale entry). An info row, nothing is re-owned

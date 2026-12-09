@@ -124,13 +124,14 @@ export async function pushReview(h: Host, project: string, sha: string): Promise
 
 // ---- push approval: the user's yes for ONE sha, given in the desk (a thread has no tool that writes it) ----------------
 export const APPROVAL_TTL_MS = 2 * 60 * 60 * 1000
-export type Approval = { project: string; sha: string; thread: string; reason?: string; ts: number; exp: number; sig: string }
+// `branch`: the remote branch the user saw in the question; `override`: the user also said yes to a push without a green review (both signed)
+export type Approval = { project: string; sha: string; thread: string; reason?: string; branch?: string; override?: boolean; ts: number; exp: number; sig: string }
 export const approvalFile = (home: string, project: string, sha: string) => `${leanDir(home)}/${project}/approvals/${sha}.json`
-const signApproval = async (key: string, project: string, sha: string, thread: string, exp: number): Promise<string> => {
+const signApproval = async (key: string, project: string, sha: string, thread: string, exp: number, branch?: string, override?: boolean): Promise<string> => {
   const enc = new TextEncoder()
-  return hex(hmac(enc.encode(key), enc.encode(`approve-push\n${project}\n${sha}\n${thread}\n${exp}`)))
+  return hex(hmac(enc.encode(key), enc.encode(`approve-push\n${project}\n${sha}\n${thread}\n${exp}${branch || override ? `\n${branch ?? ''}\n${override ? 'override' : ''}` : ''}`)))
 }
-export async function writeApproval(h: Host, a: { project: string; sha: string; thread: string; reason?: string }): Promise<string> {
+export async function writeApproval(h: Host, a: { project: string; sha: string; thread: string; reason?: string; branch?: string; override?: boolean }): Promise<string> {
   if (!/^[0-9a-f]{40,64}$/.test(a.sha)) throw new Error('approve-push needs the full commit sha (git rev-parse <ref>)')
   if (!slugOk(a.project)) throw new Error('approve-push needs a project name')
   if (!/^t\d+$/.test(a.thread)) throw new Error('approve-push needs a thread id')
@@ -139,7 +140,7 @@ export async function writeApproval(h: Host, a: { project: string; sha: string; 
   const ts = await h.clock.now()
   const exp = ts + APPROVAL_TTL_MS
   const file = approvalFile(home, a.project, a.sha)
-  await writeJson(h, file, { ...a, ts, exp, sig: await signApproval(key, a.project, a.sha, a.thread, exp) } satisfies Approval)
+  await writeJson(h, file, { ...a, ts, exp, sig: await signApproval(key, a.project, a.sha, a.thread, exp, a.branch, a.override) } satisfies Approval)
   await h.store.set(`approval.used.${exp}.${a.project}.${a.sha}.${a.thread}`, false) // a re-approval starts unused (a failure surfaces: no approval is reported that could never be used)
   return file
 }
@@ -155,10 +156,13 @@ async function validApproval(h: Host, project: string, sha: string, thread: stri
   if (!rec || typeof rec.sig !== 'string' || typeof rec.exp !== 'number' || rec.project !== project || rec.sha !== sha || rec.thread !== thread || !thread) return null
   if ((await h.clock.now()) > rec.exp) return null
   const key = await secret(h, false)
-  if (!key || rec.sig !== (await signApproval(key, project, sha, thread, rec.exp))) return null
+  if (!key || rec.sig !== (await signApproval(key, project, sha, thread, rec.exp, rec.branch, rec.override))) return null
   if ((await h.store.get(usedKey(rec as Approval)).catch(() => true)) !== false) return null // used, unknown or unreadable: not valid
   return rec as Approval
 }
+// the signed facts of an unused, valid approval (push.ts): the remote branch the user saw, and whether they also approved the missing green review
+export const approvalFacts = (h: Host, project: string, sha: string, thread: string): Promise<{ branch?: string; override: boolean } | null> =>
+  validApproval(h, project, sha, thread).then(r => (r ? { ...(r.branch ? { branch: r.branch } : {}), override: r.override === true } : null))
 // peek: is there an unused, valid approval (nothing is consumed)
 export const hasApproval = (h: Host, project: string, sha: string, thread: string): Promise<boolean> => validApproval(h, project, sha, thread).then(r => !!r)
 // take: consume it, once, atomically
