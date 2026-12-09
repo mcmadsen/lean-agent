@@ -5,7 +5,7 @@ import { atomicWrite, homeDir, leanDir, readJson, threadsDir } from './state'
 import { readConfig } from './budget'
 import { checkOn, voteAdvice, voteLine } from './prvote'
 import { sizeNote } from './prchecks'
-import { readReview, writeReview } from './reviews'
+import { pushReview, readReview, writeReview } from './reviews'
 import { externalOf, fetchExternal, noteExternal } from './reviewext'
 import type { External } from './reviewext'
 import { forgeFiles, ownCommits, rangeLooksWrong } from './reviewforge'
@@ -32,6 +32,7 @@ import { fetchPrs } from './prhost'
 import { excludeSpecs, excludedText, globsOk } from './reviewexclude'
 import { addPrepNote, expectedReviewCost, expectedText, fanOutText, reviewCostLine } from './reviewcost'
 import { spendStop } from './reviewspend'
+import { planStop } from './reviewplan'
 import { reviewWindowGate } from './throttle'
 import { fmtTokens } from './formatusage'
 // "\nreview usage for <sha>: 410k tokens over 2 passes, 41 requests" (the line every prepare and record reply ends with), or '' when no pass ran for the sha
@@ -86,7 +87,7 @@ export const REVIEW_EXTRA_PROPS = {
   ref: { type: 'string', description: 'prepare: review another\'s work (PR number or URL, branch, sha), read-only; record with mode "external"' },
   mode: { type: 'string', enum: ['external'], description: 'record: the review of a ref (never green)' },
   worktree: { type: 'string', description: 'prepare, record: absolute path of a registered worktree (default: your own)' },
-  confirm: { type: 'boolean', description: 'prepare: go on although the range looks wrong; only with the user\'s word' },
+  confirm: { type: 'boolean', description: 'prepare: the user\'s one yes to the plan (cost, range); only their word' },
   scope: { type: 'string', description: 'prepare, record: one area (area-1 ...) of a PR too large for one review; never green' },
 }
 
@@ -214,18 +215,22 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected } = await loadContext(h, project, range, branch, str(i.since), undefined, light, ext)
   if (failed) return { ok: false, text: `prepare: git could not produce the diff of ${range.mb}...${range.head} (an error or a timeout): nothing was computed. Try again; do not review without the lists` }
   const scopeArg = str(i.scope)
+  const limits: string[] = [] // every limit one yes lifts (reviewplan.ts): they are asked as ONE plan, never one question each
+  let ownN: number | undefined
   // a range that is far larger than the PR (the files its own commits touch, or config review.maxFiles, default 150) is most likely the wrong range:
   // refused until the user says to go on (an area pass of an already confirmed review is not asked again)
   if (ext && !scopeArg && i.confirm !== true) {
     const rc = ((await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { maxFiles?: unknown } })?.review
     const maxFiles = typeof rc?.maxFiles === 'number' && rc.maxFiles >= 1 ? Math.floor(rc.maxFiles) : undefined
     const own = await ownCommits(h, range)
-    if (rangeLooksWrong(ctx.prep.changed.length, own, maxFiles)) return { ok: false, text: `prepare: range looks wrong: ${ctx.prep.changed.length} files / ${ctx.prep.lines} lines for a PR of ${own?.commits ?? '?'} commits (${forgeN !== null ? `the forge lists ${forgeN} files` : 'the forge list was not read'}). Range: merge base ${range.mb.slice(0, 8)}, head ${range.head.slice(0, 8)}. Pass base (parent1 = the merge commit's first parent, merge-base, or a commit sha) or confirm: true. Do NOT confirm on your own: ask the user (lean_ask, or a desk question item) with these numbers and prepare again with confirm: true only when they say go on.` }
+    ownN = own?.commits
+    if (rangeLooksWrong(ctx.prep.changed.length, own, maxFiles)) limits.push(`prepare: range looks wrong: ${ctx.prep.changed.length} files / ${ctx.prep.lines} lines for a PR of ${own?.commits ?? '?'} commits (${forgeN !== null ? `the forge lists ${forgeN} files` : 'the forge list was not read'}). Range: merge base ${range.mb.slice(0, 8)}, head ${range.head.slice(0, 8)}. Pass base (parent1 = the merge commit's first parent, merge-base, or a commit sha) if the range is not what the user means.`)
   }
   // a diff over 300 files or 20000 lines (generated files out) is not reviewed in one: counts only, and the areas to review one by one (reviewarea.ts)
   const whole = perFileStats(diff)
-  const stop = await forgeCountStop(h, project, thread, refAsked, whole.length) // the forge's own file count (preflight-review.ts)
-  if (stop) return { ok: false, text: stop }
+  const stop = scopeArg ? null : await forgeCountStop(h, project, thread, refAsked, whole.length) // the forge's own file count (preflight-review.ts); part of the plan, so the one yes covers it (an area pass of a confirmed review is not asked again)
+  if (stop) limits.push(stop)
+  const askPlan = (areas: number, passes: number, tokens: number) => planStop(h, thread, { project, mb: range.mb, head: range.head, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), commits: ownN, areas, passes, tokens, limits }, i.confirm === true)
   // a LOCAL branch or sha range (no PR ref) that is far larger than the thread's own commits (a long feature branch reviewed against a far base, 393 files for a few commits): a warning, never
   // a refusal (the range may be what the user wants); an external ref is refused above until the user says go
   let rangeWarn = ''
@@ -241,8 +246,10 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     await noteAreas(h, project, range.head, areasAll.map(a => a.name))
     const bigExp = await expectedReviewCost(h, project, 1, level) // one pass per area
     const bigFan = fanOutText(bigExp, areasAll.length)
-    const bigStop = await spendStop(h, project, bigExp.tokens * areasAll.length, bigFan, i.confirm === true)
-    if (bigStop) return { ok: false, text: bigStop }
+    const bigStop = await spendStop(h, project, bigExp.tokens * areasAll.length, bigFan, false)
+    if (bigStop) limits.push(bigStop)
+    const bigPlan = await askPlan(areasAll.length, areasAll.length, bigExp.tokens * areasAll.length)
+    if (bigPlan) return { ok: false, text: bigPlan }
     return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify({ tooLarge: true, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), areas: areasAll.length, mb: range.mb, head: range.head, expectedTokens: bigExp.tokens * areasAll.length })}\n${bigText(whole, ctx.prep, areasAll)}\n${areasCoverage(diff, areasAll)}${rangeWarn}\n${bigFan}.${replaces ? `\n${replaces}` : ''}` }
   }
   const area = scopeArg ? areaOf(areasAll, scopeArg) : undefined
@@ -278,9 +285,14 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area }) // config.json review.effort (default auto: size and risk); the thread passes it as the Agent call's effort. "About to push" is decided by script: a FULL review of our own branch (the review skill asks for full only before "ready to push", the push gate's own path) or effort: "high" in the call: it runs at high without a question
   const exp = await expectedReviewCost(h, project, nRuns, level)
   const fan = fanOutText(exp, 1)
-  const costStop = await spendStop(h, project, exp.tokens, fan, i.confirm === true) // above review.askAboveTokens / maxTokens: the user decides first (reviewspend.ts)
-  if (costStop) return { ok: false, text: costStop }
-  const hot = await reviewWindowGate(h, thread, { level, bytes: areaDiff.length, confirm: i.confirm === true }) // the 5h window (throttle.ts): blocked or capped = no reviewers; throttled = haiku only, and a full review that haiku cannot cover is HELD
+  const costStop = await spendStop(h, project, exp.tokens, fan, false) // above review.askAboveTokens / maxTokens: the user decides first (reviewspend.ts), as part of the one plan
+  if (costStop) limits.push(costStop)
+  const hot0 = await reviewWindowGate(h, thread, { level, bytes: areaDiff.length, confirm: false }) // the 5h window (throttle.ts): blocked or capped = no reviewers (no yes lifts it); throttled = haiku only, and a full review that haiku cannot cover is HELD (a yes lifts it: in the plan)
+  if (hot0.stop && !hot0.stop.startsWith('prepare: HELD')) return { ok: false, text: hot0.stop }
+  if (hot0.stop) limits.push(hot0.stop)
+  const planned = await askPlan(1, nRuns, exp.tokens)
+  if (planned) return { ok: false, text: planned }
+  const hot = hot0.stop ? await reviewWindowGate(h, thread, { level, bytes: areaDiff.length, confirm: true }) : hot0
   const cover = coverageNote(areaDiff.length, area ? area.name : 'this diff') // one pass reads passBytes: a bigger diff says so (the partition already split a too-large one)
   if (hot.stop) return { ok: false, text: hot.stop }
   const brief0 = rereview ? ctx.delta! : ctx.prep // a re-review looks at what changed since; enforcement still covers the whole range
@@ -479,7 +491,16 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   const { ctx, diff, deltaDiff, earlier, failed } = await loadContext(h, project, range, branch, str(i.since), second, light, ext)
   // only changed code counts (reviewchange.ts): a finding about a file the change does not touch, or a line outside every changed hunk (+-3), is dropped and counted
   if (failed) return noDiff('git could not produce the diff of the range (an error or a timeout)') // never recorded unfiltered
-  const cs = changeScope(res.findings, ctx.prep, await contextCfg(h))
+  // 1.0.50, a delta review that continues a gate-OK green record of the SAME merge base (a whole-range green, or its own chain) is checked over the delta only and records
+  // `from`: the push gate then accepts whole-range green at A + this delta A..B (reviews.ts pushReview). Anything else (no green start, another merge base, a light or external
+  // start, an open finding since) is the whole-range check as before.
+  let chainFrom = ''
+  if (wantGreen && !ext && !scope && !light && earlier && ctx.delta) {
+    const start = (await pushReview(h, project, earlier.sha, range.path))?.ok ? await readReview(h, project, earlier.sha) : null
+    if (start && start.mode !== 'external' && start.level !== 'light' && start.mb === range.mb) chainFrom = earlier.sha
+  }
+  const judged: Context = chainFrom ? { ...ctx, prep: ctx.delta! } : ctx
+  const cs = changeScope(res.findings, judged.prep, await contextCfg(h))
   res.findings = cs.kept
   // an area record: the checks (new symbols, edited tests) cover this area's files only
   let area: ReturnType<typeof areaOf>
@@ -497,7 +518,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
     if (ctx.delta) ctx.delta = scopedPrep(ctx.delta, keep, keepSections(deltaDiff ?? '', keep))
   }
   const scoped = scopedOf(ctx.prep, cs.dropped, running.version) // (the area's own files and lines for an area record)
-  const v = enforce(res, ctx)
+  const v = enforce(res, judged)
   // a high-risk diff needs TWO independent runs: the two blocks (`reviews`), or the one block the merge action returned, unchanged
   // (its digest was remembered in the mod's store; a block that merely says `runs: 2` is one pass)
   const git = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
@@ -546,11 +567,16 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   }
   const lessonsNote = await offeredLine(h, project, sha, scope) // what the prepare brief(s) of this head offered the reviewer, or the visible "not offered"
   rec.lessons = lessonsNote
+  if (!ext && !area) rec.mb = range.mb // the merge base this record covers (signed): a whole-range green is the root a delta chains to
+  if (chainFrom && green) rec.from = chainFrom
   const file = await writeReview(h, rec)
+  const gateNow = rec.from && green ? await pushReview(h, project, sha, range.path) : null
+  const covers = gateNow && gateNow.ok ? gateNow.covers : undefined // what the push gate will take as covered
+  const chainLine = rec.from && green ? (covers ? `push gate covers: ${covers} (a delta review chained to the whole-range green at ${rec.from.slice(0, 8)})` : `a delta review from ${rec.from.slice(0, 8)}, but the chain does not verify now: the push gate will refuse it`) : ''
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
   // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
   const openText = v.open.length <= 10 ? `open findings:\n${v.open.map(findingLine).join('\n')}` : `open findings: ${v.open.length} (${countsText(v.open)}); top 10 (all of them are in ${file}):\n${topRows(v.open).join('\n')}`
-  const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', lessonsNote, rec.effort && rec.effort !== 'high' ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
+  const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && rec.effort !== 'high' ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
   const spent = await costNote(h, project, thread, sha)
   const left = area ? (await requiredAreas(h, thread, project, sha)).areas.filter(n => !(rec.areas ?? {})[n]) : [] // (the areas of the thread's LAST prepare)
   const areaLine = area ? `${replaced ? `\n${replaced}` : ''}\narea ${area.name} recorded (${Object.keys(rec.areas ?? {}).length} of ${areasAll.length} areas done${left.length ? `; still to review: ${left.join(', ')}` : '; all areas recorded: list each area\'s verdict in your final report'})` : ''

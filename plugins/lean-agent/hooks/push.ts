@@ -329,7 +329,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (!deflt || !nameOk(deflt)) return err(`not pushed: the default branch of ${remote} is unknown (no ${remote}/HEAD here, asking the remote: ${asked}); the user can run git remote set-head ${remote} -a`)
   if (branch === deflt) return err(`not pushed: ${branch} is the default branch of ${remote}`)
   // 4. a green review record for this very commit (what the thread's push gate checks first)
-  const rv = await pushReview(h, t.project, sha)
+  const rv = await pushReview(h, t.project, sha, dir) // (a delta review chains back to a whole-range green: reviews.ts)
   // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push. 1.0.50: the approval is SIGNED with the remote
   // branch the user saw and, when they said so in the same question, with "push without a green review" (approve-push on: true): one question, not two
   const facts = await approvalFacts(h, t.project, sha, id)

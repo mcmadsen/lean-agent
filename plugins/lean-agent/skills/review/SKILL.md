@@ -45,9 +45,8 @@ behaviour and reuse: use it at an intermediate checkpoint ("is this on the right
 review (`level: "full"`: every pass, two runs for a high-risk diff, the record that unlocks `git push`) runs only when the work is done,
 right before you `lean_report` "ready to push". `prepare` prints the expected usage (`expected review usage ~1.2M tokens (2 passes, sonnet)`,
 the median of this project's earlier reviewer passes in the ledger, else a stated default; usage tokens are weighted, areas x passes x that median): say it to the user before you start the
-reviewer agents, and never run a full review at every checkpoint. Above config `review.askAboveTokens` (default 2M) `prepare` does not start: ask the user
-with `lean_ask` and run `prepare` again with `confirm: true` only after the user's yes (above `review.maxTokens`, default 10M, the same, and prefer a light review or one scope at a time). If
-it says "prepared N files, the forge lists M: wrong range", no reviewer is started: fix the base or head. The push gate still needs the full review's record for the pushed sha.
+reviewer agents, and never run a full review at every checkpoint. When `prepare` stops on a limit (cost above `review.askAboveTokens`, default 2M, or `review.maxTokens`; "range looks wrong"; "the forge lists M: wrong range"; a held review) it answers with ONE plan: range, areas, reviewer passes, usage tokens, restarts and every limit. Ask the user ONE `lean_ask` with that plan, and run `prepare` again with `confirm: true` only after the yes: it covers all the limits, so ask nothing more and restart nothing for them (a plan that changed prints a new one). Change the base only if the range is not what the user means.
+The push gate still needs a green record for the pushed sha: a whole-range review, or a delta review that chains to one. A delta review (`since` = the last green sha, same merge base) is checked over the delta only and the gate takes "whole-range green at A + gap-free green deltas A..B"; a rebase, a merge of the target, a gap or a delta without its whole-range green is refused: then run a full whole-range review.
 
 The review is strict on purpose: the reviewer works in ordered passes (completeness, correctness traced end to end, behaviour
 before -> after, reuse and duplication, scope and platform, tests, defaults and state, style last), a script (not a model) computes

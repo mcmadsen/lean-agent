@@ -88,11 +88,13 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `first-request-ceiling` | The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling | must | 2 specs |
 | `adopted-scripts-visible-and-counted` | An adopted script run through lean_run is counted, its rule line is never dropped silently, a thread is told it exists, and an update with only already accepted reasons is a refresh | must | 5 specs |
 
-#### review (7)
+#### review (9)
 
 | id | what | severity | checks |
 |---|---|---|---|
 | `push-gate-needs-high-review` | The push gate opens only for a green review at high effort on sonnet or better | must | 4 specs |
+| `push-gate-delta-chain` | The push gate takes a delta review only as a gap-free chain from a whole-range green of the same merge base | must | 3 specs |
+| `review-one-plan` | A big review asks the user once: one plan with range, areas, passes, tokens and restarts | should | 2 specs |
 | `review-prepare-record` | A review is prepared, recorded and saved per pass | must | 3 specs |
 | `review-push-gate` | git push needs a signed green review for the pushed commit | must | 4 specs |
 | `approvals-one-path` | One approval, one path: the remote branch the user saw, one question for sha + branch + no-green-review, a shared worktree pushable, a held send never twice or reported unsent after it went out | must | 8 specs |
