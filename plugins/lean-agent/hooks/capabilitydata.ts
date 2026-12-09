@@ -1987,7 +1987,8 @@ export const CAPABILITIES: Capability[] = [
     "owner": [
       "hooks/threads.ts",
       "hooks/newthread.tsx",
-      "hooks/models.ts"
+      "hooks/models.ts",
+      "hooks/workerstop.ts"
     ],
     "severity": "must",
     "checks": [
@@ -2000,6 +2001,11 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "threads.test.ts",
         "name": "reopen of a closed thread starts a NEW session"
+      },
+      {
+        "kind": "spec",
+        "file": "workerstop.test.ts",
+        "name": "a limit stop of a worker: the changed files"
       }
     ]
   },

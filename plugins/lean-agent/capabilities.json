@@ -859,11 +859,12 @@
       "title": "A new thread starts with the right model, folder and brief",
       "area": "thread",
       "why": "A thread started with the wrong model or the desk's folder costs money and edits the wrong tree.",
-      "owner": ["hooks/threads.ts", "hooks/newthread.tsx", "hooks/models.ts"],
+      "owner": ["hooks/threads.ts", "hooks/newthread.tsx", "hooks/models.ts", "hooks/workerstop.ts"],
       "severity": "must",
       "checks": [
         { "kind": "spec", "file": "threads.test.ts", "name": "new and start pass --model/--effort" },
-        { "kind": "spec", "file": "threads.test.ts", "name": "reopen of a closed thread starts a NEW session" }
+        { "kind": "spec", "file": "threads.test.ts", "name": "reopen of a closed thread starts a NEW session" },
+        { "kind": "spec", "file": "workerstop.test.ts", "name": "a limit stop of a worker: the changed files" }
       ]
     },
     {

@@ -56,8 +56,9 @@ import { seenNames, skillStat, resetSkillStat, isMcpInstructions, isSkillAttachm
 import { deepReal, hasGrants, parseGrants, pathsOf, recordGrant, releaseAgent, releaseGrant, sweepGrants } from './guard'
 import { jobOf, jobResult, retryCount, REVIEWER_STEPS, reviewerBudget } from './jobs'
 import { noteReviewerEnd, notDeliveredLine } from './reviewdelivery'
+import { limitStopNote, noteLimitStop, oversizeBrief, takeLimitNote } from './workerstop'
 import { olderDeps, olderTick, restartOlderNow } from './olderrestart'
-import { recordWorkerCall } from './workerruns'
+import { agentIdIn, recordWorkerCall } from './workerruns'
 import { overheadReport } from './overhead'
 import { readLiteSetup, threadSkillsLean } from './threadlean'
 import { LITE_DEFERRED_TOOLS, liteHolds } from './firstrequest'
@@ -96,7 +97,7 @@ import { bindMcpAnswers, revokeMcpByWords } from './mcpwrite'
 import { bindDeliverAnswers } from './deliver'
 import { writeWorkers } from './oldworkers'
 import { firstTurnTick, markFirstSeen } from './firstturn'
-import { clearDenied, fallbackUsed, hitBudget, isSmall, launchOf, liveWorkers, loadOrch, noteDelegationDenied, noteReaderDenied, orchAgentEnd, orchEnd, orchRan, orchTurnStart, readerCategory, stepsOf, takeDeniedHint, takeOver, takeSliceNote, takeStepNote } from './orchestrate'
+import { clearDenied, fallbackUsed, hitBudget, isBackgroundWorker, isSmall, takeTrail, launchOf, liveWorkers, loadOrch, noteDelegationDenied, noteReaderDenied, orchAgentEnd, orchEnd, orchRan, orchTurnStart, readerCategory, stepsOf, takeDeniedHint, takeOver, takeSliceNote, takeStepNote } from './orchestrate'
 import { broadBrief, classifierDenial, denialKind, isLeanAgentType, noteDenialRec, worktreeRoots } from './denial'
 import type { OCtx } from './orchestrate'
 import { runCi, runSummary, runText } from './runjob'
@@ -1248,6 +1249,14 @@ export const register: Register = on => {
       } catch {
         /* the stop goes through as before */
       }
+      // a worker that ended on its turn limit: the changed files and its last command, by script (workerstop.ts); a background worker's note goes with the next prompt
+      try {
+        const type = String(e?.agent_type ?? e?.agentType ?? '')
+        const note = await limitStopNote(host, e, { type, hit: hitBudget(id), trail: takeTrail(id) })
+        if (note) isBackgroundWorker(id) ? pending.push(note) : noteLimitStop(id, note)
+      } catch {
+        /* the stop goes through without the note */
+      }
       answersEnd(id)
       orchAgentEnd(id)
       if (lastSid) await writeWorkers(host, role.id, lastSid, liveWorkers(`${threadsDir(await homeDir(host))}/${role.id}`)).catch(() => undefined) // the list of running background workers, without the one that ended
@@ -1992,6 +2001,9 @@ export const register: Register = on => {
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && r?.deny === undefined && octx?.threadDir && isSmall(typeof e.subagent_type === 'string' ? e.subagent_type : '')) {
       const hint = await briefHint(host, String(e.prompt ?? ''), octx.threadDir).catch(() => null)
       if (hint) r = { ...r, context: [...(r?.context ?? []), hint] }
+      // a worker that ended on its turn limit (note made at its stop) and an oversize edit brief (workerstop.ts): lines for the thread, never a refusal
+      const lines = [takeLimitNote(agentIdIn(texts(r?.result).join('\n'))), launch?.async || !/(^|:)worker-/.test(String(e.subagent_type)) ? '' : oversizeBrief(String(e.prompt ?? ''), jobOf(e.prompt))].filter(Boolean) as string[]
+      if (lines.length) r = { ...r, context: [...(r?.context ?? []), ...lines] }
     }
     // a `git commit -m "... #<id> ..."` on an Azure DevOps origin: "#<id>" is a WORK ITEM there, a PR is "!<id>" (adotext.ts): one hint line, never a refusal
     if (role.kind === 'thread' && e.tool === 'Bash' && r?.deny === undefined && !r?.isError && typeof e.command === 'string' && /\bcommit\b/.test(e.command)) {
