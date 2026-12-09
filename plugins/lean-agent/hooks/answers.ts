@@ -62,19 +62,22 @@ export const scratchPath = (threadDir: string, job: string, agentId: string): st
 
 // The Agent call comes first (tool.call: it knows the job), the subagent's own start later (its id is known only there): a small queue per
 // thread pairs them by subagent type, oldest first.
-const calls = new Map<string, { type: string; job: string }[]>() // thread folder -> Agent calls not yet started
+const calls = new Map<string, { type: string; job: string; effort?: string }[]>() // thread folder -> Agent calls not yet started (effort: the call's own `effort`, 1.0.50: the ledger's per-runner split)
 const paths = new Map<string, string>() // subagent id -> its file
+const efforts = new Map<string, string>() // subagent id -> the effort its Agent call asked for (absent: the agent type's own)
+export const runnerEffortOf = (agentId: string): string | undefined => efforts.get(agentId)
 const asked = new Set<string>() // subagents already asked once to shorten their answer
 const MAX = 300
 export function answersReset(): void {
   calls.clear()
   paths.clear()
+  efforts.clear()
   asked.clear()
 }
-export function noteAgentCall(threadDir: string, subagentType: string, job: string | null): void {
+export function noteAgentCall(threadDir: string, subagentType: string, job: string | null, effort?: string): void {
   if (!isLeanAgent(subagentType)) return
   const q = calls.get(threadDir) ?? []
-  q.push({ type: bare(subagentType), job: job ?? JOB_WORD[bare(subagentType)] ?? bare(subagentType).replace(/^(reader|worker)-.*/, '$1') })
+  q.push({ type: bare(subagentType), job: job ?? JOB_WORD[bare(subagentType)] ?? bare(subagentType).replace(/^(reader|worker)-.*/, '$1'), ...(effort ? { effort } : {}) })
   calls.set(threadDir, q.slice(-20))
 }
 const trim = <T>(m: Map<string, T> | Set<string>) => {
@@ -89,7 +92,14 @@ export function startAgent(threadDir: string, agentId: string, agentType: string
     const q = calls.get(threadDir) ?? []
     const i = q.findIndex(c => c.type === bare(agentType))
     const job = i >= 0 ? q[i]!.job : bare(agentType)
-    if (i >= 0) q.splice(i, 1)
+    if (i >= 0) {
+      const eff = q[i]!.effort
+      if (eff) {
+        trim(efforts)
+        efforts.set(agentId, eff)
+      }
+      q.splice(i, 1)
+    }
     path = scratchPath(threadDir, job, agentId)
     trim(paths)
     paths.set(agentId, path)
@@ -121,5 +131,6 @@ export function stopAnswer(threadDir: string, agentId: string, agentType: string
 // a subagent that ended is forgotten (a resumed one gets a new start event)
 export function answersEnd(agentId: string): void {
   paths.delete(agentId)
+  efforts.delete(agentId)
   asked.delete(agentId)
 }

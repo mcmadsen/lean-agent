@@ -9,6 +9,8 @@ import type { Host } from './state'
 import { deskChoice, modelFamily, threadChoice } from './models'
 import { loadOrch } from './orchestrate'
 import { tierJobSection } from './workerruns'
+import { escalationCount, runnerLines } from './runnerstats'
+import { prefLine } from './runnerpref'
 import { longAnswerLines } from './answers'
 import { appChoseText, readDeskModel, readDeskSwitch } from './deskmodel'
 import { isRunning, parseAgents } from './threads'
@@ -116,6 +118,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(...table(`by role x model (${n}d; a model you did not configure shows here)`, Object.fromEntries(Object.entries(sum.rm).map(([k, a]) => [k.replace('|', ' / '), a])), w))
   out.push(...table(`by role (${n}d)`, sum.role, w))
   out.push(...table(`by agent (${n}d; main = the session itself)`, sum.agent, w))
+  out.push(...runnerLines(span.map(d => ro.days[d]), tokensOf(sum.t, w), w, n, await prefLine(h), await escalationCount(h, now, n)).lines) // 1.0.50: workers and readers by model x effort, and what a setting could move
   // 1.0.44: the ledger's "-" is the desk, not a thread. 1.0.47: tokens per request, the main session's average context and the "context grew" flag next to each total; the tail line has its share
   const cons = consumersOf(spanFromRollup(ro, now, n), w)
   out.push(...table(`by thread (${n}d)`, Object.fromEntries(Object.entries(sum.tN).map(([k, a]) => [k === '-' ? DESK_LABEL : k, a])), w, TOP, threadColumn(new Map(cons.rows.map(r => [r.id, r])), w), tokensOf(sum.t, w)))

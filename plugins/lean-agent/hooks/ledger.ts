@@ -25,7 +25,7 @@ export const dayOf = (ts: number) => new Date(ts).toISOString().slice(0, 10)
 
 // ---- rows ------------------------------------------------------------------------------------------------------
 // effort / tmodel: a thread's row carries the effort and model the thread was started with (absent on older rows and on 0.45 rows)
-export type Norm = { ts: number; role: string; tN: string; agent: string; model: string; in: number; out: number; cr: number; cw: number; usd: number; legacy: boolean; effort?: string; tmodel?: string; fresh?: true }
+export type Norm = { ts: number; role: string; tN: string; agent: string; model: string; in: number; out: number; cr: number; cw: number; usd: number; legacy: boolean; effort?: string; reffort?: string; tmodel?: string; fresh?: true }
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const shortAgent = (a: string) => a.replace(/^lean-agent:/, '')
@@ -35,7 +35,7 @@ export function normalizeRow(o: unknown): Norm | null {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null
   const r = o as Record<string, any>
   if (typeof r.ts === 'number' && Number.isFinite(r.ts) && Math.abs(r.ts) <= 8.64e15 && typeof r.usd === 'number') { // (a ts that is no date would throw in dayOf: a damaged row)
-    return { ts: r.ts, role: str(r.role) || 'unknown', tN: str(r.tN) || '-', agent: shortAgent(str(r.agent)) || 'main', model: str(r.model) || '?', in: num(r.in), out: num(r.out), cr: num(r.cache_read), cw: num(r.cache_write), usd: r.usd, legacy: false, ...(str(r.effort) ? { effort: str(r.effort) } : {}), ...(str(r.tmodel) ? { tmodel: str(r.tmodel) } : {}), ...(r.fresh === true ? { fresh: true as const } : {}) }
+    return { ts: r.ts, role: str(r.role) || 'unknown', tN: str(r.tN) || '-', agent: shortAgent(str(r.agent)) || 'main', model: str(r.model) || '?', in: num(r.in), out: num(r.out), cr: num(r.cache_read), cw: num(r.cache_write), usd: r.usd, legacy: false, ...(str(r.effort) ? { effort: str(r.effort) } : {}), ...(str(r.reffort) ? { reffort: str(r.reffort) } : {}), ...(str(r.tmodel) ? { tmodel: str(r.tmodel) } : {}), ...(r.fresh === true ? { fresh: true as const } : {}) }
   }
   if (typeof r.ts === 'string' && ('cost_usd' in r || (r.usage && typeof r.usage === 'object'))) {
     const iso = /(?:Z|[+-]\d\d:?\d\d)$/.test(r.ts) ? r.ts : `${r.ts}Z` // 0.45 wrote naive times: read as UTC
@@ -54,7 +54,10 @@ export type Dim = Record<string, Agg>
 // row or a day folded earlier has none), keyed `tN|model|effort` = the thread's own choice (thread.json)
 // tk (1.0.47): `tN|kind` (kind = main | workers | readers | reviewers | other, kindOf): what each thread's own session, workers, readers and reviewers used, so a reviewer's tokens stay tied to the
 // thread that spawned it ('-' = the desk and plain sessions). A day folded before 1.0.47 has no `tk` (its threads show a total only, never a guessed split).
-export type Day = { t: Agg; model: Dim; agent: Dim; role: Dim; tN: Dim; rm: Dim; rmm: Dim; tme?: Dim; tk?: Dim }
+// ame (1.0.50): `agent|model family|effort` of every workers / readers row (effort `?` = the row has none: written before 1.0.50): the runners' own model and effort, not the thread's.
+// A day folded before 1.0.50 has no `ame` (its runners show a total only, never a guessed split).
+export type Day = { t: Agg; model: Dim; agent: Dim; role: Dim; tN: Dim; rm: Dim; rmm: Dim; tme?: Dim; tk?: Dim; ame?: Dim }
+export const familyKey = (m: string): string => (/haiku/i.test(m) ? 'haiku' : /sonnet/i.test(m) ? 'sonnet' : /opus/i.test(m) ? 'opus' : m || '?')
 // the kinds the doctor and the pane split by: the session itself, reviewers, workers, readers (explorer / auditor are readers: read-only)
 export type Kind = 'main' | 'reviewers' | 'workers' | 'readers' | 'other'
 export const KINDS: readonly Kind[] = ['main', 'reviewers', 'workers', 'readers', 'other']
@@ -85,7 +88,7 @@ export function merge(a: Agg, b: Agg) {
   for (let i = 0; i < 6; i++) a[i] = (a[i] ?? 0) + (b[i] ?? 0)
 }
 const bump = (d: Dim, k: string, r: Norm) => addTo((d[k] ??= zero()), r)
-const emptyDay = (): Day => ({ t: zero(), model: {}, agent: {}, role: {}, tN: {}, rm: {}, rmm: {}, tk: {} })
+const emptyDay = (): Day => ({ t: zero(), model: {}, agent: {}, role: {}, tN: {}, rm: {}, rmm: {}, tk: {}, ame: {} })
 export const emptyRollup = (): Rollup => ({ v: 2, files: {}, ids: {}, days: {}, rows: 0, legacy: 0, bad: 0 })
 
 export function addRow(ro: Rollup, r: Norm) {
@@ -97,6 +100,7 @@ export function addRow(ro: Rollup, r: Norm) {
   const own = r.role === 'desk' || r.role === 'plain' ? '-' : r.tN
   bump(d.tN, own, r) // a desk or plain row is in no thread's figure, whatever its tN says (usage.ts: a thread's usage is its own)
   if (d.tk) bump(d.tk, `${own}|${kindOf(r.agent)}`, r) // (only a day that has the dimension: a day folded before it is never half split)
+  if (d.ame && (kindOf(r.agent) === 'workers' || kindOf(r.agent) === 'readers')) bump(d.ame, `${r.agent}|${familyKey(r.model)}|${r.reffort ?? '?'}`, r)
   bump(d.rm, `${r.role}|${r.model}`, r)
   if (r.agent === 'main') bump(d.rmm, `${r.role}|${r.model}`, r) // the session's own requests: a worker's model is chosen per call
   if (r.role === 'thread' && /^t\d{1,9}$/.test(r.tN) && r.effort) bump((d.tme ??= {}), `${r.tN}|${r.tmodel || r.model}|${r.effort}`, r) // a worker's rows count for the thread's choice (compare's throw-away t9<time> folders are no thread)

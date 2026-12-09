@@ -79,6 +79,26 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threadWarnTokens` | threads | number >= 10000 | none | now | A thread is told to wrap up when its context passes this many tokens (default: the soft checkpoint size, 80% of the effective limit, at most 83%). |
 | `threadToolResultChars` | threads | number >= 2000 (0 = off) | 8000 | now | Largest tool result a thread keeps whole, in characters (0 = no cut). |
 | `attribution` | threads | boolean | false | next session | Let threads add Claude attribution lines to commits and pull requests. |
+| `workers.model` | workers | haiku / sonnet | none | now | Strongest model workers may run on: a call above it is refused (a brief line "why-sonnet: <reason>" lets one through, recorded). Never opus. Unset: the desk and thread choose. |
+| `workers.effort` | workers | low / medium / high | none | now | Highest effort workers may run at: a call above it is refused (a brief line "why-effort: <reason>" lets one through, recorded). Unset: the agent's own effort. |
+| `workers.modelByJob.lookup` | workers | haiku / sonnet | none | now | Like workers.model, for briefs whose first line is "job: lookup" (wins over workers.model). |
+| `workers.effortByJob.lookup` | workers | low / medium / high | none | now | Like workers.effort, for briefs whose first line is "job: lookup" (wins over workers.effort). |
+| `workers.modelByJob.run` | workers | haiku / sonnet | none | now | Like workers.model, for briefs whose first line is "job: run" (wins over workers.model). |
+| `workers.effortByJob.run` | workers | low / medium / high | none | now | Like workers.effort, for briefs whose first line is "job: run" (wins over workers.effort). |
+| `workers.modelByJob.edit` | workers | haiku / sonnet | none | now | Like workers.model, for briefs whose first line is "job: edit" (wins over workers.model). |
+| `workers.effortByJob.edit` | workers | low / medium / high | none | now | Like workers.effort, for briefs whose first line is "job: edit" (wins over workers.effort). |
+| `workers.modelByJob.check` | workers | haiku / sonnet | none | now | Like workers.model, for briefs whose first line is "job: check" (wins over workers.model). |
+| `workers.effortByJob.check` | workers | low / medium / high | none | now | Like workers.effort, for briefs whose first line is "job: check" (wins over workers.effort). |
+| `readers.model` | workers | haiku / sonnet | none | now | Strongest model readers may run on: a call above it is refused (a brief line "why-sonnet: <reason>" lets one through, recorded). Never opus. Unset: the desk and thread choose. |
+| `readers.effort` | workers | low / medium / high | none | now | Highest effort readers may run at: a call above it is refused (a brief line "why-effort: <reason>" lets one through, recorded). Unset: the agent's own effort. |
+| `readers.modelByJob.lookup` | workers | haiku / sonnet | none | now | Like readers.model, for briefs whose first line is "job: lookup" (wins over readers.model). |
+| `readers.effortByJob.lookup` | workers | low / medium / high | none | now | Like readers.effort, for briefs whose first line is "job: lookup" (wins over readers.effort). |
+| `readers.modelByJob.run` | workers | haiku / sonnet | none | now | Like readers.model, for briefs whose first line is "job: run" (wins over readers.model). |
+| `readers.effortByJob.run` | workers | low / medium / high | none | now | Like readers.effort, for briefs whose first line is "job: run" (wins over readers.effort). |
+| `readers.modelByJob.edit` | workers | haiku / sonnet | none | now | Like readers.model, for briefs whose first line is "job: edit" (wins over readers.model). |
+| `readers.effortByJob.edit` | workers | low / medium / high | none | now | Like readers.effort, for briefs whose first line is "job: edit" (wins over readers.effort). |
+| `readers.modelByJob.check` | workers | haiku / sonnet | none | now | Like readers.model, for briefs whose first line is "job: check" (wins over readers.model). |
+| `readers.effortByJob.check` | workers | low / medium / high | none | now | Like readers.effort, for briefs whose first line is "job: check" (wins over readers.effort). |
 | `workers.briefChars` (sensitive) | workers | number >= 1 | 3000 | now | Longest brief a worker accepts, in characters. |
 | `workers.steps` (sensitive) | workers | number >= 1 | 24 | now | Most tool calls one worker may make before it must return what it has. |
 | `workers.stepsByJob.lookup` (sensitive) | workers | number >= 1 | 12 | now | Tool calls for a lookup job. |
