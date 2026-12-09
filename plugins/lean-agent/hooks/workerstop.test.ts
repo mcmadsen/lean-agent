@@ -1,7 +1,7 @@
 // A worker that ends on its turn limit gets a note for the thread (changed files, unknown build state, last command, advice) made by script (workerstop.ts).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
-import { changedFiles, limitStop, limitStopNote, noteLimitStop, oversizeBrief, takeLimitNote } from './workerstop'
+import { changedFiles, limitNote, limitStop, limitStopNote, noteLimitStop, oversizeBrief, takeLimitNote } from './workerstop'
 
 const W = 'lean-agent:worker-haiku'
 const trail = { cmd: 'npm test -- --run', dir: '/h/wt/app/src' }
@@ -52,11 +52,18 @@ test('the note is handed over once; the porcelain parser and the file cap', () =
   expect(takeLimitNote('ag1')).toBeNull()
   expect(changedFiles('')).toEqual([])
   expect(changedFiles(' M a.ts\n')).toEqual(['a.ts'])
+  expect(changedFiles('?? "a b.ts"\n')).toEqual(['a b.ts'])
+  const many = limitNote(W, Array.from({ length: 14 }, (_, i) => `f${i}.ts`), 'x')
+  expect(many).toContain('14 changed files')
+  expect(many).toContain('(+2 more)')
+  expect(many).not.toContain('f12.ts')
+  expect(limitStop({ stop_reason: 'end_turn', last_assistant_message: 'fixed the max turns bug' }, false)).toBe(false) // a reason is given: the words do not count
 })
 
 test('an oversize edit brief gets a warning line; a small one and a lookup do not', () => {
   expect(oversizeBrief('job: edit\nfix a.ts', 'edit')).toBe('')
   expect(oversizeBrief('job: edit\nchange a.ts b.ts c.ts d.ts e.ts', 'edit')).toContain('names 5 files')
   expect(oversizeBrief('job: edit\n1. rename x\n2. fix tests\n3. update docs', 'edit')).toContain('lists 3 steps')
+  expect(oversizeBrief('fix a.ts b.ts c.ts d.ts e.ts', null)).toContain('names 5 files') // no job line: checked
   expect(oversizeBrief('job: lookup\na.ts b.ts c.ts d.ts e.ts f.ts', 'lookup')).toBe('')
 })

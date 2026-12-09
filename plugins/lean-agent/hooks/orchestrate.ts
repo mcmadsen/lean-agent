@@ -421,7 +421,8 @@ function workerDenial(c: OrchConfig, ctx: OCtx, e: Call): string | null {
   const n = (steps.get(k) ?? 0) + 1
   if (!steps.has(k) && steps.size >= MAX_TRACKED) steps.delete(steps.keys().next().value as string)
   steps.set(k, n)
-  if (e.tool === 'Bash' || e.tool === 'Edit' || e.tool === 'Write') { // the trail for a limit stop (workerstop.ts)
+  const budget = bare(ctx.agentType) === 'reviewer' ? reviewerBudget(c.steps) : stepBudget(ctx.job, c.steps, c.stepsByJob)
+  if (n <= budget && (e.tool === 'Bash' || e.tool === 'Edit' || e.tool === 'Write')) { // the trail for a limit stop (workerstop.ts); a refused call never ran
     if (!trails.has(k) && trails.size >= MAX_TRACKED) trails.delete(trails.keys().next().value as string)
     const t = trails.get(k) ?? {}
     const f = String(e.file_path ?? '')
@@ -430,7 +431,6 @@ function workerDenial(c: OrchConfig, ctx: OCtx, e: Call): string | null {
     if (dir) t.dir = dir
     trails.set(k, t)
   }
-  const budget = bare(ctx.agentType) === 'reviewer' ? reviewerBudget(c.steps) : stepBudget(ctx.job, c.steps, c.stepsByJob)
   const note = n <= budget ? stepNote(n, budget) : null // 75% of the budget used: the result of THIS call carries the line (takeStepNote)
   if (note) notes.set(k, note)
   else notes.delete(k)

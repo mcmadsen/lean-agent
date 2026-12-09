@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'
-import { DESK_ROUTE, SPLIT, THREAD_STEP, bashOk, hitBudget, orchConfig, orchDecide, orchEnd, orchReset, orchTurnStart, stepsOf, tried, triedWords } from './orchestrate'
+import { DESK_ROUTE, SPLIT, THREAD_STEP, bashOk, hitBudget, orchConfig, orchDecide, orchEnd, orchReset, orchTurnStart, stepsOf, takeTrail, tried, triedWords } from './orchestrate'
 import { REVIEWER_STEPS } from './jobs'
 import { capTo } from './cap'
 import { RUN_TIMEOUT_MS, runSummary, runText } from './runjob'
@@ -375,4 +375,15 @@ test('the preflight pack is in the handover once connected (setPreflight(preflig
   } finally {
     setPreflight(null)
   }
+})
+
+test('a worker trail: its newest Bash command and edited folder are kept, a call refused past the budget is not, and takeTrail hands it over once', () => {
+  orchReset()
+  const w = { ...worker, agentId: 'wt1', job: 'run' }
+  call(w, { tool: 'Bash', command: '  npm   test ', cwd: '/r/app/pkg' })
+  call(w, { tool: 'Edit', file_path: '/r/app/src/a.ts' })
+  for (let i = 0; i < 6; i++) call(w, { tool: 'Bash', command: 'ls ' + i, cwd: '/r/app' }) // run budget 6: the calls past it never ran
+  call(w, { tool: 'Bash', command: 'rm -rf never-ran', cwd: '/tmp/elsewhere' })
+  expect(takeTrail('wt1')).toEqual({ cmd: 'ls 3', dir: '/r/app' })
+  expect(takeTrail('wt1')).toEqual({})
 })

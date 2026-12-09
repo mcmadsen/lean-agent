@@ -16,6 +16,7 @@ export function limitStop(e: any, budgetHit: boolean): boolean {
   if (budgetHit) return true
   const why = [e?.stop_reason, e?.stopReason, e?.reason, e?.subtype].filter(x => typeof x === 'string').join(' ')
   if (LIMIT.test(why)) return true
+  if (why) return false // the event says why it stopped: the words of the last message do not count
   const last = String(e?.last_assistant_message ?? e?.result ?? '')
   return last.length < 600 && LIMIT.test(last)
 }
@@ -69,7 +70,7 @@ export const limitNoteReset = (): void => notes.clear()
 // ---- an oversize brief for an edit worker -------------------------------------------------------------------------------------
 export const BRIEF_FILES = 4
 export const BRIEF_STEPS = 3
-// a brief naming more than BRIEF_FILES files, or a list of BRIEF_STEPS or more steps; '' otherwise (an edit job, or a worker without a `job:` line)
+// a brief naming more than BRIEF_FILES files, or a list of BRIEF_STEPS or more steps; '' otherwise, and for a job that is not `edit` (a brief without a `job:` line is checked)
 export function oversizeBrief(prompt: string, job: string | null): string {
   if (job && job !== 'edit') return ''
   const files = new Set(prompt.match(/[\w./-]+\.(?:tsx?|jsx?|mjs|cjs|json|md|sh|py|go|rs|java|cs|css|html|ya?ml)\b/g) ?? [])
