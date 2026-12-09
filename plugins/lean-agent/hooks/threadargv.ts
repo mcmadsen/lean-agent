@@ -22,7 +22,15 @@ export type StartParts = {
   spawn: string[] // threadSpawn (leantools.ts): the connectors --settings, [] when the user switched connectors off for threads
   mirror: string[] // mirrorArgv (mcpmirror.ts): [] or ['--mcp-config', file]
   prompt: string
+  // 1.0.50 threads.cwd worktree (threadwt.ts): the session's cwd is its worktree, so only user-level settings load (`--setting-sources user`: no project
+  // CLAUDE.md, skills, hooks, MCP or settings), the thread's settings file comes with `--settings` (its env carries the connectors switch, so the
+  // spawn `--settings` is left out) and its guide, which no folder CLAUDE.md delivers any more, goes in as `--append-system-prompt`
+  wt?: { settings: string; guide: string }
 }
 
 /** the argv of a start or restart: a NEW session with the whole set of flags */
-export const startArgv = (p: StartParts): string[] => ['claude', '--bg', '-n', p.name, '--model', p.model, '--effort', p.effort, ...p.remote, ...p.tools, ...p.spawn, ...p.mirror, '--', p.prompt]
+export const startArgv = (p: StartParts): string[] => [
+  'claude', '--bg', '-n', p.name, '--model', p.model, '--effort', p.effort, ...p.remote, ...p.tools, ...(p.wt ? [] : p.spawn), ...p.mirror,
+  ...(p.wt ? ['--setting-sources', 'user', '--settings', p.wt.settings, ...(p.wt.guide ? ['--append-system-prompt', p.wt.guide] : [])] : []),
+  '--', p.prompt,
+]

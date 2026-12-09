@@ -495,7 +495,8 @@ export const CAPABILITIES: Capability[] = [
     "why": "On 2.1.332 any other flag on a resume starts a COPY of the thread; the user ends up with two sessions on one job.",
     "owner": [
       "hooks/threadargv.ts",
-      "hooks/threads.ts"
+      "hooks/threads.ts",
+      "hooks/threadwt.ts"
     ],
     "severity": "must",
     "checks": [
@@ -508,6 +509,26 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "threads.test.ts",
         "name": "a resume carries no flag besides --resume"
+      },
+      {
+        "kind": "spec",
+        "file": "threadwt.test.ts",
+        "name": "threads.cwd unset: the start is exactly as before"
+      },
+      {
+        "kind": "spec",
+        "file": "threadwt.test.ts",
+        "name": "threads.cwd worktree: cwd = the worktree"
+      },
+      {
+        "kind": "spec",
+        "file": "threadwt.test.ts",
+        "name": "role: a session in the thread's registered worktree is that thread"
+      },
+      {
+        "kind": "spec",
+        "file": "threadwt.test.ts",
+        "name": "a resume of a worktree thread is the full session id"
       }
     ]
   },

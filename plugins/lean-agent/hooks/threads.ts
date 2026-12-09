@@ -83,6 +83,7 @@ import { connectorValue, recordOf, threadConnectors } from './connectors'
 import { connectorsText, readConnectors, writeConnectors } from './connectorrec'
 import { connectorRefusal, mirrorArgv, mirrorFor, mirrorNote } from './mcpmirror'
 import { resumeArgv, startArgv } from './threadargv'
+import { createThreadWorktree, readCwdMode, roleByWorktree, worktreeLine } from './threadwt'
 import { isLite, liteGuide, liteHolds } from './firstrequest'
 import { readLiteSetup } from './threadlean'
 
@@ -126,6 +127,8 @@ export type Thread = {
   task?: string // the memory `task` scope of this thread: wi-<id> (or pr-<n>), written with the references
   checkpoints?: number // 1.0.6 only (context checkpoints were removed): still readable, nothing writes it
   lastCheckpoint?: number // 1.0.6 only
+  wt?: string // 1.0.50 threads.cwd worktree: the worktree the session starts IN (threadwt.ts); set by `new` before the first session exists, never by a session
+  wtBranch?: string
 }
 export type Inbox = { ts: number; text: string; from?: string; instr?: boolean /* the text of a restart / reopen / start / wake / resume: the LAST part of the first prompt (handover.ts) */ }
 
@@ -301,13 +304,14 @@ async function template(h: Host, root: string, name: string): Promise<string> {
 // Without one (compare's throw-away folder: no thread.json, the arm's model comes from flags) the line is left out, never guessed.
 // `loaded`: what the thread's profile lets it load (null = no profile applies).
 // `lite`: a small thread (firstrequest.ts): the review / PR / work item / memory lines stand as "ask the desk" lines; false = the text as it was
-export async function threadClaudeMd(h: Host, root: string, id: string, title: string, project: string, choice?: Choice, loaded: Loaded | null = null, lite = false): Promise<string> {
+export async function threadClaudeMd(h: Host, root: string, id: string, title: string, project: string, choice?: Choice, loaded: Loaded | null = null, lite = false, wt?: { wt: string; branch: string; folder: string }): Promise<string> {
   const home = await homeDir(h)
   const cfg = await readJson<{ attribution?: unknown }>(h, `${leanDir(home)}/config.json`, {})
   // the <!-- profile --> block of the template (what is loaded and how to ask for more) is only there when a profile applies: a thread
   // of a project without one is told nothing new
   let text = (await template(h, root, 'thread.md')).replace(/<!-- profile -->\n([\s\S]*?)<!-- \/profile -->\n?/, (_m, block: string) => (restricted(loaded) ? block : ''))
   if (lite) text = liteGuide(text)
+  if (wt) text = text.split('\n').map(l => (l.startsWith('- A repository change goes in a worktree') ? `- ${worktreeLine(wt)}` : l)).join('\n') // (threads.cwd worktree: no second worktree)
   if (!choice) text = text.split('\n').filter(l => !/\{\{(model|effort)\}\}/.test(l)).join('\n')
   return fill(text, { id, title, project, lean: leanDir(home), attribution: attributionLine(cfg?.attribution === true), loaded: loadedLine(loaded), model: choice?.model ?? '', effort: choice?.effort ?? '' })
 }
@@ -518,6 +522,12 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   await startUsage(h, home, t.id).catch(() => undefined)
   // the guide's model line is the one this session starts with (a recorded opus may start on sonnet): written from the choice made now
   if (root) await refreshGuide(h, root, home, t, choice)
+  // 1.0.50 threads.cwd worktree: the session starts in its worktree (recorded by `new`; a worktree that is gone starts in the folder, and says so)
+  // (only while the registry still gives it to this thread: otherwise the session's role would be plain at its first prompt)
+  const wtOk = !!t.wt && !!t.wtBranch && (await h.fs.exists(t.wt).catch(() => false)) && (await roleByWorktree(h, t.wt).catch(() => null))?.id === t.id
+  const wtNote = t.wt && !wtOk ? `its worktree ${t.wt} is gone or no longer registered to it: started in the thread folder` : ''
+  if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}\n\n${prompt}`
+  const wtGuide = wtOk ? String(await h.fs.read(`${folder}/CLAUDE.md`).catch(() => '')) : '' // (no folder CLAUDE.md loads from the worktree: the guide is the system prompt's tail)
   // the session's name: "tN · title", then "(2)", "(3)" for each session that replaces an older one (the sidebar shows two rows otherwise)
   const old = t.sid
   const gen = old ? (t.gen ?? 1) + 1 : t.gen ? t.gen + 1 : 1 // (no old id but a recorded generation: an earlier start whose session id was not found)
@@ -525,12 +535,14 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const rc = await remoteControlArgv(h, name)
   // the connectors switch is the thread's own (leantools.ts threadSpawn): the desk's process may carry its "false"
   const sp = await threadSpawn(h, home, conn.on)
-  const r = await h.process.run(startArgv({ name, model: choice.model, effort: choice.effort, remote: rc, tools: await threadToolsArgv(h), spawn: sp.argv, mirror: await mirrorArgv(h, home, t.id), prompt }), { cwd: folder, timeoutMs: 120_000 })
+  const r = await h.process.run(startArgv({ name, model: choice.model, effort: choice.effort, remote: rc, tools: await threadToolsArgv(h), spawn: sp.argv, mirror: await mirrorArgv(h, home, t.id), prompt, ...(wtOk ? { wt: { settings: `${folder}/.claude/settings.json`, guide: wtGuide } } : {}) }), { cwd: wtOk ? t.wt! : folder, timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg failed: ${(r.stderr || r.stdout).slice(0, 300)}${rc.length ? ' (config threads.remoteControl is on: the flag --remote-control was passed; set it to auto if the CLI refuses it for a background session)' : ''}`)
   await writeConnectors(h, home, t.id, recordOf(conn, await h.clock.now())).catch(() => undefined) // what this start carries (lean_thread list, lean_doctor mcp, the guard's "connectors are off" answer); only once the session started, so a failed start leaves the record of the session that still runs
   let sid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(r.stdout + '\n' + r.stderr)?.[0] ?? ''
   if (!sid) {
-    const rows = ((await agents(h)) ?? []).filter(a => a.cwd === folder || a.name === name)
+    const all = (await agents(h)) ?? []
+    const named = all.filter(a => a.name === name)
+    const rows = wtOk ? (named.length ? named : []) : all.filter(a => a.cwd === folder || a.name === name) // (a worktree thread is found by its session name, never by a folder a hand-opened session may share)
     rows.sort((a, b) => b.startedAt - a.startedAt)
     sid = rows[0]?.sid ?? ''
   }
@@ -552,7 +564,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const { notes: settled, ended } = sid ? await settle(h, home, t, { sid, old, name }) : { notes: [] as string[], ended: false }
   const started = ended ? ENDED_AT_ONCE : 'started' // loud: the head of the reply says it
   const base = await readBase(h).catch(() => null)
-  const lt = (base ? ` · ${baseLine({ ...base, tools: (await threadToolsArgv(h))[1] ?? '' })}` : '') + ` · ${freeText((await threadLimitsFor(h, t.id)).limit, base?.parts?.fixed)}` + ` · ${connectorsText(recordOf(conn, 0))}` + (note ? ` · ${note}` : '') + (restricted(loaded) ? ` · ${requestedText(loaded)}` : '') + (mirrorNote(mirror) ? ` · ${mirrorNote(mirror)}` : '') + (skew === UNREPORTED ? ` · ${t.id} ${UNREPORTED}` : skew ? ` · ${skew}${SKEW_ADVICE}` : '') + menv.lines.map(l => ` · ${l}`).join('') + settled.map(l => ` · ${l}`).join('')
+  const lt = (base ? ` · ${baseLine({ ...base, tools: (await threadToolsArgv(h))[1] ?? '' })}` : '') + ` · ${freeText((await threadLimitsFor(h, t.id)).limit, base?.parts?.fixed)}` + ` · ${connectorsText(recordOf(conn, 0))}` + (note ? ` · ${note}` : '') + (wtOk ? ` · cwd: worktree ${t.wt}` : wtNote ? ` · ${wtNote}` : '') + (restricted(loaded) ? ` · ${requestedText(loaded)}` : '') + (mirrorNote(mirror) ? ` · ${mirrorNote(mirror)}` : '') + (skew === UNREPORTED ? ` · ${t.id} ${UNREPORTED}` : skew ? ` · ${skew}${SKEW_ADVICE}` : '') + menv.lines.map(l => ` · ${l}`).join('') + settled.map(l => ` · ${l}`).join('')
   return sid ? { ok: true, text: `${t.id} ${started} (${sid}) · ${how}${lt}`, data: { fresh: true, ...(ended ? { ended: true } : {}) } } : { ok: true, text: `${t.id} started · ${how}, but its session id was not found; list will retry${lt}`, data: { fresh: true } }
 }
 
@@ -635,9 +647,19 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   // a small thread (haiku / low, a one-step brief that names no review, PR or work item) gets the lite first request (firstrequest.ts, config threads.liteSetup)
   const anyOf = (v: unknown) => v !== undefined && v !== null && v !== false && v !== ''
   const liteOn = await readLiteSetup(h)
+  // 1.0.50 threads.cwd worktree: the worktree is made and registered FIRST and recorded in thread.json (`wt`) before any session exists, so the session's
+  // role is the thread's from its first prompt (role.ts); trusted here, only because the mod just registered it. A failure starts the thread in its folder.
+  let wtNote = ''
+  if ((await readCwdMode(h, home)) === 'worktree') {
+    const w = await createThreadWorktree(h, home, { id, title, project: t.project })
+    if (w.ok && (await trustFolder(h, w.path))) {
+      t.wt = w.path
+      t.wtBranch = w.branch
+    } else wtNote = `threads.cwd is worktree but ${w.ok ? 'the worktree could not be trusted' : w.text}: started in the thread folder`
+  }
   if (i.lite === true && liteOn && liteHolds({ lite: true, model: pre.model, effort: pre.effort }, true)) t.lite = true // (the mod's own small start: the selftest probe)
   else if (isLite({ enabled: liteOn, model: pre.model, effort: pre.effort, brief: (i.text ?? '').trim() || title, review: anyOf((i as { review?: unknown }).review), pr: anyOf((i as { pr?: unknown }).pr) || !!t.pr, workitem: anyOf(i.workitem) || !!t.workItem, continues: anyOf(i.continues) })) t.lite = true
-  await h.fs.write(`${dir}/CLAUDE.md`, await threadClaudeMd(h, root, id, title, t.project, pre, await resolveLoaded(h, home, t.project, t.needs ?? []), t.lite === true))
+  await h.fs.write(`${dir}/CLAUDE.md`, await threadClaudeMd(h, root, id, title, t.project, pre, await resolveLoaded(h, home, t.project, t.needs ?? []), t.lite === true, t.wt && t.wtBranch ? { wt: t.wt, branch: t.wtBranch, folder: dir } : undefined))
   const hooks = await ensureGitHooks(h).then(() => true, () => false)
   await h.fs.write(`${dir}/.claude/settings.json`, await threadSettings(h, id, hooks, pre))
   await recordAllowOurs(h, id).catch(() => undefined)
@@ -654,7 +676,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   const own = r.ok && passed !== undefined ? await recordPassedPr(h, id, passed, (i as { pr?: unknown }).pr !== undefined ? 'you passed pr' : REVIEW_HOW).catch(() => ({}) as { line?: string; note?: string }) : null
   const mention = r.ok && passed === undefined ? await noteBrief(h, id, brief).catch(() => null) : null
   const more = own?.line ? `${own.line}. Tell the user this in one line` : own?.note ?? mention
-  return r.ok ? { ...r, ...(more || ruleNote || refNote ? { text: `${r.text}${ruleNote ? `\n${ruleNote}` : ''}${refNote ? `\n${refNote}` : ''}${more ? `\n${more}` : ''}` } : {}), data: t } : r
+  return r.ok ? { ...r, ...(more || ruleNote || refNote || wtNote ? { text: `${r.text}${wtNote ? `\n${wtNote}` : ''}${ruleNote ? `\n${ruleNote}` : ''}${refNote ? `\n${refNote}` : ''}${more ? `\n${more}` : ''}` } : {}), data: t } : r
 }
 
 // Stop a finished-but-alive session before anything takes its place (a resume, a fresh session). null = it is gone, go on; an Out =
@@ -668,7 +690,7 @@ async function stopAlive(h: Host, t: Thread, queued: string, did: string, o: Sto
   const stays = queued ? 'messages stay queued' : 'nothing was started'
   if (!fresh) return err(`${t.id}: cannot list sessions (claude agents failed), so it is not ${did}; ${stays}`)
   if (isRunning(fresh) && !o.force && !(o.limit && isLimitRow(fresh))) return { ok: true, text: `${t.id} is running again: ${queued || 'nothing'} queued, no stop, no ${did === 'resumed' ? 'resume' : 'new session'}` }
-  if (o.own && fresh.pid > 0 && !(await inFolder(h, fresh.cwd, o.own))) return err(`${t.id}: its session runs outside the thread folder (${fresh.cwd || 'unknown'}): not stopped, not ${did}, ${stays}`)
+  if (o.own && fresh.pid > 0 && !(await inFolder(h, fresh.cwd, o.own)) && !(t.wt && (await inFolder(h, fresh.cwd, t.wt)))) return err(`${t.id}: its session runs outside the thread folder (${fresh.cwd || 'unknown'}): not stopped, not ${did}, ${stays}`)
   const short = fresh.id || t.sid.slice(0, 8)
   if (fresh.pid > 0) {
     const st = await h.process.run(['claude', 'stop', short])
@@ -754,7 +776,7 @@ async function refreshGuide(h: Host, root: string, home: string, t: Thread, choi
     const have = await h.fs.read(file)
     if (typeof have !== 'string' || !have.startsWith('<!-- generated by lean-agent')) return // the user's own file stays
     const lite = liteHolds({ lite: t.lite, model: choice?.model ?? t.model, effort: choice?.effort ?? t.effort }, await readLiteSetup(h)) // (a restart on another model, or the config off, is the full guide again)
-    const want = await threadClaudeMd(h, root, t.id, t.title, t.project, choice, await resolveLoaded(h, home, t.project, t.needs ?? []), lite)
+    const want = await threadClaudeMd(h, root, t.id, t.title, t.project, choice, await resolveLoaded(h, home, t.project, t.needs ?? []), lite, t.wt && t.wtBranch ? { wt: t.wt, branch: t.wtBranch, folder: tpath(home, t.id) } : undefined)
     if (want && want !== have) await h.fs.write(file, want)
   } catch {
     /* no guide yet: nothing to refresh */
