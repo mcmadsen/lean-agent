@@ -4,6 +4,7 @@
 import { homeDir, leanDir, mkdirp, readJson, realPath, threadsDir, writeJson } from './state'
 import { hasApproval, pushReview, takeApproval } from './reviews'
 import { markerOf } from './reviewkind'
+import { REVIEW_PER_SESSION } from './reviewplan'
 import { reviewGitDenial } from './reviewguard'
 import { analyze, isGlobWord, plainPipeline, plainWords, privateText, readOnlyForge, type Verdict } from './shell'
 import { auditorPromptProblem, unauditedRun } from './scripts'
@@ -287,7 +288,7 @@ async function pushDenial($: Host, c: string, cwd: string, role?: Role): Promise
   const thread = role?.kind === 'thread' ? role.id : ''
   const need: string[] = []
   for (const sha of [...new Set(shas)]) {
-    const rv = await pushReview($, p.slug, sha) // a green record opens the gate only at high effort on sonnet or better (reviews.ts)
+    const rv = await pushReview($, p.slug, sha, dir) // a green record opens the gate only at high effort on sonnet or better (reviews.ts)
     if (rv?.ok) continue
     if (await hasApproval($, p.slug, sha, thread)) { need.push(sha); continue }
     if (rv) return `lean-agent push gate: ${sha.slice(0, 8)} (project ${p.slug}): ${rv.text}`
@@ -1290,7 +1291,7 @@ async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
 // refused by the cap: `lean-agent:reviewer` (at most REVIEW_EXEMPT per session) and the review's second-opinion reader, a
 // `lean-agent:reader-*` whose prompt has the line `review: second-opinion` (at most SECOND_EXEMPT). Past those numbers they count like any
 // other subagent, so the marker cannot be used to dodge the cap.
-export const REVIEW_EXEMPT = 6
+export const REVIEW_EXEMPT = REVIEW_PER_SESSION // (reviewplan.ts says the same number in the review plan)
 export const SECOND_EXEMPT = 2
 export const SECOND_OPINION_LINE = /^\s*review:\s*second-opinion\s*$/im
 type CapState = { sid: string; counted: number; review: number; second: number }

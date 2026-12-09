@@ -12,7 +12,7 @@ import { sha256 } from './sha'
 // and green are signed. mode 'external': a review of someone else's branch or PR (reviewext.ts): never green, never counts for the push gate.
 export type ReviewEffort = 'low' | 'medium' | 'high'
 const efforts: readonly string[] = ['low', 'medium', 'high']
-export type Review = { green: boolean; sha: string; project: string; passes?: number; findings?: string[]; base?: string; branch?: string; model?: string; effort?: ReviewEffort /* 1.0.47: the effort the reviewer ran at, signed with the green flag (the push gate needs high) */; level?: 'light' | 'full'; mode?: 'external'; verdicts?: string[]; counts?: Record<string, number>; areas?: Record<string, { verdict: string; open: number; counts?: Record<string, number>; ts?: number }> /* a PR reviewed by area (reviewarea.ts): one entry per area record */; scoped?: import('./reviewchange').Scoped /* 1.0.31: changed files and lines reviewed, findings dropped outside the change, the lean-agent version the thread ran */; superseded?: { at: number; prepare: string; areas: NonNullable<Review['areas']> }[] /* area records of an earlier prepare that a later prepare replaced: history only, never required (reviewprepared.ts) */; lessons?: string /* the lessons the prepare brief offered (ids), or "lessons: not offered" */; ts?: number; sig?: string }
+export type Review = { green: boolean; sha: string; project: string; passes?: number; findings?: string[]; base?: string; branch?: string; model?: string; effort?: ReviewEffort /* 1.0.47: the effort the reviewer ran at, signed with the green flag (the push gate needs high) */; mb?: string /* 1.0.50: the merge base the review covered (signed) */; from?: string /* 1.0.50: a delta review: the last green sha it starts at (signed); the push gate chains back to a whole-range record */; level?: 'light' | 'full'; mode?: 'external'; verdicts?: string[]; counts?: Record<string, number>; areas?: Record<string, { verdict: string; open: number; counts?: Record<string, number>; ts?: number }> /* a PR reviewed by area (reviewarea.ts): one entry per area record */; scoped?: import('./reviewchange').Scoped /* 1.0.31: changed files and lines reviewed, findings dropped outside the change, the lean-agent version the thread ran */; superseded?: { at: number; prepare: string; areas: NonNullable<Review['areas']> }[] /* area records of an earlier prepare that a later prepare replaced: history only, never required (reviewprepared.ts) */; lessons?: string /* the lessons the prepare brief offered (ids), or "lessons: not offered" */; ts?: number; sig?: string }
 export const reviewFile = (home: string, project: string, sha: string) => `${leanDir(home)}/${project}/reviews/${sha}.json`
 const KEY = 'review.key'
 const LEGACY = (home: string) => `${leanDir(home)}/review.key`
@@ -46,9 +46,10 @@ export function hmac(key: Uint8Array, msg: Uint8Array): Uint8Array {
 }
 // `effort` is part of the message only when the record says one (a record from before 1.0.47 is signed without it and still verifies, as a
 // record of an unknown effort: the push gate counts it as not high; a record edited to claim an effort fails the check below)
-async function sign(key: string, project: string, sha: string, green: boolean, effort?: string): Promise<string> {
+// 1.0.50: `mb` (the merge base the review covered) and `from` (a delta review: the last green sha it starts at) are signed too, so a session cannot re-point a chain link
+async function sign(key: string, project: string, sha: string, green: boolean, effort?: string, mb?: string, from?: string): Promise<string> {
   const enc = new TextEncoder()
-  return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}${effort ? `\neffort=${effort}` : ''}`)))
+  return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}${effort ? `\neffort=${effort}` : ''}${mb ? `\nrange=${mb}:${from ?? ''}` : ''}`)))
 }
 
 // A MAC over a caller's own message with the same store key (the first line of the message names what it is for, so a signature of one
@@ -68,9 +69,11 @@ export async function writeReview(h: Host, r: Review): Promise<string> {
   const key = await secret(h, true)
   const green = r.green === true
   const effort = efforts.includes(String(r.effort)) ? r.effort : undefined
-  const sig = await sign(key, r.project, r.sha, green, effort)
+  const mb = hexSha(r.mb)
+  const from = mb ? hexSha(r.from) : undefined
+  const sig = await sign(key, r.project, r.sha, green, effort, mb, from)
   const file = reviewFile(home, r.project, r.sha)
-  await writeJson(h, file, { ...r, effort, green, ts: await h.clock.now(), sig })
+  await writeJson(h, file, { ...r, effort, green, mb, from, ts: await h.clock.now(), sig })
   return file
 }
 
@@ -82,13 +85,18 @@ export async function readReview(h: Host, project: string, sha: string): Promise
   const key = await secret(h, false)
   if (!key) return null
   const sig = await signedEffort(key, project, sha, rec as Review & { sig: string })
-  return sig.valid ? { ...(rec as Review), effort: sig.effort } : null // a claimed effort that the signature does not cover is dropped (= unknown)
+  return sig.valid ? { ...(rec as Review), effort: sig.effort, mb: sig.mb, from: sig.from } : null // a claimed effort, range or start that the signature does not cover is dropped (= unknown)
 }
 
-// the signature of a record holds when it matches the green flag alone (a record from before 1.0.47: effort unknown) or the green flag AND the
-// effort it claims (then that effort is the one the mod wrote)
-async function signedEffort(key: string, project: string, sha: string, rec: Partial<Review> & { sig: string }): Promise<{ valid: boolean; effort?: ReviewEffort }> {
+const hexSha = (s: unknown): string | undefined => (typeof s === 'string' && /^[0-9a-f]{40,64}$/.test(s) ? s : undefined)
+// the signature of a record holds when it matches the green flag alone (a record from before 1.0.47: effort unknown), or the green flag AND the
+// effort it claims (then that effort is the one the mod wrote), and from 1.0.50 optionally the merge base and the delta start it claims
+async function signedEffort(key: string, project: string, sha: string, rec: Partial<Review> & { sig: string }): Promise<{ valid: boolean; effort?: ReviewEffort; mb?: string; from?: string }> {
   const claimed = efforts.includes(String(rec.effort)) ? rec.effort : undefined
+  const mb = hexSha(rec.mb)
+  const from = mb ? hexSha(rec.from) : undefined
+  if (claimed && mb && rec.sig === (await sign(key, project, sha, rec.green === true, claimed, mb, from))) return { valid: true, effort: claimed, mb, from }
+  if (!claimed && mb && rec.sig === (await sign(key, project, sha, rec.green === true, undefined, mb, from))) return { valid: true, mb, from }
   if (claimed && rec.sig === (await sign(key, project, sha, rec.green === true, claimed))) return { valid: true, effort: claimed }
   return { valid: rec.sig === (await sign(key, project, sha, rec.green === true)) }
 }
@@ -106,20 +114,54 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
 // The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort on sonnet or better. null = no
 // green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47,
 // or by a prepare the mod has no note of) counts as NOT high.
-export type PushReview = { ok: true } | { ok: false; text: string }
+export type PushReview = { ok: true; covers?: string } | { ok: false; text: string }
 export const pushGateText = (ran: string, why = ''): string => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high${why}`
-export async function pushReview(h: Host, project: string, sha: string): Promise<PushReview | null> {
-  if (!(await greenReview(h, project, sha))) return null
+// 1.0.50, the chain: a green record that starts at a sha (`from`, signed) is a DELTA review. The gate takes it only when the sha it starts at is itself covered, walking back
+// to a green WHOLE-range record (no `from`) of the same merge base, with no gap: every link's `from` is an ancestor of its sha, the merge base is an ancestor of every link,
+// and the merge base of the base branch and the pushed sha is still that merge base (a rebase or a merge of the target changes one of them). `dir` = a checkout to ask git in;
+// without it a chain cannot be verified and is refused. Never weaker for an unreviewed commit: every link needs its own signed green record at high effort.
+const MAX_CHAIN = 12
+async function linkOk(h: Host, project: string, sha: string): Promise<{ rec?: Review & { sig: string }; text?: string }> {
+  if (!(await greenReview(h, project, sha))) return { text: `${sha.slice(0, 8)} has no green review record` }
   const raw = await readJson<Partial<Review> | null>(h, reviewFile(await homeDir(h), project, sha), null)
   const key = await secret(h, false)
-  if (!raw || !key) return null
+  if (!raw || !key) return { text: `${sha.slice(0, 8)} has no readable review record` }
   const sig = await signedEffort(key, project, sha, raw as Review & { sig: string })
-  const rec = { ...raw, effort: sig.effort } // an effort the signature does not cover is dropped (= unknown)
+  const rec = { ...raw, effort: sig.effort, mb: sig.mb, from: sig.from } as Review & { sig: string } // an effort, range or start the signature does not cover is dropped (= unknown)
   const model = String(rec.model ?? '').toLowerCase()
-  if (!rec.effort) return { ok: false, text: pushGateText('unknown', ' (this record does not say its effort: records from before 1.0.47 count as not high)') }
-  if (rec.effort !== 'high') return { ok: false, text: pushGateText(rec.effort) }
-  if (/haiku/.test(model)) return { ok: false, text: pushGateText('high on haiku') }
-  return { ok: true }
+  if (!rec.effort) return { text: pushGateText('unknown', ' (this record does not say its effort: records from before 1.0.47 count as not high)') }
+  if (rec.effort !== 'high') return { text: pushGateText(rec.effort) }
+  if (/haiku/.test(model)) return { text: pushGateText('high on haiku') }
+  return { rec }
+}
+export async function pushReview(h: Host, project: string, sha: string, dir?: string): Promise<PushReview | null> {
+  if (!(await greenReview(h, project, sha))) return null
+  const first = await linkOk(h, project, sha)
+  if (!first.rec) return first.text?.includes('no green') || first.text?.includes('no readable') ? null : { ok: false, text: first.text ?? 'no review' }
+  if (!first.rec.from) return { ok: true }
+  const git = async (...a: string[]) => (dir ? await h.process.run(['git', '-C', dir, ...a], { timeoutMs: 15_000 }).catch(() => null) : null)
+  const no = (why: string): PushReview => ({ ok: false, text: `${why}: the push gate takes a delta review only as a gap-free chain from a whole-range green review of the same merge base; run lean_review prepare with level "full" for the whole range` })
+  const mb = first.rec.mb
+  if (!dir) return no(`${sha.slice(0, 8)} is a delta review (from ${first.rec.from.slice(0, 8)}) and no checkout was given to verify its chain`)
+  if (!mb) return no(`${sha.slice(0, 8)} is a delta review that does not say its merge base`)
+  const names = first.rec.base ? [first.rec.base, `origin/${first.rec.base}`] : []
+  const cur = (await Promise.all(names.map(n => git('merge-base', '--end-of-options', n, sha)))).map(r => (r && r.exitCode === 0 ? r.stdout.trim() : '')).find(Boolean)
+  if (!cur) return no(`cannot read the merge base of ${first.rec.base ?? 'the base branch'} and ${sha.slice(0, 8)}`)
+  if (cur !== mb) return no(`the merge base of ${first.rec.base} and ${sha.slice(0, 8)} is now ${cur.slice(0, 8)}, the review covered ${mb.slice(0, 8)} (a rebase or a merge of the target)`)
+  const covered: string[] = [sha]
+  let link = first.rec
+  for (let n = 0; link.from; n++) {
+    if (n >= MAX_CHAIN) return no(`the chain is longer than ${MAX_CHAIN} delta reviews`)
+    const from = link.from
+    if ((await git('merge-base', '--is-ancestor', from, link.sha))?.exitCode !== 0) return no(`${from.slice(0, 8)} is not an ancestor of ${link.sha.slice(0, 8)} any more (the branch was rebased or rewritten)`)
+    if ((await git('merge-base', '--is-ancestor', mb, from))?.exitCode !== 0) return no(`the merge base ${mb.slice(0, 8)} is not an ancestor of ${from.slice(0, 8)}`)
+    const prev = await linkOk(h, project, from)
+    if (!prev.rec) return no(`the delta of ${link.sha.slice(0, 8)} starts at ${from.slice(0, 8)}, which has no usable green review (${prev.text})`)
+    if (prev.rec.mb !== mb) return no(`${from.slice(0, 8)} was reviewed against ${prev.rec.mb ? prev.rec.mb.slice(0, 8) : 'an unknown merge base'}, not ${mb.slice(0, 8)}`)
+    covered.unshift(from)
+    link = prev.rec
+  }
+  return { ok: true, covers: `whole range ${mb.slice(0, 8)}..${covered[0]!.slice(0, 8)}${covered.slice(1).map((s, i) => `, delta ${covered[i]!.slice(0, 8)}..${s.slice(0, 8)}`).join('')}` }
 }
 
 // ---- push approval: the user's yes for ONE sha, given in the desk (a thread has no tool that writes it) ----------------

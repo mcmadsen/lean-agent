@@ -293,7 +293,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (!deflt || !nameOk(deflt)) return err(`not pushed: the default branch of ${remote} is unknown (no ${remote}/HEAD here, asking the remote: ${asked}); the user can run git remote set-head ${remote} -a`)
   if (branch === deflt) return err(`not pushed: ${branch} is the default branch of ${remote}`)
   // 4. a green review record for this very commit (what the thread's push gate checks first)
-  const rv = await pushReview(h, t.project, sha)
+  const rv = await pushReview(h, t.project, sha, dir) // (a delta review chains back to a whole-range green: reviews.ts)
   if (rv && !rv.ok) return err(`not pushed: ${short} (project ${t.project}): ${rv.text}`)
   if (!rv) return err(`not pushed: no green review record for ${short} (project ${t.project}): have ${id} run the review skill on this commit`)
   // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push
