@@ -428,3 +428,23 @@ test('1.0.50 a thread stopped by a safeguard flag: the idle alert carries the tu
   const n2 = (await stallTick(g.host, deps)).filter(n => n.text.includes('t1 idle for'))
   for (const n of n2) expect(n.text).not.toContain('safeguard')
 })
+
+test('1.0.50 a flagged turn is alerted even for a keep-going thread whose last record is a progress report (no nudge, no ended alert, no silencing); a plain such thread stays silent', async () => {
+  const flagLine = '1 model request, model refused: cyber: x, 0 tool calls, 2 s; stopped by a safeguard flag. Tell the user plainly'
+  const mk = (reason: string, line: string) => {
+    const h = setup()
+    h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: S1, created: 1, lastWake: T0 - 120 * MIN, delivered: 0, model: 'sonnet', effort: 'medium', keepGoing: true }))
+    h.files.set(`${T1}/turn-reason.json`, JSON.stringify({ at: T0, sid: S1, run: 1, reason, steps: 1, calls: 0, denied: 0, usage: true, ms: 2000, line }))
+    h.files.set(`${T1}/activity.json`, JSON.stringify({ at: T0, kind: 'tool' }))
+    h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: T0 - 5 * MIN, from: 't1', kind: 'report', state: 'working', text: 'half way' }) + '\n')
+    h.clock.t = T0 + 12 * MIN
+    return h
+  }
+  const f = mk('refusal', flagLine)
+  const a = (await stallTick(f.host, deps)).filter(n => n.text.includes('t1 idle for'))
+  expect(a).toHaveLength(1)
+  expect(a[0]!.text).toContain('stopped by a safeguard flag')
+  expect((await stallTick(f.host, deps)).filter(n => n.text.includes('t1 idle for'))).toHaveLength(0) // once
+  const p = mk('answer', '1 model request, answered, no report, 0 tool calls, 2 s')
+  expect((await stallTick(p.host, deps)).filter(n => n.text.includes('t1 idle for'))).toHaveLength(0)
+})

@@ -77,7 +77,10 @@ async function tickOnce(h: Host, deps: StallDeps): Promise<StallNotice[]> {
     if (truth && halted) truth = { ...truth, word: 'stalled', stalledMs: Math.max(0, now - halted) }
     // idle with no report (1.0.31; field: three threads sat "idle · no report yet" and only a full listing found them): ONE notice per idle spell (keyed by the last activity)
     const lastRec = t ? deskRecs.filter(r => r && r.from === id && (r.kind === 'report' || r.kind === 'ask')).pop() : undefined
-    const idle0 = t && truth ? idleNoReport({ word: truth.word, keepGoing: t.keepGoing === true, lastAt: truth.lastAt, now, minutes: cfg.idleAlertMinutes, since: Math.max(Number(t.lastWake) || 0, Number(t.created) || 0), lastRec }) : null
+    const authTr = t ? await readTurn(h, home, id) : null // why the last turn ended (turnreason.ts); a thread that cannot run because of the login has its own one alert (authwatch.ts): not "idle with no report" on top
+    // a safeguard flag stopped the turn (no nudge is sent, so no "ended" alert): keep-going and an earlier progress report do not silence its one idle alert
+    const flagged = !!(t && authTr && authTr.sid === t.sid && isFlagged(authTr))
+    const idle0 = t && truth ? idleNoReport({ word: truth.word, keepGoing: !flagged && t.keepGoing === true, lastAt: truth.lastAt, now, minutes: cfg.idleAlertMinutes, since: Math.max(Number(t.lastWake) || 0, Number(t.created) || 0), lastRec: flagged ? undefined : lastRec }) : null
     // the report rule (1.0.32, endnudge.ts): a turn that ended without a final report, nudged, and still none after idleAlertMinutes: ONE desk alert per spell; it replaces
     // the plain idle alert above (which an earlier report of the session or keep-going would have silenced)
     const ended = t && truth && (await endNudgeOn(h, home)) ? await endDue(h, home, t, { word: truth.word, now, minutes: cfg.idleAlertMinutes, recs: deskRecs }) : null
@@ -87,13 +90,12 @@ async function tickOnce(h: Host, deps: StallDeps): Promise<StallNotice[]> {
       out.push({ id, text: `${alertText(id, ended.ms, t.title ?? '', await wasNudged(h, home, id, ended.rec.first))}${ended.rec.hint ? '; its last text handed over a result it did not verify itself' : ''}${tr && tr.sid === t.sid ? `; why: ${tr.line}` : ''}` })
     }
     // a thread that really waits (for the push result, an action, your answer, CI: waitevent.ts) is not idle without a report: no alert
-    const authTr = t ? await readTurn(h, home, id) : null // a thread that cannot run because of the login has its own one alert (authwatch.ts): not "idle with no report" on top
     const idle = ended || (authTr && authTr.sid === t?.sid && authTr.auth) || (idle0 && (await waitingOn(h, home, id))) ? null : idle0
     if (idle && t) {
       if (idles[id] !== idle.since) {
         idles[id] = idle.since
-        const said = lastRec && lastRec.ts >= Math.max(Number(t.lastWake) || 0, Number(t.created) || 0) ? `; its last word was a progress report: "${String(lastRec.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)}"` : ''
-        const flag = authTr && authTr.sid === t.sid && isFlagged(authTr) ? `; why: ${authTr.line}` : '' // a safeguard flag stopped it (no nudge, so no "ended" alert): the note goes in this one
+        const said = !flagged && lastRec && lastRec.ts >= Math.max(Number(t.lastWake) || 0, Number(t.created) || 0) ? `; its last word was a progress report: "${String(lastRec.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)}"` : ''
+        const flag = flagged && authTr ? `; why: ${authTr.line}` : '' // a safeguard flag stopped it (no nudge, so no "ended" alert): the note goes in this one
         out.push({ id, text: `${id} idle for ${mins(idle.ms)} min with no report: ${t.title ?? ''}${said}${flag}` })
       }
     } else delete idles[id]
