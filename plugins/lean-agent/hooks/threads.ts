@@ -83,7 +83,7 @@ import { connectorValue, recordOf, threadConnectors } from './connectors'
 import { connectorsText, readConnectors, writeConnectors } from './connectorrec'
 import { connectorRefusal, mirrorArgv, mirrorFor, mirrorNote } from './mcpmirror'
 import { resumeArgv, startArgv } from './threadargv'
-import { createThreadWorktree, readCwdMode, worktreeLine } from './threadwt'
+import { createThreadWorktree, readCwdMode, roleByWorktree, worktreeLine } from './threadwt'
 import { isLite, liteGuide, liteHolds } from './firstrequest'
 import { readLiteSetup } from './threadlean'
 
@@ -523,8 +523,9 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   // the guide's model line is the one this session starts with (a recorded opus may start on sonnet): written from the choice made now
   if (root) await refreshGuide(h, root, home, t, choice)
   // 1.0.50 threads.cwd worktree: the session starts in its worktree (recorded by `new`; a worktree that is gone starts in the folder, and says so)
-  const wtOk = !!t.wt && !!t.wtBranch && (await h.fs.exists(t.wt).catch(() => false))
-  const wtNote = t.wt && !wtOk ? `its worktree ${t.wt} is gone: started in the thread folder` : ''
+  // (only while the registry still gives it to this thread: otherwise the session's role would be plain at its first prompt)
+  const wtOk = !!t.wt && !!t.wtBranch && (await h.fs.exists(t.wt).catch(() => false)) && (await roleByWorktree(h, t.wt).catch(() => null))?.id === t.id
+  const wtNote = t.wt && !wtOk ? `its worktree ${t.wt} is gone or no longer registered to it: started in the thread folder` : ''
   if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}\n\n${prompt}`
   const wtGuide = wtOk ? String(await h.fs.read(`${folder}/CLAUDE.md`).catch(() => '')) : '' // (no folder CLAUDE.md loads from the worktree: the guide is the system prompt's tail)
   // the session's name: "tN · title", then "(2)", "(3)" for each session that replaces an older one (the sidebar shows two rows otherwise)
@@ -539,7 +540,9 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   await writeConnectors(h, home, t.id, recordOf(conn, await h.clock.now())).catch(() => undefined) // what this start carries (lean_thread list, lean_doctor mcp, the guard's "connectors are off" answer); only once the session started, so a failed start leaves the record of the session that still runs
   let sid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(r.stdout + '\n' + r.stderr)?.[0] ?? ''
   if (!sid) {
-    const rows = ((await agents(h)) ?? []).filter(a => a.cwd === folder || (wtOk && a.cwd === t.wt) || a.name === name)
+    const all = (await agents(h)) ?? []
+    const named = all.filter(a => a.name === name)
+    const rows = wtOk ? (named.length ? named : []) : all.filter(a => a.cwd === folder || a.name === name) // (a worktree thread is found by its session name, never by a folder a hand-opened session may share)
     rows.sort((a, b) => b.startedAt - a.startedAt)
     sid = rows[0]?.sid ?? ''
   }

@@ -143,3 +143,18 @@ test('a resume of a worktree thread is the full session id and no other flag', a
   expect(r.slice(0, 4)).toEqual(resumeArgv(SID, '').slice(1, 5))
   expect(r.filter(x => x.startsWith('-') && x !== '--resume' && x !== '--bg' && x !== '--')).toEqual([])
 })
+
+test('a restart whose worktree is no longer registered to the thread starts in the thread folder and says so', async () => {
+  const s = setup('worktree')
+  await s.call(NEW)
+  s.h.files.set('/h/.lean-agent/worktrees.json', '{}')
+  s.state.rows = [{ sessionId: SID, name: 't1 · fix login', cwd: WT, status: 'done', startedAt: 1, pid: 0 }]
+  s.h.clock.t += 60_000
+  const n = s.h.calls.length
+  const r = await s.call({ action: 'restart', tN: 't1', text: 'again' })
+  const c = s.h.calls.slice(n).find(x => x.argv[0] === 'claude' && x.argv[1] === '--bg')!
+  expect(r.ok).toBe(true)
+  expect(c.cwd).toBe(FOLDER)
+  expect(c.argv).not.toContain('--setting-sources')
+  expect(r.text).toContain('no longer registered')
+})
