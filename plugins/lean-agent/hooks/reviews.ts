@@ -129,7 +129,9 @@ async function linkOk(h: Host, project: string, sha: string): Promise<{ rec?: Re
   const key = await secret(h, false)
   if (!raw || !key) return { text: `${sha.slice(0, 8)} has no readable review record` }
   const sig = await signedEffort(key, project, sha, raw as Review & { sig: string })
-  const rec = { ...raw, effort: sig.effort, mb: sig.mb, from: sig.from } as Review & { sig: string } // an effort, range or start the signature does not cover is dropped (= unknown)
+  // the signature covers the sha it was checked for, not the record's own `sha` field: the walk uses the argument, and a record that names another sha is no link
+  if (raw.sha !== undefined && raw.sha !== sha) return { text: `${sha.slice(0, 8)} has a review record that names another commit (${String(raw.sha).slice(0, 8)})` }
+  const rec = { ...raw, sha, effort: sig.effort, mb: sig.mb, from: sig.from } as Review & { sig: string } // an effort, range or start the signature does not cover is dropped (= unknown)
   const model = String(rec.model ?? '').toLowerCase()
   if (!rec.effort) return { text: pushGateText('unknown', ' (this record does not say its effort: records from before 1.0.47 count as not high)') }
   if (rec.effort !== 'high') return { text: pushGateText(rec.effort) }

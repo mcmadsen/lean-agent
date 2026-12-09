@@ -158,6 +158,33 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   expect(self).toMatchObject({ ok: false })
 })
 
+test('chain: a record whose own sha field was edited to another commit is no link (the signature covers the sha asked for, not the field)', async () => {
+  const h = fakeHost(null)
+  h.git.handler = (a: string[]) => {
+    const s = a.join(' ')
+    if (s.includes('merge-base --is-ancestor')) return { exitCode: 0, stdout: '' }
+    if (s.includes('merge-base --end-of-options main')) return { exitCode: 0, stdout: `${MB}\n` }
+    return { exitCode: 1, stdout: '' }
+  }
+  await writeReview(h.host, { project: 'app', sha: A!, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB })
+  await writeReview(h.host, { project: 'app', sha: B!, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB, from: A })
+  expect(await pushReview(h.host, 'app', B!, '/r/app')).toMatchObject({ ok: true })
+  const f = `${L}/app/reviews/${B}.json`
+  h.files.set(f, String(h.files.get(f)).replace(`"sha":"${B}"`, `"sha":"${C}"`).replace(`"sha": "${B}"`, `"sha": "${C}"`))
+  const r = await pushReview(h.host, 'app', B!, '/r/app')
+  expect(r).toMatchObject({ ok: false })
+  expect((r as { text: string }).text).toContain('names another commit')
+  // the same edit on the start link: the chain stops there
+  const h2 = fakeHost(null)
+  h2.git.handler = h.git.handler
+  await writeReview(h2.host, { project: 'app', sha: A!, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB })
+  await writeReview(h2.host, { project: 'app', sha: B!, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB, from: A })
+  const fa = `${L}/app/reviews/${A}.json`
+  h2.files.set(fa, String(h2.files.get(fa)).replace(`"sha":"${A}"`, `"sha":"${C}"`).replace(`"sha": "${A}"`, `"sha": "${C}"`))
+  const r2 = await pushReview(h2.host, 'app', B!, '/r/app')
+  expect((r2 as { text: string }).text).toContain('no usable green review')
+})
+
 test('a confirm made before any plan was asked keeps its 1.0.49 meaning (the call is the user\'s word); a plan that was asked and then changed is asked again', async () => {
   const h = fakeHost(null)
   const plan = { project: 'shop', mb: 'a'.repeat(40), head: 'b'.repeat(40), files: 400, lines: 9000, areas: 6, passes: 6, tokens: 4_200_000, limits: ['prepare: NOT started: above review.askAboveTokens 2M. Ask the user now: lean_ask x'] }
