@@ -7,7 +7,7 @@ import { rawOfAgg, usageTokens } from './usage'
 import type { Weights } from './usage'
 import { fmtTokens } from './formatusage'
 import { homeDir, readJsonl, type Host } from './state'
-import { escalationFile } from './runnerpref'
+import { escalationFile, runnerKind } from './runnerpref'
 
 const tokensOf = (a: Agg, w: Weights): number => usageTokens(rawOfAgg(a), w)
 const pct = (x: number, total: number): string => (total > 0 ? `${Math.round((x / total) * 100)}%` : '0%')
@@ -46,8 +46,9 @@ export function runnerLines(days: (Day | undefined)[], total: number, w: Weights
   for (const [k, a] of by(r => `${r.model} / ${r.effort}`)) lines.push(row(k, a, tokensOf(a, w)))
   lines.push('per agent type:')
   for (const [k, a] of by(r => `${r.agent}  ${r.model} / ${r.effort}`)) lines.push(row(k, a, tokensOf(a, w)))
-  const strong = rows.filter(r => r.model !== 'haiku').reduce((s, r) => s + r.t, 0)
-  const high = rows.filter(r => r.model !== 'haiku' && r.effort !== 'low' && r.effort !== '?').reduce((s, r) => s + r.t, 0)
+  const ruled = rows.filter(r => runnerKind(r.agent) !== null) // only the types a preference governs (not worker-opus, explorer, auditor)
+  const strong = ruled.filter(r => r.model !== 'haiku').reduce((s, r) => s + r.t, 0)
+  const high = ruled.filter(r => r.model !== 'haiku' && r.effort !== 'low' && r.effort !== '?').reduce((s, r) => s + r.t, 0)
   lines.push(`a runner setting could move: ${fmtTokens(strong)} tokens (${pct(strong, total)} of the total) ran on a stronger model than haiku (workers.model / readers.model haiku, or per job workers.modelByJob.<job>); ${fmtTokens(high)} of it above low effort (workers.effort / readers.effort low). No factor in budget.weights: its factors are per token kind, not per model, so these are the real tokens; what moving them saves is not a figure here`)
   if (unsplit) lines.push(`(${unsplit} day(s) of the window were folded before 1.0.50: their runners are not split by model and effort)`)
   if (escalations) lines.push(`runner escalations allowed over a preference (why-sonnet / why-effort): ${escalations} in ${n}d`)

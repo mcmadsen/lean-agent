@@ -131,5 +131,6 @@ export function stopAnswer(threadDir: string, agentId: string, agentType: string
 // a subagent that ended is forgotten (a resumed one gets a new start event)
 export function answersEnd(agentId: string): void {
   paths.delete(agentId)
+  efforts.delete(agentId)
   asked.delete(agentId)
 }

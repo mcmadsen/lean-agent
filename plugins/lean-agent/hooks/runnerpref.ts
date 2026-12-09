@@ -78,7 +78,7 @@ export function judge(pref: Pref, c: RunnerCall): Verdict {
   if (over.length) {
     const kind = runnerKind(c.type) ?? 'workers'
     const m = pref.model ?? (fam === 'haiku' || fam === 'sonnet' ? fam : 'haiku')
-    const fix = `start it as ${pref.model === 'haiku' && bare.endsWith('sonnet') ? `lean-agent:${bare.replace('sonnet', 'haiku')}` : `lean-agent:${bare}`} with model "${m}"${pref.effort ? ` and effort "${pref.effort}"` : ''} on the Agent call`
+    const fix = `start it as ${pref.model === 'haiku' && bare.endsWith('sonnet') ? `lean-agent:${bare.replace('sonnet', 'haiku')}` : `lean-agent:${bare}`} with model "${m}"${pref.effort ? ` and effort "${pref.effort}"` : ''} on the Agent call (its \`effort\` field; or switch to the lower agent type)`
     return { deny: `lean-agent: ${over.join(' and ')} (config ${kind}.model / ${kind}.effort, per job ${kind}.modelByJob.<job> / ${kind}.effortByJob.<job>): ${fix}. If the step really needs more, add a brief line \`why-sonnet: <reason>\` (a stronger model) or \`why-effort: <reason>\` (more effort); it is allowed and recorded. Nothing was started. The user changes the preference with lean_config; opus is never chosen by a preference` }
   }
   return escalated.length ? { escalated: escalated.join(', ') } : {}

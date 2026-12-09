@@ -1286,7 +1286,8 @@ async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
 
 // 1.0.50: the user's preference for the model and effort of workers and readers (runnerpref.ts, config workers.model / workers.effort / readers.* and the per-job keys): an Agent call
 // that would run above it is refused with the call that is allowed (this guard only refuses, like the window's: the Agent call's input is never rewritten). Judged after the window.
-async function runnerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
+type EscNote = { esc?: { thread?: string; type: string; job: string | null; what: string } }
+async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<string | null> {
   if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') || ctx.agentId) return null
   const sub = typeof e.subagent_type === 'string' ? e.subagent_type.trim() : ''
   const kind = /^lean-agent:/.test(sub) ? runnerKind(sub) : null // (a user's own agent type of the same name is theirs)
@@ -1298,7 +1299,7 @@ async function runnerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
   const model = over && over.toLowerCase() !== 'inherit' ? over : ((await agentModel($, ctx.root ?? '', ctx.cwd, sub).catch(() => null)) ?? '')
   const eff = typeof e.effort === 'string' && e.effort.trim() ? e.effort.trim() : await agentEffort($, ctx.root ?? '', ctx.cwd, sub).catch(() => '')
   const v = judge(pref, { type: sub, model, effort: eff, prompt: String(e.prompt ?? '') })
-  if (v.escalated) await logEscalation($, { thread: ctx.role.kind === 'thread' ? ctx.role.id : undefined, type: sub.replace(/^lean-agent:/, ''), job, what: v.escalated })
+  if (v.escalated) note.esc = { thread: ctx.role.kind === 'thread' ? ctx.role.id : undefined, type: sub.replace(/^lean-agent:/, ''), job, what: v.escalated } // logged by decide() only when no later rule refuses the call
   return v.deny ?? null
 }
 
@@ -1354,15 +1355,17 @@ async function capDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
 // ---- entry ---------------------------------------------------------------------------------------------------
 // every refusal names the code that refused: a session may run an older guard than the skills it reads say (version skew)
 export async function decide($: Host, ctx: Ctx, e: Call): Promise<string | null> {
-  const why = await decideRaw($, ctx, e)
+  const note: EscNote = {}
+  const why = await decideRaw($, ctx, e, note)
+  if (!why && note.esc) await logEscalation($, note.esc)
   return why && ctx.version ? `${why} (lean-agent ${ctx.version})` : why
 }
-async function decideRaw($: Host, ctx: Ctx, e: Call): Promise<string | null> {
+async function decideRaw($: Host, ctx: Ctx, e: Call, note: EscNote = {}): Promise<string | null> {
   const dear = await expensiveDenial($, ctx, e)
   if (dear) return dear
   const hot = await windowDenial($, ctx, e) // the 5-hour plan window (throttle.ts): haiku only above window.throttleAbove, nothing new above blockAbove or the user's cap
   if (hot) return hot
-  const pref = await runnerDenial($, ctx, e) // the user's model / effort preference for workers and readers (runnerpref.ts)
+  const pref = await runnerDenial($, ctx, e, note) // the user's model / effort preference for workers and readers (runnerpref.ts)
   if (pref) return pref
   // grants are owned by a thread's own loop: an Agent call with allow-mcp lines from anyone else would start a
   // subagent that can do nothing, so it is refused up front with the reason
