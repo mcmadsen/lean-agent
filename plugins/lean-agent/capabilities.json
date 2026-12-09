@@ -570,6 +570,31 @@
       ]
     },
     {
+      "id": "push-gate-delta-chain",
+      "title": "The push gate takes a delta review only as a gap-free chain from a whole-range green of the same merge base",
+      "area": "review",
+      "why": "Follow-up commits need no whole-PR review when a delta review covers A..B, but an unreviewed commit, a gap, a rebased start, another merge base or a delta alone is still refused.",
+      "owner": ["hooks/reviews.ts", "hooks/reviewtool.ts", "hooks/guard.ts", "hooks/push.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "reviewplan.test.ts", "name": "chain: a whole-range green at A and a green delta A..B open the gate for B" },
+        { "kind": "spec", "file": "reviewplan.test.ts", "name": "chain: a gap is refused" },
+        { "kind": "spec", "file": "reviewplan.test.ts", "name": "chain: a rebased A" }
+      ]
+    },
+    {
+      "id": "review-one-plan",
+      "title": "A big review asks the user once: one plan with range, areas, passes, tokens and restarts",
+      "area": "review",
+      "why": "Cost, range, forge count and session-cap questions used to stack into several questions and restarts, the biggest token cost of a day.",
+      "owner": ["hooks/reviewplan.ts", "hooks/reviewtool.ts", "hooks/reviewspend.ts"],
+      "severity": "should",
+      "checks": [
+        { "kind": "spec", "file": "reviewplan.test.ts", "name": "one prepare of a big PR with a wrong range and a cost above 2M asks ONE question" },
+        { "kind": "spec", "file": "reviewspend.test.ts", "name": "above review.askAboveTokens (2M) it does not start" }
+      ]
+    },
+    {
       "id": "review-prepare-record",
       "title": "A review is prepared, recorded and saved per pass",
       "area": "review",

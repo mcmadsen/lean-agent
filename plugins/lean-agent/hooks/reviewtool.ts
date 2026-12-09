@@ -87,7 +87,7 @@ export const REVIEW_EXTRA_PROPS = {
   ref: { type: 'string', description: 'prepare: review another\'s work (PR number or URL, branch, sha), read-only; record with mode "external"' },
   mode: { type: 'string', enum: ['external'], description: 'record: the review of a ref (never green)' },
   worktree: { type: 'string', description: 'prepare, record: absolute path of a registered worktree (default: your own)' },
-  confirm: { type: 'boolean', description: 'prepare: go on although the range looks wrong; only with the user\'s word' },
+  confirm: { type: 'boolean', description: 'prepare: the user\'s one yes to the plan (cost, range); only their word' },
   scope: { type: 'string', description: 'prepare, record: one area (area-1 ...) of a PR too large for one review; never green' },
 }
 
