@@ -1418,6 +1418,63 @@ export const CAPABILITIES: Capability[] = [
     ]
   },
   {
+    "id": "approvals-one-path",
+    "title": "One approval, one path: the remote branch the user saw, one question for sha + branch + no-green-review, a shared worktree pushable, a held send never twice or reported unsent after it went out",
+    "area": "review",
+    "why": "Field report 1.0.49: most of a day went to Approve presses and typed push commands. The desk's push goes to the branch the user saw (never a stray remote branch), asks once, and a hold never doubles with a question.",
+    "owner": [
+      "hooks/push.ts",
+      "hooks/reviews.ts",
+      "hooks/sendhold.ts",
+      "hooks/ownpr.ts",
+      "hooks/deskwrites.ts",
+      "hooks/worktreereg.ts"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "push.test.ts",
+        "name": "the approval names the remote branch"
+      },
+      {
+        "kind": "spec",
+        "file": "push.test.ts",
+        "name": "a thread that owns an open PR from another branch"
+      },
+      {
+        "kind": "spec",
+        "file": "push.test.ts",
+        "name": "a SHARED worktree at the approved sha is pushed from"
+      },
+      {
+        "kind": "spec",
+        "file": "push.test.ts",
+        "name": "ONE question: sha, remote branch"
+      },
+      {
+        "kind": "spec",
+        "file": "ownpr.test.ts",
+        "name": "an own-PR reply in its hold window is reported as held"
+      },
+      {
+        "kind": "spec",
+        "file": "sendhold.test.ts",
+        "name": "a held request that was already sent (approve-action)"
+      },
+      {
+        "kind": "spec",
+        "file": "deskwrites.test.ts",
+        "name": "a request from the session (\"post the finding as a comment here\")"
+      },
+      {
+        "kind": "spec",
+        "file": "deskwrites.test.ts",
+        "name": "ado-pr-update: granted on an own PR"
+      }
+    ]
+  },
+  {
     "id": "review-report-gate",
     "title": "A reviewer that ends without a report is not accepted as a review",
     "area": "review",
@@ -2766,4 +2823,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 79 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 80 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

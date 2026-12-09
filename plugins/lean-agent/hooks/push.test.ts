@@ -526,7 +526,6 @@ test('a takeover is refused, and the registry and history stay as they were, whe
     ['no approval', CLOSED({ approve: false }), 'no valid approval'],
     ['a protected branch', CLOSED({ branch: 'release/1.0', wtList: LIST(['/w/feat', SHA, 'release/1.0']) }), 'protected branch'],
     ['a guarded branch', CLOSED(), "guard 'feat*'", s => void s.h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app', guards: { 'push-deny': ['feat*'] } } }))],
-    ['a shared worktree', CLOSED({ registry: { 'app/feat': { path: '/w/feat', branch: 'feat', thread: 't2', shared: true } } }), 'shared worktree: it is never taken over'],
     ['registered without a thread', CLOSED({ registry: { 'app/feat': { path: '/w/feat', branch: 'feat' } } }), 'registered without a thread'],
     ['a thread.json that does not parse', CLOSED(), 'registered to t2 (unreadable)', s => void s.h.files.set('/h/.lean-agent/threads/t2/thread.json', '{ nope')],
   ]
@@ -646,4 +645,136 @@ test('without a recorded green run the PR opens as a DRAFT with the reason; draf
   const n = await setup()
   n.h.files.set(`${WT}/.github/pull_request_template.md`, '## Summary\n')
   expect((await n.push()).ok).toBe(true) // no PR: no PR text to lint
+})
+
+// ---- 1.0.50: the remote branch, a shared worktree, one question ------------------------------------------------------------------------
+const OWNED = { host: 'github', org: 'o', project: '', repo: 'r', id: 7, url: 'https://github.com/o/r/pull/7', since: 1, how: 'you passed pr' }
+const GH_URLS = { urls: { origin: 'git@github.com:o/r.git' } }
+// thread t1 owns the PR; `gh pr view` answers with its source branch
+async function owner(src: string, state = 'OPEN', o: Opts = {}) {
+  const s = await setup({ approve: false, ...GH_URLS, ...o })
+  s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: OWNED }))
+  const old = s.h.exec.handler
+  s.h.exec.handler = (argv, c) => (argv[0] === 'gh' && argv[1] === 'pr' && argv[2] === 'view' ? { exitCode: 0, stdout: JSON.stringify({ headRefName: src, state }) } : old(argv, c))
+  return s
+}
+const approveFor = (s: Awaited<ReturnType<typeof setup>>, a: { branch?: string; override?: boolean } = {}) => writeApproval(s.h.host, { project: 'app', sha: SHA, thread: 't1', ...a })
+
+test('the approval names the remote branch: that branch is pushed (refspec, text, history), a differing push name or an unnamed one is refused and the approval kept', async () => {
+  const s = await setup({ approve: false })
+  await approveFor(s, { branch: 'feature/form-finder' })
+  const r = await s.push()
+  expect(r.ok, r.text).toBe(true)
+  expect(r.text).toContain('pushed')
+  expect(r.text).toContain('origin/feature/form-finder')
+  expect(s.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
+  expect(s.history()).toContain('"branch":"feature/form-finder"')
+  // push name must equal the approved one
+  const d = await setup({ approve: false })
+  await approveFor(d, { branch: 'feature/a' })
+  expect((await d.push({ name: 'feature/b' })).text).toContain('the approval names the remote branch feature/a, the push says feature/b')
+  // a name the approval does not carry (and that is not the local branch)
+  const u = await setup({ approve: false })
+  await approveFor(u)
+  expect((await u.push({ name: 'feature/b' })).text).toContain('the approval does not name the remote branch feature/b')
+  expect(u.pushes()).toEqual([])
+  expect((await u.push({ name: 'feat' })).ok).toBe(true) // the local branch itself is what the user saw
+  // protected, default or guarded remote branches are refused
+  for (const b of ['main', 'release/1.0']) {
+    const p = await setup({ approve: false })
+    await approveFor(p, { branch: b })
+    expect([b, (await p.push()).ok]).toEqual([b, false])
+    expect(p.pushes()).toEqual([])
+  }
+  const bad = await setup({ approve: false })
+  await approveFor(bad, { branch: '--force' })
+  expect((await bad.push()).ok).toBe(false)
+})
+
+test('a thread that owns an open PR from another branch: the PR branch is never replaced by a new remote branch; with the branch in the approval the push and the PR use it', async () => {
+  const s = await owner('feature/form-finder')
+  await approveFor(s)
+  const r = await s.push()
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain('owns PR 7 from the branch feature/form-finder')
+  expect(r.text).toContain('feat -> feature/form-finder')
+  expect(s.pushes()).toEqual([])
+  // the approval was kept: approving again with the branch the user saw pushes to the PR branch and opens/finds the PR for it
+  await approveFor(s, { branch: 'feature/form-finder' })
+  const ok = await s.push({ pr: { title: 'T' } })
+  expect(ok.ok, ok.text).toBe(true)
+  expect(s.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
+  expect(s.ghCalls.find(c => c.argv.includes('create'))!.argv).toContain('feature/form-finder') // --head
+  // the PR branch equals the thread's branch: nothing changes, one approval, no question
+  const same = await owner('feat')
+  await approveFor(same)
+  const r2 = await same.push()
+  expect(r2.ok, r2.text).toBe(true)
+  expect(same.pushCall()!.argv).toContain(`${SHA}:refs/heads/feat`)
+  // a merged PR, a PR of another repository or one the thread only reviews: the thread's branch as before
+  const merged = await owner('feature/old', 'MERGED')
+  await approveFor(merged)
+  expect((await merged.push()).ok).toBe(true)
+  const rev = await owner('feature/x')
+  rev.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...OWNED, how: 'you started a review for it' } }))
+  await approveFor(rev)
+  expect((await rev.push()).ok).toBe(true)
+  // the CLI cannot say: refused with the way forward, nothing pushed
+  const blind = await owner('x', 'OPEN', { gh: false })
+  await approveFor(blind)
+  const rb = await blind.push()
+  expect(rb.ok).toBe(false)
+  expect(rb.text).toContain('approve-push with name <the PR')
+  expect(blind.pushes()).toEqual([])
+})
+
+test('a SHARED worktree at the approved sha is pushed from (only the sha counts); the registry is not changed, the other gates still apply', async () => {
+  const shared = { registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2', shared: true } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'open' }, live: ['/w/feat'] } as Opts
+  const s = await setup(shared)
+  const before = String(s.h.files.get('/h/.lean-agent/worktrees.json'))
+  const r = await s.push()
+  expect(r.ok, r.text).toBe(true)
+  expect(s.pushCall()!.argv).toContain(`${SHA}:refs/heads/feat`)
+  expect(s.pushCall()!.argv.join(' ')).toContain('-C /w/feat')
+  expect(String(s.h.files.get('/h/.lean-agent/worktrees.json'))).toBe(before)
+  expect(r.text).not.toContain('took over')
+  // not approved: nothing is pushed
+  const n = await setup({ ...shared, approve: false })
+  expect((await n.push()).text).toContain('no valid approval')
+  expect(n.pushes()).toEqual([])
+  // HEAD moved past the approved sha: refused, named
+  const m = await setup({ ...shared, head: 'f'.repeat(40) })
+  expect((await m.push()).ok).toBe(false)
+  expect(m.pushes()).toEqual([])
+})
+
+test('ONE question: sha, remote branch and "no green review" are one approval (approve-push name + on: true); without on: true a missing or low review still refuses', async () => {
+  const s = await setup({ review: false, approve: false })
+  expect((await s.push()).text).toContain('no green review record')
+  await approveFor(s, { branch: 'feature/x' }) // the approval alone is not the override
+  const refused = await s.push()
+  expect(refused.ok).toBe(false)
+  expect(refused.text).toContain('no green review record')
+  expect(refused.text).toContain('on: true')
+  expect(s.pushes()).toEqual([])
+  await approveFor(s, { branch: 'feature/x', override: true })
+  const r = await s.push()
+  expect(r.ok, r.text).toBe(true)
+  expect(r.text).toContain('no green review: the user approved the push in spite of it')
+  expect(s.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/x`)
+  // a medium record counts the same
+  const m = await setup({ review: false, approve: false })
+  await writeReview(m.h.host, { green: true, effort: 'medium', model: 'sonnet', sha: SHA, project: 'app' })
+  await approveFor(m, { override: true })
+  expect((await m.push()).ok).toBe(true)
+  // the approval is single use
+  expect((await m.push()).text).toContain('no valid approval')
+  // approve-push through the tool: name and on are signed, a bad name is refused
+  const t = await setup({ review: false, approve: false })
+  const bad = await leanThread(t.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: '--force' } as any)
+  expect(bad.ok).toBe(false)
+  const good = await leanThread(t.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: 'feature/x', on: true } as any)
+  expect(good.text).toContain('to the remote branch feature/x, without a green review')
+  expect((await t.push()).ok).toBe(true)
+  expect(t.history()).toContain('"override":true')
 })

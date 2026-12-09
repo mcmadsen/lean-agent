@@ -265,6 +265,13 @@ Six more kinds in the same table as `ado-pr-reply` and the others (`hooks/deskac
 
 What a thread never does with `ado-pr-update`, and is refused with the reason "the user does this by hand": completing the PR (status `completed`), auto-complete, squash / merge options, bypassing policy, deleting the source branch. Votes and reviewer changes are never covered by the own-PR default, by a standing approval or by `allow-writes`: the answer is always yours. They can be part of a `batch` for one PR; one item that is not covered makes the whole batch a question.
 
+**`allow-writes` and the PR description (1.0.50).** The kind `update` (`ado-pr-update` with only `title` and / or `description`) can be granted on
+a PR the thread owns (started for it, or opened it), only when asked for in `kinds` (a grant's default kinds stay reply, status, comment, link);
+on any other PR the grant is refused and each update is a question, and a draft flag, `status` or another PR in the request is a question too.
+**The PR from the session.** When the thread owns the PR, the newest typed request of the last 30 minutes ("post the finding as a comment
+here", "update the PR description with ...") grants it without the PR number in the words, unless the words name another PR, work item or
+URL or carry a negation. A PR that is not the thread's own still needs its number or URL in your words.
+
 Not tested against a live organisation: the specs run on canned curl output, nothing is ever sent from them.
 
 ### Queue a CI run (1.0.41)

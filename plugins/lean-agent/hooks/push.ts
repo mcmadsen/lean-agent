@@ -340,6 +340,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // open PR from another branch (never a stray new branch: the refusal names the PR's branch and keeps the approval)
   const named = typeof i.name === 'string' ? i.name.trim() : ''
   if (named && !nameOk(named)) return err(`not pushed: name ${JSON.stringify(named.slice(0, 80))} is not a plain branch name`)
+  if (facts.branch && !nameOk(facts.branch)) return err(`not pushed: the approval names ${JSON.stringify(facts.branch.slice(0, 80))}, which is not a plain branch name`)
   if (facts.branch && named && facts.branch !== named) return err(`not pushed: the approval names the remote branch ${facts.branch}, the push says ${named}`)
   if (!facts.branch && named && named !== branch) return err(`not pushed: the approval does not name the remote branch ${named}: approve-push with name ${named} after the user saw it`)
   const rbranch = facts.branch || branch

@@ -4,8 +4,9 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
 relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is (owntask.test.ts does)
-import { addActionRequest, answerAction, approveAction, resetActions } from './deskactions'
+import { addActionRequest, answerAction, approveAction, resetActions, usedOf } from './deskactions'
 import { revokeByWords, revokeWrites, writesView } from './deskwrites'
+import { holdsTick } from './sendhold'
 import { lintText, noteBrief, ownConfig, recordPassedPr, recordPushPr, runOwnPr } from './ownpr'
 import { recordHumanPrompt } from './humanprompts'
 import { leanThread, resetLocks } from './threads'
@@ -278,4 +279,21 @@ test('through lean_thread: new with pr owns it and says how; a brief that mentio
   const w = await leanThread(h.host, '/p', { action: 'allow-writes', tN: 't1', target: { workitem: 4321 } })
   expect(w.ok, w.text).toBe(true)
   expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).workItems).toEqual([4321])
+})
+
+// 1.0.50: the own-PR default honours the hold window like every other covered send: held and said so (no question), then sent by the desk's timer; no "FAILED", no card
+test('an own-PR reply in its hold window is reported as held (sent: true), no question is made, and the timer sends it after the window', { timeoutMs: 20_000 }, async () => {
+  const s = setup({ config: { actions: { holdSeconds: 30 } } })
+  const made = await addActionRequest(s.host, 't5', { kind: 'ado-pr-reply', params: REPLY, why: 'the PR round' })
+  expect(made.ok, made.text).toBe(true)
+  const id = made.request!.id
+  const r = await runOwnPr(s.host, id, true)
+  expect(r?.sent).toBe(true)
+  expect(r?.line).toContain('held 30 s before sending')
+  expect(r?.line).not.toContain('FAILED')
+  expect(s.writes()).toHaveLength(0)
+  s.h.clock.t += 31_000
+  const notes = await holdsTick(s.host, { run: x => runOwnPr(s.host, x), tell: async () => undefined, sent: x => usedOf(s.host, x) })
+  expect(s.writes()).toHaveLength(1)
+  expect(notes[0]!.text).toContain('sent under the own-PR default')
 })
