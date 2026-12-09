@@ -230,3 +230,24 @@ test('during the window: a newer prompt stops the send and asks; a thread that w
   expect(p.writers()).toHaveLength(0)
   expect(n2[0]!.text).toContain('was not sent (the thread is parked)')
 })
+
+// 1.0.50: the user's Approve (approve-action) sent the request while its hold waited; the thread then closed: the timer must not say "not sent", nor tell the thread so
+test('a held request that was already sent (approve-action) and whose thread closed is dropped silently: never "not sent"', { timeoutMs: 20_000 }, async () => {
+  const s = await setup()
+  const id = await ask(s, REPLY)
+  expect((await s.run(id))?.sent).toBe(true) // held
+  await s.h.host.store.set(`action.used.${id}`, s.h.clock.t) // the executor's used mark: it went out
+  s.h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
+  s.h.clock.t += 31_000
+  const notes = await holdsTick(s.h.host, { run: s.run, tell: s.tell, sent: async x => typeof (await s.h.host.store.get(`action.used.${x}`)) === 'number' })
+  expect(notes).toEqual([])
+  expect(s.told).toEqual([])
+  expect(await holdsView(s.h.host)).toEqual([])
+  // not sent and closed: still said
+  const c = await setup()
+  await c.run(await ask(c, REPLY))
+  c.h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
+  c.h.clock.t += 31_000
+  const n = await holdsTick(c.h.host, { run: c.run, tell: c.tell, sent: async () => false })
+  expect(n[0]!.text).toContain('was not sent (the thread is closed)')
+})

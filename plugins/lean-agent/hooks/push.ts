@@ -7,11 +7,11 @@
 // only then is the approval consumed and git push run (never --force, never a tag, never the default branch).
 import { appendJsonl, leanDir, readJson, realPath, threadsDir } from './state'
 import type { Host } from './state'
-import { hasApproval, pushReview, takeApproval } from './reviews'
+import { approvalFacts, pushReview, takeApproval } from './reviews'
 import { DEFAULT_PUSH_DENY, PROTECTED, guardedBy } from './guard'
 import type { Inbox, Out, Thread } from './threads'
 import { registerWorktree, takeoverCandidate, unregisteredAt, worktreeState } from './worktreereg'
-import { recordPushPr } from './ownpr'
+import { REVIEW_HOW, recordPushPr } from './ownpr'
 import { createChecks } from './prchecks'
 
 export type PrInput = { title?: unknown; body?: unknown; base?: unknown; draft?: unknown }
@@ -19,7 +19,7 @@ export type PrInput = { title?: unknown; body?: unknown; base?: unknown; draft?:
 const FULL = /^[0-9a-f]{40,64}$/
 // a branch, remote or base name: no leading dash or dot-dot, no spaces, no refspec syntax
 const NAME = /^[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}$/
-const nameOk = (n: string) => NAME.test(n) && !n.includes('..') && !n.includes('//') && !n.endsWith('/') && !n.endsWith('.lock') && !n.startsWith('refs/')
+export const nameOk = (n: string) => NAME.test(n) && !n.includes('..') && !n.includes('//') && !n.endsWith('/') && !n.endsWith('.lock') && !n.startsWith('refs/')
 const GH_PLACES = ['/opt/homebrew/bin/gh', '/usr/local/bin/gh', '/usr/bin/gh'] // the app's PATH (a macOS GUI app) often lacks these
 const AZ_PLACES = ['/opt/homebrew/bin/az', '/usr/local/bin/az', '/usr/bin/az']
 
@@ -176,9 +176,39 @@ async function headOf(h: Host, dir: string, branch: string, pushUrl: string): Pr
   return plain
 }
 
+// The source branch of the open PR the thread owns, read-only (az repos pr show / gh pr view). null: no open PR in the push remote's own repository
+// (a closed PR, a PR of a fork or of another repository: the thread's branch name is used as before); { why }: the CLI could not say.
+type OwnedPr = { host: 'azure' | 'github'; org: string; project: string; repo: string; id: number; how?: string }
+async function prSource(h: Host, dir: string, p: OwnedPr, pushUrl: string): Promise<{ branch: string } | { why: string } | null> {
+  const low = (s: string) => s.toLowerCase()
+  const ado = adoOf(pushUrl)
+  const gh = repoOf(pushUrl)
+  const same = p.host === 'azure' ? !!ado && low(ado.org) === low(p.org) && low(ado.project) === low(p.project) && low(ado.repo) === low(p.repo) : !!gh && low(gh.owner) === low(p.org) && low(gh.repo) === low(p.repo)
+  if (!same || !Number.isInteger(p.id) || p.id < 1) return null
+  const cli = await findCli(h, p.host === 'azure' ? 'az' : 'gh', p.host === 'azure' ? AZ_PLACES : GH_PLACES)
+  if (!cli) return { why: `${p.host === 'azure' ? 'az' : 'gh'} was not found, so the source branch of PR ${p.id} could not be read` }
+  const argv = p.host === 'azure' ? [cli, 'repos', 'pr', 'show', '--id', String(p.id), '--org', `https://dev.azure.com/${p.org}`, '--output', 'json'] : [cli, 'pr', 'view', String(p.id), '--repo', `${p.org}/${p.repo}`, '--json', 'headRefName,state']
+  let r: { exitCode: number; stdout: string; stderr: string }
+  try {
+    r = await h.process.run(argv, { cwd: dir, timeoutMs: NET_MS, env: NO_PROMPT })
+  } catch (e) {
+    r = { exitCode: 1, stdout: '', stderr: String((e as Error)?.message ?? e) }
+  }
+  let j: any = null
+  try {
+    j = JSON.parse(r.stdout)
+  } catch {
+    /* not JSON */
+  }
+  if (r.exitCode !== 0 || !j || typeof j !== 'object') return { why: `the source branch of PR ${p.id} could not be read (${firstError(r)})` }
+  const open = p.host === 'azure' ? j.status === 'active' : j.state === 'OPEN'
+  const src = String(p.host === 'azure' ? j.sourceRefName ?? '' : j.headRefName ?? '').replace(/^refs\/heads\//, '')
+  return open && nameOk(src) ? { branch: src } : null
+}
+
 type Wt = { path?: unknown; branch?: unknown; thread?: unknown }
 
-export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: string; pr?: PrInput | null }): Promise<Out> {
+export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: string; pr?: PrInput | null; name?: string }): Promise<Out> {
   const id = t.id
   const sha = (i.sha ?? '').trim().toLowerCase()
   const short = sha.slice(0, 8)
@@ -240,6 +270,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // The same checks decide a takeover: a worktree registered to another thread is the pushing thread's when every owner is closed (or its
   // thread folder gone); an open, parked or closing owner is named in the refusal. Written by registerWorktree at the same point as the adopt.
   let takeover: { path: string; branch: string; from: string } | null = null
+  let sharedFrom = '' // 1.0.50: the push runs from another thread's SHARED worktree: the remote branch must then be the one the user saw (approval `name`)
   if (!wt) {
     let liveMine = 0
     for (const w of mine) if ((await worktreeState(h, w.path)) === 'live') liveMine++
@@ -256,6 +287,11 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
           const refused3 = await pick([{ path: tk.one.path, branch: tk.one.branch, thread: id }])
           if (refused3) return refused3
           if (wt) takeover = { path: tk.one.path, branch: tk.one.branch, from: tk.one.from }
+        } else if (tk.shared) {
+          // 1.0.50: a SHARED worktree is never taken over (the registry stays as it is), but the push needs only the committed sha: it runs from there when its HEAD is the approved sha
+          const refusedS = await pick([{ path: tk.shared.path, branch: tk.shared.branch, thread: id }])
+          if (refusedS) return refusedS
+          if (wt) sharedFrom = tk.shared.path
         } else if (tk.why && !seen) return err(`not pushed: ${tk.why}`)
       }
     }
@@ -294,10 +330,35 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (branch === deflt) return err(`not pushed: ${branch} is the default branch of ${remote}`)
   // 4. a green review record for this very commit (what the thread's push gate checks first)
   const rv = await pushReview(h, t.project, sha)
-  if (rv && !rv.ok) return err(`not pushed: ${short} (project ${t.project}): ${rv.text}`)
-  if (!rv) return err(`not pushed: no green review record for ${short} (project ${t.project}): have ${id} run the review skill on this commit`)
-  // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push
-  if (!(await hasApproval(h, t.project, sha, id))) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)`)
+  // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push. 1.0.50: the approval is SIGNED with the remote
+  // branch the user saw and, when they said so in the same question, with "push without a green review" (approve-push on: true): one question, not two
+  const facts = await approvalFacts(h, t.project, sha, id)
+  if (!rv?.ok && !facts?.override) {
+    if (rv) return err(`not pushed: ${short} (project ${t.project}): ${rv.text}`)
+    return err(`not pushed: no green review record for ${short} (project ${t.project}): have ${id} run the review skill on this commit, or ask the user once (naming sha, branch and "no green review") and approve-push with on: true`)
+  }
+  if (!facts) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)`)
+  // 1.0.50: the remote branch. What the user saw (the approval's name) wins; a push `name` must equal it; with none the thread's branch is pushed, unless the thread owns an
+  // open PR from another branch (never a stray new branch: the refusal names the PR's branch and keeps the approval)
+  const named = typeof i.name === 'string' ? i.name.trim() : ''
+  if (named && !nameOk(named)) return err(`not pushed: name ${JSON.stringify(named.slice(0, 80))} is not a plain branch name`)
+  if (facts.branch && !nameOk(facts.branch)) return err(`not pushed: the approval names ${JSON.stringify(facts.branch.slice(0, 80))}, which is not a plain branch name`)
+  if (facts.branch && named && facts.branch !== named) return err(`not pushed: the approval names the remote branch ${facts.branch}, the push says ${named}`)
+  if (!facts.branch && named && named !== branch) return err(`not pushed: the approval does not name the remote branch ${named}: approve-push with name ${named} after the user saw it`)
+  if (sharedFrom && !facts.branch) return err(`not pushed: ${sharedFrom} is a shared worktree of another thread, so its branch name (${branch}) is not what the user saw: ask the user once naming the remote branch, approve-push with name <that branch>, then push again`)
+  const rbranch = facts.branch || branch
+  if (!facts.branch) {
+    const own = (await readJson<{ pr?: OwnedPr } | null>(h, `${threadsDir(home)}/${id}/thread.json`, null).catch(() => null))?.pr
+    const src = own && typeof own === 'object' && own.how !== REVIEW_HOW ? await prSource(h, dir, own, pushTo.out) : null
+    if (src && 'why' in src) return err(`not pushed: ${id} owns PR ${own!.id} and ${src.why}: approve-push with name <the PR's branch> (the user saw it), then push again`)
+    if (src && src.branch !== branch) return err(`not pushed: ${id} owns PR ${own!.id} from the branch ${src.branch}, but its worktree is on ${branch} and the approval names no remote branch: ask the user once (sha, ${branch} -> ${src.branch}), approve-push with name ${src.branch}, then push again`)
+  }
+  if (rbranch !== branch) {
+    if (PROTECTED.test(rbranch) || rbranch === deflt) return err(`not pushed: ${rbranch} is a protected or default branch; the desk pushes a feature branch only`)
+    const g2 = guardedBy(rbranch, Array.isArray(deny) ? deny.filter((x): x is string => typeof x === 'string') : DEFAULT_PUSH_DENY)
+    if (g2) return err(`not pushed: ${rbranch} matches the guard '${g2}' of project ${t.project}`)
+  }
+  const gateNote = rv?.ok ? '' : ' (no green review: the user approved the push in spite of it)'
   // 1.0.31: the PR text follows the repo's guidelines, the diff holds no secret, and a PR without a green test run is proposed as a draft (prchecks.ts; config pr.checks): refused before anything changes
   let prNotes: string[] = []
   if (pr) {
@@ -325,13 +386,13 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   }
   if (!(await takeApproval(h, t.project, sha, id))) return err(`not pushed: the approval for ${short} was just used by another push${took ? `; ${took}` : ''}`)
 
-  const where = `${remote}/${branch}`
+  const where = `${remote}/${rbranch}`
   // from here on the approval is used: every outcome is recorded and the thread is told
   const finish = async (res0: Out, kind: string, extra: Record<string, unknown>, tell: string): Promise<Out> => {
     const res: Out = took ? { ...res0, text: `${res0.text}; ${took}` } : res0
     const notes: string[] = []
     try {
-      await appendJsonl(h, `${threadsDir(home)}/${id}/history.jsonl`, { ts: await h.clock.now(), kind, sha, project: t.project, remote, branch, ok: res.ok, text: res.text.slice(0, 600), ...extra })
+      await appendJsonl(h, `${threadsDir(home)}/${id}/history.jsonl`, { ts: await h.clock.now(), kind, sha, project: t.project, remote, branch: rbranch, ok: res.ok, text: res.text.slice(0, 600), ...extra })
     } catch (e) {
       notes.push(`history not written (${String((e as Error)?.message ?? e).slice(0, 100)})`)
     }
@@ -350,8 +411,8 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   try {
     // the approved OBJECT is pushed, not whatever the branch points at by now (the thread's session may commit meanwhile); a tag
     // never rides along (push.followTags), nothing is forced. -u cannot name a bare sha, so the upstream is set afterwards.
-    pushed = await h.process.run(['git', '-C', dir, '-c', 'push.followTags=false', 'push', '--no-follow-tags', remote, `${sha}:refs/heads/${branch}`], { timeoutMs: NET_MS, env: NO_PROMPT })
-    if (pushed.exitCode === 0 && !(await git(h, dir, 'config', `branch.${branch}.remote`)).out) await git(h, dir, 'branch', `--set-upstream-to=${remote}/${branch}`, branch) // best effort
+    pushed = await h.process.run(['git', '-C', dir, '-c', 'push.followTags=false', 'push', '--no-follow-tags', remote, `${sha}:refs/heads/${rbranch}`], { timeoutMs: NET_MS, env: NO_PROMPT })
+    if (pushed.exitCode === 0 && !(await git(h, dir, 'config', `branch.${branch}.remote`)).out) await git(h, dir, 'branch', `--set-upstream-to=${remote}/${rbranch}`, branch) // best effort
   } catch (e) {
     pushed = { exitCode: 1, stdout: '', stderr: String((e as Error)?.message ?? e) }
   }
@@ -362,14 +423,14 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // the PR host is the push remote's: Azure DevOps has a create-PR page we can always name (and `az`); everything else is gh as before
   const ado = adoOf(pushTo.out)
   const adoBase = pr?.base || deflt
-  const compare = ado ? adoCreateLink(ado, branch, adoBase) : compareUrl(`${pushed.stderr}\n${pushed.stdout}`)
-  const done = `pushed ${sha} to ${where}${prNotes.length ? ` (${prNotes.join('; ')})` : ''}`
-  const data = { pushed: true, sha, remote, branch, ...(compare ? { compare } : {}) }
+  const compare = ado ? adoCreateLink(ado, rbranch, adoBase) : compareUrl(`${pushed.stderr}\n${pushed.stdout}`)
+  const done = `pushed ${sha} to ${where}${prNotes.length ? ` (${prNotes.join('; ')})` : ''}${gateNote}`
+  const data = { pushed: true, sha, remote, branch: rbranch, ...(compare ? { compare } : {}) }
   if (!pr) {
     return await finish({ ok: true, text: `${done}${compare ? `; compare URL ${compare}` : ''}`, data }, 'push', { compare }, `the desk pushed ${sha} to ${where}; no PR${compare ? `, compare URL ${compare}` : ''}`)
   }
   if (ado) {
-    const r = await adoPullRequest(h, dir, ado, pr, branch, adoBase)
+    const r = await adoPullRequest(h, dir, ado, pr, rbranch, adoBase)
     const need = 'az repos pr create needs az + az login (extension azure-devops)'
     if (r.kind === 'created') {
       // 1.0.31: the PR's last steps belong to the mod (workitemflow.ts afterPrOpened): ONE request to link the PR and move the work item to Reviewing, only for the user's own task; the thread asks for nothing
@@ -392,7 +453,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     return await finish({ ok: true, text, data }, 'push', { compare, pr: null }, `the desk pushed ${sha} to ${where}; PR not created (no gh), ${compare ? `compare URL ${compare}` : 'no compare URL'}`)
   }
   // (the default branch above is the push remote's; for a fork the base repository's own default is left to gh)
-  const route = await headOf(h, dir, branch, pushTo.out)
+  const route = await headOf(h, dir, rbranch, pushTo.out)
   const base = pr.base || (route.fork ? '' : deflt)
   let created: { stdout: string; stderr: string; exitCode: number }
   try {

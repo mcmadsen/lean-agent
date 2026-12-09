@@ -3,7 +3,7 @@ import { pause } from './pause'
 import { noteRestart } from './restartmodel'
 import { noteFirstTurn } from './firstturn'
 import type { Restart } from './restartmodel'
-import { deskPush } from './push'
+import { deskPush, nameOk as branchOk } from './push'
 import type { PrInput } from './push'
 import { appendJsonl, atomicWrite, homeDir, leanDir, mkdirp, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
 import { closedCount, liveNames, markThread } from './threadidx'
@@ -1078,8 +1078,8 @@ const USES: Record<string, string[]> = {
   profile: ['project', 'on', 'mcp', 'plugins', 'fill'],
   'goal-set': TEXTY,
   'goal-clear': [],
-  'approve-push': ['sha', 'reason'],
-  push: ['sha', 'pr', 'reason'],
+  'approve-push': ['sha', 'reason', 'name', 'on'], // name: the remote branch the user saw; on: they also approved a push without a green review
+  push: ['sha', 'pr', 'reason', 'name'],
   'action-list': [],
   'approve-action': ['id'],
   'allow-writes': ['target', 'kinds'],
@@ -1650,13 +1650,17 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           if (!t.project) return err(`${id} has no project, so there is nothing to approve a push for`)
           const pj = (await readJson<Record<string, { private?: boolean }>>(h, `${leanDir(home)}/projects.json`, {}))?.[t.project]
           if (pj?.private === true) return err(`${t.project} is a private project: it is never pushed, an approval would never be used. Give the user the manual push command instead`)
+          // 1.0.50: `name` = the remote branch the user saw in the question, `on: true` = they also said yes to pushing without a green review (both signed into the approval)
+          const branch = typeof i.name === 'string' ? i.name.trim() : ''
+          if (branch && !branchOk(branch)) return err(`name ${JSON.stringify(branch.slice(0, 80))} is not a plain branch name`)
+          const override = i.on === true
           try {
-            await writeApproval(h, { project: t.project, sha, thread: id, reason: (i.reason ?? '').trim().slice(0, 200) || undefined })
+            await writeApproval(h, { project: t.project, sha, thread: id, reason: (i.reason ?? '').trim().slice(0, 200) || undefined, ...(branch ? { branch } : {}), ...(override ? { override } : {}) })
           } catch (e) {
             return err(String((e as Error)?.message ?? e))
           }
-          await appendJsonl(h, `${tpath(home, id)}/history.jsonl`, { ts: await h.clock.now(), kind: 'approve-push', sha, project: t.project, reason: (i.reason ?? '').trim().slice(0, 200) || undefined })
-          return { ok: true, text: `approved: one push of ${sha.slice(0, 8)} for ${t.project} by ${id}, valid 2 h, single use` }
+          await appendJsonl(h, `${tpath(home, id)}/history.jsonl`, { ts: await h.clock.now(), kind: 'approve-push', sha, project: t.project, reason: (i.reason ?? '').trim().slice(0, 200) || undefined, branch: branch || undefined, override: override || undefined })
+          return { ok: true, text: `approved: one push of ${sha.slice(0, 8)} for ${t.project} by ${id}${branch ? ` to the remote branch ${branch}` : ''}${override ? ', without a green review' : ''}, valid 2 h, single use` }
         }
         case 'push':
           // the push (and an optional PR) runs here, in the desk, where the user said yes: a thread's own session never saw that yes

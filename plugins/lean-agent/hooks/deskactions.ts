@@ -826,7 +826,7 @@ async function answerOf(h: Host, r: ActionRequest): Promise<Answer | null> {
   return want && want.length === a.sig.length && want === a.sig && a.ts >= r.ts ? a : null
 }
 // used = the store holds the time it was sent; an unreadable store counts as used (never sent twice on a guess)
-const usedOf = async (h: Host, id: string): Promise<boolean> => typeof (await h.store.get(usedKey(id)).catch(() => 1)) === 'number'
+export const usedOf = async (h: Host, id: string): Promise<boolean> => typeof (await h.store.get(usedKey(id)).catch(() => 1)) === 'number'
 
 export async function stateOf(h: Host, r: ActionRequest, now: number): Promise<ActionState> {
   if (r.exit?.kind === 'failed') return 'failed'

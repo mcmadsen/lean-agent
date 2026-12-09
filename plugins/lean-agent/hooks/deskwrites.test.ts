@@ -289,3 +289,72 @@ test('a URL in the proposal needs the URL in the words, or the project\'s own re
   expect(namesTarget('see PR 42', { scope: SCOPE, type: 'pr', n: 42 }, null)).toBe(true)
   expect(namesTarget('see PR 4200', { scope: SCOPE, type: 'pr', n: 42 }, null)).toBe(false)
 })
+
+// 1.0.50: the PR comes from the session when the thread owns it; ado-pr-update (title, description) is a grantable kind on an own PR only
+const OWN = { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 42, url: 'x', since: 1, how: 'you passed pr' }
+const UPDATE = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, description: 'What changed and why.' }
+const own = (s: S, t = 't5') => s.h.files.set(`${L}/threads/${t}/thread.json`, JSON.stringify({ id: t, title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0, pr: OWN }))
+
+test('a request from the session ("post the finding as a comment here") grants the PR the thread owns, without the PR in the words; not for a thread without one, not when the words name another PR or a URL', { timeoutMs: 20_000 }, async () => {
+  const s = setup()
+  own(s)
+  await s.say('post the finding as a comment here')
+  const g = await allowWrites(s.host, 't5', { pr: 42 })
+  expect(g.ok, g.text).toBe(true)
+  expect(g.text).toContain('resting on your words "post the finding as a comment here"')
+  expect((await go(s, 'ado-pr-comment', COMMENT))?.sent).toBe(true)
+  const other = setup() // t6 owns no PR: the words alone name none
+  await other.say('post the finding as a comment here')
+  expect((await allowWrites(other.host, 't6', { pr: 42 })).ok).toBe(false)
+  const named = setup()
+  own(named)
+  await named.say('post the finding as a comment on PR 43')
+  expect((await allowWrites(named.host, 't5', { pr: 42 })).ok).toBe(false)
+  const neg = setup()
+  own(neg)
+  await neg.say("don't post a comment here")
+  expect((await allowWrites(neg.host, 't5', { pr: 42 })).ok).toBe(false)
+  // only the NEWEST prompt counts: a later refusal or question leaves the older request without effect
+  const later = setup()
+  own(later)
+  await later.say('post the finding as a comment here')
+  await later.say("actually don't post any comments")
+  expect((await allowWrites(later.host, 't5', { pr: 42 })).ok).toBe(false)
+  const q = setup()
+  own(q)
+  await q.say('post the finding as a comment here')
+  await q.say('should I post a comment here?')
+  expect((await allowWrites(q.host, 't5', { pr: 42 })).ok).toBe(false)
+  // the update kind needs the words to ask for a description or title
+  const k = setup()
+  own(k)
+  await k.say('post the finding as a comment here')
+  expect((await allowWrites(k.host, 't5', { pr: 42 }, ['update'])).ok).toBe(false)
+  // a typed prompt that names the PR with the wording of the field ("update the PR description ... PR 42") counts
+  const w = setup()
+  await w.say('update the description of PR 42 with the suggestion')
+  expect((await allowWrites(w.host, 't5', { pr: 42 })).ok).toBe(true)
+})
+
+test('ado-pr-update: granted on an own PR (title / description only, only when asked for), asked for a foreign PR, a draft flag or another PR', { timeoutMs: 20_000 }, async () => {
+  const s = setup()
+  own(s)
+  await s.say('update the PR description with the suggestion of t326')
+  // the default kinds do not include update
+  expect((await allowWrites(s.host, 't5', { pr: 42 })).ok).toBe(true)
+  expect(await go(s, 'ado-pr-update', UPDATE)).toBeNull()
+  const g = await allowWrites(s.host, 't5', { pr: 42 }, ['update'])
+  expect(g.ok, g.text).toBe(true)
+  expect((await go(s, 'ado-pr-update', { ...UPDATE, description: 'What changed, and why (t326).' }))?.sent).toBe(true) // (the denied text above would be refused again)
+  expect(s.writers()).toHaveLength(1)
+  expect(await go(s, 'ado-pr-update', { ...UPDATE, draft: true })).toBeNull() // a flag beyond title / description: asked
+  expect(await go(s, 'ado-pr-update', { ...UPDATE, pr: 43 })).toBeNull() // another PR: asked
+  expect(s.writers()).toHaveLength(1)
+  // a foreign PR (the thread owns none): no update grant, however it is worded
+  const f = setup()
+  await f.say('update the description of PR 42')
+  const r = await allowWrites(f.host, 't6', { pr: 42 }, ['update'])
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain('owns')
+  expect(await go(f, 'ado-pr-update', UPDATE, 't6')).toBeNull()
+})

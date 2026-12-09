@@ -31,11 +31,11 @@ import { SOFT_WORDS, createIn, instructionIn, revokeIn, typedApproval } from './
 
 export const WRITES_TTL_MS = 24 * 60 * 60 * 1000
 export const WRITES_CAP = 40
-export const PR_KINDS = ['reply', 'status', 'comment', 'link']
+export const PR_KINDS = ['reply', 'status', 'comment', 'link', 'update'] // 1.0.50: `update` = ado-pr-update of the title / description only; never in a grant's default kinds (it must be asked for)
 export const WI_KINDS = ['comment', 'update']
 export const CREATE_KINDS = ['create'] // a NEW work item has no id: the grant's target is `{workitem: 'new'}` and rests on the user's words asking for it
 // the table: which request kind a grant kind covers (a batch is never one kind: every item is looked at)
-const GRANT_KIND: Partial<Record<ActionKind, string>> = { 'ado-pr-reply': 'reply', 'ado-pr-thread-status': 'status', 'ado-pr-comment': 'comment', 'ado-workitem-comment': 'comment', 'ado-workitem-update': 'update', 'ado-workitem-create': 'create', 'ado-pr-workitem-link': 'link', 'gh-pr-comment': 'comment', 'gh-pr-review-comment': 'comment', 'gh-pr-thread-resolve': 'status' }
+const GRANT_KIND: Partial<Record<ActionKind, string>> = { 'ado-pr-reply': 'reply', 'ado-pr-thread-status': 'status', 'ado-pr-comment': 'comment', 'ado-pr-update': 'update', 'ado-workitem-comment': 'comment', 'ado-workitem-update': 'update', 'ado-workitem-create': 'create', 'ado-pr-workitem-link': 'link', 'gh-pr-comment': 'comment', 'gh-pr-review-comment': 'comment', 'gh-pr-thread-resolve': 'status' }
 
 // `statuses`: [] for the user's WORDS (any status of a covered kind); a grant of the dialog's fourth choice (writeHumanGrant) names the thread statuses (fixed,
 // closed, active) or the work item states it covers, and a reply with a status needs the `status` kind as well
@@ -265,6 +265,15 @@ export function namesTarget(text: string, target: Target, remoteScope: string | 
   return false
 }
 
+// 1.0.50: plain requests the verb/object table of writeinstr.ts does not know ("post the finding as a comment", "update the PR description with ..."): a write verb, then within
+// the same sentence a written thing; a negation before it ("don't post a comment") never counts
+const CONTEXT_WORK = /(?<![\w-])(post|add|put|write|leave|update|set|change|edit)\b[^.!?\n]{0,80}?(?<![\w-])(comments?|findings?|replies|reply|description|title|summary)(?![\w-])/i
+const CONTEXT_NEG = /(?<![\w-])(don'?t|do\s+not|dont|never|not|no|without|stop|cannot|can'?t)(?![\w-])/i
+// (a question never counts, and a negation anywhere in the text refuses it)
+export const contextWork = (s: string): boolean => CONTEXT_WORK.test(s) && !CONTEXT_NEG.test(s) && !/\?\s*$/.test(s.trim())
+// does the text point at ANOTHER PR / work item (any number after pr / work item / #, a URL or host path, "the other PR")? Then it is not "here"
+const namesOther = (s: string, tg: Target): boolean => /https?:\/\/|\bwww\.|\w\.\w+\/\w|\bother\s+(pr|pull|work|ticket)/i.test(s) || [...s.matchAll(/(?:\bpr|\bpull\s*request|!|work\s*item|\bwi|\bticket|#)\s*#?\s*(\d+)/gi)].some(m => Number(m[1]) !== tg.n) || /\b(work\s*item|\bwi|\bticket)\s*#?\s*\d+/i.test(s)
+
 // ---- the grant: allow-writes --------------------------------------------------------------------------------------------------------------------
 async function capOf(h: Host): Promise<number> {
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
@@ -275,19 +284,24 @@ const quoteOf = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, 20
 
 export async function allowWrites(h: Host, thread: string, target: unknown, kinds?: unknown): Promise<{ ok: boolean; text: string; target?: { scope: string; type: 'pr' | 'workitem'; n: number }; ask?: { question: string; options: { label: string; description: string }[] } }> {
   if (!threadOk(thread)) return { ok: false, text: 'allow-writes needs tN (the thread the writes are for)' }
-  const t = await readJson<{ state?: unknown } | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null)
+  const t = await readJson<{ state?: unknown; pr?: { host?: string; org?: string; project?: string; repo?: string; id?: number; how?: string } } | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null)
   if (!t) return { ok: false, text: `no thread ${thread}` }
   if (t.state === 'closed') return { ok: false, text: `${thread} is closed` }
   const res = await resolveTarget(h, thread, target)
   if (!res.ok) return { ok: false, text: res.text }
   const { target: tg } = res
+  // 1.0.50: the PR the thread owns (it was started for it, opened it, or the user allowed it before): its scope text, the same text targetOf makes
+  const op = t.pr
+  const ownScope = op && typeof op === 'object' && op.how !== 'you started a review for it' && Number.isInteger(op.id) ? (op.host === 'azure' ? `Azure DevOps PR ${op.org}/${op.project}/${op.repo}#${op.id}` : op.host === 'github' ? `GitHub PR ${op.org}/${op.repo}#${op.id}` : '') : ''
+  const isOwn = tg.type === 'pr' && !tg.create && !!ownScope && lc(ownScope) === lc(tg.scope)
   const allowed = tg.create ? CREATE_KINDS : tg.type === 'pr' ? PR_KINDS : WI_KINDS
-  let want = allowed
+  let want = tg.type === 'pr' && !tg.create ? allowed.filter(x => x !== 'update') : allowed
   if (kinds !== undefined) {
     const k = Array.isArray(kinds) ? kinds.map(x => (typeof x === 'string' ? x.trim().toLowerCase() : '')) : []
     const bad = k.filter(x => !allowed.includes(x))
     if (!k.length || bad.length) return { ok: false, text: `kinds for a ${tg.type === 'pr' ? 'PR' : 'work item'}: ${allowed.join(', ')} (got ${k.map(x => x || '?').join(', ').slice(0, 80) || 'none'}); a push, a merge, a delete or a settings change is never covered` }
     want = [...new Set(k)]
+    if (tg.type === 'pr' && want.includes('update') && !isOwn) return { ok: false, text: `kind update (the title and description) is granted only on a PR ${thread} owns (the one it was started for or opened); ${tg.scope} is not: the user is asked for each such change` }
   }
   const label = tg.scope.replace(/^(Azure DevOps|GitHub) /, '')
   const remoteScope = res.viaRemote ? tg.scope : await remoteScopeOf(h, thread, tg)
@@ -302,7 +316,14 @@ export async function allowWrites(h: Host, thread: string, target: unknown, kind
       if (r.ok) scopes.set(u, scopeOfRef(r.ref))
     }
   }
-  const hit = [...prompts].reverse().find(p => (tg.create ? createIn(p.text) : namesTarget(p.text, tg, remoteScope, scopes) && instructionIn(p.text)))
+  const ask = (s: string) => !!instructionIn(s) || contextWork(s)
+  const now0 = await h.clock.now()
+  // 1.0.50: a thread's own PR needs no name in the words when the user points at it from the session (the thread was started for it, or its own push opened it): the
+  // newest typed prompt of the last 30 min, a plain request for the work ("post the finding as a comment here"), naming no other PR, work item or URL
+  // (ONLY the newest prompt counts here: a later "don't post comments" must not leave an older request standing)
+  const last = prompts[prompts.length - 1]
+  const viaSession = isOwn && last && now0 - last.ts <= 30 * 60_000 && contextWork(last.text) && !namesOther(last.text, tg) && (!want.includes('update') || /description|title/i.test(last.text)) ? last : undefined
+  const hit = [...prompts].reverse().find(p => (tg.create ? createIn(p.text) : namesTarget(p.text, tg, remoteScope, scopes) && ask(p.text))) ?? viaSession
   if (!hit) {
     const named = tg.create ? prompts.filter(p => createIn(p.text)).length : prompts.filter(p => namesTarget(p.text, tg, remoteScope, scopes)).length
     const r = await refusalText(h, thread, tg, label, prompts, kinds !== undefined ? want : offerKindsFor(tg), named)
@@ -528,6 +549,7 @@ async function coverOf(h: Host, thread: string, kind: ActionKind, params: Params
       if (!ok) break
       const gk = GRANT_KIND[it.kind]
       if (!gk || !g.kinds.includes(gk) || lc(targetOf(it.kind, it.params)) !== lc(g.scope)) ok = false // a push, a delete, any other kind or another target: always asked
+      else if (it.kind === 'ado-pr-update' && Object.keys(it.params).some(k => !['org', 'project', 'repo', 'pr', 'title', 'description'].includes(k))) ok = false // a draft flag or an abandon is always asked
       else if (g.statuses.length && !statusCovered(g, it)) ok = false
       else if (it.kind === 'gh-pr-thread-resolve' && !(await verifyThread(h, String(it.params.repo), Number(it.params.pr), String(it.params.thread)))) ok = false
     }

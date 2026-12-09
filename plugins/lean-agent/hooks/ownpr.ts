@@ -271,6 +271,7 @@ export async function runOwnPr(h: Host, id: string, inline = false): Promise<{ s
     return true
   }, inline)
   if (!out) return null
+  if (out.held) return out.held // 1.0.50: in its hold window (sendhold.ts): the thread is told it goes out and no question is asked; the desk's timer sends it after the window
   const what = `${out.plan.headline}: ${(out.plan.steps ?? [out.plan]).map(s => s.text).join('; ')}`
   if (!out.sent) return { sent: false, line: `sent under the own-PR default FAILED: ${out.text}`, ...(out.outcome ? { outcome: out.outcome } : {}) }
   const line = `sent under the own-PR default (${r.thread} owns PR ${pr.id}): ${what} (write ${taken} of ${cfg.max} today)`

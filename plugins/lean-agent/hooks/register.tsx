@@ -9,13 +9,13 @@ import { atomicWrite, deskDir, homeDir } from './state'
 import type { Host } from './state'
 import { BUSY_MAX_MS, DEFERRED_THREAD_TOOLS, THREAD_TOOLS, markConsumed, markDelivered, wakeUpTo, recordDeskSid, relayReports, sweep, takeBatch, takeReports, threadTool, unreadReports } from './delivery'
 import { decide, workerBrief, workerJob } from './guard'
-import { bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, withdrawByWords } from './deskactions'
+import { bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, usedOf, withdrawByWords } from './deskactions'
 import { noteRun, runPrGuide } from './prchecks'
 import { readyCheck } from './prready'
 import { holdLines, holdsTick } from './sendhold'
 import { isHumanPrompt, recordHumanPrompt } from './humanprompts'
 import { auditStanding, bindOfferAnswers, revokeByWords, runGranted } from './deskwrites'
-import { ownFromGrant } from './ownpr'
+import { ownFromGrant, runOwnPr } from './ownpr'
 import { bindConfigAnswers, configTool } from './configtool'
 import { missingWhat, refusalsText, ruleOf, workerLines } from './refusals'
 import { noteCall, resetApprovals } from './approvals'
@@ -305,19 +305,19 @@ const SCHEMA = {
     target: { type: 'object', description: 'allow-writes: the PR (number or URL) or work item (id) the USER named in their own words; the mod refuses without their recorded words. Never a target the user did not write. allow-mcp-write: {mcp: server, hours?: 1-24, default 2}', properties: { pr: { type: ['number', 'string'] }, workitem: { type: ['number', 'string'] }, mcp: { type: 'string' }, hours: { type: 'number' } } },
     file: { type: 'string', description: 'deliver: absolute path of a file in the thread\'s scratch folder, a worktree or the desk reports folder' },
     to: { type: 'string', description: 'deliver: Downloads | Desktop | Documents | a folder under the user\'s home (the mod copies only on the user\'s recorded words, else it returns the question to ask)' },
-    name: { type: 'string', description: 'deliver: optional file name (never overwrites)' },
-    kinds: { type: 'array', items: { type: 'string' }, description: 'allow-writes: narrower list (PR: reply, status, comment, link; work item: comment, update; {workitem: "new"}: create); allow-mcp-write: the write tool names (none = every write tool of the server)' },
+    name: { type: 'string', description: 'deliver: file name; approve-push, push: the REMOTE branch the user saw in the question (default: the PR\'s branch)' },
+    kinds: { type: 'array', items: { type: 'string' }, description: 'allow-writes: narrower list (PR: reply, status, comment, link, update (own PR: title, description); work item: comment, update; {workitem: "new"}: create); allow-mcp-write: the write tool names (none = every write tool of the server)' },
     section: { type: 'string', description: 'report tN: one section of its last report (a heading or part of one), instead of the digest' },
     full: { type: 'boolean', description: 'report tN: the whole last report (reports reach you as a short digest)' },
     verbose: { type: 'boolean', description: 'list: long form (default: one line per open thread)' },
-    sha: { type: 'string', description: 'approve-push, push: the full sha the user approved, naming this sha and branch' },
+    sha: { type: 'string', description: 'approve-push, push: the full sha the user approved' },
     reason: { type: 'string', description: 'approve-push: why. An expensive model (opus): why sonnet is not enough (required; the request waits for the user\'s Approve)' },
     review: { type: 'object', description: 'new: start a review thread: exactly one of pr, branch, sha (+ base); needs project', properties: { pr: { type: ['number', 'string'] }, branch: { type: 'string' }, sha: { type: 'string' }, base: { type: 'string' } } },
     pr: { type: ['object', 'number', 'string'], description: 'new, set: the PR number or URL the thread is started FOR (new: it then owns it; set: "none" clears). push: open a pull request {title, body?, base?, draft?} after the push', properties: { title: { type: 'string' }, body: { type: 'string' }, base: { type: 'string' }, draft: { type: 'boolean' } } },
     model: { type: 'string', enum: ['haiku', 'sonnet', 'opus'], description: 'default sonnet. Never choose opus yourself: only when the user asked, with a reason' },
     effort: { type: 'string', enum: ['low', 'medium', 'high'], description: 'new/start: default high' },
     path: { type: 'string', description: 'project-add: folder (must exist)' },
-    on: { type: 'boolean', description: 'project-private, keep, keep-going: true or false; profile: false removes the profile' },
+    on: { type: 'boolean', description: 'project-private, keep, keep-going: true or false; profile: false removes it; approve-push: true = no green review, the user said so' },
     keep: { type: 'boolean', description: 'new/start: keep mode (follow-ups resume the session until its context passes the limit)' },
     keepGoing: { type: 'boolean', description: 'new/start: the standing order "keep going, no asks"' },
     rules: { type: 'array', items: { type: 'string' }, description: 'new: standing rules of THIS thread (200 characters each): in its first prompt and every restart; see action rule' },
@@ -761,7 +761,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       // a covered reply held for actions.holdSeconds (sendhold.ts): sent when its window ends or the user pressed Send now; a thread that is no longer open sends nothing
       every($, 5_000, 'desk', 'held replies', async host2 => {
         setOutcomeTeller((thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)) // (1.0.41) a released hold sends under a grant: the thread is told the outcome
-        const notes = await holdsTick(host2, { run: async id => (await runStanding(host2, id)) ?? (await runGranted(host2, id)), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
+        const notes = await holdsTick(host2, { run: async id => (await runStanding(host2, id)) ?? (await runGranted(host2, id)) ?? (await runOwnPr(host2, id)), sent: id => usedOf(host2, id), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
         for (const n of notes) {
           $.ui.notify(n.text, { key: `lean-hold-${n.id}` })
           pending.push(`[lean-agent] ${n.text}`)

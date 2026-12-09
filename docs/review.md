@@ -163,6 +163,16 @@ the push output). No PR is attempted after a failed push. The reply, the thread'
 thread ("the desk pushed `<sha>`; PR `<url>`") say what happened; a failure names the step and its first error line. A second
 `push` needs a new approval.
 
+**One question, the right branch (1.0.50).** The desk asks ONCE, naming the sha, the REMOTE branch (the PR's source branch when the
+thread owns a PR, else the branch) and, when the review is not green, that it pushes without one. `approve-push` signs what the user
+saw into the approval: `name` (the remote branch) and `on: true` (a push without a green review). `push` then pushes
+`<sha>:refs/heads/<that branch>` and opens or finds the PR for it. A `name` that differs from the approval's is refused. With no
+branch in the approval the thread's branch is pushed, unless the thread owns an open PR (read-only `az repos pr show` / `gh pr view`,
+same repository as the push remote, not a review thread's) from another branch: the push then refuses, keeps the approval and names
+the PR's branch, so a stray remote branch is never created. A protected, default or guarded remote branch is refused like a local
+one. A worktree registered as SHARED is never taken over, but the push runs from it when its HEAD is the approved sha (the push needs
+only the sha; the registry stays as it is). A missing or low review without `on: true` still refuses.
+
 ## Reviews cover only changed code (1.0.31)
 
 A review reports on the lines the change adds or edits, and nothing else. The reviewers are handed the diff, not the repository: the brief of each pass carries the changed hunks with their new-side line numbers (cut to a size budget; over it, the file list and the line ranges), and says: report only on lines in these ranges, every finding is `file:line` of a listed range plus a one-line reason. An area review gets its whole diff in one file, `scratch/diff-<area>.patch`.
