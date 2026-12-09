@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.0.50
+
+### Added
+
+- `push` / `approve-push` take the REMOTE branch (reusing the tool's `name` field, no new field): `approve-push` signs it into the approval, `push` pushes `<sha>:refs/heads/<that branch>` and opens or finds the PR for it. When the thread owns an open PR from another branch than its worktree's, the push refuses (approval kept) and names the PR's branch instead of creating a stray remote branch; the desk asks once, naming it.
+- `approve-push on: true`: the user's yes to a push WITHOUT a green review, signed into the same approval as the sha and the branch, so the desk asks one question instead of two. Without it a missing or low review still refuses.
+- `allow-writes` kind `update` (`ado-pr-update`, title and description only): grantable on a PR the thread owns, never in a grant's default kinds, never for a foreign PR; a draft flag, an abandon or another PR is still asked.
+- Review: the push gate takes a delta review as a chain. A review that continues a gate-OK green record of the same merge base is checked over the delta only and records `from` and `mb` (signed with the green flag). `git push` and `lean_thread push` accept "whole-range green at A + gap-free green deltas A..B" for the pushed sha B, verified with git in the pushed worktree. Follow-up commits no longer need a whole-PR review or a gate override; the record answer says `push gate covers: whole range <mb>..<A>, delta <A>..<B>`.
+- Review: one up-front plan (`hooks/reviewplan.ts`). `prepare` states range, areas, reviewer passes, expected usage tokens, thread restarts (a thread runs 6 reviewer passes per session outside the subagent cap) and every limit in ONE question; the user's one yes (`confirm: true`) covers cost, range, forge file count and a held review, and a plan that changed (other merge base or head, area count, cost class) is asked once more.
+- Capabilities `push-gate-delta-chain` and `review-one-plan`.
+- A worker that ends on its turn limit (the step budget refused a call, or the stop event names max turns) now leaves a note for the thread, made by script at the subagent's end: the files `git status --short` shows in the worker's folder, that build and test state is unknown, the worker's last Bash command, and one line of advice (continue the same worker with a narrower brief, or revert yourself). A clean tree and an unreadable git status are said plainly. The mod never resets, checks out or commits (hooks/workerstop.ts).
+- A warning line on the Agent result when an edit worker's brief names more than 4 files or lists 3 or more steps ("split it, each worker commits its part"). Never a refusal.
+- Choose the model and effort of workers and readers: `workers.model`, `workers.effort`, `readers.model`, `readers.effort`, and per job type (`job: lookup|run|edit|check` on the brief) `workers.modelByJob.<job>`, `workers.effortByJob.<job>`, `readers.modelByJob.<job>`, `readers.effortByJob.<job>`. Unset = as before. The guard enforces them on the Agent call: a call above the ceiling is refused with the call that is allowed; a brief line `why-sonnet:` / `why-effort:` lets it through and is recorded (`runner-escalations.jsonl`). A preference never raises a call, never chooses opus, and the 5h throttle still wins.
+- `lean_doctor stats` splits workers and readers by model and effort (per agent type and in total, with each share of the window's weighted tokens) and says what share a runner setting could move. Ledger rows of runners carry `reffort` (their own effort, not the thread's).
+- Security-verification briefs: the thread skill carries a five-point guide for the desk (true context first and ask the user when ownership is unclear; each check named as the intended behaviour with expected vs actual; no blanket orders or whole findings documents; what is out of scope; what to do when a flag stops a thread). `lean_thread new` / `start` / `send` adds one advice line to the reply when a brief reads like security verification and gives neither context nor scope (`hooks/secbrief.ts`); it never blocks and never changes the brief.
+- A thread stopped by a safeguard flag is named as such: the engine's `turn.complete` reason `refusal` makes the turn line (list, desk alert) end with "stopped by a safeguard flag. Tell the user plainly ...", and the thread skill tells the desk to say it in one line and offer a person or the provider's false-positive report.
+- New config `threads.cwd` (`folder` default, or `worktree`). With `worktree` a new thread starts INSIDE its own git worktree (made from the project's default branch under `~/.lean-agent/worktrees/<project>/<tN-title>`, registered to the thread, trusted, recorded in `thread.json` before the session exists), so Claude Desktop shows the session's changed files. The start carries `--setting-sources user --settings <thread folder>/.claude/settings.json --append-system-prompt <guide>`: only lean-agent and your user settings load, never the repo's CLAUDE.md, skills, hooks, MCP servers or settings; nothing is written into the worktree. The thread's guide and first prompt say the folder already is the worktree (no second one). Default unchanged (`folder`).
+- A session whose folder is a thread's own registered worktree (under `~/.lean-agent/worktrees`, not shared, named as `wt` in `thread.json`, thread not closed) is that thread from its first prompt, so the guard and the `lean_*` thread tools apply at once; a session in any other folder stays plain. A resume is still `claude --bg --resume <full session id>` with no flag. Docs: `docs/threads.md` (also how to start one by hand), `docs/config.md`.
+
+### Changed
+
+- A push from a SHARED worktree is allowed when its HEAD is the approved sha (the push needs only the sha): it runs from there, nothing is registered or taken over; every other gate and the approval still apply.
+- `allow-writes` accepts the PR from the session when the thread owns it (started for it, opened it): the newest typed request of the last 30 minutes ("post the finding as a comment here", "update the PR description with ...") counts without the PR number in the words; words that name another PR, a URL or a negation do not. The verb table also knows post/add/put/write/leave/update + comment/finding/reply/description/title.
+- The thread's "ready to push" report names the PR's branch when it differs from the worktree's (`<branch> -> <PR branch>`).
+- `confirm: true` now also covers the forge file-count check ("prepared N files, the forge lists M: wrong range"), which no confirm covered before; an area pass of a confirmed review is not asked about the forge count again. The `confirm` field keeps its place in the tool schema (new description, no new field).
+- Review records of a whole range now carry `mb`; a record from before this version has none and cannot be the root of a chain (a whole-range review is run again).
+- Worker step budgets and `maxTurns` are unchanged in this release (see the recommendation in the thread report).
+- `budget.weights` stays per token kind (no per-model factor): the stats show the real tokens per model instead.
+- A thread whose turn ended on a safeguard flag is no longer nudged ("Continue", keep-going): a nudge is a reword to get past the check.
+
+### Fixed
+
+- Own-PR replies and comments in their hold window were reported as a failed send, so the thread asked the user anyway and the desk's timer never sent them: a held own-PR send is now reported as held (no question) and the timer sends it after the window.
+- A held send that the user's Approve had already sent was reported "not sent (the thread is closed)" (and the thread told so) when the thread closed or the window ended; a request with the executor's used mark is now dropped from the holds silently.
+- A delta review (for example 6 follow-up commits) could never record green, because the whole merge-base range was checked and the older new symbols had no reuse entries; the user had to override the gate. The gate and the record now handle it as a chain.
+- Three stacked questions and restarts for one "review the whole PR at high effort" (cost above 2M, wrong range, 24 areas / 46 passes / session cap) are one question.
+- Runner effort was only visible as the thread's own setting; it is now recorded per runner.
+
 ## 1.0.49
 
 ### Fixed
