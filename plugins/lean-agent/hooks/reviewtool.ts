@@ -570,7 +570,8 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   if (!ext && !area) rec.mb = range.mb // the merge base this record covers (signed): a whole-range green is the root a delta chains to
   if (chainFrom && green) rec.from = chainFrom
   const file = await writeReview(h, rec)
-  const covers = rec.from && green ? (await pushReview(h, project, sha, range.path))?.covers : undefined // what the push gate will take as covered
+  const gateNow = rec.from && green ? await pushReview(h, project, sha, range.path) : null
+  const covers = gateNow && gateNow.ok ? gateNow.covers : undefined // what the push gate will take as covered
   const chainLine = rec.from && green ? (covers ? `push gate covers: ${covers} (a delta review chained to the whole-range green at ${rec.from.slice(0, 8)})` : `a delta review from ${rec.from.slice(0, 8)}, but the chain does not verify now: the push gate will refuse it`) : ''
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
   // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
