@@ -66,7 +66,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 17 specs |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 11 specs |
 | `overview-command` | The user can list what the pane displays as plain tables in chat, built by script from the pane's own view | must | 8 specs |
-| `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 3 specs |
+| `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 5 specs |
 
 #### thread (15)
 
@@ -78,7 +78,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-handover` | The handover carries what the next session needs | must | 3 specs |
 | `thread-stuck-restart` | A stuck or over-limit thread is restarted with its handover | must | 3 specs |
 | `thread-message-states` | A message to a thread is queued, delivered or read, and says which | must | 2 specs · selftest message-state |
-| `thread-keep-going` | A thread that announces a next step is continued | should | 2 specs |
+| `thread-keep-going` | A thread that announces a next step is continued | should | 4 specs |
 | `thread-orchestrated-start` | A new thread starts with the right model, folder and brief | must | 2 specs |
 | `thread-no-direct-questions` | Threads and workers never ask the user directly | should | 2 specs |
 | `ci-wait` | lean_run ci waits for a running build inside the tool | must | 3 specs |

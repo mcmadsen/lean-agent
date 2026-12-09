@@ -656,6 +656,16 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "continuepending.test.ts",
         "name": "at most 2 continues in a row without a tool call"
+      },
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "a flagged stop: the turn record says it plainly; a normal stop does not"
+      },
+      {
+        "kind": "spec",
+        "file": "hotfix1033.test.ts",
+        "name": "a thread stopped by a safeguard flag is NOT nudged"
       }
     ]
   },
@@ -2533,10 +2543,21 @@ export const CAPABILITIES: Capability[] = [
     "why": "Two worktree-removal briefs were warned as 1123k and 2688k tokens of sources (a 6.3 MB integrity file, setup logs): a false alarm teaches the desk to ignore the real one.",
     "owner": [
       "hooks/briefsize.ts",
+      "hooks/secbrief.ts",
       "hooks/threads.ts"
     ],
     "severity": "must",
     "checks": [
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "hint: a security-shaped brief with no context or scope gets the one advice line"
+      },
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "no hint: a normal brief, a lone weak word, or a brief that gives context or scope"
+      },
       {
         "kind": "spec",
         "file": "briefsize.test.ts",
