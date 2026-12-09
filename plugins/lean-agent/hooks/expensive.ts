@@ -15,6 +15,7 @@
 import { appendJsonl, homeDir, leanDir, threadsDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
+import { frontEffort } from './runnerpref'
 
 export const APPROVAL_MAX_MS = 24 * 60 * 60 * 1000
 export const REQUESTS_MAX = 40
@@ -197,7 +198,16 @@ const frontModel = (text: string): string | null => {
   const v = line?.[1] ?? null
   return v && v !== 'inherit' ? v : null
 }
-export async function agentModel(h: Host, root: string, cwd: string, type: string): Promise<string | null> {
+export const agentModel = async (h: Host, root: string, cwd: string, type: string): Promise<string | null> => {
+  const text = await agentText(h, root, cwd, type)
+  return text === null ? null : frontModel(text)
+}
+// the agent type's own effort (frontmatter `effort:`), '' = none or not found (runnerpref.ts)
+export async function agentEffort(h: Host, root: string, cwd: string, type: string): Promise<string> {
+  const text = await agentText(h, root, cwd, type)
+  return text === null ? '' : frontEffort(text)
+}
+async function agentText(h: Host, root: string, cwd: string, type: string): Promise<string | null> {
   const t = String(type ?? '').trim()
   if (!/^[A-Za-z0-9][A-Za-z0-9:._-]{0,80}$/.test(t)) return null
   const files: string[] = []
@@ -211,7 +221,7 @@ export async function agentModel(h: Host, root: string, cwd: string, type: strin
   for (const f of files) {
     try {
       const body = await h.fs.read(f)
-      if (typeof body === 'string') return frontModel(body)
+      if (typeof body === 'string') return body
     } catch {
       /* not there: the next place */
     }

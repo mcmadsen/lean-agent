@@ -1847,7 +1847,10 @@ export const CAPABILITIES: Capability[] = [
       "hooks/usage.ts",
       "hooks/budget.ts",
       "hooks/formatusage.ts",
-      "hooks/stats.ts"
+      "hooks/stats.ts",
+      "hooks/runnerpref.ts",
+      "hooks/runnerstats.ts",
+      "hooks/guard.ts"
     ],
     "severity": "should",
     "checks": [
@@ -1855,6 +1858,16 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "usage.test.ts",
         "name": "usageTokens: input + 1.25 x cache write + 0.1 x cache read + 5 x output"
+      },
+      {
+        "kind": "spec",
+        "file": "runnerpref.test.ts",
+        "name": "workers.model haiku: sonnet above it is refused with the allowed call; haiku goes; why-sonnet is the recorded escalation"
+      },
+      {
+        "kind": "spec",
+        "file": "runnerpref.test.ts",
+        "name": "the runner row carries its own effort; stats split runners by model AND effort, per agent type and in total, with shares and what a setting could move"
       },
       {
         "kind": "spec",

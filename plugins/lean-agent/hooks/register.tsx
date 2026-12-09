@@ -126,7 +126,8 @@ import { attachParts, noteBase } from './base'
 import { partsOf, recordParts } from './ctxparts'
 import { takeWarn, warnedAlready } from './scratchnotes'
 import { threadToolsArgv } from './orchestrate'
-import { answersEnd, countLongAnswer, loadAnswerChars, noteAgentCall, startAgent, stopAnswer } from './answers'
+import { answersEnd, countLongAnswer, loadAnswerChars, noteAgentCall, runnerEffortOf, startAgent, stopAnswer } from './answers'
+import { agentEffort } from './expensive'
 import { handoverReport, setPreflight } from './handover'
 import { preflightFor } from './preflight'
 import { currentTasks, noteEdited, noteTasks, resetEdited, takeEdited } from './snapshot'
@@ -350,6 +351,20 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 export const typeOfAgent = (list: any[], id: string, ev?: any): string => {
   const a = (Array.isArray(list) ? list : []).find(x => x?.id === id || x?.agentId === id)
   return str(a?.type) || str(a?.subagentType) || str(a?.agentType) || str(a?.agent_type) || str(ev?.agentType) || str(ev?.agent_type) || UNRESOLVED
+}
+// a runner's own effort for its ledger rows: the Agent call's (answers.ts), else its agent type's frontmatter; read once per runner
+const frontEfforts = new Map<string, string>()
+async function runnerEffort($: any, host: any, agentId: string, type?: string): Promise<string> {
+  const own = runnerEffortOf(agentId)
+  if (own) return own
+  const t0 = String(type ?? '')
+  const t = /^(worker|reader)-/.test(t0) ? `lean-agent:${t0}` : t0 // (both spellings of an agent type)
+  if (!t || t === UNRESOLVED) return ''
+  if (!frontEfforts.has(t)) {
+    if (frontEfforts.size > 50) frontEfforts.clear()
+    frontEfforts.set(t, await agentEffort(host, String($.plugin.root ?? ''), '', t).catch(() => ''))
+  }
+  return frontEfforts.get(t) ?? ''
 }
 const shown = new Set<string>()
 async function agentType($: any, id?: string, ev?: any): Promise<string | undefined> {
@@ -1444,7 +1459,8 @@ export const register: Register = on => {
     if (!e.agentId && role.kind === 'desk') noteUsage(r?.usage) // the desk's context size, for its compaction (deskcompact.ts)
     try {
       const fresh = role.kind === 'thread' && !e.agentId && !!lastSid && (await noteBase(host, role.id, lastSid, r?.usage, (await threadToolsArgv(host))[1] ?? '')) // the first request of the session: its real base, and its cost is the session's start (a restart's price)
-      await record(host, { role: role.kind, tN: role.kind === 'thread' ? role.id : undefined, agentId: e.agentId, agent: type, ...(role.kind === 'thread' ? { effort: started.effort, tmodel: started.model } : {}), ...(fresh ? { fresh: true as const } : {}) }, r?.usage?.model ?? e.model, r?.usage)
+      const reffort = e.agentId ? await runnerEffort($, host, e.agentId, type) : '' // 1.0.50: a runner's own effort (its call's, else its type's), never the thread's
+      await record(host, { role: role.kind, tN: role.kind === 'thread' ? role.id : undefined, agentId: e.agentId, agent: type, ...(reffort ? { reffort } : {}), ...(role.kind === 'thread' ? { effort: started.effort, tmodel: started.model } : {}), ...(fresh ? { fresh: true as const } : {}) }, r?.usage?.model ?? e.model, r?.usage)
     } catch {
       /* a ledger write that fails never stops the turn */
     }
@@ -1939,7 +1955,7 @@ export const register: Register = on => {
     // (a background launch returns at once; a foreground call is released at return)
     const g = role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') ? parseGrants(e.prompt) : null
     const gcall = g && hasGrants(g) ? String(e.toolUseId ?? `g${++grantSeq}`) : ''
-    if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && typeof e.subagent_type === 'string') noteAgentCall(`${threadsDir(await homeDir(host))}/${role.id}`, e.subagent_type, jobOf(e.prompt)) // pairs with the SubagentStart that follows (answers.ts)
+    if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && typeof e.subagent_type === 'string') noteAgentCall(`${threadsDir(await homeDir(host))}/${role.id}`, e.subagent_type, jobOf(e.prompt), typeof e.effort === 'string' ? e.effort.trim().toLowerCase() : undefined) // pairs with the SubagentStart that follows (answers.ts)
     const gopts = { sid: lastSid || undefined, ttlMin: (await loadOrch(host).catch(() => undefined))?.grantTtlMin }
     if (gcall) {
       try {

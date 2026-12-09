@@ -38,7 +38,21 @@ const n = (min: number, extra: Partial<Entry> = {}): Partial<Entry> => ({ min, .
 const mk = (key: string, type: KeyType, dflt: unknown, group: Group, applies: Applies, src: string | string[], description: string, x: Partial<Entry> = {}): Entry => ({ key, type, default: dflt, group, applies, src, description, ...x })
 const S = { sensitive: true } as const
 
+// 1.0.50: the model and effort preference for workers and readers (runnerpref.ts), enforced on the Agent call; unset = the desk and thread choose, as before. Opus is never a value.
+const RUNNER_MODELS = ['haiku', 'sonnet'] as const
+const RUNNER_KEYS: Entry[] = (['workers', 'readers'] as const).flatMap(kind => {
+  return [
+    mk(`${kind}.model`, 'enum', null, 'workers', 'now', 'runnerpref.ts', `Strongest model ${kind} may run on: a call above it is refused (a brief line "why-sonnet: <reason>" lets one through, recorded). Never opus. Unset: the desk and thread choose.`, { values: RUNNER_MODELS }),
+    mk(`${kind}.effort`, 'enum', null, 'workers', 'now', 'runnerpref.ts', `Highest effort ${kind} may run at: a call above it is refused (a brief line "why-effort: <reason>" lets one through, recorded). Unset: the agent's own effort.`, { values: EFFORTS }),
+    ...(['lookup', 'run', 'edit', 'check'] as const).flatMap(job => [
+      mk(`${kind}.modelByJob.${job}`, 'enum', null, 'workers', 'now', 'runnerpref.ts', `Like ${kind}.model, for briefs whose first line is "job: ${job}" (wins over ${kind}.model).`, { values: RUNNER_MODELS }),
+      mk(`${kind}.effortByJob.${job}`, 'enum', null, 'workers', 'now', 'runnerpref.ts', `Like ${kind}.effort, for briefs whose first line is "job: ${job}" (wins over ${kind}.effort).`, { values: EFFORTS }),
+    ]),
+  ]
+})
+
 export const REGISTRY: readonly Entry[] = [
+  ...RUNNER_KEYS,
   // ---- desk ----
   mk('desk.model', 'enum', 'sonnet', 'desk', 'desk-restart', 'models.ts', 'Which model the desk session runs on.', { values: MODELS }),
   mk('desk.effort', 'enum', 'medium', 'desk', 'desk-restart', 'models.ts', 'How much effort the desk session puts in (medium since 1.0.47; it was high).', { values: EFFORTS }),

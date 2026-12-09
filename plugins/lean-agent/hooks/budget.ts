@@ -28,12 +28,12 @@ export type Config = { attribution?: boolean; learn?: { maxExplorers?: number };
 // effort / tmodel: a thread's row carries the effort and the model the thread was started with (thread.json); `model` is what answered
 // fresh: the first main-loop request of a thread session (what a restart costs before any work; stats.ts threadSpendParts)
 // usd: the estimate at list prices (stats.showUsd); tN is set ONLY for a thread's own session and its subagents (register.tsx), never for the desk or a plain session
-export type Row = { ts: number; role: string; tN?: string; agentId?: string; agent?: string; effort?: string; tmodel?: string; fresh?: true; model: string; in: number; out: number; cache_read: number; cache_write: number; usd: number }
+export type Row = { ts: number; role: string; tN?: string; agentId?: string; agent?: string; reffort?: string /* 1.0.50: a runner's own effort (its call's, else its agent type's) */; effort?: string; tmodel?: string; fresh?: true; model: string; in: number; out: number; cache_read: number; cache_write: number; usd: number }
 
 export const ledgerFile = (home: string) => `${leanDir(home)}/${LEDGER}`
 export { readConfig } from './budgetcfg'
 
-export async function record(h: Host, ctx: { role: string; tN?: string; agentId?: string; agent?: string; effort?: string; tmodel?: string; fresh?: true }, model: string, u: Usage | null | undefined): Promise<Row | null> {
+export async function record(h: Host, ctx: { role: string; tN?: string; agentId?: string; agent?: string; reffort?: string; effort?: string; tmodel?: string; fresh?: true }, model: string, u: Usage | null | undefined): Promise<Row | null> {
   if (!u) return null
   const home = await homeDir(h)
   const row: Row = {

@@ -7,7 +7,8 @@ import { markerOf } from './reviewkind'
 import { reviewGitDenial } from './reviewguard'
 import { analyze, isGlobWord, plainPipeline, plainWords, privateText, readOnlyForge, type Verdict } from './shell'
 import { auditorPromptProblem, unauditedRun } from './scripts'
-import { addRequest, agentModel, claudeModelIn, familyOf, isExpensiveModel, modelAllowed, needsApprovalText } from './expensive'
+import { judge, loadPref, logEscalation, runnerKind } from './runnerpref'
+import { addRequest, agentEffort, agentModel, claudeModelIn, familyOf, isExpensiveModel, modelAllowed, needsApprovalText } from './expensive'
 import { DESK_ROUTE, isSmall, loadOrch, orchDecide, tried } from './orchestrate'
 import { forgeHint, forgeRefusal, forgeCommandWrite } from './forgewrite'
 import { scriptForgeWrite } from './scriptfile'
@@ -1283,6 +1284,24 @@ async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
   return agentWindowDenial($, model, urgent)
 }
 
+// 1.0.50: the user's preference for the model and effort of workers and readers (runnerpref.ts, config workers.model / workers.effort / readers.* and the per-job keys): an Agent call
+// that would run above it is refused with the call that is allowed (this guard only refuses, like the window's: the Agent call's input is never rewritten). Judged after the window.
+async function runnerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
+  if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') || ctx.agentId) return null
+  const sub = typeof e.subagent_type === 'string' ? e.subagent_type.trim() : ''
+  const kind = /^lean-agent:/.test(sub) ? runnerKind(sub) : null // (a user's own agent type of the same name is theirs)
+  if (!kind) return null
+  const job = jobOf(e.prompt)
+  const pref = await loadPref($, kind, job)
+  if (!pref.model && !pref.effort) return null
+  const over = typeof e.model === 'string' ? e.model.trim() : ''
+  const model = over && over.toLowerCase() !== 'inherit' ? over : ((await agentModel($, ctx.root ?? '', ctx.cwd, sub).catch(() => null)) ?? '')
+  const eff = typeof e.effort === 'string' && e.effort.trim() ? e.effort.trim() : await agentEffort($, ctx.root ?? '', ctx.cwd, sub).catch(() => '')
+  const v = judge(pref, { type: sub, model, effort: eff, prompt: String(e.prompt ?? '') })
+  if (v.escalated) await logEscalation($, { thread: ctx.role.kind === 'thread' ? ctx.role.id : undefined, type: sub.replace(/^lean-agent:/, ''), job, what: v.escalated })
+  return v.deny ?? null
+}
+
 // ---- the subagent cap ----------------------------------------------------------------------------------------
 // config.json `agents.cap` (a whole number; absent or 0 = lean-agent sets none, and a cap in the user's own CLAUDE.md is the model's to
 // count): the most subagents a thread's own loop may start in one session (the session id of thread.json; a restart starts again at 0).
@@ -1343,6 +1362,8 @@ async function decideRaw($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (dear) return dear
   const hot = await windowDenial($, ctx, e) // the 5-hour plan window (throttle.ts): haiku only above window.throttleAbove, nothing new above blockAbove or the user's cap
   if (hot) return hot
+  const pref = await runnerDenial($, ctx, e) // the user's model / effort preference for workers and readers (runnerpref.ts)
+  if (pref) return pref
   // grants are owned by a thread's own loop: an Agent call with allow-mcp lines from anyone else would start a
   // subagent that can do nothing, so it is refused up front with the reason
   const sub = typeof e.subagent_type === 'string' ? e.subagent_type : ''
