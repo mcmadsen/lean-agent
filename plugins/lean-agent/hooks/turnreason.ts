@@ -43,6 +43,12 @@ export function reasonLine(f: Pick<TurnFacts, 'reason' | 'steps' | 'calls' | 'de
   return parts.join(', ')
 }
 
+// A safeguard flag (1.0.50; field: a security-verification thread stopped and the user was not told): the engine's turn.complete says reason 'refusal' (TurnStopReason) with the
+// refusal's category / explanation. classic.StopFailure has no word for it. The line then carries the note below, so every place that shows `line` (list, alerts) says it plainly.
+export const isFlagged = (f: Pick<TurnFacts, 'reason' | 'refusal'>): boolean => f.reason === 'refusal' || !!f.refusal
+export const FLAG_NOTE = "stopped by a safeguard flag. Tell the user plainly. Do not reword or resend the task to get past it: ask a person to look at it, or file the provider's false-positive report"
+export const lineOf = (f: Parameters<typeof reasonLine>[0], auth?: 'yes' | 'maybe'): string => `${reasonLine(f, auth)}${isFlagged(f) ? `; ${FLAG_NOTE}` : ''}`
+
 // the login verdict of one turn end: the engine's own word / text wins; else the facts (no model call, within seconds, the SECOND time in a row)
 export function authOf(f: TurnFacts, run: number): 'yes' | 'maybe' | undefined {
   if (f.usage || f.steps > 0) return undefined
@@ -63,7 +69,7 @@ export async function recordTurn(h: Host, id: string, o: { sid: string; facts: T
     const f = o.facts
     const run = f.calls > 0 ? 0 : prev && prev.sid === o.sid ? prev.run + 1 : 1
     const auth = authOf(f, run)
-    const rec: TurnRec = { ...f, at: now, sid: o.sid, run, ...(auth ? { auth } : {}), line: reasonLine(f, auth) }
+    const rec: TurnRec = { ...f, at: now, sid: o.sid, run, ...(auth ? { auth } : {}), line: lineOf(f, auth) }
     await writeJson(h, turnFile(home, id), rec)
     return rec
   } catch {
@@ -80,7 +86,7 @@ export async function addTurnError(h: Host, id: string, o: { sid: string; error:
     const f = { ...rec, error: cut(o.error, 160) }
     const auth = authOf(f, rec.run)
     const { auth: _old, ...rest } = f
-    await writeJson(h, turnFile(home, id), { ...rest, ...(auth ? { auth } : {}), line: reasonLine(f, auth) })
+    await writeJson(h, turnFile(home, id), { ...rest, ...(auth ? { auth } : {}), line: lineOf(f, auth) })
   } catch {
     /* an observation */
   }

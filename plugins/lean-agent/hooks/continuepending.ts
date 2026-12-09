@@ -30,7 +30,7 @@ import { waitingOn } from './waitevent'
 import { announcesRestart, requestCheckpoint } from './checkpoint'
 import { markerOf } from './reviewkind'
 import { HINT_KEY, MAX_NUDGES_PER_HOUR, NUDGE_TEXT, clearEnded, endNudgeOn, hasUnverifiedClaim, markEndAlerted, noteEnded, requireReportOn } from './endnudge'
-import { readTurn } from './turnreason'
+import { isFlagged, readTurn } from './turnreason'
 import { oneStepBrief } from './firstrequest'
 import { readSnapshot, tasksOf } from './snapshot'
 import type { SnapTask } from './snapshot'
@@ -154,6 +154,7 @@ export async function noteTurnEnd(h: Host, id: string, o: TurnEndIn): Promise<Ki
     // the turn ended because the login does not work (turnreason.ts auth): a nudge cannot help, the desk gets ONE alert for all such threads (authwatch.ts) and restarts them once the login works
     const tr = await readTurn(h, home, id)
     if (tr && tr.sid === o.sid && tr.auth) return await drop(h, home, id)
+    if (tr && tr.sid === o.sid && isFlagged(tr)) return await drop(h, home, id) // a safeguard flag stopped it: a nudge is a reword to get past it; the alert says so to the user (turnreason.ts)
     const st = turnState(await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`), id, o.since)
     if (st !== 'work') return await drop(h, home, id) // done, blocked, a question, a request the user must answer
     // a thread that waits for an external event by RECORD (the desk's push result, an action result, an answer, a CI run: waitevent.ts) is never continued, whatever it said

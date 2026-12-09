@@ -74,6 +74,7 @@ import { parseWeekly, windowShort } from './weeklycap'
 import { newWorkGate, priorityOf, threadPriority, throttleLine } from './throttle'
 import { budgetFile, budgetLevel, budgetOf, budgetText, limitReply, parseBudget, parseTokens, threadTotals } from './budgetthread'
 import { briefLintLine, isForgeWrite } from './forgewrite'
+import { secBriefHint } from './secbrief'
 import { prepareRules, ruleAction, ruleCount, storeRules } from './threadrules'
 import { afterRefs, applyRefs, isNone, newLine, parsePr, prepareRefs, refsShort, setRefAction } from './workitems'
 import { afterPrOpened } from './workitemflow'
@@ -1141,6 +1142,7 @@ export async function leanThread(h: Host, root: string, i: Input): Promise<Out> 
     // prompt (handover.ts). The reply says which happened.
     // size lint (briefsize.ts, script, no refusal): the sources a brief names weigh more than half of the thread's free context (its limit minus its
     // fixed base), or it names many: the reply and the brief say to split it into a READING and a WRITING thread. Before the text is carried.
+    const secHint = (i.action === 'new' || i.action === 'start' || i.action === 'send') && typeof i.text === 'string' ? secBriefHint(i.text) : null // of the brief as written, before any line is added to it
     let sizeLint = ''
     if ((i.action === 'new' || i.action === 'start' || i.action === 'send') && typeof i.text === 'string' && i.text.trim()) {
       try {
@@ -1208,7 +1210,8 @@ export async function leanThread(h: Host, root: string, i: Input): Promise<Out> 
     }
     const short = out.ok && SHORT_REPLY.has(i.action) ? { ...out, text: threeLines(out.text) } : out // a failure keeps every line it has
     const full = lint && short.ok ? { ...short, text: `${short.text}\n${lint}` } : short // the warnings are appended after the cut: never trimmed away
-    return sizeLint && full.ok ? { ...full, text: `${full.text}\n${sizeLint}` } : full
+    const sized = sizeLint && full.ok ? { ...full, text: `${full.text}\n${sizeLint}` } : full
+    return secHint && sized.ok ? { ...sized, text: `${sized.text}\n${secHint}` } : sized // (secbrief.ts: advice for the desk, appended after the cut, the brief is not changed)
   } catch (e) {
     return err(`${i.action} failed: ${(e as Error)?.message ?? e}`)
   }
