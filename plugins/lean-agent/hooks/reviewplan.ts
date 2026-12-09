@@ -14,11 +14,14 @@ const key = (thread: string) => `review.plan.${thread}`
 // the part of a plan the user's yes is about: where, how many areas and passes, and the size class of the cost (a change of a few percent is the same plan)
 export const fingerprint = (p: Pick<Plan, 'mb' | 'head' | 'areas' | 'passes' | 'tokens'>): string => `${p.mb}|${p.head}|${p.areas}|${p.passes}|${Math.ceil(p.tokens / 1_000_000)}M`
 
+// a limit's own text without its "ask the user ..." instructions: the plan carries the one instruction
+const core = (l: string): string => l.replace(/^prepare: /, '').replace(/\s*(Ask the user|Do NOT confirm|Never confirm|Nothing was computed|Only if the user|Go on only)[^]*$/, '').trim()
+
 export function planText(p: Plan, changed: boolean): string {
   const r = restartsFor(p.passes)
   const sum = `range ${p.mb.slice(0, 8)}..${p.head.slice(0, 8)} (${p.files} files / ${p.lines} lines${p.commits ? `, ${p.commits} commits` : ''}), ${p.areas} area${p.areas === 1 ? '' : 's'}, ${p.passes} reviewer pass${p.passes === 1 ? '' : 'es'}, ~${fmtTokens(p.tokens)} usage tokens, ${r} restart${r === 1 ? '' : 's'} of this thread (it runs ${REVIEW_PER_SESSION} reviewer passes per session outside the subagent cap)`
-  const q = `Review plan for ${p.project}: ${sum}. Limits: ${p.limits.map(l => l.replace(/^prepare: /, '').replace(/\.? ?(Ask the user|Nothing was computed|Never confirm|Do NOT confirm)[^]*$/, '')).join(' | ')}. Start it?`
-  return `prepare: NOT started: ONE PLAN, ONE QUESTION${changed ? ' (the plan changed since the user said yes: this one needs a new answer)' : ''}.\nPLAN: ${sum}.\nWhy it stops (every limit, all lifted by the same yes):\n${p.limits.map(l => `- ${l.replace(/^prepare: /, '')}`).join('\n')}\nAsk the user NOW, once: lean_ask ${JSON.stringify(q.slice(0, 900))} with options ["yes, start","no, skip"]. After the yes run prepare again with confirm: true and the SAME ref, base and level: that one yes covers the cost, the range check, the forge file count, a held review and the ${r} restart${r === 1 ? '' : 's'}; do not ask again and do not restart for any of them (a changed base or head, area count or cost class prints a NEW plan). After a no, skip the review. Never confirm on your own.`
+  const q = `Review plan for ${p.project}: ${sum}. Limits: ${p.limits.map(core).join(' | ')}. Start it?`
+  return `prepare: NOT started: ONE PLAN, ONE QUESTION${changed ? ' (the plan changed since the user said yes: this one needs a new answer)' : ''}.\nPLAN: ${sum}.\nWhy it stops (every limit, all lifted by the same yes):\n${p.limits.map(l => `- ${core(l)}`).join('\n')}\nAsk the user NOW, once: lean_ask ${JSON.stringify(q.slice(0, 900))} with options ["yes, start","no, skip"]. After the yes run prepare again with confirm: true and the SAME ref, base and level: that one yes covers the cost, the range check, the forge file count, a held review and the ${r} restart${r === 1 ? '' : 's'}; do not ask again and do not restart for any of them (a changed base or head, area count or cost class prints a NEW plan). After a no, skip the review. Never confirm on your own.`
 }
 
 // null = go on (nothing to ask, or the user's yes is for exactly this plan); a string = prepare's reply. `confirm`: the call said confirm: true.

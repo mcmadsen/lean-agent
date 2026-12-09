@@ -117,7 +117,7 @@ test('chain: a whole-range green at A and a green delta A..B open the gate for B
   expect((r as { covers: string }).covers).toBe(`whole range ${MB!.slice(0, 8)}..${A!.slice(0, 8)}, delta ${A!.slice(0, 8)}..${B!.slice(0, 8)}`)
   const two = await gate([{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }, { sha: C!, mb: MB, from: B }], {}, C)
   expect((two as { covers: string }).covers).toContain(`delta ${B!.slice(0, 8)}..${C!.slice(0, 8)}`)
-  expect(await gate([{ sha: A!, mb: MB }])).toMatchObject({ ok: true }) // a plain whole-range record: as before (no covers)
+  expect(await gate([{ sha: A!, mb: MB }], {}, A)).toMatchObject({ ok: true }) // a plain whole-range record: as before (no covers)
 })
 
 test('chain: a gap is refused (the delta starts at a sha with no green record), a delta alone is refused, an unreviewed commit has no record', async () => {
