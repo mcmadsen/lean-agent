@@ -102,6 +102,7 @@ async function newer(h: Host, home: string, thread: string, now: number): Promis
 export type HoldDeps = { run: (id: string) => Promise<HoldResult | null>; tell: (thread: string, text: string) => Promise<void>; sent?: (id: string) => Promise<boolean> }
 export type HoldNotice = { id: string; text: string }
 let ticking = false
+const unreadSaid = new Set<string>() // holds whose "cannot be checked" notice was already given (once per hold, not every 5 s tick)
 export async function holdsTick(h: Host, deps: HoldDeps): Promise<HoldNotice[]> {
   if (ticking) return []
   ticking = true
@@ -110,7 +111,17 @@ export async function holdsTick(h: Host, deps: HoldDeps): Promise<HoldNotice[]> 
     const now = await h.clock.now()
     const out: HoldNotice[] = []
     for (const x of await holds(h)) {
-      if (deps.sent && (await deps.sent(x.id).catch(() => false))) { await dropHold(h, x.id); continue }
+      // `sent` failing (an unreadable store) is NOT "sent": the hold stays and is tried again at the next tick; the user hears of it once. Only a stored used mark drops the hold.
+      const wasSent = deps.sent ? await deps.sent(x.id).then(v => v, () => null) : false
+      if (wasSent === null) {
+        if (!unreadSaid.has(x.id)) {
+          unreadSaid.add(x.id)
+          out.push({ id: x.thread, text: `${x.thread}: the held send ${x.id} cannot be checked (the used marks cannot be read); it stays held and is tried again` })
+        }
+        continue
+      }
+      unreadSaid.delete(x.id)
+      if (wasSent) { await dropHold(h, x.id); continue }
       if (now < x.until) continue
       const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${x.thread}/thread.json`, null)
       if (!t || t.state !== 'open') {

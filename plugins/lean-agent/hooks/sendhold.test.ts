@@ -1,7 +1,7 @@
 // A covered request must not send unseen or against a newer instruction (sendhold.ts): synthetic ids, names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
-import { addActionRequest, listActions, resetActions, runStanding } from './deskactions'
+import { addActionRequest, listActions, resetActions, runStanding, usedOf, usedStrict } from './deskactions'
 import { allowWrites, runGranted } from './deskwrites'
 import { recordHumanPrompt } from './humanprompts'
 import { cancelHeld, holdLines, holdSeconds, holdsTick, holdsView, sendHeldNow } from './sendhold'
@@ -229,6 +229,48 @@ test('during the window: a newer prompt stops the send and asks; a thread that w
   const n2 = await tick(p)
   expect(p.writers()).toHaveLength(0)
   expect(n2[0]!.text).toContain('was not sent (the thread is parked)')
+})
+
+// 1.0.50: an unreadable used-mark store is not "sent": the hold stays, is retried and reported once; a stored mark still means sent
+test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once readable: a mark drops it silently, no mark sends it', { timeoutMs: 20_000 }, async () => {
+  const s = await setup()
+  const id = await ask(s, REPLY)
+  expect((await s.run(id))?.sent).toBe(true) // held
+  s.h.clock.t += 31_000
+  let broken = true
+  const sent = async (x: string) => {
+    if (broken) throw new Error('store unreadable')
+    return typeof (await s.h.host.store.get(`action.used.${x}`)) === 'number'
+  }
+  const ran: string[] = []
+  const run = async (x: string) => (ran.push(x), s.run(x))
+  const n1 = await holdsTick(s.h.host, { run, tell: s.tell, sent })
+  expect(n1).toHaveLength(1)
+  expect(n1[0]!.text).toContain('cannot be checked')
+  expect(await holdsView(s.h.host)).toHaveLength(1) // still held
+  expect(ran).toEqual([])
+  expect(await holdsTick(s.h.host, { run, tell: s.tell, sent })).toEqual([]) // said once
+  expect(await holdsView(s.h.host)).toHaveLength(1)
+  // readable again, no used mark: the window has ended, so it is sent as usual
+  broken = false
+  const n3 = await holdsTick(s.h.host, { run, tell: s.tell, sent })
+  expect(ran).toEqual([id])
+  expect(n3.some(n => n.text.includes('cannot be checked'))).toBe(false)
+  // a stored used mark while the store works: dropped silently
+  const m = await setup()
+  const id2 = await ask(m, REPLY)
+  await m.run(id2)
+  await m.h.host.store.set(`action.used.${id2}`, m.h.clock.t)
+  m.h.clock.t += 31_000
+  expect(await holdsTick(m.h.host, { run: m.run, tell: m.tell, sent })).toEqual([])
+  expect(await holdsView(m.h.host)).toEqual([])
+})
+
+test('usedStrict throws on an unreadable store where usedOf says used (the old safe answer for the executors)', async () => {
+  const s = await setup()
+  const bad = { ...s.h.host, store: { get: async () => { throw new Error('nope') }, set: async () => undefined } } as any
+  await expect(usedStrict(bad, 'a1')).rejects.toThrow()
+  expect(await usedOf(bad, 'a1')).toBe(true)
 })
 
 // 1.0.50: the user's Approve (approve-action) sent the request while its hold waited; the thread then closed: the timer must not say "not sent", nor tell the thread so

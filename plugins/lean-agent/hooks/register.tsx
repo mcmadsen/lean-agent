@@ -9,7 +9,7 @@ import { atomicWrite, deskDir, homeDir } from './state'
 import type { Host } from './state'
 import { BUSY_MAX_MS, DEFERRED_THREAD_TOOLS, THREAD_TOOLS, markConsumed, markDelivered, wakeUpTo, recordDeskSid, relayReports, sweep, takeBatch, takeReports, threadTool, unreadReports } from './delivery'
 import { decide, workerBrief, workerJob } from './guard'
-import { bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, usedOf, withdrawByWords } from './deskactions'
+import { bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, usedStrict, withdrawByWords } from './deskactions'
 import { noteRun, runPrGuide } from './prchecks'
 import { readyCheck } from './prready'
 import { holdLines, holdsTick } from './sendhold'
@@ -777,7 +777,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       // a covered reply held for actions.holdSeconds (sendhold.ts): sent when its window ends or the user pressed Send now; a thread that is no longer open sends nothing
       every($, 5_000, 'desk', 'held replies', async host2 => {
         setOutcomeTeller((thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)) // (1.0.41) a released hold sends under a grant: the thread is told the outcome
-        const notes = await holdsTick(host2, { run: async id => (await runStanding(host2, id)) ?? (await runGranted(host2, id)) ?? (await runOwnPr(host2, id)), sent: id => usedOf(host2, id), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
+        const notes = await holdsTick(host2, { run: async id => (await runStanding(host2, id)) ?? (await runGranted(host2, id)) ?? (await runOwnPr(host2, id)), sent: id => usedStrict(host2, id), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
         for (const n of notes) {
           $.ui.notify(n.text, { key: `lean-hold-${n.id}` })
           pending.push(`[lean-agent] ${n.text}`)
