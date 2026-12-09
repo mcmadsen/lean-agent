@@ -1,6 +1,7 @@
 import { deskDir, homeDir, readJson, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { liveNames, viewNames } from './threadidx'
+import { roleByWorktree } from './threadwt'
 
 export type Role = { kind: 'desk' } | { kind: 'thread'; id: string } | { kind: 'plain' }
 
@@ -58,6 +59,8 @@ export async function resolveRole($: Host, o: { cwd: string; root?: string; sid?
   if (byDir.kind === 'desk') return byDir
   if (byDir.kind === 'thread') return bySid && bySid.kind === 'thread' && bySid.id !== byDir.id ? bySid : byDir
   if (bySid) return bySid
+  const byWt = await roleByWorktree($, o.cwd).catch(() => null) // 1.0.50 threads.cwd worktree: the cwd is the thread's own registered worktree (threadwt.ts)
+  if (byWt) return byWt
   let r: Role = byDir
   if (o.useRoot !== false && o.root && o.root !== o.cwd) r = await detectRole($, o.root)
   return r

@@ -12,6 +12,7 @@ roles: thread
 Layout: `~/.lean-agent/worktrees/<project>/<branch-dir>` (slashes in the branch become `-`). Registry:
 `~/.lean-agent/worktrees.json`, an object keyed `<project>/<branch>` with `{path, repo, branch, thread?, shared?}`.
 
+- **already in one** (config `threads.cwd: worktree`: your first prompt and guide say your working folder IS your worktree): never `new` for the task's own branch; the mod made, registered and trusted it. Use `dependencies` below if it lacks `node_modules`.
 - **new**: path of the project's main checkout from `projects.json`; branch name per the `branch` skill.
   `git -C <repo> worktree add <path> -b <branch> <base>` (existing branch: omit `-b`), `<path>` absolute under `~/.lean-agent/worktrees`.
   **Never the EnterWorktree tool**: for a path outside `.claude/worktrees/` it asks a permission prompt that a background thread

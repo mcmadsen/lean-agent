@@ -70,6 +70,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `worktrees.pruneUnregistered` | threads | boolean | false | now | The prune cleanup also looks at linked worktrees of the repository that worktrees.json does not know (default: only registered ones). |
 | `worktrees.warnGB` | threads | number >= 0 | 20 | now | Size in GB of ~/.lean-agent/worktrees above which the doctor and the Health card show one info line (0 = never). |
 | `threads.firstTurnSeconds` | threads | number >= 10 | 90 | now | Seconds a restarted thread has to make its first model request or tool call before the mod kicks it once and then tells the desk. |
+| `threads.cwd` | threads | folder / worktree | folder | next session | Where a new thread starts: folder (its thread folder) or worktree (inside its own git worktree, so Claude Desktop shows its files; the repo's CLAUDE.md, skills, hooks, MCP and settings stay unloaded). |
 | `threads.skills` | threads | lean / all | lean | next session | Skills a thread lists: lean (lean-agent's only) or all. |
 | `threads.liteSetup` | threads | boolean | true | next session | A thread started as haiku / low with a one-step brief gets a lite first request: no review, PR, work item or memory guide lines, rarely used tools behind ToolSearch. |
 | `threads.connectors` | threads | auto / on / off | auto | next session | claude.ai connectors in threads. auto: only a thread that asks for one (profile mcp, needs, allow-mcp) has them; on: every thread; off: none. Their tool lists cost tokens on every request. |
