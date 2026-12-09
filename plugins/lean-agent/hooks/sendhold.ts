@@ -112,7 +112,7 @@ export async function holdsTick(h: Host, deps: HoldDeps): Promise<HoldNotice[]> 
     for (const x of await holds(h)) {
       if (deps.sent && (await deps.sent(x.id).catch(() => false))) { await dropHold(h, x.id); continue }
       if (now < x.until) continue
-      const t =await readJson<Thread | null>(h, `${threadsDir(home)}/${x.thread}/thread.json`, null)
+      const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${x.thread}/thread.json`, null)
       if (!t || t.state !== 'open') {
         await dropHold(h, x.id)
         out.push({ id: x.thread, text: `${x.thread}: the held send ${x.id} was not sent (the thread is ${t?.state ?? 'gone'})` })

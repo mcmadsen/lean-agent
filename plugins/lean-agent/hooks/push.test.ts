@@ -733,7 +733,14 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
 
 test('a SHARED worktree at the approved sha is pushed from (only the sha counts); the registry is not changed, the other gates still apply', async () => {
   const shared = { registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2', shared: true } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'open' }, live: ['/w/feat'] } as Opts
-  const s = await setup(shared)
+  // another thread's branch name is not what the user saw: an approval without the remote branch is refused (and kept)
+  const u = await setup(shared)
+  const ru = await u.push()
+  expect(ru.ok).toBe(false)
+  expect(ru.text).toContain('is a shared worktree of another thread')
+  expect(u.pushes()).toEqual([])
+  const s = await setup({ ...shared, approve: false })
+  await approveFor(s, { branch: 'feat' })
   const before = String(s.h.files.get('/h/.lean-agent/worktrees.json'))
   const r = await s.push()
   expect(r.ok, r.text).toBe(true)

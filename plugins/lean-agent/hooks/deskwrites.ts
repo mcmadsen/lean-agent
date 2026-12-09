@@ -269,9 +269,10 @@ export function namesTarget(text: string, target: Target, remoteScope: string | 
 // the same sentence a written thing; a negation before it ("don't post a comment") never counts
 const CONTEXT_WORK = /(?<![\w-])(post|add|put|write|leave|update|set|change|edit)\b[^.!?\n]{0,80}?(?<![\w-])(comments?|findings?|replies|reply|description|title|summary)(?![\w-])/i
 const CONTEXT_NEG = /(?<![\w-])(don'?t|do\s+not|dont|never|not|no|without|stop|cannot|can'?t)(?![\w-])/i
-export const contextWork = (s: string): boolean => CONTEXT_WORK.test(s) && !CONTEXT_NEG.test(s.slice(0, (CONTEXT_WORK.exec(s)?.index ?? 0) + 1))
-// does the text point at ANOTHER PR / work item (another number after pr / work item, or any URL)? Then it is not "here"
-const namesOther = (s: string, tg: Target): boolean => /https?:\/\//i.test(s) || [...s.matchAll(/(?:\bpr|\bpull\s*request|!|work\s*item|\bwi|\bticket)\s*#?\s*(\d+)/gi)].some(m => Number(m[1]) !== tg.n)
+// (a question never counts, and a negation anywhere in the text refuses it)
+export const contextWork = (s: string): boolean => CONTEXT_WORK.test(s) && !CONTEXT_NEG.test(s) && !/\?\s*$/.test(s.trim())
+// does the text point at ANOTHER PR / work item (any number after pr / work item / #, a URL or host path, "the other PR")? Then it is not "here"
+const namesOther = (s: string, tg: Target): boolean => /https?:\/\/|\bwww\.|\w\.\w+\/\w|\bother\s+(pr|pull|work|ticket)/i.test(s) || [...s.matchAll(/(?:\bpr|\bpull\s*request|!|work\s*item|\bwi|\bticket|#)\s*#?\s*(\d+)/gi)].some(m => Number(m[1]) !== tg.n) || /\b(work\s*item|\bwi|\bticket)\s*#?\s*\d+/i.test(s)
 
 // ---- the grant: allow-writes --------------------------------------------------------------------------------------------------------------------
 async function capOf(h: Host): Promise<number> {
@@ -319,7 +320,10 @@ export async function allowWrites(h: Host, thread: string, target: unknown, kind
   const now0 = await h.clock.now()
   // 1.0.50: a thread's own PR needs no name in the words when the user points at it from the session (the thread was started for it, or its own push opened it): the
   // newest typed prompt of the last 30 min, a plain request for the work ("post the finding as a comment here"), naming no other PR, work item or URL
-  const hit = [...prompts].reverse().find(p => (tg.create ? createIn(p.text) : (namesTarget(p.text, tg, remoteScope, scopes) && ask(p.text)) || (isOwn && now0 - p.ts <= 30 * 60_000 && contextWork(p.text) && !namesOther(p.text, tg))))
+  // (ONLY the newest prompt counts here: a later "don't post comments" must not leave an older request standing)
+  const last = prompts[prompts.length - 1]
+  const viaSession = isOwn && last && now0 - last.ts <= 30 * 60_000 && contextWork(last.text) && !namesOther(last.text, tg) && (!want.includes('update') || /description|title/i.test(last.text)) ? last : undefined
+  const hit = [...prompts].reverse().find(p => (tg.create ? createIn(p.text) : namesTarget(p.text, tg, remoteScope, scopes) && ask(p.text))) ?? viaSession
   if (!hit) {
     const named = tg.create ? prompts.filter(p => createIn(p.text)).length : prompts.filter(p => namesTarget(p.text, tg, remoteScope, scopes)).length
     const r = await refusalText(h, thread, tg, label, prompts, kinds !== undefined ? want : offerKindsFor(tg), named)

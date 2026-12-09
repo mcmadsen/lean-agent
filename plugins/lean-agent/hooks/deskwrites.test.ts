@@ -314,6 +314,22 @@ test('a request from the session ("post the finding as a comment here") grants t
   own(neg)
   await neg.say("don't post a comment here")
   expect((await allowWrites(neg.host, 't5', { pr: 42 })).ok).toBe(false)
+  // only the NEWEST prompt counts: a later refusal or question leaves the older request without effect
+  const later = setup()
+  own(later)
+  await later.say('post the finding as a comment here')
+  await later.say("actually don't post any comments")
+  expect((await allowWrites(later.host, 't5', { pr: 42 })).ok).toBe(false)
+  const q = setup()
+  own(q)
+  await q.say('post the finding as a comment here')
+  await q.say('should I post a comment here?')
+  expect((await allowWrites(q.host, 't5', { pr: 42 })).ok).toBe(false)
+  // the update kind needs the words to ask for a description or title
+  const k = setup()
+  own(k)
+  await k.say('post the finding as a comment here')
+  expect((await allowWrites(k.host, 't5', { pr: 42 }, ['update'])).ok).toBe(false)
   // a typed prompt that names the PR with the wording of the field ("update the PR description ... PR 42") counts
   const w = setup()
   await w.say('update the description of PR 42 with the suggestion')

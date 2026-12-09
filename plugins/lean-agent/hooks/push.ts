@@ -270,6 +270,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // The same checks decide a takeover: a worktree registered to another thread is the pushing thread's when every owner is closed (or its
   // thread folder gone); an open, parked or closing owner is named in the refusal. Written by registerWorktree at the same point as the adopt.
   let takeover: { path: string; branch: string; from: string } | null = null
+  let sharedFrom = '' // 1.0.50: the push runs from another thread's SHARED worktree: the remote branch must then be the one the user saw (approval `name`)
   if (!wt) {
     let liveMine = 0
     for (const w of mine) if ((await worktreeState(h, w.path)) === 'live') liveMine++
@@ -290,6 +291,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
           // 1.0.50: a SHARED worktree is never taken over (the registry stays as it is), but the push needs only the committed sha: it runs from there when its HEAD is the approved sha
           const refusedS = await pick([{ path: tk.shared.path, branch: tk.shared.branch, thread: id }])
           if (refusedS) return refusedS
+          if (wt) sharedFrom = tk.shared.path
         } else if (tk.why && !seen) return err(`not pushed: ${tk.why}`)
       }
     }
@@ -343,6 +345,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (facts.branch && !nameOk(facts.branch)) return err(`not pushed: the approval names ${JSON.stringify(facts.branch.slice(0, 80))}, which is not a plain branch name`)
   if (facts.branch && named && facts.branch !== named) return err(`not pushed: the approval names the remote branch ${facts.branch}, the push says ${named}`)
   if (!facts.branch && named && named !== branch) return err(`not pushed: the approval does not name the remote branch ${named}: approve-push with name ${named} after the user saw it`)
+  if (sharedFrom && !facts.branch) return err(`not pushed: ${sharedFrom} is a shared worktree of another thread, so its branch name (${branch}) is not what the user saw: ask the user once naming the remote branch, approve-push with name <that branch>, then push again`)
   const rbranch = facts.branch || branch
   if (!facts.branch) {
     const own = (await readJson<{ pr?: OwnedPr } | null>(h, `${threadsDir(home)}/${id}/thread.json`, null).catch(() => null))?.pr
@@ -422,7 +425,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   const adoBase = pr?.base || deflt
   const compare = ado ? adoCreateLink(ado, rbranch, adoBase) : compareUrl(`${pushed.stderr}\n${pushed.stdout}`)
   const done = `pushed ${sha} to ${where}${prNotes.length ? ` (${prNotes.join('; ')})` : ''}${gateNote}`
-  const data = { pushed: true, sha, remote, branch: rbranch,...(compare ? { compare } : {}) }
+  const data = { pushed: true, sha, remote, branch: rbranch, ...(compare ? { compare } : {}) }
   if (!pr) {
     return await finish({ ok: true, text: `${done}${compare ? `; compare URL ${compare}` : ''}`, data }, 'push', { compare }, `the desk pushed ${sha} to ${where}; no PR${compare ? `, compare URL ${compare}` : ''}`)
   }
