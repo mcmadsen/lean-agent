@@ -677,6 +677,16 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "continuepending.test.ts",
         "name": "at most 2 continues in a row without a tool call"
+      },
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "a flagged stop: the turn record says it plainly; a normal stop does not"
+      },
+      {
+        "kind": "spec",
+        "file": "hotfix1033.test.ts",
+        "name": "a thread stopped by a safeguard flag is NOT nudged"
       }
     ]
   },
@@ -2693,6 +2703,36 @@ export const CAPABILITIES: Capability[] = [
     ]
   },
   {
+    "id": "security-brief-hint-and-flag-stop",
+    "title": "A security-verification brief without context or scope gets one advice line (never a block); a thread stopped by a safeguard flag is named so in its alert and not nudged",
+    "area": "desk",
+    "why": "Bare exploit-shaped briefs tripped the model's safeguards and stopped threads; the desk must write briefs with context and scope, and tell the user when a flag stopped a thread instead of rewording around it.",
+    "owner": [
+      "hooks/secbrief.ts",
+      "hooks/threads.ts",
+      "hooks/turnreason.ts",
+      "hooks/stall.ts"
+    ],
+    "severity": "should",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "hint: a security-shaped brief with no context or scope gets the one advice line"
+      },
+      {
+        "kind": "spec",
+        "file": "secbrief.test.ts",
+        "name": "no hint: a normal brief, a lone weak word, or a brief that gives context or scope"
+      },
+      {
+        "kind": "spec",
+        "file": "endnudge.test.ts",
+        "name": "a thread stopped by a safeguard flag: the idle alert carries the turn line"
+      }
+    ]
+  },
+  {
     "id": "waiting-report-not-forwarded",
     "title": "A thread's report that only says it still waits is held (one per 30 minutes goes through); a fact, question, state change, blocked, done or error always does",
     "area": "thread",
@@ -2904,4 +2944,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 82 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 83 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

@@ -14,7 +14,7 @@ import type { DeskRec } from './delivery'
 import { setNotice } from './notices'
 import { idleNoReport, lastActivity, readWaiting, stallConfig, stallFor, threadsConfig, truthOf } from './threadstate'
 import { haltedSince } from './continuepending'
-import { readTurn } from './turnreason'
+import { isFlagged, readTurn } from './turnreason'
 import { waitingOn } from './waitevent'
 import { alertText, endDue, endNudgeOn, markAlerted, wasNudged } from './endnudge'
 import { kTokens, readContext, threadLimitsFor } from './threadcontext'
@@ -93,7 +93,8 @@ async function tickOnce(h: Host, deps: StallDeps): Promise<StallNotice[]> {
       if (idles[id] !== idle.since) {
         idles[id] = idle.since
         const said = lastRec && lastRec.ts >= Math.max(Number(t.lastWake) || 0, Number(t.created) || 0) ? `; its last word was a progress report: "${String(lastRec.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)}"` : ''
-        out.push({ id, text: `${id} idle for ${mins(idle.ms)} min with no report: ${t.title ?? ''}${said}` })
+        const flag = authTr && authTr.sid === t.sid && isFlagged(authTr) ? `; why: ${authTr.line}` : '' // a safeguard flag stopped it (no nudge, so no "ended" alert): the note goes in this one
+        out.push({ id, text: `${id} idle for ${mins(idle.ms)} min with no report: ${t.title ?? ''}${said}${flag}` })
       }
     } else delete idles[id]
     if (!truth || truth.word !== 'stalled') {

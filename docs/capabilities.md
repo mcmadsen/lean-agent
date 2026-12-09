@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (15)
+#### desk (16)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -67,6 +67,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 11 specs |
 | `overview-command` | The user can list what the pane displays as plain tables in chat, built by script from the pane's own view | must | 8 specs |
 | `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 3 specs |
+| `security-brief-hint-and-flag-stop` | A security-verification brief without context or scope gets one advice line (never a block); a thread stopped by a safeguard flag is named so in its alert and not nudged | should | 3 specs |
 
 #### thread (15)
 
@@ -78,7 +79,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-handover` | The handover carries what the next session needs | must | 3 specs |
 | `thread-stuck-restart` | A stuck or over-limit thread is restarted with its handover | must | 3 specs |
 | `thread-message-states` | A message to a thread is queued, delivered or read, and says which | must | 2 specs · selftest message-state |
-| `thread-keep-going` | A thread that announces a next step is continued | should | 2 specs |
+| `thread-keep-going` | A thread that announces a next step is continued | should | 4 specs |
 | `thread-orchestrated-start` | A new thread starts with the right model, folder and brief | must | 3 specs |
 | `thread-no-direct-questions` | Threads and workers never ask the user directly | should | 2 specs |
 | `ci-wait` | lean_run ci waits for a running build inside the tool | must | 3 specs |

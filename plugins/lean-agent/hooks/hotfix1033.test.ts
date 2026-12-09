@@ -96,6 +96,21 @@ test('a thread whose turn ended on a login failure is NOT nudged: 10 turn ends i
   expect(json(h, `${T1}/ended-noreport.json`)).toEqual({}) // not "ended without a report": the login is the reason
 })
 
+test('1.0.50 a thread stopped by a safeguard flag is NOT nudged (a nudge is a reword to get past it); its turn line tells the user plainly', { timeoutMs: 20_000 }, async () => {
+  const h = loopWorld()
+  const sent: string[] = []
+  for (let k = 0; k < 4; k++) {
+    h.clock.t = T0 + k * 30_000
+    const rec = await recordTurn(h.host, 't1', { sid: S1, facts: { ...emptyFacts(), reason: 'refusal', refusal: 'cyber: classifier', steps: 1, usage: true, ms: 2500 }, now: h.clock.t })
+    expect(rec!.line).toContain('stopped by a safeguard flag')
+    expect(await noteTurnEnd(h.host, 't1', { sid: S1, since: h.clock.t - 2_000, lastText: null })).toBe('none')
+    h.clock.t += 25_000
+    await continueTick(h.host, { agents: async () => [row()], send: async (id: string, text: string) => (sent.push(`${id}|${text}`), { ok: true, text: 'sent' }) })
+  }
+  expect(sent).toEqual([])
+  expect(json(h, `${T1}/continue-pending.json`)).toEqual({})
+})
+
 function authWorld() {
   const h = fakeHost(null)
   h.clock.t = T0
