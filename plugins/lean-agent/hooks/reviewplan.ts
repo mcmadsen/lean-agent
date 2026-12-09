@@ -29,7 +29,7 @@ export async function planStop(h: Host, thread: string, p: Plan, confirm: boolea
   if (!p.limits.length) return null
   const fp = fingerprint(p)
   const asked = ((await h.store.get(key(thread)).catch(() => undefined)) as string | undefined) ?? ''
-  if (confirm && (!asked || asked === fp)) return null // a yes with no plan on record (an older caller) or for this very plan
+  if (confirm && (!asked || asked === fp)) return null // the yes is for this very plan, or no plan was asked before (a confirm made first keeps its 1.0.49 meaning: the call itself is the user's word)
   await h.store.set(key(thread), fp).catch(() => undefined)
   return planText(p, confirm)
 }

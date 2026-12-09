@@ -47,9 +47,9 @@ export function hmac(key: Uint8Array, msg: Uint8Array): Uint8Array {
 // `effort` is part of the message only when the record says one (a record from before 1.0.47 is signed without it and still verifies, as a
 // record of an unknown effort: the push gate counts it as not high; a record edited to claim an effort fails the check below)
 // 1.0.50: `mb` (the merge base the review covered) and `from` (a delta review: the last green sha it starts at) are signed too, so a session cannot re-point a chain link
-async function sign(key: string, project: string, sha: string, green: boolean, effort?: string, mb?: string, from?: string): Promise<string> {
+async function sign(key: string, project: string, sha: string, green: boolean, effort?: string, mb?: string, from?: string, base?: string): Promise<string> {
   const enc = new TextEncoder()
-  return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}${effort ? `\neffort=${effort}` : ''}${mb ? `\nrange=${mb}:${from ?? ''}` : ''}`)))
+  return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}${effort ? `\neffort=${effort}` : ''}${mb ? `\nrange=${mb}:${from ?? ''}:${base ?? ''}` : ''}`))) // (the base branch name is signed too: the gate resolves the target from it)
 }
 
 // A MAC over a caller's own message with the same store key (the first line of the message names what it is for, so a signature of one
@@ -71,7 +71,8 @@ export async function writeReview(h: Host, r: Review): Promise<string> {
   const effort = efforts.includes(String(r.effort)) ? r.effort : undefined
   const mb = hexSha(r.mb)
   const from = mb ? hexSha(r.from) : undefined
-  const sig = await sign(key, r.project, r.sha, green, effort, mb, from)
+  const base = mb && typeof r.base === 'string' ? r.base : undefined
+  const sig = await sign(key, r.project, r.sha, green, effort, mb, from, base)
   const file = reviewFile(home, r.project, r.sha)
   await writeJson(h, file, { ...r, effort, green, mb, from, ts: await h.clock.now(), sig })
   return file
@@ -95,8 +96,9 @@ async function signedEffort(key: string, project: string, sha: string, rec: Part
   const claimed = efforts.includes(String(rec.effort)) ? rec.effort : undefined
   const mb = hexSha(rec.mb)
   const from = mb ? hexSha(rec.from) : undefined
-  if (claimed && mb && rec.sig === (await sign(key, project, sha, rec.green === true, claimed, mb, from))) return { valid: true, effort: claimed, mb, from }
-  if (!claimed && mb && rec.sig === (await sign(key, project, sha, rec.green === true, undefined, mb, from))) return { valid: true, mb, from }
+  const base = mb && typeof rec.base === 'string' ? rec.base : undefined
+  if (claimed && mb && rec.sig === (await sign(key, project, sha, rec.green === true, claimed, mb, from, base))) return { valid: true, effort: claimed, mb, from }
+  if (!claimed && mb && rec.sig === (await sign(key, project, sha, rec.green === true, undefined, mb, from, base))) return { valid: true, mb, from }
   if (claimed && rec.sig === (await sign(key, project, sha, rec.green === true, claimed))) return { valid: true, effort: claimed }
   return { valid: rec.sig === (await sign(key, project, sha, rec.green === true)) }
 }
@@ -145,7 +147,8 @@ export async function pushReview(h: Host, project: string, sha: string, dir?: st
   if (!dir) return no(`${sha.slice(0, 8)} is a delta review (from ${first.rec.from.slice(0, 8)}) and no checkout was given to verify its chain`)
   if (!mb) return no(`${sha.slice(0, 8)} is a delta review that does not say its merge base`)
   const names = first.rec.base ? [first.rec.base, `origin/${first.rec.base}`] : []
-  const cur = (await Promise.all(names.map(n => git('merge-base', '--end-of-options', n, sha)))).map(r => (r && r.exitCode === 0 ? r.stdout.trim() : '')).find(Boolean)
+  const found = (await Promise.all(names.map(n => git('merge-base', '--end-of-options', n, sha)))).map(r => (r && r.exitCode === 0 ? r.stdout.trim() : '')).filter(Boolean)
+  const cur = found.includes(mb) ? mb : found[0] // (a stale local branch or a missing remote one: either may be the one the review used)
   if (!cur) return no(`cannot read the merge base of ${first.rec.base ?? 'the base branch'} and ${sha.slice(0, 8)}`)
   if (cur !== mb) return no(`the merge base of ${first.rec.base} and ${sha.slice(0, 8)} is now ${cur.slice(0, 8)}, the review covered ${mb.slice(0, 8)} (a rebase or a merge of the target)`)
   const covered: string[] = [sha]

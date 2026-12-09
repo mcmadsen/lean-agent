@@ -148,4 +148,20 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   const f = `${L}/app/reviews/${B}.json`
   h.files.set(f, String(h.files.get(f)).replace(A!, C!))
   expect(await pushReview(h.host, 'app', B!, '/r/app')).toBeNull()
+  // the base branch the gate resolves the target from is signed too: edited to another ref, the record no longer verifies
+  const h2 = fakeHost(null)
+  await writeReview(h2.host, { project: 'app', sha: B!, green: true, effort: 'high', model: 'sonnet', base: 'main', mb: MB, from: A })
+  h2.files.set(f, String(h2.files.get(f)).replace('"base":"main"', '"base":"feature-x"').replace('"base": "main"', '"base": "feature-x"'))
+  expect(await pushReview(h2.host, 'app', B!, '/r/app')).toBeNull()
+  // a delta that starts at itself never reaches a whole-range record
+  const self = await gate([{ sha: B!, mb: MB, from: B }])
+  expect(self).toMatchObject({ ok: false })
+})
+
+test('a confirm made before any plan was asked keeps its 1.0.49 meaning (the call is the user\'s word); a plan that was asked and then changed is asked again', async () => {
+  const h = fakeHost(null)
+  const plan = { project: 'shop', mb: 'a'.repeat(40), head: 'b'.repeat(40), files: 400, lines: 9000, areas: 6, passes: 6, tokens: 4_200_000, limits: ['prepare: NOT started: above review.askAboveTokens 2M. Ask the user now: lean_ask x'] }
+  expect(await planStop(h.host, 't1', plan, true)).toBeNull()
+  await planStop(h.host, 't2', plan, false) // asked
+  expect(await planStop(h.host, 't2', { ...plan, areas: 7 }, true)).toContain('the plan changed')
 })
