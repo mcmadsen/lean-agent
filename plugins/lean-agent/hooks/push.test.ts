@@ -737,11 +737,11 @@ const A0 = 'a'.repeat(40)
 // git answers for the chain: every start is an ancestor, the base branch's merge base with the pushed sha is MB0
 function chainGit(s: Awaited<ReturnType<typeof setup>>) {
   const old = s.h.git.handler
-  s.h.git.handler = a => {
+  s.h.git.handler = (a, c) => {
     const j = a.join(' ')
     if (j.includes('merge-base --is-ancestor')) return { exitCode: 0, stdout: '' }
     if (j.includes('merge-base --end-of-options')) return { exitCode: 0, stdout: `${MB0}\n` }
-    return old!(a)
+    return old!(a, c)
   }
 }
 const chainRecords = async (s: Awaited<ReturnType<typeof setup>>, gap: boolean) => {
