@@ -79,7 +79,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-stuck-restart` | A stuck or over-limit thread is restarted with its handover | must | 3 specs |
 | `thread-message-states` | A message to a thread is queued, delivered or read, and says which | must | 2 specs · selftest message-state |
 | `thread-keep-going` | A thread that announces a next step is continued | should | 2 specs |
-| `thread-orchestrated-start` | A new thread starts with the right model, folder and brief | must | 2 specs |
+| `thread-orchestrated-start` | A new thread starts with the right model, folder and brief | must | 3 specs |
 | `thread-no-direct-questions` | Threads and workers never ask the user directly | should | 2 specs |
 | `ci-wait` | lean_run ci waits for a running build inside the tool | must | 3 specs |
 | `remote-write-outcome-to-thread` | A thread is told the outcome (id, url, status) of every remote write that is sent | must | 3 specs |
