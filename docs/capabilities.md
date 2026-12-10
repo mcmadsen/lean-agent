@@ -98,7 +98,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-one-plan` | A big review asks the user once: one plan with range, areas, passes, tokens and restarts | should | 2 specs |
 | `review-prepare-record` | A review is prepared, recorded and saved per pass | must | 3 specs |
 | `review-push-gate` | git push needs a signed green review for the pushed commit | must | 4 specs |
-| `approvals-one-path` | One approval, one path: the remote branch the user saw, one question for sha + branch + no-green-review, a shared worktree pushable, a held send never twice or reported unsent after it went out | must | 8 specs |
+| `approvals-one-path` | One approval, one path: the remote branch the user saw, one question for sha + branch + no-green-review, a shared worktree pushable, a held send never twice or reported unsent after it went out | must | 9 specs |
 | `review-report-gate` | A reviewer that ends without a report is not accepted as a review | must | 3 specs |
 | `review-prs-owner-filter` | review-learn reads the owner's own PRs and says which filter it applied | must | 5 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 3 specs |
