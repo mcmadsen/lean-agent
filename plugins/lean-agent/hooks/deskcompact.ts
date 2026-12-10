@@ -20,6 +20,8 @@
 //
 // Threads have no compaction: a thread that reports done is finished as a session (finish.ts), a thread whose recorded context is over
 // `threadTokens` gets a new session at its next message (threadcontext.ts), and the pane's Restart button starts one on demand.
+import { goalState } from './goalstate'
+import type { GoalEntry } from './goalstate'
 import { atomicWrite, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { readConfig } from './budget'
@@ -429,7 +431,7 @@ async function doingOf(h: Host, home: string, id: string, goal: string): Promise
 async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid: string, tight: boolean, core = false): Promise<string> {
   const w = (n: number) => Math.floor((tight ? n / 2 : n) * (core ? 0.6 : 1)) // a handover over its size is built again with half the widths and without the user's last words; core: narrower cells still
   const home = await homeDir(h)
-  const goals = await readJson<Record<string, { text?: string }>>(h, `${leanDir(home)}/goals.json`, {})
+  const goals = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {})
   const recs = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)
   const last = new Map<string, DeskRec>()
   for (const r of recs) if (r && typeof r.from === 'string') last.set(r.from, r)
@@ -447,7 +449,7 @@ async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid:
     const doing = await doingOf(h, home, t.id, goals?.[t.id]?.text ?? '')
     rows.push(`| ${t.id} | ${cell(t.title, w(50))} | ${cell(t.project || '-', 30)} | ${t.state}${t.finished ? ' (finished: the next message starts a new session)' : ''} | ${cell(doing || '-', w(100))} | ${lr ? cell(`[${lr.kind === 'ask' ? 'question' : lr.state || 'working'}] ${lr.text}`, w(120)) : '-'} |`)
   }
-  const goalLines = Object.entries(goals && typeof goals === 'object' ? goals : {}).filter(([, g]) => g && typeof g.text === 'string').map(([id, g]) => `- ${id}: ${flat(g.text!, w(200))}`)
+  const goalLines = Object.entries(goals && typeof goals === 'object' ? goals : {}).filter(([, g]) => g && typeof g.text === 'string').map(([id, g]) => `- ${id}: ${flat(g.text!, w(200))} [${goalState(g as GoalEntry)}]`)
   const qs = (await openQuestions(h)).map(q => `- ${q.from ?? 'desk'}: ${flat(q.question ?? '', w(300))}`)
   // requests that wait for the user's yes (a thread asked the desk to send something), and the written grants that are still in force
   const now = await h.clock.now()

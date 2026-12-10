@@ -13,6 +13,8 @@ import { HANDOVER_RULE, NOTES_FILE, reviewBlock, scratchList, scratchNotes } fro
 import { NOTE_FILES_MAX, READ_FIRST, lookupNotes, noteLine } from './threadnotes'
 import type { Inbox, Thread } from './threads'
 import { refsLine } from './workitems'
+import { goalLine } from './goalstate'
+import type { GoalEntry } from './goalstate'
 import { stepLines } from './deliverledger'
 const STEPS_HEAD = '## Finished steps (recorded by the mod: do not redo them)'
 import { oldWorkersNote, readWorkers } from './oldworkers'
@@ -162,11 +164,12 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
   const reg = await readJson<Record<string, { path?: string; branch?: string; thread?: string }>>(h, `${leanDir(home)}/worktrees.json`, {})
   const mine = Object.values(reg && typeof reg === 'object' ? reg : {}).filter(w => w && w.thread === t.id && typeof w.path === 'string')
   const wt = mine[mine.length - 1]
-  const goals = await readJson<Record<string, { text?: string }>>(h, `${leanDir(home)}/goals.json`, {})
+  const goals = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {})
   const goal = (typeof goals?.[t.id]?.text === 'string' ? goals[t.id]!.text!.trim() : '') || (t.lastGoal ?? '').trim()
   // no goal set: the first line of the brief is the goal, never "no goal" for a thread that has a brief
   const briefFirst = taskLine('', flat(await text(`${dir}/brief.md`)), '')
-  const goalText = goal || (briefFirst ? `goal: ${briefFirst}` : '')
+  const ge = goals?.[t.id] as GoalEntry | undefined
+  const goalText = (goal || (briefFirst ? `goal: ${briefFirst}` : '')) + (goal && ge?.doneWhen ? `\ndone when: ${ge.doneWhen}` : '') + (goal && ge?.verdict ? `\n${goalLine(ge)} (state it again in the final report line)` : '')
   const nl = await lookupNotes(h, dir)
   const progress = nl.content.find(f => f.path !== 'notes.md')
   const progressText = progress ? flat(await text(`${dir}/${progress.path}`)) : ''

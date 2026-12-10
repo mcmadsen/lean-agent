@@ -7,9 +7,10 @@ import type { Thread } from './threads'
 import { threadsDir } from './state'
 import { doneSession } from './finish'
 import { checkBudget, expensiveNote } from './budgetalert'
+import type { GoalEntry } from './goalstate'
 
 export const STALE_MS = 60 * 60_000
-export type Goal = { text: string; ts: number; chased?: number }
+export type Goal = GoalEntry
 export const CHASE_TEXT = 'Status check from the desk: where are you on your goal, and are you blocked? Reply with lean_report.'
 
 // `send` queues the message and wakes the thread once if it is idle (a running one only gets it queued)
@@ -22,7 +23,7 @@ export async function chase(h: Host, send: (id: string, text: string) => Promise
   const asking = new Set((await unreadReports(h)).recs.filter(r => r.kind === 'ask').map(r => r.from))
   const chased: string[] = []
   for (const [id, g] of Object.entries(goals)) {
-    if (!g || typeof g.text !== 'string' || asking.has(id)) continue
+    if (!g || typeof g.text !== 'string' || asking.has(id) || g.verdict === 'reached') continue // a reached goal is not chased (goalstate.ts)
     if (now - (g.ts || 0) <= STALE_MS || now - (g.chased || 0) <= STALE_MS) continue
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
     if (!t || t.state !== 'open' || !t.sid) continue

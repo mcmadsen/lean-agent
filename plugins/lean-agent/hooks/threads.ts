@@ -10,6 +10,8 @@ import { closedCount, liveNames, markThread } from './threadidx'
 import { FRESH_MS, agentsSnapshot, resetSnapshotMemo } from './agentsnap'
 import type { Host } from './state'
 import { deskState, goalsLocked, unconsumed, wakeMark } from './delivery'
+import { ensureGoal, goalLine, goalState, ownGoal, peekGoal, settleGoal } from './goalstate'
+import type { GoalEntry } from './goalstate'
 import type { DeskRec } from './delivery'
 import { projectsAction, unknownProject } from './projects'
 import { settingsKeys, threadChoice } from './models'
@@ -666,6 +668,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   await recordAllowOurs(h, id).catch(() => undefined)
   const brief = ((i.text ?? '').trim() || title) + grants
   await h.fs.write(`${dir}/brief.md`, brief + '\n')
+  await ensureGoal(h, home, id, { title, brief }).catch(() => null) // every thread has a goal: derived from the brief by script when none is set (goalstate.ts)
   await save(h, home, t)
   const ruleNote = ruled.rules.length || ruled.from ? await storeRules(h, home, id, ruled).catch(() => '') : '' // before the session starts: its first prompt has them
   await afterRefs(h, home, t).catch(() => undefined) // the WI -> threads map and the task's memory item, before the session starts
@@ -956,12 +959,12 @@ async function continuedCount(h: Host, home: string, id: string): Promise<number
   const n = Number((await readJson<{ total?: unknown } | null>(h, `${tpath(home, id)}/continue-state.json`, null))?.total)
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
-export function listLine(o: { id: string; title?: string; state: string; live?: string; ctx?: string; usage?: string; lastText?: string; stale?: boolean; ended?: boolean; why?: string; stuckEnded?: string; keepGoing?: boolean; answerQ?: string; idleNote?: string; unverified?: string; rules?: number; continued?: number; waitsFor?: string; refs?: string; prUrl?: string; soft?: string; budget?: string; synthesised?: boolean; change?: string; waitRep?: string; connectors?: string }): string {
+export function listLine(o: { id: string; title?: string; state: string; live?: string; ctx?: string; usage?: string; lastText?: string; stale?: boolean; ended?: boolean; why?: string; stuckEnded?: string; keepGoing?: boolean; answerQ?: string; idleNote?: string; unverified?: string; goal?: string; rules?: number; continued?: number; waitsFor?: string; refs?: string; prUrl?: string; soft?: string; budget?: string; synthesised?: boolean; change?: string; waitRep?: string; connectors?: string }): string {
   // an answer on its way replaces "waiting for your answer" (1.0.31: "answer queued, not read yet (4 min)"); a stuck session stays named
   const stuckWord = o.live === 'stuck' || o.live === 'stalled' ? `, ${o.live}` : ''
   const word = `${o.state === 'open' ? (o.answerQ ? `${o.answerQ}${stuckWord}` : o.waitsFor ? o.waitsFor : o.live === 'waiting' ? 'waiting for your answer' : o.waitRep ? o.waitRep : o.live === 'idle' && o.idleNote ? o.idleNote : o.live || 'open') : o.state}${o.stale ? ' (report stale)' : ''}${o.stuckEnded ? ` (${o.stuckEnded}${o.why ? `: ${o.why}` : ''})` : o.ended ? ` (ended at once${o.why ? `: ${o.why}` : ''})` : ''}`
   const last = o.lastText ? `"${o.lastText.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS)}"${o.synthesised ? ` (${SYNTH_MARK})` : ''}` : `(no report) ${(o.title ?? '').slice(0, 40)}`
-  return [`${o.id} ${word}`, o.keepGoing ? 'keep-going' : '', o.rules ? `${o.rules} rule${o.rules > 1 ? 's' : ''}` : '', o.continued ? `continued ${o.continued} x` : '', o.refs, o.prUrl, o.change, o.unverified, o.ctx, o.soft, o.budget, o.usage?.replace(/ \(.*$/, ''), o.connectors, last].filter(Boolean).join(' · ')
+  return [`${o.id} ${word}`, o.keepGoing ? 'keep-going' : '', o.rules ? `${o.rules} rule${o.rules > 1 ? 's' : ''}` : '', o.continued ? `continued ${o.continued} x` : '', o.refs, o.prUrl, o.change, o.unverified, o.goal ? `goal ${o.goal}` : '', o.ctx, o.soft, o.budget, o.usage?.replace(/ \(.*$/, ''), o.connectors, last].filter(Boolean).join(' · ')
 }
 // `list` shows the OPEN threads (working, waiting, needs you, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33; field: 160+ closed threads printed every time);
 // the existing `text` field picks the rest ("closed": only closed ones, "all": both), no new tool parameter
@@ -977,6 +980,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
   const ctxLimits = await threadLimits(h)
   const totals = await threadTotals(h).catch(() => ({}) as Record<string, number>) // each thread's OWN lifetime usage tokens, for "6.4k/8k tokens" next to ctx (budgetthread.ts, usage.ts)
   const recs = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`).catch(() => [] as DeskRec[]) // the last report of each thread (a [working] one can be stale)
+  const goalsAll = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {}).catch(() => ({}) as Record<string, GoalEntry>) // each open thread's goal state (goalstate.ts)
   const out: unknown[] = []
   let closedN = 0
   let ents: { name: string }[] = []
@@ -1032,9 +1036,9 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
     const cv = cv0 && restarting ? { ...cv0, level: 'warn' as const } : cv0
     // a turn that ended on a tool result with no text: a short script-made line, marked synthesised (synthline.ts); never a report, never silences the idle alert
     const synth = t.state === 'open' && t.sid ? await readSynth(h, home, t.id, { idle: truth?.word === 'idle', lastReportTs: lastRec?.ts ?? 0 }) : null
-    out.push({ ...(synth ? { lastText: synth, synthesised: true } : lastRec && typeof lastRec.text === 'string' ? { lastText: lastRec.text.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS) } : {}), id: t.id, title: t.title, project: t.project, model: t.model, effort: t.effort, state: t.state, running: isRunning(row), ...(cv ? { ctx: cv.text, ctxLevel: cv.level, ...(cv.tokens !== undefined ? { ctxTokens: cv.tokens } : {}) } : {}), ...(soft ? { soft } : {}), ...(bt ? { budget: bt } : {}), ...(t.priority && t.priority !== 'normal' ? { priority: t.priority } : {}), ...(t.keep === true ? { keep: true } : {}), ...(t.keepGoing === true ? { keepGoing: true } : {}), ...((await ruleCount(h, home, t.id)) ? { rules: await ruleCount(h, home, t.id) } : {}), ...(refsShort(t) ? { refs: refsShort(t) } : {}), ...(prUrlOf(t.pr) ? { prUrl: prUrlOf(t.pr) } : {}), ...(pendingChange(t) ? { change: pendingChange(t) } : {}), ...(t.state === 'open' ? await waitLine(h, home, t.id).then(w => (w ? { waitRep: w } : {})) : {}), ...(await continuedCount(h, home, t.id).then(n => (n ? { continued: n } : {}))), ...(t.state === 'open' && t.sid && (!truth || ['idle', 'stalled', 'stuck'].includes(truth.word)) ? await waitingOn(h, home, t.id).then(w => (w ? { waitsFor: w.text } : {})) : {}), ...(truth ? { live: truth.word, unread: truth.unread, liveText: restarting ? `restarting: ${RESTARTING_TEXT}` : finishing ? 'done (finishing)' : answerQ ? (isStuck(truth.word) ? `${answerQ}; ${truth.text}` : answerQ) : idleNote ? `${idleNote}${truth.unread ? `, ${truth.unread} unread queued` : ''}` : truth.text } : {}), ...(answerQ ? { answerQ } : {}), ...(idleNote ? { idleNote } : {}), ...(unverified ? { unverified } : {}), ...(stale ? { stale: true } : {}), ...(ended ? { ended: true } : {}), ...(why ? { why } : {}), ...(stuckRec ? { stuckEnded: stuckEnded(stuckRec.n) } : {}), sid: t.sid, queued: q, ...(used ? { agents: used } : {}), ...(cr ? { connectors: connectorsText(cr) } : {}), ...(lo && restricted(lo) ? { loaded: loadedText(lo) } : {}), ...(await threadSpendLine(h, t.id).then(l => (l ? { usage: l } : {}))), ...(ran ? { codeVersion: ran } : {}), ...(skew ? { skew } : {}), ...(unreported ? { skew: 'version unreported (an older session: ask it for nothing newer than it can do)' } : {}) })
+    out.push({ ...(synth ? { lastText: synth, synthesised: true } : lastRec && typeof lastRec.text === 'string' ? { lastText: lastRec.text.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS) } : {}), id: t.id, title: t.title, project: t.project, model: t.model, effort: t.effort, state: t.state, running: isRunning(row), ...(cv ? { ctx: cv.text, ctxLevel: cv.level, ...(cv.tokens !== undefined ? { ctxTokens: cv.tokens } : {}) } : {}), ...(soft ? { soft } : {}), ...(bt ? { budget: bt } : {}), ...(t.priority && t.priority !== 'normal' ? { priority: t.priority } : {}), ...(t.keep === true ? { keep: true } : {}), ...(t.keepGoing === true ? { keepGoing: true } : {}), ...((await ruleCount(h, home, t.id)) ? { rules: await ruleCount(h, home, t.id) } : {}), ...(refsShort(t) ? { refs: refsShort(t) } : {}), ...(prUrlOf(t.pr) ? { prUrl: prUrlOf(t.pr) } : {}), ...(pendingChange(t) ? { change: pendingChange(t) } : {}), ...(t.state === 'open' ? await waitLine(h, home, t.id).then(w => (w ? { waitRep: w } : {})) : {}), ...(await continuedCount(h, home, t.id).then(n => (n ? { continued: n } : {}))), ...(t.state === 'open' && t.sid && (!truth || ['idle', 'stalled', 'stuck'].includes(truth.word)) ? await waitingOn(h, home, t.id).then(w => (w ? { waitsFor: w.text } : {})) : {}), ...(truth ? { live: truth.word, unread: truth.unread, liveText: restarting ? `restarting: ${RESTARTING_TEXT}` : finishing ? 'done (finishing)' : answerQ ? (isStuck(truth.word) ? `${answerQ}; ${truth.text}` : answerQ) : idleNote ? `${idleNote}${truth.unread ? `, ${truth.unread} unread queued` : ''}` : truth.text } : {}), ...(answerQ ? { answerQ } : {}), ...(idleNote ? { idleNote } : {}), ...(unverified ? { unverified } : {}), ...(stale ? { stale: true } : {}), ...(ended ? { ended: true } : {}), ...(why ? { why } : {}), ...(stuckRec ? { stuckEnded: stuckEnded(stuckRec.n) } : {}), ...(t.state === 'open' && goalsAll?.[t.id] ? { goal: goalState(goalsAll[t.id], !!t.finished) } : {}), sid: t.sid, queued: q, ...(used ? { agents: used } : {}), ...(cr ? { connectors: connectorsText(cr) } : {}), ...(lo && restricted(lo) ? { loaded: loadedText(lo) } : {}), ...(await threadSpendLine(h, t.id).then(l => (l ? { usage: l } : {}))), ...(ran ? { codeVersion: ran } : {}), ...(skew ? { skew } : {}), ...(unreported ? { skew: 'version unreported (an older session: ask it for nothing newer than it can do)' } : {}) })
   }
-  const text = out.length && !verbose ? (out as any[]).map(listLine).join('\n') : out.length ? (out as any[]).map(o => `${o.id} · ${o.title}${o.project ? ` · ${o.project}` : ''} [${o.state}${o.waitsFor && !o.answerQ ? `, ${o.waitsFor}` : o.waitRep ? `, ${o.waitRep}` : o.liveText ? `, ${o.liveText}` : o.queued ? `, ${o.queued} queued` : ''}]${o.model ? ` · ${o.model}/${o.effort}` : ''}${o.agents ? ` · ${o.agents}` : ''}${o.connectors ? ` · ${o.connectors}` : ''}${o.loaded ? ` · ${o.loaded}` : ''}${o.skew ? ` · ${o.skew}` : ''}${o.unverified ? ` · ${o.unverified}` : ''}${o.stale ? ' · its last report [working] is stale: the session is not running' : ''}${o.stuckEnded ? ` · ${o.stuckEnded}` : o.ended ? ` · ${ENDED_AT_ONCE}` : ''}${o.why ? ` · why: ${o.why}` : ''}${o.ctx ? ` · ${o.ctx}${o.ctxLevel === 'over' ? ' (over the limit: the next message starts a new session)' : ''}` : ''}${o.soft ? ` · ${o.soft}` : ''}${o.budget ? ` · ${o.budget}` : ''}${o.priority ? ` · priority ${o.priority}` : ''}${o.keep ? ' · keep' : ''}${o.keepGoing ? ' · keep-going' : ''}${o.rules ? ` · ${o.rules} rule${o.rules > 1 ? 's' : ''}` : ''}${o.continued ? ` · continued ${o.continued} x` : ''}${o.refs ? ` · ${o.refs}` : ''}${o.prUrl ? ` · ${o.prUrl}` : ''}${o.change ? ` · ${o.change}` : ''}`).join('\n') : 'no threads'
+  const text = out.length && !verbose ? (out as any[]).map(listLine).join('\n') : out.length ? (out as any[]).map(o => `${o.id} · ${o.title}${o.project ? ` · ${o.project}` : ''} [${o.state}${o.waitsFor && !o.answerQ ? `, ${o.waitsFor}` : o.waitRep ? `, ${o.waitRep}` : o.liveText ? `, ${o.liveText}` : o.queued ? `, ${o.queued} queued` : ''}]${o.model ? ` · ${o.model}/${o.effort}` : ''}${o.agents ? ` · ${o.agents}` : ''}${o.connectors ? ` · ${o.connectors}` : ''}${o.loaded ? ` · ${o.loaded}` : ''}${o.skew ? ` · ${o.skew}` : ''}${o.unverified ? ` · ${o.unverified}` : ''}${o.goal ? ` · goal ${o.goal}` : ''}${o.stale ? ' · its last report [working] is stale: the session is not running' : ''}${o.stuckEnded ? ` · ${o.stuckEnded}` : o.ended ? ` · ${ENDED_AT_ONCE}` : ''}${o.why ? ` · why: ${o.why}` : ''}${o.ctx ? ` · ${o.ctx}${o.ctxLevel === 'over' ? ' (over the limit: the next message starts a new session)' : ''}` : ''}${o.soft ? ` · ${o.soft}` : ''}${o.budget ? ` · ${o.budget}` : ''}${o.priority ? ` · priority ${o.priority}` : ''}${o.keep ? ' · keep' : ''}${o.keepGoing ? ' · keep-going' : ''}${o.rules ? ` · ${o.rules} rule${o.rules > 1 ? 's' : ''}` : ''}${o.continued ? ` · continued ${o.continued} x` : ''}${o.refs ? ` · ${o.refs}` : ''}${o.prUrl ? ` · ${o.prUrl}` : ''}${o.change ? ` · ${o.change}` : ''}`).join('\n') : 'no threads'
   // what waits for the user, as the pane counts it: a dismissed item is not counted (dismiss.ts), and its number is named
   const nv = out.length ? await loadView(h).catch(() => null) : null
   const nd = (nv?.dismissed.length ?? 0) + (nv?.dismissedNotices.length ?? 0)
@@ -1516,6 +1520,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           }
           t.finished = await h.clock.now()
           await save(h, home, t)
+          await settleGoal(h, home, id).catch(() => undefined) // a done report without the goal verdict line, after its one reminder: goal unverified (goalstate.ts)
           return { ok: true, text: finishedText(id), data: { finished: true } }
         }
         case 'restart': {
@@ -1633,12 +1638,13 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           await dropWriteGrants(h, id).catch(() => undefined) // and so do the written approvals (deskwrites.ts)
           await dropSelfEditGrants(h, id) // and the user's "let it edit itself" (selfedit.ts)
           await dropMcpWriteGrants(h, id) // and the user's MCP write approval (mcpwrite.ts)
+          const gl = goalLine(await peekGoal(h, home, id), !!t.finished) // the close text names the goal state (goalstate.ts)
           const removed = await clearGoal(h, home, id) // a closed thread has no goal for the chaser to watch; its text is kept for a reopen's handover
           if (removed) t.lastGoal = removed
           const cleared = removed !== null
           await save(h, home, t) // nothing else to save: the reports, notes and memory are the record, and the folder is never deleted
           const lrow = (live ?? []).find(a => a.sid === t.sid)
-          const head = `${id} closed${cleared ? ', goal cleared' : ''}`
+          const head = `${id} closed${cleared ? `, goal cleared (${gl})` : ''}`
           let outcome = !t.sid ? 'no session was ever started' : !lrow ? 'no session in the list (already removed)' : 'no running session (already stopped)'
           if (t.sid && lrow && (isRunning(lrow) || lrow.pid > 0)) {
             const stopId = lrow.id || t.sid.slice(0, 8)
@@ -1661,8 +1667,8 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const text = (i.text ?? '').trim()
           if (!text) return err('goal-set needs text')
           await goalsLocked(async () => {
-            const goals = await readJson<Record<string, unknown>>(h, `${leanDir(home)}/goals.json`, {})
-            goals[id] = { text, ts: await h.clock.now() }
+            const goals = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {})
+            goals[id] = ownGoal(goals[id], text, await h.clock.now())
             await writeJson(h, `${leanDir(home)}/goals.json`, goals)
           })
           return { ok: true, text: `${id} goal set` }

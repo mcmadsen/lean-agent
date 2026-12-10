@@ -98,7 +98,7 @@ test('send to an idle thread resumes exactly once with the batch', async () => {
   const resumes = h.claudeCalls().filter(a => a.includes('--resume'))
   expect(resumes.length).toBe(1)
   // the task first, then the queued message (a status check among them is a side effect, never the whole turn)
-  expect(resumes[0]).toEqual(['--bg', '--resume', SID, '--', 'Resume the work now (task: brief). Answer status requests with a short lean_report as a side effect, never as the whole turn.\n\none\n\n<!-- lean:n=1 -->'])
+  expect(resumes[0]).toEqual(['--bg', '--resume', SID, '--', 'Resume the work now (task: a). Answer status requests with a short lean_report as a side effect, never as the whole turn.\n\none\n\n<!-- lean:n=1 -->'])
 })
 
 test('two sends within 30 s make one wake; the second waits queued', async () => {
@@ -137,7 +137,7 @@ test('close with a failing agents listing retries once, then stays closing and s
   await call({ action: 'new', title: 'a', text: 'brief' })
   let n = 0
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? (++n === 1 ? { exitCode: 1, stdout: '' } : { exitCode: 0, stdout: JSON.stringify([{ sessionId: SID, name: 'x', cwd: 'x', status: 'busy', startedAt: 1 }]) }) : { exitCode: 0, stdout: '' })
-  expect((await call({ action: 'close', tN: 't1' })).text).toBe("t1 closed; session stopped; the app keeps stopped sessions in its list") // (its folder is not the thread's: no rm)
+  expect((await call({ action: 'close', tN: 't1' })).text).toBe("t1 closed, goal cleared (goal open); session stopped; the app keeps stopped sessions in its list") // (its folder is not the thread's: no rm)
   expect(h.claudeCalls()).toContainEqual(['stop', SID.slice(0, 8)])
   expect(h.claudeCalls().some(a => a[0] === 'rm')).toBe(false)
   await call({ action: 'reopen', tN: 't1' })
@@ -460,7 +460,7 @@ test('close stops a finished session whose process is still alive, by the listed
   const calls = alive(state, h, { ...ROW, id: 'abcd1234', pid: 42, status: 'idle', state: 'done' })
   const r = await call({ action: 'close', tN: 't1' })
   expect(calls).toEqual(['stop abcd1234', 'rm abcd1234']) // stopped, then taken out of the app's list
-  expect(r.text).toBe("t1 closed; session stopped and removed from the app's list (its conversation is kept)")
+  expect(r.text).toBe("t1 closed, goal cleared (goal open); session stopped and removed from the app's list (its conversation is kept)")
 })
 
 test('close says what happened to the session: stopped, already stopped, not listed, never started; rm only for a session in the thread folder, never with discard flags', async () => {
@@ -469,14 +469,14 @@ test('close says what happened to the session: stopped, already stopped, not lis
   const t = (n: string) => JSON.parse(h.files.get(`/h/.lean-agent/threads/${n}/thread.json`)!)
   // never started: no sid
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ ...t('t1'), sid: '' }))
-  expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed; no session was ever started')
+  expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed, goal cleared (goal open); no session was ever started')
   // a finished session without a process: nothing to stop, still taken out of the list
   await call({ action: 'new', title: 'b', text: 'b' })
   const orig = h.claude.handler // (prints the sid for --bg)
   const calls = alive(state, h, { ...ROW, name: 't2 · b', cwd: '/h/.lean-agent/threads/t2', id: 'abcd1234', status: 'idle', state: 'done' })
   const scripted = h.claude.handler
   h.claude.handler = (a: string[], x: any) => (a[0] === '--bg' ? orig(a, x) : scripted(a, x))
-  expect((await call({ action: 'close', tN: 't2' })).text).toBe("t2 closed; no running session (already stopped) and removed from the app's list (its conversation is kept)")
+  expect((await call({ action: 'close', tN: 't2' })).text).toBe("t2 closed, goal cleared (goal open); no running session (already stopped) and removed from the app's list (its conversation is kept)")
   expect(calls).toEqual(['rm abcd1234']) // no `--discard-unpushed`, no `--force-remove-worktree`
   // rm refused: the reply says so and the thread is closed anyway
   await call({ action: 'new', title: 'c', text: 'b' })
@@ -658,7 +658,7 @@ test('close clears the thread goal (and says so); the folder and the reports sta
   await call({ action: 'new', title: 'a', text: 'brief' })
   h.files.set('/h/.lean-agent/goals.json', JSON.stringify({ t1: { text: 'ship it', ts: 1 }, t2: { text: 'other', ts: 2 } }))
   const r = await call({ action: 'close', tN: 't1' })
-  expect(r.text).toBe('t1 closed, goal cleared; no session in the list (already removed)')
+  expect(r.text).toBe('t1 closed, goal cleared (goal open); no session in the list (already removed)')
   expect(Object.keys(jf(h, '/h/.lean-agent/goals.json'))).toEqual(['t2'])
   expect(h.files.has(tfile(h, 'brief.md'))).toBe(true)
   expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed; no session in the list (already removed)') // nothing left to clear
@@ -777,7 +777,7 @@ test('a huge report and queue cannot blow the handover past one argv string; a c
   await call({ action: 'new', title: 'a', text: 'brief' })
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', JSON.stringify({ ts: 1, from: 't1', kind: 'report', text: 'Z'.repeat(200_000), state: 'done' }) + '\n')
   h.files.set('/h/.lean-agent/goals.json', JSON.stringify({ t1: { text: '', ts: 1 } }))
-  expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed, goal cleared; no session in the list (already removed)')
+  expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed, goal cleared (goal open); no session in the list (already removed)')
   for (let n = 0; n < 40; n++) await call({ action: 'send', tN: 't1', text: `${'q'.repeat(10_000)} ${n}`, internal: true }) // (distinct texts: an identical unread one is deduped, msgstate.ts)
   state.rows = []
   expect((await call({ action: 'reopen', tN: 't1' })).ok).toBe(true)

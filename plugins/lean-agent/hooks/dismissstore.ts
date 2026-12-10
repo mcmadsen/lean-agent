@@ -6,7 +6,7 @@ import type { Host } from './state'
 import { appendJsonl, readJsonl, threadsDir } from './state'
 import { deskState } from './delivery'
 
-export const DKINDS = ['question', 'prompt', 'approval', 'blocked', 'stalled', 'restart', 'ready', 'script', 'context', 'model', 'action', 'deskmodel', 'olddesk', 'notice'] as const
+export const DKINDS = ['question', 'prompt', 'approval', 'blocked', 'stalled', 'goal', 'restart', 'ready', 'script', 'context', 'model', 'action', 'deskmodel', 'olddesk', 'notice'] as const
 export type DKind = (typeof DKINDS)[number]
 export type DItem = { thread: string; kind: DKind; id: string }
 export const dkey = (i: DItem) => `${i.thread}|${i.kind}|${i.id}`
