@@ -490,12 +490,12 @@ test('close says what happened to the session: stopped, already stopped, not lis
   // a session not in the list at all (already removed)
   await call({ action: 'new', title: 'd', text: 'b' })
   state.rows = []
-  expect((await call({ action: 'close', tN: 't4' })).text).toBe('t4 closed; no session in the list (already removed)')
+  expect((await call({ action: 'close', tN: 't4' })).text).toBe('t4 closed, goal cleared (goal open); no session in the list (already removed)')
   // a session listed from another folder (a worktree session, say) is never removed
   await call({ action: 'new', title: 'e', text: 'b' })
   h.claude.handler = base
   state.rows = [{ ...ROW, cwd: '/somewhere/else', id: 'abcd1234', status: 'idle', state: 'done' }]
-  expect((await call({ action: 'close', tN: 't5' })).text).toBe('t5 closed; no running session (already stopped); the app keeps stopped sessions in its list')
+  expect((await call({ action: 'close', tN: 't5' })).text).toBe('t5 closed, goal cleared (goal open); no running session (already stopped); the app keeps stopped sessions in its list')
   expect(h.claudeCalls().filter(a => a[0] === 'rm')).toHaveLength(2) // t2 and t3 only
 })
 

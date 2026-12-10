@@ -11,8 +11,8 @@ roles: desk, thread
 edits it by hand (the desk has no Write/Edit). Older entries (`text`, `ts`, `chased`) stay valid.
 
 Every thread has a goal, by script:
-- **at creation** (`lean_thread new`): no goal set -> derived from the brief: a `goal: ...` line, else the title, else the first sentence, cut to one line, marked `derived`. A `done when: ...` line or a `## Done when` section is kept as `doneWhen`.
-- **own goal**: the thread's `lean_goal` or the desk's `goal-set` replaces the derived one (the `doneWhen` stays).
+- **at creation** (desk: `lean_thread new`): no goal set -> derived from the brief: a `goal: ...` line, else the title, else the first sentence, cut to one line, marked `derived`. A `done when: ...` line or a `## Done when` section is kept as `doneWhen`.
+- **own goal**: thread: `lean_goal`, desk: `goal-set`; either replaces the derived one (the `doneWhen` stays).
 - **at the end**: a done report carries a last line `goal: reached|partly|not reached - one line of evidence`. Without it the reply to the thread reminds it once; a second done report without it, or the end of the session, records `unverified`. A working report after a done one is new work and clears the verdict. An orchestrating thread owns the verdict for its workers: it checks goal and `done when` against what they delivered, and says partly or not reached plainly.
 - **state** per thread: open, reached, partly, not reached, unverified (`list` row, pane chip, handover). A done thread with partly / not reached / unverified stays open and is in "Needs you" with its goal text; closing it names the goal state. A reached goal is not chased.
 
