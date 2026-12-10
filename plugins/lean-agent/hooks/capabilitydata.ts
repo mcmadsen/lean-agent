@@ -1524,7 +1524,8 @@ export const CAPABILITIES: Capability[] = [
       "hooks/sendhold.ts",
       "hooks/ownpr.ts",
       "hooks/deskwrites.ts",
-      "hooks/worktreereg.ts"
+      "hooks/worktreereg.ts",
+      "hooks/adotarget.ts"
     ],
     "severity": "must",
     "checks": [
@@ -1567,6 +1568,11 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "deskwrites.test.ts",
         "name": "ado-pr-update: granted on an own PR"
+      },
+      {
+        "kind": "spec",
+        "file": "adotarget.test.ts",
+        "name": "a grant on the thread's own PR does NOT cover a target change"
       }
     ]
   },

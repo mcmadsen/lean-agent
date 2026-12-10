@@ -37,7 +37,7 @@ export async function readTarget(read: AzRead, p: Params): Promise<Out> {
   if (!plain(o) || typeof o.targetRefName !== 'string' || typeof o.status !== 'string') return { error: `action ado-pr-update: could not read PR ${pr} of ${repo} (no such PR, no Azure DevOps login or no network): nothing was shown to the user; try again` }
   if (o.status !== 'active') return { error: `action ado-pr-update: PR ${pr} is ${o.status}, not open: the target branch of an open PR only can be changed. Nothing was shown to the user` }
   const from = short(o.targetRefName)
-  if (!targetOk(from)) return { error: `action ado-pr-update: the current target of PR ${pr} (${JSON.stringify(from.slice(0, 80))}) is not a plain branch name: the user changes it by hand` }
+  if (!targetOk(from)) return { error: `action ado-pr-update: the current target of PR ${pr} (${JSON.stringify(String(o.targetRefName).slice(0, 80))}) is not a plain branch name: the user changes it by hand` }
   if (from === p.target) return { noop: `PR ${pr} already targets ${from}: nothing to change, nothing was shown to the user (leave target out to change only the other fields)` }
   const refs = await read(`${repoUrl}/refs?filter=${enc(`heads/${p.target}`)}&api-version=7.1`).catch(() => null)
   if (plain(refs) && Array.isArray(refs.value) && !refs.value.some(r => plain(r) && r.name === `refs/heads/${p.target}`)) return { error: `action ado-pr-update: the branch ${p.target} does not exist in ${repo}: nothing was shown to the user. Push it first or name another target` }
