@@ -228,9 +228,11 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   }
   // a diff over 300 files or 20000 lines (generated files out) is not reviewed in one: counts only, and the areas to review one by one (reviewarea.ts)
   const whole = perFileStats(diff)
-  const stop = scopeArg ? null : await forgeCountStop(h, project, thread, refAsked, whole.length) // the forge's own file count (preflight-review.ts); part of the plan, so the one yes covers it (an area pass of a confirmed review is not asked again)
+  // the forge's own file count (preflight-review.ts); part of the plan, so the one yes covers it: only a yes to a plan that listed it for this range (reviewplan.ts planStop), and an area
+  // pass (scope) is judged too: it is not asked again only when the review of this range was confirmed
+  const stop = await forgeCountStop(h, project, thread, refAsked, whole.length)
   if (stop) limits.push(stop)
-  const askPlan = (areas: number, passes: number, tokens: number) => planStop(h, thread, { project, mb: range.mb, head: range.head, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), commits: ownN, areas, passes, tokens, limits }, i.confirm === true)
+  const askPlan = (areas: number, passes: number, tokens: number) => planStop(h, thread, { project, mb: range.mb, head: range.head, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), commits: ownN, areas, passes, tokens, limits, forge: !!stop, scoped: !!scopeArg }, i.confirm === true)
   // a LOCAL branch or sha range (no PR ref) that is far larger than the thread's own commits (a long feature branch reviewed against a far base, 393 files for a few commits): a warning, never
   // a refusal (the range may be what the user wants); an external ref is refused above until the user says go
   let rangeWarn = ''

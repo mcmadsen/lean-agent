@@ -25,11 +25,23 @@ export function planText(p: Plan, changed: boolean): string {
 }
 
 // null = go on (nothing to ask, or the user's yes is for exactly this plan); a string = prepare's reply. `confirm`: the call said confirm: true.
-export async function planStop(h: Host, thread: string, p: Plan, confirm: boolean): Promise<string | null> {
+// The forge's file-count stop ("wrong range") is lifted only by a yes to a plan that LISTED it for this very range: `forge` marks a plan that carries it. A bare confirm with no stored plan
+// keeps its 1.0.49 meaning for the cost and range limits, never for this one. `scoped` (an area pass of a confirmed review) carries the parent plan's range (mb, head): a confirmed plan of
+// that range covers it without a new question (its areas, passes and cost are the parent's), an unconfirmed one is judged like any prepare.
+const rangeOf = (p: Pick<Plan, 'mb' | 'head'>): string => `${p.mb}|${p.head}`
+export async function planStop(h: Host, thread: string, p: Plan & { forge?: boolean; scoped?: boolean }, confirm: boolean): Promise<string | null> {
   if (!p.limits.length) return null
+  const get = async (k: string): Promise<string> => ((await h.store.get(k).catch(() => undefined)) as string | undefined) ?? ''
+  const range = rangeOf(p)
+  if (p.scoped && (await get(`${key(thread)}.ok`)) === range) return null
   const fp = fingerprint(p)
-  const asked = ((await h.store.get(key(thread)).catch(() => undefined)) as string | undefined) ?? ''
-  if (confirm && (!asked || asked === fp)) return null // the yes is for this very plan, or no plan was asked before (a confirm made first keeps its 1.0.49 meaning: the call itself is the user's word)
+  const asked = await get(key(thread))
+  const forgeOk = !p.forge || (await get(`${key(thread)}.forge`)) === range // the stored plan (the one the user was asked) listed the forge limit for this range
+  if (confirm && (!asked || asked === fp) && forgeOk) {
+    await h.store.set(`${key(thread)}.ok`, range).catch(() => undefined) // the user's yes for this range: its area passes are not asked again
+    return null // the yes is for this very plan, or no plan was asked before (a confirm made first keeps its 1.0.49 meaning: the call itself is the user's word)
+  }
   await h.store.set(key(thread), fp).catch(() => undefined)
-  return planText(p, confirm)
+  await h.store.set(`${key(thread)}.forge`, p.forge ? range : '').catch(() => undefined)
+  return planText(p, confirm && !!asked)
 }

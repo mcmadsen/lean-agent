@@ -95,6 +95,57 @@ test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE qu
   expect(yes.text).not.toContain('NOT started')
 })
 
+// the forge's file-count stop: a bare confirm on a first prepare and a scope argument never lift it; only a yes to a plan that listed it for the same range does, and then its area passes go
+const forgeLimit = 'prepare: prepared 400 files, the forge lists 40: wrong range; not starting reviewers (PR 7)'
+test('planStop: a bare confirm with no stored plan does not lift the forge file-count stop; the plan that listed it, confirmed for the same range, does; a new range asks again', async () => {
+  const h = fakeHost(null)
+  const plan = { project: 'shop', mb: 'a'.repeat(40), head: 'b'.repeat(40), files: 400, lines: 9000, areas: 1, passes: 2, tokens: 900_000, limits: [forgeLimit], forge: true }
+  const first = (await planStop(h.host, 't1', plan, true))!
+  expect(first).toContain('wrong range')
+  expect(first).not.toContain('the plan changed') // a first question, not a changed one
+  expect(await planStop(h.host, 't1', plan, true)).toBeNull() // the plan was asked with the limit: now the yes covers it
+  expect((await planStop(h.host, 't1', { ...plan, head: 'c'.repeat(40) }, true))!).toContain('wrong range') // another head: asked again
+  // a limit other than the forge count keeps the 1.0.49 meaning of a first confirm
+  expect(await planStop(fakeHost(null).host, 't1', { ...plan, forge: false, limits: ['prepare: above review.askAboveTokens 2M'] }, true)).toBeNull()
+  // a scoped pass is covered only by a confirmed plan of ITS range
+  const s = fakeHost(null)
+  const scoped = { ...plan, areas: 1, passes: 2, tokens: 100_000, scoped: true }
+  expect(await planStop(s.host, 't1', scoped, false)).toContain('wrong range') // never confirmed: asked
+  expect(await planStop(s.host, 't1', plan, true)).toBeNull() // the plan is confirmed
+  expect(await planStop(s.host, 't1', scoped, false)).toBeNull() // its area pass is not asked again
+  expect((await planStop(s.host, 't1', { ...scoped, mb: 'd'.repeat(40) }, false))!).toContain('wrong range') // another range: not covered
+})
+
+test('prepare: a first confirm: true with a forge mismatch is refused; the asked plan then confirmed starts it, and a scoped area pass of it is accepted without a new question', { timeoutMs: 30_000 }, async () => {
+  const mk = () => {
+    const h = bigPr(400)
+    h.gh.handler = (a: string[]) => {
+      const s = a.join(' ')
+      if (s.includes('--jq')) return { exitCode: 1, stdout: '' } // (the range correction's own list: not read, the range stays)
+      if (s.includes('pulls/7/files')) return { exitCode: 0, stdout: JSON.stringify(Array.from({ length: 40 }, (_, i) => ({ filename: `d${i % 20}/f${i}.ts`, status: 'added', patch: '@@ -0,0 +1 @@\n+x' }))) }
+      if (s.endsWith('pulls/7')) return { exitCode: 0, stdout: JSON.stringify({ head: { sha: 'a'.repeat(40) } }) }
+      return { exitCode: 1, stdout: '' }
+    }
+    return h
+  }
+  const h = mk()
+  const bare = await prep(h, { confirm: true })
+  expect(bare.ok).toBe(false)
+  expect(bare.text).toContain('wrong range')
+  // a scope argument does not skip it either
+  const sc = await prep(mk(), { scope: 'area-1' })
+  expect(sc.ok).toBe(false)
+  expect(sc.text).toContain('wrong range')
+  // the plan was asked (by the refusal above); the yes to it goes through
+  const yes = await prep(h, { confirm: true })
+  expect(yes.ok, yes.text).toBe(true)
+  expect(yes.text).toContain('LEAN-REVIEW-PREP')
+  // an area pass of the confirmed review: accepted, not asked again
+  const area = await prep(h, { scope: 'area-1' })
+  expect(area.ok, area.text).toBe(true)
+  expect(area.text).not.toContain('NOT started')
+})
+
 // ---- the chain at the push gate ----------------------------------------------------------------------------------------------------
 const [MB, A, B, C, OTHER] = ['1', 'a', 'b', 'c', '9'].map(c => c.repeat(40))
 type Link = { sha: string; mb?: string; from?: string }
