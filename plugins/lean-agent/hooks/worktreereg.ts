@@ -174,7 +174,7 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
 
 // A thread registers (or adopts: made with plain `git worktree add`) its own worktree: the path must be the top folder of a LINKED worktree
 // of the project's own repository, on a branch.
-export async function registerOwn(h: Host, home: string, o: { project: string; path: string; thread: string; shared?: boolean }): Promise<RegResult> {
+export async function registerOwn(h: Host, home: string, o: { project: string; path: string; thread: string; shared?: boolean; made?: boolean }): Promise<RegResult> {
   const no = (why: string): RegResult => ({ ok: false, text: `worktree NOT registered: ${why}` })
   if (!abs(o.path) || o.path.includes('/../') || o.path.endsWith('/..')) return no('path must be absolute (the worktree\'s top folder)')
   const projs = await readProjects(h, home)
@@ -188,7 +188,7 @@ export async function registerOwn(h: Host, home: string, o: { project: string; p
   const br = await git(h, o.path, 'symbolic-ref', '--quiet', '--short', 'HEAD')
   if (!br.ok || !br.out) return no(`${o.path} has no branch checked out (detached HEAD)`)
   const { reg } = await readRegistry(h, home)
-  const adopted = !Object.values(reg).some(e => e && typeof e === 'object' && abs(e.path) && e.path === o.path)
+  const adopted = !o.made && !Object.values(reg).some(e => e && typeof e === 'object' && abs(e.path) && e.path === o.path) // (made: the mod's own `git worktree add`, wherever threads.worktreeBase puts it)
   return registerWorktree(h, { project: o.project, path: o.path, repo, branch: br.out, thread: o.thread, ...(adopted && !o.path.startsWith(`${leanDir(home)}/worktrees/`) ? { adopted: true } : {}), ...(o.shared ? { shared: true } : {}) })
 }
 

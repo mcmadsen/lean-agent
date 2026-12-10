@@ -175,3 +175,52 @@ test('a restart whose worktree is still registered keeps the worktree guide and 
   expect(String(s.h.files.get(`${FOLDER}/CLAUDE.md`))).toContain(`Your working folder IS your git worktree ${WT}`)
   expect(JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!).wt).toBe(WT)
 })
+
+test('resume of a worktree thread: the full session id, no flag, run from the thread folder (the saved session keeps its own folder)', async () => {
+  const s = setup('worktree')
+  await s.call(NEW)
+  s.state.rows = [{ sessionId: SID, name: 't1 · fix login', cwd: WT, status: 'done', startedAt: 1 }]
+  s.h.clock.t += 60_000
+  await s.call({ action: 'send', tN: 't1', text: 'one' })
+  const c = s.h.calls.find(x => x.argv.includes('--resume'))!
+  expect(c.argv.slice(0, 5)).toEqual(resumeArgv(SID, '').slice(0, 5))
+  expect(c.argv.filter(x => x.startsWith('-') && !['--resume', '--bg', '--'].includes(x))).toEqual([])
+  expect(c.cwd).toBe(FOLDER)
+})
+
+test('threads.worktreeBase repo: the worktree is <project folder>/.claude/worktrees/<branch>, registered as made (not adopted), and its role is the thread\'s; default home is unchanged', async () => {
+  const s = setup('worktree')
+  s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ handover: { mode: 'full' }, threads: { cwd: 'worktree', worktreeBase: 'repo' } }))
+  const RWT = '/r/app/.claude/worktrees/t1-fix-login'
+  expect((await s.call(NEW)).ok).toBe(true)
+  expect(s.start().cwd).toBe(RWT)
+  const reg = JSON.parse(s.h.files.get('/h/.lean-agent/worktrees.json')!)
+  expect(reg['app/t1-fix-login']).toMatchObject({ path: RWT, repo: '/r/app', thread: 't1' })
+  expect(reg['app/t1-fix-login'].adopted).toBeUndefined()
+  expect(await resolveRole(s.h.host, { cwd: `${RWT}/src`, sid: 'x' })).toEqual({ kind: 'thread', id: 't1' })
+  // a registered entry elsewhere under the repo (not .claude/worktrees) never makes a thread
+  s.h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify({ 'app/y': { path: '/r/app/other', repo: '/r/app', thread: 't1' } }))
+  s.h.files.set(`${FOLDER}/thread.json`, JSON.stringify({ ...JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!), wt: '/r/app/other' }))
+  expect(await resolveRole(s.h.host, { cwd: '/r/app/other', sid: 'x' })).toEqual({ kind: 'plain' })
+  const d = setup('worktree')
+  await d.call(NEW)
+  expect(d.start().cwd).toBe(WT)
+})
+
+test('worktree mode: a server only the project folder defines (local scope, .mcp.json) is still passed with --mcp-config next to --setting-sources user; one defined for another folder is named as not loaded', async () => {
+  const s = setup('worktree')
+  const def = { type: 'http', url: 'https://mcp.acme.example/x' }
+  s.h.files.set('/h/.claude.json', JSON.stringify({ projects: { '/r/app': { mcpServers: { 'acme-local': def } }, '/r/elsewhere': { mcpServers: { 'acme-lost': def } } } }))
+  s.h.files.set('/r/app/.mcp.json', JSON.stringify({ mcpServers: { 'acme-repo': { type: 'http', url: 'https://mcp.acme.example/y' } } }))
+  s.h.files.set('/h/.lean-agent/app/profile.json', JSON.stringify({ mcp: ['acme-local', 'acme-repo', 'acme-lost'] }))
+  const r = await s.call(NEW)
+  expect(r.ok).toBe(true)
+  const a = s.start().argv
+  expect(a[a.indexOf('--setting-sources') + 1]).toBe('user')
+  const file = a[a.indexOf('--mcp-config') + 1]!
+  expect(file).toBe(`${FOLDER}/mcp-mirror.json`)
+  expect(Object.keys(JSON.parse(s.h.files.get(file)!).mcpServers).sort()).toEqual(['acme-local', 'acme-repo']) // only what was asked for, never the whole .mcp.json
+  expect(a).not.toContain('--strict-mcp-config')
+  expect(r.text).toContain('acme-lost NOT mirrored')
+  expect(r.text).toContain('/r/elsewhere')
+})

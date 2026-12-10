@@ -1010,3 +1010,17 @@ test('1.0.34: tag reads are allowed for a worker and the reviewer; creating or d
     for (const c of TAG_OTHER) expect([agent, c, typeof (await as(c, agent))]).toEqual([agent, c, 'string'])
   }
 })
+
+// 1.0.51: a thread's role (worktree mode: the registry + thread.json `wt`) must not be changeable by the thread's own tools
+test('a thread never writes its own thread.json (Edit, Write or a shell write); a worker neither', async () => {
+  const h = setup()
+  const own = '/h/.lean-agent/threads/t1/thread.json'
+  const allowed: string[] = []
+  for (const who of [undefined, 'lean-agent:worker-haiku'] as const) {
+    const at = (e: any) => run(h, thread, e, '/h/.lean-agent/threads/t1', who, who ? 'w1' : undefined)
+    for (const tool of ['Edit', 'Write']) if ((await at({ tool, file_path: own })) === null) allowed.push(`${who ?? 'thread'} ${tool}`)
+    for (const c of [`echo x > ${own}`, `rm ${own}`, `cat y >> ${own}`, `cp /tmp/x ${own}`]) if ((await at({ tool: 'Bash', command: c })) === null) allowed.push(`${who ?? 'thread'} ${c}`)
+  }
+  expect(allowed).toEqual([])
+  expect(await run(h, thread, { tool: 'Write', file_path: '/h/.lean-agent/threads/t1/scratch/n.md' }, '/h/.lean-agent/threads/t1')).toBeNull()
+})
