@@ -271,6 +271,21 @@ const CONTEXT_WORK = /(?<![\w-])(post|add|put|write|leave|update|set|change|edit
 const CONTEXT_NEG = /(?<![\w-])(don'?t|do\s+not|dont|never|not|no|without|stop|cannot|can'?t)(?![\w-])/i
 // (a question never counts, and a negation anywhere in the text refuses it)
 export const contextWork = (s: string): boolean => CONTEXT_WORK.test(s) && !CONTEXT_NEG.test(s) && !/\?\s*$/.test(s.trim())
+// 1.0.50: the session path (no PR named in the words) is stricter than contextWork: the user must ASK, in the imperative or a request form (a leading write verb, after
+// please / can you / could you / would you / go ahead and / let's), as the actor of the sentence. "Maria will update the description tomorrow" (a third party), "the reviewer
+// asked: please add a comment" or a pasted / quoted sentence ("..." / “...” / `...` / a > line / a code fence) is not the user's request. The named-PR path keeps contextWork.
+const REQ_LEAD = /^(?:(?:ok|okay|so|now|then|and|also|next|well)[,\s]+)*((?:(?:please|pls)[,\s]+|(?:can|could|would|will)\s+you\s+(?:please\s+)?|go\s+ahead\s+and\s+|let'?s\s+)*)(post|add|put|write|leave|update|set|change|edit)\b/i
+const QUOTED = /```[\s\S]*?```|"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|^>.*$/gm
+export function sessionRequest(s: string): boolean {
+  const t = s.replace(QUOTED, ' ')
+  if (CONTEXT_NEG.test(t)) return false
+  return t.split(/(?<=[.!?])\s+|\n+/).some(x => {
+    const sent = x.trim()
+    const m = REQ_LEAD.exec(sent)
+    if (!m || !CONTEXT_WORK.test(sent)) return false
+    return !/\?\s*$/.test(sent) || /(?:can|could|would|will)\s+you/i.test(m[1] ?? '')
+  })
+}
 // does the text point at ANOTHER PR / work item (any number after pr / work item / #, a URL or host path, "the other PR")? Then it is not "here"
 const namesOther = (s: string, tg: Target): boolean => /https?:\/\/|\bwww\.|\w\.\w+\/\w|\bother\s+(pr|pull|work|ticket)/i.test(s) || [...s.matchAll(/(?:\bpr|\bpull\s*request|!|work\s*item|\bwi|\bticket|#)\s*#?\s*(\d+)/gi)].some(m => Number(m[1]) !== tg.n) || /\b(work\s*item|\bwi|\bticket)\s*#?\s*\d+/i.test(s)
 
@@ -322,7 +337,7 @@ export async function allowWrites(h: Host, thread: string, target: unknown, kind
   // newest typed prompt of the last 30 min, a plain request for the work ("post the finding as a comment here"), naming no other PR, work item or URL
   // (ONLY the newest prompt counts here: a later "don't post comments" must not leave an older request standing)
   const last = prompts[prompts.length - 1]
-  const viaSession = isOwn && last && now0 - last.ts <= 30 * 60_000 && contextWork(last.text) && !namesOther(last.text, tg) && (!want.includes('update') || /description|title/i.test(last.text)) ? last : undefined
+  const viaSession = isOwn && last && now0 - last.ts <= 30 * 60_000 && sessionRequest(last.text) && !namesOther(last.text, tg) && (!want.includes('update') || /description|title/i.test(last.text)) ? last : undefined
   const hit = [...prompts].reverse().find(p => (tg.create ? createIn(p.text) : namesTarget(p.text, tg, remoteScope, scopes) && ask(p.text))) ?? viaSession
   if (!hit) {
     const named = tg.create ? prompts.filter(p => createIn(p.text)).length : prompts.filter(p => namesTarget(p.text, tg, remoteScope, scopes)).length

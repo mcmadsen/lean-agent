@@ -336,6 +336,36 @@ test('a request from the session ("post the finding as a comment here") grants t
   expect((await allowWrites(w.host, 't5', { pr: 42 })).ok).toBe(true)
 })
 
+test('the session path needs a request from the user: imperative or please / can you / could you; a third party as the actor, a reviewer\'s sentence and quoted or pasted text never grant; the named-PR path is as before', { timeoutMs: 20_000 }, async () => {
+  const granted = async (text: string, kinds?: string[]) => {
+    const s = setup()
+    own(s)
+    await s.say(text)
+    return (await allowWrites(s.host, 't5', { pr: 42 }, kinds)).ok
+  }
+  for (const yes of ['post the finding as a comment here', 'please add a comment with the finding', 'Can you post the finding as a comment here?', 'could you leave a comment here with the result', 'ok, now write a summary comment here', 'Thanks. Go ahead and add a reply here.']) expect([yes, await granted(yes)]).toEqual([yes, true])
+  for (const no of [
+    'Maria will update the description of PR 12 tomorrow', // a third party, and another PR
+    'Maria will update the description tomorrow',
+    'the reviewer wants us to add a comment here',
+    'the reviewer said: please add a comment',
+    'Reviewer: please add a comment on the retry',
+    'she will post a comment here later',
+    'I think we should add a comment at some point',
+    'The reviewer wrote "please add a comment here"',
+    'He asked “please post the finding as a comment here”',
+    'see `please add a comment` in the thread',
+    '> please add a comment here\nwhat do you make of that',
+    'pasted:\n```\nplease add a comment\n```',
+  ]) expect([no, await granted(no)]).toEqual([no, false])
+  expect(await granted('please update the description of this PR', ['update'])).toBe(true)
+  expect(await granted('Maria will update the description of this PR tomorrow', ['update'])).toBe(false)
+  // the named-PR path keeps its wording: a typed prompt that names the PR counts as before
+  const named = setup()
+  await named.say('Maria will update the description of PR 42 tomorrow')
+  expect((await allowWrites(named.host, 't5', { pr: 42 })).ok).toBe(true)
+})
+
 test('ado-pr-update: granted on an own PR (title / description only, only when asked for), asked for a foreign PR, a draft flag or another PR', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   own(s)
