@@ -23,7 +23,7 @@ export async function chase(h: Host, send: (id: string, text: string) => Promise
   const asking = new Set((await unreadReports(h)).recs.filter(r => r.kind === 'ask').map(r => r.from))
   const chased: string[] = []
   for (const [id, g] of Object.entries(goals)) {
-    if (!g || typeof g.text !== 'string' || asking.has(id) || g.verdict === 'reached') continue // a reached goal is not chased (goalstate.ts)
+    if (!g || typeof g.text !== 'string' || asking.has(id) || g.verdict === 'reached' || g.derived) continue // a reached goal is not chased, nor is a goal the mod derived (only a thread's or the desk's own goal is watched; goalstate.ts)
     if (now - (g.ts || 0) <= STALE_MS || now - (g.chased || 0) <= STALE_MS) continue
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
     if (!t || t.state !== 'open' || !t.sid) continue

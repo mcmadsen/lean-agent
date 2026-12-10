@@ -57,8 +57,8 @@ export function parseBrief(brief: string, title: string): { goal: string; doneWh
 export function parseVerdict(text: string): { verdict: Verdict; evidence: string } | null {
   const lines = text.split('\n')
   for (let n = lines.length - 1; n >= 0; n--) {
-    const m = /^goal\s*:\s*(reached|partly|not[\s_-]+reached)\b[\s*_`]*(?:[-–—:]\s*(.*))?$/i.exec(lines[n]!.replace(/^[\s>*_`#-]+/, '').replace(/[\s*_`]+$/, '').replace(/\*\*|__/g, ''))
-    if (m) return { verdict: m[1]!.toLowerCase().startsWith('not') ? 'not reached' : (m[1]!.toLowerCase() as Verdict), evidence: oneLine(m[2] ?? '', 200) }
+    const m = /^goal\s*:\s*(reached|partly|not[\s_-]+reached)\b(.*)$/i.exec(lines[n]!.replace(/^[\s>*_`#-]+/, '').replace(/[\s*_`]+$/, '').replace(/\*\*|__/g, ''))
+    if (m) return { verdict: m[1]!.toLowerCase().startsWith('not') ? 'not reached' : (m[1]!.toLowerCase() as Verdict), evidence: oneLine((m[2] ?? '').replace(/^[\s*_`.,;:()\-–—]+/, '').replace(/[)\s]+$/, ''), 200) }
   }
   return null
 }
@@ -70,7 +70,6 @@ export function goalState(g: Partial<GoalEntry> | null | undefined, ended = fals
   return ended && g.reminded ? 'unverified' : 'open'
 }
 export const NEEDS_LOOK = (s: GoalState): boolean => s === 'partly' || s === 'not reached' || s === 'unverified'
-export const goalTag = (g: Partial<GoalEntry> | null | undefined, ended = false): string => `goal ${goalState(g, ended)}`
 
 export const REMINDER = (g: Partial<GoalEntry>): string =>
   `Goal reminder (once, nothing is blocked): the desk records whether your goal was reached. Your goal: "${g.text ?? ''}"${g.doneWhen ? `; done when: ${g.doneWhen}` : ''}. Check it against what was delivered and end the report with one line "goal: reached|partly|not reached - one line of evidence" (say partly or not reached plainly, not done). Report done again with that line; or end your turn and the desk shows the goal as unverified.`
@@ -112,7 +111,7 @@ export async function ensureGoal(h: Host, home: string, id: string, given?: { ti
 }
 
 // a thread's or the desk's OWN goal replaces the derived one (derived flag, verdict and reminder go; the 'done when' stays)
-export const ownGoal = (prev: Partial<GoalEntry> | undefined, text: string, ts: number): GoalEntry => ({ text, ts, ...(prev?.doneWhen ? { doneWhen: prev.doneWhen } : {}) })
+export const ownGoal = (prev: Partial<GoalEntry> | undefined, text: string, ts: number): GoalEntry => ({ text, ts, ...(prev?.doneWhen ? { doneWhen: prev.doneWhen } : {}), ...(prev?.reminded ? { reminded: prev.reminded } : {}) })
 
 // the lean_report path. done: the verdict line is parsed and stored; without it ONE reminder (returned, the caller puts it in the reply), a
 // second done report without it records unverified. A report that is not done after a verdict / reminder is new work: both are cleared.

@@ -43,6 +43,10 @@ test('the verdict line: reached, partly, not reached; the last one wins; markdow
   expect(parseVerdict('goal: not reached: the API refuses us\n')).toEqual({ verdict: 'not reached', evidence: 'the API refuses us' })
   expect(parseVerdict('goal: reached - a\ntext\ngoal: partly - b')?.verdict).toBe('partly')
   expect(parseVerdict('goal: reached')).toEqual({ verdict: 'reached', evidence: '' })
+  expect(parseVerdict('goal: reached.')?.verdict).toBe('reached')
+  expect(parseVerdict('goal: reached (9 specs pass)')).toEqual({ verdict: 'reached', evidence: '9 specs pass' })
+  expect(parseVerdict('goal: reached, tests pass')).toEqual({ verdict: 'reached', evidence: 'tests pass' })
+  expect(parseVerdict('goal: partly reached')?.verdict).toBe('partly')
   expect(parseVerdict('we reached the goal: reached it')).toBeNull()
   expect(parseVerdict('all done')).toBeNull()
   expect(parseVerdict('goal: unverified')).toBeNull() // the mod's own word, never a thread's claim
@@ -172,4 +176,15 @@ test('the pane row carries the goal state per thread, from goals.json', async ()
   const v = await loadView(h.host)
   expect(v.threads.find(t => t.id === 't1')).toMatchObject({ goalState: 'partly', goalText: 'a' })
   expect(v.goals.find(g => g.id === 't1')).toMatchObject({ state: 'partly' })
+})
+
+test('the chaser leaves a derived goal alone and still chases a goal the thread or desk set itself', async () => {
+  const { h, call } = setup()
+  await call({ action: 'new', title: 'a', text: 'brief' })
+  h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', state: 'open', sid: 's' }))
+  h.clock.t += 2 * 60 * 60_000
+  expect(await chase(h.host, async () => undefined)).toEqual([])
+  await call({ action: 'goal-set', tN: 't1', text: 'own' })
+  h.clock.t += 2 * 60 * 60_000
+  expect(await chase(h.host, async () => undefined)).toEqual(['t1'])
 })
