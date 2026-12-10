@@ -12,7 +12,7 @@ import { forgeFiles, ownCommits, rangeLooksWrong } from './reviewforge'
 import { logRefusal } from './feedback'
 import { noteReviewed, reviewedBy } from './reviewkind'
 import { notePrepare, requiredAreas, resetPrepare } from './reviewprepared'
-import type { Review } from './reviews'
+import type { Review, ReviewEffort } from './reviews'
 import { capPrep, perFileStats, prepText, prepare, refOk, resolveRange, statsText } from './reviewprep'
 import { MIN_FILTER_VERSION, changeScope, changedText, contextOf, dropNotes, droppedText, scopeLine, scopedOf, withArea } from './reviewchange'
 import { compareVersions, running, runningOf } from './skew'
@@ -21,6 +21,10 @@ import { REVIEWER_STEPS, reviewerBudget } from './jobs'
 import { loadOrch } from './orchestrate'
 import type { Range } from './reviewprep'
 import { chooseEffort, requiredRuns, wantSecondOpinion, wantedModel } from './reviewrisk'
+import { ABOVE_DEFAULT, ASK_EFFORTS, askSays, effortRank, ceilingRefusal, isAboveDefault, parseModelInput } from './reviewask'
+import type { ReviewAsk } from './reviewask'
+import { markerOf } from './reviewkind'
+import { prefOf } from './runnerpref'
 import { addDecline, declinesFor, declinesText, enforce, findingLine, normalize } from './reviewgate'
 import type { Context, Finding, Result } from './reviewgate'
 import { prefillText } from './reviewprefill'
@@ -75,10 +79,10 @@ async function preparedLevel(h: Host, project: string, sha: string): Promise<Lev
   const l = v && typeof v === 'object' ? v[sha]?.level : undefined
   return l === 'light' || l === 'full' ? l : null
 }
-async function preparedRan(h: Host, project: string, sha: string): Promise<{ effort?: 'low' | 'medium' | 'high'; model?: string }> {
+async function preparedRan(h: Host, project: string, sha: string): Promise<{ effort?: ReviewEffort; model?: string }> {
   const v = (await h.store.get(levelKey(project)).catch(() => undefined)) as Record<string, { effort?: unknown; model?: unknown }> | undefined
   const e = v && typeof v === 'object' ? v[sha] : undefined
-  return { ...(e?.effort === 'low' || e?.effort === 'medium' || e?.effort === 'high' ? { effort: e.effort } : {}), ...(typeof e?.model === 'string' ? { model: e.model } : {}) }
+  return { ...(typeof e?.effort === 'string' && (ASK_EFFORTS as readonly string[]).includes(e.effort) ? { effort: e.effort as ReviewEffort } : {}), ...(typeof e?.model === 'string' ? { model: e.model } : {}) }
 }
 
 // The two arguments this file adds to the lean_review tool's inputSchema (delivery.ts spreads them into its properties)
@@ -232,7 +236,12 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   // pass (scope) is judged too: it is not asked again only when the review of this range was confirmed
   const stop = await forgeCountStop(h, project, thread, refAsked, whole.length)
   if (stop) limits.push(stop)
-  const askPlan = (areas: number, passes: number, tokens: number) => planStop(h, thread, { project, mb: range.mb, head: range.head, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), commits: ownN, areas, passes, tokens, limits, forge: !!stop, scoped: !!scopeArg }, i.confirm === true)
+  // 1.0.52: the reviewer the user asked for (reviewask.ts): the call's `model` ("fable", "fable:xhigh", "xhigh"), else the ask a review thread was started with (its marker, the
+  // mod's store). An ask beats review.model / review.effort for this one review, and a review that was asked for is never skipped as "already reviewed".
+  const given = parseModelInput(i.model)
+  if (given && 'error' in given) return { ok: false, text: `prepare: ${given.error}` }
+  const ask: ReviewAsk | null = given ?? (await markerOf(h, thread).catch(() => null))?.ask ?? null
+  const askPlan = (areas: number, passes: number, tokens: number) => planStop(h, thread, { project, mb: range.mb, head: range.head, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), commits: ownN, areas, passes, tokens, limits, forge: !!stop, scoped: !!scopeArg, ...(ask && isAboveDefault(ask) ? { reviewer: askSays(ask) } : {}) }, i.confirm === true)
   // a LOCAL branch or sha range (no PR ref) that is far larger than the thread's own commits (a long feature branch reviewed against a far base, 393 files for a few commits): a warning, never
   // a refusal (the range may be what the user wants); an external ref is refused above until the user says go
   let rangeWarn = ''
@@ -257,7 +266,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const area = scopeArg ? areaOf(areasAll, scopeArg) : undefined
   if (scopeArg && !area) return { ok: false, text: `prepare: scope ${JSON.stringify(scopeArg.slice(0, 40))} is not an area of this diff (${areasAll.map(a => a.name).join(', ') || 'the diff has no changed files'}); run prepare without scope to see the areas` }
   const keep = (p: string) => !area || inArea(p, area, areasAll)
-  if (!ext && !scopeArg && !str(i.since)) { // (a `since` the caller names is an explicit delta request: always prepared)
+  if (!ext && !scopeArg && !str(i.since) && !given) { // (a `since` the caller names is an explicit delta request: always prepared)
     const skip = await alreadyReviewed(h, project, range.head, level, earlier ? ctx.delta?.lines ?? null : null, earlier?.sha ?? '')
     if (skip) return { ok: true, text: skip + (await costNote(h, project, thread, range.head)) }
   }
@@ -273,18 +282,24 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   let nRuns: 1 | 2 = runs.runs
   let why = runs.why
   let held = ''
-  const want = light ? null : wantedModel({ config: cfg?.review?.model, asked: i.model })
+  const readers = prefOf((cfg ?? {}) as Record<string, any>, 'readers', 'check') // the reviewer is a read-only runner: its ceiling caps an ASKED review (never lowered to fit)
+  const over = ask ? ceilingRefusal(readers, ask) : null
+  if (over) return { ok: false, text: `prepare: refused: ${over}.` }
+  const want = ask?.model ? { model: ask.model, why: `asked by the user: ${askSays(ask)}` } : light ? null : wantedModel({ config: cfg?.review?.model })
   if (want) {
     if (!isExpensiveModel(want.model) || (await modelAllowed(h, thread, want.model))) {
       model = want.model
       nRuns = 1
       why = want.why
+    } else if (ask?.model) { // asked by the user: the exact model or nothing (no sonnet in its place); the approval is still the user's press in the pane
+      await addRequest(h, { thread, model: want.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true }).catch(() => undefined)
+      return { ok: false, text: `prepare: NOT started: the review was asked on ${want.model} and ${want.model} needs the user's approval for this thread (a request is in the pane's "Needs you", Approve there). No other model is used in its place: report blocked to the desk with this, and run prepare again after the approval.` }
     } else {
       await addRequest(h, { thread, model: want.model, reason: `the review of ${project} asks for ${want.model} (${want.why})`, action: 'review', origin: 'review', asked: true }).catch(() => undefined)
       held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread (a request is in the pane's "Needs you", Approve there); sonnet runs meanwhile.`
     }
   }
-  const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area }) // config.json review.effort (default auto: size and risk); the thread passes it as the Agent call's effort. "About to push" is decided by script: a FULL review of our own branch (the review skill asks for full only before "ready to push", the push gate's own path) or effort: "high" in the call: it runs at high without a question
+  const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area, ...(ask?.effort ? { asked: ask.effort } : {}) }) // config.json review.effort (default auto: size and risk); the thread passes it as the Agent call's effort. "About to push" is decided by script: a FULL review of our own branch (the review skill asks for full only before "ready to push", the push gate's own path) or effort: "high" in the call: it runs at high without a question
   const exp = await expectedReviewCost(h, project, nRuns, level)
   const fan = fanOutText(exp, 1)
   const costStop = await spendStop(h, project, exp.tokens, fan, false) // above review.askAboveTokens / maxTokens: the user decides first (reviewspend.ts), as part of the one plan
@@ -340,14 +355,21 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   if (ctx.prep.truncated) lines.push('(the diff was over the size cap: the lists above may be incomplete; read the diff itself)')
   const d = declinesText(ctx.declines)
   if (d) lines.push(d)
-  const meta = { ...(area ? { scope: area.name } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, ...(eff.says ? { effort: eff.effort } : {}), summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}${eff.says ? `, ${eff.effort} effort` : ''}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
-  const who = (nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`) + (eff.says ? `\nreviewer effort: ${eff.effort} (${eff.why}): pass effort: "${eff.effort}" on each reviewer Agent call, and end your one verdict line with "${eff.says}" so a thin review is never taken for a full one.` : '')
+  const meta = { ...(area ? { scope: area.name } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, ...(eff.says || eff.pass ? { effort: eff.effort } : {}), ...(ask ? { asked: askSays(ask) } : {}), summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}${eff.says || eff.pass ? `, ${eff.effort} effort` : ''}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
+  const effLine = eff.says || eff.pass
+    ? `\nreviewer effort: ${eff.effort} (${eff.why}): pass effort: "${eff.effort}" on each reviewer Agent call${eff.says ? `, and end your one verdict line with "${eff.says}" so a thin review is never taken for a full one.` : '.'}${eff.pass ? ` ${EFFORT_NOT_APPLIED(eff.effort)}` : ''}`
+    : ''
+  const dearer = ask && isAboveDefault(ask) ? `\nasked: ${askSays(ask)}, ${ABOVE_DEFAULT}.` : ''
+  const who = (nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`) + effLine + dearer
   const lvl = light
     ? 'level: LIGHT (default at a checkpoint: one sonnet pass, correctness + behaviour + reuse; it never records green). Before "ready to push" run prepare again with level: "full": the push gate needs the full review\'s record.'
     : 'level: FULL (the strict review the push gate needs; a green record is possible).'
   const twice = nRuns === 2 ? `\nThis is a high-risk diff: run TWO independent reviewer passes on ${model} (two separate Agent calls with the same prompt; neither sees the other's answer). Pass both JSON blocks to lean_review: action record with reviews: [<block 1>, <block 2>] (or action merge first to see the merged block). Findings both found are marked [2/2]; the union counts.` : ''
   return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify(meta)}\n${who}${second ? '; run the search-only second opinion first (a new abstraction or a big diff)' : ''}.\n${lvl}\n${expectedText(exp, model)}.\n${fan}.${hot.note ? `\n${hot.note}` : ''}${cover ? `\n${cover}. Review the riskiest files first and list in the record what you did not read.` : ''}${rangeWarn}${spent}${held ? `\n${held}` : ''}${replaces ? `\n${replaces}` : ''}${twice}\n${CAP_EXEMPT}\nPut everything below this line in the reviewer's prompt.\n\n${lines.join('\n\n')}` }
 }
+
+// the Agent call's own `effort` field sets the reviewer's effort (agents/reviewer.md says high); the reply must never claim one that was not applied (1.0.52)
+const EFFORT_NOT_APPLIED = (effort: string): string => `The effort comes only from that Agent call's \`effort\` field. If the call has no effort field, or refuses it, do not review at an effort you cannot state: report blocked ("effort ${effort} not applied: the Agent call refused it") and never claim an effort that was not applied.`
 
 const parseResult = (v: unknown): unknown => {
   if (typeof v !== 'string') return v
@@ -473,7 +495,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
     const file = await writeReview(h, rec)
     return wantGreen
       ? { ok: false, text: `green refused: lean_review needs the reviewer's JSON block (review) and base to check it against the diff; recorded NOT green in ${file}` }
-      : { ok: true, text: `review recorded (not green) in ${file}${rec.effort && rec.effort !== 'high' ? `\nthis review ran at ${rec.effort} effort; this review does not open the push gate` : ''}` }
+      : { ok: true, text: `review recorded (not green) in ${file}${rec.effort && effortRank(rec.effort) < effortRank('high') ? `\nthis review ran at ${rec.effort} effort; this review does not open the push gate` : ''}` }
   }
   const base = str(i.base)
   const branch = str(i.branch)
@@ -578,7 +600,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
   // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
   const openText = v.open.length <= 10 ? `open findings:\n${v.open.map(findingLine).join('\n')}` : `open findings: ${v.open.length} (${countsText(v.open)}); top 10 (all of them are in ${file}):\n${topRows(v.open).join('\n')}`
-  const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && rec.effort !== 'high' ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
+  const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && effortRank(rec.effort) < effortRank('high') ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
   const spent = await costNote(h, project, thread, sha)
   const left = area ? (await requiredAreas(h, thread, project, sha)).areas.filter(n => !(rec.areas ?? {})[n]) : [] // (the areas of the thread's LAST prepare)
   const areaLine = area ? `${replaced ? `\n${replaced}` : ''}\narea ${area.name} recorded (${Object.keys(rec.areas ?? {}).length} of ${areasAll.length} areas done${left.length ? `; still to review: ${left.join(', ')}` : '; all areas recorded: list each area\'s verdict in your final report'})` : ''

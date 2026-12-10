@@ -118,8 +118,33 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
   passes whose JSON blocks are merged like 0.45's `review --runs 2` (`lean_review` `record` with `reviews: [a, b]`, or `merge` first:
   findings matched by category, file and wording, `[2/2]` when both found them, `[1/2]` otherwise, the union counts, so a major only one
   run found still blocks; a high-risk diff with one block, two identical blocks or a hand-written `runs: 2` is never green);
-  `reviewer: sonnet (...)` otherwise and on every re-review. Opus reviews only when `config.json` `review.model` is `opus` or the brief
-  explicitly asks AND you approved it for that thread in the pane; without that approval sonnet runs and a request waits in "Needs you".
+  `reviewer: sonnet (...)` otherwise and on every re-review. Opus or fable review only when `config.json` `review.model` names one or you asked for
+  it AND you approved it for that thread in the pane; without that approval a config choice runs on sonnet meanwhile, an ask waits (see "Asking for a
+  reviewer model and effort" below) and a request sits in "Needs you".
+- **Asking for a reviewer model and effort (1.0.52)**: say it in the request: "review PR 12 on fable at xhigh", "/lean review ... model=opus
+  effort=high", "at max effort", "opus high". A script (`hooks/reviewask.ts`, never a model) reads the words: a model by a cue (`on`, `with`,
+  `using`, `model:`), a key (`model=`), a pair ("opus high") or a full id (`claude-fable-5-2`); an effort (low, medium, high, xhigh, max; "x-high",
+  "extra high", "maximum" too) by a key, the word "effort" next to it, or "at <effort>" that ends the clause. A bare "opus", "a high level overview"
+  or "fable.ts at high risk" is a topic, not a request; two different models or efforts are an error that names both. There is no new tool field:
+  a review thread keeps the words it was started with in its marker (the mod's store; the reply says what will run), and in your own thread
+  `lean_review prepare` takes them in the existing `model` input as one string: `"fable"`, `"fable:xhigh"`, `"opus@high"`, `"xhigh"` (an effort alone).
+  The rules:
+  1. **The ask wins, once.** It beats `review.model` / `review.effort` for that one review (not for the next), at the light level too, and a review
+     that was asked for is never skipped as "already reviewed". Without an effort in the ask the usual rules choose it; without a model, the config
+     or the risk rules do.
+  2. **Fable counts as sonnet or better for the push gate**, opus too; only haiku and an effort below high are refused. `review.effort` and an ask can be
+     `xhigh` or `max`, which count as high and are never lowered by the push-bound rule. The signed record carries the model alias (`fable`, `opus`) and the
+     effort the mod chose at prepare.
+  3. **Cost is said up front.** When the ask is above the default (sonnet at high) the `reviewer:` line, the plan question and the reply that starts a
+     review thread say which model and effort run and that it costs more than the usage estimate (the estimate counts earlier sonnet passes; it is not
+     scaled for the model).
+  4. **The runner ceiling still applies.** The reviewer is a read-only runner: `readers.model` / `readers.effort` (per job `check`) cap an asked review.
+     Above it prepare, and the start of a review thread, refuse with the reason and the `lean_config set` that lifts it. Nothing is lowered to fit and no
+     thread is created. opus and fable still need your press on Approve in the pane; until then the review waits and is **not** run on sonnet in its place
+     (a config `review.model` keeps its sonnet-meanwhile rule).
+  5. **Effort comes only from the reviewer Agent call's `effort` field** (`agents/reviewer.md` says high). Prepare prints `pass effort: "xhigh"`; if the
+     Agent call has no such field or refuses it, the thread reports blocked ("effort xhigh not applied") and never names an effort that was not applied.
+     The gate trusts the effort the mod chose at prepare: it cannot see what the Agent call really ran at.
 - **Reviewer effort (1.0.47)**: `review.effort` is `auto` by default (also low / medium / high). `auto` follows the size and the risk of the
   change (a script, no model; sizes are the numbers prepare already has):
 

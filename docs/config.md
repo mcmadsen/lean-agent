@@ -112,8 +112,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `learn.maxExplorers` | workers | number >= 1 | 4 | now | Explorers the learn skill may run at once. |
 | `ask.model` | workers | haiku / sonnet / opus | haiku | now | Model that answers a thread question put to the desk. |
 | `ask.effort` | workers | low / medium / high | low | now | Effort of the model that answers a thread question put to the desk. |
-| `review.model` | review | string | auto | now | Model of the reviewer (auto picks by the risk of the change). |
-| `review.effort` | review | low / medium / high / auto | auto | now | Effort of the reviewer (auto follows the size and the risk of the change: medium for a small light-risk change, high otherwise; a review before a push always runs at high: the push gate needs it). |
+| `review.model` | review | string | auto | now | Model of the reviewer (auto picks by the risk of the change; opus or fable need your approval in the pane). A review you ask for ("on fable at xhigh") beats it for that one review. |
+| `review.effort` | review | low / medium / high / xhigh / max / auto | auto | now | Effort of the reviewer (auto follows the size and the risk of the change: medium for a small light-risk change, high otherwise; a review before a push runs at high at least: the push gate needs it; xhigh and max count as high and are never lowered). A review you ask for beats it for that one review. |
 | `review.perMilestone` (sensitive) | review | boolean | true | now | Review again at every milestone (off: skip the pass between milestones). |
 | `review.minLines` (sensitive) | review | number >= 0 | 60 | now | Changed lines since the last pass below which a milestone review is skipped. |
 | `review.exclude` (sensitive) | review | list | [] | now | Globs of files left out of a review (generated files are always left out). |
