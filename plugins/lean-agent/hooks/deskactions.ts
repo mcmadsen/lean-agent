@@ -229,7 +229,9 @@ function checkReview(k: ActionKind, p: Params, az: { org: string; project: strin
     // 1.0.51 (adotarget.ts): the new target branch; `targetFrom` is the target the desk READ when the request was made (a thread's own is overwritten), shown as "old -> new"
     const target = p.target === undefined ? undefined : targetOk(p.target) ? p.target : null
     const from = p.targetFrom
-    if (target === null || (target === undefined ? from !== undefined : !targetOk(from) || from === target)) return bad('target must be a plain branch name (no leading dash, no .., no refs/ prefix, no spaces); the desk reads the current target itself (targetFrom is not a param)')
+    if (target === null) return bad('target must be a plain branch name (no leading dash, no .., no refs/ prefix, no spaces)')
+    if (target === undefined && from !== undefined) return bad('targetFrom is not a param: the desk reads the current target itself, give target')
+    if (target !== undefined && (!targetOk(from) || from === target)) return bad('the desk could not read the current target of the PR (targetFrom is set by the desk, never by a thread): ask again as a request of its own')
     if (target !== undefined) (body.targetRefName = `refs/heads/${target}`), lines.push(`target branch: ${from} -> ${target}`)
     if (!lines.length) return bad('give at least one of title, description, draft, status, target')
     for (const [key, v] of Object.entries({ title, description, draft, status, target, targetFrom: from })) if (v !== undefined) params[key] = v
@@ -574,7 +576,7 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   for (const [i, it] of items.entries()) {
     const kind = it && typeof it === 'object' ? (it as { kind?: unknown }).kind : undefined
     if (kind === 'batch') return refuse(`batch item ${i + 1}: a batch cannot hold a batch`)
-    if (kind === 'ado-pr-update' && (it as { params?: Params }).params && ((it as { params: Params }).params.target !== undefined || (it as { params: Params }).params.targetFrom !== undefined)) return refuse(`batch item ${i + 1}: changing the target branch is its own request (the desk reads the PR first), never part of a batch`)
+    if (typeof kind === 'string' && kind.trim() === 'ado-pr-update' && (it as { params?: Params }).params && ((it as { params: Params }).params.target !== undefined || (it as { params: Params }).params.targetFrom !== undefined)) return refuse(`batch item ${i + 1}: changing the target branch is its own request (the desk reads the PR first), never part of a batch`)
     if (typeof kind === 'string' && (DESK_ONLY_KINDS.includes(kind.trim()) || RUN_KINDS.includes(kind.trim()))) return refuse(`batch item ${i + 1}: ${kind.trim()} is its own request, never part of a batch`)
     const c = checkAction(it, opts)
     if (!c.ok) return refuse(`batch item ${i + 1}: ${c.text}`)

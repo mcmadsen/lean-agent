@@ -31,7 +31,7 @@ export async function readTarget(read: AzRead, p: Params): Promise<Out> {
   const project = typeof p.project === 'string' ? p.project.trim() : ''
   const repo = typeof p.repo === 'string' ? p.repo.trim() : ''
   const pr = typeof p.pr === 'number' ? p.pr : typeof p.pr === 'string' && /^\d{1,9}$/.test(p.pr.trim()) ? Number(p.pr.trim()) : 0
-  if (!NAME.test(org) || !NAME.test(project) || !/^[A-Za-z0-9_][A-Za-z0-9._ -]{0,199}$/.test(repo) || !(pr > 0)) return { params: p } // (checkReview words the refusal)
+  if (!NAME.test(org) || !NAME.test(project) || !NAME.test(repo) || !(pr > 0)) return { error: 'action ado-pr-update: org, project and repo must be names and pr a number (the PR could not be read): nothing was shown to the user' } // (the same name rule as deskactions.ts)
   const repoUrl = `https://dev.azure.com/${enc(org)}/${enc(project)}/_apis/git/repositories/${enc(repo)}`
   const o = await read(`${repoUrl}/pullRequests/${pr}?api-version=7.1`).catch(() => null)
   if (!plain(o) || typeof o.targetRefName !== 'string' || typeof o.status !== 'string') return { error: `action ado-pr-update: could not read PR ${pr} of ${repo} (no such PR, no Azure DevOps login or no network): nothing was shown to the user; try again` }
