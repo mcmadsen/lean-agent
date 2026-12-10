@@ -405,3 +405,17 @@ test('ado-pr-update: granted on an own PR (title / description only, only when a
   expect(r.text).toContain('owns')
   expect(await go(f, 'ado-pr-update', UPDATE, 't6')).toBeNull()
 })
+
+test('a granted update is re-checked when it covers a write: once the thread no longer owns the PR, ado-pr-update is asked again, never covered', { timeoutMs: 20_000 }, async () => {
+  const s = setup()
+  own(s)
+  await s.say('update the PR description with the suggestion of t326')
+  expect((await allowWrites(s.host, 't5', { pr: 42 }, ['update'])).ok).toBe(true)
+  expect((await go(s, 'ado-pr-update', { ...UPDATE, description: 'What changed, and why (t326).' }))?.sent).toBe(true) // own: covered
+  // the same grant, the PR is no longer the thread's own (the record changed): the grant does not cover the update
+  s.h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0 }))
+  expect(await go(s, 'ado-pr-update', { ...UPDATE, description: 'Another text (t327).' })).toBeNull()
+  s.h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0, pr: { ...OWN, how: 'you started a review for it' } }))
+  expect(await go(s, 'ado-pr-update', { ...UPDATE, description: 'Third text (t328).' })).toBeNull() // a PR it only reviews is not owned either
+  expect(s.writers()).toHaveLength(1)
+})

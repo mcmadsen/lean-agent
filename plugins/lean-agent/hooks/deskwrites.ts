@@ -473,6 +473,7 @@ export async function askWrites(h: Host, thread: string, target: unknown, kinds?
     const k = Array.isArray(kinds) ? kinds.map(x => (typeof x === 'string' ? x.trim().toLowerCase() : '')) : []
     if (!k.length || k.some(x => !allowed.includes(x))) return { ok: false, text: `kinds for a ${tg.type === 'pr' ? 'PR' : 'work item'}: ${allowed.join(', ')}; a push, a merge, a delete or a settings change is never covered` }
     want = [...new Set(k)]
+    if (tg.type === 'pr' && !tg.create && want.includes('update') && lc(await ownScopeOf(h, thread)) !== lc(tg.scope)) return { ok: false, text: `kind update (the title and description) is offered only on a PR ${thread} owns (the one it was started for or opened); ${tg.scope} is not: the user is asked for each such change` }
   }
   const offer = await makeOffer(h, thread, tg, want)
   if (!offer) return { ok: false, text: 'no key to sign the offer with' }
@@ -564,6 +565,13 @@ const itemsOf = (kind: ActionKind, params: Params): Item[] | null => {
   return raw && raw.length ? raw : null
 }
 
+// the scope text of the PR the thread owns (it was started for it, opened it, or the user allowed it before; never one it only reviews), '' = none: the same text targetOf makes.
+// The `update` kind (title, description) is granted and covered on this PR only (allowWrites, askWrites, coverOf).
+async function ownScopeOf(h: Host, thread: string): Promise<string> {
+  const t = await readJson<{ pr?: { host?: string; org?: string; project?: string; repo?: string; id?: number; how?: string } } | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null)
+  const op = t?.pr
+  return op && typeof op === 'object' && op.how !== 'you started a review for it' && Number.isInteger(op.id) ? (op.host === 'azure' ? `Azure DevOps PR ${op.org}/${op.project}/${op.repo}#${op.id}` : op.host === 'github' ? `GitHub PR ${op.org}/${op.repo}#${op.id}` : '') : ''
+}
 // the grant that covers EVERY write of this request, with the count of writes; null: not covered (the user is asked)
 async function coverOf(h: Host, thread: string, kind: ActionKind, params: Params, plan: Plan, now: number): Promise<{ g: WGrant; writes: number } | null> {
   const items = itemsOf(kind, params)
@@ -573,12 +581,14 @@ async function coverOf(h: Host, thread: string, kind: ActionKind, params: Params
   const first = items[0]!
   if (!GRANT_KIND[first.kind]) return null
   const writes = plan.steps?.length ?? 1
+  const ownScope = items.some(it => it.kind === 'ado-pr-update') ? await ownScopeOf(h, thread) : '' // a granted `update` on a PR the thread does not own never covers the write
   for (const g of grants.filter(x => lc(x.scope) === lc(targetOf(first.kind, first.params)))) {
     let ok = g.used + writes <= g.cap
     for (const it of items) {
       if (!ok) break
       const gk = GRANT_KIND[it.kind]
       if (!gk || !g.kinds.includes(gk) || lc(targetOf(it.kind, it.params)) !== lc(g.scope)) ok = false // a push, a delete, any other kind or another target: always asked
+      else if (it.kind === 'ado-pr-update' && (!ownScope || lc(ownScope) !== lc(g.scope))) ok = false
       else if (it.kind === 'ado-pr-update' && Object.keys(it.params).some(k => !['org', 'project', 'repo', 'pr', 'title', 'description'].includes(k))) ok = false // a draft flag or an abandon is always asked
       else if (g.statuses.length && !statusCovered(g, it)) ok = false
       else if (it.kind === 'gh-pr-thread-resolve' && !(await verifyThread(h, String(it.params.repo), Number(it.params.pr), String(it.params.thread)))) ok = false

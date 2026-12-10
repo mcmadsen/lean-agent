@@ -78,6 +78,25 @@ test('a refusal lists what was recorded; the same refusal twice with nothing new
   expect((await writesView(s.host)).grants.length).toBe(1)
 })
 
+test('allow-ask: the update kind (title, description) is offered only on the PR the thread owns; a foreign PR or one it only reviews is refused, the default kinds are as before', { timeoutMs: 20_000 }, async () => {
+  const s = setup()
+  const foreign = await askWrites(s.host, 't5', { pr: 42 }, ['update'])
+  expect(foreign.ok).toBe(false)
+  expect(foreign.text).toContain('owns')
+  expect((await askWrites(s.host, 't5', { pr: 42 }, ['reply', 'update'])).ok).toBe(false)
+  expect((await askWrites(s.host, 't5', { pr: 42 }, ['reply'])).ok).toBe(true)
+  expect((await askWrites(s.host, 't5', { pr: 42 })).ok).toBe(true)
+  const OWNED = { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 42, url: 'x', since: 1, how: 'you passed pr' }
+  const thread = (pr: unknown) => s.h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr }))
+  thread({ ...OWNED, how: 'you started a review for it' })
+  expect((await askWrites(s.host, 't5', { pr: 42 }, ['update'])).ok).toBe(false)
+  thread(OWNED)
+  const own = await askWrites(s.host, 't5', { pr: 42 }, ['update'])
+  expect(own.ok, own.text).toBe(true)
+  thread({ ...OWNED, id: 43 })
+  expect((await askWrites(s.host, 't5', { pr: 42 }, ['update'])).ok).toBe(false) // another PR than the owned one
+})
+
 test('allow-ask returns the canonical question; an Allow answer creates the grant (24 h, cap, history "by the user in a dialog"); nothing else does', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const viaTool = await leanThread(s.host, '/p', { action: 'allow-ask', tN: 't5', target: { pr: 42 } })
