@@ -1116,7 +1116,7 @@ export function chainParts(c: string): string[] {
 }
 const READ_ONLY_CMD = /^(cat|ls|head|tail|grep|rg|wc|stat|jq|diff|cut|tr)$/ // (not sort -o / uniq in out / find -delete / sed -i: those write)
 // a part that only reads: every pipe stage starts with a plain reader, and nothing in it redirects, substitutes, backgrounds or starts a group
-const readsOnly = (part: string): boolean => !/[`()>&{}]/.test(UNQUOTED(part)) && !/\$\(|\s--pre\b/.test(part) && part.split('|').every(st => READ_ONLY_CMD.test(st.trim().split(/\s+/)[0] ?? ''))
+const readsOnly = (part: string): boolean => !/[`()>&{};\n]|\|\|/.test(UNQUOTED(part)) && !/`|\$\(|\s--pre\b/.test(part) && part.split('|').every(st => READ_ONLY_CMD.test(st.trim().split(/\s+/)[0] ?? ''))
 const INTERP_WRITES = /\b(python3?|node|ruby|perl)\b/
 async function leanStateShell($: Host, c: string, own?: string): Promise<string | null> {
   const home = await homeDir($)
@@ -1130,7 +1130,9 @@ async function leanStateShell($: Host, c: string, own?: string): Promise<string 
   // 1.0.51: a combined command (a && b ; c) whose parts naming lean state are plain reads (cat / ls / grep ... pipelines, no redirect, no substitution) writes none of it: a writer word in
   // ANOTHER part (npm install, touch /r/x, rm -rf /r/dist) is not a write to lean state. A part that names lean state and is not such a read keeps the whole-command rule below.
   const parts = chainParts(c2).filter(naming)
-  if (parts.length && parts.every(readsOnly)) return null
+  // (a part that changes what the reads mean keeps the whole-command rule: a function or alias, cd, an assignment, export, source, eval, a loop or a group)
+  const shapes = chainParts(c2).some(p => /^(function|alias|cd|pushd|export|source|\.|eval|for|while|until|if|case|exec|env|command|builtin)\b|^[A-Za-z_]\w*=|\)\s*\{|\(\)/.test(p))
+  if (parts.length && !shapes && parts.every(readsOnly)) return null
   const names = naming(c2)
   const m = names ? /(config\.json|projects\.json|grants[\w.-]*|approvals[\w.-]*|\/reviews\b|\/threads\/|\/feedback-drafts\b)/.exec(c2) : null // (1.0.36: a draft is created with Write, never by a shell redirect, cp, mv or rm: ownwrite.ts)
   if (!m) return null
