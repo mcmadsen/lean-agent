@@ -103,7 +103,10 @@ export async function readyCheck(h: Host, thread: string, r: { state: string; te
     if (!dir) return 'PR guide check skipped: no worktree is registered for this thread'
     const t = await readJson<{ project?: string }>(h, `${threadsDir(home)}/${thread}/thread.json`, {}).catch(() => ({}) as { project?: string })
     const { guide } = await guideOf(h, t.project || dir, dir)
-    const given = intentFrom(r.text) ?? (await storedIntent(h, thread))
+    // 1.0.51: a part the report does not carry (only "PR title:", no description) is the part lean_run pr-guide stored, not an empty one: the same text must not pass there and have its sections "missing" here
+    const said = intentFrom(r.text)
+    const kept = said && said.title && said.body ? null : await storedIntent(h, thread)
+    const given = said ? { title: said.title || kept?.title || '', body: said.body || kept?.body || '' } : kept
     const text = { title: given?.title ?? '', body: given?.body ?? '' }
     const missing = lintPr(guide, text)
     if (!missing.length) return given ? 'PR guide check: the intended title and description follow the repo guidelines (OK)' : null

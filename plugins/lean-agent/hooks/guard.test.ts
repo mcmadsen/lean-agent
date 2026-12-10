@@ -1010,3 +1010,14 @@ test('1.0.34: tag reads are allowed for a worker and the reviewer; creating or d
     for (const c of TAG_OTHER) expect([agent, c, typeof (await as(c, agent))]).toEqual([agent, c, 'string'])
   }
 })
+
+// 1.0.51: a worker's combined command that READS lean state in one part and runs a writer word in another (npm install, touch /r/x, rm -rf /r/dist) was refused as a write to lean state: the
+// whole command was scanned. Now the parts that name lean state decide: plain reads leave the rest alone; anything else naming lean state keeps the old rule.
+test('1.0.51: a combined worker command: a read of lean state next to an unrelated writer is allowed, a write to lean state in any part is still refused', async () => {
+  const h = setup()
+  const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')
+  for (const c of ['cat /h/.lean-agent/config.json && npm install', 'ls /h/.lean-agent/threads/t1 ; touch /r/app/x', 'grep -n a /h/.lean-agent/projects.json | head -3 && rm -rf /r/app/dist', 'cat ~/.lean-agent/config.json\nrm /r/app/old.txt'])
+    expect([c, await worker(c)]).toEqual([c, null])
+  for (const c of ['cat /h/.lean-agent/config.json && rm /h/.lean-agent/config.json', 'cat /h/.lean-agent/config.json > /h/.lean-agent/config.json', 'cat /h/.lean-agent/config.json | tee /h/.lean-agent/projects.json', 'cd /h/.lean-agent && rm config.json', 'L=~/.lean-agent; cat $L/config.json; rm $L/config.json', 'cat /h/.lean-agent/config.json | xargs rm', 'cat $(rm /h/.lean-agent/config.json) /h/.lean-agent/projects.json'])
+    expect([c, typeof (await worker(c))]).toEqual([c, 'string'])
+})

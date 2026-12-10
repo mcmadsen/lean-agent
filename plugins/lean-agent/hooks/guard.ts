@@ -1098,6 +1098,25 @@ async function neverDenial($: Host, c: string): Promise<string | null> {
 // file that is not temp or scratch, a program that writes (rm, mv, cp, tee ..., sed -i, an interpreter that says write) counts. The calling
 // thread's own scratch folder is not lean state for this rule.
 const SHELL_WRITERS = /\b(rm|mv|cp|tee|truncate|dd|ln|install|rsync|touch)\b/
+// the parts of a command chain: split at an unquoted && || ; or newline (a pipe stays inside its part, so a reader piped into a writer is one part)
+export function chainParts(c: string): string[] {
+  const out: string[] = []
+  let cur = ''
+  let q = ''
+  for (let i = 0; i < c.length; i++) {
+    const ch = c[i]!
+    if (q) { cur += ch; if (ch === '\\' && q === '"') cur += c[++i] ?? ''; else if (ch === q) q = ''; continue }
+    if (ch === "'" || ch === '"') { q = ch; cur += ch; continue }
+    if (ch === '\\') { cur += ch + (c[++i] ?? ''); continue }
+    if (ch === ';' || ch === '\n' || (ch === '&' && c[i + 1] === '&') || (ch === '|' && c[i + 1] === '|')) { if (cur.trim()) out.push(cur.trim()); cur = ''; if (ch === '&' || ch === '|') i++; continue }
+    cur += ch
+  }
+  if (cur.trim()) out.push(cur.trim())
+  return out
+}
+const READ_ONLY_CMD = /^(cat|ls|head|tail|grep|rg|wc|stat|jq|diff|cut|tr)$/ // (not sort -o / uniq in out / find -delete / sed -i: those write)
+// a part that only reads: every pipe stage starts with a plain reader, and nothing in it redirects, substitutes, backgrounds or starts a group
+const readsOnly = (part: string): boolean => !/[`()>&{}]/.test(UNQUOTED(part)) && !/\$\(|\s--pre\b/.test(part) && part.split('|').every(st => READ_ONLY_CMD.test(st.trim().split(/\s+/)[0] ?? ''))
 const INTERP_WRITES = /\b(python3?|node|ruby|perl)\b/
 async function leanStateShell($: Host, c: string, own?: string): Promise<string | null> {
   const home = await homeDir($)
@@ -1107,7 +1126,12 @@ async function leanStateShell($: Host, c: string, own?: string): Promise<string 
   const scratch = own ? `${lean}/threads/${own}/scratch` : ''
   // (a path that climbs out of scratch with `..` is not scratch)
   const c2 = own ? c.replace(new RegExp(`(?:${alts})/threads/${esc(own)}/scratch(?![\\w.-])([^\\s;&|<>"']*)`, 'g'), (all, rest: string) => (rest.includes('..') ? all : '')) : c
-  const names = c2.includes(lean) || /(~|\$HOME|\$\{HOME\})\/\.lean-agent\b/.test(c2)
+  const naming = (s: string) => s.includes(lean) || /(~|\$HOME|\$\{HOME\})\/\.lean-agent\b/.test(s)
+  // 1.0.51: a combined command (a && b ; c) whose parts naming lean state are plain reads (cat / ls / grep ... pipelines, no redirect, no substitution) writes none of it: a writer word in
+  // ANOTHER part (npm install, touch /r/x, rm -rf /r/dist) is not a write to lean state. A part that names lean state and is not such a read keeps the whole-command rule below.
+  const parts = chainParts(c2).filter(naming)
+  if (parts.length && parts.every(readsOnly)) return null
+  const names = naming(c2)
   const m = names ? /(config\.json|projects\.json|grants[\w.-]*|approvals[\w.-]*|\/reviews\b|\/threads\/|\/feedback-drafts\b)/.exec(c2) : null // (1.0.36: a draft is created with Write, never by a shell redirect, cp, mv or rm: ownwrite.ts)
   if (!m) return null
   const u = UNQUOTED(c2)

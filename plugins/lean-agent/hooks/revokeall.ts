@@ -97,7 +97,7 @@ export async function approvalEntries(h: Host, opts: { notices?: { key: string; 
     const rev = await ownRevoked(h)
     for (const r of await ownRows(h)) if (r.state !== 'closed' && ownActive(rev, r.id, r.since)) {
       ownPr.set(r.id, r.pr)
-      out.push({ id: `own:${r.id}`, kind: 'own-PR default', thread: r.id, covers: `replies, comments, PR links and work item moves on PR ${r.pr}`, ts: r.since, source: 'the thread owns the PR (it opened it, or you passed it)', exp: null, cats: ['pr', 'workitem'], revocable: true, row: `ownpr_${r.id}_${r.pr}` })
+      out.push({ id: `own:${r.id}`, kind: 'own-PR default', thread: r.id, covers: `replies, comments and labels on PR ${r.pr}; PR links and work item moves only for a work item the thread created or its brief and branch name together (the work item a thread was only started for asks once)`, ts: r.since, source: 'the thread owns the PR (it opened it, or you passed it)', exp: null, cats: ['pr', 'workitem'], revocable: true, row: `ownpr_${r.id}_${r.pr}` })
     }
   }
   // the pane's own-PR lines (the view hands the notices it read; a caller without them reads the own-PR files only, at most MAX_LINE_ENTRIES: one listing of the notices folder, never the thread folders)
