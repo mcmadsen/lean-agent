@@ -111,7 +111,7 @@ export async function ensureGoal(h: Host, home: string, id: string, given?: { ti
 }
 
 // a thread's or the desk's OWN goal replaces the derived one (derived flag, verdict and reminder go; the 'done when' stays)
-export const ownGoal = (prev: Partial<GoalEntry> | undefined, text: string, ts: number): GoalEntry => ({ text, ts, ...(prev?.doneWhen ? { doneWhen: prev.doneWhen } : {}), ...(prev?.reminded ? { reminded: prev.reminded } : {}) })
+export const ownGoal = (prev: Partial<GoalEntry> | undefined, text: string, ts: number): GoalEntry => ({ text, ts, ...(prev?.doneWhen ? { doneWhen: prev.doneWhen } : {}) })
 
 // the lean_report path. done: the verdict line is parsed and stored; without it ONE reminder (returned, the caller puts it in the reply), a
 // second done report without it records unverified. A report that is not done after a verdict / reminder is new work: both are cleared.
@@ -150,6 +150,22 @@ export async function noteGoalReport(h: Host, home: string, id: string, state: s
     }
     await writeJson(h, file(home), goals)
     return note
+  })
+}
+
+// a new session is new work: the verdict, its evidence and the reminder of the last one are cleared
+export async function resetGoalRun(h: Host, home: string, id: string): Promise<void> {
+  const g0 = (await entries(h, home))[id]
+  if (!g0 || (!g0.verdict && !g0.reminded)) return
+  await goalsLocked(async () => {
+    const goals = await entries(h, home)
+    const g = goals[id]
+    if (!g) return
+    delete g.verdict
+    delete g.evidence
+    delete g.vts
+    delete g.reminded
+    await writeJson(h, file(home), goals)
   })
 }
 

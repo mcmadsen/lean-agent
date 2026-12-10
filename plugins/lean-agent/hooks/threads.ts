@@ -10,7 +10,7 @@ import { closedCount, liveNames, markThread } from './threadidx'
 import { FRESH_MS, agentsSnapshot, resetSnapshotMemo } from './agentsnap'
 import type { Host } from './state'
 import { deskState, goalsLocked, unconsumed, wakeMark } from './delivery'
-import { ensureGoal, goalLine, goalState, ownGoal, peekGoal, settleGoal } from './goalstate'
+import { ensureGoal, goalLine, goalState, ownGoal, peekGoal, resetGoalRun, settleGoal } from './goalstate'
 import type { GoalEntry } from './goalstate'
 import type { DeskRec } from './delivery'
 import { projectsAction, unknownProject } from './projects'
@@ -557,6 +557,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   if (req0 === null) delete t.req0
   else t.req0 = req0
   delete t.finished // a new session is a new piece of work
+  await resetGoalRun(h, home, t.id).catch(() => undefined) // and the last verdict does not stand for it (goalstate.ts)
   t.restarts = noteRestart(t.restarts, { model: choice.model, effort: choice.effort, ts: t.lastWake }) // what this start really ran on (the unfolded card)
   if (installed) t.version = installed
   await save(h, home, t)

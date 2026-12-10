@@ -188,3 +188,15 @@ test('the chaser leaves a derived goal alone and still chases a goal the thread 
   h.clock.t += 2 * 60 * 60_000
   expect(await chase(h.host, async () => undefined)).toEqual(['t1'])
 })
+
+test('a new session on a finished thread clears the verdict: the goal is open again and has no card', async () => {
+  const { h, call, goals } = setup()
+  await call({ action: 'new', title: 'a', text: 'brief' })
+  await report(h, 'half\ngoal: partly - x')
+  await call({ action: 'finish', tN: 't1' })
+  expect(goals().t1.verdict).toBe('partly')
+  const sent = await call({ action: 'restart', tN: 't1', text: 'carry on' })
+  expect(sent.ok).toBe(true)
+  expect(goals().t1.verdict).toBeUndefined()
+  expect(goalState(goals().t1)).toBe('open')
+})

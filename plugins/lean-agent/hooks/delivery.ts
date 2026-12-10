@@ -554,7 +554,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       const base = missing.length >= 3 ? `reported to the desk${sent}. Reminder: a done report is the handover (the next session of this thread starts from it): also say ${missing.join(', ')}.` : `reported to the desk${sent}`
       const waits = standing ? ` ${standing}: nothing waits for the user, carry on.${outcomeText ? ` Outcome: ${outcomeText}` : ''}` : action ? `${outcomeText ? ` Outcome: ${outcomeText}` : standingFail ? ` ${standingFail}.` : ''} Request ${action.id} (${action.headline}) waits for the user's Approve at the desk (your state stays working). Carry on with the other steps that do not need it (queue a run, tidy notes) and end your turn only when nothing else is left: the desk messages you the result, or "denied" (then continue without it). Do not try the write yourself.` : ''
       const over = 'This session is over once your turn ends (a later message starts a new session from this report): finish only what is left, then stop.'
-      return { ok: true, text: isDone ? `${base}${base.endsWith('.') ? ' ' : '. '}${goalNote ? `${goalNote} ` : ''}${over}` :`${base}${waits ? (base.endsWith('.') ? '' : '.') + waits : ''}` }
+      return { ok: true, text: isDone ? `${base}${base.endsWith('.') ? ' ' : '. '}${goalNote ? `${goalNote} ` : ''}${over}` : `${base}${waits ? (base.endsWith('.') ? '' : '.') + waits : ''}` }
     }
     if (name === 'lean_ask') {
       if (!str(i.question)) return { ok: false, text: 'lean_ask needs a question' }
