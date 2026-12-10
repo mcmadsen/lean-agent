@@ -1170,6 +1170,25 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
   }
   return null
 }
+// 1.0.51: thread.json is the mod's own record of a thread (state, session ids, and in worktree mode the `wt` its ROLE rests on, threadwt.ts roleByWorktree):
+// no thread session and no subagent of one writes it through Edit / Write or the shell (the mod's own code does, outside the guard).
+// Shell: only a write that names the lean home (an absolute or ~ path) is seen; a bare `thread.json` written after a cd is not covered (the role also needs a matching registry entry)
+async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
+  if (ctx.role.kind !== 'thread') return null
+  const lean = leanDir(await homeDir($))
+  const id = ctx.role.id
+  const why = (how: string) => `lean-agent: thread.json is lean-agent's own state (the mod's record of a thread: its state, session and worktree, which the thread's role rests on); a session never writes it. Use lean_report and lean_thread, scratch notes go to ${lean}/threads/${id}/scratch${tried(`${how} thread.json`)}`
+  if (e.tool === 'Edit' || e.tool === 'Write' || e.tool === 'NotebookEdit') {
+    const raw: string = e.file_path ?? e.notebook_path ?? ''
+    if (!raw) return null
+    const p = await resolve($, raw, ctx.cwd)
+    const q = await realPath($, p).catch(() => p)
+    return [p, q].some(x => /\/\.lean-agent\/threads\/[^/]+\/thread\.json$/.test(x) || (within(x, lean) && /^\/threads\/[^/]+\/thread\.json$/.test(x.slice(lean.length)))) ? why(String(e.tool)) : null
+  }
+  const c = String(e.command ?? '')
+  if (e.tool === 'Bash' && c.includes('thread.json') && (await leanStateShell($, c, ctx.role.id))) return why('Bash')
+  return null
+}
 const LEAN_TYPE = /^(lean-agent:)?(worker-|reader-|reviewer$|explorer$|auditor$)/
 async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   const t = ctx.agentType ?? 'unresolved' // a subagent whose type is not known is a reader with no grants
@@ -1401,6 +1420,8 @@ async function decideRaw($: Host, ctx: Ctx, e: Call, note: EscNote = {}): Promis
   }
   const capped = await capDenial($, ctx, e)
   if (capped) return capped
+  const record = await threadJsonDenial($, ctx, e)
+  if (record) return record
   // a thread's own shell never makes a forge write (az / gh / curl / a script text), with orchestration on or off, in a private project or not, and whatever the user told the thread in its session: the write is an action kind the desk approves (1.0.34)
   if (ctx.role.kind === 'thread' && !ctx.agentType && !ctx.agentId && e.tool === 'Bash') {
     const fw = forgeCommandWrite(String(e.command ?? ''))

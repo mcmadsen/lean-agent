@@ -47,16 +47,25 @@ async function mirrorForInner(h: Host, home: string, id: string, project: string
   const proj = known.projects.find(p => p.name === project)
   const visible = known.defs.filter(d => d.scope === 'user' || d.scope === 'plugin')
   for (const g of granted) if (!isOwn(g) && !isConnectorName(g) && !known.defs.some(d => nameOrHost(g, d)) && !known.connectors.some(c => nameOrHost(g, { name: c }))) out.unknown.push(g)
+  // a requested server that only a folder's local scope or .mcp.json defines is dropped by `--setting-sources user` (worktree mode) and is invisible to the thread
+  // folder: when it is not mirrored, say so by name (never silently missing)
+  const elsewhere = (n: string) => known.defs.find(d => (d.scope === 'local' || d.scope === 'project') && nameOrHost(n, d) && !visible.some(v => nameOrHost(n, v)))
   if (!names.length || !proj || !(await mirrorOn(h, home))) {
     await drop()
-    return out.unknown.length || out.connectorOff.length ? out : NONE
+    const why = !proj ? `project ${project} has no folder in the MCP scan, so nothing is mirrored` : 'config threads.mirrorMcp is false'
+    if (names.length) for (const n of names) { const d = isConnectorName(n) ? undefined : elsewhere(n); if (d && !out.skipped.some(s => s.name === d.name)) out.skipped.push({ name: d.name, why: `${why}; ${d.name} is defined only for ${d.at}` }) }
+    return out.unknown.length || out.connectorOff.length || out.skipped.length ? out : NONE
   }
   const mine = known.defs.filter(d => (d.scope === 'local' || d.scope === 'project') && (d.at === proj.real || d.at === proj.path))
   const servers: Record<string, any> = {}
   for (const n of names) {
     if (isConnectorName(n) || visible.some(d => nameOrHost(n, d))) continue // already there
     const d = mine.find(x => nameOrHost(n, x) && !(x.name in servers))
-    if (!d) continue
+    if (!d) {
+      const o = elsewhere(n)
+      if (o && !out.skipped.some(s => s.name === o.name)) out.skipped.push({ name: o.name, why: `it is defined only for ${o.at}, which is not project ${project}'s folder (${proj.path}); add it with: claude mcp add --scope user ${o.name} ...` })
+      continue
+    }
     const bad = literalSecrets(d.cfg)
     if (bad.length) {
       out.skipped.push({ name: d.name, why: `${bad.join(', ')} holds a literal secret: not copied into the thread (use a \${VAR} reference in the definition, or: claude mcp add --scope user ${d.name} ...)` })

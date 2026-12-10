@@ -13,6 +13,14 @@ export async function readCwdMode(h: Host, home: string): Promise<CwdMode> {
   return cwdModeOf(await readJson<any>(h, `${leanDir(home)}/config.json`, {}).catch(() => ({})))
 }
 
+// 1.0.51 threads.worktreeBase = home (default, as 1.0.50: ~/.lean-agent/worktrees/<project>/<branch>) | repo (<project folder>/.claude/worktrees/<branch>, the
+// place Claude Desktop's own worktree feature uses: the app may only list the changed files of a folder under a project it knows). Only the PLACE differs.
+export type WtBase = 'home' | 'repo'
+export const wtBaseOf = (cfg: any): WtBase => ((cfg?.threads?.worktreeBase ?? cfg?.['threads.worktreeBase']) === 'repo' ? 'repo' : 'home')
+export async function readWtBase(h: Host, home: string): Promise<WtBase> {
+  return wtBaseOf(await readJson<any>(h, `${leanDir(home)}/config.json`, {}).catch(() => ({})))
+}
+
 const SAFE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const inside = (p: string, root: string) => p === root || p.startsWith(root + '/')
 export const wtBranch = (id: string, title: string): string => {
@@ -29,13 +37,13 @@ export async function createThreadWorktree(h: Host, home: string, o: { id: strin
   const repo = projects?.[o.project]?.path
   if (typeof repo !== 'string' || !repo.startsWith('/')) return no(`project ${o.project} has no folder in projects.json`)
   const branch = wtBranch(o.id, o.title)
-  const path = `${leanDir(home)}/worktrees/${o.project}/${branch}`
+  const path = (await readWtBase(h, home)) === 'repo' ? `${repo.replace(/\/+$/, '')}/.claude/worktrees/${branch}` : `${leanDir(home)}/worktrees/${o.project}/${branch}`
   if (await h.fs.exists(path).catch(() => false)) return no(`${path} exists already`)
   const head = await h.process.run(['git', '-C', repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], { timeoutMs: 15_000 }).catch(() => null)
   const base = head && head.exitCode === 0 && head.stdout.trim() ? head.stdout.trim() : 'HEAD'
   const add = await h.process.run(['git', '-C', repo, 'worktree', 'add', path, '-b', branch, base], { timeoutMs: 120_000 }).catch(() => null)
   if (!add || add.exitCode !== 0) return no(`git worktree add failed: ${((add?.stderr || add?.stdout) ?? 'git did not run').trim().slice(0, 200)}`)
-  const reg = await registerOwn(h, home, { project: o.project, path, thread: o.id })
+  const reg = await registerOwn(h, home, { project: o.project, path, thread: o.id, made: true })
   return reg.ok ? { ok: true, path, branch } : no(reg.text)
 }
 
@@ -46,12 +54,14 @@ export async function roleByWorktree($: Host, cwd: string): Promise<{ kind: 'thr
   const home = await homeDir($)
   const base = `${await realPath($, leanDir(home))}/worktrees/`
   const real = await realPath($, cwd)
-  if (!real.startsWith(base)) return null
+  if (!real.startsWith(base) && !real.includes('/.claude/worktrees/')) return null // (cheap exit for every other folder: the per-entry check below stays the authority)
   const { reg } = await readRegistry($, home)
   for (const e of Object.values(reg)) {
     if (!e || typeof e.path !== 'string' || typeof e.thread !== 'string' || !/^t\d+$/.test(e.thread) || e.shared === true) continue
     const p = await realPath($, e.path)
-    if (!p.startsWith(base) || !inside(real, p)) continue
+    // the place: under ~/.lean-agent/worktrees, or (threads.worktreeBase repo) under <its own repo>/.claude/worktrees; never any other folder
+    const repoBase = typeof e.repo === 'string' && e.repo.startsWith('/') ? `${await realPath($, e.repo)}/.claude/worktrees/` : ''
+    if (!(p.startsWith(base) || (repoBase && p.startsWith(repoBase))) || !inside(real, p)) continue
     const t = await readJson<Record<string, any> | null>($, `${threadsDir(home)}/${e.thread}/thread.json`, null)
     if (!t || t.id !== e.thread || t.state === 'closed' || typeof t.wt !== 'string' || (await realPath($, t.wt)) !== p) continue
     return { kind: 'thread', id: e.thread }
