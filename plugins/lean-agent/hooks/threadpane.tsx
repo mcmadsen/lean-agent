@@ -542,8 +542,9 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
   const taskChips: any[] = []
   let taskChipLen = 0
   if (goalRow) {
-    taskChips.push(<Text key="goal" color={TONE[goalRow.tone]}>{`[goal ${goalRow.tone}]`}</Text>)
-    taskChipLen += `[goal ${goalRow.tone}]`.length + 1
+    const gword = goalRow.state === 'open' ? goalRow.tone : goalRow.state // the verdict when the thread reported one (goalstate.ts), else the chaser's tone
+    taskChips.push(<Text key="goal" color={goalRow.state === 'reached' ? 'success' : goalRow.state === 'open' ? TONE[goalRow.tone] : 'warning'}>{`[goal ${gword}]`}</Text>)
+    taskChipLen += `[goal ${gword}]`.length + 1
   }
   if (open.length > 0) {
     taskChips.push(<Text key="todos" dimColor>{`${open.length} open`}</Text>)
@@ -556,7 +557,8 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     dim: true,
     body: (
       <Box key="task-body" flexDirection="column">
-        <Text key="goal-text" dimColor={!d.goal} wrap="wrap">{d.goal ? `goal: ${short(d.goal, 200)}` : 'no goal set'}</Text>
+        <Text key="goal-text" dimColor={!d.goal} wrap="wrap">{d.goal ? `goal: ${short(d.goal, 200)}${goalRow?.derived ? ' (from the brief)' : ''}` : 'no goal set'}</Text>
+        {goalRow?.doneWhen ? <Text key="done-when" dimColor wrap="wrap">{`done when: ${short(goalRow.doneWhen, 200)}`}</Text> : null}
         <Text key="brief">{(briefOpen ? briefLines : briefLines.slice(0, BRIEF_LINES)).join('\n') || '(empty)'}</Text>
         {briefMore ? <Button key="brief-more" plain label={briefOpen ? '▾ show less' : `▸ show all (${briefLines.length} lines${cut ? `, cut at ${BRIEF_MAX} characters; the rest is in brief.md` : ''})`} onPress={toggle('brief')} /> : null}
         {x.tasks.length > 0 ? <Text key="todo-head" dimColor>{`Task list (${open.length} open of ${x.tasks.length})`}</Text> : null}

@@ -1115,7 +1115,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           {statusLine}
           {t.pending && myNeeds.length === 0 ? <Text color="warning" wrap="wrap">{t.pending}</Text> : null}
           {t.pausedUntil ? <Text color="warning">{`paused until ${fmtUntil(t.pausedUntil, now2)}`}</Text> : null}
-          {goal ? <Text dimColor wrap="wrap">{`goal (${goal.tone}): ${short(goal.text, 160)}`}</Text> : null}
+          {goal ? <Text dimColor wrap="wrap">{`goal (${goal.state === 'open' ? goal.tone : goal.state}): ${short(goal.text, 160)}`}</Text> : null}
           {t.pr ? prCard(t.pr, t.id) : null}
           <Text dimColor wrap="wrap">
             {short(t.lastReport, 200) || 'no report yet'}

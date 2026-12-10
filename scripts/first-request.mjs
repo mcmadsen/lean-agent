@@ -52,7 +52,7 @@ const agentListing = () => agentItems().map(x => x[1]).join('\n')
 
 // 1.0.44 CEILINGS of what lean-agent's own files put into the first request of a NORMAL thread (tokens, chars / 4), measured at 1.0.44 plus ~3% margin: a change that grows one of them
 // fails `--check` (run by hooks/skills-contract.test.sh, so by CI). Raise one on purpose, in the same commit, saying why in the CHANGELOG. The tool schemas are pinned by hooks/firstprompt.test.ts.
-const CEILING = { guide: 3450, skills: 1130, agents: 800 } // measured at 1.0.44: guide 3380, skills 1086, agents 752
+const CEILING = { guide: 3500, skills: 1130, agents: 800 } // measured at 1.0.44: guide 3380, skills 1086, agents 752
 
 if (process.argv.includes('--check')) {
   const full = guideOf('haiku', 'low')

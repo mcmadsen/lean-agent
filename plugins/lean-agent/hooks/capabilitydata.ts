@@ -448,7 +448,8 @@ export const CAPABILITIES: Capability[] = [
       "hooks/delivery.ts",
       "hooks/finish.ts",
       "hooks/endnudge.ts",
-      "hooks/donecheck.ts"
+      "hooks/donecheck.ts",
+      "hooks/goalstate.ts"
     ],
     "severity": "must",
     "checks": [
@@ -471,6 +472,16 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "donecheck.test.ts",
         "name": "lean_report done with a missing output"
+      },
+      {
+        "kind": "spec",
+        "file": "goalstate.test.ts",
+        "name": "a done report without the line gets ONE reminder"
+      },
+      {
+        "kind": "spec",
+        "file": "goalstate.test.ts",
+        "name": "a new thread gets a derived goal"
       },
       {
         "kind": "spec",

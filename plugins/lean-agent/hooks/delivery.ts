@@ -31,6 +31,8 @@ import { missingOutputs, notDoneText } from './donecheck'
 import { noteReport } from './repeatreport'
 import { digestable, digestText, partLines, partsOf, pointerText, prepareDigest, reportChars, sentenceCut } from './reportdigest'
 import type { Digest } from './reportdigest'
+import { noteGoalReport, ownGoal } from './goalstate'
+import type { GoalEntry } from './goalstate'
 
 const tdir = (home: string, id: string) => `${threadsDir(home)}/${id}`
 export const deskState = (home: string) => `${leanDir(home)}/desk`
@@ -541,6 +543,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       if (approval) await notePending(h, id, ts).catch(() => undefined) // the card lasts until this session makes its next tool call (approvals.ts)
       const isDone = str(i.state) === 'done'
       const missing = isDone ? handoverGaps(str(i.text)) : []
+      const goalNote = await noteGoalReport(h, home, id, rState, str(i.text), ts).catch(() => '') // the goal verdict line of a done report (goalstate.ts); never fails the report
       let sent = await tellDesk(h, home, send, { ts, from: id, kind: 'report', state: rState, text: rText, ...(approval ? { approval } : {}), ...(action ? { action } : {}) }, i.important === true || !!action) // (a request for the user's Approve reaches the desk at once, though the state is working)
       // a request to the user in the PROSE of the report (no action, no lean_ask): the mod makes the question item and the waiting record (proserequest.ts)
       const prose = await proseRequest(h, home, id, { text: rText, state: rState, ts, hasAction: !!action, hasApproval: !!approval, standing: !!standing }).catch(() => null)
@@ -551,7 +554,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       const base = missing.length >= 3 ? `reported to the desk${sent}. Reminder: a done report is the handover (the next session of this thread starts from it): also say ${missing.join(', ')}.` : `reported to the desk${sent}`
       const waits = standing ? ` ${standing}: nothing waits for the user, carry on.${outcomeText ? ` Outcome: ${outcomeText}` : ''}` : action ? `${outcomeText ? ` Outcome: ${outcomeText}` : standingFail ? ` ${standingFail}.` : ''} Request ${action.id} (${action.headline}) waits for the user's Approve at the desk (your state stays working). Carry on with the other steps that do not need it (queue a run, tidy notes) and end your turn only when nothing else is left: the desk messages you the result, or "denied" (then continue without it). Do not try the write yourself.` : ''
       const over = 'This session is over once your turn ends (a later message starts a new session from this report): finish only what is left, then stop.'
-      return { ok: true, text: isDone ? `${base}${base.endsWith('.') ? ' ' : '. '}${over}` : `${base}${waits ? (base.endsWith('.') ? '' : '.') + waits : ''}` }
+      return { ok: true, text: isDone ? `${base}${base.endsWith('.') ? ' ' : '. '}${goalNote ? `${goalNote} ` : ''}${over}` : `${base}${waits ? (base.endsWith('.') ? '' : '.') + waits : ''}` }
     }
     if (name === 'lean_ask') {
       if (!str(i.question)) return { ok: false, text: 'lean_ask needs a question' }
@@ -569,8 +572,8 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
     if (name === 'lean_goal') {
       if (!str(i.update)) return { ok: false, text: 'lean_goal needs update' }
       await goalsLocked(async () => {
-        const goals = await readJson<Record<string, { text: string; ts: number }>>(h, `${leanDir(home)}/goals.json`, {})
-        goals[id] = { text: str(i.update), ts }
+        const goals = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {})
+        goals[id] = ownGoal(goals[id], str(i.update), ts) // replaces a derived goal (goalstate.ts)
         await writeJson(h, `${leanDir(home)}/goals.json`, goals)
       })
       return { ok: true, text: 'goal updated' }

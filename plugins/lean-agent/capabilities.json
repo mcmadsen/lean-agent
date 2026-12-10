@@ -197,13 +197,15 @@
       "title": "A thread starts, works and ends with lean_report",
       "area": "thread",
       "why": "The desk learns what a thread did only from its report; a thread that ends without one is lost work the user has to dig out.",
-      "owner": ["hooks/threads.ts", "hooks/delivery.ts", "hooks/finish.ts", "hooks/endnudge.ts", "hooks/donecheck.ts"],
+      "owner": ["hooks/threads.ts", "hooks/delivery.ts", "hooks/finish.ts", "hooks/endnudge.ts", "hooks/donecheck.ts", "hooks/goalstate.ts"],
       "severity": "must",
       "checks": [
         { "kind": "spec", "file": "delivery.test.ts", "name": "lean_report, lean_ask, lean_goal and lean_remember write" },
         { "kind": "spec", "file": "endnudge.test.ts", "name": "threads.requireReport: a single-action thread that ends without a report is nudged" },
         { "kind": "spec", "file": "finish.test.ts", "name": "finish: a done report and an idle session" },
         { "kind": "spec", "file": "donecheck.test.ts", "name": "lean_report done with a missing output" },
+        { "kind": "spec", "file": "goalstate.test.ts", "name": "a done report without the line gets ONE reminder" },
+        { "kind": "spec", "file": "goalstate.test.ts", "name": "a new thread gets a derived goal" },
         { "kind": "spec", "file": "selftestguard.test.ts", "name": "every tool and command the probe brief names is allowed by the thread guard" },
         { "kind": "spec", "file": "selftest.test.ts", "name": "the cost cap: a probe over selftest.probeMaxTokens" },
         { "kind": "selftest", "id": "thread-probe" }

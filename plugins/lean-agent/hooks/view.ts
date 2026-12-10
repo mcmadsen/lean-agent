@@ -1,6 +1,8 @@
 // The desk pane's data (design 2.5): read straight from the files, never throws; every failure becomes a line in `errors`.
 import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
+import { NEEDS_LOOK, goalLine, goalState } from './goalstate'
+import type { GoalEntry, GoalState } from './goalstate'
 import { viewNames } from './threadidx'
 import { approvalOf, deskState, unconsumed } from './delivery'
 import { answerInfo, answerText } from './msgstate'
@@ -52,7 +54,7 @@ import { RESTARTING_TEXT, isRestarting } from './contextstop'
 import type { Level } from './threadcontext'
 
 export type GoalTone = 'working' | 'waiting' | 'stuck' | 'quiet'
-export type GoalRow = { id: string; text: string; ts: number; tone: GoalTone }
+export type GoalRow = { id: string; text: string; ts: number; tone: GoalTone; state: GoalState; doneWhen?: string; derived?: boolean }
 export type AnswerRow = { n: number; rec: DeskRec; unread: boolean }
 // the review record of the commit a thread's last report names: green (a signed green record), red (a record that is not green), none
 export type Verdict = 'green' | 'red' | 'none'
@@ -65,7 +67,7 @@ export type Verdict = 'green' | 'red' | 'none'
 // live: what the session really is (threadstate.ts truthOf): running (alive and working) | idle (turn ended, `unread` queued messages) | stuck
 // (queued unread for threads.stuckMinutes, no tool call or inbox read) | done | parked; liveNote: the card's extra line (unread count, a stale
 // [working] report, a start that ended its turn at once)
-export type ThreadRow = { finishing?: boolean; restarting?: boolean /* hard-stopped at the context limit, the mod restarts it */; id: string; title: string; model?: string; effort?: string; state: string; run: 'running' | 'idle' | 'parked'; live?: Word; unread?: number; liveNote?: string; last: string; resumable: boolean; working: boolean; done: boolean; asking: boolean; blocked: boolean; needsYou: boolean; pausedUntil?: number; finished?: boolean; ctx?: string; ctxLevel?: Level /* "ctx 108k/120k" and its level (threadcontext.ts), only for an open thread with a recorded size */; keep?: boolean; keepGoing?: boolean /* the standing order "keep going" (continuepending.ts) */; rules?: number /* standing rules of this thread (threadrules.ts): the pane says "N rules" */; approval?: string; pending?: string /* "waiting for your Approve: reply to thread 7": a request for a remote write waits (the thread's state stays working, 1.0.28) */; denial?: string /* the reason category of a classifier denial: no permission prompt exists (denial.ts) */; lastReport: string; branch?: string; sha?: string; pr?: PrRow /* the thread's PR link and its last "Check PR" snapshot (prcheck.ts) */; review: Verdict; cost: number; costBadge?: string; costLine?: string /* "window 48k tokens (reviews 12k, restarts 3k)" */; costOver?: boolean; ready: boolean; recTs: number; agents?: string; blockedDismissed?: boolean /* its blocked report is the one the user dismissed */; waitId?: string /* which prompt wait (session + what it waits for), for Dismiss */; permWait?: string /* "tN waits for your permission: <command> (open the thread to allow or deny)" (permwait.ts) */; stallId?: string /* which stall (the last wake), for Dismiss */; noReport?: string /* "idle, no report 12 min": the turn ended with no report (endnudge.ts); a chip, and needs-you in the sort */; synth?: boolean /* lastReport is a script-made line from the last tool result (synthline.ts) */; activity?: number /* ms of its last event: the later of its last report, its recorded activity, its last wake and its newest queued message (the pane sorts by it) */ }
+export type ThreadRow = { goalState?: GoalState; goalText?: string; goalLine?: string; finishing?: boolean; restarting?: boolean /* hard-stopped at the context limit, the mod restarts it */; id: string; title: string; model?: string; effort?: string; state: string; run: 'running' | 'idle' | 'parked'; live?: Word; unread?: number; liveNote?: string; last: string; resumable: boolean; working: boolean; done: boolean; asking: boolean; blocked: boolean; needsYou: boolean; pausedUntil?: number; finished?: boolean; ctx?: string; ctxLevel?: Level /* "ctx 108k/120k" and its level (threadcontext.ts), only for an open thread with a recorded size */; keep?: boolean; keepGoing?: boolean /* the standing order "keep going" (continuepending.ts) */; rules?: number /* standing rules of this thread (threadrules.ts): the pane says "N rules" */; approval?: string; pending?: string /* "waiting for your Approve: reply to thread 7": a request for a remote write waits (the thread's state stays working, 1.0.28) */; denial?: string /* the reason category of a classifier denial: no permission prompt exists (denial.ts) */; lastReport: string; branch?: string; sha?: string; pr?: PrRow /* the thread's PR link and its last "Check PR" snapshot (prcheck.ts) */; review: Verdict; cost: number; costBadge?: string; costLine?: string /* "window 48k tokens (reviews 12k, restarts 3k)" */; costOver?: boolean; ready: boolean; recTs: number; agents?: string; blockedDismissed?: boolean /* its blocked report is the one the user dismissed */; waitId?: string /* which prompt wait (session + what it waits for), for Dismiss */; permWait?: string /* "tN waits for your permission: <command> (open the thread to allow or deny)" (permwait.ts) */; stallId?: string /* which stall (the last wake), for Dismiss */; noReport?: string /* "idle, no report 12 min": the turn ended with no report (endnudge.ts); a chip, and needs-you in the sort */; synth?: boolean /* lastReport is a script-made line from the last tool result (synthline.ts) */; activity?: number /* ms of its last event: the later of its last report, its recorded activity, its last wake and its newest queued message (the pane sorts by it) */ }
 export type ClosedRow = { id: string; title: string; model?: string; effort?: string /* as recorded on the thread (the card's model chip) */; last: string; activity: number /* ms of its last sign of life (closedAt, last record, last wake) */; cost: number /* usage tokens in the current window */ }
 import { listProjects } from './projects'
 import type { ProjectRow } from './projects'
@@ -79,7 +81,7 @@ import type { Waiting } from './scripts'
 // dk: what Dismiss records and the view hides by (dismissstore.ts); every card has one
 // "waiting for your Approve: reply to thread 7" (and how many more): the badge a thread with a pending request wears while its state stays working
 export const pendingText = (r: Pick<ActionView, 'headline'>, n = 1): string => `waiting for your Approve: ${r.headline.replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*$/, '').slice(0, 70)}${n > 1 ? ` (+${n - 1})` : ''}`
-export type NeedKind ='approval' | 'denial' | 'question' | 'push' | 'blocked' | 'script' | 'context' | 'model' | 'deskmodel' | 'action' | 'stalled'
+export type NeedKind ='goal' | 'approval' | 'denial' | 'question' | 'push' | 'blocked' | 'script' | 'context' | 'model' | 'deskmodel' | 'action' | 'stalled'
 export type NeedRow = { key: string; kind: NeedKind; thread?: string; text: string; notify: boolean; script?: Waiting; request?: ModelRequest; action?: ActionView; dk?: DItem }
 // one thread's inbox: unread rows first, then at most READ_SHOWN read ones (`read` holds every read row that is not archived)
 // a line at the top of the pane that comes from a notice file (budget alert, restart that gave up, old-desk reminder, ...); budget: an alert, not an error
@@ -458,12 +460,15 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     }
   })
   await guard('goals', async () => {
-    const goals = await readJson<Record<string, { text: string; ts: number }>>(h, `${leanDir(home)}/goals.json`, {})
+    const goals = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {})
     const live = new Set(v.threads.filter(t => t.run === 'running').map(t => t.id))
     for (const [id, g] of Object.entries(goals)) {
       if (!g || typeof g.text !== 'string') continue
       const tone: GoalTone = asking.has(id) ? 'waiting' : live.has(id) ? 'working' : now - (g.ts || 0) > STALE_MS ? 'stuck' : 'quiet'
-      v.goals.push({ id, text: g.text, ts: g.ts || 0, tone })
+      const row = v.threads.find(t => t.id === id)
+      const state = goalState(g, !!row?.finished)
+      if (row) Object.assign(row, { goalState: state, goalText: g.text, goalLine: goalLine(g, !!row.finished) })
+      v.goals.push({ id, text: g.text, ts: g.ts || 0, tone, state, ...(g.doneWhen ? { doneWhen: g.doneWhen } : {}), ...(g.derived ? { derived: true } : {}) })
     }
     v.goals.sort((a, b) => b.ts - a.ts)
   })
@@ -611,6 +616,8 @@ export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 
     const text = r.state === 'approved' ? `${r.thread}: you approved "${r.headline}" (request ${r.id}); the desk has not sent it yet` : r.items?.length ? `${r.thread} wants to ${r.headline}` : `${r.thread} wants to ${r.headline}: ${r.text.length > ACTION_CARD_MAX ? `${r.text.slice(0, ACTION_CARD_MAX - 1)}…` : r.text}` // a review batch: the pane draws its numbered one-liners; a text too long for the card: the pane says where it is approved
     out.push({ key: `action:${r.id}:${r.state}`, kind: 'action', thread: r.thread, text: [r.fallback ? `${text}\n${r.fallback}` : text /* this kind failed twice: a command for your own shell (actionfallback.ts) */, ...(r.state === 'pending' && r.notes?.length ? [`Azure DevOps text check (adotext.ts): ${r.notes.join('; ')}`] : [])].join('\n'), notify: r.state === 'pending', action: r, dk: { thread: r.thread, kind: 'action', id: `${r.id}:${r.state}` } })
   }
+  // a thread that reported done with its goal partly / not reached / unverified is not settled: it stays open and is named here with the goal text
+  for (const t of v.threads) if (t.goalState && NEEDS_LOOK(t.goalState)) out.push({ key: `goal:${t.id}:${t.goalState}:${t.recTs}`, kind: 'goal', thread: t.id, text: `${t.id} reported done, ${t.goalLine ?? `goal ${t.goalState}`}: ${flat(t.goalText ?? '').slice(0, 160)}. Send it on, or close it`, notify: false, dk: { thread: t.id, kind: 'goal', id: `${t.goalState}:${t.recTs}` } })
   for (const t of v.threads) if (t.approval) out.push({ key: `approval:${t.id}:${t.recTs}`, kind: 'approval', thread: t.id, text: `${t.id} needs your yes in its own session: ${t.approval}`, notify: true, dk: { thread: t.id, kind: 'approval', id: String(t.recTs) } })
   // a classifier / rule denial: NO permission prompt exists, so no Open button: the real options (the pane draws the buttons)
   for (const t of v.threads) if (t.denial !== undefined && !t.approval && !asking.has(t.id)) out.push({ key: `denial:${t.id}:${t.recTs}`, kind: 'denial', thread: t.id, text: `${noPromptText(t.id, t.denial)} ${t.lastReport ? `It said: ${t.lastReport.slice(0, 120)}` : ''}`.trim(), notify: true, dk: { thread: t.id, kind: 'blocked', id: String(t.recTs) } })
