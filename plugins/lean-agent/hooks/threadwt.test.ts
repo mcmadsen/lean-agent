@@ -224,3 +224,20 @@ test('worktree mode: a server only the project folder defines (local scope, .mcp
   expect(r.text).toContain('acme-lost NOT mirrored')
   expect(r.text).toContain('/r/elsewhere')
 })
+
+test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\'s .claude/worktrees and a closed thread stay plain', async () => {
+  const s = setup('worktree')
+  s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ handover: { mcp: 0 }, threads: { cwd: 'worktree', worktreeBase: 'repo' } }))
+  await s.call(NEW)
+  const RWT = '/r/app/.claude/worktrees/t1-fix-login'
+  const role = (cwd: string) => resolveRole(s.h.host, { cwd, sid: 'x' })
+  expect(await role(RWT)).toEqual({ kind: 'thread', id: 't1' })
+  expect(await role('/r/app/.claude/worktrees/desktop-made')).toEqual({ kind: 'plain' })
+  const reg = JSON.parse(s.h.files.get('/h/.lean-agent/worktrees.json')!)
+  s.h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify({ 'app/t1-fix-login': { ...reg['app/t1-fix-login'], repo: '/r/other' } })) // path under /r/app, repo says /r/other
+  expect(await role(RWT)).toEqual({ kind: 'plain' })
+  s.h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify(reg))
+  const file = `${FOLDER}/thread.json`
+  s.h.files.set(file, JSON.stringify({ ...JSON.parse(s.h.files.get(file)!), state: 'closed' }))
+  expect(await role(RWT)).toEqual({ kind: 'plain' })
+})

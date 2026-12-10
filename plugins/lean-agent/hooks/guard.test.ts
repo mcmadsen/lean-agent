@@ -1024,3 +1024,11 @@ test('a thread never writes its own thread.json (Edit, Write or a shell write); 
   expect(allowed).toEqual([])
   expect(await run(h, thread, { tool: 'Write', file_path: '/h/.lean-agent/threads/t1/scratch/n.md' }, '/h/.lean-agent/threads/t1')).toBeNull()
 })
+
+test('thread.json guard: reads, scratch copies and a project file of that name stay allowed', async () => {
+  const h = setup()
+  const own = '/h/.lean-agent/threads/t1/thread.json'
+  const at = (e: any) => run(h, thread, e, '/h/.lean-agent/threads/t1')
+  for (const c of [`cat ${own} | head`, `jq .state ${own} > /tmp/x`]) expect([c, await at({ tool: 'Bash', command: c })]).toEqual([c, null])
+  expect(await at({ tool: 'Edit', file_path: '/r/app/src/thread.json' })).toBeNull()
+})

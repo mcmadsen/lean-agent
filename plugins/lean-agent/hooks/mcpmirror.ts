@@ -53,7 +53,7 @@ async function mirrorForInner(h: Host, home: string, id: string, project: string
   if (!names.length || !proj || !(await mirrorOn(h, home))) {
     await drop()
     const why = !proj ? `project ${project} has no folder in the MCP scan, so nothing is mirrored` : 'config threads.mirrorMcp is false'
-    if (names.length) for (const n of names) { const d = isConnectorName(n) ? undefined : elsewhere(n); if (d) out.skipped.push({ name: d.name, why: `${why}; ${d.name} is defined only for ${d.at}` }) }
+    if (names.length) for (const n of names) { const d = isConnectorName(n) ? undefined : elsewhere(n); if (d && !out.skipped.some(s => s.name === d.name)) out.skipped.push({ name: d.name, why: `${why}; ${d.name} is defined only for ${d.at}` }) }
     return out.unknown.length || out.connectorOff.length || out.skipped.length ? out : NONE
   }
   const mine = known.defs.filter(d => (d.scope === 'local' || d.scope === 'project') && (d.at === proj.real || d.at === proj.path))

@@ -1171,7 +1171,8 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
   return null
 }
 // 1.0.51: thread.json is the mod's own record of a thread (state, session ids, and in worktree mode the `wt` its ROLE rests on, threadwt.ts roleByWorktree):
-// no thread session and no subagent of one writes it through Edit / Write or the shell (the mod's own code does, outside the guard)
+// no thread session and no subagent of one writes it through Edit / Write or the shell (the mod's own code does, outside the guard).
+// Shell: only a write that names the lean home (an absolute or ~ path) is seen; a bare `thread.json` written after a cd is not covered (the role also needs a matching registry entry)
 async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread') return null
   const lean = leanDir(await homeDir($))

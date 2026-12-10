@@ -54,6 +54,7 @@ export async function roleByWorktree($: Host, cwd: string): Promise<{ kind: 'thr
   const home = await homeDir($)
   const base = `${await realPath($, leanDir(home))}/worktrees/`
   const real = await realPath($, cwd)
+  if (!real.startsWith(base) && !real.includes('/.claude/worktrees/')) return null // (cheap exit for every other folder: the per-entry check below stays the authority)
   const { reg } = await readRegistry($, home)
   for (const e of Object.values(reg)) {
     if (!e || typeof e.path !== 'string' || typeof e.thread !== 'string' || !/^t\d+$/.test(e.thread) || e.shared === true) continue
