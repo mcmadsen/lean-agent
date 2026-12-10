@@ -26,20 +26,21 @@ export function effortOf(word: unknown): AskEffort | null {
 export function modelOf(word: unknown): string | null {
   const w = String(word ?? '').trim().toLowerCase()
   const f = modelFamily(w)
-  return FAMILIES.includes(f) && /^(?:[a-z0-9.]*\.)?(?:claude-)?(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet|opus|fable)(?:-[\w.]+)*$/.test(w) ? f : null
+  return FAMILIES.includes(f) && /^(?:[a-z0-9.]*\.)?(?:claude-)?(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet|opus|fable)(?:-\d[\w.]*)*$/.test(w) ? f : null
 }
 
 // ---- natural words ------------------------------------------------------------------------------------------------------------------------------------
 // A model is named by a cue word ("on fable", "with opus", "using claude-fable-5-2", "model: opus"), a key (model=opus), a pair ("opus high") or a full id; an effort by a key,
-// by the word "effort" next to it ("max effort", "effort high"), by "at <effort>" that ends the clause, or by a pair after the model. A bare "opus", a "high level
+// by the word "effort" after a cue ("at max effort", ", x-high effort") or before the value ("effort high"), by "at <effort>" that ends the clause, or by a pair after the model. A bare "opus", a "high level
 // overview", "fable.ts at high risk" are topics, not requests. Two different models or efforts are an error, never a guess.
-const MODEL_TOKEN = '(?:claude-)?(?:\\d+(?:[-.]\\d+)*-)?(haiku|sonnet|opus|fable)(?:-[\\w.]+)*(?![\\w-]|\\.\\w)'
+const MODEL_TOKEN = '(?:claude-)?(?:\\d+(?:[-.]\\d+)*-)?(haiku|sonnet|opus|fable)(?:-\\d[\\w.]*)*(?![\\w-]|\\.\\w)'
 export function parseReviewAsk(text: unknown): ReviewAsk & { bad?: string } {
   const t = ` ${String(text ?? '').toLowerCase()} `
   const out: ReviewAsk & { bad?: string } = {}
   // keys: `=` is strict (an unknown value is named), `:` only counts when the value is one we know (prose says "model: the reviewer")
   const key = (name: string, strict: (v: string) => string | null | undefined): string | undefined => {
     for (const m of t.matchAll(new RegExp(`(?:^|[\\s,;(])(?:review\\.)?${name}\\s*(=|:)\\s*([\\w.-]+)`, 'g'))) {
+      if (m[2] === 'auto') continue // auto = no ask
       const v = strict(m[2]!)
       if (v) return v
       if (m[1] === '=') { out.bad = name === 'model' ? `model "${m[2]}" is not one of ${FAMILIES.join(', ')}` : `effort "${m[2]}" is not one of ${EFFORT_LIST}`; return undefined }
@@ -52,16 +53,18 @@ export function parseReviewAsk(text: unknown): ReviewAsk & { bad?: string } {
   const models: string[] = []
   const efforts: string[] = []
   const add = (list: string[], v: string | null) => { if (v && !list.includes(v)) list.push(v) }
-  if (!km) {
+  {
     for (const m of t.matchAll(new RegExp(`\\b(?:on|with|using|use|via|by|model)\\s+(?:the\\s+)?${MODEL_TOKEN}`, 'g'))) add(models, modelOf(m[1]))
-    for (const m of t.matchAll(/\bclaude-(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet|opus|fable)(?:-[\w.]+)*/g)) add(models, modelOf(m[1]))
-    for (const m of t.matchAll(new RegExp(`\\b${MODEL_TOKEN}\\s+(?:at\\s+)?(${EFFORT_WORD})(?![\\w-])`, 'g'))) { add(models, modelOf(m[1])); add(efforts, effortOf(m[2]!)) }
+    for (const m of t.matchAll(/\bclaude-(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet|opus|fable)(?:-\d[\w.]*)*(?![\w-]|\.\w)/g)) add(models, modelOf(m[1]))
+    for (const m of t.matchAll(new RegExp(`\\b${MODEL_TOKEN}\\s+(?:at\\s+)?(${EFFORT_WORD})(?![\\w-])(?=\\s*(?:[,.;:!?)]|$|\\b(?:and|on|with|for|please|effort)\\b))`, 'g'))) { add(models, modelOf(m[1])); add(efforts, effortOf(m[2]!)) }
   }
-  if (!ke) {
+  {
     for (const m of t.matchAll(new RegExp(`(?:\\b(?:at|with|using|use|in|on)\\s+|[,;:]\\s*)(${EFFORT_WORD})\\s+(?:effort|reasoning|thinking)\\b`, 'g'))) add(efforts, effortOf(m[1]))
     for (const m of t.matchAll(new RegExp(`\\b(?:effort|reasoning|thinking)\\s+(?:at\\s+|of\\s+|to\\s+)?(${EFFORT_WORD})(?![\\w-])(?!\\s+\\d)`, 'g'))) add(efforts, effortOf(m[1]))
     for (const m of t.matchAll(new RegExp(`\\bat\\s+(${EFFORT_WORD})(?=\\s*(?:[,.;:!?)]|$|\\b(?:and|on|with|for|please|effort)\\b))`, 'g'))) add(efforts, effortOf(m[1]))
   }
+  if (km && models.some(x => x !== km)) return { bad: `the request names two models (${[km, ...models.filter(x => x !== km)].join(', ')}): say one` }
+  if (ke && efforts.some(x => x !== ke)) return { bad: `the request names two efforts (${[ke, ...efforts.filter(x => x !== ke)].join(', ')}): say one` }
   if (km) out.model = km
   else if (models.length > 1) return { bad: `the request names two models (${models.join(', ')}): say one` }
   else if (models[0]) out.model = models[0]

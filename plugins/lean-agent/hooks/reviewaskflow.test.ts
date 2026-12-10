@@ -182,3 +182,15 @@ test('rule 3: the plan question names the asked reviewer when it is above the de
   expect(planText({ ...p, reviewer: 'fable at xhigh effort' }, false)).toContain('1 reviewer pass on fable at xhigh effort (asked by the user, above the default sonnet / high: it costs more than the estimate)')
   expect(planText(p, false)).not.toContain('asked by the user')
 })
+
+test('an asked review is never skipped as "already reviewed": not by the model input, not by the ask a review thread keeps', async () => {
+  const h = setup()
+  await tool(h, FULL)
+  await tool(h, { sha: H2, base: 'main', green: true, review: green })
+  const skipped = await tool(h, FULL)
+  expect(skipped.text).toContain('"skip":true') // no ask: the earlier record answers
+  await grantModelApproval(h.host, { scope: 't1', model: 'fable', reason: 'ok' })
+  expect(meta(await tool(h, { ...FULL, model: 'fable' })).model).toBe('fable')
+  await h.host.store.set('review.marker.t1', { kind: 'review', project: 'app', ref: '12', ts: 1, ask: { model: 'fable', effort: 'xhigh' } })
+  expect(meta(await tool(h, FULL))).toMatchObject({ model: 'fable', effort: 'xhigh' })
+})

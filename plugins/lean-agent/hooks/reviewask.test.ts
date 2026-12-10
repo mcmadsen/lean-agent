@@ -20,7 +20,7 @@ test('natural words: "on fable at xhigh", "opus high", "at max effort", model=/e
 })
 
 test('words that only look like a request are not one: a topic, a level, a file name, a risk', () => {
-  for (const t of ['', 'review the opus handling in the guard', 'give me a high level overview', 'check fable.ts at high risk', 'the high bar for this review', 'opus', 'fable', 'a medium sized change', 'low priority, at high volume']) expect(parseReviewAsk(t)).toEqual({})
+  for (const t of ['review the fable-ui change on opus-parser', 'use sonnet-migration notes', 'sonnet high priority', 'opus medium risk', 'review PR 12 max 3 findings', '', 'review the opus handling in the guard', 'give me a high level overview', 'check fable.ts at high risk', 'the high bar for this review', 'opus', 'fable', 'a medium sized change', 'low priority, at high volume']) expect(parseReviewAsk(t)).toEqual({})
 })
 
 test('a bad key form or two different models is named, never guessed', () => {
@@ -28,7 +28,9 @@ test('a bad key form or two different models is named, never guessed', () => {
   expect(parseReviewAsk('effort=turbo')).toEqual({ bad: 'effort "turbo" is not one of low, medium, high, xhigh, max' })
   expect(parseReviewAsk('on opus, no on fable')).toEqual({ bad: 'the request names two models (opus, fable): say one' })
   expect(parseReviewAsk('at high effort, at max effort')).toEqual({ bad: 'the request names two efforts (high, max): say one' })
-  expect(parseReviewAsk('model=opus on fable')).toEqual({ model: 'opus' }) // the key form is the explicit one
+  expect(parseReviewAsk('model=opus on fable')).toEqual({ bad: 'the request names two models (opus, fable): say one' }) // a conflict is named, never dropped
+  expect(parseReviewAsk('model=opus on opus')).toEqual({ model: 'opus' })
+  expect(parseReviewAsk('review.model=auto effort=auto')).toEqual({}) // auto = no ask
 })
 
 test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", a bare effort; auto and empty are none; a bad effort is an error', () => {

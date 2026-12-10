@@ -10,7 +10,7 @@ import { externalOf, fetchExternal, noteExternal } from './reviewext'
 import type { External } from './reviewext'
 import { forgeFiles, ownCommits, rangeLooksWrong } from './reviewforge'
 import { logRefusal } from './feedback'
-import { noteReviewed, reviewedBy } from './reviewkind'
+import { noteReviewed, reviewedBy, markerOf } from './reviewkind'
 import { notePrepare, requiredAreas, resetPrepare } from './reviewprepared'
 import type { Review, ReviewEffort } from './reviews'
 import { capPrep, perFileStats, prepText, prepare, refOk, resolveRange, statsText } from './reviewprep'
@@ -23,7 +23,6 @@ import type { Range } from './reviewprep'
 import { chooseEffort, requiredRuns, wantSecondOpinion, wantedModel } from './reviewrisk'
 import { ABOVE_DEFAULT, ASK_EFFORTS, askSays, effortRank, ceilingRefusal, isAboveDefault, parseModelInput } from './reviewask'
 import type { ReviewAsk } from './reviewask'
-import { markerOf } from './reviewkind'
 import { prefOf } from './runnerpref'
 import { addDecline, declinesFor, declinesText, enforce, findingLine, normalize } from './reviewgate'
 import type { Context, Finding, Result } from './reviewgate'
@@ -266,7 +265,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const area = scopeArg ? areaOf(areasAll, scopeArg) : undefined
   if (scopeArg && !area) return { ok: false, text: `prepare: scope ${JSON.stringify(scopeArg.slice(0, 40))} is not an area of this diff (${areasAll.map(a => a.name).join(', ') || 'the diff has no changed files'}); run prepare without scope to see the areas` }
   const keep = (p: string) => !area || inArea(p, area, areasAll)
-  if (!ext && !scopeArg && !str(i.since) && !given) { // (a `since` the caller names is an explicit delta request: always prepared)
+  if (!ext && !scopeArg && !str(i.since) && !ask) { // (a `since` the caller names is an explicit delta request: always prepared)
     const skip = await alreadyReviewed(h, project, range.head, level, earlier ? ctx.delta?.lines ?? null : null, earlier?.sha ?? '')
     if (skip) return { ok: true, text: skip + (await costNote(h, project, thread, range.head)) }
   }

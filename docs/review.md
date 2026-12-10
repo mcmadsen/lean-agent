@@ -124,7 +124,7 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
 - **Asking for a reviewer model and effort (1.0.52)**: say it in the request: "review PR 12 on fable at xhigh", "/lean review ... model=opus
   effort=high", "at max effort", "opus high". A script (`hooks/reviewask.ts`, never a model) reads the words: a model by a cue (`on`, `with`,
   `using`, `model:`), a key (`model=`), a pair ("opus high") or a full id (`claude-fable-5-2`); an effort (low, medium, high, xhigh, max; "x-high",
-  "extra high", "maximum" too) by a key, the word "effort" next to it, or "at <effort>" that ends the clause. A bare "opus", "a high level overview"
+  "extra high", "maximum" too) by a key, the word "effort" after a cue or before the value, or "at <effort>" that ends the clause ("at max effort", ", x-high effort"). A bare "opus", "a high level overview"
   or "fable.ts at high risk" is a topic, not a request; two different models or efforts are an error that names both. There is no new tool field:
   a review thread keeps the words it was started with in its marker (the mod's store; the reply says what will run), and in your own thread
   `lean_review prepare` takes them in the existing `model` input as one string: `"fable"`, `"fable:xhigh"`, `"opus@high"`, `"xhigh"` (an effort alone).
@@ -144,7 +144,7 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
      (a config `review.model` keeps its sonnet-meanwhile rule).
   5. **Effort comes only from the reviewer Agent call's `effort` field** (`agents/reviewer.md` says high). Prepare prints `pass effort: "xhigh"`; if the
      Agent call has no such field or refuses it, the thread reports blocked ("effort xhigh not applied") and never names an effort that was not applied.
-     The gate trusts the effort the mod chose at prepare: it cannot see what the Agent call really ran at.
+     The gate trusts the effort the mod chose at prepare: it cannot see what the Agent call really ran at. The signed record therefore says xhigh or max as soon as prepare chose it, before anyone knows the call carried it: that rests on the prompt rule above, the same trust `high` always had.
 - **Reviewer effort (1.0.47)**: `review.effort` is `auto` by default (also low / medium / high). `auto` follows the size and the risk of the
   change (a script, no model; sizes are the numbers prepare already has):
 
