@@ -1175,7 +1175,8 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
 async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread') return null
   const lean = leanDir(await homeDir($))
-  const why = (how: string) => `lean-agent: thread.json is lean-agent's own state (the mod's record of a thread: its state, session and worktree, which the thread's role rests on); a session never writes it. Use lean_report and lean_thread, scratch notes go to ${lean}/threads/${ctx.role.id}/scratch${tried(`${how} thread.json`)}`
+  const id = ctx.role.id
+  const why = (how: string) => `lean-agent: thread.json is lean-agent's own state (the mod's record of a thread: its state, session and worktree, which the thread's role rests on); a session never writes it. Use lean_report and lean_thread, scratch notes go to ${lean}/threads/${id}/scratch${tried(`${how} thread.json`)}`
   if (e.tool === 'Edit' || e.tool === 'Write' || e.tool === 'NotebookEdit') {
     const raw: string = e.file_path ?? e.notebook_path ?? ''
     if (!raw) return null

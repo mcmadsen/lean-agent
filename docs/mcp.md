@@ -65,6 +65,7 @@ version gets it with its next `lean_thread restart`. Rules:
   (a token in a header, a key in the URL query) is **not copied**: the start reply names the server and the field (never the value). Put the
   secret behind a `${VAR}` reference, or add the server with `--scope user`;
 - `threads.mirrorMcp: false` (config, default true) switches it off and removes an older file.
+- a requested server that only another folder defines is named in the start reply (`NOT mirrored`), never silently missing. With `threads.cwd: worktree` (`--setting-sources user`) the repo's `.mcp.json` and local-scope servers load only through this mirror; see [threads](threads.md).
 
 Why `--mcp-config` and not `.mcp.json` plus `enabledMcpjsonServers`: tested with Claude Code 2.1.332, a folder's own `.claude/settings.json` (shared or
 local) does **not** approve that folder's `.mcp.json` (`claude mcp list` stays "Pending approval", and a background session has nobody to approve);

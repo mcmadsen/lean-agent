@@ -224,7 +224,11 @@
         { "kind": "spec", "file": "threadwt.test.ts", "name": "threads.cwd unset: the start is exactly as before" },
         { "kind": "spec", "file": "threadwt.test.ts", "name": "threads.cwd worktree: cwd = the worktree" },
         { "kind": "spec", "file": "threadwt.test.ts", "name": "role: a session in the thread's registered worktree is that thread" },
-        { "kind": "spec", "file": "threadwt.test.ts", "name": "a resume of a worktree thread is the full session id" }
+        { "kind": "spec", "file": "threadwt.test.ts", "name": "a resume of a worktree thread is the full session id" },
+        { "kind": "spec", "file": "threadwt.test.ts", "name": "resume of a worktree thread: the full session id, no flag, run from the thread folder" },
+        { "kind": "spec", "file": "threadwt.test.ts", "name": "threads.worktreeBase repo: the worktree is" },
+        { "kind": "spec", "file": "threadwt.test.ts", "name": "worktree mode: a server only the project folder defines" },
+        { "kind": "spec", "file": "guard.test.ts", "name": "a thread never writes its own thread.json" }
       ]
     },
     {

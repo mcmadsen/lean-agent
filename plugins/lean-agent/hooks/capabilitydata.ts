@@ -540,6 +540,26 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "threadwt.test.ts",
         "name": "a resume of a worktree thread is the full session id"
+      },
+      {
+        "kind": "spec",
+        "file": "threadwt.test.ts",
+        "name": "resume of a worktree thread: the full session id, no flag, run from the thread folder"
+      },
+      {
+        "kind": "spec",
+        "file": "threadwt.test.ts",
+        "name": "threads.worktreeBase repo: the worktree is"
+      },
+      {
+        "kind": "spec",
+        "file": "threadwt.test.ts",
+        "name": "worktree mode: a server only the project folder defines"
+      },
+      {
+        "kind": "spec",
+        "file": "guard.test.ts",
+        "name": "a thread never writes its own thread.json"
       }
     ]
   },

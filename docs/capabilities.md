@@ -74,7 +74,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | id | what | severity | checks |
 |---|---|---|---|
 | `thread-report-roundtrip` | A thread starts, works and ends with lean_report | must | 8 specs · selftest thread-probe |
-| `thread-resume-exact` | A resume carries the session id and no other flag | must | 6 specs |
+| `thread-resume-exact` | A resume carries the session id and no other flag | must | 10 specs |
 | `thread-env-no-desk-inherit` | A thread does not inherit desk-only settings | must | 3 specs · selftest thread-env · manual |
 | `thread-handover` | The handover carries what the next session needs | must | 3 specs |
 | `thread-stuck-restart` | A stuck or over-limit thread is restarted with its handover | must | 3 specs |
