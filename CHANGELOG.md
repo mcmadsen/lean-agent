@@ -18,6 +18,9 @@
 - A thread stopped by a safeguard flag is named as such: the engine's `turn.complete` reason `refusal` makes the turn line (list, desk alert) end with "stopped by a safeguard flag. Tell the user plainly ...", and the thread skill tells the desk to say it in one line and offer a person or the provider's false-positive report.
 - New config `threads.cwd` (`folder` default, or `worktree`). With `worktree` a new thread starts INSIDE its own git worktree (made from the project's default branch under `~/.lean-agent/worktrees/<project>/<tN-title>`, registered to the thread, trusted, recorded in `thread.json` before the session exists), so Claude Desktop shows the session's changed files. The start carries `--setting-sources user --settings <thread folder>/.claude/settings.json --append-system-prompt <guide>`: only lean-agent and your user settings load, never the repo's CLAUDE.md, skills, hooks, MCP servers or settings; nothing is written into the worktree. The thread's guide and first prompt say the folder already is the worktree (no second one). Default unchanged (`folder`).
 - A session whose folder is a thread's own registered worktree (under `~/.lean-agent/worktrees`, not shared, named as `wt` in `thread.json`, thread not closed) is that thread from its first prompt, so the guard and the `lean_*` thread tools apply at once; a session in any other folder stays plain. A resume is still `claude --bg --resume <full session id>` with no flag. Docs: `docs/threads.md` (also how to start one by hand), `docs/config.md`.
+- **Every thread has a goal, and the desk checks it was reached** (`hooks/goalstate.ts`, all by script). `lean_thread new` stores a goal when none is set, derived from the brief (a `goal: ...` line, else the title, else the first sentence) and marked `derived`; a `done when: ...` line or a `## Done when` section is kept as `doneWhen`. A thread's own `lean_goal` or the desk's `goal-set` replaces the derived goal. `goals.json` stays backward compatible (optional keys only).
+- **A goal verdict on every done report.** The report ends with one line `goal: reached|partly|not reached - evidence` (a line convention, no new tool field). Without it the reply carries one plain reminder; a second done report without it, or the end of the session, records `unverified`. The orchestrating thread owns the verdict (its guide and the thread skill say so).
+- **The goal state is shown**: `lean_thread list` (` · goal open|reached|partly|not reached|unverified`), the pane's task chip, the desk handover and the thread handover. A thread that reported done with partly / not reached / unverified stays open and is a "Needs you" card with its goal text; `close` names the goal state in its reply.
 
 ### Changed
 
@@ -29,6 +32,9 @@
 - Worker step budgets and `maxTurns` are unchanged in this release (see the recommendation in the thread report).
 - `budget.weights` stays per token kind (no per-model factor): the stats show the real tokens per model instead.
 - A thread whose turn ended on a safeguard flag is no longer nudged ("Continue", keep-going): a nudge is a reword to get past the check.
+- A reached goal is not chased. The "task:" line of a resume and the handover's goal section now name the derived goal (the title when the brief has no `goal:` line) instead of the brief's first line.
+- `close` replies `tN closed, goal cleared (goal <state>)` for every thread (every thread has a goal now).
+- The thread guide grew by one sentence (the goal verdict line of a done report, about 50 tokens): the first-request guide ceiling in `scripts/first-request.mjs` goes from 3450 to 3500 (measured 3478).
 
 ### Fixed
 
