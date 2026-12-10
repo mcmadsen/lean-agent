@@ -27,7 +27,7 @@ import { HUMAN_WI_STATES, STANDING_STATUSES, answerRecord, auditStatusGrants, az
 import type { ActionKind, FlaggedGrant, Params, Plan, Via } from './deskactions'
 import { setBudgetReader } from './wilimits'
 import { recentPrompts, seenSince } from './humanprompts'
-import { SOFT_WORDS, createIn, instructionIn, revokeIn, typedApproval } from './writeinstr'
+import { SOFT_WORDS, VERBS, createIn, instructionIn, revokeIn, typedApproval } from './writeinstr'
 
 export const WRITES_TTL_MS = 24 * 60 * 60 * 1000
 export const WRITES_CAP = 40
@@ -286,6 +286,21 @@ export function sessionRequest(s: string): boolean {
     return !/\?\s*$/.test(sent) || /(?:can|could|would|will)\s+you/i.test(m[1] ?? '')
   })
 }
+// The named-PR path (the words name the PR): instructionIn's table stays as it was for what the USER asks, but quoted or pasted text and a sentence whose actor is somebody else
+// ("Maria said she will update the description of PR 42 later", "the reviewer asked: please add a comment on PR 42", "Reviewer: please ...") are taken out first, and
+// the session-request form (sessionRequest) counts as a request as well. A sentence that opens with a verb, please, can you, I / we / you is the user's own.
+const LEAD_WORDS = new Set(['i', 'we', 'you', 'let', "let's", 'lets', 'please', 'pls', 'can', 'could', 'would', 'will', 'ok', 'okay', 'so', 'now', 'then', 'and', 'also', 'next', 'well', 'yes', 'go', 'thanks', 'thank', 'hey', 'hi', 'allow', 'approve', 'approved', 'permit', ...VERBS.map(v => v.split(' ')[0]!)])
+const REPORTED = /(?<![\w'-])(will|would|'ll|said|says|asked|asks|wants?|wanted|plans?|planned|going\s+to|suggested|suggests|wrote|requested|mentioned|thinks?|thought|promised|should|might)(?![\w-])|'ll\b/i
+const LABELLED = /^(?!pr\b|pull\b|work\b|wi\b|ticket\b|task\b|#|https?)[\w .'-]{1,30}:\s/i
+const reportedSentence = (sent: string): boolean => {
+  const first = sent.split(/\s+/)[0]!.toLowerCase().replace(/^[^\w/]+|[^\w']+$/g, '')
+  if (LEAD_WORDS.has(first) && !LABELLED.test(sent)) return false
+  return LABELLED.test(sent) || REPORTED.test(sent)
+}
+export function userAsks(s: string): boolean {
+  const kept = s.replace(QUOTED, ' ').split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => x && !reportedSentence(x)).join('\n')
+  return !!instructionIn(kept) || sessionRequest(s)
+}
 // does the text point at ANOTHER PR / work item (any number after pr / work item / #, a URL or host path, "the other PR")? Then it is not "here"
 const namesOther = (s: string, tg: Target): boolean => /https?:\/\/|\bwww\.|\w\.\w+\/\w|\bother\s+(pr|pull|work|ticket)/i.test(s) || [...s.matchAll(/(?:\bpr|\bpull\s*request|!|work\s*item|\bwi|\bticket|#)\s*#?\s*(\d+)/gi)].some(m => Number(m[1]) !== tg.n) || /\b(work\s*item|\bwi|\bticket)\s*#?\s*\d+/i.test(s)
 
@@ -331,7 +346,7 @@ export async function allowWrites(h: Host, thread: string, target: unknown, kind
       if (r.ok) scopes.set(u, scopeOfRef(r.ref))
     }
   }
-  const ask = (s: string) => !!instructionIn(s) || contextWork(s)
+  const ask = userAsks
   const now0 = await h.clock.now()
   // 1.0.50: a thread's own PR needs no name in the words when the user points at it from the session (the thread was started for it, or its own push opened it): the
   // newest typed prompt of the last 30 min, a plain request for the work ("post the finding as a comment here"), naming no other PR, work item or URL

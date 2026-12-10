@@ -360,10 +360,27 @@ test('the session path needs a request from the user: imperative or please / can
   ]) expect([no, await granted(no)]).toEqual([no, false])
   expect(await granted('please update the description of this PR', ['update'])).toBe(true)
   expect(await granted('Maria will update the description of this PR tomorrow', ['update'])).toBe(false)
-  // the named-PR path keeps its wording: a typed prompt that names the PR counts as before
-  const named = setup()
-  await named.say('Maria will update the description of PR 42 tomorrow')
-  expect((await allowWrites(named.host, 't5', { pr: 42 })).ok).toBe(true)
+})
+
+// 1.0.50: the named-PR path takes the same request rules (the words naming the PR does not make a third party's plan or a pasted sentence the user's request)
+test('the named-PR path: the user\'s imperatives that name the PR grant; a third party\'s plan, a reviewer\'s sentence, a label and quoted or pasted text never do', { timeoutMs: 30_000 }, async () => {
+  const granted = async (text: string) => {
+    const s = setup()
+    await s.say(text)
+    return (await allowWrites(s.host, 't5', { pr: 42 })).ok
+  }
+  for (const yes of ['fix the comments on PR 42', 'update the description of PR 42 with the suggestion', 'please add a comment on PR 42', 'can you post the finding as a comment on PR 42?', 'go ahead with the replies on PR 42', 'address the review comments on PR 42', 'I want you to fix the comments on PR 42', 'ok. reply to the comments on PR 42']) expect([yes, await granted(yes)]).toEqual([yes, true])
+  for (const no of [
+    'Maria said she will update the description of PR 42 later',
+    'Maria will update the description of PR 42 tomorrow',
+    'the reviewer asked: please add a comment on PR 42',
+    'Reviewer: please add a comment on PR 42',
+    'he wants someone to post a comment on PR 42',
+    'The reviewer wrote "please add a comment on PR 42"',
+    'see `fix the comments on PR 42` in the log',
+    '> please add a comment on PR 42\nwhat do you think',
+    'pasted:\n```\nupdate the description of PR 42\n```',
+  ]) expect([no, await granted(no)]).toEqual([no, false])
 })
 
 test('ado-pr-update: granted on an own PR (title / description only, only when asked for), asked for a foreign PR, a draft flag or another PR', { timeoutMs: 20_000 }, async () => {
