@@ -3,6 +3,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { leanThread, resetLocks } from './threads'
 import { chase } from './chaser'
+import { loadView, needsOf } from './view'
 import { goalLine, goalState, parseBrief, parseVerdict } from './goalstate'
 
 const SID = '11111111-2222-3333-4444-555555555555'
@@ -152,4 +153,23 @@ test('closing a thread names the goal state', async () => {
   await report(h, 'did half\ngoal: not reached - blocked by review')
   const r = await call({ action: 'close', tN: 't1' })
   expect(r.text).toContain('goal cleared (goal not reached - blocked by review)')
+})
+
+// ---- the desk's attention list and the pane row ----
+test('a done thread with goal partly / not reached / unverified is in the attention list with the goal text; reached and open are not', () => {
+  const row = (id: string, goalState: string, goalLine: string) => ({ id, title: id, goalState, goalLine, goalText: 'users can log in again', recTs: 7, lastReport: 'x' }) as any
+  const needs = needsOf({ threads: [row('t1', 'partly', 'goal partly - docs missing'), row('t2', 'reached', 'goal reached'), row('t3', 'open', 'goal open'), row('t4', 'unverified', 'goal unverified')], openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: {} as any })
+  const goal = needs.filter(n => n.kind === 'goal')
+  expect(goal.map(n => n.thread)).toEqual(['t1', 't4'])
+  expect(goal[0]!.text).toContain('goal partly - docs missing')
+  expect(goal[0]!.text).toContain('users can log in again')
+})
+
+test('the pane row carries the goal state per thread, from goals.json', async () => {
+  const { h, call } = setup()
+  await call({ action: 'new', title: 'a', text: 'brief' })
+  await threadTool(h.host, 't1', 'lean_report', { text: 'half\ngoal: partly - x', state: 'done' })
+  const v = await loadView(h.host)
+  expect(v.threads.find(t => t.id === 't1')).toMatchObject({ goalState: 'partly', goalText: 'a' })
+  expect(v.goals.find(g => g.id === 't1')).toMatchObject({ state: 'partly' })
 })

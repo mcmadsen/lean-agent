@@ -485,7 +485,7 @@ test('close says what happened to the session: stopped, already stopped, not lis
   h.claude.handler = (a: string[]) => (a[0] === 'rm' ? { exitCode: 1, stdout: '', stderr: 'has unpushed commits' } : base(a, {} as any))
   const r = await call({ action: 'close', tN: 't3' })
   expect(r.ok).toBe(true)
-  expect(r.text).toBe('t3 closed; no running session (already stopped); the app keeps stopped sessions in its list (claude rm: has unpushed commits)')
+  expect(r.text).toBe('t3 closed, goal cleared (goal open); no running session (already stopped); the app keeps stopped sessions in its list (claude rm: has unpushed commits)')
   expect(t('t3').state).toBe('closed')
   // a session not in the list at all (already removed)
   await call({ action: 'new', title: 'd', text: 'b' })
