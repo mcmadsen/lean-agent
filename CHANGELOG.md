@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.51
+
+### Added
+
+- `ado-pr-update` takes `target`: the new target branch of an open Azure DevOps PR (REST `PATCH` with `targetRefName`; `az repos pr update` has no target option). The desk reads the PR first and shows `target branch: old -> new` in the card and the question; a PR that is not open, a name that is not a plain branch name (no leading dash, no `..`, no `refs/` prefix, no spaces; nothing is stripped), a branch that does not exist on the remote, and a target equal to the current one (a plain "already targets" message) are refused before anything is shown. A target change is always asked, even on a PR the thread owns and with a grant of kind `update`, and is its own request (not part of a `batch`). GitHub has no PR update action, so it is unchanged.
+- `threads.worktreeBase` (home | repo, default home): with `threads.cwd: worktree`, `repo` makes the thread's worktree in `<project folder>/.claude/worktrees/<tN-title>` (where Claude Desktop's own worktrees live) instead of `~/.lean-agent/worktrees/<project>/`. Registered as the mod's own, trusted and recorded as before; the role rule accepts that place for the registry's own repo only. A switch to find out whether the app lists a thread's folder and changed files when the worktree is under its project (the 1.0.50 live test showed "No folder"); the cause is not verified, see docs/threads.md for the three-command test on the Mac.
+
+### Changed
+
+- Capability `approvals-one-path` now also owns `hooks/adotarget.ts` and a spec that a grant never covers a target change; the thread guide's review-writes line and docs/actions.md list `target`.
+- A requested MCP server that only another folder defines (local scope or .mcp.json of a folder that is not the project's), or that cannot be mirrored because the project is unknown or `threads.mirrorMcp` is false, is named in the thread start reply (`NOT mirrored: why`) in both cwd modes, never silently missing. Worktree mode (`--setting-sources user`) loads the repo's `.mcp.json` and local-scope servers only through the mirror (`--mcp-config`, only the servers asked for): documented in docs/threads.md and docs/mcp.md.
+- Selftest thread probe over its cost cap: when a connector or other server (not lean-agent) is the excess, the row is a WARN-style SKIP "WARN thread probe N tokens, M of its context are your servers" that names the biggest servers with their tokens, lean-agent's own share, and the advice to keep that connector out of threads that do not need it (`threads.connectors auto|off`, no `needs` / `allow-mcp` for it). Only lean-agent's own part over the cap stays FAIL-COST. The recorded first request can predate a connector's tool list loading: the split now reads whichever of the first and last recorded request holds the larger other-servers part (before, such a probe fell back to a FAIL, e.g. 101284 tokens over 80000 with a Datadog connector).
+- The own-PR line in the pane and `revoke` list is now exact about what it covers: replies, comments and labels on the PR; PR links and work item moves only for a work item the thread created or its brief and branch name together. The link and Reviewing request built after a PR opened for the work item a thread was only started for still asks once (this was always so; the line promised more).
+
+### Fixed
+
+- A thread session, and a worker's Edit or Write, could write the thread's own `thread.json` (its state, session id and, in worktree mode, the `wt` the thread's role rests on). The guard now refuses Edit, Write and shell writes to any `threads/<id>/thread.json` for a thread and its subagents.
+- Specs for a resume of a worktree thread (full session id, no flag, run from the thread folder).
+- `lean_report` "ready to push" check judged a report that names only `PR title:` against an empty description and listed every section as missing, while `lean_run pr-guide` had accepted the same title and body. The part the report does not carry is now the one `pr-guide` stored; both use the same `lintPr`.
+- A worker's combined shell command (`a && b`, `a ; b`, newline) that only READS lean state in one part (cat, ls, head, tail, grep, rg, wc, stat, jq, diff, cut, tr, no redirect or substitution) and runs a writer word elsewhere (`npm install`, `touch /r/x`, `rm -rf /r/dist`) is no longer refused as a write to lean-agent's own state. A write to lean state in any part, a `cd` into it, a pipe into a writer, a redirect and a substitution keep the old whole-command rule.
+
 ## 1.0.50
 
 ### Added

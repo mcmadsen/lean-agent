@@ -91,3 +91,16 @@ test('the push refusal carries the skeleton', { timeoutMs: 20_000 }, async () =>
     expect(o.text).toContain('Related work items: AB#4210')
   }
 })
+
+// 1.0.51: the same title and body: lean_run pr-guide accepted them (and stored them), the ready report only named the title and said "sections missing". The part the report does not carry is the stored one.
+test('1.0.51: a ready report that names only the title is judged with the description lean_run pr-guide stored: same text, same verdict', { timeoutMs: 20_000 }, async () => {
+  const h = world()
+  const title = 'feat(api): add export'
+  const guide = await runPrGuide(h.host, 't1', { title, body: `${GOOD}\nRelated work items: AB#4210` }, '/r')
+  expect(guide).toContain('lint: the title and the description follow the guidelines')
+  const r = await readyCheck(h.host, 't1', { state: 'working', text: `ready to push\nPR title: ${title}` })
+  expect(r).toContain('(OK)')
+  expect(r).not.toContain('missing')
+  const body = await readyCheck(h.host, 't1', { state: 'working', text: 'ready to push\nPR description:\n```\n## Summary\nx\n```' }) // a body that is itself short of a section is still judged
+  expect(body).toContain('"Test plan" is missing')
+})

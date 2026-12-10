@@ -1032,3 +1032,22 @@ test('thread.json guard: reads, scratch copies and a project file of that name s
   for (const c of [`cat ${own} | head`, `jq .state ${own} > /tmp/x`]) expect([c, await at({ tool: 'Bash', command: c })]).toEqual([c, null])
   expect(await at({ tool: 'Edit', file_path: '/r/app/src/thread.json' })).toBeNull()
 })
+
+// 1.0.51: a worker's combined command that READS lean state in one part and runs a writer word in another (npm install, touch /r/x, rm -rf /r/dist) was refused as a write to lean state: the
+// whole command was scanned. Now the parts that name lean state decide: plain reads leave the rest alone; anything else naming lean state keeps the old rule.
+test('1.0.51: a combined worker command: a read of lean state next to an unrelated writer is allowed, a write to lean state in any part is still refused', async () => {
+  const h = setup()
+  const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')
+  for (const c of ['cat /h/.lean-agent/config.json && npm install', 'ls /h/.lean-agent/threads/t1 ; touch /r/app/x', 'grep -n a /h/.lean-agent/projects.json | head -3 && rm -rf /r/app/dist', 'cat ~/.lean-agent/config.json\nrm /r/app/old.txt'])
+    expect([c, await worker(c)]).toEqual([c, null])
+  for (const c of ['cat /h/.lean-agent/config.json && rm /h/.lean-agent/config.json', 'cat /h/.lean-agent/config.json > /h/.lean-agent/config.json', 'cat /h/.lean-agent/config.json | tee /h/.lean-agent/projects.json', 'cd /h/.lean-agent && rm config.json', 'L=~/.lean-agent; cat $L/config.json; rm $L/config.json', 'cat /h/.lean-agent/config.json | xargs rm', 'cat $(rm /h/.lean-agent/config.json) /h/.lean-agent/projects.json'])
+    expect([c, typeof (await worker(c))]).toEqual([c, 'string'])
+})
+
+test('1.0.51: the read-only chain rule keeps the whole-command scan when another part changes what the reader means', async () => {
+  const h = setup()
+  const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')
+  for (const c of ['cat(){ rm "$@"; }; cat /h/.lean-agent/config.json', 'cat /h/.lean-agent/config.json; cd ../../.lean-agent; rm config.json', 'cat /h/.lean-agent/projects.json | while read f; do rm $f; done', 'cat /h/.lean-agent/config.json & rm /h/.lean-agent/config.json'])
+    expect([c, typeof (await worker(c))]).toEqual([c, 'string'])
+  expect(await worker('grep "a; b && c" /h/.lean-agent/config.json && npm install')).toBeNull() // a quoted ; or && is no split
+})

@@ -807,3 +807,24 @@ test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; 
   expect([...h.files.keys()].filter(k => k.startsWith(`${L}/threads/t7/`))).toEqual([]) // (removed: lean_thread send to t7 answers "no thread")
   expect(byId(res.items, 'thread-env')!.reason).toContain('start flags only')
 })
+
+// 1.0.51: the live case, 101284 usage tokens over 80000 with a connector probed: the first request was recorded before the connector loaded its tools, the last one holds them. The row is a WARN naming
+// the connector and its tokens (lean-agent's own part is within the cap), with the advice to keep it out of threads that do not need it; lean-agent's own part over the cap stays a FAIL
+test('1.0.51: a connector that loaded after the first request is still the environment: the probe row warns naming it, no FAIL-COST', async () => {
+  const k = setup()
+  k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
+  k.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Dd'] } }))
+  const d = canned(k, { tokens: 101284 })
+  await runSelftest(k.host, env({ probe: d.io }))
+  const base = { system: 2000, tools: 900, mcp: 0, skills: 1000, memory: 300, agents: 800, mcpInstr: 0, other: 0, messages: 100 }
+  k.files.set(`${L}/threads/t7/context-parts.json`, JSON.stringify({ sid: 's7', at: 1, first: { ...base, fixed: 9000, total: 9100, full: true, mcpServers: { 'lean-agent': 4200 } }, last: { ...base, fixed: 24000, total: 24100, full: true, mcpServers: { 'lean-agent': 4200, claude_ai_Dd: 15000 } } }))
+  await pollProbe(k.host, env({ probe: d.io }))
+  const row = byId((await readResult(k.host))!.items, 'thread-probe')!
+  expect(row.status).toBe('SKIP')
+  expect(row.label).toContain('WARN')
+  expect(row.label).not.toContain('FAIL-COST')
+  expect(row.reason).toContain('claude_ai_Dd 15000 tokens')
+  expect(row.reason).toContain("lean-agent's own part is about")
+  expect(row.next).toContain('turn that connector off for threads that do not need it')
+  expect(row.next).toContain('threads.connectors')
+})
