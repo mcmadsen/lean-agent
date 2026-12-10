@@ -2,7 +2,7 @@
 // `lean_remember` (extended with scope / kind / trigger / output). Both only forward to the store; the scripts there decide.
 import { readJson, leanDir, threadsDir } from './state'
 import type { Host } from './state'
-import { addItem, confirmItem, editItem, findItems, getItem, listItems, pruneSuggestions, retireItem, TEXT_MAX } from './memory'
+import { addItem, confirmItem, editItem, findItems, getItem, listItems, parseIds, pruneSuggestions, retireItem, retireMany, TEXT_MAX } from './memory'
 import type { Ctx, Source } from './memory'
 
 export const MEMORY_SPEC = {
@@ -13,7 +13,7 @@ export const MEMORY_SPEC = {
     properties: {
       action: { type: 'string', enum: ['add', 'list', 'get', 'find', 'retire', 'edit', 'confirm', 'prune'] },
       text: { type: 'string', description: 'add, edit: the text; find: words' },
-      id: { type: 'string', description: 'get, retire, edit, confirm: like m4' },
+      id: { type: 'string', description: 'get, edit, confirm: like m4; retire: one or many (m4,m7 or one per line)' },
       scope: { type: 'string', description: 'add, list' },
       kind: { type: 'string', enum: ['rule', 'fact', 'decision', 'preference', 'correction'] },
       trigger: { type: 'string' },
@@ -48,8 +48,13 @@ export async function memoryTool(h: Host, home: string, i: In, ctx?: Ctx): Promi
   if (action === 'get') return { ok: true, text: await getItem(h, home, str(i.id), c) }
   if (action === 'find') return { ok: true, text: await findItems(h, home, str(i.text), c) }
   if (action === 'retire') {
-    const o = await retireItem(h, home, str(i.id), c)
-    return { ok: o.ok, text: o.text }
+    const { ids, bad } = parseIds(str(i.id))
+    if (ids.length <= 1 && !bad.length) { // the one-id call is the old one, word for word
+      const o = await retireItem(h, home, str(i.id), c)
+      return { ok: o.ok, text: o.text }
+    }
+    const o = await retireMany(h, home, ids, c) // several ids in the same field: one call, one write
+    return { ok: o.ok, text: `${o.text}${bad.length ? `; ignored (not ids like m4): ${bad.slice(0, 5).join(', ')}` : ''}` }
   }
   if (action === 'edit') {
     const o = await editItem(h, home, str(i.id), str(i.text), c)

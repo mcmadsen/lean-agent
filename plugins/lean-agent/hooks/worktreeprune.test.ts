@@ -37,18 +37,27 @@ function world(wts: W[], o: O = {}) {
   const by = new Map(wts.map(w => [w.path, w]))
   const removed: string[][] = []
   const gone = new Set<string>()
-  const listOut = `worktree /r/acme\nHEAD ${SHA}\nbranch refs/heads/main\n\n` + wts.filter(w => !gone.has(w.path)).map(w => `worktree ${w.path}\nHEAD ${w.head ?? SHA}\nbranch refs/heads/${w.branch}\n`).join('\n')
+  const moved = new Map<string, string>() // original path -> where the worktree was renamed to (worktreeremove.ts steps)
+  const origOf = (p: string): string => [...moved].find(([, to]) => to === p)?.[0] ?? p
+  const listOut = () => `worktree /r/acme\nHEAD ${SHA}\nbranch refs/heads/main\n\n` + wts.filter(w => !gone.has(w.path)).map(w => `worktree ${moved.get(w.path) ?? w.path}\nHEAD ${w.head ?? SHA}\nbranch refs/heads/${w.branch}\n`).join('\n')
   const no = { exitCode: 128, stdout: '', stderr: 'fatal: no' }
   h.git.handler = a => {
     const dir = a[1]!
     const s = a.slice(2).join(' ')
     if (s === 'rev-parse --show-toplevel') return { exitCode: 0, stdout: dir + '\n' } // (a live worktree's top folder)
     if (dir === '/r/acme') {
-      if (s === 'worktree list --porcelain') return o.listFails ? no : { exitCode: 0, stdout: listOut + '\n' }
+      if (s === 'worktree list --porcelain') return o.listFails ? no : { exitCode: 0, stdout: listOut() + '\n' }
+      if (a[2] === 'worktree' && a[3] === 'move') { // a rename: the worktree is still listed, at its new place
+        const [from, to] = [a[4]!, a[5]!]
+        moved.set(from, to)
+        for (const k of [...h.files.keys()]) if (k.startsWith(from + '/')) { h.files.set(to + k.slice(from.length), h.files.get(k)!); h.files.delete(k) }
+        return { exitCode: 0, stdout: '' }
+      }
       if (a[2] === 'worktree' && a[3] === 'remove') {
-        removed.push(a.slice(2))
-        if ((o.refuse ?? []).includes(a[a.length - 1]!)) return { exitCode: 1, stdout: '', stderr: 'error: contains modified or untracked files, use --force to delete it' }
-        gone.add(a[a.length - 1]!)
+        const orig = origOf(a[a.length - 1]!)
+        removed.push([...a.slice(2, -1), orig]) // (recorded under the path it had: what the specs assert)
+        if ((o.refuse ?? []).includes(orig)) return { exitCode: 1, stdout: '', stderr: 'error: contains modified or untracked files, use --force to delete it' }
+        gone.add(orig)
         for (const k of [...h.files.keys()]) if (k.startsWith(a[a.length - 1]! + '/')) h.files.delete(k)
         return { exitCode: 0, stdout: '' }
       }
@@ -57,7 +66,7 @@ function world(wts: W[], o: O = {}) {
       if (s === 'remote get-url origin') return { exitCode: 0, stdout: (o.origin ?? 'https://github.com/acme/app.git') + '\n' }
       return no
     }
-    const w = by.get(dir)
+    const w = by.get(origOf(dir))
     if (!w) return no
     if ((w.fail ?? []).some(f => s.startsWith(f))) return no
     if (s === 'status --porcelain --untracked-files=all') return { exitCode: 0, stdout: Array.from({ length: w.dirty ?? 0 }, (_, i) => ` M f${i}.ts`).join('\n') }
@@ -284,7 +293,7 @@ test('dry run removes nothing and changes nothing; confirm removes exactly the S
   // no branch is ever deleted: no `git branch` / `update-ref` / `push` call at all
   const gitCalls = w.h.calls.filter(x => x.argv[0] === 'git').map(x => x.argv.slice(3).join(' '))
   expect(gitCalls.some(s => /^(branch|update-ref|push|worktree prune|reset|clean|checkout)\b/.test(s))).toBe(false)
-  expect(gitCalls.filter(s => s.startsWith('worktree'))).toEqual(['worktree list --porcelain', 'worktree list --porcelain', 'worktree remove /w/s1', 'worktree remove /w/s2']) // (the dry run's listing, then the confirm's own)
+  expect(gitCalls.filter(s => /^worktree (move|remove)/.test(s)).map(s => s.replace(/\.removing-(\w+)-\w+/, '.removing-$1-N'))).toEqual(['worktree move /w/s1 /w/.removing-s1-N', 'worktree remove /w/.removing-s1-N', 'worktree move /w/s2 /w/.removing-s2-N', 'worktree remove /w/.removing-s2-N']) // (1.0.52: renamed away first, then removed: steps that can be resumed; never --force)
   expect(Object.keys(w.reg()).sort()).toEqual(['acme/k1', 'acme/k2', 'acme/r1']) // the removed ones' entries are dropped, the kept ones stay
   expect(c.text).toContain('removed 2 worktrees (4 MB): feat/s1 /w/s1; s2 /w/s2')
   expect(c.text).toContain('branches kept; registry entries dropped: acme/feat/s1, acme/s2')
@@ -302,7 +311,7 @@ test('git refusing a removal is reported, nothing is forced and the entry stays'
   const c = await pruneConfirm(w.h.host)
   expect(c.ok).toBe(false)
   expect(c.removed).toEqual(['/w/b'])
-  expect(c.text).toContain('not removed (git refused, nothing forced): /w/a: git refused (error: contains modified or untracked files')
+  expect(c.text).toContain('UNFINISHED (resumes at the next prune; nothing half-removed stands in its old place): /w/a: git did not drop it (error: contains modified or untracked files')
   expect(w.removed.flat().some(x => /force/.test(x))).toBe(false)
   expect(Object.keys(w.reg())).toEqual(['acme/a'])
 })

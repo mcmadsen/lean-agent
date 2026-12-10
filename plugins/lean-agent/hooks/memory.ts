@@ -29,7 +29,7 @@ export const INDEX_KINDS: readonly Kind[] = ['rule', 'preference', 'correction']
 
 // who is asking: the user at the prompt, the desk, or a thread (a thread may only remember for itself, its project or a task)
 export type Ctx = { role: 'desk' | 'thread'; id?: string; project?: string; tasks?: string[]; projects?: string[] }
-export type Out = { ok: boolean; text: string; id?: string; ask?: boolean; item?: Item }
+export type Out = { ok: boolean; text: string; id?: string; ask?: boolean; item?: Item; full?: string /* the scope that refused an add because it is full */ }
 
 export type MemConfig = { maxPerScope: number; indexTokens: number; relevantTokens: number; autoCapture: boolean }
 export async function memConfig(h: Host, home: string): Promise<MemConfig> {
@@ -204,7 +204,7 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
   const cfg = await memConfig(h, home)
   const k: Kind = kind || (trig ? 'rule' : guessKind(text))
   const mine = words(text)
-  return mutate(h, home, (s, now) => {
+  return mutate(h, home, async (s, now) => {
     const here = s.items.filter(i => i.scope === scope && i.status !== 'retired')
     const dup = here.find(i => mine.size >= 2 && overlap(mine, words(i.text)) >= 0.7)
     if (dup) {
@@ -217,7 +217,10 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
     }
     if (here.length >= cfg.maxPerScope) {
       const three = [...here].sort((a, b) => a.uses - b.uses || a.created - b.created).slice(0, 3)
-      return { ok: false, text: `not remembered: ${scope} holds ${here.length} of ${cfg.maxPerScope} items. Retire one first (lean_memory retire <id>): ${three.map(i => `${i.id} "${i.text.slice(0, 50)}" (uses ${i.uses}, ${ageText(now, i.created)})`).join('; ')}` } as Out
+      const cand = groupItems(here, now, await closedThreadScopes(h, home, here))
+      const lines = three.map(i => `${i.id} "${i.text.slice(0, 50)}" (uses ${i.uses}, ${ageText(now, i.created)})`).join('; ')
+      const named = cand.length ? ` The cleanup candidates of this scope (${cand.map(c => `${c.id} ${c.group}: ${c.why}`).join('; ')}): lean_memory retire with id "${cand.map(c => c.id).join(',')}" retires them in one call, after the user's yes.` : ''
+      return { ok: false, full: scope, text: `not remembered: ${scope} holds ${here.length} of ${cfg.maxPerScope} items. Retire one first (lean_memory retire <id>): ${lines}.${named}` } as Out
     }
     const item: Item = { id: `m${s.next++}`, scope, kind: k, text, created: now, source, uses: 0, lastUsed: 0, status, ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) }
     s.items.push(item)
@@ -245,6 +248,35 @@ export async function retireItem(h: Host, home: string, id: string, ctx: Ctx): P
     return { ok: true, id, text: `retired ${id} (${i.scope}): "${i.text.slice(0, 60)}"` } as Out
   })
 }
+// ---- retire many in one call (1.0.52) ---------------------------------------------------------------------------------------------
+// `lean_memory retire` takes the ids in the existing `id` field, separated by commas, spaces or newlines (no new tool input field). One mutate = one write.
+export const MAX_RETIRE = 200
+export function parseIds(text: string): { ids: string[]; bad: string[] } {
+  const ids: string[] = []
+  const bad: string[] = []
+  for (const t of String(text ?? '').split(/[\s,;]+/).filter(Boolean)) {
+    if (ID.test(t)) { if (!ids.includes(t) && ids.length < MAX_RETIRE) ids.push(t) } else if (!bad.includes(t)) bad.push(t)
+  }
+  return { ids, bad }
+}
+export async function retireMany(h: Host, home: string, ids: string[], ctx: Ctx): Promise<{ ok: boolean; text: string; done: string[]; failed: string[] }> {
+  const want = [...new Set(ids)].filter(i => ID.test(i)).slice(0, MAX_RETIRE)
+  if (!want.length) return { ok: false, text: 'retire needs ids like m4 (several: m4,m7,m9)', done: [], failed: [] }
+  return mutate(h, home, (s, now) => {
+    const done: string[] = []
+    const failed: string[] = []
+    for (const id of want) {
+      const i = s.items.find(x => x.id === id)
+      if (!i || i.status === 'retired' || !canTouch(i, ctx)) { failed.push(id); continue }
+      i.status = 'retired'
+      i.note = `retired ${new Date(now).toISOString().slice(0, 10)}`
+      done.push(id)
+    }
+    const text = `retired ${done.length}${done.length ? ` (${done.join(', ')})` : ''}${failed.length ? `; not retired ${failed.length}: ${failed.join(', ')} (no such active item, or not yours to retire)` : ''}`
+    return { ok: done.length > 0, text, done, failed }
+  })
+}
+
 export async function editItem(h: Host, home: string, id: string, textIn: string, ctx: Ctx, source: Source = 'desk'): Promise<Out> {
   const text = flat(textIn ?? '')
   const bad = ID.test(id) ? refuseText(text) : 'edit needs an id like m4 and the new text'
@@ -325,12 +357,68 @@ export async function touch(h: Host, home: string, ids: string[]): Promise<void>
   }).catch(() => undefined)
 }
 
+// ---- the four cleanup groups (1.0.52): rules of closed threads, expired rules, duplicates, unconfirmed old candidates --------------------------------
+export type Group = 'closed' | 'expired' | 'duplicate' | 'unconfirmed'
+export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unconfirmed']
+export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }
+export const CANDIDATE_DAYS = 7 // a candidate nobody confirmed for this long (the same rule as prune)
+const DATE_CUE = /(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|before|by|no\s+later\s+than|up\s+to|deadline)\W{0,12}(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
+const DATED_KINDS: readonly Kind[] = ['rule', 'preference', 'correction', 'decision'] // a fact with a date ("released 2026-01-02") is history, not an order that lapses
+// the date a rule says it holds until, when ALL its dated cues are before today (the day itself still counts); null when it has none, or one is still ahead
+export function expiredOn(text: string, kind: Kind, now: number): string | null {
+  if (!DATED_KINDS.includes(kind)) return null
+  const today = new Date(now).toISOString().slice(0, 10)
+  const dates: string[] = []
+  for (const m of text.matchAll(DATE_CUE)) {
+    const iso = `${m[1]}-${m[2]}-${m[3]}`
+    const d = new Date(`${iso}T00:00:00Z`)
+    if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso) dates.push(iso)
+  }
+  if (!dates.length) return null
+  const last = dates.sort().at(-1)!
+  return last < today ? last : null
+}
+export async function closedThreadScopes(h: Host, home: string, items: Item[]): Promise<Set<string>> {
+  const out = new Set<string>()
+  for (const sc of new Set(items.map(i => i.scope).filter(x => x.startsWith('thread:')))) {
+    if ((await readJson<{ state?: string } | null>(h, `${threadsDir(home)}/${sc.slice(7)}/thread.json`, null))?.state === 'closed') out.add(sc)
+  }
+  return out
+}
+// pure: one group per item, closed thread > expired > duplicate > unconfirmed. Of near-identical items of one scope (the add's own 0.7 overlap, the same
+// polarity) the one kept is the active one, then the used one, then the oldest; the others are the duplicates.
+export function groupItems(items: Item[], now: number, closed: ReadonlySet<string>): RetireCand[] {
+  const live = items.filter(i => i.status !== 'retired')
+  const out = new Map<string, RetireCand>()
+  const put = (i: Item, group: Group, why: string) => { if (!out.has(i.id)) out.set(i.id, { id: i.id, scope: i.scope, text: i.text, group, why }) }
+  for (const i of live) if (closed.has(i.scope)) put(i, 'closed', `its thread ${i.scope.slice(7)} is closed`)
+  for (const i of live) { const d = expiredOn(i.text, i.kind, now); if (d) put(i, 'expired', `its date ${d} has passed`) }
+  const rank = (i: Item) => [i.status === 'active' ? 0 : 1, -i.uses, i.created, idNum(i.id)]
+  const keep: Item[] = []
+  for (const i of [...live].filter(x => !out.has(x.id)).sort((a, b) => { const x = rank(a), y = rank(b); for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k]! - y[k]!; return 0 })) {
+    const w = words(i.text)
+    const twin = keep.find(k => k.scope === i.scope && w.size >= 2 && overlap(w, words(k.text)) >= 0.7 && NEG.test(k.text) === NEG.test(i.text))
+    if (twin) put(i, 'duplicate', `a near copy of ${twin.id}`)
+    else keep.push(i)
+  }
+  for (const i of live) {
+    const idle = Math.floor((now - Math.max(i.lastUsed, i.created)) / 86_400_000)
+    if (i.status === 'candidate' && idle >= CANDIDATE_DAYS) put(i, 'unconfirmed', `a candidate for ${idle} days nobody confirmed`)
+  }
+  return [...out.values()].sort((a, b) => idNum(a.id) - idNum(b.id))
+}
+export async function retireCandidates(h: Host, home: string, o: { scope?: string } = {}): Promise<RetireCand[]> {
+  const items = (await readItems(h, home)).filter(i => i.status !== 'retired' && (!o.scope || i.scope === o.scope))
+  return groupItems(items, await h.clock.now(), await closedThreadScopes(h, home, items))
+}
+
 // ---- prune: suggestions only -----------------------------------------------------------------------------------------------------
 export const PRUNE_DAYS = 30
 export async function pruneSuggestions(h: Host, home: string): Promise<string> {
   const now = await h.clock.now()
   const items = (await readItems(h, home)).filter(i => i.status !== 'retired')
   const out: string[] = []
+  const groups = new Map(groupItems(items, now, await closedThreadScopes(h, home, items)).map(c => [c.id, c]))
   for (const i of items) {
     const idle = Math.floor((now - Math.max(i.lastUsed, i.created)) / 86_400_000)
     const newer = items.find(j => j !== i && j.scope === i.scope && j.created > i.created && j.status === 'active' && overlap(words(i.text), words(j.text)) >= 0.5 && NEG.test(i.text) !== NEG.test(j.text))
@@ -339,6 +427,7 @@ export async function pruneSuggestions(h: Host, home: string): Promise<string> {
     else if (i.status === 'candidate' && idle >= 7) why = `a candidate for ${idle} days nobody confirmed`
     else if (!INDEX_KINDS.includes(i.kind) && i.uses === 0 && idle >= PRUNE_DAYS) why = `a ${i.kind} never used in ${idle} days`
     else if (i.scope.startsWith('thread:') && (await readJson<{ state?: string } | null>(h, `${threadsDir(home)}/${i.scope.slice(7)}/thread.json`, null))?.state === 'closed') why = `its thread ${i.scope.slice(7)} is closed`
+    else if (groups.has(i.id)) why = groups.get(i.id)!.why // expired (a date that has passed) or a near copy of another item
     if (why) out.push(`retire ${i.id} (${i.scope}): "${i.text.slice(0, 60)}": ${why}`)
   }
   return out.length ? `${out.length} to consider (nothing was changed; lean_memory retire <id> does it):\n${out.join('\n')}` : 'nothing to prune'
