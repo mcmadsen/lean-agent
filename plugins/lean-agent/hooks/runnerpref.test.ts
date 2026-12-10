@@ -80,6 +80,21 @@ test('effort ceiling: xhigh and max rank above high; an effort named nowhere (ca
   expect(await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' }))).toBeNull()
 })
 
+test('the bare spelling (worker-sonnet, reader-sonnet) is the same type: the model and effort ceilings apply to it too', async () => {
+  const { h, run } = guarded()
+  cfg(h, { workers: { model: 'haiku', effort: 'low' }, readers: { model: 'haiku' } })
+  const w = (await run(call({ subagent_type: 'worker-sonnet', prompt: 'job: edit\nrename a' })))!
+  expect(w).toContain('model sonnet is above your preference haiku') // the type's own model, read from the lean-agent agent file
+  expect(w).toContain('effort medium is above your preference low')
+  expect((await run(call({ subagent_type: 'reader-sonnet', prompt: 'job: lookup\nx' })))!).toContain('above your preference haiku')
+  expect((await run(call({ subagent_type: 'worker-haiku', model: 'sonnet', prompt: 'job: edit\nx' })))!).toContain('model sonnet is above')
+  expect(await run(call({ subagent_type: 'worker-haiku', prompt: 'job: edit\nx' }))).toBeNull() // still allowed: haiku at low
+  expect(await run(call({ subagent_type: 'worker-sonnet', prompt: 'job: edit\nwhy-sonnet: x\nwhy-effort: y' }))).toBeNull() // the recorded escalations work for the bare spelling too
+  expect(h.files.get(`${L}/runner-escalations.jsonl`)).toContain('"type":"worker-sonnet"')
+  // a user's own agent of another name is theirs
+  expect(await run(call({ subagent_type: 'my-worker-sonnet', prompt: 'x' }))).toBeNull()
+})
+
 test('the preference never rewrites UP: a lower call than the key goes as it is', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'sonnet', effort: 'high' } })

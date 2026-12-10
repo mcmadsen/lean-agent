@@ -9,6 +9,7 @@ import { reviewGitDenial } from './reviewguard'
 import { analyze, isGlobWord, plainPipeline, plainWords, privateText, readOnlyForge, type Verdict } from './shell'
 import { auditorPromptProblem, unauditedRun } from './scripts'
 import { judge, loadPref, logEscalation, runnerKind } from './runnerpref'
+import { isLeanAgentType } from './denial'
 import { addRequest, agentEffort, agentModel, claudeModelIn, familyOf, isExpensiveModel, modelAllowed, needsApprovalText } from './expensive'
 import { DESK_ROUTE, isSmall, loadOrch, orchDecide, tried } from './orchestrate'
 import { forgeHint, forgeRefusal, forgeCommandWrite } from './forgewrite'
@@ -1290,8 +1291,10 @@ async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
 type EscNote = { esc?: { thread?: string; type: string; job: string | null; what: string } }
 async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<string | null> {
   if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') || ctx.agentId) return null
-  const sub = typeof e.subagent_type === 'string' ? e.subagent_type.trim() : ''
-  const kind = /^lean-agent:/.test(sub) ? runnerKind(sub) : null // (a user's own agent type of the same name is theirs)
+  const raw = typeof e.subagent_type === 'string' ? e.subagent_type.trim() : ''
+  // the bare spelling (worker-sonnet) is the same lean-agent type as lean-agent:worker-sonnet (isLeanAgentType's rule): normalised first, so the ceiling cannot be skipped by dropping the prefix
+  const sub = isLeanAgentType(raw) && !raw.startsWith('lean-agent:') ? `lean-agent:${raw}` : raw
+  const kind = /^lean-agent:/.test(sub) ? runnerKind(sub) : null
   if (!kind) return null
   const job = jobOf(e.prompt)
   const pref = await loadPref($, kind, job)
