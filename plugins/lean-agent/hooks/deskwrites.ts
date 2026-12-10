@@ -589,7 +589,7 @@ async function coverOf(h: Host, thread: string, kind: ActionKind, params: Params
       const gk = GRANT_KIND[it.kind]
       if (!gk || !g.kinds.includes(gk) || lc(targetOf(it.kind, it.params)) !== lc(g.scope)) ok = false // a push, a delete, any other kind or another target: always asked
       else if (it.kind === 'ado-pr-update' && (!ownScope || lc(ownScope) !== lc(g.scope))) ok = false
-      else if (it.kind === 'ado-pr-update' && Object.keys(it.params).some(k => !['org', 'project', 'repo', 'pr', 'title', 'description'].includes(k))) ok = false // a draft flag or an abandon is always asked
+      else if (it.kind === 'ado-pr-update' && (it.params.target !== undefined || Object.keys(it.params).some(k => !['org', 'project', 'repo', 'pr', 'title', 'description'].includes(k)))) ok = false // a draft flag, an abandon or a new target branch (1.0.51) is always asked, even on the thread's own PR
       else if (g.statuses.length && !statusCovered(g, it)) ok = false
       else if (it.kind === 'gh-pr-thread-resolve' && !(await verifyThread(h, String(it.params.repo), Number(it.params.pr), String(it.params.thread)))) ok = false
     }

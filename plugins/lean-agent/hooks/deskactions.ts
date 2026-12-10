@@ -40,6 +40,7 @@ import { createCheck } from './workitemflow'
 import { dupCreate, markLifted } from './dupcreate'
 import { FALLBACK_KINDS, fallbackText } from './actionfallback'
 import { checkActionText, findingLines } from './adotext'
+import { TARGET_KEYS, readTarget, targetOk } from './adotarget'
 import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
 import { budgetOf, limitText, recordCreated } from './wilimits'
 import { DISPATCHED, PIPELINE_RUN_KEYS, PIPELINE_RUN_TEXT, RUN_KINDS, WORKFLOW_RUN_KEYS, WORKFLOW_RUN_TEXT, checkPipelineRun, checkWorkflowRun, isDispatch, rerunRefusal, resolvePipeline, runResult } from './pipelinerun'
@@ -96,7 +97,7 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'gh-pr-review-comment': 'repo (owner/name), pr, file, line, body, optional endLine, side right|left, severity (blocker|major|minor|nit|question: the text starts with that word): an inline comment on that line of the PR',
   'gh-pr-thread-resolve': 'repo (owner/name), pr, thread (the review thread node id, like PRRT_...)',
   'ado-pr-vote': `org, project, repo, pr, vote (${Object.keys(VOTES).join(' | ')}): the vote of the identity the token belongs to`,
-  'ado-pr-update': 'org, project, repo, pr, title?, description?, draft? (true | false), status? (active | abandoned); never completing, auto-complete, merge options, bypass: the user does that by hand',
+  'ado-pr-update': 'org, project, repo, pr, title?, description?, draft? (true | false), status? (active | abandoned), target? (a plain branch name: the new target branch of an open PR; asked every time, never covered by a grant; alone in its request, not in a batch); never completing, auto-complete, merge options, bypass: the user does that by hand',
   'ado-pr-reviewer': 'org, project, repo, pr, op (add | remove), reviewer (the id, or the unique email or display name the API takes), required? (true | false, add only)',
   'ado-pr-policy-queue': 'org, project, repo, pr, evaluationId (the GUID of the policy evaluation to queue again)',
   'ado-pr-workitem-unlink': 'org, project, repo, pr, workitem (id): removes the link of the PR from that work item',
@@ -119,7 +120,7 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
   'gh-pr-review-comment': ['repo', 'pr', 'file', 'line', 'body', 'endLine', 'side'],
   'gh-pr-thread-resolve': ['repo', 'pr', 'thread'],
   'ado-pr-vote': ['org', 'project', 'repo', 'pr', 'vote'],
-  'ado-pr-update': ['org', 'project', 'repo', 'pr', 'title', 'description', 'draft', 'status'],
+  'ado-pr-update': ['org', 'project', 'repo', 'pr', 'title', 'description', 'draft', 'status', ...TARGET_KEYS],
   'ado-pr-reviewer': ['org', 'project', 'repo', 'pr', 'op', 'reviewer', 'required'],
   'ado-pr-policy-queue': ['org', 'project', 'repo', 'pr', 'evaluationId'],
   'ado-pr-workitem-unlink': ['org', 'project', 'repo', 'pr', 'workitem', 'workItem'],
@@ -225,9 +226,14 @@ function checkReview(k: ActionKind, p: Params, az: { org: string; project: strin
     if (description !== undefined) (body.description = description), lines.push(`description: ${description}`)
     if (draft !== undefined) (body.isDraft = draft), lines.push(`draft: ${draft}`)
     if (status !== undefined) (body.status = status), lines.push(`status: ${status}`)
-    if (!lines.length) return bad('give at least one of title, description, draft, status')
-    for (const [key, v] of Object.entries({ title, description, draft, status })) if (v !== undefined) params[key] = v
-    return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${prs}?api-version=7.1`, contentType: 'application/json', body: JSON.stringify(body), headline: `update PR ${pr} (${where})`, text: lines.join('\n') } }
+    // 1.0.51 (adotarget.ts): the new target branch; `targetFrom` is the target the desk READ when the request was made (a thread's own is overwritten), shown as "old -> new"
+    const target = p.target === undefined ? undefined : targetOk(p.target) ? p.target : null
+    const from = p.targetFrom
+    if (target === null || (target === undefined ? from !== undefined : !targetOk(from) || from === target)) return bad('target must be a plain branch name (no leading dash, no .., no refs/ prefix, no spaces); the desk reads the current target itself (targetFrom is not a param)')
+    if (target !== undefined) (body.targetRefName = `refs/heads/${target}`), lines.push(`target branch: ${from} -> ${target}`)
+    if (!lines.length) return bad('give at least one of title, description, draft, status, target')
+    for (const [key, v] of Object.entries({ title, description, draft, status, target, targetFrom: from })) if (v !== undefined) params[key] = v
+    return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${prs}?api-version=7.1`, contentType: 'application/json', body: JSON.stringify(body), headline: target !== undefined ? `change the target branch of PR ${pr} from ${from} to ${target} (${where})` : `update PR ${pr} (${where})`, text: lines.join('\n') } }
   }
   if (k === 'ado-pr-reviewer') {
     const op = typeof p.op === 'string' ? p.op.trim().toLowerCase() : ''
@@ -568,6 +574,7 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   for (const [i, it] of items.entries()) {
     const kind = it && typeof it === 'object' ? (it as { kind?: unknown }).kind : undefined
     if (kind === 'batch') return refuse(`batch item ${i + 1}: a batch cannot hold a batch`)
+    if (kind === 'ado-pr-update' && (it as { params?: Params }).params && ((it as { params: Params }).params.target !== undefined || (it as { params: Params }).params.targetFrom !== undefined)) return refuse(`batch item ${i + 1}: changing the target branch is its own request (the desk reads the PR first), never part of a batch`)
     if (typeof kind === 'string' && (DESK_ONLY_KINDS.includes(kind.trim()) || RUN_KINDS.includes(kind.trim()))) return refuse(`batch item ${i + 1}: ${kind.trim()} is its own request, never part of a batch`)
     const c = checkAction(it, opts)
     if (!c.ok) return refuse(`batch item ${i + 1}: ${c.text}`)
@@ -956,7 +963,11 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   // 1.0.41 (pipelinerun.ts): a pipeline NAME is looked up now by one bounded read; an unknown or ambiguous one is refused before anything is shown to the user
   const piped = kind0 === 'ado-pipeline-run' && params1 && typeof params1 === 'object' && !Array.isArray(params1) ? await resolvePipeline(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-pipeline-run: could not look up the pipeline (an error while reading Azure DevOps): nothing was shown to the user; give the definition id, or try again' })) : null
   if (piped && 'error' in piped) return { ok: false, text: piped.error }
-  const c = checkAction({ ...a1, params: piped ? piped.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
+  // 1.0.51 (adotarget.ts): a new target branch: the PR is read now (open? its target now) and the branch looked up; a refusal or a no-op comes before anything is shown to the user
+  const tgt = kind0 === 'ado-pr-update' && params1 && typeof params1 === 'object' && !Array.isArray(params1) && (params1 as Params).target !== undefined ? await readTarget(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-pr-update: could not read the PR for its target branch (an error while reading Azure DevOps): nothing was shown to the user; try again' })) : null
+  if (tgt && 'error' in tgt) return { ok: false, text: tgt.error }
+  if (tgt && 'noop' in tgt) return { ok: false, text: tgt.noop }
+  const c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
   if (!c.ok) return { ok: false, text: c.text }
   // 1.0.31: a PR the user created is the user's work: the mod never approves it (nor completes it: that kind does not exist). 1.0.41: decided by the forge's creator, not the thread's record
   const mine = await ownApproval(h, c.kind, c.params)
