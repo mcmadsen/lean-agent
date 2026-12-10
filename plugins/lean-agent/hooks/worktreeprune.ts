@@ -37,6 +37,7 @@ export type PruneOpts = {
   minDays?: number // default: worktrees.pruneMinDays
   fresh?: boolean // ignore the 5-minute cache (the confirm form judges what is there now)
   cap?: number // worktrees analysed per call (default ANALYSE_CAP = 40)
+  only?: ReadonlySet<string> // pruneConfirm: remove only these paths, and only those the rules find safe NOW (the once-a-day question: what the user said yes to)
   deadlineMs?: number // the automatic cleanup (cleanup.ts): an absolute Date.now() past which no further worktree is analysed (counted as "not analysed"), no size is measured and nothing is cached
   onProgress?: (done: number, total: number, line?: string) => Promise<void> | void // a background job (jobwork.ts): told after every worktree (and the finished row's line), so "18 of 44" can be shown
 }
@@ -408,18 +409,20 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
   const a = await analyseWorktrees(h, { ...o, fresh: true })
   clearHeavyCache() // what is removed changes the worktree lists
   const home = await homeDir(h)
+  const only = o.only
+  const safe = only ? a.safe.filter(r => only.has(r.path)) : a.safe
   const removed: PruneRow[] = []
   const failed: string[] = []
   // (1.0.52) one worktree after the other, in steps that can be resumed (worktreeremove.ts): the old single `git worktree remove` had a fixed 30 s and left a half-deleted
   // folder that git still listed; now a worktree is first renamed away from its place, then emptied with its own long limit, then dropped by git and verified
   const unfinished: string[] = []
-  for (const r of a.safe) {
+  for (const r of safe) {
     const x = await removeWorktree(h, r.repo, r.path)
     if (x.state === 'removed') removed.push(r)
     else if (x.state === 'unfinished') unfinished.push(x.text)
     else failed.push(x.text)
   }
-  for (const repo of [...new Set(a.safe.map(r => r.repo))]) for (const x of await resumeRemovals(h, repo)) if (x.state !== 'removed') unfinished.push(x.text)
+  for (const repo of [...new Set(safe.map(r => r.repo))]) for (const x of await resumeRemovals(h, repo)) if (x.state !== 'removed') unfinished.push(x.text)
   // orphan folders (no repository knows them): only the SAFE-ORPHAN ones, one `rm -rf` of that exact folder each after its own checks (worktreespace.ts removeOrphan)
   const orphGone: string[] = []
   const orphFail: string[] = []
@@ -433,7 +436,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
     if (!ss) return 'running sessions unknown'
     return ss.some(s => s.cwd === folder || s.cwd === real || s.cwd.startsWith(`${real}/`) || s.cwd.startsWith(`${folder}/`)) ? 'a running session is in it now' : null
   }
-  for (const x of a.orphans.filter(x => x.verdict === 'safe-orphan')) {
+  for (const x of a.orphans.filter(x => x.verdict === 'safe-orphan' && (!only || only.has(x.path)))) {
     const r = await removeOrphan(h, x, { listed: a.listed, registered: a.registered, recheck })
     if (r.ok) orphGone.push(r.text)
     else orphFail.push(r.text)
