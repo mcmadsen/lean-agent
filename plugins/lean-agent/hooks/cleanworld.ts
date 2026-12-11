@@ -46,6 +46,8 @@ export function world(o: O = {}) {
   const removed: string[][] = []
   const gitCalls: string[][] = []
   const gone = new Set<string>()
+  const moved = new Map<string, string>() // `git worktree move` (worktreeremove.ts): original path -> new place
+  const origOf = (p: string): string => [...moved].find(([, to]) => to === p)?.[0] ?? p
   const hooks: { onRemove?: (path: string) => void } = {} // a spec sets what happens when git removes a worktree
   const no = { exitCode: 128, stdout: '', stderr: 'fatal: no' }
   const ct = (w: W) => Math.floor((NOW - (w.ctDays ?? 30) * DAY) / 1000)
@@ -55,14 +57,19 @@ export function world(o: O = {}) {
     gitCalls.push(a)
     if (s === 'rev-parse --show-toplevel') return { exitCode: 0, stdout: dir + '\n' }
     if (dir === '/r/acme') {
-      if (s === 'worktree list --porcelain') return { exitCode: 0, stdout: `worktree /r/acme\nHEAD ${SHA}\nbranch refs/heads/main\n\n` + wts.filter(w => !gone.has(wtPath(w))).map(w => `worktree ${wtPath(w)}\nHEAD ${SHA}\nbranch refs/heads/${w.branch ?? w.name}\n`).join('\n') + '\n' }
+      if (s === 'worktree list --porcelain') return { exitCode: 0, stdout: `worktree /r/acme\nHEAD ${SHA}\nbranch refs/heads/main\n\n` + wts.filter(w => !gone.has(wtPath(w))).map(w => `worktree ${moved.get(wtPath(w)) ?? wtPath(w)}\nHEAD ${SHA}\nbranch refs/heads/${w.branch ?? w.name}\n`).join('\n') + '\n' }
+      if (a[2] === 'worktree' && a[3] === 'move') {
+        moved.set(a[4]!, a[5]!)
+        for (const k of [...h.files.keys()]) if (k.startsWith(a[4]! + '/')) { h.files.set(a[5]! + k.slice(a[4]!.length), h.files.get(k)!); h.files.delete(k) }
+        return { exitCode: 0, stdout: '' }
+      }
       if (a[2] === 'worktree' && a[3] === 'remove') {
-        removed.push(a.slice(2))
-        const p = a[a.length - 1]
+        const p = origOf(a[a.length - 1]!)
+        removed.push([...a.slice(2, -1), p])
         if (by.get(p)?.refuse) return { exitCode: 1, stdout: '', stderr: 'error: contains modified or untracked files, use --force to delete it' }
         hooks.onRemove?.(p)
         gone.add(p)
-        for (const k of [...h.files.keys()]) if (k.startsWith(p + '/')) h.files.delete(k)
+        for (const k of [...h.files.keys()]) if (k.startsWith(p + '/') || k.startsWith(a[a.length - 1]! + '/')) h.files.delete(k)
         return { exitCode: 0, stdout: '' }
       }
       if (s === 'symbolic-ref --quiet --short refs/remotes/origin/HEAD') return { exitCode: 0, stdout: 'origin/main\n' }
@@ -70,7 +77,7 @@ export function world(o: O = {}) {
       if (s === 'remote get-url origin') return { exitCode: 0, stdout: 'https://github.com/acme/app.git\n' }
       return no
     }
-    const w = by.get(dir)
+    const w = by.get(origOf(dir))
     if (!w) return no
     if (s === 'status --porcelain --untracked-files=all') return { exitCode: 0, stdout: Array.from({ length: w.dirty ?? 0 }, (_, i) => ` M f${i}.ts`).join('\n') }
     if (s.startsWith('status --porcelain --untracked-files=all -- ')) return { exitCode: 0, stdout: (w.changed ?? []).includes(a[a.length - 1]) ? '?? x\n' : '' }

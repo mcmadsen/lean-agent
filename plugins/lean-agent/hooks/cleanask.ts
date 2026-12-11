@@ -200,3 +200,35 @@ export async function bindCleanAnswers(h: Host, asked: unknown, answers: unknown
   if (!notes.length) notes.push('cleanup: nothing was removed (every group kept)')
   return notes
 }
+
+// ---- the desk's timer step: the first quiet moment of the day -----------------------------------------------------------------------------------
+// Never trusts the job's file: the scan is coerced to the known shape (strings, caps), and what a yes removes is derived again from the rules anyway.
+const strs = (v: unknown, max = 200): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length < 400).slice(0, max) : [])
+export function sanitizeScan(x: any, at: number): Scan {
+  const s = emptyScan(at)
+  if (!x || typeof x !== 'object') return s
+  s.memory.ids = strs(x.memory?.ids).filter(i => /^m\d+$/.test(i))
+  for (const g of ['closed', 'expired', 'duplicate', 'unconfirmed'] as const) s.memory.counts[g] = Math.max(0, Math.floor(Number(x.memory?.counts?.[g]) || 0))
+  const objs = (v: unknown): any[] => (Array.isArray(v) ? v.filter(o => o && typeof o === 'object').slice(0, 200) : [])
+  const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('/') && p.length < 400
+  s.worktrees.items = objs(x.worktrees?.items).filter(o => abs(o.repo) && abs(o.path)).map(o => ({ repo: o.repo, path: o.path, ...(typeof o.branch === 'string' ? { branch: o.branch } : {}), ...(Number.isFinite(o.kb) ? { kb: Number(o.kb) } : {}) }))
+  s.worktrees.folders = objs(x.worktrees?.folders).filter(o => abs(o.path)).map(o => ({ path: o.path, ...(Number.isFinite(o.kb) ? { kb: Number(o.kb) } : {}) }))
+  s.worktrees.more = Math.max(0, Math.floor(Number(x.worktrees?.more) || 0))
+  s.branches = objs(x.branches).filter(o => abs(o.repo) && typeof o.branch === 'string' && o.branch.length < 200).map(o => ({ repo: o.repo, branch: o.branch }))
+  s.threads = strs(x.threads).filter(t => /^t\d+$/.test(t))
+  return s
+}
+export type TickDeps = { idle: boolean; lastScan: () => Promise<{ finished: number; data: unknown } | undefined>; start: () => Promise<unknown> }
+// returns the line for the desk (the question to show), or null. At most one per day: opening the offer writes the day.
+export async function cleanAskTick(h: Host, d: TickDeps): Promise<string | null> {
+  if (!d.idle) return null // only at a quiet moment
+  const now = await h.clock.now()
+  if (!(await gate(h, now)).due) return null
+  const last = await d.lastScan()
+  const dayStart = nextMidnight(now) - DAY_MS
+  if (!last || last.finished < dayStart) { await d.start(); return null } // the scan runs as a background job (no model turn, the desk stays free)
+  const scan = sanitizeScan(last.data, last.finished)
+  const o = await offerDaily(h, scan)
+  if (!o) { await markChecked(h); return null }
+  return askLine(o)
+}

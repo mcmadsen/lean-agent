@@ -7,6 +7,7 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
 |---|---|---|
 | `worktrees` | `show the worktrees` (`lean_doctor worktrees`, a thread's `lean_worktree prune`) | the whole worktree analysis: git per worktree, the orphan folders, the size cache (`space.json`, one `du` at a time, cut at 5 s: "too big to measure (cut at 5 s)"); keeps the rows the doctor's check shows |
 | `prune` | `prune the worktrees` after your typed order | removes the SAFE worktrees and orphan folders (`git worktree remove`, never `--force`); the gate is checked in the mod before it starts |
+| `cleanscan`, `cleanrun` | the daily cleanup question (1.0.52): `cleanscan` counts the four groups (read-only, a 60 s timer starts it at a quiet moment once a day); `cleanrun` removes what you said yes to | counting; removal of the offered worktrees (resumable steps) and gone-remote branches |
 | `cleanup` | the daily check, `lean_doctor cleanup` (a dry run), `cleanup now` | the automatic cleanup pass or its dry run; the gate of `cleanup now` is checked in the mod |
 | `selftest` | once per version, or "run the selftest" | the checks (60 s at most), then the wait for the probe thread's answer (5 minutes at most): in the job, never in a desk timer |
 | `export` | `/lean-agent-feedback`, the pane's Feedback export, `lean_doctor export` | builds the anonymised export file (it reads ledgers and transcripts) |

@@ -12,6 +12,42 @@ long ago. The desk now cleans it up by itself, **once a day, with fixed rules, n
 - `lean_doctor cleanup` (read-only dry run): per category what would go, its size, the rule and how to undo it, and what is protected and why.
 - `lean_doctor cleanup-run`: one pass now. Only on a message **you typed** ("cleanup now"; a tool or a thread cannot order it; one message = one pass).
 
+## The daily question (1.0.52)
+
+Besides the automatic pass above, lean-agent **asks** once a day whether to clean up, instead of waiting until you think of it or a limit is hit (a memory scope full
+at 12 of 12, 56 prune suggestions nobody read, 39 worktrees). It asks at the desk's first quiet moment of the day (the desk is idle, no turn is running) and **only when
+something is found**. One question, one choice per group (a group with nothing in it is not asked about):
+
+| Group | What is counted (the existing rules, nothing weaker) | What a yes does |
+|---|---|---|
+| Memory | rules of closed threads; expired rules (a rule, preference, correction or decision with `until` / `before` / `expires` / `by` followed by a date that has passed; the day itself still counts, a fact is never expired by a date); duplicates (the add's own 0.7 overlap, the same polarity; the used, older one is kept); candidates nobody confirmed for 7 days | retires exactly those items in one write (they stay in the retired list) |
+| Worktrees | the worktrees the prune dry run marks SAFE (`lean_doctor worktrees`) and its safe leftover folders | removed one by one in resumable steps, in the background (below); branches stay |
+| Branches | local branches whose remote branch is gone (`[gone]`), not checked out anywhere, not main / master / develop / trunk, not owned by an open or parked thread | `git branch -d` (never `-D`): only what git sees as merged goes, the rest is reported as kept |
+| Threads | open threads whose session was finished after a done report at least a day ago (not `keep` mode) | closes them like `close tN` (notes and branch stay) |
+
+Options per question: **Clean up**, **Keep**, **Not today**. *Not today* anywhere in the dialog is one press: nothing is removed and the question stays away until tomorrow.
+Dismissing the dialog also ends the question for the day.
+
+- **Nothing is removed without your answer.** The counting is a background job (`cleanscan`, no model turn, nothing removed). The desk's model only shows the question: it is
+  told to paste the mod's text exactly (the question carries an id and a check code). The answer is read by the mod from the dialog's own result (`bindCleanAnswers`, called
+  only by the desk's AskUserQuestion hook, a spec in `skills-contract.test.sh` keeps it so); an `answers` field in the call is refused, free text is no choice, a thread or
+  subagent never asks. A question the mod did not write, an expired one or a second answer to the same one does nothing.
+- **A yes removes what was offered AND what the same rules find now.** Memory and thread closing run in the mod, the worktrees and branches in a background job
+  (`cleanrun`) that analyses again and intersects with the offer.
+- **State**: last asked, snoozed until and the waiting question are in the mod's own store, signed with the mod's key. A session cannot edit them; a record that does not
+  verify is ignored.
+- **Settings**: `cleanup.ask` (true; false = never asks) and `cleanup.askDays` (1 to 30, default 1).
+- **Also**: a memory add refused because its scope is full puts that scope's candidates into the same question (the day is not used up); closing a thread offers to retire
+  its rules at once; `lean_memory retire` takes many ids in the existing `id` field (`m4,m7,m9` or one per line; up to 200; one call, one write; no new tool field).
+
+### Removing a worktree in steps (1.0.52)
+
+The old `git worktree remove` had a fixed 30 s and could leave a half-deleted folder that git still listed. Now (`worktreeremove.ts`): check (listed, linked, not locked,
+nothing uncommitted) → `git worktree move` to a sibling `.removing-<name>-<n>` (a rename: nothing stands at the old path) → remove its ignored folders with their own long
+limit (10 min) → `git worktree remove` (never `--force`) → verify with `git worktree list` and the folder. A step that does not finish says UNFINISHED and leaves the
+`.removing-*` worktree registered with git; the next prune resumes it (found through `git worktree list`, never through a file). The automatic pass above still uses its own
+single `git worktree remove` (bounded by its 60 s rule).
+
 ## What is in ~/.lean-agent, who writes it, what the cleanup does
 
 A folder that nothing in the current code writes (`work/`, `bench/`, `tools/`, `maps/`, `cleanup-backup-*`) is a leftover of an older version
@@ -109,3 +145,6 @@ A worktree with no owner thread has the same line in `logs/cleanup.jsonl`.
 The specs run against a fake host (an in-memory file system and a scripted git). A real 72 GB `worktrees` folder was not run: how many worktrees one
 60 s pass removes depends on how fast `find` and `git worktree remove` are on that disk (a big worktree can take a minute); the rest follows on the next days.
 On macOS `find -xdev -delete` is used as well, but a mount point nested deeper than the top folder of an item is only protected by `-xdev`, not by the same-device check.
+
+The daily question (1.0.52) is not run live: the specs drive a stand-in for AskUserQuestion's result (the shape is the one the other desk questions read); the multi-question
+dialog, "Not today" in one of four questions, the real `git worktree move` on a 10 GB checkout and the desk's `prompt.submit` of the question were not tried in a real session.

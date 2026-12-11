@@ -13,6 +13,8 @@ import { exportFeedback } from './feedbackexport'
 import { GIT_MS } from './heavy'
 import { buildIndex } from './threadidx'
 import { pause } from './pause'
+import { runCleanup, scanCleanup } from './cleanscan'
+import type { Offered } from './cleanscan'
 import { check, checkReply } from './doctor'
 import type { SessionFacts } from './doctor'
 import { mcpOf, notesOf, problemsOf, setupFix, setupText } from './setup'
@@ -152,4 +154,18 @@ export const prcheckWork: Work = async (h, ctx, args) => {
   return { headline: `${thread}: ${head}`.slice(0, 160), text: r.text, ok: r.ok, notices: [`${thread} PR check: ${head}`.slice(0, 200)] }
 }
 
-export const WORK: Record<string, Work> = { worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork }
+// 1.0.52: the daily cleanup question. `cleanscan` only counts (read-only, `data` is what the mod turns into the question); `cleanrun` removes, started by the mod
+// only from the user's answer (cleanask.ts bindCleanAnswers) and only for what was offered and the same rules still find.
+export const cleanscanWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'counting')
+  const s = await scanCleanup(h, { self: typeof args.self === 'string' ? args.self : undefined })
+  const text = `cleanup scan: memory ${s.memory.ids.length}, worktrees ${s.worktrees.items.length} + ${s.worktrees.folders.length} folders, branches ${s.branches.length}, finished threads ${s.threads.length} (nothing was removed)`
+  return { headline: text, text, ok: true, data: s }
+}
+export const cleanrunWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'removing what you said yes to')
+  const r = await runCleanup(h, (args.offered && typeof args.offered === 'object' ? args.offered : {}) as Offered, { self: typeof args.self === 'string' ? args.self : undefined })
+  return { headline: r.text.split('\n')[0] ?? 'cleanup finished', text: r.text, ok: r.ok, notices: [r.text] }
+}
+
+export const WORK: Record<string, Work> = { cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork }

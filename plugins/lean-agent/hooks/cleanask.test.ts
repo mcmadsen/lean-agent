@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addItem, readItems, resetMemory } from './memory'
-import { KEEP, KEY, NOT_TODAY, YES, askConfig, askLine, bindCleanAnswers, dayKey, gate, markChecked, nextMidnight, offerDaily, offerForScope, offerForThread, questionsOf, readState, resetCleanAsk, snooze } from './cleanask'
+import { cleanAskTick, sanitizeScan, KEEP, KEY, NOT_TODAY, YES, askConfig, askLine, bindCleanAnswers, dayKey, gate, markChecked, nextMidnight, offerDaily, offerForScope, offerForThread, questionsOf, readState, resetCleanAsk, snooze } from './cleanask'
 import type { Deps } from './cleanask'
 import { emptyScan, totalOf, countOf, memoryWords } from './cleanscan'
 import type { Scan } from './cleanscan'
@@ -250,4 +250,39 @@ test('a scope that is full: the candidates of THAT scope are offered in the same
   expect(c.scan.memory.ids).toEqual(['m1'])
   expect(await offerForThread(t.host, 't2')).toBeNull() // an open thread's rules are no candidates
   expect(await offerForScope(fresh().host, 'global')).toBeNull()
+})
+
+// ---- the desk's timer step ------------------------------------------------------------------------------------------------------------------
+test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it returns the question ONCE; an old scan is not used', async () => {
+  const h = fresh()
+  let started = 0
+  let scanned: { finished: number; data: unknown } | undefined
+  const deps = (idle: boolean) => ({ idle, lastScan: async () => scanned, start: async () => { started++ } })
+  expect(await cleanAskTick(h.host, deps(false))).toBeNull()
+  expect(started).toBe(0)
+  expect(await cleanAskTick(h.host, deps(true))).toBeNull()
+  expect(started).toBe(1) // the scan is a background job: no model turn
+  scanned = { finished: NOON - 3 * DAY, data: full() } // from an earlier day: scan again
+  expect(await cleanAskTick(h.host, deps(true))).toBeNull()
+  expect(started).toBe(2)
+  scanned = { finished: NOON - 1000, data: full() }
+  const line = await cleanAskTick(h.host, deps(true))
+  expect(line).toContain('AskUserQuestion')
+  expect(await cleanAskTick(h.host, deps(true))).toBeNull() // once
+  expect(started).toBe(2)
+})
+test('the tick: an empty scan asks nothing and uses up the day; off asks and scans nothing; a hostile job file is coerced', async () => {
+  const h = fresh()
+  let started = 0
+  const d = (data: unknown) => ({ idle: true, lastScan: async () => ({ finished: NOON - 10, data }), start: async () => { started++ } })
+  expect(await cleanAskTick(h.host, d(emptyScan(NOON)))).toBeNull()
+  expect((await gate(h.host)).due).toBe(false)
+  const o = fresh()
+  cfg(o, { 'cleanup.ask': false })
+  expect(await cleanAskTick(o.host, { idle: true, lastScan: async () => undefined, start: async () => { started++ } })).toBeNull()
+  expect(started).toBe(0)
+  const bad = sanitizeScan({ memory: { ids: ['m1', '../x', 5] }, worktrees: { items: [{ repo: 'rel', path: '/a' }, { repo: '/r', path: '/a' }], folders: [{ path: 3 }] }, branches: 'x', threads: ['t1', 'rm -rf'] }, 1)
+  expect(bad.memory.ids).toEqual(['m1'])
+  expect(bad.worktrees.items).toEqual([{ repo: '/r', path: '/a' }])
+  expect([bad.worktrees.folders, bad.branches, bad.threads]).toEqual([[], [], ['t1']])
 })
