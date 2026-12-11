@@ -152,3 +152,15 @@ export function sizeOnly(text: string): string[] {
   const n = lines(text).length
   return text.length > LONG_TEXT ? [`size: ${text.length} characters, ${n} lines`] : []
 }
+
+// the PR as it is now (one GET, the same read the target check does); null when it cannot be read (no login, no network, not a PR): the question then shows the whole text
+export type AzRead = (url: string) => Promise<unknown | null>
+export async function readCurrent(read: AzRead, p: { org?: unknown; project?: unknown; repo?: unknown; pr?: unknown }, now: number): Promise<Cur | null> {
+  const enc = encodeURIComponent
+  if (typeof p.org !== 'string' || typeof p.project !== 'string' || typeof p.repo !== 'string' || !(Number(p.pr) > 0)) return null
+  const o = await read(`https://dev.azure.com/${enc(p.org)}/${enc(p.project)}/_apis/git/repositories/${enc(p.repo)}/pullRequests/${Number(p.pr)}?api-version=7.1`).catch(() => null)
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null
+  const r = o as Record<string, unknown>
+  if (typeof r.title !== 'string') return null
+  return { title: r.title, description: typeof r.description === 'string' ? r.description : '', draft: r.isDraft === true, target: typeof r.targetRefName === 'string' ? r.targetRefName.replace(/^refs\/heads\//, '') : '', status: typeof r.status === 'string' ? r.status : '', at: now }
+}

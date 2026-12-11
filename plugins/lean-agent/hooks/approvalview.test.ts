@@ -17,7 +17,7 @@ test('sectionsOf splits at headings outside code fences, keeps an intro, numbers
 
 test('diffSections: changed (with a line count), added, removed and unchanged sections', () => {
   const next = OLD.replace('ran the suite', 'ran the suite\nran it twice\nand a third time').replace('looked fine', 'looked fine') + '\n\n## Notes\nnew'
-  const d = diffSections(OLD, next.replace('## Follow-ups\nnone\n\n', ''))
+  const d = diffSections(OLD, next.replace('\n\n## Follow-ups\nnone\n\nRelated work items: AB#100', ''))
   expect(d.changed).toEqual([{ key: '## E2E', plus: 2, minus: 0 }])
   expect(d.added).toEqual(['## Notes'])
   expect(d.removed).toEqual(['## Follow-ups'])
@@ -56,7 +56,7 @@ test('updateView shows only changed and added sections, whole, with an unchanged
   expect(v.partial).toBe(true)
   expect(v.shown).toContain('long line '.repeat(300)) // a changed section is never cut
   expect(v.shown).toContain('[added] ## Notes\nnew section')
-  expect(v.shown).toContain('3 sections unchanged')
+  expect(v.shown).toContain('4 sections unchanged')
   expect(v.shown).not.toContain('looked fine')
   expect(v.lead.join('\n')).toContain('as read at 09:30 UTC')
   // truncation never hides a changed section: every changed or added key's whole text is in the shown text
