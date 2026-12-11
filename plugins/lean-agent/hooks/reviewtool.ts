@@ -6,6 +6,7 @@ import { readConfig } from './budget'
 import { checkOn, voteAdvice, voteLine } from './prvote'
 import { sizeNote } from './prchecks'
 import { pushReview, readReview, writeReview } from './reviews'
+import { checkSince, nearestGreen, statusText } from './reviewsince'
 import { externalOf, fetchExternal, noteExternal } from './reviewext'
 import type { External } from './reviewext'
 import { forgeFiles, ownCommits, rangeLooksWrong } from './reviewforge'
@@ -212,7 +213,15 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   if (ext) await noteExternal(h, project, ext)
   if (ext) await noteReviewed(h, thread, project, range.head) // a review thread's report gate looks for a record of this sha (reviewevidence.ts)
   const branch = str(i.branch)
-  const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected } = await loadContext(h, project, range, branch, str(i.since), undefined, light, ext)
+  // 1.0.52: a `since` is resolved (short sha, branch, tag) and checked up front: the head itself, a non-ancestor or an unknown name is said and refused, never a silent whole range
+  const gitIn = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
+  let sinceSha = ''
+  if (str(i.since)) {
+    const sc = await checkSince(gitIn, str(i.since), range.head)
+    if ('why' in sc) return { ok: !!sc.nothing, text: `prepare: ${sc.why}` }
+    sinceSha = sc.sha
+  }
+  const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected } = await loadContext(h, project, range, branch, sinceSha, undefined, light, ext)
   if (failed) return { ok: false, text: `prepare: git could not produce the diff of ${range.mb}...${range.head} (an error or a timeout): nothing was computed. Try again; do not review without the lists` }
   const scopeArg = str(i.scope)
   const limits: string[] = [] // every limit one yes lifts (reviewplan.ts): they are asked as ONE plan, never one question each
@@ -232,7 +241,18 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   // pass (scope) is judged too: it is not asked again only when the review of this range was confirmed
   const stop = await forgeCountStop(h, project, thread, refAsked, whole.length)
   if (stop) limits.push(stop)
-  const askPlan = (areas: number, passes: number, tokens: number) => planStop(h, thread, { project, mb: range.mb, head: range.head, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), commits: ownN, areas, passes, tokens, limits, forge: !!stop, scoped: !!scopeArg }, i.confirm === true)
+  // 1.0.52: with a delta start (since, or the last reviewed sha) the plan says and counts the delta only; a full range says why and what would avoid it, with each route's cost
+  const askPlan = async (areas: number, passes: number, tokens: number): Promise<string | null> => {
+    if (!limits.length) return null // (nothing to ask: no git call, no cost lookup)
+    const stored = Object.entries(await carries(h, project)).sort((x, y) => (y[1]?.ts ?? 0) - (x[1]?.ts ?? 0)).map(e => e[0])
+    const near = earlier ? null : await nearestGreen(h, project, range.head, stored, gitIn, range.path)
+    const perPass = (await expectedReviewCost(h, project, 1, level)).tokens
+    const fmt = (n: number) => `~${fmtTokens(n)} usage tokens`
+    const planWhy = earlier ? undefined : `${sinceSha ? `since ${sinceSha.slice(0, 8)} gave no delta` : 'no since was named and no earlier reviewed commit of this range is stored'}${near ? '' : ' and no stored green record is an ancestor of the head'}; avoid it with lean_review prepare since: <a reviewed ancestor of the head>, then only since..head is reviewed (${fmt(perPass)} per reviewer pass)`
+    const routes = earlier ? [`the whole range ${range.mb.slice(0, 8)}..${range.head.slice(0, 8)}: prepare without since (a full review, ${fmt(perPass)} per reviewer pass, many passes for a big range)`] : near ? [`delta since ${near.sha.slice(0, 8)} (stored green, covers ${near.covers ?? 'its range'}): prepare with since: ${near.sha}, ${fmt(perPass)} per reviewer pass`] : []
+    const dLines = earlier && ctx.delta ? ctx.delta.lines : whole.reduce((n, s) => n + s.add + s.del, 0)
+    return planStop(h, thread, { project, mb: earlier ? earlier.sha : range.mb, head: range.head, files: earlier && ctx.delta ? ctx.delta.changed.length : whole.length, lines: dLines, commits: earlier ? undefined : ownN, areas, passes, tokens, limits, forge: !!stop, scoped: !!scopeArg, ...(earlier ? { from: earlier.sha } : {}), ...(planWhy ? { why: planWhy } : {}), routes }, i.confirm === true)
+  }
   // a LOCAL branch or sha range (no PR ref) that is far larger than the thread's own commits (a long feature branch reviewed against a far base, 393 files for a few commits): a warning, never
   // a refusal (the range may be what the user wants); an external ref is refused above until the user says go
   let rangeWarn = ''
@@ -257,7 +277,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const area = scopeArg ? areaOf(areasAll, scopeArg) : undefined
   if (scopeArg && !area) return { ok: false, text: `prepare: scope ${JSON.stringify(scopeArg.slice(0, 40))} is not an area of this diff (${areasAll.map(a => a.name).join(', ') || 'the diff has no changed files'}); run prepare without scope to see the areas` }
   const keep = (p: string) => !area || inArea(p, area, areasAll)
-  if (!ext && !scopeArg && !str(i.since)) { // (a `since` the caller names is an explicit delta request: always prepared)
+  if (!ext && !scopeArg && !sinceSha) { // (a `since` the caller names is an explicit delta request: always prepared)
     const skip = await alreadyReviewed(h, project, range.head, level, earlier ? ctx.delta?.lines ?? null : null, earlier?.sha ?? '')
     if (skip) return { ok: true, text: skip + (await costNote(h, project, thread, range.head)) }
   }
@@ -587,6 +607,26 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   return { ok: true, text: `review recorded (${green ? 'green' : 'not green'}) in ${file}${extNote}${merged ? ` (${merged})` : ''}${lessonsNote.startsWith('WARNING') ? ' [WARNING lessons: not offered]' : ''}${!green && !area && v.reasons.length ? `\n${v.reasons.map(r => `- ${r}`).join('\n')}${prefill ? `\n${prefill}` : ''}` : ''}\n${tail}${areaLine}${spent}` }
 }
 
+// `status`: is this sha green? (sha, or since; head optional). Reads the signed records and asks git: no model, no plan, no cost
+async function doStatus(h: Host, project: string, i: any, thread: string): Promise<Out> {
+  const askedSha = str(i.sha) || str(i.since)
+  if (!askedSha) return { ok: false, text: 'status needs sha (or since): the commit to look up; head (optional) = the commit the push gate is asked about' }
+  const checkout = await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))
+  if (!checkout) return { ok: false, text: `status: no checkout of ${project} for this thread; pass worktree or branch` }
+  const git = async (...a: string[]) => h.process.run(['git', '-C', checkout, ...a], { timeoutMs: 15_000 }).catch(() => null)
+  const full = async (n: string): Promise<string> => {
+    if (/^[0-9a-f]{40,64}$/.test(n)) return n
+    const r = refOk(n) ? await git('rev-parse', '--verify', '--end-of-options', `${n}^{commit}`) : null
+    return r && r.exitCode === 0 ? r.stdout.trim() : ''
+  }
+  const sha = await full(askedSha)
+  if (!sha) return { ok: false, text: `status: ${JSON.stringify(askedSha.slice(0, 60))} is not a commit of this checkout (a full or short sha, branch or tag)` }
+  const head = str(i.head) ? await full(str(i.head)) : sha
+  if (!head) return { ok: false, text: `status: head ${JSON.stringify(str(i.head).slice(0, 60))} is not a commit of this checkout` }
+  const stored = Object.entries(await carries(h, project)).sort((a, b) => (b[1]?.ts ?? 0) - (a[1]?.ts ?? 0)).map(e => e[0])
+  return { ok: true, text: await statusText(h, project, { sha, head, dir: checkout, git, stored }) }
+}
+
 async function doDecline(h: Host, project: string, i: any): Promise<Out> {
   const why = str(i.why)
   if (!why) return { ok: false, text: 'decline needs why (the user\'s reason)' }
@@ -617,6 +657,7 @@ async function reviewToolRun(h: Host, project: string, i: any, thread = ''): Pro
     const old = await oldFilterNote(h, thread)
     return old ? { ...out, text: `${old}\n${out.text}` } : out
   }
+  if (action === 'status') return doStatus(h, project, i, thread)
   if (action === 'reset-prepare') return { ok: true, text: await resetPrepare(h, thread, str(i.ref)) }
   if (action === 'merge') return doMerge(h, project, i, thread)
   if (action === 'prs') {
