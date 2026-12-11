@@ -58,7 +58,7 @@ test('updateView shows only changed and added sections, whole, with an unchanged
   expect(v.shown).toContain('[added] ## Notes\nnew section')
   expect(v.shown).toContain('4 sections unchanged')
   expect(v.shown).not.toContain('looked fine')
-  expect(v.lead.join('\n')).toContain('as read at 09:30 UTC')
+  expect(v.lead.join('\n')).toContain('as read at 2026-12-01 09:30 UTC')
   // truncation never hides a changed section: every changed or added key's whole text is in the shown text
   const d = diffSections(OLD, next)
   for (const s of sectionsOf(next)) if (d.changed.some(c => c.key === s.key) || d.added.includes(s.key)) expect(v.shown).toContain(s.text)
@@ -73,4 +73,16 @@ test('updateView of a description that did not change says so and shows no body'
   const v = updateView({ description: OLD, draft: true }, cur(), `description: ${OLD}\ndraft: true`, false)
   expect(v.shown).toBe('description: (unchanged)\ndraft: true')
   expect(v.lead[0]).toContain('draft: false -> true')
+})
+
+test('sections that match as a set but are reordered or spaced differently are NOT "unchanged": the whole text is shown', () => {
+  const swapped = ['Intro line', '', '## E2E', 'ran the suite', '', '## Change', 'adds the cache', 'removes the shim', '', '## Review', 'looked fine', '', '## Follow-ups', 'none', '', 'Related work items: AB#100'].join('\n')
+  const d = diffSections(OLD, swapped)
+  expect(d.same).toBe(false)
+  expect(d.reorder).toBe(true)
+  const v = updateView({ description: swapped }, cur(), `description: ${swapped}`, false)
+  expect(v.partial).toBe(false)
+  expect(v.shown).toContain('## E2E')
+  expect(v.lead[0]).toContain('order or spacing changed')
+  expect(diffSections(OLD, OLD.replace('\n\n## Review', '\n\n\n## Review')).same).toBe(false)
 })

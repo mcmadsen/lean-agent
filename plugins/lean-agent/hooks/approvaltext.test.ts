@@ -4,7 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
 relaxOwnTaskForSpecs()
-import { addActionRequest, answerAction, approveAction, listActions, questionOf, resetActions } from './deskactions'
+import { addActionRequest, answerAction, approveAction, bindAnswers, listActions, questionOf, resetActions } from './deskactions'
 import { resetLocks } from './threads'
 
 const L = '/h/.lean-agent'
@@ -124,4 +124,33 @@ test('the options are short and keep their labels; nothing is sent by asking; fi
   await ask(s, 'ado-pr-update', { ...BASE, title: 'Another title' })
   expect(s.h.files.has(`${L}/approvals/a1-1.txt`)).toBe(false)
   expect(s.h.files.has(`${L}/approvals/${v.id}.txt`)).toBe(true)
+})
+
+test('the partial question is deterministic: it goes through bindAnswers as asked; a missing or altered file shows the whole text instead; the flat config key works', { timeoutMs: 30_000 }, async () => {
+  const s = setup()
+  const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
+  const q = questionOf(v)
+  const notes = await bindAnswers(s.host, [{ question: q.question, options: q.options }], { [q.question]: 'Approve' }, async () => undefined)
+  expect(notes.join(' ')).not.toContain('NOT recorded')
+  expect((await approveAction(s.host, v.id)).ok).toBe(true)
+  expect(s.sentBodies()[0]!.description).toBe(NEXT)
+  // the file is gone or was altered: no path is named and the whole text is shown (nothing is hidden behind a file that is not there)
+  for (const damage of ['remove', 'alter']) {
+    const t = setup()
+    const w = await ask(t, 'ado-pr-update', { ...BASE, description: NEXT })
+    if (damage === 'remove') t.h.files.delete(`${L}/approvals/${w.id}.txt`)
+    else t.h.files.set(`${L}/approvals/${w.id}.txt`, 'something else')
+    const lq = questionOf((await listActions(t.host)).find(x => x.id === w.id)!).question
+    expect(lq).not.toContain('Full exact text')
+    expect(lq).toContain('## Change\nadds the cache')
+  }
+  // a sections-reordered description is not called unchanged
+  const swapped = OLD.replace('## Change\nadds the cache\n\n## E2E\nran the suite', '## E2E\nran the suite\n\n## Change\nadds the cache')
+  const rq = questionOf(await ask(setup(), 'ado-pr-update', { ...BASE, description: swapped })).question
+  expect(rq).toContain('order or spacing changed')
+  expect(rq).toContain('## Change\nadds the cache')
+  // the flat spelling of the key
+  const flat = setup()
+  flat.h.files.set(`${L}/config.json`, JSON.stringify({ 'actions.approvalFullText': true, actions: { holdSeconds: 0 } }))
+  expect(questionOf(await ask(flat, 'ado-pr-update', { ...BASE, description: NEXT })).question).toContain('## Change\nadds the cache')
 })

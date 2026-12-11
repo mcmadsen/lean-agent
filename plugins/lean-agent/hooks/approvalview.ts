@@ -10,7 +10,7 @@ import { PR_DESCRIPTION_MAX } from './adotext'
 
 export type Cur = { title: string; description: string; draft: boolean; target: string; status: string; at: number }
 export type Section = { key: string; text: string }
-export type DescDiff = { same: boolean; added: string[]; removed: string[]; changed: { key: string; plus: number; minus: number }[]; unchanged: number }
+export type DescDiff = { same: boolean; reorder: boolean; added: string[]; removed: string[]; changed: { key: string; plus: number; minus: number }[]; unchanged: number }
 
 const FENCE = /^[ \t]*(```|~~~)/
 const HEADING = /^#{1,6}[ \t]+\S/
@@ -72,14 +72,18 @@ export function diffSections(oldText: string, newText: string): DescDiff {
   }
   const now = new Set(b.map(s => s.key))
   const removed = a.filter(s => !now.has(s.key)).map(s => s.key)
-  return { same: !added.length && !removed.length && !changed.length, added, removed, changed, unchanged }
+  // `same` only when the text is the same: sections that match as a set can still be reordered or spaced differently (then the caller says so and shows the whole text)
+  const norm = (t: string) => lines(t).map(l => l.trimEnd()).join('\n').trim()
+  const same = norm(oldText) === norm(newText)
+  const reorder = !same && !added.length && !removed.length && !changed.length
+  return { same, reorder, added, removed, changed, unchanged }
 }
 
 // work item references in a text: "AB#123" (GitHub connection form) and a bare "#123" (not "!123" or "&#123")
 export const workItemsOf = (text: string): string[] => [...new Set([...text.matchAll(/(?<![\w&])(?:[A-Za-z]{2,}#|#)\d{1,9}\b/g)].map(m => m[0]))]
 
 const one = (s: string, n = 60): string => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t }
-const hhmm = (ms: number): string => new Date(ms).toISOString().slice(11, 16)
+const hhmm = (ms: number): string => new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
 const sec = (n: number): string => `${n} section${n === 1 ? '' : 's'}`
 
 export type UpdateParams = { title?: string; description?: string; draft?: boolean; status?: string; target?: string; targetFrom?: string }
@@ -94,6 +98,7 @@ export function changesOf(p: UpdateParams, cur: Cur | null): { parts: string[]; 
   if (p.description !== undefined) {
     diff = diffSections(cur.description, p.description)
     if (diff.same) parts.push('description unchanged')
+    else if (diff.reorder) parts.push('description: same sections, order or spacing changed (whole text shown)')
     else {
       const bits = [
         ...diff.changed.map(c => `${one(c.key, 40)} +${c.plus} -${c.minus}`),
@@ -127,7 +132,7 @@ export function updateView(p: UpdateParams, cur: Cur | null, fullText: string, f
   const ch = changesOf(p, cur)
   const lead = [`changes${cur ? ` (against the PR as read at ${hhmm(cur.at)} UTC)` : ''}: ${ch.parts.join(' · ')}`]
   if (p.description !== undefined) lead.push(sizeLine(p.description.length))
-  if (full || !cur || !ch.diff) return { lead, shown: fullText, partial: false }
+  if (full || !cur || !ch.diff || ch.diff.reorder) return { lead, shown: fullText, partial: false }
   // only the changed sections of the description, whole; the other fields as they are (they are short)
   const out: string[] = []
   if (p.title !== undefined) out.push(p.title === cur.title ? 'title: (unchanged)' : `title: ${p.title}`)

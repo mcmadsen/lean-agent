@@ -869,22 +869,25 @@ export async function viewOf(h: Host, r: ActionRequest, now: number): Promise<Ac
   if (!plan) return null
   // an inline comment's line was read against the PR's diff before this request existed (addActionRequest): the card and the question say so
   const anchors = (plan.steps ?? [plan]).filter(s => s.anchor).length
-  const dv = await displayOf(h, r, plan.text)
+  const dv = await displayOf(h, r, plan.text, plan.url)
   return { ...dv, ...(r.ado?.length ? { notes: r.ado } : {}), id: r.id, thread: r.thread, kind: r.kind, why: r.why, headline: plan.headline, text: anchors ? `${plan.text}\n(${ANCHOR_NOTE})` : plan.text, target: plan.url, hash: r.hash, ts: r.ts, exp: r.exp, state: await stateOf(h, r, now), ...(plan.steps ? { writes: plan.steps.length } : {}), ...(standingEligible(r.kind, r.params) ? { standing: true } : {}), ...(anchors ? { anchors } : {}), ...(plan.items ? { items: plan.items } : {}), ...(plan.then ? { then: plan.then } : {}), ...(plan.cont ? { cont: true } : {}), ...(await fallbackOf(h, r).then(f => (f ? { fallback: f } : {}), () => ({}))) }
 }
 // 1.0.52 (approvalview.ts): the compact header and the text as shown. Only the DISPLAY: `text` (the plan's) is what is signed, hashed and sent. The full exact text is written to
 // <lean>/approvals/<id>.txt when the request is made; its path is in the question. config actions.approvalFullText true shows the whole text of an update too.
 export const approvalFile = (home: string, id: string): string => `${leanDir(home)}/approvals/${id}.txt`
-async function displayOf(h: Host, r: ActionRequest, text: string): Promise<Pick<ActionView, 'lead' | 'shown' | 'partial' | 'file'>> {
+const approvalBody = (text: string, target: string, id: string): string => `${text}\n---\nTarget: ${target}\n(request ${id}; this is the exact text the desk sends if you approve)\n`
+async function displayOf(h: Host, r: ActionRequest, text: string, target: string): Promise<Pick<ActionView, 'lead' | 'shown' | 'partial' | 'file'>> {
   const file = approvalFile(await homeDir(h), r.id)
-  const there = await h.fs.exists(file).catch(() => false)
+  // the file counts only when it holds exactly this request's text (a failed write, a removed or altered file: the whole text is shown and no path is named)
+  const there = (await h.fs.read(file).catch(() => null)) === approvalBody(text, target, r.id)
   let lead: string[] = []
   let shown: string | undefined
   let partial = false
   if (r.kind === 'ado-pr-update') {
     const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
+    const fullOn = cfg?.actions?.approvalFullText === true || cfg?.['actions.approvalFullText'] === true
     const p = r.params as { title?: string; description?: string; draft?: boolean; status?: string; target?: string; targetFrom?: string }
-    const u = updateView(p, r.cur ?? null, text, cfg?.actions?.approvalFullText === true)
+    const u = updateView(p, r.cur ?? null, text, fullOn || !there)
     lead = u.lead
     shown = u.shown
     partial = u.partial
@@ -895,7 +898,7 @@ async function displayOf(h: Host, r: ActionRequest, text: string): Promise<Pick<
 async function writeApprovalFile(h: Host, r: ActionRequest, text: string, target: string, all: ActionRequest[]): Promise<void> {
   const home = await homeDir(h)
   const dir = dirOf(approvalFile(home, 'x'))
-  await atomicWrite(h, approvalFile(home, r.id), `${text}\n---\nTarget: ${target}\n(request ${r.id}; this is the exact text the desk sends if you approve)\n`).catch(() => undefined)
+  await atomicWrite(h, approvalFile(home, r.id), approvalBody(text, target, r.id)).catch(() => undefined)
   const keep = new Set(all.map(x => `${x.id}.txt`))
   for (const f of await h.fs.list(dir).catch(() => [])) if (/^a[\d-]+\.txt$/.test(f.name) && !keep.has(f.name)) await h.process.run(['rm', '-f', `${dir}/${f.name}`], { timeoutMs: 10_000 }).catch(() => undefined)
 }
@@ -941,7 +944,7 @@ export const checkCode = (hash: string): string => hash.slice(0, 12)
 export function questionOf(v: Pick<ActionView, 'id' | 'thread' | 'headline' | 'text' | 'target' | 'hash'> & { notes?: string[]; writes?: number; standing?: boolean; kind?: string; anchors?: number; items?: ReviewItem[]; cont?: boolean; then?: string; lead?: string[]; shown?: string; partial?: boolean; file?: string }):{ question: string; options: { label: string; description: string }[] } {
   // a review batch: numbered, grouped by file, each text cut at QUESTION_TEXT_MAX here (the card shows all of it)
   const shown = v.items ? `${reviewListing(v.items, QUESTION_TEXT_MAX)}${v.items.some(i => i.text.replace(/\s+/g, ' ').trim().length > QUESTION_TEXT_MAX) ? `\n(texts are cut at ${QUESTION_TEXT_MAX} characters here: the full text of each is on the card in the pane)` : ''}${v.then ? `\nthen: ${v.then}` : ''}${v.anchors ? `\n(${ANCHOR_NOTE})` : ''}` : (v.shown ?? v.text)
-  const standing = v.standing ? [{ label: standingLabelOf(v.kind ?? ''), description: `send this once, and ${v.thread}'s later writes of this kind here (statuses fixed, closed, active only) for 24 h, at most 40; revoke in the pane` }] : []
+  const standing = v.standing ? [{ label: standingLabelOf(v.kind ?? ''), description: `the desk sends exactly this text, once; and ${v.thread}'s later writes of this kind on this ${(v.kind ?? '').startsWith('ado-workitem') ? 'work item' : 'PR'} (statuses only fixed, closed, active) are sent without asking, for 24 h, at most 40, or until it closes (Revoke in the pane)` }] : []
   // 1.0.52: a compact header first (what changes, the size), then the text; when only the changed parts are shown the full exact text is in a file, named here
   const lead = v.lead?.length ? `\n${v.lead.join('\n')}` : ''
   const full = v.file ? `\nFull exact text${v.partial ? ' (what is sent; only the changed parts are shown below)' : ''}: ${v.file}` : ''
