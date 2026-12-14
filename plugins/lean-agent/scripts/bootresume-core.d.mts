@@ -22,6 +22,7 @@ export type Facts = {
   own?: string | null
   waiting?: boolean
   stopped?: boolean
+  noStop?: boolean
   tries: number[]
   perHour: number
   perDay: number

@@ -61,6 +61,7 @@ export function decideThread(f) {
   if (r.state === 'working') return no('it is working')
   if (r.state !== 'failed') return no(`its session is ${r.state || 'in an unknown state'}, not failed`)
   if (r.waitingFor) return no('it waits for something (a prompt for the user)')
+  if (f.noStop) return no('its process still lives: the desk stops it first, this script leaves it alone')
   if (f.stopped) return no('the user stopped it')
   if (f.own) return no(`it ended on its own: ${f.own}`)
   if (f.waiting) return no('it waits for the user\'s answer')

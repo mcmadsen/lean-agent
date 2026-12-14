@@ -1504,7 +1504,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           if (!listedB) return err(`${id}: cannot list sessions (claude agents failed), so it is not resumed`)
           const rowB = listedB.find(a => a.sid === t.sid)
           if (!rowB) return err(`${id}: its session is not listed, nothing resumed`)
-          if (isWorking(rowB) || rowB.state !== 'failed') return { ok: true, text: `${id} is ${rowB.state || 'running'}, not failed: not resumed`, data: { resumed: false } }
+          if (rowB.state !== 'failed') return { ok: true, text: `${id} is ${rowB.state || 'running'}, not failed: not resumed`, data: { resumed: false } }
           if (rowB.pid > 0) {
             const stoppedB = await stopAlive(h, t, '', 'resumed', { own: tpath(home, id) })
             if (stoppedB) return stoppedB.ok ? { ...stoppedB, data: { resumed: false } } : stoppedB

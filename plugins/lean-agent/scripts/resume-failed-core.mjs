@@ -29,7 +29,7 @@ export function collect(io) {
     const mine = inbox.filter(r => r && r.from === id && (r.kind === 'report' || r.kind === 'ask'))
     const stopped = mark.stopped && mark.stopped.sid === t.sid ? mark.stopped : null
     threads.push({ id, title: t.title ?? '', sid: t.sid, row, facts: {
-      enabled: c.on, state: t.state, finished: !!t.finished, sid: t.sid, row: { state: row.state, pid: row.pid, waitingFor: row.waitingFor }, bootAt, lastEventAt, now,
+      enabled: c.on, noStop: row.pid > 0, state: t.state, finished: !!t.finished, sid: t.sid, row: { state: row.state, pid: row.pid, waitingFor: row.waitingFor }, bootAt, lastEventAt, now,
       own: endedOnItsOwn(mine[mine.length - 1], t.lastWake), waiting: (Number(io.json(`${dir}/waiting.json`, null)?.since) || 0) > (Number(t.lastWake) || 0),
       stopped: !!stopped && stopped.at >= (lastEventAt ?? 0),
       tries: [...(Array.isArray(mark.tries) ? mark.tries : []), ...manual.filter(m => m.id === id).map(m => m.at)], perHour: c.perHour, perDay: c.perDay } })
@@ -46,7 +46,6 @@ export function run(io, dry) {
     for (const p of plan.filter(x => x.act === 'resume')) {
       const t = threads.find(x => x.id === p.id)
       try {
-        if (t.row.pid > 0) io.exec(['stop', t.row.id || t.sid.slice(0, 8)], undefined)
         const o = io.exec(['--bg', '--resume', t.sid, '--', BOOT_PROMPT], `${lean}/threads/${t.id}`)
         p.why = backgrounded(o) ? 'resumed (backgrounded)' : `claude printed no "backgrounded" line: ${String(o).slice(0, 120)}`
         io.append(`${lean}/bootresume-manual.jsonl`, JSON.stringify({ id: t.id, at: io.now }) + '\n')

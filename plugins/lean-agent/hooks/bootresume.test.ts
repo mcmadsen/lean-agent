@@ -147,3 +147,13 @@ test('the standalone script decides the same: a dry run resumes nothing and says
   scriptRun(io, false)
   expect(calls).toEqual([['--bg', '--resume', SID, '--', BOOT_PROMPT]])
 })
+
+test('a failed row whose process lingers but still shows busy is not stopped or resumed, and costs no try; the script leaves a lingering process alone', async () => {
+  const x = setup()
+  await failed(x, { pid: 42, status: 'busy' })
+  await x.tick()
+  expect(resumes(x)).toHaveLength(0)
+  expect(x.h.claudeCalls().some(a => a[0] === 'stop')).toBe(false)
+  expect((await readMark(x.h.host, 't1')).tries).toHaveLength(0)
+  expect(decideThread({ state: 'open', sid: 's', noStop: true, row: { state: 'failed', pid: 4, waitingFor: '' }, bootAt: 100000, lastEventAt: 10, now: 110000, tries: [], perHour: 2, perDay: 3 } as any).act).toBe('skip')
+})

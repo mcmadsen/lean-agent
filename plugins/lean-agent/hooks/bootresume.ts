@@ -26,6 +26,7 @@ export type BootDeps = {
 
 const KEY = (id: string) => `bootresume.${id}`
 const MAX_TRIES_KEPT = 20
+const MAX_PER_TICK = 2
 export async function readMark(h: Host, id: string): Promise<Mark> {
   const v = (await h.store.get(KEY(id)).catch(() => null)) as Partial<Mark> | null
   const tries = Array.isArray(v?.tries) ? v!.tries.filter(n => Number.isFinite(n)).slice(-MAX_TRIES_KEPT) : []
@@ -48,7 +49,7 @@ export async function bootConfig(h: Host, home: string): Promise<BootCfg> {
   const c = await readJson<{ threads?: Record<string, unknown> } | null>(h, `${leanDir(home)}/config.json`, null)
   const t = c?.threads ?? {}
   const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d)
-  return { on: t.bootResume !== false, perHour: num(t.bootResumePerHour, DEFAULTS.perHour), perDay: num(t.bootResumePerDay, DEFAULTS.perDay), cap: num(t.bootResumeMax, DEFAULTS.cap) }
+  return { on: t.bootResume !== false, perHour: num(t.bootResumePerHour, DEFAULTS.perHour), perDay: num(t.bootResumePerDay, DEFAULTS.perDay), cap: Math.max(1, num(t.bootResumeMax, DEFAULTS.cap)) }
 }
 
 export async function readUptime(h: Host): Promise<number | null> {
@@ -107,7 +108,10 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
     const mark = await readMark(h, id)
     // the user stopped it (`claude stop`, the app): a mark only a script wrote (this store), lifted by any later sign of life
     if (row?.state === 'stopped' && !(mark.stopped && mark.stopped.sid === t.sid) && !o.dry) await writeMark(h, home, id, { ...mark, stopped: { sid: t.sid, at: now } })
-    if (row?.state !== 'failed') continue
+    if (row?.state !== 'failed') {
+      if (mark.queued) await writeMark(h, home, id, { ...mark, queued: undefined }) // no longer a candidate (resumed by hand, working, done): the "queued" note goes
+      continue
+    }
     const act = await readActivity(h, home, id)
     const lastEventAt = lastEventOf(act?.at, t.lastWake)
     const mine = inbox.filter(r => r && r.from === id && (r.kind === 'report' || r.kind === 'ask'))
@@ -128,6 +132,7 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
   const out: BootRow[] = plan.map(p => ({ ...p, title: cands.find(c => c.id === p.id)!.title }))
   if (o.dry) return { notices: [], rows: out }
   const done: BootRow[] = []
+  let started = 0 // each resume can take a while (the CLI, a stop): a few per tick, the rest at the next one
   const notices: Notice[] = []
   for (const p of out) {
     const c = cands.find(x => x.id === p.id)!
@@ -139,7 +144,8 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
       }
       continue
     }
-    if (p.act !== 'resume') continue
+    if (p.act !== 'resume' || started >= MAX_PER_TICK) continue
+    started++
     // mark first (a crash loop cannot spin: the try counts whatever happens next), then resume
     const tries = [...mark.tries, now].filter(n => n > now - DAY_MS)
     const { queued: _q, ...kept } = mark
@@ -147,10 +153,12 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
     const r = await deps.resume(p.id)
     const after = await readMark(h, p.id)
     const ok = r.ok && (r.data as { resumed?: boolean } | undefined)?.resumed === true
+    const declined = r.ok && !ok // a clean "not resumed" (it works again, finished): no try is spent
+    if (declined) after.tries = after.tries.filter(n => n !== now)
     const { pending: _p, ...rest } = after
     await writeMark(h, home, p.id, { ...rest, last: { at: now, sid: c.facts.sid, ok, text: r.text.slice(0, 200) } })
     if (ok) done.push(p)
-    else notices.push({ id: p.id, text: `${p.id}: auto-resume after the machine restart did not start (${tries.length}/${cfg.perDay} today): ${r.text.slice(0, 160)}` })
+    else if (!declined) notices.push({ id: p.id, text: `${p.id}: auto-resume after the machine restart did not start (${tries.length} try/tries in 24 h, limits ${cfg.perHour}/h and ${cfg.perDay}/day): ${r.text.slice(0, 160)}` })
   }
   if (done.length) notices.unshift({ id: 'boot', text: resumedLine(done) })
   return { notices, rows: out }
