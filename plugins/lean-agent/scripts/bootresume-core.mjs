@@ -10,7 +10,7 @@
 // Nothing here resumes anything: decideThread says what to do, planAll orders it under the running-thread cap.
 
 export const BOOT_PROMPT = 'The machine restarted and stopped you. Check your worktree with git status/log, then continue where you left off and finish per your brief.'
-export const DEFAULTS = { perHour: 2, perDay: 3, cap: 4 }
+export const DEFAULTS = { perHour: 2, perDay: 3, cap: 6 }
 export const HOUR_MS = 3_600_000
 export const DAY_MS = 24 * HOUR_MS
 // a restart older than this is history: the thread died with it long ago and the user left it (a desk that was off for days does not wake the lot)

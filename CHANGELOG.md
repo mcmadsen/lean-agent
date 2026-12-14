@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.52
+
+### Added
+
+- **Threads a machine restart killed resume by themselves.** A thread that `claude agents` lists `failed` with no process, whose last sign of life is before the machine's boot and which did not report done, ask or stop, is resumed by script (full session id, no other flag, from its folder; "backgrounded" confirms), with a one-line message. At most 2 per hour and 3 per day per thread, never a working or user-stopped thread, queued over the running-thread cap. One desk line and a note in the thread's `list` line. Config `threads.bootResume`, `bootResumePerHour`, `bootResumePerDay`, `bootResumeMax`. `scripts/resume-failed.mjs [--dry-run]` prints the same decision. See docs/boot-resume.md.
+
 ## 1.0.51
 
 ### Added
