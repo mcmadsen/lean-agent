@@ -15,8 +15,10 @@ import { RULES_LOG, SCRIPTS_BLOCK, bodyOf, checkoutsOf, globProblem, globRe, loo
 import type { Learn } from './rules'
 import { fileSize } from './ledger'
 import { readConfig } from './budget'
-import { jaccard, readLessons, removeLesson, repoOf, verifyLessons, wordsOf, wset } from './reviewlessons'
+import { contained, identsOf, jaccard, readLessons, removeLesson, repoOf, verifyLessons, wordsOf, wset } from './reviewlessons'
 import type { Lesson } from './reviewlessons'
+import { areaOf, chooseOwner, dirOf as ownerDirOf, gate, globCovers, isRulePath, linksOf, mapKindOf, placeNew, rulesDirs } from './rulesowner'
+import type { Evidence, MapEntry, Owner } from './rulesowner'
 
 export const MIN_SESSIONS = 3 // a lean rule is an upstream candidate after this many distinct sessions ...
 export const MIN_DAYS = 7 // ... spread over at least this many days between its first and its last load
@@ -33,6 +35,10 @@ export const MAX_SYMBOL_CHECKS = 150
 export const MAX_GLOB_CHECKS = 60
 export const MAX_LINES = 4000
 export const MAX_VERIFY_HELPERS = 150
+export const MAX_MAP_FILES = 400 // the setup files and docs a plan reads for duplicates
+export const MAX_MAP_CHARS = 200_000 // a doc bigger than this is not read
+export const NEAR_SIM = 0.35 // a kept line this close to an existing one is flagged for the writer (a pre-filter, never a verdict)
+export const SECTION_COVER = 0.6 // share of a line's words (and all its names) one doc section must hold for the line to count as said there
 export const MAX_OUT = 6000 // characters of the summary the tool answers with (the files hold the rest)
 
 export const estTokens = (t: string) => Math.ceil(t.length / 4)
@@ -43,10 +49,12 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
 // ---- types of the plan ------------------------------------------------------------------------------------------------------
 export type RepoFile = { path: string; kind: 'claude' | 'local' | 'rule'; tracked: boolean; tokens: number; load: 'always' | 'scoped'; paths: string[]; proposable: boolean }
 export type Move = { file: string; heading: string; from: number; to: number; tokens: number; target: string; paths: string[]; why: 'heading' | 'body'; merge: boolean }
-export type Upstream = { rule: string; target: string; paths: string[]; text: string; tokens: number; loads: number; sessions: number; spanDays: number; first: string; last: string; triggers: string[]; merge: boolean; dropped: { duplicate: number; stale: number; unsafe: number }; unsafe: string[] }
+export type Upstream = { rule: string; target: string; owner: Owner; paths: string[]; text: string; tokens: number; loads: number; sessions: number; spanDays: number; first: string; last: string; triggers: string[]; merge: boolean; dropped: { duplicate: number; stale: number; unsafe: number; session: number; gate: number }; unsafe: string[] }
 export type Stale = { file: string; line: number; text: string; missing: string[]; checked: number; action: 'remove' | 'review' }
 export type RepoDup = { file: string; line: number; text: string; sameAs: string; sim: number }
 export type LeanDup = { source: string; text: string; file: string; line: number; sim: number }
+// one learned line and what the plan decided about it (the table the user sees before anything is committed)
+export type PlanLine = { rule: string; n: number; text: string; owner: string; evidence: Evidence; decision: 'keep' | 'drop'; why: string; near: string }
 export type Cluster = { count: number; keywords: string[]; samples: string[]; paths: string[]; last: string; covered: boolean; mechanical: boolean }
 export type Plan = {
   version: 1
@@ -56,6 +64,9 @@ export type Plan = {
   ref: string | null
   thresholds: { minSessions: number; minDays: number; minGaps: number; windowDays: number }
   files: RepoFile[]
+  map: MapEntry[]
+  lines: PlanLine[]
+  unresolved: { review: number; remove: number }
   lean: { rules: { name: string; tokens: number; paths: string[]; loads: number; sessions: number; spanDays: number; first: string; last: string; triggers: string[]; dupShare: number; lines: number }[]; loadsVerified: boolean; lessons: { live: number; offered: number; top: { id: number; offered: number; last: string }[]; stale: number[]; usedRecorded: false } }
   moves: Move[]
   upstream: Upstream[]
@@ -81,9 +92,8 @@ const names = (s: string) => s.split('\0').filter(Boolean) // git -z: a name wit
 const base = (p: string) => p.slice(p.lastIndexOf('/') + 1)
 const dirName = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
 export const isClaudeFile = (p: string): boolean => {
-  if (p.startsWith('.git/') || p.startsWith('node_modules/') || p.includes('/node_modules/') || p.startsWith('.claude/rules/lean-agent/')) return false // (the synced copies of lean-agent's own rules are not the team's)
-  const b = base(p)
-  return b === 'CLAUDE.md' || b === 'CLAUDE.local.md' || (p.startsWith('.claude/rules/') && p.endsWith('.md'))
+  const k = mapKindOf(p)
+  return k === 'claude' || k === 'local' || k === 'rule' // (a .claude/rules folder at any depth; the synced copies of lean-agent's own rules are not the team's)
 }
 
 // a Repo, or the reason there is none (a string): an incomplete listing is never used (an empty file list would make every path "gone")
@@ -306,12 +316,20 @@ function best(q: Q, pool: Pool): { i: number; sim: number } | null {
 
 // ---- staleness: names a line mentions that the repo does not have ----------------------------------------------------------------------------------
 type Exists = (k: { kind: string; text: string }, dir: string) => Promise<boolean | null>
+const GENERATED = /(?:^|\/)(?:dist|build|out|target|coverage|node_modules|\.next|\.nuxt|\.cache|\.turbo|__pycache__|generated|\.venv|venv)(?:\/|$)|\.min\.(?:js|css)$|\.(?:log|tmp|lock)$|^\.env/
 // one checker (and one budget of greps) for all the texts of a plan; a path counts as found at the repo root or beside the file that names it
 function existsIn(h: Host, repo: Repo, dirs: Set<string>): Exists {
   const cache = new Map<string, boolean | null>()
   const basenames = new Set(repo.all.map(base))
   let symbols = 0
   let globs = 0
+  let checks = 0
+  // a path the repo's .gitignore names is generated or local: unknown, not gone (git check-ignore needs no file to exist)
+  const ignored = async (t: string): Promise<boolean> => {
+    if (checks >= MAX_GLOB_CHECKS) return false
+    checks++
+    return (await run(h, repo.root, ['git', 'check-ignore', '-q', '--no-index', '--', t.replace(/^\.\//, '')])).code === 0
+  }
   const grep = async (name: string): Promise<boolean | null> => {
     if (symbols >= MAX_SYMBOL_CHECKS) return null
     symbols++
@@ -325,11 +343,13 @@ function existsIn(h: Host, repo: Repo, dirs: Set<string>): Exists {
     let res: boolean | null = null
     if (k.kind === 'path') {
       const t = k.text.replace(/\/+$/, '')
-      const near = (p: string) => repo.set.has(p) || dirs.has(p) || (dir !== '' && (repo.set.has(`${dir}/${p}`) || dirs.has(`${dir}/${p}`)))
-      if (/[*?[{]/.test(t)) {
+      // found at the repo root, beside the file that names it, or beside any folder above that file (a relative path as the folder's own docs write it)
+      const near = (p: string) => { for (let d = dir; ; d = ownerDirOf(d)) { const q = d ? `${d}/${p}` : p; if (repo.set.has(q) || dirs.has(q)) return true; if (!d) return false } }
+      if (GENERATED.test(t)) res = null // build output (dist/, target/, coverage/ ...) is made by a build: it is not in the tree, which says nothing
+      else if (/[*?[{]/.test(t)) {
         if (globProblem(t) || globs >= MAX_GLOB_CHECKS) res = null
         else { globs++; const re = globRe(t); const rd = dir ? globRe(`${dir}/${t}`) : re; res = repo.all.some(f => re.test(f) || rd.test(f)) }
-      } else if (t.includes('/')) res = near(t)
+      } else if (t.includes('/')) res = near(t) ? true : await ignored(t) ? null : false
       else res = basenames.has(t) || dirs.has(t) ? true : await grep(t) // `Config.load` looks like a file name but may be a symbol
     } else res = await grep(k.text)
     cache.set(key, res)
@@ -415,6 +435,95 @@ async function leanRules(h: Host, project: string): Promise<LeanRule[]> {
   return out
 }
 
+// a heading whose text was all dropped goes too (until nothing more goes)
+function dropEmptyHeadings(lines: string[]): string[] {
+  let cur = lines
+  for (;;) {
+    const out: string[] = []
+    let fenced = false
+    for (let i = 0; i < cur.length; i++) {
+      if (/^\s*(```|~~~)/.test(cur[i]!)) fenced = !fenced
+      const hm = fenced ? null : /^(#{1,6})\s/.exec(cur[i]!.trim())
+      if (hm) {
+        const next = cur.slice(i + 1).find(l => l.trim())
+        const nm = next === undefined ? null : /^(#{1,6})\s/.exec(next.trim())
+        if (next === undefined || (nm && nm[1]!.length <= hm[1]!.length)) continue
+      }
+      out.push(cur[i]!)
+    }
+    if (out.length === cur.length) return out
+    cur = out
+  }
+}
+
+// ---- the map of the repo's setup -------------------------------------------------------------------------------------------------------------------
+type Sec = { file: string; title: string; words: Set<string>; low: string }
+type Mapped = { entries: MapEntry[]; texts: Map<string, string>; lines: (Content & { file: string })[]; sections: Sec[] }
+// every CLAUDE.md, AGENTS.md and .claude/{rules,skills,agents,commands} file at any depth, the docs they link, docs/*.md and READMEs; the
+// text of the committed ones is what a line is compared with (the local file is listed, never read into a comparison)
+async function readMap(h: Host, repo: Repo, claude: { path: string; text: string; paths: string[] }[], notes: string[]): Promise<Mapped> {
+  const texts = new Map<string, string>(claude.map(c => [c.path, c.text]))
+  const entries = new Map<string, MapEntry>()
+  const put = (path: string, kind: MapEntry['kind'], text: string, paths: string[], via: string) => {
+    texts.set(path, text)
+    entries.set(path, { path, kind, paths, tokens: estTokens(text), tracked: repo.tracked.has(path), links: linksOf(path, text).filter(l => repo.set.has(l)), via })
+  }
+  for (const c of claude) put(c.path, mapKindOf(c.path)!, c.text, c.paths, '')
+  let reads = 0
+  let capped = false
+  const load = async (path: string, kind: MapEntry['kind'], via: string) => {
+    if (entries.has(path)) return
+    if (reads >= MAX_MAP_FILES) { capped = true; return }
+    reads++
+    const t = await repo.read(path)
+    if (t === null || t.length > MAX_MAP_CHARS) return
+    put(path, kind, t, kind === 'skill' || kind === 'agent' || kind === 'command' || kind === 'agents' ? pathsOf(t) : [], via)
+  }
+  for (const p of repo.all.filter(x => !entries.has(x) && mapKindOf(x) !== null).sort()) await load(p, mapKindOf(p)!, '')
+  const from = [...entries.values()].filter(e => e.kind !== 'local')
+  for (const e of from) for (const l of e.links) if (!entries.has(l)) await load(l, 'doc', `linked from ${e.path}`)
+  for (const p of repo.all.filter(x => !entries.has(x) && (/^docs\/[^/]+\.md$/i.test(x) || /(^|\/)README\.md$/i.test(x))).sort()) await load(p, 'doc', /README/i.test(base(p)) ? 'a README' : 'the docs folder')
+  if (capped) notes.push(`more than ${MAX_MAP_FILES} setup files and docs: the rest were not read for duplicates`)
+  const order = (e: MapEntry) => (claude.some(c => c.path === e.path) ? 0 : 1)
+  const list = [...entries.values()].sort((a, b) => order(a) - order(b) || (order(a) === 0 ? claude.findIndex(c => c.path === a.path) - claude.findIndex(c => c.path === b.path) : a.path.localeCompare(b.path)))
+  const lines: Mapped['lines'] = []
+  const sections: Sec[] = []
+  for (const e of list) {
+    if (e.kind === 'local' || !e.tracked) continue
+    const t = texts.get(e.path)!
+    for (const c of contentOf(t)) lines.push({ ...c, file: e.path })
+    for (const s of sectionsOf(t)) { const words = new Set(wordsOf(s.text)); if (words.size >= 6 && sections.length < 4000) sections.push({ file: e.path, title: s.title, words, low: s.text.toLowerCase() }) }
+  }
+  return { entries: list, texts, lines, sections }
+}
+// is the line said in one SECTION of a doc or setup file, in other words? A pre-filter: all its names and numbers and most of its words are there
+function sectionCover(text: string, sections: Sec[]): Sec | null {
+  const w = new Set(wordsOf(text))
+  if (w.size < 4) return null
+  const ids = identsOf(text)
+  const nums = text.match(/\d+/g) ?? []
+  const negs = [...new Set((text.toLowerCase().match(NEG) ?? []).map(x => x.replace(/'/g, '')))]
+  for (const s of sections) {
+    const share = contained(text, s.words)
+    if (share < SECTION_COVER) continue
+    if (!nums.every(n => s.low.includes(n)) || !negs.every(n => s.low.replace(/'/g, '').includes(n))) continue
+    if ((w.size >= 6 && share >= 0.8) || (ids.length >= 2 && ids.every(i => s.low.includes(i)))) return s
+  }
+  return null
+}
+// the closest line already in the map, loosely (word overlap alone): shown to the writer, who reads the file and decides
+function nearest(q: Q, pool: Pool): { i: number; sim: number } | null {
+  const hits = new Map<number, number>()
+  for (const w of q.words) for (const i of pool.idx.get(w) ?? []) hits.set(i, (hits.get(i) ?? 0) + 1)
+  let hit: { i: number; sim: number } | null = null
+  for (const [i, n] of hits) {
+    const p = pool.items[i]!
+    const sim = n / (q.words.size + p.words.size - n || 1)
+    if (sim >= NEAR_SIM && (!hit || sim > hit.sim)) hit = { i, sim }
+  }
+  return hit
+}
+
 export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promise<{ ok: true; plan: Plan } | { ok: false; text: string }> {
   if (!slugOk(project)) return { ok: false, text: 'pr-plan needs a project name' }
   const home = await homeDir(h)
@@ -436,18 +545,23 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     const text = await repo.read(p)
     if (text === null) { notes.push(`${p}: could not be read, left out`); continue }
     const b = base(p)
-    const kind: RepoFile['kind'] = b === 'CLAUDE.local.md' ? 'local' : p.startsWith('.claude/rules/') ? 'rule' : 'claude'
-    const d = dirName(p)
-    const paths = kind === 'rule' ? pathsOf(text) : kind === 'claude' && d !== '' && d !== '.claude' ? [`${d}/**`] : []
-    const load: RepoFile['load'] = kind === 'rule' ? (paths.length ? 'scoped' : 'always') : d === '' || d === '.claude' ? 'always' : 'scoped'
+    const kind: RepoFile['kind'] = b === 'CLAUDE.local.md' ? 'local' : isRulePath(p) ? 'rule' : 'claude'
+    const d0 = dirName(p)
+    const d = base(d0) === '.claude' ? dirName(d0) : d0 // (area/.claude/CLAUDE.md is the area's file)
+    const paths = kind === 'rule' ? pathsOf(text) : kind === 'claude' && d !== '' ? [`${d}/**`] : []
+    const load: RepoFile['load'] = kind === 'rule' ? (paths.length ? 'scoped' : 'always') : d === '' ? 'always' : 'scoped'
     texts.push({ path: p, text, file: { path: p, kind, tracked: repo.tracked.has(p), tokens: estTokens(text), load, paths, proposable: kind !== 'local' && repo.tracked.has(p) } }) // (an untracked file counts for tokens but a PR cannot change it)
   }
   const order = (f: RepoFile) => (f.load === 'always' ? 0 : 1) + (f.path === 'CLAUDE.md' ? -1 : 0) // the root CLAUDE.md first, then what loads every session, then the areas
   texts.sort((a, b) => order(a.file) - order(b.file) || a.path.localeCompare(b.path))
   const files = texts.map(t => t.file)
   const team = texts.filter(t => t.file.proposable) // what the team shares (committed, not local): the only text a line can be "already there" in, and the only text a PR edits
-  const teamLines = team.flatMap(t => contentOf(t.text).map(c => ({ ...c, file: t.path })))
+  // the whole map of the repo's own setup (every CLAUDE.md, AGENTS.md, .claude rules / skills / agents / commands at any depth, the docs they
+  // link, docs/*.md and READMEs): a line is "already said" when ANY of it says it, and an owner is chosen from it
+  const mapped = await readMap(h, repo, texts.map(t => ({ path: t.path, text: t.text, paths: t.file.paths })), notes)
+  const teamLines = mapped.lines
   const teamPool = poolOf(teamLines)
+  const sections = mapped.sections
   if (!files.length) notes.push('the repo has no CLAUDE.md or .claude/rules file yet: every upstream rule would be a new file')
 
   // 2. lean-agent's rules, their loads, the lessons
@@ -508,8 +622,11 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
         if (c && body.filter(d => under(d, c)).length / Math.max(1, body.length) >= 0.7) { scope = c; why = 'heading' }
       } else if (body.length >= 3) scope = commonDir(body) // three names, all in one folder: a passing mention of two is not an area
       if (!scope || repo.all.filter(f => under(f, scope)).length / total > MAX_COVER) continue
-      const target = `.claude/rules/${slugOf(scope)}.md`
       const wanted = [`${scope}/**`]
+      // an existing rule file with exactly these paths takes the section; else a new file goes where the repo keeps the rules of that area
+      const same = mapped.entries.find(e => e.kind === 'rule' && e.tracked && e.paths.length === 1 && e.paths[0] === wanted[0])
+      const spot = placeNew(mapped.entries, scope, `${slugOf(scope)}.md`)
+      const target = same?.path ?? spot?.path ?? `.claude/rules/${slugOf(scope)}.md`
       if (repo.set.has(target) && !targetPaths.has(target)) targetPaths.set(target, pathsOf((await repo.read(target)) ?? ''))
       const have = targetPaths.get(target)
       if (have !== undefined && JSON.stringify(have) !== JSON.stringify(wanted)) { notes.push(`"${s.title}" in ${t.path} names ${scope}/ but ${target} exists with ${have && have.length ? `paths ${have.join(', ')}` : 'no paths (it loads every session)'}: not moved`); continue }
@@ -553,19 +670,35 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   }
   // a lean line whose names are all gone is not carried into the repo (the stale check of the repo's own lines, run on the rule texts)
   const leanGone = new Set((await staleOf(exists, rules.map(r => ({ path: r.name, text: r.text })))).filter(s => s.action === 'remove').map(s => `${s.file}:${s.line}`))
+  const learnRec = await readJson<Learn>(h, `${projectDir(home, project)}/learn.json`, { sha: '', areas: {} })
+  const planLines: PlanLine[] = []
   for (const r of rules) {
     const u = usage.byRule[r.name]
     if (!u || u.sessions < th.minSessions || u.spanDays < th.minDays) continue
     if (retire.rules.includes(r.name) || (dupShare.get(r.name) ?? 0) >= 0.5) continue
-    const dropped = { duplicate: r.content.length - (unmatched.get(r.name) ?? []).length, stale: 0, unsafe: 0 }
+    // a rule marked stale is never upstreamed: its lines may describe code that has moved on
+    const staleWhy = learnRec.areas?.[r.name.replace(/\.md$/, '')]?.stale
+    const owner = chooseOwner(mapped.entries, mapped.texts, { name: r.name, paths: r.name === '_project.md' ? [] : r.paths })
+    const dropped = { duplicate: r.content.length - (unmatched.get(r.name) ?? []).length, stale: 0, unsafe: 0, session: 0, gate: 0 }
     const unsafe: string[] = []
     const keep = new Set<number>()
-    for (const c of unmatched.get(r.name) ?? []) {
-      if (leanGone.has(`${r.name}:${c.n}`)) { dropped.stale++; continue }
+    const rest = new Map((unmatched.get(r.name) ?? []).map(c => [c.n, c]))
+    for (const c of r.content) {
+      const row = (decision: PlanLine['decision'], why: string, evidence: Evidence, near = ''): PlanLine => ({ rule: r.name, n: c.n, text: clip(c.text, 200), owner: owner.file, evidence, decision, why, near })
+      const g = gate(c.text, lessonsAll)
+      if (staleWhy) { planLines.push(row('drop', 'its rule is marked stale', g.evidence)); continue }
+      if (!rest.has(c.n)) { const at = best(c, teamPool); planLines.push(row('drop', `already said in ${at ? `${teamLines[at.i]!.file}:${teamLines[at.i]!.n}` : 'the repo files'}`, g.evidence)); continue }
+      if (leanGone.has(`${r.name}:${c.n}`)) { dropped.stale++; planLines.push(row('drop', 'its names are gone from the repo', g.evidence)); continue }
       const why = unsafeWhy(c.text)
-      if (why) { dropped.unsafe++; unsafe.push(`${clip(c.text, 80)} (${why})`); continue }
+      if (why) { dropped.unsafe++; unsafe.push(`${clip(c.text, 80)} (${why})`); planLines.push(row('drop', `not for a team file: ${why}`, g.evidence)); continue }
+      const sec = sectionCover(c.text, mapped.sections)
+      if (sec) { dropped.duplicate++; planLines.push(row('drop', `already said in ${sec.file} "${sec.title}"`, g.evidence)); continue }
+      if (g.decision === 'drop') { if (g.why.startsWith('session')) dropped.session++; else dropped.gate++; planLines.push(row('drop', g.why, g.evidence)); continue }
+      const nr = nearest(c, teamPool)
       keep.add(c.n)
+      planLines.push(row('keep', g.why, g.evidence, nr ? `${teamLines[nr.i]!.file}:${teamLines[nr.i]!.n} (${nr.sim.toFixed(2)})` : ''))
     }
+    if (staleWhy) { notes.push(`rule ${r.name} is marked stale (${clip(staleWhy, 80)}): not upstreamed`); continue }
     if (!keep.size) continue
     // the rule's own lines, with its headings, minus what was dropped (a dropped content line is any not in `keep`); every other line is
     // checked too (a heading, a short line, a line of a code block): one that names lean-agent never reaches a team file, and a code
@@ -590,10 +723,8 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
       if (why) { dropped.unsafe++; unsafe.push(`${clip(l.raw.trim(), 80)} (${why})`); continue }
       lines.push(l.raw)
     }
-    const text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
-    const isProject = r.name === '_project.md'
-    const target = r.paths.length && !isProject ? `.claude/rules/${r.name}` : 'CLAUDE.md' // a rule with no `paths:` would load every session: it joins the root CLAUDE.md
-    upstream.push({ rule: r.name, target, paths: r.paths, text, tokens: estTokens(text), loads: u.loads, sessions: u.sessions, spanDays: u.spanDays, first: day(u.first), last: day(u.last), triggers: u.triggers, merge: repo.set.has(target), dropped, unsafe })
+    const text = dropEmptyHeadings(lines).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+    upstream.push({ rule: r.name, target: owner.file, owner, paths: owner.paths, text, tokens: estTokens(text), loads: u.loads, sessions: u.sessions, spanDays: u.spanDays, first: day(u.first), last: day(u.last), triggers: u.triggers, merge: owner.exists, dropped, unsafe })
   }
 
   // 8. (e) recurring missing context with no rule
@@ -626,15 +757,15 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   }
   const movedGross = moves.reduce((s, m) => s + m.tokens, 0) // leaves the always-loaded files whole (its removed lines go with it)
   const newFiles = new Set(moves.filter(m => !m.merge).map(m => m.target)).size
-  const addAlways = upstream.filter(u => !u.paths.length).reduce((s, u) => s + u.tokens, 0)
-  const addScoped = upstream.filter(u => u.paths.length).reduce((s, u) => s + u.tokens + (u.merge ? 0 : RULE_FILE_TOKENS), 0)
+  const addAlways = upstream.filter(u => u.owner.load === 'always').reduce((s, u) => s + u.tokens, 0)
+  const addScoped = upstream.filter(u => u.owner.load === 'scoped').reduce((s, u) => s + u.tokens + (u.merge ? 0 : RULE_FILE_TOKENS), 0) // (a doc is loaded by nobody: it costs no session)
   const fileCost = newFiles * RULE_FILE_TOKENS
   const alwaysBefore = files.filter(f => f.load === 'always').reduce((s, f) => s + f.tokens, 0)
   const scopedBefore = files.filter(f => f.load === 'scoped').reduce((s, f) => s + f.tokens, 0)
   const leanTwice = rules.filter(r => retire.rules.includes(r.name)).reduce((s, r) => s + r.tokens, 0)
 
   const plan: Plan = {
-    version: 1, project, date: day(now), repo: repo.root, ref: repo.ref, thresholds: th, files,
+    version: 1, project, date: day(now), repo: repo.root, ref: repo.ref, thresholds: th, files, map: mapped.entries, lines: planLines, unresolved: { review: stale.filter(s => s.action === 'review').length, remove: stale.filter(s => s.action === 'remove').length },
     lean: { rules: lean, loadsVerified: usage.rows > 0, lessons: { live: lessonsAll.length, offered: offers.length, top: [...offered].sort((a, b) => b[1].n - a[1].n || a[0] - b[0]).slice(0, 10).map(([id, x]) => ({ id, offered: x.n, last: day(x.last) })), stale: lessonStale, usedRecorded: false } },
     moves, upstream, duplicates: { leanVsRepo: leanDups, repoVsRepo: repoDups }, retire, stale,
     missing: { clusters: clusters.filter(c => !c.covered), reports: cl.reports, recurring: clusters.length },
@@ -656,9 +787,11 @@ export function renderPlan(p: Plan): string {
   o.push('## Tokens per session (always loaded) and in areas', '', '| | before | after |', '|---|---|---|', `| always loaded | ${k(t.alwaysBefore)} | ${k(t.alwaysAfter)} (${t.alwaysAfter - t.alwaysBefore >= 0 ? '+' : ''}${t.alwaysAfter - t.alwaysBefore}) |`, `| path-scoped (all areas together) | ${k(t.scopedBefore)} | ${k(t.scopedAfter)} |`, '')
   o.push(`Moved out of always-loaded files: ${t.moved} tokens; removed lines: ${t.removed}; added: ${t.added}. Lean-agent rules loaded in addition to text the repo already has: ${t.leanTwice} tokens.`, '')
   o.push('## Repo files', '', '| file | loads | tokens | tracked | paths |', '|---|---|---|---|---|', ...p.files.map(f => `| ${f.path}${f.proposable ? '' : ' (local: never changed)'} | ${f.load === 'always' ? 'every session' : 'in an area'} | ${f.tokens} | ${f.tracked ? 'yes' : 'no'} | ${f.paths.join(', ') || '-'} |`), '')
+  o.push(`## Map of the repo's own setup (${p.map.length} files; owners are chosen from it)`, '', '| file | kind | paths | tokens | tracked | links |', '|---|---|---|---|---|---|', ...p.map.map(m => `| ${m.path}${m.via ? ` (${m.via})` : ''} | ${m.kind} | ${m.paths.join(', ') || '-'} | ${m.tokens} | ${m.tracked ? 'yes' : 'no'} | ${m.links.join(', ') || '-'} |`), '')
   o.push(`## Sections to move into path rules (${p.moves.length})`, '', ...(p.moves.length ? p.moves.map(m => `- ${m.file}:${m.from}-${m.to} "${m.heading}" (${m.tokens} tokens, named by its ${m.why}) -> ${m.target}${m.merge ? ' (exists: add to it)' : ''}, paths: ${m.paths.join(', ')}`) : ['- none']), '')
-  o.push(`## Lean-agent rules to add (${p.upstream.length}; at least ${p.thresholds.minSessions} sessions over ${p.thresholds.minDays} days, not already in the repo)`, '', ...(p.upstream.length ? p.upstream.map(u => `- ${u.rule} -> ${u.target}${u.merge ? ' (exists: merge)' : ''}${u.paths.length ? `, paths: ${u.paths.join(', ')}` : ' (always loaded)'}: ${u.loads} loads in ${u.sessions} sessions, ${u.first}..${u.last} (${u.spanDays} days)${u.triggers.length ? `, triggered by ${u.triggers.join(', ')}` : ''}; ${u.tokens} tokens; left out: ${u.dropped.duplicate} already in the repo, ${u.dropped.stale} stale, ${u.dropped.unsafe} not for a team file`) : ['- none']), '')
-  o.push(`## Stale lines (${p.stale.length})`, '', ...(p.stale.length ? p.stale.map(s => `- ${s.file}:${s.line} [${s.action}] not found: ${s.missing.join(', ')} | ${s.text}`) : ['- none']), '')
+  o.push(`## Lean-agent rules to add (${p.upstream.length}; at least ${p.thresholds.minSessions} sessions over ${p.thresholds.minDays} days, not already in the repo)`, '', ...(p.upstream.length ? p.upstream.map(u => `- ${u.rule} -> ${u.target}${u.merge ? ' (exists: edit it)' : ' (NEW file)'} [${u.owner.kind}: ${u.owner.why}]${u.owner.newReason ? ` NEW FILE because ${u.owner.newReason}` : ''}${u.owner.index ? `; update its index ${u.owner.index}` : ''}${u.paths.length ? `, paths: ${u.paths.join(', ')}` : ' (always loaded)'}: ${u.loads} loads in ${u.sessions} sessions, ${u.first}..${u.last} (${u.spanDays} days)${u.triggers.length ? `, triggered by ${u.triggers.join(', ')}` : ''}; ${u.tokens} tokens; left out: ${u.dropped.duplicate} already in the repo, ${u.dropped.stale} stale, ${u.dropped.unsafe} not for a team file, ${u.dropped.session} session notes, ${u.dropped.gate} not needed`) : ['- none']), '')
+  o.push(`## Per-line table: every learned line, its owner file, keep or drop (${p.lines.filter(l => l.decision === 'keep').length} of ${p.lines.length} kept; show it to the user before anything is committed)`, '', '| rule | line | owner file | keep / drop | evidence | why | check against |', '|---|---|---|---|---|---|---|', ...p.lines.map(l => `| ${l.rule} | ${l.text.replace(/\|/g, '/')} | ${l.owner} | ${l.decision} | ${l.evidence} | ${l.why} | ${l.near || '-'} |`), '')
+  o.push(`## Stale lines (${p.stale.length}: ${p.unresolved.remove} to remove, ${p.unresolved.review} to look at; the counts go to the user, never into the PR)`, '', ...(p.stale.length ? p.stale.map(s => `- ${s.file}:${s.line} [${s.action}] not found: ${s.missing.join(', ')} | ${s.text}`) : ['- none']), '')
   o.push(`## Lines said twice in the repo files (${p.duplicates.repoVsRepo.length})`, '', ...(p.duplicates.repoVsRepo.length ? p.duplicates.repoVsRepo.map(d => `- ${d.file}:${d.line} = ${d.sameAs} (${d.sim}) | ${d.text}`) : ['- none']), '')
   o.push(`## Lean-agent text already in the repo files (${p.duplicates.leanVsRepo.length}); fully duplicated, to retire: ${p.retire.rules.join(', ') || 'no rule'}${p.retire.lessons.length ? `, lessons ${p.retire.lessons.map(x => `#${x}`).join(' ')}` : ''}`, '', ...p.duplicates.leanVsRepo.slice(0, 20).map(d => `- ${d.source} = ${d.file}:${d.line} (${d.sim}) | ${d.text}`), '')
   o.push(`## Recurring missing context with no rule (${p.missing.clusters.length} of ${p.missing.recurring} recurring clusters, ${p.missing.reports} distinct reports)`, '', ...(p.missing.clusters.length ? p.missing.clusters.map(c => `- ${c.count}x [${c.keywords.join(' ')}]${c.paths.length ? ` paths: ${c.paths.join(', ')}` : ''}${c.mechanical ? ' (mechanical: a script, not a rule)' : ''}: ${c.samples[0]}`) : ['- none']), '')
@@ -672,23 +805,27 @@ export async function prPlanTool(h: Host, project: string, i: PlanIn): Promise<{
   if (!r.ok) return { ok: false, text: r.text }
   const home = await homeDir(h)
   const dir = `${projectDir(home, project)}/rules-pr`
-  const stem0 = `${dir}/plan-${r.plan.date}`
+  // every run keeps its own files: the first of a day is plan-<date>, the next plan-<date>-2 ... (a plan is never overwritten)
+  let stem = `${dir}/plan-${r.plan.date}`
+  for (let n = 2; n < 1000 && (await h.fs.exists(`${stem}.json`)); n++) stem = `${dir}/plan-${r.plan.date}-${n}`
   const md = renderPlan(r.plan)
-  await atomicWrite(h, `${stem0}.json`, JSON.stringify(r.plan, null, 2) + '\n')
-  await atomicWrite(h, `${stem0}.md`, md + '\n')
+  await atomicWrite(h, `${stem}.json`, JSON.stringify(r.plan, null, 2) + '\n')
+  await atomicWrite(h, `${stem}.md`, md + '\n')
+  // the trace: for every learned line the rule it came from, its owner file and what was decided (a kept line is a line to write)
+  if (r.plan.lines.length) await atomicWrite(h, `${stem}.lines.jsonl`, r.plan.lines.map(l => JSON.stringify({ ...l, plan: `${stem.slice(stem.lastIndexOf('/') + 1)}.json` })).join('\n') + '\n')
   const worth = r.plan.moves.length + r.plan.upstream.length + r.plan.stale.filter(s => s.action === 'remove').length + r.plan.duplicates.repoVsRepo.length
-  const head = `plan written: ${stem0}.json (the plan) and ${stem0}.md (this text). ${worth ? `${worth} change(s) proposed.` : 'NOTHING to propose: do not open a PR.'}`
-  const body = md.length > MAX_OUT ? `${md.slice(0, MAX_OUT)}\n… (cut: the .md file has the rest)` : md
+  const head = `plan written: ${stem}.json (the plan) and ${stem}.md (this text)${r.plan.lines.length ? `, ${stem}.lines.jsonl (the line trace)` : ''}. ${worth ? `${worth} change(s) proposed.` : 'NOTHING to propose: do not open a PR.'}`
+  const body = md.length > MAX_OUT ? `${md.slice(0, MAX_OUT)}\n… (cut: the .md file has the rest, with the map and the per-line table)` : md
   return { ok: true, text: `${head}\n\n${body}` }
 }
 
 // ---- retire-upstreamed: lean text that now lives in the repo files stops loading from ~/.lean-agent --------------------------------------------------
 // the content lines of the team's own COMMITTED files (never the local one, never an untracked draft), the root CLAUDE.md first so a line
 // said twice is credited to it
-async function teamContent(repo: Repo): Promise<{ lines: (Content & { file: string })[]; pool: Pool }> {
-  const lines: (Content & { file: string })[] = []
-  const paths = repo.all.filter(p => isClaudeFile(p) && base(p) !== 'CLAUDE.local.md' && repo.tracked.has(p)).sort((a, b) => Number(b === 'CLAUDE.md') - Number(a === 'CLAUDE.md') || a.localeCompare(b))
-  for (const p of paths) for (const c of contentOf((await repo.read(p)) ?? '')) lines.push({ ...c, file: p })
+async function teamContent(h: Host, repo: Repo): Promise<{ lines: (Content & { file: string })[]; pool: Pool }> {
+  const claude: { path: string; text: string; paths: string[] }[] = []
+  for (const p of repo.all.filter(p => isClaudeFile(p) && base(p) !== 'CLAUDE.local.md' && repo.tracked.has(p)).sort((a, b) => Number(b === 'CLAUDE.md') - Number(a === 'CLAUDE.md') || a.localeCompare(b))) claude.push({ path: p, text: (await repo.read(p)) ?? '', paths: [] })
+  const { lines } = await readMap(h, repo, claude, [])
   return { lines, pool: poolOf(lines) }
 }
 
@@ -697,7 +834,7 @@ export async function dupSummary(h: Host, project: string): Promise<string[]> {
   if (!repoPath.startsWith('/')) return []
   const repo = await openRepo(h, repoPath)
   if (typeof repo === 'string') return []
-  const { lines: team, pool } = await teamContent(repo)
+  const { lines: team, pool } = await teamContent(h, repo)
   if (!team.length) return []
   const out: string[] = []
   for (const r of await leanRules(h, project)) {
@@ -719,7 +856,7 @@ export async function retireUpstreamed(h: Host, project: string, i: { repo?: str
   if (i.apply && !i.ref) return { ok: false, text: 'retire-upstreamed apply needs ref (the merged branch, e.g. origin/main): only text that is committed there may retire a rule. Run it without apply to see what would go.' }
   const repo = await openRepo(h, root, i.ref)
   if (typeof repo === 'string') return { ok: false, text: `retire-upstreamed: ${repo}` }
-  const { lines: team, pool } = await teamContent(repo)
+  const { lines: team, pool } = await teamContent(h, repo)
   const out: string[] = [`checked against ${repo.root}${repo.ref ? ` at ${repo.ref}` : ' (its tracked files as they are on disk: pass ref, e.g. origin/main, to check the merged state; apply needs it)'}: ${team.length} content lines in the team's committed Claude files`]
   if (!team.length) return { ok: true, text: `${out[0]}; nothing to retire` }
   const pdir = projectDir(home, project)

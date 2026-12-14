@@ -346,10 +346,11 @@ test('a duplicate whose kept copy is in a section the plan moves is not removed 
 
 test('stale: a path alone is a line to look at, never removed (it may be generated or ignored); a path beside the file counts as found', async () => {
   const h = setup({ tracked: ['services/billing/CLAUDE.md'] })
-  h.files.set('/repo/CLAUDE.md', `${CLAUDE}\n- Build output goes to \`dist/bundle.js\` and \`build/cache/\` before a release.\n`)
+  h.files.set('/repo/CLAUDE.md', `${CLAUDE}\n- Old output goes to \`tools/old/bundle.js\` and \`tools/old/cache/\` before a release.\n- Build output goes to \`dist/bundle.js\` and \`build/cache/\` before a release.\n`)
   const p = await plan(h)
-  const s = p.stale.find(x => x.text.includes('dist/bundle.js'))!
-  expect(s).toMatchObject({ action: 'review', missing: ['dist/bundle.js', 'build/cache/'] })
+  const s = p.stale.find(x => x.text.includes('tools/old/bundle.js'))!
+  expect(s).toMatchObject({ action: 'review', missing: ['tools/old/bundle.js', 'tools/old/cache/'] })
+  expect(p.stale.some(x => x.text.includes('dist/bundle.js'))).toBe(false) // generated output is unknown, not gone (item I)
   h.files.set('/repo/services/billing/CLAUDE.md', '# Billing\n\n- Start from `ledger.ts` and `money.ts` in this folder before any change to a ledger row.\n- Money helpers live in `services/billing/money.ts` and `src/gone/helper.ts` for the old path.\n')
   const q = await plan(h)
   const nested = q.stale.filter(x => x.file === 'services/billing/CLAUDE.md')

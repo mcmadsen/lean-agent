@@ -398,25 +398,30 @@ desk then says "rules for X are stale: re-learn when you touch it". `stats` list
 
 Learned rules live in `~/.lean-agent`, so only the user benefits. Ask the desk "propose a rules PR for `<project>`": it routes
 the work to a thread with the `rules-pr` skill, which opens a **draft** PR that improves the project's own Claude files
-(every `CLAUDE.md`, `.claude/rules/*.md`): path-specific sections move out of the always-loaded files into `.claude/rules/<topic>.md`
-with `paths:`, rules lean-agent saw used again and again are added in the team's voice, stale and duplicate lines go. The push
-and the PR follow the usual flow (the thread reports "ready to push", the desk asks you, nothing is pushed without your yes).
+(every `CLAUDE.md`, `.claude/rules/*.md` at any depth): path-specific sections move out of the always-loaded files into a path rule,
+corrections and traps lean-agent saw again and again are added **to the file that already owns that code** (never a parallel
+setup), stale and duplicate lines go. Before anything is committed the thread shows you a per-line table (line, owner file, keep or
+drop, why). The push and the PR follow the usual flow (the thread reports "ready to push", the desk asks you, nothing is pushed
+without your yes).
 
 No model counts anything. `lean_rules` `pr-plan` reads the repo's Claude files (tracked or not; `CLAUDE.local.md` counts for
 tokens but is never changed), the rule-load log, the review lesson store and the workers' "missing context" reports, and writes
-`~/.lean-agent/<project>/rules-pr/plan-<date>.json` and `.md`:
+`~/.lean-agent/<project>/rules-pr/plan-<date>.json`, `.md` and `.lines.jsonl` (a second run the same day writes `plan-<date>-2...`:
+no plan is overwritten; the line trace names, for every learned line, the learned rule it came from, its owner file and the decision):
 
 | What | How it is decided |
 |---|---|
 | tokens per session before -> after | characters / 4 of every file that loads in every session (root and `.claude` `CLAUDE.md`, rules without `paths:`) vs only in an area |
 | sections to move | an always-loaded section whose heading or text names one folder or glob that exists in the repo (not one that holds most of the repo) |
-| rules to add | a lean rule loaded in at least 3 sessions over at least 7 days (`config.json` `rulesPr.minSessions`, `minDays`) whose lines are not already in the repo; lines that are stale or name lean-agent, thread ids, costs, personal paths, emails or ticket numbers are left out |
-| stale lines | backticked paths and symbols the repo no longer has (`remove` when every name is gone, `review` when only some are) |
-| duplicates | lean rules and lessons whose lines are in the repo files, and repo lines said twice (the copy that loads in fewer sessions goes) |
+| map | every `CLAUDE.md`, `AGENTS.md`, `.claude/{rules,skills,agents,commands}` file at any depth with its `paths:` scope, the docs they link, `docs/*.md` and READMEs |
+| rules to add | a lean rule loaded in at least 3 sessions over at least 7 days (`config.json` `rulesPr.minSessions`, `minDays`), never one marked stale. Each line goes to its **owner**: the rule file whose `paths:` covers the code, else the nearest nested `CLAUDE.md`, else a doc they link, else a new file in the folder the repo already uses for that area (with the reason no owner fitted); the owner's index file is named |
+| which lines | a line is dropped when the map already says it (any file, any section; word overlap is only a pre-filter, near matches are flagged for the writer), when it is a restated command, version, file list or description of the code, a session note (own clone, worktree, shell, tool use, a current bug), stale, or names lean-agent, thread ids, costs, personal paths, emails or ticket numbers. Each kept line is tagged with its evidence (code fact, user correction, review comment, one-off session lesson); only corrections, review themes and traps are upstreamed |
+| stale lines | backticked paths and symbols the repo no longer has (`remove` when every name is gone, `review` when only some are); relative paths are resolved beside and above the file, generated or git-ignored paths are skipped; the counts go to you, never into the PR |
+| duplicates | lean rules and lessons whose lines are anywhere in the map, and repo lines said twice (the copy that loads in fewer sessions goes) |
 | missing context | workers' `missing` reports clustered by words, recurring and not covered by any rule |
 
-The PR body carries the table of tokens per session, the moved sections, the added rules with their evidence (sessions, days,
-missing-context counts) and the removed lines. After the PR merged, `lean_rules` `retire-upstreamed` (dry run unless
+The PR body says only what changes for the team: which files, one line each on why. The token table, the tool's own counts and
+its findings go to you, not into the PR. After the PR merged, `lean_rules` `retire-upstreamed` (dry run unless
 `apply: true`, which needs `ref: origin/main`: only merged, committed text counts) retires the lean rules and review lessons whose
 text now lives in the repo files into `rules-pr/retired/<date>-<time>/` so nothing loads twice; `lean_rules` `check` lists the duplicates that remain.
 
