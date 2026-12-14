@@ -35,7 +35,7 @@ export function policyOf(cfg: unknown): BranchPolicy {
 }
 
 export async function branchPolicy(h: Host): Promise<BranchPolicy> {
-  const cfg = await readJson<unknown>(h, `${leanDir(homeDir(h))}/config.json`, null).catch(() => null)
+  const cfg = await readJson<unknown>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   return policyOf(cfg)
 }
 
@@ -94,7 +94,7 @@ export function checkBranch(name: string, policy: BranchPolicy, i: { workItem?: 
 }
 
 export async function workItemOf(h: Host, thread: string): Promise<number | null> {
-  const t = await readJson<{ workItem?: { id?: unknown } }>(h, `${threadsDir(homeDir(h))}/${thread}/thread.json`, {}).catch(() => ({}) as { workItem?: { id?: unknown } })
+  const t = await readJson<{ workItem?: { id?: unknown } }>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, {}).catch(() => ({}) as { workItem?: { id?: unknown } })
   const id = Number(t.workItem?.id)
   return Number.isInteger(id) && id > 0 ? id : null
 }
@@ -109,4 +109,10 @@ export function branchNote(name: string, policy: BranchPolicy, i: { workItem?: n
     ? `Rename it before the first push: git branch -m ${name} ${c.suggest}.`
     : `No work item is known: ask the desk for one first (lean_report action ado-workitem-create, the user approves it), then name the branch ${policy.pattern} from it.`
   return `BRANCH NAME: ${name} breaks the project's branch rule (${policy.pattern}): ${why}. ${fix}`
+}
+
+// the thread's own open PR (thread.json pr, not a review of someone else's): its branch can no longer be renamed
+export async function ownsPr(h: Host, thread: string): Promise<boolean> {
+  const t = await readJson<{ pr?: { how?: unknown } | null }>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, {}).catch(() => ({}) as { pr?: { how?: unknown } | null })
+  return !!t.pr && typeof t.pr === 'object' && t.pr.how !== 'you started a review for it'
 }
