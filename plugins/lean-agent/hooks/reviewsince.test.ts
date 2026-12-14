@@ -39,7 +39,7 @@ const green = (sha: string, extra: Record<string, unknown> = {}) => ({ project: 
 
 test('checkSince: a short sha, branch or tag resolves; the head, a non-ancestor and an unknown name are said with the reason', async () => {
   const h = setup()
-  const git = async (...a: string[]) => h.git.handler!(a)
+  const git = async (...a: string[]) => h.git.handler!(a, {} as never)
   expect(await checkSince(git as any, 'aaaaaaa', H2)).toEqual({ sha: H1 })
   expect(await checkSince(git as any, 'v1', H2)).toEqual({ sha: H1 })
   expect(await checkSince(git as any, 'feat', H2)).toMatchObject({ nothing: true })
