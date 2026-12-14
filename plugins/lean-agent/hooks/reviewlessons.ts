@@ -112,6 +112,24 @@ export const jaccard = (a: Set<string>, b: Set<string>) => { let n = 0; for (con
 export const wset = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])
 const sameText = (a: string, b: string) => { const f = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!?;:,]+$/, '').trim(); return f(a) === f(b) }
 export const similar = (a: string, b: string, cut = 0.6) => jaccard(wset(a), wset(b)) >= cut
+// Pre-filters for "is this line already said elsewhere": word overlap alone misses a line that is worded differently or sits inside a doc
+// section, and passes a line that shares only filler. These two are cheap hints (the writer still reads the owner file and decides):
+// the share of a's meaningful words (stems, no filler) that b holds, and the names (symbols, paths, `code`) a line mentions.
+export const contained = (a: string, b: string | Set<string>): number => {
+  const x = new Set(wordsOf(a))
+  if (!x.size) return 0
+  const y = typeof b === 'string' ? new Set(wordsOf(b)) : b
+  let n = 0
+  for (const w of x) if (y.has(w)) n++
+  return n / x.size
+}
+export const identsOf = (t: string): string[] => {
+  const out = new Set<string>()
+  for (const m of t.matchAll(/`([^`\n]{3,})`/g)) out.add(m[1]!.trim().toLowerCase())
+  for (const m of t.match(SYMBOL) ?? []) out.add(m.toLowerCase())
+  for (const p of pathsIn(t)) out.add(p.toLowerCase())
+  return [...out]
+}
 
 // a lesson from a line; paths and keywords are derived (a helper's own `where` is its path)
 export function makeLesson(id: number, family: Family, text: string, o: { source: string; added: string; topic?: string; batch?: string }): Lesson {
