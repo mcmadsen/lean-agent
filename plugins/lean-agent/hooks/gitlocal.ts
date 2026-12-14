@@ -6,7 +6,7 @@
 //   git-branch-at {dir, branch, at, checkout?}
 //       dir      absolute path of a worktree REGISTERED (worktrees.json) to the asking thread, and a live git worktree
 //       branch   a NEW local branch name (letters, digits . _ / -; git's own check-ref-format must accept it); an existing branch is never touched
-//       at       a commit sha (7 to 64 hex), verified to exist in that repository and resolved to the full sha before it is shown
+//       at       a commit sha (7 to 64 hex), verified to exist in that repository; the request is rewritten to the FULL sha before it is shown, and the run checks it again
 //       checkout false = only create the branch (`git branch --no-track`); default true = `git switch --no-track -c`
 //   Pushes nothing, fetches nothing, never forces (-f, -B, -C, -D are never in the argv), never reads a remote.
 // The checks run twice: when the thread asks (before anything is shown to the user) and right before the command runs.
@@ -52,18 +52,29 @@ export async function gitBranchAtState(h: Host, thread: string, g: GitBranchAt):
   const home = await homeDir(h)
   const real = await realPath(h, g.dir)
   const { reg } = await readRegistry(h, home).catch(() => ({ reg: {} as Record<string, { path?: unknown; thread?: unknown }> }))
-  let mine = false
-  for (const e of Object.values(reg)) {
+  let mine: { repo?: unknown } | null = null
+  for (const e of Object.values(reg) as { path?: unknown; thread?: unknown; repo?: unknown }[]) {
     if (typeof e?.path !== 'string' || e.thread !== thread) continue
-    if (e.path === g.dir || (await realPath(h, e.path)) === real) mine = true
+    if ((await realPath(h, e.path)) === real) mine = e
   }
   if (!mine) return { error: `action git-branch-at: ${g.dir} is not a worktree registered to ${thread} (worktrees.json under ${leanDir(home)}): only the thread's own registered worktree is accepted; nothing was shown to the user` }
   if ((await worktreeState(h, g.dir)) !== 'live') return { error: `action git-branch-at: ${g.dir} is not a git worktree (any more): nothing was shown to the user` }
+  // the worktree must still belong to the repository it was registered for (a replaced folder is another repository)
+  if (typeof mine.repo === 'string') {
+    const common = await git(h, g.dir, 'rev-parse', '--path-format=absolute', '--git-common-dir')
+    if (common.code !== 0 || (await realPath(h, common.out)) !== (await realPath(h, `${mine.repo.replace(/\/+$/, '')}/.git`))) return { error: `action git-branch-at: ${g.dir} is not a worktree of the repository it was registered for (${mine.repo}): nothing was shown to the user` }
+  }
+  if (g.checkout) {
+    // a checkout runs git's clean / smudge filters: a configured filter is code the thread could have set up, so the desk does not switch then (checkout: false still works)
+    const f = await git(h, g.dir, 'config', '--get-regexp', '^filter\\..*\\.(smudge|clean|process)$')
+    if (f.code !== 1) return { error: `action git-branch-at: ${f.code === 0 ? 'this repository configures a git filter (smudge / clean)' : 'git config could not be read'}: the desk does not switch the checkout then; ask with checkout: false, or nothing was shown to the user` }
+  }
   if ((await git(h, g.dir, 'check-ref-format', '--branch', g.branch)).code !== 0) return { error: `action git-branch-at: git does not accept "${g.branch}" as a branch name` }
   const have = await git(h, g.dir, 'show-ref', '--verify', '--quiet', `refs/heads/${g.branch}`)
   if (have.code === 0) return { error: `action git-branch-at: branch ${g.branch} already exists: it is never overwritten or moved; ask for another name` }
   if (have.code !== 1) return { error: `action git-branch-at: could not look up branch ${g.branch} (${have.err.slice(0, 120) || `exit ${have.code}`}): nothing was changed` }
   const sha = await git(h, g.dir, 'rev-parse', '--verify', '--quiet', `${g.at}^{commit}`)
+  if (FULL.test(g.at) && sha.out !== g.at && sha.code === 0) return { error: `action git-branch-at: ${g.at} no longer resolves to that commit: nothing was changed` }
   if (sha.code !== 0 || !FULL.test(sha.out)) return { error: `action git-branch-at: no commit ${g.at} in that repository (the desk fetches nothing): use a sha the worktree already has` }
   return { sha: sha.out }
 }
@@ -73,7 +84,9 @@ export async function runGitBranchAt(h: Host, thread: string, g: GitBranchAt): P
   const st = await gitBranchAtState(h, thread, g)
   if ('error' in st) return { ok: false, refused: true, text: st.error.replace(/: nothing was shown to the user$/, '') + ': nothing was changed' }
   const args = g.checkout ? ['switch', '--no-track', '-c', g.branch, st.sha] : ['branch', '--no-track', g.branch, st.sha]
-  const r = await git(h, g.dir, ...args)
+  // hooks and fsmonitor of the thread-controlled repo never run (post-checkout is code outside the permission check)
+  const r = await git(h, g.dir, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...args)
+  if (r.code === -1 && (await git(h, g.dir, 'show-ref', '--verify', '--quiet', `refs/heads/${g.branch}`)).code === 0) return { ok: true, text: `git did not answer in time; branch ${g.branch} exists now (it may be created but not switched to): nothing was pushed` }
   if (r.code !== 0) return { ok: false, text: `git ${args[0]} failed: ${(r.err || r.out).split('\n')[0]!.slice(0, 200) || `exit ${r.code}`}: nothing was pushed, nothing else was changed` }
   return { ok: true, text: `created local branch ${g.branch} at ${st.sha.slice(0, 12)} in ${g.dir}${g.checkout ? ' and switched to it' : ''}; nothing was pushed` }
 }

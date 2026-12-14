@@ -980,13 +980,19 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const tgt = kind0 === 'ado-pr-update' && params1 && typeof params1 === 'object' && !Array.isArray(params1) && (params1 as Params).target !== undefined ? await readTarget(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-pr-update: could not read the PR for its target branch (an error while reading Azure DevOps): nothing was shown to the user; try again' })) : null
   if (tgt && 'error' in tgt) return { ok: false, text: tgt.error }
   if (tgt && 'noop' in tgt) return { ok: false, text: tgt.noop }
-  const c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
+  let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
   if (!c.ok) return { ok: false, text: c.text }
-  // 1.0.31: a PR the user created is the user's work: the mod never approves it (nor completes it: that kind does not exist). 1.0.41: decided by the forge's creator, not the thread's record
+  // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now (a worktree of THIS thread, a new branch, a commit that exists); the request is rewritten to the FULL sha,
+  // so what the user sees and approves is exactly the commit the desk will use
   if (c.plan.git) {
     const st = await gitBranchAtState(h, thread, c.plan.git).catch(() => ({ error: 'action git-branch-at: could not check the worktree: nothing was shown to the user' }))
     if ('error' in st) return { ok: false, text: st.error }
+    if (st.sha !== c.plan.git.at) {
+      c = checkAction({ kind: c.kind, params: { ...c.params, at: st.sha } })
+      if (!c.ok) return { ok: false, text: c.text }
+    }
   }
+  // 1.0.31: a PR the user created is the user's work: the mod never approves it (nor completes it: that kind does not exist). 1.0.41: decided by the forge's creator, not the thread's record
   const mine = await ownApproval(h, c.kind, c.params)
   if (mine) return { ok: false, text: mine }
   // an inline comment is shown to the user only after its line was read against the PR's diff now (checked again right before it is sent)
