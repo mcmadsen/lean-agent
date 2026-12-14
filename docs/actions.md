@@ -60,6 +60,7 @@ no model ever bypasses a permission check, and no hook carries a decision.
    request, only when the question the user saw carried the id, the check code and the exact text. A model cannot stand in for it: an
    `answers` field in the call's input is refused, free text is no choice, and a spec reads the sources to keep the answer's writers to
    the question hook and the pane's press.
+   Since 1.0.52 the question of a PR update leads with a header made by script (what changes against the PR as read when the request was made, work items, draft, target, size against the 4000 limit) and prints only the changed description sections ("N sections unchanged" for the rest, a changed section is never cut). The full exact text, the one that is signed and sent, is in `~/.lean-agent/approvals/<request>.txt`, whose path the question names; `actions.approvalFullText` true prints it all. A long comment, work item or review text gets a size line and the same file, shown whole.
 4. `lean_thread approve-action <id>` (desk only) is refused unless a signed human Approve for that request id and text is on record, the
    request is under 2 h old and unused, and the text derived again from the params still has the signed check code. Single use. A model-made
    call, another request's answer, a changed text, an expired or already used request are all refused with the reason.

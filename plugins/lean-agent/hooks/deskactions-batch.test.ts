@@ -205,7 +205,7 @@ test('a batch is one request: every item numbered in the question, in order, one
   expect(v.text).toContain('set thread 9 of PR 42 to closed')
   const q = questionOf(v)
   expect(q.question).toContain(v.text)
-  expect(q.options[0]!.description).toContain('4 writes, in this order')
+  expect(q.options[0]!.description).toContain('4 writes in order')
   expect((await human(s, v, 'Approve')).join(' ')).toContain('approve-action')
   expect(s.writers()).toHaveLength(0)
   const o = await approveAction(s.h.host, v.id, s.tell)

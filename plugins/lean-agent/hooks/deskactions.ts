@@ -22,7 +22,7 @@
 //
 // Never grantable this way: pushes, tags, releases (the push gate), merges, deletes, permission or settings changes, anything outside the
 // table. The token of Azure DevOps goes to curl on STDIN only (a curl config), never in an argument list, a log or an output.
-import { appendJsonl, atomicWrite, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
+import { appendJsonl, atomicWrite, dirOf, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
 import { sha256 } from './sha'
@@ -41,6 +41,8 @@ import { dupCreate, markLifted } from './dupcreate'
 import { FALLBACK_KINDS, fallbackText } from './actionfallback'
 import { checkActionText, findingLines } from './adotext'
 import { TARGET_KEYS, readTarget, targetOk } from './adotarget'
+import { LONG_TEXT, readCurrent, sizeOnly, updateView } from './approvalview'
+import type { Cur } from './approvalview'
 import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
 import { budgetOf, limitText, recordCreated } from './wilimits'
 import { DISPATCHED, PIPELINE_RUN_KEYS, PIPELINE_RUN_TEXT, RUN_KINDS, WORKFLOW_RUN_KEYS, WORKFLOW_RUN_TEXT, checkPipelineRun, checkWorkflowRun, isDispatch, rerunRefusal, resolvePipeline, runResult } from './pipelinerun'
@@ -626,12 +628,12 @@ export function reviewListing(items: ReviewItem[], cutAt?: number): string {
 // 1.0.33 'failed': the server answered the send with an error status (HTTP 400 ...) and nothing was written: "failed (HTTP 400): <short body>", never approved-and-waiting again; the thread asks with a NEW request
 // 1.0.41 `result`: of an executed one, the short result line of the send ("created WI 4210 https://...", "sent: ok"): action-list and the pane show it
 export type RequestExit = { kind: 'executed' | 'denied' | 'expired' | 'withdrawn' | 'edit' | 'failed'; reason: string; ts: number; result?: string }
-export type ActionRequest = { id: string; thread: string; kind: ActionKind; params: Params; why: string; hash: string; ts: number; exp: number; sig: string; exit?: RequestExit; ado?: string[] /* 1.0.35: the Azure DevOps text findings of this request (adotext.ts), shown before the user approves; display only, not signed */ }
+export type ActionRequest = { id: string; thread: string; kind: ActionKind; params: Params; why: string; hash: string; ts: number; exp: number; sig: string; exit?: RequestExit; cur?: Cur /* 1.0.52: the PR as the desk read it when an ado-pr-update was requested (approvalview.ts); display only, not signed */; ado?: string[] /* 1.0.35: the Azure DevOps text findings of this request (adotext.ts), shown before the user approves; display only, not signed */ }
 // `via` (1.0.31): where the answer came from when it was not the plain press of an option: the user's typed words in the dialog
 export type Answer = { id: string; hash: string; answer: 'approve' | 'deny' | 'edit'; by: 'ask' | 'pane' | 'standing'; ts: number; sig: string; via?: 'typed' }
 export type ActionState = 'pending' | 'approved' | 'denied' | 'edit' | 'used' | 'expired' | 'withdrawn' | 'failed'
 // a request as the desk and the pane see it (never carries a signature)
-export type ActionView = { notes?: string[] /* Azure DevOps text findings (adotext.ts) */; id: string; thread: string; kind: ActionKind; why: string; headline: string; text: string; target: string; hash: string; ts: number; exp: number; state: ActionState; writes?: number /* a batch or a reply with a status: how many writes one Approve covers */; standing?: boolean /* a status change that may carry the third choice (standing approval for this PR) */; anchors?: number /* inline comments whose line was checked against the PR diff */; items?: ReviewItem[] /* a review batch: its comments */; cont?: boolean /* a failing item does not stop the rest */; then?: string /* a review batch ending with a vote: what it does after the comments */; fallback?: string /* this kind failed twice: a command for the user's own shell and why the thread cannot run it (actionfallback.ts) */ }
+export type ActionView = { lead?: string[] /* 1.0.52: the decision header (approvalview.ts) */; shown?: string /* the text as DISPLAYED (only the changed parts of an update); the signed and sent text is `text` */; partial?: boolean; file?: string /* absolute path of the full exact text */; notes?: string[] /* Azure DevOps text findings (adotext.ts) */; id: string; thread: string; kind: ActionKind; why: string; headline: string; text: string; target: string; hash: string; ts: number; exp: number; state: ActionState; writes?: number /* a batch or a reply with a status: how many writes one Approve covers */; standing?: boolean /* a status change that may carry the third choice (standing approval for this PR) */; anchors?: number /* inline comments whose line was checked against the PR diff */; items?: ReviewItem[] /* a review batch: its comments */; cont?: boolean /* a failing item does not stop the rest */; then?: string /* a review batch ending with a vote: what it does after the comments */; fallback?: string /* this kind failed twice: a command for the user's own shell and why the thread cannot run it (actionfallback.ts) */ }
 
 // ---- standing approval: ONLY a status change carries it (never text) ------------------------------------------------------------------------
 // The kinds and statuses that can be covered: a thread status to fixed / closed / active, a GitHub review thread resolved. Never a reply, a comment, a
@@ -867,7 +869,38 @@ export async function viewOf(h: Host, r: ActionRequest, now: number): Promise<Ac
   if (!plan) return null
   // an inline comment's line was read against the PR's diff before this request existed (addActionRequest): the card and the question say so
   const anchors = (plan.steps ?? [plan]).filter(s => s.anchor).length
-  return { ...(r.ado?.length ? { notes: r.ado } : {}), id: r.id, thread: r.thread, kind: r.kind, why: r.why, headline: plan.headline, text: anchors ? `${plan.text}\n(${ANCHOR_NOTE})` : plan.text, target: plan.url, hash: r.hash, ts: r.ts, exp: r.exp, state: await stateOf(h, r, now), ...(plan.steps ? { writes: plan.steps.length } : {}), ...(standingEligible(r.kind, r.params) ? { standing: true } : {}), ...(anchors ? { anchors } : {}), ...(plan.items ? { items: plan.items } : {}), ...(plan.then ? { then: plan.then } : {}), ...(plan.cont ? { cont: true } : {}), ...(await fallbackOf(h, r).then(f => (f ? { fallback: f } : {}), () => ({}))) }
+  const dv = await displayOf(h, r, plan.text, plan.url)
+  return { ...dv, ...(r.ado?.length ? { notes: r.ado } : {}), id: r.id, thread: r.thread, kind: r.kind, why: r.why, headline: plan.headline, text: anchors ? `${plan.text}\n(${ANCHOR_NOTE})` : plan.text, target: plan.url, hash: r.hash, ts: r.ts, exp: r.exp, state: await stateOf(h, r, now), ...(plan.steps ? { writes: plan.steps.length } : {}), ...(standingEligible(r.kind, r.params) ? { standing: true } : {}), ...(anchors ? { anchors } : {}), ...(plan.items ? { items: plan.items } : {}), ...(plan.then ? { then: plan.then } : {}), ...(plan.cont ? { cont: true } : {}), ...(await fallbackOf(h, r).then(f => (f ? { fallback: f } : {}), () => ({}))) }
+}
+// 1.0.52 (approvalview.ts): the compact header and the text as shown. Only the DISPLAY: `text` (the plan's) is what is signed, hashed and sent. The full exact text is written to
+// <lean>/approvals/<id>.txt when the request is made; its path is in the question. config actions.approvalFullText true shows the whole text of an update too.
+export const approvalFile = (home: string, id: string): string => `${leanDir(home)}/approvals/${id}.txt`
+const approvalBody = (text: string, target: string, id: string): string => `${text}\n---\nTarget: ${target}\n(request ${id}; this is the exact text the desk sends if you approve)\n`
+async function displayOf(h: Host, r: ActionRequest, text: string, target: string): Promise<Pick<ActionView, 'lead' | 'shown' | 'partial' | 'file'>> {
+  const file = approvalFile(await homeDir(h), r.id)
+  // the file counts only when it holds exactly this request's text (a failed write, a removed or altered file: the whole text is shown and no path is named)
+  const there = (await h.fs.read(file).catch(() => null)) === approvalBody(text, target, r.id)
+  let lead: string[] = []
+  let shown: string | undefined
+  let partial = false
+  if (r.kind === 'ado-pr-update') {
+    const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
+    const fullOn = cfg?.actions?.approvalFullText === true || cfg?.['actions.approvalFullText'] === true
+    const p = r.params as { title?: string; description?: string; draft?: boolean; status?: string; target?: string; targetFrom?: string }
+    const u = updateView(p, r.cur ?? null, text, fullOn || !there)
+    lead = u.lead
+    shown = u.shown
+    partial = u.partial
+  } else lead = sizeOnly(text)
+  return { ...(lead.length ? { lead } : {}), ...(shown !== undefined ? { shown } : {}), ...(partial ? { partial } : {}), ...(there && (partial || text.length > LONG_TEXT) ? { file } : {}) }
+}
+// the full exact text of a request, for the user to open; files of requests no longer kept are removed
+async function writeApprovalFile(h: Host, r: ActionRequest, text: string, target: string, all: ActionRequest[]): Promise<void> {
+  const home = await homeDir(h)
+  const dir = dirOf(approvalFile(home, 'x'))
+  await atomicWrite(h, approvalFile(home, r.id), approvalBody(text, target, r.id)).catch(() => undefined)
+  const keep = new Set(all.map(x => `${x.id}.txt`))
+  for (const f of await h.fs.list(dir).catch(() => [])) if (/^a[\d-]+\.txt$/.test(f.name) && !keep.has(f.name)) await h.process.run(['rm', '-f', `${dir}/${f.name}`], { timeoutMs: 10_000 }).catch(() => undefined)
 }
 // A kind that failed twice for a thread (1.0.33, actionfallback.ts): the requests of that thread and kind that closed as failed in the last 24 h, plus the failed send attempts of an
 // approved request that is still open (its history says action-failed). The desk's own requests (gh-issue-create, thread t0) have no history folder: only their closed rows count.
@@ -908,16 +941,19 @@ export async function listActions(h: Host, all = false): Promise<ActionView[]> {
 // ---- what the user is asked, word for word -----------------------------------------------------------------------------------------------
 export const OPTION_LABELS = ['Approve', 'Deny', 'Edit first'] as const
 export const checkCode = (hash: string): string => hash.slice(0, 12)
-export function questionOf(v: Pick<ActionView, 'id' | 'thread' | 'headline' | 'text' | 'target' | 'hash'> & { notes?: string[]; writes?: number; standing?: boolean; kind?: string; anchors?: number; items?: ReviewItem[]; cont?: boolean; then?: string }):{ question: string; options: { label: string; description: string }[] } {
+export function questionOf(v: Pick<ActionView, 'id' | 'thread' | 'headline' | 'text' | 'target' | 'hash'> & { notes?: string[]; writes?: number; standing?: boolean; kind?: string; anchors?: number; items?: ReviewItem[]; cont?: boolean; then?: string; lead?: string[]; shown?: string; partial?: boolean; file?: string }):{ question: string; options: { label: string; description: string }[] } {
   // a review batch: numbered, grouped by file, each text cut at QUESTION_TEXT_MAX here (the card shows all of it)
-  const shown = v.items ? `${reviewListing(v.items, QUESTION_TEXT_MAX)}${v.items.some(i => i.text.replace(/\s+/g, ' ').trim().length > QUESTION_TEXT_MAX) ? `\n(texts are cut at ${QUESTION_TEXT_MAX} characters here: the full text of each is on the card in the pane)` : ''}${v.then ? `\nthen: ${v.then}` : ''}${v.anchors ? `\n(${ANCHOR_NOTE})` : ''}` : v.text
+  const shown = v.items ? `${reviewListing(v.items, QUESTION_TEXT_MAX)}${v.items.some(i => i.text.replace(/\s+/g, ' ').trim().length > QUESTION_TEXT_MAX) ? `\n(texts are cut at ${QUESTION_TEXT_MAX} characters here: the full text of each is on the card in the pane)` : ''}${v.then ? `\nthen: ${v.then}` : ''}${v.anchors ? `\n(${ANCHOR_NOTE})` : ''}` : (v.shown ?? v.text)
   const standing = v.standing ? [{ label: standingLabelOf(v.kind ?? ''), description: `the desk sends exactly this text, once; and ${v.thread}'s later writes of this kind on this ${(v.kind ?? '').startsWith('ado-workitem') ? 'work item' : 'PR'} (statuses only fixed, closed, active) are sent without asking, for 24 h, at most 40, or until it closes (Revoke in the pane)` }] : []
+  // 1.0.52: a compact header first (what changes, the size), then the text; when only the changed parts are shown the full exact text is in a file, named here
+  const lead = v.lead?.length ? `\n${v.lead.join('\n')}` : ''
+  const full = v.file ? `\nFull exact text${v.partial ? ' (what is sent; only the changed parts are shown below)' : ''}: ${v.file}` : ''
   return {
-    question: `${v.thread === DESK_THREAD ? 'the desk' : v.thread} wants to ${v.headline} [request ${v.id}, check ${checkCode(v.hash)}]. The exact text that will be sent:\n---\n${shown}\n---\nTarget: ${v.target}${v.notes?.length ? `\nAzure DevOps text check: ${v.notes.join('; ')}` : ''}\nSend exactly this?`,
+    question: `${v.thread === DESK_THREAD ? 'the desk' : v.thread} wants to ${v.headline} [request ${v.id}, check ${checkCode(v.hash)}].${lead}${full}\n${v.partial ? 'Changed parts of the text that will be sent' : 'The exact text that will be sent'}:\n---\n${shown}\n---\nTarget: ${v.target}${v.notes?.length ? `\nAzure DevOps text check: ${v.notes.join('; ')}` : ''}\nSend exactly this?`,
     options: [
-      { label: 'Approve', description: v.writes && v.writes > 1 ? `the desk sends exactly these ${v.writes} writes, in this order, once; ${v.cont ? 'a failing one is reported and the rest still run' : 'it stops at the first failure'}` : 'the desk sends exactly this text, once' },
-      v.thread === DESK_THREAD ? { label: 'Deny', description: 'nothing is posted; the export stays where it was written' } : { label: 'Deny', description: `${v.thread} is told it was denied and goes on without it` },
-      v.thread === DESK_THREAD ? { label: 'Edit first', description: 'nothing is posted; say what to change, then export again' } : { label: 'Edit first', description: `nothing is sent; tell ${v.thread} what to change, it sends a NEW request` },
+      { label: 'Approve', description: v.writes && v.writes > 1 ? `send these ${v.writes} writes in order, once; ${v.cont ? 'a failing one is reported, the rest still run' : 'stops at the first failure'}` : 'send exactly this, once' },
+      v.thread === DESK_THREAD ? { label: 'Deny', description: 'nothing is posted; the export stays where it was written' } : { label: 'Deny', description: `nothing is sent; ${v.thread} is told and goes on` },
+      v.thread === DESK_THREAD ? { label: 'Edit first', description: 'nothing is posted; say what to change, then export again' } : { label: 'Edit first', description: `nothing is sent; say what ${v.thread} should change` },
       ...standing,
     ],
   }
@@ -1017,8 +1053,10 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
     const sig = await macOf(h, sigText(base), true)
     if (!sig) return { ok: false, text: 'no key to sign the request with' }
     const notes = [...(who?.notes ?? []), ...(adoChk?.findings.length ? findingLines(adoChk.findings) : [])]
-    const rec: ActionRequest = { ...base, params: c.params, why, sig, ...(notes.length ? { ado: notes } : {}) }
+    const cur = c.kind === 'ado-pr-update' ? await readCurrent(url => readerOf(h).az('GET', url), c.params, ts).catch(() => null) : null
+    const rec: ActionRequest = { ...base, params: c.params, why, sig, ...(notes.length ? { ado: notes } : {}), ...(cur ? { cur } : {}) }
     await save(h, [...all, rec])
+    await writeApprovalFile(h, rec, c.plan.text, c.plan.url, [...all, rec])
     if (same.lift) await markLifted(h, same.lift) // the typed words allowed this one duplicate
     await logHistory(h, thread, { kind: 'action-request', id: rec.id, action: rec.kind, hash: checkCode(hash), target: c.plan.url, why: why || undefined })
     const v = (await viewOf(h, rec, ts))!

@@ -36,7 +36,7 @@ function setup(verify: 'same' | 'other' = 'same', remote: 'azure' | 'github' = '
     if (argv[0] === 'gh') return { exitCode: 0, stdout: JSON.stringify({ data: { node: { pullRequest: { number: verify === 'same' ? 42 : 43, repository: { nameWithOwner: 'acme/shop-api' } } } } }) }
     return { exitCode: 127, stdout: '', stderr: 'unknown' }
   }
-  const writers = () => h.calls.filter(c => ['curl'].includes(c.argv[0]!) || (c.argv[0] === 'gh' && c.argv.includes('--method')))
+  const writers = () => h.calls.filter(c => (c.argv[0] === 'curl' && c.argv[c.argv.indexOf('-X') + 1] !== 'GET') || (c.argv[0] === 'gh' && c.argv.includes('--method')))
   const say = (text: string, origin: unknown = { kind: 'composer' }) => recordHumanPrompt(h.host, { text, wait: false, origin })
   return { h, host: h.host, writers, say }
 }
