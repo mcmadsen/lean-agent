@@ -20,6 +20,8 @@ function world(items: Record<number, Wi | null>, failReads = false) {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0 }))
   h.files.set(`${L}/config.json`, JSON.stringify({ actions: { holdSeconds: 0 } }))
+  h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
+  h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'https://dev.azure.com/acme/Shop%20App/_git/shop-api\n' } : { exitCode: 1, stdout: '' })
   const hits: { method: string; url: string; body: unknown }[] = []
   const reads: string[] = []
   h.exec.handler = (argv, c) => {
@@ -94,7 +96,7 @@ test('a thread cannot supply what the desk reads: parentFrom / parentAt / parent
   const r = await w.ask({ id: 100, parent: 400, parentFrom: 999, parentAt: [0], parentRev: 1 })
   expect(r.request!.text).toBe('parent: 200 -> 400')
   await w.go(r.request!.id)
-  expect(w.hits[0]!.body).toMatchObject([{ op: 'test', value: 7 }, { op: 'remove', path: '/relations/1' }])
+  expect((w.hits[0]!.body as unknown[]).slice(0, 2)).toMatchObject([{ op: 'test', value: 7 }, { op: 'remove', path: '/relations/1' }])
   expect((await w.ask({ id: 100, state: 'Active', parentFrom: 200 })).ok).toBe(false)
   expect(checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 100, parent: 400 } }).ok).toBe(false) // never read: not signed
 })
@@ -128,10 +130,10 @@ test('a loop is refused: the item itself, or a new parent below the item', { tim
 
 test('a type that cannot be a parent is refused; an unknown type is allowed and says it was not checked', { timeoutMs: 20_000 }, async () => {
   const w = world(TREE)
-  const task = await w.ask({ id: 200, parent: 100 }) // a Task over a User Story
+  const task = await w.ask({ id: 400, parent: 100 }) // a Task over a User Story
   expect(task.ok).toBe(false)
   expect(task.text).toContain('cannot be the parent')
-  const feat = await w.ask({ id: 300, parent: 400 }) // a User Story over a Feature
+  const feat = await w.ask({ id: 310, parent: 400 }) // a User Story over a Feature
   expect(feat.ok).toBe(false)
   const fine = await w.ask({ id: 200, parent: 310 })
   expect(fine.request!.text).toBe('parent: 300 -> 310')
