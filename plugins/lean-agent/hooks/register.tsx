@@ -3,6 +3,7 @@ import type { Register } from 'claude-code'
 import { recordRunning, recordSid, resolveRole, roleReport } from './role'
 import type { Role } from './role'
 import { deskClaudeMd, leanThread, listAgentsCached, unusedField } from './threads'
+import { bootTick } from './bootresume'
 import { limitFromUsage, limitTick, readLimit, sameReset, writeLimit } from './limits'
 import { ensureGitHooks, ensureGitHooksSoon } from './githooks'
 import { atomicWrite, deskDir, homeDir } from './state'
@@ -796,6 +797,11 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           resume: id => leanThread(host2, $.plugin.root, { action: 'limit-resume', tN: id }),
         })
         for (const line of did) $.ui.log(`lean-agent: ${line}`, { to: 'debug' })
+        // threads a machine restart killed (failed, no process, last sign of life before the boot) are resumed by script: one desk line (bootresume.ts, config threads.bootResume)
+        for (const n of await bootTick(host2, { agents: async () => (await listAgentsCached(host2)) as any, resume: id => leanThread(host2, $.plugin.root, { action: 'boot-resume', tN: id }) })) {
+          $.ui.notify(n.text, { key: `lean-bootresume-${n.id}` })
+          pending.push(`[lean-agent] ${n.text}`)
+        }
       })
       // the desk's own context: idle and over config desk.contextLimit (default 200000, at most 90% of the model window; the handover is written from 80%) it compacts itself (fixed instructions); a veto or a
       // failure is recorded with its reason and tried again when the turn ends; when it is not possible the mod writes desk/handover.md

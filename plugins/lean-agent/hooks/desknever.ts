@@ -18,6 +18,7 @@ import { continueTick } from './continuepending'
 import { holdsTick } from './sendhold'
 import { chase } from './chaser'
 import { limitTick } from './limits'
+import { bootTick } from './bootresume'
 import { deskTick } from './deskcompact'
 import { guardTick } from './doctor'
 import { runSchedule } from './extras'
@@ -106,7 +107,7 @@ export const ROWS = [
   { kind: 'timer', ms: 10_000, name: 'continue pending', cls: 'instant', what: 'a turn that ended with "next:" is continued by script', run: (host) => continueTick(host, { agents: ag(host), send: noop }) },
   { kind: 'timer', ms: 5_000, name: 'held replies', cls: 'instant', what: 'a covered reply held for its window is sent; each tick also hands the desk\'s outcome teller to deskactions (setOutcomeTeller: one assignment, no work: the thread is told the outcome of a released hold by its path row below)', run: (host) => holdsTick(host, { run: async () => null, tell: async () => undefined }) },
   { kind: 'timer', ms: 60_000, name: 'goal chaser', cls: 'instant', what: 'a goal untouched for an hour gets one status message', run: (host) => chase(host, noop) },
-  { kind: 'timer', ms: 60_000, name: 'usage-limit resume', cls: 'light', what: 'a thread blocked by the usage limit is resumed after the reset', run: (host) => limitTick(host, { agents: ag(host), logs: async () => null, resume: noop }) },
+  { kind: 'timer', ms: 60_000, name: 'usage-limit resume', cls: 'light', what: 'a thread blocked by the usage limit is resumed after the reset; a thread a machine restart killed is resumed (bootresume.ts)', run: async (host) => { await limitTick(host, { agents: ag(host), logs: async () => null, resume: noop }); await bootTick(host, { agents: ag(host), resume: noop }) } },
   { kind: 'timer', ms: 30_000, name: 'desk compaction', cls: 'instant', what: 'the desk compacts itself over its context limit', run: (host) => deskTick(host, deskDeps) },
   { kind: 'timer', ms: 30_000, name: 'parent-guide guard', cls: 'instant', what: 'a stale parent guide that reappears (stat only)', run: (host) => guardTick(host) },
   { kind: 'timer', ms: 30_000, name: 'scheduled sends', cls: 'instant', what: 'due lines of scheduled.jsonl go to their thread', run: (host) => runSchedule(host, noop) },
