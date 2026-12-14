@@ -27,7 +27,7 @@ test('diffSections: changed (with a line count), added, removed and unchanged se
 })
 
 test('workItemsOf finds AB#id and #id, not !id', () => {
-  expect(workItemsOf('see AB#9983, #12 and !77, AB#9983 again, &#38;')).toEqual(['AB#9983', '#12'])
+  expect(workItemsOf('see AB#4471, #12 and !77, AB#4471 again, &#38;')).toEqual(['AB#4471', '#12'])
 })
 
 test('changesOf: title, description sections, work items added, draft flip, target and status against the current PR', () => {

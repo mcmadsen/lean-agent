@@ -2,7 +2,8 @@
 
 ## 1.0.53
 
-- Thread guide ceiling raised from 3520 to 3700 tokens (`scripts/first-request.mjs`): three rules joined the normal thread's guide (branch names, a blocked command goes through the desk, `lean_report` help for action fields). The lite guide is unchanged.
+### Added
+
 - **Ask for a reviewer model and effort.** "Review PR 12 on fable at xhigh", `/lean review ... model=opus effort=high`, "at max effort", "opus high": a small script (`reviewask.ts`, not a model) reads the words and the review runs on exactly that model and effort, fable included. No new tool field (the tool budgets are untouched): the ask rides in the existing `model` input of `lean_review prepare` as `fable`, `fable:xhigh`, `opus@high` or `xhigh`, and a review thread started with the words keeps them in its marker (the mod's store).
 - **Rules.** The ask beats `review.model` / `review.effort` for that one review. Fable counts as "sonnet or better" for the push gate (opus too; haiku does not), and `xhigh` / `max` count as high (`review.effort` accepts them too; a push-bound review is never lowered below them). A review above the default (sonnet at high) says which model and effort run and that it costs more, in the `reviewer:` line, the plan question and the reply that starts a review thread. The runner ceiling (`readers.model` / `readers.effort`) still applies: an asked review above it is refused with the reason and the `lean_config set` that lifts it, never lowered. Opus and fable still need your Approve in the pane: an asked review waits for it and is no longer run on sonnet in its place (a config `review.model` keeps its sonnet-meanwhile rule).
 - **Effort is only claimed when applied.** The reviewer's effort comes from the Agent call's own `effort` field: prepare prints `pass effort: "xhigh"`, and if the call cannot carry it the thread reports blocked instead of reviewing at an effort it cannot state.
@@ -33,6 +34,10 @@
 
 - Branch names follow the project's branch rule, built in: `<type>/<work item id>-<slug>` (feature / bugfix / hotfix). New config `branches.check` (off default / warn / ask), `branches.pattern`, `branches.types`, `branches.requireId`. A script checker (`hooks/branchname.ts`) gives the reasons (thread-id shaped name, no type, no id) and a suggested name when the work item is known. A "ready to push" report warns at the top; the desk's push warns, or with `ask` is held until the user's one question (rename first / push as is / stop; "push as is" = approve-push naming the branch). A branch with an open PR only warns. The thread guide, the desk guide and the `branch` skill say: work item first (ado-workitem-create, asked), then the branch.
 - The thread guide gained one branch-name line, so the first-request guide ceiling went from 3500 to 3520 tokens (scripts/first-request.mjs).
+
+### Changed
+
+- Thread guide ceiling raised from 3520 to 3700 tokens (`scripts/first-request.mjs`): three rules joined the normal thread's guide (branch names, a blocked command goes through the desk, `lean_report` help for action fields). The lite guide is unchanged.
 
 ## 1.0.52
 

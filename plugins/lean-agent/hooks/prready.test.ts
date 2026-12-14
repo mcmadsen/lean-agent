@@ -113,9 +113,9 @@ test('1.0.52 ready report: a branch that breaks the rule is warned about (sugges
     return h
   }
   const r = { state: 'ready', text: 'ready to push' }
-  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't411-upgrade-lib', 20345).host, 't1', r)).toContain('git branch -m t411-upgrade-lib bugfix/20345-upgrade-lib')
-  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't411-upgrade-lib').host, 't1', r)).toContain('ado-workitem-create')
-  expect(await readyBranchNote(mk({}, 't411-upgrade-lib').host, 't1', r)).toBeNull()
+  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't17-upgrade-lib', 20345).host, 't1', r)).toContain('git branch -m t17-upgrade-lib bugfix/20345-upgrade-lib')
+  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't17-upgrade-lib').host, 't1', r)).toContain('ado-workitem-create')
+  expect(await readyBranchNote(mk({}, 't17-upgrade-lib').host, 't1', r)).toBeNull()
   expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 'bugfix/20345-upgrade-lib').host, 't1', r)).toBeNull()
-  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't411-x').host, 't1', { state: 'working', text: 'still going' })).toBeNull()
+  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't17-x').host, 't1', { state: 'working', text: 'still going' })).toBeNull()
 })
