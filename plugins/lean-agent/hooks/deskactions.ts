@@ -43,6 +43,7 @@ import { checkActionText, findingLines } from './adotext'
 import { TARGET_KEYS, readTarget, targetOk } from './adotarget'
 import { LONG_TEXT, readCurrent, sizeOnly, updateView } from './approvalview'
 import type { Cur } from './approvalview'
+import { PARENT_KEYS, REL as PARENT_REL, parentPart, readParent } from './adoparent'
 import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
 import { budgetOf, limitText, recordCreated } from './wilimits'
 import { GIT_BRANCH_KEYS, GIT_BRANCH_TEXT, GIT_LOCAL_KINDS, GIT_NO_THREAD_STEP, checkGitBranchAt, gitBranchAtState, runGitBranchAt } from './gitlocal'
@@ -94,7 +95,7 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'ado-pr-thread-status': `org, project, repo, pr, thread, status (${STATUS_NAMES})`,
   'ado-pr-comment': `org, project, repo, pr, body, optional file + line (+ endLine or lineEnd, offset, offsetEnd, side right|left, iteration, changeTrackingId): an inline comment on that line of the PR; optional status (${STATUS_NAMES}), commentType text|codeChange, parentCommentId, severity (blocker|major|minor|nit|question: the text starts with that word)`,
   'ado-workitem-comment': 'org, project, id, body',
-  'ado-workitem-update': `org, project, id, fields {${NAMED_FIELDS.map(f => f.name).join(', ')}; or an allow-listed reference name like Microsoft.VSTS.Scheduling.StoryPoints} in ONE write (assignedTo "me" = the signed-in identity; description and acceptanceCriteria are plain text, converted to HTML; iteration and area start with the project name)`,
+  'ado-workitem-update': `org, project, id, parent? (a work item id: the new parent; replaces the old link; asked every time, never covered by a grant; alone in its request, not in a batch), fields {${NAMED_FIELDS.map(f => f.name).join(', ')}; or an allow-listed reference name like Microsoft.VSTS.Scheduling.StoryPoints} in ONE write (assignedTo "me" = the signed-in identity; description and acceptanceCriteria are plain text, converted to HTML; iteration and area start with the project name)`,
   'ado-workitem-create': `org, project, type (${WI_TYPES.join(' | ')}), title, then description?, acceptanceCriteria? (its own field, never inside description), area?, iteration?, assignedTo?, state?, tags?, priority?, severity?, fields? {allow-listed reference names}, parent? (id), links? [{pr}] with repo`,
   'ado-pr-workitem-link': 'org, project, repo, pr, workitem (id)',
   'gh-pr-comment': 'repo (owner/name), pr, body',
@@ -118,7 +119,7 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
   'ado-pr-thread-status': ['org', 'project', 'repo', 'pr', 'thread', 'status'],
   'ado-pr-comment': ['org', 'project', 'repo', 'pr', 'body', 'file', 'line', 'endLine', 'lineEnd', 'offset', 'offsetEnd', 'side', 'status', 'commentType', 'parentCommentId', 'iteration', 'changeTrackingId'],
   'ado-workitem-comment': ['org', 'project', 'id', 'body'],
-  'ado-workitem-update': ['org', 'project', 'id', 'fields', ...NAMED_FIELDS.map(f => f.name)], // (the named fields may also be given flat; they are kept in `fields`)
+  'ado-workitem-update': ['org', 'project', 'id', 'fields', ...NAMED_FIELDS.map(f => f.name), ...PARENT_KEYS], // (the named fields may also be given flat; they are kept in `fields`)
   'ado-workitem-create': ['org', 'project', 'type', ...NAMED_FIELDS.map(f => f.name), 'fields', 'parent', 'links', 'repo'],
   'ado-pr-workitem-link': ['org', 'project', 'repo', 'pr', 'workitem'],
   'gh-pr-comment': ['repo', 'pr', 'body'],
@@ -139,6 +140,7 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
 }
 export const isKind = (k: unknown): k is ActionKind => typeof k === 'string' && Object.prototype.hasOwnProperty.call(ACTION_KINDS, k)
 export const THREAD_KINDS = (): string[] => Object.keys(ACTION_KINDS).filter(k => !DESK_ONLY_KINDS.includes(k)) // what a thread may ask for
+const HELP_KIND = /^(?:help|\?|kinds|fields)$/i
 export const kindsText = (): string => Object.entries(ACTION_KINDS).filter(([k]) => !DESK_ONLY_KINDS.includes(k)).map(([k, p]) => `${k} {${p}}`).join('; ')
 // the fields of a work item write: wifields.ts (the table, the checks, the HTML conversion); the named ones given flat and the `fields` map together
 type FieldsOut = ReturnType<typeof checkFields>
@@ -297,6 +299,7 @@ const severed = (k: string, p: Params, on: boolean): Params | string => {
 export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
   const x = a && typeof a === 'object' && !Array.isArray(a) ? (a as Record<string, unknown>) : null
   const kind = typeof x?.kind === 'string' ? x.kind.trim() : ''
+  if (x && HELP_KIND.test(kind)) return refuse(`action kind "help": the kinds a thread may ask for, with their params (read from the action table; nothing was asked): ${kindsText()}`) // 1.0.52: one step for a thread to learn a kind's fields
   if (!x || !isKind(kind)) return refuse(`action kind ${kind ? `"${kind.slice(0, 40)}" ` : ''}is not one the desk can send for a thread. The kinds: ${kindsText()}. Anything else (a push, a merge, a delete, a settings change, any command) is not asked for this way`)
   const k = kind
   if (k === 'batch') return checkBatch(x, opts)
@@ -455,7 +458,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     if (parent === null) return bad('parent must be a work item number')
     if (parent !== undefined) {
       params.parent = parent
-      ops.push({ op: 'add', path: '/relations/-', value: { rel: 'System.LinkTypes.Hierarchy-Reverse', url: `https://dev.azure.com/${enc(az.org)}/_apis/wit/workItems/${parent}` } })
+      ops.push({ op: 'add', path: '/relations/-', value: { rel: PARENT_REL, url: `https://dev.azure.com/${enc(az.org)}/_apis/wit/workItems/${parent}` } })
       lines.push(`parent: work item ${parent}`)
     }
     const prs: number[] = []
@@ -493,9 +496,15 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     // 1.0.38: state, assignedTo, tags, title, description, acceptanceCriteria, iteration, area, priority, severity and the allow-listed reference names: ONE patch, in the table's order
     const f = gatherFields(p, az.project)
     if ('error' in f) return refuse(`action ${k}: ${f.error}`)
-    if (!f.ops.length) return bad(`fields must name at least one field: ${fieldList()}`)
-    params.fields = f.params
-    return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${az.base}/_apis/wit/workitems/${id}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(f.ops), headline: `update work item ${id} (${az.org}/${az.project})`, text: f.lines.join('\n'), one: { file: `WI ${id}`, where: 'update', text: lineOf(f.lines) } } }
+    // 1.0.52 (adoparent.ts): a new parent, read by the desk when the request was made: test rev, remove the old link(s), add the new one, then the fields
+    const par = parentPart(p, az.org)
+    if (par && 'error' in par) return bad(par.error)
+    if (!f.ops.length && !par) return bad(`fields must name at least one field: ${fieldList()} (or parent: a work item id)`)
+    if (f.ops.length) params.fields = f.params
+    if (par) Object.assign(params, par.params)
+    const ops = [...(par?.ops ?? []), ...f.ops]
+    const lines = [...(par ? [par.line] : []), ...f.lines]
+    return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${az.base}/_apis/wit/workitems/${id}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `update work item ${id} (${az.org}/${az.project})`, text: lines.join('\n'), one: { file: `WI ${id}`, where: 'update', text: lineOf(lines) } } }
   }
   const repo = name('repo')
   const pr = num('pr')
@@ -590,6 +599,7 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
     const kind = it && typeof it === 'object' ? (it as { kind?: unknown }).kind : undefined
     if (kind === 'batch') return refuse(`batch item ${i + 1}: a batch cannot hold a batch`)
     if (typeof kind === 'string' && kind.trim() === 'ado-pr-update' && (it as { params?: Params }).params && ((it as { params: Params }).params.target !== undefined || (it as { params: Params }).params.targetFrom !== undefined)) return refuse(`batch item ${i + 1}: changing the target branch is its own request (the desk reads the PR first), never part of a batch`)
+    if (typeof kind === 'string' && kind.trim() === 'ado-workitem-update' && (it as { params?: Params }).params && PARENT_KEYS.some(k => (it as { params: Params }).params[k] !== undefined)) return refuse(`batch item ${i + 1}: changing the parent is its own request (the desk reads the work item first), never part of a batch`)
     if (typeof kind === 'string' && (DESK_ONLY_KINDS.includes(kind.trim()) || RUN_KINDS.includes(kind.trim()) || GIT_LOCAL_KINDS.includes(kind.trim()))) return refuse(`batch item ${i + 1}: ${kind.trim()} is its own request, never part of a batch`)
     const c = checkAction(it, opts)
     if (!c.ok) return refuse(`batch item ${i + 1}: ${c.text}`)
@@ -669,7 +679,7 @@ const itemEligible = (kind: unknown, p: Params): boolean => {
   if (kind === 'gh-pr-comment' || kind === 'ado-pr-workitem-link' || kind === 'gh-pr-thread-resolve') return true
   if (kind === 'ado-workitem-update') {
     const f = p.fields && typeof p.fields === 'object' ? (p.fields as Record<string, unknown>) : null
-    return !!f && Object.keys(f).length === 1 && typeof f.state === 'string' && HUMAN_WI_STATES.some(s => s.toLowerCase() === (f.state as string).toLowerCase())
+    return p.parent === undefined && !!f && Object.keys(f).length === 1 && typeof f.state === 'string' && HUMAN_WI_STATES.some(s => s.toLowerCase() === (f.state as string).toLowerCase())
   }
   return false
 }
@@ -1016,7 +1026,11 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const tgt = kind0 === 'ado-pr-update' && params1 && typeof params1 === 'object' && !Array.isArray(params1) && (params1 as Params).target !== undefined ? await readTarget(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-pr-update: could not read the PR for its target branch (an error while reading Azure DevOps): nothing was shown to the user; try again' })) : null
   if (tgt && 'error' in tgt) return { ok: false, text: tgt.error }
   if (tgt && 'noop' in tgt) return { ok: false, text: tgt.noop }
-  let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
+  // 1.0.52 (adoparent.ts): a new parent: the work item and the new parent are read now (exists? loop? type?); a refusal or a no-op comes before anything is shown to the user
+  const par = kind0 === 'ado-workitem-update' && params1 && typeof params1 === 'object' && !Array.isArray(params1) && (params1 as Params).parent !== undefined ? await readParent(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-workitem-update: could not read the work item for its parent (an error while reading Azure DevOps): nothing was shown to the user; try again' })) : null
+  if (par && 'error' in par) return { ok: false, text: par.error }
+  if (par && 'noop' in par) return { ok: false, text: par.noop }
+  let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
   if (!c.ok) return { ok: false, text: c.text }
   // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now (a worktree of THIS thread, a new branch, a commit that exists); the request is rewritten to the FULL sha,
   // so what the user sees and approves is exactly the commit the desk will use

@@ -14,6 +14,7 @@ const GH_FIELD = /(?:^|\s)(?:-f|-F|--field|--raw-field|--input)(?=[\s='"]|$)/
 // `gh api graphql` that only READS: the one gh api in the text, a query text that starts with `query` or `{`, no mutation / subscription, no other method, no --input
 const GQL_QUERY = /(?:^|\s)(?:-f|-F|--field|--raw-field)[\s=]*['"]?query=\s*['"]?\s*(?:query\b|\{)/
 export const AZ_GROUPS = new Set(['repos', 'boards', 'devops', 'pipelines', 'artifacts'])
+const AZ_WRITE_WORD = /^(?:add|remove|create|update|delete|set-vote|abandon|complete|queue|run|import|invoke|set|reactivate|restore|cancel|approve|reject|push|upload|publish|tag|unlink|link|lock|unlock|enable|disable|migrate|share|reorder|move|install|uninstall|rename|merge|reset|revoke|grant|assign|close|clear|discard)$/ // (the brief lint only)
 const AZ_READ = /^(?:list|show|query|get|download|diff|search|(?:list|show|get)-[\w-]+)$/
 export const GH_GROUPS = new Set(['pr', 'issue', 'release', 'repo', 'workflow', 'run', 'secret', 'variable', 'label', 'gist', 'ruleset', 'project', 'org', 'cache', 'codespace', 'ssh-key', 'gpg-key', 'extension', 'attestation'])
 const GH_READ = /^(?:(?:[a-z]+-)*(?:list|view|show|get)|diff|checks|status|watch|download|clone|checkout|ls)$/
@@ -47,11 +48,15 @@ const flagValue = (w: string[], names: string[]): string | undefined => {
 const readMethod = (m: string | undefined): boolean => m === undefined || /^(get|head)$/i.test(m)
 
 // The label of an az write (`az repos`, never an argument) or null. `w` = the words after `az`.
-export function azWrite(w: string[]): string | null {
+// `prose` (1.0.52, the brief lint only): the text is a brief written for a person, not a command: the command is az + a group right away, its path ends at the first read verb
+// (`az repos pr list to see the PRs, then update the README` is a read) and the first read or write verb of the path decides; no verb and no flag is a sentence, not a command. Never used by a guard.
+export function azWrite(w: string[], prose = false): string | null {
   const k = w.indexOf('rest')
   // `az [flags] rest`: only flags (and their values) before it. A GET without a body is the one read
   if (k >= 0 && w.slice(0, k).every((x, i) => x.startsWith('-') || (i > 0 && w[i - 1]!.startsWith('-')))) return !readMethod(flagValue(w, ['--method', '-m'])) || w.some(x => /^(--body|-b)(=|$)/.test(x)) ? 'az rest' : null
-  const g = w.findIndex(x => AZ_GROUPS.has(x))
+  let g0 = 0 // (prose: leading global flags and their values are skipped; the group is the first word after them)
+  if (prose) while (g0 < w.length && w[g0]!.startsWith('-')) g0 += w[g0]!.includes('=') || NO_VALUE.has(w[g0]!) ? 1 : 2
+  const g = prose ? (AZ_GROUPS.has(w[g0] ?? '') ? g0 : -1) : w.findIndex(x => AZ_GROUPS.has(x))
   if (g < 0) return null
   const label = `az ${w[g]}`
   // the command path is the words up to the first flag (`az repos pr work-item add --id 1`); when that is only the group's subgroup or verb (a flag sits in the
@@ -59,7 +64,14 @@ export function azWrite(w: string[]): string | null {
   const after = w.slice(g + 1)
   const lead = after.findIndex(x => x.startsWith('-'))
   const first = lead < 0 ? after : after.slice(0, lead)
-  const path = first.length === 1 && AZ_READ.test(first[0]!) ? first : first.length >= 2 ? first : pathOf(w, g + 1)
+  let path = first.length === 1 && AZ_READ.test(first[0]!) ? first : first.length >= 2 ? first : pathOf(w, g + 1)
+  if (prose) {
+    // the first word of the path that is a read verb or a write verb decides (`az repos pr create to open it` writes, `az repos pr list to see them, then update x` reads)
+    path = path.map(x => x.replace(/[.:!?]+$/, ''))
+    const hit = path.findIndex(x => AZ_READ.test(x) || AZ_WRITE_WORD.test(x))
+    if (hit >= 0) path = path.slice(0, hit + 1)
+    else if (lead < 0) return null // (no flag and no verb: a sentence, not a command)
+  }
   if (hasHelp(w) || !path.length) return null
   if (w[g] === 'devops' && path[0] === 'invoke') return !readMethod(flagValue(w, ['--http-method'])) || w.some(x => /^--in-file(=|$)/.test(x)) ? label : null
   if (w[g] === 'devops' && path[0] === 'configure') return path.length === 1 && w.some(x => x === '--list' || x === '-l') ? null : label
@@ -79,9 +91,9 @@ export function ghWrite(w: string[], t: string = `gh ${w.join(' ')}`): string | 
 }
 
 // the az / gh part of the text scan: the label of the first write found anywhere in a text (also inside quotes, a heredoc, a python argv list), or null
-export function textForgeWrite(command: string): string | null {
+export function textForgeWrite(command: string, prose = false): string | null {
   const t = command.replace(/\\\r?\n/g, ' ').replace(/['"]\s*,\s*['"]/g, ' ') // (a python / js argv list ['az','repos','pr'] reads as the words)
-  for (const w of callsOf(t, 'az')) { const r = azWrite(w); if (r) return r }
+  for (const w of callsOf(t, 'az')) { const r = azWrite(w, prose); if (r) return r }
   for (const w of callsOf(t, 'gh')) { const r = ghWrite(w, t); if (r) return r }
   return null
 }

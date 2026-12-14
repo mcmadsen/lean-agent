@@ -72,6 +72,9 @@ const clean = (c: string): string => c.replace(/\\\r?\n/g, ' ')
 
 // the label of the first forge write in a TEXT ("az repos", "gh pr", "curl"), or null (prose, brief, memory: az / gh anywhere in it)
 export const forgeTextWrite = (text: string): string | null => fetchWrite(clean(text)) ?? textForgeWrite(text)
+// 1.0.52: the BRIEF check (thread tool new / send): a brief is prose, so only a real write ask counts (forgecli.ts azWrite `prose`); a read-only brief that has the words change /
+// update after a read command is no write. The strict scan above stays the one of guards, memory and doctor.
+export const briefForgeWrite = (text: string): string | null => fetchWrite(clean(text)) ?? textForgeWrite(text, true)
 export const isForgeWrite = (text: string): boolean => forgeTextWrite(text) !== null
 
 // the label of the first forge write in a SHELL COMMAND, or null. az / gh at a program position are judged by the read allow-list; a command the scanner cannot

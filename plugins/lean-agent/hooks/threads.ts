@@ -75,7 +75,7 @@ import { holdWarning } from './windows'
 import { parseWeekly, windowShort } from './weeklycap'
 import { newWorkGate, priorityOf, threadPriority, throttleLine } from './throttle'
 import { budgetFile, budgetLevel, budgetOf, budgetText, limitReply, parseBudget, parseTokens, threadTotals } from './budgetthread'
-import { briefLintLine, isForgeWrite } from './forgewrite'
+import { briefForgeWrite, briefLintLine } from './forgewrite'
 import { secBriefHint } from './secbrief'
 import { prepareRules, ruleAction, ruleCount, storeRules } from './threadrules'
 import { afterRefs, applyRefs, isNone, newLine, parsePr, prepareRefs, refsShort, setRefAction } from './workitems'
@@ -1211,7 +1211,7 @@ export async function leanThread(h: Host, root: string, i: Input): Promise<Out> 
     // brief lint (script, no refusal): a `new` / `send` text that asks for a forge write by script (curl / az / gh) cannot be carried out by
     // a thread. One warning line goes to the desk in the reply, and the same line is appended to the brief the thread receives.
     let lint = ''
-    if ((i.action === 'new' || i.action === 'send') && typeof i.text === 'string' && isForgeWrite(i.text)) {
+    if ((i.action === 'new' || i.action === 'send') && typeof i.text === 'string' && briefForgeWrite(i.text) !== null) {
       lint = briefLintLine()
       i = { ...i, text: `${i.text}\n\n${lint}` }
     }

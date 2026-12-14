@@ -199,7 +199,7 @@ function coveredItem(it: Item, pr: OwnPr, items: number[], states: string[]): Wh
   if (it.kind === 'ado-workitem-update') {
     if (pr.host !== 'azure' || lc(pr.org) !== lc(p.org) || lc(pr.project) !== lc(p.project) || !items.includes(Number(p.id))) return no
     const f = p.fields && typeof p.fields === 'object' ? (p.fields as Record<string, unknown>) : null
-    if (!f || Object.keys(f).length !== 1 || typeof f.state !== 'string') return no
+    if (p.parent !== undefined || !f || Object.keys(f).length !== 1 || typeof f.state !== 'string') return no
     return states.some(s => lc(s) === lc(f.state)) ? { ok: true } : no
   }
   if (it.kind === 'ado-pr-workitem-link' || it.kind === 'ado-pr-workitem-unlink') return pr.host === 'azure' && ownsPr(pr, p) && items.includes(Number(p.workitem)) ? { ok: true } : no
