@@ -53,7 +53,7 @@ export async function memoryTool(h: Host, home: string, i: In, ctx?: Ctx): Promi
   if (action === 'retire') {
     const { ids, bad } = parseIds(str(i.id))
     if (ids.length <= 1 && !bad.length) { // the one-id call is the old one, word for word
-      const o = await retireItem(h, home, str(i.id), c)
+      const o = await retireItem(h, home, ids[0] ?? str(i.id), c)
       return { ok: o.ok, text: o.text }
     }
     const o = await retireMany(h, home, ids, c) // several ids in the same field: one call, one write

@@ -57,6 +57,8 @@ const ignoredIn = async (h: Host, dir: string): Promise<string[] | null> => {
 }
 // steps 3 to 5, on a worktree that already carries the marker name
 async function finish(h: Host, repo: string, trash: string, shown: string): Promise<RemoveOut> {
+  const st = await git(h, trash, CHECK_MS, 'status', '--porcelain', '--untracked-files=all') // again, right before anything is deleted (a race since the first check)
+  if (st.code !== 0 || st.out) return { path: shown, ok: false, state: 'kept', text: `${shown}: kept, it changed or cannot be checked since the first look (${st.out ? 'uncommitted work' : oneLine(st.err) || `exit ${st.code}`}); it is left as ${trash}` }
   const paths = await ignoredIn(h, trash)
   if (paths === null) return { path: shown, ok: false, state: 'unfinished', text: `${shown}: ${left(trash, 'git could not list its ignored folders')}` }
   for (let i = 0; i < paths.length; i += 40) {

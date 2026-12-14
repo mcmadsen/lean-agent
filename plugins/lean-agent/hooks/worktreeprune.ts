@@ -422,7 +422,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
     else if (x.state === 'unfinished') unfinished.push(x.text)
     else failed.push(x.text)
   }
-  for (const repo of [...new Set(safe.map(r => r.repo))]) for (const x of await resumeRemovals(h, repo)) if (x.state !== 'removed') unfinished.push(x.text)
+  if (!only) for (const repo of [...new Set(safe.map(r => r.repo))]) for (const x of await resumeRemovals(h, repo)) if (x.state !== 'removed') unfinished.push(x.text)
   // orphan folders (no repository knows them): only the SAFE-ORPHAN ones, one `rm -rf` of that exact folder each after its own checks (worktreespace.ts removeOrphan)
   const orphGone: string[] = []
   const orphFail: string[] = []

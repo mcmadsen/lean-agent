@@ -44,7 +44,7 @@ const dayNum = (key: string): number => { const [y = 0, m = 1, d = 1] = key.spli
 
 // ---- the signed state ---------------------------------------------------------------------------------------------------------------------------
 export type Offer = { id: string; code: string; at: number; exp: number; reason: 'daily' | 'scope-full' | 'thread-closed'; scan: Scan; groups: GroupKey[]; note?: string }
-export type State = { v: 1; lastDay?: string; lastAsk?: number; snoozeUntil?: number; offer?: Offer }
+export type State = { v: 1; lastDay?: string; lastAsk?: number; snoozeUntil?: number; offer?: Offer; run?: Offered } // run: a yes whose job could not start yet (another job holds the lock): started by the tick
 const message = (json: string): string => `cleanask.state\n${json}`
 export async function readState(h: Host): Promise<State> {
   const raw = (await h.store.get(KEY).catch(() => null)) as { s?: unknown; mac?: unknown } | null
@@ -78,7 +78,7 @@ export async function gate(h: Host, now?: number): Promise<Gate> {
   if (st.lastDay && dayNum(dayKey(t)) - dayNum(st.lastDay) < cfg.days) return { due: false, why: st.lastDay === dayKey(t) ? 'asked or checked today' : `asked ${st.lastDay} (every ${cfg.days} days)` }
   return { due: true, why: 'due' }
 }
-// a scan that found nothing (or one that failed twice) uses up the day: nothing is scanned again before tomorrow
+// a scan that found nothing uses up the day: nothing is scanned again before tomorrow
 export async function markChecked(h: Host): Promise<void> {
   await exclusive(async () => { const st = await readState(h); await writeState(h, { ...st, lastDay: dayKey(await h.clock.now()) }) })
 }
@@ -123,6 +123,7 @@ async function open(h: Host, scan: Scan, reason: Offer['reason'], note?: string)
   return exclusive(async () => {
     const now = await h.clock.now()
     const st = await readState(h)
+    if (reason !== 'daily' && (!(await askConfig(h, await homeDir(h))).on || (st.snoozeUntil ?? 0) > now)) return null // the off switch and "Not today" hold for these offers too
     if (st.offer && st.offer.exp > now) return st.offer // ONE question: the one that waits is shown again, not a second one
     const id = `c${hex6(`${now}:${groups.join()}:${totalOf(scan)}`).slice(0, 4)}`
     const code = (await macOf(h, `cleanask.code\n${id}`, true)).slice(0, 6)
@@ -151,7 +152,7 @@ const emptyScanAt = async (h: Host): Promise<Scan> => emptyScan(await h.clock.no
 export type Deps = {
   retire: (ids: string[]) => Promise<{ ok: boolean; text: string }>
   close: (id: string) => Promise<{ ok: boolean; text: string }>
-  job: (kind: 'cleanrun', args: { offered: Offered }) => Promise<{ text: string }>
+  job: (kind: 'cleanrun', args: { offered: Offered }) => Promise<{ text: string; started?: boolean }>
 }
 const labelOf = (v: unknown): string => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '').trim()
 export async function bindCleanAnswers(h: Host, asked: unknown, answers: unknown, deps: Deps): Promise<string[]> {
@@ -161,7 +162,7 @@ export async function bindCleanAnswers(h: Host, asked: unknown, answers: unknown
   const now = await h.clock.now()
   if (!o || o.exp <= now) return []
   const canon = questionsOf(o)
-  const same = (a: any, c: Q) => a && a.question === c.question && Array.isArray(a.options) && a.options.map((x: any) => x?.label).join('|') === c.options.map(x => x.label).join('|')
+  const same = (a: any, c: Q) => a && a.question === c.question && Array.isArray(a.options) && a.header === c.header && a.multiSelect === false && JSON.stringify(a.options.map((x: any) => [x?.label, x?.description])) === JSON.stringify(c.options.map(x => [x.label, x.description]))
   const seen = canon.filter(c => asked.some(a => same(a, c)))
   if (!seen.length) return []
   const got = seen.map(c => ({ c, label: labelOf((answers as Record<string, unknown>)[c.question]) })).filter(x => x.label)
@@ -196,7 +197,13 @@ export async function bindCleanAnswers(h: Host, asked: unknown, answers: unknown
     ...(yes.has('worktrees') ? { worktrees: o.scan.worktrees.items.map(w => ({ repo: w.repo, path: w.path })), folders: o.scan.worktrees.folders.map(f => f.path) } : {}),
     ...(yes.has('branches') ? { branches: o.scan.branches } : {}),
   }
-  if (offered.worktrees || offered.branches) notes.push(`cleanup: ${(await deps.job('cleanrun', { offered })).text}`)
+  if (offered.worktrees || offered.branches) {
+    const j = await deps.job('cleanrun', { offered })
+    if (j.started === false) { // another background job holds the lock: the yes is kept and the tick starts the removal when it is free
+      await exclusive(async () => { await writeState(h, { ...(await readState(h)), run: offered }) })
+      notes.push('cleanup: your yes is kept; another background job is running, the removal starts by itself when it is done (nothing else is needed)')
+    } else notes.push(`cleanup: ${j.text}`)
+  }
   if (!notes.length) notes.push('cleanup: nothing was removed (every group kept)')
   return notes
 }
@@ -218,10 +225,15 @@ export function sanitizeScan(x: any, at: number): Scan {
   s.threads = strs(x.threads).filter(t => /^t\d+$/.test(t))
   return s
 }
-export type TickDeps = { idle: boolean; lastScan: () => Promise<{ finished: number; data: unknown } | undefined>; start: () => Promise<unknown> }
+export type TickDeps = { runJob?: (offered: Offered) => Promise<{ started?: boolean }>; idle: boolean; lastScan: () => Promise<{ finished: number; data: unknown } | undefined>; start: () => Promise<unknown> }
 // returns the line for the desk (the question to show), or null. At most one per day: opening the offer writes the day.
 export async function cleanAskTick(h: Host, d: TickDeps): Promise<string | null> {
   if (!d.idle) return null // only at a quiet moment
+  const kept = (await readState(h)).run
+  if (kept && d.runJob) { // a yes that waited for the job lock
+    const r = await d.runJob(kept)
+    if (r.started !== false) await exclusive(async () => { const { run: _x, ...rest } = await readState(h); await writeState(h, rest as State) })
+  }
   const now = await h.clock.now()
   if (!(await gate(h, now)).due) return null
   const last = await d.lastScan()

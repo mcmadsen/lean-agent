@@ -61,8 +61,9 @@ test('the steps in order; the long step has its own long limit, never 30 s; the 
   const cmds = w.log.filter(l => !l.endsWith('worktree list --porcelain'))
   expect(cmds[0]).toContain('status --porcelain')
   expect(cmds[1]).toMatch(new RegExp(`^${REPO} worktree move ${WT} ${WT.replace('feat-x', '')}${TRASH.replace('.', '\\.')}feat-x-`))
-  expect(cmds[2]).toContain('ls-files --others --ignored')
-  expect(cmds[3]).toMatch(/worktree remove \/h.*\.removing-feat-x-/)
+  expect(cmds[2]).toContain('status --porcelain') // again, on the moved folder, right before anything is deleted
+  expect(cmds[3]).toContain('ls-files --others --ignored')
+  expect(cmds[4]).toMatch(/worktree remove \/h.*\.removing-feat-x-/)
   expect(w.log.some(l => /--force|\s-f(\s|$)/.test(l))).toBe(false) // never --force
   expect(w.timeouts.empty).toBe(EMPTY_MS) // the ignored folders went with their own long limit
   expect(EMPTY_MS).toBeGreaterThan(30_000)

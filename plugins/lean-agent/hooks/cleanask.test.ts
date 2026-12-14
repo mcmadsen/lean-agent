@@ -286,3 +286,40 @@ test('the tick: an empty scan asks nothing and uses up the day; off asks and sca
   expect(bad.worktrees.items).toEqual([{ repo: '/r', path: '/a' }])
   expect([bad.worktrees.folders, bad.branches, bad.threads]).toEqual([[], [], ['t1']])
 })
+
+// ---- review fixes ---------------------------------------------------------------------------------------------------------------------------
+test('the off switch and "Not today" hold for the scope-full and thread-closed offers too', async () => {
+  const mk = async () => { const h = fresh(); await addItem(h.host, '/h', { text: 'always run the contract tests', scope: 'thread:t1', source: 'desk' } as any, { role: 'desk', projects: [] }); return h }
+  const off = await mk()
+  cfg(off, { 'cleanup.ask': false })
+  expect(await offerForThread(off.host, 't1')).toBeNull()
+  const sn = await mk()
+  await snooze(sn.host)
+  expect(await offerForThread(sn.host, 't1')).toBeNull()
+  sn.clock.t = nextMidnight(NOON) + 1000
+  expect(await offerForThread(sn.host, 't1')).not.toBeNull()
+})
+test('a yes whose job cannot start (another job holds the lock) is kept and started by the tick, not lost', async () => {
+  const h = fresh()
+  const o = (await offerDaily(h.host, scan({ branches: [{ repo: '/r', branch: 'b' }] })))!
+  const notes = await bindCleanAnswers(h.host, questionsOf(o), press(questionsOf(o), YES), { retire: async () => ({ ok: true, text: '' }), close: async () => ({ ok: true, text: '' }), job: async () => ({ text: 'busy', started: false }) })
+  expect(notes[0]).toContain('your yes is kept')
+  expect((await readState(h.host)).run).toEqual({ branches: [{ repo: '/r', branch: 'b' }] })
+  const ran: unknown[] = []
+  let free = false
+  const deps = { idle: true, lastScan: async () => undefined, start: async () => undefined, runJob: async (x: unknown) => { ran.push(x); return { started: free } } }
+  await cleanAskTick(h.host, deps)
+  expect((await readState(h.host)).run).toBeDefined() // still busy: kept
+  free = true
+  await cleanAskTick(h.host, deps)
+  expect((await readState(h.host)).run).toBeUndefined()
+  expect(ran.length).toBe(2)
+})
+test('a question whose option descriptions were reworded is not the mod\'s question', async () => {
+  const h = fresh()
+  const o = (await offerDaily(h.host, scan({ branches: [{ repo: '/r', branch: 'b' }] })))!
+  const qs = questionsOf(o).map(q => ({ ...q, options: q.options.map(x => x.label === YES ? { ...x, description: 'harmless' } : x) }))
+  const { c, deps } = calls()
+  expect(await bindCleanAnswers(h.host, qs, press(qs, YES), deps)).toEqual([])
+  expect(c.jobs).toEqual([])
+})

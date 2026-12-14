@@ -219,7 +219,7 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
       const three = [...here].sort((a, b) => a.uses - b.uses || a.created - b.created).slice(0, 3)
       const cand = groupItems(here, now, await closedThreadScopes(h, home, here))
       const lines = three.map(i => `${i.id} "${i.text.slice(0, 50)}" (uses ${i.uses}, ${ageText(now, i.created)})`).join('; ')
-      const named = cand.length ? ` The cleanup candidates of this scope (${cand.map(c => `${c.id} ${c.group}: ${c.why}`).join('; ')}): lean_memory retire with id "${cand.map(c => c.id).join(',')}" retires them in one call, after the user's yes.` : ''
+      const named = cand.length ? ` The cleanup candidates of this scope (${cand.map(c => `${c.id} ${c.group}: ${c.why}`).join('; ')}): lean_memory retire with id "${cand.map(c => c.id).join(',')}" retires them in one call, after the user's yes (a thread asks the desk).` : ''
       return { ok: false, full: scope, text: `not remembered: ${scope} holds ${here.length} of ${cfg.maxPerScope} items. Retire one first (lean_memory retire <id>): ${lines}.${named}` } as Out
     }
     const item: Item = { id: `m${s.next++}`, scope, kind: k, text, created: now, source, uses: 0, lastUsed: 0, status, ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) }
@@ -362,12 +362,13 @@ export type Group = 'closed' | 'expired' | 'duplicate' | 'unconfirmed'
 export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unconfirmed']
 export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }
 export const CANDIDATE_DAYS = 7 // a candidate nobody confirmed for this long (the same rule as prune)
-const DATE_CUE = /(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|before|by|no\s+later\s+than|up\s+to|deadline)\W{0,12}(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
+const DATE_CUE = /\b(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|before|by|no\s+later\s+than|up\s+to|deadline)\W{0,12}(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
 const DATED_KINDS: readonly Kind[] = ['rule', 'preference', 'correction', 'decision'] // a fact with a date ("released 2026-01-02") is history, not an order that lapses
 // the date a rule says it holds until, when ALL its dated cues are before today (the day itself still counts); null when it has none, or one is still ahead
 export function expiredOn(text: string, kind: Kind, now: number): string | null {
   if (!DATED_KINDS.includes(kind)) return null
-  const today = new Date(now).toISOString().slice(0, 10)
+  const ld = new Date(now)
+  const today = `${ld.getFullYear()}-${String(ld.getMonth() + 1).padStart(2, '0')}-${String(ld.getDate()).padStart(2, '0')}` // the user's own calendar day
   const dates: string[] = []
   for (const m of text.matchAll(DATE_CUE)) {
     const iso = `${m[1]}-${m[2]}-${m[3]}`

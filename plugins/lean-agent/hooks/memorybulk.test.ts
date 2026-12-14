@@ -129,3 +129,9 @@ test('the scope-full refusal names the retire candidates of the four groups and 
   expect(r.text).toContain('expired')
   expect(r.text).toContain('AskUserQuestion') // and the same refusal carries the cleanup question for that scope
 })
+
+test('expiredOn: a cue word needs its own word boundary ("standby 2026-01-01" is no cue)', () => {
+  const now = Date.parse('2026-12-10T12:00:00Z')
+  expect(expiredOn('standby 2026-01-01 stays', 'rule', now)).toBeNull()
+  expect(expiredOn('hold by 2026-01-01', 'rule', now)).toBe('2026-01-01')
+})

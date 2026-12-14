@@ -914,12 +914,13 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         const line = await cleanAskTick(host2, {
           idle: !inTurn && !(busySince > 0 && now - busySince < BUSY_MAX_MS),
           lastScan: async () => { const j = await lastJob(host2, 'cleanscan'); return j?.finished && j.result?.data ? { finished: j.finished, data: j.result.data } : undefined },
+          runJob: offered => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanrun', args: { offered, self: startDir }, key: 'answer', reuse: false }),
           start: () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanscan', args: { self: startDir }, key: 'ask', reuse: false, backoffMs: 3_600_000 }),
         })
         if (line) {
           $.ui.notify('Cleanup: a question about what to clean up is ready', { key: 'lean-cleanup-ask' })
-          pending.push(`[lean-agent] ${line}`)
-          if ((await readConfig(host2, await homeDir(host2))).desk?.autoRelay !== false) await $.prompt.submit({ text: `[lean-agent] ${line}` }).catch(() => undefined) // an idle desk shows it now
+          if ((await readConfig(host2, await homeDir(host2))).desk?.autoRelay !== false) await $.prompt.submit({ text: `[lean-agent] ${line}` }).catch(() => pending.push(`[lean-agent] ${line}`)) // an idle desk shows it now (submitted only: pending would show it twice)
+          else pending.push(`[lean-agent] ${line}`)
         }
       })
       // budget and window awareness (budgettick.ts): threads with priority low are parked while the 5h window is hot and resumed when it is not; one notice each way
