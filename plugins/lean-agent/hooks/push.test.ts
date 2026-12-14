@@ -853,7 +853,7 @@ test('branch rule off (the default): a thread-id shaped branch is pushed with no
   expect(r.text).not.toContain('BRANCH NAME')
 })
 
-test('branch rule warn: the push goes and says so; ask: it is held with the one question until the approval names the branch; an open PR only warns', async () => {
+test('branch rule warn: the push goes and says so; ask: it is held with the one question until the approval says BRANCH-AS-IS (a plain approval with the name does not lift it); an open PR only warns', async () => {
   const w = await setup({ branch: 't7-upgrade-lib' })
   setCfg(w, { check: 'warn' })
   const wr = await w.push()
@@ -866,10 +866,16 @@ test('branch rule warn: the push goes and says so; ask: it is held with the one 
   const r = await a.push()
   expect(r.ok).toBe(false)
   expect(r.text).toContain('rename first / push as is / stop')
-  expect(r.text).toContain('approve-push with name t7-upgrade-lib')
+  expect(r.text).toContain('BRANCH-AS-IS')
   expect(a.pushes()).toEqual([])
-  // the user answered "push as is": the approval names the branch they saw
+  // the desk approves with the name, as it always does: that alone does NOT lift the hold (1.0.54)
   await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1', branch: 't7-upgrade-lib' })
+  const held = await a.push()
+  expect(held.ok).toBe(false)
+  expect(held.text).toContain('BRANCH-AS-IS')
+  expect(a.pushes()).toEqual([])
+  // the user answered "push as is": the approval carries the signed marker
+  await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1', branch: 't7-upgrade-lib', asis: true })
   const ok = await a.push()
   expect(ok.ok).toBe(true)
   expect(ok.text).toContain('BRANCH NAME')

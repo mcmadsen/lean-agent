@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.54
+
+### Changed
+
+- The rules PR (`lean_rules` `pr-plan`, the `rules-pr` skill) extends a repo's existing rule setup instead of adding a parallel one (field report on 1.0.50: 15 new root rule files for a repo that keeps its rules next to the code, PR abandoned). No new tool fields.
+  - **Map first.** The plan lists every `CLAUDE.md`, `AGENTS.md`, `.claude/{rules,skills,agents,commands}` file at any depth with its `paths:` scope, the docs they link, `docs/*.md` and READMEs (`plan.map`, a section of the plan text). Nested `.claude/rules` files are now repo Claude files like the root ones (tokens, loads, duplicates, moves, stale).
+  - **An owner per line, in order:** the rule file whose `paths:` covers the learned rule's paths (its own `paths:` are kept, the learned ones are not copied), the nearest nested `CLAUDE.md`, a linked doc, and only then a new file, placed in the folder the repo already uses for that area (nearest `.claude/rules` at or above it; per area when the repo keeps rules per area; the root only when the repo uses it) with the reason no owner fitted (`owner.newReason`). The owner's index file (README / index in its folder) is named in the plan. Moves of always-loaded sections use the same placement and merge into any rule file with exactly their paths.
+  - **Duplicates are read against the whole map**, not the root files: lines already said in any setup file, linked doc, `docs/*.md` or README, in other words (a doc section that holds the line's names, numbers, negations and most words counts). Word overlap stays a pre-filter: a kept line with a near match is flagged (`near`) and the skill makes the writer read the owner file in full first.
+  - **A "needed?" gate by script** (no model): drops restated commands, versions, file lists and plain descriptions of the code, and session notes (the author's clone, worktrees, shell habits, tool use, a current bug). Lines are tagged with evidence (code fact, user correction, review comment, one-off session lesson); only corrections, review themes and traps are upstreamed, and a rule marked stale never is.
+  - **The user sees a per-line table before anything is committed** (line, owner file, keep or drop, evidence, why), in the plan text and `plan.lines`; the skill asks with `lean_ask` first.
+  - **PR body: only what changes for the team**, which files and one line each on why. The token table, "conventions that keep being needed", counts of unresolved paths and the tool's own findings go in the report to the user. The skill template changed accordingly.
+  - **The "path not found" check** resolves a relative path beside the file and above it and skips generated or git-ignored paths (`dist/`, `coverage/`, `.gitignore`d) instead of reporting them; the plan carries the counts (`unresolved`) for the report.
+  - **Plan runs are kept:** a second run writes `plan-<date>-2.*` and never overwrites; `plan-<date>[-n].lines.jsonl` records, for every learned line, the rule it came from, its owner file and the decision.
+
+### Fixed
+
+- `branches.check: ask` now really holds the push: the hold was lifted by any approval that carried a `name`, which the desk always sends. "Push as is" is now `approve-push` with the reason `BRANCH-AS-IS ...`, signed into the approval (`asis`); a plain approval with the name leaves the push held.
+
 ## 1.0.53
 
 ### Added

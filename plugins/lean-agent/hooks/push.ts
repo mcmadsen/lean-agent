@@ -360,15 +360,15 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     if (g2) return err(`not pushed: ${rbranch} matches the guard '${g2}' of project ${t.project}`)
   }
   // 1.0.52: the branch-name rule (branchname.ts, config branches.*). check ask: a name that breaks it is held until the user saw it in ONE question (rename first / push as is / stop) and
-  // answered "push as is": approve-push with name <the branch> (the approval then names it). check warn: the result says so. A branch with an open PR cannot be renamed: it only warns.
+  // answered "push as is": approve-push with the reason BRANCH-AS-IS (signed into the approval). check warn: the result says so. A branch with an open PR cannot be renamed: it only warns.
   let nameWarn = ''
   const bpol = await branchPolicy(h)
   if (bpol.check !== 'off') {
     const hasPr = await ownsPr(h, id)
     const note = branchNote(rbranch, bpol, { workItem: await workItemOf(h, id), hasPr })
     if (note) {
-      if (bpol.check === 'ask' && !hasPr && !facts.branch) {
-        return err(`not pushed: ${note}\nAsk the user ONE question (sha, branch ${rbranch}): rename first / push as is / stop. Rename: have ${id} rename it and report again (a new approval). Push as is: approve-push with name ${rbranch}, then push again. Stop: do nothing. The approval is kept.`)
+      if (bpol.check === 'ask' && !hasPr && !facts.asis) {
+        return err(`not pushed: ${note}\nAsk the user ONE question (sha, branch ${rbranch}): rename first / push as is / stop. Rename: have ${id} rename it and report again (a new approval). Push as is: approve-push with name ${rbranch} and reason "BRANCH-AS-IS: the user chose push as is", then push again. Stop: do nothing. The approval is kept.`)
       }
       nameWarn = ` (${note})`
     }
