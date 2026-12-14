@@ -61,10 +61,11 @@ test('lean_report: `approval` is kept only on a blocked report (trimmed, one lin
   expect(rows()[3].approval).toBe('run [31mthis now') // control characters never reach the pane or the desk prompt
   expect(b.approval).toBeUndefined() // a working report cannot wait for the user's yes
   expect(c.approval).toBeUndefined()
-  expect(sent[0]).toContain("[needs the user's yes in t1's own session:")
-  expect(sent[0]).toContain('press "Open t1" in the pane')
-  expect(sent[0]).toContain('do not run it yourself')
-  expect(sent[0]).toContain('do not ask it with AskUserQuestion and do not send a yes') // the desk never relays the yes
+  expect(sent[0]).toContain('[t1 is stopped at a permission prompt:')
+  expect(sent[0]).toContain('Not supported as a desk action:')
+  expect(sent[0]).toContain('Add this action to lean-agent / Skip it / I run it myself')
+  expect(sent[0]).not.toContain('press "Open t1"') // 1.0.52: nobody is sent into the thread's session
+  expect(sent[0]).toContain('do not send a yes') // the desk never relays the yes
   expect(sent).toHaveLength(3) // t2 was a working report: not sent at once
   expect(sent[1]).not.toContain('needs the user')
   expect(approvalHint({ ts: 1, from: 't9', kind: 'report', state: 'done', text: 'x', approval: 'y' })).toBe('') // only blocked

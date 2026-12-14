@@ -16,8 +16,8 @@ import { readRegistry, worktreeState } from './worktreereg'
 
 export const GIT_LOCAL_KINDS: string[] = ['git-branch-at']
 export const GIT_BRANCH_KEYS = ['dir', 'branch', 'at', 'checkout']
-export const GIT_BRANCH_TEXT = 'dir (a worktree registered to you), branch (a NEW local name), at (a commit sha), checkout? (false: do not switch to it). Local only: pushes nothing, never overwrites a branch'
-export const GIT_NO_THREAD_STEP = 'A yes here at the desk is enough: nothing to do in the thread\'s own session or in a terminal.'
+export const GIT_BRANCH_TEXT = 'dir (your registered worktree), branch (new, local), at (sha), checkout?: local only'
+export const GIT_NO_THREAD_STEP = 'A yes here at the desk is enough: there is nothing to approve again anywhere else.'
 
 export type GitBranchAt = { dir: string; branch: string; at: string; checkout: boolean }
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/
@@ -76,4 +76,25 @@ export async function runGitBranchAt(h: Host, thread: string, g: GitBranchAt): P
   const r = await git(h, g.dir, ...args)
   if (r.code !== 0) return { ok: false, text: `git ${args[0]} failed: ${(r.err || r.out).split('\n')[0]!.slice(0, 200) || `exit ${r.code}`}: nothing was pushed, nothing else was changed` }
   return { ok: true, text: `created local branch ${g.branch} at ${st.sha.slice(0, 12)} in ${g.dir}${g.checkout ? ' and switched to it' : ''}; nothing was pushed` }
+}
+
+// ---- a thread that is ALREADY stopped at a permission prompt (`approval` on a blocked report) ---------------------------------------------------
+// The desk's text for it (delivery.ts approvalHint). The user is never sent to a Terminal tab or into the thread's session: the desk asks ONE question itself. A command a typed
+// action covers is offered through that action; any other is said plainly "not supported as a desk action: why" with the real alternatives in the same question.
+const REMOTE_OR_DESTRUCTIVE = /\bpush\b|\bpull\b|\bfetch\b|\bclone\b|--force|\s-f\b|\breset\s+--hard|\bclean\b|\brm\b|\bbranch\s+(-D|-d|-M|-m)\b|\bworktree\s+remove|\bmerge\b|\brebase\b|\bcurl\b|\baz\b|\bgh\b/
+const SWITCH_C = /^git\s+(?:-C\s+(\S+)\s+)?(?:switch\s+(?:--no-track\s+)?-c|checkout\s+-b|branch(?:\s+--no-track)?)\s+(\S+)\s+([0-9a-f]{7,64})$/i
+export type Offer = { covered: true; params: { dir?: string; branch: string; at: string } } | { covered: false; reason: string }
+export function approvalOffer(approval: string): Offer {
+  const cmd = approval.replace(/\s+/g, ' ').trim()
+  if (REMOTE_OR_DESTRUCTIVE.test(cmd)) return { covered: false, reason: 'it reaches a remote or can destroy work, and the desk makes no such command for a thread' }
+  const m = SWITCH_C.exec(cmd)
+  const ok = m ? checkGitBranchAt({ dir: m[1] ?? '/x', branch: m[2], at: m[3] }) : null
+  if (m && ok && !('error' in ok)) return { covered: true, params: { ...(m[1] ? { dir: m[1] } : {}), branch: ok.git.branch, at: ok.git.at } }
+  return { covered: false, reason: 'no typed desk action covers this command yet (git-branch-at covers only a new local branch at a sha)' }
+}
+export const NOT_SUPPORTED_OPTIONS = ['Add this action to lean-agent', 'Skip it', 'I run it myself'] as const // the same question; the user's own command is the LAST option, never the first path
+export function approvalGuidance(thread: string, approval: string): string {
+  const o = approvalOffer(approval)
+  if (o.covered) return ` [${thread} is stopped at a permission prompt for a command the desk can run itself: git-branch-at {branch ${o.params.branch}, at ${o.params.at}${o.params.dir ? `, dir ${o.params.dir}` : ''}}, a local branch, nothing pushed. Do not send the user to a terminal or into ${thread}'s session. Ask ONE AskUserQuestion at the desk: restart ${thread} so it requests git-branch-at (options: ${['Restart and ask', 'Skip it'].join(' / ')}); on the first, \`restart ${thread}\` with text "request git-branch-at with lean_report action instead of running it", then ask the user the request's own question. A yes given at the desk is enough: it never has to be repeated in the thread]`
+  return ` [${thread} is stopped at a permission prompt: ${approval}. Not supported as a desk action: ${o.reason}. Do not send the user to a terminal or into ${thread}'s session. Ask ONE AskUserQuestion at the desk with the options ${NOT_SUPPORTED_OPTIONS.join(' / ')}; do not send a yes (a relayed yes does not satisfy the permission check)]`
 }

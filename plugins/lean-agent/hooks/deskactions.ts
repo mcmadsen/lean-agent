@@ -746,7 +746,7 @@ async function announceExit(h: Host, r: ActionRequest, tell?: Tell, toThread = t
   }
   const line = exitLine(r, e)
   await setNotice(h, `request-exit.${r.id}`, `${r.thread}: ${line}`)
-  if (e.kind === 'failed' && (await failuresOf(h, r.thread, r.kind)).n >= FALLBACK_AFTER && (await fallbackOf(h, r).catch(() => null))) await setNotice(h, `request-fallback.${r.thread}.${r.kind}`, `${r.thread}: ${r.kind} failed twice. A command to run in your own shell is in the desk's action list (lean_thread action-list) and on the next request card of that kind`)
+  if (e.kind === 'failed' && (await failuresOf(h, r.thread, r.kind)).n >= FALLBACK_AFTER && (await fallbackOf(h, r).catch(() => null))) await setNotice(h, `request-fallback.${r.thread}.${r.kind}`, `${r.thread}: ${r.kind} failed twice. The thread can ask again here; an optional command for your own shell is in the desk's action list (lean_thread action-list) and on the next request card of that kind`)
   if (toThread && tell) await tell(r.thread, `Your ${line}.${e.kind === 'expired' || e.kind === 'withdrawn' ? ' Send it again as a NEW request if it is still needed, or continue without it.' : e.kind === 'failed' ? ' Nothing was written. If it is still needed make a NEW request (the reason above says what the server did not accept: fix that field first), or continue without it.' : ''}`).catch(() => undefined)
 }
 // the config key actions.pendingHours (default 24): how long a request waits for the user's decision, fixed when it is made
