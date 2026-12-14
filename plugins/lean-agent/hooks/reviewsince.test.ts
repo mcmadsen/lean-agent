@@ -77,7 +77,7 @@ test('the plan of a delta says DELTA since..head with the delta counts; a full r
   expect(d.text).toContain(`DELTA since ${H1.slice(0, 8)}..${H2.slice(0, 8)} only`)
   expect(d.text).toContain('Only since..head is reviewed')
   expect(d.text).toContain('Other route: the whole range')
-  expect(d.text).not.toContain(`range ${MB.slice(0, 8)}..`)
+  expect(d.text).not.toContain(`PLAN: range`)
   const f = await tool(h, { action: 'prepare', base: 'main', branch: 'other', level: 'full' })
   expect(f.ok).toBe(false)
   expect(f.text).toContain(`range ${MB.slice(0, 8)}..${H2.slice(0, 8)}`)

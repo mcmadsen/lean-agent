@@ -146,7 +146,7 @@ export const DEFERRED_THREAD_TOOLS = new Set(['lean_profile', 'lean_rules', 'lea
 export const THREAD_TOOLS: Tool[] = [
   {
     name: 'lean_review',
-    description: 'The strict review\'s script side (review, review-learn skills): prepare (brief, reviewer; replaces the earlier prepare), status (is sha green? the records and the push gate, no model), reset-prepare (drops stale areas), merge (two runs), record (the verdict the push gate reads; green is refused with the reason), decline, lessons / learn / lessons-list|rm|undo|verify|check|repair, prs (comments of recent PRs).',
+    description: 'The strict review\'s script side (review, review-learn skills): prepare (brief, reviewer; replaces the earlier prepare), status (is sha green?), reset-prepare (drops stale areas), merge (two runs), record (the verdict the push gate reads; green is refused with the reason), decline, lessons / learn / lessons-list|rm|undo|verify|check|repair, prs (comments of recent PRs).',
     inputSchema: obj({
       action: { type: 'string', enum: ['prepare', 'status', 'reset-prepare', 'merge', 'record', 'decline', 'lessons', 'learn', 'lessons-list', 'lessons-rm', 'lessons-undo', 'lessons-verify', 'lessons-check', 'lessons-repair', 'prs'] },
       project: { type: 'string' },

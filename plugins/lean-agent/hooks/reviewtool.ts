@@ -14,7 +14,7 @@ import { logRefusal } from './feedback'
 import { noteReviewed, reviewedBy } from './reviewkind'
 import { notePrepare, requiredAreas, resetPrepare } from './reviewprepared'
 import type { Review } from './reviews'
-import { capPrep, perFileStats, prepText, prepare, refOk, resolveRange, statsText } from './reviewprep'
+import { capPrep, perFileStats, prepText, prepare, projectPath, refOk, resolveRange, statsText } from './reviewprep'
 import { MIN_FILTER_VERSION, changeScope, changedText, contextOf, dropNotes, droppedText, scopeLine, scopedOf, withArea } from './reviewchange'
 import { compareVersions, running, runningOf } from './skew'
 import { areaCount, areaOf, areasCoverage, bigText, countsText, coverageNote, inArea, keepSections, keyLabel, noteAreas, partition, pathspecs, scopedPrep, tooLarge, topRows } from './reviewarea'
@@ -611,8 +611,8 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
 async function doStatus(h: Host, project: string, i: any, thread: string): Promise<Out> {
   const askedSha = str(i.sha) || str(i.since)
   if (!askedSha) return { ok: false, text: 'status needs sha (or since): the commit to look up; head (optional) = the commit the push gate is asked about' }
-  const checkout = await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))
-  if (!checkout) return { ok: false, text: `status: no checkout of ${project} for this thread; pass worktree or branch` }
+  const checkout = (await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))) ?? (str(i.worktree) ? null : await projectPath(h, project)) // (like prepare: the project's own checkout when the thread has no worktree)
+  if (!checkout) return { ok: false, text: `status: no checkout of ${project} for this thread; pass a live worktree` }
   const git = async (...a: string[]) => h.process.run(['git', '-C', checkout, ...a], { timeoutMs: 15_000 }).catch(() => null)
   const full = async (n: string): Promise<string> => {
     if (/^[0-9a-f]{40,64}$/.test(n)) return n
