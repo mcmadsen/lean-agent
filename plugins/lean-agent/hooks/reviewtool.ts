@@ -217,7 +217,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const gitIn = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
   let sinceSha = ''
   if (str(i.since)) {
-    const sc = await checkSince(gitIn, str(i.since), range.head)
+    const sc = await checkSince(gitIn, str(i.since), range.head, range.mb)
     if ('why' in sc) return { ok: !!sc.nothing, text: `prepare: ${sc.why}` }
     sinceSha = sc.sha
   }
@@ -248,7 +248,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     const near = earlier ? null : await nearestGreen(h, project, range.head, stored, gitIn, range.path)
     const perPass = (await expectedReviewCost(h, project, 1, level)).tokens
     const fmt = (n: number) => `~${fmtTokens(n)} usage tokens`
-    const planWhy = earlier ? undefined : `${sinceSha ? `since ${sinceSha.slice(0, 8)} gave no delta` : 'no since was named and no earlier reviewed commit of this range is stored'}${near ? '' : ' and no stored green record is an ancestor of the head'}; avoid it with lean_review prepare since: <a reviewed ancestor of the head>, then only since..head is reviewed (${fmt(perPass)} per reviewer pass)`
+    const planWhy = earlier ? undefined : `${sinceSha ? `since ${sinceSha.slice(0, 8)} gave no delta` : 'no since was named and no earlier reviewed commit of this range is stored'}${near ? '' : ` and none of the ${Math.min(stored.length, 8)} newest stored reviews is a green ancestor of the head`}; avoid it with lean_review prepare since: <a reviewed ancestor of the head>, then only since..head is reviewed (${fmt(perPass)} per reviewer pass)`
     const routes = earlier ? [`the whole range ${range.mb.slice(0, 8)}..${range.head.slice(0, 8)}: prepare without since (a full review, ${fmt(perPass)} per reviewer pass, many passes for a big range)`] : near ? [`delta since ${near.sha.slice(0, 8)} (stored green, covers ${near.covers ?? 'its range'}): prepare with since: ${near.sha}, ${fmt(perPass)} per reviewer pass`] : []
     const dLines = earlier && ctx.delta ? ctx.delta.lines : whole.reduce((n, s) => n + s.add + s.del, 0)
     return planStop(h, thread, { project, mb: earlier ? earlier.sha : range.mb, head: range.head, files: earlier && ctx.delta ? ctx.delta.changed.length : whole.length, lines: dLines, commits: earlier ? undefined : ownN, areas, passes, tokens, limits, forge: !!stop, scoped: !!scopeArg, ...(earlier ? { from: earlier.sha } : {}), ...(planWhy ? { why: planWhy } : {}), routes }, i.confirm === true)
@@ -270,7 +270,8 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     const bigFan = fanOutText(bigExp, areasAll.length)
     const bigStop = await spendStop(h, project, bigExp.tokens * areasAll.length, bigFan, false)
     if (bigStop) limits.push(bigStop)
-    const bigPlan = await askPlan(areasAll.length, areasAll.length, bigExp.tokens * areasAll.length)
+    const planAreas = earlier && deltaDiff !== null ? partition(perFileStats(deltaDiff), areaCount(deltaDiff.length)).length : areasAll.length // (a delta plan counts the delta's areas)
+    const bigPlan = await askPlan(planAreas, planAreas, bigExp.tokens * planAreas)
     if (bigPlan) return { ok: false, text: bigPlan }
     return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify({ tooLarge: true, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), areas: areasAll.length, mb: range.mb, head: range.head, expectedTokens: bigExp.tokens * areasAll.length })}\n${bigText(whole, ctx.prep, areasAll)}\n${areasCoverage(diff, areasAll)}${rangeWarn}\n${bigFan}.${replaces ? `\n${replaces}` : ''}` }
   }
@@ -510,7 +511,9 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   const second = Array.isArray(i.second) ? i.second.filter((x: any) => x && typeof x.symbol === 'string').map((x: any) => ({ symbol: String(x.symbol), candidate: typeof x.candidate === 'string' ? x.candidate : '' })) : undefined
   // a light pass never records green: said by the call (level: "light") or by the last prepare of this sha (the mod's store)
   const light = str(i.level).toLowerCase() === 'light' || (await preparedLevel(h, project, sha)) === 'light'
-  const { ctx, diff, deltaDiff, earlier, failed } = await loadContext(h, project, range, branch, str(i.since), second, light, ext)
+  const recGit = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
+  const recSince = str(i.since) ? await checkSince(recGit, str(i.since), range.head, range.mb) : null
+  const { ctx, diff, deltaDiff, earlier, failed } = await loadContext(h, project, range, branch, recSince && 'sha' in recSince ? recSince.sha : '', second, light, ext) // (a since that does not resolve is no delta start: the whole-range check)
   // only changed code counts (reviewchange.ts): a finding about a file the change does not touch, or a line outside every changed hunk (+-3), is dropped and counted
   if (failed) return noDiff('git could not produce the diff of the range (an error or a timeout)') // never recorded unfiltered
   // 1.0.50, a delta review that continues a gate-OK green record of the SAME merge base (a whole-range green, or its own chain) is checked over the delta only and records

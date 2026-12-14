@@ -8,7 +8,7 @@ export type Git = (...a: string[]) => Promise<{ exitCode: number; stdout: string
 const s8 = (s: string): string => s.slice(0, 8)
 
 // the commit `since` names (a full or short sha, a branch, a tag) when it is a strict ancestor of the head; else the reason (no silent whole range)
-export async function checkSince(git: Git, since: string, head: string): Promise<{ sha: string } | { why: string; nothing?: boolean }> {
+export async function checkSince(git: Git, since: string, head: string, mb?: string): Promise<{ sha: string } | { why: string; nothing?: boolean }> {
   const name = JSON.stringify(since.slice(0, 60))
   if (!refOk(since)) return { why: `since ${name} is not a sha, branch or tag name` }
   const r = await git('rev-parse', '--verify', '--end-of-options', `${since}^{commit}`)
@@ -16,6 +16,7 @@ export async function checkSince(git: Git, since: string, head: string): Promise
   if (!/^[0-9a-f]{40,64}$/.test(sha)) return { why: `since ${name} is not a commit this checkout knows (a sha, branch or tag): no delta was planned and no full range either; check the name, or prepare without since for the whole range` }
   if (sha === head) return { why: `since ${name} is the head ${s8(head)} itself: nothing to review since it (no diff, no reviewers). To see whether it is green: lean_review action status with sha`, nothing: true }
   if ((await git('merge-base', '--is-ancestor', sha, head))?.exitCode !== 0) return { why: `since ${name} (${s8(sha)}) is not an ancestor of the head ${s8(head)} (the branch was rebased or amended, or it is another line of history): no delta can start there, and no full range was planned in its place. Name an ancestor of the head that was reviewed, or prepare without since for the whole range` }
+  if (mb && (sha === mb || (await git('merge-base', '--is-ancestor', mb, sha))?.exitCode !== 0)) return { why: `since ${name} (${s8(sha)}) is ${sha === mb ? 'the merge base' : 'older than the merge base'} ${s8(mb)}: since..head would be the whole range or more. Name a commit of this branch that was reviewed, or prepare without since` }
   return { sha }
 }
 
@@ -44,7 +45,7 @@ export async function statusText(h: Host, project: string, o: { sha: string; hea
     out.push('what writes one: lean_review record with sha = the full head sha, base, and the reviewer JSON (green: true); the reply says "review recorded (green)" or why not.')
   } else {
     const f = rec.findings?.length ?? 0
-    out.push(`record for ${sha}: ${rec.green ? 'GREEN' : 'NOT green'}${rec.mode === 'external' ? ' (external: never counts)' : ''}, ${rec.level ?? 'full'}, effort ${rec.effort ?? 'unknown'}, model ${rec.model || 'unknown'}, ${rec.passes ?? 1} pass${(rec.passes ?? 1) === 1 ? '' : 'es'}, ${f} finding${f === 1 ? '' : 's'}`)
+    out.push(`record for ${sha}: ${rec.green ? 'signed GREEN (the gate line below decides)' : 'NOT green'}${rec.mode === 'external' ? ' (external: never counts)' : ''}, ${rec.level ?? 'full'}, effort ${rec.effort ?? 'unknown'}, model ${rec.model || 'unknown'}, ${rec.passes ?? 1} pass${(rec.passes ?? 1) === 1 ? '' : 'es'}, ${f} finding${f === 1 ? '' : 's'}`)
     out.push(rec.from ? `delta review from ${s8(rec.from)} (merge base ${rec.mb ? s8(rec.mb) : 'unknown'}): counts only as a gap-free chain to a whole-range green` : `${rec.mb ? `whole range from merge base ${s8(rec.mb)}` : 'whole range (merge base not recorded)'}: ${rec.green ? 'yes' : 'no'}`)
   }
   const gate = await pushReview(h, project, head, o.dir).catch(() => null)

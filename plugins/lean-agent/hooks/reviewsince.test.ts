@@ -10,6 +10,7 @@ const H1 = 'a'.repeat(40)
 const H2 = 'c'.repeat(40)
 const MB = '1'.repeat(40)
 const STRAY = 'e'.repeat(40)
+const OLD = '9'.repeat(40) // a commit of the base branch, older than the merge base
 const diff = (n: number) => ['diff --git a/src/a.ts b/src/a.ts', '--- a/src/a.ts', '+++ b/src/a.ts', `@@ -1 +1,${n} @@`, ' x', ...Array.from({ length: n - 1 }, (_, k) => `+l${k}`)].join('\n') + '\n'
 function setup(cfg: Record<string, unknown> = {}) {
   const h = fakeHost(null)
@@ -25,7 +26,7 @@ function setup(cfg: Record<string, unknown> = {}) {
       return ok((r === 'HEAD' || r === 'feat' ? H2 : r === 'v1' || r === 'aaaaaaa' ? H1 : /^[0-9a-f]{40}$/.test(r) ? r : 'b'.repeat(40)) + '\n')
     }
     if (s.includes('show-ref')) return { exitCode: /refs\/heads\/main$/.test(s) ? 0 : 1, stdout: '' }
-    if (s.includes('merge-base --is-ancestor')) { const [x, y] = a.slice(-2); return { exitCode: x === H2 || x === STRAY || (y === H1 && x !== MB) ? 1 : 0, stdout: '' } }
+    if (s.includes('merge-base --is-ancestor')) { const [x, y] = a.slice(-2); return { exitCode: x === H2 || x === STRAY || (x === MB && y === OLD) || (y === H1 && x !== MB) ? 1 : 0, stdout: '' } }
     if (s.includes('merge-base')) return ok(MB + '\n')
     if (s.includes('--name-status')) return ok('M\tsrc/a.ts\n')
     if (s.includes(' diff ')) return ok(a[a.length - 2] === H1 ? diff(3) : diff(40))
@@ -137,4 +138,20 @@ test('status needs a sha; an unknown name is said', async () => {
   const r = await tool(h, { action: 'status', sha: 'nope', branch: 'feat' })
   expect(r.ok).toBe(false)
   expect(r.text).toContain('is not a commit')
+})
+
+test('since at or below the merge base is refused (that is the whole range or more); the record path resolves since like prepare', async () => {
+  const h = setup()
+  for (const since of [MB, OLD]) {
+    const r = await tool(h, { action: 'prepare', base: 'main', branch: 'feat', since, level: 'full' })
+    expect(r.ok).toBe(false)
+    expect(r.text).toContain('merge base')
+    expect(r.text).not.toContain('LEAN-REVIEW-PREP')
+  }
+  // a delta plan is confirmed by the same prepare with confirm: true (the yes is for since..head)
+  const c = setup({ review: { askAboveTokens: 1000 } })
+  expect((await tool(c, { action: 'prepare', base: 'main', branch: 'feat', since: H1, level: 'full' })).ok).toBe(false)
+  const go = await tool(c, { action: 'prepare', base: 'main', branch: 'feat', since: H1, level: 'full', confirm: true })
+  expect(go.ok).toBe(true)
+  expect(go.text).toContain('RE-REVIEW')
 })
