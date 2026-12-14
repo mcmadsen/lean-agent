@@ -83,16 +83,16 @@ test('the cap per hour / day stops a crash loop; the off switch stops all', asyn
   expect(resumes(x)).toHaveLength(1)
   x.s.rows = [{ ...ROW }]
   x.h.clock.t += 61 * 60_000
-  x.file('activity.json', { at: BOOT - 60_000, kind: 'tool' })
-  await x.tick(NOW + 61 * 60_000 - BOOT)
+  x.file('activity.json', { at: NOW, kind: 'tool' })
+  await x.tick(5 * 60_000) // a second restart, 5 min ago
   expect(resumes(x)).toHaveLength(2)
   x.s.rows = [{ ...ROW }]
   x.h.clock.t += 61 * 60_000
-  await x.tick(NOW + 122 * 60_000 - BOOT)
+  await x.tick(5 * 60_000) // a second restart, 5 min ago
   expect(resumes(x)).toHaveLength(3)
   x.s.rows = [{ ...ROW }]
   x.h.clock.t += 61 * 60_000
-  await x.tick(NOW + 183 * 60_000 - BOOT)
+  await x.tick(5 * 60_000) // a second restart, 5 min ago
   expect(resumes(x)).toHaveLength(3) // 3 per day reached
   const y = setup()
   await failed(y)
@@ -102,7 +102,7 @@ test('the cap per hour / day stops a crash loop; the off switch stops all', asyn
 })
 
 test('over the running-thread cap the resume is queued and said; a lingering process is stopped first', () => {
-  const f = (id: string) => ({ id, facts: { state: 'open', sid: 's', row: { state: 'failed', pid: 0, waitingFor: '' }, bootAt: 1000, lastEventAt: 10, now: 2000, tries: [], perHour: 2, perDay: 3 } })
+  const f = (id: string) => ({ id, facts: { state: 'open', sid: 's', row: { state: 'failed', pid: 0, waitingFor: '' }, bootAt: 100000, lastEventAt: 10, now: 110000, tries: [], perHour: 2, perDay: 3 } })
   const p = planAll([f('t1'), f('t2')], 3, 4)
   expect(p.map(r => r.act)).toEqual(['resume', 'queue'])
   expect(decideThread({ ...f('t1').facts, enabled: true, finished: false, row: { state: 'working', pid: 3, waitingFor: '' } } as any).act).toBe('skip')
@@ -127,9 +127,9 @@ test('no "backgrounded" line: not confirmed, still counted as a try', async () =
 
 test('the standalone script decides the same: a dry run resumes nothing and says why, a live run uses the recipe', () => {
   const files: Record<string, unknown> = {
-    '/h/.lean-agent/threads/t1/thread.json': { state: 'open', sid: SID, title: 'fix-x', lastWake: BOOT - 5000 },
+    '/h/.lean-agent/threads/t1/thread.json': { state: 'open', sid: SID, title: 'fix-x', lastWake: BOOT - 60_000 },
     '/h/.lean-agent/threads/t1/activity.json': { at: BOOT - 60_000 },
-    '/h/.lean-agent/threads/t2/thread.json': { state: 'open', sid: 'b'.repeat(32), title: 'feat-y', lastWake: BOOT - 5000 },
+    '/h/.lean-agent/threads/t2/thread.json': { state: 'open', sid: 'b'.repeat(32), title: 'feat-y', lastWake: BOOT - 60_000 },
     '/h/.lean-agent/threads/t2/activity.json': { at: BOOT - 60_000 },
     '/h/.lean-agent/threads/t2/bootresume.json': { stopped: { sid: 'b'.repeat(32), at: BOOT - 1000 } },
   }
