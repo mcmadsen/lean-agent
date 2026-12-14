@@ -4,7 +4,8 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
 relaxOwnTaskForSpecs()
-import { addActionRequest, answerAction, approveAction, checkAction, questionOf, resetActions, standingEligible } from './deskactions'
+import { ACTION_KINDS, THREAD_KINDS, addActionRequest, answerAction, approveAction, checkAction, kindsText, questionOf, resetActions, standingEligible } from './deskactions'
+import type { ActionKind } from './deskactions'
 import { allowWrites, runGranted } from './deskwrites'
 import { recordHumanPrompt } from './humanprompts'
 import { resetLocks } from './threads'
@@ -156,4 +157,16 @@ test('a parent is never part of a batch, never standing, never covered by a gran
   expect(r.ok, r.text).toBe(true)
   expect(await runGranted(w.h.host, r.request!.id)).toBeNull() // asked
   expect(w.hits).toHaveLength(0)
+})
+
+test('a thread learns the fields of every kind in one step: kind "help" answers with the action table, nothing is asked', { timeoutMs: 20_000 }, async () => {
+  const w = world(TREE)
+  for (const k of ['help', 'Help', '?', 'fields']) {
+    const r = await addActionRequest(w.h.host, 't5', { kind: k, params: {} })
+    expect(r.ok).toBe(false)
+    expect(r.request).toBeUndefined()
+    expect(r.text).toContain(kindsText()) // generated from ACTION_KINDS, never typed by hand
+    expect(r.text).toContain('ado-workitem-update {org, project, id, parent?')
+    for (const kind of THREAD_KINDS()) expect(r.text).toContain(`${kind} {${ACTION_KINDS[kind as ActionKind]}}`)
+  }
 })

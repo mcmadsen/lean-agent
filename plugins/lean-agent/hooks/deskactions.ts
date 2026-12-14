@@ -134,6 +134,7 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
 }
 export const isKind = (k: unknown): k is ActionKind => typeof k === 'string' && Object.prototype.hasOwnProperty.call(ACTION_KINDS, k)
 export const THREAD_KINDS = (): string[] => Object.keys(ACTION_KINDS).filter(k => !DESK_ONLY_KINDS.includes(k)) // what a thread may ask for
+const HELP_KIND = /^(?:help|\?|kinds|fields)$/i
 export const kindsText = (): string => Object.entries(ACTION_KINDS).filter(([k]) => !DESK_ONLY_KINDS.includes(k)).map(([k, p]) => `${k} {${p}}`).join('; ')
 // the fields of a work item write: wifields.ts (the table, the checks, the HTML conversion); the named ones given flat and the `fields` map together
 type FieldsOut = ReturnType<typeof checkFields>
@@ -292,6 +293,7 @@ const severed = (k: string, p: Params, on: boolean): Params | string => {
 export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
   const x = a && typeof a === 'object' && !Array.isArray(a) ? (a as Record<string, unknown>) : null
   const kind = typeof x?.kind === 'string' ? x.kind.trim() : ''
+  if (x && HELP_KIND.test(kind)) return refuse(`action kind "help": the kinds a thread may ask for, with their params (read from the action table; nothing was asked): ${kindsText()}`) // 1.0.52: one step for a thread to learn a kind's fields
   if (!x || !isKind(kind)) return refuse(`action kind ${kind ? `"${kind.slice(0, 40)}" ` : ''}is not one the desk can send for a thread. The kinds: ${kindsText()}. Anything else (a push, a merge, a delete, a settings change, any command) is not asked for this way`)
   const k = kind
   if (k === 'batch') return checkBatch(x, opts)
