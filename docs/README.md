@@ -28,6 +28,7 @@ The [README](../README.md) is the front page: what lean-agent is, install, upgra
 | [If the desk tools are missing](desk-tools-missing.md) | The verdict table of `scripts/diagnose.mjs`, `/lean-agent:status` and `/lean-agent:pane`, the `MOD-*` verdicts |
 | [The desk loses all lean-agent tools in the app](desk-tools-lost-in-the-app.md) | The app removes the plugin's server in a running desk session: what was seen, what the desk guide now does, what to type |
 | [Usage-limit resume](usage-limit-resume.md) | The spec of resuming a thread stopped by the usage limit |
+| [Restart resume](boot-resume.md) | Resuming threads a machine restart killed |
 | [Design notes 1.0](design-1.0.md) | Why 1.0 is pure Claude Code: skills, subagents, a mod and plain state files |
 | [Pane design brief](live-map-design-brief.md) | The designer brief for the pane |
 | [Development](development.md) | Tests, the generated config table, the link check, the README size rule |

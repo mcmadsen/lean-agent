@@ -41,7 +41,7 @@ Measured in the big desk, one steady-state run (file operations, with the thread
 | 2 | 10 s | continue pending | instant | 47 | a turn that ended with "next:" is continued by script |
 | 3 | 5 s | held replies | instant | 0 | a covered reply held for its window is sent. Each tick also hands the desk's outcome teller to `deskactions.ts` (`setOutcomeTeller`: one assignment, no work); what it does when a released hold has been sent is the "outcome message" below |
 | 4 | 60 s | goal chaser | instant | 6 | a goal untouched for an hour gets one status message |
-| 5 | 60 s | usage-limit resume | light | 32 | a thread blocked by the usage limit is resumed after the reset |
+| 5 | 60 s | usage-limit resume | light | 32 | a thread blocked by the usage limit is resumed after the reset; a thread a machine restart killed is resumed (`bootresume.ts`) |
 | 6 | 30 s | desk compaction | instant | 2 | the desk compacts itself over its context limit |
 | 7 | 30 s | parent-guide guard | instant | 4 | a stale parent guide that reappears (stat only) |
 | 8 | 30 s | scheduled sends | instant | 1 | due lines of `scheduled.jsonl` go to their thread |
