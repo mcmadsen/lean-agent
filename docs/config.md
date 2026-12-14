@@ -157,6 +157,10 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `memory.indexTokens` | memory | number >= 50 | 400 | now | Token budget of the standing-orders list every session starts with (the lowest-ranked lines are dropped). |
 | `memory.relevantTokens` | memory | number >= 50 | 300 | now | Token budget of the one memory reminder line (at most 3 items) a session gets when it matters. |
 | `memory.autoCapture` | memory | boolean | true | now | Store typed "remember / always / never / from now on" and repeated corrections by script (off: only /lean-agent:remember and the tools). |
+| `branches.check` | safety | off / warn / ask | warn | now | Branch-name rule of the project (branches.pattern): off = no check; warn = a thread's "ready to push" report and the desk's push say when the name breaks it; ask = the desk's push is also held until the user answered one question (rename first / push as is / stop). A branch with an open PR only warns (it cannot be renamed). |
+| `branches.pattern` | safety | string | <type>/<id>-<slug> | now | Branch name shape: <type> (one of branches.types), <id> (a work item id, 12345 or AB-12) and <slug> (a-z, 0-9, -) are the placeholders; the work item is created first, then the branch is named from it. |
+| `branches.types` | safety | list | ["feature","bugfix","hotfix"] | now | The type prefixes a branch name may start with. |
+| `branches.requireId` | safety | boolean | true | now | The branch name must carry a work item id (off: the id part is optional). |
 | `workitems.onlyOwn` (sensitive) | safety | boolean | true | now | Link and move only a work item assigned to you for a PR you created (off: any work item the thread has). |
 | `threads.plugins` (sensitive) | safety | list or all | [] | next session | Plugins a thread loads besides lean-agent (all = every plugin you have). |
 | `threads.mcp` (sensitive) | safety | all / project / none | all | next session | MCP servers a thread may use: all, project (the project's only) or none. |
