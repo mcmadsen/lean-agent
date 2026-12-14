@@ -74,6 +74,15 @@ test('1.0.24 brief lint: a new / send text that asks for a forge write by script
   expect(h.files.get('/h/.lean-agent/threads/t1/inbox.jsonl')!.split('forge write by script').length).toBe(2) // only the flagged send carries it
 })
 
+test('1.0.52 brief lint: a read-only brief (list PRs, read a work item) carries no forge-write warning, even with the words change / update in it', async () => {
+  const { h, call } = setup()
+  h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
+  const r = await call({ action: 'new', title: 'look', text: 'Read work item 7001 with az boards work-item show and summarise it, then update the plan file. List the open PRs with az repos pr list and say which change the build.', project: 'app' })
+  expect(r.ok).toBe(true)
+  expect(r.text).not.toContain('forge write by script')
+  expect(h.claudeCalls().find(a => a[0] === '--bg')!.at(-1)).not.toContain('forge write by script')
+})
+
 test('send to a running thread is queued only, never resumed', async () => {
   const { h, state, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
