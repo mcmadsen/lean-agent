@@ -330,7 +330,7 @@ test('the question and the card list a review numbered, grouped by file, each wi
   expect(v.text).toContain('x'.repeat(500)) // the card: whole
   expect(v.text).toContain(`(${ANCHOR_NOTE})`)
   expect(q).toContain(`[request ${v.id}, check ${v.hash.slice(0, 12)}]`)
-  expect(questionOf(v).options[0]!.description).toContain('a failing one is reported and the rest still run')
+  expect(questionOf(v).options[0]!.description).toContain('a failing one is reported, the rest still run')
   // the answer binds only to exactly this question
   const bound = await bindAnswers(s.h.host, [{ question: q, options: questionOf(v).options }], { [q]: 'Approve' }, s.tell)
   expect(bound.join(' ')).toContain('approved')
