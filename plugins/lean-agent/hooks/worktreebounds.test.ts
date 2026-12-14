@@ -357,7 +357,7 @@ test('the confirm rechecks right before each rm: an orphan that is touched while
   const w = world(1, { orphans: 2 })
   const prev = w.h.git.handler
   w.h.git.handler = (a, c) => {
-    if (a[2] === 'worktree' && a[3] === 'remove') w.h.mtimes.set(`${WT}/acme/orphan0/b.ts`, NOW - 1000) // somebody works in orphan0 meanwhile
+    if (a[2] === 'worktree' && (a[3] === 'remove' || a[3] === 'move')) w.h.mtimes.set(`${WT}/acme/orphan0/b.ts`, NOW - 1000) // somebody works in orphan0 meanwhile
     return prev(a, c)
   }
   await w.say('prune the worktrees')

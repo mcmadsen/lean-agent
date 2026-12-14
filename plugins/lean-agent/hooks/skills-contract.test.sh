@@ -135,7 +135,7 @@ grep -q 'Never choose opus' "$root/templates/front-desk.md" || fail "front-desk.
 grep -qF '[lean-agent] table:' "$root/templates/front-desk.md" && grep -qF 'END your reply with it, copied exactly' "$root/templates/front-desk.md" && grep -qF 'never write, change or repeat one yourself' "$root/templates/front-desk.md" || fail "front-desk.md must tell the desk to end a reply with the mod's table block exactly, and never compose or repeat one"
 grep -q "worker-opus" "$root/templates/thread.md" && grep -q "only when the user asks" "$root/templates/thread.md" || fail "thread.md must say worker-opus is only for when the user asks"
 need thread 'never choose opus'
-need review 'always sonnet'
+need review 'sonnet at high unless the user asked otherwise'
 # a thread's approval of a denied action (hooks/approvals.ts): the user answers in the thread's own session. No hook carries a decision for the
 # user (a classifier's denial is no ask a PermissionRequest hook hears, PermissionDenied only retries: see the changelog), so no module ANSWERS one, and the desk
 # is told where the user answers, never to ask it with AskUserQuestion or relay a yes with send. 1.0.43 (permwait.ts): register.tsx alone may LISTEN to the event
@@ -152,7 +152,7 @@ hooked=$(grep -lE "on\([[:space:]]*['\"]classic.PermissionDenied" $mods | while 
 [ "$hooked" = "register.tsx " ] || [ -z "$hooked" ] || fail "only register.tsx may register a PermissionDenied hook (found in: $hooked)"
 ! grep -qE "retry[[:space:]]*:[[:space:]]*true" "$root/hooks/register.tsx" || fail "the PermissionDenied hook must never answer retry"
 grep -q 'does NOT satisfy it' "$root/templates/front-desk.md" || fail "front-desk.md must say a relayed yes does not satisfy the permission check"
-grep -q 'do not ask them to approve it with a question' "$root/templates/front-desk.md" || fail "front-desk.md must say an approval of a denied action is not asked with AskUserQuestion"
+grep -q 'never sent to a Terminal tab or into the thread' "$root/templates/front-desk.md" || fail "front-desk.md must say the user is never sent to a Terminal tab or into the thread's session to approve (1.0.53: the desk asks and does it)"
 grep -q 'never `send` a yes' "$root/skills/thread/SKILL.md" || fail "the thread skill must say a yes is never sent to a thread"
 grep -q 'decide yourself' "$root/templates/thread.md" || fail "thread.md must say approval is never for something the thread decides itself"
 # the typed desk actions reach the guides: a thread uses `action` instead of trying the write; the desk asks the USER with the exact text, then

@@ -172,7 +172,7 @@ test('the card and the request carry the FULL sha, even when the thread gave an 
   const r = await make(s, { ...GOOD, at: SHA.slice(0, 9) })
   expect(r.ok, r.text).toBe(true)
   expect(questionOf(r.request!).question).toContain(SHA)
-  expect(r.request!.params?.at ?? SHA).toBe(SHA)
+  expect((r.request as unknown as { params?: { at?: string } }).params?.at ?? SHA).toBe(SHA)
 })
 
 test('hooks and fsmonitor of the thread-controlled repository never run; a configured git filter refuses the checkout but not checkout: false', async () => {

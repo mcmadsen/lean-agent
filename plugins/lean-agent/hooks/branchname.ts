@@ -16,7 +16,7 @@ const ID = '(?:[A-Z][A-Z0-9]*-)?\\d+'
 const SLUG = '[a-z0-9][a-z0-9-]*'
 
 const pick = (cfg: any, key: string): unknown => {
-  const [a, b] = key.split('.')
+  const [a = '', b = ''] = key.split('.')
   return cfg?.[key] !== undefined ? cfg[key] : cfg?.[a] && typeof cfg[a] === 'object' ? cfg[a][b] : undefined
 }
 
@@ -53,7 +53,7 @@ export type BranchCheck = { ok: boolean; reasons: string[]; suggest?: string }
 
 // the type a suggestion uses: the one already there (when allowed), else bugfix / hotfix from a word of the name, else the first allowed one
 function typeFor(name: string, p: BranchPolicy): string {
-  const first = name.split('/')[0].toLowerCase()
+  const first = (name.split('/')[0] ?? '').toLowerCase()
   const has = (t: string) => p.types.find(x => x.toLowerCase() === t)
   const have = p.types.find(x => x.toLowerCase() === first)
   if (name.includes('/') && have) return have
@@ -62,13 +62,13 @@ function typeFor(name: string, p: BranchPolicy): string {
   if (name.includes('/') && a && has(a)) return has(a)!
   if (/(^|[-_/])(hotfix)([-_]|$)/.test(name) && has('hotfix')) return has('hotfix')!
   if (/(^|[-_/])(fix|bug|bugfix|upgrade|bump|security)([-_]|$)/.test(name) && has('bugfix')) return has('bugfix')!
-  return has('feature') ?? p.types[0]
+  return has('feature') ?? p.types[0] ?? 'feature'
 }
 
 export function suggestBranch(name: string, p: BranchPolicy, workItem: number | string): string {
   const type = typeFor(name, p)
   let rest = name.includes('/') ? name.slice(name.indexOf('/') + 1) : name
-  if (!name.includes('/') || !p.types.some(x => x.toLowerCase() === name.split('/')[0].toLowerCase())) rest = name.replace(/^[A-Za-z]+\//, '')
+  if (!name.includes('/') || !p.types.some(x => x.toLowerCase() === (name.split('/')[0] ?? '').toLowerCase())) rest = name.replace(/^[A-Za-z]+\//, '')
   rest = rest.replace(THREAD_ID, '').replace(new RegExp(`^${ID}[-_]`, 'i'), '')
   const slug = slugOf(rest) || 'change'
   return p.pattern.replace('<type>', type).replace('<id>', String(workItem)).replace('<slug>', slug)

@@ -905,9 +905,9 @@ async function displayOf(h: Host, r: ActionRequest, text: string, target: string
   let shown: string | undefined
   let partial = false
   if (r.kind === 'ado-pr-update') {
+    const p = r.params as { title?: string; description?: string; draft?: boolean; status?: string; target?: string; targetFrom?: string }
     const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
     const fullOn = cfg?.actions?.approvalFullText === true || cfg?.['actions.approvalFullText'] === true
-    const p = r.params as { title?: string; description?: string; draft?: boolean; status?: string; target?: string; targetFrom?: string }
     const u = updateView(p, r.cur ?? null, text, fullOn || !there)
     lead = u.lead
     shown = u.shown
