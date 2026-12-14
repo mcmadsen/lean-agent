@@ -16,4 +16,4 @@ roles: thread
 3. Never use a `lean/` prefix and never a name already taken: check `git branch -a --list "*<slug>*"`; on a clash
    add `-2`.
 
-Examples: `bugfix/10345-upgrade-vite`, `feature/PROJ-12-add-login-form`, `fix-flaky-sync-test`, `release/1.4.0`.
+Examples: `bugfix/1234-upgrade-lib`, `feature/PROJ-12-add-login-form`, `fix-flaky-sync-test`, `release/1.4.0`.

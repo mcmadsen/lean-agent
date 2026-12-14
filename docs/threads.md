@@ -171,6 +171,6 @@ All by script, no model turn. Skill: [`goals`](../plugins/lean-agent/skills/goal
 
 ## Branch names (config `branches.*`)
 
-A branch is named from its work item: `<type>/<work item id>-<slug>` (types `feature`, `bugfix`, `hotfix`), for example `bugfix/10345-upgrade-vite`. Never from the thread id (`t<N>-...`). A task with no work item gets one first (the thread asks with `ado-workitem-create`, the user approves), then the branch.
+A branch is named from its work item: `<type>/<work item id>-<slug>` (types `feature`, `bugfix`, `hotfix`), for example `bugfix/1234-upgrade-lib`. Never from the thread id (`t<N>-...`). A task with no work item gets one first (the thread asks with `ado-workitem-create`, the user approves), then the branch.
 
 `branches.check` (default `off`): `warn` puts a BRANCH NAME warning at the top of a "ready to push" answer and in the push result; `ask` also holds the desk's push until the user answered ONE question (rename first / push as is / stop); "push as is" is `approve-push` with `name` = the branch. A branch with an open PR cannot be renamed: it only warns. `branches.pattern`, `branches.types` and `branches.requireId` shape the rule. The checker is a script (`hooks/branchname.ts`, no model): it gives the reasons and, with a known work item, the suggested name. Nothing is renamed or created by the mod. The config key is the source of truth; a project's rules or memory are not read.
