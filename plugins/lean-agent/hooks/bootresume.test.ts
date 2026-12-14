@@ -3,7 +3,7 @@ import { fakeHost } from './fake'
 import { leanThread, listAgents, resetLocks } from './threads'
 import { bootTick, readMark } from './bootresume'
 import { BOOT_PROMPT, decideThread, planAll } from '../scripts/bootresume-core.mjs'
-import { run as scriptRun } from '../scripts/resume-failed.mjs'
+import { run as scriptRun } from '../scripts/resume-failed-core.mjs'
 import { resetViewCache } from './view'
 
 const SID = '11111111-2222-3333-4444-555555555555'
@@ -125,15 +125,25 @@ test('no "backgrounded" line: not confirmed, still counted as a try', async () =
   expect((await readMark(x.h.host, 't1')).tries).toHaveLength(1)
 })
 
-test('the standalone script decides the same: a dry run resumes nothing and says why', () => {
-  const files: Record<string, string> = {
-    '/h/.lean-agent/threads/t1/thread.json': JSON.stringify({ state: 'open', sid: SID, title: 'fix-x', lastWake: BOOT - 5000 }),
-    '/h/.lean-agent/threads/t1/activity.json': JSON.stringify({ at: BOOT - 60_000 }),
+test('the standalone script decides the same: a dry run resumes nothing and says why, a live run uses the recipe', () => {
+  const files: Record<string, unknown> = {
+    '/h/.lean-agent/threads/t1/thread.json': { state: 'open', sid: SID, title: 'fix-x', lastWake: BOOT - 5000 },
+    '/h/.lean-agent/threads/t1/activity.json': { at: BOOT - 60_000 },
+    '/h/.lean-agent/threads/t2/thread.json': { state: 'open', sid: 'b'.repeat(32), title: 'feat-y', lastWake: BOOT - 5000 },
+    '/h/.lean-agent/threads/t2/activity.json': { at: BOOT - 60_000 },
+    '/h/.lean-agent/threads/t2/bootresume.json': { stopped: { sid: 'b'.repeat(32), at: BOOT - 1000 } },
   }
   const calls: string[][] = []
-  void files
-  const io: any = { home: '/nonexistent', now: NOW, uptime: () => String((NOW - BOOT) / 1000), agents: () => [], exec: (a: string[]) => { calls.push(a); return '' }, append: () => undefined }
-  const r = scriptRun(io, true)
-  expect(r.text).toContain('nothing to resume')
+  const io: any = {
+    home: '/h', now: NOW, uptime: () => String((NOW - BOOT) / 1000),
+    agents: () => [{ sid: SID, id: '1', state: 'failed', pid: 0, waitingFor: '' }, { sid: 'b'.repeat(32), id: '2', state: 'failed', pid: 0, waitingFor: '' }],
+    json: (p: string, d: unknown) => files[p] ?? d, jsonl: () => [], list: () => ['t1', 't2'],
+    exec: (a: string[]) => { calls.push(a); return 'backgrounded 1\n' }, append: () => undefined,
+  }
+  const dry = scriptRun(io, true)
+  expect(dry.text).toContain('WOULD RESUME t1')
+  expect(dry.text).toContain('SKIP t2: the user stopped it')
   expect(calls).toHaveLength(0)
+  scriptRun(io, false)
+  expect(calls).toEqual([['--bg', '--resume', SID, '--', BOOT_PROMPT]])
 })

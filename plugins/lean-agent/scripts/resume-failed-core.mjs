@@ -1,0 +1,59 @@
+// The standalone check's logic with no node imports (a spec runs it): facts from files through `io`, the plan from bootresume-core.mjs.
+import { BOOT_PROMPT, DEFAULTS, bootAtFromUptime, backgrounded, endedOnItsOwn, lastEventOf, parseUptime, planAll, renderPlan } from './bootresume-core.mjs'
+
+export function collect(io) {
+  const { home, now } = io
+  const lean = `${home}/.lean-agent`
+  const cfg = io.json(`${lean}/config.json`, {})?.threads ?? {}
+  const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d)
+  const c = { on: cfg.bootResume !== false, perHour: num(cfg.bootResumePerHour, DEFAULTS.perHour), perDay: num(cfg.bootResumePerDay, DEFAULTS.perDay), cap: num(cfg.bootResumeMax, DEFAULTS.cap) }
+  const up = parseUptime(io.uptime())
+  const bootAt = up === null ? null : bootAtFromUptime(up, now)
+  const rows = io.agents()
+  const inbox = io.jsonl(`${lean}/desk/inbox.jsonl`)
+  const manual = io.jsonl(`${lean}/bootresume-manual.jsonl`)
+  const threads = []
+  let running = 0
+  let ids = []
+  try { ids = io.list(`${lean}/threads`).filter(n => /^t\d+$/.test(n)) } catch { /* none */ }
+  for (const id of ids) {
+    const dir = `${lean}/threads/${id}`
+    const t = io.json(`${dir}/thread.json`, null)
+    if (!t || t.state !== 'open' || !t.sid) continue
+    const row = rows?.find(r => r.sid === t.sid)
+    if (row?.state === 'working') running++
+    if (row?.state !== 'failed') continue
+    const mark = io.json(`${dir}/bootresume.json`, {})
+    const act = io.json(`${dir}/activity.json`, null)
+    const lastEventAt = lastEventOf(act?.at, t.lastWake)
+    const mine = inbox.filter(r => r && r.from === id && (r.kind === 'report' || r.kind === 'ask'))
+    const stopped = mark.stopped && mark.stopped.sid === t.sid ? mark.stopped : null
+    threads.push({ id, title: t.title ?? '', sid: t.sid, row, facts: {
+      enabled: c.on, state: t.state, finished: !!t.finished, sid: t.sid, row: { state: row.state, pid: row.pid, waitingFor: row.waitingFor }, bootAt, lastEventAt, now,
+      own: endedOnItsOwn(mine[mine.length - 1], t.lastWake), waiting: (Number(io.json(`${dir}/waiting.json`, null)?.since) || 0) > (Number(t.lastWake) || 0),
+      stopped: !!stopped && stopped.at >= (lastEventAt ?? 0),
+      tries: [...(Array.isArray(mark.tries) ? mark.tries : []), ...manual.filter(m => m.id === id).map(m => m.at)], perHour: c.perHour, perDay: c.perDay } })
+  }
+  return { threads, running, cap: c.cap, lean }
+}
+
+export function run(io, dry) {
+  if (!io.agents()) return { text: 'claude agents failed: nothing decided', code: 1 }
+  const { threads, running, cap, lean } = collect(io)
+  const plan = planAll(threads, running, cap)
+  const out = []
+  if (!dry) {
+    for (const p of plan.filter(x => x.act === 'resume')) {
+      const t = threads.find(x => x.id === p.id)
+      try {
+        if (t.row.pid > 0) io.exec(['stop', t.row.id || t.sid.slice(0, 8)], undefined)
+        const o = io.exec(['--bg', '--resume', t.sid, '--', BOOT_PROMPT], `${lean}/threads/${t.id}`)
+        p.why = backgrounded(o) ? 'resumed (backgrounded)' : `claude printed no "backgrounded" line: ${String(o).slice(0, 120)}`
+        io.append(`${lean}/bootresume-manual.jsonl`, JSON.stringify({ id: t.id, at: io.now }) + '\n')
+      } catch (e) { p.why = `resume failed: ${String(e.message ?? e).slice(0, 160)}` }
+    }
+  }
+  out.push(renderPlan(plan, dry))
+  return { text: out.join('\n'), code: 0, plan }
+}
+
