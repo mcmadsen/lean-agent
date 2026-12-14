@@ -12,7 +12,7 @@ import { BUSY_MAX_MS, DEFERRED_THREAD_TOOLS, THREAD_TOOLS, markConsumed, markDel
 import { decide, workerBrief, workerJob } from './guard'
 import { bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, usedStrict, withdrawByWords } from './deskactions'
 import { noteRun, runPrGuide } from './prchecks'
-import { readyCheck } from './prready'
+import { readyBranchNote, readyCheck } from './prready'
 import { holdLines, holdsTick } from './sendhold'
 import { isHumanPrompt, recordHumanPrompt } from './humanprompts'
 import { auditStanding, bindOfferAnswers, revokeByWords, runGranted } from './deskwrites'
@@ -1936,7 +1936,9 @@ export const register: Register = on => {
       }
       // a report that says the work is ready to push gets the PR guide check of the intended text and, when it fails, the template skeleton (prready.ts): fixed before the push is refused
       const ready = t.name === 'lean_report' && out.ok && !e.agentId ? await readyCheck(hostOf($), role.id, { state: String(e.state ?? ''), text: String(e.text ?? ''), cwd: e.cwd }).catch(() => null) : null
-      return { result: [out.text, ask, cp, ready].filter(Boolean).join('\n'), ...(out.ok ? {} : { isError: true as const }) } as any
+      // the branch-name rule (branchname.ts): a name that breaks it is warned about at the TOP of the answer, before the push is asked for
+      const branchWarn = t.name === 'lean_report' && out.ok && !e.agentId ? await readyBranchNote(hostOf($), role.id, { state: String(e.state ?? ''), text: String(e.text ?? ''), cwd: e.cwd }).catch(() => null) : null
+      return { result: [branchWarn, out.text, ask, cp, ready].filter(Boolean).join('\n'), ...(out.ok ? {} : { isError: true as const }) } as any
     })).catch(($, e: any, next) => caught(`tool.call:${t.name}`, $, e, next))
   }
 

@@ -10,6 +10,7 @@ import type { Host } from './state'
 import { approvalFacts, pushReview, takeApproval } from './reviews'
 import { DEFAULT_PUSH_DENY, PROTECTED, guardedBy } from './guard'
 import type { Inbox, Out, Thread } from './threads'
+import { branchNote, branchPolicy, ownsPr, workItemOf } from './branchname'
 import { registerWorktree, takeoverCandidate, unregisteredAt, worktreeState } from './worktreereg'
 import { REVIEW_HOW, recordPushPr } from './ownpr'
 import { createChecks } from './prchecks'
@@ -358,6 +359,20 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     const g2 = guardedBy(rbranch, Array.isArray(deny) ? deny.filter((x): x is string => typeof x === 'string') : DEFAULT_PUSH_DENY)
     if (g2) return err(`not pushed: ${rbranch} matches the guard '${g2}' of project ${t.project}`)
   }
+  // 1.0.52: the branch-name rule (branchname.ts, config branches.*). check ask: a name that breaks it is held until the user saw it in ONE question (rename first / push as is / stop) and
+  // answered "push as is": approve-push with name <the branch> (the approval then names it). check warn: the result says so. A branch with an open PR cannot be renamed: it only warns.
+  let nameWarn = ''
+  const bpol = await branchPolicy(h)
+  if (bpol.check !== 'off') {
+    const hasPr = await ownsPr(h, id)
+    const note = branchNote(rbranch, bpol, { workItem: await workItemOf(h, id), hasPr })
+    if (note) {
+      if (bpol.check === 'ask' && !hasPr && !facts.branch) {
+        return err(`not pushed: ${note}\nAsk the user ONE question (sha, branch ${rbranch}): rename first / push as is / stop. Rename: have ${id} rename it and report again (a new approval). Push as is: approve-push with name ${rbranch}, then push again. Stop: do nothing. The approval is kept.`)
+      }
+      nameWarn = ` (${note})`
+    }
+  }
   const gateNote = rv?.ok ? '' : ' (no green review: the user approved the push in spite of it)'
   // 1.0.31: the PR text follows the repo's guidelines, the diff holds no secret, and a PR without a green test run is proposed as a draft (prchecks.ts; config pr.checks): refused before anything changes
   let prNotes: string[] = []
@@ -424,7 +439,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   const ado = adoOf(pushTo.out)
   const adoBase = pr?.base || deflt
   const compare = ado ? adoCreateLink(ado, rbranch, adoBase) : compareUrl(`${pushed.stderr}\n${pushed.stdout}`)
-  const done = `pushed ${sha} to ${where}${prNotes.length ? ` (${prNotes.join('; ')})` : ''}${gateNote}`
+  const done = `pushed ${sha} to ${where}${prNotes.length ? ` (${prNotes.join('; ')})` : ''}${gateNote}${nameWarn}`
   const data = { pushed: true, sha, remote, branch: rbranch, ...(compare ? { compare } : {}) }
   if (!pr) {
     return await finish({ ok: true, text: `${done}${compare ? `; compare URL ${compare}` : ''}`, data }, 'push', { compare }, `the desk pushed ${sha} to ${where}; no PR${compare ? `, compare URL ${compare}` : ''}`)

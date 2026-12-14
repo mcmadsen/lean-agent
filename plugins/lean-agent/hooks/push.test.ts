@@ -842,3 +842,50 @@ test('ONE question: sha, remote branch and "no green review" are one approval (a
   expect((await t.push()).ok).toBe(true)
   expect(t.history()).toContain('"override":true')
 })
+
+// 1.0.52: the branch-name rule (branchname.ts, config branches.*)
+const setCfg = (s: Awaited<ReturnType<typeof setup>>, branches: Record<string, unknown>) => s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ branches }))
+
+test('branch rule off (the default): a thread-id shaped branch is pushed with no note', async () => {
+  const a = await setup({ branch: 't7-upgrade-lib' })
+  const r = await a.push()
+  expect(r.ok).toBe(true)
+  expect(r.text).not.toContain('BRANCH NAME')
+})
+
+test('branch rule warn: the push goes and says so; ask: it is held with the one question until the approval names the branch; an open PR only warns', async () => {
+  const w = await setup({ branch: 't7-upgrade-lib' })
+  setCfg(w, { check: 'warn' })
+  const wr = await w.push()
+  expect(wr.ok).toBe(true)
+  expect(wr.text).toContain('BRANCH NAME: t7-upgrade-lib')
+  expect(wr.text).toContain('thread id')
+
+  const a = await setup({ branch: 't7-upgrade-lib' })
+  setCfg(a, { check: 'ask' })
+  const r = await a.push()
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain('rename first / push as is / stop')
+  expect(r.text).toContain('approve-push with name t7-upgrade-lib')
+  expect(a.pushes()).toEqual([])
+  // the user answered "push as is": the approval names the branch they saw
+  await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1', branch: 't7-upgrade-lib' })
+  const ok = await a.push()
+  expect(ok.ok).toBe(true)
+  expect(ok.text).toContain('BRANCH NAME')
+
+  // a correct name passes untouched
+  const g = await setup({ branch: 'bugfix/20345-upgrade-lib' })
+  setCfg(g, { check: 'ask' })
+  const gr = await g.push()
+  expect(gr.ok).toBe(true)
+  expect(gr.text).not.toContain('BRANCH NAME')
+
+  // an open PR: cannot be renamed, so ask does not hold the push, it warns
+  const p = await setup({ branch: 't7-upgrade-lib' })
+  setCfg(p, { check: 'ask' })
+  p.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, workItem: { id: 20345 }, pr: { host: 'github', org: 'o', project: 'o', repo: 'r', id: 7 } }))
+  const pr = await p.push()
+  expect(pr.ok).toBe(true)
+  expect(pr.text).toContain('cannot be renamed')
+})

@@ -6,6 +6,7 @@ import type { Host } from './state'
 import { checkOn } from './prvote'
 import { guideOf, lintPr, mentionsWorkItem, sectionFilled } from './prguide'
 import type { Guide } from './prguide'
+import { branchNote, branchPolicy, ownsPr, workItemOf } from './branchname'
 
 const intentKey = (thread: string) => `prguide.intent.${thread}`
 const READY_WORDS = /\bready (to push|for (a |the )?(pr|pull request|push))\b/i
@@ -113,6 +114,23 @@ export async function readyCheck(h: Host, thread: string, r: { state: string; te
     if (!missing.length) return given ? `PR guide check: the intended title and description follow the repo guidelines (OK)${from}` : null
     const skeleton = skeletonOf(guide, { ...text, workItem: await storedWorkItem(h, home, thread) })
     return `PR guide check: the intended PR text would be refused at push:\n- ${missing.join('\n- ')}\nFix it before you push; a skeleton from the repo's template (fill in the <fill in: ...> parts):\n${skeleton}`
+  } catch {
+    return null
+  }
+}
+
+// 1.0.52: the branch-name rule (branchname.ts, config branches.*) on the branch the thread reports ready to push: the warning goes at the TOP of the answer, before the PR guide check. Script only; null when the name is fine, the policy is off or the branch is unknown.
+export async function readyBranchNote(h: Host, thread: string, r: { state: string; text: string; cwd?: unknown }): Promise<string | null> {
+  try {
+    if (!readyToPush(r.state, r.text)) return null
+    const pol = await branchPolicy(h)
+    if (pol.check === 'off') return null
+    const dir = await threadRepoDir(h, await homeDir(h), thread, r.cwd)
+    if (!dir) return null
+    const cur = await h.process.run(['git', '-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'], { timeoutMs: 15_000 })
+    const name = cur.exitCode === 0 ? cur.stdout.trim() : ''
+    if (!name || name === 'HEAD') return null
+    return branchNote(name, pol, { workItem: await workItemOf(h, thread), hasPr: await ownsPr(h, thread) })
   } catch {
     return null
   }
