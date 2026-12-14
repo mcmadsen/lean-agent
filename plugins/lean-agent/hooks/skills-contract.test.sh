@@ -378,4 +378,9 @@ bad=$(grep -nE "$shell_read" $desk_texts || true)
 [ -z "$bad" ] || fail "a desk-facing text tells the desk to read lean-agent state with a shell command (it asks the user): use lean_thread inbox / report / find or the Read tool: $bad"
 grep -qF 'lean_thread inbox' "$root/templates/front-desk.md" || fail "the desk guide must name lean_thread inbox (the desk's look at its inbox and notes without a shell)"
 grep -qF '`inbox`' "$here/thread/SKILL.md" || fail "the thread skill must list the inbox action"
+# the once-a-day cleanup question (cleanask.ts): the user's answer is read only by the desk's AskUserQuestion hook (bindCleanAnswers), and only cleanask.ts writes its signed state
+callers=$(grep -rlE "bindCleanAnswers[[:space:]]*\(" "$root/hooks" --include=*.ts --include=*.tsx | grep -v '\.test\.' | sed 's|.*/||' | sort | tr '\n' ' ')
+[ "$callers" = "cleanask.ts register.tsx " ] || fail "bindCleanAnswers may only be called from the desk's AskUserQuestion hook (callers: $callers)"
+writers=$(grep -rlE "cleanask\.state" "$root/hooks" --include=*.ts --include=*.tsx | grep -v '\.test\.' | sed 's|.*/||' | sort | tr '\n' ' ')
+[ "$writers" = "cleanask.ts " ] || fail "only cleanask.ts may write the cleanup question's state (found in: $writers)"
 echo "ok skills-contract"

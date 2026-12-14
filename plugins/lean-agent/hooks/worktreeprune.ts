@@ -12,6 +12,7 @@ import { ANALYSE_CAP, DU_MS, GIT_MS, SIZE_CUT, clearHeavyCache, fromCache, toCac
 import { findOrphans, gb, orphanLines, refreshSpace, removeOrphan, scanFolder } from './worktreespace'
 import type { Orphan, OrphanScan } from './worktreespace'
 import { runGet } from './forgeget'
+import { removeWorktree, resumeRemovals } from './worktreeremove'
 import { parseOrigin } from './prhost'
 import { parseLinked, dropEntriesAt, ownerState, readRegistry } from './worktreereg'
 import type { WtEntry } from './worktreereg'
@@ -36,6 +37,7 @@ export type PruneOpts = {
   minDays?: number // default: worktrees.pruneMinDays
   fresh?: boolean // ignore the 5-minute cache (the confirm form judges what is there now)
   cap?: number // worktrees analysed per call (default ANALYSE_CAP = 40)
+  only?: ReadonlySet<string> // pruneConfirm: remove only these paths, and only those the rules find safe NOW (the once-a-day question: what the user said yes to)
   deadlineMs?: number // the automatic cleanup (cleanup.ts): an absolute Date.now() past which no further worktree is analysed (counted as "not analysed"), no size is measured and nothing is cached
   onProgress?: (done: number, total: number, line?: string) => Promise<void> | void // a background job (jobwork.ts): told after every worktree (and the finished row's line), so "18 of 44" can be shown
 }
@@ -407,13 +409,20 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
   const a = await analyseWorktrees(h, { ...o, fresh: true })
   clearHeavyCache() // what is removed changes the worktree lists
   const home = await homeDir(h)
+  const only = o.only
+  const safe = only ? a.safe.filter(r => only.has(r.path)) : a.safe
   const removed: PruneRow[] = []
   const failed: string[] = []
-  for (const r of a.safe) {
-    const x = await gitMs(h, r.repo, 30_000, 'worktree', 'remove', r.path) // (never --force: a dirty or locked one is refused by git itself; removing is no analysis: its own time)
-    if (x.code === 0) removed.push(r)
-    else failed.push(`${shortPath(home, r.path)}: git refused (${x.err.replace(/\s+/g, ' ').slice(0, 120) || `exit ${x.code}`})`)
+  // (1.0.52) one worktree after the other, in steps that can be resumed (worktreeremove.ts): the old single `git worktree remove` had a fixed 30 s and left a half-deleted
+  // folder that git still listed; now a worktree is first renamed away from its place, then emptied with its own long limit, then dropped by git and verified
+  const unfinished: string[] = []
+  for (const r of safe) {
+    const x = await removeWorktree(h, r.repo, r.path)
+    if (x.state === 'removed') removed.push(r)
+    else if (x.state === 'unfinished') unfinished.push(x.text)
+    else failed.push(x.text)
   }
+  if (!only) for (const repo of [...new Set(safe.map(r => r.repo))]) for (const x of await resumeRemovals(h, repo)) if (x.state !== 'removed') unfinished.push(x.text)
   // orphan folders (no repository knows them): only the SAFE-ORPHAN ones, one `rm -rf` of that exact folder each after its own checks (worktreespace.ts removeOrphan)
   const orphGone: string[] = []
   const orphFail: string[] = []
@@ -427,7 +436,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
     if (!ss) return 'running sessions unknown'
     return ss.some(s => s.cwd === folder || s.cwd === real || s.cwd.startsWith(`${real}/`) || s.cwd.startsWith(`${folder}/`)) ? 'a running session is in it now' : null
   }
-  for (const x of a.orphans.filter(x => x.verdict === 'safe-orphan')) {
+  for (const x of a.orphans.filter(x => x.verdict === 'safe-orphan' && (!only || only.has(x.path)))) {
     const r = await removeOrphan(h, x, { listed: a.listed, registered: a.registered, recheck })
     if (r.ok) orphGone.push(r.text)
     else orphFail.push(r.text)
@@ -439,7 +448,8 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
   const lines = [
     `removed ${removed.length} worktree${removed.length === 1 ? '' : 's'}${removed.length ? ` (${fmtKb(kb)})` : ''}${removed.length ? `: ${removed.map(r => `${r.branch || '(detached)'} ${shortPath(home, r.path)}`).join('; ')}` : ''}`,
     ...(removed.length ? [`branches kept; registry entries dropped: ${dropped.length ? dropped.join(', ') : 'none (it had none)'}`] : []),
-    ...(failed.length ? [`not removed (git refused, nothing forced): ${failed.join('; ')}`] : []),
+    ...(failed.length ? [`not removed (checked or refused, nothing forced): ${failed.join('; ')}`] : []),
+    ...(unfinished.length ? [`UNFINISHED (resumes at the next prune; nothing half-removed stands in its old place): ${unfinished.join('; ')}`] : []),
     `kept ${kept.length}${kept.length ? `: ${kept.map(r => `${r.verdict === 'review' ? 'REVIEW ' : ''}${r.branch || '(detached)'} (${r.why})`).join('; ')}` : ''}`,
     ...(a.more ? [`not analysed: ${a.more} more (${ANALYSE_CAP} worktrees are analysed per call): run it again for the next ones`] : []),
     ...(orphGone.length ? [`removed ${orphGone.length} orphan folder${orphGone.length === 1 ? '' : 's'} (${gb(a.orphans.filter(x => x.verdict === 'safe-orphan').reduce((n, x) => n + (x.kb ?? 0), 0))} counted before): ${orphGone.join('; ')}`] : []),
@@ -447,7 +457,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
     ...(a.orphans.some(x => x.verdict === 'keep-recent') ? [`orphan folders kept (touched lately or a session is in them): ${a.orphans.filter(x => x.verdict === 'keep-recent').map(x => `${x.project}/${x.name}`).join(', ')}`] : []),
     ...(a.orphanMore ? [`not analysed: ${a.orphanMore} more orphan folders: run it again`] : []),
   ]
-  return { ok: failed.length === 0 && orphFail.length === 0, text: lines.join('\n'), removed: [...removed.map(r => r.path), ...a.orphans.filter(x => orphGone.some(g => g.startsWith(`${x.project}/${x.name} `))).map(x => x.path)] }
+  return { ok: failed.length === 0 && unfinished.length === 0 && orphFail.length === 0, text: lines.join('\n'), removed: [...removed.map(r => r.path), ...a.orphans.filter(x => orphGone.some(g => g.startsWith(`${x.project}/${x.name} `))).map(x => x.path)] }
 }
 
 // ---- the doctor -----------------------------------------------------------------------------------------------------------------------------

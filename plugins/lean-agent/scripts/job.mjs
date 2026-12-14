@@ -2,7 +2,7 @@
 // A lean-agent background job (docs/jobs.md): the heavy steps the desk's mod must never run itself. The mod starts this script detached (low priority) and returns at
 // once; the script writes ~/.lean-agent/jobs/<id>.json (progress, partial results, the result) and ends. It needs no mod: it loads the mod's own analysis modules
 // (hooks/*.ts) through node's type stripping and a node host, and keeps working when the mod unloads or the session ends.
-//   node job.mjs <kind> <id> --home <home> --args <args.json>     kinds: worktrees, prune, cleanup, selftest, export
+//   node job.mjs <kind> <id> --home <home> --args <args.json>     kinds: worktrees, prune, cleanup, cleanscan, cleanrun, selftest, export
 // Needs node 22.18+ (type stripping on by default) or 22.6+ (this script restarts itself with --experimental-strip-types). It ends itself after config
 // jobs.maxMinutes (default 15) and never runs beside another job (jobs/lock.json names the pid that does).
 import { spawnSync } from 'node:child_process'

@@ -55,14 +55,15 @@ Measured in the big desk, one steady-state run (file operations, with the thread
 | 16 | 30 s | stall watch | light | 120 | a working session with no tool call for `threads.stallMinutes`: one notice |
 | 17 | 60 s | plan windows | instant | 1 | a notice at 80 % and 90 % of a plan window |
 | 18 | 10 min | cleanup check | job | 5 | is the daily cleanup due? then START the cleanup job (1.0.40 ran the whole pass inside this timer) |
-| 19 | 60 s | budget parks | light | 113 | low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget |
-| 20 | 60 s | thread index | job | 1 | is the live-thread index missing or 6 h old? then START the index job |
-| 21 | 15 s | job progress | instant | 1 | one stat of the job pointer, a read of under 4 KB when it changed: the Health row "job j1: 18 of 44" and ONE notice when a job finished |
-| 22 | 15 s | doctor rows | job | 4 | the pane's Health rows: adopts the rows of a finished `check` / `fix` job (one stat of the pointer, one read), STARTS a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole doctor check inside the pane's render) |
-| 23 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
-| 24 | 15 s | toasts | light | 2 | toasts for what needs you and for done reports (shares the pane's view, built at most every 8 s) |
-| 25 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
-| 26 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it); also starts what the session start queued (`hooks/afterstart.ts`) |
+| 19 | 60 s | cleanup question | job | 5 | is the once-a-day cleanup question due (config, one store read)? then START the scan job; with today's scan, tell the idle desk to ask the ONE question (1.0.52) |
+| 20 | 60 s | budget parks | light | 113 | low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget |
+| 21 | 60 s | thread index | job | 1 | is the live-thread index missing or 6 h old? then START the index job |
+| 22 | 15 s | job progress | instant | 1 | one stat of the job pointer, a read of under 4 KB when it changed: the Health row "job j1: 18 of 44" and ONE notice when a job finished |
+| 23 | 15 s | doctor rows | job | 4 | the pane's Health rows: adopts the rows of a finished `check` / `fix` job (one stat of the pointer, one read), STARTS a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole doctor check inside the pane's render) |
+| 24 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
+| 25 | 15 s | toasts | light | 2 | toasts for what needs you and for done reports (shares the pane's view, built at most every 8 s) |
+| 26 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
+| 27 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it); also starts what the session start queued (`hooks/afterstart.ts`) |
 
 Two paths that are not timers of their own but run inside them, each with a row in `desknever.ts`:
 

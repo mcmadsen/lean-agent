@@ -13,6 +13,7 @@ import { askJob, jobTick, resetJobTick } from './bgjob'
 import { doctorTick, resetDoctorRows } from './doctorsnap'
 import { autoDue, resetSelftest } from './selftest'
 import { cleanupDue } from './cleanup'
+import { cleanAskTick } from './cleanask'
 import { deliveryTick } from './deliver-to-thread'
 import { continueTick } from './continuepending'
 import { holdsTick } from './sendhold'
@@ -121,6 +122,7 @@ export const ROWS = [
   { kind: 'timer', ms: 30_000, name: 'stall watch', cls: 'light', what: 'a working session with no tool call for threads.stallMinutes: one notice', run: (host) => stallTick(host, { agents: ag(host), restart: noop }) },
   { kind: 'timer', ms: 60_000, name: 'plan windows', cls: 'instant', what: 'a notice at 80 % and 90 % of a plan window', run: (host) => windowTick(host, { working: async () => [] }) },
   { kind: 'timer', ms: 600_000, name: 'cleanup check', cls: 'job', startsJob: true, what: 'is the daily cleanup due? then START the cleanup job (two small reads)', run: async (host, w) => { if (await cleanupDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'cleanup', args: { mode: 'auto' }, key: 'auto', reuse: false }) } },
+  { kind: 'timer', ms: 60_000, name: 'cleanup question', cls: 'job', startsJob: true, what: 'is the once-a-day cleanup question due (config, one store read)? then START the scan job; with today\'s scan, hand the desk the question (1.0.52)', run: async (host, w) => { await cleanAskTick(host, { idle: true, lastScan: async () => undefined, start: () => askJob(host, { root: w.root, version: '1.0.52', kind: 'cleanscan', args: {}, key: 'ask', reuse: false }) }) } },
   { kind: 'timer', ms: 60_000, name: 'budget parks', cls: 'light', what: 'low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget', run: async (host) => { await windowParkTick(host, run); await weeklyTick(host, { ...run, agents: ag(host) }); await softCheckpointTick(host, { ...run, agents: ag(host) }); await softBudgetTick(host, run); await shareWarnTick(host) } },
   { kind: 'timer', ms: 60_000, name: 'thread index', cls: 'job', startsJob: true, prep: w => w.h.files.delete(L + '/threads-live.json'), what: 'is the live-thread index missing or 6 h old? then START the index job', run: async (host, w) => { if (await indexDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false }) } },
   { kind: 'timer', ms: 15_000, name: 'job progress', cls: 'instant', what: 'one stat of the job pointer, a read of under 4 KB when it changed; the Health row and ONE notice when a job finished', run: (host) => jobTick(host) },

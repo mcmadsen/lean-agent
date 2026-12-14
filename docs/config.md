@@ -194,6 +194,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `selftest.probeMaxTokens` | other | number >= 1000 | 40000 | now | Usage tokens the selftest probe thread may use before it is stopped (FAIL-COST); at least 1000. Not set: 40000, or 80000 when the probe probes a connector (docs/selftest.md). |
 | `selftest.mcp` | other | list | [] | now | MCP server / connector names the selftest probe checks in a thread besides the ones in the projects' profiles. |
 | `cleanup.auto` (sensitive) | other | true / ask / false | true | now | The automatic cleanup of ~/.lean-agent, one pass a day: true = removes what the cleanup.* rules say (the first pass only lists); ask = lists and waits for "cleanup now"; false = off. |
+| `cleanup.ask` | other | boolean | true | now | Ask once a day, when the desk is quiet and something is found, whether to clean up memory, worktrees, branches, finished threads (false = never asks). |
+| `cleanup.askDays` | other | number >= 1 <= 30 | 1 | now | Days between two cleanup questions (1 = daily; "Not today" is respected until tomorrow either way). |
 | `cleanup.worktreeDays` (sensitive) | other | number >= 0 | 7 | now | Days a worktree (or an orphan folder) that the prune analysis finds safe must have been idle before the cleanup removes it (branches are never deleted; 0 = never). |
 | `cleanup.depsDays` (sensitive) | other | number >= 0 | 14 | now | Days a kept worktree (open thread, unmerged branch) must have been idle before the cleanup removes only its node_modules, build output and virtual environments (0 = never). |
 | `cleanup.logDays` (sensitive) | other | number >= 0 | 30 | now | Days after which a file in ~/.lean-agent/logs is removed (0 = never). |

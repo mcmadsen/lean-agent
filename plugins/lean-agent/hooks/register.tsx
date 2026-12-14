@@ -40,7 +40,10 @@ import { doctorTick } from './doctorsnap'
 import { BUDGET, fsCount, noteOps } from './slowphase'
 import { afterStart, runStartTail } from './afterstart'
 import { autoDue } from './selftest'
-import { askJob, busyText, etaOf, jobAction, jobHealth, jobTick } from './bgjob'
+import { askJob, busyText, etaOf, jobAction, jobHealth, jobTick, lastJob } from './bgjob'
+import { askLine, bindCleanAnswers, cleanAskTick, offerForThread } from './cleanask'
+import { retireMany } from './memory'
+import { deskCtx } from './memorytool'
 import { indexDue, liveNames } from './threadidx'
 import type { Env as SelftestEnv } from './selftest'
 import { mcpRows, setSettingsEnv } from './mcpenv'
@@ -910,6 +913,22 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       every($, 10 * 60_000, 'desk', 'cleanup check', async host2 => {
         if (await cleanupDue(host2)) await askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanup', args: { mode: 'auto', self: startDir }, key: 'auto', reuse: false, backoffMs: 3_600_000 })
       })
+      // the once-a-day cleanup question (cleanask.ts, 1.0.52): at a quiet moment, when it is due and something is found, the desk is told to ask ONE question. The counting is a background
+      // job (kind cleanscan, no model turn); this timer reads the gate (config, one store read) and, with today's scan, hands the desk the question to show
+      every($, 60_000, 'desk', 'cleanup question', async host2 => {
+        const now = await host2.clock.now()
+        const line = await cleanAskTick(host2, {
+          idle: !inTurn && !(busySince > 0 && now - busySince < BUSY_MAX_MS),
+          lastScan: async () => { const j = await lastJob(host2, 'cleanscan'); return j?.finished && j.result?.data ? { finished: j.finished, data: j.result.data } : undefined },
+          runJob: offered => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanrun', args: { offered, self: startDir }, key: 'answer', reuse: false }),
+          start: () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanscan', args: { self: startDir }, key: 'ask', reuse: false, backoffMs: 3_600_000 }),
+        })
+        if (line) {
+          $.ui.notify('Cleanup: a question about what to clean up is ready', { key: 'lean-cleanup-ask' })
+          if ((await readConfig(host2, await homeDir(host2))).desk?.autoRelay !== false) await $.prompt.submit({ text: `[lean-agent] ${line}` }).catch(() => pending.push(`[lean-agent] ${line}`)) // an idle desk shows it now (submitted only: pending would show it twice)
+          else pending.push(`[lean-agent] ${line}`)
+        }
+      })
       // budget and window awareness (budgettick.ts): threads with priority low are parked while the 5h window is hot and resumed when it is not; one notice each way
       every($, 60_000, 'desk', 'budget parks', async host2 => {
         const run = { thread: (i: { action: string; tN: string; reason?: string; force?: boolean; text?: string }) => leanThread(host2, $.plugin.root, i) }
@@ -1578,6 +1597,12 @@ export const register: Register = on => {
       const notes = await bindAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
       // the same for the other two human answers: "Let tN edit its worktree itself" (selfedit.ts) and "Save <file> to <folder>?" (deliver.ts)
       notes.push(...(await bindSelfEditAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => [])), ...(await bindDeliverAnswers(host, e.questions, r?.result?.answers).catch(() => [])))
+      // the once-a-day cleanup question (cleanask.ts): the user's answer, as the tool's own RESULT carries it, is the only thing that removes anything
+      notes.push(...(await bindCleanAnswers(host, e.questions, r?.result?.answers, {
+        retire: async ids => retireMany(host, await homeDir(host), ids, await deskCtx(host, await homeDir(host))),
+        close: async id => { const o = await leanThread(host, $.plugin.root, { action: 'close', tN: id } as any); return { ok: !!o.ok, text: o.text } },
+        job: async (kind, args) => askJob(host, { root: String($.plugin.root), version: VERSION, kind, args: { ...args, self: startDir }, key: 'answer', reuse: false }),
+      }).catch(() => [])))
       notes.push(...(await bindConfigAnswers(host, e.questions, r?.result?.answers).catch(() => []))) // an Approve of lean_config's own question for a safety-loosening setting (configtool.ts)
       // an Allow to the question of a worker's MCP write (mcpwrite.ts): the user's answer signs the grant the guard reads; the thread is told by script
       notes.push(...(await bindMcpAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => [])))
@@ -1610,6 +1635,9 @@ export const register: Register = on => {
     if (out.ok && e.action === 'send' && typeof e.tN === 'string' && sentText) await recordAnswer(host, e.tN, sentText).catch(() => undefined)
     // a deliver or a close is news inside this turn: the reply carries the table block, so the desk ends THIS reply with it (desktable.ts; null when nothing changed)
     const table = out.ok && (e.action === 'deliver' || e.action === 'close') ? await tableBlock(host, { sid: lastSid }).catch(() => null) : null
+    // closing a thread: its rules can be retired straight away (the same question, memory group only; nothing is removed without the answer)
+    const offerClosed = out.ok && e.action === 'close' && typeof e.tN === 'string' ? await offerForThread(host, e.tN).catch(() => null) : null
+    if (offerClosed) out.text = `${out.text}\n${askLine(offerClosed)}`
     return { result: table ? `${out.text}\n${table}` : out.text, ...(out.ok ? {} : { isError: true as const }) } as any
   })).catch(($, e: any, next) => caught('tool.call:lean_thread', $, e, next))
 
