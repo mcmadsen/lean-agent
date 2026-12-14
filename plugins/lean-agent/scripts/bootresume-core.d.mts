@@ -34,3 +34,4 @@ export function planAll(threads: { id: string; facts: Facts }[], running: number
 export function resumedLine(items: { id: string; title?: string }[]): string
 export function renderPlan(rows: PlanRow[], dry: boolean): string
 export function backgrounded(out: unknown): boolean
+export function stoppedByRestart(f: { rowState?: string; markedStopped?: boolean; bootAt: number | null | undefined; lastEventAt: number | null | undefined; now: number }): boolean

@@ -27,7 +27,7 @@ One desk line per tick ("resumed t3 (fix-x), t5 (feat-y) after a machine restart
 start, and the thread's `lean_thread list` line says "resumed after a machine restart 12:03Z" for a day (or "auto-resume queued").
 
 ## Config (`threads.*`)
-`bootResume` (true), `bootResumePerHour` (2), `bootResumePerDay` (3), `bootResumeMax` (6, the running-thread cap).
+`bootResume` (true), `bootResumePerHour` (6), `bootResumePerDay` (24), `bootResumeMax` (6, the running-thread cap).
 
 ## Standalone
 `node <plugin root>/scripts/resume-failed.mjs [--dry-run]`: prints per thread WOULD RESUME / QUEUED / SKIP with the reason. Without

@@ -11,7 +11,7 @@ import { readActivity } from './threadstate'
 import { deskState } from './delivery'
 import type { DeskRec } from './delivery'
 import type { Host } from './state'
-import { BOOT_PROMPT, DEFAULTS, DAY_MS, bootAtFromUptime, endedOnItsOwn, lastEventOf, parseUptime, planAll, resumedLine } from '../scripts/bootresume-core.mjs'
+import { BOOT_PROMPT, DEFAULTS, DAY_MS, bootAtFromUptime, endedOnItsOwn, lastEventOf, parseUptime, planAll, resumedLine, stoppedByRestart } from '../scripts/bootresume-core.mjs'
 
 export { BOOT_PROMPT }
 export const PENDING_MS = 2 * 60_000 // the tick's mark for one call to `boot-resume` is good this long
@@ -106,14 +106,17 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
     const row = rows.find(a => a.sid === t.sid)
     if (row?.state === 'working') running++
     const mark = await readMark(h, id)
+    const act = await readActivity(h, home, id)
+    const lastEventAt = lastEventOf(act?.at, t.lastWake)
+    const marked = !!mark.stopped && mark.stopped.sid === t.sid
+    // a shutdown can leave the session `stopped` instead of `failed`: when nobody marked it before the boot, it is a restart victim (stoppedByRestart)
+    const victim = stoppedByRestart({ rowState: row?.state, markedStopped: marked, bootAt, lastEventAt, now })
     // the user stopped it (`claude stop`, the app): a mark only a script wrote (this store), lifted by any later sign of life
-    if (row?.state === 'stopped' && !(mark.stopped && mark.stopped.sid === t.sid) && !o.dry) await writeMark(h, home, id, { ...mark, stopped: { sid: t.sid, at: now } })
-    if (row?.state !== 'failed') {
+    if (row?.state === 'stopped' && !marked && !victim && !o.dry) await writeMark(h, home, id, { ...mark, stopped: { sid: t.sid, at: now } })
+    if (row?.state !== 'failed' && !victim) {
       if (mark.queued) await writeMark(h, home, id, { ...mark, queued: undefined }) // no longer a candidate (resumed by hand, working, done): the "queued" note goes
       continue
     }
-    const act = await readActivity(h, home, id)
-    const lastEventAt = lastEventOf(act?.at, t.lastWake)
     const mine = inbox.filter(r => r && r.from === id && (r.kind === 'report' || r.kind === 'ask'))
     const waitingSince = Number((await readJson<{ since?: number } | null>(h, `${threadsDir(home)}/${id}/waiting.json`, null))?.since) || 0
     const stoppedMark = mark.stopped && mark.stopped.sid === t.sid ? mark.stopped : null
@@ -121,7 +124,7 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
       id,
       title: String(t.title ?? ''),
       facts: {
-        enabled: cfg.on, state: t.state, finished: !!t.finished, sid: t.sid, row: { state: row.state, pid: row.pid, waitingFor: row.waitingFor }, bootAt, lastEventAt, now,
+        enabled: cfg.on, state: t.state, finished: !!t.finished, sid: t.sid, row: { state: 'failed', pid: row!.pid, waitingFor: row!.waitingFor }, bootAt, lastEventAt, now,
         own: endedOnItsOwn(mine[mine.length - 1], t.lastWake), waiting: waitingSince > (Number(t.lastWake) || 0),
         stopped: !!stoppedMark && stoppedMark.at >= (lastEventAt ?? 0),
         tries: [...mark.tries, ...(await manualTries(h, home, id))], perHour: cfg.perHour, perDay: cfg.perDay,

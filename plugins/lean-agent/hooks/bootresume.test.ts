@@ -63,13 +63,21 @@ test('a failed thread with a final report, a question, or its own error after th
   }
 })
 
+test('a session a shutdown left `stopped` (nobody marked it before the boot) is resumed like a failed one', async () => {
+  const x = setup()
+  await failed(x, { state: 'stopped' })
+  await x.tick()
+  expect(resumes(x)).toHaveLength(1)
+  expect((await readMark(x.h.host, 't1')).stopped).toBeUndefined()
+})
+
 test('a working thread is never resumed, nor one the user stopped', async () => {
   const x = setup()
   await failed(x, { state: 'working', pid: 42 })
   await x.tick()
   expect(resumes(x)).toHaveLength(0)
-  x.s.rows = [{ ...ROW, state: 'stopped' }] // the user stopped it: the tick marks it
-  await x.tick()
+  x.s.rows = [{ ...ROW, state: 'stopped' }] // the user stopped it before any restart the tick knows of (boot time unknown here): the tick marks it
+  await x.tick(-1000)
   x.s.rows = [{ ...ROW, state: 'failed' }]
   await x.tick()
   expect(resumes(x)).toHaveLength(0)
@@ -78,6 +86,7 @@ test('a working thread is never resumed, nor one the user stopped', async () => 
 
 test('the cap per hour / day stops a crash loop; the off switch stops all', async () => {
   const x = setup()
+  x.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { bootResumePerDay: 3 } })) // the defaults are 6 / hour and 24 / day: a restart every 10-20 minutes must not use them up
   await failed(x)
   await x.tick()
   expect(resumes(x)).toHaveLength(1)

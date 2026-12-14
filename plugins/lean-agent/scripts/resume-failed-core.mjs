@@ -1,12 +1,12 @@
 // The standalone check's logic with no node imports (a spec runs it): facts from files through `io`, the plan from bootresume-core.mjs.
-import { BOOT_PROMPT, DEFAULTS, bootAtFromUptime, backgrounded, endedOnItsOwn, lastEventOf, parseUptime, planAll, renderPlan } from './bootresume-core.mjs'
+import { BOOT_PROMPT, DEFAULTS, bootAtFromUptime, backgrounded, endedOnItsOwn, lastEventOf, parseUptime, planAll, renderPlan, stoppedByRestart } from './bootresume-core.mjs'
 
 export function collect(io) {
   const { home, now } = io
   const lean = `${home}/.lean-agent`
   const cfg = io.json(`${lean}/config.json`, {})?.threads ?? {}
   const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : d)
-  const c = { on: cfg.bootResume !== false, perHour: num(cfg.bootResumePerHour, DEFAULTS.perHour), perDay: num(cfg.bootResumePerDay, DEFAULTS.perDay), cap: num(cfg.bootResumeMax, DEFAULTS.cap) }
+  const c = { on: cfg.bootResume !== false, perHour: num(cfg.bootResumePerHour, DEFAULTS.perHour), perDay: num(cfg.bootResumePerDay, DEFAULTS.perDay), cap: Math.max(1, num(cfg.bootResumeMax, DEFAULTS.cap)) }
   const up = parseUptime(io.uptime())
   const bootAt = up === null ? null : bootAtFromUptime(up, now)
   const rows = io.agents()
@@ -22,14 +22,15 @@ export function collect(io) {
     if (!t || t.state !== 'open' || !t.sid) continue
     const row = rows?.find(r => r.sid === t.sid)
     if (row?.state === 'working') running++
-    if (row?.state !== 'failed') continue
     const mark = io.json(`${dir}/bootresume.json`, {})
     const act = io.json(`${dir}/activity.json`, null)
     const lastEventAt = lastEventOf(act?.at, t.lastWake)
+    const victim = stoppedByRestart({ rowState: row?.state, markedStopped: !!mark.stopped && mark.stopped.sid === t.sid, bootAt, lastEventAt, now })
+    if (row?.state !== 'failed' && !victim) continue
     const mine = inbox.filter(r => r && r.from === id && (r.kind === 'report' || r.kind === 'ask'))
     const stopped = mark.stopped && mark.stopped.sid === t.sid ? mark.stopped : null
     threads.push({ id, title: t.title ?? '', sid: t.sid, row, facts: {
-      enabled: c.on, noStop: row.pid > 0, state: t.state, finished: !!t.finished, sid: t.sid, row: { state: row.state, pid: row.pid, waitingFor: row.waitingFor }, bootAt, lastEventAt, now,
+      enabled: c.on, noStop: row.pid > 0, state: t.state, finished: !!t.finished, sid: t.sid, row: { state: 'failed', pid: row.pid, waitingFor: row.waitingFor }, bootAt, lastEventAt, now,
       own: endedOnItsOwn(mine[mine.length - 1], t.lastWake), waiting: (Number(io.json(`${dir}/waiting.json`, null)?.since) || 0) > (Number(t.lastWake) || 0),
       stopped: !!stopped && stopped.at >= (lastEventAt ?? 0),
       tries: [...(Array.isArray(mark.tries) ? mark.tries : []), ...manual.filter(m => m.id === id).map(m => m.at)], perHour: c.perHour, perDay: c.perDay } })

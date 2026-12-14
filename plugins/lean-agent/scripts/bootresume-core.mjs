@@ -10,7 +10,9 @@
 // Nothing here resumes anything: decideThread says what to do, planAll orders it under the running-thread cap.
 
 export const BOOT_PROMPT = 'The machine restarted and stopped you. Check your worktree with git status/log, then continue where you left off and finish per your brief.'
-export const DEFAULTS = { perHour: 2, perDay: 3, cap: 6 }
+// the limits are a backstop only: every resume needs a NEW boot after the thread's last sign of life (decideThread), so a crash loop cannot spin;
+// restarts can come every 10-20 minutes in a cloud session, so they must not use the limits up
+export const DEFAULTS = { perHour: 6, perDay: 24, cap: 6 }
 export const HOUR_MS = 3_600_000
 export const DAY_MS = 24 * HOUR_MS
 // a restart older than this is history: the thread died with it long ago and the user left it (a desk that was off for days does not wake the lot)
@@ -46,6 +48,11 @@ export function endedOnItsOwn(rec, lastWake) {
   if (rec.kind === 'report' && ['done', 'blocked', 'failed', 'waiting'].includes(String(rec.state))) return `its last report is ${rec.state}`
   return null
 }
+
+// A machine shutdown can leave a session listed `stopped` (not `failed`). It is a restart victim, not a user stop, when nobody marked it stopped
+// BEFORE the boot (the desk's tick sees a user stop within a minute, so an unmarked one is new), the machine booted after its last sign of life and
+// before now. Unknown times never count (a user stop is the safe reading).
+export const stoppedByRestart = f => f.rowState === 'stopped' && !f.markedStopped && Number.isFinite(f.bootAt) && Number.isFinite(f.lastEventAt) && f.now >= f.bootAt && f.lastEventAt + SKEW_MS < f.bootAt
 
 // One thread. f = { enabled, state, finished, sid, row?: { state, pid, waitingFor }, bootAt, lastEventAt, now, own?: string (why it ended on its own),
 //   waiting?: boolean, stopped?: boolean (the user stopped it), tries: number[], perHour, perDay }

@@ -44,8 +44,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threads.remoteControl` | threads | auto / on | auto | next session | auto: your own Claude Code setting decides. on: new threads start with --remote-control (documented for interactive sessions; unconfirmed for background ones, and nothing reports it). |
 | `threads.effort` | threads | low / medium / high | medium | next session | How much effort new threads put in (medium; high when lean.orchestrate is off). |
 | `threads.bootResume` | threads | boolean | true | now | Resume a thread a machine restart killed (failed, no process, last seen before the boot) by itself. Never one that reported, asked, errored on its own or was stopped. |
-| `threads.bootResumePerHour` | threads | number >= 0 | 2 | now | Most automatic restart-resumes of one thread per hour (a crash loop cannot spin). |
-| `threads.bootResumePerDay` | threads | number >= 0 | 3 | now | Most automatic restart-resumes of one thread per 24 hours. |
+| `threads.bootResumePerHour` | threads | number >= 0 | 6 | now | Most automatic restart-resumes of one thread per hour (a crash loop cannot spin). |
+| `threads.bootResumePerDay` | threads | number >= 0 | 24 | now | Most automatic restart-resumes of one thread per 24 hours. |
 | `threads.bootResumeMax` | threads | number >= 1 | 6 | now | Running-thread cap for restart-resumes: a resume counts as running; over the cap the rest is queued. |
 | `threads.autoRestart` | threads | boolean | true | now | Restart a thread by itself when its context is full (off: it stops and asks). |
 | `threads.stopGraceMinutes` | threads | number >= 0 | 3 | now | Minutes after the stop record before a still-working thread is restarted anyway. |
