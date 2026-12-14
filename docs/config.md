@@ -157,7 +157,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `memory.indexTokens` | memory | number >= 50 | 400 | now | Token budget of the standing-orders list every session starts with (the lowest-ranked lines are dropped). |
 | `memory.relevantTokens` | memory | number >= 50 | 300 | now | Token budget of the one memory reminder line (at most 3 items) a session gets when it matters. |
 | `memory.autoCapture` | memory | boolean | true | now | Store typed "remember / always / never / from now on" and repeated corrections by script (off: only /lean-agent:remember and the tools). |
-| `branches.check` | safety | off / warn / ask | warn | now | Branch-name rule: off; warn (a ready-to-push report and the push say so); ask (the push also waits for one question: rename first / push as is / stop). An open PR only warns. |
+| `branches.check` | safety | off / warn / ask | off | now | Branch-name rule (default off): off; warn (a ready-to-push report and the push say so); ask (the push also waits for one question: rename first / push as is / stop). An open PR only warns. |
 | `branches.pattern` | safety | string | <type>/<id>-<slug> | now | Branch name shape with <type> (branches.types), <id> (work item id) and <slug>: create the work item first, then name the branch from it. |
 | `branches.types` | safety | list | ["feature","bugfix","hotfix"] | now | The type prefixes a branch name may start with. |
 | `branches.requireId` | safety | boolean | true | now | The branch name must carry a work item id (off: the id part is optional). |

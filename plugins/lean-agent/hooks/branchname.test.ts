@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { branchNote, checkBranch, policyOf, suggestBranch, DEFAULT_POLICY } from './branchname'
 
-const P = DEFAULT_POLICY
+const P = { ...DEFAULT_POLICY, check: 'warn' as const }
 
 test('a name of the form <type>/<id>-<slug> is ok; thread-id, no type, no id, other type fail with reasons', () => {
   expect(checkBranch('bugfix/20345-upgrade-lib', P).ok).toBe(true)
@@ -32,6 +32,7 @@ test('policy: off checks nothing; requireId false accepts no id; custom types; c
   expect(checkBranch('fix/12-a', c).ok).toBe(true)
   expect(checkBranch('feature/12-a', c).ok).toBe(false)
   expect(policyOf(null)).toEqual(DEFAULT_POLICY)
+  expect(DEFAULT_POLICY.check).toBe('off')
 })
 
 test('note: rename advice, no-work-item advice, and an open PR is warn only', () => {

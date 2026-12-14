@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { createChecks, runPrGuide } from './prchecks'
-import { intentFrom, readyCheck, readyToPush } from './prready'
+import { intentFrom, readyBranchNote, readyCheck, readyToPush } from './prready'
 
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
 const TEMPLATE = '# Pull request\n\n## Summary\n<!-- what and why -->\n\n## Test plan\n\n## Screenshots (optional)\n'
@@ -103,4 +103,19 @@ test('1.0.51: a ready report that names only the title is judged with the descri
   expect(r).not.toContain('missing')
   const body = await readyCheck(h.host, 't1', { state: 'working', text: 'ready to push\nPR description:\n```\n## Summary\nx\n```' }) // a body that is itself short of a section is still judged
   expect(body).toContain('"Test plan" is missing')
+})
+
+test('1.0.52 ready report: a branch that breaks the rule is warned about (suggestion with a known work item, a request for one without); off or a fine name is silent', async () => {
+  const mk = (cfg: unknown, branch: string, wi?: number) => {
+    const h = world(cfg)
+    h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ project: 'app', ...(wi ? { workItem: { id: wi } } : {}) }))
+    h.git.handler = a => (a.includes('--abbrev-ref') ? { exitCode: 0, stdout: branch + '\n' } : { exitCode: 1, stdout: '' })
+    return h
+  }
+  const r = { state: 'ready', text: 'ready to push' }
+  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't411-upgrade-lib', 20345).host, 't1', r)).toContain('git branch -m t411-upgrade-lib bugfix/20345-upgrade-lib')
+  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't411-upgrade-lib').host, 't1', r)).toContain('ado-workitem-create')
+  expect(await readyBranchNote(mk({}, 't411-upgrade-lib').host, 't1', r)).toBeNull()
+  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 'bugfix/20345-upgrade-lib').host, 't1', r)).toBeNull()
+  expect(await readyBranchNote(mk({ branches: { check: 'warn' } }, 't411-x').host, 't1', { state: 'working', text: 'still going' })).toBeNull()
 })

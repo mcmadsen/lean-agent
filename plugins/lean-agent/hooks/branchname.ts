@@ -8,7 +8,7 @@ import type { Host } from './state'
 export type BranchPolicy = { check: 'off' | 'warn' | 'ask'; pattern: string; types: string[]; requireId: boolean }
 export const DEFAULT_PATTERN = '<type>/<id>-<slug>'
 export const DEFAULT_TYPES = ['feature', 'bugfix', 'hotfix']
-export const DEFAULT_POLICY: BranchPolicy = { check: 'warn', pattern: DEFAULT_PATTERN, types: DEFAULT_TYPES, requireId: true }
+export const DEFAULT_POLICY: BranchPolicy = { check: 'off', pattern: DEFAULT_PATTERN, types: DEFAULT_TYPES, requireId: true }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const THREAD_ID = /^t\d+-/i
