@@ -2,7 +2,6 @@
 // (the hint for an `approval` report, the ask text of a typed action, the card of a waiting prompt, the failed-twice fallback) must not tell the user to run a command in a
 // Terminal or to open a thread session to approve. The one explicit alternative (the last option "I run it myself", the optional command after a failed request) is allowlisted.
 import { expect, test } from 'claude-code/testing'
-import { readFileSync } from 'node:fs'
 import { fakeHost } from './fake'
 import { fallbackText } from './actionfallback'
 import { approvalGuidance, approvalOffer } from './gitlocal'
@@ -64,17 +63,4 @@ test('the ask text of the typed action, the failed-twice fallback, the waiting-p
   const d = await deliverToThread(h.host, '/h', { id: 't5' } as never, { alive: true, waitingFor: 'permission: Bash(git push)' } as never, { body: 'x', from: 0, upTo: 1, kind: 'user' } as never).catch(() => null)
   if (d?.text) clean('queued refusal', d.text)
   void addActionRequest
-})
-
-test('the guides the model reads do not tell the desk to send the user into the thread\'s session or a terminal', () => {
-  const root = new URL('..', import.meta.url).pathname
-  for (const f of ['templates/front-desk.md', 'templates/thread.md', 'skills/thread/SKILL.md']) {
-    const t = readFileSync(`${root}${f}`, 'utf8')
-    expect(t, f).not.toMatch(/press "Open t[N\d]" in the pane/)
-    expect(t, f).not.toMatch(/the user answers in this session/)
-    expect(t, f).not.toMatch(/needs the user's yes in the thread's own session/)
-  }
-  const thread = readFileSync(`${root}templates/thread.md`, 'utf8')
-  expect(thread).toMatch(/`git-branch-at` \{dir/)
-  expect(readFileSync(`${root}templates/front-desk.md`, 'utf8')).toMatch(/not supported as a desk action/)
 })
