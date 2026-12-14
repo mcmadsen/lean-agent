@@ -1411,6 +1411,53 @@ export const CAPABILITIES: Capability[] = [
         "kind": "spec",
         "file": "reviewgate.test.ts",
         "name": "a small light checkpoint runs medium, says it does not open the push gate"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewask.test.ts",
+        "name": "the push gate opens for fable and opus at high, xhigh and max"
+      }
+    ]
+  },
+  {
+    "id": "review-asked-model-effort",
+    "title": "A reviewer model and effort the user asks for run exactly as asked, or the review says why not",
+    "area": "review",
+    "why": "An ask (\"on fable at xhigh\") rides in the existing model input, beats review.model/effort once, never runs on another model or effort, and the ceiling refuses it.",
+    "owner": [
+      "hooks/reviewask.ts",
+      "hooks/reviewtool.ts",
+      "hooks/reviewkind.ts",
+      "hooks/reviewrisk.ts",
+      "hooks/reviewplan.ts",
+      "skills/review/SKILL.md"
+    ],
+    "severity": "must",
+    "checks": [
+      {
+        "kind": "spec",
+        "file": "reviewask.test.ts",
+        "name": "natural words"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewask.test.ts",
+        "name": "the runner ceiling"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewaskflow.test.ts",
+        "name": "an asked model and effort"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewaskflow.test.ts",
+        "name": "a fable review that the user did not approve"
+      },
+      {
+        "kind": "spec",
+        "file": "reviewaskflow.test.ts",
+        "name": "a runner ceiling still applies"
       }
     ]
   },
@@ -2994,4 +3041,4 @@ export const CAPABILITIES: Capability[] = [
     ]
   }
 ]
-export const FLOOR = 83 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)
+export const FLOOR = 84 // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)

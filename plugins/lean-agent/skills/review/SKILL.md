@@ -21,6 +21,10 @@ The desk never reviews itself (it has no reviewer agents and no review tool): it
 3. `lean_thread` action `new` with `project` and `review` (`{pr | branch | sha, base?}`). Pass no `text` and no `model`: the mod builds the
    brief from its own template (load this skill, prepare at level full, run the passes, record, report) and the thread runs on sonnet / medium
    (it only coordinates: the reviewers keep their own effort; a haiku is raised to sonnet, and the reply says so). Add `text` only for an extra instruction from the user.
+   **A reviewer model or effort the user asked for** ("on fable at xhigh", "opus high", `model=opus effort=high`, "at max effort"): put their words, verbatim, in `text`. The mod reads them
+   by script (never a model), keeps them with the thread, files the approval request for opus / fable in the pane at once and refuses (no thread) a request that is unclear or above the
+   runner ceiling (`readers.model` / `readers.effort`). Relay its reply: which model and effort will run, that it is above the default (sonnet, high) and costs more, and that opus / fable wait for
+   the user's Approve in the pane (the review waits; it is never run on another model). Never put the model in `lean_thread`'s own `model` / `effort`: those are the coordinating thread's.
 4. Say the thread id and that its done report carries the evidence (record sha, level, passes, verdicts, findings by severity) from the
    mod's store; a review thread cannot report done without a record. A user who asks to review a thread's OWN work: that thread runs this
    skill (`send` it the request); the desk does not.
@@ -66,8 +70,10 @@ tool's refusal: do what it says.
    line is `LEAN-REVIEW-PREP {...}` (the model, the number of runs and why, whether a second opinion comes first, whether this is a
    re-review; `summary`: level, passes and expected usage). A line before it saying `this thread runs lean-agent <v>: the changed-code filter needs 1.0.29 or newer: restart it`, or a prepare text without `CHANGED CODE ONLY`, means this thread would review unfiltered: stop and tell the user to restart it. If the first line says `"skip":true` ("already reviewed at this milestone"), start NO reviewer: carry on with the work (a full prepare for a head that has a record answers with that record). Everything after the first lines goes into the reviewer's prompt as it is, including the `allow-cmd:` line with your
    worktree path (git -C <worktree> ...). Print the reviewer line (`reviewer: sonnet x2
-   (risk: ...)`, or `reviewer: sonnet (...)`) and the expected usage line so the user sees who reviews, why and how much it uses. The reviewer is **always sonnet**; never pass
-   `model` to prepare yourself: it is only for a model the brief explicitly names.
+   (risk: ...)`, or `reviewer: sonnet (...)`) and the expected usage line so the user sees who reviews, why and how much it uses. The reviewer is sonnet at high unless the user asked otherwise: a review thread's ask is
+   kept by the mod (prepare uses it); in your own thread pass `model` to prepare ONLY for what the user said, in one string (`"fable"`, `"fable:xhigh"`, `"opus@high"`, `"xhigh"` for an effort alone): there is no
+   effort field, the effort rides in `model`. An ask beats `review.model` / `review.effort` for that one review, nothing else changes them. Prepare refuses (say its reason, do not work around it) an ask above the
+   runner ceiling, and for opus / fable without the user's approval stops with the request in the pane: never swap in sonnet, never lower the effort.
 3. **Lessons:** the prepare text already carries the project's lessons (`LESSONS (n of N, ids ...)` or `lessons: none offered (why)`): paste nothing yourself (`action: "lessons"` is for a manual look only).
 4. **Second opinion (only when prepare says so: a new abstraction or a big diff, never on a re-review):** spawn
    `lean-agent:reader-haiku`, search-only, with the new symbols and files from prepare and this brief: "For each new symbol or file,
@@ -79,12 +85,12 @@ tool's refusal: do what it says.
    the guard knows this reader belongs to the review: see "Subagent cap" in step 5). Pass its candidates (only those
    with a candidate that is not `justified-new`) to the reviewer as "second opinion: you must confirm or reject EACH one in `reuse`";
    keep them as `second` (`[{symbol, candidate}]`) for the record.
-5. **Pass 1:** spawn the `lean-agent:reviewer` agent on the model prepare printed (the Agent call's `model`: `sonnet`, always). A
+5. **Pass 1:** spawn the `lean-agent:reviewer` agent on the model prepare printed (the Agent call's `model`: `sonnet`, or the alias prepare printed: `opus`, `fable`). A
    high-risk diff (security, concurrency, migrations/schema/storage, UI strings/locales, public API, config formats, removed public
    symbols, ~800+ changed lines) gets, on the FULL level, TWO independent sonnet passes: prepare prints `reviewer: sonnet x2 (risk: ...)`,
    you spawn two separate reviewer Agent calls with the same prompt (neither sees the other's answer) and keep both JSON blocks. A light
-   review, a re-review and a docs/tests-only diff get one. Opus reviews only when `config.json` `review.model` is `opus` or the brief explicitly asks for it AND the
-   user approved it in the pane for this thread: without that approval prepare says so, files a request in the pane and sonnet runs; never
+   review, a re-review and a docs/tests-only diff get one. Opus or fable review only when `config.json` `review.model` names one or the user asked for it AND the
+   user approved it in the pane for this thread: without that approval prepare files a request in the pane (a config choice: sonnet runs meanwhile; an ask: the review waits, no other model runs); never
    spawn a reviewer on opus (or `worker-opus`) on your own, the guard refuses it ("opus needs the user's approval: report it and stop"). Its prompt: the project path, base and full HEAD sha, the goal, the whole
    prepare text (lessons included), the second opinion, the project's test command, and these lines, with the real base and full HEAD sha
    filled in (the prepare text already carries this `allow-cmd:` line with your worktree path: keep it as printed; a grant matches the command or a prefix of it followed by more words; nothing else, no pipes or redirects). Your session's
@@ -126,7 +132,7 @@ tool's refusal: do what it says.
    removed side effects and a goal-blocking gap are majors too). A refusal is recorded as not green: send the reviewer back for the
    missing entries (same prompt, the refusal text added), or fix the open findings, then record again for the same or the new sha.
    Never record green for a sha you did not review, and never without the reviewer's JSON.
-9. Say the verdict in one line (green or not, the model, open findings by severity). When prepare printed a `reviewer effort:` line (`review.effort` auto chose below high for a small light-risk checkpoint), pass its `effort` on each reviewer Agent call and end this line with the words it gives ("reviewed at medium effort (review.effort auto, small change, light risk); this review does not open the push gate"), so a thin review is never taken for a full one. The push gate needs a review at HIGH effort: prepare with `level: "full"` (your own branch, before "ready to push") always runs at high, no question asked; a medium record, or one that does not say its effort, is refused at the gate ("run lean_review again with effort high"). Private projects are never pushed whatever the record says.
+9. Say the verdict in one line (green or not, the model, open findings by severity). When prepare printed a `reviewer effort:` line (`review.effort` auto chose below high for a small light-risk checkpoint), pass its `effort` on each reviewer Agent call and end this line with the words it gives ("reviewed at medium effort (review.effort auto, small change, light risk); this review does not open the push gate"), so a thin review is never taken for a full one. When prepare printed `pass effort: "<x>"` (an asked effort, or `review.effort` xhigh / max), the Agent call MUST carry it in its `effort` field: that field alone sets the reviewer's effort (the agent file says high). If the call has no `effort` field or refuses it, do NOT run the review at an effort you cannot state: report blocked ("effort <x> not applied") and never write a line that names an effort the call did not carry; the reply names the model and effort that really ran. The push gate needs a review at HIGH effort or more (xhigh and max count; fable and opus count as sonnet or better, haiku does not): prepare with `level: "full"` (your own branch, before "ready to push") always runs at high, no question asked; a medium record, or one that does not say its effort, is refused at the gate ("run lean_review again with effort high"). Private projects are never pushed whatever the record says.
 
 ### External review
 

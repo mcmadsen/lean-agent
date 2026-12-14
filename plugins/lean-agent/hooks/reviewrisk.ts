@@ -2,6 +2,8 @@
 // choose_review_model and second_opinion, ported). Pure functions over the diff text and the prep: no model decides this.
 import type { Prep } from './reviewprep'
 import { isTestPath } from './reviewprep'
+import { effortRank } from './reviewask'
+import type { AskEffort } from './reviewask'
 
 export const LARGE_REVIEW_LINES = 800
 const SECURITY = new Set(['auth', 'authn', 'authz', 'authenticate', 'authentication', 'authorize', 'authorization', 'token', 'tokens', 'crypto', 'cryptography', 'secret', 'secrets', 'password', 'passwords', 'permission', 'permissions', 'cert', 'certs', 'certificate', 'sign', 'signed', 'signing', 'signature', 'encrypt', 'encrypted', 'encryption', 'sanitize', 'sanitise', 'sanitizer', 'csp', 'cors'])
@@ -84,12 +86,17 @@ export function autoEffort(s: EffortSize): { effort: 'medium' | 'high'; why: str
   if (s.files > SMALL_FILES || s.lines > SMALL_LINES || s.bytes > SMALL_BYTES) return { effort: 'high', why: 'large change' }
   return { effort: 'medium', why: 'small change, light risk' }
 }
-export type EffortChoice = { effort: 'low' | 'medium' | 'high'; why: string; says: string }
+// `pass`: the effort must be named on the reviewer's Agent call (the agent file says high): an ask, or a config of xhigh / max (1.0.52)
+export type EffortChoice = { effort: AskEffort; why: string; says: string; pass?: true }
 const docsTestsOnly = (prep: Prep): boolean => prep.changed.length > 0 && prep.changed.every(n => isDocs(n) || isTestPath(n))
 const NOT_GATE = 'this review does not open the push gate'
 const lowered = (effort: 'low' | 'medium', why: string): EffortChoice => ({ effort, why, says: `reviewed at ${effort} effort (${why}); ${NOT_GATE}` })
-export function chooseEffort(prep: Prep, diff: string, config?: unknown, opts: { pushBound?: boolean; area?: boolean } = {}): EffortChoice {
+// 1.0.52: `asked` = the effort the user asked for this one review (reviewask.ts): it beats config and the push-bound rule, both ways ("exactly that effort"); below high it says
+// it does not open the push gate. A config of xhigh / max (review.effort) is never lowered by the push-bound rule either.
+export function chooseEffort(prep: Prep, diff: string, config?: unknown, opts: { pushBound?: boolean; area?: boolean; asked?: AskEffort } = {}): EffortChoice {
   const c = typeof config === 'string' ? config.trim().toLowerCase() : ''
+  if (opts.asked) return effortRank(opts.asked) >= effortRank('high') ? { effort: opts.asked, why: 'asked by the user', says: '', pass: true } : { ...lowered(opts.asked as 'low' | 'medium', 'asked by the user'), pass: true }
+  if (c === 'xhigh' || c === 'max') return { effort: c, why: `review.effort ${c}`, says: '', pass: true }
   if (opts.pushBound) return { effort: 'high', why: 'push-bound review', says: '' }
   if (c === 'high') return { effort: 'high', why: 'review.effort high', says: '' }
   if (c === 'low' || c === 'medium') return lowered(c, `review.effort ${c}`)

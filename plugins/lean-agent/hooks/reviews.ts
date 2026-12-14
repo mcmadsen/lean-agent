@@ -7,11 +7,13 @@ import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
 import { slugOk } from './rules'
 import { sha256 } from './sha'
+import { modelFamily } from './models'
 
 // level / mode / verdicts / counts are display data for the evidence a review thread's report carries (reviewevidence.ts); only project, sha
 // and green are signed. mode 'external': a review of someone else's branch or PR (reviewext.ts): never green, never counts for the push gate.
-export type ReviewEffort = 'low' | 'medium' | 'high'
-const efforts: readonly string[] = ['low', 'medium', 'high']
+export type ReviewEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' // 1.0.52: a review the user asked for can run above high (reviewask.ts)
+const efforts: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']
+const AT_LEAST_HIGH: readonly string[] = ['high', 'xhigh', 'max']
 export type Review = { green: boolean; sha: string; project: string; passes?: number; findings?: string[]; base?: string; branch?: string; model?: string; effort?: ReviewEffort /* 1.0.47: the effort the reviewer ran at, signed with the green flag (the push gate needs high) */; mb?: string /* 1.0.50: the merge base the review covered (signed) */; from?: string /* 1.0.50: a delta review: the last green sha it starts at (signed); the push gate chains back to a whole-range record */; level?: 'light' | 'full'; mode?: 'external'; verdicts?: string[]; counts?: Record<string, number>; areas?: Record<string, { verdict: string; open: number; counts?: Record<string, number>; ts?: number }> /* a PR reviewed by area (reviewarea.ts): one entry per area record */; scoped?: import('./reviewchange').Scoped /* 1.0.31: changed files and lines reviewed, findings dropped outside the change, the lean-agent version the thread ran */; superseded?: { at: number; prepare: string; areas: NonNullable<Review['areas']> }[] /* area records of an earlier prepare that a later prepare replaced: history only, never required (reviewprepared.ts) */; lessons?: string /* the lessons the prepare brief offered (ids), or "lessons: not offered" */; ts?: number; sig?: string }
 export const reviewFile = (home: string, project: string, sha: string) => `${leanDir(home)}/${project}/reviews/${sha}.json`
 const KEY = 'review.key'
@@ -113,7 +115,7 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
   return (await signedEffort(key, project, sha, rec as Review & { sig: string })).valid
 }
 
-// The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort on sonnet or better. null = no
+// The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort (1.0.52: or xhigh / max) on sonnet or better (fable and opus count). null = no
 // green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47,
 // or by a prepare the mod has no note of) counts as NOT high.
 export type PushReview = { ok: true; covers?: string } | { ok: false; text: string }
@@ -134,8 +136,8 @@ async function linkOk(h: Host, project: string, sha: string): Promise<{ rec?: Re
   const rec = { ...raw, sha, effort: sig.effort, mb: sig.mb, from: sig.from } as Review & { sig: string } // an effort, range or start the signature does not cover is dropped (= unknown)
   const model = String(rec.model ?? '').toLowerCase()
   if (!rec.effort) return { text: pushGateText('unknown', ' (this record does not say its effort: records from before 1.0.47 count as not high)') }
-  if (rec.effort !== 'high') return { text: pushGateText(rec.effort) }
-  if (/haiku/.test(model)) return { text: pushGateText('high on haiku') }
+  if (!AT_LEAST_HIGH.includes(rec.effort)) return { text: pushGateText(rec.effort) }
+  if (modelFamily(model) === 'haiku') return { text: pushGateText(`${rec.effort} on haiku`) } // sonnet, opus and fable (any id of them) are "sonnet or better"; only haiku is below
   return { rec }
 }
 export async function pushReview(h: Host, project: string, sha: string, dir?: string): Promise<PushReview | null> {

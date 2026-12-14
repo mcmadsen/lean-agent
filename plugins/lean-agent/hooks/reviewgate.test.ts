@@ -379,9 +379,11 @@ test('lean_review prepare: an expensive reviewer model that config or the brief 
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', level: 'full' })).model).toBe('sonnet')
   // the brief asks for it (no config): the same rule
   h.files.set(`${L}/config.json`, '{}')
+  // 1.0.52: a model the user ASKED for is the exact model or nothing: no sonnet in its place (config's review.model keeps the sonnet-meanwhile rule above)
   const asked = await tool(h, { action: 'prepare', base: 'main', model: 'opus', level: 'full' })
-  expect(prepMeta(asked).model).toBe('sonnet')
-  expect(asked.text).toContain('the brief asks for it')
+  expect(asked.ok).toBe(false)
+  expect(asked.text).toContain("opus needs the user's approval for this thread")
+  expect(asked.text).not.toContain('LEAN-REVIEW-PREP')
   await grantModelApproval(h.host, { scope: 't1', model: 'opus', reason: 'the brief says so' })
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', model: 'opus', level: 'full' })).model).toBe('opus')
   // a cheap model needs nothing
