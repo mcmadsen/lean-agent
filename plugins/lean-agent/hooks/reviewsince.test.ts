@@ -8,7 +8,7 @@ import { pushReview, writeReview } from './reviews'
 const L = '/h/.lean-agent'
 const H1 = 'a'.repeat(40)
 const H2 = 'c'.repeat(40)
-const MB = 'm'.repeat(40)
+const MB = '1'.repeat(40)
 const STRAY = 'e'.repeat(40)
 const diff = (n: number) => ['diff --git a/src/a.ts b/src/a.ts', '--- a/src/a.ts', '+++ b/src/a.ts', `@@ -1 +1,${n} @@`, ' x', ...Array.from({ length: n - 1 }, (_, k) => `+l${k}`)].join('\n') + '\n'
 function setup(cfg: Record<string, unknown> = {}) {
@@ -112,7 +112,7 @@ test('status: whole-range green, a gap-free delta green and the gate for a head;
   const whole = await tool(h, { action: 'status', sha: H1, branch: 'feat' })
   expect(whole.text).toContain('GREEN')
   expect(whole.text).toContain('effort high')
-  expect(whole.text).toContain('whole range from merge base mmmmmmmm: yes')
+  expect(whole.text).toContain('whole range from merge base 11111111: yes')
   expect(whole.text).toContain('push gate for this sha: OPEN')
   await writeReview(h.host, green(H2, { from: H1 }))
   const delta = await tool(h, { action: 'status', sha: H2, branch: 'feat' })
