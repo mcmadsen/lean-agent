@@ -1,5 +1,5 @@
 // 1.0.43: what a thread's permission prompt asks for. The thread's own mod records the tool and the first 200 characters of the command (classic.PermissionRequest, listen only);
-// the desk's card for a thread that waits on a prompt names it ("t1 waits for your permission: rg -n ... (open the thread to allow or deny)") and, for a read-only class of the
+// the desk's card for a thread that waits on a prompt names it ("t1 waits for your permission: rg -n ... (answered at the desk: ask it what it can do)") and, for a read-only class of the
 // allow table, the one typed step that stops the same ask. One desk notice per wait, nothing scanned for a thread that does not wait.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -66,10 +66,10 @@ test('classesOf: the classes of the allow table that cover EVERY part of a comma
 
 test('the card text: names the command, how to answer, and the one typed step for a read-only class; no hint for a write, a file tool or an MCP tool', () => {
   const t = permissionText('t85', { ts: 1, tool: 'Bash', command: SHOT })
-  expect(t).toBe(`t85 waits for your permission: ${SHOT} (open the thread to allow or deny; to stop it asking for this kind of read: lean_thread allow-rule t85 search (a read-only class, then it needs no yes))`)
-  expect(permissionText('t85', { ts: 1, tool: 'Bash', command: 'git push origin main' })).toBe('t85 waits for your permission: git push origin main (open the thread to allow or deny)')
-  expect(permissionText('t85', { ts: 1, tool: 'Edit', command: '/h/a.txt' })).toBe('t85 waits for your permission: Edit /h/a.txt (open the thread to allow or deny)')
-  expect(permissionText('t85', { ts: 1, tool: 'mcp__acme__list', command: '' })).toBe('t85 waits for your permission: mcp__acme__list (open the thread to allow or deny)')
+  expect(t).toBe(`t85 waits for your permission: ${SHOT} (answered at the desk: ask it what it can do; to stop it asking for this kind of read: lean_thread allow-rule t85 search (a read-only class, then it needs no yes))`)
+  expect(permissionText('t85', { ts: 1, tool: 'Bash', command: 'git push origin main' })).toBe('t85 waits for your permission: git push origin main (answered at the desk: ask it what it can do)')
+  expect(permissionText('t85', { ts: 1, tool: 'Edit', command: '/h/a.txt' })).toBe('t85 waits for your permission: Edit /h/a.txt (answered at the desk: ask it what it can do)')
+  expect(permissionText('t85', { ts: 1, tool: 'mcp__acme__list', command: '' })).toBe('t85 waits for your permission: mcp__acme__list (answered at the desk: ask it what it can do)')
 })
 
 test('the desk: a thread that waits on a prompt shows the command on its card and notifies ONCE; without a record the old text stays; a thread that does not wait is never read', async () => {

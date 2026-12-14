@@ -6,9 +6,8 @@ Moved out of the [README](../README.md) (the text is unchanged). How a denied ac
 
 A PR reply or comment, a work item comment or update and a GitHub PR comment no longer wait for this: the thread asks with `action` and
 the desk sends it after your yes (next section). For any other action Claude Code's permission check denies in a thread, the thread
-reports `blocked` with the exact action and the pane shows "tN needs your yes in its own session". You answer **in that session**
-(**Open tN**). The desk never
-asks you for it with a question and never passes a yes on with `send`: Claude Code's permission check is not bypassed by a model or a
+reports `blocked` with the exact action. **1.0.52: you are never sent to a Terminal tab or into the thread's session for it**: the desk asks
+you at the desk (see "Local git through the desk" below). The desk never passes a yes on with `send`: Claude Code's permission check is not bypassed by a model or a
 message, and the classifier reads a relayed yes as the model undermining oversight. A plugin hook cannot carry the decision either:
 `PermissionRequest` answers asks that go to a person, a classifier's denial is not one, and `PermissionDenied` can only say `retry`,
 which runs the same check again (read from the engine's typings, not measured live; details in the changelog). The card exists only
@@ -294,3 +293,21 @@ The card shows every value exactly: org / project, the pipeline name and its id,
 - **Watching it.** The thread then calls `lean_run {ci: {host: "ado", org, project, id: 8123}}` (`build` is the same field as `id`): the call waits for the run inside the tool, up to `waitMinutes` (default 10) but at most 9 minutes per call, and then answers "build 8123 still inProgress after 9 min: call again". The wait is a `sleep` process, never the hook's own clock, because the engine charges a hook's own time against its budget and a `$.clock.sleep` counts (the 1.0.40 failure "the hook outran its budget" of `waitMinutes` 10 and 30). A GitHub dispatch has no run id: `lean_run {ci: {host: "github", repo, branch}}` lists the latest runs of the branch.
 
 Not tested against a live organisation or repository: the specs run on canned curl / gh output.
+
+### Local git through the desk (1.0.52)
+
+"Always ask through the desk": a thread whose own permission check blocked `git switch -c <branch> <sha>` used to leave you to run it in a
+Terminal tab or approve it inside the thread, where a yes given at the desk never counted. Now there is a typed action for that case.
+
+| kind | params | what the desk runs (after your Approve) |
+|---|---|---|
+| `git-branch-at` | `dir` (a worktree registered to the asking thread), `branch` (a NEW name: letters, digits `. _ / -`), `at` (a commit sha, 7 to 64 hex), `checkout?` (default true) | `git -C <dir> switch --no-track -c <branch> <full sha>` (`checkout: false`: `git branch --no-track <branch> <full sha>`) |
+
+- The thread asks with `lean_report` `action`; the desk shows its one approval question (Approve / Deny / Edit first; no standing grant for this kind). The question says a yes at the desk is enough.
+- Refused before anything is shown, and again right before it runs: a `dir` that is not a live worktree registered to that thread, a branch name git rejects, a branch that already exists (never overwritten or moved), a sha that is not in that repository (the desk fetches nothing), a batch.
+- Hardening (review): the request is rewritten to the full sha before you see it; git runs with `core.hooksPath=/dev/null` and `core.fsmonitor=false`; a repository that configures a clean/smudge filter refuses the checkout (use `checkout: false`); the folder must still belong to the repository it was registered for.
+- Never a push, a fetch, `-f`, `-B`, `-C`, `-D`. The thread is told the result as a message.
+- A thread already stopped at a prompt (a blocked report with an `approval`): a covered command is offered through this action (the desk asks, then restarts the thread so it requests it); any other command is "not supported as a desk action: why", and the same question offers *Add this action to lean-agent*, *Skip it* and, last, *I run it myself*. A command that reaches a remote or destroys work is never covered.
+- Not covered yet (use the not-supported question): `git fetch` of a PR head, `git switch` of an existing branch, `git worktree add` (a thread's own worktree comes from `lean_worktree`).
+
+Not tested live: the specs run on canned git output; the restart-then-request path of a thread already stopped at a prompt is not verified end to end.

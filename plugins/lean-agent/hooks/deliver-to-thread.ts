@@ -88,7 +88,7 @@ export type Delivered = { delivered: boolean; text: string; refused?: boolean; u
 // `body`: the batch as the thread reads it; `from` / `upTo`: its inbox positions (the caller moves the thread's `delivered` pointer to upTo when this says delivered)
 export async function deliverToThread(h: Host, home: string, t: Thread, row: AgentRow | undefined, o: { body: string; from: number; upTo: number; kind: MsgKind }): Promise<Delivered> {
   if (!aliveRow(row)) return { delivered: false, text: '' } // no live session: the caller's wake
-  if (row.waitingFor) return { delivered: false, refused: true, text: `${t.id} waits on a permission prompt in its own session: ${String(row.waitingFor).replace(/\s+/g, ' ').slice(0, 160)}; a message cannot answer it, so it stays queued in its inbox (the user answers the prompt in that session)` }
+  if (row.waitingFor) return { delivered: false, refused: true, text: `${t.id} waits on a permission prompt in its own session: ${String(row.waitingFor).replace(/\s+/g, ' ').slice(0, 160)}; a message cannot answer it, so it stays queued in its inbox (the desk asks the user about the command itself)` }
   const send = sender
   if (!send) return { delivered: false, text: '' }
   const now = await h.clock.now()

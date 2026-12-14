@@ -69,5 +69,5 @@ export function fallbackText(kind: string, p: P, failures: number): string | nul
   if (Object.values(p).some(v => typeof v === 'string' && looksSecret(v))) return `${kind} failed ${failures} times. No command is shown: the request text contains something that looks like a secret, and a secret never goes into a command line. Remove it from the text first.`
   const cmd = fallbackCommand(kind, p)
   if (!cmd) return null
-  return `${kind} failed ${failures} times. To do it yourself, run this in YOUR OWN shell (bash or zsh, already signed in with az login / gh auth login; the values are quoted, no secret is in it):\n${cmd}\n${WHY_NOT_THREAD}`
+  return `${kind} failed ${failures} times. The desk's own way is a NEW request from the thread: it asks you again here, nothing to run. Only if you would rather do it by hand (optional, never required): run this in YOUR OWN shell (bash or zsh, already signed in with az login / gh auth login; the values are quoted, no secret is in it):\n${cmd}\n${WHY_NOT_THREAD}`
 }
