@@ -170,3 +170,8 @@ test('a thread learns the fields of every kind in one step: kind "help" answers 
     for (const kind of THREAD_KINDS()) expect(r.text).toContain(`${kind} {${ACTION_KINDS[kind as ActionKind]}}`)
   }
 })
+
+test('a pair of old-link positions that repeats is refused (it would remove whatever moved into the slot)', () => {
+  const c = checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 100, parent: 400, parentFrom: [200, 300], parentAt: [3, 3], parentRev: 7 } })
+  expect(c.ok).toBe(false)
+})

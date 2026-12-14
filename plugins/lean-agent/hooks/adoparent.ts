@@ -81,7 +81,7 @@ export function parentPart(p: Params, org: string): { params: Params; ops: Op[];
   const rev = p.parentRev
   const note = p.parentNote
   if (!(parent > 0) || parent >= MAX) return { error: 'parent must be a work item number' }
-  if (!from || !at || from.length !== at.length || !Number.isInteger(rev) || (rev as number) < 0 || (note !== undefined && (typeof note !== 'string' || note.length > 60)) || (from.length === 1 && from[0] === parent) || from.includes(0)) return { error: 'the desk could not read the work item for its parent (parentFrom, parentAt and parentRev are set by the desk, never by a thread): ask again as a request of its own' }
+  if (!from || !at || from.length !== at.length || new Set(at).size !== at.length || !Number.isInteger(rev) || (rev as number) < 0 || (note !== undefined && (typeof note !== 'string' || note.length > 60)) || (from.length === 1 && from[0] === parent) || from.includes(0)) return { error: 'the desk could not read the work item for its parent (parentFrom, parentAt and parentRev are set by the desk, never by a thread): ask again as a request of its own' }
   const ops: Op[] = [{ op: 'test', path: '/rev', value: rev }, ...[...at].sort((x, y) => y - x).map(i => ({ op: 'remove', path: `/relations/${i}` })), { op: 'add', path: '/relations/-', value: { rel: REL, url: `https://dev.azure.com/${enc(org)}/_apis/wit/workItems/${parent}` } }]
   const params: Params = { parent, parentFrom: from, parentAt: at, parentRev: rev as number, ...(note ? { parentNote: note } : {}) }
   return { params, ops, line: `parent: ${from.length ? from.join(', ') : 'none'} -> ${parent}${note ? ` (${note})` : ''}` }

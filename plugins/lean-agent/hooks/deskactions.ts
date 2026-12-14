@@ -41,7 +41,7 @@ import { dupCreate, markLifted } from './dupcreate'
 import { FALLBACK_KINDS, fallbackText } from './actionfallback'
 import { checkActionText, findingLines } from './adotext'
 import { TARGET_KEYS, readTarget, targetOk } from './adotarget'
-import { PARENT_KEYS, parentPart, readParent } from './adoparent'
+import { PARENT_KEYS, REL as PARENT_REL, parentPart, readParent } from './adoparent'
 import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
 import { budgetOf, limitText, recordCreated } from './wilimits'
 import { DISPATCHED, PIPELINE_RUN_KEYS, PIPELINE_RUN_TEXT, RUN_KINDS, WORKFLOW_RUN_KEYS, WORKFLOW_RUN_TEXT, checkPipelineRun, checkWorkflowRun, isDispatch, rerunRefusal, resolvePipeline, runResult } from './pipelinerun'
@@ -445,7 +445,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     if (parent === null) return bad('parent must be a work item number')
     if (parent !== undefined) {
       params.parent = parent
-      ops.push({ op: 'add', path: '/relations/-', value: { rel: 'System.LinkTypes.Hierarchy-Reverse', url: `https://dev.azure.com/${enc(az.org)}/_apis/wit/workItems/${parent}` } })
+      ops.push({ op: 'add', path: '/relations/-', value: { rel: PARENT_REL, url: `https://dev.azure.com/${enc(az.org)}/_apis/wit/workItems/${parent}` } })
       lines.push(`parent: work item ${parent}`)
     }
     const prs: number[] = []

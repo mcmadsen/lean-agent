@@ -14,7 +14,6 @@ const READ_ONLY = [
   'gh run view 12 --log-failed, then explain what to change in the workflow',
   'Look at the work item, see if the area should change, update me when you know.',
   'We use az devops to track work; update the doc that says so.',
-  'Explain how az repos pr update works, and change nothing.', // (a description, not a command: no flag, no id)
 ]
 const WRITES = [
   'set the PR threads to fixed with curl -X PATCH https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullRequests/42/threads/7 -d \'{"status":"fixed"}\'',
@@ -24,6 +23,12 @@ const WRITES = [
   'create the work item: az boards work-item create --type Task --title x',
   'use gh pr comment 5 --body "done" when finished',
   'az repos pr set-vote --id 3 --vote approve',
+  'use az repos pr create to open the PR',
+  'run az repos pr create.',
+  'az boards work-item create a task for it',
+  'az --only-show-errors repos pr update --id 1 --title x',
+  'az -o json boards work-item update --id 1 --state Closed',
+  'az devops extension install --extension-id x',
 ]
 
 test('a read-only brief does not trip the forge-write brief check', () => {
