@@ -12,7 +12,7 @@ export const DEFAULT_POLICY: BranchPolicy = { check: 'off', pattern: DEFAULT_PAT
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const THREAD_ID = /^t\d+-/i
-const ID = '(?:[A-Z][A-Z0-9]*-)?\\d+'
+const ID = '(?:[A-Za-z][A-Za-z0-9]*-)?\\d+'
 const SLUG = '[a-z0-9][a-z0-9-]*'
 
 const pick = (cfg: any, key: string): unknown => {
@@ -46,7 +46,7 @@ function regexOf(p: BranchPolicy): RegExp {
   let src = esc(p.pattern)
   src = src.replace(esc('<type>'), `(?:${p.types.map(esc).join('|')})`).replace(esc('<slug>'), SLUG)
   src = optId ? src.replace(new RegExp(`${esc('<id>')}[-_.]?`), `(?:${ID}-)?`) : src.replace(esc('<id>'), ID)
-  return new RegExp(`^${src}$`, 'i')
+  return new RegExp(`^${src}$`) // case-sensitive: the types, the slug and the pattern's own letters are lowercase unless the config spells them otherwise
 }
 
 export type BranchCheck = { ok: boolean; reasons: string[]; suggest?: string }
@@ -83,7 +83,10 @@ export function checkBranch(name: string, policy: BranchPolicy, i: { workItem?: 
   if (THREAD_ID.test(n)) reasons.push('the name is built from the thread id (t<N>-...), not from a work item')
   const slash = n.indexOf('/')
   if (slash < 0) reasons.push(`no type prefix (${p.types.join(' / ')})`)
-  else if (!p.types.some(t => t.toLowerCase() === n.slice(0, slash).toLowerCase())) reasons.push(`the type "${n.slice(0, slash)}" is not one of ${p.types.join(' / ')}`)
+  else if (!p.types.includes(n.slice(0, slash))) {
+    const t = p.types.find(x => x.toLowerCase() === n.slice(0, slash).toLowerCase())
+    reasons.push(t ? `the type "${n.slice(0, slash)}" must be written "${t}" (the match is case-sensitive)` : `the type "${n.slice(0, slash)}" is not one of ${p.types.join(' / ')}`)
+  }
   const afterType = slash >= 0 ? n.slice(slash + 1) : n
   if (p.requireId && !new RegExp(`^${ID}-`, 'i').test(afterType)) reasons.push('no work item id after the type')
   if (!reasons.length) reasons.push(`it does not match ${p.pattern} (lowercase slug of a-z, 0-9 and -)`)

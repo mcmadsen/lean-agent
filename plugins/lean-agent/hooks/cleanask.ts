@@ -93,13 +93,15 @@ export async function snooze(h: Host): Promise<void> {
 // ---- the question ----------------------------------------------------------------------------------------------------------------------------
 const TITLE: Record<GroupKey, string> = { memory: 'Memory', worktrees: 'Worktrees', branches: 'Branches', threads: 'Threads' }
 export type Q = { question: string; header: string; multiSelect: false; options: { label: string; description: string }[] }
+const ITEMS_SHOWN = 5
+const itemsShown = (m: Scan['memory']): string => { const l = (m.items?.length === m.ids.length ? m.items : m.ids) ?? []; return `${l.slice(0, ITEMS_SHOWN).join('; ')}${l.length > ITEMS_SHOWN ? `; +${l.length - ITEMS_SHOWN} more` : ''}` }
 const shown = (ids: string[], n = 6): string => `${ids.slice(0, n).join(', ')}${ids.length > n ? `, +${ids.length - n}` : ''}`
 export function questionsOf(o: Offer): Q[] {
   const tag = `[cleanup ${o.id} ${o.code}]`
   const s = o.scan
   const opts = (yes: string): Q['options'] => [{ label: YES, description: yes }, { label: KEEP, description: 'leave this group as it is' }, { label: NOT_TODAY, description: 'remove nothing; ask again tomorrow' }]
   const text: Record<GroupKey, () => { q: string; yes: string }> = {
-    memory: () => ({ q: `Memory: retire ${s.memory.ids.length} items (${memoryWords(s.memory.counts)})? ${tag}`, yes: 'retire exactly these items in one go (they stay in the retired list)' }),
+    memory: () => ({ q: `Memory: retire ${s.memory.ids.length} items (${memoryWords(s.memory.counts)}): ${itemsShown(s.memory)}? ${tag}`, yes: 'retire exactly these items in one go (they stay in the retired list)' }),
     worktrees: () => {
       const kb = [...s.worktrees.items, ...s.worktrees.folders].reduce((n, x) => n + (x.kb ?? 0), 0)
       return { q: `Worktrees: remove ${s.worktrees.items.length} the dry run marks safe and ${s.worktrees.folders.length} leftover folders${kb ? ` (${fmtKb(kb)})` : ''}? ${tag}`, yes: 'removed in resumable steps in the background; branches are kept; anything dirty or in use stays' }
@@ -162,10 +164,10 @@ export async function bindCleanAnswers(h: Host, asked: unknown, answers: unknown
   const now = await h.clock.now()
   if (!o || o.exp <= now) return []
   const canon = questionsOf(o)
-  const same = (a: any, c: Q) => a && a.question === c.question && Array.isArray(a.options) && a.header === c.header && a.multiSelect === false && JSON.stringify(a.options.map((x: any) => [x?.label, x?.description])) === JSON.stringify(c.options.map(x => [x.label, x.description]))
-  const seen = canon.filter(c => asked.some(a => same(a, c)))
-  if (!seen.length) return []
-  const got = seen.map(c => ({ c, label: labelOf((answers as Record<string, unknown>)[c.question]) })).filter(x => x.label)
+  // keyed on the offer (its id and check code in the question, the group's header, the exact options), not on the wording: a reworded question still answers the day's offer
+  const same = (a: any, c: Q) => a && typeof a.question === 'string' && a.question.includes(`[cleanup ${o.id} ${o.code}]`) && Array.isArray(a.options) && a.header === c.header && a.multiSelect === false && JSON.stringify(a.options.map((x: any) => [x?.label, x?.description])) === JSON.stringify(c.options.map(x => [x.label, x.description]))
+  const seen = canon.map(c => ({ c, a: asked.find(a => same(a, c)) as { question: string } | undefined })).filter(x => x.a)
+  const got = seen.map(({ c, a }) => ({ c, label: labelOf((answers as Record<string, unknown>)[a!.question]) })).filter(x => x.label)
   if (!got.length) return [] // nothing was answered (dialog closed): the question stays until the day ends
   const taken = await exclusive(async () => { // single use: the offer is consumed BEFORE anything runs, so a replay does nothing
     const cur = await readState(h)
@@ -215,6 +217,7 @@ export function sanitizeScan(x: any, at: number): Scan {
   const s = emptyScan(at)
   if (!x || typeof x !== 'object') return s
   s.memory.ids = strs(x.memory?.ids).filter(i => /^m\d+$/.test(i))
+  s.memory.items = strs(x.memory?.items, 200).filter(l => /^m\d+ · /.test(l) && l.length < 120)
   for (const g of ['closed', 'expired', 'duplicate', 'unconfirmed'] as const) s.memory.counts[g] = Math.max(0, Math.floor(Number(x.memory?.counts?.[g]) || 0))
   const objs = (v: unknown): any[] => (Array.isArray(v) ? v.filter(o => o && typeof o === 'object').slice(0, 200) : [])
   const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('/') && p.length < 400

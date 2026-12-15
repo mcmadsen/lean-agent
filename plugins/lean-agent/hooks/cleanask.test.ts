@@ -214,8 +214,8 @@ test('a question the mod did not write (another id or code, other text or option
   const qs = questionsOf(o)
   const forged = qs.map(q => ({ ...q, question: q.question.replace(o.code, 'ffffff') }))
   expect(await bindCleanAnswers(h.host, forged, press(forged, YES), deps)).toEqual([])
-  const reworded = qs.map(q => ({ ...q, question: `${q.question} (and also everything else)` }))
-  expect(await bindCleanAnswers(h.host, reworded, press(reworded, YES), deps)).toEqual([])
+  const untagged = qs.map(q => ({ ...q, question: `${q.question.replace(/\s*\[cleanup [^\]]*\]/, '')} (and also everything else)` }))
+  expect(await bindCleanAnswers(h.host, untagged, press(untagged, YES), deps)).toEqual([])
   const options = qs.map(q => ({ ...q, options: q.options.slice().reverse() }))
   expect(await bindCleanAnswers(h.host, options, press(qs, YES), deps)).toEqual([])
   expect(await bindCleanAnswers(h.host, 'x', press(qs, YES), deps)).toEqual([])
@@ -322,4 +322,40 @@ test('a question whose option descriptions were reworded is not the mod\'s quest
   const { c, deps } = calls()
   expect(await bindCleanAnswers(h.host, qs, press(qs, YES), deps)).toEqual([])
   expect(c.jobs).toEqual([])
+})
+
+test('nit 2: the memory question shows the items (5, then "+N more"), not only the counts', async () => {
+  const h = fresh()
+  const ids = Array.from({ length: 8 }, (_, i) => `m${i + 1}`)
+  const items = ids.map(i => `${i} · rule number ${i}`)
+  const o = (await offerDaily(h.host, scan({ memory: { ids, items, counts: { closed: 0, expired: 8, duplicate: 0, unconfirmed: 0 } } })))!
+  const q = questionsOf(o)[0]!.question
+  expect(q).toContain('m1 · rule number m1; m2 · rule number m2; m3 · rule number m3; m4 · rule number m4; m5 · rule number m5; +3 more')
+  expect(q).not.toContain('m6 ·')
+  const few = (await offerDaily(fresh().host, scan({ memory: { ids: ['m1'], items: ['m1 · use tabs'], counts: { closed: 0, expired: 1, duplicate: 0, unconfirmed: 0 } } })))!
+  expect(questionsOf(few)[0]!.question).toContain(': m1 · use tabs? [cleanup')
+  // an old offer without item lines falls back to the ids; the job's file is coerced (bad lines dropped)
+  const old = (await offerDaily(fresh().host, scan({ memory: { ids: ['m1', 'm2'], counts: { closed: 2, expired: 0, duplicate: 0, unconfirmed: 0 } } })))!
+  expect(questionsOf(old)[0]!.question).toContain('m1; m2? [cleanup')
+  expect(sanitizeScan({ memory: { ids: ['m1'], items: ['m1 · ok', 'rm -rf', 7] } }, 1).memory.items).toEqual(['m1 · ok'])
+})
+test('nit 2: the scan carries one short line per candidate (a real memory scan)', async () => {
+  const h = fresh()
+  await addItem(h.host, '/h', { text: 'always  run [x]  the contract tests before every release of the forms service and then also check the logs twice', scope: 'thread:t1', source: 'desk' } as any, { role: 'desk', projects: [] })
+  const o = (await offerForThread(h.host, 't1'))!
+  const line = o.scan.memory.items![0]!
+  expect(line.startsWith("m1 · always run 'x' the contract tests")).toBe(true)
+  expect(line.length).toBeLessThan(80)
+  expect(questionsOf(o)[0]!.question).toContain(line)
+})
+test('nit 3: a reworded question that keeps the offer tag still answers the day\'s offer; a lost tag or other options do not', async () => {
+  const h = fresh()
+  const o = (await offerDaily(h.host, full()))!
+  const { c, deps } = calls()
+  const reworded = questionsOf(o).map(q => ({ ...q, question: `Shall I? ${q.question} (and also everything else)` }))
+  const notes = await bindCleanAnswers(h.host, reworded, press(reworded, { Memory: YES }), deps)
+  expect(notes.join('\n')).toContain('cleanup memory: ')
+  expect(c.jobs).toEqual([]) // only the memory group got a yes
+  expect(await bindCleanAnswers(h.host, reworded, press(reworded, YES), deps)).toEqual([]) // single use, the day's offer is consumed
+  expect((await readState(h.host)).offer).toBeUndefined()
 })

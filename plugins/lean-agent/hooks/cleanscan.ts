@@ -20,7 +20,7 @@ export type Folder = { path: string; kb?: number }
 export type Branch = { repo: string; branch: string }
 export type Scan = {
   at: number
-  memory: { ids: string[]; counts: Record<Group, number> }
+  memory: { ids: string[]; counts: Record<Group, number>; items?: string[] } // items: one short line per id ("m3 · the text"), what the question shows
   worktrees: { items: Wt[]; folders: Folder[]; more: number }
   branches: Branch[]
   threads: string[]
@@ -32,11 +32,12 @@ export const countOf = (s: Scan, g: GroupKey): number => (g === 'memory' ? s.mem
 export const totalOf = (s: Scan): number => GROUP_KEYS.reduce((n, g) => n + countOf(s, g), 0)
 
 // ---- memory -----------------------------------------------------------------------------------------------------------------------------------
+export const oneLine = (t: string, n = 70): string => { const x = t.replace(/\s+/g, ' ').replace(/[\[\]"]/g, "'").trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x }
 export async function scanMemory(h: Host, home: string, scope?: string): Promise<Scan['memory']> {
   const c = await retireCandidates(h, home, scope ? { scope } : {})
   const counts = { closed: 0, expired: 0, duplicate: 0, unconfirmed: 0 } as Record<Group, number>
   for (const x of c) counts[x.group]++
-  return { ids: c.map(x => x.id), counts }
+  return { ids: c.map(x => x.id), counts, items: c.map(x => `${x.id} · ${oneLine(x.text)}`) }
 }
 export const memoryWords = (c: Record<Group, number>): string =>
   GROUPS.filter(g => c[g]).map(g => `${c[g]} ${g === 'closed' ? 'of closed threads' : g === 'expired' ? 'expired (a date has passed)' : g === 'duplicate' ? 'duplicates' : 'unconfirmed old candidates'}`).join(', ')

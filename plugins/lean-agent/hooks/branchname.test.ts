@@ -43,3 +43,16 @@ test('note: rename advice, no-work-item advice, and an open PR is warn only', ()
   expect(pr).toContain('cannot be renamed')
   expect(pr).not.toContain('git branch -m')
 })
+
+test('nit 4: type prefix and slug are case-sensitive by default; the config may spell a type with capitals', () => {
+  expect(checkBranch('Feature/20345-add-page', P).ok).toBe(false)
+  expect(checkBranch('Feature/20345-add-page', P).reasons[0]).toContain('must be written "feature"')
+  expect(checkBranch('feature/20345-Add-Page', P).ok).toBe(false)
+  expect(checkBranch('BUGFIX/20345-x', P).ok).toBe(false)
+  expect(checkBranch('feature/AB-77-add-page', P).ok).toBe(true) // the id keeps its own letters
+  expect(checkBranch('Feature/20345-add-page', P, { workItem: 20345 }).suggest).toBe('feature/20345-add-page')
+  expect(DEFAULT_POLICY.types.every(t => t === t.toLowerCase())).toBe(true)
+  const caps = policyOf({ branches: { types: ['Feature'], check: 'warn' } })
+  expect(checkBranch('Feature/9-a', caps).ok).toBe(true)
+  expect(checkBranch('feature/9-a', caps).ok).toBe(false)
+})

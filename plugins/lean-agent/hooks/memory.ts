@@ -362,7 +362,9 @@ export type Group = 'closed' | 'expired' | 'duplicate' | 'unconfirmed'
 export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unconfirmed']
 export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }
 export const CANDIDATE_DAYS = 7 // a candidate nobody confirmed for this long (the same rule as prune)
-const DATE_CUE = /\b(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|before|by|no\s+later\s+than|up\s+to|deadline)\W{0,12}(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
+// the plain cues may sit up to 12 non-word characters before the date; by / before / up to are also ordinary words ("sort by 2026-01-01 date", "by hand: 2026-01-01
+// format"), so they count only when the date follows at once ("by 2026-01-01", "before: 2026-01-01") and no sorting / grouping word leads into them
+const DATE_CUE = /\b(?:(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|no\s+later\s+than|deadline)\W{0,12}|(?<!\b(?:sort(?:ed)?|order(?:ed)?|group(?:ed)?|key(?:ed)?|index(?:ed)?|filter(?:ed)?|split|named|prefixed|sorted)\s+)(?:before|by|up\s+to)[\s:]{1,3})(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
 const DATED_KINDS: readonly Kind[] = ['rule', 'preference', 'correction', 'decision'] // a fact with a date ("released 2026-01-02") is history, not an order that lapses
 // the date a rule says it holds until, when ALL its dated cues are before today (the day itself still counts); null when it has none, or one is still ahead
 export function expiredOn(text: string, kind: Kind, now: number): string | null {

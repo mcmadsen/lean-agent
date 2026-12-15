@@ -135,3 +135,13 @@ test('expiredOn: a cue word needs its own word boundary ("standby 2026-01-01" is
   expect(expiredOn('standby 2026-01-01 stays', 'rule', now)).toBeNull()
   expect(expiredOn('hold by 2026-01-01', 'rule', now)).toBe('2026-01-01')
 })
+
+test('nit 1: by / before / up to are deadlines only before a real date, not ordinary words', () => {
+  const now = Date.parse('2026-12-10T12:00:00Z')
+  for (const t of ['edit it by hand', 'before merging run the tests', 'up to 5 items per page', 'by hand: 2026-01-01 is the format', 'sort by 2026-01-01 date, newest first', 'ordered by 2026-01-01 then name', 'up to 5 items, 2026-01-01 is the example date'])
+    expect(expiredOn(t, 'rule', now)).toBeNull()
+  expect(expiredOn('finish by 2026-01-01', 'rule', now)).toBe('2026-01-01')
+  expect(expiredOn('before: 2026-01-01 freeze it', 'decision', now)).toBe('2026-01-01')
+  expect(expiredOn('allowed up to 2026-01-01 only', 'rule', now)).toBe('2026-01-01')
+  expect(expiredOn('by 2027-01-01', 'rule', now)).toBeNull() // still ahead
+})
