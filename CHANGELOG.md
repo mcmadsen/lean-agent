@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.55
+
+### Fixed
+- Memory expiry: `by` / `before` / `up to` are deadlines only when a date follows at once ("by 2026-01-01", "before: 2026-01-01"); "sort by 2026-01-01 date", "ordered by ..." and the like no longer expire a memory.
+- The daily cleanup question shows the memory items it would retire (5, then "+N more"), not only counts.
+- The cleanup answer is matched on the offer (its id and check code, the group header, the exact options and the group's real summary), not on the words around it, so a question with a prefix or suffix no longer loses the day's offer; one that hides what a Yes removes still does not bind.
+- Branch-name check is case-sensitive (`Feature/...` or an uppercase slug fail with a reason naming the right spelling); the default types stay lowercase, and a configured type is matched as spelled.
+- Thread guide trimmed by 100 tokens (3633 to 3533) without dropping a rule; the first-request guide ceiling is now 3563 (was 3700).
+
 ## 1.0.54
 
 ### Changed
