@@ -337,7 +337,8 @@ test('nit 2: the memory question shows the items (5, then "+N more"), not only t
   // an old offer without item lines falls back to the ids; the job's file is coerced (bad lines dropped)
   const old = (await offerDaily(fresh().host, scan({ memory: { ids: ['m1', 'm2'], counts: { closed: 2, expired: 0, duplicate: 0, unconfirmed: 0 } } })))!
   expect(questionsOf(old)[0]!.question).toContain('m1; m2? [cleanup')
-  expect(sanitizeScan({ memory: { ids: ['m1'], items: ['m1 · ok', 'rm -rf', 7] } }, 1).memory.items).toEqual(['m1 · ok'])
+  expect(sanitizeScan({ memory: { ids: ['m1'], items: ['m1 · ok'] } }, 1).memory.items).toEqual(['m1 · ok'])
+  expect(sanitizeScan({ memory: { ids: ['m1'], items: ['m2 · other'] } }, 1).memory.items).toBeUndefined() // a line of another id is dropped
 })
 test('nit 2: the scan carries one short line per candidate (a real memory scan)', async () => {
   const h = fresh()
@@ -358,4 +359,15 @@ test('nit 3: a reworded question that keeps the offer tag still answers the day\
   expect(c.jobs).toEqual([]) // only the memory group got a yes
   expect(await bindCleanAnswers(h.host, reworded, press(reworded, YES), deps)).toEqual([]) // single use, the day's offer is consumed
   expect((await readState(h.host)).offer).toBeUndefined()
+})
+test('nit 3: a question with the tag but without the group\'s real summary, or with another header, does not bind', async () => {
+  const h = fresh()
+  const o = (await offerDaily(h.host, full()))!
+  const { c, deps } = calls()
+  const qs = questionsOf(o)
+  const hidden = qs.map(q => ({ ...q, question: `Keep everything safe? [cleanup ${o.id} ${o.code}]` }))
+  expect(await bindCleanAnswers(h.host, hidden, press(hidden, YES), deps)).toEqual([])
+  const swapped = qs.map(q => ({ ...q, header: 'Other' }))
+  expect(await bindCleanAnswers(h.host, swapped, press(swapped, YES), deps)).toEqual([])
+  expect([c.retired, c.closed, c.jobs]).toEqual([[], [], []])
 })

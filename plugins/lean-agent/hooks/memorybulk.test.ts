@@ -143,5 +143,7 @@ test('nit 1: by / before / up to are deadlines only before a real date, not ordi
   expect(expiredOn('finish by 2026-01-01', 'rule', now)).toBe('2026-01-01')
   expect(expiredOn('before: 2026-01-01 freeze it', 'decision', now)).toBe('2026-01-01')
   expect(expiredOn('allowed up to 2026-01-01 only', 'rule', now)).toBe('2026-01-01')
+  expect(expiredOn('finish by (2026-01-01)', 'rule', now)).toBe('2026-01-01')
+  expect(expiredOn('finish by **2026-01-01**', 'rule', now)).toBe('2026-01-01')
   expect(expiredOn('by 2027-01-01', 'rule', now)).toBeNull() // still ahead
 })
