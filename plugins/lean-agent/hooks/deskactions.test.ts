@@ -352,7 +352,7 @@ test('an answer is recorded only when the question the user saw named that reque
   // an unreadable result (no answers) says to use the pane
   const a = asked(v, 'Approve')
   const unread = await bindAnswers(s.h.host, a.questions, undefined, s.tell)
-  expect(unread.join(' ')).toContain('pane')
+  expect(unread.join(' ')).toContain('action-list')
   expect((await listActions(s.h.host)).map(x => x.state)).toEqual(['pending', 'pending'])
   // the right question, answered: recorded (for that request only)
   expect((await human(s, v, 'Approve')).join(' ')).toContain('approved')

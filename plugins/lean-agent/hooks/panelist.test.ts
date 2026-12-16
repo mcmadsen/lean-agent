@@ -1,4 +1,4 @@
-// The pane's session list and Health card, without an engine: the order (last activity, needs you first, cost, name), the cap, the age text, the
+// The pane's session list and Health card, without an engine: the order (last activity, waiting first, cost, name), the cap, the age text, the
 // settings, what Health says when folded, and the level of the own-PR notice. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -37,7 +37,7 @@ test('sort: last active puts the newest first, open and closed threads in ONE li
   expect(ids(sortItems(itemsOf([t('t1', { recTs: 500 }), t('t2', { recTs: 900 })], []), 'active'))).toEqual(['t2', 't1']) // no activity recorded: the last report
 })
 
-test('sort: needs you first puts what waits for the user on top, each group by last activity; usage: most usage tokens first ("cost" is its old name); name: A to Z', () => {
+test('sort: waiting first puts what waits for the user on top, each group by last activity; usage: most usage tokens first ("cost" is its old name); name: A to Z', () => {
   const rows = [t('t1', { activity: 500 }), t('t2', { activity: 100, blocked: true }), t('t3', { activity: 300, asking: true, cost: 9 }), t('t4', { activity: 400, cost: 2 }), t('t5', { activity: 50, pending: 'waiting for your Approve: reply' }), t('t7', { activity: 10, title: 'alpha' })]
   const closed = [c('t6', { activity: 600, cost: 20, title: 'Zulu' })]
   const items = itemsOf(rows, closed, [{ thread: 't1' }])
@@ -81,7 +81,7 @@ test('sort: every key has both directions, its own default first', () => {
   expect(ids(sortItems(items, 'thread', 'asc'))).toEqual(['t1', 't2', 't3'])
 })
 
-test('sort: needs you first keeps its two groups whatever the direction; the direction applies inside each group (by last activity)', () => {
+test('sort: waiting first keeps its two groups whatever the direction; the direction applies inside each group (by last activity)', () => {
   const rows = [t('t1', { activity: 500 }), t('t2', { activity: 100, blocked: true }), t('t3', { activity: 300, asking: true }), t('t4', { activity: 400 }), t('t5', { activity: 50, blocked: true })]
   const items = itemsOf(rows, [])
   expect(ids(sortItems(items, 'needs'))).toEqual(['t3', 't2', 't5', 't1', 't4'])

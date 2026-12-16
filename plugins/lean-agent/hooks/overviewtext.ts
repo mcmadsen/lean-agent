@@ -46,7 +46,7 @@ export const THREAD_COLS: { head: string; max?: number; cell: (t: ThreadRow, nee
   { head: 'state', cell: t => stateOf(t).word },
   { head: 'running', cell: t => t.run },
   { head: 'queued', cell: t => String(t.unread ?? 0) },
-  { head: 'needs you', cell: (t, needs) => needs.filter(n => n.thread === t.id).map(n => n.kind).join(', ') || (t.pending ? 'approve' : t.noReport ? 'no report' : '') },
+  { head: 'waiting', cell: (t, needs) => needs.filter(n => n.thread === t.id).map(n => n.kind).join(', ') || (t.pending ? 'approve' : t.noReport ? 'no report' : '') },
   { head: 'branch / review', cell: t => [t.branch, t.sha ? `${t.sha} ${t.review}` : '', t.ready ? 'ready to push' : ''].filter(Boolean).join(' · ') },
   { head: 'usage', cell: t => (t.cost > 0 ? fmtTokens(t.cost) : '') },
   // 1.0.48: the PR link (never cut: a cut link is no link) and the first line of the last "Check PR" snapshot, as the pane's PR card shows them

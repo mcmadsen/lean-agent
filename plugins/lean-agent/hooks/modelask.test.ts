@@ -116,7 +116,7 @@ test('lean_thread new for a review with an opus ask: the reply has the canonical
   const created: unknown[] = []
   const create = async (i: any) => (created.push(i), { ok: true, text: 't1 created', data: { id: 't1' } })
   await h.host.fs.write(`${L}/config.json`, '{}')
-  const out = await newOrReview(h.host, '/p', { project: 'proj-a', review: 'pr', ref: '12', text: 'backend review give it 1 opus and 5 sonnet runs' }, create)
+  const out = await newOrReview(h.host, '/p', { project: 'proj-a', review: { pr: 12 }, text: 'backend review give it 1 opus and 5 sonnet runs' }, create)
   expect(out.ok).toBe(true)
   const [r] = await listRequests(h.host)
   expect(r!.model).toBe('opus')

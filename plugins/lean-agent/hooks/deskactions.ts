@@ -1829,7 +1829,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
     if (st === 'withdrawn') return { ok: false as const, text: `request ${id} was withdrawn (${r.exit?.reason ?? 'no reason given'}): nothing was sent` }
     if (st === 'denied') return { ok: false as const, text: `request ${id} was denied by the user: ${r.thread} was told (denied: report blocked / continue without it)` }
     if (st === 'edit') return { ok: false as const, text: `the user asked to edit request ${id} first: nothing is sent; tell ${r.thread} what to change, it sends a NEW request` }
-    if (st !== 'approved') return { ok: false as const, text: `no human Approve is on record for request ${id} (ask the user with the question from lean_thread action-list, or they press Approve in the pane): refused` }
+    if (st !== 'approved') return { ok: false as const, text: `no human Approve is on record for request ${id} (ask the user with the question from lean_thread action-list): refused` }
     if (inflight.has(id)) return { ok: false as const, text: `request ${id} is being sent right now` }
     inflight.add(id)
     return { ok: true as const, r, plan }

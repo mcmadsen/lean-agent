@@ -109,7 +109,7 @@ test('closed and done threads are one quiet row with their age ("closed 3 h ago"
   await ui.unmount()
 })
 
-test('the sort control: one tap changes the order, keeps it across a remount and writes config pane.sort and the mod store; needs you first puts the waiting thread on top', { timeoutMs: 20_000 }, async ($, on) => {
+test('the sort control: one tap changes the order, keeps it across a remount and writes config pane.sort and the mod store; waiting first puts the waiting thread on top', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr, kv } = world(on)
   const now = h.clock.t
   thr('t1', { title: 'mike', lastWake: now - HOUR })

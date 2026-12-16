@@ -357,7 +357,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const ag = t.sid ? rows.get(t.sid) : undefined
       const running = !!ag?.run
       const lr = lastRec.get(t.id)
-      // blocked by the usage limit with a known reset (and the desk's auto-resume not given up): paused, not "needs you", not working
+      // blocked by the usage limit with a known reset (and the desk's auto-resume not given up): paused, not "waiting", not working
       const paused = t.state === 'open' && ag?.limit ? pausedRec(await readLimit(h, home, t.id), t.sid, now) : null
       // the branch and the commit its latest reports name, and that commit's review record (newest report first)
       let branch: string | undefined
@@ -392,7 +392,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const stale = agentsOk && !!lr && lr.kind === 'report' && staleWorking(lr.state, truth.word)
       const mine = recsOf.get(t.id) ?? []
       // "idle, no report N min" (1.0.32): the turn ended with no final report (endnudge.ts) or nothing reported since the start (threadstate.ts idleNoReport) and nothing it waits for:
-      // a chip on the card and "needs you" in the pane's sort. A synthesised last line (synthline.ts) is display only: it never counts as a report.
+      // a chip on the card and "waiting" in the pane's sort. A synthesised last line (synthline.ts) is display only: it never counts as a report.
       const idleOpen = agentsOk && t.state === 'open' && !!t.sid
       const noRepMs = !idleOpen || idleAlertMinutes <= 0 ? null : (await endDue(h, home, t, { word: truth.word, now, minutes: idleAlertMinutes, recs: mine }))?.ms ?? (await idleNoReportMs(h, home, t, { word: truth.word, lastAt: actAt, now, minutes: idleAlertMinutes, lastRec: lr }))
       const synth = idleOpen ? await readSynth(h, home, t.id, { idle: truth.word === 'idle', lastReportTs: lr?.ts ?? 0 }) : null
@@ -481,7 +481,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       v.deskModel = deskModelText(m)
       deskModelNote = v.deskModel
       deskRuns = m.running
-      if (isExpensiveModel(m.running)) v.deskModelRed = v.deskModel // an expensive desk the mod could not switch: a red row in "Needs you", not a header line
+      if (isExpensiveModel(m.running)) v.deskModelRed = v.deskModel // an expensive desk the mod could not switch: a red row in "Waiting", not a header line
     }
     const st = await deskModelStatus(h)
     if (st) v.deskModelStatus = st.text
@@ -490,7 +490,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       if (sw?.user) deskRuns = sw.user // chosen by hand: the chip says what it runs, not the pin
     }
   })
-  // requests for an expensive model (a thread's own `lean_thread` call, the guard's refusal, a review): Approve / Deny in "Needs you"
+  // requests for an expensive model (a thread's own `lean_thread` call, the guard's refusal, a review): Approve / Deny in "Waiting"
   await guard('model requests', async () => {
     const open = new Set(v.threads.map(t => t.id))
     v.modelRequests = (await listRequests(h)).filter(r => r.thread === 'desk' || open.has(r.thread))

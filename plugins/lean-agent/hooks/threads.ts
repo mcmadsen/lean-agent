@@ -976,7 +976,7 @@ export function listLine(o: { id: string; title?: string; state: string; live?: 
   const last = o.lastText ? `"${o.lastText.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS)}"${o.synthesised ? ` (${SYNTH_MARK})` : ''}` : `(no report) ${(o.title ?? '').slice(0, 40)}`
   return [`${o.id} ${word}`, o.keepGoing ? 'keep-going' : '', o.rules ? `${o.rules} rule${o.rules > 1 ? 's' : ''}` : '', o.continued ? `continued ${o.continued} x` : '', o.refs, o.prUrl, o.change, o.unverified, o.bootNote, o.goal ? `goal ${o.goal}` : '', o.ctx, o.soft, o.budget, o.usage?.replace(/ \(.*$/, ''), o.connectors, last].filter(Boolean).join(' · ')
 }
-// `list` shows the OPEN threads (working, waiting, needs you, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33; field: 160+ closed threads printed every time);
+// `list` shows the OPEN threads (working, waiting, waiting, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33; field: 160+ closed threads printed every time);
 // the existing `text` field picks the rest ("closed": only closed ones, "all": both), no new tool parameter
 export type ListScope = 'open' | 'closed' | 'all'
 export const listScope = (text: unknown): ListScope => (typeof text === 'string' && /^\s*(closed|all)\b/i.test(text) ? (text.trim().toLowerCase().startsWith('all') ? 'all' : 'closed') : 'open')
@@ -1053,7 +1053,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
   // what waits for the user, as the pane counts it: a dismissed item is not counted (dismiss.ts), and its number is named
   const nv = out.length ? await loadView(h).catch(() => null) : null
   const nd = (nv?.dismissed.length ?? 0) + (nv?.dismissedNotices.length ?? 0)
-  const need = nv && (nv.needs.length || nd) ? `\nNeeds you: ${nv.needs.length}${nd ? ` (${nd} dismissed, hidden until a newer one arrives)` : ''}` : ''
+  const need = nv && (nv.needs.length || nd) ? `\nWaiting: ${nv.needs.length}${nd ? ` (${nd} dismissed, hidden until a newer one arrives)` : ''}` : ''
   const head = await throttleLine(h).catch(() => '') // "5h window 74%: throttled above 70%: ..." (throttle.ts); '' when the window is not measured
   const closedLine = scope === 'open' && (closedKnown ?? closedN) ? `\n${closedKnown ?? closedN} closed (list closed)` : ''
   return { ok: true, text: (head ? `${head}\n` : '') + text + need + closedLine, data: out }

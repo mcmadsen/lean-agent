@@ -41,7 +41,7 @@ export async function dismissAction(h: Host, i: { tN?: string; kind?: string; no
   const kind = i.kind?.trim().replace(/^kind:/, '')
   if (kind && !(DKINDS as readonly string[]).includes(kind)) return { ok: false, text: `dismiss: kind must be one of ${DKINDS.join(', ')}` }
   const mine = [...items, ...notices].filter(x => x.dk.thread === id && (!kind || x.dk.kind === (kind as DKind)))
-  if (!mine.length) return { ok: true, text: kind ? `${id}: nothing to dismiss (no ${NAMES[kind] ?? kind} for it)` : `${id}: nothing to dismiss (it has nothing in Needs you)` }
+  if (!mine.length) return { ok: true, text: kind ? `${id}: nothing to dismiss (no ${NAMES[kind] ?? kind} for it)` : `${id}: nothing to dismiss (it has nothing in Waiting)` }
   const open = mine.filter(x => !gone.has(dkey(x.dk)))
   if (!open.length) return { ok: true, text: `${id}: that ${NAMES[mine[0]!.dk.kind] ?? mine[0]!.dk.kind} was already dismissed` }
   const msg = await hide(open[0]!)

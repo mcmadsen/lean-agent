@@ -1,6 +1,6 @@
 // The desk's model and effort pin (sonnet / medium since 1.0.47, the user's decision; config.json `desk` overrides) against what the session really runs on.
 // A desk the app started on an expensive model (opus, fable) is switched to the pin here; when that is not possible the pane says so in a
-// red "Needs you" row (view.ts), never silently.
+// red "Waiting" row (view.ts), never silently.
 //
 // The pin is written to the desk folder's settings.json, but a session the Claude app starts (by hand, or through the
 // claude://code/new deep link) may take the app's own model menu instead. What the engine gives a plugin (types: EventCalls):

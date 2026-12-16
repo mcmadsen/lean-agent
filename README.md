@@ -28,8 +28,8 @@ Python.
 |---|---|
 | **Desk** | A local Claude desktop session in `~/lean-agent-desk`. Its generated `CLAUDE.md` makes it a router: it never reads code or edits files, it starts and talks to threads |
 | **Threads** | Background sessions (`claude --bg`), one folder each under `~/.lean-agent/threads/tN`, visible in the Claude app. A thread works in its own git worktree and reports back with `lean_report` / `lean_ask` / `lean_goal` |
-| **Workers** | Subagents a thread starts: haiku for routine edits, sonnet by default, opus only when the user asks for it and approves it in the pane; read-only readers and a reviewer (always sonnet) |
-| **Pane** | The desk's side pane: what needs you, one card per thread, the inbox by thread, usage tokens and the desk's context at a glance ([The pane](docs/pane.md)) |
+| **Workers** | Subagents a thread starts: haiku for routine edits, sonnet by default, opus only when the user asks for it and approves it at the desk; read-only readers and a reviewer (always sonnet) |
+| **Pane** | The desk's side pane: what waiting, one card per thread, the inbox by thread, usage tokens and the desk's context at a glance ([The pane](docs/pane.md)) |
 | **Opener** | A login item that waits for the Claude app (never launches it) and opens a new session in the desk folder through the app's `claude://code/new?folder=…` link (`open`; `claude --desktop` only as the last fallback) |
 | **Rules** | What the `learn` skill writes per project: short `paths:`-scoped rules that load only when a matching file is read |
 
@@ -113,7 +113,7 @@ Two more panes open beside the desk pane (the desk pane's buttons call them; `op
   effort (default, high, medium, low; "default" leaves the field out, so sonnet / high or `config.json` `threads.model` /
   `threads.effort` apply exactly as for the tool), a multi-line brief (the engine's `Input` takes `rows`) and **Start**. Start runs the tool's own `new`
   code, no model turn, then opens the new thread's pane. Picking opus shows a note and a Reason field (why sonnet is not enough);
-  Start then creates the thread but starts no session: the request waits in "Needs you" (see "Expensive models"). An empty title or brief, a title or brief that is too long and a project that
+  Start then creates the thread but starts no session: the request waits in "Waiting" (see "Expensive models"). An empty title or brief, a title or brief that is too long and a project that
   is no longer registered are said inline, before any folder exists; a failed start keeps what you typed.
 - Both are desk-only (elsewhere they say so). The pane's open/fold state is kept in the mod, not in `$.state`, so a mod reload folds it again.
 
@@ -260,7 +260,7 @@ Agent definitions in `plugins/lean-agent/agents/`:
 |---|---|
 | `lean-agent:worker-haiku` | small mechanical edits, renames, formatting, simple lookups. Use first for anything routine |
 | `lean-agent:worker-sonnet` | ordinary implementation, tests, bug fixes (default) |
-| `lean-agent:worker-opus` | hard design or debugging, only when the user asks for it; never a default, and refused unless the user approved opus for that thread in the pane |
+| `lean-agent:worker-opus` | hard design or debugging, only when the user asks for it; never a default, and refused unless the user approved opus for that thread at the desk |
 | `lean-agent:reader-haiku`, `lean-agent:reader-sonnet` | read-only lookup and analysis |
 | `lean-agent:reader-mcp` | read-only lookup through ONE MCP server / connector the thread granted for that job (`allow-mcp:`), haiku |
 | `lean-agent:reviewer` | read-only review of a diff |
@@ -283,7 +283,7 @@ carries the reasoning), `reviewer` and `auditor` at high (a missed finding costs
 **Expensive models.** Opus (or anything that is not haiku or sonnet: a deny-by-default test, so fable and unknown names count) needs
 your approval, and only your press in the desk pane gives it; no `lean_thread`, `lean_doctor` or `lean_script` action, no `config.json`
 value (a session can write the lean-agent folder) and no message can. `lean_thread new|start|reopen|restart|resume` that asks for one,
-with a reason, does NOT start the thread: the request (thread, model, effort, reason) is a card in "Needs you" with **Approve** and
+with a reason, does NOT start the thread: the request (thread, model, effort, reason) is a card in "Waiting" with **Approve** and
 **Deny** (two presses each) and **Start on sonnet instead**, and the reply tells the desk to ask you to press Approve. Approve starts it
 on that model; Deny, or no answer, leaves it unstarted. Inside sessions the guard refuses an Agent call to `worker-opus` or to any agent
 whose model resolves to an expensive one, an Agent `model` override to one, a Bash `claude ... --model <x>` (or `-m`), a `lean_compare`
@@ -291,7 +291,7 @@ on one and a review on opus without your approval ("opus needs the user's approv
 refusal is a card to approve or deny). An approval is signed (HMAC, the review key in the mod's own store), for ONE thread (or the desk)
 and ONE model family, ends when the thread closes and after 24 h at most, and is logged in the thread's `history.jsonl` with the time and
 what was approved. A desk the app started on an expensive model is switched to sonnet / high at start; when that cannot be done a red
-"Needs you" row says so. Your own `/model` or the app's menu is your choice and is never blocked. `lean_doctor stats` shows the opus
+"Waiting" row says so. Your own `/model` or the app's menu is your choice and is never blocked. `lean_doctor stats` shows the opus
 share of the window's usage tokens with the threads on it, and `check` has a FIX row when opus is over 40 % of the last 7 days' usage tokens.
 
 A worker's last line is `LEAN-FEEDBACK {...}`: `missing` context becomes an entry in the project's `gaps.jsonl` (three

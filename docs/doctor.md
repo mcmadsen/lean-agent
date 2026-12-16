@@ -42,7 +42,7 @@ What every session does get is the `env` block of `~/.claude/settings.json`. lea
   A string runs as `/bin/sh -c <string>`, a list runs as an argv with no shell. An app-launched process may have a minimal
   `PATH`, so use absolute paths (`/opt/homebrew/bin/gh`, `/usr/bin/security`). Whenever a thread gets a new session (new, start,
   reopen, a checkpoint, a resume of a thread whose session runs older code; not a plain wake) the mod runs the commands side by
-  side (15 s limit, one line of output expected; a keychain prompt that needs you will time out when you are away) and writes the
+  side (15 s limit, one line of output expected; a keychain prompt that waiting will time out when you are away) and writes the
   values into **that thread's** `.claude/settings.json` (created empty and `chmod 600` first, the mode checked after; if that
   fails the thread starts without the values and the start reply says so), never anywhere else, never into a log, a report or the
   feedback export; the start reply names the variables only. Only names an MCP config references are used, and a file that is not

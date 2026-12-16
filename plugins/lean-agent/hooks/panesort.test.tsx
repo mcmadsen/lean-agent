@@ -95,7 +95,7 @@ test('the direction chip flips the order (t7, t89, t90), the title and the chip 
   await ui.unmount()
 })
 
-test('every sort key has both directions in the pane: last active, usage, name (A to Z by default), and "needs you first" keeps its group on top and flips inside each group', { timeoutMs: 20_000 }, async ($, on) => {
+test('every sort key has both directions in the pane: last active, usage, name (A to Z by default), and "waiting first" keeps its group on top and flips inside each group', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const now = w.h.clock.t
   w.thr('t1', { title: 'mike', lastWake: now - HOUR })
@@ -141,7 +141,7 @@ test('config pane.sortDir overrides the default direction of the sort (asc: t7 f
   await ui.unmount()
 })
 
-// a fixture of every state: t1 needs you (a question), t2 working, t3 done, t4 closed, t5 done with a pending approval, t6 done
+// a fixture of every state: t1 waiting (a question), t2 working, t3 done, t4 closed, t5 done with a pending approval, t6 done
 function states(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
@@ -172,7 +172,7 @@ test('Hide is on a done and on a closed card only (folded line 2 and unfolded), 
   expect(k).toContain('hide-t3') // done
   expect(k).toContain('hide-t4') // closed
   expect(k).toContain('hide-t6')
-  for (const id of ['t1', 't2', 't5']) expect(k, id).not.toContain(`hide-${id}`) // needs you, working, a decision pending
+  for (const id of ['t1', 't2', 't5']) expect(k, id).not.toContain(`hide-${id}`) // waiting, working, a decision pending
   expect(await btn(ui, 'hide-t3')).toBe('Hide')
   expect(k).not.toContain('hide-more-t3') // unfolded only
   await ui.press({ key: 'card-t3' })
@@ -258,7 +258,7 @@ test('a hidden done session with a pending decision comes back (and the decision
   resetViewCache()
   ui = await mount($)
   expect(await order(ui)).toContain('t6')
-  expect(await keys(ui)).not.toContain('hide-t6') // nothing to hide away while it needs you
+  expect(await keys(ui)).not.toContain('hide-t6') // nothing to hide away while it waiting
   expect((await ui.findAll({ type: 'Text' })).map((t: any) => String(t.text))).toContain('1 to decide')
   await ui.unmount()
 })

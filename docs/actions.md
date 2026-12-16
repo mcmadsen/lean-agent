@@ -51,7 +51,7 @@ no model ever bypasses a permission check, and no hook carries a decision.
      failure and reports each ("1: done; 2: failed (HTTP 409); 3: not run"). Deny, Edit first, expiry and the hash check work as for one
      write; once any write went out the request is never repeated whole.
 2. The mod stores the request in its own store, signed (HMAC with the review key, like the push approval): id, thread, kind, params, the
-   exact rendering (method, URL, body) and the sha256 of it. The pane's "Needs you" shows "t5 wants to reply to PR thread 7 on PR 42
+   exact rendering (method, URL, body) and the sha256 of it. The pane's "Waiting" shows "t5 wants to reply to PR thread 7 on PR 42
    (org/project/repo): <the exact text>" with **Approve** / **Deny** (two presses each), and the desk's inbox line says what to do.
 3. The desk runs `lean_thread action-list`, which prints the question to ask; the desk asks the user with AskUserQuestion, pasting it:
    it names the request id, a check code and the exact text, with the options Approve, Deny, Edit first. The mod reads the user's answer
@@ -313,3 +313,6 @@ Terminal tab or approve it inside the thread, where a yes given at the desk neve
 - Not covered yet (use the not-supported question): `git fetch` of a PR head, `git switch` of an existing branch, `git worktree add` (a thread's own worktree comes from `lean_worktree`).
 
 Not tested live: the specs run on canned git output; the restart-then-request path of a thread already stopped at a prompt is not verified end to end.
+
+## Asking for opus or fable (1.0.56)
+A request for an expensive model (a `lean_thread new/start/restart` with `model: opus`, a review asked on opus or fable, a guard refusal) is asked at the desk like a remote write. The reply to the call carries the canonical question (`[model request mN-k, check code]`: model, effort, expected usage, thread, why) with the options **Approve**, **Deny**, **Use sonnet instead**; `lean_thread action-list` lists open ones too. Your answer in the dialog is read from the tool result (modelanswer.ts): Approve records the signed approval by script and goes on (the call is made again, or the review thread is told to run `prepare` again); Deny ends it and tells the thread; **Use sonnet instead** starts the work on sonnet, and for a review turns the marker's ask into sonnet (no opus or fable pass). The pane card has the same buttons and records the same thing. For "1 opus and 5 sonnet runs" the reply says how many runs will really happen: one review runs at most 4 reviewer passes (limit per review; 6 per session), so 6 asked becomes 4: 1 opus + 3 sonnet. An approval still open after `threads.approvalNoticeMinutes` (default 2) is named to the desk in a notice.

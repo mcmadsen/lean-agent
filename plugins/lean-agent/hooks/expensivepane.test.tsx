@@ -1,4 +1,4 @@
-// The user's side of the expensive-model rule: a request for opus is a card in the pane's "Needs you" with Approve and Deny (two presses
+// The user's side of the expensive-model rule: a request for opus is a card in the pane's "Waiting" with Approve and Deny (two presses
 // each) and "Start on sonnet instead"; only a press there approves. Also the red row of a desk the mod could not switch off an expensive
 // model. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
@@ -50,7 +50,7 @@ test('a request for opus is a card with Approve, Deny and Start on sonnet instea
   const r = await w.ask()
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy() // 1.0.35: inside the folded Sessions card (its chip says "1 needs you")
+  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy() // 1.0.35: inside the folded Sessions card (its chip says "1 waiting")
   await openSessions(ui)
   expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toMatch(/^▸ t1/) // 1.0.33: every card starts folded, a request too; the chip says it waits
   expect(await ui.find({ type: 'Text', text: '1 to decide' })).toBeTruthy()
@@ -70,7 +70,7 @@ test('a request for opus is a card with Approve, Deny and Start on sonnet instea
   expect(w.bg()[0]!.slice(3, 7)).toEqual(['--model', 'opus', '--effort', 'high']) // the request's model and effort
   expect(await listRequests(w.store)).toEqual([])
   expect(await has(ui, /t1 may use opus \(until it closes, at most 24 h\); t1 started/)).toBe(true)
-  expect(await has(ui, /Needs you/)).toBe(false) // the card is gone
+  expect(await has(ui, /Waiting/)).toBe(false) // the card is gone
   const log = history(w.h)
   expect(log).toHaveLength(1)
   expect(log[0]).toMatchObject({ kind: 'approve-model', model: 'opus', family: 'opus', reason: 'a cross-module change', by: 'user, in the pane' })
@@ -170,7 +170,7 @@ test('the desk\'s own request is for the desk scope; a request of a closed threa
   await ui.unmount()
 })
 
-test('a desk the app started on an expensive model that the mod could not switch is a RED "Needs you" row (not a header line); another mismatch stays a header line', { timeoutMs: 20_000 }, async ($, on) => {
+test('a desk the app started on an expensive model that the mod could not switch is a RED "Waiting" row (not a header line); another mismatch stays a header line', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   w.h.files.set(`${L}/desk/model.json`, JSON.stringify({ running: 'claude-opus-5-5', pin: { model: 'sonnet', effort: 'high' }, at: w.h.clock.t }))
   await inDesk($)
@@ -184,7 +184,7 @@ test('a desk the app started on an expensive model that the mod could not switch
   w.h.files.set(`${L}/desk/model.json`, JSON.stringify({ running: 'claude-haiku-5-5', pin: { model: 'sonnet', effort: 'high' }, at: w.h.clock.t }))
   resetViewCache()
   ui = await $.ui.mount(PANE as any)
-  expect(await has(ui, /Needs you/)).toBe(false)
+  expect(await has(ui, /Waiting/)).toBe(false)
   expect((await texts(ui)).filter(t => t === "the desk runs claude-haiku-5-5; pick Sonnet in the app's model menu (lean-agent pins sonnet / high)")).toHaveLength(1)
   await ui.unmount()
 })

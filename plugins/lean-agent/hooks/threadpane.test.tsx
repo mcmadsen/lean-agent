@@ -317,7 +317,7 @@ test('a thread that waits for the user says so and cannot be closed from the pan
   const ui = await $.ui.mount(pane('t1'))
   await openKey(ui, 'sec-status')
   await openKey(ui, 'sec-decide')
-  expect(await text(ui, /waits for you in its own session|waiting for your yes|needs you/)).toBe(true) // it is in TO DECIDE, once
+  expect(await text(ui, /waits for you in its own session|waiting for your yes|waiting/)).toBe(true) // it is in TO DECIDE, once
   expect((await ui.find({ type: 'Button', key: 'sec-decide' }))?.text).toMatch(/^▾ To decide/)
   expect(await text(ui, /^waiting for you$/)).toBe(true)
   expect(await ui.find({ type: 'Button', text: 'Close' })).toBeFalsy()

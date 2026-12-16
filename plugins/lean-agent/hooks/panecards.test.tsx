@@ -1,4 +1,4 @@
-// The desk pane's sections: Needs you, thread cards (state, branch, review verdict, cost), the widget glance, a narrow body, and every
+// The desk pane's sections: Waiting, thread cards (state, branch, review verdict, cost), the widget glance, a narrow body, and every
 // section empty. Everything is synthetic: thread titles, branches, shas and numbers are made up.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -175,12 +175,12 @@ test('view: a record whose signature does not verify is "not green", whatever it
   expect(v.threads[0]!.ready).toBe(false)
 })
 
-// ---- Needs you ---------------------------------------------------------------------------------------------------------
+// ---- Waiting ---------------------------------------------------------------------------------------------------------
 test('1.0.32 what waits for the user: nothing when nothing waits; otherwise approvals, questions, ready reports and blocked threads, each on its own thread card (one primary button collapsed, the details on a tap)', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(4), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Text', text: /Needs you/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy()
   await ui.unmount()
   thr(h, 't1', { sid: SID(1) })
   thr(h, 't2')
@@ -197,13 +197,13 @@ test('1.0.32 what waits for the user: nothing when nothing waits; otherwise appr
   resetViewCache()
   ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect(await ui.find({ type: 'Text', text: /^4 needs you$/ })).toBeTruthy() // t1 (approval), t2 (question), t3 (blocked), t4 (ready to push): the folded Sessions line says so
+  expect(await ui.find({ type: 'Text', text: /^4 waiting$/ })).toBeTruthy() // t1 (approval), t2 (question), t3 (blocked), t4 (ready to push): the folded Sessions line says so
   expect(await ui.find({ type: 'Button', key: 'open-t1' })).toBeFalsy() // ... and the cards are inside the folded Sessions card
   await openSessions(ui)
   expect((await texts(ui)).some(t => /needs your yes|asks:|ready to push|is blocked/.test(t))).toBe(false) // folded: the cards say it with a chip and ONE button
-  expect(await ui.find({ type: 'Text', text: /Needs you/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy()
   expect((await ui.find({ type: 'Button', key: 'open-t1' }))?.text).toBe('Open t1') // approval: Open (the session) is the primary button
-  expect(await ui.find({ type: 'Button', key: 'view-t2' })).toBeTruthy() // question (needs you): Open
+  expect(await ui.find({ type: 'Button', key: 'view-t2' })).toBeTruthy() // question (waiting): Open
   expect(await ui.find({ type: 'Button', key: 'view-t3' })).toBeTruthy() // blocked: Open too (1.0.33: Open is at the right end of line 2 of every card; Restart is on the unfolded card)
   expect(await ui.find({ type: 'Button', key: 'restart-t3' })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'view-t4' })).toBeTruthy() // a done row: Open
@@ -348,7 +348,7 @@ test('1.0.32: a done thread is ONE row (title, chip, cost, age, Open); Resume, R
 })
 
 // ---- the widget --------------------------------------------------------------------------------------------------------
-test('widget placement: a glance (running, blocked, needs you, desk context, the usage tokens of the window) and no button at all', { timeoutMs: 20_000 }, async ($, on) => {
+test('widget placement: a glance (running, blocked, waiting, desk context, the usage tokens of the window) and no button at all', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1 }])
   thr(h, 't1', { sid: SID(1) })
   thr(h, 't2')
@@ -359,7 +359,7 @@ test('widget placement: a glance (running, blocked, needs you, desk context, the
   expect(await ui.findAll({ type: 'Button' })).toHaveLength(0) // clicks may not reach a widget
   const all = await texts(ui)
   expect(all).toContain('1 running · 1 blocked')
-  expect(all).toContain('1 needs you')
+  expect(all).toContain('1 waiting')
   expect(all).toContain('desk context n/a · last 5h 1.5k tokens') // (no window snapshot: the rolling 5 h)
   expect(all.some(t => /Threads|Inbox|Goals/.test(t))).toBe(false) // a glance, not the pane
   await ui.unmount()
@@ -405,7 +405,7 @@ test('1.0.32 every section empty: an empty-state line for the list, Health quiet
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   const all = await texts(ui)
-  expect(all.some(t => /Needs you|Inbox|Nothing from the threads/.test(t))).toBe(false)
+  expect(all.some(t => /Waiting|Inbox|Nothing from the threads/.test(t))).toBe(false)
   expect((await topLevel(ui)).loose).toEqual([]) // every block is a card
   expect(await ui.find({ type: 'Button', text: /Goals|Threads|Closed/ })).toBeFalsy()
   expect(all).not.toContain('No threads yet.') // (1.0.35: inside the Sessions card, which is folded)

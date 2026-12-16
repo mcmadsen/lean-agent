@@ -148,7 +148,7 @@ function world() {
   const running = () => (state.rows = [{ sessionId: SID, name: 't1 · a', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 4242 }])
   return { h, state, call, bg, thread, running }
 }
-test('new with opus: a reason is required (nothing is created without one); with one the thread exists, NO session starts, and the request waits for the pane', async () => {
+test('new with opus: a reason is required (nothing is created without one); with one the thread exists, NO session starts, and the request waits for the desk question', async () => {
   const { h, call, bg } = world()
   const bad = await call({ action: 'new', title: 'hard', text: 'x', model: 'opus' })
   expect(bad.ok).toBe(false)
@@ -158,8 +158,8 @@ test('new with opus: a reason is required (nothing is created without one); with
   const r = await call({ action: 'new', title: 'hard', text: 'x', model: 'opus', effort: 'medium', reason: 'a cross-module change' })
   expect(r.ok).toBe(true)
   expect(r.text).toContain("t1 NOT started on opus: opus needs the user's approval")
-  expect(r.text).toContain('press Approve')
-  expect(r.text).toContain('lean_thread start t1 model sonnet')
+  expect(r.text).toContain('Use sonnet instead')
+  expect(r.text).toContain('AskUserQuestion')
   expect(bg()).toHaveLength(0) // not started
   expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).sid).toBe('')
   expect(await listRequests(h.host)).toEqual([expect.objectContaining({ thread: 't1', model: 'opus', family: 'opus', effort: 'medium', reason: 'a cross-module change', action: 'new', origin: 'tool', asked: true, state: 'pending' })])
@@ -218,7 +218,7 @@ test('restart of a thread recorded on opus (not approved) starts a sonnet/high s
   const r = await call({ action: 'restart', tN: 't1' })
   expect(r.ok).toBe(true)
   expect(r.text).toContain('t1 restarted as a new session')
-  expect(r.text).toContain("t1 was recorded on opus; started on sonnet (opus needs the user's approval in the pane)")
+  expect(r.text).toContain("t1 was recorded on opus; started on sonnet (opus needs the user's approval: the desk asks)")
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
   expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).model).toBe('sonnet') // the record follows what runs
   expect(await listRequests(h.host)).toEqual([]) // nothing was asked for

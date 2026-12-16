@@ -1,4 +1,4 @@
-// The desk pane as cards (1.0.33): EVERY block is a card, everything is folded on startup (a session that needs you too), only the user's tap unfolds one and the
+// The desk pane as cards (1.0.33): EVERY block is a card, everything is folded on startup (a session that waiting too), only the user's tap unfolds one and the
 // fold is kept, a folded session card is exactly two lines, the header card is one line folded, the toolbar card shows its sort chips only unfolded.
 // Everything is synthetic: names, titles and numbers are made up.
 import { expect, test } from 'claude-code/testing'
@@ -55,7 +55,7 @@ const setUp = async (ui: any) => {
 }
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const buttons = async (ui: any): Promise<Array<{ key: string; text: string }>> => (await ui.findAll({ type: 'Button' })).map((b: any) => ({ key: String(b.key), text: String(b.text) }))
-// a fixture of every state at once: needs you (t1: a question), working (t2, with something unread), done (t3), closed (t4), a pending approval (t5), and older ones for the cap
+// a fixture of every state at once: waiting (t1: a question), working (t2, with something unread), done (t3), closed (t4), a pending approval (t5), and older ones for the cap
 function everything(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
@@ -87,12 +87,12 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   const folded = await buttons(ui)
   expect(folded.filter(b => b.text.startsWith('▾'))).toEqual([])
   for (const k of ['sec-header', 'sec-health', 'sec-toolbar']) expect(folded.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true)
-  // a thread that needs you is never invisible: the chip is on the Sessions line (text) and on the header (a button), the cards are not drawn
-  expect(await toolbarLine(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓ \d+ needs you/)
-  expect(String((await ui.find({ type: 'Button', key: 'needs-chip' }))?.text)).toMatch(/^\d+ needs you$/)
-  const needsSessions = Number(/(\d+) needs you/.exec(await toolbarLine(ui))?.[1])
+  // a thread that waiting is never invisible: the chip is on the Sessions line (text) and on the header (a button), the cards are not drawn
+  expect(await toolbarLine(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓ \d+ waiting/)
+  expect(String((await ui.find({ type: 'Button', key: 'needs-chip' }))?.text)).toMatch(/^\d+ waiting$/)
+  const needsSessions = Number(/(\d+) waiting/.exec(await toolbarLine(ui))?.[1])
   expect(needsSessions).toBeGreaterThan(0)
-  expect(String((await ui.find({ type: 'Button', key: 'needs-chip' }))?.text)).toBe(`${needsSessions} needs you`) // the same count
+  expect(String((await ui.find({ type: 'Button', key: 'needs-chip' }))?.text)).toBe(`${needsSessions} waiting`) // the same count
   // the session cards are children of the Sessions card and exist only while it is unfolded
   await openSessions(ui)
   const sessions = (await cardByKey(ui, 'toolbar'))!
@@ -106,7 +106,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   expect(all.filter(b => b.text.startsWith('▾')).map(b => b.key)).toEqual(['sec-toolbar']) // the only unfolded thing is the Sessions card the test opened
   // what matters is in the two lines: the state chip, "N new", "N to decide"; the decision itself is behind a tap
   const t = await texts(ui)
-  for (const chip of ['[needs you]', '[working]', '[done]', '[closed]']) expect(t).toContain(chip)
+  for (const chip of ['[waiting]', '[working]', '[done]', '[closed]']) expect(t).toContain(chip)
   expect(t).toContain('1 to decide') // t5: the pending approval
   expect(all.find(b => b.key === 'new-t2')?.text).toBe('1 new')
   expect(all.some(b => /^action-(approve|deny)-/.test(b.key))).toBe(false)
@@ -122,7 +122,7 @@ test('1.0.35 the needs-you chip on the header: a tap unfolds the Sessions card (
   let ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy()
-  const chip = await ui.find({ type: 'Text', text: /^\d+ needs you$/ })
+  const chip = await ui.find({ type: 'Text', text: /^\d+ waiting$/ })
   expect(chip?.props?.color).toBe('warning') // amber
   expect(await ui.find({ type: 'Text', text: /^\d+ unread$/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /hidden$/ })).toBeFalsy() // nothing hidden: no chip
@@ -143,7 +143,7 @@ test('1.0.35 the needs-you chip on the header: a tap unfolds the Sessions card (
   await ui.unmount()
 })
 
-test('1.0.35 a quiet pane: no chip for what is zero (no needs you, no unread), the Sessions line is the title only', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 a quiet pane: no chip for what is zero (no waiting, no unread), the Sessions line is the title only', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   w.thr('t1')
   w.report({ ts: w.h.clock.t - 60_000, from: 't1', kind: 'report', text: 'Done', state: 'done' })
@@ -223,7 +223,7 @@ test('1.0.33 pane.foldAll false: the card with a pending approval is unfolded by
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect(await toolbarTitle(ui)).toMatch(/^▾ Sessions/) // the Sessions card is unfolded while something needs you (and ONLY there: nothing else is)
+  expect(await toolbarTitle(ui)).toMatch(/^▾ Sessions/) // the Sessions card is unfolded while something waiting (and ONLY there: nothing else is)
   expect((await ui.find({ type: 'Button', key: 'card-t5' }))?.text).toMatch(/^▾/)
   for (const id of ['t1', 't2', 't3', 't4']) expect((await ui.find({ type: 'Button', key: `card-${id}` }))?.text, id).toMatch(/^▸/)
   expect((await buttons(ui)).filter(b => b.text.startsWith('▾')).map(b => b.key).sort()).toEqual(['card-t5', 'sec-toolbar'])
@@ -239,7 +239,7 @@ test('1.0.33 a folded session card is exactly two lines, the same for working / 
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   await openSessions(ui)
-  const expectChip: Record<string, string> = { t1: '[needs you]', t2: '[working]', t3: '[done]', t4: '[closed]' }
+  const expectChip: Record<string, string> = { t1: '[waiting]', t2: '[working]', t3: '[done]', t4: '[closed]' }
   for (const [id, chip] of Object.entries(expectChip)) {
     const card = (await cardWith(ui, `card-${id}`))!
     const ls = lines(card)
@@ -326,7 +326,7 @@ test('1.0.33 the header card: ONE line folded ("lean-agent · 1.6k tokens · 5h 
   await ui.unmount()
 })
 
-test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is named) with the chips "N needs you", "N unread"; the sort chips, ack all and Close all done are inside the unfolded card, with the session cards after them', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is named) with the chips "N waiting", "N unread"; the sort chips, ack all and Close all done are inside the unfolded card, with the session cards after them', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   await inDesk($)
@@ -335,7 +335,7 @@ test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is na
   const card = (await cardWith(ui, 'sec-toolbar'))!
   expect(lines(card)).toHaveLength(1)
   expect(await toolbarTitle(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓$/)
-  expect(await toolbarLine(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓ \d+ needs you \d+ unread$/)
+  expect(await toolbarLine(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓ \d+ waiting \d+ unread$/)
   expect(await ui.find({ type: 'Button', key: 'ack-all' })).toBeFalsy() // ack all is inside the unfolded card
   for (const k of ['sort-active', 'sort-needs', 'sort-usage', 'sort-name']) expect(await ui.find({ type: 'Button', key: k }), k).toBeFalsy()
   await openToolbar(ui)

@@ -286,9 +286,9 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
   const sc = t ? rowState(t) : null
   const runLabel = d.run === 'unknown' ? 'session unknown (claude agents failed)' : d.live === 'stuck' ? 'stuck' : d.run
   const blockedWord = !!sc && ['blocked', 'stuck', 'stalled'].includes(sc.word)
-  // the state chip, the words of the desk's card: working / needs you / done / ... (amber is the chip, never the body)
-  const derived = d.needsYou || d.approval ? { word: 'needs you', color: 'warning' } : d.denial ? { word: 'blocked', color: 'error' } : d.live === 'stuck' ? { word: 'stuck', color: 'error' } : d.run === 'unknown' ? { word: 'unknown', color: 'inactive' } : d.run === 'parked' ? { word: 'parked', color: 'inactive' } : d.working ? { word: 'working', color: 'success' } : d.finished ? { word: 'done', color: 'inactive' } : { word: d.run, color: 'inactive' }
-  const chipWord = sc ? (['waiting', 'approval', 'asking'].includes(sc.word) ? 'needs you' : sc.word) : derived.word
+  // the state chip, the words of the desk's card: working / waiting / done / ... (amber is the chip, never the body)
+  const derived = d.needsYou || d.approval ? { word: 'waiting', color: 'warning' } : d.denial ? { word: 'blocked', color: 'error' } : d.live === 'stuck' ? { word: 'stuck', color: 'error' } : d.run === 'unknown' ? { word: 'unknown', color: 'inactive' } : d.run === 'parked' ? { word: 'parked', color: 'inactive' } : d.working ? { word: 'working', color: 'success' } : d.finished ? { word: 'done', color: 'inactive' } : { word: d.run, color: 'inactive' }
+  const chipWord = sc ? (['waiting', 'approval', 'asking'].includes(sc.word) ? 'waiting' : sc.word) : derived.word
   const chipColor = sc ? sc.color : derived.color
   const reasonField = ((t as any)?.reason ?? (t as any)?.endReason ?? (t as any)?.endedReason) as unknown // (the hotfix's reason line, read tolerantly: not there = not shown)
   const reasonText = typeof reasonField === 'string' && reasonField.trim() ? reasonField.trim() : ''
@@ -397,7 +397,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
   const hasKind = (k: string) => myNeeds.some(n => n.kind === k)
   const needNode = (n: NeedRow) => {
     const tone = n.kind === 'blocked' && !n.key.startsWith('waiting:') ? 'error' : 'warning'
-    const chipText = n.kind === 'question' ? 'question' : n.kind === 'push' ? 'ready to push' : n.kind === 'stalled' ? 'stalled' : n.kind === 'denial' || (n.kind === 'blocked' && !n.key.startsWith('waiting:')) ? 'blocked' : n.kind === 'model' ? 'model' : n.kind === 'action' ? 'write' : n.kind === 'approval' ? 'needs your yes' : 'needs you'
+    const chipText = n.kind === 'question' ? 'question' : n.kind === 'push' ? 'ready to push' : n.kind === 'stalled' ? 'stalled' : n.kind === 'denial' || (n.kind === 'blocked' && !n.key.startsWith('waiting:')) ? 'blocked' : n.kind === 'model' ? 'model' : n.kind === 'action' ? 'write' : n.kind === 'approval' ? 'needs your yes' : 'waiting'
     const mr = n.request
     const ar = n.action
     const tooLong = !!ar && ar.state === 'pending' && ar.text.length > ACTION_CARD_MAX
@@ -446,7 +446,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     decideNodes.push(
       <Box key="need-session" {...cardProps({ color: 'warning' })}>
         <Box flexWrap="wrap" columnGap={1}>
-          <Text bold color="warning">[needs you]</Text>
+          <Text bold color="warning">[waiting]</Text>
           <Button key={`decide-open-${id}`} label="Open session" onPress={openSession} />
         </Box>
         <Text wrap="wrap">It waits for you in its own session: press Open session.</Text>

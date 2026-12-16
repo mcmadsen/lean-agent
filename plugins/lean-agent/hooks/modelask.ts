@@ -49,7 +49,7 @@ export function modelQuestion(r: ModelRequest): ModelQuestion {
 // the line a reply gives the desk: paste the question exactly, with these options
 export const modelAskLine = (r: ModelRequest): string => {
   const q = modelQuestion(r)
-  return `Ask the user NOW with AskUserQuestion (header "${r.family} approval", one question, paste it exactly): ${JSON.stringify(q.question)}\noptions (exactly these labels): ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}\nThe user's Approve there is the written yes (the mod records it by script); there is nothing to press in the pane. Do not start ${r.family} yourself and do not use another model in its place.`
+  return `Ask the user NOW with AskUserQuestion (header "${r.family} approval", one question, paste it exactly): ${JSON.stringify(q.question)}\noptions (exactly these labels): ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}\nThe user's Approve there is the written yes (the mod records it by script). Do not start ${r.family} yourself and do not use another model in its place.`
 }
 
 // ---- the run plan of a review ask ---------------------------------------------------------------------------------------------------------------
