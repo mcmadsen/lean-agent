@@ -33,7 +33,7 @@ no model ever bypasses a permission check, and no hook carries a decision.
    (`hooks/deskactions.ts`), nothing else: `ado-pr-reply` {org, project, repo, pr, thread, body, status?}, `ado-pr-thread-status` {org,
    project, repo, pr, thread, status}, `ado-pr-comment` {org, project, repo, pr, body}, `ado-workitem-comment` {org, project, id, body},
    `ado-workitem-update` {org, project, id, fields: state, assignedTo, tags, title, description, acceptanceCriteria, iteration, area,
-   priority, severity, or an allow-listed reference name; see "Work item writes"}, `gh-pr-comment` {repo (owner/name), pr,
+   priority, severity, or an allow-listed reference name or one of config `ado.extraFields` (custom fields); see "Work item writes"}, `gh-pr-comment` {repo (owner/name), pr,
    body}, `gh-pr-thread-resolve` {repo, pr, thread (the review thread's node id)} and `batch` {items} (below). An unknown kind or param
    is refused with the list; pushes, merges, deletes and settings changes are not in it.
    - **Thread status.** `status` is one of active, fixed, wontFix, closed, byDesign, pending (case-insensitive; sent as the REST value in

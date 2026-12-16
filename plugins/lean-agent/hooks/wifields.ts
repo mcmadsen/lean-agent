@@ -30,7 +30,8 @@ export const NAMED_FIELDS: FieldDef[] = [
 ]
 // the allow-list of the generic `fields` map: documented, plain value fields of the standard processes (https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/work-item-field)
 // that cannot move, delete, link or notify anything. Not here: System.Id, System.Rev, System.WorkItemType, System.TeamProject, System.History (a comment), System.Parent, anything under
-// System.AuthorizedAs / System.ChangedBy / System.CreatedBy (identities), links, attachments and every custom field (Custom.*): ask the user to add it by hand.
+// System.AuthorizedAs / System.ChangedBy / System.CreatedBy (identities), links and attachments. A custom field (Custom.ProductArea) is sent only when the USER listed its reference name in
+// config ado.extraFields (1.0.56, `extraOf` below; a `Custom.*` prefix entry is the user's explicit choice): the guard never extends that list.
 export const SAFE_FIELDS: FieldDef[] = [
   { name: 'Microsoft.VSTS.Scheduling.StoryPoints', ref: 'Microsoft.VSTS.Scheduling.StoryPoints', kind: 'number', max: 1000, doc: 'story points (Agile, Scrum)' },
   { name: 'Microsoft.VSTS.Scheduling.Effort', ref: 'Microsoft.VSTS.Scheduling.Effort', kind: 'number', max: 10_000, doc: 'effort (Scrum)' },
@@ -82,9 +83,9 @@ export const pathOf = (value: string, project: string, what: 'iteration' | 'area
 }
 
 // `value`: what is sent; `plain`: what the params keep (the text as written, a path normalised); `show`: what the card shows (the value sent)
-export type Value = { ref: string; value: string | number; plain: string | number; show: string; html?: boolean }
+export type Value = { ref: string; value: string | number | boolean; plain: string | number | boolean; show: string; html?: boolean; custom?: boolean }
 // the checked fields of one write. `params`: name (short, or the reference name of the allow-list) -> the plain value, in patch order; `ops`: the JSON-patch; `lines`: one line per field for the card
-export type Checked = { params: Record<string, string | number>; ops: { op: 'add'; path: string; value: string | number }[]; lines: string[] } | { error: string }
+export type Checked = { params: Record<string, string | number | boolean>; ops: { op: 'add'; path: string; value: string | number | boolean }[]; lines: string[] } | { error: string }
 const flat = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
 // one value against its definition; strings are trimmed, numbers may come as text
@@ -115,13 +116,59 @@ function one(def: FieldDef, v: unknown, project: string): Value | string {
   return { ref: def.ref, value: s, plain: s, show: s }
 }
 
+// ---- custom fields (1.0.56): config ado.extraFields, reference names only ----
+// A reference name is `Namespace.Field` (letters, digits, underscores, dots; each part starts with a letter): no path, no "/", no JSON-patch tricks. The user's list (exact names, or a
+// `Namespace.*` prefix as an explicit choice) is the only way in; the guard never adds to it. Whatever the list says, a system field, a read-only one, an identity, a link or a URL is refused.
+export const REF_SHAPE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/
+const PREFIX_SHAPE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*\.\*$/
+const READONLY_VSTS = /^microsoft\.vsts\.(common\.(statechangedate|activatedby|activateddate|resolvedby|resolveddate|closedby|closeddate|stackrank)|build\.(integrationbuild|foundin)|tcm\.(automatedtestid|automatedtestname|automatedtesttype|automatedteststorage|testsuiteaudit))$/
+export const CUSTOM_MAX = 1000
+// why a reference name is never sent (null: it may be)
+export const protectedWhy = (ref: string): string | null => {
+  const r = ref.toLowerCase()
+  if (r.startsWith('system.')) return 'a System.* field is set by Azure DevOps (id, revision, type, project, history, identities, dates, links): it is never sent through this path'
+  if (READONLY_VSTS.test(r)) return 'a field Azure DevOps sets itself (state change, activated / resolved / closed by or date, stack rank, automation data): it is never sent through this path'
+  if (/(^|\.)[a-z0-9_]*(url|uri|link|relation|attachment|hyperlink)[a-z0-9_]*$/.test(r)) return 'a link, URL or relation field would change the remote target: it is never sent through this path'
+  return null
+}
+// the usable entries of config ado.extraFields: exact reference names and `Namespace.*` prefixes of the right shape, de-duplicated; anything else is ignored
+export const extraOf = (raw: unknown): string[] => {
+  const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[,;\s]+/) : []
+  const out: string[] = []
+  for (const e of list) if (typeof e === 'string') { const t = e.trim(); if ((REF_SHAPE.test(t) || PREFIX_SHAPE.test(t)) && t.length <= 120 && !out.some(o => o.toLowerCase() === t.toLowerCase())) out.push(t) }
+  return out
+}
+const listedIn = (ref: string, extra: string[]): boolean => extra.some(e => (e.endsWith('.*') ? ref.toLowerCase().startsWith(e.slice(0, -1).toLowerCase()) : e.toLowerCase() === ref.toLowerCase()))
+const CONFIG_HINT = (ref: string): string => `set config ado.extraFields to a list that includes ${JSON.stringify(ref)} (you set it: lean-agent never adds to it)`
+
+// a custom field's value: text (picklist values are passed as given, trimmed), a number or true / false
+function customValue(ref: string, v: unknown): Value | string {
+  if (typeof v === 'boolean') return { ref, value: v, plain: v, show: String(v), custom: true }
+  if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) <= 1e15 ? { ref, value: v, plain: v, show: String(v), custom: true } : `${ref} must be a finite number`
+  const s = typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim() : ''
+  if (!s || s.length > CUSTOM_MAX || CONTROL.test(s.replace(/[\n\t]/g, ''))) return `${ref} must be non-empty text of at most ${CUSTOM_MAX} characters (no control characters), a number or true / false`
+  return { ref, value: s, plain: s, show: s, custom: true }
+}
+
 // `named`: the values given by short name (params of a create, or the short keys of an update's fields); `extra`: the generic map. Unknown names are refused with the list.
-export function checkFields(named: Record<string, unknown>, project: string): Checked {
+export function checkFields(named: Record<string, unknown>, project: string, extra: string[] = []): Checked {
   const picked: { def: FieldDef; key: string; v: Value }[] = []
   for (const [k, raw] of Object.entries(named)) {
     if (raw === undefined) continue
     const def = BY_NAME.get(k.toLowerCase()) ?? BY_REF.get(k.toLowerCase())
-    if (!def) return { error: `field "${k.slice(0, 60)}" is not allowed. Allowed: ${fieldList()}` }
+    if (!def) {
+      const name = k.trim()
+      if (!/[./\\]/.test(name)) return { error: `field "${k.slice(0, 60)}" is not allowed. Allowed: ${fieldList()}` }
+      if (!REF_SHAPE.test(name) || name.length > 120) return { error: `field "${k.slice(0, 60)}" is not a reference name: write Namespace.Field (letters, digits, underscores and dots, like Custom.ProductArea), nothing else. Allowed: ${fieldList()}` }
+      const why = protectedWhy(name)
+      if (why) return { error: listedIn(name, extra) ? `field ${name} is refused even if listed: ${why}` : `field "${name.slice(0, 60)}" is not allowed. Allowed: ${fieldList()}` }
+      if (!listedIn(name, extra)) return { error: `field ${name} is not allowed: it is not in the field list and not in config ado.extraFields; ${CONFIG_HINT(name)}. Allowed without it: ${fieldList()}` }
+      if (picked.some(p => p.key.toLowerCase() === name.toLowerCase())) return { error: `field ${name} is given twice` }
+      const cv = customValue(name, raw)
+      if (typeof cv === 'string') return { error: cv }
+      picked.push({ def: { name, ref: name, kind: 'text', max: CUSTOM_MAX, doc: 'custom field (config ado.extraFields)' }, key: name, v: cv })
+      continue
+    }
     const key = BY_NAME.has(def.name.toLowerCase()) ? def.name : def.ref
     if (picked.some(p => p.key === key)) return { error: `field ${key} is given twice` }
     const v = one(def, raw, project)
@@ -129,13 +176,14 @@ export function checkFields(named: Record<string, unknown>, project: string): Ch
     picked.push({ def, key, v })
   }
   const order = [...NAMED_FIELDS, ...SAFE_FIELDS]
-  picked.sort((a, b) => order.indexOf(a.def) - order.indexOf(b.def))
+  const rank = (d: FieldDef): number => (order.includes(d) ? order.indexOf(d) : order.length) // (a custom field after the table's, in the order given)
+  picked.sort((a, b) => rank(a.def) - rank(b.def))
   return {
     params: Object.fromEntries(picked.map(p => [p.key, p.v.plain])),
     ops: picked.map(p => ({ op: 'add' as const, path: `/fields/${p.def.ref}`, value: p.v.value })),
-    lines: picked.map(p => `${p.key}${p.v.html ? ' (HTML)' : ''}: ${p.v.show}`),
+    lines: picked.map(p => `${p.key}${p.v.html ? ' (HTML)' : p.v.custom ? ' (custom field)' : ''}: ${p.v.show}`),
   }
 }
 
 // "#4210 -> state Active, assignedTo me, iteration acme\Sprint 3": the one line of an item in a batch (long values cut at `cut`; the card shows all of it)
-export const lineOf = (lines: string[], cut = 0): string => lines.map(l => (cut && l.length > cut ? `${flat(l).slice(0, cut - 1)}…` : flat(l)).replace(/^([A-Za-z.]+)( \(HTML\))?: /, '$1$2 ')).join(', ')
+export const lineOf = (lines: string[], cut = 0): string => lines.map(l => (cut && l.length > cut ? `${flat(l).slice(0, cut - 1)}…` : flat(l)).replace(/^([A-Za-z0-9_.]+)( \((?:HTML|custom field)\))?: /, '$1$2 ')).join(', ')
