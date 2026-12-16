@@ -98,7 +98,7 @@ export async function scheduleConfig(h: Host, home: string): Promise<Cfg> {
   const get = (k: string): unknown => c?.[`schedule.${k}`] ?? c?.schedule?.[k]
   const num = (k: string, d: number, max: number): number => { const n = Number(get(k)); return Number.isFinite(n) && n >= 1 ? Math.min(max, n) : d }
   const e = get('env')
-  return { timeoutMs: num('timeoutMinutes', DEFAULT_TIMEOUT_MIN, 600) * 60_000, threadMs: num('threadMinutes', 60, 1440) * 60_000, threadTokens: num('threadTokens', 300_000, 20_000_000), env: e && typeof e === 'object' && !Array.isArray(e) ? e : {} }
+  return { timeoutMs: num('timeoutMinutes', DEFAULT_TIMEOUT_MIN, 600) * 60_000, threadMs: num('threadMinutes', 60, 1440) * 60_000, threadTokens: num('threadTokens', 300_000, 20_000_000), env: e && typeof e === 'object' && !Array.isArray(e) ? (e as Cfg['env']) : {} }
 }
 // the zone of the clock: the TZ of the mod's environment when it names a real zone, else the machine's own ('')
 const zoneOf = async (h: Host, tz?: string): Promise<string> => {

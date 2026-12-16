@@ -70,3 +70,5 @@ as a "candidate for lean-agent core", so the maintainers can move it into the mo
 
 The mod nudges once per file: when a thread's Bash ran a script it wrote this session from a scratch place (`/tmp`, a scratchpad,
 its own folder) and nothing proposed it, the next prompt carries "you ran <file>; if it is reusable, lean_script propose it".
+
+A scheduled run (1.0.56): `lean_script schedule <name> at: "--daily 07:30 --args \"...\""` (or list | pause | resume | run-now | remove) runs the ADOPTED version by script on the mod's clock, no model; it is live only after the user's Approve at the desk (docs/schedule.md).

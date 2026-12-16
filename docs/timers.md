@@ -60,10 +60,11 @@ Measured in the big desk, one steady-state run (file operations, with the thread
 | 21 | 60 s | thread index | job | 1 | is the live-thread index missing or 6 h old? then START the index job |
 | 22 | 15 s | job progress | instant | 1 | one stat of the job pointer, a read of under 4 KB when it changed: the Health row "job j1: 18 of 44" and ONE notice when a job finished |
 | 23 | 15 s | doctor rows | job | 4 | the pane's Health rows: adopts the rows of a finished `check` / `fix` job (one stat of the pointer, one read), STARTS a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole doctor check inside the pane's render) |
-| 24 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
-| 25 | 15 s | toasts | light | 2 | toasts for what needs you and for done reports (shares the pane's view, built at most every 8 s) |
-| 26 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
-| 27 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it); also starts what the session start queued (`hooks/afterstart.ts`) |
+| 24 | 60 s | schedules | instant | 1 | scheduled scripts and threads ([schedule.md](schedule.md)): one signed-store read; a due slot starts ONE detached runner (one `sh`, like a job) or a fresh thread; a finished run is ONE desk notice. A catch-up of the same tick runs at the session start |
+| 25 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
+| 26 | 15 s | toasts | light | 2 | toasts for what needs you and for done reports (shares the pane's view, built at most every 8 s) |
+| 27 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
+| 28 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it); also starts what the session start queued (`hooks/afterstart.ts`) |
 
 Two paths that are not timers of their own but run inside them, each with a row in `desknever.ts`:
 
