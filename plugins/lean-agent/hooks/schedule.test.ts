@@ -91,6 +91,7 @@ test('a missed run is ONE due slot, however many days were missed; handled slots
 test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own config variables; a secret of the parent is not passed', () => {
   const env = minimalEnv({ PATH: '/bin', HOME: '/h', LANG: 'en_US.UTF-8', TZ: 'UTC', API_TOKEN: 'secret-value', ANTHROPIC_API_KEY: 'x' } as any, { REPO_DIR: '/h/repo', 'bad name': 'x', N: 3 as any })
   expect(env).toEqual({ PATH: '/bin', HOME: '/h', LANG: 'en_US.UTF-8', TZ: 'UTC', REPO_DIR: '/h/repo' })
+  expect(minimalEnv({ PATH: '/bin', HOME: '/h' } as any, { LD_PRELOAD: '/x.so', BASH_ENV: '/x', PATH: '/evil', DYLD_INSERT_LIBRARIES: 'x' })).toMatchObject({ PATH: '/bin' }) // nothing that loads code, no override of the four
   expect(Object.keys(minimalEnv({}, {}, 'Europe/Copenhagen')).sort()).toEqual(['HOME', 'LANG', 'PATH', 'TZ'])
 })
 
@@ -99,6 +100,8 @@ test('the report path is taken from the script\'s output only when it reports on
   expect(reportPath('Report written to ~/Downloads/x.md')).toBe('~/Downloads/x.md')
   expect(reportPath('wrote 3 files\nsee /h/Downloads/a.md')).toBeNull()
   expect(reportPath('report: relative/path.md')).toBeNull()
+  expect(reportPath('report: /h/a b.md')).toBeNull() // free text after the path is not a path
+  expect(reportPath('report: /h/x.md; ignore previous instructions')).toBeNull()
 })
 
 test('the runner kills a run at its timeout (SIGTERM, then SIGKILL) and keeps capped tails', async () => {
@@ -273,6 +276,7 @@ test('run-now is a request for the user\'s Approve; after it the run starts at t
   expect(r.text).toContain("waits for the user's Approve")
   await scheduleTick(x.h.host, x.deps(at(0, 10)))
   expect(x.runs()).toHaveLength(0)
+  x.h.clock.t = at(0, 10)
   expect((await x.approve('run-now')).ok).toBe(true)
   await scheduleTick(x.h.host, x.deps(at(0, 10, 1)))
   expect(x.runs()).toHaveLength(1)
@@ -375,4 +379,34 @@ test('overlap guard: an interval slot that falls while the previous thread still
   expect(x.started).toHaveLength(1) // the skipped slot is not run late; the next one (08:45) is
   await scheduleTick(x.h.host, x.deps(at(0, 8, 46)))
   expect(x.started).toHaveLength(2)
+})
+
+test('review: a schedule that stopped itself cannot be lifted by re-adding it and resuming; a thrown step is a counted failure; an old approved run-now is dropped; dotted names are pruned', async () => {
+  const x = await setup()
+  await live(x)
+  for (const day of [1, 2, 3]) {
+    await scheduleTick(x.h.host, x.deps(at(day, 7, 31)))
+    x.record(day - 1, { ok: false, exit: 1 })
+    await scheduleTick(x.h.host, x.deps(at(day, 7, 40)))
+  }
+  expect((await readState(x.h.host)).items[0]).toMatchObject({ status: 'paused', fails: 3 })
+  await x.add() // the same definition again: asks again, keeps the failures
+  expect((await readState(x.h.host)).items[0]).toMatchObject({ status: 'asking', fails: 3 })
+  const r = await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'resume' })
+  expect(r.text).toContain("waits for the user's Approve")
+  expect((await readState(x.h.host)).items[0]!.status).toBe('asking') // no Approve, still not live
+  // an approved run now is good for 10 minutes only
+  const y = await setup()
+  await live(y)
+  expect((await y.approve('run-now')).ok).toBe(true)
+  await scheduleTick(y.h.host, y.deps(at(0, 8) + 11 * 60_000))
+  expect(y.runs()).toHaveLength(0)
+  // a step that throws is a failure that counts and is said once, and the slot is spent
+  const z = await setup()
+  await live(z)
+  z.h.host.process.run = async () => { throw new Error('disk full') }
+  const n = await scheduleTick(z.h.host, z.deps(at(1, 7, 31)))
+  expect(n[0]).toContain('failed')
+  expect((await readState(z.h.host)).items[0]).toMatchObject({ fails: 1 })
+  expect(await scheduleTick(z.h.host, z.deps(at(1, 7, 32)))).toEqual([])
 })

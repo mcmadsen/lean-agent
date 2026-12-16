@@ -122,7 +122,8 @@ export function minimalEnv(parent, extra = {}, tz = '') {
   const env = { PATH: parent?.PATH || '/usr/local/bin:/usr/bin:/bin', HOME: parent?.HOME || '', LANG: parent?.LANG || 'C.UTF-8' }
   const zone = parent?.TZ || tz
   if (zone) env.TZ = zone
-  for (const [k, v] of Object.entries(extra || {})) if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && typeof v === 'string') env[k] = v
+  // (never a variable that makes a program load code: LD_*, DYLD_*, BASH_ENV, ENV, IFS, and not PATH / HOME / LANG / TZ again)
+  for (const [k, v] of Object.entries(extra || {})) if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && typeof v === 'string' && !/^(?:LD_|DYLD_)/.test(k) && !['BASH_ENV', 'ENV', 'IFS', 'PATH', 'HOME', 'LANG', 'TZ', 'SHELL'].includes(k)) env[k] = v
   return env
 }
 
@@ -133,9 +134,10 @@ export const tail = (s, n = TAIL_BYTES) => (s.length > n ? s.slice(-n) : s)
 export function reportPath(out) {
   let found = null
   for (const line of String(out || '').split('\n')) {
-    const m = /^\s*(?:report(?:\s+(?:written|saved))?(?:\s+to)?|wrote\s+report(?:\s+to)?)\s*[:=]?\s*(?:"([^"]+)"|'([^']+)'|(\S.*?))\s*$/i.exec(line)
-    const p = m && (m[1] ?? m[2] ?? m[3])
-    if (p && /^(\/|~\/)/.test(p) && !/[\x00-\x1f]/.test(p) && p.length <= 400) found = p
+    const m = /^\s*(?:report(?:\s+(?:written|saved))?(?:\s+to)?|wrote\s+report(?:\s+to)?)\s*[:=]?\s*(\S+)\s*$/i.exec(line)
+    const p = m && m[1]
+    // one word of safe characters: a path a script printed is shown to the user and the desk as data, never as free text
+    if (p && /^(\/|~\/)[A-Za-z0-9._~\/@+,=-]*$/.test(p) && p.length <= 300) found = p
   }
   return found
 }

@@ -957,7 +957,7 @@ export const SCRIPT_SCHEMA = {
     b: { type: 'string', description: 'diff: second version' },
     why: { type: 'string', description: 'report-bad: what was wrong' },
     sha: { type: 'string', description: 'decide, record-audit: sha256 (12+ chars) of the audited text' },
-    at: { type: 'string', description: 'schedule (needs name): --daily HH:MM [--args "..."], or list | pause | resume | run-now | remove (reason: why). The user confirms it in the pane' },
+    at: { type: 'string', description: 'schedule (needs name): --daily HH:MM [--args "..."], or list | pause | resume | run-now | remove (reason: why). The user confirms it at the desk (Approve)' },
     confirm: { type: 'boolean', description: 'decide: adopt over an audit that said otherwise, only after the user agreed' },
   },
   required: ['action'],

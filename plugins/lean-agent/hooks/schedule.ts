@@ -19,7 +19,7 @@ import { adoptedScript } from './scripts'
 import { holdWarning } from './windows'
 import { threadTotals } from './budgetthread'
 import { startArgv } from '../scripts/bgjob-core.mjs'
-import { DEFAULT_TIMEOUT_MIN, FAILS_TO_PAUSE, dueSlot, minimalEnv, nextRun, parseSpec, whenText } from '../scripts/schedule-core.mjs'
+import { DEFAULT_TIMEOUT_MIN, FAILS_TO_PAUSE, dueSlot, offsetAt, minimalEnv, nextRun, parseSpec, whenText } from '../scripts/schedule-core.mjs'
 import type { When } from '../scripts/schedule-core.mjs'
 
 export type Kind = 'script' | 'thread'
@@ -45,7 +45,7 @@ export type Item = {
   created: number
   last?: Last
   running?: { slot: number; started: number; run: string; out: string; tid?: string }
-  runNow?: boolean
+  runNow?: number // the moment a run now was approved (good for 10 minutes)
   held?: number // the slot a window hold was announced for
 }
 type State = { v: 1; items: Item[] }
@@ -134,6 +134,7 @@ export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: stri
       }
       if (verb === 'pause') {
         it.status = 'paused'
+        it.runNow = undefined
         it.why = one(r.reason) || 'paused by the user'
         await writeState(h, st)
         return { ok: true, text: `${r.name} paused: ${it.why}` }
@@ -147,6 +148,7 @@ export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: stri
       const cur = await currentHash(h, it)
       if (it.status === 'active') return { ok: true, text: `${r.name} is already active` }
       if (cur === null) return err(`${r.name}: ${it.kind === 'script' ? 'the script is no longer adopted and intact' : 'unknown'}: nothing to resume`)
+      if (it.status === 'asking') return await ask(h, it, 'confirm', cur, tz) // it waits for the user's Approve: nothing here lifts it
       if (cur !== it.hash || it.fails >= FAILS_TO_PAUSE) return await ask(h, it, cur !== it.hash ? 'confirm' : 'resume', cur, tz)
       it.status = 'active'
       it.why = ''
@@ -157,7 +159,7 @@ export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: stri
     const p = parseSpec(spec, { every: r.kind === 'thread', args: r.kind === 'script' })
     if (!p.ok) return err(`schedule ${r.name}: ${p.why}`)
     if (!it && st.items.length >= MAX_ITEMS) return err(`at most ${MAX_ITEMS} schedules: remove one first`)
-    let draft: Item = { kind: r.kind, name: r.name, when: p.when, project: one(r.project), args: p.args, brief: '', needs: [], model: '', effort: '', status: 'asking', why: '', hash: it?.hash ?? '', want: '', since: now, lastSlot: now, fails: 0, created: it?.created ?? now, ...(it?.last ? { last: it.last } : {}), ...(it?.running ? { running: it.running } : {}) }
+    let draft: Item = { kind: r.kind, name: r.name, when: p.when, project: one(r.project), args: p.args, brief: '', needs: [], model: '', effort: '', status: 'asking', why: '', hash: it?.hash ?? '', want: '', since: now, lastSlot: now, fails: it?.fails ?? 0, created: it?.created ?? now, ...(it?.last ? { last: it.last } : {}), ...(it?.running ? { running: it.running } : {}) }
     let sha = ''
     if (r.kind === 'script') {
       const a = await adoptedScript(h, r.name)
@@ -187,14 +189,14 @@ const VERB_TEXT: Record<string, string> = { confirm: 'start it on its clock', 'r
 function showText(it: Item, verb: string, hash: string, run: string): string {
   const head = `${it.kind === 'script' ? 'Scheduled script' : 'Scheduled thread'} ${it.name}, ${whenText(it.when)}: ${VERB_TEXT[verb]}${it.why ? ` (${it.why})` : ''}.`
   return it.kind === 'script'
-    ? `${head}\nIt runs BY SCRIPT, no model and no thread, only the adopted file with hash ${hash.slice(0, 12)}: ${run}${it.args ? ` (args: ${it.args})` : ''}. A minimal environment (PATH, HOME, LANG, TZ and the variables you set for it in config), a time limit, one run per slot, no retry; 3 failures in a row pause it.`
+    ? `${head}\nIt runs BY SCRIPT, no model and no thread, only the adopted file (sha256 ${hash.slice(0, 12)}): ${run}${it.args ? ` (args: ${it.args})` : ''}. A minimal environment (PATH, HOME, LANG, TZ and the variables you set for it in config), a time limit, one run per slot, no retry; 3 failures in a row pause it.`
     : `${head}\nA FRESH thread starts with exactly this brief (project ${it.project}, ${it.model} / ${it.effort}${it.needs.length ? `, needs ${it.needs.join(', ')}` : ''}), no standing approval for remote writes, one run at a time, a token cap; 3 failures in a row pause it.\n---\n${it.brief}`
 }
 async function ask(h: Host, it: Item, verb: 'confirm' | 'run-now' | 'resume', hash: string | null, tz: string): Promise<Out> {
   if (!hash) return err(`${it.name} cannot run: ${it.kind === 'script' ? 'the script is no longer adopted and intact' : 'unknown'}`)
   const a = it.kind === 'script' ? await adoptedScript(h, it.name) : null
   if (!requester) return err(`${it.name}: the desk's request path is not loaded`)
-  const r = await requester(h, { key: idOf(it.kind, it.name), verb, hash, show: showText(it, verb, hash, a?.run ?? '') }, `schedule ${it.name}`)
+  const r = await requester(h, { key: idOf(it.kind, it.name), verb, hash, show: showText(it, verb, a?.meta.sha256 ?? hash, a?.run ?? '') }, `schedule ${it.name}`)
   if (!r.ok || !r.id) return err(`${it.name}: the request for the user's Approve could not be made: ${r.text.slice(0, 200)}`)
   return { ok: true, text: `${it.kind} schedule ${it.name} (${whenText(it.when)}) is NOT live: request ${r.id} waits for the user's Approve (nothing runs until then). At the desk call lean_thread action-list, ask the user its question word for word (AskUserQuestion), then approve-action ${r.id} only after they chose Approve`, data: { id: r.id } }
 }
@@ -208,8 +210,8 @@ export async function scheduleApply(h: Host, p: { key: string; verb: string; has
     if (cur === null || cur !== p.hash) return { ok: false, text: `${p.key} changed since the question was shown (a new adopted version, a new brief or a new time): nothing was started; ask again` }
     const now = await h.clock.now()
     if (p.verb === 'run-now') {
-      if (it.status !== 'active' || it.running) return { ok: false, text: `${it.name} is ${it.running ? 'still running' : it.status}: no run was started` }
-      it.runNow = true
+      if (it.status !== 'active' || it.running) return { ok: true, text: `${it.name} is ${it.running ? 'still running' : it.status}: no run was started (the Approve is spent)` }
+      it.runNow = now
       await writeState(h, st)
       return { ok: true, text: `${it.name} runs at the next tick (within a minute); its slots stay as they were` }
     }
@@ -234,14 +236,8 @@ async function currentHash(h: Host, it: Item): Promise<string | null> {
 export type Row = { key: string; kind: Kind; name: string; when: string; next: number | null; state: 'ok' | 'failed' | 'paused' | 'asking' | 'running' | 'held' | 'not run yet'; last: string; why: string; status: Status; line: string }
 const pad = (n: number) => String(n).padStart(2, '0')
 function when(t: number, tz: string): string {
-  const d = new Date(t + (tz ? offsetMs(tz, t) : -new Date(t).getTimezoneOffset() * 60_000))
+  const d = new Date(t + offsetAt(tz, t))
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
-}
-const offsetMs = (tz: string, t: number): number => {
-  try {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(t)).filter(x => x.type !== 'literal').map(x => [x.type, Number(x.value)]))
-    return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!) - Math.floor(t / 1000) * 1000
-  } catch { return 0 }
 }
 export function rowOf(i: Item, now: number, tz: string): Row {
   const due = i.status === 'active' ? dueSlot(i.when, now, i.lastSlot, i.since, tz) : null
@@ -304,22 +300,25 @@ export async function scheduleTick(h: Host, d: Deps): Promise<string[]> {
           if (done) { notes.push(done); dirty = true }
         }
         if (it.status !== 'active') continue
-        const forced = it.runNow === true
+        if (it.runNow && now - it.runNow > 600_000) it.runNow = undefined // an approved run now that could not start in 10 minutes is dropped
+        const forced = !!it.runNow
         const slot = forced ? now : dueSlot(it.when, now, it.lastSlot, it.since, tz)
         if (slot === null) continue
         if (it.running) { // overlap guard: the slot is skipped, not queued behind the run
           if (!forced) it.lastSlot = slot
-          it.runNow = false
+          it.runNow = undefined
           dirty = true
           continue
         }
+        const prevSlot = it.lastSlot
+        if (!forced) it.lastSlot = slot // one run per slot, whatever happens (an error below included): a failure is not retried
         // the definition must still be what the user confirmed
         const cur = await currentHash(h, it)
         if (cur !== it.hash) {
           it.status = 'asking'
           it.want = cur ?? ''
           it.why = cur === null ? (it.kind === 'script' ? 'the script is no longer adopted and intact' : 'unknown') : 'a new version was adopted: confirm it again'
-          it.runNow = false
+          it.runNow = undefined
           const q = cur === null ? null : await ask(h, it, 'confirm', cur, tz)
           notes.push(`schedule ${it.name} paused: ${it.why}. ${q ? q.text : 'It cannot run until the script is adopted again'}`)
           dirty = true
@@ -328,17 +327,18 @@ export async function scheduleTick(h: Host, d: Deps): Promise<string[]> {
         if (it.kind === 'thread') {
           const hold = await holdWarning(h, home).catch(() => '')
           if (hold) { // held, not failed: runs once when the window allows
+            it.lastSlot = prevSlot // held, not spent
             if (it.held !== slot) { it.held = slot; dirty = true; notes.push(`scheduled thread ${it.name} is held: ${hold.slice(0, 200)}. It runs once when the window allows`) }
             continue
           }
         }
-        if (!forced) it.lastSlot = slot // one run per slot, whatever happens: a failure is not retried
-        it.runNow = false
+        it.runNow = undefined
         it.held = undefined
         dirty = true
         await start(h, d, it, home, now, slot, tz, cfg, notes)
       } catch (e) {
-        it.last = { slot: it.lastSlot, at: now, ok: false, exit: null, text: `the mod could not run it: ${one((e as Error)?.message).slice(0, 120)}`, report: null }
+        it.running = undefined
+        failed(it, now, it.lastSlot, now, `the mod could not run it: ${one((e as Error)?.message).slice(0, 120)}`, notes) // counted, said once, never retried
         dirty = true
       }
     }
@@ -414,8 +414,9 @@ async function finish(h: Host, d: Deps, it: Item, home: string, now: number, cfg
 async function prune(h: Host, home: string, name: string): Promise<void> {
   const dir = runsDir(home, name)
   const files = (await h.fs.list(dir).catch(() => [])).map(f => f.name)
-  const runs = [...new Set(files.map(f => f.split('.')[0]!))].sort()
+  const base = (f: string) => f.replace(/(?:\.spec\.json|\.runner\.log|\.json)$/, '')
+  const runs = [...new Set(files.map(base))].sort()
   const old = runs.slice(0, Math.max(0, runs.length - KEEP_RUNS))
   if (!old.length) return
-  await h.process.run(['rm', '-f', '--', ...files.filter(f => old.includes(f.split('.')[0]!)).map(f => `${dir}/${f}`)], { timeoutMs: 10_000 })
+  await h.process.run(['rm', '-f', '--', ...files.filter(f => old.includes(base(f))).map(f => `${dir}/${f}`)], { timeoutMs: 10_000 })
 }
