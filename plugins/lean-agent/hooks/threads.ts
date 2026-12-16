@@ -1729,14 +1729,14 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           if (branch && !branchOk(branch)) return err(`name ${JSON.stringify(branch.slice(0, 80))} is not a plain branch name`)
           const override = i.on === true
           // 1.0.54: the reason "BRANCH-AS-IS ..." = the user answered "push as is" to the branch-name question (config branches.check ask); signed, so a plain approval with a name does not lift the hold
-          const asis = /\bBRANCH-AS-IS\b/.test(i.reason ?? '')
+          const asis = /\b(?:BRANCH|TEXT)-AS-IS\b/.test(i.reason ?? '') // (TEXT-AS-IS, 1.0.56: the same signed flag lifts the PR text hold of prs.checkText ask)
           try {
             await writeApproval(h, { project: t.project, sha, thread: id, reason: (i.reason ?? '').trim().slice(0, 200) || undefined, ...(branch ? { branch } : {}), ...(override ? { override } : {}), ...(asis ? { asis } : {}) })
           } catch (e) {
             return err(String((e as Error)?.message ?? e))
           }
           await appendJsonl(h, `${tpath(home, id)}/history.jsonl`, { ts: await h.clock.now(), kind: 'approve-push', sha, project: t.project, reason: (i.reason ?? '').trim().slice(0, 200) || undefined, branch: branch || undefined, override: override || undefined })
-          return { ok: true, text: `approved: one push of ${sha.slice(0, 8)} for ${t.project} by ${id}${branch ? ` to the remote branch ${branch}` : ''}${override ? ', without a green review' : ''}${asis ? ', branch name as is' : ''}, valid 2 h, single use` }
+          return { ok: true, text: `approved: one push of ${sha.slice(0, 8)} for ${t.project} by ${id}${branch ? ` to the remote branch ${branch}` : ''}${override ? ', without a green review' : ''}${asis ? ', as is (branch name / PR text)' : ''}, valid 2 h, single use` }
         }
         case 'push':
           // the push (and an optional PR) runs here, in the desk, where the user said yes: a thread's own session never saw that yes

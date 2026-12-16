@@ -1,6 +1,9 @@
 // 1.0.35: a thread that reports it is ready to push gets the PR guide check (prguide.ts) on the intended title / description in the lean_report answer, with the template skeleton
 // (sections of the repo's template, the thread's stored work item) when it fails, so the text is fixed BEFORE the push is refused. Script only: no model, nothing sent, never throws,
 // never refuses a report. Must not import prchecks.ts (prchecks imports this file).
+import { AB, mentionOf } from './prmention'
+import type { PrHost } from './prmention'
+import { hostAndRequired } from './prtextgate'
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { checkOn } from './prvote'
@@ -65,7 +68,7 @@ export async function storedWorkItem(h: Host, home: string, thread: string): Pro
   return more ?? null
 }
 
-export function skeletonOf(g: Guide, i: { title: string; body: string; workItem: number | null }): string {
+export function skeletonOf(g: Guide, i: { title: string; body: string; workItem: number | null; host?: PrHost; required?: readonly string[] /* the lines the project requires (prs.requiredText), already filled */ }): string {
   const title = i.title.trim() || (g.title.kind === 'none' ? '<fill in: a short title>' : `<fill in: a title like "${g.title.example}">`)
   const out = [`title: ${title}`, '---']
   for (const hd of g.headings) {
@@ -76,8 +79,9 @@ export function skeletonOf(g: Guide, i: { title: string; body: string; workItem:
   if (!g.headings.length) out.push(i.body.trim() || '<fill in: what changed, why and how it was tested>', '')
   const text = `${i.title}\n${i.body}`
   if (i.workItem !== null) {
-    if (!mentionsWorkItem(text) || !new RegExp(`\\b(AB#|#)?${i.workItem}\\b`).test(text)) out.push(`Related work items: AB#${i.workItem}`)
-  } else if (g.workitems && !mentionsWorkItem(text)) out.push('Related work items: <no work item is stored for this thread: ask the desk for the AB#<id>>')
+    if (!mentionsWorkItem(text) || !new RegExp(`\\b(${AB}|#)?${i.workItem}\\b`).test(text)) out.push(`Related work items: ${mentionOf(i.host ?? 'other', i.workItem)}`)
+  } else if (g.workitems && !mentionsWorkItem(text)) out.push(`Related work items: <no work item is stored for this thread: ask the desk for the ${mentionOf(i.host ?? 'other', '<id>')}>`)
+  for (const l of i.required ?? []) if (!text.toLowerCase().includes(l.toLowerCase())) out.push(l)
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 function sectionBody(body: string, heading: string): string {
@@ -112,7 +116,8 @@ export async function readyCheck(h: Host, thread: string, r: { state: string; te
     const missing = lintPr(guide, text)
     const from = said && kept && (!said.title || !said.body) ? ` (the ${said.title ? 'description' : 'title'} is the one of the last lean_run pr-guide check)` : ''
     if (!missing.length) return given ? `PR guide check: the intended title and description follow the repo guidelines (OK)${from}` : null
-    const skeleton = skeletonOf(guide, { ...text, workItem: await storedWorkItem(h, home, thread) })
+    const hr = await hostAndRequired(h, thread, dir)
+    const skeleton = skeletonOf(guide, { ...text, workItem: await storedWorkItem(h, home, thread), host: hr.host, required: hr.required })
     return `PR guide check: the intended PR text would be refused at push:\n- ${missing.join('\n- ')}\nFix it before you push; a skeleton from the repo's template (fill in the <fill in: ...> parts):\n${skeleton}`
   } catch {
     return null

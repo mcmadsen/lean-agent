@@ -18,7 +18,7 @@ const ANN = { id: 'bbbb-2222', displayName: 'Ann Example', uniqueName: 'ann@exam
 const PRURL = 'https://dev.azure.com/acme/Shop%20App/_git/shop-api/pullrequest/4271'
 const CREATE = { kind: 'ado-workitem-create', params: { org: 'acme', project: 'Shop App', type: 'Bug', title: 'Worker restart telemetry is missing' } }
 
-function world(row: object = {}, cfg?: object, o: { assignee?: unknown; items?: [number, string, string][]; wiqlFails?: boolean } = {}) {
+function world(row: object = {}, cfg?: object, o: { assignee?: unknown; items?: [number, string, string][]; wiqlFails?: boolean; type?: string; states?: string[] | null } = {}) {
   resetLocks()
   resetActions()
   resetOwnTask()
@@ -40,7 +40,8 @@ function world(row: object = {}, cfg?: object, o: { assignee?: unknown; items?: 
       return o.wiqlFails ? { exitCode: 22, stdout: '', stderr: 'HTTP 500' } : j({ workItems: (o.items ?? []).map(x => ({ id: x[0] })) })
     }
     if (method === 'GET' && url.includes('/wit/workitems?ids=')) return j({ value: (o.items ?? []).map(x => ({ id: x[0], fields: { 'System.Title': x[1], 'System.State': x[2] } })) })
-    if (method === 'GET' && url.includes('/wit/workitems/')) return j({ id: 4210, fields: forge.assignee === null ? {} : { 'System.AssignedTo': forge.assignee } })
+    if (method === 'GET' && url.includes('/wit/workitemtypes/')) return o.states === null ? { exitCode: 22, stdout: '', stderr: 'HTTP 404' } : j({ value: (o.states ?? ['New', 'Active', 'Reviewing', 'Resolved', 'Closed']).map(name => ({ name })) }) // (1.0.56: the states of the item's own type)
+    if (method === 'GET' && url.includes('/wit/workitems/')) return j({ id: 4210, fields: { 'System.WorkItemType': o.type ?? 'Task', ...(forge.assignee === null ? {} : { 'System.AssignedTo': forge.assignee }) } })
     if (method === 'GET' && url.includes('/pullrequests/')) return j({ createdBy: JOE })
     wrote.push(`${method} ${url}`)
     return j({ id: 1, url: 'https://dev.azure.com/acme/_apis/x/1' })
@@ -101,12 +102,12 @@ test('after a PR is opened: ONE request (link + Reviewing), once, only for the u
   expect(open[0]!.text).toContain('2/2')
   expect(open[0]!.text).toContain('Reviewing')
   expect(open[0]!.why).toContain('PR 4271 was opened: link it to WI 4210')
-  expect(await readNotices(w.h.host)).toContainEqual(expect.stringContaining('Approve in the pane to link it to WI 4210 and move it to Reviewing'))
+  expect(await readNotices(w.h.host)).toContainEqual(expect.stringContaining('the desk asks you to link it to WI 4210 and move it to Reviewing'))
   expect(w.wrote).toEqual([]) // nothing is sent without the Approve
   await recordPushPr(w.h.host, 't5', PRURL) // the same PR again: nothing new
   expect(await listActions(w.h.host)).toHaveLength(1)
   // the state name is configurable
-  const c = world({ workItem: { id: 4210, project: 'Shop App' } }, { workitems: { reviewState: 'In Review' } })
+  const c = world({ workItem: { id: 4210, project: 'Shop App' } }, { workitems: { reviewState: 'In Review' } }, { states: ['To Do', 'In Review', 'Done'] })
   await recordPushPr(c.h.host, 't5', PRURL)
   expect((await listActions(c.h.host))[0]!.text).toContain('In Review')
 })
@@ -133,4 +134,28 @@ test('after a PR is opened: config workitems.afterPr off, no stored work item, a
   said.h.store.set('desk.human.prompts', [{ text: 'move WI 4210 anyway', ts: said.h.clock.t }])
   await recordPushPr(said.h.host, 't5', PRURL)
   expect(await listActions(said.h.host)).toHaveLength(1)
+})
+
+test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Task or Bug only to a state its type has; unknown states offer no move', async () => {
+  const story = world({ workItem: { id: 4210, project: 'Shop App', type: 'User Story' } })
+  await recordPushPr(story.h.host, 't5', PRURL)
+  expect(await listActions(story.h.host)).toHaveLength(0)
+  expect(await readNotices(story.h.host)).toContainEqual(expect.stringContaining('is a User Story: a PR is linked only to its own Task or Bug'))
+  const read = world({ workItem: { id: 4210, project: 'Shop App' } }, undefined, { type: 'User Story' }) // (the type is read when the row has none)
+  await recordPushPr(read.h.host, 't5', PRURL)
+  expect(await listActions(read.h.host)).toHaveLength(0)
+  // Reviewing is not a state of this Task: the closest review state of the type, else the link alone
+  const task = world({ workItem: { id: 4210, project: 'Shop App', type: 'Task' } }, undefined, { states: ['To Do', 'In Progress', 'Done'] })
+  await recordPushPr(task.h.host, 't5', PRURL)
+  const open = await listActions(task.h.host)
+  expect(open[0]).toMatchObject({ kind: 'batch', writes: 1 })
+  expect(open[0]!.text).not.toContain('Reviewing')
+  expect(await readNotices(task.h.host)).toContainEqual(expect.stringContaining('no state move: its type has no "Reviewing" state (To Do, In Progress, Done)'))
+  const bug = world({ workItem: { id: 4210, project: 'Shop App', type: 'Bug' } }, undefined, { states: ['New', 'Active', 'Resolved', 'Closed'] })
+  await recordPushPr(bug.h.host, 't5', PRURL)
+  expect((await listActions(bug.h.host))[0]!.text).toContain('Resolved')
+  const unknown = world({ workItem: { id: 4210, project: 'Shop App', type: 'Task' } }, undefined, { states: null })
+  await recordPushPr(unknown.h.host, 't5', PRURL)
+  expect((await listActions(unknown.h.host))[0]).toMatchObject({ writes: 1 })
+  expect(await readNotices(unknown.h.host)).toContainEqual(expect.stringContaining('the states of its type are not known, so no state move is offered'))
 })

@@ -4,6 +4,9 @@ import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { checkOn } from './prvote'
 import { checkPrText, findingsText, isAdoUrl } from './adotext'
+import { gatePrText, hostAndRequired } from './prtextgate'
+import type { ItemReader } from './prtextgate'
+import { findingsLine, prHostOf } from './prmention'
 import { guideOf, guideText, lintPr } from './prguide'
 import { skeletonOf, storedWorkItem, storeIntent, threadRepoDir } from './prready'
 
@@ -88,7 +91,7 @@ export async function greenRun(h: Host, thread: string, sha: string): Promise<Ru
 }
 
 // ---- the checks before a PR is created ---------------------------------------------------------------------------------------------------------
-export type CreateIn = { dir: string; project: string; thread: string; sha: string; remote: string; base: string; title: string; body: string; draft: boolean | undefined }
+export type CreateIn = { dir: string; project: string; thread: string; sha: string; remote: string; base: string; title: string; body: string; draft: boolean | undefined; asis?: boolean /* the user chose "push as is" (the signed approval flag) */; readItem?: ItemReader /* a spec's work item reader */ }
 export type CreateOut = { ok: false; text: string } | { ok: true; draft: boolean; notes: string[]; title?: string; body?: string /* the text that goes out when the Azure DevOps text rules converted something (adotext.ts) */ }
 export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
   const cfg = await readJson<unknown>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
@@ -97,7 +100,7 @@ export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
   if (checkOn(cfg, 'pr', 'guide')) {
     const { guide } = await guideOf(h, a.project, a.dir)
     const missing = lintPr(guide, { title: a.title, body: a.body }, { evidence: green?.line })
-    if (missing.length) return { ok: false, text: `the PR text does not follow this repo's guidelines, so nothing was pushed (the approval is kept): ${missing.join('; ')}.\n${guideText(guide)}\nA skeleton from the repo's template:\n${skeletonOf(guide, { title: a.title, body: a.body, workItem: await storedWorkItem(h, await homeDir(h), a.thread).catch(() => null) })}\nFix the title and the description (lean_run {pr-guide: {title, body}} checks them) and report again.` }
+    if (missing.length) return { ok: false, text: `the PR text does not follow this repo's guidelines, so nothing was pushed (the approval is kept): ${missing.join('; ')}.\n${guideText(guide)}\nA skeleton from the repo's template:\n${skeletonOf(guide, { title: a.title, body: a.body, ...(await hostAndRequired(h, a.thread, a.dir, a.remote)), workItem: await storedWorkItem(h, await homeDir(h), a.thread).catch(() => null) })}\nFix the title and the description (lean_run {pr-guide: {title, body}} checks them) and report again.` }
   }
   const range = async (...extra: string[]): Promise<string | null> => (await git(h, a.dir, 'diff', ...extra, `${a.remote}/${a.base}...${a.sha}`)) ?? (await git(h, a.dir, 'diff', ...extra, `${a.base}...${a.sha}`))
   if (checkOn(cfg, 'pr', 'size')) {
@@ -125,6 +128,19 @@ export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
     const r = await checkPrText(h, a.thread, { title: a.title, body: a.body, dir: a.dir, remote: a.remote })
     if (r.findings.length) notes.push(findingsText(r.findings))
     if (r.title !== a.title || r.body !== a.body) out = { title: r.title, body: r.body }
+  }
+  // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText): the work item mentions (Azure DevOps "#<id>", GitHub the Azure Boards prefix; only the thread's own Task or Bug, never a parent story) and the
+  // lines the project requires. warn: the findings are notes; ask: the push is held until the user saw the corrected text in ONE question at the desk (Approve = push with the corrected text / push as is / stop).
+  const host = prHostOf(origin)
+  if (host !== 'other') {
+    const g = await gatePrText(h, a.thread, host, { title: out.title ?? a.title, body: out.body ?? a.body }, { read: a.readItem })
+    if (g.res.findings.length) {
+      const line = `PR text check: ${findingsLine(g.res.findings)}`
+      if (g.mode === 'ask' && !a.asis) {
+        return { ok: false, text: `${line}. Nothing was pushed (prs.checkText is ask; the approval is kept).\nAsk the user ONE question at the desk (AskUserQuestion; sha, the PR title and these findings): Approve with the corrected text / push as is / stop. Approve: push again with exactly this title and body.\nTITLE: ${g.res.title}\nBODY:\n${g.res.body}\nPush as is: approve-push (same sha) with reason "TEXT-AS-IS: the user chose push as is", then push again. Stop: do nothing.` }
+      }
+      notes.push(g.mode === 'ask' ? `${line} (the user chose push as is)` : `${line}. The text went out as written: fix it with the PR update (the desk asks you to approve it)`)
+    }
   }
   return { ok: true, draft, notes, ...out }
 }

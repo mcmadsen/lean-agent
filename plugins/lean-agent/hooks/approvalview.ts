@@ -7,6 +7,7 @@
 //     untouched (deskactions.ts renderingOf / hashOf); this module only builds what is DISPLAYED, and a changed section is never cut or left out.
 // Nothing here is async or reads a file: deskactions.ts reads the PR (readCurrent) and writes the full-text file.
 import { PR_DESCRIPTION_MAX } from './adotext'
+import { mentionsIn } from './prmention'
 
 export type Cur = { title: string; description: string; draft: boolean; target: string; status: string; at: number }
 export type Section = { key: string; text: string }
@@ -79,8 +80,11 @@ export function diffSections(oldText: string, newText: string): DescDiff {
   return { same, reorder, added, removed, changed, unchanged }
 }
 
-// work item references in a text: "AB#123" (GitHub connection form) and a bare "#123" (not "!123" or "&#123")
-export const workItemsOf = (text: string): string[] => [...new Set([...text.matchAll(/(?<![\w&])(?:[A-Za-z]{2,}#|#)\d{1,9}\b/g)].map(m => m[0]))]
+// work item references in a text, as the Azure DevOps mention "#123" (prmention.ts): the card is for Azure DevOps, where the GitHub Azure Boards prefix is NOT a link; both spellings of one id are one item
+// ("!123" is a PR and "&#123" an entity: neither)
+export const workItemsOf = (text: string): string[] => [...new Set(mentionsIn(text, 'ado').map(m => `#${m.id}`))]
+// the prefixed (GitHub) spellings in a text: they do not link on Azure DevOps
+export const githubSpellings = (text: string): string[] => [...new Set(mentionsIn(text, 'ado').filter(m => m.form === 'ab').map(m => m.token))]
 
 const one = (s: string, n = 60): string => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t }
 const hhmm = (ms: number): string => new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
@@ -112,6 +116,8 @@ export function changesOf(p: UpdateParams, cur: Cur | null): { parts: string[]; 
     const gone = [...had].filter(w => !workItemsOf(p.description!).includes(w))
     if (newItems.length) parts.push(`work items added: ${newItems.join(', ')}`)
     if (gone.length) parts.push(`work items removed: ${gone.join(', ')}`)
+    const gh = githubSpellings(p.description)
+    if (gh.length) parts.push(`${gh.join(', ')}: GitHub syntax, not a work item link on Azure DevOps (write ${gh.map(g => `#${g.replace(/\D/g, '')}`).join(', ')})`)
   }
   if (p.draft !== undefined) parts.push(p.draft === cur.draft ? `draft stays ${p.draft}` : `draft: ${cur.draft} -> ${p.draft}`)
   if (p.status !== undefined) parts.push(p.status === cur.status ? `status stays ${p.status}` : `status: ${cur.status} -> ${p.status}`)
