@@ -29,6 +29,7 @@ import { addDecline, declinesFor, declinesText, enforce, findingLine, normalize 
 import type { Context, Finding, Result } from './reviewgate'
 import { prefillText } from './reviewprefill'
 import { digestOf, mergeRuns, rememberMerged, sameBlocks, wasMerged } from './reviewmerge'
+import { modelAskLine } from './modelask'
 import { addRequest, isExpensiveModel, modelAllowed } from './expensive'
 import { slugOk } from './rules'
 import { briefLessons, lessonsTool, noteOffered, offeredLine, repoOf } from './reviewlessons'
@@ -293,8 +294,8 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const rereview = !!earlier
   const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { model?: unknown; effort?: unknown } }
   // The reviewer is sonnet (twice for a high-risk diff, on the full level). A model that config.json review.model or the brief names is
-  // used only when it is cheap, or an expensive one the user approved for THIS thread in the pane; otherwise sonnet runs and the request
-  // waits in the pane. The light level is always ONE sonnet pass.
+  // used only when it is cheap, or an expensive one the user approved for THIS thread at the desk; otherwise sonnet runs and the request
+  // waits for the desk's question. The light level is always ONE sonnet pass.
   const areaDiff = area ? keepSections(rereview && deltaDiff !== null ? deltaDiff : diff, keep) : rereview && deltaDiff !== null ? deltaDiff : diff // (the text the reviewer's reading plan counts)
   const prepFor = area ? scopedPrep(ctx.prep, keep, keepSections(diff, keep)) : ctx.prep
   const runs = light ? { runs: 1 as const, why: 'light review' } : requiredRuns(prepFor, area ? keepSections(diff, keep) : diff, rereview)
@@ -311,12 +312,12 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
       model = want.model
       nRuns = 1
       why = want.why
-    } else if (ask?.model) { // asked by the user: the exact model or nothing (no sonnet in its place); the approval is still the user's press in the pane
-      await addRequest(h, { thread, model: want.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true }).catch(() => undefined)
-      return { ok: false, text: `prepare: NOT started: the review was asked on ${want.model} and ${want.model} needs the user's approval for this thread (a request is in the pane's "Needs you", Approve there). No other model is used in its place: report blocked to the desk with this, and run prepare again after the approval.` }
+    } else if (ask?.model) { // asked by the user: the exact model or nothing (no sonnet in its place); the approval is the user's answer to the desk's question
+      const req = await addRequest(h, { thread, model: want.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true }).catch(() => null)
+      return { ok: false, text: `prepare: NOT started: the review was asked on ${want.model} and ${want.model} needs the user's approval for this thread. No other model is used in its place: report blocked to the desk with this (the question is below, the desk asks the user), and run prepare again after the approval.${req ? `\n${modelAskLine(req)}` : ''}` }
     } else {
-      await addRequest(h, { thread, model: want.model, reason: `the review of ${project} asks for ${want.model} (${want.why})`, action: 'review', origin: 'review', asked: true }).catch(() => undefined)
-      held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread (a request is in the pane's "Needs you", Approve there); sonnet runs meanwhile.`
+      const req = await addRequest(h, { thread, model: want.model, reason: `the review of ${project} asks for ${want.model} (${want.why})`, action: 'review', origin: 'review', asked: true }).catch(() => null)
+      held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread; sonnet runs meanwhile.${req ? ` The desk asks the user: ${modelAskLine(req)}` : ''}`
     }
   }
   const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area, ...(ask?.effort ? { asked: ask.effort } : {}) }) // config.json review.effort (default auto: size and risk); the thread passes it as the Agent call's effort. "About to push" is decided by script: a FULL review of our own branch (the review skill asks for full only before "ready to push", the push gate's own path) or effort: "high" in the call: it runs at high without a question

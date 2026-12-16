@@ -471,7 +471,7 @@ export async function taskMode(h: Host, root: string, name: string, task: string
 export async function compare(h: Host, root: string, i: { project?: string; mode?: string; task?: string; model?: string; maxUsd?: number }, who: 'desk' | 'thread', scope = who === 'desk' ? 'desk' : ''): Promise<{ ok: boolean; text: string }> {
   const mode = i.mode || 'overhead'
   if (mode === 'history') return { ok: true, text: await historyText(h, i.project || undefined) }
-  // a comparison on opus (or any model that is not haiku or sonnet) costs the user's money: never without their approval in the pane
+  // a comparison on opus (or any model that is not haiku or sonnet) costs the user's money: never without their approval at the desk
   if (i.model && isExpensiveModel(i.model) && !(await modelAllowed(h, scope, i.model))) {
     const what = `compare asked for model ${i.model.slice(0, 40)}`
     if (scopeOk(scope)) await addRequest(h, { thread: scope, model: i.model, reason: what, action: 'compare', origin: 'guard', asked: true }).catch(() => undefined)

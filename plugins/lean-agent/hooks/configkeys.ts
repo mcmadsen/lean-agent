@@ -109,6 +109,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('threads.recentTableMinutes', 'number', 60, 'threads', 'now', 'desktable.ts', 'Minutes a closed thread stays in the desk\'s table of recent threads and deliveries.', n(0, { max: 10080, int: true })),
   mk('threads.answerWaitSeconds', 'number', 45, 'threads', 'now', 'deliver-to-thread.ts', 'Seconds a thread has to react to a message before it counts as ignored.', n(1)),
   mk('threads.waitReminderMinutes', 'number', 15, 'threads', 'now', 'deliver-to-thread.ts', 'Minutes an unanswered thread question waits before it comes back once.', n(1)),
+  mk('threads.approvalNoticeMinutes', 'number', 2, 'threads', 'now', 'approvaltick.ts', 'Minutes an approval (a model ask, a remote write) may stay open before the desk gets a notice that names it.', n(1)),
   mk('threads.stuckMinutes', 'number', 10, 'threads', 'now', 'threadstate.ts', 'Minutes an unread message may wait before the thread counts as stuck.', n(1)),
   mk('threads.removeOld', 'boolean', true, 'threads', 'now', 'threadstate.ts', 'Remove the old stopped session of a thread after a restart.'),
   mk('threads.stallMinutes', 'number', 10, 'threads', 'now', 'threadstate.ts', 'Minutes without a tool call or report before a working thread counts as stalled.', n(1)),

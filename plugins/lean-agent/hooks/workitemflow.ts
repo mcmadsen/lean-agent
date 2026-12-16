@@ -107,5 +107,5 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull): Pro
   const made = await addActionRequest(h, thread, { kind: 'batch', items, why: `PR ${pr.number} was opened: link it to WI ${wi.id} and move the work item to ${cfg.reviewState} (the mod builds this itself)` })
   if (!made.ok || !made.request) return say(`${thread}: WI ${wi.id} not linked to PR ${pr.number}: ${made.text}`)
   const sent = runOwn ? await runOwn(h, made.request.id).catch(() => null) : null // the own-PR default (ownpr.ts) may cover it; otherwise it waits for one Approve
-  return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id} and moved to ${cfg.reviewState} (${sent.line})` : `${thread}: PR ${pr.number} was opened: Approve in the pane to link it to WI ${wi.id} and move it to ${cfg.reviewState}`)
+  return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id} and moved to ${cfg.reviewState} (${sent.line})` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id} and move it to ${cfg.reviewState}`)
 }

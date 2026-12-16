@@ -1,6 +1,6 @@
 ---
 name: worker-opus
-description: Expensive worker for hard design, tricky debugging or cross-cutting changes. Use only when the user asks for it (and approved opus for the thread in the pane); never the default. Without that approval the Agent call is refused. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
+description: Expensive worker for hard design, tricky debugging or cross-cutting changes. Use only when the user asks for it (and approved opus for the thread at the desk); never the default. Without that approval the Agent call is refused. Set run_in_background to the boolean false (if it starts in the background anyway, wait for its notification).
 model: opus
 effort: medium
 maxTurns: 15

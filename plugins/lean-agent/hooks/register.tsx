@@ -124,6 +124,9 @@ import { NEW_THREAD_PANE, drawNewThread, resetNewThread } from './newthread'
 import { recordContext, threadLimits, threadLimitsFor } from './threadcontext'
 import { stallLines, stallTick } from './stall'
 import { autoRestartTick, hardStop, threadTurnEnd } from './autorestart'
+import { bindModelAnswers, retryInput } from './modelanswer'
+import { reviewOnSonnet } from './reviewkind'
+import { approvalTick } from './approvaltick'
 import { deliveryTick, directUnavailable, setThreadSender } from './deliver-to-thread'
 import { announcedNext, continueTick, noteTurnEnd } from './continuepending'
 import { STOP_RULE, notePending, stopGate } from './contextstop'
@@ -759,6 +762,11 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         for (const n of notes) {
           if (n.toast) $.ui.notify(n.text, { key: `lean-delivery-${n.id}` })
           pending.push(`[lean-agent] ${n.text}`)
+        }
+        // an approval still open after threads.approvalNoticeMinutes (default 2): the desk is told once, naming it (approvaltick.ts)
+        for (const text of await approvalTick(host2).catch(() => [] as string[])) {
+          $.ui.notify(text, { key: `lean-approval-${text.slice(0, 20)}` })
+          pending.push(`[lean-agent] ${text}`)
         }
       })
       // the runtime selftest (selftest.ts, docs/selftest.md): by itself once per version (2 minutes after the desk started, only when no turn runs); a probe thread it
@@ -1603,6 +1611,12 @@ export const register: Register = on => {
         close: async id => { const o = await leanThread(host, $.plugin.root, { action: 'close', tN: id } as any); return { ok: !!o.ok, text: o.text } },
         job: async (kind, args) => askJob(host, { root: String($.plugin.root), version: VERSION, kind, args: { ...args, self: startDir }, key: 'answer', reuse: false }),
       }).catch(() => [])))
+      // the user's answer to the question about an expensive model (opus / fable): Approve is the written yes the mod records, Use sonnet instead restarts on sonnet (modelanswer.ts)
+      notes.push(...(await bindModelAnswers(host, e.questions, r?.result?.answers, {
+        tell: (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }),
+        retry: (req, model) => leanThread(host, $.plugin.root, retryInput(req, model) as any),
+        sonnetReview: thread => reviewOnSonnet(host, thread),
+      }).catch(() => [])))
       notes.push(...(await bindConfigAnswers(host, e.questions, r?.result?.answers).catch(() => []))) // an Approve of lean_config's own question for a safety-loosening setting (configtool.ts)
       // an Allow to the question of a worker's MCP write (mcpwrite.ts): the user's answer signs the grant the guard reads; the thread is told by script
       notes.push(...(await bindMcpAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => [])))
@@ -1615,7 +1629,7 @@ export const register: Register = on => {
       }
       if (notes.length) return { ...r, context: [...(r.context ?? []), ...notes.map(n => `[lean-agent] ${n}`)] }
     } catch {
-      /* the answer is simply not recorded: the pane's Approve / Deny on the card is the other way */
+      /* the answer is simply not recorded: the desk asks again with the question from the reply or lean_thread action-list */
     }
     return r
   }))

@@ -424,10 +424,10 @@ export function unprovenProbe(kind: 'blocked' | 'silent', text: string, thread: 
   const t = one(text).slice(0, 160)
   const none = 'nothing was proven about threads'
   const out = (o: Out): Item => ({ id: 'thread-probe', ...o, ms: 0 })
-  if (kind === 'silent') return out(skip(`the thread did not report in 5 minutes: ${none}`, 'a question or approval the probe thread waits for is answered in the pane, a usage limit shows in lean_doctor stats; then type "run the selftest" (a slow model: the same)'))
+  if (kind === 'silent') return out(skip(`the thread did not report in 5 minutes: ${none}`, 'a question or approval the probe thread waits for is answered at the desk, a usage limit shows in lean_doctor stats; then type "run the selftest" (a slow model: the same)'))
   if (LIMIT_SHAPE.test(text)) return out(skip(`usage limit: the probe thread was stopped by it ("${t}"): ${none}`, 'wait until the limit resets (lean_doctor stats shows the window), then type "run the selftest"'))
   if (REFUSAL_SHAPE.test(text)) return out(skip(`the thread guard refused ${refusedStep(text)}: "${t}": ${none}`, `the refusal is a bug of the probe brief, not of your setup: lean_doctor export, then tell the desk; lean_doctor check lists the guard rule that repeats; ${thread} is removed, its transcript is named in selftest.json (probeSession)`))
-  return out(skip(`the probe thread reported blocked: "${t}": ${none}`, `answer what it waits for in the pane (the transcript is in selftest.json, probeSession), then type "run the selftest"`))
+  return out(skip(`the probe thread reported blocked: "${t}": ${none}`, `answer what it waits for at the desk (the transcript is in selftest.json, probeSession), then type "run the selftest"`))
 }
 
 // The probe's answer, judged by script: each requested server must have at least one tool of ITS OWN in the thread (a name the thread made up does not count)

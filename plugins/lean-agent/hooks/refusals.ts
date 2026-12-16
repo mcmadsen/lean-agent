@@ -55,7 +55,7 @@ function basePattern(rawText: string, agent: string): Pattern {
   if (/strict mode: route this to a thread/.test(text)) return { key: 'desk-strict', label: 'the desk was refused a command or file (strict mode)', fix: 'the desk routes work to a thread (thread skill); it reads only under ~/.lean-agent and runs the read-only git / gh forms' }
   if (/subagent cap reached/.test(text)) return { key: 'cap', label: 'the subagent cap was reached', fix: 'raise it with lean_config set agents.cap <n>, or do the rest in the thread (reviewer passes never count)' }
   m = /^lean-agent: (\S+) needs the user's approval/.exec(text)
-  if (m) return { key: `model:${m[1]}`, label: `${m[1]} was refused until the user approves it`, fix: 'approve it in the pane (Needs you) when it is worth it, otherwise start the work on sonnet' }
+  if (m) return { key: `model:${m[1]}`, label: `${m[1]} was refused until the user approves it`, fix: 'the desk asks the user (lean_thread action-list has the question) when it is worth it, otherwise start the work on sonnet' }
   if (/push gate/.test(text)) return { key: 'push-gate', label: 'a thread tried git push', fix: 'a thread never pushes: run the full review, then lean_report "ready to push <sha>"; the desk pushes after the user\'s yes' }
   if (/a thread never asks the user directly/.test(text)) return { key: 'thread-ask', label: 'a thread used AskUserQuestion', fix: 'a thread asks with lean_ask; the desk relays it' }
   if (/cannot own grants/.test(text)) return { key: 'grants-owner', label: 'an Agent call with allow-* lines outside a thread', fix: 'allow-mcp lines are written only by a thread\'s own session: remove the lines or run the call from a thread' }
