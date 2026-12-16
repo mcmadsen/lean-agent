@@ -139,6 +139,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `rulesPr.windowDays` | review | number >= 1 | 90 | now | Days back that rule loads and reports are counted. |
 | `threads.softTokens` | budget | number >= 0 <= 1000000000000 | none | now | Optional per-thread budget in usage tokens (its own sessions only): a nudge at 80%, a desk notice at 100%, the thread goes on (none by default; 0 = none; lean_thread budget tN overrides). |
 | `threads.hardTokens` | budget | number >= 0 <= 1000000000000 | none | now | Optional per-thread hard cap in usage tokens (its own sessions only): the thread is told to report and stop, its new Agent calls are refused (none by default; 0 = none). |
+| `schedule.threadTokens` | budget | number >= 20000 <= 20000000 | 300000 | now | Usage tokens one run of a scheduled thread may spend before it is stopped (parked); the desk notice says the cap was hit. |
 | `budget.windowTokens` | budget | number >= 1 <= 1000000000000 | none | now | Optional cap in usage tokens per current 5 h window: at it all new work is held until the window resets (none by default; the window.* percentages are the main control). |
 | `budget.allTimeTokens` | budget | number >= 1 <= 1000000000000 | none | now | Optional cap in usage tokens since budget.since: at it all new work is held until you raise it or start again (none by default). |
 | `budget.since` | budget | string | none | now | Where the all-time usage starts: a day (2026-11-25) or a moment; "today" starts again now (default: the first usage lean-agent has). |
@@ -166,6 +167,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `branches.types` | safety | list | ["feature","bugfix","hotfix"] | now | The type prefixes a branch name may start with. |
 | `branches.requireId` | safety | boolean | true | now | The branch name must carry a work item id (off: the id part is optional). |
 | `workitems.onlyOwn` (sensitive) | safety | boolean | true | now | Link and move only a work item assigned to you for a PR you created (off: any work item the thread has). |
+| `schedule.env` (sensitive) | safety | json | none | now | Variables a scheduled script gets besides PATH, HOME, LANG and TZ, per schedule: {"<name>": {"VAR": "value"}}; nothing of the session environment is passed. |
 | `threads.plugins` (sensitive) | safety | list or all | [] | next session | Plugins a thread loads besides lean-agent (all = every plugin you have). |
 | `threads.mcp` (sensitive) | safety | all / project / none | all | next session | MCP servers a thread may use: all, project (the project's only) or none. |
 | `threads.tools` (sensitive) | safety | list or all | none | next session | Built-in tools of a thread session (all = the full set; default is a short list). |
@@ -193,6 +195,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `private` (sensitive) | safety | on / off | on | now | Private projects: on keeps them hidden from lists, off shows them. |
 | `tools.plain.drop` | other | list | [] | next session | Tool names (globs allowed) taken away from plain sessions that are not the desk or a thread. |
 | `selftest.auto` | other | boolean | true | now | Run the runtime selftest once by itself after an update (2 minutes after the first desk start of a new version, desk idle). A failure is one notice. Off: type "run the selftest". |
+| `schedule.timeoutMinutes` | other | number >= 1 <= 600 | 10 | now | Minutes a scheduled script may run before it is killed (docs/schedule.md); a run that was killed counts as failed. |
+| `schedule.threadMinutes` | other | number >= 1 <= 1440 | 60 | now | Minutes a scheduled thread may take before it is stopped (parked) and the run counts as failed. |
 | `jobs.maxMinutes` | other | number >= 1 | 15 | now | Minutes a background job (worktree analysis, prune, cleanup, selftest, export) may run before it stops itself; what it found stays in its partial results (docs/jobs.md). |
 | `heavy.deadlineSeconds` | other | number >= 1 | 20 | now | Seconds a step that still runs in a desk tool call (the stale-entry look of fix, lean_worktree list) may ask git before it reports "partial: N of M". |
 | `selftest.threadProbe` | other | boolean | true | now | The selftest starts ONE throw-away thread (haiku, low) once per version to prove threads see their MCP servers and connectors. Off: skipped (the only part that costs tokens). |

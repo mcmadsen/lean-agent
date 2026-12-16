@@ -11,6 +11,7 @@ import type { Audit, Auditing, Decision, Meta, Verdict, Version } from './recipe
 import { refreshScriptRules } from './rulelines'
 import { withFolderLock } from './folderlock'
 import { unifiedDiff } from './textdiff'
+import { scheduleTool } from './schedule' // (schedule.ts imports adoptedScript from here: a cycle that is only used at call time)
 
 export { expandRun, hashText, recipeText }
 export type { Audit, Meta, Verdict, Version }
@@ -181,6 +182,13 @@ export async function integrity(h: Host, dir: string, meta: Meta): Promise<{ ok:
     if (t === null || hashText(t) !== cur.sha256) return { ok: false, why: `${cur.v}/${cur.file} was edited` }
   }
   return { ok: true, why: '' }
+}
+// the adopted script a schedule runs (schedule.ts): its run line and whether the stored copy is still the audited text
+export async function adoptedScript(h: Host, name: string): Promise<{ meta: Meta; dir: string; run: string; intact: boolean; why: string } | null> {
+  const f = await find(h, name)
+  if (!f || f.meta.status !== 'adopted') return null
+  const i = await integrity(h, f.dir, f.meta)
+  return { meta: f.meta, dir: f.dir, run: expandRun(f.meta, f.dir), intact: i.ok, why: i.why }
 }
 export type Health = 'ok' | 'needs-update' | 'edited, unaudited'
 const healthOf = (meta: Meta, ok: boolean): Health => (!ok ? 'edited, unaudited' : meta.state === 'needs-update' ? 'needs-update' : 'ok')
@@ -923,7 +931,7 @@ export async function scriptCounts(h: Host): Promise<{ candidates: number; adopt
 export const SCRIPT_SCHEMA = {
   type: 'object',
   properties: {
-    action: { type: 'string', enum: ['propose', 'audit', 'record-audit', 'list', 'show', 'retire', 'decide', 'update', 'rollback', 'report-bad', 'diff'] },
+    action: { type: 'string', enum: ['propose', 'audit', 'record-audit', 'list', 'show', 'retire', 'decide', 'update', 'rollback', 'report-bad', 'diff', 'schedule'] },
     name: { type: 'string', description: 'script name (letters, digits . _ -)' },
     path: { type: 'string', description: 'propose: absolute path (copied, never run)' },
     purpose: { type: 'string', description: 'propose: one sentence' },
@@ -949,6 +957,7 @@ export const SCRIPT_SCHEMA = {
     b: { type: 'string', description: 'diff: second version' },
     why: { type: 'string', description: 'report-bad: what was wrong' },
     sha: { type: 'string', description: 'decide, record-audit: sha256 (12+ chars) of the audited text' },
+    at: { type: 'string', description: 'schedule (needs name): --daily HH:MM [--args "..."], or list | pause | resume | run-now | remove (reason: why). The user confirms it in the pane' },
     confirm: { type: 'boolean', description: 'decide: adopt over an audit that said otherwise, only after the user agreed' },
   },
   required: ['action'],
@@ -977,6 +986,10 @@ export async function scriptTool(h: Host, who: Who, i: any, io: Io = {}): Promis
         if (!u.start || !io.startThread) return u
         const t = await io.startThread(u.start.title, u.start.brief, u.start.project) // after the lock: the new thread needs it
         return t.ok ? { ok: true, text: `${u.text} The audit started in a thread: ${t.text}` } : t
+      }
+      case 'schedule': {
+        if (who.kind === 'thread') return err('the desk schedules scripts: ask the user')
+        return await scheduleTool(h, { kind: 'script', name: str(i.name), spec: str(i.at), reason: str(i.reason) })
       }
       case 'rollback':
         return await queued(h, () => rollback(h, who, i))

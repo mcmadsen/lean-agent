@@ -4,13 +4,14 @@ import { recordRunning, recordSid, resolveRole, roleReport } from './role'
 import type { Role } from './role'
 import { deskClaudeMd, leanThread, listAgentsCached, unusedField } from './threads'
 import { bootTick } from './bootresume'
+import { scheduleApply, scheduleTick, setScheduleRequester } from './schedule'
 import { limitFromUsage, limitTick, readLimit, sameReset, writeLimit } from './limits'
 import { ensureGitHooks, ensureGitHooksSoon } from './githooks'
 import { atomicWrite, deskDir, homeDir } from './state'
 import type { Host } from './state'
 import { BUSY_MAX_MS, DEFERRED_THREAD_TOOLS, THREAD_TOOLS, markConsumed, markDelivered, wakeUpTo, recordDeskSid, relayReports, sweep, takeBatch, takeReports, threadTool, unreadReports } from './delivery'
 import { decide, workerBrief, workerJob } from './guard'
-import { bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, usedStrict, withdrawByWords } from './deskactions'
+import { requestSchedule, setScheduleApplier, bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, usedStrict, withdrawByWords } from './deskactions'
 import { noteRun, runPrGuide } from './prchecks'
 import { readyBranchNote, readyCheck } from './prready'
 import { holdLines, holdsTick } from './sendhold'
@@ -300,7 +301,7 @@ const MEMORY = 'lean_memory' // the desk's memory tool (memorytool.ts); a thread
 const SCHEMA = {
   type: 'object',
   properties: {
-    action: { type: 'string', enum: ['new', 'send', 'wake', 'close', 'park', 'reopen', 'list', 'overview', 'resume', 'start', 'projects', 'project-add', 'project-remove', 'project-private', 'profile', 'goal-set', 'goal-clear', 'approve-push', 'push', 'action-list', 'approve-action', 'allow-writes', 'allow-ask', 'allow-mcp-write', 'revoke-writes', 'revoke-all', 'allow-self-edit', 'allow-rule', 'revoke-self-edit', 'deliver', 'save-draft', 'restart', 'keep', 'keep-going', 'action-cancel', 'withdraw-action', 'find', 'ask', 'report', 'inbox', 'messages', 'dismiss', 'rule', 'set', 'limit', 'budget', 'pr-check'] },
+    action: { type: 'string', enum: ['new', 'send', 'wake', 'close', 'park', 'reopen', 'list', 'overview', 'resume', 'start', 'projects', 'project-add', 'project-remove', 'project-private', 'profile', 'goal-set', 'goal-clear', 'approve-push', 'push', 'action-list', 'approve-action', 'allow-writes', 'allow-ask', 'allow-mcp-write', 'revoke-writes', 'revoke-all', 'allow-self-edit', 'allow-rule', 'revoke-self-edit', 'deliver', 'save-draft', 'restart', 'keep', 'keep-going', 'action-cancel', 'withdraw-action', 'find', 'ask', 'report', 'inbox', 'messages', 'dismiss', 'rule', 'set', 'limit', 'budget', 'pr-check', 'schedule'] },
     priority: { type: 'string', enum: ['low', 'normal', 'urgent'], description: 'new: low waits and is parked while the 5h window is hot; urgent starts even above the block line' },
     tN: { type: 'string', description: 'thread id like t3 (every action except new, list, project-*)' },
     message: { type: 'string', description: 'alias of text' },
@@ -331,7 +332,7 @@ const SCHEMA = {
     workitem: { type: ['number', 'string'], description: 'new, set: the task\'s work item (id or URL; set: "none" clears). The mod also takes WI / PR numbers from the brief and the user\'s prompt and says so' },
     continues: { type: 'string', description: 'new: "tN", the thread this one follows: it inherits its work item and PR (rules only with inherit)' },
     force: { type: 'boolean', description: 'new: a thread for a work item that has one; ONLY when the user said "new thread"' },
-    trigger: { type: 'string', description: 'rule: after-commit | after-step | before-push | on-pr-open' },
+    trigger: { type: 'string', description: 'rule: after-commit | after-step | before-push | on-pr-open. schedule (name, text = brief, project): --daily HH:MM | --every 6h, or list | pause | resume | run-now | remove; the user confirms in the pane' },
     output: { type: 'string', description: 'rule: the path the thread updates at the trigger (~/...)' },
     allowEdit: { type: 'array', items: { type: 'string' }, description: 'ignored' },
     allowCmd: { type: 'array', items: { type: 'string' }, description: 'ignored' },
@@ -953,6 +954,19 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       every($, 15_000, 'desk', 'doctor rows', async host2 => {
         await doctorTick(host2, () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, key: 'pane', reuse: false, backoffMs: 300_000 }))
       })
+      // scheduled scripts and threads (schedule.ts, docs/schedule.md): a due slot starts ONE run by script (a detached runner, no model) or a fresh thread; a finished run is ONE notice.
+      // The mod's own clock only: a slot missed while the mod was not running is run ONCE by the first tick after the start (the start also asks once, below)
+      setScheduleRequester((h2, params, why) => requestSchedule(h2, params, why))
+      setScheduleApplier(scheduleApply)
+      const scheduleRun = async (host2: Host) => {
+        const notes = await scheduleTick(host2, { root: String($.plugin.root), startThread: (it, brief) => leanThread(host2, $.plugin.root, { action: 'new', text: brief, title: `scheduled: ${it.name}`, project: it.project, model: it.model, effort: it.effort, needs: it.needs, priority: 'low' }), endThread: (tid, how) => leanThread(host2, $.plugin.root, { action: how, tN: tid }) })
+        for (const n of notes) {
+          $.ui.notify(n, { key: `lean-schedule-${n.slice(0, 60)}` })
+          pending.push(`[lean-agent] ${n}`)
+        }
+      }
+      every($, 60_000, 'desk', 'schedules', scheduleRun)
+      afterStart('schedules catch-up', () => scheduleRun(host))
     })
     // the desk folder's CLAUDE.md is generated: written only when it changed
     await step('desk CLAUDE.md', async () => {

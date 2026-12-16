@@ -1,5 +1,6 @@
 // Doctor and 0.45 -> 1.0 migration: the login opener install, the desk folder, trust by real path, and the one-time
 // conversion of the old state. Every step is idempotent; `migrate` writes ~/.lean-agent/migrated-1.0.json last.
+import { scheduleDoctorRows } from './schedule'
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
 import { liveNames } from './threadidx'
 import { NODE_NEXT, nodeVersionOf } from '../scripts/selftest-core.mjs'
@@ -254,6 +255,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   // a lean_report that could not be written (the thread was given the text and the error): shown until that thread reports again (or 24 h)
   for (const rf of await reportFailures(h).catch(() => [])) row(false,`a lean_report from ${rf.thread} could not be written at ${new Date(rf.ts).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${rf.error} (the thread had to paste the text; cause: its session folder is usually gone, e.g. a removed worktree it had cd'ed into). Text: ${rf.text.replace(/\s+/g, ' ').slice(0, 120)}`)
   for (const d of await droppedScriptRows(h).catch(() => [] as string[])) row(false, d) // adopted scripts whose rule line the size cap dropped (not a glob row)
+  for (const r of await scheduleDoctorRows(h).catch(() => [])) row(r.ok, r.text) // scheduled scripts and threads: name, next run, last result, paused / failed (schedule.ts)
   const bigGlobs = await overCapGlobs(h).catch(() => [] as string[])
   for (const g of bigGlobs.slice(0, 5)) row(false, g)
   if (bigGlobs.length > 5) row(false, `${bigGlobs.length - 5} more rule path pattern(s) over the glob caps (lean_rules check names them)`)

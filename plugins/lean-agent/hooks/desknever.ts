@@ -23,6 +23,7 @@ import { bootTick } from './bootresume'
 import { deskTick } from './deskcompact'
 import { guardTick } from './doctor'
 import { runSchedule } from './extras'
+import { scheduleTick } from './schedule'
 import { autoRestartTick } from './autorestart'
 import { firstTurnTick } from './firstturn'
 import { olderDeps, olderTick } from './olderrestart'
@@ -127,6 +128,7 @@ export const ROWS = [
   { kind: 'timer', ms: 60_000, name: 'thread index', cls: 'job', startsJob: true, prep: w => w.h.files.delete(L + '/threads-live.json'), what: 'is the live-thread index missing or 6 h old? then START the index job', run: async (host, w) => { if (await indexDue(host)) await askJob(host, { root: w.root, version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false }) } },
   { kind: 'timer', ms: 15_000, name: 'job progress', cls: 'instant', what: 'one stat of the job pointer, a read of under 4 KB when it changed; the Health row and ONE notice when a job finished', run: (host) => jobTick(host) },
   { kind: 'timer', ms: 15_000, name: 'doctor rows', cls: 'job', startsJob: true, prep: w => resetDoctorRows(), what: 'the pane\'s doctor rows: adopt the rows of a finished check or fix job (one stat, one read), START a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole check inside the pane\'s render)', run: async (host, w) => { await doctorTick(host, () => askJob(host, { root: w.root, version: '1.0.43', kind: 'check', args: {}, key: 'pane', reuse: false })) } },
+  { kind: 'timer', ms: 60_000, name: 'schedules', cls: 'instant', what: 'scheduled scripts and threads (schedule.ts): one signed-store read; with a due slot it starts ONE detached runner (one sh, like a job) or a fresh thread, and tells the desk once per finished run', run: (host) => scheduleTick(host, { root: '/p', startThread: async () => ({ ok: false, text: '' }), endThread: async () => ({ ok: true, text: '' }) }).then(() => undefined) },
   { kind: 'timer', ms: 5_000, name: 'pane refresh', cls: 'instant', what: 'ui.invalidate: the pane renders again (its own cost is the ui.render hook)', run: async () => undefined },
   { kind: 'timer', ms: 15_000, name: 'toasts', cls: 'light', what: 'toasts for what needs the user and for done reports (notify.ts)', run: (host) => notifyTick(host, () => undefined) },
   // 1.0.48 (docs/timers.md "The render path"): the pane's render pinned to the canned desk's measured numbers: no process, never a listing of the thread folders

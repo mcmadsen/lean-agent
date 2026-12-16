@@ -91,6 +91,7 @@ import { backgrounded } from '../scripts/bootresume-core.mjs'
 import { createThreadWorktree, readCwdMode, roleByWorktree, worktreeLine } from './threadwt'
 import { isLite, liteGuide, liteHolds } from './firstrequest'
 import { readLiteSetup } from './threadlean'
+import { scheduleTool } from './schedule'
 
 export const WAKE_GAP_MS = 30_000
 
@@ -1129,6 +1130,7 @@ const USES: Record<string, string[]> = {
   'allow-rule': TEXTY, // 1.0.43 (threadallow.ts): text = ONE command class of the table (search, list, filter, git-read ...), never a rule of its own
   'revoke-self-edit': ['id'],
   deliver: ['file', 'to', 'name'],
+  schedule: [...TEXTY, 'name', 'project', 'model', 'effort', 'needs', 'reason', 'trigger'], // 1.0.56 (schedule.ts): a recurring thread: name, brief in text, time in trigger (--daily HH:MM | --every 6h) or list | pause | resume | run-now | remove
   'save-draft': [...TEXTY, 'name'], // 1.0.35: text = the draft, name = a .md / .txt file name (deliver.ts saveDraft)
   keep: ['on'],
   'keep-going': ['on'],
@@ -1342,6 +1344,10 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
       return o.ok ? { ok: true, text: o.text } : { ok: false, text: o.text, ...(o.data ? { data: o.data } : {}) }
     }
     // 1.0.35: the desk writes a small draft (its own text) into feedback.folder, no thread (deliver.ts saveDraft)
+    if (i.action === 'schedule') {
+      const o = await scheduleTool(h, { kind: 'thread', name: (i.name ?? '').trim(), spec: i.trigger ?? '', reason: i.reason, project: i.project, brief: i.text ?? i.message, needs: i.needs, model: i.model, effort: i.effort })
+      return o.ok ? { ok: true, text: o.text, ...(o.data ? { data: o.data } : {}) } : err(o.text)
+    }
     if (i.action === 'save-draft') {
       const o = await saveDraft(h, { text: i.text ?? i.message, name: i.name, to: i.to, root })
       return o.ok ? { ok: true, text: o.text } : err(o.text)
