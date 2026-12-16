@@ -351,7 +351,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         <Box flexDirection="column">
           <Text bold>lean-agent</Text>
           <Text color={stuck ? 'error' : 'success'}>{`${working} running · ${stuck} blocked`}</Text>
-          <Text color={needN ? 'warning' : undefined} dimColor={!needN}>{`${needN} need${needN === 1 ? 's' : ''} you`}</Text>
+          <Text color={needN ? 'warning' : undefined} dimColor={!needN}>{`${needN} waiting`}</Text>
           <Text dimColor>{`desk context ${dpct} · ${deskText(v?.spend)}`}</Text>
           {errors.length > 0 && <Text color="error">{`error: ${short(errors[0]!, 60)}`}</Text>}
         </Box>
