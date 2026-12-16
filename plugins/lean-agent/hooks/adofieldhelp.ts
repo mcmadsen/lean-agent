@@ -24,7 +24,7 @@ const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === '
 // the work item type of the write: a create names it, an update reads it (one GET); a batch takes its first work item write
 async function typeOf(rd: Reader, base: string, kind: string, params: Record<string, unknown>): Promise<string | null> {
   if (kind === 'ado-workitem-create') return typeof params.type === 'string' && params.type ? params.type : null
-  if (kind === 'ado-workitem-update') {
+  if (kind === 'ado-workitem-update' || kind === 'ado-workitem-relation') {
     const id = Number(params.id)
     if (!Number.isInteger(id) || id < 1) return null
     const wi = obj(await rd.az('GET', `${base}/_apis/wit/workitems/${id}?fields=System.WorkItemType&api-version=7.1`))
