@@ -110,6 +110,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   const info = (await (rd.item ?? azItemReader(h))(org, project, wi.id).catch(() => null)) ?? {}
   const type = wi.type ?? info.type
   if (isBroadType(type)) return say(`${thread}: WI ${wi.id} is a ${type}: a PR is linked only to its own Task or Bug, so PR ${pr.number} is not linked to it and no state move is offered (have ${thread} create its Task or Bug first)`)
+  if (!type) return say(`${thread}: WI ${wi.id}: its type could not be read, so PR ${pr.number} is not linked to it (it may be a User Story); try again when Azure DevOps can be read`)
   const st = type ? pickState(cfg.reviewState, await (rd.states ?? azStatesReader(h))(org, project, type).catch(() => null)) : { why: 'its type is not known, so no state move is offered' }
   const items = [
     { kind: 'ado-pr-workitem-link', params: { org, project, repo: pr.repo, pr: pr.number, workitem: wi.id } },

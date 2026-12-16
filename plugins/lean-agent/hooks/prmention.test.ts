@@ -77,8 +77,16 @@ test('required text: expanded with the work item and the source, included in a d
 })
 
 test('state: only one the type has; never Reviewing for a type without it; unknown states offer no move', () => {
-  expect(pickState('Reviewing', ['New', 'Active', 'Resolved', 'Closed'])).toEqual({ state: 'Resolved' })
+  expect(pickState('Reviewing', ['New', 'Active', 'Resolved', 'Closed'])).toHaveProperty('why')
+  expect(pickState('Reviewing', ['New', 'In Review'])).toEqual({ state: 'In Review' })
   expect(pickState('reviewing', ['To Do', 'Reviewing', 'Done'])).toEqual({ state: 'Reviewing' })
   expect(pickState('Reviewing', ['New', 'Active', 'Closed'])).toHaveProperty('why')
   expect(pickState('Reviewing', null)).toHaveProperty('why')
+})
+
+test('corrections stay sane: a leading comma goes, an only-mention title is kept, other lines are untouched', () => {
+  expect(checkMentions('#34, #12 fix', ctx).text).toBe('#12 fix')
+  expect(checkMentions('#12, #34 fix', ctx).text).toBe('#12 fix')
+  expect(checkPrMentions({ title: '#34', body: 'x' }, ctx, null).title).toBe('#34')
+  expect(checkMentions('keep  double  spaces\n#34', ctx).text).toBe('keep  double  spaces')
 })

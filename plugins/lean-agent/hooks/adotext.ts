@@ -254,11 +254,10 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
   try {
     if (!params || typeof params !== 'object') return { params, findings: [] }
     const ctx = await adoContext(h, thread)
-    if (ctx.mode === 'off') return { params, findings: [] }
     const findings: AdoFinding[] = []
     let dir: string | null = null // the thread's checkout, looked up once and only when a text holds a bare hash
     const walk = async (k: string, p: Record<string, unknown>): Promise<Record<string, unknown>> => {
-      const fields = TEXT_FIELDS[k]
+      const fields = ctx.mode === 'off' ? [] : TEXT_FIELDS[k] // (ado.textRules off: only the prs.checkText pass below still runs)
       if (!fields) return p
       const next = { ...p }
       for (const f of fields) {
