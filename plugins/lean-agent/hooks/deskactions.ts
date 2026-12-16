@@ -29,6 +29,7 @@ import { sha256 } from './sha'
 import { azureToken, joinPages, oneLine } from './prhost'
 import { azSuffix } from './azlogin'
 import { typedApproval } from './writeinstr'
+import { RULES_PR_REFUSE, rulesThread } from './rulesbranch'
 import { setNotice } from './notices'
 import { holdCovered } from './sendhold'
 import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } from './anchor'
@@ -58,10 +59,10 @@ export const FIELD_MAX = 200
 export const FEEDBACK_REPO = 'mcmadsen/lean-agent' // the ONLY repo a feedback issue goes to (feedbackexport.ts REPO_URL names the same repo)
 export const ISSUE_BODY_MAX = 45_000 // the export is capped at 40 KB
 export const DESK_THREAD = 't0' // the desk's own requests (the feedback export): no thread, so nobody is "told" and no history folder is made
-export const DESK_ONLY_KINDS: string[] = ['gh-issue-create'] // never asked for by a thread (lean_report); the mod makes them
+export const DESK_ONLY_KINDS: string[] = ['gh-issue-create', 'worktree-setup'] // never asked for by a thread (lean_report); the mod makes them
 
 // ---- the table: the ONLY kinds, with the params each takes ---------------------------------------------------------------------------
-export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'git-branch-at' | 'batch'
+export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'git-branch-at' | 'worktree-setup' | 'batch'
 export const BATCH_MAX = 10
 export const COMMENT_BATCH_MAX = 60 // a batch of ONLY PR comments (inline or general) for ONE PR: a review is one request
 export const WI_BATCH_DEFAULT = 30 // 1.0.38: a batch of ONLY work item writes (update / comment / create) of ONE org and project: config actions.batchWorkItems, 1 to WI_BATCH_CAP
@@ -111,6 +112,7 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'gh-pr-review': `repo (owner/name), pr, event (${Object.keys(GH_EVENTS).join(' | ')}), optional body: the review state of the PR; sent after the comments of the same request`,
   'ado-pipeline-run': PIPELINE_RUN_TEXT, // 1.0.41 (pipelinerun.ts): queue a pipeline run; never part of a batch
   'gh-workflow-run': WORKFLOW_RUN_TEXT,
+  'worktree-setup': 'project, script, sha: the first run of one adopted script version as the worktree setup (hooks.worktreeCreated). Made by the mod for the desk, never by a thread', // 1.0.56 (wtsetup.ts)
   'git-branch-at': GIT_BRANCH_TEXT, // 1.0.52 (gitlocal.ts): a LOCAL branch at a sha in your own registered worktree, made by the desk after one Approve; never part of a batch
   batch: `items: up to ${BATCH_MAX} {kind, params} of the kinds above (not batch) for ONE PR (same org, project, repo, pr), up to ${WI_BATCH_DEFAULT} (config actions.batchWorkItems) when ALL are work item writes (ado-workitem-update / -comment / -create) of ONE org and project, even of several work items, up to ${COMMENT_BATCH_MAX} when ALL are PR comments of one PR (plus ONE last vote item: ado-pr-vote or gh-pr-review); one approval covers the list, run in order (an item sees the effect of the items before it: an assignment first, then the state), stopped at the first failure (continueOnError: a failing item is reported and the rest run; the default for PR comments)`,
 }
@@ -136,6 +138,7 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
   'ado-pipeline-run': PIPELINE_RUN_KEYS,
   'gh-workflow-run': WORKFLOW_RUN_KEYS,
   'git-branch-at': GIT_BRANCH_KEYS,
+  'worktree-setup': ['project', 'script', 'sha'],
   'batch': ['items', 'continueOnError'],
 }
 export const isKind = (k: unknown): k is ActionKind => typeof k === 'string' && Object.prototype.hasOwnProperty.call(ACTION_KINDS, k)
@@ -164,7 +167,7 @@ function gatherFields(p: Params, project: string): FieldsOut {
 // `items`: a batch of PR comments, numbered, for the card and the question; `cont`: a failing item is reported and the rest still run
 export type ReviewItem = { n: number; file: string; where: string; text: string }
 // `me`: the write names the identity the token belongs to (PH_ME in the URL): read by a GET of connectionData right before it is sent
-export type Plan = { tool: 'azure' | 'github'; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
+export type Plan = { tool: 'azure' | 'github'; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; setup?: { project: string; script: string; sha: string } /* worktree-setup: the yes for one adopted script version (wtsetup.ts) */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
 export type Params = Record<string, unknown>
 type Checked = { ok: true; kind: ActionKind; params: Params; plan: Plan } | { ok: false; text: string }
 
@@ -414,6 +417,16 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     const query = 'mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { id isResolved } } }'
     return { ok: true, kind: k, params, plan: { tool: 'github', method: 'POST', url: 'https://api.github.com/graphql', contentType: 'application/json', body: json({ query, variables: { id: thread } }), headline: `resolve a review thread on GitHub PR ${repo}#${pr}`, text } }
   }
+  if (k === 'worktree-setup') {
+    // 1.0.56 (wtsetup.ts): the user's yes for running ONE adopted script version as the worktree setup of a project; local, nothing remote is written
+    const project = typeof p.project === 'string' ? p.project.trim() : ''
+    const script = typeof p.script === 'string' ? p.script.trim() : ''
+    const sha = typeof p.sha === 'string' ? p.sha.trim().toLowerCase() : ''
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(project) || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(script) || !/^[0-9a-f]{64}$/.test(sha)) return refuse(`action ${k}: project, script (names) and sha (the full adopted hash) are required`)
+    Object.assign(params, { project, script, sha })
+    const what = `run the adopted script ${script} (version ${sha.slice(0, 12)}) in every new worktree of project ${project}`
+    return { ok: true, kind: k, params, plan: { tool: 'github', setup: { project, script, sha }, method: 'POST', url: `local:worktree-setup:${project}`, contentType: 'text/plain', body: JSON.stringify({ project, script, sha }), headline: what, text: `${what}.\nIt runs repository code on this machine (with only PATH, HOME, LANG, TZ and the variables you set in config), as a script and not a model, and writes nothing remote. Asked again when a new version of the script is adopted. A yes here at the desk is enough: there is nothing to approve again anywhere else.` } }
+  }
   if (k === 'git-branch-at') {
     const g = checkGitBranchAt(p)
     if ('error' in g) return refuse(g.error)
@@ -572,7 +585,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
 
 // a batch: up to BATCH_MAX checked items for ONE target; the plan holds every write flat and in order, numbered by item
 export const targetOf = (kind: ActionKind, p: Params): string =>
-  kind === 'gh-issue-create' ? `a public issue on ${p.repo}` : kind === 'git-branch-at' ? `local branch ${p.branch} in ${p.dir}` : kind === 'ado-pipeline-run' ? `Azure DevOps pipeline ${p.org}/${p.project}#${p.pipeline}` : kind === 'gh-workflow-run' ? `GitHub workflow ${p.repo}/${p.workflow}` : kind === 'ado-workitem-create' ? `Azure DevOps work item ${p.org}/${p.project}#new` : kind.startsWith('ado-workitem') ? `Azure DevOps work item ${p.org}/${p.project}#${p.id}` : kind.startsWith('ado-pr') ? `Azure DevOps PR ${p.org}/${p.project}/${p.repo}#${p.pr}` : `GitHub PR ${p.repo}#${p.pr}`
+  kind === 'gh-issue-create' ? `a public issue on ${p.repo}` : kind === 'git-branch-at' ? `local branch ${p.branch} in ${p.dir}` : kind === 'worktree-setup' ? `worktree setup script ${p.script} of ${p.project}` : kind === 'ado-pipeline-run' ? `Azure DevOps pipeline ${p.org}/${p.project}#${p.pipeline}` : kind === 'gh-workflow-run' ? `GitHub workflow ${p.repo}/${p.workflow}` : kind === 'ado-workitem-create' ? `Azure DevOps work item ${p.org}/${p.project}#new` : kind.startsWith('ado-workitem') ? `Azure DevOps work item ${p.org}/${p.project}#${p.id}` : kind.startsWith('ado-pr') ? `Azure DevOps PR ${p.org}/${p.project}/${p.repo}#${p.pr}` : `GitHub PR ${p.repo}#${p.pr}`
 function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   const p = x.params && typeof x.params === 'object' && !Array.isArray(x.params) ? (x.params as Params) : null
   if (p) for (const key of Object.keys(p)) if (!PARAM_KEYS.batch.includes(key)) return refuse(`action batch: unknown param "${key.slice(0, 30)}" (the batch takes items and continueOnError)`)
@@ -1008,6 +1021,8 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   if (!threadOk(thread)) return { ok: false, text: 'an action request comes from a thread (tN)' }
   // the desk's own kinds (a public issue) are made by the mod for the desk only; a thread asking for one, or the desk asking for a thread's kind, is refused
   if (DESK_ONLY_KINDS.includes(typeof a.kind === 'string' ? a.kind.trim() : '') !== (thread === DESK_THREAD)) return { ok: false, text: thread === DESK_THREAD ? 'the desk makes only its own request kinds this way' : `${typeof a.kind === 'string' ? a.kind.trim().slice(0, 40) : 'that kind'} is not one a thread may ask for` }
+  // 1.0.56 (rulesbranch.ts): a rules PR has no work item: creating or linking one for a thread on a rules branch is refused before anything is shown to the user
+  if (thread !== DESK_THREAD && (a.kind === 'ado-workitem-create' || a.kind === 'ado-pr-workitem-link' || a.kind === 'ado-workitem-update') && (await rulesThread(h, thread).catch(() => false))) return { ok: false, text: `action ${String(a.kind)}: ${RULES_PR_REFUSE}` }
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   // 1.0.35 (adotext.ts): the Azure DevOps text rules look at the text of a PR reply / comment / description / work item comment BEFORE it is checked and signed: a known PR "#id" is written "!id" in
   // convert mode, every finding is kept on the request and shown with it (card, action-list, question). Default warn: the text is not changed.
@@ -1856,7 +1871,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
       created = ran.created
       if (ran.refused) sent.refused = true
     } else {
-      sent = plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
+      sent = plan.setup ? { ok: true, text: await (await import('./wtsetupglue')).approvedSetup(h, plan.setup) } : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
       if (sent.ok && plan.create && sent.id && /^\d{1,9}$/.test(sent.id)) created = [{ id: Number(sent.id), ...plan.create }]
     }
   } catch (e) {

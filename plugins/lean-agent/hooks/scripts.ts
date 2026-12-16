@@ -1222,3 +1222,14 @@ export function doneQuestion(thread: string): string | null {
   asked.add(thread)
   return DONE_QUESTION
 }
+
+// 1.0.56 (wtsetup.ts, hooks.worktreeCreated): the argv of an ADOPTED script, current version only (never a candidate, a pending update or an edited copy), for `project` or global.
+// {script} is the stable copy; <placeholder> words of the run line are left out (the hook passes `--worktree <dir>` after them).
+export async function adoptedRun(h: Host, project: string, name: string): Promise<{ ok: true; name: string; sha: string; argv: string[] } | { ok: false; why: string }> {
+  const found = (await allScripts(h)).find(x => x.meta.name === name && x.meta.status === 'adopted' && (x.meta.project === project || x.meta.project === 'global'))
+  if (!found) return { ok: false, why: `${name} is not an adopted script of ${project}: only an adopted script can be the worktree hook (lean_script list; propose, audit, then the desk's decide adopt)` }
+  const ok = await integrity(h, found.dir, found.meta)
+  if (!ok.ok) return { ok: false, why: `${name} is edited, unaudited (${ok.why}): run only the adopted version` }
+  const argv = found.meta.run.trim().split(/\s+/).filter(w => !/^<[^>]*>$/.test(w)).map(w => (w === '{script}' ? `${found.dir}/${found.meta.file}` : w))
+  return { ok: true, name, sha: found.meta.sha256, argv }
+}

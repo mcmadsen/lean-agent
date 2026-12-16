@@ -22,6 +22,7 @@ Layout: `~/.lean-agent/worktrees/<project>/<branch-dir>` (slashes in the branch 
   entry; never edit `worktrees.json` by hand. If the key `<project>/<branch>` is held by a worktree that is gone (or no longer a
   worktree) the entry is replaced; if a live worktree holds it the entry is registered under `<project>/<branch>~2` (`~3`, ...) and the
   answer says so; a refusal always says why (read it, do not retry blindly).
+- **setup hook** (config `hooks.worktreeCreated`): when the project has an adopted script set, `lean_worktree` `register` runs it (a script, not a model, `--worktree <dir>`) and its answer ends with `worktree setup: OK`, `pending` or `FAILED`; do not run specs, lint or build as proof, nor report them passed, unless it says OK.
 - **dependencies** (after `new`, and after `adopt` when `node_modules` is missing): when the worktree has a lockfile, a
   `lean-agent:worker-haiku` runs the install in the worktree and the result is reported (command, exit code, last lines):
   `yarn.lock` -> `yarn install --frozen-lockfile` for yarn 1 (`yarn --version` starts with 1) or `yarn install --immutable` for

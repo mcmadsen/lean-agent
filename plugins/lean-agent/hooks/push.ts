@@ -11,6 +11,7 @@ import { approvalFacts, pushReview, takeApproval } from './reviews'
 import { DEFAULT_PUSH_DENY, PROTECTED, guardedBy } from './guard'
 import type { Inbox, Out, Thread } from './threads'
 import { branchNote, branchPolicy, ownsPr, workItemOf } from './branchname'
+import { RULES_PR_NOTE, isRulesPr } from './rulesbranch'
 import { registerWorktree, takeoverCandidate, unregisteredAt, worktreeState } from './worktreereg'
 import { REVIEW_HOW, recordPushPr } from './ownpr'
 import { createChecks } from './prchecks'
@@ -361,6 +362,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   }
   // 1.0.52: the branch-name rule (branchname.ts, config branches.*). check ask: a name that breaks it is held until the user saw it in ONE question (rename first / push as is / stop) and
   // answered "push as is": approve-push with the reason BRANCH-AS-IS (signed into the approval). check warn: the result says so. A branch with an open PR cannot be renamed: it only warns.
+  const rulesPr = !!pr && (await isRulesPr(h, t.project, [branch, rbranch]).catch(() => false)) // 1.0.56 rulesbranch.ts: always a draft, no work item
   let nameWarn = ''
   const bpol = await branchPolicy(h)
   if (bpol.check !== 'off') {
@@ -379,10 +381,10 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (pr) {
     const chk = await createChecks(h, { dir, project: t.project, thread: id, sha, remote, base: pr.base || deflt, title: pr.title, body: pr.body, draft: pr.draftSet ? pr.draft : undefined })
     if (!chk.ok) return err(`not pushed: ${chk.text}`)
-    pr.draft = chk.draft
+    pr.draft = rulesPr ? true : chk.draft // a rules PR is ALWAYS a draft, whatever the thread passed or the checks decided
     if (chk.title !== undefined) pr.title = chk.title // the Azure DevOps text rules (adotext.ts, ado.textRules convert) wrote a known PR "#id" as "!id"
     if (chk.body !== undefined) pr.body = chk.body
-    prNotes = chk.notes
+    prNotes = rulesPr ? [...chk.notes, RULES_PR_NOTE] : chk.notes
   }
   if (adopt) {
     const r = await registerWorktree(h, { project: t.project, path: adopt.path, repo: pj.path, branch: adopt.branch, thread: id, adopted: true })
@@ -450,7 +452,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     if (r.kind === 'created') {
       // 1.0.31: the PR's last steps belong to the mod (workitemflow.ts afterPrOpened): ONE request to link the PR and move the work item to Reviewing, only for the user's own task; the thread asks for nothing
       const tj = await readJson<{ workItems?: unknown; briefItems?: unknown }>(h, `${threadsDir(home)}/${id}/thread.json`, {}).catch(() => ({}) as { workItems?: unknown; briefItems?: unknown })
-      const ids = [...new Set([...(Array.isArray(tj.workItems) ? tj.workItems : []), ...(Array.isArray(tj.briefItems) ? tj.briefItems : [])].filter((n): n is number => Number.isInteger(n)))].slice(0, 3)
+      const ids = rulesPr ? [] : [...new Set([...(Array.isArray(tj.workItems) ? tj.workItems : []), ...(Array.isArray(tj.briefItems) ? tj.briefItems : [])].filter((n): n is number => Number.isInteger(n)))].slice(0, 3)
       const next = ids.length ? `; the mod itself asks the user for the one request that links the PR to work item ${ids.join(', ')} and sets Reviewing, only for the user's own task (do not request it yourself)` : ''
       return await finish({ ok: true, text: `${done}; PR ${r.url}`, data: { ...data, pr: r.url } }, 'push', { compare, pr: r.url }, `the desk pushed ${sha} to ${where}; PR ${r.url}${next}`)
     }
