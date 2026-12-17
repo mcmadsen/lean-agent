@@ -283,8 +283,8 @@ carries the reasoning), `reviewer` and `auditor` at high (a missed finding costs
 **Expensive models.** Opus (or anything that is not haiku or sonnet: a deny-by-default test, so fable and unknown names count) needs
 your approval, and only your press in the desk pane gives it; no `lean_thread`, `lean_doctor` or `lean_script` action, no `config.json`
 value (a session can write the lean-agent folder) and no message can. `lean_thread new|start|reopen|restart|resume` that asks for one,
-with a reason, does NOT start the thread: the request (thread, model, effort, reason) is a card in "Waiting" with **Approve** and
-**Deny** (two presses each) and **Start on sonnet instead**, and the reply tells the desk to ask you to press Approve. Approve starts it
+with a reason, does NOT start the thread: the request (thread, model, effort, reason) is shown read-only in "Waiting", and the reply gives the desk a canned question
+with **Approve**, **Deny** and **Use sonnet instead**; your Approve there is the written yes the mod records. Approve starts it
 on that model; Deny, or no answer, leaves it unstarted. Inside sessions the guard refuses an Agent call to `worker-opus` or to any agent
 whose model resolves to an expensive one, an Agent `model` override to one, a Bash `claude ... --model <x>` (or `-m`), a `lean_compare`
 on one and a review on opus without your approval ("opus needs the user's approval: report it and stop"; the thread reports blocked, and the
