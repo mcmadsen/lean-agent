@@ -94,7 +94,7 @@ test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the
 })
 
 test('anything outside the table is refused with the list: other kinds, other params, other fields, odd values', () => {
-  const kinds = Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm')
+  const kinds = Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm' && k !== 'worktree-setup')
   for (const kind of ['push', 'git-push', 'merge', 'delete', 'gh-pr-merge', 'az-run', 'bash', 'settings', 'toString', '__proto__', 'constructor', '']) {
     const c = checkAction({ kind, params: PARAMS['gh-pr-comment'] })
     expect([kind, c.ok]).toEqual([kind, false])
@@ -175,7 +175,7 @@ test('lean_report with an action stores a signed request, shows it in the inbox 
   expect(wrongState.text).toContain('Report state working with the action')
   expect((s.h.files.get(`${L}/desk/inbox.jsonl`) ?? '').length).toBe(before)
   expect(await listActions(s.h.host)).toHaveLength(1)
-  expect(THREAD_TOOLS.find(t => t.name === 'lean_report')!.inputSchema).toMatchObject({ properties: { action: { properties: { kind: { enum: Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm') } } } } })
+  expect(THREAD_TOOLS.find(t => t.name === 'lean_report')!.inputSchema).toMatchObject({ properties: { action: { properties: { kind: { enum: Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm' && k !== 'worktree-setup') } } } } })
 })
 
 test('a report with an action (working: it does not block) carries the hint; a thread cannot ask for more than ten open requests (config actions.maxPending)', async () => {
