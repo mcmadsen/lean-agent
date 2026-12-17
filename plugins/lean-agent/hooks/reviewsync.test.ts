@@ -27,25 +27,34 @@ test('syncOf: a first-parent line of merges of published code is a sync (the hea
   expect(typeof s === 'object' && s).toEqual({ merges: [M2], auto: AUTO, from: ['origin/main'] })
   expect(syncText(s as any, 0)).toContain('MERGE-ONLY SYNC: the range is 1 merge commit of code already on origin/main')
   // a commit of its own on the first-parent line: an ordinary review
-  expect(await syncOf(gitOf({ list: `${M2} ${DEV} ${MAIN2}\n${DEV} ${MB}\n` }).git, MB, M2)).toBe(null)
+  expect(await syncOf(gitOf({ list: `${M2} ${DEV} ${MAIN2}\n${DEV} ${MB}\n` }).git, MB, M2, 'develop')).toBe(null)
   // the head is not the newest first-parent commit, or git said nothing
-  expect(await syncOf(gitOf({ list: `${M1} ${DEV} ${MAIN1}\n` }).git, MB, M2)).toBe(null)
-  expect(await syncOf(gitOf({ list: '' }).git, MB, M2)).toBe(null)
+  expect(await syncOf(gitOf({ list: `${M1} ${DEV} ${MAIN1}\n` }).git, MB, M2, 'develop')).toBe(null)
+  expect(await syncOf(gitOf({ list: '' }).git, MB, M2, 'develop')).toBe(null)
 })
 
 test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and an old git are reviewed whole, with the reason', async () => {
-  expect(await syncOf(gitOf({ remote: {} }).git, MB, M2, 'develop')).toContain('which is on no remote branch')
+  expect(await syncOf(gitOf({ remote: {} }).git, MB, M2, 'develop')).toContain('which is on no remote integration branch')
   // the branch's own remote ref does not count as published elsewhere
-  expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/develop' } }).git, MB, M2, 'develop')).toContain('on no remote branch')
+  expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/develop' } }).git, MB, M2, 'develop')).toContain('on no remote integration branch')
   const two = `${M2} ${M1} ${MAIN2}\n${M1} ${DEV} ${MAIN1}\n`
-  expect(await syncOf(gitOf({ list: two, own: { [M1]: S('9') } }).git, MB, M2)).toContain(`the earlier merge ${M1.slice(0, 8)} was resolved by hand`)
-  const clean = await syncOf(gitOf({ list: two, trees: { [MAIN1]: { exitCode: 0, stdout: `${TREE1}\n` } } }).git, MB, M2)
+  expect(await syncOf(gitOf({ list: two, own: { [M1]: S('9') } }).git, MB, M2, 'develop')).toContain(`the earlier merge ${M1.slice(0, 8)} was resolved by hand`)
+  const clean = await syncOf(gitOf({ list: two, trees: { [MAIN1]: { exitCode: 0, stdout: `${TREE1}\n` } } }).git, MB, M2, 'develop')
   expect(typeof clean === 'object' && clean?.merges).toEqual([M2, M1])
-  expect(await syncOf(gitOf({ list: `${M2} ${DEV} ${MAIN2} ${MAIN1}\n` }).git, MB, M2)).toContain('octopus')
-  expect(await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 129, stdout: '' } } }).git, MB, M2)).toContain('git 2.38')
+  expect(await syncOf(gitOf({ list: `${M2} ${DEV} ${MAIN2} ${MAIN1}\n` }).git, MB, M2, 'develop')).toContain('octopus')
+  expect(await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 129, stdout: '' } } }).git, MB, M2, 'develop')).toContain('git 2.38')
   // a conflicted auto-merge (exit 1) still gives its tree: the head's difference from it is what was resolved by hand
-  const conflicted = await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 1, stdout: `${AUTO}\n100644 x 2\tsrc/a.ts\n` } } }).git, MB, M2)
+  const conflicted = await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 1, stdout: `${AUTO}\n100644 x 2\tsrc/a.ts\n` } } }).git, MB, M2, 'develop')
   expect(typeof conflicted === 'object' && conflicted?.auto).toBe(AUTO)
+})
+
+test('syncOf: no branch is no sync; a parent only on a pushed topic branch is unreviewed code; the base and the remote default count', async () => {
+  expect(await syncOf(gitOf().git, MB, M2)).toBe(null)
+  expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/wip-x\norigin/feature/y' } }).git, MB, M2, 'develop')).toContain('on no remote integration branch (main, master)')
+  const rel = await syncOf(gitOf({ remote: { [MAIN2]: 'origin/release-2' } }).git, MB, M2, 'topic', 'origin/release-2')
+  expect(typeof rel === 'object' && rel?.from).toEqual(['origin/release-2'])
+  // develop merged into develop's own remote copy is no integration branch for develop
+  expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/develop' } }).git, MB, M2, 'develop', 'develop')).toContain('on no remote integration branch')
 })
 
 test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines stay findings; lines outside the range stay out', () => {
@@ -123,7 +132,7 @@ test('a sync with nothing resolved by hand: no type check named or required, no 
   const p = await tool(h, { action: 'prepare', level: 'full' })
   expect(p.text).toContain('start NO reviewer')
   expect(p.text).not.toContain('type check / build')
-  expect(h.files.has(`${L}/review-briefs/t1.json`)).toBe(false)
+  expect([...h.files.keys()].some(k => k.includes('/review-briefs/'))).toBe(false)
   const r = await tool(h, { sha: HEAD, level: 'full', green: true, passes: 0, review: { verdict: 'approve', findings: [] } })
   expect(r.ok).toBe(true)
   expect(r.text).toContain('review recorded (green)')

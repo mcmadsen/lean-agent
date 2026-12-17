@@ -148,7 +148,7 @@ async function findEarlier(h: Host, project: string, r: Range, branch: string, s
 
 // `ext`: someone else's PR. GitHub's own file list of the PR is the ground truth: when the git range holds more files, it is cut to the forge's
 // (`corrected` says so), and `forgeN` is the number of files the forge lists (null: not read)
-async function loadContext(h: Host, project: string, r: Range, branch: string, since: string, second?: Context['second'], light = false, ext?: External | null) {
+async function loadContext(h: Host, project: string, r: Range, branch: string, since: string, second?: Context['second'], light = false, ext?: External | null, baseName = '') {
   const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { exclude?: unknown } }
   const exclude = globsOk(cfg?.review?.exclude)
   let { prep, diff, failed } = await prepare(h, r, r.mb, exclude)
@@ -171,7 +171,7 @@ async function loadContext(h: Host, project: string, r: Range, branch: string, s
   let sync: (Sync & { full: Context['prep'] }) | null = null
   let syncWhy = ''
   if (!ext && !failed) {
-    const s = await syncOf(async (...a: string[]) => h.process.run(['git', '-C', r.path, ...a], { timeoutMs: 30_000 }).catch(() => null), r.mb, r.head, branch)
+    const s = await syncOf(async (...a: string[]) => h.process.run(['git', '-C', r.path, ...a], { timeoutMs: 30_000 }).catch(() => null), r.mb, r.head, branch, baseName)
     const hand = s && typeof s === 'object' ? await prepare(h, r, s.auto, exclude) : null
     if (s && typeof s === 'object' && hand && !hand.failed) { sync = { ...s, full: prep }; prep = hand.prep; diff = hand.diff } else if (typeof s === 'string') syncWhy = s
   }
@@ -233,7 +233,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
     if ('why' in sc) return { ok: !!sc.nothing, text: `prepare: ${sc.why}` }
     sinceSha = sc.sha
   }
-  const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected, sync, syncWhy } = await loadContext(h, project, range, branch, sinceSha, undefined, light, ext)
+  const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected, sync, syncWhy } = await loadContext(h, project, range, branch, sinceSha, undefined, light, ext, str(i.base))
   if (failed) return { ok: false, text: `prepare: git could not produce the diff of ${range.mb}...${range.head} (an error or a timeout): nothing was computed. Try again; do not review without the lists` }
   const scopeArg = str(i.scope)
   const limits: string[] = []
@@ -472,7 +472,7 @@ async function changePrep(h: Host, project: string, i: any, thread: string): Pro
     const checkout = ext ? ext.path : await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))
     const range = ext ? await resolveRange(h, project, ext.base, sha, ext.path) : await resolveRange(h, project, str(i.base) || undefined, sha || undefined, checkout)
     if (typeof range === 'string') return null
-    const { ctx, failed, sync } = await loadContext(h, project, range, str(i.branch), '', undefined, true, ext)
+    const { ctx, failed, sync } = await loadContext(h, project, range, str(i.branch), '', undefined, true, ext, str(i.base))
     return failed ? null : { prep: ctx.prep, ...(sync ? { full: sync.full } : {}) }
   } catch {
     return null
@@ -552,7 +552,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   const light = str(i.level).toLowerCase() === 'light' || (await preparedLevel(h, project, sha)) === 'light'
   const recGit = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
   const recSince = str(i.since) ? await checkSince(recGit, str(i.since), range.head, range.mb) : null
-  const { ctx, diff, deltaDiff, earlier, failed, sync } = await loadContext(h, project, range, branch, recSince && 'sha' in recSince ? recSince.sha : '', second, light, ext)
+  const { ctx, diff, deltaDiff, earlier, failed, sync } = await loadContext(h, project, range, branch, recSince && 'sha' in recSince ? recSince.sha : '', second, light, ext, base)
   // only changed code counts (reviewchange.ts): a finding about a file the change does not touch, or a line outside every changed hunk (+-3), is dropped and counted
   if (failed) return noDiff('git could not produce the diff of the range (an error or a timeout)')
   // 1.0.50, a delta review that continues a gate-OK green record of the SAME merge base (a whole-range green, or its own chain) is checked over the delta only and records

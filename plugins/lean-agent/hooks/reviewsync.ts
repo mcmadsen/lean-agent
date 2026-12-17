@@ -10,8 +10,14 @@ export type Sync = { merges: string[]; auto: string; from: string[] }
 const MAX_MERGES = 20
 const out = async (git: Git, ...a: string[]): Promise<string | null> => { const r = await git(...a); return r && r.exitCode === 0 ? r.stdout.trim() : null }
 
-// a Sync, a string (why a range of merges is still reviewed whole), or null (not a merge-only range)
-export async function syncOf(git: Git, mb: string, head: string, branch = ''): Promise<Sync | string | null> {
+// a Sync, a string (why a range of merges is still reviewed whole), or null (not a merge-only range). `branch` (the work's own branch) is
+// required: without it there is no sync. Each merged-in parent must be on a remote copy of an integration branch: the base, the remote's
+// default branch, main, master or develop (never just any pushed branch, never the branch's own remote copy)
+export async function syncOf(git: Git, mb: string, head: string, branch = '', base = ''): Promise<Sync | string | null> {
+  if (!branch) return null
+  const dflt = ((await out(git, 'symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD')) ?? '').replace(/^refs\/remotes\/[^/]+\//, '')
+  const targets = new Set(['main', 'master', 'develop', dflt, base.replace(/^(refs\/remotes\/|refs\/heads\/)/, '').replace(/^origin\//, '')].filter(Boolean))
+  targets.delete(branch)
   const list = await out(git, 'rev-list', '--first-parent', '--parents', `${mb}..${head}`)
   if (!list) return null
   const rows = list.split('\n').map(l => l.trim().split(/\s+/))
@@ -21,8 +27,8 @@ export async function syncOf(git: Git, mb: string, head: string, branch = ''): P
   const from = new Set<string>()
   let auto = ''
   for (const [m, p1, p2] of rows as [string, string, string][]) {
-    const refs = ((await out(git, 'for-each-ref', '--contains', p2, '--format=%(refname:short)', 'refs/remotes/')) ?? '').split('\n').filter(r => r && !(branch && r.endsWith(`/${branch}`)))
-    if (!refs.length) return `merge ${m.slice(0, 8)} brings in ${p2.slice(0, 8)}, which is on no remote branch: reviewed as new code`
+    const refs = ((await out(git, 'for-each-ref', '--contains', p2, '--format=%(refname:short)', 'refs/remotes/')) ?? '').split('\n').filter(r => r.includes('/') && !r.endsWith(`/${branch}`) && targets.has(r.slice(r.indexOf('/') + 1)))
+    if (!refs.length) return `merge ${m.slice(0, 8)} brings in ${p2.slice(0, 8)}, which is on no remote integration branch (${[...targets].join(', ')}): reviewed as new code`
     from.add(refs.find(r => /\/(main|master|develop)$/.test(r)) ?? refs[0]!)
     const t = await git('merge-tree', '--write-tree', '--no-messages', p1, p2)
     const tree = t && (t.exitCode === 0 || t.exitCode === 1) ? t.stdout.trim().split('\n')[0]!.trim() : ''
