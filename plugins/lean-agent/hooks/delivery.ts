@@ -591,7 +591,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       if (i.action === 'stats') return { ok: true, text: JSON.stringify(await rulesStats(h, project)) }
       if (i.action === 'check') {
         const lim = Number(((await readConfig(h, home)) as any)?.learn?.maxExplorers)
-        return { ok: true, text: [...(await checkRules(h, project, Number.isInteger(lim) && lim > 0 ? lim : MAX_EXPLORERS)).lines, ...(await lessonLines(h, project).catch(() => [] as string[])), ...(await dupSummary(h, project).catch(() => [] as string[]))].join('\n') }
+        return { ok: true, text: [...(await checkRules(h, project, Number.isInteger(lim) && lim > 0 ? lim : MAX_EXPLORERS)).lines, ...(await lessonLines(h, project, true).catch(() => [] as string[])), ...(await dupSummary(h, project).catch(() => [] as string[]))].join('\n') }
       }
       if (i.action === 'pr-plan' || i.action === 'retire-upstreamed') {
         if (repo && !repo.startsWith('/')) return { ok: false, text: `${i.action} needs repo as an absolute path (or none: the registered project path is used)` }

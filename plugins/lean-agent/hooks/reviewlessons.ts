@@ -955,21 +955,26 @@ export function deadPaths(ls: Lesson[], files: string[]): { id: number; path: st
   }
   return out
 }
-// the warning line (prepare, doctor), '' when every path matches a file or the repo cannot be read
+// the warning line (prepare, lean_rules check), '' when every path matches a file or the repo cannot be read. The last answer is kept in the
+// mod's store: the doctor and the feedback export show it without running git (their checks run none)
+const deadKey = (project: string) => `lessons.deadpaths.${project}`
 export async function deadPathLine(h: Host, project: string, repo: string, ref = 'HEAD'): Promise<string> {
   if (!repo.startsWith('/') || !REF.test(ref)) return ''
   const files = await git(h, repo, 'ls-tree', '-r', '--name-only', ref)
   const list = (files ?? '').split('\n').filter(Boolean)
   if (!list.length) return '' // (git said nothing: no warning about every path)
   const dead = deadPaths(await withRepo(h, live(await readLessons(h, project)), repo, ref), list)
-  if (!dead.length) return ''
   const ids = new Set(dead.map(d => d.id)).size
-  return `WARNING ${dead.length} lesson path pattern(s) of ${project} match no file in the repo (${ids} lesson(s) never offered by that path): ${dead.slice(0, 8).map(d => `${idText(d.id)} ${d.path}`).join('; ')}${dead.length > 8 ? `; and ${dead.length - 8} more` : ''}. Fix local ones with lean_review lessons-check / lessons-repair, repo ones (#r) in .lean-agent/lessons`
+  const line = dead.length ? `WARNING ${dead.length} lesson path pattern(s) of ${project} match no file in the repo (${ids} lesson(s) never offered by that path): ${dead.slice(0, 8).map(d => `${idText(d.id)} ${d.path}`).join('; ')}${dead.length > 8 ? `; and ${dead.length - 8} more` : ''}. Fix local ones with lean_review lessons-check / lessons-repair, repo ones (#r) in .lean-agent/lessons` : ''
+  await h.store.set(deadKey(project), line).catch(() => undefined)
+  return line
 }
-export async function lessonLines(h: Host, project: string): Promise<string[]> {
+// `look`: ask git now (lean_rules check); else the last line prepare or a check left (the doctor: no git)
+export async function lessonLines(h: Host, project: string, look = false): Promise<string[]> {
   const s = await lessonStatus(h, project)
   const out: string[] = []
-  const dead = await deadPathLine(h, project, await repoOf(h, project)).catch(() => '')
+  const kept = async () => { const v = await h.store.get(deadKey(project)).catch(() => ''); return typeof v === 'string' ? v : '' }
+  const dead = look ? await deadPathLine(h, project, await repoOf(h, project)).catch(() => '') : await kept()
   if (dead) out.push(`WARN: ${dead.replace(/^WARNING /, '')}`)
   if (s.pending) out.push(`WARN: ${s.pending} 0.45 review lesson(s) of ${project} are not imported into the store: run migrate (it copies them to ${LEGACY}/ and imports them; safe to repeat)`)
   if (s.exists) out.push(`review lessons: ${s.live} live (${FAMILIES.map(f => `${f} ${s.byFamily[f]}`).join(', ')}), ${s.dropped} dropped, cap ${s.max}, last import ${s.lastImport ? day(s.lastImport) : 'never'}${s.live >= s.max ? ' OVER THE CAP: no line can be added until some are removed (verify, rm)' : ''}`)
