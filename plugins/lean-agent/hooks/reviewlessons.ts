@@ -145,6 +145,19 @@ export async function readLessons(h: Host, project: string): Promise<Lesson[]> {
   if (!slugOk(project)) return []
   return (await readJsonl<Lesson>(h, lessonFile(await homeDir(h), project))).filter(valid)
 }
+// 1.0.57: lessons committed in the repo (.lean-agent/lessons/*.md): reviewlessonsrepo.ts registers their reader here (no import cycle).
+// They join the local store's live lines, a line the store already holds (same or near-same text) once; ids REPO_ID + n, shown #r<n>.
+export type RepoSource = (h: Host, repo: string, ref: string) => Promise<Lesson[]>
+let repoSource: RepoSource | null = null
+export const setRepoLessons = (f: RepoSource): void => { repoSource = f }
+export const REPO_ID = 1_000_000
+export const idText = (id: number) => (id >= REPO_ID ? `#r${id - REPO_ID}` : `#${id}`)
+export async function withRepo(h: Host, local: Lesson[], repo = '', ref = 'HEAD'): Promise<Lesson[]> {
+  if (!repoSource || !repo.startsWith('/')) return local
+  const theirs = await repoSource(h, repo, ref).catch(() => [] as Lesson[])
+  const keep = theirs.filter(r => !local.some(l => sameText(l.text, r.text) || similar(l.text, r.text, 0.85)))
+  return [...local, ...keep]
+}
 const writeLessons = async (h: Host, home: string, project: string, all: Lesson[]) => atomicWrite(h, lessonFile(home, project), all.map(l => JSON.stringify(l)).join('\n') + (all.length ? '\n' : ''))
 const live = (all: Lesson[]) => all.filter(l => !l.dropped)
 const removedByUser = (all: Lesson[]) => all.filter(l => l.dropped && (l.droppedWhy === 'removed' || l.droppedWhy === 'upstreamed')) // (a line the user removed, or that now lives in the repo's own files, is not learned again)
@@ -507,11 +520,11 @@ function newCode(diff: string): string {
 
 const section = (title: string, rows: Lesson[], general = new Set<number>()) => (rows.length ? [`### ${title}`, ...rows.map(l => `- ${l.text}${general.has(l.id) ? ' (general)' : ''}`)] : [])
 
-export async function reviewLessons(h: Host, project: string, changedPaths: string[], diffText: string, opts: number | { budget?: number; goal?: string; log?: boolean; fallback?: number } = {}): Promise<LessonsOut> {
+export async function reviewLessons(h: Host, project: string, changedPaths: string[], diffText: string, opts: number | { budget?: number; goal?: string; log?: boolean; fallback?: number; repo?: string; ref?: string } = {}): Promise<LessonsOut> {
   const o = typeof opts === 'number' ? { budget: opts } : opts
   const cfg = await lessonCap(h)
   const budget = Math.max(100, Math.floor(o.budget ?? cfg.tokens))
-  const all = live(await readLessons(h, project)).sort((a, b) => a.id - b.id)
+  const all = (await withRepo(h, live(await readLessons(h, project)), o.repo, o.ref)).sort((a, b) => a.id - b.id)
   const changed = [...new Set(changedPaths.map(clean).filter(Boolean))].slice(0, 500)
   const code = newCode(diffText || '')
   const tokens = new Set(wordsOf(`${code}\n${changed.join(' ')}\n${o.goal ?? ''}`))
@@ -611,8 +624,8 @@ export async function lessonsFor(h: Host, a: LessonsFor): Promise<{ ok: boolean;
     changed = [...new Set([...names.split('\n').filter(Boolean), ...paths])]
     diff = ((await git(h, repo, 'diff', '--no-ext-diff', '--no-textconv', '-U0', '--no-color', range, '--')) ?? '').slice(0, MAX_DIFF_CHARS)
   } else if (paths.length) diff = ((await git(h, repo, 'diff', '--no-ext-diff', '--no-textconv', '-U0', '--no-color', 'HEAD', '--', ...paths)) ?? '').slice(0, MAX_DIFF_CHARS)
-  const r = await reviewLessons(h, a.project, changed, diff, { budget: a.budget, goal: a.goal })
-  const tail = r.total ? `\n(${r.picked.length} of ${r.total} lessons offered for ${changed.length} changed file(s): ${r.picked.map(p => `#${p.id}`).join(' ') || 'none matched'})` : `\n(no learned lessons for ${a.project} yet)`
+  const r = await reviewLessons(h, a.project, changed, diff, { budget: a.budget, goal: a.goal, repo, ref: a.base || 'HEAD' })
+  const tail = r.total ? `\n(${r.picked.length} of ${r.total} lessons offered for ${changed.length} changed file(s): ${r.picked.map(p => idText(p.id)).join(' ') || 'none matched'})` : `\n(no learned lessons for ${a.project} yet)`
   return { ok: true, text: r.text + tail }
 }
 
@@ -620,14 +633,14 @@ export async function lessonsFor(h: Host, a: LessonsFor): Promise<{ ok: boolean;
 // What a pass was offered: ids, how many of how many, and why none (a missing store, a selector error). The mod's store keeps it per head
 // sha and area (the record and merge replies, and the report evidence, say what was offered or that nothing was).
 export type Offered = { ids: number[]; n: number; total: number; general?: number; why?: string }
-export async function briefLessons(h: Host, project: string, changed: string[], diff: string, goal?: string): Promise<{ text: string; offered: Offered }> {
+export async function briefLessons(h: Host, project: string, changed: string[], diff: string, goal?: string, at: { repo?: string; ref?: string } = {}): Promise<{ text: string; offered: Offered }> {
   try {
-    const r = await reviewLessons(h, project, changed, diff, { goal })
+    const r = await reviewLessons(h, project, changed, diff, { goal, ...at })
     if (!r.total) return { text: 'lessons: none offered (no learned lessons for this project yet)', offered: { ids: [], n: 0, total: 0, why: 'the store is missing or empty' } }
     const ids = r.picked.map(p => p.id)
     const general = r.picked.filter(p => p.general).length
     if (!ids.length) return { text: `lessons: none offered (none of the ${r.total} learned lessons fit these ${changed.length} changed file(s))`, offered: { ids, n: 0, total: r.total, why: 'none fit these files' } }
-    return { text: `LESSONS (${ids.length} of ${r.total}, ids ${ids.map(i => `#${i}`).join(' ')}):\n${r.text}`, offered: { ids, n: ids.length, total: r.total, ...(general ? { general } : {}) } }
+    return { text: `LESSONS (${ids.length} of ${r.total}, ids ${ids.map(idText).join(' ')}):\n${r.text}`, offered: { ids, n: ids.length, total: r.total, ...(general ? { general } : {}) } }
   } catch (e) {
     const why = String((e as Error)?.message ?? e).replace(/\s+/g, ' ').slice(0, 120)
     return { text: `lessons: none offered (the selector failed: ${why})`, offered: { ids: [], n: 0, total: 0, why: `the selector failed: ${why}` } }
@@ -657,7 +670,7 @@ export async function offeredLine(h: Host, project: string, sha = '', scope = ''
   const e = key ? all[key] : undefined
   const miss = 'WARNING lessons: not offered (no prepare brief of this head carried the lessons block: run lean_review prepare and give the reviewer its brief unchanged)'
   if (!e || (scope && !e.areas[scope])) return miss
-  const one = (o: Offered) => (o.n ? `${o.ids.map(i => `#${i}`).join(', ')} (${o.n} of ${o.total}${o.general ? `, ${o.general} general` : ''})` : `none offered (${o.why ?? 'nothing fit'})`)
+  const one = (o: Offered) => (o.n ? `${o.ids.map(idText).join(', ')} (${o.n} of ${o.total}${o.general ? `, ${o.general} general` : ''})` : `none offered (${o.why ?? 'nothing fit'})`)
   const rows = Object.entries(e.areas).sort((a, b) => a[0].localeCompare(b[0]))
   if (rows.length === 1 && !rows[0]![0]) return rows[0]![1].n ? `lessons offered: ${one(rows[0]![1])}` : `lessons: ${one(rows[0]![1])}`
   return `lessons offered: ${rows.map(([k, o]) => `${k ? `[${k}] ` : ''}${one(o)}`).join('; ')}`
@@ -930,9 +943,33 @@ export async function lessonStatus(h: Host, project: string): Promise<Status> {
   const m = await readJson<Meta>(h, metaFile(home, project), {})
   return { exists: all.length > 0, live: lv.length, dropped: all.length - lv.length, byFamily: Object.fromEntries(FAMILIES.map(f => [f, lv.filter(l => l.family === f).length])), lastImport: m.lastImport, pending: await pendingLegacy(h, project).catch(() => 0), max: (await lessonCap(h)).max }
 }
+// 1.0.57: the path patterns of lessons (local and repo) that match no file of the repo at `ref`: such a lesson is never offered by its path
+export function deadPaths(ls: Lesson[], files: string[]): { id: number; path: string }[] {
+  const low = lowFiles(files)
+  const memo = new Map<string, boolean>()
+  const out: { id: number; path: string }[] = []
+  for (const l of ls) for (const p of l.paths) {
+    const k = clean(p).toLowerCase()
+    if (!memo.has(k)) memo.set(k, !!k && pathHit(k, low))
+    if (!memo.get(k)) out.push({ id: l.id, path: p })
+  }
+  return out
+}
+// the warning line (prepare, doctor), '' when every path matches a file or the repo cannot be read
+export async function deadPathLine(h: Host, project: string, repo: string, ref = 'HEAD'): Promise<string> {
+  if (!repo.startsWith('/') || !REF.test(ref)) return ''
+  const files = await git(h, repo, 'ls-tree', '-r', '--name-only', ref)
+  if (files === null) return ''
+  const dead = deadPaths(await withRepo(h, live(await readLessons(h, project)), repo, ref), files.split('\n').filter(Boolean))
+  if (!dead.length) return ''
+  const ids = new Set(dead.map(d => d.id)).size
+  return `WARNING ${dead.length} lesson path pattern(s) of ${project} match no file in the repo (${ids} lesson(s) never offered by that path): ${dead.slice(0, 8).map(d => `${idText(d.id)} ${d.path}`).join('; ')}${dead.length > 8 ? `; and ${dead.length - 8} more` : ''}. Fix local ones with lean_review lessons-check / lessons-repair, repo ones (#r) in .lean-agent/lessons`
+}
 export async function lessonLines(h: Host, project: string): Promise<string[]> {
   const s = await lessonStatus(h, project)
   const out: string[] = []
+  const dead = await deadPathLine(h, project, await repoOf(h, project)).catch(() => '')
+  if (dead) out.push(`WARN: ${dead.replace(/^WARNING /, '')}`)
   if (s.pending) out.push(`WARN: ${s.pending} 0.45 review lesson(s) of ${project} are not imported into the store: run migrate (it copies them to ${LEGACY}/ and imports them; safe to repeat)`)
   if (s.exists) out.push(`review lessons: ${s.live} live (${FAMILIES.map(f => `${f} ${s.byFamily[f]}`).join(', ')}), ${s.dropped} dropped, cap ${s.max}, last import ${s.lastImport ? day(s.lastImport) : 'never'}${s.live >= s.max ? ' OVER THE CAP: no line can be added until some are removed (verify, rm)' : ''}`)
   else if (!s.pending) out.push('review lessons: none yet (review-learn adds them)')
