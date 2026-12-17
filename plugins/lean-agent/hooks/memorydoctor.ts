@@ -74,9 +74,9 @@ export async function memoryDoctor(h: Host, home: string): Promise<string> {
   const cfg = await memConfig(h, home)
   const { lines, over, items } = await memoryRows(h, home)
   const bad = harnessItems(await readItems(h, home))
-  const fill = await memoryFill(h, home)
   const retire = bad.length ? [`RETIRE (${bad.length}): terminal or app text stored as a rule`, ...bad.map(b => `  ${b.id} (${b.scope}) "${b.text}": ${b.why}`), `  ${harnessFix(bad)}`] : []
   if (!items) return `memory: nothing remembered yet (budgets: index ${cfg.indexTokens} tokens, reminders ${cfg.relevantTokens}, ${cfg.maxPerScope} per scope, ${cfg.maxPerThread} per thread or task). /lean-agent:remember <text> adds one.`
+  const fill = await memoryFill(h, home)
   const last = await readJson<Record<string, Injected>>(h, `${leanDir(home)}/memory/last.json`, {})
   const injected = Object.entries(last).sort((a, b) => b[1].ts - a[1].ts).slice(0, 6).map(([who, r]) => `  ${who.padEnd(6)} index ${r.indexTokens} tokens (${r.indexItems} line${r.indexItems === 1 ? '' : 's'}${r.more ? `, +${r.more} cut` : ''}), reminders ${r.reminders} (${r.reminderTokens} tokens) ${new Date(r.ts).toISOString().slice(0, 16).replace('T', ' ')}Z`)
   // what each open session would see: the desk, then every open thread (only the ones over budget are said, with their count)
