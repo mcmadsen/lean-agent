@@ -30,6 +30,8 @@ Read the project's origin URL, then pick the CLI:
 
 Azure DevOps: a PR is `!<id>`, a work item is `#<id>` (GitHub uses `#<id>` for both); an `@name` mentions (and notifies) a person: write it only when the user asked. Azure DevOps does not link a bare commit hash; the mod turns a hash git resolves in your PR comment or description into a link `[hash](<repo url>/commit/<full sha>)` (or write that yourself; a hash in backticks stays text). The mod checks PR text, comments and commit messages for these (config `ado.textRules`: warn | convert | off).
 
+Work item mentions in a PR (config `prs.checkText` off | warn (default) | ask, checked before the push and before a PR description update): on Azure DevOps write `#<id>`; the GitHub-to-Azure-Boards prefix (see docs/config.md `prs.checkText`) only for a GitHub repository. Mention only the thread's OWN Task or Bug, never its parent User Story, the Story it started from or any other item: the PR then shows as linked to the Story. A Task or Bug you create for the work becomes the thread's work item (the Story stays as its source). `ask` holds the push until the user saw the corrected text at the desk (Approve with the corrected text, or push as is). Config `prs.requiredText` is a list of lines (placeholders `{workItem}`, `{source}`) every description must hold, e.g. `Report: {source}`: put them in the text you draft; a missing one is a warning.
+
 If the CLI is not installed or not logged in, say exactly that ("gh is not installed", "az is not logged in: az login or
 AZURE_DEVOPS_EXT_PAT") instead of passing on "command not found". With a PAT and no CLI, a thread may call the host's REST API
 (GitHub `/repos/{owner}/{repo}/pulls`, Azure `https://dev.azure.com/{org}/{project}/_apis/git/repositories/{repo}/pullrequests?api-version=7.1`
@@ -54,7 +56,7 @@ with the token in the header, read from an environment variable and never printe
     user wants it ready. Switch off: config `pr.checks`. Relay the URL to the user. When the CLI is missing or fails the
     reply gives the host's create-PR link instead (Azure DevOps: .../_git/{repo}/pullrequestcreate?sourceRef=..&targetRef=..) and
     names the CLI that was needed ("az repos pr create needs az + az login"); the PR is then the user's to open.
-  - desk, after the PR is open: the thread's stored work item is linked to it and set to Reviewing by the mod itself (one Approve at the desk; config `workitems.afterPr`); the mod moves only a work item assigned to you for a PR you created, otherwise it does nothing and says one line why; never ask a thread to do it.
+  - desk, after the PR is open: the thread's own Task or Bug (never a User Story or other parent) is linked to it by the mod itself, and moved to a state its type has (`workitems.reviewState` when the type has it, else the closest review state, else no state move and one line why), after one Approve the desk asks you (config `workitems.afterPr`); the mod moves only a work item assigned to you for a PR you created, otherwise it does nothing and says one line why; never ask a thread to do it.
 - **status** (desk or thread; the desk's folder is not a repo, so it names the repo: github `--repo {owner}/{repo}`, Azure
   `--organization https://dev.azure.com/{org} --project {project} --repository {repo}`): github: `gh pr view <n> --json state,reviewDecision,statusCheckRollup,url,isDraft,mergeable`;
   find a branch's PR with `gh pr list --head <branch> --json number,url,state`. Azure: `az repos pr show --id <n>`;

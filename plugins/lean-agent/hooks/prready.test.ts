@@ -49,7 +49,7 @@ test('a ready report with an empty body gets a skeleton with the template headin
   expect(r).toContain('## Test plan')
   expect(r).toContain('## Screenshots (optional)')
   expect(r).toContain('<fill in:')
-  expect(r).toContain('Related work items: AB#4210')
+  expect(r).toContain('Related work items: #4210')
 })
 
 test('a good title and body gets the OK line', { timeoutMs: 20_000 }, async () => {
@@ -88,7 +88,7 @@ test('the push refusal carries the skeleton', { timeoutMs: 20_000 }, async () =>
   expect(o.ok).toBe(false)
   if (!o.ok) {
     expect(o.text).toContain('## Summary')
-    expect(o.text).toContain('Related work items: AB#4210')
+    expect(o.text).toContain('Related work items: #4210')
   }
 })
 
@@ -96,7 +96,7 @@ test('the push refusal carries the skeleton', { timeoutMs: 20_000 }, async () =>
 test('1.0.51: a ready report that names only the title is judged with the description lean_run pr-guide stored: same text, same verdict', { timeoutMs: 20_000 }, async () => {
   const h = world()
   const title = 'feat(api): add export'
-  const guide = await runPrGuide(h.host, 't1', { title, body: `${GOOD}\nRelated work items: AB#4210` }, '/r')
+  const guide = await runPrGuide(h.host, 't1', { title, body: `${GOOD}\nRelated work items: #4210` }, '/r')
   expect(guide).toContain('lint: the title and the description follow the guidelines')
   const r = await readyCheck(h.host, 't1', { state: 'working', text: `ready to push\nPR title: ${title}` })
   expect(r).toContain('(OK)')

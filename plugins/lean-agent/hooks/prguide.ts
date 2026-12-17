@@ -12,7 +12,7 @@ export type Guide = {
   headings: string[] // the template's headings, in order
   required: string[] // the headings that are not marked optional
   title: TitleStyle
-  workitems: boolean // the recent history links work items (AB#123, PROJ-123, "Related work items")
+  workitems: boolean // the recent history links work items (#123, PROJ-123, "Related work items")
   owners: string[] // CODEOWNERS handles
   reviewers: string[] // the handles of the `*` rule: the default reviewers
   contributing: string[] // CONTRIBUTING files found (the thread reads them when it needs the rules)
@@ -95,7 +95,7 @@ export function parseOwners(t: string): { owners: string[]; reviewers: string[] 
 // ---- the title convention of the recent merged PRs --------------------------------------------------------------------------------------------
 const STYLES: { kind: 'conventional' | 'workitem'; re: RegExp; ci: boolean; example: string }[] = [
   { kind: 'conventional', re: /^(feat|fix|docs|style|refactor|perf|test|tests|build|ci|chore|revert)(\([^)]+\))?!?: \S/i, ci: true, example: 'feat(api): add the export endpoint' },
-  { kind: 'workitem', re: /^\[?(AB#|#)?\d{1,8}\]?[:\s-]+\S/, ci: false, example: 'AB#1234 add the export endpoint' },
+  { kind: 'workitem', re: /^\[?(AB#|#)?\d{1,8}\]?[:\s-]+\S/, ci: false, example: '#1234 add the export endpoint' },
   { kind: 'workitem', re: /^\[?[A-Z][A-Z0-9]{1,9}-\d+\]?[:\s-]+\S/, ci: false, example: 'PROJ-123: add the export endpoint' },
 ]
 // a subject of a merge as a PR title: "Merged PR 12: title" (Azure DevOps) and "title (#12)" (a squash merge); a plain merge commit names no title
@@ -184,7 +184,7 @@ export function lintPr(g: Guide, t: PrText, o: { evidence?: string | null } = {}
   const missing: string[] = []
   if (g.title.kind !== 'none' && !new RegExp(g.title.pattern, g.title.ci ? 'i' : '').test(t.title.trim())) missing.push(`the title does not follow the repo's ${g.title.kind === 'conventional' ? 'conventional-commit' : 'work-item-prefix'} pattern (like "${g.title.example}")`)
   for (const h of g.required) if (!sectionFilled(t.body, h)) missing.push(`the description section "${h}" is missing or empty (the PR template has it)`)
-  if (g.workitems && !mentionsWorkItem(`${t.title}\n${t.body}`)) missing.push('no work item is linked (the repo\'s recent merges link one: AB#<id> or the work item key in the title or description)')
+  if (g.workitems && !mentionsWorkItem(`${t.title}\n${t.body}`)) missing.push('no work item is linked (the repo\'s recent merges link the thread\'s own Task or Bug: #<id> on Azure DevOps, the Azure Boards prefix only for a GitHub repo, or the work item key in the title or description)')
   if (o.evidence && !/\b(tested|tests?|passed|green|lean_run)\b/i.test(t.body.replace(/^#{1,6}\s.*$/gm, ''))) missing.push(`no test evidence line in the description (the last run: ${o.evidence})`)
   return missing
 }
@@ -193,7 +193,7 @@ export const guideText = (g: Guide, cached = false): string =>
     `PR guidelines (${g.sources.length ? g.sources.join(', ') : 'no template, owners or contributing file found'}${cached ? '; cached, the files did not change' : ''}):`,
     g.headings.length ? `description sections: ${g.headings.join(' | ')}` : 'description: no template (say what changed, why and how it was tested)',
     g.title.kind === 'none' ? 'title: no convention found in the last merged PRs' : `title: ${g.title.kind === 'conventional' ? 'conventional commit' : 'work item prefix'}, like "${g.title.example}"`,
-    g.workitems ? 'work item: link one (AB#<id> or the key in the title or description)' : '',
+    g.workitems ? 'work item: link the own Task or Bug (#<id> on Azure DevOps, the Azure Boards prefix only on GitHub, or the key in the title or description)' : '',
     g.owners.length ? `owners: ${g.owners.join(' ')}${g.reviewers.length ? `; default reviewers: ${g.reviewers.join(' ')}` : ''}` : '',
     g.contributing.length ? `rules to read when unsure: ${g.contributing.join(', ')}` : '',
   ].filter(Boolean).join('\n')

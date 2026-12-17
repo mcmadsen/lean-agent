@@ -23,6 +23,8 @@
 //     <https://dev.azure.com/{org}/{project}/_git/{repo}>/commit/<full sha> (the origin remote, normalised); a hash git cannot resolve stays text with a warning. Never in code, links or URLs.
 //   * length: a PR description is "up to 4000 characters" (https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update). No maximum is documented for PR comments or
 //     work item comments: no length check for them. The "/" attachment shortcut is not documented: not checked.
+import { isAdoOrigin } from './prmention'
+import { gatePrText, prsConfig } from './prtextgate'
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { recentPrompts } from './humanprompts'
@@ -37,7 +39,7 @@ export type CommitCtx = { web: string; full: Record<string, string> }
 export type AdoOpts = { kind: AdoKind; mode?: AdoMode; knownPrs?: readonly number[]; userText?: string; commits?: CommitCtx | null }
 
 export const PR_DESCRIPTION_MAX = 4000 // https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update ("Description (up to 4000 characters)")
-export const isAdoUrl = (url: string): boolean => /(^|[@/.])(dev\.azure\.com|ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)\b|\.visualstudio\.com\b/i.test(url)
+export const isAdoUrl = (url: string): boolean => isAdoOrigin(url) // (prmention.ts: the one host detection)
 
 const FILL = '\u0001'
 const blank = (s: string, re: RegExp): string => s.replace(re, m => FILL.repeat(m.length))
@@ -252,11 +254,10 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
   try {
     if (!params || typeof params !== 'object') return { params, findings: [] }
     const ctx = await adoContext(h, thread)
-    if (ctx.mode === 'off') return { params, findings: [] }
     const findings: AdoFinding[] = []
     let dir: string | null = null // the thread's checkout, looked up once and only when a text holds a bare hash
     const walk = async (k: string, p: Record<string, unknown>): Promise<Record<string, unknown>> => {
-      const fields = TEXT_FIELDS[k]
+      const fields = ctx.mode === 'off' ? [] : TEXT_FIELDS[k] // (ado.textRules off: only the prs.checkText pass below still runs)
       if (!fields) return p
       const next = { ...p }
       for (const f of fields) {
@@ -270,7 +271,24 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
         else next[f.field] = r.text
         for (const x of r.findings) if (!findings.some(y => y.token === x.token)) findings.push(x)
       }
+      if (k === 'ado-pr-update') await mentionPass(next)
       return next
+    }
+    // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText): the work item mentions of a PR title / description update and the lines the project requires. warn: findings only; ask: the corrected
+    // text goes into the request, so the user's Approve at the desk applies it (the finding says so: nothing changes silently).
+    const mentionPass = async (p: Record<string, unknown>): Promise<void> => {
+      const hasT = typeof p.title === 'string'
+      const hasD = typeof p.description === 'string'
+      if (!hasT && !hasD) return
+      const cfg = await prsConfig(h)
+      if (cfg.checkText === 'off') return
+      const g = await gatePrText(h, thread, 'ado', { title: hasT ? (p.title as string) : '', body: hasD ? (p.description as string) : '' }, { cfg: hasD ? cfg : { ...cfg, requiredText: [] } })
+      const fix = g.mode === 'ask' && g.res.changed
+      if (fix) {
+        if (hasT) p.title = g.res.title
+        if (hasD) p.description = g.res.body
+      }
+      for (const f of g.res.findings) findings.push({ token: f.token, what: `${f.what} (${f.fix})`, did: fix ? 'converted' : 'warned' })
     }
     if (kind === 'batch') {
       const p = params as { items?: unknown }

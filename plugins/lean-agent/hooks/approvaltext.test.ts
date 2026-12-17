@@ -9,7 +9,7 @@ import { resetLocks } from './threads'
 
 const L = '/h/.lean-agent'
 const BASE = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42 }
-const SECTIONS = (e2e: string) => ['Intro', '', '## Change', 'adds the cache', '', '## E2E', e2e, '', '## Review', 'fine', '', '## Follow-ups', 'none', '', 'Related work items: AB#100'].join('\n')
+const SECTIONS = (e2e: string) => ['Intro', '', '## Change', 'adds the cache', '', '## E2E', e2e, '', '## Review', 'fine', '', '## Follow-ups', 'none', '', 'Related work items: #100'].join('\n')
 const OLD = SECTIONS('ran the suite')
 
 function setup(cfg: Record<string, unknown> = {}, pr: Record<string, unknown> | null = { title: 'Add cache', description: OLD, isDraft: false, targetRefName: 'refs/heads/develop', status: 'active' }) {
@@ -38,7 +38,7 @@ const ask = async (s: S, kind: string, params: Record<string, unknown>) => {
   expect(r.ok, r.text).toBe(true)
   return r.request!
 }
-const NEXT = SECTIONS('ran the suite\nran it twice') + ', AB#200'
+const NEXT = SECTIONS('ran the suite\nran it twice') + ', #200'
 
 test('a PR update is asked with a header, only the changed sections, and the path of the full text; the other sections are only counted', { timeoutMs: 20_000 }, async () => {
   const s = setup()
@@ -48,7 +48,7 @@ test('a PR update is asked with a header, only the changed sections, and the pat
   expect(q).toContain('title: "Add cache" -> "Add cache layer"')
   expect(q).toContain('## E2E +1 -0')
   expect(q).toContain('## Follow-ups +1 -1')
-  expect(q).toContain('work items added: AB#200')
+  expect(q).toContain('work items added: #200')
   expect(q).toContain('draft: false -> true')
   expect(q).toContain('3 sections unchanged')
   expect(q).toContain('[changed] ## E2E\nran the suite\nran it twice')

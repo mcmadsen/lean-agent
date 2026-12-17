@@ -10,9 +10,13 @@ import type { Host } from './state'
 import { setNotice } from './notices'
 import { addActionRequest, readerOf } from './deskactions'
 import { isRelaxed, moveAllowed, onlyOwn } from './owntask'
+import { isCreatedBy } from './wilimits'
 import { overlap, words } from './memory'
 import { recentPrompts } from './humanprompts'
 import { knownItems, ownersOf, prNumber } from './workitems'
+import { azItemReader, azStatesReader } from './prtextgate'
+import type { ItemReader, StatesReader } from './prtextgate'
+import { isBroadType, pickState } from './prmention'
 import type { RefHolder } from './workitems'
 
 const enc = encodeURIComponent
@@ -47,7 +51,9 @@ export async function createCheck(h: Host, thread: string, p: Record<string, unk
   const t = await rowOf(h, home, thread)
   const title = typeof p.title === 'string' ? p.title : ''
   const typed = (await recentPrompts(h).catch(() => [])).some(x => NEW_WI.test(x.text))
-  if (t?.workItem?.id) {
+  // (1.0.56: a work item the thread created itself became its work item, adoptCreated: that never makes a further create of its own a duplicate of a stored one)
+  const own = t?.workItem?.id ? await isCreatedBy(h, thread, t.workItem.org ?? String(p.org ?? ''), t.workItem.project ?? String(p.project ?? ''), t.workItem.id) : false
+  if (t?.workItem?.id && !own) {
     if (typed) return { note: `${thread} has WI ${t.workItem.id}; the user asked for a new work item` }
     return { refuse: `this task already has WI ${t.workItem.id}: link it with ado-pr-workitem-link instead (only the user's own words, like "create a new work item", lift this)` }
   }
@@ -83,7 +89,7 @@ export async function createCheck(h: Host, thread: string, p: Record<string, unk
 
 export type PrRefFull = { org: string; project: string; repo: string; number: number }
 // -> the one line that was written (notice), or null when nothing applies
-export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull): Promise<string | null> {
+export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: { item?: ItemReader; states?: StatesReader } = {}): Promise<string | null> {
   const cfg = await wiConfig(h)
   if (cfg.afterPr === 'off') return null
   const home = await homeDir(h)
@@ -100,12 +106,20 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull): Pro
   }
   const mv = await moveAllowed(h, home, { workItem: { org, project, id: wi.id }, pr })
   if (!mv.ok) return say(`${thread}: ${mv.why}`)
+  // 1.0.56: only the thread's OWN Task or Bug is linked to the PR (never a User Story, Feature or Epic), and it is moved only to a state its own TYPE has (never "Reviewing" for a type without it)
+  const info = (await (rd.item ?? azItemReader(h))(org, project, wi.id).catch(() => null)) ?? {}
+  const type = wi.type ?? info.type
+  if (isBroadType(type)) return say(`${thread}: WI ${wi.id} is a ${type}: a PR is linked only to its own Task or Bug, so PR ${pr.number} is not linked to it and no state move is offered (have ${thread} create its Task or Bug first)`)
+  if (!type) return say(`${thread}: WI ${wi.id}: its type could not be read, so PR ${pr.number} is not linked to it (it may be a User Story); try again when Azure DevOps can be read`)
+  const st = type ? pickState(cfg.reviewState, await (rd.states ?? azStatesReader(h))(org, project, type).catch(() => null)) : { why: 'its type is not known, so no state move is offered' }
   const items = [
     { kind: 'ado-pr-workitem-link', params: { org, project, repo: pr.repo, pr: pr.number, workitem: wi.id } },
-    { kind: 'ado-workitem-update', params: { org, project, id: wi.id, fields: { state: cfg.reviewState } } },
+    ...('state' in st ? [{ kind: 'ado-workitem-update', params: { org, project, id: wi.id, fields: { state: st.state } } }] : []),
   ]
-  const made = await addActionRequest(h, thread, { kind: 'batch', items, why: `PR ${pr.number} was opened: link it to WI ${wi.id} and move the work item to ${cfg.reviewState} (the mod builds this itself)` })
+  const move = 'state' in st ? ` and move the work item to ${st.state}` : ''
+  const made = await addActionRequest(h, thread, { kind: 'batch', items, why: `PR ${pr.number} was opened: link it to WI ${wi.id}${move} (the mod builds this itself)${'why' in st ? `; no state move: ${st.why}` : ''}` })
   if (!made.ok || !made.request) return say(`${thread}: WI ${wi.id} not linked to PR ${pr.number}: ${made.text}`)
   const sent = runOwn ? await runOwn(h, made.request.id).catch(() => null) : null // the own-PR default (ownpr.ts) may cover it; otherwise it waits for one Approve
-  return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id} and moved to ${cfg.reviewState} (${sent.line})` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id} and move it to ${cfg.reviewState}`)
+  const noMove = 'why' in st ? ` (no state move: ${st.why})` : ''
+  return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id}${move.replace(' and move the work item to ', ' and moved to ')} (${sent.line})${noMove}` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id}${move.replace(' and move the work item to ', ' and move it to ')}${noMove}`)
 }

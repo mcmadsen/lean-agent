@@ -50,6 +50,7 @@ import { PARENT_KEYS, REL as PARENT_REL, parentPart, readParent } from './adopar
 import { CONTROL, NAMED_FIELDS, checkFields, extraOf, fieldList, lineOf } from './wifields'
 import { fieldHelp, isRuleError } from './adofieldhelp'
 import { budgetOf, limitText, recordCreated } from './wilimits'
+import { adoptCreated } from './prtextgate'
 import { GIT_BRANCH_KEYS, GIT_BRANCH_TEXT, GIT_LOCAL_KINDS, GIT_NO_THREAD_STEP, checkGitBranchAt, gitBranchAtState, runGitBranchAt } from './gitlocal'
 import type { GitBranchAt } from './gitlocal'
 import { DISPATCHED, PIPELINE_RUN_KEYS, PIPELINE_RUN_TEXT, RUN_KINDS, WORKFLOW_RUN_KEYS, WORKFLOW_RUN_TEXT, checkPipelineRun, checkWorkflowRun, isDispatch, rerunRefusal, resolvePipeline, runResult } from './pipelinerun'
@@ -172,7 +173,7 @@ function gatherFields(p: Params, project: string, extra: string[] = []): FieldsO
 // `items`: a batch of PR comments, numbered, for the card and the question; `cont`: a failing item is reported and the rest still run
 export type ReviewItem = { n: number; file: string; where: string; text: string }
 // `me`: the write names the identity the token belongs to (PH_ME in the URL): read by a GET of connectionData right before it is sent
-export type Plan = { tool: 'azure' | 'github'; sched?: { key: string; verb: string; hash: string } /* schedule-confirm: applied by the mod (schedule.ts) after the Approve */; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
+export type Plan = { tool: 'azure' | 'github'; sched?: { key: string; verb: string; hash: string } /* schedule-confirm: applied by the mod (schedule.ts) after the Approve */; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string; type?: string; parent?: number } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
 export type Params = Record<string, unknown>
 type Checked = { ok: true; kind: ActionKind; params: Params; plan: Plan } | { ok: false; text: string }
 
@@ -504,7 +505,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     if (repo) params.repo = repo
     const rest = lines.slice(1)
     const one = { file: `new ${type}`, where: 'create', text: `${JSON.stringify(title)}${rest.length ? ` -> ${lineOf(rest)}` : ''}${prs.length ? ` -> then link PR ${prs.join(', ')}` : ''}` }
-    const create: Plan = { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workitems/$${enc(type)}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `create a ${type} work item (${where0})`, text: lines.join('\n'), tag: 'create', create: { org: az.org, project: az.project }, one }
+    const create: Plan = { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workitems/$${enc(type)}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `create a ${type} work item (${where0})`, text: lines.join('\n'), tag: 'create', create: { org: az.org, project: az.project, type, ...(parent !== undefined ? { parent } : {}) }, one }
     if (!prs.length) return { ok: true, kind: k, params, plan: create }
     const steps = [create, ...prs.map(pr => ({ ...linkPlan(az.base, az.org, az.project, repo!, pr, PH_NEW), tag: `link PR ${pr}` }))]
     return { ok: true, kind: k, params, plan: { ...create, url: steps.map(s => s.url).join(' ; '), headline: `create a ${type} work item and link it to PR ${prs.join(', ')} (${where0}/${repo})`, text: `${create.text}\nthen link it to PR ${prs.join(', ')} of ${repo}`, tag: undefined, create: undefined, steps } }
@@ -1746,7 +1747,7 @@ const noHead = (s: Plan): boolean => {
 // a batch or a reply with a status: the writes in order, each reported (done / failed with the reason / not run). Stopped at the first failure, unless the plan says
 // `cont` (a review: a failing item is reported and the rest still run; an outcome that is unknown always stops). The anchor of an inline comment is checked
 // against the PR diff right before it goes out: an anchor that does not stand fails ITS item only.
-type Made = { id: number; org: string; project: string } // a work item a create step made (1.0.38: recorded as the thread's own, wilimits.ts)
+type Made = { id: number; org: string; project: string; type?: string; parent?: number } // a work item a create step made (1.0.38: recorded as the thread's own, wilimits.ts)
 type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[] }
 async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   const steps = plan.steps!
@@ -1977,6 +1978,7 @@ async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<vo
   }
   // (only a work item the thread CREATED becomes its own here; a link to a PR, a brief or a branch name is no ownership signal)
   await addOwnWorkItems(h, r.thread, ids)
+  await adoptCreated(h, r.thread, made) // 1.0.56 (prtextgate.ts): a Task or Bug the thread created becomes its work item (the Story it started from stays as `source`)
   for (const id of ids.slice(-3)) await setNotice(h, `ownpr:${r.thread}:wi${id}`, `${r.thread} owns work item ${id} (it created the work item): moving it to Reviewing goes out without a question when ${r.thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`).catch(() => undefined)
 }
 

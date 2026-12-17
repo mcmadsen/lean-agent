@@ -377,7 +377,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // 1.0.31: the PR text follows the repo's guidelines, the diff holds no secret, and a PR without a green test run is proposed as a draft (prchecks.ts; config pr.checks): refused before anything changes
   let prNotes: string[] = []
   if (pr) {
-    const chk = await createChecks(h, { dir, project: t.project, thread: id, sha, remote, base: pr.base || deflt, title: pr.title, body: pr.body, draft: pr.draftSet ? pr.draft : undefined })
+    const chk = await createChecks(h, { dir, project: t.project, thread: id, sha, remote, base: pr.base || deflt, title: pr.title, body: pr.body, draft: pr.draftSet ? pr.draft : undefined, asis: facts.asis })
     if (!chk.ok) return err(`not pushed: ${chk.text}`)
     pr.draft = chk.draft
     if (chk.title !== undefined) pr.title = chk.title // the Azure DevOps text rules (adotext.ts, ado.textRules convert) wrote a known PR "#id" as "!id"

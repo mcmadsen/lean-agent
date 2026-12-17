@@ -9,7 +9,7 @@ import { addItem } from './memory'
 import { deskCtx } from './memorytool'
 import { recentPrompts } from './humanprompts'
 
-export type WorkItemRef = { id: number; org?: string; project?: string }
+export type WorkItemRef = { id: number; org?: string; project?: string; type?: string /* 1.0.56: Task | Bug | User Story ...: set when the thread created the item (prtextgate.ts adoptCreated) */ }
 export type PrRef = { number: number; repo?: string; host?: string; org?: string; project?: string }
 export type Refs = { workItem?: WorkItemRef; pr?: PrRef }
 // what a thread row holds (thread.json). `pr` may also hold the ownership record of ownpr.ts (id, since, url, how): only `number` is read here
