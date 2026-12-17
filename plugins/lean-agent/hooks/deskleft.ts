@@ -1,11 +1,5 @@
 // What a desk that lost its tools LEFT UNDONE, found by script from the records (never from a model): the new desk's first notice names it.
 // Field (1.0.38): a thread checkpointed and ended its turn; the desk's timer (checkpoint.ts checkpointTick) is what restarts it, the desk was gone, so
-// nobody did, and the thread sat idle. Three things are listed, each only when it is there:
-//   threads  an open thread whose last turn ended in a checkpoint (checkpoint.json) or a limit stop (autorestart.json `pending`) of ITS CURRENT session
-//            more than STALE_MIN minutes ago and no new session since ("waiting for a restart nobody did": the same test the checkpoint tick makes)
-//   requests remote-write requests of the threads still waiting for the user's answer (deskactions.ts listActions: pending or approved, unsent)
-//   held     replies held in their send window (sendhold.ts) that the desk's timer never released
-// The restart itself is the existing action: the desk's `lean_thread restart <tN>` (a fresh session from the handover), said once in the notice.
 import { homeDir, readJson, threadsDir } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'

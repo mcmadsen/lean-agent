@@ -1,19 +1,6 @@
 // The desk's model and effort pin (sonnet / medium since 1.0.47, the user's decision; config.json `desk` overrides) against what the session really runs on.
 // A desk the app started on an expensive model (opus, fable) is switched to the pin here; when that is not possible the pane says so in a
 // red "Waiting" row (view.ts), never silently.
-//
-// The pin is written to the desk folder's settings.json, but a session the Claude app starts (by hand, or through the
-// claude://code/new deep link) may take the app's own model menu instead. What the engine gives a plugin (types: EventCalls):
-//   $.session.model()          reads the session's model (a getter; there is no setter)
-//   $.config.list() / set()    the `/config` rows, "as if the person did in the menu": a Model row and an Effort row when this build
-//                              has them (a choice row with its options; a locked row, an unknown key or a `{ deny }` is a refusal)
-//   turn.step                  a hook may rewrite `model` / `effort` of ONE request going down. Not used: it would override the user's
-//                              own menu choice at every step and leave the app's model menu showing something else.
-// So, once per desk session (at session.start when the model is known then, else at the first request): when the model (or the effort
-// row) differs from the pin, the Model / Effort rows are set through `$.config.set`. When that is not possible (no such row, no option
-// of that family, locked, denied, throws) nothing is forced: the state is written to ~/.lean-agent/desk/model.json for the pane's top row
-// ("the desk runs <model>; pick Sonnet in the app's model menu ...") and a notice. The file is removed when a later request runs on the pin.
-// Never in a thread: a thread is started with `--model` / `--effort` on the command line.
 import { atomicWrite, homeDir, leanDir, mkdirp, readJson } from './state'
 import type { Host } from './state'
 import { DESK_DEFAULT, DESK_EFFORT_CHANGED, DESK_FAMILIES, deskChoice, deskEffortConfigured, modelFamily } from './models'
@@ -36,10 +23,6 @@ export async function readDeskModel(h: Host): Promise<DeskModelState | null> {
 }
 // The record of a switch (kept, unlike model.json): the app started the desk on `from`, lean-agent switched the session to `to` at `at`.
 // Doctor reads it so that the spend on `from` before the switch is not reported as a session on an unexpected model.
-// `session`/`count`/`denied`/`user`: this session's tally of the app choosing an expensive model again (1.0.20): `count` times the app chose `from`
-// and lean-agent put the pin back (a reapply through /config or a refused PreModelSwitch), `user` the model the person chose by hand
-// (/model, the picker: never reverted), `blind` that the engine could not tell the app's choice from the app menu's (source "sdk" for both)
-// `how`: where the pin was applied ('start' = session.start / the first request, 'prompt' = a prompt, before its turn ran); `userAt`: when the person chose by hand
 export type DeskSwitch = { from: string; to: string; at: number; session?: string; count?: number; user?: string; blind?: boolean; how?: 'start' | 'prompt'; userAt?: number }
 const switchFile = (home: string) => `${leanDir(home)}/desk/model-set.json`
 async function writeSwitch(h: Host, s: DeskSwitch): Promise<void> {
@@ -123,8 +106,6 @@ export type CheckResult = { kind: 'match' | 'unknown' | 'set' | 'unsettable'; te
 const times = (n: number) => (n === 2 ? 'twice' : `${n} times`)
 // `running`: the model the session (or its request) runs on. `apply`: put the pin back now (the first request of a session, or a later prompt
 // whose session model is not the pin again). `session`: the session id; the tally of the app choosing again is kept per session in model-set.json.
-// A model the person chose by hand (a PreModelSwitch with source command / picker AFTER the session's first prompt, noteUserChoice) is never put
-// back in that session (and forgotten by the next one). Writes the state / notice. `how`: where it is applied, for the status line.
 export async function checkDeskModel(h: Host, eng: Engine | null, running: string, apply: boolean, session = '', how: 'start' | 'prompt' = 'start'): Promise<CheckResult> {
   const pin = await deskChoice(h, await homeDir(h))
   const fam = modelFamily(running)
@@ -175,8 +156,6 @@ export async function checkDeskModel(h: Host, eng: Engine | null, running: strin
 
 // ---- the app choosing again (1.0.20) --------------------------------------------------------------------------------------------
 // The engine's PreModelSwitch says who asked: `command` (/model, the /config Model row: also lean-agent's own, see selfSwitching), `picker`
-// (the interactive picker), `sdk` (a headless set_model: the Claude app's default AND its model menu alike: not told apart), `auto` (a fallback),
-// `resume`. The report is ONE line per session with a count; the tally lives in model-set.json (a session's id), the pane notice carries it.
 export const appChoseText = (model: string, n: number, pin: string) => `the app chose ${modelFamily(model) || model} ${times(n)} this session; lean-agent set ${pin} each time`
 async function noteAppChoice(h: Host, from: string, to: string, session: string, how?: 'start' | 'prompt'): Promise<number> {
   const prev = await readDeskSwitch(h)
@@ -215,10 +194,6 @@ export const newSwitchState = (): SwitchState => ({ user: '', asked: new Set(), 
 export type SwitchDecision = { decision?: 'ask' | 'deny'; reason?: string; user?: string }
 // What to answer a PreModelSwitch on the desk. Nothing (pass) for: our own switch, a model that is not expensive, a switch the person made
 // (command / picker: it also ends the pin for the session), a fallback or resume, and a model the person already allowed or chose. The
-// app's choice (source sdk) of an expensive model is ASKED once per session and per model (the person's yes, or a menu click they confirm, then
-// stands for the session); a later one the person did not allow is denied, with a reason that says how to switch by hand.
-// `prompted`: the session has had its first user prompt. A switch before it (the app applying its default or last-used model at start, whatever
-// `source` it carries) is the app's choice, never the person's: the pin is applied at the first prompt. By hand = after a prompt AND command / picker.
 export function decideSwitch(e: SwitchIn, pin: Choice, st: SwitchState, expensive: (m: string) => boolean, prompted: boolean): SwitchDecision {
   const to = String(e.to_model ?? '')
   if (!to || selfSwitching() || !expensive(to) || modelFamily(to) === pin.model) return {}

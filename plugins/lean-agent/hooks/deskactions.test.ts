@@ -311,7 +311,6 @@ test('a model-made approval is refused: no answer, a forged answer, a forged req
   expect((await approveAction(s.h.host, 'a1-9', s.tell)).ok).toBe(false)
   expect((await listActions(s.h.host))).toHaveLength(0)
   // text the human typed under "Other" is no choice: a mixed or unclear one is no approval, and it is SAID (never dropped silently, 1.0.28); a clear typed approval
-  // is the Approve press (typedanswer.test.ts); nothing typed at all records nothing
   const s2 = setup()
   const v2 = await ask(s2, 'gh-pr-comment')
   for (const label of ['Approve, Deny', 'tell me more first']) {

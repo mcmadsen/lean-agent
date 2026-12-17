@@ -1,9 +1,6 @@
 // `lean_thread dismiss` (and the pane's two-press Dismiss on a card): the user acknowledged an item. The store is dismissstore.ts (a row in the
 // thread's or the desk's history.jsonl); the view hides THAT item until a newer one of its kind arrives. The record behind it (inbox report,
 // question, notice file) stays, and a dismissed question is NOT answered: the thread is told nothing.
-//   dismiss tN                 the thread's current Needs-you item (the first, when it has several)
-//   dismiss tN kind:<kind>     that kind of item: question | prompt | approval | blocked | stalled | restart | ready | model | action
-//   dismiss notice <id|all>    a line at the top of the pane (a notice's id is its file name; `all` hides every shown one)
 import type { Host } from './state'
 import { homeDir } from './state'
 import { DKINDS, dismissedKeys, dismissedTs, dkey, recordDismiss } from './dismissstore'

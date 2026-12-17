@@ -2,26 +2,6 @@
 //
 // Why: Claude Code's own permission check (or the auto-mode classifier) denies a thread's remote write (a PR comment, a work item update),
 // and no hook can carry a desk yes past that verdict (see the changelog of 1.0.14). So the pattern that already works for pushes is used:
-// the thread asks, the user decides in the desk, and the mod itself runs the approved write (argv, never a shell, never a model, never the
-// thread's Bash). No model ever bypasses a permission check, and nothing but the kinds below can be asked for (a `batch` of up to 10 of them for one PR or work item is one request, one approval; up to 60 when all are PR comments, a review).
-// Inline review comments (1.0.29): the line is checked against the PR's own diff by script (anchor.ts) before the request is shown and again before it is sent.
-//
-// The flow, and what makes it model-proof:
-//   1. The thread calls `lean_report` with `action: {kind, params, why}`. `addActionRequest` checks it against the fixed table (an unknown
-//      kind is refused with the list), renders EXACTLY what will be sent (method, URL, body) and stores the request, signed (HMAC with the
-//      mod's own key, like reviews.ts / expensive.ts), with a sha256 of that rendering.
-//   2. The desk asks the user with AskUserQuestion (the question names the request id, the check code and the exact text; the options are
-//      Approve / Deny / Edit first). `bindAnswers` reads the human's answer from the TOOL RESULT (`tool_response.answers` as the engine
-//      types it), in the desk's own `tool.call` hook, and records it only when the question the human really saw named that request, its
-//      check code and its exact text, and the answer is one of the three labels. The pane's Approve / Deny presses are the same decision
-//      (`answerAction` with by: 'pane'). Nothing else writes an answer, and a spec reads the sources to keep it so.
-//   3. The desk calls `lean_thread approve-action <id>`: refused unless a signed human Approve for THAT request id and rendering is on
-//      record, the request is unexpired (24 h, config actions.pendingHours) and unused. The rendering is derived again from the params and its hash compared right before
-//      sending. Single use: the request is used once the write went out. A failing executor leaves it unused and says why.
-//   4. The mod sends, records the result (id / URL, never the token) in the thread's history.jsonl and tells the thread, so it goes on.
-//
-// Never grantable this way: pushes, tags, releases (the push gate), merges, deletes, permission or settings changes, anything outside the
-// table. The token of Azure DevOps goes to curl on STDIN only (a curl config), never in an argument list, a log or an output.
 import { appendJsonl, atomicWrite, dirOf, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -172,9 +152,6 @@ function gatherFields(p: Params, project: string, extra: string[] = []): FieldsO
 
 // what is sent: tool 'azure' = curl with a bearer token, 'github' = gh api
 // `steps` (a batch, or a reply with a status): the writes the mod makes in order, flat, each with its tag ("1", "2 reply", "2 status"); the hash covers all of them
-// `link`: a PR link (PATCH of a work item with a vstfs artifact link): the ids of the project and the repository are read by two GETs right before it is sent
-// `anchor`: an inline review comment: the mod reads the PR's diff and checks the line before it is shown and again before it is sent (anchor.ts)
-// `items`: a batch of PR comments, numbered, for the card and the question; `cont`: a failing item is reported and the rest still run
 export type ReviewItem = { n: number; file: string; where: string; text: string }
 // `me`: the write names the identity the token belongs to (PH_ME in the URL): read by a GET of connectionData right before it is sent
 export type Plan = { tool: 'azure' | 'github'; sched?: { key: string; verb: string; hash: string } /* schedule-confirm: applied by the mod (schedule.ts) after the Approve */; setup?: { project: string; script: string; sha: string } /* worktree-setup: the yes for one adopted script version (wtsetup.ts) */; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string; type?: string; parent?: number } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
@@ -599,7 +576,6 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
   const statusNum = statusName ? STATUS_CODES[statusName]! : 1
   if (place) {
     // an inline comment: a NEW thread whose threadContext names the file and the line (the old version's with side left), and whose pullRequestThreadContext names the
-    // iteration it follows (the latest, read at send time, unless iteration is given) and the file's changeTrackingId in it (read then too, unless given)
     const at = { line: place.line, offset: offset ?? 1 }
     const end = { line: place.endLine ?? place.line, offset: offsetEnd ?? 1 }
     const threadContext = { filePath: `/${place.file}`, ...(place.side === 'left' ? { leftFileStart: at, leftFileEnd: end } : { rightFileStart: at, rightFileEnd: end }) }
@@ -688,8 +664,6 @@ export function reviewListing(items: ReviewItem[], cutAt?: number): string {
 
 // ---- the stored request ---------------------------------------------------------------------------------------------------------------
 // `exit` (1.0.31): how and why the request left the pending list (set once, never removed: the record stays as evidence)
-// 1.0.33 'failed': the server answered the send with an error status (HTTP 400 ...) and nothing was written: "failed (HTTP 400): <short body>", never approved-and-waiting again; the thread asks with a NEW request
-// 1.0.41 `result`: of an executed one, the short result line of the send ("created WI 4210 https://...", "sent: ok"): action-list and the pane show it
 export type RequestExit = { kind: 'executed' | 'denied' | 'expired' | 'withdrawn' | 'edit' | 'failed'; reason: string; ts: number; result?: string }
 export type ActionRequest = { id: string; thread: string; kind: ActionKind; params: Params; why: string; hash: string; ts: number; exp: number; sig: string; exit?: RequestExit; cur?: Cur /* 1.0.52: the PR as the desk read it when an ado-pr-update was requested (approvalview.ts); display only, not signed */; ado?: string[] /* 1.0.35: the Azure DevOps text findings of this request (adotext.ts), shown before the user approves; display only, not signed */ }
 // `via` (1.0.31): where the answer came from when it was not the plain press of an option: the user's typed words in the dialog
@@ -700,16 +674,10 @@ export type ActionView = { lead?: string[] /* 1.0.52: the decision header (appro
 
 // ---- standing approval: ONLY a status change carries it (never text) ------------------------------------------------------------------------
 // The kinds and statuses that can be covered: a thread status to fixed / closed / active, a GitHub review thread resolved. Never a reply, a comment, a
-// work item update or any other status; a batch is covered only when EVERY item is one of these and covered.
-// Only the Azure DevOps status change: its PR is part of the write's URL, so the scope a grant names is the scope that is written. A GitHub
-// review-thread resolve carries only the thread's node id (the PR it names cannot be checked from the request), so it is always asked.
 export const STANDING_KINDS: ActionKind[] = ['ado-pr-thread-status']
 export const STANDING_STATUSES = ['fixed', 'closed', 'active']
 export const STANDING_TTL_MS = 24 * 60 * 60 * 1000
 // 1.0.28 (the dialog's fourth choice): the same choice for every kind of the own-PR default's table (reply, GitHub comment, link of a PR, state of a work item) and for
-// the status kinds, as a HUMAN choice: replies WITH a status (fixed / closed / active) and a GitHub review thread resolve too. A thread status change keeps its
-// 1.0.24 grant (below); every other kind is a written approval of the same signed machinery as the user's words (deskwrites.ts writeHumanGrant: 24 h, the request's
-// own PR or work item, at most 40 writes, Revoke in the pane), made by the hook `setHumanGrantWriter` registered there.
 export const STANDING_LABEL = 'Approve, and allow this kind on this PR for 24 h'
 export const STANDING_LABEL_WI = 'Approve, and allow this kind on this work item for 24 h'
 export const standingLabelOf = (kind: string): string => (kind.startsWith('ado-workitem') ? STANDING_LABEL_WI : STANDING_LABEL)
@@ -778,7 +746,6 @@ function pruned(all: ActionRequest[]): ActionRequest[] {
 const save = (h: Host, all: ActionRequest[]) => h.store.set(REQUESTS, pruned(all))
 
 // ---- how a request leaves the pending list (1.0.31): executed, denied, expired or withdrawn, each written to its record with the reason and the time ----------------------------
-// A non-executed exit says so in one line to the thread AND to the desk (a notice: the pane lists it, the desk reads it); markExit runs inside the gate, announceExit after it.
 export const exitLine = (r: Pick<ActionRequest, 'id'>, e: Pick<RequestExit, 'kind' | 'reason'>): string =>
   e.kind === 'executed' ? `request ${r.id} executed: ${e.reason}` : e.kind === 'denied' ? `request ${r.id} denied: nothing was sent` : e.kind === 'expired' ? `request ${r.id} expired unsent: ${e.reason}` : e.kind === 'edit' ? `request ${r.id} not sent: ${e.reason}` : e.kind === 'failed' ? `request ${r.id} failed (${e.reason})` : `request ${r.id} withdrawn unsent: ${e.reason}`
 async function markExit(h: Host, id: string, exit: RequestExit): Promise<ActionRequest | null> {
@@ -832,7 +799,6 @@ export async function openCount(h: Host, thread: string): Promise<number> {
   return open
 }
 // 1.0.38: what counts against which limit, said in every Azure DevOps write reply and in the action list (empty for a GitHub write): "create budget: 12 of 40 writes used (only create kinds
-// count); updates, comments and votes do not count against it; pending: 3 of 10"
 export async function limitNote(h: Host, thread: string, kind: string, params: Params, pending?: number): Promise<string> {
   const ado = (kind.startsWith('ado-') && kind !== 'ado-pipeline-run') || (kind === 'batch' && (Array.isArray(params.items) ? (params.items as { kind?: unknown }[]) : []).some(i => typeof i?.kind === 'string' && i.kind.startsWith('ado-')))
   if (!ado || thread === DESK_THREAD) return ''
@@ -941,7 +907,6 @@ export async function viewOf(h: Host, r: ActionRequest, now: number): Promise<Ac
   return { ...dv, ...(r.ado?.length ? { notes: r.ado } : {}), id: r.id, thread: r.thread, kind: r.kind, why: r.why, headline: plan.headline, text: anchors ? `${plan.text}\n(${ANCHOR_NOTE})` : plan.text, target: plan.url, hash: r.hash, ts: r.ts, exp: r.exp, state: await stateOf(h, r, now), ...(plan.steps ? { writes: plan.steps.length } : {}), ...(standingEligible(r.kind, r.params) ? { standing: true } : {}), ...(anchors ? { anchors } : {}), ...(plan.items ? { items: plan.items } : {}), ...(plan.then ? { then: plan.then } : {}), ...(plan.cont ? { cont: true } : {}), ...(await fallbackOf(h, r).then(f => (f ? { fallback: f } : {}), () => ({}))) }
 }
 // 1.0.52 (approvalview.ts): the compact header and the text as shown. Only the DISPLAY: `text` (the plan's) is what is signed, hashed and sent. The full exact text is written to
-// <lean>/approvals/<id>.txt when the request is made; its path is in the question. config actions.approvalFullText true shows the whole text of an update too.
 export const approvalFile = (home: string, id: string): string => `${leanDir(home)}/approvals/${id}.txt`
 const approvalBody = (text: string, target: string, id: string): string => `${text}\n---\nTarget: ${target}\n(request ${id}; this is the exact text the desk sends if you approve)\n`
 async function displayOf(h: Host, r: ActionRequest, text: string, target: string): Promise<Pick<ActionView, 'lead' | 'shown' | 'partial' | 'file'>> {
@@ -971,7 +936,6 @@ async function writeApprovalFile(h: Host, r: ActionRequest, text: string, target
   for (const f of await h.fs.list(dir).catch(() => [])) if (/^a[\d-]+\.txt$/.test(f.name) && !keep.has(f.name)) await h.process.run(['rm', '-f', `${dir}/${f.name}`], { timeoutMs: 10_000 }).catch(() => undefined)
 }
 // A kind that failed twice for a thread (1.0.33, actionfallback.ts): the requests of that thread and kind that closed as failed in the last 24 h, plus the failed send attempts of an
-// approved request that is still open (its history says action-failed). The desk's own requests (gh-issue-create, thread t0) have no history folder: only their closed rows count.
 export const FALLBACK_AFTER = 2
 export async function failuresOf(h: Host, thread: string, kind: string): Promise<{ n: number; last?: ActionRequest }> {
   if (!(FALLBACK_KINDS as readonly string[]).includes(kind)) return { n: 0 }
@@ -1035,8 +999,6 @@ export const logHistory = async (h: Host, thread: string, rec: Record<string, un
 export type Tell = (thread: string, text: string) => Promise<void>
 
 // an approval (ado-pr-vote approve | approve-with-suggestions, gh-pr-review approve) of a PR the USER created: the refusal text, or null. "Own" is the forge's creator of THAT PR
-// being the signed-in user (prcreator.ts), never what the thread's record says about the PR (pr.how: a review thread's PR is someone else's as often as not). A creator or a login
-// that cannot be read is a refusal with the reason, never a guess. Only approve votes read it: wait-for-author, reject, reset and request-changes need no creator.
 async function ownApproval(h: Host, kind: ActionKind, params: Params): Promise<string | null> {
   const raw = kind === 'batch' ? (Array.isArray(params.items) ? (params.items as { kind?: unknown; params?: Params }[]) : []) : [{ kind, params }]
   const approving = raw.filter(it => (it.kind === 'ado-pr-vote' && String(it.params?.vote).startsWith('approve')) || (it.kind === 'gh-pr-review' && it.params?.event === 'approve'))
@@ -1059,12 +1021,10 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   if (thread !== DESK_THREAD && (a.kind === 'ado-workitem-create' || a.kind === 'ado-pr-workitem-link' || a.kind === 'ado-workitem-update') && (await rulesThread(h, thread).catch(() => false))) return { ok: false, text: `action ${String(a.kind)}: ${RULES_PR_REFUSE}` }
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   // 1.0.35 (adotext.ts): the Azure DevOps text rules look at the text of a PR reply / comment / description / work item comment BEFORE it is checked and signed: a known PR "#id" is written "!id" in
-  // convert mode, every finding is kept on the request and shown with it (card, action-list, question). Default warn: the text is not changed.
   const kind0 = typeof a.kind === 'string' ? a.kind.trim() : ''
   const a1 = kind0 === 'batch' && a.params === undefined && Array.isArray(a.items) ? { ...a, params: { items: a.items }, items: undefined } : a // (a batch's items may sit beside the params)
   const adoChk = thread !== DESK_THREAD && (kind0.startsWith('ado-') || kind0 === 'batch') ? await checkActionText(h, thread, kind0, a1.params) : null
   // 1.0.38 (owntask.ts): an assignedTo of "me" / "@me" is the signed-in Azure DevOps identity; any other value must be an identity of the organisation, looked up NOW: a value that is none
-  // is refused here, before anything is shown to the user (not as an HTTP 400 after the Approve)
   const who = thread !== DESK_THREAD && (kind0.startsWith('ado-workitem') || kind0 === 'batch') ? await resolveAssignees(h, kind0, adoChk ? adoChk.params : a1.params).catch(() => ({ error: 'could not look up the assignee (an error while reading Azure DevOps): nothing was shown to the user; try again, or use "me"' })) : null
   if (who && 'error' in who) return { ok: false, text: who.error }
   const params1 = who ? who.params : adoChk ? adoChk.params : a1.params
@@ -1086,7 +1046,6 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : rel ? rel.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h), extraFields: extraOf(cfg?.ado?.extraFields ?? cfg?.['ado.extraFields']) })
   if (!c.ok) return { ok: false, text: c.text }
   // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now (a worktree of THIS thread, a new branch, a commit that exists); the request is rewritten to the FULL sha,
-  // so what the user sees and approves is exactly the commit the desk will use
   if (c.plan.git) {
     const st = await gitBranchAtState(h, thread, c.plan.git).catch(() => ({ error: 'action git-branch-at: could not check the worktree: nothing was shown to the user' }))
     if ('error' in st) return { ok: false, text: st.error }
@@ -1106,11 +1065,9 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
     if (bad.length) return { ok: false, text: c.plan.steps ? `${bad.map(b => `batch item ${b.tag}: ${b.text}`).join('\n')}\nnothing was sent and nothing was shown to the user: drop or fix ${bad.length === 1 ? 'this item' : `these ${bad.length} items`}, then send the batch again` : bad[0]!.text! }
   }
   // only YOUR tasks are moved (owntask.ts, reads from the forge): a PR link / state change of a work item that is not assigned to the user, or for a PR the user did not create,
-  // is refused here with exactly the reason, and nothing is shown to the user
   const notMine = await checkMove(h, c.kind, c.params, undefined, thread).catch(() => 'could not verify the owner/assignee: not moving it')
   if (notMine) return { ok: false, text: notMine }
   // a create is checked against what the task already has (workitemflow.ts): a stored work item refuses it; the closest known items are shown to the user in the card
-  // 1.0.41 (dupcreate.ts): the same title as a work item / issue THIS thread created in the last 24 h is refused with its id, before anything is shown (the user's "create another" lifts it once)
   const same = await dupCreate(h, thread, c.kind, c.params, await rows(h), await h.clock.now()).catch(() => ({}) as { refuse?: string; lift?: number })
   if (same.refuse) return { ok: false, text: same.refuse }
   const dup = c.kind === 'ado-workitem-create' ? await createCheck(h, thread, c.params).catch(() => null) : null
@@ -1194,7 +1151,6 @@ const firstDiff = (a: string, b: string): number => {
 const snip = (s: string, i: number): string => JSON.stringify(s.slice(Math.max(0, i - 6), i + 24))
 const STILL = 'The request is still pending: nothing was approved, nothing was sent, no standing approval was made. Paste the question from lean_thread action-list exactly as it is'
 // Why the user's answer to a question about request r cannot be recorded (1.0.31): null when it can. Names the first thing that is wrong: the request's state, then the
-// id, the check code, the text (and which part of it), the options, the multi-select flag, and the label chosen not being one of the options offered.
 export function unrecorded(r: ActionRequest, v: ActionView | null, canon: { question: string; options: { label: string; description: string }[] } | null, text: string, opts: { label?: unknown; description?: unknown }[], multi: boolean, label: string | null): string | null {
   if (!v || !canon) return `request ${r.id} does not verify (not signed by this mod, or its text changed since it was made): refused, nothing was approved or sent`
   if (v.state !== 'pending') return `request ${r.id} is ${stateWhy(r, v.state)}: nothing was changed`
@@ -1218,7 +1174,6 @@ export function unrecorded(r: ActionRequest, v: ActionView | null, canon: { ques
 }
 // The desk's AskUserQuestion, after the user answered it: `questions` is what was asked, `answers` the tool result's (question text -> the
 // label chosen). An answer is recorded only for a question that names exactly ONE pending request, with its id, its check code and its exact
-// text, and offers the three labels; the answer must be one of the labels. Returns the lines to hand to the desk (what to do next).
 export async function bindAnswers(h: Host, questions: unknown, answers: unknown, tell?: Tell): Promise<string[]> {
   const qs: Q[] = Array.isArray(questions) ? (questions as Q[]) : []
   const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? (answers as Record<string, unknown>) : null
@@ -1250,7 +1205,6 @@ export async function bindAnswers(h: Host, questions: unknown, answers: unknown,
     let typed = false
     if (!answer && a) {
       // free text is never dropped silently (1.0.28): a clear approval by the script table counts as the Approve press for exactly THIS request (the user's own words to
-      // this exact question; the canonical-question check below still applies), "always" / "allow" in it as the fourth choice; any other text is said to the desk
       const t = typedApproval(a)
       if (t.approve) {
         answer = t.always ? 'approve-standing' : 'approve'
@@ -1272,7 +1226,6 @@ export async function bindAnswers(h: Host, questions: unknown, answers: unknown,
       continue
     }
     // a typed "always" counts as the fourth choice only where the request carries it; else it is the plain Approve of this one request (and says so).
-    // A press of the option counts only by its EXACT label (LABEL above: never a prefix, a part of a label or a position): the plain Approve is never a standing one
     const standing = answer === 'approve-standing' && (!typed || !!v!.standing)
     const o = await answerAction(h, r.id, answer === 'approve-standing' ? 'approve' : answer, 'ask', tell, standing, typed ? { how: 'typed', words: a.replace(/\s+/g, ' ') } : { how: 'dialog' }) // (the fourth choice exists only in the canonical question of an eligible request, checked above)
     notes.push(typed && answer === 'approve-standing' && !standing ? `${o.text} (the user typed '${a.slice(0, 80)}': it cannot be allowed for 24 h, only this request was approved)` : o.text)
@@ -1283,11 +1236,6 @@ export async function bindAnswers(h: Host, questions: unknown, answers: unknown,
 
 // ---- standing approval: the grant and the user's own rule ---------------------------------------------------------------------------------------
 // A GRANT is signed (the mod's key) and written by writeGrant, which only answerAction calls: the pane's third press, or the third choice of the
-// desk's question as the human answered it (bindAnswers reads the tool result). No lean_report, lean_thread action or message creates one, and
-// writeGrant is not exported (a spec reads the sources to keep it so). A RULE is what the user wrote by hand in config.json `actions.standing`
-// (a session cannot write that file: the guard refuses it). With either, a request of the two status kinds is sent by the mod at once, by the
-// SAME executor (approveAction: signature, hash re-check, token on stdin). A batch is covered only when EVERY item is.
-// `req` + `src` (1.0.31, signed when present): the request whose fourth choice made it, and where the choice came from (the pane's button, the dialog's option, typed words)
 type Grant = { id: string; thread: string; scope: string; kinds: ActionKind[]; statuses: string[]; ts: number; exp: number; sig: string; req?: string; src?: string }
 type SentRec = { ts: number; thread: string; text: string; grant?: string }
 const GRANTS = 'action.grants'
@@ -1367,7 +1315,6 @@ export async function standingCover(h: Host, thread: string, kind: ActionKind, p
 
 // a request that was just made: when the user's standing approval covers it, the mod answers (signed, by 'standing') and sends it at once.
 // Returns null when it is not covered (the user is asked), else whether it went out and the line for the thread and the pane.
-// `inline` (1.0.41): the thread's OWN call is waiting for this: the outcome rides in the return (`outcome`), no message goes
 export async function runStanding(h: Host, id: string, inline = false): Promise<Standing | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
@@ -1398,8 +1345,6 @@ export async function runStanding(h: Host, id: string, inline = false): Promise<
 }
 
 // the user's WRITTEN instruction covers this request (deskwrites.ts decided): the mod records its own signed answer (by 'standing') and sends it through
-// the SAME executor (approveAction: signature, hash re-check, token on stdin). `before` runs inside the claim (the grant's write count is taken there,
-// and may refuse). Returns null when the request is no longer pending or `before` refused; else whether it went out.
 export async function claimAndSend(h: Host, id: string, label: string, before?: (r: ActionRequest, plan: Plan) => Promise<boolean>, inline = false): Promise<{ sent: boolean; text: string; plan: Plan; r: ActionRequest; held?: { sent: boolean; line: string }; outcome?: string; result?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
@@ -1447,7 +1392,6 @@ export async function revokeGrant(h: Host, id: string, by = 'user, in the pane')
 }
 
 // ---- a standing record must rest on the user's own choice (1.0.31) -------------------------------------------------------------------------------
-// The signed answer on record for a request (the request's own row may be gone by now): null when none verifies
 export async function answerRecord(h: Host, id: string): Promise<Answer | null> {
   const a = (await h.store.get(answerKey(id)).catch(() => null)) as Answer | null
   if (!a || typeof a !== 'object' || a.id !== id || !['approve', 'deny', 'edit'].includes(a.answer) || typeof a.sig !== 'string' || !Number.isFinite(a.ts)) return null
@@ -1504,7 +1448,6 @@ export async function dropGrants(h: Host, thread: string): Promise<void> {
 const UNKNOWN_EXIT = new Set([28, 52, 55, 56]) // curl: timeout, empty reply, send / receive failure: the request may have arrived
 type Sent = { ok: boolean; text: string; unknown?: boolean; id?: string; refused?: boolean /* an anchor that does not stand: nothing was written */; http?: { status: number; short: string } /* the server answered with an error status: "HTTP 400" and its message, cut */ }
 // An HTTP failure of a send (1.0.33; field: ado-workitem-create "fails with HTTP 400 on every send" and the text said only that: curl's stderr line hid the response body). The status is read from
-// curl's "returned error: 400" or gh's "HTTP 422"; the short body is the JSON message the service gave (Azure DevOps: {"message": "TF401320: Rule Error for field ..."}, GitHub: {"message": ...}), else its text.
 export function httpFailure(stderr: string, stdout: string): { status: number; short: string } | null {
   const m = /returned error:\s*(\d{3})\b/.exec(stderr) ?? /\bHTTP\s*(\d{3})\b/i.exec(`${stderr}\n${stdout}`)
   if (!m) return null
@@ -1522,7 +1465,6 @@ export function httpFailure(stderr: string, stdout: string): { status: number; s
 }
 export const httpText = (f: { status: number; short: string }): string => `HTTP ${f.status}${f.short ? `: ${f.short}` : ''}`
 // a client error (4xx: the service refused THIS request: bad field, no right, a conflict) is final: the request is closed as failed and the thread asks again with a NEW one. A server
-// error (5xx), a timeout (408) or a rate limit (429) is transient: nothing was written, the request stays approved and can be sent again
 export const httpFinal = (f: { status: number } | undefined): boolean => !!f && f.status >= 400 && f.status < 500 && f.status !== 408 && f.status !== 429
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const idIn = (out: string): string | undefined => {
@@ -1535,7 +1477,6 @@ const idIn = (out: string): string | undefined => {
 }
 
 // a GitHub review (1.0.31): the head commit is read now (commit_id), and an APPROVE is refused on a PR the user wrote (or when that cannot be told): the mod never approves the user's own work.
-// Nothing is written when a read fails. Returns the body to send, or the refusal.
 async function reviewBody(h: Host, plan: Plan): Promise<{ body: string } | { text: string; refused?: boolean }> {
   const { repo, pr, event } = plan.ghReview!
   const rd = readerOf(h)
@@ -1713,8 +1654,6 @@ export function readerOf(h: Host): Reader {
   }
 }
 // `lean_run {pr-changes: {forge, org, project, repo, pr, iteration?}}`: a READ for a thread (script, no model, no checkout, no git ref): the changed files of the PR with the
-// added / modified line ranges of the new side and the removed ones of the old side, the same reading the anchor check uses. Cut to PR_CHANGES_MAX characters; the whole
-// table is written to the thread's scratch folder.
 export const PR_CHANGES_MAX = 6000
 export async function runPrChanges(h: Host, thread: string, req: unknown): Promise<string> {
   const g = req && typeof req === 'object' && !Array.isArray(req) ? (req as Record<string, unknown>) : null
@@ -1761,8 +1700,6 @@ const noHead = (s: Plan): boolean => {
 }
 
 // a batch or a reply with a status: the writes in order, each reported (done / failed with the reason / not run). Stopped at the first failure, unless the plan says
-// `cont` (a review: a failing item is reported and the rest still run; an outcome that is unknown always stops). The anchor of an inline comment is checked
-// against the PR diff right before it goes out: an anchor that does not stand fails ITS item only.
 type Made = { id: number; org: string; project: string; type?: string; parent?: number } // a work item a create step made (1.0.38: recorded as the thread's own, wilimits.ts)
 type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[] }
 async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
@@ -1841,8 +1778,6 @@ const resultOf = (out: string, urlField: string): string => {
 
 // `lean_thread approve-action <id>` (desk only). Every refusal says what is missing.
 // 1.0.41 (remote-write-outcome-to-thread): the thread is told the OUTCOME of every request that is sent, once. `tell` (the pane, approve-action) or the desk's default teller
-// (setOutcomeTeller: a grant sent it from a timer, an own-PR send) sends it as an internal message. `inline`: the caller is the thread's OWN call (a grant sent it inside
-// that call): the outcome is returned (`outcome`) for the reply and NO message goes (one outcome, once).
 let outcomeTeller: Tell | null = null
 export const setOutcomeTeller = (f: Tell | null): void => {
   outcomeTeller = f
@@ -1985,7 +1920,6 @@ export async function addOwnWorkItems(h: Host, thread: string, ids: number[]): P
   if (next.length !== have.length) await writeJson(h, path, { ...t, workItems: next })
 }
 // `made`: the ids the create steps of the send reported (1.0.38: every one of a batch, with its org and project; 1.0.37 parsed the first id out of the reply text). They are recorded as the
-// thread's own (wilimits.ts: the update / state / assign checks of owntask.ts allow them) and in thread.json `workItems`.
 async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<void> {
   const ids = made.map(m => m.id)
   for (const k of new Set(made.map(m => `${m.org}\n${m.project}`))) {
@@ -1999,7 +1933,6 @@ async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<vo
 }
 
 // 1.0.41 (revokeall.ts): a request a standing approval had approved but that was never sent (a transient failure leaves it approved and unused) goes back to "waiting for your Approve" when
-// that approval is revoked: the signed answer of the mod is removed, the request itself is never dropped. Returns the requests moved.
 export async function backToWaiting(h: Host, threads: string[], keep?: (r: ActionRequest) => Promise<boolean>): Promise<{ id: string; thread: string }[]> {
   const out: { id: string; thread: string }[] = []
   await exclusive(async () => {
@@ -2032,7 +1965,6 @@ export async function dropActions(h: Host, thread: string): Promise<void> {
 }
 
 // A request that an OLDER version (1.0.32 and before) left "approved, unused" after a send that failed with an HTTP error: its thread's history says "action-failed" with the
-// HTTP status. It is closed as failed now (the reason from that line), so the list stops offering it for approve-action (no second creation). Returns the ids closed. Never throws.
 export async function reconcileFailed(h: Host): Promise<string[]> {
   const done: string[] = []
   try {

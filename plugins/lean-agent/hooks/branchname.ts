@@ -1,7 +1,6 @@
 // 1.0.52: a branch is named from its work item: <type>/<work item id>-<short slug> (type feature / bugfix / hotfix). Script only, no model.
 // `checkBranch` judges a name against the project's policy (config branches.*), says WHY it fails (thread-id shaped t<N>-..., no type, no id,
 // bad type or slug) and, when a work item id is known, suggests the right name. `branchPolicy` reads the policy; `branchNote` is the
-// warning a "ready to push" answer and the desk's push carry. Nothing here pushes, renames or creates a work item.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { RULES_BRANCH } from './rulesbranch'

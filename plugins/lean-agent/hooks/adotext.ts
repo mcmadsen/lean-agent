@@ -1,28 +1,5 @@
 // AZURE DEVOPS TEXT RULES (1.0.35). Azure DevOps renders or ACTS ON special tokens in the markdown the mod posts (PR descriptions, PR comments and replies, work item comments) and
 // in commit messages, so a thread's plain text can link or notify the wrong thing (field: a follow-up PR description said "#4271" for an earlier PR; Azure DevOps linked an unrelated,
-// closed WORK ITEM 4271). One module finds the tokens by script (no model), says what Azure DevOps does with each and what the mod did (converted / warned). It is used by the PR guide
-// check (prguide / prchecks: title and description before a push), by the typed action requests at REQUEST time (deskactions.ts: the findings show on the pane card, in action-list and in
-// the question BEFORE the user approves), and by the commit-message lint after a `git commit -m` (register.tsx: a hint line, never a refusal). GitHub origins are never checked here.
-//
-// Config `ado.textRules`: warn (default: findings only, the text goes out as written, EXCEPT a bare commit hash in a PR comment or description, see below) | convert (also the conversions) | off.
-// Auto-conversions are only: a "#<id>" whose number is a KNOWN PR of the task -> "!<id>", (convert) a mention the user did not write -> inside backticks, and (1.0.48) a bare commit hash
-// that git resolves in the thread's repo -> "[hash](<repo web url>/commit/<full sha>)" (convert: every markdown kind; warn: PR comments and PR descriptions too, because Azure DevOps shows a
-// bare hash as plain text and the user wants them clickable; a work item comment only in convert). Everything else warns.
-//
-// WHAT MICROSOFT DOCUMENTS (checked 2026-11-25 through search excerpts of learn.microsoft.com, the pages themselves were blocked by the network proxy; where it says "not documented" the rule only warns):
-//   * "#<id>" = work item, "!<id>" = pull request: "Reference work items by using #workitemID and other PRs by using !pullrequestID"
-//       https://learn.microsoft.com/en-us/azure/devops/repos/git/review-pull-requests  and  https://learn.microsoft.com/en-us/azure/devops/project/wiki/markdown-guidance
-//     a literal "#" (a colour code) is written "\#" to avoid the work item suggestion (markdown-guidance). "AB#<id>" is the GitHub-connection syntax: left alone.
-//   * @mentions: typed "@" opens the people picker; a mention copied or typed as plain text "doesn't register as a true mention and doesn't send an email notification"
-//       https://learn.microsoft.com/en-us/azure/devops/organizations/notifications/at-mentions  (the documented stored form is @<userID>): a mention is a notification, so it only warns.
-//   * emoji: ":smile:" converts to an emoji graphic in PR comments and descriptions; escape it with a backslash (markdown-guidance).
-//   * line breaks: "add two spaces at the end of the line before you press Enter" (markdown-guidance); a single newline joins the lines of a paragraph.
-//   * HTML: "the HTML break tag works only in wikis" (markdown-guidance); other tags in PR / work item text are not documented: warn.
-//   * commit hashes: Azure DevOps does NOT document auto-linking of bare 7 to 40 hex strings in PR descriptions, PR comments or work item comments (the PR and markdown pages above are silent;
-//     the only documented commit linking is "#<workitem>" in a commit message) and the field (1.0.47) shows it stays plain text. So the mod writes the link itself, a markdown link to
-//     <https://dev.azure.com/{org}/{project}/_git/{repo}>/commit/<full sha> (the origin remote, normalised); a hash git cannot resolve stays text with a warning. Never in code, links or URLs.
-//   * length: a PR description is "up to 4000 characters" (https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update). No maximum is documented for PR comments or
-//     work item comments: no length check for them. The "/" attachment shortcut is not documented: not checked.
 import { isAdoOrigin } from './prmention'
 import { gatePrText, prsConfig } from './prtextgate'
 import { homeDir, leanDir, readJson, threadsDir } from './state'
@@ -60,7 +37,6 @@ const hashText = (text: string): string => blank(masked(text, true), /\[[^\]\n]*
 export const bareHashes = (text: string): string[] => uniq([...hashText(text).matchAll(HASH)].map(m => m[0]))
 
 // the web URL of an Azure DevOps repository from its origin remote (https with or without credentials, the two ssh hosts, the {org} visualstudio host), no credentials, names
-// with spaces as %20; null when it is no Azure DevOps remote
 export function adoWebUrl(origin: string): string | null {
   const u = origin.trim()
   const dec = (s: string) => {
@@ -131,7 +107,6 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
   }
 
   // 3. a bare commit hash: Azure DevOps shows it as plain text. Resolved by git (o.commits) -> written as a markdown link to the commit: always in convert mode, in warn mode for PR comments and
-  // descriptions (the user wants them clickable), never for a work item comment in warn mode (that one only says the link text to write). Not resolved -> text and a warning.
   if (markdown) {
     const c = o.commits
     const link = c && (mode === 'convert' || o.kind === 'pr-comment' || o.kind === 'pr-description')
@@ -217,7 +192,6 @@ export async function adoContext(h: Host, thread: string): Promise<{ mode: AdoMo
 }
 
 // the repo web URL (origin remote) and the full sha of each bare hash of the text (git rev-parse --verify <hash>^{commit} in dir); null when there is no hash, no folder or no Azure DevOps origin.
-// A hash git does not know (or more than 50 hashes) maps to '' = left as text. Never throws.
 export async function commitContext(h: Host, dir: string, text: string, remote = 'origin'): Promise<CommitCtx | null> {
   try {
     const cands = bareHashes(text)
@@ -238,7 +212,6 @@ export async function commitContext(h: Host, dir: string, text: string, remote =
 }
 
 // ---- the text of one typed action request (deskactions.ts addActionRequest, before the request is signed) -------------------------------------------
-// `in: 'fields'`: the field sits in the request's `fields` map (a work item update keeps its fields there; a create keeps description and acceptanceCriteria flat)
 type TextField = { field: string; kind: AdoKind; in?: 'fields' }
 const WI_HTML: TextField[] = ['description', 'acceptanceCriteria'].map(field => ({ field, kind: 'workitem-html' as const }))
 const TEXT_FIELDS: Record<string, TextField[]> = {
@@ -275,7 +248,6 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
       return next
     }
     // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText): the work item mentions of a PR title / description update and the lines the project requires. warn: findings only; ask: the corrected
-    // text goes into the request, so the user's Approve at the desk applies it (the finding says so: nothing changes silently).
     const mentionPass = async (p: Record<string, unknown>): Promise<void> => {
       const hasT = typeof p.title === 'string'
       const hasD = typeof p.description === 'string'
@@ -320,7 +292,6 @@ export async function checkPrText(h: Host, thread: string, o: { title: string; b
 }
 
 // ---- a commit message (register.tsx, after a `git commit -m "..."` ran in a thread) -----------------------------------------------------------------
-// the messages of -m / --message arguments of a git commit command, in order (quotes removed); '' when the command is no commit with a message
 export function commitMessages(cmd: string): string[] {
   if (!/\bgit\b[^|;&\n]*\bcommit\b/.test(cmd)) return []
   const out: string[] = []

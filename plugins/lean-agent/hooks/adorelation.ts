@@ -1,11 +1,6 @@
 // WORK ITEM RELATIONS (1.0.56): ado-workitem-relation {org, project, id, type: related | parent | child, target, replace?}. Pure logic (no host, no network of its own): the reads are injected.
 // REST: ONE PATCH workitems/{id}, json-patch on /relations:
 //   related  add /relations/-  {rel: System.LinkTypes.Related, url}                                  (the target is linked to the item)
-//   parent   test /rev, [remove /relations/<i> for the old parent (replace only)], add {rel: Hierarchy-Reverse, url}   (the target is the item's PARENT; atomic)
-//   child    add /relations/- {rel: Hierarchy-Forward, url}                                           (the target is the item's CHILD)
-// The url is built from the resolved organisation and the target number: a caller never gives a URL. Read FIRST (read only), before anything is shown to the user: both items (title, type,
-// project, revision, relations); a target of another project, itself, a loop (the parent chain, small depth cap) and an existing link are refused / no-ops here; a second parent without
-// `replace` is refused naming the current parent. `relRead` is the desk's (what was READ): a thread's own value is overwritten, and refused without a read. Asked EVERY time, never in a batch.
 import type { Params } from './deskactions'
 import { MAX, NAME, RANK, REL as PARENT_REL, enc, idOf, plain } from './adoparent'
 

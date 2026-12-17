@@ -1,16 +1,6 @@
 // THE ONCE-A-DAY CLEANUP QUESTION (1.0.52, docs/cleanup.md "The daily question"). lean-agent asks whether to clean up instead of waiting until the user thinks of it
 // or a limit is hit: ONE question a day, at the desk's first quiet moment, only when there is something to clean, with one choice per group:
 //   memory (rules of closed threads, expired rules, duplicates, unconfirmed old candidates) · worktrees (the ones the dry run marks safe, and leftover folders) ·
-//   local branches whose remote branch is gone · finished threads that are still open.
-// Counting, candidate lists and the removal are scripts (cleanscan.ts); no model turn is used for them. The desk's model only shows the question (AskUserQuestion).
-//   * The day's state (last asked, snoozed until, the question that waits) is in the mod's own store, signed with the mod's key: a session cannot edit it, and a
-//     record that does not verify is ignored. Config: `cleanup.ask` (false = never asks), `cleanup.askDays` (days between two questions).
-//   * Nothing is removed without the answer. The answer is read from the dialog's own RESULT by bindCleanAnswers (the desk's AskUserQuestion hook calls it, and
-//     nothing else does; a spec reads the sources to keep it so). A thread, a subagent or the desk's model cannot answer: an `answers` field in the call is refused
-//     by the hook, and only the question the mod wrote (its id and check code) is recognised.
-//   * "Not today" in any of the questions = nothing is removed and the question is not asked again until the next day (one press).
-//   * What a yes removes is what the SAME rules find now AND was offered: memory retire and the closing of threads run in the mod, the worktrees (resumable steps,
-//     worktreeremove.ts) and the branches (git branch -d, never -D) in a background job.
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'

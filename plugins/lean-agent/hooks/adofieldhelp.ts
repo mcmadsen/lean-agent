@@ -1,7 +1,5 @@
 // A WORK ITEM WRITE THE SERVER REFUSED FOR A FIELD (1.0.56): "TF401320: Rule Error for field Product Area. Error code: Required, InvalidNotEmpty." (a required field of the transition, a value that is
 // not in the picklist ...). The reply names the field (its reference name when the type's field list answers a read), says why, and lists the allowed values (cut), so the thread does not guess.
-// READ ONLY: one GET of `_apis/wit/workitemtypes/<type>/fields?$expand=allowedValues` (the work item type's own field definitions, api-version 7.1), and for an update one GET of the item's type.
-// When the lookup does not answer, the reply keeps the field name and the server's exact words and says how to allow-list a custom field (config ado.extraFields). No network write, no model.
 import type { Reader } from './anchor'
 import { NAMED_FIELDS, REF_SHAPE, SAFE_FIELDS, protectedWhy } from './wifields'
 

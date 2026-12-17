@@ -1,12 +1,5 @@
 // @ts-nocheck
 // desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the table of what the desk's mod does per timer, with a declared COST CLASS, and the big desk the budget spec runs them in.
-// The principle (the user's): "the desk has no slow downs - it needs to run agents instead". The mod does only O(milliseconds) of work per hook, tool call and timer; everything heavier
-// (the worktree analysis, size measuring, cleanup passes, the selftest's probe wait, the feedback export, orphan analysis, anything that spawns more than one process or reads more than
-// about 1 MB) runs OUTSIDE the mod as a detached job (bgjob.ts, scripts/job.mjs) or in an agent. Specs only: not imported by the mod.
-//   instant  no process of work (the mod's own file helpers mv / rm / tee / mkdir do not count), no directory scan, no file over 1 MB read, a few file reads
-//   light    at most ONE process (a timeout of at most 15 s, shared by every timer: `claude agents` is listed once per 10 s in all), a few file reads, no scan
-//   job      starts a background job and returns at once: exactly one detached `sh`, a few file reads, no git, no du
-//   report   an explicit, user-asked report or setup step (lean_doctor check / fix / stats, lean_thread list): O(live threads), never O(every folder); each row has its own ceiling
 import { buildIndex, indexDue } from './threadidx'
 import { listAgentsCached, resetAgentsMemo } from './threads'
 import { askJob, jobTick, resetJobTick } from './bgjob'
@@ -138,7 +131,6 @@ export const ROWS = [
   { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { processes: 0, fsOps: 330, lists: 6 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
   { kind: 'view', ms: 0, name: 'pane approvals count', cls: 'light', max: { fsOps: 150, lists: 3 }, what: 'the count behind "Revoke all approvals (N)" and a thread card\'s button: one cached read of the live threads (threadidx.ts) and their grants, once per cold view build (revokeall.ts approvalCount); never a scan of the thread folders', run: async host => { await approvalCount(host) } },
   // 1.0.48 (prcheck.ts): the PR link and the last "Check PR" snapshot of each open thread's card: ONE file read per thread that has a PR, never a process and never the forge. The check itself is a job
-  // (a detached sh started by the button or `lean_thread pr-check`); no timer calls it: the forge is not polled.
   { kind: 'view', ms: 0, name: 'pane PR rows', cls: 'instant', max: { fsOps: 14, lists: 0 }, what: 'the card of each live thread with a PR: its link and the snapshot pr-check.json (12 threads here: 12 reads), no process, no forge call', run: async (host) => { for (let i = 1; i <= 12; i++) await prRowOf(host, `t${i}`, BIG_PR(i)) } },
   { kind: 'path', ms: 0, name: 'outcome message', cls: 'light', what: 'the thread is told the outcome of a request a grant or a released hold sent (setOutcomeTeller): one internal message into its inbox, never a wake (the one process is the once-a-minute refresh of the git hooks every lean_thread call makes)', run: async (host, w) => { await leanThread(host, w.root, { action: 'send', tN: 't5', text: 'Request a1-1 (ado-pr-reply) was sent at 10:00:00 UTC: id 9', internal: true } as any) } },
   { kind: 'path', ms: 0, name: 'desk table', cls: 'light', max: { fsOps: 100, lists: 0 }, what: 'the desk\'s prompt (and the reply of deliver / close) asks for the table of recent threads and their deliveries (desktable.ts): the live index (never a listing), at most 16 live + 10 closed thread.json, their ledgers, the report file once, at most 8 fs.stat; here with the list asked, the dearest case', run: async host => { await tableBlock(host, { asked: true }) } },

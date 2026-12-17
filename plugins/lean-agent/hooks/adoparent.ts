@@ -1,11 +1,5 @@
 // RE-PARENT A WORK ITEM (1.0.52): ado-workitem-update {parent: <work item id>}. REST: ONE PATCH workitems/{id} with json-patch ops: `test /rev` (the item did not change since it was
 // read), `remove /relations/<n>` for every existing System.LinkTypes.Hierarchy-Reverse link (highest index first), `add /relations/-` for the new one, then the other fields.
-// Modelled on adotarget.ts: asked EVERY time (never covered by a grant, never standing, never in a batch) and READ FIRST, before anything is shown to the user:
-//   - the item is read with its relations (missing / unreadable: refused); a new parent equal to the current one is a plain no-op message
-//   - the new parent must exist (read); a parent that is the item itself, or whose own parent chain reaches the item (a loop), is refused
-//   - the type is checked against the standard hierarchy (Epic > Feature > User Story / Product Backlog Item / Requirement > Task); a pair the desk does not know is allowed and
-//     says "type not checked" in the question (a custom process); a read that fails midway says "loop not checked"
-//   - `parentFrom` (the old parents as READ), `parentAt` (their positions), `parentRev` and `parentNote` are the desk's: a thread's own values are overwritten, and refused without parent
 import type { Params } from './deskactions'
 
 export const PARENT_KEYS = ['parent', 'parentFrom', 'parentAt', 'parentRev', 'parentNote']

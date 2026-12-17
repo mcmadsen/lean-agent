@@ -2,17 +2,6 @@
 //
 // Overhead mode: for a registered project it runs `claude -p "Reply with OK." --output-format json` and `claude -p "/context"` (local,
 // free: a table of tokens by category, parseable) in three places and puts them side by side:
-//   clean   in the project folder with the lean-agent plugin switched off (--settings enabledPlugins false for every installed
-//           `lean-agent@...`; the process env's CLAUDE_CODE_PLUGIN_DIRS is emptied)
-//   thread  in a throw-away folder shaped like a thread (threads/t9<n>: a thread's CLAUDE.md and .claude/settings.json)
-//   desk    in the real desk folder
-// Rows: the first turn's input tokens (measured: input + cache creation + cache read), its cost, then /context's categories
-// (system prompt, system tools, MCP tools, custom agents, memory files, skills, messages: estimated by Claude Code). "One source off
-// at a time" on the clean column: --disable-slash-commands (skills) and an empty strict MCP config, as far as this claude has the flags.
-// Task mode (explicit, costs money; run by a thread): one read-only task clean and in a thread-shaped folder on the same model and
-// effort, then a haiku judge compares correctness and completeness only.
-// Reports (~/.lean-agent/compare/<date>-<project>.md and history.jsonl) hold NAMES and numbers only, never contents: the judge's reason
-// goes to the caller, not to a file.
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
 import { rulesStats, slugOk, unverifiedLine } from './rules'
@@ -155,7 +144,6 @@ async function column(h: Host, m: Meter, name: string, cwd: string, extra: strin
 
 // Names only. The project folder and the home folder are replaced (whole path words, so `/work/app-secret` is not `<project>-secret`)
 // and `scrub` cuts every other absolute path to its last component: a memory file in a folder above the project, or a path in an
-// error text, never reaches a report.
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const redactor = (home: string, project: string) => (s: string) => {
   let t = s
@@ -190,7 +178,6 @@ export function bySource(ctx: Col['ctx'], list: string): [string, number, number
 
 // Each memory file /context lists is marked tracked or untracked (`git ls-files` in its own folder): a tracked CLAUDE.md is the team's,
 // shared through the repo, so trimming it is a PR there and `learn --gaps` is no advice for it. A name that is no absolute path (or git
-// cannot answer) counts as untracked: the advice then stays what it was.
 export async function markTracked(h: Host, home: string, cols: Col[]): Promise<void> {
   const seen = new Map<string, boolean>()
   for (const c of cols) {
@@ -222,8 +209,6 @@ export async function suggestions(h: Host, project: string, slug: string, cols: 
   }
   // Other plugins' skills and MCP servers: advice for the THREAD column only (the clean column is no thread, the desk's pool is already cut by
   // role). The sizes are /context definition sizes, mostly deferred by the engine: NOT first-turn cost (the measured effect of all MCP off is
-  // the "One source off" line). A source with recorded use is "keep"; lean-agent's own server is never a candidate. The lever is the
-  // project profile (lean_thread profile): outside it a server is deferred (still found by ToolSearch), never removed.
   const use = await projectUsage(h, home, slug).catch(() => null)
   const known = !!use && use.threads > 0
   const thread = cols.find(c => c.name === 'thread')
@@ -321,8 +306,6 @@ async function projectOf(h: Host, home: string, name: string): Promise<{ slug: s
 
 // a throw-away folder shaped like a thread: threads/t9<n> with a thread's CLAUDE.md and .claude/settings.json
 // Its name is t9 + 13 digits of time + 3 random digits: it must look like a thread to role detection (threads/t<digits>), and it is
-// longer than any real thread number, which threads.ts nextId ignores (so a leftover one never shifts the next thread's id). A
-// thread.json is never written, so no list shows it, and every compare run first sweeps the ones an hour old (a killed run's).
 const TEMP = /^t9\d{16}$/
 const TEMP_DIR = /\/threads\/t9\d{16}$/
 // It gets the project's profile like a real thread (plugins outside it off in its settings, loaded.json for the mod's deferral), so the

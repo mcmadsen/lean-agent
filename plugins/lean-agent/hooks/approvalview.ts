@@ -1,11 +1,5 @@
 // A SHORT APPROVAL QUESTION (1.0.52). The question of a PR update used to print the whole description (about 3600 characters) and the user had to read it all to find what changes.
 // This module computes, by script only (no model), a compact decision header and the part of the text worth reading, from the PR as the desk READ it when the request was made
-// (`cur`, display only: never signed, never sent) and the text the request carries:
-//   * the header: what changes against the PR (title, description sections added / removed / changed with a line count, work items added, draft flip, target branch, status),
-//     the size against the documented limit, and the full-text file
-//   * the shown text: for an UPDATE only the changed sections, with "N sections unchanged" for the rest. The SIGNED text, the hash and the text that is sent are the plan's, whole and
-//     untouched (deskactions.ts renderingOf / hashOf); this module only builds what is DISPLAYED, and a changed section is never cut or left out.
-// Nothing here is async or reads a file: deskactions.ts reads the PR (readCurrent) and writes the full-text file.
 import { PR_DESCRIPTION_MAX } from './adotext'
 import { mentionsIn } from './prmention'
 
@@ -81,7 +75,6 @@ export function diffSections(oldText: string, newText: string): DescDiff {
 }
 
 // work item references in a text, as the Azure DevOps mention "#123" (prmention.ts): the card is for Azure DevOps, where the GitHub Azure Boards prefix is NOT a link; both spellings of one id are one item
-// ("!123" is a PR and "&#123" an entity: neither)
 export const workItemsOf = (text: string): string[] => [...new Set(mentionsIn(text, 'ado').map(m => `#${m.id}`))]
 // the prefixed (GitHub) spellings in a text: they do not link on Azure DevOps
 export const githubSpellings = (text: string): string[] => [...new Set(mentionsIn(text, 'ado').filter(m => m.form === 'ab').map(m => m.token))]
