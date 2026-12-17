@@ -47,6 +47,8 @@ const costNote = async (h: Host, project: string, thread: string, sha: string): 
 }
 import { readRegistry, worktreeState } from './worktreereg'
 import { forgeCountStop } from './preflight-review'
+import { buildChecks, buildProof, buildText, typeCheckOn } from './reviewbuild'
+import { briefProof, degradedMode, degradedOf, noteBrief, setDegraded } from './reviewbrief'
 
 type Out = { ok: boolean; text: string }
 // light: the carry of a light pass (never green); a full review does not take it as "the last reviewed sha", a light one does
@@ -185,7 +187,7 @@ async function alreadyReviewed(h: Host, project: string, head: string, level: Le
   const skipLine = (reason: string) => `LEAN-REVIEW-PREP ${JSON.stringify({ skip: true, level, runs: 0, head, expectedTokens: 0, summary: `${level.toUpperCase()} review skipped: ${reason}` })}\nalready reviewed at this milestone (${reason}): skip. Carry on with the work; run prepare again at the next milestone or with level "full" before "ready to push". (config review.perMilestone false prepares every time; review.minLines sets the line threshold.)`
   if (level === 'full') {
     const rec = await readReview(h, project, head).catch(() => null)
-    if (!rec || rec.mode === 'external' || rec.level === 'light') return null
+    if (!rec || rec.mode === 'external' || rec.level === 'light' || (await degradedOf(h, project, head))) return null // (a degraded green may be reviewed again)
     const f = rec.findings?.length ?? 0
     return `LEAN-REVIEW-PREP ${JSON.stringify({ skip: true, level, runs: 0, head, expectedTokens: 0, summary: `FULL review already recorded for ${head.slice(0, 12)}: ${rec.green ? 'green' : 'not green'}` })}\nthe full review of this head already has a record (${rec.green ? 'green' : 'NOT green'}, ${rec.passes ?? 1} pass${(rec.passes ?? 1) === 1 ? '' : 'es'}, ${f} finding${f === 1 ? '' : 's'}${rec.verdicts?.length ? `, verdicts ${rec.verdicts.join('/')}` : ''}). No second prepare: ${rec.green ? 'the push gate is open for this sha' : 'fix the findings and commit, then prepare again for the new head'}.`
   }
@@ -356,8 +358,9 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     const patch = await spill(h, thread, `diff-${area.name}.patch`, areaDiff)
     if (patch) lines.push(`Patch file of ${area.name} (the whole diff of this area, new-side line numbers in its @@ headers; Read it once instead of one git diff per directory): ${patch}`)
   }
-  lines.push(changedText(brief, { diff: areaDiff, context: await contextCfg(h) }))
-  lines.push(prepText(capPrep(brief)))
+  const hunks = changedText(brief, { diff: areaDiff, context: await contextCfg(h) })
+  const lists = prepText(capPrep(brief))
+  lines.push(hunks, lists)
   // the learned lessons of THIS pass's files (an area: its own files), inside the brief: the thread pastes nothing (reviewlessons.ts)
   const les = await briefLessons(h, project, brief.changed, areaDiff, str(i.goal) || undefined)
   await noteOffered(h, project, range.head, area ? area.name : '', les.offered)
@@ -369,13 +372,16 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const effLine = eff.says || eff.pass
     ? `\nreviewer effort: ${eff.effort} (${eff.why}): pass effort: "${eff.effort}" on each reviewer Agent call${eff.says ? `, and end your one verdict line with "${eff.says}" so a thin review is never taken for a full one.` : '.'}${eff.pass ? ` ${EFFORT_NOT_APPLIED(eff.effort)}` : ''}`
     : ''
+  // 1.0.57: the brief's parts, so each reviewer call is checked against them (reviewbrief.ts); the type check / build of the changed code (reviewbuild.ts)
+  await noteBrief(h, thread, { head: range.head, level, scope: area ? area.name : '', runs: nRuns, model, effort: eff.effort }, lines.map(t => ({ k: t === hunks ? 'the diff hunks' : t === les.text ? 'the lessons' : t === lists ? 'the lists' : 'the instructions', t })))
+  const build = !light && !ext && !area ? `\n${buildText(await buildChecks(h, range.path, ctx.prep.changed), range.head, await typeCheckOn(h, project))}` : ''
   const dearer = ask && isAboveDefault(ask) ? `\nasked: ${askSays(ask)}, ${ABOVE_DEFAULT}.` : ''
   const who = (nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`) + effLine + dearer
   const lvl = light
     ? 'level: LIGHT (default at a checkpoint: one sonnet pass, correctness + behaviour + reuse; it never records green). Before "ready to push" run prepare again with level: "full": the push gate needs the full review\'s record.'
     : 'level: FULL (the strict review the push gate needs; a green record is possible).'
   const twice = nRuns === 2 ? `\nThis is a high-risk diff: run TWO independent reviewer passes on ${model} (two separate Agent calls with the same prompt; neither sees the other's answer). Pass both JSON blocks to lean_review: action record with reviews: [<block 1>, <block 2>] (or action merge first to see the merged block). Findings both found are marked [2/2]; the union counts.` : ''
-  return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify(meta)}\n${who}${second ? '; run the search-only second opinion first (a new abstraction or a big diff)' : ''}.\n${lvl}\n${expectedText(exp, model)}.\n${fan}.${hot.note ? `\n${hot.note}` : ''}${cover ? `\n${cover}. Review the riskiest files first and list in the record what you did not read.` : ''}${rangeWarn}${spent}${held ? `\n${held}` : ''}${replaces ? `\n${replaces}` : ''}${twice}\n${CAP_EXEMPT}\nPut everything below this line in the reviewer's prompt.\n\n${lines.join('\n\n')}` }
+  return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify(meta)}\n${who}${second ? '; run the search-only second opinion first (a new abstraction or a big diff)' : ''}.\n${lvl}\n${expectedText(exp, model)}.\n${fan}.${hot.note ? `\n${hot.note}` : ''}${cover ? `\n${cover}. Review the riskiest files first and list in the record what you did not read.` : ''}${rangeWarn}${spent}${held ? `\n${held}` : ''}${replaces ? `\n${replaces}` : ''}${twice}${build}\n${CAP_EXEMPT}\nPut everything below this line in the reviewer's prompt.\n\n${lines.join('\n\n')}` }
 }
 
 // the Agent call's own `effort` field sets the reviewer's effort (agents/reviewer.md says high); the reply must never claim one that was not applied (1.0.52)
@@ -573,9 +579,26 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   if (range.mb === range.head) v.reasons.unshift(`the range is empty (the merge base of ${base || 'the default branch'} is the head itself): base must be the branch this work goes into`)
   if (base && !ext && !(await namedRef(git, base))) v.reasons.unshift(`base ${base} is not a branch or tag name: pass the branch the work goes into (a sha or HEAD~n would shrink the range that is checked)`)
   if (light) v.reasons.unshift('this was a LIGHT review (one cheap pass at a checkpoint): it never records green. Before "ready to push" run lean_review prepare with level: "full", run the reviewer passes it asks for and record that')
+  // 1.0.57: green needs the type check / build passing on this sha (reviewbuild.ts) and every reviewer pass given the whole brief; a weaker pass marks it degraded (reviewbrief.ts)
+  const strict = wantGreen && !light && !ext && !scope
+  let proofOk: string[] = []
+  let degraded: string[] = []
+  if (strict) {
+    if (await typeCheckOn(h, project)) {
+      const b = await buildProof(h, thread, sha, await buildChecks(h, range.path, ctx.prep.changed))
+      v.reasons.push(...b.reasons)
+      proofOk = b.ok
+    }
+    const bp = await briefProof(h, project, thread, sha)
+    v.reasons.push(...bp.reasons)
+    degraded = bp.degraded
+    if (degraded.length && (await degradedMode(h)) === 'rereview') v.reasons.push(`the review is degraded (${degraded.join('; ')}) and config review.degraded is rereview: run the reviewer passes again as prepare planned them, then record`)
+  }
   v.green = v.reasons.length === 0
   const green = wantGreen && v.green
   rec.green = green
+  if (strict) await setDegraded(h, project, sha, green ? degraded : [])
+  const dgLine = green && degraded.length ? `DEGRADED review: ${degraded.join('; ')}. It is green, but the desk's push asks the user to choose push anyway or review again; to avoid that, run the reviewer passes again as prepare planned them (same brief) and record again.` : ''
   rec.level = light ? 'light' : 'full'
   rec.verdicts = verdicts ?? [res.verdict || 'none']
   rec.counts = {}
@@ -609,7 +632,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
   // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
   const openText = v.open.length <= 10 ? `open findings:\n${v.open.map(findingLine).join('\n')}` : `open findings: ${v.open.length} (${countsText(v.open)}); top 10 (all of them are in ${file}):\n${topRows(v.open).join('\n')}`
-  const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && effortRank(rec.effort) < effortRank('high') ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
+  const tail = [dgLine, ...proofOk, v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && effortRank(rec.effort) < effortRank('high') ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
   const spent = await costNote(h, project, thread, sha)
   const left = area ? (await requiredAreas(h, thread, project, sha)).areas.filter(n => !(rec.areas ?? {})[n]) : []
   const areaLine = area ? `${replaced ? `\n${replaced}` : ''}\narea ${area.name} recorded (${Object.keys(rec.areas ?? {}).length} of ${areasAll.length} areas done${left.length ? `; still to review: ${left.join(', ')}` : '; all areas recorded: list each area\'s verdict in your final report'})` : ''

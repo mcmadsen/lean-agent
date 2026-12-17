@@ -1,0 +1,97 @@
+// 1.0.57: what the reviewers really got and ran on, seen by the mod (no thread field, no model):
+//  - prepare keeps the parts of the reviewer brief (diff hunks, lists, lessons, instructions) in a file whose sha256 lives in the mod's store;
+//  - every lean-agent:reviewer Agent call of a thread is checked against it (each part must be in the prompt, whitespace aside) and noted with its model and effort;
+//  - record refuses green when a pass got a cut brief, and marks a green DEGRADED when a pass ran weaker than planned (model, effort, the ledger's served
+//    model) or fewer passes ran than planned. The desk's push then needs the user's explicit extra choice (push.ts), or config review.degraded rereview refuses it.
+import { homeDir, leanDir } from './state'
+import type { Host } from './state'
+import { atomicWrite } from './state'
+import { sha256 } from './sha'
+import { readConfig } from './budget'
+import { effortRank, modelRank } from './reviewask'
+import { ledgerTail, reviewerPasses } from './reviewcost'
+
+type Part = { k: string; t: string }
+type BriefNote = { head: string; level: string; scope: string; runs: number; model: string; effort: string; hash: string; ts: number }
+type Call = { ts: number; prepTs: number; head: string; level: string; scope: string; model: string; effort: string; missing: string[]; runs: number; plan: string; planEffort: string }
+const briefKey = (t: string) => `review.brief.${t}`
+const callsKey = (t: string) => `review.calls.${t}`
+const dgKey = (p: string) => `review.degraded.${p}`
+const fileOf = (home: string, t: string) => `${leanDir(home)}/review-briefs/${t}.json`
+const hex = (b: Uint8Array) => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
+const hashOf = (s: string) => hex(sha256(new TextEncoder().encode(s)))
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
+const isThread = (t: string) => /^t\d+$/.test(t)
+
+// prepare: the brief's parts as given to the reviewer
+export async function noteBrief(h: Host, thread: string, n: Omit<BriefNote, 'hash' | 'ts'>, parts: Part[]): Promise<void> {
+  if (!isThread(thread)) return
+  try {
+    const text = JSON.stringify(parts.filter(p => norm(p.t)))
+    await atomicWrite(h, fileOf(await homeDir(h), thread), text)
+    await h.store.set(briefKey(thread), { ...n, hash: hashOf(text), ts: await h.clock.now() })
+  } catch { /* no note: the record then sees no checked pass */ }
+}
+
+// a lean-agent:reviewer Agent call of the thread (register.tsx), after it ran
+export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: unknown; model?: unknown; effort?: unknown }): Promise<void> {
+  if (!isThread(thread)) return
+  try {
+    const n = (await h.store.get(briefKey(thread))) as BriefNote | undefined
+    if (!n || typeof n.head !== 'string') return
+    let missing: string[] = []
+    const text = await h.fs.read(fileOf(await homeDir(h), thread)).then(String, () => '')
+    if (!text || hashOf(text) !== n.hash) missing = ['the whole prepare text (its stored copy is gone or changed: run prepare again)']
+    else {
+      const p = norm(String(e.prompt ?? ''))
+      for (const part of JSON.parse(text) as Part[]) if (!p.includes(norm(part.t)) && !missing.includes(part.k)) missing.push(part.k)
+    }
+    const str = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '')
+    const call: Call = { ts: await h.clock.now(), prepTs: n.ts, head: n.head, level: n.level, scope: n.scope, model: str(e.model) || 'sonnet', effort: str(e.effort) || 'high', missing, runs: n.runs, plan: n.model, planEffort: n.effort } // (no model / effort field: the agent file's sonnet at high)
+    const old = (await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null
+    await h.store.set(callsKey(thread), [...(Array.isArray(old) ? old : []).slice(-11), call])
+  } catch { /* a note that cannot be made never fails the call */ }
+}
+
+// record (full, green asked): `reasons` refuse green (a cut brief); `degraded` marks a green weaker than planned
+export async function briefProof(h: Host, project: string, thread: string, sha: string): Promise<{ reasons: string[]; degraded: string[] }> {
+  const all = ((await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null) ?? []
+  const mine = (Array.isArray(all) ? all : []).filter(c => c && c.head === sha && !c.scope && c.level === 'full')
+  if (!mine.length) return { reasons: [], degraded: [`no reviewer pass with the prepare brief of ${sha.slice(0, 12)} was seen by the mod`] }
+  const last = mine[mine.length - 1]!
+  const runs = Math.max(1, Number(last.runs) || 1)
+  const use = mine.slice(-runs)
+  const reasons: string[] = []
+  const degraded: string[] = []
+  use.forEach((c, i) => {
+    if (c.missing.length) reasons.push(`reviewer pass ${i + 1} of ${runs} got a cut brief: ${c.missing.join(', ')} of the prepare text left out. Give each reviewer everything below "Put everything below this line" unchanged, run that pass again, then record`)
+    if (modelRank(c.model) < modelRank(c.plan)) degraded.push(`pass ${i + 1} ran on ${c.model}, planned ${c.plan}`)
+    if (effortRank(c.effort) >= 0 && effortRank(c.effort) < effortRank(c.planEffort)) degraded.push(`pass ${i + 1} ran at ${c.effort} effort, planned ${c.planEffort}`)
+  })
+  if (use.length < runs) degraded.push(`${use.length} of ${runs} planned reviewer passes ran`)
+  // the model that really served the reviewer requests (the usage ledger; a pass near the usage limit can fall back to a smaller model)
+  const ps = (await reviewerPasses(h, project, await ledgerTail(h)).catch(() => [])).filter(p => p.tN === thread && p.ts0 >= use[0]!.prepTs)
+  const weak = [...new Set(ps.flatMap(p => p.models ?? []).filter(m => modelRank(m) < modelRank(last.plan)))]
+  if (weak.length) degraded.push(`the usage ledger shows reviewer requests served by ${weak.join(', ')}, planned ${last.plan}`)
+  return { reasons, degraded }
+}
+
+// ---- the degraded mark of a green record (the mod's store: a session cannot write it) ------------------------------------------------
+export async function setDegraded(h: Host, project: string, sha: string, why: string[]): Promise<void> {
+  const v = await h.store.get(dgKey(project)).catch(() => undefined)
+  const all: Record<string, { why: string; ts: number }> = v && typeof v === 'object' && !Array.isArray(v) ? { ...(v as any) } : {}
+  if (why.length) all[sha] = { why: why.join('; '), ts: await h.clock.now() }
+  else if (sha in all) delete all[sha]
+  else return
+  await h.store.set(dgKey(project), Object.fromEntries(Object.entries(all).sort((a, b) => b[1].ts - a[1].ts).slice(0, 40))).catch(() => undefined)
+}
+export async function degradedOf(h: Host, project: string, sha: string): Promise<string | null> {
+  const v = (await h.store.get(dgKey(project)).catch(() => undefined)) as Record<string, { why?: unknown }> | undefined
+  const w = v && typeof v === 'object' ? v[sha]?.why : undefined
+  return typeof w === 'string' && w ? w : null
+}
+// config review.degraded: ask (default: the push question says so and needs an extra choice) | rereview (a degraded review never opens the push)
+export async function degradedMode(h: Host): Promise<'ask' | 'rereview'> {
+  const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { degraded?: unknown } }
+  return cfg?.review?.degraded === 'rereview' ? 'rereview' : 'ask'
+}

@@ -19,7 +19,7 @@ export function median(xs: number[]): number {
 }
 
 // one reviewer pass of the ledger: ts0 = its first request, ts = its last
-export type Pass = { tN: string; ts0: number; ts: number; tokens: number; requests: number }
+export type Pass = { tN: string; ts0: number; ts: number; tokens: number; requests: number; models?: string[] /* the models the ledger says served it (1.0.57) */ }
 // every reviewer pass found in the ledger text for `project`, newest passes last (`project` of a row = its thread's project)
 export async function reviewerPasses(h: Host, project: string, text: string): Promise<Pass[]> {
   const home = await homeDir(h)
@@ -44,9 +44,10 @@ export async function reviewerPasses(h: Host, project: string, text: string): Pr
     if (p !== project) continue
     if (typeof r.agentId !== 'string' || !r.agentId) continue // a row that names no subagent cannot be told apart as a pass: it would count as one each
     const key = `${r.tN}/${r.agentId}`
-    const cur = passes.get(key) ?? { tN: r.tN, ts0: r.ts, ts: r.ts, tokens: 0, requests: 0 }
+    const cur: Pass = passes.get(key) ?? { tN: r.tN, ts0: r.ts, ts: r.ts, tokens: 0, requests: 0 }
     cur.tokens += usageTokens({ input: Number(r.in) || 0, output: Number(r.out) || 0, cacheRead: Number(r.cache_read) || 0, cacheWrite: Number(r.cache_write) || 0 }, w)
     cur.requests++
+    if (typeof r.model === 'string' && r.model && !(cur.models ??= []).includes(r.model)) cur.models.push(r.model)
     cur.ts = Math.max(cur.ts, r.ts)
     cur.ts0 = Math.min(cur.ts0, r.ts)
     passes.set(key, cur)
