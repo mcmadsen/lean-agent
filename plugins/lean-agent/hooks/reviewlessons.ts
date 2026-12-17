@@ -959,8 +959,9 @@ export function deadPaths(ls: Lesson[], files: string[]): { id: number; path: st
 export async function deadPathLine(h: Host, project: string, repo: string, ref = 'HEAD'): Promise<string> {
   if (!repo.startsWith('/') || !REF.test(ref)) return ''
   const files = await git(h, repo, 'ls-tree', '-r', '--name-only', ref)
-  if (files === null) return ''
-  const dead = deadPaths(await withRepo(h, live(await readLessons(h, project)), repo, ref), files.split('\n').filter(Boolean))
+  const list = (files ?? '').split('\n').filter(Boolean)
+  if (!list.length) return '' // (git said nothing: no warning about every path)
+  const dead = deadPaths(await withRepo(h, live(await readLessons(h, project)), repo, ref), list)
   if (!dead.length) return ''
   const ids = new Set(dead.map(d => d.id)).size
   return `WARNING ${dead.length} lesson path pattern(s) of ${project} match no file in the repo (${ids} lesson(s) never offered by that path): ${dead.slice(0, 8).map(d => `${idText(d.id)} ${d.path}`).join('; ')}${dead.length > 8 ? `; and ${dead.length - 8} more` : ''}. Fix local ones with lean_review lessons-check / lessons-repair, repo ones (#r) in .lean-agent/lessons`
