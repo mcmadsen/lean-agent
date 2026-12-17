@@ -844,7 +844,7 @@ async function show(h: Host, who: Who, i: any): Promise<Out> {
 
 // scripts the auditor judged adopt that the mod's rules did not adopt on their own: they wait for the desk (candidates in status
 export type Waiting = { name: string; project: string; why: string; sha: string; update?: string; carried?: boolean; scope?: string }
-// the scope of a refresh next to what was accepted for the current version: the confirm prompt, the audit's answer and the pane's row show this one text
+// a refresh's scope next to what the current version accepted (one text: the confirm prompt, the audit's answer, the pane's row)
 export const refreshScope = (a: Pick<Audit, 'network' | 'deletes' | 'reads' | 'writes'> & { blockers: string[]; carried?: string[] }, current: string): string =>
   `this update: network ${a.network ? 'yes' : 'no'}, deletes ${a.deletes ? 'yes' : 'no'}, reads ${a.reads.join(', ') || 'none'}, writes ${a.writes.join(', ') || 'none'}; accepted for ${current}: ${(a.carried ?? a.blockers).join('; ')}`
 export async function waitingScripts(h: Host): Promise<Waiting[]> {
@@ -909,6 +909,9 @@ export const SCRIPT_SPEC = {
   description: 'Scripts over models (the scripts skill has the flow): propose, audit, record-audit (an auditor that ran in the background), list, show, diff, retire, update, rollback, report-bad; decide (desk). An adopted script becomes a rule line and a recipe skill.',
   inputSchema: SCRIPT_SCHEMA,
 }
+// a thread: no schedule / at (the desk's)
+const { at: _at, action: _a, ...rest } = SCRIPT_SCHEMA.properties
+export const THREAD_SCRIPT_SPEC = { ...SCRIPT_SPEC, inputSchema: { ...SCRIPT_SCHEMA, properties: { action: { type: 'string', enum: _a.enum.filter(x => x !== 'schedule') }, ...rest } } }
 
 export async function scriptTool(h: Host, who: Who, i: any, io: Io = {}): Promise<Out> {
   try {
@@ -996,13 +999,13 @@ export const resetScripts = () => {
 export const noteWrite = (path: unknown) => {
   if (typeof path === 'string' && path.startsWith('/')) created.add(path)
 }
-// scratch = a temp root, a `tmp` / `scratchpad` folder under ~/.claude (job and session scratchpads), or the thread's own folder; a repo's own tmp folder is not
+// scratch = a temp root, a tmp / scratchpad folder under ~/.claude, or the thread's own folder (not a repo's tmp)
 const scratch = (p: string, lean: string, thread: string) => /^\/(?:private\/)?(?:tmp|var\/tmp|var\/folders)\//.test(p) || /\/\.claude\/(?:[^/]+\/)*(?:tmp|scratch|scratchpad)\//.test(p) || p.startsWith(`${lean}/threads/${thread}/`)
 
 // -c / -m / -e / -p and --eval are inline code or a module for that interpreter (bash -e or -x is not)
 const inlineFlag = (base: string, a: string) =>
   /^(?:ba|z)?sh$/.test(base) ? /^-[a-zA-Z]*c[a-zA-Z]*$/.test(a) : /^python/.test(base) ? /^-[a-zA-Z]*[cm]$/.test(a) : /^-[a-zA-Z]*[eEp]$/.test(a) || a === '--eval' || a === '--print'
-// the file a command segment runs: `python3 /abs/file`, `node file`, `bash file ...`, or an absolute path run directly; null = inline code or no file
+// the file a command segment runs (`python3 /abs/file`, `node file`, an absolute path); null = inline code or no file
 function runTarget(seg: string): string | null {
   const w = seg.trim().split(/\s+/)
   while (w.length && /^(?:[A-Za-z_]\w*=\S*|env|time|nohup|exec)$/.test(w[0]!)) w.shift()
@@ -1166,7 +1169,7 @@ export function doneQuestion(thread: string): string | null {
   return DONE_QUESTION
 }
 
-// 1.0.56 (wtsetup.ts, hooks.worktreeCreated): the argv of an ADOPTED script, current version only (never a candidate, a pending update or an edited copy), for `project` or global.
+// 1.0.56 (wtsetup.ts, hooks.worktreeCreated): the argv of an ADOPTED script's current version, for `project` or global.
 export async function adoptedRun(h: Host, project: string, name: string): Promise<{ ok: true; name: string; sha: string; argv: string[] } | { ok: false; why: string }> {
   const found = (await allScripts(h)).find(x => x.meta.name === name && x.meta.status === 'adopted' && (x.meta.project === project || x.meta.project === 'global'))
   if (!found) return { ok: false, why: `${name} is not an adopted script of ${project}: only an adopted script can be the worktree hook (lean_script list; propose, audit, then the desk's decide adopt)` }

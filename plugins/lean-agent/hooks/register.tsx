@@ -84,7 +84,7 @@ import { azureToken } from './prhost'
 import { addTurnError, emptyFacts, factsOf, recordTurn, stopFailureText } from './turnreason'
 import type { TurnFacts } from './turnreason'
 import { noteSynthAtTurnEnd, noteToolResult } from './synthline'
-import { AUDIT_ASYNC_NOTE, SCRIPT_SPEC, SCRIPT_TOOL, auditFromReply, bashFailed, isAuditorCall, isLeanCall, markAuditStarted, doneQuestion, noteBash, noteRunUse, noteUse, noteWrite, resetScripts, scriptTool, scriptsLine, takeNudges } from './scripts'
+import { AUDIT_ASYNC_NOTE, SCRIPT_SPEC, SCRIPT_TOOL, THREAD_SCRIPT_SPEC, auditFromReply, bashFailed, isAuditorCall, isLeanCall, markAuditStarted, doneQuestion, noteBash, noteRunUse, noteUse, noteWrite, resetScripts, scriptTool, scriptsLine, takeNudges } from './scripts'
 import { syncWithScripts } from './rulelines'
 import { logMissingTool, logRefusal } from './feedback'
 import { autoRestartDesk, contextSize, deskTick, noteWindow, deskTurnEnded, forgetContext, hasUsage, limitLineOnce, noteUsage, recentUser, resetDeskCompact, restartDesk, serveHandover, servedBody, sessionId } from './deskcompact'
@@ -695,7 +695,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       const small = await readJson<{ lite?: unknown; model?: unknown; effort?: unknown }>(host, `${threadsDir(await homeDir(host))}/${tid}/thread.json`, {}).then(async t => liteHolds(t, await readLiteSetup(host)), () => false)
       const lazy = (name: string) => small && LITE_DEFERRED_TOOLS.includes(name)
       for (const t of THREAD_TOOLS) await registerOnce($, { ...t, isDeferred: DEFERRED_THREAD_TOOLS.has(t.name) || lazy(t.name) })
-      await registerOnce($, { ...SCRIPT_SPEC, isDeferred: lazy(SCRIPT_SPEC.name) })
+      await registerOnce($, { ...THREAD_SCRIPT_SPEC, isDeferred: lazy(SCRIPT_SPEC.name) })
       await registerOnce($, { ...RUN_SPEC, isDeferred: false } as any)
     })
     // what this thread was started with: its profile (tool.describe defers the MCP servers outside it), model and effort (ledger rows)
@@ -846,7 +846,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // the Azure DevOps login (azlogin.ts, 1.0.36): ONE alert when a token request failed with an expired login, the threads waiting on it, ONE "az works again: continue" each when a token works
+      // the Azure DevOps login (azlogin.ts, 1.0.36): ONE alert for an expired login, ONE "az works again: continue" per waiting thread
       every($, 30_000, 'desk', 'az login watch', async host2 => {
         const notes = await azTick(host2, { send: (id, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: id, text, internal: true }), probe: () => azureToken(host2) })
         for (const n of notes) {
@@ -910,11 +910,11 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${text}`)
         }
       })
-      // the index of the live threads (threadidx.ts): the timers walk it instead of every thread folder; a missing or 6-hour-old one is rebuilt by a background job (one small read here)
+      // the live-thread index (threadidx.ts): timers walk it, never every folder; a missing or 6 h old one is rebuilt by a job
       every($, 60_000, 'desk', 'thread index', async host2 => {
         if (await indexDue(host2)) await askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'index', args: {}, key: 'index', reuse: false, backoffMs: 600_000 })
       })
-      // background jobs (bgjob.ts): one stat of the pointer file and, when it changed, a read of under 4 KB: the pane's "job j1: 18 of 44" and ONE notice when a job finished (last timer: the numbers of the others stay)
+      // background jobs (bgjob.ts): one stat of the pointer file, a small read when it changed: the pane's "job j1: 18 of 44", ONE notice per finished job
       every($, 15_000, 'desk', 'job progress', async host2 => {
         const r = await jobTick(host2)
         for (const text of r.notices) pending.push(text.startsWith('[lean-agent]') ? text : `[lean-agent] ${text}`)
@@ -924,7 +924,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       every($, 15_000, 'desk', 'doctor rows', async host2 => {
         await doctorTick(host2, () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, key: 'pane', reuse: false, backoffMs: 300_000 }))
       })
-      // scheduled scripts and threads (schedule.ts, docs/schedule.md): a due slot starts ONE run by script (a detached runner, no model) or a fresh thread; a finished run is ONE notice.
+      // schedules (schedule.ts): a due slot starts ONE script run (no model) or a fresh thread; a finished run is ONE notice.
       setScheduleRequester((h2, params, why) => requestSchedule(h2, params, why))
       setScheduleApplier(scheduleApply)
       const scheduleRun = async (host2: Host) => {
@@ -1722,7 +1722,7 @@ export const register: Register = on => {
       }
       if (e.action === 'mcp') return { result: mcpScopeText(await mcpScopeRows(host, await homeDir(host), { connectorsOnDesk: await deskConnectorsOn(host, await homeDir(host)), project: typeof e.project === 'string' && e.project ? e.project : undefined })) } as any
       if (e.action === 'overhead' && /^probe\b/.test(String(e.session ?? ''))) return { result: await overheadProbe(host, String($.plugin.root), String(e.session)) } as any
-      if (e.action === 'overhead') return { result: await overheadReport(host, String($.plugin.root), { session: typeof e.session === 'string' && e.session ? e.session : undefined, home: await homeDir(host), tools: { desk: [...seenSpecs.values()], thread: [...THREAD_TOOLS, SCRIPT_SPEC, RUN_SPEC] } }) } as any
+      if (e.action === 'overhead') return { result: await overheadReport(host, String($.plugin.root), { session: typeof e.session === 'string' && e.session ? e.session : undefined, home: await homeDir(host), tools: { desk: [...seenSpecs.values()], thread: [...THREAD_TOOLS, THREAD_SCRIPT_SPEC, RUN_SPEC] } }) } as any
       if (e.action === 'context') return { result: await contextReport(host, await homeDir(host), typeof e.session === 'string' && e.session ? e.session : undefined) } as any
       if (e.action === 'dismiss-old-desk') {
         const o = await dismissOldDesk(host)
@@ -1881,7 +1881,7 @@ export const register: Register = on => {
         const r = await requestCheckpoint(hostOf($), role.id, { sid, next: announcedNext(String(e.text)) ?? 'continue your task from scratch/notes.md and your last report', source: 'report', tokens: lastTokens ?? undefined, snapshot: { edited: takeEdited(), tasks: currentTasks() } })
         cp = r.text
       }
-      // a report that says the work is ready to push gets the PR guide check of the intended text and, when it fails, the template skeleton (prready.ts): fixed before the push is refused
+      // a ready-to-push report gets the PR guide check and, on a failure, the template skeleton (prready.ts)
       const ready = t.name === 'lean_report' && out.ok && !e.agentId ? await readyCheck(hostOf($), role.id, { state: String(e.state ?? ''), text: String(e.text ?? ''), cwd: e.cwd }).catch(() => null) : null
       // the branch-name rule (branchname.ts): a name that breaks it is warned about at the TOP of the answer, before the push is asked for
       const branchWarn = t.name === 'lean_report' && out.ok && !e.agentId ? await readyBranchNote(hostOf($), role.id, { state: String(e.state ?? ''), text: String(e.text ?? ''), cwd: e.cwd }).catch(() => null) : null
@@ -1929,7 +1929,7 @@ export const register: Register = on => {
         facts.deniedText = why
       }
       const rule = ruleOf(why, atype ?? '')
-      // a step-budget refusal names the job, the run's tool-call count and budget and the brief's size, so an export can tell a budget that is too small for the job from a brief that is too big
+      // a step-budget refusal names the job, the tool calls, the budget and the brief's size
       const over = rule === 'worker-step-budget' && e.agentId ? takeOver(String(e.agentId)) : null
       const brief = over ? await workerBrief(host, gctx).catch(() => ({}) as { job?: string; chars?: number }) : {}
       await logRefusal(host, { role: rname, rule, text: why, agent: atype, tool: e.tool, thread: role.kind === 'thread' ? role.id : undefined, version: VERSION, ...(over ? { ...brief, calls: over.calls, budget: over.budget, run: String(e.agentId).replace(/[^A-Za-z0-9]/g, '').slice(-6) } : {}) })
@@ -1969,7 +1969,7 @@ export const register: Register = on => {
       if (gcall) await releaseGrant(host, role, gcall, { ...gopts, async: launch?.async, agentId: launch?.agentId }).catch(() => undefined)
       if (octx) orchEnd(octx, e, launch)
     }
-    // a background worker was launched by this thread's session: the list of running ones is kept for the handover and a checkpoint restart (a new session must not wait for it, oldworkers.ts)
+    // a background worker of this thread's session: kept for the handover and a checkpoint restart (oldworkers.ts)
     if (octx?.threadDir && role.kind === 'thread' && !e.agentId && launch?.async && lastSid) await writeWorkers(host, role.id, lastSid, liveWorkers(octx.threadDir)).catch(() => undefined)
     // the worker RAN (a real result, or a background launch accepted): one try of this brief is used; a denied, rejected or errored call uses none
     if (octx && !e.agentId && r?.deny === undefined && !r?.isError && !r?.result?.isError) {
