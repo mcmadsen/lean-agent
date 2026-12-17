@@ -1,5 +1,6 @@
 // 1.0.35: a thread that reports it is ready to push gets the PR guide check (prguide.ts) on the intended title / description in the lean_report answer, with the template skeleton
 // (sections of the repo's template, the thread's stored work item) when it fails, so the text is fixed BEFORE the push is refused. Script only: no model, nothing sent, never throws,
+// Must not import prchecks.ts (prchecks imports this file).
 import { AB, mentionOf } from './prmention'
 import type { PrHost } from './prmention'
 import { hostAndRequired } from './prtextgate'

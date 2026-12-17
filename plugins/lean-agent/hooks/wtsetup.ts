@@ -1,4 +1,5 @@
 // 1.0.56 hooks.worktreeCreated: a per-project ADOPTED script (lean_script) that lean-agent itself runs after it creates or adopts a worktree (thread start,
+// config: hooks.worktreeCreatedTimeoutMin (minutes, default 10), hooks.worktreeCreatedEnv ({"NAME": "value"}, the only variables besides PATH, HOME, LANG, TZ)
 // reopen / resume, lean_worktree register). A script, never a model. ONE helper (`afterWorktree`) that every creation path calls: worktreereg.ts registerOwn
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
