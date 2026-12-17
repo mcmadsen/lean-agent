@@ -109,7 +109,7 @@ Two more panes open beside the desk pane (the desk pane's buttons call them; `op
   **Close** (press twice; Close never touches a working thread) and **Refresh**. (Since 1.0.33 the pane is cards, folded: see "The session's own pane" in "The pane overview" in [docs/pane.md](docs/pane.md); the content listed here is in those cards.) A closed or missing thread shows one short card. Data is
   read through short caches (session listing 8 s, git 15 s, cost 30 s), so many open panes do not multiply the work.
 - **New thread** (`lean-agent-new-thread`): a title field, a project (the registered ones or none), model (default, haiku, sonnet, opus;
-  opus is labelled "needs your Approve press"),
+  opus is labelled "needs your approval at the desk"),
   effort (default, high, medium, low; "default" leaves the field out, so sonnet / high or `config.json` `threads.model` /
   `threads.effort` apply exactly as for the tool), a multi-line brief (the engine's `Input` takes `rows`) and **Start**. Start runs the tool's own `new`
   code, no model turn, then opens the new thread's pane. Picking opus shows a note and a Reason field (why sonnet is not enough);
