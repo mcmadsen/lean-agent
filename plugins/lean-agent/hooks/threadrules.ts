@@ -43,7 +43,7 @@ export async function prepareRules(h: Host, home: string, i: { rules?: unknown; 
   if (raw !== undefined && (!Array.isArray(raw) || raw.some(r => typeof r !== 'string'))) return 'new: rules is a list of texts (200 characters each)'
   const rules = ((raw ?? []) as string[]).map(flat).filter(Boolean)
   const cfg = await memConfig(h, home)
-  if (rules.length > cfg.maxPerScope) return `new: ${rules.length} rules, at most ${cfg.maxPerScope} per thread (memory.maxPerScope)`
+  if (rules.length > cfg.maxPerThread) return `new: ${rules.length} rules, at most ${cfg.maxPerThread} per thread (memory.maxPerThread)`
   for (const r of rules) {
     const bad = refuseText(r)
     if (bad) return `new: rule "${r.slice(0, 40)}": ${bad}. No thread was created`

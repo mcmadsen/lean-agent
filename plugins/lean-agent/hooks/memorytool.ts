@@ -4,7 +4,7 @@ import { readJson, leanDir, threadsDir } from './state'
 import type { Host } from './state'
 import { addItem, confirmItem, editItem, findItems, getItem, listItems, parseIds, pruneSuggestions, retireItem, retireMany, TEXT_MAX } from './memory'
 import type { Ctx, Source } from './memory'
-import { askLine, offerForScope } from './cleanask'
+import { offerFull } from './memoryfull'
 
 export const MEMORY_SPEC = {
   name: 'lean_memory',
@@ -43,9 +43,9 @@ export async function memoryTool(h: Host, home: string, i: In, ctx?: Ctx): Promi
   const action = str(i.action)
   if (action === 'add') {
     const o = await addItem(h, home, { text: str(i.text), scope: str(i.scope) || undefined, kind: str(i.kind) || undefined, trigger: str(i.trigger) || undefined, output: str(i.output) || undefined, source: 'desk' }, c)
-    // a scope that is full: its cleanup candidates go into the one cleanup question (nothing is retired without the user's answer)
-    const offer = !o.ok && o.full && c.role === 'desk' ? await offerForScope(h, o.full).catch(() => null) : null
-    return { ok: o.ok, text: offer ? `${o.text}\n${askLine(offer)}` : o.text }
+    // a scope that is full: the add is kept and the desk asks the user (retire one and save / raise the limit / do not save); nothing changes without the answer (memoryfull.ts)
+    const offer = !o.ok && o.pend && c.role === 'desk' ? await offerFull(h, o.pend).catch(() => null) : null
+    return { ok: o.ok, text: offer ? `${o.text}\n${offer}` : o.text }
   }
   if (action === 'list') return { ok: true, text: await listItems(h, home, str(i.scope), c) }
   if (action === 'get') return { ok: true, text: await getItem(h, home, str(i.id), c) }

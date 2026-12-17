@@ -157,8 +157,9 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `pane.healthOpen` | pane | boolean | false | now | Start the pane's Health card (findings, fixes, standing approvals) unfolded (true); by default it starts folded and is highlighted when something needs a fix. |
 | `feedback.destination` | feedback | local / folder / github / folder+github | local | now | Where the feedback export goes: local, folder, github or folder+github. |
 | `feedback.folder` | feedback | path | none | now | Folder the feedback export is copied to (for folder and folder+github), e.g. ~/Downloads. |
-| `memory.maxPerScope` | memory | number >= 1 | 12 | now | Items one memory scope (desk, always, a project, a thread, a task) may hold; an add over it asks you to retire one. |
-| `memory.indexTokens` | memory | number >= 50 | 400 | now | Token budget of the standing-orders list every session starts with (the lowest-ranked lines are dropped). |
+| `memory.maxPerScope` | memory | number >= 1 | 40 | now | Items a desk, always or project memory scope may hold (40). Set here, it applies to every scope; a full scope asks you: retire one, raise this, or do not save. |
+| `memory.maxPerThread` | memory | number >= 1 | 12 | now | Items a thread or task memory scope may hold (12); overrides memory.maxPerScope for those. A full scope asks you: retire one, raise this, or do not save. |
+| `memory.indexTokens` | memory | number >= 50 | 800 | now | Token budget of the standing-orders list every session starts with (the lowest-ranked lines are dropped); 800 holds about 40 typical orders. |
 | `memory.relevantTokens` | memory | number >= 50 | 300 | now | Token budget of the one memory reminder line (at most 3 items) a session gets when it matters. |
 | `memory.autoCapture` | memory | boolean | true | now | Store typed "remember / always / never / from now on" and repeated corrections by script (off: only /lean-agent:remember and the tools). |
 | `branches.check` | safety | off / warn / ask | off | now | Branch-name rule (default off): off; warn (a ready-to-push report and the push say so); ask (the push also waits for one question: rename first / push as is / stop). An open PR only warns. |
