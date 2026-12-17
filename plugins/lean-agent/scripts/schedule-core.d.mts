@@ -19,7 +19,7 @@ export function dueSlot(w: When, now: number, last: number, since: number, tz?: 
 export function minimalEnv(parent: Record<string, string | undefined> | undefined, extra?: Record<string, unknown>, tz?: string): Record<string, string>
 export function tail(s: string, n?: number): string
 export function reportPath(out: string): string | null
-export type Child = { pid?: number; stdout?: { on: (e: string, f: (d: unknown) => void) => void }; stderr?: { on: (e: string, f: (d: unknown) => void) => void }; on: (e: string, f: (...a: any[]) => void) => void; kill: (sig: string) => void }
+export type Child = { pid?: number; stdout?: { on: (e: string, f: (d: unknown) => void) => void; destroy?: () => void }; stderr?: { on: (e: string, f: (d: unknown) => void) => void; destroy?: () => void }; on: (e: string, f: (...a: any[]) => void) => void; kill: (sig: string) => void }
 export type RunIo = { spawn: (cmd: string, o: { env: Record<string, string>; cwd?: string }) => Child; setTimer: (f: () => void, ms: number) => unknown; clearTimer: (t: unknown) => void; now: () => number }
 export type RunSpec = { cmd: string; cwd?: string; env: Record<string, string>; timeoutMs: number; args?: string }
 export type RunRecord = { started: number; ended: number; durationMs: number; exit: number | null; signal: string | null; timedOut: boolean; ok: boolean; error?: string; args: string; report: string | null; stdout: string; stderr: string }

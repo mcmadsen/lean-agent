@@ -421,3 +421,28 @@ test('resume does not run the slots passed while paused as one missed run; the n
   await scheduleTick(x.h.host, x.deps(at(4, 7, 31)))
   expect(x.runs()).toHaveLength(1)
 })
+
+test('the runner settles without a close: 2 s after exit, or 5 s after the SIGKILL, and destroys the pipes', async () => {
+  for (const how of ['exit', 'kill'] as const) {
+    const timers: { f: () => void; ms: number; live: boolean }[] = []
+    const handlers: Record<string, (...a: any[]) => void> = {}
+    let destroyed = 0
+    const pipe = { on: () => {}, destroy: () => { destroyed++ } }
+    const child = { stdout: pipe, stderr: pipe, on: (e: string, f: any) => (handlers[e] = f), kill: () => {} }
+    const p = runCommand({ spawn: () => child as any, setTimer: (f, ms) => { const x = { f, ms, live: true }; timers.push(x); return x }, clearTimer: (x: any) => { x.live = false }, now: () => 1 }, { cmd: 'x', env: {}, timeoutMs: 60_000 })
+    if (how === 'exit') {
+      handlers.exit!(0, null)
+      expect(timers[1]!.ms).toBe(2000)
+      timers[1]!.f()
+      expect(await p).toMatchObject({ ok: true, exit: 0, timedOut: false })
+    } else {
+      timers[0]!.f()
+      timers[1]!.f()
+      expect(timers[2]!.ms).toBe(5000)
+      timers[2]!.f()
+      expect(await p).toMatchObject({ ok: false, timedOut: true, signal: 'SIGKILL' })
+    }
+    expect(destroyed).toBe(2)
+    expect(timers.every(x => !x.live || x === timers.at(-1))).toBe(true)
+  }
+})

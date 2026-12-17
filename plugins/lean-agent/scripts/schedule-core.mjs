@@ -144,7 +144,7 @@ export function reportPath(out) {
 
 // ---- the runner ---------------------------------------------------------------------------------------------------------------------------------------
 // runCommand({spawn, setTimer, clearTimer, now}, spec) -> record. `spec` = {cmd, cwd?, env, timeoutMs, args}. `spawn(cmd, {env, cwd})` returns
-// {pid, stdout:{on}, stderr:{on}, on(event, fn), kill(sig)}. The timeout kills the whole process group (SIGTERM, then SIGKILL after 5 s).
+// {pid, stdout:{on, destroy?}, stderr:{on, destroy?}, on(event, fn), kill(sig)}. The timeout kills the whole process group (SIGTERM, then SIGKILL after 5 s); the run settles on 'close', else 2 s after 'exit' or 5 s after the SIGKILL.
 export function runCommand(io, spec) {
   const started = io.now()
   return new Promise(resolve => {
@@ -157,13 +157,18 @@ export function runCommand(io, spec) {
     child.stdout?.on('data', d => { out = keep(out, d) })
     child.stderr?.on('data', d => { errText = keep(errText, d) })
     const kill = sig => { try { child.kill(sig) } catch { /* gone */ } }
-    const t1 = io.setTimer(() => { timedOut = true; kill('SIGTERM'); t2 = io.setTimer(() => kill('SIGKILL'), 5000) }, spec.timeoutMs)
+    // a child (or a grandchild that kept the pipes) that never closes them: settled after the kill, or shortly after 'exit', with the pipes destroyed
+    const drop = () => { for (const p of [child.stdout, child.stderr]) try { p?.destroy?.() } catch { /* gone */ } }
+    const later = (ms, code, signal) => { if (!t3) t3 = io.setTimer(() => { drop(); finish(code, signal) }, ms) }
+    const t1 = io.setTimer(() => { timedOut = true; kill('SIGTERM'); t2 = io.setTimer(() => { kill('SIGKILL'); later(5000, null, 'SIGKILL') }, 5000) }, spec.timeoutMs)
     let t2 = null
+    let t3 = null
     const finish = (code, signal, error) => {
       if (done) return
       done = true
       io.clearTimer(t1)
       if (t2) io.clearTimer(t2)
+      if (t3) io.clearTimer(t3)
       const ended = io.now()
       resolve({
         started, ended, durationMs: ended - started,
@@ -175,6 +180,7 @@ export function runCommand(io, spec) {
       })
     }
     child.on('error', e => finish(null, null, e?.message || e))
+    child.on('exit', (code, signal) => later(2000, code, signal))
     child.on('close', (code, signal) => finish(code, signal))
   })
 }
