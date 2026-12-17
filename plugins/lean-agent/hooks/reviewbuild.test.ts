@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { buildChecks, buildProof, buildText, typeCheckOn } from './reviewbuild'
-import { noteRun } from './prchecks'
+import { noteRun, runNotes } from './prchecks'
 import { greenReview } from './reviews'
 
 const L = '/h/.lean-agent'
@@ -91,8 +91,30 @@ test('buildProof: only a passing lean_run of the same command in the same folder
   // `lean_run gates` with the command among the configured gates
   const g = world()
   g.h.files.set(`${L}/config.json`, JSON.stringify({ gates: { commands: [{ name: 'types', cmd: 'npm run typecheck' }] } }))
-  await noteRun(g.h.host, 't1', R, 0, 'gates: 1 of 1 pass', 'gates')
+  await noteRun(g.h.host, 't1', R, 0, 'gates: 1 of 1 pass', 'gates') // (no list of what it ran: proves nothing, whatever the config says now)
+  expect((await buildProof(g.h.host, 't1', H2, [CHECK])).reasons).toHaveLength(1)
+  await noteRun(g.h.host, 't1', R, 0, 'gates: 1 of 1 pass', 'gates', { gates: ['npm run lint'] })
+  expect((await buildProof(g.h.host, 't1', H2, [CHECK])).reasons).toHaveLength(1)
+  await noteRun(g.h.host, 't1', R, 0, 'gates: 2 of 2 pass', 'gates', { gates: ['npm run lint', 'npm run typecheck'] })
   expect((await buildProof(g.h.host, 't1', H2, [CHECK])).reasons).toEqual([])
+})
+
+test('run notes: the tree state before the run counts (a build that rewrites tracked files is no dirty run); a pass is kept past the ring of 20', async () => {
+  const { h, st } = world()
+  st.status = ' M dist/out.js\n' // what the build itself rewrote
+  await noteRun(h.host, 't1', R, 0, 'ok', 'npm run typecheck', { before: { sha: H2, dirty: false } })
+  expect((await buildProof(h.host, 't1', H2, [CHECK])).reasons).toEqual([])
+  await noteRun(h.host, 't1', R, 0, 'ok', 'npm run lint', { before: { sha: H2, dirty: true } })
+  expect((await runNotes(h.host, 't1')).find(n => n.cmd === 'npm run lint')?.dirty).toBe(true)
+  st.status = ''
+  for (let i = 0; i < 25; i++) await noteRun(h.host, 't1', R, 0, 'ok', `npm test -- ${i}`)
+  expect((await buildProof(h.host, 't1', H2, [CHECK])).reasons).toEqual([])
+})
+
+test('buildText names every check past the sixth: record needs them all', () => {
+  const many = Array.from({ length: 8 }, (_, i) => ({ dir: `/r/p${i}`, cmd: 'npx tsc --noEmit', why: 'tsconfig.json' }))
+  const t = buildText(many, H2, true)
+  expect(t).toContain('(+2 more, all needed: npx tsc --noEmit in /r/p6; npx tsc --noEmit in /r/p7)')
 })
 
 test('lean_review: prepare names the type check; record refuses green until it passed on the sha; config off lets it through', async () => {

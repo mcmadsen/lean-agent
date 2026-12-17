@@ -6,7 +6,6 @@ import type { Host } from './state'
 import { readConfig } from './budget'
 import { runNotes } from './prchecks'
 import type { RunNote } from './prchecks'
-import { gatesConfig } from './gates'
 
 export type BuildCheck = { dir: string; cmd: string; why: string }
 const SCRIPTS = ['typecheck', 'type-check', 'check-types', 'tsc', 'check', 'build']
@@ -86,17 +85,14 @@ export function buildText(checks: BuildCheck[], head: string, on: boolean): stri
   if (!on) return 'type check / build: not required (config review.typeCheck)'
   if (!checks.length) return 'type check / build: none found for the changed code (no typecheck/tsc/check/build script, tsconfig, Cargo.toml, go.mod, .sln/.csproj or Makefile target)'
   const shown = checks.slice(0, MAX)
-  return `type check / build (tests transpile without it): before record run ${shown.map(c => `${runLine(c)} (${c.why})`).join('; ')}${checks.length > MAX ? ` (+${checks.length - MAX} more)` : ''}. It must pass on ${head.slice(0, 12)} with a clean tree; record refuses green until it has (config review.typeCheck turns it off).`
+  return `type check / build (tests transpile without it): before record run ${shown.map(c => `${runLine(c)} (${c.why})`).join('; ')}${checks.length > MAX ? ` (+${checks.length - MAX} more, all needed: ${checks.slice(MAX).map(c => `${c.cmd} in ${c.dir}`).join('; ')})` : ''}. It must pass on ${head.slice(0, 12)} with a clean tree; record refuses green until it has (config review.typeCheck turns it off).`
 }
 
-// does a run note prove this check on `sha`? the same command in the same folder, or "gates" there with the command among its gates
-async function proves(h: Host, n: RunNote, c: BuildCheck): Promise<boolean> {
+// does a run note prove this check on `sha`? the same command in the same folder, or a "gates" run there whose gates held the command
+function proves(n: RunNote, c: BuildCheck): boolean {
   if ((n.cwd ?? '').replace(/\/+$/, '') !== c.dir.replace(/\/+$/, '')) return false
-  const cmd = flat(n.cmd ?? '')
-  if (cmd === c.cmd) return true
-  if (!/^gates(\s|$)/.test(cmd)) return false
-  const g = await gatesConfig(h, await homeDir(h), c.dir).catch(() => ({ gates: [] as { cmd: string }[] }))
-  return g.gates.some(x => flat(x.cmd) === c.cmd)
+  if (Array.isArray(n.gates)) return n.gates.some(x => flat(String(x)) === c.cmd)
+  return flat(n.cmd ?? '') === c.cmd
 }
 // the reasons a green record is refused for (none = every check passed on sha), and the evidence lines
 export async function buildProof(h: Host, thread: string, sha: string, checks: BuildCheck[]): Promise<{ reasons: string[]; ok: string[] }> {
@@ -105,7 +101,7 @@ export async function buildProof(h: Host, thread: string, sha: string, checks: B
   const ok: string[] = []
   for (const c of checks) {
     const mine: RunNote[] = []
-    for (const n of notes) if (await proves(h, n, c)) mine.push(n)
+    for (const n of notes) if (proves(n, c)) mine.push(n)
     const last = mine[mine.length - 1]
     if (last && last.exit === 0 && !last.dirty) ok.push(`type check: ${c.cmd} passed on ${sha.slice(0, 12)} (${c.dir})`)
     else reasons.push(`the type check / build was not shown to pass on ${sha.slice(0, 12)}: ${last ? (last.exit !== 0 ? `${c.cmd} failed (exit ${last.exit}): fix it, commit, ` : `${c.cmd} ran with uncommitted changes: commit or stash them, `) : ''}run ${runLine(c)} on this commit, then record again (tests do not type check; config review.typeCheck turns this off for the project)`)

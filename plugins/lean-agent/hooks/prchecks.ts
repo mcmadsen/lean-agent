@@ -68,26 +68,49 @@ export function scanDiff(diff: string): SecretHit[] {
 }
 
 // ---- recorded test runs (lean_run)
-export type RunNote = { ts: number; sha: string; exit: number; line: string; cmd?: string; cwd?: string; dirty?: boolean } // cmd, cwd, dirty: 1.0.57 (reviewbuild.ts)
+export type RunNote = { ts: number; sha: string; exit: number; line: string; cmd?: string; cwd?: string; dirty?: boolean; gates?: string[] } // cmd, cwd, dirty, gates (the commands a `gates` run held): 1.0.57 (reviewbuild.ts)
 const runsKey = (thread: string) => `prchecks.runs.${thread}`
+const passKey = (thread: string) => `prchecks.passes.${thread}` // the newest passing run per (sha, cwd, cmd), outside the ring: a type-check proof is never pushed out
 const git = async (h: Host, dir: string, ...a: string[]): Promise<string | null> => {
   const r = await h.process.run(['git', '-C', dir, ...a], { timeoutMs: 30_000 }).catch(() => null)
   return r && r.exitCode === 0 ? r.stdout : null
 }
-// called after every lean_run command: the commit it ran on (when cwd is a checkout), the exit code and the first line of the summary
-export async function noteRun(h: Host, thread: string, cwd: string, exit: number, line: string, cmd = ''): Promise<void> {
+// the commit and whether tracked files differ from it (unknown = dirty): taken BEFORE a run, so a build that rewrites tracked files does not mark itself dirty
+export async function treeState(h: Host, cwd: string): Promise<{ sha: string; dirty: boolean } | undefined> {
+  if (!cwd) return undefined
+  const sha = ((await git(h, cwd, 'rev-parse', 'HEAD')) ?? '').trim()
+  const st = await git(h, cwd, 'status', '--porcelain', '--untracked-files=no')
+  return { sha, dirty: st === null || !!st.trim() }
+}
+// called after every lean_run command: the commit it ran on (when cwd is a checkout), the exit code and the first line of the summary.
+// `before` (treeState before the run): its dirty flag holds when no commit happened during the run; after a commit (gates commit) the tree after counts
+export async function noteRun(h: Host, thread: string, cwd: string, exit: number, line: string, cmd = '', x: { before?: { sha: string; dirty: boolean }; gates?: string[] } = {}): Promise<void> {
   try {
     const sha = cwd ? ((await git(h, cwd, 'rev-parse', 'HEAD')) ?? '').trim() : ''
     if (!/^[0-9a-f]{40,64}$/.test(sha)) return
     // tracked changes not committed: the run did not test `sha` itself (unknown = dirty)
-    const st = cmd ? await git(h, cwd, 'status', '--porcelain', '--untracked-files=no') : ''
+    const st = cmd && !(x.before && x.before.sha === sha) ? await git(h, cwd, 'status', '--porcelain', '--untracked-files=no') : ''
+    const dirty = x.before && x.before.sha === sha ? x.before.dirty : st === null || !!st.trim()
+    const note: RunNote = { ts: await h.clock.now(), sha, exit, line: line.replace(/\s+/g, ' ').trim().slice(0, 160), ...(cmd ? { cmd: cmd.replace(/\s+/g, ' ').trim().slice(0, 300), cwd, dirty, ...(x.gates ? { gates: x.gates.slice(0, 12) } : {}) } : {}) }
     const old = ((await h.store.get(runsKey(thread))) as RunNote[] | null) ?? []
-    await h.store.set(runsKey(thread), [...old.filter(r => r && typeof r.sha === 'string').slice(-19), { ts: await h.clock.now(), sha, exit, line: line.replace(/\s+/g, ' ').trim().slice(0, 160), ...(cmd ? { cmd: cmd.replace(/\s+/g, ' ').trim().slice(0, 300), cwd, dirty: st === null || !!st.trim() } : {}) }])
+    await h.store.set(runsKey(thread), [...old.filter(r => r && typeof r.sha === 'string').slice(-19), note])
+    if (cmd && exit === 0 && !dirty) {
+      const v = (await h.store.get(passKey(thread)).catch(() => null)) as RunNote[] | null
+      const same = (r: RunNote) => r.sha === sha && r.cwd === note.cwd && r.cmd === note.cmd
+      await h.store.set(passKey(thread), [...(Array.isArray(v) ? v : []).filter(r => r && !same(r)).slice(-39), note])
+    }
   } catch {
     /* a note that cannot be written never fails the run */
   }
 }
-export const runNotes = async (h: Host, thread: string): Promise<RunNote[]> => (((await h.store.get(runsKey(thread)).catch(() => null)) as RunNote[] | null) ?? []).filter(r => r && typeof r.sha === 'string')
+// the ring and the kept passes, oldest first
+export async function runNotes(h: Host, thread: string): Promise<RunNote[]> {
+  const ring = ((await h.store.get(runsKey(thread)).catch(() => null)) as RunNote[] | null) ?? []
+  const kept = ((await h.store.get(passKey(thread)).catch(() => null)) as RunNote[] | null) ?? []
+  const all = [...(Array.isArray(kept) ? kept : []), ...(Array.isArray(ring) ? ring : [])].filter(r => r && typeof r.sha === 'string')
+  const same = (o: RunNote, r: RunNote) => o.ts === r.ts && o.sha === r.sha && o.cmd === r.cmd && o.cwd === r.cwd && o.exit === r.exit && o.dirty === r.dirty
+  return all.filter((r, i) => !all.slice(i + 1).some(o => same(o, r))).sort((a, b) => a.ts - b.ts) // (a kept pass also in the ring keeps its ring place)
+}
 export async function greenRun(h: Host, thread: string, sha: string): Promise<RunNote | null> {
   const all = ((await h.store.get(runsKey(thread)).catch(() => null)) as RunNote[] | null) ?? []
   return [...all].reverse().find(r => r && r.sha === sha && r.exit === 0) ?? null

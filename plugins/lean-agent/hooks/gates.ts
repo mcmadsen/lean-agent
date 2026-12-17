@@ -92,7 +92,7 @@ async function commitOwn(h: Host, cwd: string, msg: string): Promise<string> {
   }
 }
 
-export async function runGates(h: Host, a: { command: string; cwd?: string; home?: string; run?: GateRun }): Promise<{ text: string; ok: boolean }> {
+export async function runGates(h: Host, a: { command: string; cwd?: string; home?: string; run?: GateRun }): Promise<{ text: string; ok: boolean; cmds?: string[] }> {
   const m = GATES_RE.exec(a.command.trim())
   if (!m) throw new Error('gates: use "gates" or "gates commit <message>"')
   const cwd = a.cwd || '.'
@@ -127,5 +127,5 @@ export async function runGates(h: Host, a: { command: string; cwd?: string; home
     else if (!msg) text += '\ncommit refused: give a message: gates commit <message>'
     else text += `\n${await commitOwn(h, cwd, msg)}`
   }
-  return { text, ok }
+  return { text, ok, cmds: gates.map(g => g.cmd) }
 }

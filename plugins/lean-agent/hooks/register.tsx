@@ -12,7 +12,7 @@ import type { Host } from './state'
 import { BUSY_MAX_MS, DEFERRED_THREAD_TOOLS, THREAD_TOOLS, markConsumed, markDelivered, wakeUpTo, recordDeskSid, relayReports, sweep, takeBatch, takeReports, threadTool, unreadReports } from './delivery'
 import { decide, workerBrief, workerJob } from './guard'
 import { requestSchedule, setScheduleApplier, bindAnswers, resetActions, runPrChanges, runStanding, setOutcomeTeller, sweepExpired, usedStrict, withdrawByWords } from './deskactions'
-import { noteRun, runPrGuide } from './prchecks'
+import { noteRun, runPrGuide, treeState } from './prchecks'
 import { readyBranchNote, readyCheck } from './prready'
 import { holdLines, holdsTick } from './sendhold'
 import { isHumanPrompt, recordHumanPrompt } from './humanprompts'
@@ -1838,12 +1838,14 @@ export const register: Register = on => {
     try {
       const home = await homeDir(hostOf($))
       if (GATES_RE.test(String(e.command ?? '').trim())) {
+        const before = await treeState(hostOf($), typeof e.cwd === 'string' ? e.cwd : '')
         const g = await runGates(hostOf($), { command: String(e.command), cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : undefined, home })
-        await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', g.ok ? 0 : 1, g.text.split('\n')[0] ?? '', 'gates')
+        await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', g.ok ? 0 : 1, g.text.split('\n')[0] ?? '', 'gates', { before, gates: g.cmds ?? [] })
         return { result: g.text, ...(g.ok ? {} : { isError: true as const }) } as any
       }
+      const before = await treeState(hostOf($), typeof e.cwd === 'string' ? e.cwd : '')
       const r = await runSummary(hostOf($), { command: String(e.command ?? ''), cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : undefined, home })
-      await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', r.exit, r.body.split('\n')[0] ?? '', String(e.command ?? ''))
+      await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', r.exit, r.body.split('\n')[0] ?? '', String(e.command ?? ''), { before })
       const said = await noteRunUse(hostOf($), String(e.command ?? ''), role.id, r.exit)
       return { result: said ? `${runText(r)}\n${said}` : runText(r), ...(r.exit === 0 ? {} : { isError: true as const }) } as any
     } catch (err) {
