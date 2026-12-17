@@ -704,7 +704,17 @@ let humanGrant: null | ((h: Host, r: ActionRequest, now: number, via: Via) => Pr
 export const setHumanGrantWriter = (f: typeof humanGrant): void => {
   humanGrant = f
 }
-setSetupDeps({ ask: async (h, o) => { await addActionRequest(h, DESK_THREAD, { kind: 'worktree-setup', params: { project: o.project, script: o.script, sha: o.sha }, why: 'first run of this adopted script version as the worktree setup' }) } })
+setSetupDeps({
+  ask: async (h, o) => {
+    const m = await addActionRequest(h, DESK_THREAD, { kind: 'worktree-setup', params: { project: o.project, script: o.script, sha: o.sha }, why: 'first run of this adopted script version as the worktree setup' })
+    if (!m.ok || !m.request) throw new Error(m.text)
+    return m.request.id
+  },
+  open: async (h, id) => {
+    const r = (await rows(h)).find(x => x.id === id)
+    return !!r && ['pending', 'approved'].includes(await stateOf(h, r, await h.clock.now()))
+  },
+})
 
 const REQUESTS = 'action.requests'
 export const answerKey = (id: string) => `action.answer.${id}`
@@ -1850,7 +1860,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
       created = ran.created
       if (ran.refused) sent.refused = true
     } else {
-      sent = plan.setup ? { ok: true, text: await approvedSetup(h, plan.setup) } : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
+      sent = plan.setup ? await approvedSetup(h, plan.setup, undefined, to) : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
       if (sent.ok && plan.create && sent.id && /^\d{1,9}$/.test(sent.id)) created = [{ id: Number(sent.id), ...plan.create }]
     }
   } catch (e) {

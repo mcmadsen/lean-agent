@@ -4,7 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { afterWorktree, doctorRows, envArgv, isApproved, lineOf, readCfg, recordApproval, tailOf, verdictOf } from './wtsetup'
 import type { Deps, Found, SetupRec } from './wtsetup'
-import { setupAfter, lineForStart, realDeps, setSetupDeps } from './wtsetupglue'
+import { approvedSetup, setupAfter, lineForStart, realDeps, setSetupDeps } from './wtsetupglue'
 import { registerOwn } from './worktreereg'
 
 const SHA = 'a'.repeat(64)
@@ -169,5 +169,70 @@ test('setupAfter / lineForStart: a worktree just made is told once at the start;
   expect(await lineForStart(w.h, { project: 'proj-a', path: WT, thread: 't1' }, w.deps)).toBe('worktree setup: OK')
   expect(w.runs.length).toBe(1)
   expect(await lineForStart(w.h, { project: 'proj-a', path: WT, thread: 't1' }, w.deps)).toBe('worktree setup: OK')
+  expect(w.runs.length).toBe(2)
+})
+
+test('the desk is asked again when the ask failed, or its request is no longer open (denied, expired, withdrawn); not while it waits', async () => {
+  const w = world()
+  let fail = true
+  const open = new Set<string>()
+  let n = 0
+  const deps: Deps = { ...w.deps, ask: async (_h, x) => { if (fail) throw new Error('refused'); w.asked.push(x); const id = `a${++n}`; open.add(id); return id }, open: async (_h, id) => open.has(id) }
+  const run = () => afterWorktree(w.h, deps, { project: 'proj-a', path: WT, thread: 't1', event: 'open' })
+  expect((await run()).state).toBe('pending')
+  expect(w.asked.length).toBe(0)
+  fail = false
+  await run()
+  expect(w.asked.length).toBe(1)
+  await run()
+  expect(w.asked.length).toBe(1) // still open: not asked twice
+  open.clear() // denied / expired / withdrawn
+  expect((await run()).state).toBe('pending')
+  expect(w.asked.length).toBe(2)
+})
+
+test('no key to sign the yes: nothing is recorded, approvedSetup does not report approved and runs nothing', async () => {
+  const w = world()
+  const set = w.h.store.set
+  w.h.store.set = async (k: string, v: unknown) => { if (/^wtsetup\.ok:|key/i.test(k)) throw new Error('no store'); return set(k, v) }
+  const r = await approvedSetup(w.h, { project: 'proj-a', script: 'wt-setup', sha: SHA }, w.deps)
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain('could not be recorded')
+  expect(await isApproved(w.h, 'proj-a', 'wt-setup', SHA)).toBe(false)
+  expect(w.runs.length).toBe(0)
+})
+
+test('after the desk\'s yes each waiting worktree runs and its thread is told the line; without a teller a notice names the thread', async () => {
+  for (const withTell of [true, false]) {
+    const w = world()
+    w.f.files.set('/h/.lean-agent/projects.json', JSON.stringify({ 'proj-a': { path: '/r/app' } }))
+    w.f.files.set('/h/.lean-agent/worktrees.json', JSON.stringify({ 'proj-a/t1': { path: WT, repo: '/r/app', thread: 't1', setup: { state: 'pending', script: 'wt-setup', sha: SHA, ts: 1, event: 'create' } } }))
+    const told: [string, string][] = []
+    const r = await approvedSetup(w.h, { project: 'proj-a', script: 'wt-setup', sha: SHA }, w.deps, withTell ? async (t, x) => void told.push([t, x]) : undefined)
+    expect(r.ok).toBe(true)
+    expect(r.text).toContain('ran it in 1 waiting worktree (t1: ok)')
+    expect(w.runs.length).toBe(1)
+    if (withTell) {
+      expect(told.length).toBe(1)
+      expect(told[0]![0]).toBe('t1')
+      expect(told[0]![1]).toContain('worktree setup: OK')
+    } else expect(String(w.f.files.get('/h/.lean-agent/notices/wtsetup-told-t1.txt'))).toContain('t1: worktree setup: OK')
+  }
+})
+
+test('a start runs the script again only when the last result was not OK or the version changed, and never twice at once', async () => {
+  const w = world()
+  await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
+  let last: SetupRec | null = { state: 'ok', script: 'wt-setup', sha: SHA, ts: 1, event: 'create' }
+  const deps: Deps = { ...w.deps, last: async () => last }
+  const start = () => lineForStart(w.h, { project: 'proj-a', path: WT, thread: 't1' }, deps)
+  expect(await start()).toBe('worktree setup: OK')
+  expect(w.runs.length).toBe(0)
+  last = { ...last!, sha: SHA2 }
+  await start()
+  expect(w.runs.length).toBe(1)
+  last = { ...last!, sha: SHA, state: 'failed' }
+  const both = await Promise.all([start(), start()])
+  expect(both).toEqual(['worktree setup: OK', 'worktree setup: OK'])
   expect(w.runs.length).toBe(2)
 })

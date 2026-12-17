@@ -10,8 +10,10 @@ export type SetupRec = { state: SetupState; script: string; sha: string; ts: num
 export type Found = { ok: true; name: string; sha: string; argv: string[] } | { ok: false; why: string }
 export type Deps = {
   lookup: (h: Host, project: string, name: string) => Promise<Found>
-  ask: (h: Host, o: { project: string; script: string; sha: string }) => Promise<void>
+  ask: (h: Host, o: { project: string; script: string; sha: string }) => Promise<string | void> // the request id; a refused ask throws
   save: (h: Host, path: string, rec: SetupRec) => Promise<void>
+  open?: (h: Host, id: string) => Promise<boolean> // that request still waits (pending / approved): not asked again
+  last?: (h: Host, path: string) => Promise<SetupRec | null> // the worktree's recorded result
 }
 
 export const KEY = 'hooks.worktreeCreated'
@@ -69,9 +71,11 @@ export const tailOf = (s: string, max = TAIL_MAX): string => {
 // ---- the desk's yes for one adopted version ------------------------------------------------------------------------------------------------------------
 const okKey = (project: string, script: string, sha: string) => `wtsetup.ok:${project}:${script}:${sha}`
 const okText = (project: string, script: string, sha: string) => `wtsetup.ok\n${project}\n${script}\n${sha}`
-export async function recordApproval(h: Host, project: string, script: string, sha: string): Promise<void> {
+export async function recordApproval(h: Host, project: string, script: string, sha: string): Promise<boolean> {
   const sig = await macOf(h, okText(project, script, sha), true)
-  if (sig) await h.store.set(okKey(project, script, sha), { ts: await h.clock.now(), sig })
+  if (!sig) return false
+  await h.store.set(okKey(project, script, sha), { ts: await h.clock.now(), sig })
+  return true
 }
 export async function isApproved(h: Host, project: string, script: string, sha: string): Promise<boolean> {
   const v = (await h.store.get(okKey(project, script, sha)).catch(() => null)) as { sig?: unknown } | null
@@ -88,7 +92,8 @@ export function lineOf(r: SetupRec): string {
 }
 
 // ---- THE shared helper ---------------------------------------------------------------------------------------------------------------------------------
-export async function afterWorktree(h: Host, deps: Deps, o: { project: string; path: string; thread: string; event: 'create' | 'register' | 'open' | 'approved' }): Promise<{ state: SetupState | 'none'; line: string }> {
+// okAs (a start): the worktree's last OK result (its script and version): the same version is not run again
+export async function afterWorktree(h: Host, deps: Deps, o: { project: string; path: string; thread: string; event: 'create' | 'register' | 'open' | 'approved'; okAs?: { script: string; sha: string } }): Promise<{ state: SetupState | 'none'; line: string }> {
   const home = await homeDir(h)
   const cfg = readCfg(await readJson<any>(h, `${leanDir(home)}/config.json`, {}).catch(() => ({})), o.project)
   if (!cfg.script) return { state: 'none', line: '' }
@@ -102,12 +107,17 @@ export async function afterWorktree(h: Host, deps: Deps, o: { project: string; p
   const found = await deps.lookup(h, o.project, cfg.script).catch((e: unknown) => ({ ok: false as const, why: String((e as Error)?.message ?? e).slice(0, 160) }))
   if (!found.ok) return done({ ...base, state: 'failed', sha: '', why: found.why })
   if (!(await isApproved(h, o.project, found.name, found.sha))) {
-    if (!(await h.store.get(askedKey(o.project, found.name, found.sha)).catch(() => null))) {
-      await h.store.set(askedKey(o.project, found.name, found.sha), await h.clock.now())
-      await deps.ask(h, { project: o.project, script: found.name, sha: found.sha }).catch(() => undefined)
+    // asked once per version while that request is open; a failed ask, or a request denied / expired / withdrawn since, is asked again
+    const k = askedKey(o.project, found.name, found.sha)
+    const prev = (await h.store.get(k).catch(() => null)) as { id?: unknown } | number | null
+    const waits = !prev ? false : !deps.open ? true : typeof prev === 'object' && typeof prev.id === 'string' && prev.id ? await deps.open(h, prev.id).catch(() => false) : false
+    if (!waits) {
+      const id = await deps.ask(h, { project: o.project, script: found.name, sha: found.sha }).then(x => (typeof x === 'string' ? x : ''), () => null)
+      if (id !== null) await h.store.set(k, { id, ts: await h.clock.now() }).catch(() => undefined)
     }
     return done({ ...base, state: 'pending', sha: found.sha, why: `${found.name} (${found.sha.slice(0, 8)}) runs after the user's yes: the desk asks it` })
   }
+  if (o.okAs && o.okAs.script === cfg.script && o.okAs.sha === found.sha) return { state: 'ok', line: lineOf({ ...base, state: 'ok', sha: found.sha }) }
   const env = await envArgv(h, cfg.env)
   const t0 = await h.clock.now()
   let r: { exitCode: number; stdout: string; stderr: string; timedOut?: boolean }
