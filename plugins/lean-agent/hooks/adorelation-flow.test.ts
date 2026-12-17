@@ -104,7 +104,7 @@ test('it is always a question: no grant covers it, and it is never part of a bat
   const w = world(TREE)
   const b = await addActionRequest(w.h.host, 't5', { kind: 'batch', params: { items: [{ kind: 'ado-workitem-relation', params: { ...P, id: 101, type: 'related', target: 200 } }] }, why: 'x' })
   expect(b.ok).toBe(false)
-  expect(standingEligible('ado-workitem-relation' as ActionKind)).toBe(false)
+  expect(standingEligible('ado-workitem-relation' as ActionKind, { ...P, id: 101, type: 'related', target: 200 })).toBe(false)
   expect(THREAD_KINDS()).toContain('ado-workitem-relation')
   expect(kindsText()).toContain('ado-workitem-relation')
 })
