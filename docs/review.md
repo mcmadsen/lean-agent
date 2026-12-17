@@ -119,8 +119,8 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
   findings matched by category, file and wording, `[2/2]` when both found them, `[1/2]` otherwise, the union counts, so a major only one
   run found still blocks; a high-risk diff with one block, two identical blocks or a hand-written `runs: 2` is never green);
   `reviewer: sonnet (...)` otherwise and on every re-review. Opus or fable review only when `config.json` `review.model` names one or you asked for
-  it AND you approved it for that thread in the pane; without that approval a config choice runs on sonnet meanwhile, an ask waits (see "Asking for a
-  reviewer model and effort" below) and a request sits in "Needs you".
+  it AND you approved it for that thread at the desk; without that approval a config choice runs on sonnet meanwhile, an ask waits (see "Asking for a
+  reviewer model and effort" below) and a request sits in "Waiting".
 - **Asking for a reviewer model and effort (1.0.52)**: say it in the request: "review PR 12 on fable at xhigh", "/lean review ... model=opus
   effort=high", "at max effort", "opus high". A script (`hooks/reviewask.ts`, never a model) reads the words: a model by a cue (`on`, `with`,
   `using`, `model:`), a key (`model=`), a pair ("opus high") or a full id (`claude-fable-5-2`); an effort (low, medium, high, xhigh, max; "x-high",
@@ -140,7 +140,7 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
      scaled for the model).
   4. **The runner ceiling still applies.** The reviewer is a read-only runner: `readers.model` / `readers.effort` (per job `check`) cap an asked review.
      Above it prepare, and the start of a review thread, refuse with the reason and the `lean_config set` that lifts it. Nothing is lowered to fit and no
-     thread is created. opus and fable still need your press on Approve in the pane; until then the review waits and is **not** run on sonnet in its place
+     thread is created. opus and fable still need your Approve in the desk's question (the reply carries it, with the run count and the limit); until then the review waits and is **not** run on sonnet in its place
      (a config `review.model` keeps its sonnet-meanwhile rule).
   5. **Effort comes only from the reviewer Agent call's `effort` field** (`agents/reviewer.md` says high). Prepare prints `pass effort: "xhigh"`; if the
      Agent call has no such field or refuses it, the thread reports blocked ("effort xhigh not applied") and never names an effort that was not applied.

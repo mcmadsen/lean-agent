@@ -536,7 +536,7 @@ export async function exportFeedback(h: Host, root: string, o: { notes?: string;
     parts.push('Nothing was posted.')
     if (wantsGithub(cfg.dest)) {
       const o2 = await offerPost(h, { title: c.drafts[0]?.title ?? '', body, fallbackTitle: `Feedback ${o.version} ${stamp}` })
-      parts.push(o2.ok ? `To post it as a public issue on mcmadsen/lean-agent: request ${o2.id} waits for the user's Approve (nothing is posted until then): in the pane press Approve on its card; at the desk call lean_thread action-list, ask the user its question word for word, then approve-action ${o2.id}.` : `Not offered for posting: ${o2.why}. The export stays where it was written.`)
+      parts.push(o2.ok ? `To post it as a public issue on mcmadsen/lean-agent: request ${o2.id} waits for the user's Approve (nothing is posted until then): at the desk call lean_thread action-list, ask the user its question word for word, then approve-action ${o2.id}.` : `Not offered for posting: ${o2.why}. The export stays where it was written.`)
     }
     return { ok: true, path, ...(copy ? { copy } : {}), text: parts.join(' ') }
   } catch (e) {

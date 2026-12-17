@@ -1,6 +1,6 @@
 // Which model and effort a session runs on. The desk is pinned (sonnet, medium since 1.0.47, high before; config.json `desk` wins); a thread gets sonnet/high unless the
 // brief asks for more or less. config.json: `desk: { model, effort }`, `threads: { model, effort }` override the defaults. Opus or any
-// other model that is not haiku or sonnet needs the user's approval in the pane for a thread (expensive.ts).
+// other model that is not haiku or sonnet needs the user's approval at the desk for a thread (expensive.ts).
 import { atomicWrite, dirOf, leanDir, mkdirp, readJson } from './state'
 import type { Host } from './state'
 

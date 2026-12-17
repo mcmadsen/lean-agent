@@ -109,14 +109,20 @@ for a in explorer reader-haiku reader-sonnet auditor; do
 done
 grep -q 'Grep and Glob may not exist' "$root/agents/explorer.md" || fail "explorer.md does not say Grep/Glob may be missing"
 grep -q 'STOP trying variants' "$root/agents/explorer.md" || fail "explorer.md does not say to stop on a refusal"
-# the expensive-model rule (hooks/expensive.ts): only the user's press in the pane approves a model that is not haiku or sonnet. No other hooks
+# the expensive-model rule (hooks/expensive.ts): only the user's Approve at the desk (modelanswer.ts) or press in the pane approves a model that is not haiku or sonnet. No other hooks
 # module may call grantModelApproval or touch the approvals; the desk's and the thread's guides and the skills say never to choose opus
 mods=$(ls "$root"/hooks/*.ts "$root"/hooks/*.tsx 2>/dev/null | grep -v '\.test\.ts')
 callers=$(grep -lE 'grantModelApproval[[:space:]]*\(' $mods | while read -r f; do basename "$f"; done | sort | tr '\n' ' ')
-[ "$callers" = "expensive.ts pane.tsx " ] || fail "grantModelApproval may only be called from the pane's Approve press (callers: $callers)"
+[ "$callers" = "expensive.ts modelanswer.ts pane.tsx " ] || fail "grantModelApproval may only be called from the desk's answer (modelanswer.ts) and the pane's Approve press (callers: $callers)"
+[ "$(grep -c 'grantModelApproval(' "$root/hooks/modelanswer.ts")" = "1" ] || fail "modelanswer.ts must call grantModelApproval from exactly one place (the Approve answer)"
 writers=$(grep -l 'model\.approvals' $mods | while read -r f; do basename "$f"; done | sort | tr '\n' ' ')
 [ "$writers" = "expensive.ts " ] || fail "only expensive.ts may touch the model approvals (found in: $writers)"
 [ "$(grep -c 'grantModelApproval(' "$root/hooks/pane.tsx")" = "1" ] || fail "pane.tsx must call grantModelApproval from exactly one place (the Approve press)"
+# no approval is pane-only (1.0.56): no user-facing text of the mod sends the user to the pane to approve, and the ask of an expensive model is word for word at the desk
+bad=$(grep -nE "(press|click|tap|approve|approval)[^\"'\`]{0,40}(in|on) the (desk )?pane|in the pane[^\"'\`]{0,30}(approve|allow)|pane's (\"Needs you\"|Approve|\`Approve)|Needs you" $mods | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|\*)' | grep -vE "deskcompact\.ts|deskauto\.ts|selfedit\.ts|deskwrites\.ts|pane\.tsx|threadpane\.tsx|panelist\.ts|panetools\.ts|view\.ts" || true)
+[ -z "$bad" ] || fail "user-facing text sends the user to the pane to approve: $bad"
+grep -q "modelAskLine" "$root/hooks/threads.ts" || fail "lean_thread's reply for an expensive model must carry the desk question (modelAskLine)"
+grep -q "modelAskLine" "$root/hooks/reviewkind.ts" || fail "the review's reply for an expensive model must carry the desk question (modelAskLine)"
 # typed desk actions (hooks/deskactions.ts): the HUMAN's answer is written only by the desk's AskUserQuestion hook (bindAnswers, which reads the tool
 # result) and by the pane's press; only the desk's lean_thread (threads.ts) and the pane send an approved request; nothing outside deskactions.ts
 # touches the requests, the answers or the used marks; nothing the model can call writes an answer

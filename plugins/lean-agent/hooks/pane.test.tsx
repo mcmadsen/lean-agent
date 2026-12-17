@@ -172,9 +172,9 @@ test('view and pane: an open question shows until an answer row closes it', { ti
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   expect(await ui.find({ type: 'Text', text: /t1 asks: which db\?/ })).toBeFalsy() // on t1's card, folded (inside the folded Sessions card)
-  expect(await ui.find({ type: 'Text', text: /^\d+ needs you$/ })).toBeTruthy() // the question is never invisible: the Sessions line says it waits
+  expect(await ui.find({ type: 'Text', text: /^\d+ waiting$/ })).toBeTruthy() // the question is never invisible: the Sessions line says it waits
   await openMore(ui, 't1')
-  expect((await ui.find({ type: 'Text', text: /t1 asks: which db\?/ }))?.text).toBeTruthy() // 1.0.32: there is no "Needs you" section, the question is on its thread's card
+  expect((await ui.find({ type: 'Text', text: /t1 asks: which db\?/ }))?.text).toBeTruthy() // 1.0.32: there is no "Waiting" section, the question is on its thread's card
   expect(await ui.find({ type: 'Text', text: /which cache/ })).toBeFalsy()
   await ui.unmount()
 })
@@ -362,7 +362,7 @@ test('1.0.32 a card with a need wears an amber border; the need (here a question
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   expect(await ui.find({ type: 'Text', text: /t2 asks: which cache\?/ })).toBeFalsy() // folded: no Needs-you section any more
-  expect(await ui.find({ type: 'Text', text: /^1 needs you$/ })).toBeTruthy() // t2 waits for an answer: never invisible, though the cards are inside the folded Sessions card
+  expect(await ui.find({ type: 'Text', text: /^1 waiting$/ })).toBeTruthy() // t2 waits for an answer: never invisible, though the cards are inside the folded Sessions card
   await openSessions(ui)
   expect(await ui.findAll({ type: 'Button', text: '1 new' })).toHaveLength(2) // a chip on each card (t1, t2); the rows are behind the toggle
   const amber = (await ui.findAll({ type: 'Box' })).filter((b: any) => b.props?.borderColor === 'warning')
@@ -426,12 +426,12 @@ test('a script waiting for the desk shows Adopt / Reject; each is two-step, Reje
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect(await ui.find({ type: 'Text', text: /Needs you/ })).toBeFalsy() // 1.0.32: no such section; a script has no thread card, so it waits in Health
+  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy() // 1.0.32: no such section; a script has no thread card, so it waits in Health
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▸ Health: 2 findings/ })).toBeTruthy() // highlighted: two things wait for the user
   expect(await ui.find({ type: 'Button', key: 'health-chip', text: '2 fixes' })).toBeTruthy() // and the header chip says so
   await ui.press({ key: 'health-chip' }) // a tap on the chip opens Health
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▾ Health: 2 findings/ })).toBeTruthy()
-  expect((await ui.find({ type: 'Text', text: /needs you$/ }))?.text).toBe('1 needs you') // only t2's question: a script is no session, the Sessions line does not count it (Health and the header's fix chip do)
+  expect((await ui.find({ type: 'Text', text: /waiting$/ }))?.text).toBe('1 waiting') // only t2's question: a script is no session, the Sessions line does not count it (Health and the header's fix chip do)
   expect(await ui.find({ type: 'Text', text: /keep \(global\) waits for you: uses the network/ })).toBeTruthy()
   await ui.press({ key: 'sr-drop' })
   expect(await ui.find({ type: 'Button', text: /Confirm reject drop/ })).toBeTruthy()
@@ -524,7 +524,7 @@ test('a session waiting on a prompt gets no Close; arming one Close then pressin
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   for (const id of ['t1', 't2', 't4']) await openMore(ui, id)
-  expect(await ui.find({ type: 'Button', key: 'close-t1' })).toBeFalsy() // needs you: not offered
+  expect(await ui.find({ type: 'Button', key: 'close-t1' })).toBeFalsy() // waiting: not offered
   expect(await ui.find({ type: 'Text', text: /waits on a prompt|waiting for you/ })).toBeTruthy()
   const st = (id: string) => JSON.parse(h.files.get(`/h/.lean-agent/threads/${id}/thread.json`)!).state
   await ui.press({ key: 'close-t2' })
@@ -721,7 +721,7 @@ test('header card: the Restart desk button is always on its line (under the limi
   expect(await ui.find({ type: 'Text', text: /40k of 100k/ })).toBeFalsy()
   await openHeader(ui)
   expect(await ui.find({ type: 'Button', key: 'restart-desk' })).toBeTruthy() // under 80 %: still the button
-  expect(await ui.find({ type: 'Text', text: /Needs you/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy()
   await ui.unmount()
   await feed($, 85_000)
   ui = await $.ui.mount(DESKPANE as any)
@@ -739,7 +739,7 @@ test('header card: the Restart desk button is always on its line (under the limi
   ui = await $.ui.mount(DESKPANE as any)
   expect((await ui.find({ type: 'Button', key: 'sec-header' }))?.text).toMatch(/^▸ lean-agent · desk 105k of 100k - Restart desk/)
   await openHealth(ui)
-  expect(await ui.find({ type: 'Text', text: /Needs you/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy()
   expect(await ui.find({ type: 'Text', text: 'above its limit (105k of 100k): press Restart desk when it suits you (the handover is ready)' })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /restarting the desk|opens by itself|over its limit|\/compact/ })).toBeFalsy()
   expect((await ui.findAll({ type: 'Text' })).some((t: any) => t.props?.color === 'error' || t.props?.color === 'red')).toBe(false)

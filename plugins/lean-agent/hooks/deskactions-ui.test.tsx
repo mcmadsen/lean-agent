@@ -42,8 +42,8 @@ test('a request is a Needs-you card with the exact text; Approve and Deny press 
   const v = await w.ask()
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that needs you is its chip (and the header's)
-  expect(await ui.find({ type: 'Text', text: /^1 needs you$/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that waiting is its chip (and the header's)
+  expect(await ui.find({ type: 'Text', text: /^1 waiting$/ })).toBeTruthy()
   await openSessions(ui)
   expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/) // 1.0.33: every card starts folded; the decision is behind a tap, the chip says it waits
   expect(await ui.find({ type: "Text", text: /^\d+ to decide$/ })).toBeTruthy()
@@ -58,7 +58,7 @@ test('a request is a Needs-you card with the exact text; Approve and Deny press 
   expect(w.curls()[0]!.argv.join(' ')).not.toContain(TOKEN)
   expect(await listActions(w.host)).toEqual([])
   expect(await has(ui, /sent ado-pr-reply for t5: id 77/)).toBe(true)
-  expect(await has(ui, /Needs you/)).toBe(false)
+  expect(await has(ui, /Waiting/)).toBe(false)
   expect(w.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('user, in the pane')
   expect(w.h.files.get(`${L}/threads/t5/inbox.jsonl`)).toContain('was sent at') // the thread was told
   await ui.unmount()
@@ -142,7 +142,7 @@ test('a question that does not carry the exact text records nothing, and a model
   // a result with no readable answers (the dialog was dismissed): nothing recorded, the pane is the other way
   readable = false
   const none: any = await $.tool.call({ tool: 'AskUserQuestion', questions: [{ question: q.question, header: 'Send?', multiSelect: false, options: q.options }] } as any)
-  expect(JSON.stringify(none.context ?? [])).toContain('pane')
+  expect(JSON.stringify(none.context ?? [])).toContain('action-list')
   expect((await listActions(w.host))[0]!.state).toBe('pending')
 })
 
@@ -165,8 +165,8 @@ test('a text the card cannot show in full has no Approve in the pane (the desk q
   const v = long.request!
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that needs you is its chip (and the header's)
-  expect(await ui.find({ type: 'Text', text: /^1 needs you$/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that waiting is its chip (and the header's)
+  expect(await ui.find({ type: 'Text', text: /^1 waiting$/ })).toBeTruthy()
   await openSessions(ui)
   expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/) // 1.0.33: every card starts folded; the decision is behind a tap, the chip says it waits
   expect(await ui.find({ type: "Text", text: /^\d+ to decide$/ })).toBeTruthy()
@@ -193,8 +193,8 @@ test('a review batch is numbered one-liners grouped by file (anchor + the first 
   const v = r.request!
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that needs you is its chip (and the header's)
-  expect(await ui.find({ type: 'Text', text: /^1 needs you$/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that waiting is its chip (and the header's)
+  expect(await ui.find({ type: 'Text', text: /^1 waiting$/ })).toBeTruthy()
   await openSessions(ui)
   expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/) // 1.0.33: every card starts folded; the decision is behind a tap, the chip says it waits
   expect(await ui.find({ type: "Text", text: /^\d+ to decide$/ })).toBeTruthy()

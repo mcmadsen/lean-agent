@@ -39,7 +39,7 @@ export async function leftUndone(h: Host): Promise<Left> {
 export function leftText(l: Left): string {
   const parts: string[] = []
   if (l.threads.length) parts.push(`${l.threads.join(', ')} ${l.threads.length === 1 ? 'is' : 'are'} waiting for a restart nobody did (the checkpoint timer died with the desk): say "restart ${l.threads[0]}" and the desk starts a fresh session from its handover`)
-  if (l.requests) parts.push(`${l.requests} remote-write request${l.requests === 1 ? '' : 's'} still wait${l.requests === 1 ? 's' : ''} for your answer (pane: Needs you)`)
+  if (l.requests) parts.push(`${l.requests} remote-write request${l.requests === 1 ? '' : 's'} still wait${l.requests === 1 ? 's' : ''} for your answer (the desk asks you)`)
   if (l.held) parts.push(`${l.held} held repl${l.held === 1 ? 'y was' : 'ies were'} never released (pane: Send now / Cancel)`)
   return parts.length ? `left undone: ${parts.join('; ')}` : ''
 }

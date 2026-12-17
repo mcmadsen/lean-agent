@@ -16,6 +16,7 @@ import type { DeskRec } from './delivery'
 import { projectsAction, unknownProject } from './projects'
 import { settingsKeys, threadChoice } from './models'
 import type { Choice } from './models'
+import { modelAskLine } from './modelask'
 import { addRequest, dropRequests, familyOf, isExpensiveModel, modelAllowed, revokeModelApprovals } from './expensive'
 import { actionListText, approveAction, dropActions, dropGrants, withdrawAction } from './deskactions'
 import { allowWrites, askWrites, dropWriteGrants, revokeWrites, writesListText } from './deskwrites'
@@ -443,7 +444,7 @@ function batchPrompt(msgs: Inbox[]): string {
 // What a call may name for a session: the model and effort, and for an expensive model the reason and the action (expensive.ts)
 type Given = { model?: string; effort?: string; reason?: string; action?: string }
 
-// An expensive model (anything but haiku or sonnet) is never started on a call's say-so: the request waits in the pane's "Needs you" for
+// An expensive model (anything but haiku or sonnet) is never started on a call's say-so: the request waits for the user's answer to the desk's question for
 // the user's Approve (expensive.ts; only a press there approves). null = go on: a cheap model, or an approval for this thread is there.
 // The reason is required when the call NAMED the model (the desk chose it); one that is only the thread's recorded or configured model
 // gets a stock reason.
@@ -461,7 +462,7 @@ async function holdExpensive(h: Host, t: Thread, model: string, effort: string |
   const req = await addRequest(h, { thread: t.id, model, ...(effort ? { effort } : {}), reason, action, origin: 'tool', asked })
   return {
     ok: true,
-    text: `${t.id} NOT ${action === 'resume' ? 'resumed' : 'started'} on ${model}: ${family} needs the user's approval and no session may choose it. ${req.state === 'denied' ? 'The user DENIED it in the pane.' : 'Ask the user to press Approve (or Deny) on its row in the pane\'s "Needs you".'} Reason shown there: ${req.reason}. Until then nothing runs on ${family}. If the user declines, start it on sonnet instead: lean_thread start ${t.id} model sonnet (the pane has the same button). Do not start it on another model yourself.`,
+    text: `${t.id} NOT ${action === 'resume' ? 'resumed' : 'started'} on ${model}: ${family} needs the user's approval and no session may choose it. ${req.state === 'denied' ? 'The user DENIED it.' : modelAskLine(req)} Reason shown: ${req.reason}. Until then nothing runs on ${family}. "Use sonnet instead" in the question starts it on sonnet (the mod does it); do not start it on another model yourself.`,
     data: { pending: true },
   }
 }
@@ -472,7 +473,7 @@ async function pickModel(h: Host, home: string, t: Thread, given: Given): Promis
   const choice = await threadChoice(h, home, given, t, (await loadOrch(h).catch(() => undefined))?.on !== false)
   if (typeof choice === 'string') return choice
   if (given.model === undefined && t.model && choice.model === t.model && isExpensiveModel(t.model) && !(await modelAllowed(h, t.id, t.model))) {
-    return { choice: { ...choice, model: 'sonnet' }, note: `${t.id} was recorded on ${t.model}; started on sonnet (${familyOf(t.model)} needs the user's approval in the pane)` }
+    return { choice: { ...choice, model: 'sonnet' }, note: `${t.id} was recorded on ${t.model}; started on sonnet (${familyOf(t.model)} needs the user's approval: the desk asks)` }
   }
   return { choice, note: '' }
 }
@@ -976,7 +977,7 @@ export function listLine(o: { id: string; title?: string; state: string; live?: 
   const last = o.lastText ? `"${o.lastText.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS)}"${o.synthesised ? ` (${SYNTH_MARK})` : ''}` : `(no report) ${(o.title ?? '').slice(0, 40)}`
   return [`${o.id} ${word}`, o.keepGoing ? 'keep-going' : '', o.rules ? `${o.rules} rule${o.rules > 1 ? 's' : ''}` : '', o.continued ? `continued ${o.continued} x` : '', o.refs, o.prUrl, o.change, o.unverified, o.bootNote, o.goal ? `goal ${o.goal}` : '', o.ctx, o.soft, o.budget, o.usage?.replace(/ \(.*$/, ''), o.connectors, last].filter(Boolean).join(' · ')
 }
-// `list` shows the OPEN threads (working, waiting, needs you, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33; field: 160+ closed threads printed every time);
+// `list` shows the OPEN threads (working, waiting, waiting, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33; field: 160+ closed threads printed every time);
 // the existing `text` field picks the rest ("closed": only closed ones, "all": both), no new tool parameter
 export type ListScope = 'open' | 'closed' | 'all'
 export const listScope = (text: unknown): ListScope => (typeof text === 'string' && /^\s*(closed|all)\b/i.test(text) ? (text.trim().toLowerCase().startsWith('all') ? 'all' : 'closed') : 'open')
@@ -1053,7 +1054,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
   // what waits for the user, as the pane counts it: a dismissed item is not counted (dismiss.ts), and its number is named
   const nv = out.length ? await loadView(h).catch(() => null) : null
   const nd = (nv?.dismissed.length ?? 0) + (nv?.dismissedNotices.length ?? 0)
-  const need = nv && (nv.needs.length || nd) ? `\nNeeds you: ${nv.needs.length}${nd ? ` (${nd} dismissed, hidden until a newer one arrives)` : ''}` : ''
+  const need = nv && (nv.needs.length || nd) ? `\nWaiting: ${nv.needs.length}${nd ? ` (${nd} dismissed, hidden until a newer one arrives)` : ''}` : ''
   const head = await throttleLine(h).catch(() => '') // "5h window 74%: throttled above 70%: ..." (throttle.ts); '' when the window is not measured
   const closedLine = scope === 'open' && (closedKnown ?? closedN) ? `\n${closedKnown ?? closedN} closed (list closed)` : ''
   return { ok: true, text: (head ? `${head}\n` : '') + text + need + closedLine, data: out }

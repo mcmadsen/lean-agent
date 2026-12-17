@@ -1,11 +1,11 @@
 // The desk pane (1.0.35: THREE cards, everything folded). EVERY block is a card (one border, one padding, the same fold) and nothing sits outside one: the header card
-// (folded: ONE line "lean-agent · 1.2M tokens · window 1% · desk 37k/60k" with the fix chip, the "N needs you" chip and Restart desk; unfolded: the bars and the actions New thread,
+// (folded: ONE line "lean-agent · 1.2M tokens · window 1% · desk 37k/60k" with the fix chip, the "N waiting" chip and Restart desk; unfolded: the bars and the actions New thread,
 // Feedback export, Setup / repair), the Health card (findings, fixes, standing approvals, messages from senders without a thread), a notice card (the result of a press, only
-// while there is one) and the Sessions card, the CONTAINER of every session: folded it is one line "Sessions (4) · sorted by thread" with the chips "N needs you", "N unread",
+// while there is one) and the Sessions card, the CONTAINER of every session: folded it is one line "Sessions (4) · sorted by thread" with the chips "N waiting", "N unread",
 // "N hidden"; unfolded it holds the sort chips, Hide all completed, the hidden chip, ack all, then ONE card per thread session (open, done or closed; folded = exactly two lines:
 // title + state chip, then "N new", "N to decide", usage, context bar, age, Hide, Open) and "show more". Nothing is drawn after the Sessions card. Everything starts folded, a
-// session that needs you too (its chip is on the Sessions line and on the header): only the user's tap unfolds (pane.foldAll false brings the old auto-unfold of a decision back,
-// inside the Sessions card, which is then unfolded while something needs you).
+// session that waiting too (its chip is on the Sessions line and on the header): only the user's tap unfolds (pane.foldAll false brings the old auto-unfold of a decision back,
+// inside the Sessions card, which is then unfolded while something waiting).
 // In the minimized widget form (e.props.placement 'widget') only a glance is drawn, with no button: clicks may not reach it.
 // Opens by itself only in the desk and through /lean-agent anywhere. Never blank: a failure is drawn as a red line.
 // Resume/Start/Restart/Close go through leanThread (the lean_thread tool), so the logic exists once.
@@ -351,7 +351,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         <Box flexDirection="column">
           <Text bold>lean-agent</Text>
           <Text color={stuck ? 'error' : 'success'}>{`${working} running · ${stuck} blocked`}</Text>
-          <Text color={needN ? 'warning' : undefined} dimColor={!needN}>{`${needN} need${needN === 1 ? 's' : ''} you`}</Text>
+          <Text color={needN ? 'warning' : undefined} dimColor={!needN}>{`${needN} waiting`}</Text>
           <Text dimColor>{`desk context ${dpct} · ${deskText(v?.spend)}`}</Text>
           {errors.length > 0 && <Text color="error">{`error: ${short(errors[0]!, 60)}`}</Text>}
         </Box>
@@ -762,7 +762,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    // ---- Needs you: one card per thing that waits for the user, its button on the same card (1.0.32: on the thread's own card, or in Health) ----
+    // ---- Waiting: one card per thing that waits for the user, its button on the same card (1.0.32: on the thread's own card, or in Health) ----
     const needs = v?.needs ?? []
     // the footer action names where the export goes (config.json feedback.destination); the default (local) keeps the plain label
     const fbCfg = await feedbackConfig(host, homeP).catch(() => null)
@@ -787,7 +787,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         )
       // red only when something is broken (a blocked thread, the desk's model); amber is the label and the chip, the body is the normal text color
       const tone = n.kind === 'blocked' && !n.key.startsWith('waiting:') ? 'error' : n.kind === 'deskmodel' ? 'error' : 'warning'
-      const chipText = n.kind === 'question' ? 'question' : n.kind === 'push' ? 'ready to push' : n.kind === 'stalled' ? 'stalled' : n.kind === 'deskmodel' ? 'desk model' : n.kind === 'denial' || (n.kind === 'blocked' && !n.key.startsWith('waiting:')) ? 'blocked' : 'needs you'
+      const chipText = n.kind === 'question' ? 'question' : n.kind === 'push' ? 'ready to push' : n.kind === 'stalled' ? 'stalled' : n.kind === 'deskmodel' ? 'desk model' : n.kind === 'denial' || (n.kind === 'blocked' && !n.key.startsWith('waiting:')) ? 'blocked' : 'waiting'
       const t = n.thread ? v?.threads.find(x => x.id === n.thread) : undefined
       const w = n.script
       const mr = n.request
@@ -1054,8 +1054,8 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       const decideN = Math.max(myNeeds.filter(n => DECIDE.includes(n.kind)).length + held.length, t.pending ? 1 : 0)
       const open = expanded(t.id) || (!cfgPane.foldAll && decideN > 0)
       const blockedWord = ['blocked', 'stuck', 'stalled'].includes(sc.word)
-      // the status chip: working / needs you / done / restarting (amber is the chip, never the body)
-      const chipWord = ['waiting', 'approval', 'asking'].includes(sc.word) ? 'needs you' : sc.word
+      // the status chip: working / waiting / done / restarting (amber is the chip, never the body)
+      const chipWord = ['waiting', 'approval', 'asking'].includes(sc.word) ? 'waiting' : sc.word
       const live = !['done', 'done (finishing)', 'idle', 'parked'].includes(sc.word) // (a context bar only for a thread that is working or waiting)
       const chip = (
         <Text key="state" bold color={sc.color}>
@@ -1129,7 +1129,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           {msg.body}
         </Box>
       ) : null
-      const attention = chipWord === 'needs you' || blockedWord || myNeeds.length > 0 || !!t.pending || !!t.noReport
+      const attention = chipWord === 'waiting' || blockedWord || myNeeds.length > 0 || !!t.pending || !!t.noReport
       return sessionCard({
         id: t.id,
         title: t.title,
@@ -1197,10 +1197,10 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const showAllRows = ui.rows.sessionsAll === true
     const capped = showAllRows ? { shown: allItems, hidden: 0 } : capItems(allItems, cfgPane.maxSessions, (i: Item) => i.needs || unreadIds.has(i.id) || holdsOf(i.id).length > 0)
     const sessionRow = (i: Item) => (i.t ? threadRow(i.t) : closedRow(i.c!))
-    // a thread that needs the user is never invisible (the session cards are inside the folded Sessions card): "N needs you" on the Sessions line and on the header; a tap unfolds the Sessions card
+    // a thread that needs the user is never invisible (the session cards are inside the folded Sessions card): "N waiting" on the Sessions line and on the header; a tap unfolds the Sessions card
     const needsN = sortedAll.filter(i => i.needs).length
-    const needsLabel = `${needsN} needs you`
-    const sessionsDflt = !cfgPane.foldAll && needsN > 0 // (pane.foldAll false: the Sessions card is unfolded while something needs you, and a decision unfolds its own card inside it)
+    const needsLabel = `${needsN} waiting`
+    const sessionsDflt = !cfgPane.foldAll && needsN > 0 // (pane.foldAll false: the Sessions card is unfolded while something waiting, and a decision unfolds its own card inside it)
     const openSessions = async () => {
       await patchUi($, u => ({ ...u, open: { ...u.open, toolbar: true } }))
       tell()
@@ -1388,7 +1388,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     )
     const fixLabel = `${fixItems.length} ${fixItems.length === 1 ? 'fix' : 'fixes'}`
     const fixChip = fixItems.length > 0 ? <Button key="health-chip" label={fixLabel} onPress={openHealth} /> : null
-    // the same "N needs you" chip as on the Sessions line: a tap unfolds the Sessions card (the thread is inside it)
+    // the same "N waiting" chip as on the Sessions line: a tap unfolds the Sessions card (the thread is inside it)
     const needsChip = needsN > 0 ? <Button key="needs-chip" label={needsLabel} onPress={openSessions} /> : null
     const rightLen = (fixItems.length > 0 ? fixLabel.length + 3 : 0) + (needsN > 0 ? needsLabel.length + 3 : 0) + (restartText ? restartText.length : 'Restart desk'.length + 2) + 2
     // the name has priority: when the title would not fit beside the chips, the chips go on a second line under it (a narrow pane) instead of cutting the name
@@ -1476,7 +1476,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             { color: 'warning' },
           )
         : null
-    // ---- the Sessions card (1.0.35): the CONTAINER of every session card. Folded (the default) it is ONE line, "Sessions (4) · sorted by thread ↓", with the chips "N needs you"
+    // ---- the Sessions card (1.0.35): the CONTAINER of every session card. Folded (the default) it is ONE line, "Sessions (4) · sorted by thread ↓", with the chips "N waiting"
     // (amber), "N unread" and "N hidden" (each only when above 0); unfolded it holds the sort chips, Hide all completed, the hidden chip, ack all, Close all done, the session cards
     // and "show more". Nothing is drawn after it. ----
     const toolbarOpen = isOpen(ui, 'toolbar', sessionsDflt)

@@ -1,4 +1,4 @@
-// Desk notifications, by script (no model): a toast when a thread enters "needs you" (an approval, a question, a report ready to push,
+// Desk notifications, by script (no model): a toast when a thread enters "waiting" (an approval, a question, a report ready to push,
 // a blocked thread) or reports done, once per event. The events are the pane's own (view.ts `needsOf`, the done reports), so a toast
 // and the pane's card always agree. Run by a desk timer (pane.tsx paneRole), whether or not the pane is open.
 //
@@ -35,7 +35,7 @@ const LEAD: Record<string, string> = { approval: 'needs your yes', question: 'qu
 
 // what is toast-worthy in a view: its needs (not the ones that say notify: false), and the threads whose last record is a done report
 export function eventsOf(v: Pick<View, 'needs' | 'threads'>): NoteEvent[] {
-  const out: NoteEvent[] = v.needs.filter(n => n.notify).map(n => ({ key: n.key, text: `${LEAD[n.kind] ?? 'needs you'}: ${one(n.text)}` }))
+  const out: NoteEvent[] = v.needs.filter(n => n.notify).map(n => ({ key: n.key, text: `${LEAD[n.kind] ?? 'waiting'}: ${one(n.text)}` }))
   const pushing = new Set(v.needs.filter(n => n.kind === 'push').map(n => n.thread))
   for (const t of v.threads) if (t.done && t.state === 'open' && !pushing.has(t.id)) out.push({ key: `done:${t.id}:${t.recTs}`, text: `${t.id} done: ${one(t.title, 80)}` })
   return out

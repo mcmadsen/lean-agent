@@ -10,7 +10,7 @@ import { configTool } from './configtool'
 
 export const SORTS = ['thread', 'active', 'needs', 'usage', 'name'] as const
 export type SortKey = (typeof SORTS)[number]
-export const SORT_LABEL: Record<SortKey, string> = { thread: 'thread', active: 'last active', needs: 'needs you first', usage: 'usage', name: 'name' }
+export const SORT_LABEL: Record<SortKey, string> = { thread: 'thread', active: 'last active', needs: 'waiting first', usage: 'usage', name: 'name' }
 // the key the sort was called before 1.0.33 ("cost", in dollars) still reads as "usage" (usage tokens)
 export const sortAlias = (x: unknown): unknown => (x === 'cost' ? 'usage' : x)
 // every sort has a direction (1.0.33): the default of each key is the order people expect (the highest thread number, the newest, the most usage first; names A to Z)
@@ -26,7 +26,7 @@ export const HIDDEN_STORE = 'pane.hidden'
 // one row of the list: an open thread (t) or a closed one (c)
 export type Item = { id: string; title: string; activity: number; cost: number; closed: boolean; needs: boolean; t?: ThreadRow; c?: ClosedRow }
 
-// the states that wait for the user (the same words the widget counts as blocked): they sit on top under "needs you first"
+// the states that wait for the user (the same words the widget counts as blocked): they sit on top under "waiting first"
 const WAITING_WORDS = ['waiting', 'waiting for answer', 'approval', 'asking', 'blocked', 'stuck', 'stalled']
 export const needsUser = (t: ThreadRow, needs: Pick<NeedRow, 'thread'>[] = []): boolean => WAITING_WORDS.includes(stateOf(t).word) || !!t.pending || !!t.noReport /* "idle, no report N min" (endnudge.ts) */ || needs.some(n => n.thread === t.id)
 const num = (id: string) => Number(id.replace(/^\D+/, '')) || 0
@@ -40,9 +40,9 @@ export function itemsOf(threads: ThreadRow[], closed: ClosedRow[], needs: Pick<N
   ]
 }
 
-// thread (the default): the highest thread number first (t90 before t89), a thread without a number last; last active: newest first; needs you first: the waiting
+// thread (the default): the highest thread number first (t90 before t89), a thread without a number last; last active: newest first; waiting first: the waiting
 // group always on top, each group by last activity; usage: most usage tokens (current window) first; name: A to Z. `dir` flips the order of the key (inside each group for
-// needs you first); without it the key's own default is used (DEFAULT_DIR).
+// waiting first); without it the key's own default is used (DEFAULT_DIR).
 export function sortItems(items: Item[], key: SortKey, dir?: SortDir): Item[] {
   const k = (sortAlias(key) as SortKey) in DEFAULT_DIR ? (sortAlias(key) as SortKey) : 'thread'
   const s = (dir ?? DEFAULT_DIR[k]) === 'asc' ? 1 : -1

@@ -28,9 +28,9 @@ type Form = { title: string; project: string; model: string; effort: string; bri
 const fresh = (surface?: string): Form => ({ title: '', project: NO_PROJECT, model: DEFAULT, effort: DEFAULT, brief: '', reason: '', keep: false, errors: [], notice: '', busy: false, ...(surface ? { surface } : {}) })
 export const KEEP_OFF = 'off'
 export const KEEP_ON = 'on'
-// opus (any model that is not haiku or sonnet) needs the user's Approve press in the pane: Start only files the request (expensive.ts)
+// opus (any model that is not haiku or sonnet) needs the user's Approve at the desk: Start only files the request (expensive.ts)
 export const needsApproval = (model: string) => model !== DEFAULT && isExpensiveModel(model)
-export const APPROVAL_NOTE = 'opus needs your approval: Start creates the thread and a request in "Needs you" on the desk pane; nothing runs on opus until you press Approve there (twice). Say why sonnet is not enough:'
+export const APPROVAL_NOTE = 'opus needs your approval: Start creates the thread and a request; the desk then asks you (Approve / Deny / Use sonnet instead) and nothing runs on opus before your answer. Say why sonnet is not enough:'
 let form: Form = fresh()
 export const resetNewThread = () => {
   form = fresh()
@@ -120,7 +120,7 @@ export async function drawNewThread($: any, e: any, roleOf: () => Role): Promise
   }
   const projectOptions = [{ value: NO_PROJECT, label: 'none' }, ...names.map(n => ({ value: n, label: n }))]
   const known = projectOptions.some(o => o.value === form.project)
-  const modelOptions = [{ value: DEFAULT, label: 'default (sonnet, or threads.model in config.json)' }, ...MODEL_CHOICES.map(m => ({ value: m, label: needsApproval(m) ? `${m} (needs your Approve press)` : m }))]
+  const modelOptions = [{ value: DEFAULT, label: 'default (sonnet, or threads.model in config.json)' }, ...MODEL_CHOICES.map(m => ({ value: m, label: needsApproval(m) ? `${m} (needs your approval at the desk)` : m }))]
   const effortOptions = [{ value: DEFAULT, label: 'default (medium, high when lean.orchestrate is off, or threads.effort in config.json)' }, ...EFFORT_CHOICES.map(x => ({ value: x, label: x }))]
   return (
     <Box flexDirection="column">

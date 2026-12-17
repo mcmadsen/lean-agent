@@ -34,7 +34,7 @@ Every request pays for the whole context in cache reads, so lean-agent keeps con
   is written and the status line reads "desk context Nk: type /compact (or start a new desk session; it reads the handover)".
   **In Claude Desktop the desk is an SDK (headless) session, and the engine does not offer `session.compact` there** ("compaction
   here runs inside a turn"). That is not a failure: it is asked once per session start (no retry, no red row, no notice), and while
-  the desk is over `deskTokens` the pane shows, under "Needs you", "desk context Nk: the app cannot compact the desk automatically.
+  the desk is over `deskTokens` the pane shows, under "Waiting", "desk context Nk: the app cannot compact the desk automatically.
   Press Restart desk (fresh desk with the handover) or type /compact" with the `Restart desk` button on the same card (press twice;
   the header's bar has the same button from 80 % of the limit).
   `lean_doctor check` shows it as a `note` row, not `FIX`. The mod does not send `/compact` itself: no engine call is documented to

@@ -1275,8 +1275,8 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
 // ---- expensive models ----------------------------------------------------------------------------------------------------------
 // "opus or higher needs the user's approval" (expensive.ts): a thread's or the desk's own Agent call that would run an expensive model
 // (the worker-opus type, any agent whose frontmatter model is one, a `model` override to one) and a `claude ... --model <x>` / `-m <x>`
-// in a shell command are refused unless the user approved that family for this thread in the pane. The refusal is also a request in the
-// pane's "Needs you" (the thread reports blocked). The user's own plain session is never touched: its model is the user's choice.
+// in a shell command are refused unless the user approved that family for this thread. The refusal is also a request the desk asks the user about
+// (the thread reports blocked). The user's own plain session is never touched: its model is the user's choice.
 async function expensiveDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') return null
   const scope = ctx.role.kind === 'thread' ? ctx.role.id : 'desk'

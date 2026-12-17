@@ -173,7 +173,7 @@ test('the pane row "tN needs your yes in its own session: <action>" and its Open
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   expect(await ui.find({ type: 'Button', text: 'Open t1' }), 'the session cards are inside the folded Sessions card').toBeFalsy()
-  expect(await ui.find({ type: 'Text', text: /^1 needs you$/ }), 'the folded Sessions line says it waits').toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /^1 waiting$/ }), 'the folded Sessions line says it waits').toBeTruthy()
   await openSessions(ui)
   expect(await ui.find({ type: 'Button', text: 'Open t1' }), 'the collapsed card has Open t1 as its one button').toBeTruthy()
   expect(await ui.find({ type: 'Text', text: new RegExp(`t1 needs your yes in its own session: ${ACTION}`) }), 'folded').toBeFalsy()

@@ -26,7 +26,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   expect(l).toContain('FIX')
   expect(l).toContain('desk model is opus / effort high, want sonnet / medium (1.0.10 and 1.0.11 pinned opus: doctor fix replaces it with sonnet)')
   const f = await fix(h.host, '/p')
-  expect(f.lines).toContain('desk pinned to sonnet / effort medium (was opus / high: updated, 1.0.10 and 1.0.11 pinned opus; the desk is on sonnet again (opus needs your approval in the pane))')
+  expect(f.lines).toContain('desk pinned to sonnet / effort medium (was opus / high: updated, 1.0.10 and 1.0.11 pinned opus; the desk is on sonnet again (opus needs your approval: the desk asks))')
   expect(await readModelSettings(h.host, DESK)).toEqual({ model: 'sonnet', effort: 'medium' })
   expect(JSON.parse(h.files.get(DESK)!).theme).toBe('dark')
   expect((await check(h.host, '/p')).find(x => x.includes('desk model'))!.startsWith('ok')).toBe(true)
@@ -55,7 +55,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   e.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   e.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { effort: 'low' } }))
   e.files.set(DESK, JSON.stringify({ model: 'opus', effortLevel: 'high' }))
-  expect((await fix(e.host, '/p')).lines).toContain('desk pinned to sonnet / effort low (was opus / high: updated, 1.0.10 and 1.0.11 pinned opus; the desk is on sonnet again (opus needs your approval in the pane))')
+  expect((await fix(e.host, '/p')).lines).toContain('desk pinned to sonnet / effort low (was opus / high: updated, 1.0.10 and 1.0.11 pinned opus; the desk is on sonnet again (opus needs your approval: the desk asks))')
   // a hand-edited model: no cause is named
   const x = fakeHost(null)
   x.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')

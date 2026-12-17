@@ -65,6 +65,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threads.recentTableMinutes` | threads | number >= 0 <= 10080 | 60 | now | Minutes a closed thread stays in the desk's table of recent threads and deliveries. |
 | `threads.answerWaitSeconds` | threads | number >= 1 | 45 | now | Seconds a thread has to react to a message before it counts as ignored. |
 | `threads.waitReminderMinutes` | threads | number >= 1 | 15 | now | Minutes an unanswered thread question waits before it comes back once. |
+| `threads.approvalNoticeMinutes` | threads | number >= 1 | 2 | now | Minutes an approval (a model ask, a remote write) may stay open before the desk gets a notice that names it. |
 | `threads.stuckMinutes` | threads | number >= 1 | 10 | now | Minutes an unread message may wait before the thread counts as stuck. |
 | `threads.removeOld` | threads | boolean | true | now | Remove the old stopped session of a thread after a restart. |
 | `threads.stallMinutes` | threads | number >= 1 | 10 | now | Minutes without a tool call or report before a working thread counts as stalled. |
@@ -116,7 +117,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `learn.maxExplorers` | workers | number >= 1 | 4 | now | Explorers the learn skill may run at once. |
 | `ask.model` | workers | haiku / sonnet / opus | haiku | now | Model that answers a thread question put to the desk. |
 | `ask.effort` | workers | low / medium / high | low | now | Effort of the model that answers a thread question put to the desk. |
-| `review.model` | review | string | auto | now | Model of the reviewer (auto picks by the risk of the change; opus or fable need your approval in the pane). A review you ask for ("on fable at xhigh") beats it for that one review. |
+| `review.model` | review | string | auto | now | Model of the reviewer (auto picks by the risk of the change; opus or fable need your approval at the desk). A review you ask for ("on fable at xhigh") beats it for that one review. |
 | `review.effort` | review | low / medium / high / xhigh / max / auto | auto | now | Effort of the reviewer (auto: medium for a small light-risk change, else high; a push-bound review is high at least; xhigh/max count as high). An asked review beats it once. |
 | `review.perMilestone` (sensitive) | review | boolean | true | now | Review again at every milestone (off: skip the pass between milestones). |
 | `review.minLines` (sensitive) | review | number >= 0 | 60 | now | Changed lines since the last pass below which a milestone review is skipped. |
@@ -151,10 +152,10 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `window.capWeeklyPct` | budget | number >= 1 <= 100 | none | now | Your own cap in percent of the 7 day window: at it no new thread, agent or reviewer starts (priority urgent excepted) and running threads checkpoint once (none by default). |
 | `window.holdAbove` | budget | number >= 1 <= 100 | 85 | now | Percent of the usage window above which starting a thread warns and holds. |
 | `pane.theme` | pane | on / off | off | desk restart | Give the app lean-agent's own look (on) or leave it alone (off). |
-| `pane.sort` | pane | thread / active / needs / usage / name | thread | now | How the desk pane orders its sessions: thread (number, t90 before t89), active (last activity), needs (needs you first), usage (most tokens; "cost" is the old name) or name. The sort chips set it. |
+| `pane.sort` | pane | thread / active / needs / usage / name | thread | now | How the desk pane orders its sessions: thread (number, t90 before t89), active (last activity), needs (waiting first), usage (most tokens; "cost" is the old name) or name. The sort chips set it. |
 | `pane.sortDir` | pane | auto / asc / desc | auto | now | The direction of that order: auto (thread, active, needs and usage newest / highest first, name A to Z), asc or desc. The direction chip sets it. |
 | `pane.maxSessions` | pane | number >= 5 <= 500 | 30 | now | Sessions the desk pane lists before one "show more" row (a session with an unread message or something waiting for you is always listed). |
-| `pane.foldAll` | pane | boolean | true | now | Every card of the desk pane starts folded, a session that needs you too (true); false unfolds a session card with a decision to take (Approve / Deny, a held send) by itself. |
+| `pane.foldAll` | pane | boolean | true | now | Every card of the desk pane starts folded, a session that is waiting too (true); false unfolds a session card with a decision to take (Approve / Deny, a held send) by itself. |
 | `pane.healthOpen` | pane | boolean | false | now | Start the pane's Health card (findings, fixes, standing approvals) unfolded (true); by default it starts folded and is highlighted when something needs a fix. |
 | `feedback.destination` | feedback | local / folder / github / folder+github | local | now | Where the feedback export goes: local, folder, github or folder+github. |
 | `feedback.folder` | feedback | path | none | now | Folder the feedback export is copied to (for folder and folder+github), e.g. ~/Downloads. |

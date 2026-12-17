@@ -8,6 +8,9 @@ import { reviewThreadEffort } from './models'
 import { ABOVE_DEFAULT, askKey, askSays, ceilingRefusal, isAboveDefault, parseReviewAsk } from './reviewask'
 import type { ReviewAsk } from './reviewask'
 import { addRequest, isExpensiveModel } from './expensive'
+import { modelAskLine, parseRuns, runPlan } from './modelask'
+import { expectedReviewCost } from './reviewcost'
+import { fmtTokens } from './formatusage'
 import { readConfig } from './budgetcfg'
 import { prefOf } from './runnerpref'
 
@@ -57,7 +60,11 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   // 1.0.52: "on fable at xhigh" in the user's words (the call's `text`): read by script, kept in the marker, and refused here (nothing created) when it is unreadable or above the runner ceiling
   const parsed = parseReviewAsk(str(i.text))
   if (parsed.bad) return { ok: false, text: `new: the review request is not clear: ${parsed.bad}` }
-  const ask: ReviewAsk | null = parsed.model || parsed.effort ? { ...(parsed.model ? { model: parsed.model } : {}), ...(parsed.effort ? { effort: parsed.effort } : {}) } : null
+  // 1.0.56: "1 opus and 5 sonnet runs": the counts are read by script; an expensive family named there is the ask when the words name no model otherwise
+  const mix = parseRuns(str(i.text))
+  const plan = runPlan(mix)
+  const mixExpensive = mix.find(m => isExpensiveModel(m.model))?.model
+  const ask: ReviewAsk | null = parsed.model || parsed.effort || mixExpensive ? { ...(parsed.model ? { model: parsed.model } : mixExpensive ? { model: mixExpensive } : {}), ...(parsed.effort ? { effort: parsed.effort } : {}) } : null
   if (ask) {
     const over = ceilingRefusal(prefOf((await readConfig(h, await homeDir(h)).catch(() => ({}))) as Record<string, any>, 'readers', 'check'), ask)
     if (over) return { ok: false, text: `new: refused: ${over}. No thread was created.` }
@@ -65,17 +72,23 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   const raised = str(i.model) === 'haiku'
   const model = !str(i.model) || raised ? 'sonnet' : str(i.model)
   const title = str(i.title) || `Review ${t.label}`
-  const r = await create({ ...i, title, project, model, effort: str(i.effort) || (await reviewThreadEffort(h, await homeDir(h))), text: await reviewBrief(h, root, t, project, str(i.text), ask) })
+  const r = await create({ ...i, title, project, model, effort: str(i.effort) || (await reviewThreadEffort(h, await homeDir(h))), text: await reviewBrief(h, root, t, project, plan.asked ? `${str(i.text)}\nRun plan (by script, follow it): ${plan.text}` : str(i.text), ask) })
   if (!r.ok) return r
   const id = (r.data as { id?: string } | undefined)?.id
+  let approval = ''
   if (id) {
     const marker: ReviewMarker = { kind: 'review', project, ref: t.ref, ...(t.base ? { base: t.base } : {}), ...(ask ? { ask } : {}), ts: await h.clock.now() }
     await h.store.set(`review.marker.${id}`, marker).catch(() => undefined) // the mod's store, not a file in the session's own folder
-    // an expensive reviewer the user asked for: the request is in the pane's "Needs you" from the start (the approval is the user's press there, as for any opus / fable)
-    if (ask?.model && isExpensiveModel(ask.model)) await addRequest(h, { thread: id, model: ask.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true }).catch(() => undefined)
+    // an expensive reviewer the user asked for: the request is filed now and the reply carries the desk's question (the user's Approve there is the written yes, modelanswer.ts)
+    if (ask?.model && isExpensiveModel(ask.model)) {
+      const exp = await expectedReviewCost(h, project, Math.max(1, plan.runs || 1), 'full').catch(() => null)
+      const usage = exp ? `about ${fmtTokens(exp.tokens)} usage tokens for ${plan.runs || 1} reviewer run${(plan.runs || 1) === 1 ? '' : 's'} (earlier sonnet passes; ${ask.model} costs more)` : undefined
+      const req = await addRequest(h, { thread: id, model: ask.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true, ...(plan.asked ? { runs: plan.text.slice(0, 200) } : {}), ...(usage ? { usage } : {}) }).catch(() => null)
+      if (req) approval = `\n${plan.text ? `${plan.text}\n` : ''}${req.model} needs your approval before the review runs (the ${req.model} pass alone waits; ${id} is created and held). ${modelAskLine(req)} If the user answers "Use sonnet instead" the review restarts with sonnet passes only.`
+    }
   }
-  const asked = ask ? ` The thread only coordinates (sonnet); the reviewer runs on exactly what you asked: it reviews on ${askSays(ask)}${isAboveDefault(ask) ? ` (${ABOVE_DEFAULT})` : ''}.${ask.model && isExpensiveModel(ask.model) ? ` ${ask.model} needs your approval for this thread (Needs you in the pane, Approve): until then the review waits, it is not run on another model.` : ''} The effort is applied only through the reviewer Agent call's effort field; if that cannot be set the thread reports it instead of running the review.` : ''
-  return { ...r, text: `${r.text}\n${id ?? 'the thread'} is a review thread for ${t.label}: it runs lean-agent:review at level full, records, and cannot report done without a lean_review record for the reviewed sha (the mod appends the evidence).${raised ? ' Review threads run on sonnet: haiku was raised to sonnet.' : ''}${asked}` }
+  const asked = ask ? ` The thread only coordinates (sonnet); the reviewer runs on exactly what you asked: it reviews on ${askSays(ask)}${isAboveDefault(ask) ? ` (${ABOVE_DEFAULT})` : ''}. The effort is applied only through the reviewer Agent call's effort field; if that cannot be set the thread reports it instead of running the review.` : ''
+  return { ...r, text: `${r.text}\n${id ?? 'the thread'} is a review thread for ${t.label}: it runs lean-agent:review at level full, records, and cannot report done without a lean_review record for the reviewed sha (the mod appends the evidence).${raised ? ' Review threads run on sonnet: haiku was raised to sonnet.' : ''}${asked}${approval || (plan.text ? `\n${plan.text}` : '')}` }
 }
 
 export const markerOf = async (h: Host, thread: string): Promise<ReviewMarker | null> => {
@@ -92,4 +105,12 @@ export async function noteReviewed(h: Host, thread: string, project: string, sha
 export async function reviewedBy(h: Host, thread: string): Promise<{ project: string; sha: string; ts: number } | null> {
   const v = (await h.store.get(key(thread)).catch(() => undefined)) as { project?: unknown; sha?: unknown; ts?: unknown } | undefined
   return v && typeof v.project === 'string' && typeof v.sha === 'string' ? { project: v.project, sha: v.sha, ts: typeof v.ts === 'number' ? v.ts : 0 } : null
+}
+
+// "Use sonnet instead" (modelanswer.ts): the review thread's marker asks for sonnet from now on (the effort of the ask stays), so prepare plans the sonnet passes and no expensive pass
+export async function reviewOnSonnet(h: Host, thread: string): Promise<boolean> {
+  const m = await markerOf(h, thread)
+  if (!m) return false
+  await h.store.set(`review.marker.${thread}`, { ...m, ask: { ...(m.ask ?? {}), model: 'sonnet' } })
+  return true
 }

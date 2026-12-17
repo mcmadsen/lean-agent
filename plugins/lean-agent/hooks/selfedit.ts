@@ -174,7 +174,7 @@ export async function bindSelfEditAnswers(h: Host, questions: unknown, answers: 
       continue
     }
     if (!given) {
-      notes.push(`the answer to the question about ${thread} could not be read by the mod: ask the user to press "${selfEditLabel(thread)}" on its card in the pane`)
+      notes.push(`the answer to the question about ${thread} could not be read by the mod: ask the user again with the canonical question`)
       continue
     }
     const a = typeof given[text] === 'string' ? (given[text] as string).trim() : ''

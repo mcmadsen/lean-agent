@@ -365,7 +365,7 @@ test('first seen after the reset (the desk was off or asleep): due at once, not 
   expect(resumes(x)).toHaveLength(1)
 })
 
-test('the pane view: paused until the reset, then needs you again once the one resume was spent', async () => {
+test('the pane view: paused until the reset, then waiting again once the one resume was spent', async () => {
   const x = setup()
   await blocked(x)
   const row = async () => (await loadView(x.h.host)).threads[0]!

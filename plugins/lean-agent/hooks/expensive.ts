@@ -3,14 +3,14 @@
 // Expensive = any model that is not haiku or sonnet (opus, fable, a family nobody has heard of, a name that cannot be read): a
 // deny-by-default test, not a list of names to block. A session never decides to use one.
 //
-// An approval comes ONLY from the user pressing a button in the desk pane (pane.tsx calls grantModelApproval; nothing else does, and a
-// spec reads the sources to keep it so): no lean_thread / lean_doctor / lean_script action, no config.json value (a session can write the
+// An approval comes ONLY from the user: their Approve in the desk's AskUserQuestion (modelanswer.ts reads it from the tool RESULT) or their press in
+// the pane (pane.tsx); grantModelApproval is called from those two and nothing else (a spec reads the sources to keep it so): no lean_thread / lean_doctor / lean_script action, no config.json value (a session can write the
 // lean-agent folder) and no message creates one. It is signed (HMAC, the review key in the mod's own store: reviews.ts macOf), scoped to
 // ONE thread (or `desk`) and ONE model family, expires after at most 24 h, ends when the thread closes, and is logged in the thread's
 // history.jsonl with the time and what was approved.
 //
-// What is asked for waits as a request (the mod's store, never a file a session can edit) until the user presses Approve or Deny in
-// "Needs you". A request made by a tool call carries what to run again on Approve; one made by the guard (an Agent call, a `claude
+// What is asked for waits as a request (the mod's store, never a file a session can edit) until the user answers the desk's question (Approve / Deny /
+// Use sonnet instead; modelask.ts is its canonical text; the pane shows the request read-only, with the same buttons). A request made by a tool call carries what to run again on Approve; one made by the guard (an Agent call, a `claude
 // --model` in Bash) does not: the thread reports blocked and retries when the user says it is approved.
 import { appendJsonl, homeDir, leanDir, threadsDir } from './state'
 import type { Host } from './state'
@@ -41,7 +41,7 @@ export function familyOf(model: string): string {
 
 // one sentence for a refusal inside a session (the guard) and for the model of a session: it reports and stops
 export const needsApprovalText = (family: string, what: string): string =>
-  `${family} needs the user's approval: report it and stop. ${what}. Report this to the desk (lean_report state blocked: "needs your approval for ${family}: ${what}"); the user approves it in the desk pane (Needs you, Approve). Do not work around it: no other model, command or route.`
+  `${family} needs the user's approval: report it and stop. ${what}. Report this to the desk (lean_report state blocked: "needs your approval for ${family}: ${what}"); the desk asks the user and the user's Approve there is the written yes. Do not work around it: no other model, command or route.`
 
 // ---- approvals -----------------------------------------------------------------------------------------------------------------
 export type ModelApproval = { scope: string; family: string; model: string; reason: string; ts: number; exp: number; sig: string }
@@ -69,8 +69,8 @@ async function logHistory(h: Host, scope: string, rec: Record<string, unknown>):
   await appendJsonl(h, file, rec).catch(() => undefined)
 }
 
-// ONLY pane.tsx calls this (the user's press). `ttlMs` is cut to APPROVAL_MAX_MS.
-export async function grantModelApproval(h: Host, a: { scope: string; model: string; reason?: string; ttlMs?: number }): Promise<ModelApproval> {
+// ONLY pane.tsx (the user's press) and modelanswer.ts (the user's Approve in the desk's AskUserQuestion, read from the tool result) call this. `ttlMs` is cut to APPROVAL_MAX_MS.
+export async function grantModelApproval(h: Host, a: { scope: string; model: string; reason?: string; ttlMs?: number; by?: 'pane' | 'desk' }): Promise<ModelApproval> {
   if (!scopeOk(a.scope)) throw new Error('an approval needs a thread id (tN) or desk')
   if (!isExpensiveModel(a.model)) throw new Error(`${a.model} needs no approval`)
   const family = familyOf(a.model)
@@ -82,7 +82,7 @@ export async function grantModelApproval(h: Host, a: { scope: string; model: str
   await exclusive(async () => {
     await h.store.set(approvalsKey(a.scope), { ...(await blobOf(h, a.scope)), [family]: rec })
   })
-  await logHistory(h, a.scope, { ts, kind: 'approve-model', model: rec.model, family, exp, reason: rec.reason || undefined, by: 'user, in the pane' })
+  await logHistory(h, a.scope, { ts, kind: 'approve-model', model: rec.model, family, exp, reason: rec.reason || undefined, by: a.by === 'desk' ? 'user, asked by the desk' : 'user, in the pane' })
   return rec
 }
 
@@ -120,6 +120,8 @@ export type ModelRequest = {
   action: string // new | start | reopen | restart | resume (tool); agent | bash | review (the others)
   origin: 'tool' | 'guard' | 'review'
   asked: boolean // the model was named by the call (so the retry names it too), not the thread's recorded one
+  runs?: string // a review ask: how many reviewer runs were asked and will run (modelask.ts runPlan), shown in the desk's question
+  usage?: string // the expected usage, shown in the desk's question
   state: 'pending' | 'denied'
   ts: number
 }
@@ -136,6 +138,8 @@ const cleanReq = (v: unknown): ModelRequest | null => {
     family: familyOf(r.model),
     ...(typeof r.effort === 'string' && r.effort ? { effort: r.effort.slice(0, 12) } : {}),
     reason: r.reason.slice(0, 300),
+    ...(typeof r.runs === 'string' && r.runs ? { runs: r.runs.slice(0, 200) } : {}),
+    ...(typeof r.usage === 'string' && r.usage ? { usage: r.usage.slice(0, 160) } : {}),
     action: typeof r.action === 'string' ? r.action.slice(0, 20) : '',
     origin: r.origin === 'guard' || r.origin === 'review' ? r.origin : 'tool',
     asked: r.asked === true,
@@ -171,14 +175,14 @@ export async function removeRequest(h: Host, id: string): Promise<ModelRequest |
     return hit
   })
 }
-export async function denyRequest(h: Host, id: string): Promise<ModelRequest | null> {
+export async function denyRequest(h: Host, id: string, by: 'pane' | 'desk' = 'pane'): Promise<ModelRequest | null> {
   const hit = await exclusive(async () => {
     const rows = await listRequests(h)
     const r = rows.find(x => x.id === id) ?? null
     if (r) await saveRequests(h, rows.map(x => (x.id === id ? { ...x, state: 'denied' as const } : x)))
     return r
   })
-  if (hit) await logHistory(h, hit.thread, { ts: await h.clock.now(), kind: 'deny-model', model: hit.model, family: hit.family, reason: hit.reason || undefined, by: 'user, in the pane' })
+  if (hit) await logHistory(h, hit.thread, { ts: await h.clock.now(), kind: 'deny-model', model: hit.model, family: hit.family, reason: hit.reason || undefined, by: by === 'desk' ? 'user, asked by the desk' : 'user, in the pane' })
   return hit
 }
 export async function dropRequests(h: Host, thread: string, origin?: ModelRequest['origin']): Promise<void> {

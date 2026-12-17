@@ -14,7 +14,7 @@ const empty = (): View => ({ window: '', schedules: [], scripts: { candidates: 0
 const row = (id: string, over: Partial<ThreadRow> = {}): ThreadRow => ({ id, title: `job ${id}`, state: 'open', run: 'running', last: '', resumable: false, working: true, done: false, asking: false, blocked: false, needsYou: false, lastReport: `report of ${id}`, review: 'none', cost: 0, ready: false, recTs: 0, unread: 0, ...over })
 const closedRow = (id: string, over: Partial<ClosedRow> = {}): ClosedRow => ({ id, title: `old ${id}`, last: 'delivered', activity: NOW - 30 * MIN, cost: 0, ...over })
 
-// the canned desk: t7 working, t8 asking the user (needs you, 2 queued), t9 done with a green review and ready to push; two approvals; one closed thread; a budget
+// the canned desk: t7 working, t8 asking the user (waiting, 2 queued), t9 done with a green review and ready to push; two approvals; one closed thread; a budget
 const canned = (): View => {
   const v = empty()
   v.threads = [row('t7', { unread: 1, cost: 48_000, branch: 'fix-a' }), row('t8', { asking: true, working: false, unread: 2 }), row('t9', { done: true, working: false, run: 'idle', review: 'green', sha: 'abc1234', branch: 'fix-b', ready: true })]
@@ -38,8 +38,8 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(heads).toEqual(['### Usage', '### Health', '### Standing approvals (2 active)', '### Sessions (3 · 2 need you · 3 unread)', '### Closed (1)', '### Recent threads and deliveries'])
   expect(text.split('\n')[0]).toBe('lean-agent overview 1.0.48 · the pane as tables')
   expect(text).not.toContain('nothing')
-  // the sessions table: id, title, state, running, queued, needs you, branch / review, usage, PR, last
-  expect(text).toContain('| id | title | state | running | queued | needs you | branch / review | usage | PR | last |')
+  // the sessions table: id, title, state, running, queued, waiting, branch / review, usage, PR, last
+  expect(text).toContain('| id | title | state | running | queued | waiting | branch / review | usage | PR | last |')
   expect(text).toContain('| t8 | job t8 | asking | running | 2 | question | - | - | - | report of t8 |')
   expect(text).toContain('| t7 | job t7 | working | running | 1 | - | fix-a | 48k | - | report of t7 |')
   expect(text).toContain('abc1234 green · ready to push')

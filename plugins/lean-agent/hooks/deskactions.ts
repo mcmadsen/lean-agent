@@ -25,6 +25,8 @@
 import { appendJsonl, atomicWrite, dirOf, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
+import { listRequests } from './expensive'
+import { modelAskLine } from './modelask'
 import { sha256 } from './sha'
 import { azureToken, joinPages, oneLine } from './prhost'
 import { azSuffix } from './azlogin'
@@ -1173,7 +1175,7 @@ const firstDiff = (a: string, b: string): number => {
   return i
 }
 const snip = (s: string, i: number): string => JSON.stringify(s.slice(Math.max(0, i - 6), i + 24))
-const STILL = 'The request is still pending: nothing was approved, nothing was sent, no standing approval was made. Paste the question from lean_thread action-list exactly as it is, or the user presses Approve on the request\'s card in the pane'
+const STILL = 'The request is still pending: nothing was approved, nothing was sent, no standing approval was made. Paste the question from lean_thread action-list exactly as it is'
 // Why the user's answer to a question about request r cannot be recorded (1.0.31): null when it can. Names the first thing that is wrong: the request's state, then the
 // id, the check code, the text (and which part of it), the options, the multi-select flag, and the label chosen not being one of the options offered.
 export function unrecorded(r: ActionRequest, v: ActionView | null, canon: { question: string; options: { label: string; description: string }[] } | null, text: string, opts: { label?: unknown; description?: unknown }[], multi: boolean, label: string | null): string | null {
@@ -1223,7 +1225,7 @@ export async function bindAnswers(h: Host, questions: unknown, answers: unknown,
     }
     const r = all.find(x => x.id === ids[0])!
     if (!given) {
-      notes.push(`the answer to the question about ${r.id} could not be read by the mod: ask the user to press Approve or Deny on its card in the pane`)
+      notes.push(`the answer to the question about ${r.id} could not be read by the mod: ask the user again with the question from lean_thread action-list`)
       continue
     }
     const a = typeof given[text] === 'string' ? (given[text] as string).trim() : ''
@@ -1866,7 +1868,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
     if (st === 'withdrawn') return { ok: false as const, text: `request ${id} was withdrawn (${r.exit?.reason ?? 'no reason given'}): nothing was sent` }
     if (st === 'denied') return { ok: false as const, text: `request ${id} was denied by the user: ${r.thread} was told (denied: report blocked / continue without it)` }
     if (st === 'edit') return { ok: false as const, text: `the user asked to edit request ${id} first: nothing is sent; tell ${r.thread} what to change, it sends a NEW request` }
-    if (st !== 'approved') return { ok: false as const, text: `no human Approve is on record for request ${id} (ask the user with the question from lean_thread action-list, or they press Approve in the pane): refused` }
+    if (st !== 'approved') return { ok: false as const, text: `no human Approve is on record for request ${id} (ask the user with the question from lean_thread action-list): refused` }
     if (inflight.has(id)) return { ok: false as const, text: `request ${id} is being sent right now` }
     inflight.add(id)
     return { ok: true as const, r, plan }
@@ -2048,9 +2050,11 @@ export async function actionListText(h: Host, tell?: Tell): Promise<string> {
   for (const r of left) if (r.exit!.kind === 'failed') fbOf.set(r.id, (await fallbackOf(h, r).catch(() => null)) ?? '')
   const exits = `${swept.length ? `\njust left the list: ${swept.join('; ')}` : ''}${left.length ? `\nleft the list in the last 24 h (a request leaves only executed, denied, expired or withdrawn; the thread is told of every one: the result of each that was sent, the reason of each that was not):${left.map(r => `\n  ${r.id} · ${r.thread} · ${r.kind} · ${r.exit!.kind}: ${r.exit!.reason}${r.exit!.result ? ` · ${r.exit!.result}` : ''}${fbOf.get(r.id) ? `\n    ${fbOf.get(r.id)!.split('\n').join('\n    ')}` : ''}`).join('')}` : ''}`
   const list = await listActions(h)
+  // the requests for an expensive model (expensive.ts) wait for the same desk question: each with its canonical text (modelask.ts)
+  const models = (await listRequests(h).catch(() => [])).filter(r => r.state === 'pending').map(r => `${r.id} · ${r.thread} · model ${r.model} · pending${r.runs ? ` · ${r.runs}` : ''}\n  ${modelAskLine(r).split('\n').join('\n  ')}`).join('\n')
   const st = await standingView(h).catch(() => null)
   const stand = st && (st.grants.length || st.rules) ? `\nstanding approvals (a request they cover is sent by the mod at once: do not ask the user again):${st.grants.map(g => `\n  ${g.id} · ${g.thread} · ${g.scope} · status changes (${g.statuses.join(', ') || 'resolve'}) · until ${new Date(g.exp).toISOString().slice(0, 16).replace('T', ' ')} UTC (or the thread closes); the user revokes it in the pane`).join('')}${st.rules ? `\n  ${st.rules} rule${st.rules === 1 ? '' : 's'} in config.json actions.standing (written by the user)` : ''}` : ''
-  if (!list.length) return `no request waits for the user${exits}${stand}`
+  if (!list.length) return models ? `${models}${exits}${stand}` : `no request waits for the user${exits}${stand}`
   const all = await rows(h)
   const lines: string[] = []
   for (const v of list) {
@@ -2065,7 +2069,7 @@ export async function actionListText(h: Host, tell?: Tell): Promise<string> {
       lines.push(`${head}\n  AskUserQuestion, question (paste it exactly): ${JSON.stringify(q.question)}\n  options (exactly these labels): ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}${lim}${fb}`)
     }
   }
-  return `${lines.join('\n')}${exits}${stand}`
+  return `${lines.join('\n')}${models ? `\n${models}` : ''}${exits}${stand}`
 }
 
 // the schedule's own request for the user's Approve (schedule.ts asks through here, registered at the session start by register.tsx: a typed desk request of the desk, never a thread's)

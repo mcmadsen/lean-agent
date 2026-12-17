@@ -600,7 +600,7 @@ test('1.0.42: a blocked or silent probe names its cause and how to clear it: usa
   expect(guard.next).toContain('lean_doctor export')
   const other = unprovenProbe('blocked', 'which folder should I use?', 't7')
   expect(other.reason).toContain('reported blocked: "which folder should I use?"')
-  expect(other.next).toContain('in the pane')
+  expect(other.next).toContain('at the desk')
   const silent = unprovenProbe('silent', '', 't7')
   expect(silent.reason).toMatch(/^the thread did not report in 5 minutes/)
   expect(silent.next).toContain('lean_doctor stats')

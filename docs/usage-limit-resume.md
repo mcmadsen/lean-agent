@@ -17,7 +17,7 @@ reset.
    2. `claude logs <id>`: the last line matching `hit your ... limit ... resets <when>` (or `usage limit reached ... resets
       <when>`), ANSI and box characters stripped. The transcript file was not used: its folder naming and the error record shape are
       not documented, `claude logs` is.
-   - Neither source: nothing is resumed, the row keeps "needs you: open it in the app".
+   - Neither source: nothing is resumed, the row keeps "waiting: open it in the app".
 3. **When text is parsed** (`parseResetText`): `4pm`, `4:30pm`, `16:00`, with an optional `(UTC)` / `(GMT+2)` / `(Europe/Berlin)`
    zone (no zone = the desk machine's zone; an unknown zone is no answer, never a guess), an optional date (`Nov 20`, `Nov 20,
    2026`, `20 Nov`, with or without `at` / `,`), and `in 2h 30m`. Without a date the time is the next occurrence after the moment
@@ -30,8 +30,8 @@ reset.
    `claude stop <id>`, waits (up to 8 polls) until no pid, then `claude --bg --resume <sid> -- "<prompt>"` with no other flag.
    The prompt is `The usage limit reset; check your worktree state and continue.`, followed by queued desk messages and the usual
    inbox mark (the same batch a wake delivers, so nothing is delivered twice).
-5. **Pane.** The thread row reads "paused until 16:00" (with the date when it is not today) instead of "needs you", and its Close
-   button stays (a paused thread is not working). A thread whose auto-resume failed three times shows "needs you" again.
+5. **Pane.** The thread row reads "paused until 16:00" (with the date when it is not today) instead of "waiting", and its Close
+   button stays (a paused thread is not working). A thread whose auto-resume failed three times shows "waiting" again.
 
 ## Rules
 

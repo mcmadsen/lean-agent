@@ -112,7 +112,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(`daily: ${span.map(d => `${d.slice(5)} ${fmtTokens(tokensOf(ro.days[d]?.t, w))}`).join(' · ')}`)
   if (await cfgBool(h, 'stats.showUsd').catch(() => false)) out.push(`estimated cost (API list prices, not what a plan charges): today ${usd(td?.t[0] ?? 0)} · ${n}d ${usd(sum.t[0])}`) // the ONLY USD figure, off by default (config stats.showUsd)
   out.push(...table(`by model (${n}d)`, sum.model, w))
-  // opus is the expensive model (the user approves it per thread in the pane): its share of the window, and the threads that run on it
+  // opus is the expensive model (the user approves it per thread at the desk): its share of the window, and the threads that run on it
   const os = await opusShare(h, n).catch(() => null)
   if (os && os.total > 0) out.push(`opus share (${n}d): ${Math.round(os.pct)}% of usage tokens (${fmtTokens(os.tokens)} of ${fmtTokens(os.total)})${os.threads.length ? `; threads ${os.threads.join(', ')} used opus or are on it (on opus now: ${os.now.join(', ') || 'none'})` : '; no open thread is on opus'}`)
   out.push(...table(`by role x model (${n}d; a model you did not configure shows here)`, Object.fromEntries(Object.entries(sum.rm).map(([k, a]) => [k.replace('|', ' / '), a])), w))

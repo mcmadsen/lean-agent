@@ -22,9 +22,9 @@ The desk never reviews itself (it has no reviewer agents and no review tool): it
    brief from its own template (load this skill, prepare at level full, run the passes, record, report) and the thread runs on sonnet / medium
    (it only coordinates: the reviewers keep their own effort; a haiku is raised to sonnet, and the reply says so). Add `text` only for an extra instruction from the user.
    **A reviewer model or effort the user asked for** ("on fable at xhigh", "opus high", `model=opus effort=high`, "at max effort"): put their words, verbatim, in `text`. The mod reads them
-   by script (never a model), keeps them with the thread, files the approval request for opus / fable in the pane at once and refuses (no thread) a request that is unclear or above the
+   by script (never a model), keeps them with the thread, files the approval request for opus / fable at once (the reply has the desk's question, the run count and the limit) and refuses (no thread) a request that is unclear or above the
    runner ceiling (`readers.model` / `readers.effort`). Relay its reply: which model and effort will run, that it is above the default (sonnet, high) and costs more, and that opus / fable wait for
-   the user's Approve in the pane (the review waits; it is never run on another model). Never put the model in `lean_thread`'s own `model` / `effort`: those are the coordinating thread's.
+   the user's Approve in the desk's question (the review waits; it is never run on another model). Never put the model in `lean_thread`'s own `model` / `effort`: those are the coordinating thread's.
 4. Say the thread id and that its done report carries the evidence (record sha, level, passes, verdicts, findings by severity) from the
    mod's store; a review thread cannot report done without a record. A user who asks to review a thread's OWN work: that thread runs this
    skill (`send` it the request); the desk does not.
@@ -73,7 +73,7 @@ tool's refusal: do what it says.
    (risk: ...)`, or `reviewer: sonnet (...)`) and the expected usage line so the user sees who reviews, why and how much it uses. The reviewer is sonnet at high unless the user asked otherwise: a review thread's ask is
    kept by the mod (prepare uses it); in your own thread pass `model` to prepare ONLY for what the user said, in one string (`"fable"`, `"fable:xhigh"`, `"opus@high"`, `"xhigh"` for an effort alone): there is no
    effort field, the effort rides in `model`. An ask beats `review.model` / `review.effort` for that one review, nothing else changes them. Prepare refuses (say its reason, do not work around it) an ask above the
-   runner ceiling, and for opus / fable without the user's approval stops with the request in the pane: never swap in sonnet, never lower the effort.
+   runner ceiling, and for opus / fable without the user's approval stops with the request (the desk asks the user): never swap in sonnet, never lower the effort.
 3. **Lessons:** the prepare text already carries the project's lessons (`LESSONS (n of N, ids ...)` or `lessons: none offered (why)`): paste nothing yourself (`action: "lessons"` is for a manual look only).
 4. **Second opinion (only when prepare says so: a new abstraction or a big diff, never on a re-review):** spawn
    `lean-agent:reader-haiku`, search-only, with the new symbols and files from prepare and this brief: "For each new symbol or file,
@@ -90,7 +90,7 @@ tool's refusal: do what it says.
    symbols, ~800+ changed lines) gets, on the FULL level, TWO independent sonnet passes: prepare prints `reviewer: sonnet x2 (risk: ...)`,
    you spawn two separate reviewer Agent calls with the same prompt (neither sees the other's answer) and keep both JSON blocks. A light
    review, a re-review and a docs/tests-only diff get one. Opus or fable review only when `config.json` `review.model` names one or the user asked for it AND the
-   user approved it in the pane for this thread: without that approval prepare files a request in the pane (a config choice: sonnet runs meanwhile; an ask: the review waits, no other model runs); never
+   user approved it at the desk for this thread: without that approval prepare files a request the desk asks about (a config choice: sonnet runs meanwhile; an ask: the review waits, no other model runs); never
    spawn a reviewer on opus (or `worker-opus`) on your own, the guard refuses it ("opus needs the user's approval: report it and stop"). Its prompt: the project path, base and full HEAD sha, the goal, the whole
    prepare text (lessons included), the second opinion, the project's test command, and these lines, with the real base and full HEAD sha
    filled in (the prepare text already carries this `allow-cmd:` line with your worktree path: keep it as printed; a grant matches the command or a prefix of it followed by more words; nothing else, no pipes or redirects). Your session's

@@ -102,7 +102,7 @@ test('the tool: dismiss tN hides its current item, tN kind: that one, notice hid
   expect(again.needs.map(n => `${n.thread}|${n.dk!.kind}`).sort()).toEqual(['t3|blocked', 't4|prompt', 't7|question', 't8|blocked'])
   // the count: lean_thread list does not count dismissed items, and says how many are hidden
   const list = await leanThread(h.host, '/root', { action: 'list' })
-  expect(list.text).toContain('Needs you: 4 (2 dismissed')
+  expect(list.text).toContain('Waiting: 4 (2 dismissed')
 })
 
 test('the tool: dismiss notice <id|all> hides a line until its text changes; a budget alert is bound to the day', async () => {
@@ -154,7 +154,7 @@ test('the pane: each card has a two-press Dismiss that logs it; the count leaves
     const b = await ui.find({ type: 'Button', key })
     if (b && String(b.text).startsWith('▸')) await ui.press({ key })
   }
-  expect(await ui.find({ type: 'Text', text: /Needs you/ })).toBeFalsy() // 1.0.32: the cards are on their thread cards, folded
+  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy() // 1.0.32: the cards are on their thread cards, folded
   expect(await ui.find({ type: 'Button', key: 'dismiss-t7-question' })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'card-t7' })).toBeFalsy() // 1.0.35: the thread cards are inside the folded Sessions card
   await unfold('sec-toolbar')

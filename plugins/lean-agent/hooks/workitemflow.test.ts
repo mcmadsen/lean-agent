@@ -101,7 +101,7 @@ test('after a PR is opened: ONE request (link + Reviewing), once, only for the u
   expect(open[0]!.text).toContain('2/2')
   expect(open[0]!.text).toContain('Reviewing')
   expect(open[0]!.why).toContain('PR 4271 was opened: link it to WI 4210')
-  expect(await readNotices(w.h.host)).toContainEqual(expect.stringContaining('Approve in the pane to link it to WI 4210 and move it to Reviewing'))
+  expect(await readNotices(w.h.host)).toContainEqual(expect.stringContaining('the desk asks you to approve linking it to WI 4210 and move it to Reviewing'))
   expect(w.wrote).toEqual([]) // nothing is sent without the Approve
   await recordPushPr(w.h.host, 't5', PRURL) // the same PR again: nothing new
   expect(await listActions(w.h.host)).toHaveLength(1)

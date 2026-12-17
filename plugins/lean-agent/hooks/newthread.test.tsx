@@ -195,7 +195,7 @@ test('picking opus shows that it needs the Approve press and asks for a reason; 
   expect(await ui.find({ key: 'reason' })).toBeFalsy() // sonnet (the default): nothing about approval
   expect(await text(ui, /needs your approval/)).toBe(false)
   const model = (await ui.find({ key: 'model' }))?.props as any
-  expect(model.options.find((o: any) => o.value === 'opus').label).toContain('needs your Approve press')
+  expect(model.options.find((o: any) => o.value === 'opus').label).toContain('needs your approval at the desk')
   expect(model.options.find((o: any) => o.value === 'sonnet').label).toBe('sonnet')
   await fill(ui, 'migrate the store', 'Move the store to the new layout.')
   await ui.select({ key: 'model', value: 'opus' })
