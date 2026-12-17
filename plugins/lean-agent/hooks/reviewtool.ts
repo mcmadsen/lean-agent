@@ -390,16 +390,18 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
   const effLine = eff.says || eff.pass
     ? `\nreviewer effort: ${eff.effort} (${eff.why}): pass effort: "${eff.effort}" on each reviewer Agent call${eff.says ? `, and end your one verdict line with "${eff.says}" so a thin review is never taken for a full one.` : '.'}${eff.pass ? ` ${EFFORT_NOT_APPLIED(eff.effort)}` : ''}`
     : ''
-  // 1.0.57: the brief's parts, so each reviewer call is checked against them (reviewbrief.ts); the type check / build of the changed code (reviewbuild.ts)
-  await noteBrief(h, thread, { head: range.head, level, scope: area ? area.name : '', runs: nRuns, model, effort: eff.effort }, lines.map(t => ({ k: t === hunks ? 'the diff hunks' : t === les.text ? 'the lessons' : t === lists ? 'the lists' : 'the instructions', t })))
-  const build = !light && !ext && !area ? `\n${buildText(await buildChecks(h, range.path, ctx.prep.changed), range.head, await typeCheckOn(h, project))}` : ''
+  // 1.0.57: the brief's parts, so each reviewer call is checked against them (reviewbrief.ts); the type check / build of the changed code (reviewbuild.ts).
+  // A sync with nothing resolved by hand starts no reviewer and has no hand-written code: no brief to check, no type check (record skips both)
+  const noHandSync = !!sync && !brief.changed.length
+  if (!noHandSync) await noteBrief(h, thread, { head: range.head, level, scope: area ? area.name : '', runs: nRuns, model, effort: eff.effort }, lines.map(t => ({ k: t === hunks ? 'the diff hunks' : t === les.text ? 'the lessons' : t === lists ? 'the lists' : sec.text && t === sec.text ? 'the security pass' : 'the instructions', t })))
+  const build = !light && !ext && !area && !noHandSync ? `\n${buildText(await buildChecks(h, range.path, ctx.prep.changed), range.head, await typeCheckOn(h, project))}` : ''
   const dearer = ask && isAboveDefault(ask) ? `\nasked: ${askSays(ask)}, ${ABOVE_DEFAULT}.` : ''
   const who = (nRuns === 2 ? `reviewer: ${model} x2 (${why})` : `reviewer: ${model} (${why})`) + effLine + dearer
   const lvl = light
     ? 'level: LIGHT (default at a checkpoint: one sonnet pass, correctness + behaviour + reuse; it never records green). Before "ready to push" run prepare again with level: "full": the push gate needs the full review\'s record.'
     : 'level: FULL (the strict review the push gate needs; a green record is possible).'
   const twice = nRuns === 2 ? `\nThis is a high-risk diff: run TWO independent reviewer passes on ${model} (two separate Agent calls with the same prompt; neither sees the other's answer). Pass both JSON blocks to lean_review: action record with reviews: [<block 1>, <block 2>] (or action merge first to see the merged block). Findings both found are marked [2/2]; the union counts.` : ''
-  const noHand = sync && !brief.changed.length ? `\nMERGE-ONLY SYNC with nothing resolved by hand (git: the merge equals its auto-merge): start NO reviewer. Record with lean_review record, green: true, passes: 0 and review: {"verdict": "approve", "findings": []}.` : ''
+  const noHand = noHandSync ? `\nMERGE-ONLY SYNC with nothing resolved by hand (git: the merge equals its auto-merge): start NO reviewer. Record with lean_review record, green: true, passes: 0 and review: {"verdict": "approve", "findings": []}.` : ''
   return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify(meta)}${noHand}\n${who}${second ? '; run the search-only second opinion first (a new abstraction or a big diff)' : ''}.\n${lvl}\n${expectedText(exp, model)}.\n${fan}.${hot.note ? `\n${hot.note}` : ''}${cover ? `\n${cover}. Review the riskiest files first and list in the record what you did not read.` : ''}${rangeWarn}${spent}${held ? `\n${held}` : ''}${replaces ? `\n${replaces}` : ''}${deadPaths ? `\n${deadPaths}` : ''}${twice}${build}\n${CAP_EXEMPT}\nPut everything below this line in the reviewer's prompt.\n\n${lines.join('\n\n')}` }
 }
 
@@ -582,7 +584,10 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
     if (ctx.delta) ctx.delta = scopedPrep(ctx.delta, keep, keepSections(deltaDiff ?? '', keep))
   }
   const scoped = scopedOf(ctx.prep, cs.dropped, running.version)
-  const v = enforce(res, judged)
+  // a sync's changes-requested that only names follow-ups (merged code) asks for no change of this push: the gate reads it as approve (the record keeps the verdict)
+  const sev = (f: Finding) => f.severity === 'blocker' || f.severity === 'major'
+  const fuOnly = res.verdict === 'changes-requested' && fu.some(sev) && !res.findings.some(sev)
+  const v = enforce(fuOnly ? { ...res, verdict: 'approve' } : res, judged)
   // a high-risk diff needs TWO independent runs: the two blocks (`reviews`), or the one block the merge action returned, unchanged
   // (its digest was remembered in the mod's store; a block that merely says `runs: 2` is one pass)
   const git = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
@@ -605,10 +610,12 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   if (base && !ext && !(await namedRef(git, base))) v.reasons.unshift(`base ${base} is not a branch or tag name: pass the branch the work goes into (a sha or HEAD~n would shrink the range that is checked)`)
   if (light) v.reasons.unshift('this was a LIGHT review (one cheap pass at a checkpoint): it never records green. Before "ready to push" run lean_review prepare with level: "full", run the reviewer passes it asks for and record that')
   // 1.0.57: green needs the type check / build passing on this sha (reviewbuild.ts) and every reviewer pass given the whole brief; a weaker pass marks it degraded (reviewbrief.ts)
+  // a sync with nothing resolved by hand (prepare said: no reviewer, passes 0) is green without reviewer passes: nothing hand-written to type check or brief
   const strict = wantGreen && !light && !ext && !scope
+  const noHandSync = !!sync && !judged.prep.changed.length
   let proofOk: string[] = []
   let degraded: string[] = []
-  if (strict) {
+  if (strict && !noHandSync) {
     if (await typeCheckOn(h, project)) {
       const b = await buildProof(h, thread, sha, await buildChecks(h, range.path, ctx.prep.changed))
       v.reasons.push(...b.reasons)

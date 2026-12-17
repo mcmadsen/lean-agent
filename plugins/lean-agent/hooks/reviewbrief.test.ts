@@ -121,3 +121,18 @@ test('lean_review record: a weaker pass records green but DEGRADED (the store sa
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
   expect(await degradedOf(h.host, 'app', H2)).toBeNull()
 })
+
+test('lean_review record: the SECURITY PASS block is a stored brief part: a reviewer prompt without it is refused green', async () => {
+  const h = world()
+  h.files.set(`${L}/config.json`, JSON.stringify({ review: { security: 'on' } }))
+  const brief = briefOf((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text)
+  expect(brief).toContain('SECURITY PASS (review.security on')
+  const stored = JSON.parse(h.files.get(`${L}/review-briefs/t1.json`)!) as { k: string; t: string }[]
+  expect(stored.find(p => p.k === 'the security pass')?.t).toContain('SECURITY PASS')
+  await noteReviewerCall(h.host, 't1', { prompt: brief.replace(/SECURITY PASS[\s\S]*?(?=\n\n|$)/, '') })
+  const no = await tool(h, { sha: H2, base: 'main', green: true, review: green })
+  expect(no.ok).toBe(false)
+  expect(no.text).toContain('got a cut brief: the security pass of the prepare text left out')
+  await noteReviewerCall(h.host, 't1', { prompt: brief })
+  expect((await tool(h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
+})

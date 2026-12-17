@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import { followupsOf, syncOf, syncText } from './reviewsync'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
+import { noteReviewerCall, degradedOf } from './reviewbrief'
 
 // 1.0.57: a merge of main into develop with nothing resolved by hand is recognised by git, never by a model
 const S = (c: string) => c.repeat(40)
@@ -110,4 +111,65 @@ test('a merge-only sync with nothing resolved by hand: prepare says to start no 
   const r = await tool(h, { sha: HEAD, level: 'full', green: true, passes: 0, review: { verdict: 'approve', findings: [fin(1, 'src/b.ts', 6, 'blocker')] } })
   expect(r.text).toContain('review recorded (green)')
   expect(r.text).toContain('follow-ups (merged code, not blocking)')
+})
+
+// ---- 1.0.57: the sync vs the gates of record (reviewbrief.ts degraded / cut brief, reviewbuild.ts type check) -------------------------------
+const briefOf = (text: string) => text.slice(text.indexOf("Put everything below this line in the reviewer's prompt."))
+const plain = { verdict: 'approve', goal: 'g', findings: [], reuse: [], coverage: [] }
+
+test('a sync with nothing resolved by hand: no type check named or required, no brief note, green with passes 0 and NOT degraded', { timeoutMs: 20_000 }, async () => {
+  const h = flow([])
+  h.files.set('/r/app/tsconfig.json', '{}') // a typed project: an ordinary review would need the type check
+  const p = await tool(h, { action: 'prepare', level: 'full' })
+  expect(p.text).toContain('start NO reviewer')
+  expect(p.text).not.toContain('type check / build')
+  expect(h.files.has(`${L}/review-briefs/t1.json`)).toBe(false)
+  const r = await tool(h, { sha: HEAD, level: 'full', green: true, passes: 0, review: { verdict: 'approve', findings: [] } })
+  expect(r.ok).toBe(true)
+  expect(r.text).toContain('review recorded (green)')
+  expect(r.text).not.toContain('DEGRADED')
+  expect(r.text).not.toContain('type check')
+  expect(await degradedOf(h.host, 'app', HEAD)).toBeNull()
+})
+
+test('a sync with nothing resolved by hand: a stray reviewer with a cut brief and follow-up findings neither refuses nor degrades the green', { timeoutMs: 20_000 }, async () => {
+  const h = flow([])
+  await tool(h, { action: 'prepare', level: 'full' })
+  await noteReviewerCall(h.host, 't1', { prompt: 'review the merge', model: 'haiku', effort: 'low' })
+  const r = await tool(h, { sha: HEAD, level: 'full', green: true, passes: 0, review: { verdict: 'changes-requested', findings: [fin(1, 'src/b.ts', 6, 'blocker'), fin(2, 'src/a.ts', 30)] } })
+  expect(r.ok).toBe(true)
+  expect(r.text).toContain('review recorded (green)')
+  expect(r.text).toContain('follow-ups (merged code, not blocking)')
+  expect(r.text).not.toContain('DEGRADED')
+  expect(r.text).not.toContain('cut brief')
+  expect(await degradedOf(h.host, 'app', HEAD)).toBeNull()
+})
+
+test('a sync WITH hand-resolved hunks gets the normal gates for them: the type check, the whole brief, degraded without a pass; its follow-ups trip none of them', { timeoutMs: 20_000 }, async () => {
+  const h = flow(['src/a.ts'])
+  h.files.set('/r/app/tsconfig.json', '{}')
+  const p = await tool(h, { action: 'prepare', level: 'full' })
+  expect(p.text).not.toContain('start NO reviewer')
+  expect(p.text).toContain('type check / build (tests transpile without it)')
+  const followup = { verdict: 'changes-requested', goal: 'g', findings: [fin(2, 'src/b.ts', 6, 'blocker')], reuse: [], coverage: [] }
+  const noType = await tool(h, { sha: HEAD, level: 'full', green: true, review: followup })
+  expect(noType.ok).toBe(false)
+  expect(noType.text).toContain('the type check / build was not shown to pass')
+  h.files.set(`${L}/config.json`, JSON.stringify({ review: { typeCheck: { app: false } } }))
+  // no reviewer pass seen: green, but degraded (the hand-resolved hunks were not reviewed as planned)
+  const none = await tool(h, { sha: HEAD, level: 'full', green: true, review: plain })
+  expect(none.ok).toBe(true)
+  expect(none.text).toContain('DEGRADED review: no reviewer pass')
+  const brief = briefOf(p.text)
+  await noteReviewerCall(h.host, 't1', { prompt: brief.replace(/src\/a\.ts 11[^\n]*/g, '') })
+  const cut = await tool(h, { sha: HEAD, level: 'full', green: true, review: followup })
+  expect(cut.ok).toBe(false)
+  expect(cut.text).toContain('got a cut brief')
+  await noteReviewerCall(h.host, 't1', { prompt: brief })
+  const ok = await tool(h, { sha: HEAD, level: 'full', green: true, review: followup })
+  expect(ok.ok).toBe(true)
+  expect(ok.text).toContain('review recorded (green)')
+  expect(ok.text).toContain('follow-ups (merged code, not blocking)')
+  expect(ok.text).not.toContain('DEGRADED')
+  expect(await degradedOf(h.host, 'app', HEAD)).toBeNull()
 })
