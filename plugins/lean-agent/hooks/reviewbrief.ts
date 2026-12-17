@@ -14,53 +14,83 @@ import { ledgerTail, reviewerPasses } from './reviewcost'
 type Part = { k: string; t: string }
 type BriefNote = { head: string; level: string; scope: string; runs: number; model: string; effort: string; hash: string; ts: number }
 type Call = { ts: number; prepTs: number; head: string; level: string; scope: string; model: string; effort: string; missing: string[]; runs: number; plan: string; planEffort: string }
-const briefKey = (t: string) => `review.brief.${t}`
+const briefKey = (t: string) => `review.briefs.${t}` // (1.0.57: one note per head, level and scope; prepares of other kinds no longer replace it)
 const callsKey = (t: string) => `review.calls.${t}`
 const dgKey = (p: string) => `review.degraded.${p}`
-const fileOf = (home: string, t: string) => `${leanDir(home)}/review-briefs/${t}.json`
+const slotOf = (n: Pick<BriefNote, 'head' | 'level' | 'scope'>) => `${n.head}.${n.level}${n.scope ? `.${n.scope.replace(/[^\w-]/g, '_')}` : ''}`
+export const briefFile = (home: string, t: string, slot: string) => `${leanDir(home)}/review-briefs/${t}.${slot}.json`
 const hex = (b: Uint8Array) => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
 const hashOf = (s: string) => hex(sha256(new TextEncoder().encode(s)))
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
 const isThread = (t: string) => /^t\d+$/.test(t)
+const GONE = 'the whole prepare text (its stored copy is gone or changed: run prepare again)'
+// one writer at a time per thread: two reviewer calls that end together must not drop each other's note
+const chains = new Map<string, Promise<unknown>>()
+const serial = (k: string, f: () => Promise<void>): Promise<void> => {
+  const r = (chains.get(k) ?? Promise.resolve()).then(f, f)
+  chains.set(k, r.catch(() => undefined))
+  return r
+}
+const notesOf = async (h: Host, t: string): Promise<Record<string, BriefNote>> => {
+  const v = await h.store.get(briefKey(t)).catch(() => undefined)
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, BriefNote>) : {}
+}
 
 // prepare: the brief's parts as given to the reviewer
 export async function noteBrief(h: Host, thread: string, n: Omit<BriefNote, 'hash' | 'ts'>, parts: Part[]): Promise<void> {
   if (!isThread(thread)) return
   try {
     const text = JSON.stringify(parts.filter(p => norm(p.t)))
-    await atomicWrite(h, fileOf(await homeDir(h), thread), text)
-    await h.store.set(briefKey(thread), { ...n, hash: hashOf(text), ts: await h.clock.now() })
+    const slot = slotOf(n)
+    await atomicWrite(h, briefFile(await homeDir(h), thread, slot), text)
+    await serial(thread, async () => {
+      const all = { ...(await notesOf(h, thread)), [slot]: { ...n, hash: hashOf(text), ts: await h.clock.now() } }
+      await h.store.set(briefKey(thread), Object.fromEntries(Object.entries(all).sort((a, b) => b[1].ts - a[1].ts).slice(0, 8)))
+    })
   } catch { /* no note: the record then sees no checked pass */ }
 }
 
-// a lean-agent:reviewer Agent call of the thread (register.tsx), after it ran
+// a lean-agent:reviewer Agent call of the thread (register.tsx), after it ran. Its prompt names the head (the "Range: ... head <sha>" line),
+// an area (AREA REVIEW) and a light pass (LIGHT REVIEW): the note of that prepare is the one it is checked against (else the newest note)
 export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: unknown; model?: unknown; effort?: unknown }): Promise<void> {
   if (!isThread(thread)) return
   try {
-    const n = (await h.store.get(briefKey(thread))) as BriefNote | undefined
-    if (!n || typeof n.head !== 'string') return
+    const p0 = String(e.prompt ?? '')
+    const notes = Object.entries(await notesOf(h, thread)).sort((a, b) => b[1].ts - a[1].ts)
+    const head = /\bhead ([0-9a-f]{40,64})\b/.exec(p0)?.[1]
+    const want = head ? slotOf({ head, level: /\bLIGHT REVIEW\b/.test(p0) ? 'light' : 'full', scope: /\bAREA REVIEW (\S+)/.exec(p0)?.[1] ?? '' }) : ''
+    const hit = head ? notes.find(([k]) => k === want) ?? notes.find(([, v]) => v.head === head) : notes[0]
+    if (!hit || typeof hit[1].head !== 'string') return
+    const [slot, n] = hit
     let missing: string[] = []
-    const text = await h.fs.read(fileOf(await homeDir(h), thread)).then(String, () => '')
-    if (!text || hashOf(text) !== n.hash) missing = ['the whole prepare text (its stored copy is gone or changed: run prepare again)']
+    const text = await h.fs.read(briefFile(await homeDir(h), thread, slot)).then(String, () => '')
+    if (!text || hashOf(text) !== n.hash) missing = [GONE]
     else {
-      const p = norm(String(e.prompt ?? ''))
+      const p = norm(p0)
       for (const part of JSON.parse(text) as Part[]) if (!p.includes(norm(part.t)) && !missing.includes(part.k)) missing.push(part.k)
     }
     const str = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '')
     const call: Call = { ts: await h.clock.now(), prepTs: n.ts, head: n.head, level: n.level, scope: n.scope, model: str(e.model) || 'sonnet', effort: str(e.effort) || 'high', missing, runs: n.runs, plan: n.model, planEffort: n.effort } // (no model / effort field: the agent file's sonnet at high)
-    const old = (await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null
-    await h.store.set(callsKey(thread), [...(Array.isArray(old) ? old : []).slice(-11), call])
+    await serial(thread, async () => {
+      const old = (await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null
+      await h.store.set(callsKey(thread), [...(Array.isArray(old) ? old : []).slice(-11), call])
+    })
   } catch { /* a note that cannot be made never fails the call */ }
 }
 
-// record (full, green asked): `reasons` refuse green (a cut brief); `degraded` marks a green weaker than planned
+// record (full, green asked): `reasons` refuse green (a cut brief); `degraded` marks a green weaker than planned. Only passes of the latest
+// prepare of the sha count; a pass whose brief was whole fills a slot before a cut one, so re-running only the cut pass is enough
 export async function briefProof(h: Host, project: string, thread: string, sha: string): Promise<{ reasons: string[]; degraded: string[] }> {
   const all = ((await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null) ?? []
-  const mine = (Array.isArray(all) ? all : []).filter(c => c && c.head === sha && !c.scope && c.level === 'full')
-  if (!mine.length) return { reasons: [], degraded: [`no reviewer pass with the prepare brief of ${sha.slice(0, 12)} was seen by the mod`] }
+  const ofSha = (Array.isArray(all) ? all : []).filter(c => c && c.head === sha && !c.scope && c.level === 'full')
+  if (!ofSha.length) return { reasons: [], degraded: [`no reviewer pass with the prepare brief of ${sha.slice(0, 12)} was seen by the mod`] }
+  const prepTs = Math.max(...ofSha.map(c => c.prepTs))
+  const mine = ofSha.filter(c => c.prepTs === prepTs)
   const last = mine[mine.length - 1]!
   const runs = Math.max(1, Number(last.runs) || 1)
-  const use = mine.slice(-runs)
+  const good = mine.filter(c => !c.missing.length)
+  const cut = mine.filter(c => c.missing.length).slice(-(runs - good.length))
+  const use = good.length >= runs ? good.slice(-runs) : mine.filter(c => good.includes(c) || cut.includes(c))
   const reasons: string[] = []
   const degraded: string[] = []
   use.forEach((c, i) => {
@@ -70,7 +100,7 @@ export async function briefProof(h: Host, project: string, thread: string, sha: 
   })
   if (use.length < runs) degraded.push(`${use.length} of ${runs} planned reviewer passes ran`)
   // the model that really served the reviewer requests (the usage ledger; a pass near the usage limit can fall back to a smaller model)
-  const ps = (await reviewerPasses(h, project, await ledgerTail(h)).catch(() => [])).filter(p => p.tN === thread && p.ts0 >= use[0]!.prepTs)
+  const ps = (await reviewerPasses(h, project, await ledgerTail(h)).catch(() => [])).filter(p => p.tN === thread && p.ts0 >= prepTs)
   const weak = [...new Set(ps.flatMap(p => p.models ?? []).filter(m => modelRank(m) < modelRank(last.plan)))]
   if (weak.length) degraded.push(`the usage ledger shows reviewer requests served by ${weak.join(', ')}, planned ${last.plan}`)
   return { reasons, degraded }

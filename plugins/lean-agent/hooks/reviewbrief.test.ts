@@ -31,8 +31,10 @@ test('a cut brief is refused with what was left out; a later full pass replaces 
   expect(p.reasons[0]).toContain('reviewer pass 1 of 1 got a cut brief: the diff hunks, the lessons of the prepare text left out')
   await noteReviewerCall(h.host, 't1', { prompt: full })
   expect((await briefProof(h.host, 'app', 't1', H2)).reasons).toEqual([])
-  // a stored brief that changed on disk proves nothing
-  h.files.set(`${L}/review-briefs/t1.json`, '[]')
+  // a stored brief that changed on disk proves nothing (a fresh prepare, then the copy is changed before any pass)
+  h.clock.t += 1000
+  await noteBrief(h.host, 't1', plan(), parts)
+  h.files.set(`${L}/review-briefs/t1.${H2}.full.json`, '[]')
   await noteReviewerCall(h.host, 't1', { prompt: full })
   expect((await briefProof(h.host, 'app', 't1', H2)).reasons[0]).toContain('its stored copy is gone or changed')
 })
@@ -127,7 +129,7 @@ test('lean_review record: the SECURITY PASS block is a stored brief part: a revi
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { security: 'on' } }))
   const brief = briefOf((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text)
   expect(brief).toContain('SECURITY PASS (review.security on')
-  const stored = JSON.parse(h.files.get(`${L}/review-briefs/t1.json`)!) as { k: string; t: string }[]
+  const stored = JSON.parse(h.files.get(`${L}/review-briefs/t1.${H2}.full.json`)!) as { k: string; t: string }[]
   expect(stored.find(p => p.k === 'the security pass')?.t).toContain('SECURITY PASS')
   await noteReviewerCall(h.host, 't1', { prompt: brief.replace(/SECURITY PASS[\s\S]*?(?=\n\n|$)/, '') })
   const no = await tool(h, { sha: H2, base: 'main', green: true, review: green })
@@ -135,4 +137,36 @@ test('lean_review record: the SECURITY PASS block is a stored brief part: a revi
   expect(no.text).toContain('got a cut brief: the security pass of the prepare text left out')
   await noteReviewerCall(h.host, 't1', { prompt: brief })
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
+})
+
+test('two passes, one cut: re-running only the cut pass is enough; calls of an older prepare of the sha do not count', async () => {
+  const h = host()
+  await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
+  await noteReviewerCall(h.host, 't1', { prompt: full })
+  await noteReviewerCall(h.host, 't1', { prompt: parts[0]!.t })
+  expect((await briefProof(h.host, 'app', 't1', H2)).reasons[0]).toContain('got a cut brief')
+  await noteReviewerCall(h.host, 't1', { prompt: full })
+  expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
+  // a new prepare of the same sha: the earlier passes are not its passes
+  h.clock.t = (h.clock.t ?? 0) + 60_000
+  await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
+  await noteReviewerCall(h.host, 't1', { prompt: full })
+  expect((await briefProof(h.host, 'app', 't1', H2)).degraded).toContain('1 of 2 planned reviewer passes ran')
+})
+
+test('two reviewer calls that end together are both noted (one writer at a time)', async () => {
+  const h = host()
+  await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
+  await Promise.all([noteReviewerCall(h.host, 't1', { prompt: full }), noteReviewerCall(h.host, 't1', { prompt: full })])
+  expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
+})
+
+test('a later prepare of another head, level or area keeps this note: a call is matched by the head and kind in its prompt', async () => {
+  const h = host()
+  const head = (sha: string) => [{ k: 'the instructions', t: `Range: merge base ${MB}, head ${sha}. The whole change` }, ...parts.slice(1)]
+  await noteBrief(h.host, 't1', plan(), head(H2))
+  await noteBrief(h.host, 't1', plan({ head: 'd'.repeat(40), level: 'light' }), head('d'.repeat(40)))
+  await noteBrief(h.host, 't1', plan({ scope: 'area-1' }), [{ k: 'the instructions', t: `AREA REVIEW area-1 of 2\nRange: merge base ${MB}, head ${H2}.` }])
+  await noteReviewerCall(h.host, 't1', { prompt: head(H2).map(p => p.t).join('\n\n') })
+  expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
 })
