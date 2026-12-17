@@ -10,6 +10,7 @@ import { RULES_PR_NOTE, isRulesPr } from './rulesbranch'
 import { registerWorktree, takeoverCandidate, unregisteredAt, worktreeState } from './worktreereg'
 import { REVIEW_HOW, recordPushPr } from './ownpr'
 import { createChecks } from './prchecks'
+import { degradedMode, degradedOf } from './reviewbrief'
 
 export type PrInput = { title?: unknown; body?: unknown; base?: unknown; draft?: unknown }
 
@@ -320,6 +321,10 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     return err(`not pushed: no green review record for ${short} (project ${t.project}): have ${id} run the review skill on this commit, or ask the user once (naming sha, branch and "no green review") and approve-push with on: true`)
   }
   if (!facts) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)`)
+  // 1.0.57: a green the mod marked degraded (reviewbrief.ts: a weaker model or effort, or fewer passes than planned) needs the user's explicit extra choice; config review.degraded rereview refuses it
+  const dg = rv?.ok ? await degradedOf(h, t.project, sha) : null
+  if (dg && (await degradedMode(h)) === 'rereview') return err(`not pushed: the green review of ${short} is DEGRADED (${dg}) and config review.degraded is rereview: send ${id} to run the reviewer passes again as prepare planned them and record again. The approval is kept.`)
+  if (dg && !facts.degraded) return err(`not pushed: the green review of ${short} is DEGRADED: ${dg}.\nAsk the user ONE question at the desk (AskUserQuestion; sha, branch ${facts.branch || branch}, and that the review ran weaker than planned): review again / push with the weaker review / stop. Review again: send ${id} to run the reviewer passes again as prepare planned them and record. Push with the weaker review: approve-push (same sha) with reason "DEGRADED-OK: the user chose push with the weaker review", then push again. Stop: do nothing. The approval is kept.`)
   // 1.0.50: the remote branch. What the user saw (the approval's name) wins; a push `name` must equal it; with none the thread's branch is pushed, unless the thread owns an
   const named = typeof i.name === 'string' ? i.name.trim() : ''
   if (named && !nameOk(named)) return err(`not pushed: name ${JSON.stringify(named.slice(0, 80))} is not a plain branch name`)

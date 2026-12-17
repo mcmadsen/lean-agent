@@ -136,6 +136,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `review.preflightMinFiles` | review | number >= 1 <= 100000 | 20 | now | The forge count check never stops a review of at most this many prepared files. |
 | `review.preflightRatio` | review | number >= 1 <= 100 | 3 | now | Prepared files above this many times the forge's count stop the review as a wrong range. |
 | `review.lessonsFallback` | review | number >= 0 <= 6 | 2 | now | General review lessons offered per topic when nothing else matches it (at most 6 in all; 0 = off). |
+| `review.typeCheck` (sensitive) | review | json | none | now | A green review needs the type check / build prepare names passing on the reviewed sha; {"proj-a": false} turns that off for proj-a ("*": every project). |
+| `review.degraded` (sensitive) | review | ask / rereview | ask | now | A green review that ran weaker than planned (model, effort, fewer passes): ask = the push question says so and needs your extra choice; rereview = never pushed, review again. |
 | `review.prChecks` | review | json | none | now | Review-side PR checks: false turns all off, or {"severity": false, "size": false} single ones. |
 | `rulesPr.minSessions` | review | number >= 1 | 3 | now | Sessions a learned rule must have loaded in before it is proposed upstream. |
 | `rulesPr.minDays` | review | number >= 1 | 7 | now | Days a learned rule must have been in use before it is proposed upstream. |

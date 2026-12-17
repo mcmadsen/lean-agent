@@ -9,6 +9,7 @@ import { SMALL_BYTES, SMALL_FILES, SMALL_LINES, autoEffort, chooseEffort, choose
 import { digestOf, mergeRuns, sameBlocks } from './reviewmerge'
 import { builtinGenerated, excludedText, generatedFiles, globRe } from './reviewexclude'
 import { grantModelApproval, listRequests } from './expensive'
+import { noteReviewerCall } from './reviewbrief'
 
 const prep = (p: Partial<Prep> = {}): Prep => ({ files: [], symbols: [], tests: [], renamed: [], params: [], state: [], exports: [], changed: ['src/a.ts'], lines: 20, hunks: {}, ...p })
 const ctx = (p: Partial<Prep> = {}, extra: Partial<Context> = {}): Context => ({ prep: prep(p), declines: [], ...extra })
@@ -712,7 +713,9 @@ test('lean_review prepare, light: a head that already has a record, or under rev
 test('lean_review prepare, full: a second prepare for a head with a full record answers with that record, no new passes', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const ok = { ...base, reuse: reuseOf('plain1'), searches: [{ for: 'plain', found: 'none' }] }
-  expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', level: 'full' })).skip).toBeUndefined()
+  const p1 = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
+  expect(prepMeta(p1).skip).toBeUndefined()
+  await noteReviewerCall(h.host, 't1', { prompt: p1.text }) // the reviewer pass the mod sees (reviewbrief.ts): a green without one is degraded and is not skipped
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: ok })).ok).toBe(true)
   const again = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(prepMeta(again)).toMatchObject({ skip: true, level: 'full', runs: 0 })

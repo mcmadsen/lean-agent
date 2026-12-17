@@ -12,6 +12,7 @@ import { grantModelApproval, listRequests } from './expensive'
 import { newOrReview, markerOf } from './reviewkind'
 import { pushReview } from './reviews'
 import { planText } from './reviewplan'
+import { noteReviewerCall } from './reviewbrief'
 
 const L = '/h/.lean-agent'
 const H2 = 'c'.repeat(40)
@@ -185,7 +186,7 @@ test('rule 3: the plan question names the asked reviewer when it is above the de
 
 test('an asked review is never skipped as "already reviewed": not by the model input, not by the ask a review thread keeps', async () => {
   const h = setup()
-  await tool(h, FULL)
+  await noteReviewerCall(h.host, 't1', { prompt: (await tool(h, FULL)).text })
   await tool(h, { sha: H2, base: 'main', green: true, review: green })
   const skipped = await tool(h, FULL)
   expect(skipped.text).toContain('"skip":true') // no ask: the earlier record answers

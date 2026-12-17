@@ -1616,13 +1616,14 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const prior = sha ? await approvalFacts(h, t.project, sha, id).catch(() => null) : null
           const asis = /\bBRANCH-AS-IS\b/.test(i.reason ?? '') || (prior?.asis === true && (!branch || prior.branch === branch))
           const textAsis = /\bTEXT-AS-IS\b/.test(i.reason ?? '') || prior?.textAsis === true
+          const degraded = /\bDEGRADED-OK\b/.test(i.reason ?? '') || prior?.degraded === true // 1.0.57: push in spite of a degraded review (push.ts)
           try {
-            await writeApproval(h, { project: t.project, sha, thread: id, reason: (i.reason ?? '').trim().slice(0, 200) || undefined, ...(branch ? { branch } : {}), ...(override ? { override } : {}), ...(asis ? { asis } : {}), ...(textAsis ? { textAsis } : {}) })
+            await writeApproval(h, { project: t.project, sha, thread: id, reason: (i.reason ?? '').trim().slice(0, 200) || undefined, ...(branch ? { branch } : {}), ...(override ? { override } : {}), ...(asis ? { asis } : {}), ...(textAsis ? { textAsis } : {}), ...(degraded ? { degraded } : {}) })
           } catch (e) {
             return err(String((e as Error)?.message ?? e))
           }
           await appendJsonl(h, `${tpath(home, id)}/history.jsonl`, { ts: await h.clock.now(), kind: 'approve-push', sha, project: t.project, reason: (i.reason ?? '').trim().slice(0, 200) || undefined, branch: branch || undefined, override: override || undefined })
-          return { ok: true, text: `approved: one push of ${sha.slice(0, 8)} for ${t.project} by ${id}${branch ? ` to the remote branch ${branch}` : ''}${override ? ', without a green review' : ''}${asis ? ', as is (branch name)' : ''}${textAsis ? ', as is (PR text)' : ''}, valid 2 h, single use` }
+          return { ok: true, text: `approved: one push of ${sha.slice(0, 8)} for ${t.project} by ${id}${branch ? ` to the remote branch ${branch}` : ''}${override ? ', without a green review' : ''}${asis ? ', as is (branch name)' : ''}${textAsis ? ', as is (PR text)' : ''}${degraded ? ', with the degraded review' : ''}, valid 2 h, single use` }
         }
         case 'push':
           // the push (and an optional PR) runs here, in the desk, where the user said yes: a thread's own session never saw that yes
