@@ -1,7 +1,5 @@
 // 1.0.48 overview-command (capability overview-command). `lean_thread overview` / /lean-agent:overview: what the desk pane displays, as plain markdown tables in chat.
 // The text is BUILT BY THE MOD, never by a model turn: a pure function of the SAME view model the pane reads (view.ts loadViewCached) plus the two things the pane reads beside it
-// (the doctor rows, the recent-threads table of desktable.ts). A field the pane gets later is one more cell here (THREAD_COLS, the row lists below), not a second data path.
-// One table per section, in the pane's order, under a one-line heading; an empty section says "nothing". No prose.
 import { OVER_PCT, stateOf } from './view'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
 import { fmtTokens, headerText } from './formatusage'
@@ -12,7 +10,6 @@ import { paneLine } from './selfedit'
 import type { DoctorRows } from './doctorsnap'
 
 // The sections of the text in the pane's order (header card: usage; Health card: health, standing approvals; Sessions card: sessions, closed), then the recent table
-// (the desk's own table, desktable.ts). SECTION_IDS is what the spec compares with the pane's cards (PANE_CARDS): a card the pane gets without an entry there fails it.
 export const SECTION_IDS = ['usage', 'health', 'standing', 'sessions', 'closed', 'recent'] as const
 export type SectionId = (typeof SECTION_IDS)[number]
 // the cards pane.tsx returns (the names of the `{xCard}` lines of its body) and the section(s) of this text that carry each; the notice of a press is a transient answer, not data

@@ -1,7 +1,6 @@
 // The desk pane's session list (1.0.32): ONE list of every thread (open, done and closed), ordered by last activity unless the user picked another
 // order, capped with one "show more" row. All of it is script on the state the view already holds: no model call, no polling.
 // Settings (hooks/configkeys.ts): pane.sort (default thread) and pane.sortDir (auto | asc | desc; both also remembered in the mod's store, the press that changes one writes both
-// places), pane.maxSessions, pane.healthOpen, pane.foldAll. The hidden completed sessions are kept in the store only (pane.hidden).
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { stateOf } from './view'
@@ -41,8 +40,6 @@ export function itemsOf(threads: ThreadRow[], closed: ClosedRow[], needs: Pick<N
 }
 
 // thread (the default): the highest thread number first (t90 before t89), a thread without a number last; last active: newest first; waiting first: the waiting
-// group always on top, each group by last activity; usage: most usage tokens (current window) first; name: A to Z. `dir` flips the order of the key (inside each group for
-// waiting first); without it the key's own default is used (DEFAULT_DIR).
 export function sortItems(items: Item[], key: SortKey, dir?: SortDir): Item[] {
   const k = (sortAlias(key) as SortKey) in DEFAULT_DIR ? (sortAlias(key) as SortKey) : 'thread'
   const s = (dir ?? DEFAULT_DIR[k]) === 'asc' ? 1 : -1
@@ -63,8 +60,6 @@ export function sortItems(items: Item[], key: SortKey, dir?: SortDir): Item[] {
 }
 
 // ---- hidden sessions (1.0.33): a completed session (done, or closed) the user hid. The mod's store keeps id -> the session's last activity at the time of the press; the card is
-// hidden only while it is still completed, nothing is unread and nothing waits for the user, and nothing newer happened (a wake, a restart, a report, a message all move the
-// activity). Hiding closes nothing and deletes nothing. ----
 export type Hidden = Record<string, number>
 export const completed = (i: Item): boolean => i.closed || (!!i.t && i.t.done && !i.t.working && !i.t.needsYou)
 // something that must never be hidden away: an unread message, a request or question waiting for the user, a held send
@@ -88,7 +83,6 @@ export function capItems(items: Item[], max: number, keep: (i: Item) => boolean)
 }
 
 // the model chip of a folded session card (1.0.35): "sonnet/high", "haiku/low"; the effort abbreviated (low / med / high / xhigh / max), a leading "claude-" dropped; nothing when
-// neither is recorded (no "unknown" chip). The unfolded card says both in full.
 export const EFFORT_SHORT: Record<string, string> = { low: 'low', medium: 'med', med: 'med', high: 'high', xhigh: 'xhigh', max: 'max' }
 export function modelChip(model?: string, effort?: string): string {
   const m = (model ?? '').trim().replace(/^claude-/, '')

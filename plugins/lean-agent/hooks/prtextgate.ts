@@ -1,6 +1,5 @@
 // THE PR TEXT GATE (1.0.56): the thread side of prmention.ts (pure). Reads the thread's own work item (thread.json `workItem`: the Task or Bug; `source`: the story or report it came from),
 // the types / parent of the items a text mentions (read-only Azure DevOps GETs, injectable), and config `prs.checkText` (off | warn | ask, default warn) / `prs.requiredText`
-// (a list of lines with {workItem} and {source}). Also: a Task or Bug the thread CREATES becomes the thread's work item (the Story it started from stays as `source`).
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { readerOf } from './deskactions'

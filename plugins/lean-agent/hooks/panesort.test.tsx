@@ -1,6 +1,5 @@
 // The Sessions toolbar card of the desk pane (1.0.33): the sort by thread number (the default, t90 before t89), the direction of every sort (asc / desc chip, a tap on the active chip,
 // "sorted by thread ↓" in the folded title, kept in the mod's store and config pane.sortDir), and Hide / Unhide of completed sessions (the "N hidden" chip, Hide all completed, a hidden
-// session comes back by itself when it is woken, has an unread message or something waits). Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest } from './deskactions'

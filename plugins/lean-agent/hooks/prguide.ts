@@ -1,6 +1,5 @@
 // 1.0.31: a repo's PR guidelines, read by script (no model): the PR template (Azure DevOps and GitHub places), CONTRIBUTING, CODEOWNERS and the title convention of the last
 // merged PRs. Read-only and size-capped; the compact record is cached per project in the mod store under the hash of the source files (re-read only when they change).
-// `lintPr` refuses a PR text that does not follow it, naming the exact missing parts. Pure parsing + `readGuide` over an injected Host (a spec passes a fake one).
 import type { Host } from './state'
 import { sha256 } from './sha'
 

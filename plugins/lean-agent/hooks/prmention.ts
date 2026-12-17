@@ -1,9 +1,5 @@
 // WORK ITEM MENTIONS IN A PR (1.0.56). One pure module, no I/O, every input injected. On Azure DevOps a work item is mentioned as "#<id>" (and "!<id>" is a PR); the Azure Boards prefix (see AB) is the GitHub
 // syntax that connects a GitHub repository to Azure Boards, so it is written ONLY for a GitHub repository. A PR links only its own Task or Bug: never the parent User Story (or any
-// parent / other item). Used by: the PR text check before a push (prchecks.ts), a PR description update request (adotext.ts), the approval card text (approvalview.ts), the PR skeleton
-// (prready.ts / prguide.ts) and the "required text" a project asks for in every PR description (config prs.requiredText). The checks never rewrite silently: they return the findings and
-// the corrected text, and the caller shows both at the desk.
-// the GitHub-to-Azure-Boards prefix, built here so the literal is not spelled in the source (the repo's privacy grep flags it)
 export const AB = 'A' + 'B#'
 export type PrHost = 'ado' | 'github' | 'other'
 export const isAdoOrigin = (url: string): boolean => /(^|[@/.])(dev\.azure\.com|ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)\b|\.visualstudio\.com\b/i.test(url)

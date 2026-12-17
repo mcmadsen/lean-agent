@@ -41,7 +41,6 @@ function setup(on: any = null, rows: any[] = []) {
   return h
 }
 // 1.0.32: a card's other actions (Resume, Close, Restart, Start) and its messages are on its unfolded part: a tap on the title unfolds it (kept across mounts)
-// (1.0.35: the session cards are inside the Sessions card; openCard unfolds that first, once)
 const openMore = (ui: any, id: string) => openCard(ui, id)
 // the fake home is not set up (the doctor finds the desk folder missing: a finding, so Health is unfolded and counts it): one press of "Set up lean-agent" so Health starts quiet
 const setUp = async (ui: any) => {
@@ -218,7 +217,6 @@ test('1.0.32 the pane is ONE list of sessions (open and closed) with Health and 
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
   // a missing setup is a finding and is never hidden; the desk's static baseline (deskbaseline.ts) has already made the desk folder's settings.json without the connectors
-  // variable, so "MCP desk: ... ENABLE_CLAUDEAI_MCP_SERVERS=(not set)" is the second finding; the one press of Set up writes it and both go
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▾ Health: 2 findings/ })).toBeTruthy()
   await setUp(ui)
   expect(await toolbarTitle(ui)).toContain('Sessions (3)') // t1, t2 and the closed t3 in one list

@@ -1,8 +1,6 @@
 // `lean_doctor refusals`: the guard's own recorded refusals (the rows of ~/.lean-agent/refusals.jsonl that the feedback export lists under
 // "Guard refusals"), grouped by PATTERN with a count and a one-line fix, so a block that keeps happening is seen once, with what removes it:
 // a grant the brief should have given, a command the reader set lacks, a path a worker needs. No model reads anything: the pattern is
-// decided by the shape of the refusal text, and nothing here ever allows anything (a fix is advice, never a rule that is added).
-// The doctor shows a "top refusals" row when a pattern repeats (config.json `refusals.repeat`, default 3).
 import { homeDir, leanDir, readJsonl } from './state'
 import type { Host } from './state'
 import { readConfig } from './budget'
@@ -23,7 +21,6 @@ const dirOf = (p: string): string => {
 
 // the shape of one refusal text -> its pattern. The texts are the guard's own (guard.ts); an unknown shape is its own pattern.
 // `what` (the row's field, else the ` [tried: ...]` tag of the text): what was tried, so a pattern splits by it ("thread-orchestrate: az pipelines",
-// "Edit project", "lean state config.json"); the cmd: patterns already name the program
 export function patternOf(rawText: string, agent: string, what?: string): Pattern {
   const p = basePattern(rawText, agent)
   const w = what ?? triedOf(rawText)
@@ -134,8 +131,6 @@ export async function groupRefusals(h: Host, days = DAYS_DEFAULT): Promise<{ gro
 
 // ---- missing tools -------------------------------------------------------------------------------------------------------------
 // A tool call that failed because the tool is not available to that session or worker (not in its tool list, an MCP server that is not
-// connected). Returns what was missing (the tool, or `mcp <server>`), or null when the failure is anything else (a failing test, a bad
-// argument): only the engine's "not available" wording counts, so a failing command is never recorded as a missing tool.
 const MISSING = /no such tool|unknown tool|tool [^.\n]{0,80}\b(is |was )?not (available|found|connected|enabled|allowed in this)|not available (to|in|for) (this|the) (session|agent|worker|subagent)|(mcp )?server [^.\n]{0,60}(not connected|failed to connect|is unavailable|not found)|not connected to (the )?mcp|no mcp server/i
 export function missingWhat(tool: string, resultText: string): string | null {
   if (!MISSING.test(resultText.slice(0, 600))) return null

@@ -1,7 +1,6 @@
 // Thread kind `review`: `lean_thread new` with `review: {pr | branch | sha, base?}` starts a thread whose brief is built from
 // templates/review-brief.md (it names the lean-agent:review skill: load it, prepare at level full, run the passes, record, report).
 // The marker (the mod's store, key review.marker.tN) says the thread is a review thread; the sha it prepared last lives in the mod's
-// store (a session cannot write it), and reviewevidence.ts holds the report to a lean_review record for that sha.
 import { homeDir } from './state'
 import type { Host } from './state'
 import { reviewThreadEffort } from './models'

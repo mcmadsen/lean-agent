@@ -1,10 +1,6 @@
 // The desk's `push`: the push (and an optional pull request) runs where the user said yes, in the desk, never in a thread.
 // A thread's own permission check judges `git push` in the context of ITS session, which never saw the user's yes (it was said
 // to the desk), so a thread cannot push even after approve-push. The desk's lean_thread does it instead, after the same gates the
-// thread's push gate applies. $.process.run runs git with the repo's hooks off: the checks below ARE the gate here.
-// Order: sha is full -> thread has a project that is not private -> the thread's worktree, its branch and HEAD == sha -> the
-// branch is neither protected nor guarded -> green review for the sha -> a valid, unused approval for (project, sha, thread);
-// only then is the approval consumed and git push run (never --force, never a tag, never the default branch).
 import { appendJsonl, leanDir, readJson, realPath, threadsDir } from './state'
 import type { Host } from './state'
 import { approvalFacts, pushReview, takeApproval } from './reviews'
@@ -71,7 +67,6 @@ async function findCli(h: Host, name: string, places: string[]): Promise<string 
 
 // ---- Azure DevOps ------------------------------------------------------------------------------------------------
 // The PR host is picked from the push remote's URL, as the pr skill does: Azure DevOps (dev.azure.com, the old <org>.visualstudio.com,
-// and their ssh forms) opens the PR with `az repos pr create`; every other host keeps `gh`.
 export type Ado = { org: string; project: string; repo: string }
 const ADO_ORG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const decoded = (s: string) => {
@@ -265,9 +260,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (refused) return refused
   // A worktree made with plain `git worktree add` was never registered. It is adopted when the thread has no live registered worktree
   // (one that merely moved past the sha is told, not replaced by somebody else's), and the candidate is a LINKED worktree of the
-  // project's own repository (`git worktree list`), on a branch, with HEAD == the approved commit, that no registry entry (of any
-  // thread) has: the facts the worktree skill's adopt checks. Every gate below still applies to it, and the registry is written only
-  // once the review and the approval hold (just before the approval is consumed): a refused push changes nothing.
   let adopt: { path: string; branch: string } | null = null
   // The same checks decide a takeover: a worktree registered to another thread is the pushing thread's when every owner is closed (or its
   // thread folder gone); an open, parked or closing owner is named in the refusal. Written by registerWorktree at the same point as the adopt.
@@ -333,7 +325,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // 4. a green review record for this very commit (what the thread's push gate checks first)
   const rv = await pushReview(h, t.project, sha, dir) // (a delta review chains back to a whole-range green: reviews.ts)
   // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push. 1.0.50: the approval is SIGNED with the remote
-  // branch the user saw and, when they said so in the same question, with "push without a green review" (approve-push on: true): one question, not two
   const facts = await approvalFacts(h, t.project, sha, id)
   if (!rv?.ok && !facts?.override) {
     if (rv) return err(`not pushed: ${short} (project ${t.project}): ${rv.text}`)
@@ -341,7 +332,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   }
   if (!facts) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)`)
   // 1.0.50: the remote branch. What the user saw (the approval's name) wins; a push `name` must equal it; with none the thread's branch is pushed, unless the thread owns an
-  // open PR from another branch (never a stray new branch: the refusal names the PR's branch and keeps the approval)
   const named = typeof i.name === 'string' ? i.name.trim() : ''
   if (named && !nameOk(named)) return err(`not pushed: name ${JSON.stringify(named.slice(0, 80))} is not a plain branch name`)
   if (facts.branch && !nameOk(facts.branch)) return err(`not pushed: the approval names ${JSON.stringify(facts.branch.slice(0, 80))}, which is not a plain branch name`)
@@ -361,7 +351,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     if (g2) return err(`not pushed: ${rbranch} matches the guard '${g2}' of project ${t.project}`)
   }
   // 1.0.52: the branch-name rule (branchname.ts, config branches.*). check ask: a name that breaks it is held until the user saw it in ONE question (rename first / push as is / stop) and
-  // answered "push as is": approve-push with the reason BRANCH-AS-IS (signed into the approval). check warn: the result says so. A branch with an open PR cannot be renamed: it only warns.
   const rulesPr = !!pr && (await isRulesPr(h, t.project, [branch, rbranch]).catch(() => false)) // 1.0.56 rulesbranch.ts: always a draft, no work item
   let nameWarn = ''
   const bpol = await branchPolicy(h)
@@ -419,7 +408,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
       notes.push(`thread not told (${String((e as Error)?.message ?? e).slice(0, 100)})`)
     }
     // the PR this push opened (or found open) is the thread's own: its replies need no question (ownpr.ts; the user gets a one-line notice in the pane)
-    // (a PR that was already open was not opened by this push: not an ownership signal)
     if (res.ok && typeof extra.pr === 'string' && extra.pr && !/PR already open/.test(res.text)) await recordPushPr(h, id, extra.pr).catch(() => null)
     return notes.length ? { ...res, text: `${res.text}. ${notes.join('; ')}` } : res
   }

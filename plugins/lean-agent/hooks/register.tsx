@@ -277,7 +277,6 @@ const boundaryEnv = (): BoundaryEnv => ({
   },
 })
 // every hook of the mod is written `on('x', async ($, e, next) => hooked('x', $, e, async () => { ... })).catch(($, e, next) => caught('x', $, e, next))`:
-// an error is recorded in logs/mod-errors.jsonl and answered (by the engine's own .catch), a slow hook is timed (boundary.tsx). `onFail`: a guard that must fail CLOSED answers itself.
 const roleKey = (r: Role) => (r.kind === 'thread' ? `thread:${r.id}` : r.kind)
 const stopTimers = () => {
   tickOn = false // (the 1 s event-loop tick is one of the timers: the next role setup starts it again)
@@ -460,10 +459,6 @@ async function stopCheckOnce($: any, e: any): Promise<{ deny: string } | null> {
 
 // A thread's turn end, by script (no model turn): the context size record, the plan-window snapshot, the state snapshot and, over the
 // context limit with work left, the checkpoint the desk's timer restarts from (autorestart.ts). Observes only; every failure is silent.
-// No engine call of its own (session.measure hands it the figures it already read): turn.complete uses the last measured size.
-// The context breakdown of a turn end (ctxparts.ts): `full` (the token-count API per tool and memory file) once per session at its first turn end,
-// `summary` (local estimates, no request) at every later one; recorded in the thread's folder. A failed full count is tried once more.
-// The warn line (scratchnotes.ts): the current size is the engine's own figure (`$.session.usage()` costs nothing), asked until the line was said.
 async function warnNote($: any, host: Host, addedChars = 0): Promise<string | null> {
   try {
     if (role.kind !== 'thread' || stopped) return null
@@ -509,7 +504,6 @@ async function noteParts($: any, host: Host, id: string, sid: string): Promise<v
   }
 }
 // The last assistant text of the turn that just ended, when NOTHING came after it (no tool call): the final message of the transcript tail is an assistant text.
-// null = unknown or a tool call came last (continuepending.ts then records no "next:" continue).
 async function lastTextOf($: any): Promise<string | null> {
   try {
     const m: any = await bounded($, Promise.resolve($.session.messages({ last: 3 })), 'session.messages', 5_000)
@@ -676,16 +670,12 @@ function every($: any, ms: number, want: Role['kind'] | Role['kind'][], what: st
 }
 
 // The work of a session start that is O(worktrees) or O(files) (the learned rules copied into every worktree of the project, the pruning of old heartbeat files) runs AFTER the hook has
-// answered (1.0.43: the start's budget is 300 ms; the thread's rules sync was 284 directory listings, the heartbeat prune up to 200 file reads). Never awaited by the hook: the first prompt
-// waits for it (3 s at most) because its notes go with that prompt; a spec awaits `settleStart()`.
-// (afterstart.ts: the queue is drained by the first event after the hook answered: the 1 s loop tick, the first prompt)
 
 // what only this process knows and the doctor check (a background job, 1.0.43) prints: the running code's version, the hooks seen, the skill listing, the job line of the pane
 const sessionFacts = () => ({ version: VERSION, seen: seenNames(), skill: skillStat(), jobLine: jobHealth() })
 
 // All role-dependent setup, idempotent: the same role again does nothing; a changed role stops the old role's
 // timers and sets the new one up. Tools registered for an earlier role stay (their handlers refuse by role).
-// Returns session context lines (stale learned rules).
 export async function applyRole($: any, host: Host, newRole: Role): Promise<string[]> {
   const key = roleKey(newRole)
   role = newRole
@@ -713,7 +703,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
     const tid = newRole.id
     await step('thread tools', async () => {
       // (lean_profile, lean_rules, lean_compare and lean_worktree are used in one kind of run only: behind ToolSearch, so they add nothing to a thread's first turn)
-      // a lite thread (haiku / low, one-step brief: firstrequest.ts, config threads.liteSetup) also finds lean_review, lean_script, lean_goal and lean_remember behind ToolSearch
       const small = await readJson<{ lite?: unknown; model?: unknown; effort?: unknown }>(host, `${threadsDir(await homeDir(host))}/${tid}/thread.json`, {}).then(async t => liteHolds(t, await readLiteSetup(host)), () => false)
       const lazy = (name: string) => small && LITE_DEFERRED_TOOLS.includes(name)
       for (const t of THREAD_TOOLS) await registerOnce($, { ...t, isDeferred: DEFERRED_THREAD_TOOLS.has(t.name) || lazy(t.name) })
@@ -756,7 +745,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
     await step('desk timers', async () => {
       setThreadSender((sid, text) => $.session.send({ to: { sessionId: sid }, text })) // desk -> thread, direct (deliver-to-thread.ts)
       // (same 10 s timer: the sweep, then) a message sent straight to a thread's session that started no turn within threads.answerWaitSeconds: the thread is
-      // restarted by script with the message (one notice); an open question unanswered for threads.waitReminderMinutes comes back once (deliver-to-thread.ts)
       every($, 10_000, 'desk', 'delivery sweep', async host2 => {
         await deskSweep($, host2).catch(() => undefined)
         const notes = await deliveryTick(host2, { agents: async () => (await listAgentsCached(host2)) as any, restart: (id, why, rewind) => leanThread(host2, $.plugin.root, { action: 'answer-restart', tN: id, reason: why, rewind }) })
@@ -771,8 +759,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         }
       })
       // the runtime selftest (selftest.ts, docs/selftest.md): by itself once per version (2 minutes after the desk started, only when no turn runs); a probe thread it
-      // runs as a BACKGROUND JOB (bgjob.ts, jobwork.ts): this timer only asks "is it due" (a few small reads, once per version) and starts the job; the checks and the wait for the probe
-      // thread's answer (5 minutes at most) happen in the job process, never in the desk. A failure is ONE notice (the job's finish); nothing is blocked.
       const deskUpAt = (await $.clock.now()) || Date.now()
       every($, 10_000, 'desk', 'selftest start', async host2 => {
         const now = await host2.clock.now()
@@ -816,8 +802,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         }
       })
       // the desk's own context: idle and over config desk.contextLimit (default 200000, at most 90% of the model window; the handover is written from 80%) it compacts itself (fixed instructions); a veto or a
-      // failure is recorded with its reason and tried again when the turn ends; when it is not possible the mod writes desk/handover.md
-      // and says so in the status line (deskcompact.ts)
       every($, 30_000, 'desk', 'desk compaction', async host2 => void (await compactDesk($, host2)))
       // a stale parent guide that reappears while the desk runs: stat only, guardParents runs when something changed
       every($, 30_000, 'desk', 'parent-guide guard', async host2 => {
@@ -835,7 +819,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         }
       })
       // a session a restart by script started that made no model request / tool call within threads.firstTurnSeconds (default 90): ONE internal kick with its instruction, then ONE desk
-      // alert with the reason line (firstturn.ts; the kick counts in the shared nudge counter)
       every($, 10_000, 'desk', 'first-turn watch', async host2 => {
         const notes = await firstTurnTick(host2, { agents: async () => (await listAgentsCached(host2)) as any, send: (id, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: id, text, internal: true }) })
         for (const n of notes) {
@@ -844,7 +827,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         }
       })
       // threads that run an older plugin than the installed one (threads.restartOlder = auto): the idle ones are restarted from their handover, once per thread
-      // per installed version, never in the first 2 minutes after an update; ONE notice for the batch (olderrestart.ts)
       every($, 30_000, 'desk', 'older-version restart', async host2 => {
         const notes = await olderTick(host2, $.plugin.root, olderDeps(host2, $.plugin.root))
         for (const n of notes) {
@@ -853,7 +835,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         }
       })
       // a thread that called lean_run {checkpoint} (or announced / asked for a restart) is restarted by script 10 s after its turn ended, with its `next` as the
-      // last instruction of the fresh session (checkpoint.ts): one desk line, no desk model turn
       every($, 10_000, 'desk', 'checkpoint restart', async host2 => {
         const notes = await checkpointTick(host2, { agents: async () => (await listAgentsCached(host2)) as any, restart: (id, why, force, text) => leanThread(host2, $.plugin.root, { action: 'auto-restart', tN: id, reason: why, force, text }) })
         for (const n of notes) {
@@ -871,7 +852,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       })
       // a thread whose session is alive and working but made no tool call and no report for threads.stallMinutes (stall.ts): ONE notice + toast per
       // stall; threads.stallRestart restarts it by script
-      // threads that cannot run because the login does not work (turnreason.ts, authwatch.ts): ONE alert, the notice stays until a model call works again; then they are restarted once
       every($, 15_000, 'desk', 'login watch', async host2 => {
         const notes = await authTick(host2, { restart: (id, why) => leanThread(host2, $.plugin.root, { action: 'auto-restart', tN: id, reason: why, force: true }) })
         for (const n of notes) {
@@ -917,13 +897,10 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         }
       })
       // the automatic cleanup of ~/.lean-agent (cleanup.ts, docs/cleanup.md): checked every 10 minutes (the first check 10 minutes after the desk started, never
-      // at the session start), a pass at most once per 24 h; the first pass only lists. One notice per pass; config cleanup.auto false stops it at the next check
-      // (this timer only asks cleanupDue, two small file reads, and STARTS the pass as a background job: the pass itself runs outside the mod; its notice comes from the job timer)
       every($, 10 * 60_000, 'desk', 'cleanup check', async host2 => {
         if (await cleanupDue(host2)) await askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanup', args: { mode: 'auto', self: startDir }, key: 'auto', reuse: false, backoffMs: 3_600_000 })
       })
       // the once-a-day cleanup question (cleanask.ts, 1.0.52): at a quiet moment, when it is due and something is found, the desk is told to ask ONE question. The counting is a background
-      // job (kind cleanscan, no model turn); this timer reads the gate (config, one store read) and, with today's scan, hands the desk the question to show
       every($, 60_000, 'desk', 'cleanup question', async host2 => {
         const now = await host2.clock.now()
         const line = await cleanAskTick(host2, {
@@ -958,12 +935,10 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         if (r.notices.length && r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
       })
       // the pane's doctor rows (doctorsnap.ts, 1.0.43): the rows of the last check job are adopted; a check job is started when there are none, they were dropped or are 10 minutes old.
-      // The pane's render reads them from memory and never runs the doctor itself
       every($, 15_000, 'desk', 'doctor rows', async host2 => {
         await doctorTick(host2, () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, key: 'pane', reuse: false, backoffMs: 300_000 }))
       })
       // scheduled scripts and threads (schedule.ts, docs/schedule.md): a due slot starts ONE run by script (a detached runner, no model) or a fresh thread; a finished run is ONE notice.
-      // The mod's own clock only: a slot missed while the mod was not running is run ONCE by the first tick after the start (the start also asks once, below)
       setScheduleRequester((h2, params, why) => requestSchedule(h2, params, why))
       setScheduleApplier(scheduleApply)
       const scheduleRun = async (host2: Host) => {
@@ -1006,7 +981,6 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       th = await readJson<{ project?: string }>(host, `${threadsDir(await homeDir(host))}/${newRole.id}/thread.json`, {})
       // the engine loads a project's rules only beneath the session's root, which is the thread folder: the mod hands over `_project.md`
       // now (a prompt section, not the session.start event: that one has no `context` and the engine ignores what is put on it) and the
-      // path rules on the first read of a matching file (ruleload.ts). It reads the store, so it needs neither the sync nor a git call.
       if (th.project) {
         const proj = await projectRule(host, { session: lastSid, agent: '', thread: newRole.id }, th.project, 'session.start')
         if (proj) rulesSection = proj
@@ -1094,7 +1068,6 @@ function redetect($: any, hint?: string, force = false): Promise<unknown> {
 
 // The desk runs on `running`: the pin is applied once per session (session.start when the model is known, else the first request), and
 // a later change of model is only noted (state for the pane's top row). Never throws; the text, when there is one, goes to the next prompt.
-// (async: a call that throws before it returns a promise is a rejection too)
 const engineOf = ($: any): Engine => ({
   configList: async () => bounded($, Promise.resolve($.config.list()), 'config.list'),
   configSet: async a => bounded($, Promise.resolve($.config.set(a)), 'config.set'),
@@ -1139,9 +1112,6 @@ async function showSkew($: any): Promise<void> {
 
 // (see the hooks in register: classic.PermissionDenied and classic.PostToolUseFailure)
 // (the matcher is denial.ts classifierDenial: the engine's real text "Permission for this action was denied by the Claude Code auto mode classifier.
-// Reason: [<category>]. ...", any category, any lean-agent type; our own refusals never count. Three ways in: the PermissionDenied event, a failed Agent
-// result, and the Agent call's own error RESULT in tool.call: the 1.0.18 fallback saw only the first two, only for worker-*, only with an absolute path
-// in the brief, and then refused the thread's own worktree because lean state was "protected".)
 async function noteDenied($: any, role: any, cwd: string, deniedSeen: Set<string>, e: any, via: string, text = ''): Promise<void> {
   if (role.kind !== 'thread' || e?.agent_id || e?.agentId) return
   const input = e?.tool_input
@@ -1171,7 +1141,6 @@ async function noteDenied($: any, role: any, cwd: string, deniedSeen: Set<string
 }
 
 // The mod's slash commands. Registered at session start; a module the engine loaded LATE in a running session (the flag check answered after the turn start)
-// may never see session.start, so the first hook registers them too (lateStart). Once per session.
 async function ensureCommands($: any): Promise<void> {
   if (commandsDone) return
   commandsDone = true
@@ -1193,7 +1162,6 @@ async function heartbeat($: any, event: string, force = false): Promise<void> {
 }
 
 // The 1 s tick of the event loop (startup.ts): it comes late when the process was busy; every minute at most it writes what changed to logs/startup.json.
-// No `await` of anything slow here: the tick is the measurement.
 function startTick($: any): void {
   if (tickOn) return
   tickOn = true
@@ -1210,7 +1178,6 @@ async function worktreeCount(h: Host): Promise<number> {
 }
 
 // The first hook of a session whose session.start the mod never saw (the engine loaded the module late): commands, the role (which opens the pane in the
-// desk once, applyRole's 'pane' step) and the first heartbeat, then nothing more
 async function lateStart($: any, event: string): Promise<void> {
   if (sessionSeen) return
   sessionSeen = true
@@ -1256,8 +1223,6 @@ export const register: Register = on => {
       const said = await takeNotice(host, 'ledger-rotation')
       if (said) pending.push(`[lean-agent] ${said}`)
       // a handover left by the previous desk session is served now: renamed (a later desk must not find it as a fresh one), and named in the first prompt
-      // (the button's new desk and the script's new desk start the same way: deskauto.ts deskStartLines adds only "started automatically at <time> because <reason>")
-      // a desk left behind by a restart: the new desk's first notice names it once (olddesk.ts); the pane's one line and the doctor row stay until it is archived
       await soft($, 'desk handover', async () => {
         const served = await serveHandover(host, lastSid)
         await armDot(host, lastSid, served) // the user's first message of this desk may be just "." (dotcontinue.ts)
@@ -1346,12 +1311,9 @@ export const register: Register = on => {
 
   // the permission check (the auto mode classifier, a rule) denied a thread's worker Agent call: our guard is a token policy, not a safety
   // boundary, so it must not become a dead end. Recorded on the engine's own evidence only: the PermissionDenied event, or a failed Agent
-  // result whose text says the permission check / auto mode classifier denied it. From then on the thread's own edit of the paths that call
-  // named in its brief is allowed (orchestrate.ts; the engine's permission check still judges each edit). Never `retry`, no permission changed.
   const deniedSeen = new Set<string>()
   // The desk's model pin against the app choosing again (deskmodel.ts decideSwitch): the app's choice of an expensive model is asked about once per
   // session and then refused, a switch the person made by hand (/model, the picker) is never touched. The decision is the engine's documented
-  // PreModelSwitch answer; the engine's `source` cannot tell the app's default from its model menu (both "sdk"), hence the one question.
   on('classic.PreModelSwitch', async ($, e: any, next) => hooked('classic.PreModelSwitch', $, e, async () => {
     const r: any = await next(e)
     if (role.kind !== 'desk') return r
@@ -1376,7 +1338,6 @@ export const register: Register = on => {
     return next(e) // never `retry`
   })).catch(($, e: any, next) => caught('classic.PermissionDenied', $, e, next))
   // a thread's permission prompt: which tool and command the engine asks about, for the desk's card (permwait.ts). It only LISTENS: the event goes on unchanged,
-  // nothing is allowed or denied here (a background session nobody answers is what the allow rules of threadallow.ts prevent; this says so when one still happens)
   on('classic.PermissionRequest', async ($, e: any, next) => hooked('classic.PermissionRequest', $, e, async () => {
     if (role.kind === 'thread') await notePermission(hostOf($), role.id, e, typeof e?.agentId === 'string' ? `a worker of ${role.id}` : undefined).catch(() => undefined)
     return next(e)
@@ -1446,7 +1407,6 @@ export const register: Register = on => {
     if (role.kind === 'desk' && !e.agentId) {
       deskTurnEnded()
       // config desk.autoRestart (default true): the mod opens the new desk itself, without taking the focus, when the context is over its limit, lean-agent
-      // was updated, the model pin failed twice or the desk lost its tools, and nothing blocks it (deskcompact.ts autoRestartDesk)
       const host = hostOf($)
       void (async () => {
         const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false)
@@ -1469,7 +1429,6 @@ export const register: Register = on => {
 
   // a thread's context size at the end of each main-thread turn (the engine raises session.measure after every turn in which a figure moved,
   // `e.context` is `$.session.usage()`'s context): written to the thread's folder for the desk's restart-at-next-message rule
-  // (threadcontext.ts). Observes only; a failed write is no failure (a session with no record is treated as under the limit).
   on('session.measure', async ($, e: any, next) => hooked('session.measure', $, e, async () => {
     // the plan windows (rateLimits) are part of the same reading: any session snapshots them to desk/windows.json (windows.ts), also
     // mid-turn. The event carries `$.session.usage()`'s figures; only a thread without a context figure on the event asks usage() itself.
@@ -1605,8 +1564,6 @@ export const register: Register = on => {
 
   // The desk asks the USER about a thread's remote write (deskactions.ts). The user's answer is read here, from the tool's own RESULT (the
   // engine's AskUserQuestion output: `answers`, question text -> the label chosen): nothing a model writes can stand in for it. Answers
-  // in the INPUT are the model's, so a call that carries any is refused. An answer is recorded only for a question that names one pending
-  // request with its id, check code and exact text (bindAnswers). Everything else about the call is untouched.
   on('tool.call', { tool: 'AskUserQuestion' }, async ($, e: any, next) => hooked('tool.call:AskUserQuestion', $, e, async () => {
     if (role.kind !== 'desk' || e.agentId) return next(e)
     const given = (v: unknown) => !!v && typeof v === 'object' && Object.keys(v as object).length > 0
@@ -1757,7 +1714,6 @@ export const register: Register = on => {
     try {
       await ensureGitHooksSoon(host).catch(() => undefined) // (at most once a minute: it spawns mkdir and chmod; a thread start and the doctor's fix apply it themselves)
       // 1.0.43: the doctor's check and fix run as background JOBS (jobwork.ts checkWork / fixWork: four processes and 900 file operations were 2.1 to 3.4 s in the desk); the call answers
-      // at once with "started jN" (the rows follow: show job jN, and one notice when it finished)
       if (e.action === 'check') return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, verbose: e.verbose === true, session: sessionFacts() }, key: e.verbose === true ? 'verbose' : 'tool', reuse: false, eta: 'a few seconds' })).text } as any
       if (e.action === 'fix') {
         const o = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'fix', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, reuse: false, eta: 'a few seconds' })
@@ -1815,7 +1771,6 @@ export const register: Register = on => {
       }
       if (e.action === 'job') return { result: await jobAction(host, typeof e.name === 'string' ? e.name : undefined) } as any // progress, partial results, the result of a background job (bgjob.ts)
       // read-only analysis of the worktrees (worktreeprune.ts): a BACKGROUND JOB (git and du over every worktree take minutes on a big tree); this call answers at once with the
-      // fresh result of an earlier job, the progress of the one that runs, or "started jN"
       if (e.action === 'worktrees') return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'worktrees', args: { self: startDir }, key: startDir, eta: await etaOf(host) })).text } as any
       if (e.action === 'prune-worktrees') { // removes the SAFE worktrees (git worktree remove, never --force, branches stay): only on the user's own recorded words; the removal is a background job
         const busy = await busyText(host)
@@ -1975,7 +1930,6 @@ export const register: Register = on => {
   on('session.receive', async ($, e: any, next) => hooked('session.receive', $, e, async () => {
     if (role.kind === 'desk' && e?.origin?.plugin === 'lean-agent' && typeof e.text === 'string') await markDelivered(hostOf($), e.text).catch(() => false)
     // thread: the desk's direct message arrived (deliver-to-thread.ts): its inbox lines are handed over (the mark in the text), and the arrival is activity
-    // (the desk's check "did it start a turn?" reads activity.json)
     if (role.kind === 'thread' && typeof e?.text === 'string' && e.text.startsWith('[lean-agent] message from the desk')) {
       const host = hostOf($)
       // (1.0.33: it arrived, the model has not read it yet: it counts as consumed when a model request that STARTED after this answered, register.tsx turn.step)
@@ -2204,7 +2158,6 @@ export const register: Register = on => {
       await deskModelCheck($, '', true) // the pin holds before the turn runs (deskmodel.ts)
       promptSeen = true // a switch after this point (command / picker) is the person's own and is kept for the session
       // the user's own typed words (the engine's origin 'composer' / 'bridge', never an injected prompt): what an advance accept rests on (humanprompts.ts)
-      // (and the user's own "stop writes" / "revoke" takes the written approvals back, deskwrites.ts)
       const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false) // the desktop app's typed turn is origin 'sdk'
       if (!e.agentId && (await recordHumanPrompt(host, e, inApp).catch(() => false))) { await revokeByWords(host, e.text).catch(() => undefined); await withdrawByWords(host, e.text, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, e.text).catch(() => undefined); await revokeSelfEditByWords(host, e.text).catch(() => undefined) }
       // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts; the words above saw the typed text)

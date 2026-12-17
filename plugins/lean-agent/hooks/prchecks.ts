@@ -121,7 +121,6 @@ export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
     notes.push(`opened as a DRAFT: no green test run is recorded for ${a.sha.slice(0, 8)} (lean_run); say draft: false to open it as ready`)
   }
   // 1.0.35 (adotext.ts): on an Azure DevOps origin "#<id>" is a work item, "!<id>" a PR; mentions, hashes, emoji, HTML and the 4000-character description limit are looked at too:
-  // findings are notes (the push answer), a known PR "#id" is written "!id" only with config ado.textRules convert. GitHub origins are not checked.
   let out: { title?: string; body?: string } = {}
   const origin = ((await git(h, a.dir, 'remote', 'get-url', a.remote)) ?? '').trim()
   if (origin && isAdoUrl(origin)) {
@@ -130,7 +129,6 @@ export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
     if (r.title !== a.title || r.body !== a.body) out = { title: r.title, body: r.body }
   }
   // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText): the work item mentions (Azure DevOps "#<id>", GitHub the Azure Boards prefix; only the thread's own Task or Bug, never a parent story) and the
-  // lines the project requires. warn: the findings are notes; ask: the push is held until the user saw the corrected text in ONE question at the desk (Approve = push with the corrected text / push as is / stop).
   const host = prHostOf(origin)
   if (host !== 'other') {
     const g = await gatePrText(h, a.thread, host, { title: out.title ?? a.title, body: out.body ?? a.body }, { read: a.readItem })

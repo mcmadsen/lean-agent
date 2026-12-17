@@ -57,9 +57,6 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
 // ---- the two review levels ---------------------------------------------------------------------------------------------------
 // light (the default): ONE sonnet pass over correctness, behaviour and reuse, at an intermediate checkpoint; it never records green.
-// full: the strict review (every pass, two runs for a high-risk diff, the checks of the record) that the push gate needs; asked for only
-// before "ready to push". What the last prepare of a sha asked for lives in the mod's store (a session cannot write it), so a light pass
-// cannot be recorded green by leaving the level out of the record call.
 export type Level = 'light' | 'full'
 export const levelArg = (v: unknown): Level | null => {
   const s = str(v).toLowerCase()
@@ -182,9 +179,6 @@ export const CAP_EXEMPT = "Reviewer passes and the second-opinion reader are exe
 
 // The review policy of long work (1.0.20), by script: ONE light pass per milestone, the full review only for "ready to push".
 //  - light: `already reviewed at this milestone: skip` when this head already has a record (a carry), or when the change since the last
-//    reviewed sha is under config review.minLines (default 60 changed lines). Off with config review.perMilestone false.
-//  - full: a second prepare for a head that already has a (non-external) full record answers with that record, no new passes.
-// `since`: changed lines since the last reviewed sha (null = no earlier pass).
 const MIN_LINES = 60
 async function alreadyReviewed(h: Host, project: string, head: string, level: Level, since: number | null, sinceSha: string): Promise<string | null> {
   const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { perMilestone?: unknown; minLines?: unknown } }
@@ -231,7 +225,6 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const limits: string[] = [] // every limit one yes lifts (reviewplan.ts): they are asked as ONE plan, never one question each
   let ownN: number | undefined
   // a range that is far larger than the PR (the files its own commits touch, or config review.maxFiles, default 150) is most likely the wrong range:
-  // refused until the user says to go on (an area pass of an already confirmed review is not asked again)
   if (ext && !scopeArg && i.confirm !== true) {
     const rc = ((await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { maxFiles?: unknown } })?.review
     const maxFiles = typeof rc?.maxFiles === 'number' && rc.maxFiles >= 1 ? Math.floor(rc.maxFiles) : undefined
@@ -242,11 +235,9 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   // a diff over 300 files or 20000 lines (generated files out) is not reviewed in one: counts only, and the areas to review one by one (reviewarea.ts)
   const whole = perFileStats(diff)
   // the forge's own file count (preflight-review.ts); part of the plan, so the one yes covers it: only a yes to a plan that listed it for this range (reviewplan.ts planStop), and an area
-  // pass (scope) is judged too: it is not asked again only when the review of this range was confirmed
   const stop = await forgeCountStop(h, project, thread, refAsked, whole.length)
   if (stop) limits.push(stop)
   // 1.0.52: the reviewer the user asked for (reviewask.ts): the call's `model` ("fable", "fable:xhigh", "xhigh"), else the ask a review thread was started with (its marker, the
-  // mod's store). An ask beats review.model / review.effort for this one review, and a review that was asked for is never skipped as "already reviewed".
   const given = parseModelInput(i.model)
   if (given && 'error' in given) return { ok: false, text: `prepare: ${given.error}` }
   const ask: ReviewAsk | null = given ?? (await markerOf(h, thread).catch(() => null))?.ask ?? null
@@ -263,7 +254,6 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     return planStop(h, thread, { project, mb: earlier ? earlier.sha : range.mb, head: range.head, files: earlier && ctx.delta ? ctx.delta.changed.length : whole.length, lines: dLines, commits: earlier ? undefined : ownN, areas, passes, tokens, limits, forge: !!stop, scoped: !!scopeArg, ...(earlier ? { from: earlier.sha } : {}), ...(planWhy ? { why: planWhy } : {}), routes, ...(ask && isAboveDefault(ask) ? { reviewer: askSays(ask) } : {}) }, i.confirm === true)
   }
   // a LOCAL branch or sha range (no PR ref) that is far larger than the thread's own commits (a long feature branch reviewed against a far base, 393 files for a few commits): a warning, never
-  // a refusal (the range may be what the user wants); an external ref is refused above until the user says go
   let rangeWarn = ''
   if (!ext && !scopeArg && i.confirm !== true) {
     const own = await ownCommits(h, range).catch(() => null)
@@ -295,7 +285,6 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { model?: unknown; effort?: unknown } }
   // The reviewer is sonnet (twice for a high-risk diff, on the full level). A model that config.json review.model or the brief names is
   // used only when it is cheap, or an expensive one the user approved for THIS thread at the desk; otherwise sonnet runs and the request
-  // waits for the desk's question. The light level is always ONE sonnet pass.
   const areaDiff = area ? keepSections(rereview && deltaDiff !== null ? deltaDiff : diff, keep) : rereview && deltaDiff !== null ? deltaDiff : diff // (the text the reviewer's reading plan counts)
   const prepFor = area ? scopedPrep(ctx.prep, keep, keepSections(diff, keep)) : ctx.prep
   const runs = light ? { runs: 1 as const, why: 'light review' } : requiredRuns(prepFor, area ? keepSections(diff, keep) : diff, rereview)
@@ -432,7 +421,6 @@ async function blockOf(h: Host, thread: string, v: unknown): Promise<unknown> {
 }
 
 // A thread whose plugin is older than the changed-code filter (1.0.29) reviews unfiltered: say so first, by the version the mod knows (skew.ts running)
-// and the one thread.json records for this session (role.ts recordRunning); the lowest known counts. '' = nothing known or new enough.
 async function oldFilterNote(h: Host, thread: string): Promise<string> {
   const t = /^t\d+$/.test(thread) ? await readJson<{ sid?: string; running?: unknown } | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null) : null
   const known = [running.version, runningOf(t)].filter(v => /^\d+\.\d+\.\d+/.test(v)).sort(compareVersions)
@@ -539,8 +527,6 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   // only changed code counts (reviewchange.ts): a finding about a file the change does not touch, or a line outside every changed hunk (+-3), is dropped and counted
   if (failed) return noDiff('git could not produce the diff of the range (an error or a timeout)') // never recorded unfiltered
   // 1.0.50, a delta review that continues a gate-OK green record of the SAME merge base (a whole-range green, or its own chain) is checked over the delta only and records
-  // `from`: the push gate then accepts whole-range green at A + this delta A..B (reviews.ts pushReview). Anything else (no green start, another merge base, a light or external
-  // start, an open finding since) is the whole-range check as before.
   let chainFrom = ''
   if (wantGreen && !ext && !scope && !light && earlier && ctx.delta) {
     const start = (await pushReview(h, project, earlier.sha, range.path))?.ok ? await readReview(h, project, earlier.sha) : null
@@ -687,8 +673,6 @@ async function reviewToolRun(h: Host, project: string, i: any, thread = ''): Pro
   if (action === 'merge') return doMerge(h, project, i, thread)
   if (action === 'prs') {
     // the PR comments of a project's recent PRs (or one), from the host in its origin URL: prhost.ts, the one fetch the pr and review-learn skills share.
-    // The PRs are the signed-in user's own; `text` (the schema's existing free-text field: the thread tool schema has no room for a new one, toolbudget.test.ts)
-    // = an id or login for another creator, or "any" for everyone's.
     const num = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined)
     const r = await fetchPrs(h, project, { repo: await repoOf(h, project, str(i.repo) || undefined), pr: num(i.pr), last: num(i.last), base: str(i.base), creator: str(i.text) })
     return { ok: r.ok, text: r.text }

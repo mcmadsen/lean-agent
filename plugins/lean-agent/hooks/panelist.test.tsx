@@ -371,7 +371,6 @@ test('Health lists the user\'s standing delivery rules as grey lines under Stand
 })
 
 // ---- 1.0.47: the Standing approvals group always opens with "N standing approvals active" and "Revoke all approvals (N)" (the field screenshot of 1.0.45 / 1.0.46: 33 rows, no button) ----
-// 30 lines of threads that were closed (a line outlives its thread): own PR (it opened it), review of someone else's PR, own work item. Synthetic names and numbers.
 function screenshotLines(h: any, thr: (id: string, o?: Record<string, unknown>) => void): string[] {
   const keys: string[] = []
   for (let i = 1; i <= 30; i++) {

@@ -1,14 +1,5 @@
 // The desk pane (1.0.35: THREE cards, everything folded). EVERY block is a card (one border, one padding, the same fold) and nothing sits outside one: the header card
 // (folded: ONE line "lean-agent · 1.2M tokens · window 1% · desk 37k/60k" with the fix chip, the "N waiting" chip and Restart desk; unfolded: the bars and the actions New thread,
-// Feedback export, Setup / repair), the Health card (findings, fixes, standing approvals, messages from senders without a thread), a notice card (the result of a press, only
-// while there is one) and the Sessions card, the CONTAINER of every session: folded it is one line "Sessions (4) · sorted by thread" with the chips "N waiting", "N unread",
-// "N hidden"; unfolded it holds the sort chips, Hide all completed, the hidden chip, ack all, then ONE card per thread session (open, done or closed; folded = exactly two lines:
-// title + state chip, then "N new", "N to decide", usage, context bar, age, Hide, Open) and "show more". Nothing is drawn after the Sessions card. Everything starts folded, a
-// session that waiting too (its chip is on the Sessions line and on the header): only the user's tap unfolds (pane.foldAll false brings the old auto-unfold of a decision back,
-// inside the Sessions card, which is then unfolded while something waiting).
-// In the minimized widget form (e.props.placement 'widget') only a glance is drawn, with no button: clicks may not reach it.
-// Opens by itself only in the desk and through /lean-agent anywhere. Never blank: a failure is drawn as a red line.
-// Resume/Start/Restart/Close go through leanThread (the lean_thread tool), so the logic exists once.
 import { caught, hooked } from './boundary'
 import { mayRender } from './rendersurface'
 import { ACTION_CARD_MAX, OVER_PCT, READ_SHOWN, ackRows, loadView, loadViewCached, resetViewCache, stateOf, threadStatus } from './view'
@@ -94,7 +85,6 @@ export async function openPane($: any): Promise<void> {
 const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' : s).replace(/\s+/g, ' ')
 
 // The presses that DECIDE something, once (1.0.33): the desk pane's session cards and a thread's own pane (threadpane.tsx, handed this factory by register.tsx) draw
-// different buttons but run the SAME code. They stay in this file on purpose: only the user's press in the pane approves (skills-contract.test.sh names the callers).
 export type DecideEnv = {
   host: any
   root: string
@@ -480,7 +470,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       </Box>
     )
     // what the doctor found beyond the setup, in a session that is not the desk: "Doctor: N findings (F fix)", the fix rows red, the info rows dim; Run fix only when
-    // something needs a fix. (The desk draws the same findings in its Health card, one line each, see below.)
     const nFindings = fixes.length + info.length
     const doctorRows =
       nFindings > 0 ? (
@@ -650,7 +639,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       })
     // Open tN: a thread blocked on an `approval` (Claude Code's permission check judges in the session that runs the command, and the
     // user's yes was given to the desk): its idle process is stopped (threads.ts action release), then the app's resume link opens the
-    // thread's own session, where the user answers. One press: nothing is lost by it (an idle process only).
     const openOne = (id: string) => async () => {
       resetViewCache()
       const r = await bounded($, openThreadSession(host, id, () => leanThread(host, $.plugin.root, { action: 'release', tN: id }), e.surface), `open ${id}`, 60_000).catch(err => ({ ok: false, text: `open ${id} failed: ${String((err as Error)?.message ?? err).slice(0, 160)}` }))
@@ -681,8 +669,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const reopen = (id: string) => act(`reopen ${id}`, () => leanThread(host, $.plugin.root, { action: 'reopen', tN: id }))
     // a script the auditor judged adopt that the mod's rules did not adopt on their own: the user's two presses decide (logged as the
     // user's decision; a secret or privacy finding is never adopted, whatever is pressed)
-    // (the press is bound to the text that was shown: its sha256 is in the arm key and in the decision, so a script proposed again
-    // under the same name between the two presses is refused, not adopted)
     const armKey = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') => `script:${verdict}:${w.name}:${w.update ?? ''}:${w.sha.slice(0, 12)}`
     const scriptDecide = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') =>
       twoStep(armKey(w, verdict), async () => {
@@ -702,7 +688,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // (read rows older than a week are not in `v.inbox`: archived, still in the inbox file)
     const inbox = v?.inbox ?? []
     // 1.0.32: there is no global inbox: a message is on the card of the thread it came from (open, done or closed: every thread is a row of the list);
-    // only senders without a thread (the desk, the mod, an unknown id) are drawn in the Health card
     const cardIds = new Set([...(v?.threads ?? []).map(t => t.id), ...(v?.closed ?? []).map(c => c.id)])
     const inboxOf = new Map(inbox.map(g => [g.from, g] as const))
     const cardless = inbox.filter(g => !cardIds.has(g.from))
@@ -906,9 +891,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
 
     // ---- the session list (1.0.33): EVERY session is a card (open, done or closed), all folded on startup; only the user's tap unfolds one ----
     // A folded card is exactly two lines, the same for every state: line 1 = title (cut with an ellipsis, one line) + the state chip; line 2 = "N new", "N to decide",
-    // cost, a small context bar (a working / waiting thread), the age of its last activity, and Open at the right end. Unfolded: the rest (last report, the decisions as
-    // nested cards, buttons, messages). A decision to take (Approve / Deny, a held send) does NOT unfold its card: the "N to decide" chip says it (pane.foldAll false
-    // brings the old auto-unfold back).
     const expanded = (id: string) => ui.rows[`x${id}`] === true
     const toggleCard = (id: string) => toggleRow(`x${id}`)
     const showMessages = (id: string) => async () => {
@@ -926,7 +908,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       tell()
     }
     // Hide / Unhide (1.0.33): a completed session (done or closed) the user hides is only drawn again when it is no longer completed or has something unread or waiting; nothing is
-    // closed or deleted. The set is kept in the mod's store (panelist.ts). `itemById` and `hiddenIds` are set below, where the list is built.
     const hidePress = (id: string, hide: boolean) => async () => {
       const at = itemById.get(id)?.activity ?? 0
       await saveHidden(host, cur => {
@@ -988,9 +969,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const DECIDE: string[] = ['action', 'model', 'denial']
     // the one shape of a session card, whatever the thread's state: two lines, then (unfolded) the details
     // (a session card sits INSIDE the Sessions card: 4 more cells of border and padding than a top-level card; line 2 is short on purpose: usage as one figure, the age, then Hide and Open
-    // together at the right end; the breakdown of the usage is in the unfolded card)
-    // line 2 is a list of pieces with their width in cells (`len`): the model chip first ("sonnet/high"), then "N new", "N to decide", the usage figure, the context bar, then the age, which
-    // is DROPPED to the unfolded card when the line would not fit the pane (never wrapped onto a third line), then Hide and Open at the right end (`primaryLen` = the primary button's cells)
     type Piece = { len: number; node: any } | null
     const piece = (text: string, node: any): Piece => ({ len: text.length, node })
     const sessionCard = (o: { id: string; title: string; open: boolean; chips: any[]; chipLen: number; line2: Piece[]; age: { text: string; node: any }; primary: any; primaryLen: number; color?: string; dim: boolean; details: any }) =>
@@ -1288,8 +1266,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const unreadGroups = cardless.filter(g => g.unread.length > 0)
     fixItems.push(...unreadGroups.map(inboxGroup)) // (messages from senders without a thread: the desk, the mod, an unknown id; each group says "N unread")
     // 1.0.47: a line "t5 linked its PR to work item ..." (wipr, workitemflow.ts) is the record of something that was SENT, no approval and nothing to revoke: it is an Info line. The rows of this group
-    // are approvals, and the group's first line is ALWAYS "N standing approvals active" + "Revoke all approvals (N)" when it has any row (the count of revokeall.ts, and never less than the rows shown:
-    // when the count could not be read, v.approvals is unset and the rows are the count). More than STAND_FOLD rows: the first STAND_FOLD and "+N more (fold)".
     const noticeRow = (nt: NoticeRow) => {
       const hid = isHid(nt)
       return row(`own-${nt.key}`, '', undefined, `${short(nt.text, 160)}${hid ? ' (dismissed)' : ''}`, hid ? [] : [/^ownpr/.test(nt.key) ? <Button key={`own-revoke-${nt.key}`} label="Revoke" onPress={revokeOwnPress(nt)} /> : null, <Button key={`notice-dismiss-${nt.key}`} label="Dismiss" onPress={dismissLine([nt.dk])} />], hid)
@@ -1365,7 +1341,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       </Box>
     )
     // ---- the header card (1.0.33): folded it is ONE line (name, today's cost, the 5 h window, the desk's context) with the fix chip and the Restart desk button at its right end;
-    // unfolded: the model chip, 7 d, the window bar with its reset time and snapshot age, the desk context bar, the version line ----
     const lastErrorShown = !!lastError && !errors.includes(lastError) && notice !== lastError
     const headerOpen = isOpen(ui, 'header', false)
     const winShown = !!v?.window && (!winGone || showHidden)
@@ -1374,7 +1349,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const restBits = [foldedText(v?.spend), winShown && winPct !== undefined ? `${winLabel.split(/\s+/)[0] || 'window'} ${winPct}%` : '']
     const foldedBits = (ctx > 0 && limit > 0 && ctx >= limit ? ['lean-agent', deskBit, ...restBits] : ['lean-agent', ...restBits, deskBit]).filter(Boolean)
     // Restart desk: always here (1.0.33), one tap (no second confirm), the same restart path as the automatic one (handover first, then the new desk). While a restart runs, or
-    // for 60 s after the last one, a dim line says so instead of the button (the 30 min gap and the per-day count are for AUTOMATIC restarts only).
     const restarting = restartingNow()
     const restartWait = restarting ? 0 : await restartWaitMs(host)
     // (the wait is "restart in 11 s": short on purpose, the header line has little room)
@@ -1477,8 +1451,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           )
         : null
     // ---- the Sessions card (1.0.35): the CONTAINER of every session card. Folded (the default) it is ONE line, "Sessions (4) · sorted by thread ↓", with the chips "N waiting"
-    // (amber), "N unread" and "N hidden" (each only when above 0); unfolded it holds the sort chips, Hide all completed, the hidden chip, ack all, Close all done, the session cards
-    // and "show more". Nothing is drawn after it. ----
     const toolbarOpen = isOpen(ui, 'toolbar', sessionsDflt)
     const dir = effectiveDir(cfgPane)
     const toolbarTitle = `Sessions (${allItems.length}) · sorted by ${SORT_LABEL[cfgPane.sort]} ${ARROW[dir]}`
@@ -1544,7 +1516,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       </Box>
     )
     // the pane body: the header, Health (and the notice of a press, while there is one), then the Sessions card; NOTHING after it (the More card and the footer buttons are gone: New thread,
-    // Feedback export and Setup / repair are in the unfolded header card; goals, projects and scripts have their own tools, /lean-agent:goals and /lean-agent:scripts, and each thread's card its goal)
     return (
       <Box flexDirection="column">
         {headerCard}
