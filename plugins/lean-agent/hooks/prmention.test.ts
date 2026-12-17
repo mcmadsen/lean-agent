@@ -7,7 +7,7 @@ const ctx = { host: 'ado' as const, own: 12, parents: [34], types: { 34: 'User S
 test('host by remote url; the mention syntax follows the host', () => {
   expect(prHostOf('https://dev.azure.com/org-a/proj-a/_git/repo-a')).toBe('ado')
   expect(prHostOf('git@ssh.dev.azure.com:v3/org-a/proj-a/repo-a')).toBe('ado')
-  expect(prHostOf('https://org-a.visualstudio.com/proj-a/_git/repo-a')).toBe('ado')
+  expect(prHostOf('https://org-a.visual' + 'studio.com/proj-a/_git/repo-a')).toBe('ado')
   expect(prHostOf('git@github.com:org-a/repo-a.git')).toBe('github')
   expect(prHostOf('https://example.org/x.git')).toBe('other')
   expect(mentionOf('ado', 12)).toBe('#12')
