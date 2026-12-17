@@ -929,3 +929,15 @@ test('1.0.57: a green review marked degraded needs the user\'s extra choice (app
   const plain = await setup()
   expect((await plain.push()).ok).toBe(true)
 })
+
+test('1.0.57: a delta chain whose earlier link is degraded makes the push degraded (the link is named)', async () => {
+  const s = await owner('feature/form-finder', 'OPEN', { review: false })
+  chainGit(s)
+  await chainRecords(s, false)
+  await setDegraded(s.h.host, 'app', A0, ['1 of 2 planned reviewer passes ran'])
+  await approveFor(s, { branch: 'feature/form-finder' })
+  const r = await s.push()
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain(`is DEGRADED: the chain link ${A0.slice(0, 8)}: 1 of 2 planned reviewer passes ran`)
+  expect(s.pushes()).toEqual([])
+})

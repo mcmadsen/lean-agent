@@ -322,7 +322,9 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   }
   if (!facts) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)`)
   // 1.0.57: a green the mod marked degraded (reviewbrief.ts: a weaker model or effort, or fewer passes than planned) needs the user's explicit extra choice; config review.degraded rereview refuses it
-  const dg = rv?.ok ? await degradedOf(h, t.project, sha) : null
+  // (a delta review: every link of its chain; a degraded link makes the push degraded)
+  let dg: string | null = null
+  if (rv?.ok) for (const s of [...(rv.chain ?? []).filter(x => x !== sha), sha]) { const w = await degradedOf(h, t.project, s); if (w) dg = s === sha ? w : `the chain link ${s.slice(0, 8)}: ${w}` }
   if (dg && (await degradedMode(h)) === 'rereview') return err(`not pushed: the green review of ${short} is DEGRADED (${dg}) and config review.degraded is rereview: send ${id} to run the reviewer passes again as prepare planned them and record again. The approval is kept.`)
   if (dg && !facts.degraded) return err(`not pushed: the green review of ${short} is DEGRADED: ${dg}.\nAsk the user ONE question at the desk (AskUserQuestion; sha, branch ${facts.branch || branch}, and that the review ran weaker than planned): review again / push with the weaker review / stop. Review again: send ${id} to run the reviewer passes again as prepare planned them and record. Push with the weaker review: approve-push (same sha) with reason "DEGRADED-OK: the user chose push with the weaker review", then push again. Stop: do nothing. The approval is kept.`)
   // 1.0.50: the remote branch. What the user saw (the approval's name) wins; a push `name` must equal it; with none the thread's branch is pushed, unless the thread owns an

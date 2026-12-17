@@ -118,7 +118,7 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
 // The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort (1.0.52: or xhigh / max) on sonnet or better (fable and opus count). null = no
 // green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47,
 // or by a prepare the mod has no note of) counts as NOT high.
-export type PushReview = { ok: true; covers?: string } | { ok: false; text: string }
+export type PushReview = { ok: true; covers?: string; chain?: string[] /* a delta chain's shas, oldest first (push.ts checks each for a degraded mark) */ } | { ok: false; text: string }
 export const pushGateText = (ran: string, why = ''): string => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high${why}`
 // 1.0.50, the chain: a green record that starts at a sha (`from`, signed) is a DELTA review. The gate takes it only when the sha it starts at is itself covered, walking back
 // to a green WHOLE-range record (no `from`) of the same merge base, with no gap: every link's `from` is an ancestor of its sha, the merge base is an ancestor of every link,
@@ -168,7 +168,7 @@ export async function pushReview(h: Host, project: string, sha: string, dir?: st
     covered.unshift(from)
     link = prev.rec
   }
-  return { ok: true, covers: `whole range ${mb.slice(0, 8)}..${covered[0]!.slice(0, 8)}${covered.slice(1).map((s, i) => `, delta ${covered[i]!.slice(0, 8)}..${s.slice(0, 8)}`).join('')}` }
+  return { ok: true, chain: covered, covers: `whole range ${mb.slice(0, 8)}..${covered[0]!.slice(0, 8)}${covered.slice(1).map((s, i) => `, delta ${covered[i]!.slice(0, 8)}..${s.slice(0, 8)}`).join('')}` }
 }
 
 // ---- push approval: the user's yes for ONE sha, given in the desk (a thread has no tool that writes it) ----------------
