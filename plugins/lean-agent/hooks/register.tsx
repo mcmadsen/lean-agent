@@ -332,7 +332,7 @@ const SCHEMA = {
     workitem: { type: ['number', 'string'], description: 'new, set: the task\'s work item (id or URL; set: "none" clears). The mod also takes WI / PR numbers from the brief and the user\'s prompt and says so' },
     continues: { type: 'string', description: 'new: "tN", the thread this one follows: it inherits its work item and PR (rules only with inherit)' },
     force: { type: 'boolean', description: 'new: a thread for a work item that has one; ONLY when the user said "new thread"' },
-    trigger: { type: 'string', description: 'rule: after-commit | after-step | before-push | on-pr-open. schedule (name, text = brief, project): --daily HH:MM | --every 6h, or list | pause | resume | run-now | remove; the user confirms at the desk (Approve)' },
+    trigger: { type: 'string', description: 'rule: after-commit | after-step | before-push | on-pr-open. schedule: --daily HH:MM | --every 6h | list | pause | resume | run-now | remove' },
     output: { type: 'string', description: 'rule: the path the thread updates at the trigger (~/...)' },
     allowEdit: { type: 'array', items: { type: 'string' }, description: 'ignored' },
     allowCmd: { type: 'array', items: { type: 'string' }, description: 'ignored' },
