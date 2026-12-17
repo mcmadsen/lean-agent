@@ -232,8 +232,9 @@ export const REGISTRY: readonly Entry[] = [
   mk('feedback.destination', 'enum', 'local', 'feedback', 'now', 'feedbackdest.ts', 'Where the feedback export goes: local, folder, github or folder+github.', { values: ['local', 'folder', 'github', 'folder+github'], flat: true }),
   mk('feedback.folder', 'path', null, 'feedback', 'now', 'feedbackdest.ts', 'Folder the feedback export is copied to (for folder and folder+github), e.g. ~/Downloads.', { flat: true }),
   // ---- memory (memory.ts) ----
-  mk('memory.maxPerScope', 'number', 12, 'memory', 'now', 'memory.ts', 'Items one memory scope (desk, always, a project, a thread, a task) may hold; an add over it asks you to retire one.', n(1, { int: true })),
-  mk('memory.indexTokens', 'number', 400, 'memory', 'now', 'memory.ts', 'Token budget of the standing-orders list every session starts with (the lowest-ranked lines are dropped).', n(50, { int: true })),
+  mk('memory.maxPerScope', 'number', 40, 'memory', 'now', 'memory.ts', 'Items a desk, always or project memory scope may hold (40). Set here, it applies to every scope; a full scope asks you: retire one, raise this, or do not save.', n(1, { int: true })),
+  mk('memory.maxPerThread', 'number', 12, 'memory', 'now', 'memory.ts', 'Items a thread or task memory scope may hold (12); overrides memory.maxPerScope for those. A full scope asks you: retire one, raise this, or do not save.', n(1, { int: true })),
+  mk('memory.indexTokens', 'number', 800, 'memory', 'now', 'memory.ts', 'Token budget of the standing-orders list every session starts with (the lowest-ranked lines are dropped); 800 holds about 40 typical orders.', n(50, { int: true })),
   mk('memory.relevantTokens', 'number', 300, 'memory', 'now', 'memory.ts', 'Token budget of the one memory reminder line (at most 3 items) a session gets when it matters.', n(50, { int: true })),
   mk('memory.autoCapture', 'boolean', true, 'memory', 'now', 'memory.ts', 'Store typed "remember / always / never / from now on" and repeated corrections by script (off: only /lean-agent:remember and the tools).'),
   // ---- safety ----

@@ -122,7 +122,7 @@ function column(p, off = false) {
   add('c  thread guide (CLAUDE.md, report rule in it)', true, tok(lite ? liteGuide(guide) : guide), lite ? 'lite' : 'full')
   add('d1 skills listing (thread role)', true, tok(skillsListing('thread')), 'plugin skills the thread uses (the engine counts its whole inventory: ctxparts.ts)')
   add('d2 agent listing (9 plugin agents)', true, tok(agentListing()), 'name + description + tools')
-  add('e1 memory index', true, 400, 'at most (cap config memory.indexTokens; 0 without items)')
+  add('e1 memory index', true, 800, 'at most (cap config memory.indexTokens, 800 holds ~40 typical orders; 0 without items)')
   add('e2 project rules / CLAUDE.md files', false, ref ? Math.max(0, ref.p.memory - tok(guideOf('sonnet', 'high'))) : null, ref ? `engine memory row minus the guide, ${ref.id}` : 'unknown')
   add('f  brief (first prompt; handover only on a restart)', true, tok(p.brief), '')
   add('g  other MCP servers + instructions', false, ref ? Object.entries(ref.p.mcpServers ?? {}).filter(([s]) => s !== 'lean-agent').reduce((a, [, v]) => a + v, 0) + (ref.p.mcpInstr ?? 0) : null, ref ? `engine count of ${ref.id}` : 'unknown')

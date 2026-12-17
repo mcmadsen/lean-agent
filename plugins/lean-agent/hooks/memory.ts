@@ -20,8 +20,10 @@ export type Item = { id: string; scope: string; kind: Kind; text: string; create
 type Store = { next: number; items: Item[] }
 
 export const TEXT_MAX = 200
-export const MAX_PER_SCOPE = 12 // config memory.maxPerScope
-export const INDEX_TOKENS = 400 // config memory.indexTokens
+// 1.0.56: the cap follows the token budget (a line of the index is ~16 tokens for a typical 45-char order, 55 for a full 200-char one: 40 typical orders = ~700 tokens)
+export const MAX_PER_SCOPE = 40 // config memory.maxPerScope: desk, always (global), a project; set explicitly it applies to EVERY scope kind
+export const MAX_PER_THREAD = 12 // config memory.maxPerThread: a thread or a task (short-lived)
+export const INDEX_TOKENS = 800 // config memory.indexTokens
 export const RELEVANT_TOKENS = 300 // config memory.relevantTokens
 export const RETIRED_KEPT = 40
 export const tok = (s: string): number => Math.ceil(s.length / 4)
@@ -29,14 +31,22 @@ export const INDEX_KINDS: readonly Kind[] = ['rule', 'preference', 'correction']
 
 // who is asking: the user at the prompt, the desk, or a thread (a thread may only remember for itself, its project or a task)
 export type Ctx = { role: 'desk' | 'thread'; id?: string; project?: string; tasks?: string[]; projects?: string[] }
-export type Out = { ok: boolean; text: string; id?: string; ask?: boolean; item?: Item; full?: string /* the scope that refused an add because it is full */ }
+export type FullCand = { id: string; text: string; why: string }
+// a refused add because the scope is full: everything the desk needs to ask (memoryfull.ts) and to save after the answer
+export type FullInfo = { scope: string; held: number; cap: number; key: string; cands: FullCand[]; req: { text: string; kind?: string; trigger?: string; output?: string } }
+export type Out = { ok: boolean; text: string; id?: string; ask?: boolean; item?: Item; full?: string /* the scope that refused an add because it is full */; pend?: FullInfo }
 
-export type MemConfig = { maxPerScope: number; indexTokens: number; relevantTokens: number; autoCapture: boolean }
+export type MemConfig = { maxPerScope: number; maxPerThread: number; indexTokens: number; relevantTokens: number; autoCapture: boolean }
 export async function memConfig(h: Host, home: string): Promise<MemConfig> {
   const m = ((await readConfig(h, home).catch(() => ({}))) as { memory?: Record<string, unknown> })?.memory ?? {}
   const n = (v: unknown, d: number, min: number) => (Number.isFinite(Number(v)) && Number(v) >= min ? Math.round(Number(v)) : d)
-  return { maxPerScope: n(m.maxPerScope, MAX_PER_SCOPE, 1), indexTokens: n(m.indexTokens, INDEX_TOKENS, 50), relevantTokens: n(m.relevantTokens, RELEVANT_TOKENS, 50), autoCapture: m.autoCapture !== false }
+  const opt = (v: unknown): number | undefined => (v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 1 ? Math.round(Number(v)) : undefined)
+  // memory.maxPerScope set in the file (an old 12 too) is the override for all scopes; memory.maxPerThread is the more specific one for a thread / task
+  return { maxPerScope: opt(m.maxPerScope) ?? MAX_PER_SCOPE, maxPerThread: opt(m.maxPerThread) ?? opt(m.maxPerScope) ?? MAX_PER_THREAD, indexTokens: n(m.indexTokens, INDEX_TOKENS, 50), relevantTokens: n(m.relevantTokens, RELEVANT_TOKENS, 50), autoCapture: m.autoCapture !== false }
 }
+export const isShortScope = (scope: string): boolean => scope.startsWith('thread:') || scope.startsWith('task:')
+export const capOf = (cfg: Pick<MemConfig, 'maxPerScope' | 'maxPerThread'>, scope: string): number => (isShortScope(scope) ? cfg.maxPerThread : cfg.maxPerScope)
+export const capKey = (scope: string): string => (isShortScope(scope) ? 'memory.maxPerThread' : 'memory.maxPerScope')
 
 // ---- the store -------------------------------------------------------------------------------------------------------------------
 const file = (home: string) => `${leanDir(home)}/memory/items.json`
@@ -57,7 +67,7 @@ async function load(h: Host, home: string): Promise<Store> {
     const scope = n.project?.trim() ? `project:${n.project.trim()}` : /^t\d+$/.test(n.from ?? '') ? `thread:${n.from}` : ''
     const text = flat(retireText(n.text!))
     if (!scope || !validScope(scope) || text.length > TEXT_MAX || refuseText(text)) continue
-    if ((per.get(scope) ?? 0) >= cfg.maxPerScope) continue
+    if ((per.get(scope) ?? 0) >= capOf(cfg, scope)) continue
     per.set(scope, (per.get(scope) ?? 0) + 1)
     out.items.unshift({ id: '', scope, kind: 'fact', text, created: Number(n.ts) || 0, source: 'thread', uses: 0, lastUsed: 0, status: 'active' })
   }
@@ -215,12 +225,13 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
       if (dup.status === 'candidate' && status === 'active') dup.status = 'active'
       return { ok: true, id: dup.id, item: dup, text: `already remembered as ${dup.id}: updated` } as Out
     }
-    if (here.length >= cfg.maxPerScope) {
-      const three = [...here].sort((a, b) => a.uses - b.uses || a.created - b.created).slice(0, 3)
-      const cand = groupItems(here, now, await closedThreadScopes(h, home, here))
-      const lines = three.map(i => `${i.id} "${i.text.slice(0, 50)}" (uses ${i.uses}, ${ageText(now, i.created)})`).join('; ')
-      const named = cand.length ? ` The cleanup candidates of this scope (${cand.map(c => `${c.id} ${c.group}: ${c.why}`).join('; ')}): lean_memory retire with id "${cand.map(c => c.id).join(',')}" retires them in one call, after the user's yes (a thread asks the desk).` : ''
-      return { ok: false, full: scope, text: `not remembered: ${scope} holds ${here.length} of ${cfg.maxPerScope} items. Retire one first (lean_memory retire <id>): ${lines}.${named}` } as Out
+    const cap = capOf(cfg, scope)
+    if (here.length >= cap) {
+      const cands = fullCandidates(here, now, await closedThreadScopes(h, home, here))
+      const shown = cands.slice(0, 3).map(c => `${c.id} "${c.text.slice(0, 50)}" (${c.why})`).join('; ')
+      const key = capKey(scope)
+      const pend: FullInfo = { scope, held: here.length, cap, key, cands, req: { text, ...(req.kind ? { kind: req.kind } : {}), ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) } }
+      return { ok: false, full: scope, pend, text: `not remembered yet: ${scope} holds ${here.length} of ${cap} items. Retire one (lean_memory retire <id>; first choices: ${shown}) or raise the limit (config ${key}, lean_config set ${key} <n>); nothing is dropped silently.` } as Out
     }
     const item: Item = { id: `m${s.next++}`, scope, kind: k, text, created: now, source, uses: 0, lastUsed: 0, status, ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) }
     s.items.push(item)
@@ -409,6 +420,15 @@ export function groupItems(items: Item[], now: number, closed: ReadonlySet<strin
     if (i.status === 'candidate' && idle >= CANDIDATE_DAYS) put(i, 'unconfirmed', `a candidate for ${idle} days nobody confirmed`)
   }
   return [...out.values()].sort((a, b) => idNum(a.id) - idNum(b.id))
+}
+// the items of a full scope to offer for retirement, the first one best: expired (a date that passed), of a closed thread, a near copy, an unconfirmed candidate,
+// then the least used and the oldest. Pure; nothing is retired here.
+export function fullCandidates(here: Item[], now: number, closed: ReadonlySet<string>): FullCand[] {
+  const grouped = new Map(groupItems(here, now, closed).map(c => [c.id, c]))
+  const order: Record<Group, number> = { expired: 0, closed: 1, duplicate: 2, unconfirmed: 3 }
+  const rank = (i: Item): number => { const g = grouped.get(i.id); return g ? order[g.group] : 4 }
+  return [...here].sort((a, b) => rank(a) - rank(b) || a.uses - b.uses || a.created - b.created || idNum(a.id) - idNum(b.id))
+    .map(i => ({ id: i.id, text: i.text, why: grouped.get(i.id)?.why ?? `used ${i.uses}x, ${i.created ? `kept ${ageText(now, i.created)}` : 'oldest'}` }))
 }
 export async function retireCandidates(h: Host, home: string, o: { scope?: string } = {}): Promise<RetireCand[]> {
   const items = (await readItems(h, home)).filter(i => i.status !== 'retired' && (!o.scope || i.scope === o.scope))

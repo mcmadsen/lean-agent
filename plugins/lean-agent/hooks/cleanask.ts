@@ -18,6 +18,7 @@ import { sha256 } from './sha'
 import { GROUP_KEYS, countOf, emptyScan, finishedOpenThreads, memoryWords, scanMemory, totalOf } from './cleanscan'
 import type { GroupKey, Offered, Scan } from './cleanscan'
 import { fmtKb } from './worktreeprune'
+import { bindMemFullAnswers } from './memoryfull'
 
 export const KEY = 'cleanask.state'
 export const YES = 'Clean up'
@@ -157,7 +158,11 @@ export type Deps = {
   job: (kind: 'cleanrun', args: { offered: Offered }) => Promise<{ text: string; started?: boolean }>
 }
 const labelOf = (v: unknown): string => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '').trim()
+// the full-memory-scope question (memoryfull.ts) is answered through the same dialog hook; the cleanup question below is untouched
 export async function bindCleanAnswers(h: Host, asked: unknown, answers: unknown, deps: Deps): Promise<string[]> {
+  return [...(await bindMemFullAnswers(h, asked, answers).catch(() => [])), ...(await bindCleanOnly(h, asked, answers, deps))]
+}
+async function bindCleanOnly(h: Host, asked: unknown, answers: unknown, deps: Deps): Promise<string[]> {
   if (!Array.isArray(asked) || !answers || typeof answers !== 'object') return []
   const st = await readState(h)
   const o = st.offer

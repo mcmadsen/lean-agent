@@ -13,12 +13,12 @@ There is ONE private memory store (`~/.lean-agent/memory/items.json`, outside ev
 | what | default | config key |
 |---|---|---|
 | one item | 200 characters; longer is refused ("shorten it") | fixed |
-| items per scope | 12; over it the add is refused and names the 3 oldest least-used to retire | `memory.maxPerScope` |
-| the standing-orders list every session starts with | 400 tokens; the lowest-ranked lines are dropped ("+N more") | `memory.indexTokens` |
+| items per scope | 40 for desk, global and a project; 12 for a thread or a task. Over it the add is kept, the reply names the candidates to retire and the key to raise, and the desk asks you: retire one and save / raise the limit / do not save | `memory.maxPerScope` (set: every scope), `memory.maxPerThread` |
+| the standing-orders list every session starts with | 800 tokens (about 40 typical orders; a full 200-character order is about 55); the lowest-ranked lines are dropped ("+N more") | `memory.indexTokens` |
 | the "memory: ..." reminder line (at most 3 items) and a trigger line | 300 tokens | `memory.relevantTokens` |
 | automatic capture of typed words | on | `memory.autoCapture` |
 
-Measured (spec `memoryindex.test.ts`, 12 ordinary standing orders): the list is 201 tokens against the 400 budget; the old thread memory section carried the last 20 notes (about 500 tokens) on every request.
+Measured (spec `memoryindex.test.ts`, 12 ordinary standing orders): the list is 201 tokens against the budget; the old thread memory section carried the last 20 notes (about 500 tokens) on every request.
 
 **Who sees what.** The desk: its own items and the user's habits (`global`). A thread: its own, its project's, its tasks', and the habits; never another thread's or project's. Ranked thread > task > project > global, then newest. The list is a prompt section (it stays after a compaction) and part of every restart handover. Only rules, preferences and corrections are in it; facts and decisions are found: `lean_memory find <words>` on the desk, `lean_run {pull: "memory", section: "<words>"}` in a thread, or by a one-line "memory: ..." reminder when your prompt matches an item that is not already in the list (word overlap, no model; each item once per session).
 
