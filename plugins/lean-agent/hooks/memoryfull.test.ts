@@ -5,7 +5,7 @@ import { fakeHost } from './fake'
 import { INDEX_TOKENS, MAX_PER_SCOPE, MAX_PER_THREAD, TEXT_MAX, addItem, capOf, memConfig, readItems, resetMemory, tok } from './memory'
 import type { Ctx } from './memory'
 import { INDEX_HEAD, indexLine, memoryIndex } from './memoryindex'
-import { memoryTool } from './memorytool'
+import { memoryTool, rememberTool } from './memorytool'
 import { NO_SAVE, bindMemFullAnswers, questionOf, raiseLabel, readPending, resetMemFull, retireLabel } from './memoryfull'
 import { bindCleanAnswers, resetCleanAsk } from './cleanask'
 import { memoryFill, memoryRow } from './memorydoctor'
@@ -176,7 +176,6 @@ test('only the dialog answers: a changed question, an answer outside the options
 })
 
 test('a thread add into a full scope names the candidates and the key; it cannot ask (only the desk does)', async () => {
-  const { rememberTool } = await import('./memorytool')
   const h = fresh(2)
   await fill(h, 'thread:t1', 2)
   const r = await rememberTool(h.host, '/h', 't1', { text: 'a third standing order nine' })
