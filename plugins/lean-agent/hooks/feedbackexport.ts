@@ -1,6 +1,5 @@
 // Feedback export, done by the mod (no model, no network, nothing is ever posted): ONE markdown file,
 // ~/.lean-agent/feedback-export/<YYYY-MM-DD-HHMM>.md, with the environment, the doctor's problem lines, the drafts not exported
-// before, the LEAN-FEEDBACK texts and guard refusals since the last export (grouped, de-duplicated, with counts), the script
 import { appendJsonl, atomicWrite, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { check } from './doctor'
@@ -20,7 +19,6 @@ const COMMON_FOLDERS = new Set(['repo', 'repos', 'src', 'app', 'apps', 'code', '
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // ---- anonymisation ------------------------------------------------------------------------------------------------------------
-// credential and key shapes (the bare long-token rule runs last, after hashes)
 const SECRET_RES: RegExp[] = [
   /AKIA[0-9A-Z]{16}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
@@ -46,18 +44,15 @@ const HOST_OK = /^(?:github\.com|dev\.azure\.com)$/i
 const GH_PATH = /(?<![A-Za-z0-9])github\.com\/([A-Za-z0-9._-]+)(?:\/([A-Za-z0-9._-]+))?/g
 const ghKept = (org: string, repo?: string) => org.toLowerCase() === 'mcmadsen' && (repo ?? '').toLowerCase() === 'lean-agent'
 // the public repo path (with or without github.com/): it passes the user-name and project rules untouched, because the OS user name
-// may be the same as the public repo owner's. Only the exact path: another repo of the owner, or a longer name, is not let through.
 const PUBLIC_REPO = 'mcmadsen/lean-agent'
 const PUBLIC_REPO_RE = /(?<![A-Za-z0-9._-])mcmadsen\/lean-agent(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9])/gi
 const KEEP = '\u0003' // stands for PUBLIC_REPO while the name rules run (control character: no name can match it)
 const HEX_RE = /\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,}\b/g
 // an id after the word that names what it identifies: PR 12, pull request #12, pullrequest 12, work item 12, work-item 12, thread 12,
-// issue / ticket / story 12, `--id 12`, `--id=12` (a work item, PR or comment thread id from a command's arguments or a result)
 const ID_WORD_RE = /(?<![A-Za-z0-9])(PRs?|pull[ -]?requests?|work[ -]?items?|threads?|issues?|tickets?|stor(?:y|ies)|--[a-z-]*id)(\s*[#!=:]\s*|\s*)\d+(?:\s*(?:,|and|&)\s*\d+)*\b/gi
 // `"id": 123`, `"ID": 5`, `pullRequestId=123`, `thread_id: 123`, `pull_request_id: 5`, `number: 123`: a result's id field
 const ID_FIELD_RE = /(?<![A-Za-z0-9_])((?:(?:[A-Za-z0-9]+_)*(?:[iI][dD]|number)|[A-Za-z]+I[dD])["']?\s*[:=]\s*["']?)\d+\b/g
 // a bare number of 4+ digits inside a quoted or backticked command (a PR, work item or comment id nobody put a word before); a count
-// followed by its unit (4500 chars, 12000 tokens, 3000 ms, 1500 lines ...) is not an id
 const QUOTED_RE = /`[^`\n]*`|"[^"\n]*"|'[^'\n]*'/g
 const BARE_ID_RE = /(?<![\w.])\d{4,}\b(?!\s*(?:%|(?:chars?|tokens?|k|ms|s|lines?|rows?|files?|tests?)\b))/g
 const ID_KEY_RE = /\b(?!(?:UTF|SHA|ISO|MD|AES|RSA|TLS|SSL|HTTP|ECMA|RFC|GPT|TCP|UDP|IPV)-)[A-Z][A-Z0-9]{1,9}-\d+\b/g
@@ -67,7 +62,6 @@ const AZURE_HOST = /\b([A-Za-z0-9-]+)\.visualstudio\.com/g
 const USER_PATH = /\/(?:Users|home)\/[A-Za-z0-9._-]+(\/|(?![A-Za-z0-9._-]))/g
 
 // ---- branch names, first names, the OS build -----------------------------------------------------------------------------------
-// A branch name is work-specific text (it often carries a ticket's words). The first path segment is kept when it is a branch TYPE
 const BRANCH_TYPES = new Set(['bugfix', 'bug', 'feature', 'feat', 'fix', 'hotfix', 'chore', 'infra', 'release', 'refactor', 'docs', 'test', 'ci', 'build', 'perf', 'task', 'story', 'wip', 'dev'])
 const GENERIC_BRANCHES = new Set(['main', 'master', 'develop', 'trunk', 'head'])
 // `feature/alpha-beta` -> `feature/<branch>`, `alpha-beta` and `alice/x` -> `<branch>`
@@ -85,7 +79,6 @@ const maskBranchDir = (d: string): string => {
 // a name that looks like a branch (a plain word does not: it may just be a word) and is no default branch
 const branchLike = (b: string) => b.length >= 4 && !GENERIC_BRANCHES.has(b.toLowerCase()) && (/[/_.-]/.test(b) || /\d/.test(b)) && !b.includes('<')
 // the word `branch`, then a branch-like name: "Branch infra/alpha-beta", "branch `x/y`", "branch: x-1"
-// (also "branch (x/y)", and a comma list: "branches: a-b, c-d")
 const BRANCH_NAME = '[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9]'
 const AFTER_BRANCH_RE = new RegExp(`\\b(branch(?:es)?\\b\\s*[:=]?\\s*[\`'"(]?)(${BRANCH_NAME}(?:\\s*,\\s*(?!branch(?:es)?\\b)${BRANCH_NAME})*)`, 'gi')
 // every branch-like name of a matched list, masked
@@ -108,13 +101,11 @@ const nameAfter = (t: string) => t.replace(NAME_AFTER_RE, (m, trig: string, sp: 
 const OS_BUILD_RE = /\b(Darwin|Linux|Windows_NT|Windows|macOS)\s+\d[\w.+~-]*/g
 
 // anonymise: the whole rule set; name: only the home / user / project / path rules, for a file name (a date-slug draft name is long
-// and looks like a secret, but it is not one: the secret and hash rules never see it); missed: the final check
 export type Anonymiser = { anonymise: (t: string) => string; name: (t: string) => string; missed: (t: string) => string[] }
 
 const label = (n: number) => (n < 26 ? `project-${String.fromCharCode(65 + n)}` : `project-${n + 1}`)
 
 // project names -> project-A, project-B ... through a stable map kept locally (~/.lean-agent/.private/projects.map.json: it holds the
-// real names, so it is not in the export folder). A name under 3 characters, or "global", is too short or too common to mask.
 async function projectNames(h: Host, home: string): Promise<[string, string][]> {
   const names: string[] = []
   const extra: [string, string][] = []
@@ -145,7 +136,6 @@ async function projectNames(h: Host, home: string): Promise<[string, string][]> 
 }
 
 // The branch names the machine knows: the worktree registry (keys `<project>/<branch>`, a key's `~2` suffix cut, and each entry's
-// `branch`) and the thread records. [verbatim, masked] pairs, longest first; the folder form (slashes as dashes) is masked too.
 async function branchNames(h: Host, home: string): Promise<[string, string][]> {
   const seen = new Map<string, string>()
   const add = (b: unknown) => {
@@ -186,7 +176,6 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
     // the user name: a word when short; a long one (6+ letters) also inside longer words (a host name like <name>box)
     if (userOk) t = t.replace(new RegExp(user.length < 6 ? `(?<![A-Za-z0-9])${esc(user)}(?![A-Za-z0-9])` : esc(user), 'gi'), '<user>')
     // projects: names become a private token first, then their labels, so a label is never re-matched by a name (labels already in
-    // the text are left alone: running this twice changes nothing). The token is control characters only: no name can match it.
     t = t
       .split(LABEL_RE)
       .map((part, k) => {
@@ -217,7 +206,6 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
     t = t.replace(IP_RE, '<ip>').replace(HOST_RE, m => (HOST_OK.test(m) ? m : '<host>'))
     t = t.replace(GH_PATH, (m, org: string, repo?: string) => (ghKept(org, repo) ? m : 'github.com/<org>/<repo>'))
     // branch names: the ones the machine knows first (before the project rule can change a name that holds a project's), then a worktree
-    // folder, then whatever follows the word "branch"
     for (const [b, m] of branches) t = t.replace(branchRe(b), m)
     t = t.replace(WORKTREE_PATH_RE, (_m, p: string, rest: string) => p + maskBranchDir(rest))
     t = t.replace(AFTER_BRANCH_RE, (_m, lead: string, list: string) => lead + maskList(list))
@@ -277,7 +265,6 @@ function group(items: { text: string; ts: number }[]): Group[] {
 }
 const FB_FIELDS = ['missing', 'refused', 'unverified', 'unreached'] as const
 // A row's time in ms: a number (seconds from 0.45 are scaled), a numeric string or an ISO date; 0 when it has none. A row without a
-// readable time is still counted by the FIRST export (nothing read it before) and by no later one.
 const tsOf = (r: Record<string, unknown> | null | undefined): number => {
   const v = r?.ts
   const ms = (n: number) => (Number.isFinite(n) && n > 0 ? (n < 1e12 ? n * 1000 : n) : 0)
@@ -287,10 +274,8 @@ const tsOf = (r: Record<string, unknown> | null | undefined): number => {
 }
 const isNew = (r: Record<string, unknown> | null | undefined, st: { at: number }) => st.at === 0 || tsOf(r) > st.at
 // the worker feedback rows: 1.0.x writes ~/.lean-agent/feedback.jsonl, 0.45 wrote ~/.lean-agent/feedback/feedback.jsonl; both are read
-// (a row present in both is counted once)
 const feedbackFiles = (lean: string) => [`${lean}/feedback.jsonl`, `${lean}/feedback/feedback.jsonl`]
 // a draft's title: its first Markdown heading, else its first line; `at` is the line it came from (the body is the draft without that
-// line, so the title is not said twice and no other line is lost); no line = no text. The title is cut AFTER anonymising, never before.
 const draftTitle = (raw: string): { text: string; at: number } => {
   const lines = raw.split('\n').map(l => l.trim())
   let at = lines.findIndex(l => /^#{1,6}\s+\S/.test(l))
@@ -348,14 +333,12 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
       const t = draftTitle(raw)
       const body = t.at >= 0 ? raw.split('\n').filter((_, i) => i !== t.at).join('\n') : raw
       // the title is the draft's own first heading (anonymised as text, then cut); a draft without text falls back to its file name as
-      // words, which only the name rules see: a long date-slug name is not a secret
       const title = t.text ? A(t.text).slice(0, 120).replace(/<[a-z]*$/, '') : an.name(nameWords(f.name)) || 'untitled draft'
       // 1.0.35 (draftnote.ts): a draft is an OLD report: its version line and, when it differs from the installed one, the banner that says it may be fixed already
       log ??= await readChangelog(h, root)
       drafts.push({ raw: f.name, title, text: A(body), note: [VERSION_LINE.test(raw) ? '' : `Plugin version: lean-agent ${draftVersion(raw) ? verText(draftVersion(raw)!) : 'unknown'}`, A(draftBanner({ text: raw, title: t.text || title, installed, log }))].filter(Boolean).join('\n> ') })
     }
   // worker feedback rows from both places (and the file that was not there is said, not skipped)
-  // (a row that sits in an earlier file too is counted once; identical rows inside ONE file are separate reports)
   const earlier = new Map<string, number>()
   const fb: Record<string, unknown>[] = []
   const sources: string[] = []
@@ -375,7 +358,6 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
   for (const r of fb) counts.set(String(r.status ?? 'unknown'), (counts.get(String(r.status ?? 'unknown')) ?? 0) + 1)
   const texts: Record<string, { text: string; ts: number }[]> = { missing: [], refused: [], unverified: [], unreached: [] }
   // The feedback rows of feedback.ts hold counts (`refused`, `unverified`, `unreached` numbers; `missing` a flag) and the texts in
-  // `unverifiedClaims` / `unreachedFolders`; the refused commands are in refusals.jsonl (worker rows, below). A string value is the
   const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
   let missingReports = 0
   for (const r of fb) {
@@ -493,7 +475,6 @@ export function fit(c: Collected, at: number, cap = EXPORT_CAP): string {
 }
 
 // ---- the export ---------------------------------------------------------------------------------------------------------------
-// `deps.wrap` lets a spec hand in a faulty anonymiser (a rule that regressed) to prove the final check refuses
 export async function exportFeedback(h: Host, root: string, o: { notes?: string; version: string }, deps: { wrap?: (a: Anonymiser) => Anonymiser } = {}): Promise<{ ok: boolean; text: string; path?: string; copy?: string }> {
   try {
     const home = await homeDir(h)

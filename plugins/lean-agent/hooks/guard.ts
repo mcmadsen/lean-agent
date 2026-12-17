@@ -1,6 +1,5 @@
 // Guards for `tool.call` (design 2.6): strict mode for the desk, push gate and private projects everywhere,
 // read-only and --allow-edit grants for worker subagents. `decide` answers a deny text or null (allow).
-// register.tsx wraps it fail-closed: a throwing guard denies.
 import { homeDir, leanDir, mkdirp, readJson, realPath, threadsDir, writeJson } from './state'
 import { hasApproval, pushReview, takeApproval } from './reviews'
 import { markerOf } from './reviewkind'
@@ -59,7 +58,6 @@ async function resolve($: Host, p: string, cwd: string): Promise<string> {
 }
 
 // Both sides of a grant check go through this: the real path of the deepest EXISTING parent (symlinks, /private/tmp on macOS, a file that
-// does not exist yet under a granted directory), `..` / `.` / doubled and trailing slashes removed, `~` expanded. Never the raw spelling.
 export async function deepReal($: Host, raw: string, cwd: string): Promise<string> {
   const home = await homeDir($)
   const t = raw === '~' ? home : raw.startsWith('~/') ? `${home}/${raw.slice(2)}` : raw
@@ -89,7 +87,6 @@ function words(c: string): string[] {
 // The command reaches git push / gh publishing anywhere in its text (quotes, eval and bash -c included).
 export const PUSH = /\bgit\b[^;&|\n]*\bpush\b/
 // PRIVATE projects (structure in shell.ts): the command is lexed like a shell; quotes, heredocs, here-strings and
-// redirections are data. It is denied (no override) only when a gh/az WRITE is positively found at a program position
 export function dirsOf(c: string, cwd: string): string[] {
   const out = [cwd]
   for (const m of c.matchAll(/\bgit\s+(?:-[^C\s]\S*\s+)*-C\s+("[^"]+"|'[^']+'|\S+)/g)) out.push(m[1]!.replace(/^["']|["']$/g, ''))
@@ -295,7 +292,6 @@ async function pushDenial($: Host, c: string, cwd: string, role?: Role): Promise
 }
 
 // ---- strict mode (desk): an allow-list, every other tool is denied ----------------------------------------------
-// ONE list of what the desk may call: deskDenial decides by it, and the desk's tool pool (tool.list) is cut to it
 const DESK_READ = new Set(['Read', 'Grep', 'Glob'])
 const DESK_BASH = 'Bash' // only the commands deskBashOk lists
 export const DESK_PLAN_TOOLS: readonly string[] = ['EnterPlanMode', 'ExitPlanMode']
@@ -361,7 +357,6 @@ async function deskDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
 }
 
 // ---- workers -------------------------------------------------------------------------------------------------
-// The plugin's subagents carry the plugin prefix in the Agent tool (`lean-agent:worker-sonnet`). Only a type with exactly that
 export const OWN_PREFIX = 'lean-agent:'
 export const ownName = (t?: string): string | null => (t && t.startsWith(OWN_PREFIX) ? t.slice(OWN_PREFIX.length) : null)
 export const isWorker = (t?: string) => /^worker-/.test(ownName(t) ?? '')
@@ -376,14 +371,12 @@ export async function grantsFile($: Host, role: Role): Promise<string> {
 }
 
 // Grants are written by the mod when the thread calls the Agent tool (register.tsx): `allow-edit: /abs, /abs` and
-// `allow-cmd: cmd` lines in the prompt. The subagent id is not known yet, so the grant waits as pending and is bound
 export function parseGrants(prompt: unknown): Grants {
   const t = typeof prompt === 'string' ? prompt : ''
   const list = (key: string) => [...t.matchAll(new RegExp(`^\\s*-{0,2}${key}\\s*[:=]\\s*(.+)$`, 'gim'))].flatMap(m => m[1]!.split(',')).map(x => x.trim().replace(/^["'`]|["'`]$/g, '')).filter(Boolean)
   return { edit: list('allow-edit').filter(x => x.startsWith('/') || x === '~' || x.startsWith('~/')), cmds: list('allow-cmd'), mcp: list('allow-mcp'), mcpWrite: list('allow-mcp-write'), ...(jobOf(t) ? { job: jobOf(t)! } : {}), ...(rulePathsIn(t).length ? { rules: rulePathsIn(t) } : {}) }
 }
 // does the brief carry anything the guard must remember for the subagent it starts (a grant or a job type)?
-// (allow-edit / allow-cmd lines are accepted and ignored: workers and readers need no grant for them)
 export function pathsOf(prompt: unknown): string[] {
   const t = typeof prompt === 'string' ? prompt : ''
   const found = [...(parseGrants(t).edit ?? []), ...[...t.matchAll(/(?:^|[\s`'"(=:,])((?:~|\/)[\w.@+\-/]*[\w@+\-/])/g)].map(m => m[1]!)]
@@ -457,7 +450,6 @@ export function recordGrant($: Host, role: Role, call: string, type: string | un
 }
 
 // The Agent call returned. A foreground call is the subagent's whole life: the unbound grant goes, the bound one is released (kept only as
-// `ended`, for a resume). An async launch ("Async agent launched", `agentId` in the result) only starts it: the pending grant is bound to that id
 export function releaseGrant($: Host, role: Role, call: string, o: GrantOpts & { async?: boolean; agentId?: string } = {}): Promise<void> {
   return mutate($, role, o, d => {
     if (o.async) {
@@ -507,7 +499,6 @@ async function grantFor($: Host, ctx: Ctx): Promise<Grants> {
 }
 
 // Built-in read-only commands, so a reader never depends on a brief: only OUR agent types (exact `lean-agent:` prefix) get them;
-// other:explorer, a bare explorer and every other type get nothing (an allow-cmd grant adds on top). One plain `git` command
 const GIT_EXPLORER = ['log', 'ls-files']
 const GIT_READER = ['log', 'ls-files', 'show', 'diff', 'status', 'rev-parse', 'merge-base']
 export const builtinGit = (t?: string): string[] => {
@@ -531,20 +522,16 @@ async function cRoots($: Host, ctx: Ctx): Promise<string[]> {
   return out
 }
 // ---- read-only search commands (this Claude Code build has no Grep / Glob: a reader can only search through Bash) ----------------
-// rg, grep, find, ls, wc, head, tail, cat on paths inside the same roots as `git -C`; pipes only between commands the scanner
 const SEARCH_CMDS = new Set(['rg', 'grep', 'find', 'ls', 'wc', 'head', 'tail', 'cat'])
 // more plain read-only file commands, only for the readers and the reviewer (not the explorer, the auditor or the desk):
-// sed -n, stat, file, diff, jq, tree. Same rules: listed flags only, paths inside the roots, no redirect.
 const MORE_CMDS = new Set(['sed', 'stat', 'file', 'diff', 'jq', 'tree', 'sort', 'uniq', 'cut', 'tr', 'nl'])
 // the commands whose plain file operands may be an unquoted glob (readers and the reviewer; the words are expanded and checked by globOk)
-// (never uniq: its second operand is the OUTPUT file, and a glob can expand to two names)
 const GLOB_CMDS = new Set(['rg', 'grep', 'ls', 'wc', 'head', 'tail', 'cat', 'sort', 'cut', 'nl'])
 export const builtinMore = (t?: string): boolean => {
   const n = ownName(t) ?? ''
   return /^reader-/.test(n) || n === 'reviewer' || n === 'auditor'
 }
 // Every flag a built-in search command may carry is listed here; ANY other flag (or abbreviation, or cluster letter) refuses the
-// command, so no option can shift which word is a pattern, read a file, run a program, write, or follow a symlink out of the roots.
 type Spec = { no: string; val: string; lnone: string[]; lval: string[]; digits?: boolean }
 const SPECS: Record<string, Spec> = {
   rg: { no: 'nNiSslcvwxFoqIuUHha', val: 'ABCmgtTMde', digits: true,
@@ -571,7 +558,6 @@ const SPECS: Record<string, Spec> = {
   nl: { no: 'p', val: 'bhfdilnsvw', lnone: ['no-renumber'], lval: ['body-numbering', 'header-numbering', 'footer-numbering', 'number-format', 'number-width', 'number-separator', 'starting-line-number', 'line-increment', 'join-blank-lines', 'section-delimiter'] },
 }
 // ---- sed -n: a script of print / delete / quit / hold-space commands and s / y, nothing that writes, reads or runs ----------------
-// Refused: w W e r R a i c b t T : v F z, the s flags w and e, a custom regex delimiter (\cREc), a raw newline inside a part. A
 function sedScriptOk(s: string): boolean {
   const n = s.length
   let i = 0
@@ -700,7 +686,6 @@ async function pathOk($: Host, ctx: Ctx, roots: string[], word: string): Promise
   return roots.some(r => within(d, r))
 }
 // An unquoted glob operand (shell.ts GLOB_MARK + the pattern): expanded here, level by level, the way the shell would (a superset: dotfiles
-// match, a [...] set matches any one character), and the command is allowed only when the folder it starts in and EVERY possible match
 const GLOB_MAX = 1000
 const hasGlob = (s: string) => /[*?[\]]/.test(s)
 const segRe = (s: string) => new RegExp('^' + s.replace(/\[[^\]]*\]|[*?[\]]|[.+^${}()|\\]/g, m => (m === '*' ? '[^/]*' : m === '?' || m[0] === '[' || m === ']' ? '[^/]' : '\\' + m)) + '$')
@@ -709,7 +694,6 @@ async function globOk($: Host, ctx: Ctx, roots: string[], marked: string): Promi
   if (!pat || pat.startsWith('-') || pat.split('/').includes('..')) return false
   const parts = pat.split('/')
   // a bracket set the scan above cannot size exactly (`[]a]`, `[!]]`, `[[:alpha:]]`: a `]` or `[` inside the set) matches one character in the
-  // shell but more in segRe: refused, not guessed
   if (/\[[!^]?\]|\[[^\]]*\[/.test(pat)) return false
   const first = parts.findIndex(hasGlob)
   if (first < 0) return pathOk($, ctx, roots, pat)
@@ -727,7 +711,6 @@ async function globOk($: Host, ctx: Ctx, roots: string[], marked: string): Promi
       const names = await $.fs.list(real).catch(() => [] as { name: string; kind: string }[])
       const re = segRe(parts[k]!)
       // a segment led by a literal dot (`.*`, `.?`, `..*`) matches `.` and `..` in older shells (bash before 5.2, macOS bash 3.2), which a
-      // directory listing never shows: `.*/.*/.*` would climb out of the roots
       if (parts[k]!.startsWith('.') && (re.test('.') || re.test('..'))) return false
       for (const n of names) {
         if (!re.test(n.name)) continue
@@ -825,7 +808,6 @@ async function searchOk($: Host, ctx: Ctx, w: string[], roots: string[], first =
   return !needCwd || (await pathOk($, ctx, roots, '.'))
 }
 // the whole command: every pipeline segment is a built-in git read or a search command
-// null = allowed, else the refusal: the program that was refused (its first word only, a plain name, never an argument) and why
 type Refusal = { prog: string; why: string }
 const WHY_CMD = 'not a built-in read-only command'
 const WHY_ARGS = 'a flag that writes or runs a program, a path outside the allowed folders, or a missing operand / -n'
@@ -871,7 +853,6 @@ async function gitOk($: Host, ctx: Ctx, w: string[], allowed: string[], roots: s
 }
 
 // A thread's OWN read-only git and `ls` (one cheap command is cheaper than a reader): the same read-only flag checks the readers have (gitOk),
-// only on its registered worktrees and the project repositories (cRoots), and the Bash result of a thread is capped (cap.ts). `branch` only
 const THREAD_GIT = ['log', 'ls-files', 'show', 'diff', 'status', 'rev-parse', 'merge-base', 'branch', 'worktree']
 const BRANCH_LIST = /^(-a|-r|-v|-vv|--all|--remotes|--verbose|--show-current|--list|--no-color|--(contains|merged|no-merged|format|sort)=\S+)$/
 const WORKTREE_LIST = /^(--porcelain|-v|--verbose)$/
@@ -895,7 +876,6 @@ async function threadReadOnly($: Host, ctx: Ctx, c: string): Promise<boolean> {
   return true
 }
 // ---- what a subagent may do: read and edit, with a short never-list ------------------------------------------------------------
-// Workers (worker-*) edit anywhere the engine's own permission check allows, and run any shell command; readers (reader-*, explorer) read
 const GIT_AT = /(?:^|[^\w./-])(?:[\w.~-]*\/)*git(?=\s)([^;&|\n]*)/g
 const GIT_VALUE_OPTS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env'])
 const TAG_WRITE_LONG = /^--(delete|annotate|sign|local-user|force|message|file|edit|create-reflog|cleanup)(=|$)/
@@ -939,7 +919,6 @@ const SETTINGS_CMD = /\bclaude\s+(config|mcp|plugin|permissions|settings|login|l
 const SETTINGS_PATH = /(^|\/)\.claude\/settings(\.local)?\.json$|(^|\/)managed-settings\.json$/
 const TEMP_OK = /^(\/tmp\/|\/private\/tmp\/|\/var\/folders\/|\/dev\/(null|stderr|stdout)$|\$\{?TMPDIR\}?\/|[^\0]*\/\.claude\/jobs\/[^/]+\/tmp\/|[^\0]*\/\.lean-agent\/tmp\/)/
 // `scratch`: the calling thread's own `<thread folder>/scratch` (the one place under the lean home a subagent may write notes and drafts)
-// A path with $VAR parts (1.0.35: `> /tmp/t160b/$d/$f` was refused): allowed when its LITERAL prefix is a temp folder (or the thread's scratch folder) and every
 const VAR_SEG = /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})$/
 const TMPDIR_SEG = /^\$\{?TMPDIR\}?$/
 const tempRoot = (p: string, scratch?: string): boolean => TEMP_OK.test(p) || (!!scratch && p.startsWith(`${scratch}/`))
@@ -953,7 +932,6 @@ const tempFile = (w: string, scratch?: string): boolean => {
   return segs.slice(k).every(s => !s.includes('$') || VAR_SEG.test(s))
 }
 // the words that follow a `>` / `>>` / `&>` outside quotes (a `>&2` fd copy is no file)
-// A heredoc body and a `# comment` are text, not commands: a `>` in them ("# result > no-token", "if v > 3.4.0" in a python heredoc)
 const HEREDOC_AT = /<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1/y
 export function redirectTargets(c: string): string[] {
   const out: string[] = []
@@ -1048,7 +1026,6 @@ async function neverDenial($: Host, c: string): Promise<string | null> {
   return null
 }
 // a worker's shell command that names lean-agent's protected state and writes (a redirect, or a program that can)
-// Returns the kind of file the command names (statePattern, never a path) or null. A read of lean state is no change: only a redirect to a
 const SHELL_WRITERS = /\b(rm|mv|cp|tee|truncate|dd|ln|install|rsync|touch)\b/
 // the parts of a command chain: split at an unquoted && || ; or newline (a pipe stays inside its part, so a reader piped into a writer is one part)
 export function chainParts(c: string): string[] {
@@ -1096,7 +1073,6 @@ async function leanStateShell($: Host, c: string, own?: string): Promise<string 
   return writes ? statePattern(m[1]!.startsWith('/') ? m[1]! : `/${m[1]}`) : null
 }
 // the file-name pattern of lean state a refusal is about: a known name (config.json, projects.json, grants.json, approvals), reviews, reports,
-// thread folder (another thread's), else the extension (`*.jsonl`) or `other`. Never a path, never a file's own name outside the known ones.
 export function statePattern(rel: string): string {
   const base = rel.split('/').filter(Boolean).pop() ?? ''
   if (/^(config|projects)\.json$/.test(base)) return base
@@ -1169,7 +1145,6 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
   const edits = e.tool === 'Edit' || e.tool === 'Write' || e.tool === 'NotebookEdit'
   if (e.tool === 'AskUserQuestion') return 'lean-agent: a subagent never asks the user; report the question to the thread'
   // MCP is opt-in per job: a lean-agent subagent reaches a server only when the brief says `allow-mcp: <server>` (read-only tools)
-  // 1.0.45: a WRITE tool is also let through by the user's own signed grant for this thread and server (mcpwrite.ts, the desk's allow-mcp-write); a brief alone never does
   if (isMcpTool(e.tool) && !isOwn(serverOf(e.tool)) && (t === 'unresolved' || LEAN_TYPE.test(t))) {
     const user = ctx.role.kind === 'thread' && isWriteTool(e.tool) ? await mcpUserWrite($, ctx.role.id, e.tool).catch(() => null) : null
     const why = mcpDecision(await grantFor($, ctx), e.tool, user)
@@ -1221,7 +1196,6 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
 }
 
 // ---- expensive models ----------------------------------------------------------------------------------------------------------
-// "opus or higher needs the user's approval" (expensive.ts): a thread's or the desk's own Agent call that would run an expensive model
 async function expensiveDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') return null
   const scope = ctx.role.kind === 'thread' ? ctx.role.id : 'desk'
@@ -1297,7 +1271,6 @@ async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<
 }
 
 // ---- the subagent cap ----------------------------------------------------------------------------------------
-// config.json `agents.cap` (a whole number; absent or 0 = lean-agent sets none, and a cap in the user's own CLAUDE.md is the model's to
 export const REVIEW_EXEMPT = REVIEW_PER_SESSION
 export const SECOND_EXEMPT = 2
 export const SECOND_OPINION_LINE = /^\s*review:\s*second-opinion\s*$/im
@@ -1341,7 +1314,6 @@ async function capDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
 }
 
 // ---- entry ---------------------------------------------------------------------------------------------------
-// every refusal names the code that refused: a session may run an older guard than the skills it reads say (version skew)
 export async function decide($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   const note: EscNote = {}
   const why = await decideRaw($, ctx, e, note)
@@ -1356,7 +1328,6 @@ async function decideRaw($: Host, ctx: Ctx, e: Call, note: EscNote = {}): Promis
   const pref = await runnerDenial($, ctx, e, note)
   if (pref) return pref
   // grants are owned by a thread's own loop: an Agent call with allow-mcp lines from anyone else would start a
-  // subagent that can do nothing, so it is refused up front with the reason
   const sub = typeof e.subagent_type === 'string' ? e.subagent_type : ''
   if ((e.tool === 'Agent' || e.tool === 'Task') && /^(lean-agent:)?(worker-|reader-|reviewer$|explorer$|auditor$)/.test(sub) && !(ctx.role.kind === 'thread' && !ctx.agentId)) {
     const g = parseGrants(e.prompt)

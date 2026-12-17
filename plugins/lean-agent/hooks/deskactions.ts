@@ -2024,3 +2024,5 @@ export async function actionListText(h: Host, tell?: Tell): Promise<string> {
 
 // the schedule's own request for the user's Approve (schedule.ts asks through here, registered at the session start by register.tsx: a typed desk request of the desk, never a thread's)
 export const requestSchedule = async (h: Host, params: Record<string, unknown>, why: string): Promise<{ ok: boolean; text: string; id?: string }> => { const r = await addActionRequest(h, DESK_THREAD, { kind: 'schedule-confirm', params, why }); return { ok: r.ok, text: r.text, ...(r.request ? { id: r.request.id } : {}) } }
+
+// config review.prChecks (checks the review side runs on a PR)

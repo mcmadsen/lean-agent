@@ -1,6 +1,5 @@
 // THE ONCE-A-DAY CLEANUP QUESTION (1.0.52, docs/cleanup.md "The daily question"). lean-agent asks whether to clean up instead of waiting until the user thinks of it
 // or a limit is hit: ONE question a day, at the desk's first quiet moment, only when there is something to clean, with one choice per group:
-//   memory (rules of closed threads, expired rules, duplicates, unconfirmed old candidates) · worktrees (the ones the dry run marks safe, and leftover folders) ·
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -206,7 +205,6 @@ async function bindCleanOnly(h: Host, asked: unknown, answers: unknown, deps: De
 }
 
 // ---- the desk's timer step: the first quiet moment of the day -----------------------------------------------------------------------------------
-// Never trusts the job's file: the scan is coerced to the known shape (strings, caps), and what a yes removes is derived again from the rules anyway.
 const strs = (v: unknown, max = 200): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length < 400).slice(0, max) : [])
 export function sanitizeScan(x: any, at: number): Scan {
   const s = emptyScan(at)

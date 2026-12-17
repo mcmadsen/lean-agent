@@ -1,7 +1,6 @@
 // COMPARE (back from 0.45.72, rebuilt the 1.0 way: the mod runs it, no model judges the overhead).
 //
 // Overhead mode: for a registered project it runs `claude -p "Reply with OK." --output-format json` and `claude -p "/context"` (local,
-// free: a table of tokens by category, parseable) in three places and puts them side by side:
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
 import { rulesStats, slugOk, unverifiedLine } from './rules'
@@ -18,7 +17,6 @@ export const READ_TOOLS = 'Read,Grep,Glob'
 export const ROWS = ['system prompt', 'system tools', 'system tools (deferred)', 'mcp tools', 'custom agents', 'memory files', 'skills', 'messages'] as const
 
 // ---- parsing ------------------------------------------------------------------------------------------------------
-// "27.8k" -> 27800, "~100" -> 100, "1m" -> 1e6, "1,234" -> 1234; null when it is no number
 export function parseTokens(s: string): number | null {
   const m = /^~?\s*([\d,]*\.?\d+)\s*([kmKM])?$/.exec(s.trim().replace(/\s*tokens?$/i, ''))
   if (!m) return null
@@ -32,7 +30,6 @@ export type Ctx = { total: number | null; model: string; rows: Record<string, nu
 const cells = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
 
 // `/context` as Claude Code prints it: "**Tokens:** 27.8k / 1m", a category table, and one table per list (### Skills: Skill | Source |
-// Tokens). null when there is no category table.
 export function parseContext(md: string): Ctx | null {
   const out: Ctx = { total: null, model: '', rows: {}, lists: {} }
   const head = /\*\*Model:\*\*\s*(\S+)/.exec(md)
@@ -61,7 +58,6 @@ export function parseContext(md: string): Ctx | null {
 
 export type Run = { input: number; output: number; cost: number; turns: number; ms: number; model: string; error: string; text: string }
 // `claude -p --output-format json`: the result object (or the result event of an array); input = the first iteration's input tokens
-// (input + cache creation + cache read), else the totals
 export function parseRun(stdout: string): Run | null {
   let v: any = null
   const text = stdout.trim()
@@ -102,7 +98,6 @@ async function helpFlags(h: Host): Promise<Set<string>> {
 }
 type Call = { out: Run | null; raw: string; stderr: string; seconds: number }
 // o.max: this run's own budget (a task run gets the per-run cap, not what is left of the shared one); a free run (/context) has none.
-// A run that rejects (killed by its timeout) is counted at its full budget: its real cost is unknown and the cap must hold.
 async function claude(h: Host, m: Meter, label: string, cwd: string, args: string[], o: { env?: Record<string, string>; stdin?: string; timeoutMs?: number; budget?: boolean; max?: number } = {}): Promise<Call | null> {
   if (o.budget !== false && m.cost >= m.cap) { m.skipped.push(label); return null }
   const left = Math.max(0.05, +(m.cap - m.cost).toFixed(3))
@@ -143,7 +138,6 @@ async function column(h: Host, m: Meter, name: string, cwd: string, extra: strin
 }
 
 // Names only. The project folder and the home folder are replaced (whole path words, so `/work/app-secret` is not `<project>-secret`)
-// and `scrub` cuts every other absolute path to its last component: a memory file in a folder above the project, or a path in an
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const redactor = (home: string, project: string) => (s: string) => {
   let t = s
@@ -152,7 +146,6 @@ export const redactor = (home: string, project: string) => (s: string) => {
   return t
 }
 // every absolute path is cut to its last component; a path may hold spaces (it runs to the next quote, bracket, comma or line end)
-// (also the `<project>/...` and `~/...` forms the redactor leaves: folders inside the project or home are cut too; a URL is no path)
 export const scrub = (s: string) => s.replace(/file:\/\//g, '').replace(/(?<![^\s("'`\[<{=,])(?:\/|~\/|<project>\/)(?:[^"'`),;:()<>\n]*\/)([^"'`),;:()<>/\n]*)/g, (_m, last: string) => `…/${last}`)
 // a /context item name that is a path: its last component (names only; the folders above stay out)
 export const shortName = (name: string) => (name.includes('/') ? name.replace(/^.*\//, '…/') : name)
@@ -177,7 +170,6 @@ export function bySource(ctx: Col['ctx'], list: string): [string, number, number
 }
 
 // Each memory file /context lists is marked tracked or untracked (`git ls-files` in its own folder): a tracked CLAUDE.md is the team's,
-// shared through the repo, so trimming it is a PR there and `learn --gaps` is no advice for it. A name that is no absolute path (or git
 export async function markTracked(h: Host, home: string, cols: Col[]): Promise<void> {
   const seen = new Map<string, boolean>()
   for (const c of cols) {
@@ -208,7 +200,6 @@ export async function suggestions(h: Host, project: string, slug: string, cols: 
     }
   }
   // Other plugins' skills and MCP servers: advice for the THREAD column only (the clean column is no thread, the desk's pool is already cut by
-  // role). The sizes are /context definition sizes, mostly deferred by the engine: NOT first-turn cost (the measured effect of all MCP off is
   const use = await projectUsage(h, home, slug).catch(() => null)
   const known = !!use && use.threads > 0
   const thread = cols.find(c => c.name === 'thread')
@@ -305,11 +296,9 @@ async function projectOf(h: Host, home: string, name: string): Promise<{ slug: s
 }
 
 // a throw-away folder shaped like a thread: threads/t9<n> with a thread's CLAUDE.md and .claude/settings.json
-// Its name is t9 + 13 digits of time + 3 random digits: it must look like a thread to role detection (threads/t<digits>), and it is
 const TEMP = /^t9\d{16}$/
 const TEMP_DIR = /\/threads\/t9\d{16}$/
 // It gets the project's profile like a real thread (plugins outside it off in its settings, loaded.json for the mod's deferral), so the
-// column shows what a thread of this project really starts with.
 export async function tempThread(h: Host, root: string, home: string, project: string): Promise<{ dir: string; loaded: Loaded }> {
   const now = await h.clock.now()
   for (const e of await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])) {
@@ -395,7 +384,6 @@ export async function taskMode(h: Host, root: string, name: string, task: string
   const prompt = `Read-only task about the repository at ${p.path} (use absolute paths; never cd):\n${task}`
   const clean = await claude(h, m, 'clean task', p.path, run(off, prompt), { env: { CLAUDE_CODE_PLUGIN_DIRS: '' }, timeoutMs: 600_000, max: cap })
   // a run that hit its turn or budget limit, or answered nothing, is no answer: no judge, no verdict (and no second run to pay for
-  // when the first one already failed)
   const why = (c: Call | null, label: string) => (!c?.out ? `the ${label} run gave no result` : c.out.error ? `the ${label} run stopped: ${c.out.error}` : !c.out.text.trim() ? `the ${label} run gave no answer` : '')
   const refuse = (bad: string[]) => ({ ok: false, text: `task mode needs both runs to answer: ${bad.map(scrub).join('; ')} (cost so far $${m.cost.toFixed(3)}; raise maxTurns or maxUsd, or pick a smaller task)` })
   if (why(clean, 'clean')) return refuse([why(clean, 'clean'), ...m.skipped])
@@ -450,7 +438,6 @@ export async function taskMode(h: Host, root: string, name: string, task: string
 }
 
 // ---- the entry the desk (lean_doctor) and a thread (lean_compare) call ----------------------------------------------
-// `scope`: the thread id the call comes from (an approval of an expensive model is for that thread only; a call from the desk has none)
 export async function compare(h: Host, root: string, i: { project?: string; mode?: string; task?: string; model?: string; maxUsd?: number }, who: 'desk' | 'thread', scope = who === 'desk' ? 'desk' : ''): Promise<{ ok: boolean; text: string }> {
   const mode = i.mode || 'overhead'
   if (mode === 'history') return { ok: true, text: await historyText(h, i.project || undefined) }

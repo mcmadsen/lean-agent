@@ -31,7 +31,6 @@ import { warmUsage } from './stats'
 import { denyRequest, grantModelApproval, removeRequest } from './expensive'
 import type { ModelRequest } from './expensive'
 // answerAction is called from here and from the desk's AskUserQuestion hook (bindAnswers) and from nowhere else: only the user's press or the
-// user's answer to the desk's question approves a thread's remote write (deskactions.ts)
 import { answerAction, approveAction, revokeGrant, standingLabelOf } from './deskactions'
 import { cancelHeld, sendHeldNow } from './sendhold'
 import { revokeOwn, revokeWrites } from './deskwrites'
@@ -140,7 +139,6 @@ export function makeDecisions(env: DecideEnv) {
     tell()
   }
   // ---- a thread's request for a remote write (deskactions.ts): the same decision as the desk's question, pressed twice. Approve sends it
-  // at once (the mod, once, exactly the text on the card); Deny tells the thread. Nothing here is a model's call. ----
   const tellAction = (thread: string, text: string) => leanThread(host, root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)
   const approveWrite = (a: ActionView) =>
     twoStep(`action:approve:${a.id}`, async () => {
@@ -358,7 +356,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const fixes0 = [...problems.filter(p => !missing.includes(p)), ...notes]
     const info0 = chk?.info ?? []
     // Dismiss on a line at the top (a notice, a doctor finding, the plan-window line): one press, nothing was decided by it. The line is hidden
-    // until its text changes (a doctor finding), the next threshold or the next day (a budget or plan-window alert). `show` brings them back.
     const homeP = await homeDir(host)
     const goneDesk = await dismissedKeys(host, homeP, ['desk']).catch(() => new Set<string>())
     const showHidden = (await readUi($)).rows.dismissed === true
@@ -493,7 +490,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       ) : null
     if (kind !== 'desk') {
       // a session that is not the desk: setup first (or the way to the desk), the desk's own view only in the desk
-      // (1.0.33: every block is a card here too)
       return (
         <Box flexDirection="column">
           {missing.length > 0
@@ -615,7 +611,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         tell()
       })
     // Dismiss on a Needs-you card (two presses): the user acknowledged THIS item (dismissstore.ts: who/when/what in the history, nobody is told);
-    // the card goes until a NEWER item of its kind arrives, the record behind it stays. One mechanism for every kind of card.
     const dismissCard = (n: NeedRow) =>
       twoStep(`dismiss:${n.key}`, async () => {
         try {
@@ -638,7 +633,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         tell()
       })
     // Open tN: a thread blocked on an `approval` (Claude Code's permission check judges in the session that runs the command, and the
-    // user's yes was given to the desk): its idle process is stopped (threads.ts action release), then the app's resume link opens the
     const openOne = (id: string) => async () => {
       resetViewCache()
       const r = await bounded($, openThreadSession(host, id, () => leanThread(host, $.plugin.root, { action: 'release', tN: id }), e.surface), `open ${id}`, 60_000).catch(err => ({ ok: false, text: `open ${id} failed: ${String((err as Error)?.message ?? err).slice(0, 160)}` }))
@@ -648,7 +642,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       tell()
     }
     // Restart desk: the handover is written now, then a new desk session is opened; this one stays until the user closes it
-    // (1.0.33: one tap, no second confirm; the answer is a notice card. The 30 min gap and the per-day count are for automatic restarts only: userRestartDesk keeps the 60 s floor)
     const restartDeskPress = async () => {
       resetViewCache()
       const run = bounded($, userRestartDesk(host, { recent: () => recentUser($), sid: () => sessionId($), open: () => openDesk(host, e.surface) }), 'restart desk', 45_000).catch(err => ({ ok: false, text: `restart desk failed: ${String((err as Error)?.message ?? err).slice(0, 160)}` }))
@@ -668,7 +661,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, revokeRulePress, denyWrite, holdNow, holdCancel } = makeDecisions({ host, root: $.plugin.root, say: sayModel, tell, twoStep })
     const reopen = (id: string) => act(`reopen ${id}`, () => leanThread(host, $.plugin.root, { action: 'reopen', tN: id }))
     // a script the auditor judged adopt that the mod's rules did not adopt on their own: the user's two presses decide (logged as the
-    // user's decision; a secret or privacy finding is never adopted, whatever is pressed)
     const armKey = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') => `script:${verdict}:${w.name}:${w.update ?? ''}:${w.sha.slice(0, 12)}`
     const scriptDecide = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') =>
       twoStep(armKey(w, verdict), async () => {
@@ -685,7 +677,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const now2 = now
 
     // ---- the inbox: grouped by thread, unread first, at most READ_SHOWN read rows per thread until "show all" ----
-    // (read rows older than a week are not in `v.inbox`: archived, still in the inbox file)
     const inbox = v?.inbox ?? []
     // 1.0.32: there is no global inbox: a message is on the card of the thread it came from (open, done or closed: every thread is a row of the list);
     const cardIds = new Set([...(v?.threads ?? []).map(t => t.id), ...(v?.closed ?? []).map(c => c.id)])
@@ -822,7 +813,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       ))
     }
     // ---- covered replies in their hold window (sendhold.ts): the exact text, the countdown, Send now and Cancel ----
-    // (1.0.32: each hold is drawn on its thread's card, which is unfolded while the hold lasts)
     const holdsOf = (id: string) => (v?.holds ?? []).filter(x => x.thread === id)
     const holdRows = (id: string) =>
       holdsOf(id).map(x => (
@@ -890,7 +880,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     ))
 
     // ---- the session list (1.0.33): EVERY session is a card (open, done or closed), all folded on startup; only the user's tap unfolds one ----
-    // A folded card is exactly two lines, the same for every state: line 1 = title (cut with an ellipsis, one line) + the state chip; line 2 = "N new", "N to decide",
     const expanded = (id: string) => ui.rows[`x${id}`] === true
     const toggleCard = (id: string) => toggleRow(`x${id}`)
     const showMessages = (id: string) => async () => {
@@ -968,7 +957,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const goalOf = (id: string) => v?.goals.find(g => g.id === id)
     const DECIDE: string[] = ['action', 'model', 'denial']
     // the one shape of a session card, whatever the thread's state: two lines, then (unfolded) the details
-    // (a session card sits INSIDE the Sessions card: 4 more cells of border and padding than a top-level card; line 2 is short on purpose: usage as one figure, the age, then Hide and Open
     type Piece = { len: number; node: any } | null
     const piece = (text: string, node: any): Piece => ({ len: text.length, node })
     const sessionCard = (o: { id: string; title: string; open: boolean; chips: any[]; chipLen: number; line2: Piece[]; age: { text: string; node: any }; primary: any; primaryLen: number; color?: string; dim: boolean; details: any }) =>
@@ -1528,7 +1516,6 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
 }
 
 // Called by the mod's session.start once the role is known: /lean-agent exists everywhere, the pane opens by itself
-// only in the desk (and refreshes every 5 s); a thread gets its status line instead.
 let timerRender = false
 // the role-dependent part of the pane: the desk opens it, a thread gets a status line; returns the timers' cancels
 export async function paneRole($: any, role: { kind: string; id?: string }): Promise<Array<() => void>> {
@@ -1541,7 +1528,6 @@ export async function paneRole($: any, role: { kind: string; id?: string }): Pro
     })
     cancels.push(() => t.cancel())
     // toasts for what needs the user and for done reports (notify.ts, no model); the first pass only records what is already there
-    // 1.0.48: the reads the pane's render no longer does (the usage ledger, the sessions snapshot refresh) are this tick's: the render shows them from memory (docs/timers.md "The render path")
     const tick = async () => {
       const host = hostOf($)
       await warmUsage(host)

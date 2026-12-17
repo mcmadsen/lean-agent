@@ -1,6 +1,5 @@
 // The new-thread form: one pane (`lean-agent-new-thread`) with a title field, the registered projects (or none), model and effort
 // choices, a multi-line brief and a Start button. Start runs the lean_thread tool's own `new` code (leanThread: no model is involved),
-// then opens the new thread's detail pane. Mistakes are said inline, next to the button, before anything is created.
 import { ensureGitHooks } from './githooks'
 import { guardParents } from './doctor'
 import { isExpensiveModel } from './expensive'
@@ -16,7 +15,6 @@ export const NEW_THREAD_PANE = 'lean-agent-new-thread'
 export const MODEL_CHOICES = ['sonnet', 'haiku', 'opus'] as const
 export const EFFORT_CHOICES = ['high', 'medium', 'low'] as const
 // The first option of model and effort leaves the field out: the tool's own default then applies (sonnet / high, or what config.json
-// `threads.model` / `threads.effort` say), so the form never overrides a configured default by spelling one itself.
 export const DEFAULT = '(default)'
 export const NO_PROJECT = '(none)' // a Select value that no project name can have (names are letters, digits, . _ -)
 export const BRIEF_ROWS = 8

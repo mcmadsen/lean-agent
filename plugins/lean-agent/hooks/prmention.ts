@@ -136,7 +136,6 @@ export function checkPrMentions(i: { title: string; body: string }, c: MentionCt
 export const findingsLine = (fs: readonly MentionFinding[]): string => fs.map(f => `${f.what} (${f.fix})`).join('; ')
 
 // ---- the state a work item may be moved to after its PR opened ---------------------------------------------------------------------------------
-// `states`: the state names of the item's own type (null = not known). A move is offered only to a state the type HAS: the configured one, else the first of a short list of review-like names
 const REVIEW_LIKE = ['In Review']
 export function pickState(wanted: string, states: readonly string[] | null | undefined): { state: string } | { why: string } {
   if (!states || !states.length) return { why: `the states of its type are not known, so no state move is offered` }

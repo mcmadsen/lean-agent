@@ -1,6 +1,5 @@
 // A forge WRITE made by script (curl / wget / az rest / az repos|boards|devops|pipelines write subcommands / gh api with a write method /
 // gh pr|issue comment|review|edit ...) against Azure DevOps or GitHub. A thread and a subagent never make one: the write is an action KIND the
-// thread requests with lean_report (deskactions.ts), the user approves, the mod sends it. This module is the ONE detector used by the refusal
 import { ACTION_KINDS } from './deskactions'
 import { DATA, HOST, METHOD, textForgeWrite } from './forgecli'
 import { analyze } from './shell'

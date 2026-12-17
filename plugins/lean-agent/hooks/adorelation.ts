@@ -1,6 +1,5 @@
 // WORK ITEM RELATIONS (1.0.56): ado-workitem-relation {org, project, id, type: related | parent | child, target, replace?}. Pure logic (no host, no network of its own): the reads are injected.
 // REST: ONE PATCH workitems/{id}, json-patch on /relations:
-//   related  add /relations/-  {rel: System.LinkTypes.Related, url}                                  (the target is linked to the item)
 import type { Params } from './deskactions'
 import { MAX, NAME, RANK, REL as PARENT_REL, enc, idOf, plain } from './adoparent'
 

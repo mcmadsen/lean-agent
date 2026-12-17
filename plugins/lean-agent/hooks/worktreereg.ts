@@ -1,6 +1,5 @@
 // The worktree registry, ~/.lean-agent/worktrees.json: an object keyed `<project>/<branch>` with {path, repo, branch, thread?, shared?,
 // adopted?}. The worktree skill used to edit it by hand (Read, edit, Write), which failed silently on a key collision. Everything that
-// adds, lists or prunes entries goes through here: the lean_worktree tool (a thread registers or adopts its worktree), the desk's push
 import { homeDir, leanDir, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { ANALYSE_CAP, GIT_MS, deadlineAt } from './heavy'
@@ -39,7 +38,6 @@ export async function readRegistry(h: Host, home: string): Promise<{ reg: Record
 const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('/')
 
 // What is at `path`: a git worktree's top folder (what the worktree skill's adopt checks) = live; nothing there = gone; a folder that git
-// says is no worktree top (another top level, or "not a git repository") = plain; git did not answer (cannot run, odd error) = unknown.
 export type WtState = 'live' | 'gone' | 'plain' | 'unknown'
 export async function worktreeState(h: Host, path: string, ms = 15_000): Promise<WtState> {
   if (!abs(path) || !(await h.fs.exists(path).catch(() => false))) return 'gone'
@@ -82,7 +80,6 @@ export function parseLinked(porcelain: string): Linked[] {
 }
 
 // What the thread that owns an entry is: its recorded state (open, parked, closing, closed), `gone` when its folder no longer exists,
-// `unreadable` when thread.json or the id is no use. Only closed and gone can be taken over; a guess is never one of them.
 export async function ownerState(h: Host, home: string, id: string): Promise<string> {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return 'unreadable'
   const file = `${threadsDir(home)}/${id}/thread.json`
@@ -116,7 +113,6 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
   const base = `${o.project}/${o.branch}`
   const notes: string[] = []
   // the same worktree under ANY key (its branch may have changed since): another thread's, not shared, is taken over only when that
-  // thread is closed (or gone); an open, parked or closing owner is named in the refusal
   let sharedPath = false
   const replaced: string[] = []
   const formerOwners: string[] = []
@@ -138,7 +134,6 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
     if (!cur || typeof cur !== 'object') take = true
     else if (abs(cur.path) && (await realPath(h, cur.path)) === real) {
       // the same worktree: a refresh of this thread's own entry; a shared one of another thread stays as it is (it keeps its thread, so
-      // it can still push) and this thread gets an entry of its own under the next key; a closed thread's entry is this thread's now
       if (typeof cur.thread === 'string' && cur.thread && cur.thread !== o.thread && !replaced.includes(key)) { notes.push(`${key} is ${cur.thread}'s shared entry`); continue }
       take = true
     } else if (!abs(cur.path) || isStale(await worktreeState(h, cur.path))) {
@@ -164,7 +159,6 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
 }
 
 // A thread registers (or adopts: made with plain `git worktree add`) its own worktree: the path must be the top folder of a LINKED worktree
-// of the project's own repository, on a branch.
 export async function registerOwn(h: Host, home: string, o: { project: string; path: string; thread: string; shared?: boolean; made?: boolean }): Promise<RegResult> {
   const no = (why: string): RegResult => ({ ok: false, text: `worktree NOT registered: ${why}` })
   if (!abs(o.path) || o.path.includes('/../') || o.path.endsWith('/..')) return no('path must be absolute (the worktree\'s top folder)')
@@ -265,7 +259,6 @@ export const dropEntriesAt = (h: Host, paths: string[]): Promise<string[]> =>
   })
 
 // The desk's push: a linked worktree of the project's repository whose HEAD is `sha`, on a branch, that no registry entry (of any thread)
-// points at. Exactly one counts; several are ambiguous (named, never guessed).
 export async function unregisteredAt(h: Host, home: string, repo: string, sha: string): Promise<{ one?: Linked; why?: string }> {
   const { reg } = await readRegistry(h, home)
   const taken = new Set<string>()
@@ -278,7 +271,6 @@ export async function unregisteredAt(h: Host, home: string, repo: string, sha: s
 }
 
 // The desk's push, second chance: a live linked worktree of the project's repository at `sha`, on a branch, that is registered to OTHER
-// threads only, all of them closed (or gone). Read-only: the registry is written by registerWorktree once the push's gates hold. A
 export async function takeoverCandidate(h: Host, home: string, repo: string, sha: string, self: string): Promise<{ one?: Linked & { from: string }; why?: string; shared?: Linked }> {
   const { reg, damaged } = await readRegistry(h, home)
   if (damaged) return {}
@@ -313,7 +305,6 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
 }
 
 // doctor: worktrees whose registered thread is closed or gone (live ones only: a gone folder is a stale entry). An info row, nothing is re-owned
-// here: the next push for that branch (or lean_worktree register) takes it over, which needs a thread that works on the branch.
 export async function closedOwnerRows(h: Host, skip?: ReadonlySet<string>, o: { cap?: number; ms?: number } = {}): Promise<string[]> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)

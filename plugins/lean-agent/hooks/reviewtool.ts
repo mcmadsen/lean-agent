@@ -681,3 +681,5 @@ async function reviewToolRun(h: Host, project: string, i: any, thread = ''): Pro
   if (action === 'record') return doRecord(h, project, i, thread)
   return { ok: false, text: `unknown lean_review action ${action}` }
 }
+
+// config review.prChecks (checks the review side runs on a PR)

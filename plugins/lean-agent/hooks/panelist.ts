@@ -1,6 +1,5 @@
 // The desk pane's session list (1.0.32): ONE list of every thread (open, done and closed), ordered by last activity unless the user picked another
 // order, capped with one "show more" row. All of it is script on the state the view already holds: no model call, no polling.
-// Settings (hooks/configkeys.ts): pane.sort (default thread) and pane.sortDir (auto | asc | desc; both also remembered in the mod's store, the press that changes one writes both
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { stateOf } from './view'

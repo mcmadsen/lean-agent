@@ -1,6 +1,5 @@
 // Dismiss: every Needs-you card has a two-press Dismiss; a notice at the top hides on one press. One store (dismissstore.ts): who/when/what in the
 // thread's history.jsonl (the desk's for a desk-level item); the view hides THAT item until a newer one of its kind arrives; the record behind it
-// stays, and a dismissed question is not answered. `lean_thread dismiss` does the same on the user's word. Synthetic ids only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { dismissAction } from './dismiss'

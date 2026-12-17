@@ -1,6 +1,5 @@
 // Desk notifications, by script (no model): a toast when a thread enters "waiting" (an approval, a question, a report ready to push,
 // a blocked thread) or reports done, once per event. The events are the pane's own (view.ts `needsOf`, the done reports), so a toast
-// and the pane's card always agree. Run by a desk timer (pane.tsx paneRole), whether or not the pane is open.
 import { readConfig } from './budget'
 import { budgetEvents } from './budgetalert'
 import { deskState } from './delivery'
@@ -47,7 +46,6 @@ export async function notifyTick(h: Host, toast: (text: string) => void, view?: 
     const seen = new Set<string>(Array.isArray(file?.keys) ? file.keys.filter((k): k is string => typeof k === 'string') : [])
     const fresh = events.filter(e => !seen.has(e.key))
     // A key whose event is over is forgotten, so the same kind of event can come again (a thread that waits on a prompt, resumes, and
-    // waits again is two events). Not while the view is incomplete (a failed listing makes events vanish for a moment and come back).
     const complete = !v.errors.some(m => /^(agents|threads|answers|questions|scripts):/.test(m))
     const now = new Set(events.map(e => e.key))
     const kept = [...seen].filter(k => !complete || now.has(k))

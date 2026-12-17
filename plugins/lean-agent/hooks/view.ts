@@ -59,7 +59,6 @@ export type AnswerRow = { n: number; rec: DeskRec; unread: boolean }
 // the review record of the commit a thread's last report names: green (a signed green record), red (a record that is not green), none
 export type Verdict = 'green' | 'red' | 'none'
 // working: the session is busy or reports state working (never closed from the pane); done: the thread's LAST record is a done report
-// (a later question or progress makes it not done); asking: its last record is a question or one is unread; needsYou: the session
 export type ThreadRow = { goalState?: GoalState; goalText?: string; goalLine?: string; finishing?: boolean; restarting?: boolean /* hard-stopped at the context limit, the mod restarts it */; id: string; title: string; model?: string; effort?: string; state: string; run: 'running' | 'idle' | 'parked'; live?: Word; unread?: number; liveNote?: string; last: string; resumable: boolean; working: boolean; done: boolean; asking: boolean; blocked: boolean; needsYou: boolean; pausedUntil?: number; finished?: boolean; ctx?: string; ctxLevel?: Level /* "ctx 108k/120k" and its level (threadcontext.ts), only for an open thread with a recorded size */; keep?: boolean; keepGoing?: boolean /* the standing order "keep going" (continuepending.ts) */; rules?: number /* standing rules of this thread (threadrules.ts): the pane says "N rules" */; approval?: string; pending?: string /* "waiting for your Approve: reply to thread 7": a request for a remote write waits (the thread's state stays working, 1.0.28) */; denial?: string /* the reason category of a classifier denial: no permission prompt exists (denial.ts) */; lastReport: string; branch?: string; sha?: string; pr?: PrRow /* the thread's PR link and its last "Check PR" snapshot (prcheck.ts) */; review: Verdict; cost: number; costBadge?: string; costLine?: string /* "window 48k tokens (reviews 12k, restarts 3k)" */; costOver?: boolean; ready: boolean; recTs: number; agents?: string; blockedDismissed?: boolean /* its blocked report is the one the user dismissed */; waitId?: string /* which prompt wait (session + what it waits for), for Dismiss */; permWait?: string /* "tN waits for your permission: <command> (open the thread to allow or deny)" (permwait.ts) */; stallId?: string /* which stall (the last wake), for Dismiss */; noReport?: string /* "idle, no report 12 min": the turn ended with no report (endnudge.ts); a chip, and needs-you in the sort */; synth?: boolean /* lastReport is a script-made line from the last tool result (synthline.ts) */; activity?: number /* ms of its last event: the later of its last report, its recorded activity, its last wake and its newest queued message (the pane sorts by it) */ }
 export type ClosedRow = { id: string; title: string; model?: string; effort?: string /* as recorded on the thread (the card's model chip) */; last: string; activity: number /* ms of its last sign of life (closedAt, last record, last wake) */; cost: number /* usage tokens in the current window */ }
 import { listProjects } from './projects'
@@ -69,12 +68,10 @@ import { scheduleRows } from './schedule'
 import type { Row as ScheduleRow } from './schedule'
 import type { Waiting } from './scripts'
 // one thing that waits for the user (the pane's first section, and what a toast is made of). key: the event's identity (a toast is shown
-// once per key); notify: false = shown in the pane, never a toast
 export const pendingText = (r: Pick<ActionView, 'headline'>, n = 1): string => `waiting for your Approve: ${r.headline.replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*$/, '').slice(0, 70)}${n > 1 ? ` (+${n - 1})` : ''}`
 export type NeedKind ='goal' | 'approval' | 'denial' | 'question' | 'push' | 'blocked' | 'script' | 'context' | 'model' | 'deskmodel' | 'action' | 'stalled'
 export type NeedRow = { key: string; kind: NeedKind; thread?: string; text: string; notify: boolean; script?: Waiting; request?: ModelRequest; action?: ActionView; dk?: DItem }
 // one thread's inbox: unread rows first, then at most READ_SHOWN read ones (`read` holds every read row that is not archived)
-// a line at the top of the pane that comes from a notice file (budget alert, restart that gave up, old-desk reminder, ...); budget: an alert, not an error
 export type NoticeRow = { key: string; text: string; dk: DItem; budget?: boolean; warn?: boolean /* a heads-up, nothing is broken (the rules cap, the old desk, the restart guard): amber, one line */; info?: boolean /* information only (1.0.32): a standing own-PR / own-work-item grant. Never an error, the pane lists it under Standing approvals */; thread?: string /* the thread an info notice is about (its Revoke button) */ }
 export type InboxGroup = { from: string; title: string; unread: AnswerRow[]; read: AnswerRow[]; newest: number }
 export type DeskInfo = { context: number; limit: number; model: string; effort: string; note: string; restarting?: boolean /* the context is at the automatic restart level and the guard allows one: the desk restarts itself (deskauto.ts) */ }
@@ -175,7 +172,6 @@ const ID = /^t\d+$/
 const lastLine = (t: string) => t.split('\n').map(s => s.trim()).filter(Boolean).pop() ?? ''
 
 // The pane refreshes every 5 s: `claude agents` and the whole-ledger sum are cached for a while (a pressed button
-// drops the cache so its result shows at once).
 const BUDGET_TTL = 60_000
 let budgetCache: { at: number; spend: Spend | null } | null = null
 let viewCache: { at: number; view: View } | null = null
@@ -529,7 +525,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     }
   })
   // the header chip (the pinned model and effort, or what it really runs when that is another) and the context bar
-  // (the model lookup is guarded on its own: the size, the limit and the "cannot compact" note, with its Restart desk button, never depend on it)
   let pin: { model: string; effort: string } = { model: '', effort: '' }
   await guard('desk model pin', async () => {
     pin = await deskChoice(h, home)
@@ -559,7 +554,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
 }
 
 // a notice's dismiss identity: a restart that gave up belongs to its thread; a budget alert is also bound to the day (the next day's is a new one);
-// the text is the rest (a new threshold or a changed finding has other text, so it shows again)
 const BUDGET_KEY = /^budget/
 const WARN_KEY = /^(rules-cap|old-desk|desk-autorestart-guard)$/
 // 1.0.32: "t5 owns PR 4321 ..." (ownpr.ts) and "t5 linked its PR to work item ..." (workitemflow.ts) tell the user about a standing grant or an action that

@@ -174,7 +174,6 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
 }
 
 // Threads by the model/effort they were started with (thread.json, written into each ledger row since the version that added it):
-// a table, the share of thread spend that predates it, and "threads at the default" so the user can judge the default.
 export async function threadChoices(h: Host, home: string, tme: Dim, threadTokens: number, n: number, w: Weights): Promise<string[]> {
   const rows = Object.entries(tme).map(([k, a]) => {
     const [tN = '', model = '', effort = ''] = k.split('|')
@@ -204,7 +203,6 @@ export async function threadChoices(h: Host, home: string, tme: Dim, threadToken
 }
 
 // The share of the last `days` days' usage tokens that went to opus (any model whose family is opus), and the threads that run on it: the ones that
-// used opus in the window (the ledger's thread x model rows) and the open ones started on it (thread.json). Doctor shows a FIX row over
 export const OPUS_SHARE_FIX = 40
 // threads: used opus in the window or open on it (history); now: only the open threads that are ON opus now (what doctor can act on)
 export type OpusShare = { tokens: number; total: number; pct: number; threads: string[]; now: string[] }
@@ -321,10 +319,8 @@ async function usageScopeLines(h: Host, w: Weights): Promise<string[]> {
 }
 
 // Sessions on a model lean-agent did not configure: spend today per role x model against the desk's pinned model and the
-// threads' recorded ones (a desk started before setup pinned it, a thread from before 1.0.2), and live sessions whose listed
 const family = modelFamily
 // `info`: spend of today on the model the app started the desk on, when lean-agent switched that session to the pin (deskmodel.ts keeps
-// the record): nothing is wrong now, so doctor shows a note, never FIX
 async function deskSpendSince(h: Host, home: string, since: number, desk: string, now: number, w: Weights): Promise<Record<string, number> | null> {
   try {
     const file = `${leanDir(home)}/${LEDGER}`
@@ -380,7 +376,6 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
     /* no listing: the ledger below is what there is */
   }
   // "started before setup pinned the model" is said only when it is KNOWN: the live desk session started before the pin was written
-  // (desk/pinned.json, written by setup when the pin changed). Otherwise the app chose the model for that session.
   const deskLive = (listing ?? []).find(a => isRunning(a) && !sids.has(a.sid) && a.cwd.replace(/\/$/, '') === deskDir(home))
   const pinRec = await readJson<{ at?: number; model?: string } | null>(h, `${leanDir(home)}/desk/pinned.json`, null)
   const beforePin = !!deskLive && deskLive.startedAt > 0 && typeof pinRec?.at === 'number' && pinRec.at > 0 && pinRec.model === desk && deskLive.startedAt < pinRec.at && !(deskLive.model && family(deskLive.model) === desk)
@@ -388,7 +383,6 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
   const ro = await syncRollup(h, now)
   const rm = ro.days[dayOf(now)]?.rmm ?? {}
   // The desk row counts only what was spent AFTER lean-agent pinned the desk model (desk/pinned.json `at`): money spent on the app's model
-  // earlier today (before this version pinned one) is history, a note, never a problem that stays until midnight.
   const pinAt = pinRec?.model === desk && typeof pinRec.at === 'number' && pinRec.at > 0 ? pinRec.at : 0
   const w = await weightsOf(h)
   const afterPin = pinAt && dayOf(pinAt) === dayOf(now) ? await deskSpendSince(h, home, pinAt, desk, now, w) : null

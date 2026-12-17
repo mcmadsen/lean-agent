@@ -105,7 +105,6 @@ function one(def: FieldDef, v: unknown, project: string): Value | string {
 }
 
 // ---- custom fields (1.0.56): config ado.extraFields, reference names only ----
-// A reference name is `Namespace.Field` (letters, digits, underscores, dots; each part starts with a letter): no path, no "/", no JSON-patch tricks. The user's list (exact names, or a
 export const REF_SHAPE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/
 const PREFIX_SHAPE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*\.\*$/
 const READONLY_VSTS = /^microsoft\.vsts\.(common\.(statechangedate|activatedby|activateddate|resolvedby|resolveddate|closedby|closeddate|stackrank)|build\.(integrationbuild|foundin)|tcm\.(automatedtestid|automatedtestname|automatedtesttype|automatedteststorage|testsuiteaudit))$/

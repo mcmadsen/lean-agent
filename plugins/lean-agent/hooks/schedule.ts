@@ -1,6 +1,5 @@
 // SCHEDULES (docs/schedule.md): an adopted script, or a recurring thread, that the desk's mod starts on a clock. ONE core for both:
 // the next run, a missed run (it runs ONCE at the next wake or start, never once per missed day), the state, pause / resume / run-now / remove,
-// ONE desk notice per run, the rows of the pane and of lean_doctor. MOD-ONLY: the mod's 60 s timer and a check at the session start; nothing is
 import { homeDir, leanDir, mkdirp, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -272,7 +271,6 @@ const runsDir = (home: string, name: string) => `${leanDir(home)}/runs/${name}`
 const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
 
 // Returns the desk notices (ONE per finished run, one when a slot is held, one when a changed definition asks again). Idempotent: the session start
-// and the 60 s timer call it; a missed slot is due until it is handled, and then it is handled once.
 export async function scheduleTick(h: Host, d: Deps): Promise<string[]> {
   return exclusive(async () => {
     const st = await readState(h)

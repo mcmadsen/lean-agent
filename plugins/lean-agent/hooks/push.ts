@@ -1,6 +1,5 @@
 // The desk's `push`: the push (and an optional pull request) runs where the user said yes, in the desk, never in a thread.
 // A thread's own permission check judges `git push` in the context of ITS session, which never saw the user's yes (it was said
-// to the desk), so a thread cannot push even after approve-push. The desk's lean_thread does it instead, after the same gates the
 import { appendJsonl, leanDir, readJson, realPath, threadsDir } from './state'
 import type { Host } from './state'
 import { approvalFacts, pushReview, takeApproval } from './reviews'
@@ -23,7 +22,6 @@ const AZ_PLACES = ['/opt/homebrew/bin/az', '/usr/local/bin/az', '/usr/bin/az']
 
 const err = (text: string): Out => ({ ok: false, text })
 // no credential or ssh prompt can wait on a terminal nobody is at; every spawn is bounded (the thread's lock is held meanwhile)
-// (az uses the user's own `az login`; no token is ever passed or read here)
 const NO_PROMPT = { GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1', AZURE_CORE_NO_COLOR: 'true', AZURE_CORE_ONLY_SHOW_ERRORS: 'true' }
 const NET_MS = 120_000
 // text from a remote or gh goes to the thread as a quote, never as plain words
@@ -66,7 +64,6 @@ async function findCli(h: Host, name: string, places: string[]): Promise<string 
 }
 
 // ---- Azure DevOps ------------------------------------------------------------------------------------------------
-// The PR host is picked from the push remote's URL, as the pr skill does: Azure DevOps (dev.azure.com, the old <org>.visualstudio.com,
 export type Ado = { org: string; project: string; repo: string }
 const ADO_ORG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const decoded = (s: string) => {
@@ -147,7 +144,6 @@ async function adoPullRequest(h: Host, dir: string, a: Ado, pr: { title: string;
 }
 
 // host, owner and repository of a plain `host/owner/repo` remote URL (https, ssh:// or scp-like git@host:owner/repo); null for anything else
-// (a local path, a nested group, a URL with odd characters): the PR is then opened as before, from the branch name alone
 export function repoOf(url: string): { host: string; owner: string; repo: string } | null {
   const part = '([A-Za-z0-9][A-Za-z0-9._-]*)'
   const u = url.trim()
@@ -157,7 +153,6 @@ export function repoOf(url: string): { host: string; owner: string; repo: string
 }
 
 // A branch pushed to a remote that is not the base repository (a fork: the push remote's repository differs from `upstream`, else from
-// `origin`) is opened as `--head owner:branch` against `--repo` of the base; gh would otherwise look for the branch in the base repository.
 async function headOf(h: Host, dir: string, branch: string, pushUrl: string): Promise<{ head: string; repo?: string; fork: boolean }> {
   const plain = { head: branch, fork: false }
   const pushed = repoOf(pushUrl)
@@ -174,7 +169,6 @@ async function headOf(h: Host, dir: string, branch: string, pushUrl: string): Pr
 }
 
 // The source branch of the open PR the thread owns, read-only (az repos pr show / gh pr view). null: no open PR in the push remote's own repository
-// (a closed PR, a PR of a fork or of another repository: the thread's branch name is used as before); { why }: the CLI could not say.
 type OwnedPr = { host: 'azure' | 'github'; org: string; project: string; repo: string; id: number; how?: string }
 async function prSource(h: Host, dir: string, p: OwnedPr, pushUrl: string): Promise<{ branch: string } | { why: string } | null> {
   const low = (s: string) => s.toLowerCase()
@@ -210,7 +204,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   const sha = (i.sha ?? '').trim().toLowerCase()
   const short = sha.slice(0, 8)
   // a closed thread is over (its worktree may be gone, its approval and review belonged to work it no longer owns): reopen it first.
-  // A parked one is only paused: its approved, reviewed commit may still go out.
   if (t.state === 'closed' || t.state === 'closing') return err(`${id} is ${t.state}: reopen ${id} first, then push`)
   if (!FULL.test(sha)) return err('push needs the full commit sha the user approved (git rev-parse <ref>)')
   // the PR, validated up front: a bad title must not cost the approval
@@ -232,7 +225,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (pj?.private === true) return err(`${t.project} is a private project: it is never pushed. Give the user the manual push command instead`)
   if (typeof pj?.path !== 'string' || !pj.path.startsWith('/')) return err(`${t.project} is not a registered project with a folder, so the desk cannot tell which repository the worktree must belong to`)
   // worktrees.json and the folders under ~/.lean-agent/worktrees are writable by the thread: only a LINKED worktree of the project's own
-  // repository counts (same git common dir, so the remotes and config pushed with are the project's, not a repo the thread made)
   const common = await git(h, pj.path, 'rev-parse', '--path-format=absolute', '--git-common-dir')
   if (!common.ok || !common.out.startsWith('/')) return err(`not pushed: cannot read the git directory of project ${t.project} (${common.first})`)
   // 2. the thread's worktree: the registered one whose HEAD is the approved commit
@@ -241,7 +233,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   let wt = null as (Wt & { path: string }) | null
   let seen = ''
   // What makes a worktree the project's is its git common dir (below), not the folder it sits in: a plain `git worktree add ../x` lives
-  // outside the project's folders and must keep working after it is registered. The main checkout itself is not a linked worktree.
   const projectReal = await realPath(h, pj.path)
   const pick = async (list: (Wt & { path: string })[]): Promise<Out | null> => {
     for (const w of [...list].reverse()) {
@@ -259,10 +250,8 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   const refused = await pick(mine)
   if (refused) return refused
   // A worktree made with plain `git worktree add` was never registered. It is adopted when the thread has no live registered worktree
-  // (one that merely moved past the sha is told, not replaced by somebody else's), and the candidate is a LINKED worktree of the
   let adopt: { path: string; branch: string } | null = null
   // The same checks decide a takeover: a worktree registered to another thread is the pushing thread's when every owner is closed (or its
-  // thread folder gone); an open, parked or closing owner is named in the refusal. Written by registerWorktree at the same point as the adopt.
   let takeover: { path: string; branch: string; from: string } | null = null
   let sharedFrom = '' // 1.0.50: the push runs from another thread's SHARED worktree: the remote branch must then be the one the user saw (approval `name`)
   if (!wt) {
@@ -415,7 +404,6 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   let pushed: { stdout: string; stderr: string; exitCode: number }
   try {
     // the approved OBJECT is pushed, not whatever the branch points at by now (the thread's session may commit meanwhile); a tag
-    // never rides along (push.followTags), nothing is forced. -u cannot name a bare sha, so the upstream is set afterwards.
     pushed = await h.process.run(['git', '-C', dir, '-c', 'push.followTags=false', 'push', '--no-follow-tags', remote, `${sha}:refs/heads/${rbranch}`], { timeoutMs: NET_MS, env: NO_PROMPT })
     if (pushed.exitCode === 0 && !(await git(h, dir, 'config', `branch.${branch}.remote`)).out) await git(h, dir, 'branch', `--set-upstream-to=${remote}/${rbranch}`, branch) // best effort
   } catch (e) {

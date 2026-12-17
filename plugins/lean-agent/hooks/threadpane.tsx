@@ -56,7 +56,6 @@ export const resetThreadPanes = () => {
 }
 
 // The first argument is the engine `$` (a render or press handler's own) or the thin host `hostOf($)`: both answer `ui.open` (the engine
-// wants `$` spelled `$.ui.open(...)`, so the parameter is named `$` for both). Returns the pane's id; a pane for a thread that does not
 export async function openThreadPane($: any, surface: string | undefined, id: string): Promise<{ ok: boolean; text: string; pane: string }> {
   const pane = threadPaneId(id)
   if (!threadOfPane(pane)) return { ok: false, text: `${id} is not a thread number`, pane }

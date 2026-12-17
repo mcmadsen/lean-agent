@@ -1,6 +1,5 @@
 // The desk's model and effort pin (sonnet / medium since 1.0.47, the user's decision; config.json `desk` overrides) against what the session really runs on.
 // A desk the app started on an expensive model (opus, fable) is switched to the pin here; when that is not possible the pane says so in a
-// red "Waiting" row (view.ts), never silently.
 import { atomicWrite, homeDir, leanDir, mkdirp, readJson } from './state'
 import type { Host } from './state'
 import { DESK_DEFAULT, DESK_EFFORT_CHANGED, DESK_FAMILIES, deskChoice, deskEffortConfigured, modelFamily } from './models'
@@ -22,7 +21,6 @@ export async function readDeskModel(h: Host): Promise<DeskModelState | null> {
   return v && typeof v.running === 'string' && v.pin && typeof v.pin.model === 'string' && typeof v.pin.effort === 'string' ? { running: v.running.slice(0, 80), pin: { model: v.pin.model, effort: v.pin.effort }, at: Number(v.at) || 0, ...(typeof v.why === 'string' && v.why ? { why: v.why.slice(0, 200) } : {}), ...(typeof v.session === 'string' && v.session ? { session: v.session } : {}), ...(typeof v.tries === 'number' && v.tries > 0 ? { tries: v.tries } : {}) } : null
 }
 // The record of a switch (kept, unlike model.json): the app started the desk on `from`, lean-agent switched the session to `to` at `at`.
-// Doctor reads it so that the spend on `from` before the switch is not reported as a session on an unexpected model.
 export type DeskSwitch = { from: string; to: string; at: number; session?: string; count?: number; user?: string; blind?: boolean; how?: 'start' | 'prompt'; userAt?: number }
 const switchFile = (home: string) => `${leanDir(home)}/desk/model-set.json`
 async function writeSwitch(h: Host, s: DeskSwitch): Promise<void> {
@@ -61,7 +59,6 @@ const isEffortRow = (r: Row) => /^effort(level)?$/i.test(r.key) || /^effort$/i.t
 
 export type Applied = { model: boolean; effort: boolean; why: string[] }
 // Sets the rows that differ. `needModel`: the running model is not the pin's. Each refusal is a reason; nothing throws.
-// our own `$.config.set` raises a PreModelSwitch too (source "command"): it is not the person's choice
 let selfSwitch = 0
 export const selfSwitching = () => selfSwitch > 0
 export async function applyPin(eng: Engine, pin: Choice, needModel: boolean): Promise<Applied> {
@@ -105,7 +102,6 @@ async function applyPinInner(eng: Engine, pin: Choice, needModel: boolean): Prom
 export type CheckResult = { kind: 'match' | 'unknown' | 'set' | 'unsettable'; text?: string; repeat?: boolean }
 const times = (n: number) => (n === 2 ? 'twice' : `${n} times`)
 // `running`: the model the session (or its request) runs on. `apply`: put the pin back now (the first request of a session, or a later prompt
-// whose session model is not the pin again). `session`: the session id; the tally of the app choosing again is kept per session in model-set.json.
 export async function checkDeskModel(h: Host, eng: Engine | null, running: string, apply: boolean, session = '', how: 'start' | 'prompt' = 'start'): Promise<CheckResult> {
   const pin = await deskChoice(h, await homeDir(h))
   const fam = modelFamily(running)
@@ -155,7 +151,6 @@ export async function checkDeskModel(h: Host, eng: Engine | null, running: strin
 }
 
 // ---- the app choosing again (1.0.20) --------------------------------------------------------------------------------------------
-// The engine's PreModelSwitch says who asked: `command` (/model, the /config Model row: also lean-agent's own, see selfSwitching), `picker`
 export const appChoseText = (model: string, n: number, pin: string) => `the app chose ${modelFamily(model) || model} ${times(n)} this session; lean-agent set ${pin} each time`
 async function noteAppChoice(h: Host, from: string, to: string, session: string, how?: 'start' | 'prompt'): Promise<number> {
   const prev = await readDeskSwitch(h)
@@ -173,7 +168,6 @@ export async function noteUserChoice(h: Host, model: string, session: string): P
 }
 
 // The state in words (pane header, lean_doctor): which case applies. `bad`: the desk runs an expensive model the pin could not replace.
-// null: nothing to say (no record yet, or the record is not about this pin).
 export async function deskModelStatus(h: Host): Promise<{ text: string; bad: boolean } | null> {
   const pin = await deskChoice(h, await homeDir(h))
   const m = await readDeskModel(h)
@@ -193,7 +187,6 @@ export type SwitchState = { user: string; asked: Set<string>; allowed: Set<strin
 export const newSwitchState = (): SwitchState => ({ user: '', asked: new Set(), allowed: new Set(), denied: 0 })
 export type SwitchDecision = { decision?: 'ask' | 'deny'; reason?: string; user?: string }
 // What to answer a PreModelSwitch on the desk. Nothing (pass) for: our own switch, a model that is not expensive, a switch the person made
-// (command / picker: it also ends the pin for the session), a fallback or resume, and a model the person already allowed or chose. The
 export function decideSwitch(e: SwitchIn, pin: Choice, st: SwitchState, expensive: (m: string) => boolean, prompted: boolean): SwitchDecision {
   const to = String(e.to_model ?? '')
   if (!to || selfSwitching() || !expensive(to) || modelFamily(to) === pin.model) return {}

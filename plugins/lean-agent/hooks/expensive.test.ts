@@ -358,7 +358,6 @@ test('no tool action, flag, config value or message creates an approval: only gr
   await h.host.store.set('model.approvals.t1', { opus: { scope: 't1', family: 'opus', model: 'opus', reason: 'x', ts: h.clock.t, exp: h.clock.t + HOUR, sig: 'a'.repeat(64) } })
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(false)
   // (that grantModelApproval is called only from the pane's one Approve press, and that nothing else touches the approvals, is checked on
-  // the sources by hooks/skills-contract.test.sh: a spec module cannot read files)
 })
 
 // ---- the guard inside sessions -------------------------------------------------------------------------------------------------

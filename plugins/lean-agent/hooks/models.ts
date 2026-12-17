@@ -1,6 +1,5 @@
 // Which model and effort a session runs on. The desk is pinned (sonnet, medium since 1.0.47, high before; config.json `desk` wins); a thread gets sonnet/high unless the
 // brief asks for more or less. config.json: `desk: { model, effort }`, `threads: { model, effort }` override the defaults. Opus or any
-// other model that is not haiku or sonnet needs the user's approval at the desk for a thread (expensive.ts).
 import { atomicWrite, dirOf, leanDir, mkdirp, readJson } from './state'
 import type { Host } from './state'
 
@@ -50,7 +49,6 @@ export async function deskChoice(h: Host, home: string): Promise<Choice> {
 }
 
 // a thread's choice: the call's, else the thread's recorded one, else config.json, else the default; a bad value is an error
-// With `orchestrate` (lean.orchestrate on: the thread only briefs workers) the default effort is medium, not high; the call's effort, a recorded effort
 export const ORCHESTRATE_EFFORT = 'medium'
 export async function threadChoice(h: Host, home: string, given: { model?: string; effort?: string }, recorded?: Partial<Choice> & { effortSet?: boolean }, orchestrate = false): Promise<Choice | string> {
   if (given.model !== undefined && !okModel(given.model)) return `model must be one of ${MODELS.join(', ')}`
@@ -88,7 +86,6 @@ export async function mergeModelSettings(h: Host, path: string, c: Choice): Prom
 }
 
 // The Claude app opens a file only inside the session's folders ("This file is outside this session's folders"): the desk folder's
-// settings list ~/.lean-agent in permissions.additionalDirectories so the desk can open the feedback export, handovers and
 export async function mergeAdditionalDirectory(h: Host, path: string, dir: string): Promise<boolean> {
   let cur: Record<string, any> = {}
   if (await h.fs.exists(path)) {

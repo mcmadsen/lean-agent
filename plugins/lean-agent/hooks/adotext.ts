@@ -276,7 +276,6 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
 }
 
 // ---- a PR title and description before a push (prchecks.ts) -------------------------------------------------------------------------------------
-// `dir` (and the remote name) is the checkout the hashes are looked up in; without it the thread's registered worktree
 export async function checkPrText(h: Host, thread: string, o: { title: string; body: string; dir?: string; remote?: string }): Promise<{ title: string; body: string; findings: AdoFinding[] }> {
   try {
     const ctx = await adoContext(h, thread)

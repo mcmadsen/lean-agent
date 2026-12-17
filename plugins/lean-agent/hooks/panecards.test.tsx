@@ -61,7 +61,6 @@ const openHealth = async (ui: any) => {
   if (b && String(b.text).startsWith('▸')) await ui.press({ key: 'sec-health' })
 }
 // A review record is signed with a key in the mod's own store. The pane runs in the engine's instance of the plugin (its own store, which
-// `world` answers with KEY), the spec's host has another: the same key in both lets the spec write a record the pane verifies.
 const KEY = 'k'.repeat(64)
 async function review(h: any, r: { green: boolean; sha: string; project: string; branch?: string }) {
   await h.host.store.set('review.key', KEY)

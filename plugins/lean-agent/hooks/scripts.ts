@@ -1,6 +1,5 @@
 // Scripts over models: a script that did a job a model would otherwise read through is kept, audited, and reused.
 // A thread PROPOSES a script (the mod copies it into the candidate store and never runs it); a read-only auditor judges it
-// (`LEAN-AUDIT` line, recorded by the mod); the mod, not the model, applies the verdict rules; an adopted script moves to
 import { appendJsonl, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { globRe, slugOk } from './rules'
@@ -27,14 +26,12 @@ export type Io = { startThread?: (title: string, text: string, project: string) 
 
 const err = (text: string): Out => ({ ok: false, text })
 // every text field (purpose, inputs, outputs, reasons, changes) is one line without control characters: a newline could add lines
-// to the recipe skill or the auditor brief. `str` (names, paths, the run line) only trims: a newline there is refused by its own check.
 const one = (s: string) => s.replace(/[\s\x00-\x1f\x7f]+/g, ' ').trim()
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const txt = (v: unknown) => one(str(v))
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(one).filter(Boolean) : typeof v === 'string' && one(v) ? [one(v)] : [])
 
 // One store mutation at a time: in this process by a queue, across sessions (every thread and the desk is its own process) by
-// a lock folder (`mkdir` is atomic) whose `at` file holds the holder's token (time:random). A lock older than a minute, or one that
 const withLock = async <T,>(h: Host, f: () => Promise<T>): Promise<T> => withFolderLock(h, `${scriptsDir(await homeDir(h))}/.lock`, f)
 let queue: Promise<unknown> = Promise.resolve()
 const queued = <T,>(h: Host, f: () => Promise<T>): Promise<T> => {
@@ -66,7 +63,6 @@ export function scan(text: string, home = ''): { privacy: string[]; secrets: str
 }
 
 // What the mod itself sees in the text, whatever the auditor says: network tools and libraries, deleting or moving over files.
-// A hit makes the verdict `adapt` at best (the user can still decide with confirm). Not a proof either way: the auditor reads it too.
 const RISKY: [RegExp, string][] = [
   [/\b(?:curl|wget|nc|ncat|netcat|telnet|scp|rsync|ssh|sftp|ftp)\b|\b(?:requests|urllib|urllib3|httpx|aiohttp|http\.client|socket|smtplib|ftplib|XMLHttpRequest)\b|\bfetch\s*\(|\bgit\s+(?:push|fetch|pull|clone)\b|\b(?:pip3?|npm|yarn|pnpm|apt(?:-get)?|brew)\s+install\b/, 'uses the network (the mod\'s text scan)'],
   // runs other programs or builds code at run time: whatever it does is out of the scan's sight, so it never adopts on its own
@@ -77,7 +73,6 @@ const RISKY: [RegExp, string][] = [
 ]
 export const riskyText = (text: string): string[] => RISKY.filter(([re]) => re.test(text)).map(([, what]) => what)
 // a script that declares only stdout/stderr as outputs but opens a file for writing: its declaration is wrong (not a proof either way
-// for a script that declares files: the auditor's list is checked against those)
 const WRITE_API = /\bopen\s*\([^)\n]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]|\bopen\s*\([^)\n]*,\s*(?:mode\s*=\s*)?[A-Za-z_]\w*\s*[,)]|\.(?:write_text|write_bytes|touch|mkdir|rename|replace|unlink|symlink_to|hardlink_to)\s*\(|\bos\.(?:rename|replace|makedirs|mkdir|link|symlink|truncate|chmod|chown|utime)\b|\bshutil\.(?:copy\w*|move)\b|\bfs\.(?:writeFile|appendFile|createWriteStream|rename|copyFile|mkdir|symlink|truncate|chmod)(?:Sync)?\b|\b(?:tee|cp|mv|touch|mkdir|install|dd|truncate)\s+\S|\bsed\s+-[A-Za-z]*i\b/
 // a shell redirect to a file (not `2>&1`, `>&2`, `> /dev/null`): only looked for in a shell script, where `>` is not a comparison
 const SHELL_REDIRECT = /(?<![0-9&<>-])>>?\s*(?!&|\/dev\/null\b)[^\s&|;>]/
@@ -163,7 +158,6 @@ const readText = async (h: Host, p: string): Promise<string | null> => {
 }
 
 // An adopted script is trusted only while its stable copy (`run`) and its current version file are still the audited text.
-// A hand edit is never trusted silently: it shows as "edited, unaudited" everywhere until a new audit (update) or a rollback.
 export async function integrity(h: Host, dir: string, meta: Meta): Promise<{ ok: boolean; why: string }> {
   if (meta.status !== 'adopted') return { ok: true, why: '' }
   const run = await readText(h, `${dir}/${meta.file}`)
@@ -236,7 +230,6 @@ async function propose(h: Host, who: Who, i: any): Promise<Out> {
   if (same) return err(`this exact script is already ${same.meta.status} as ${same.meta.name}`)
   const have = all.find(x => x.meta.name === name)
   // a name another project (or the global store) holds is not this thread's to replace: a waiting script of project A is never
-  // overwritten by a proposal of project B under the same name
   if (have && have.meta.project !== project) return err(`${name} is already used by ${have.meta.project === 'global' ? 'a global script' : `project ${have.meta.project}`}: use another name`)
   if (have && have.meta.status === 'adopted') return err(`${name} is already adopted: use another name, or retire it first`)
   if (have && have.meta.status !== 'candidate' && have.meta.status !== 'audited' && have.meta.status !== 'rejected') return err(`${name} exists (${have.meta.status})`)
@@ -258,7 +251,6 @@ async function propose(h: Host, who: Who, i: any): Promise<Out> {
 }
 
 // ---- audit ---------------------------------------------------------------------------------------------------------
-// What the thread that started the auditor does when no verdict was recorded for it (its call ran in the background, or the reply said
 export const RECORD_AUDIT_TEXT =
   'If no "audited:" line came back for the auditor (it ran in the background, or the engine returned "Async agent launched"), take the fields of its LEAN-AUDIT line from its hand-back and call lean_script record-audit with name, sha, verdict, network, deletes, secrets, generalises (true or false), reads, writes, hardcoded, changes and a one-line reason. The mod applies the same rules to it; do not invent or soften a verdict.'
 export function auditBrief(meta: Meta, dir: string): string {
@@ -281,7 +273,6 @@ export function auditBrief(meta: Meta, dir: string): string {
 }
 
 // The brief block (between the markers) is the one prompt a lean-agent:auditor may be started with: the mod generates it and the thread
-// passes it on unchanged. The guard checks the Agent call against the briefs the mod would hand out now; recordAudit checks the reply's
 const BRIEF_OPEN = '--- auditor brief ---'
 export const briefBlock = (brief: string): string => {
   const a = brief.indexOf(BRIEF_OPEN)
@@ -299,14 +290,12 @@ export async function auditorPromptProblem(h: Host, prompt: string): Promise<str
 }
 
 // ---- an audit that is under way: started, no verdict yet ------------------------------------------------------------
-// The text an audit is about: the candidate, or the pending update of an adopted script.
 const subjectSha = (m: Meta): string => (m.status === 'adopted' && m.pending ? m.pending.sha256 : m.sha256)
 const verdictFor = (m: Meta): Audit | undefined => (m.status === 'adopted' && m.pending ? m.pending.audit : m.audit)
 // started (an auditor call or an audit thread was seen for THIS text) and no verdict stored for it
 export const waitingForVerdict = (m: Meta): boolean => !!m.auditing && m.auditing.sha === subjectSha(m) && verdictFor(m)?.sha !== subjectSha(m)
 
 // An auditor Agent call just started (the thread's own call, seen by the mod) with the exact brief of a script: the mod now knows that an
-// audit of this text is under way. record-audit needs this record, and `show` says "waiting for the verdict" until the verdict arrives.
 export async function markAuditStarted(h: Host, by: string, prompt: string): Promise<boolean> {
   const want = String(prompt ?? '').trim()
   if (!want) return false
@@ -357,7 +346,6 @@ export function parseAudit(text: string): Reply | null {
 }
 
 // an output entry that would cover (nearly) anything is no declaration
-// (judged by its literal folders before the first wildcard: an absolute entry needs two of them, a relative or ~ one: `/tmp/out/`,
 export function broadOutput(o: string): boolean {
   if (/(?:^|\/)\.\.(?:\/|$)/.test(o) || /^[*?[]/.test(o)) return true
   const star = o.search(/[*?[]/)
@@ -368,7 +356,6 @@ export function broadOutput(o: string): boolean {
 const covered = (w: string, outputs: string[]) => /^(?:stdout|stderr)$/i.test(w) || (!/(?:^|\/)\.\.(?:\/|$)/.test(w) && outputs.some(o => o === w || (o.endsWith('/') && w.startsWith(o)) || (o.includes('*') && globRe(o).test(w))))
 
 // The verdict rules (the mod, not the model): network, deletes/overwrites, writes outside the declared outputs, hardcoded
-// paths/ids/names, a scrub hit or a script that is right only for its original data are never `adopt`; a secret is `reject`.
 export function judge(meta: Meta, r: Reply & { verdict: Verdict }, now: { privacy: string[]; secrets: string[]; risky?: string[] }): { verdict: Verdict; blockers: string[] } {
   const blockers: string[] = []
   if (r.network) blockers.push('uses the network')
@@ -384,7 +371,6 @@ export function judge(meta: Meta, r: Reply & { verdict: Verdict }, now: { privac
 }
 
 // `prompt` is what the auditor was asked: only a script whose folder it names is audited by this reply, and one sha is audited once
-// (a revised script has a new sha). The reply comes from a real auditor Agent call; there is no way to hand the mod a verdict.
 type Answered = Reply & { verdict: Verdict; network: boolean; deletes: boolean; secrets: boolean; generalises: boolean } // every answer given
 type Evaluated = { out: Out } | { audit: Audit; j: { verdict: Verdict; blockers: string[] }; now: { privacy: string[]; secrets: string[] }; changes: string[]; waits: boolean; ts: number; carried: boolean }
 async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answered, by: string, via?: Audit['via']): Promise<Evaluated> {
@@ -396,18 +382,15 @@ async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answere
   // what the update changes in purpose or run line, against what is current NOW (a rollback may have moved current since it was sent)
   const moved = pend ? [...(pend.purpose !== f.meta.purpose ? [`changes the purpose (was: ${f.meta.purpose})`] : []), ...(pend.run !== f.meta.run ? [`changes the run line (was: ${f.meta.run})`] : [])] : []
   // The mod's own proof, whatever the auditor says. A script adopts on its own only when ALL hold: the run line is on the allowlist
-  // (runProblem), no secret and no privacy finding, no network and no delete or overwrite (the auditor's answer and the mod's text
   const runBad = runProblem(pend ? pend.run : f.meta.run)
   const j = judge(f.meta, r, { ...now, risky: [...riskyText(text), ...strayWriteText(text, f.meta.outputs, pend ? pend.run : f.meta.run), ...riskyText([f.meta.purpose, pend?.purpose ?? '', ...f.meta.inputs, ...f.meta.outputs].join('\n')).filter(x => x.includes('addressed to the auditor')), ...(runBad ? [`its run line is not on the allowlist (${runBad})`] : []), ...moved] })
   const changes = [...r.changes, ...(j.verdict === 'adapt' && r.verdict === 'adopt' ? j.blockers.map(b => `mod: it ${b}`) : [])]
   // An update whose ONLY blockers are ones the user already accepted when adopting the current version (decision.overrode: the mod's own
-  // blocker strings, compared exactly: network use, file removal, ...), with no change asked for, no privacy finding, no secret and a run
   const accepted = pend && f.meta.decision?.value === 'adopt' ? f.meta.decision.overrode ?? [] : []
   const carried = !!pend && j.verdict === 'adapt' && !r.changes.length && j.blockers.length > 0 && !now.privacy.length && !now.secrets.length && !r.secrets && !runBad && j.blockers.every(b => accepted.includes(b))
   if (j.verdict === 'adapt' && !changes.length && !carried) return { out: err('an adapt verdict needs the concrete changes (changes: [...])') }
   if (j.verdict === 'reject' && !r.reason && !j.blockers.length) return { out: err('a reject verdict needs a reason') }
   // the auditor said adopt but the proof fails: not adapted by the thread, decided by the desk (a privacy finding or a bad run line is
-  // never adoptable, not even by the user: that one goes back to the thread as an adapt)
   const waits = r.verdict === 'adopt' && j.verdict === 'adapt' && !now.privacy.length && !runBad && !carried
   const ts = await h.clock.now()
   const audit: Audit = { ts, by, sha, claimed: r.verdict, verdict: j.verdict, reads: r.reads, writes: r.writes, network: r.network, deletes: r.deletes, secrets: r.secrets, hardcoded: r.hardcoded, deterministic: r.deterministic, errorsHandled: r.errorsHandled, generalises: r.generalises, changes: carried ? [] : changes, blockers: j.blockers, reason: r.reason || (j.verdict === 'reject' ? j.blockers.join('; ') : ''), ...(waits ? { waits: true } : {}), ...(carried ? { carried: j.blockers } : {}), ...(via ? { via } : {}) }
@@ -415,7 +398,6 @@ async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answere
 }
 
 // `relay`: the verdict is not the engine's reply of the auditor's Agent call but the fields of its LEAN-AUDIT line passed on by a tool call
-// (record-audit: a background auditor's hand-back). It is checked like a reply, except that "the auditor got the exact brief" is proven by
 async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, relay = false): Promise<Out> {
   const f = await find(h, reply.name)
   if (!f) return err(`no script ${reply.name || '(no name in the audit)'}`)
@@ -429,7 +411,6 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   const sha = pend ? pend.sha256 : f.meta.sha256
   const prior = pend ? pend.audit : f.meta.audit
   // the auditor was started with exactly the brief the mod generated for this script (and so names exactly this folder): any other
-  // prompt (extra instructions, another text) makes its verdict worthless
   if (relay) {
     const a = f.meta.auditing
     if (!a || a.sha !== sha || !a.agent) return err(`${reply.name}: the mod saw no auditor start with the brief lean_script audit generates for this text (${sha.slice(0, 12)}...), so there is no audit to record a verdict for; ask lean_script audit and start the auditor with that block unchanged first`)
@@ -440,7 +421,6 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   }
   if (prior && prior.sha === sha) return err(`${reply.name} was already audited at this content (${prior.verdict}); ${pend ? 'send a revised update' : 'propose a revised script'} to audit again`)
   // the auditor echoes the sha256 of the text it was given: a reply that read an older text (the script was proposed or updated again
-  // while the auditor ran) is never recorded against the newer one
   if (reply.sha.length < 12 || !sha.startsWith(reply.sha)) return err(`${reply.name}: the audit does not carry the sha256 of the stored text (${sha.slice(0, 12)}...), so it may be about an older text; run the auditor again with the current brief`)
   if (reply.verdict === null) return err('audit verdict must be adopt, adapt or reject')
   if (reply.network === null || reply.deletes === null || reply.secrets === null || reply.generalises === null) return err('audit incomplete: network, deletes, secrets and generalises must each be answered true or false')
@@ -449,7 +429,6 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   if ('out' in ev) return ev.out
   const { audit, j, now, changes, ts } = ev
   // A verdict passed on by a tool call is the relaying model's word, not the engine's reply of a real auditor call: it is recorded, and even
-  // a clean `adopt` never adopts by itself. It waits for the desk like any adopt the mod's proof did not clear (the user's decide, or the
   const held = relay && j.verdict === 'adopt'
   const waits = ev.waits || held || ev.carried
   if (waits) audit.waits = true
@@ -467,7 +446,6 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
     if (j.verdict === 'adopt' && !held) return await adoptVersion(h, { meta, dir: f.dir }, 'audit')
     if (ev.carried) {
       // a refresh: the only reasons are the ones the user accepted for the current version, matched by the generic blocker text, so the
-      // update may reach a NEW host or delete target the acceptance never named. It never adopts by itself, foreground or relayed: it waits
       const scope = refreshScope({ ...audit, carried: j.blockers }, f.meta.current ?? 'v1')
       return { ok: true, text: `${r.name}: the update ${pend.v} is a refresh of ${f.meta.current} with only reasons the user already accepted, but the generic acceptance may not cover a new host or target, so it ${waitText}, and the adopt needs confirm: true. Check the scope (${scope}).${why}` }
     }
@@ -511,7 +489,6 @@ async function adopt(h: Host, f: Found, via: 'audit' | 'user'): Promise<Out> {
 }
 
 // Switch an adopted script to its audited pending version: the version file is already stored; `run` is overwritten with its text,
-// `current` and the mirror fields move, the failure counters reset. Rules and skills point at `run`, so they need no edit.
 async function adoptVersion(h: Host, f: Found, via: 'audit' | 'user'): Promise<Out> {
   const pend = f.meta.pending
   if (!pend || f.meta.status !== 'adopted') return err(`${f.meta.name} has no update waiting`)
@@ -536,7 +513,6 @@ async function adoptVersion(h: Host, f: Found, via: 'audit' | 'user'): Promise<O
 }
 
 // An auditor's Agent reply: when it ends with a LEAN-AUDIT line the mod records the verdict. null = no such line.
-// An auditor's verdict is recorded from the reply of its own Agent call (auditFromReply). A call that runs in the background returns
 export const isAuditorCall = (e: any): boolean => (e?.tool === 'Agent' || e?.tool === 'Task') && /^(lean-agent:)?auditor$/.test(String(e?.subagent_type ?? ''))
 // a thread's own Agent call for one of this plugin's types (workers, readers, reviewer, explorer, auditor)
 export const isLeanCall = (e: any): boolean => (e?.tool === 'Agent' || e?.tool === 'Task') && /^lean-agent:/.test(String(e?.subagent_type ?? ''))
@@ -556,7 +532,6 @@ export async function auditFromReply(h: Host, by: string, text: string, prompt: 
 }
 
 // record-audit (a tool call by the audit thread, the thread that started the auditor, or the desk): the fields of a LEAN-AUDIT line from an
-// auditor hand-back that no hook saw (the call ran in the background). Same checks as a reply (stored sha, every flag answered, the mod's
 async function recordAuditTool(h: Host, who: Who, i: any): Promise<Out> {
   const bool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null)
   const verdict: Verdict | null = i?.verdict === 'adopt' || i?.verdict === 'adapt' || i?.verdict === 'reject' ? i.verdict : null
@@ -580,7 +555,6 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   let pend = f.meta.status === 'adopted' ? f.meta.pending : undefined
   if (f.meta.status === 'retired' || (f.meta.status === 'adopted' && !pend)) return err(`${f.meta.name} is ${f.meta.status}${pend === undefined && f.meta.status === 'adopted' ? ' with no update waiting' : ''}: use retire to take an adopted script out, rollback to go back a version`)
   // the decision is about the text the user saw: a caller that names its sha256 (the pane does) is refused when the script was
-  // replaced meanwhile (proposed again under the same name, or a newer update)
   const cur = pend ? pend.sha256 : f.meta.sha256
   const seen = str(i.sha)
   if (seen && (seen.length < 12 || !cur.startsWith(seen))) return err(`${f.meta.name} changed since it was looked at (now ${cur.slice(0, 12)}): look at it again before deciding`)
@@ -620,7 +594,6 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   if (badRun) return err(`${f.meta.name}: its run line is not on the allowlist (${badRun}), so it is not adopted, not even by the user. Have a thread fix the run line and propose it again`)
   const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers]
   // A refresh (audit.carried: only reasons accepted for the current version) is matched on the generic blocker text, so it may reach a new
-  // host or delete other files: it needs the same explicit confirm, and the prompt shows the update's scope next to what was accepted.
   const scope = audit.carried?.length ? ` This update is a refresh of reasons accepted for the current version, but check its scope: ${refreshScope(audit, f.meta.current ?? 'v1')}.` : ''
   if (over.length && i.confirm !== true) return err(`adopting ${f.meta.name}${pend ? ` ${pend.v}` : ''} overrides the audit (${over.join('; ')}).${scope} Tell the user that, and only if they still want it call decide again with confirm: true`)
   const decision: Decision = { value, by: 'user', reason, ts, ...(over.length ? { overrode: over } : {}) }
@@ -630,7 +603,6 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
 }
 
 // The last report of the audit thread (the one the desk started for this text) that carries a LEAN-AUDIT line for this script and sha, as
-// a complete answer: what decide falls back to when no verdict was recorded. null = none.
 async function auditFromThreadReport(h: Host, f: Found, pend: Version | undefined): Promise<{ reply: Answered; thread: string } | null> {
   const a = f.meta.auditing
   const sha = pend ? pend.sha256 : f.meta.sha256
@@ -745,7 +717,6 @@ async function update(h: Host, who: Who, i: any, io: Io): Promise<Started> {
   const changes = [...(purpose !== m.purpose ? [`changes the purpose (was: ${m.purpose})`] : []), ...(run !== m.run ? [`changes the run line (was: ${m.run})`] : [])]
   const ts = await h.clock.now()
   // a version number is never reused (not after a replaced or rejected update either): an auditor still running on an older text
-  // names an older folder, which no longer matches
   const n = Math.max(m.nextV ?? 0, ...(m.versions ?? []).map(x => vnum(x.v)), m.pending ? vnum(m.pending.v) : 0) + 1
   const v = `v${n}`
   if (m.pending) await h.process.run(['rm', '-rf', `${f.dir}/${m.pending.v}`])
@@ -837,7 +808,6 @@ export async function useCounts(h: Host): Promise<Record<string, number>> {
 
 const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 // a thread sees its own project's scripts and the global ones (other projects' names and purposes are not its business, a private
-// project's least of all); the desk sees all
 async function visible(h: Host, who: Who, meta: Meta): Promise<boolean> {
   return who.kind !== 'thread' || meta.project === 'global' || (await threadProject(h, await homeDir(h), who.id)) === meta.project
 }
@@ -872,7 +842,6 @@ async function show(h: Host, who: Who, i: any): Promise<Out> {
 }
 
 // scripts the auditor judged adopt that the mod's rules did not adopt on their own: they wait for the desk (candidates in status
-// `audited`, and updates whose audit waits). What the pane shows with Adopt / Reject.
 export type Waiting = { name: string; project: string; why: string; sha: string; update?: string; carried?: boolean; scope?: string }
 // the scope of a refresh next to what was accepted for the current version: the confirm prompt, the audit's answer and the pane's row show this one text
 export const refreshScope = (a: Pick<Audit, 'network' | 'deletes' | 'reads' | 'writes'> & { blockers: string[]; carried?: string[] }, current: string): string =>
@@ -1044,7 +1013,6 @@ function runTarget(seg: string): string | null {
 }
 
 // A Bash command: files it writes count as created; `python3 /abs/file` (and node, bash, sh ...) of a file created this session
-// in a scratch place is remembered for the nudge. Inline code and relative paths are not tracked.
 export function noteBash(cmd: string, lean: string, thread: string): void {
   for (const m of cmd.matchAll(/(?:>>?|\btee\s+(?:-a\s+)?)\s*(["']?)(\/[^\s"';&|<>]+)\1/g)) created.add(m[2]!)
   for (const seg of cmd.split(SEG)) {
@@ -1067,7 +1035,6 @@ export async function takeNudges(h: Host): Promise<string | null> {
 }
 
 // ONE line, once per thread and session, at its first prompt: the adopted scripts it may run (the thread's folder is not a checkout, so the
-// recipe skills and rule lines synced into checkouts are not listed there). Names only, at most 6; built from the store, no model.
 const told = new Set<string>()
 const nothing = new Set<string>()
 export async function scriptsLine(h: Host, thread: string): Promise<string | null> {
@@ -1095,7 +1062,6 @@ export async function scriptsLine(h: Host, thread: string): Promise<string | nul
 }
 
 // ---- uses: a Bash run of an adopted script counts ----------------------------------------------------------------------
-// (only a command that RUNS the adopted script file counts, not a cat or ls of its folder)
 type Run = { name: string; project: string; dir: string; meta: Meta }
 async function adoptedRuns(h: Host, cmd: string): Promise<Run[]> {
   if (!cmd.includes('/scripts/')) return []
@@ -1130,7 +1096,6 @@ export function bashFailed(r: any): boolean {
 
 const warned = new Set<string>()
 // A thread's Bash ran an adopted script: count the use; a hand-edited copy is warned about (one line, every run); a failed run is
-// counted and the second failure marks the script needs-update; a script that needs an update nudges once per session to propose a fix.
 export async function noteUse(h: Host, cmd: string, thread: string, failed = false): Promise<string | null> {
   const runs = await adoptedRuns(h, cmd)
   if (!runs.length) return null
@@ -1166,7 +1131,6 @@ export async function noteUse(h: Host, cmd: string, thread: string, failed = fal
 }
 
 // lean_run ran `cmd` (the thread's normal path: its own Bash refuses test and build commands): an adopted script in it counts exactly as a
-// Bash run does (one use per script; a dry run counts too; failures: see below). It never stops or changes the run: a counting
 export function runFailure(h: Host, cmd: string, exit: number): Promise<boolean> {
   return (async () => {
     const segs = cmd.split(SEG).map(s => s.trim()).filter(Boolean)

@@ -643,7 +643,6 @@ test('a finished thread is ONE row (chip done, Open); the "next message starts a
 })
 
 // A desk request that reports `n` tokens of context (the plugin notes it for its compaction and the pane's bar). The hook is registered
-// before the test first touches `$` (an engine rule): call deskFeed(on) first, then `await feed($, n)` once the desk is started.
 function deskFeed(on: any) {
   let tokens = 0
   on('turn.step', async function* (_: any, e: any) {

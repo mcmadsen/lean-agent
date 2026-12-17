@@ -1,6 +1,5 @@
 // The user's side of the expensive-model rule: a request for opus is a card in the pane's "Waiting" with Approve and Deny (two presses
 // each) and "Start on sonnet instead"; only a press there approves. Also the red row of a desk the mod could not switch off an expensive
-// model. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { openCard, openSessions } from './panetools'

@@ -1,6 +1,5 @@
 // ONE memory store (1.0.31): what the user told the agents to remember, kept by script, shown by script, never written to CLAUDE.md or a project's rule files.
 //   file:   ~/.lean-agent/memory/items.json (the mod's private store, outside every repo; the guard keeps model writes out of ~/.lean-agent)
-//   scopes: desk | global | project:<name> | thread:<tN> | task:<id>      kinds: rule | fact | decision | preference | correction
 import { leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { readConfig } from './budget'
@@ -257,7 +256,6 @@ export async function retireItem(h: Host, home: string, id: string, ctx: Ctx): P
   })
 }
 // ---- retire many in one call (1.0.52) ---------------------------------------------------------------------------------------------
-// `lean_memory retire` takes the ids in the existing `id` field, separated by commas, spaces or newlines (no new tool input field). One mutate = one write.
 export const MAX_RETIRE = 200
 export function parseIds(text: string): { ids: string[]; bad: string[] } {
   const ids: string[] = []

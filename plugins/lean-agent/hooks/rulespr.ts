@@ -1,6 +1,5 @@
 // The rules PR (lean_rules actions pr-plan and retire-upstreamed): what lean-agent learned about a project, turned into a plan for the
 // project's OWN Claude files (CLAUDE.md files and .claude/rules/*.md) so the whole team gets it and the always-loaded text shrinks.
-// Scripts over models: every count, match and estimate here is computed without a model; the thread that runs the rules-pr skill only
 import { atomicWrite, homeDir, leanDir, readJson, readJsonl } from './state'
 import type { Host } from './state'
 import { RULES_LOG, SCRIPTS_BLOCK, bodyOf, checkoutsOf, globProblem, globRe, looksMechanical, pathsIn, pathsOf, projectDir, recordLearn, slugOk, tokensOf, withRulesLock } from './rules'
@@ -170,7 +169,6 @@ export function sectionsOf(text: string): Section[] {
 }
 
 // ---- scope: does a section name a folder? ----------------------------------------------------------------------------------------------------
-// the folders a text names (a folder, a file's folder, the fixed part of a glob), only those the repo has; `*` alone is no scope
 function scopeDirs(text: string, repo: { set: Set<string>; dirs: Set<string> }): string[] {
   const out: string[] = []
   const toks = new Set<string>()
@@ -278,7 +276,6 @@ const UNSAFE: [RegExp, string][] = [
 export const unsafeWhy = (s: string): string => UNSAFE.find(([re]) => re.test(s))?.[1] ?? ''
 
 // Do two lines say the same thing? Words are not enough: "use 2 spaces" and "use 4 spaces", "run X" and "never run X" share every word of 3+
-// letters. So the numbers and the negating words (not, never, no, only, avoid ...) of the two lines must be the same, and a line is a
 export type Q = { words: Set<string>; text: string }
 const NEG = /\b(?:not|never|no|don'?t|doesn'?t|cannot|can'?t|avoid|without|unless|except|only|must|always)\b/gi
 const signature = (t: string) => `${[...new Set(t.match(/\d+/g) ?? [])].sort().join(',')}|${[...new Set((t.toLowerCase().match(NEG) ?? []).map(x => x.replace(/'/g, '')))].sort().join(',')}`
@@ -366,7 +363,6 @@ async function staleOf(exists: Exists, files: { path: string; text: string }[]):
       }
       if (!gone.length) continue
       // remove only when every checked name is gone, at least two, and one of them is a symbol a grep of the whole repo did not find: a path
-      // alone may be generated or ignored (dist/, .env), so that is a line for a person to judge
       out.push({ file: f.path, line: l.n, text: clip(clean(l.raw), 200), missing: gone, checked, action: gone.length === checked && gone.length >= 2 && symbolGone ? 'remove' : 'review' })
     }
   }
@@ -451,7 +447,6 @@ function dropEmptyHeadings(lines: string[]): string[] {
 type Sec = { file: string; title: string; words: Set<string>; low: string }
 type Mapped = { entries: MapEntry[]; texts: Map<string, string>; lines: (Content & { file: string })[]; sections: Sec[] }
 // every CLAUDE.md, AGENTS.md and .claude/{rules,skills,agents,commands} file at any depth, the docs they link, docs/*.md and READMEs; the
-// text of the committed ones is what a line is compared with (the local file is listed, never read into a comparison)
 async function readMap(h: Host, repo: Repo, claude: { path: string; text: string; paths: string[] }[], notes: string[]): Promise<Mapped> {
   const texts = new Map<string, string>(claude.map(c => [c.path, c.text]))
   const entries = new Map<string, MapEntry>()
@@ -548,7 +543,6 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   const files = texts.map(t => t.file)
   const team = texts.filter(t => t.file.proposable)
   // the whole map of the repo's own setup (every CLAUDE.md, AGENTS.md, .claude rules / skills / agents / commands at any depth, the docs they
-  // link, docs/*.md and READMEs): a line is "already said" when ANY of it says it, and an owner is chosen from it
   const mapped = await readMap(h, repo, texts.map(t => ({ path: t.path, text: t.text, paths: t.file.paths })), notes)
   const teamLines = mapped.lines
   const teamPool = poolOf(teamLines)
@@ -632,7 +626,6 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   const staleRemoved = new Set(stale.filter(s => s.action === 'remove').map(s => `${s.file}:${s.line}`))
 
   // 6. repo lines said twice. `team` is ordered widest first, so the later file never loads in more sessions than the earlier one: the later
-  // copy goes, and only when the earlier one reaches every session (or has the very same paths); two different areas each keep their own line.
   const repoDups: RepoDup[] = []
   const contents = team.map(t => contentOf(t.text))
   const pools = contents.map(poolOf)
@@ -691,7 +684,6 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     if (staleWhy) { notes.push(`rule ${r.name} is marked stale (${clip(staleWhy, 80)}): not upstreamed`); continue }
     if (!keep.size) continue
     // the rule's own lines, with its headings, minus what was dropped (a dropped content line is any not in `keep`); every other line is
-    // checked too (a heading, a short line, a line of a code block): one that names lean-agent never reaches a team file, and a code
     const all = new Set(r.content.map(c => c.n))
     const lines: string[] = []
     let fence: { at: number; bad: boolean } | null = null

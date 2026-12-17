@@ -371,7 +371,6 @@ export const PROBE_BASH_LINE = 'Bash command=rg -n -A1 PROBE <cwd>/brief.md (<cw
 export const PROBE_BASH_EXAMPLE = 'rg -n -A1 PROBE <cwd>/brief.md'
 
 // The probe brief (1.0.42). Why the 1.0.41 one was blocked and cost 112003 usage tokens (field report):
-//   blocked  it asked for a plain `echo $ENABLE_CLAUDEAI_MCP_SERVERS` in Bash; a thread's Bash is refused by orchestrate.ts (bashBad: a `$` is not a plain command) with "run tests and builds
 export const probeBrief = (servers: string[]): string =>
   [
     `Selftest probe: at most ${PROBE_MAX_CALLS} calls in all, ${PROBE_PER_SERVER} per server; no edits, no sub-agents, never list a server's tools.`,
@@ -453,7 +452,6 @@ async function messageItem(h: Host, home: string, id: string): Promise<Item> {
 }
 
 // the probe thread: closed, then its folder removed (only one that is ours: the id shape and the title), and only once the close really happened
-// (a close that says "closing" means the session may still run: its folder stays). Returns a note for the result, '' when all went well.
 async function removeProbe(h: Host, io: ProbeIO, id: string): Promise<string> {
   const c = await io.close(id).catch((e: unknown) => ({ ok: false, text: String((e as Error)?.message ?? e) }))
   if (!c.ok || /closing/i.test(c.text)) return ` (the probe thread ${id} could not be closed: ${c.text.replace(/\s+/g, ' ').slice(0, 80)}; stop it from the Claude app, then lean_thread close ${id})`
@@ -622,7 +620,6 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
 }
 
 // ---- when it runs by itself ---------------------------------------------------------------------------------------------------------------
-// The first desk session start where the running version differs from selftest.json's: after 2 minutes, only when the desk is idle (never in a turn), once per process.
 let tried = ''
 export const resetSelftest = (): void => {
   tried = ''
