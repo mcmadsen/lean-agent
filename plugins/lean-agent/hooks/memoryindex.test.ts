@@ -2,7 +2,7 @@
 // Synthetic names and numbers throughout.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
-import { addItem, readItems, resetMemory, tok } from './memory'
+import { INDEX_TOKENS, addItem, readItems, resetMemory, tok } from './memory'
 import type { Ctx } from './memory'
 import { eventOf, indexText, memoryIndex, relevantLine, relevantOnPrompt, resetMemorySession, resetTurn, sessionIndex, triggerLine, triggerOnTool } from './memoryindex'
 import { memorySection } from './extras'
@@ -55,15 +55,15 @@ test('the index ranks thread > task > project > global, lists rules only, and ne
 
 test('the token budget cuts the lowest-ranked lines and the last line says "+N more: lean_memory find"', async () => {
   const h = world()
-  for (let n = 0; n < 12; n++) await add(h, Array.from({ length: 20 }, (_, k) => `qz${n}x${k}`).join(' '), n < 3 ? 'desk' : 'global', { kind: 'rule' }) // 12 orders of about 140 characters, no word in common
+  for (let n = 0; n < 24; n++) await add(h, Array.from({ length: 20 }, (_, k) => `qz${n}x${k}`).join(' '), n < 3 ? 'desk' : 'global', { kind: 'rule' }) // 24 orders of about 140 characters, no word in common
   const full = await memoryIndex(h.host, '/h', DESK, { budget: 10_000 })
   expect(full.more).toBe(0)
-  expect(full.shown).toHaveLength(12)
-  const cut = await memoryIndex(h.host, '/h', DESK) // the default 400
-  expect(cut.tokens).toBeLessThanOrEqual(400)
-  expect(cut.shown.length).toBeLessThan(12)
+  expect(full.shown).toHaveLength(24)
+  const cut = await memoryIndex(h.host, '/h', DESK) // the default INDEX_TOKENS (800)
+  expect(cut.tokens).toBeLessThanOrEqual(INDEX_TOKENS)
+  expect(cut.shown.length).toBeLessThan(24)
   expect(cut.shown.length).toBeGreaterThan(3)
-  expect(cut.text.split('\n').pop()).toBe(`+${12 - cut.shown.length} more: lean_memory find <words>`)
+  expect(cut.text.split('\n').pop()).toBe(`+${24 - cut.shown.length} more: lean_memory find <words>`)
   expect(cut.shown.slice(0, 3).sort()).toEqual(['m1', 'm2', 'm3']) // the desk's own first
   h.files.set(`${L}/config.json`, JSON.stringify({ memory: { indexTokens: 120 } }))
   const small = await memoryIndex(h.host, '/h', DESK)

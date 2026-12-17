@@ -126,7 +126,7 @@ test('the scope-full refusal names the retire candidates of the four groups and 
   expect(r.ok).toBe(false)
   expect(r.text).toContain('holds 2 of 2')
   expect(r.text).toContain('m1')
-  expect(r.text).toContain('expired')
+  expect(r.text).toContain('has passed') // the expired one, with its date
   expect(r.text).toContain('AskUserQuestion') // and the same refusal carries the cleanup question for that scope
 })
 

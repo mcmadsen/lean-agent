@@ -135,7 +135,7 @@ test('lean_doctor memory: per scope items and tokens, what the last session got,
   await memoryTool(h.host, '/h', { action: 'add', text: 'the staging database resets at night', scope: 'project:form-finder', kind: 'fact' })
   await section(h, 't1') // a session got its index
   const d = await memoryDoctor(h.host, '/h')
-  expect(d).toMatch(/^memory: 5 items in 3 scopes/)
+  expect(d).toMatch(/^memory: 5 items: thread:t1 1\/12, global 3\/40, project:form-finder 1\/40; index \d+\/800 tokens/) // the fill line: 3 scopes against their caps
   expect(d).toMatch(/global\s+3 items\s+index\s+\d+ tokens\s+on demand\s+0 tokens/)
   expect(d).toMatch(/project:form-finder\s+1 items\s+index\s+0 tokens\s+on demand\s+\d+ tokens/)
   expect(d).toMatch(/thread:t1\s+1 items/)
@@ -149,7 +149,7 @@ test('lean_doctor memory: per scope items and tokens, what the last session got,
   expect(over).toContain('OVER BUDGET')
   expect(over).toContain('t1: its index needs')
   expect(over).not.toContain('desk: its index needs') // the desk sees only the habits: they fit
-  expect((await memoryRow(h.host, '/h'))!.ok).toBe(true) // (no single scope is over 60)
+  expect((await memoryRow(h.host, '/h'))!).toMatchObject({ ok: false, text: expect.stringContaining('WARN at 80%') }) // t1's view is over 60: the fill line warns
   await memoryTool(h.host, '/h', { action: 'add', text: 'a long standing order about naming branches after the ticket id and the short slug of the work', scope: 'global' })
   await memoryTool(h.host, '/h', { action: 'add', text: 'another long standing order about writing commit messages in the imperative mood always', scope: 'global' })
   const row = (await memoryRow(h.host, '/h'))!
