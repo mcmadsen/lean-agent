@@ -409,3 +409,15 @@ test('review: a schedule that stopped itself cannot be lifted by re-adding it an
   expect((await readState(z.h.host)).items[0]).toMatchObject({ fails: 1 })
   expect(await scheduleTick(z.h.host, z.deps(at(1, 7, 32)))).toEqual([])
 })
+
+test('resume does not run the slots passed while paused as one missed run; the next run is the next slot', async () => {
+  const x = await setup()
+  await live(x)
+  expect((await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'pause', reason: 'holiday' })).ok).toBe(true)
+  x.h.clock.t = at(3, 9)
+  expect((await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'resume' })).text).toContain('next 2026-06-14 07:30')
+  await scheduleTick(x.h.host, x.deps(at(3, 9, 1)))
+  expect(x.runs()).toHaveLength(0)
+  await scheduleTick(x.h.host, x.deps(at(4, 7, 31)))
+  expect(x.runs()).toHaveLength(1)
+})

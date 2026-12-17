@@ -141,6 +141,7 @@ export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: stri
       if (cur !== it.hash || it.fails >= FAILS_TO_PAUSE) return await ask(h, it, cur !== it.hash ? 'confirm' : 'resume', cur, tz)
       it.status = 'active'
       it.why = ''
+      it.lastSlot = Math.max(it.lastSlot, now) // a slot passed while paused is not run as a missed one
       await writeState(h, st)
       return { ok: true, text: `${r.name} active: ${whenText(it.when)}, next ${when(nextRun(it.when, now, tz, it.since), tz)}` }
     }
@@ -204,13 +205,14 @@ export async function scheduleApply(h: Host, p: { key: string; verb: string; has
       await writeState(h, st)
       return { ok: true, text: `${it.name} runs at the next tick (within a minute); its slots stay as they were` }
     }
-    if (p.verb === 'confirm') { it.hash = cur; it.since = now; it.lastSlot = Math.max(it.lastSlot, now) }
+    if (p.verb === 'confirm' || p.verb === 'resume') it.lastSlot = Math.max(it.lastSlot, now)
+    if (p.verb === 'confirm') { it.hash = cur; it.since = now }
     it.want = cur
     it.status = 'active'
     it.why = ''
     it.fails = 0
     await writeState(h, st)
-    return { ok: true, text: `${it.name} is live: ${whenText(it.when)}, next ${when(nextRun(it.when, now, await zoneOf(h)), await zoneOf(h))}` }
+    return { ok: true, text: `${it.name} is live: ${whenText(it.when)}, next ${when(nextRun(it.when, now, await zoneOf(h), it.since), await zoneOf(h))}` }
   })
 }
 // the hash of what the schedule would run now; null when it cannot run (a script that is no longer adopted and intact)
