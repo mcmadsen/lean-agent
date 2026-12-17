@@ -115,7 +115,7 @@ test('a failed send: the thread is told the status and the first 200 chars of th
   expect(s.told[0]).toContain('HTTP 400: TF401320: Rule Error for field Acceptance Criteria')
   expect(s.told[0]).toContain('server refused it')
   expect(s.told[0]).toContain(`${'x'.repeat(20)}`)
-  expect(s.told[0]!.length).toBeLessThan(520)
+  expect(s.told[0]!.length).toBeLessThan(700) // (a rule error on a field adds the field help, 1.0.56)
   expect(await actionListText(s.host)).toContain('failed')
   // the same failure inside the thread's own call (a grant sends it at once): the reply says it, nothing is queued
   const t = setup()

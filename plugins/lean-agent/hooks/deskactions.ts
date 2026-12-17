@@ -44,7 +44,8 @@ import { TARGET_KEYS, readTarget, targetOk } from './adotarget'
 import { LONG_TEXT, readCurrent, sizeOnly, updateView } from './approvalview'
 import type { Cur } from './approvalview'
 import { PARENT_KEYS, REL as PARENT_REL, parentPart, readParent } from './adoparent'
-import { CONTROL, NAMED_FIELDS, checkFields, fieldList, lineOf } from './wifields'
+import { CONTROL, NAMED_FIELDS, checkFields, extraOf, fieldList, lineOf } from './wifields'
+import { fieldHelp, isRuleError } from './adofieldhelp'
 import { budgetOf, limitText, recordCreated } from './wilimits'
 import { GIT_BRANCH_KEYS, GIT_BRANCH_TEXT, GIT_LOCAL_KINDS, GIT_NO_THREAD_STEP, checkGitBranchAt, gitBranchAtState, runGitBranchAt } from './gitlocal'
 import type { GitBranchAt } from './gitlocal'
@@ -144,7 +145,7 @@ const HELP_KIND = /^(?:help|\?|kinds|fields)$/i
 export const kindsText = (): string => Object.entries(ACTION_KINDS).filter(([k]) => !DESK_ONLY_KINDS.includes(k)).map(([k, p]) => `${k} {${p}}`).join('; ')
 // the fields of a work item write: wifields.ts (the table, the checks, the HTML conversion); the named ones given flat and the `fields` map together
 type FieldsOut = ReturnType<typeof checkFields>
-function gatherFields(p: Params, project: string): FieldsOut {
+function gatherFields(p: Params, project: string, extra: string[] = []): FieldsOut {
   const named: Record<string, unknown> = {}
   for (const f of NAMED_FIELDS) if (p[f.name] !== undefined) named[f.name] = p[f.name]
   if (p.fields !== undefined) {
@@ -154,7 +155,7 @@ function gatherFields(p: Params, project: string): FieldsOut {
       named[n] = v
     }
   }
-  return checkFields(named, project)
+  return checkFields(named, project, extra)
 }
 
 // what is sent: tool 'azure' = curl with a bearer token, 'github' = gh api
@@ -288,7 +289,7 @@ function checkReview(k: ActionKind, p: Params, az: { org: string; project: strin
 }
 
 // the table's one door: a kind, exactly its params (no others), every value checked; the plan is what the mod will send
-export type CheckOpts = { severity?: boolean; batchWorkItems?: number } // batchWorkItems: the cap of a batch of work item writes (config actions.batchWorkItems; the verify step takes WI_BATCH_CAP) // severity: false = config review.prChecks off: a comment's severity param is dropped, the text is not prefixed
+export type CheckOpts = { severity?: boolean; batchWorkItems?: number; extraFields?: string[] /* config ado.extraFields: custom field reference names (or Namespace.* prefixes) a work item write may set */ } // batchWorkItems: the cap of a batch of work item writes (config actions.batchWorkItems; the verify step takes WI_BATCH_CAP) // severity: false = config review.prChecks off: a comment's severity param is dropped, the text is not prefixed
 // 1.0.31: a review comment may name its severity (blocker | major | minor | nit | question): the text then starts with that word, added here by script when it is missing
 const severed = (k: string, p: Params, on: boolean): Params | string => {
   if (!COMMENT_KINDS.includes(k) || p.severity === undefined) return p
@@ -444,7 +445,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
   if (k === 'ado-workitem-create') {
     const type = typeof p.type === 'string' ? WI_TYPES.find(t => t.toLowerCase() === (p.type as string).trim().toLowerCase()) : undefined
     if (!type) return bad(`type must be one of ${WI_TYPES.join(', ')}`)
-    const f = gatherFields(p, az.project) // 1.0.38: every field of the table (wifields.ts), named or in `fields`; the title is one of them
+    const f = gatherFields(p, az.project, opts.extraFields) // 1.0.38: every field of the table (wifields.ts), named or in `fields`; the title is one of them
     if ('error' in f) return refuse(`action ${k}: ${f.error}`)
     if (typeof f.params.title !== 'string') return bad('title must be non-empty text of at most 255 characters')
     params.type = type
@@ -494,7 +495,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
       return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workItems/${id}/comments?api-version=7.1-preview.4`, contentType: 'application/json', body: json({ text: body }), headline: `comment on work item ${id} (${az.org}/${az.project})`, text: body, one: { file: `WI ${id}`, where: 'comment', text: JSON.stringify(body) } } }
     }
     // 1.0.38: state, assignedTo, tags, title, description, acceptanceCriteria, iteration, area, priority, severity and the allow-listed reference names: ONE patch, in the table's order
-    const f = gatherFields(p, az.project)
+    const f = gatherFields(p, az.project, opts.extraFields)
     if ('error' in f) return refuse(`action ${k}: ${f.error}`)
     // 1.0.52 (adoparent.ts): a new parent, read by the desk when the request was made: test rev, remove the old link(s), add the new one, then the fields
     const par = parentPart(p, az.org)
@@ -776,6 +777,11 @@ async function cfgInt(h: Host, key: string, def: number, min: number, max: numbe
   return Number.isInteger(n) && n >= min && n <= max ? n : def
 }
 export const maxPendingOf = (h: Host): Promise<number> => cfgInt(h, 'maxPending', PENDING_MAX, 1, 30)
+// the config key ado.extraFields (default []): custom field reference names a work item write may set (the user's list; read when the request is made and again before it is sent)
+export async function extraFieldsOf(h: Host): Promise<string[]> {
+  const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
+  return extraOf(cfg && typeof cfg === 'object' ? (cfg.ado?.extraFields ?? cfg['ado.extraFields']) : undefined)
+}
 export const batchWorkItemsOf = (h: Host): Promise<number> => cfgInt(h, 'batchWorkItems', WI_BATCH_DEFAULT, 1, WI_BATCH_CAP)
 // the requests of a thread that wait for the user (pending, or approved and not sent yet)
 export async function openCount(h: Host, thread: string): Promise<number> {
@@ -847,7 +853,7 @@ export async function withdrawByWords(h: Host, text: string, tell?: Tell): Promi
 export async function sound(h: Host, r: ActionRequest): Promise<Plan | null> {
   const want = await macOf(h, sigText(r), false)
   if (!want || want.length !== r.sig.length || want !== r.sig) return null
-  const c = checkAction({ kind: r.kind, params: r.params }, { batchWorkItems: WI_BATCH_CAP }) // (the config's cap is checked when the request is made)
+  const c = checkAction({ kind: r.kind, params: r.params }, { batchWorkItems: WI_BATCH_CAP, extraFields: await extraFieldsOf(h) }) // (the config's cap is checked when the request is made)
   if (!c.ok || hashOf(renderingOf(c.plan)) !== r.hash) return null
   return c.plan
 }
@@ -1030,7 +1036,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const par = kind0 === 'ado-workitem-update' && params1 && typeof params1 === 'object' && !Array.isArray(params1) && (params1 as Params).parent !== undefined ? await readParent(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-workitem-update: could not read the work item for its parent (an error while reading Azure DevOps): nothing was shown to the user; try again' })) : null
   if (par && 'error' in par) return { ok: false, text: par.error }
   if (par && 'noop' in par) return { ok: false, text: par.noop }
-  let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h) })
+  let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h), extraFields: extraOf(cfg?.ado?.extraFields ?? cfg?.['ado.extraFields']) })
   if (!c.ok) return { ok: false, text: c.text }
   // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now (a worktree of THIS thread, a new branch, a commit that exists); the request is rewritten to the FULL sha,
   // so what the user sees and approves is exactly the commit the desk will use
@@ -1903,8 +1909,9 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   }
   if (httpFinal(sent.http) && !progress && !sent.ok && !sent.unknown) {
     // the server refused it (HTTP 4xx / 5xx): nothing was written; the request is closed as failed (one approval sends once: no duplicate); the thread is told here and asks again with a NEW request
-    if (r.thread !== DESK_THREAD) await say(r.thread, `Your request ${id} (${r.kind}) was approved but the server refused it (${httpText(sent.http!)}). Nothing was written. If it is still needed make a NEW request (the reason says what the server did not accept: fix that field first), or continue without it.`)
-    return { ok: false, outcome, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written. The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${lim}${fb ? `\n${fb}` : ''}` }
+    const help = isRuleError(sent.http!.short) && (r.kind === 'ado-workitem-create' || r.kind === 'ado-workitem-update' || r.kind === 'batch') ? await fieldHelp(readerOf(h), r.kind, r.params, plan.url, sent.http!.short).catch(() => '') : '' // 1.0.56: the field (reference name, allowed values), not a guess
+    if (r.thread !== DESK_THREAD) await say(r.thread, `Your request ${id} (${r.kind}) was approved but the server refused it (${httpText(sent.http!)}).${help ? ` ${help}` : ''} Nothing was written. If it is still needed make a NEW request (the reason says what the server did not accept: fix that field first), or continue without it.`)
+    return { ok: false, outcome, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written.${help ? ` ${help}` : ''} The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${lim}${fb ? `\n${fb}` : ''}` }
   }
   if (sent.ok && r.thread === DESK_THREAD) return { ok: true, text: `posted: ${sent.text}` }
   if (sent.ok) return { ok: true, outcome, result, text: `sent ${r.kind} for ${r.thread}: ${sent.text}; ${r.thread} was told${lim}` }
