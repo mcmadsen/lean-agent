@@ -13,6 +13,7 @@
 import { homeDir, leanDir, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { ANALYSE_CAP, GIT_MS, deadlineAt } from './heavy'
+import { setupAfter } from './wtsetupglue'
 
 export type WtEntry = { path?: unknown; repo?: unknown; branch?: unknown; thread?: unknown; shared?: unknown; adopted?: unknown; from?: unknown; setup?: unknown /* wtsetup.ts SetupRec: ok | failed | pending */ }
 export const registryFile = (home: string) => `${leanDir(home)}/worktrees.json`
@@ -192,7 +193,6 @@ export async function registerOwn(h: Host, home: string, o: { project: string; p
   const r = await registerWorktree(h, { project: o.project, path: o.path, repo, branch: br.out, thread: o.thread, ...(adopted && !o.path.startsWith(`${leanDir(home)}/worktrees/`) ? { adopted: true } : {}), ...(o.shared ? { shared: true } : {}) })
   if (!r.ok) return r
   // 1.0.56 hooks.worktreeCreated: THE one point every creation path passes (threadwt.ts made it, lean_worktree register adopted it): the project's adopted setup script runs (wtsetup.ts)
-  const { setupAfter } = await import('./wtsetupglue')
   const setup = await setupAfter(h, { project: o.project, path: o.path, thread: o.thread, event: o.made ? 'create' : 'register' }).catch(() => '')
   return setup ? { ...r, text: `${r.text}\n${setup}`, setup } : r
 }

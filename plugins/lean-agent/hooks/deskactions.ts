@@ -30,6 +30,7 @@ import { azureToken, joinPages, oneLine } from './prhost'
 import { azSuffix } from './azlogin'
 import { typedApproval } from './writeinstr'
 import { RULES_PR_REFUSE, rulesThread } from './rulesbranch'
+import { approvedSetup } from './wtsetupglue'
 import { setNotice } from './notices'
 import { holdCovered } from './sendhold'
 import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } from './anchor'
@@ -1871,7 +1872,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
       created = ran.created
       if (ran.refused) sent.refused = true
     } else {
-      sent = plan.setup ? { ok: true, text: await (await import('./wtsetupglue')).approvedSetup(h, plan.setup) } : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
+      sent = plan.setup ? { ok: true, text: await approvedSetup(h, plan.setup) } : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
       if (sent.ok && plan.create && sent.id && /^\d{1,9}$/.test(sent.id)) created = [{ id: Number(sent.id), ...plan.create }]
     }
   } catch (e) {

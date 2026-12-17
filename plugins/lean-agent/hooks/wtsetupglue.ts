@@ -1,15 +1,16 @@
 // 1.0.56: the real dependencies of wtsetup.ts (the adopted-script store, the desk's own request, the registry entry) and the one call every creation path makes.
-// Imports of deskactions.ts and scripts.ts are dynamic: worktreereg.ts (which calls this) is itself imported by them.
+// (import cycles with worktreereg.ts, deskactions.ts and scripts.ts are fine: every use is inside a function, at call time)
 import { afterWorktree, doctorRows, recordApproval } from './wtsetup'
 import type { Deps, SetupRec } from './wtsetup'
 import type { Host } from './state'
 import { homeDir, leanDir, readJson } from './state'
 import { readRegistry, recordSetup } from './worktreereg'
+import { adoptedRun } from './scripts'
+import { DESK_THREAD, addActionRequest } from './deskactions'
 
 export const realDeps: Deps = {
-  lookup: async (h, project, name) => (await import('./scripts')).adoptedRun(h, project, name),
+  lookup: async (h, project, name) => adoptedRun(h, project, name),
   ask: async (h, o) => {
-    const { addActionRequest, DESK_THREAD } = await import('./deskactions')
     await addActionRequest(h, DESK_THREAD, { kind: 'worktree-setup', params: { project: o.project, script: o.script, sha: o.sha }, why: 'first run of this adopted script version as the worktree setup' })
   },
   save: (h, path, rec) => recordSetup(h, path, rec),
