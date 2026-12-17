@@ -209,7 +209,7 @@ users=$(grep -rlE "writeGrant|action\.grants" "$root/hooks" --include=*.ts --inc
 [ "$users" = "deskactions.ts " ] || fail "only deskactions.ts may write or name the standing grant store (found: $users)"
 callers=$(grep -rlE "answerAction\(" "$root/hooks" --include=*.ts --include=*.tsx | grep -v '\.test\.' | sed 's|.*/||' | sort | tr '\n' ' ')
 [ "$callers" = "deskactions.ts pane.tsx " ] || fail "answerAction may be called only by the pane and by deskactions.ts (found: $callers)"
-[ "$(grep -c "^  '[a-z-]*': \[" "$root/hooks/deskactions.ts")" = "20" ] || fail "the action table (PARAM_KEYS) must hold exactly twenty kinds (eleven + the six review writes: ado-pr-vote, ado-pr-update, ado-pr-reviewer, ado-pr-policy-queue, ado-pr-workitem-unlink, ado-pr-label + the desk own schedule-confirm of 1.0.56 + the desk own gh-issue-create + gh-pr-review of 1.0.31)"
+[ "$(grep -c "^  '[a-z-]*': \[" "$root/hooks/deskactions.ts")" = "21" ] || fail "the action table (PARAM_KEYS) must hold exactly twenty-one kinds (eleven + the six review writes: ado-pr-vote, ado-pr-update, ado-pr-reviewer, ado-pr-policy-queue, ado-pr-workitem-unlink, ado-pr-label + the desk own schedule-confirm and worktree-setup of 1.0.56 + the desk own gh-issue-create + gh-pr-review of 1.0.31)"
 # the feedback export's public issue (1.0.31): desk-only, one request, never covered by a standing approval; the guides name the destination config and the Approve card
 grep -qF 'never post to GitHub without the user'"'"'s Approve' "$root/templates/front-desk.md" || fail "front-desk.md must say the feedback destination is the user's config and a GitHub post needs the Approve card"
 grep -qF 'never post without the user'"'"'s Approve' "$root/skills/feedback/SKILL.md" || fail "the feedback skill must say the destination is the user's config and a post needs the Approve card"
@@ -389,4 +389,13 @@ callers=$(grep -rlE "bindCleanAnswers[[:space:]]*\(" "$root/hooks" --include=*.t
 [ "$callers" = "cleanask.ts register.tsx " ] || fail "bindCleanAnswers may only be called from the desk's AskUserQuestion hook (callers: $callers)"
 writers=$(grep -rlE "cleanask\.state" "$root/hooks" --include=*.ts --include=*.tsx | grep -v '\.test\.' | sed 's|.*/||' | sort | tr '\n' ' ')
 [ "$writers" = "cleanask.ts " ] || fail "only cleanask.ts may write the cleanup question's state (found in: $writers)"
+# hooks.worktreeCreated (wtsetup.ts): every creation path calls the one helper: only threadwt.ts runs `git worktree add`, it registers through registerOwn,
+# registerOwn runs the setup, delivery.ts registers through registerOwn, and a thread start / reopen asks for the line (the behaviour is in wtsetup.test.ts)
+adders=$(grep -rlE "'worktree',[[:space:]]*'add'|worktree add \\$\{|'worktree add'" "$root/hooks" --include=*.ts --include=*.tsx | grep -v '\.test\.' | sed 's|.*/||' | sort | tr '\n' ' ')
+[ "$adders" = "threadwt.ts " ] || fail "only threadwt.ts may run git worktree add (found in: $adders)"
+grep -qE "'worktree',[[:space:]]*'add'" "$root/hooks/threadwt.ts" || fail "threadwt.ts must run git worktree add"
+grep -qF 'registerOwn(' "$root/hooks/threadwt.ts" || fail "threadwt.ts must register through registerOwn"
+sed -n '/export async function registerOwn/,$p' "$root/hooks/worktreereg.ts" | grep -q setupAfter || fail "registerOwn must run the worktree setup (setupAfter)"
+grep -qF 'registerOwn(h, home' "$root/hooks/delivery.ts" || fail "delivery.ts must register through registerOwn"
+grep -qF 'lineForStart(' "$root/hooks/threads.ts" || fail "threads.ts must ask lineForStart at a thread start / reopen"
 echo "ok skills-contract"

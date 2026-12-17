@@ -1,11 +1,11 @@
-// hooks.worktreeCreated (wtsetup.ts): an ADOPTED script run after a worktree is made or adopted, as a script with a minimal environment, never retried; the thread is told the result.
+// hooks.worktreeCreated (wtsetup.ts): an ADOPTED script run after a worktree is made or adopted, with a minimal environment, never retried; the thread is told.
 // Canned input, synthetic names (proj-a, wt-setup).
 import { expect, test } from 'claude-code/testing'
-import { readFileSync, readdirSync } from 'node:fs'
 import { fakeHost } from './fake'
 import { afterWorktree, doctorRows, envArgv, isApproved, lineOf, readCfg, recordApproval, tailOf, verdictOf } from './wtsetup'
 import type { Deps, Found, SetupRec } from './wtsetup'
-import { setupAfter, lineForStart } from './wtsetupglue'
+import { setupAfter, lineForStart, realDeps, setSetupDeps } from './wtsetupglue'
+import { registerOwn } from './worktreereg'
 
 const SHA = 'a'.repeat(64)
 const SHA2 = 'b'.repeat(64)
@@ -14,8 +14,9 @@ const CFG = { hooks: { worktreeCreated: { 'proj-a': 'wt-setup' }, worktreeCreate
 
 type Run = { argv: string[]; init: any }
 function world(o: { sha?: string; found?: Found; out?: { exitCode: number; stdout: string; stderr?: string } | 'throw-timeout'; cfg?: unknown } = {}) {
-  const h = fakeHost(null)
-  h.files.set('/h/.lean-agent/config.json', JSON.stringify(o.cfg ?? CFG))
+  const f = fakeHost(null)
+  const h = f.host
+  f.files.set('/h/.lean-agent/config.json', JSON.stringify(o.cfg ?? CFG))
   const runs: Run[] = []
   const asked: unknown[] = []
   const saved: SetupRec[] = []
@@ -32,7 +33,7 @@ function world(o: { sha?: string; found?: Found; out?: { exitCode: number; stdou
     ask: async (_h, x) => void asked.push(x),
     save: async (_h, _p, rec) => void saved.push(rec),
   }
-  return { h, deps, runs, asked, saved }
+  return { h, f, deps, runs, asked, saved }
 }
 const go = (w: ReturnType<typeof world>, event: 'create' | 'register' | 'open' = 'create') => afterWorktree(w.h, w.deps, { project: 'proj-a', path: WT, thread: 't1', event })
 
@@ -108,7 +109,7 @@ test('FAILED (last line, exit code or timeout): the thread gets the tail and the
     expect(r.line).toContain('do not report lint, test or build as passed')
     expect(w.runs.length).toBe(1) // never retried
     expect(w.saved.at(-1)!.state).toBe('failed')
-    expect(String(w.h.files.get('/h/.lean-agent/notices/wtsetup-t1.txt'))).toContain('FAILED')
+    expect(String(w.f.files.get('/h/.lean-agent/notices/wtsetup-t1.txt'))).toContain('FAILED')
   }
 })
 
@@ -134,17 +135,30 @@ test('the tail is capped and the lines are short; doctor shows the setting and t
   expect(rows[1]).toContain('FIX  worktree setup failed')
 })
 
-test('every creation path calls the one helper: only threadwt.ts runs `git worktree add`, it registers through registerOwn, registerOwn runs the setup, and a thread start / reopen asks for the line', () => {
-  const dir = new URL('.', import.meta.url).pathname
-  const src = (f: string) => readFileSync(dir + f, 'utf8')
-  const adders = readdirSync(dir).filter(f => /\.tsx?$/.test(f) && !/\.test\./.test(f) && /'worktree',\s*'add'/.test(src(f)))
-  expect(adders).toEqual(['threadwt.ts'])
-  expect(src('threadwt.ts')).toContain('registerOwn(')
-  expect(src('worktreereg.ts')).toMatch(/export async function registerOwn[\s\S]*setupAfter/)
-  expect(src('delivery.ts')).toContain('registerOwn(h, home')
-  expect(src('threads.ts')).toContain('lineForStart(')
-  // no other module writes a registry entry for a new worktree without registerOwn/registerWorktree: the desk's push adopts through registerWorktree (an existing branch, not a creation)
-  expect(readdirSync(dir).filter(f => /\.tsx?$/.test(f) && !/\.test\./.test(f) && /worktree', 'add'|worktree add \$\{|'worktree add'/.test(src(f)) && f !== 'threadwt.ts')).toEqual([])
+// (the source side of this is in skills-contract.test.sh)
+test('registerOwn runs the setup through the registered lookup and returns its line', async () => {
+  const w = world()
+  w.f.files.set('/h/.lean-agent/projects.json', JSON.stringify({ 'proj-a': { path: '/r/app' } }))
+  w.f.files.set(`${WT}/.git`, 'gitdir: x')
+  w.f.git.handler = a => {
+    const s = a.join(' ')
+    if (s.includes('--show-toplevel')) return { exitCode: 0, stdout: a[1] + '\n' }
+    if (s.includes('--git-common-dir')) return { exitCode: 0, stdout: '/r/app/.git\n' }
+    if (s.includes('symbolic-ref')) return { exitCode: 0, stdout: 't1-fix\n' }
+    return { exitCode: 1, stdout: '' }
+  }
+  await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
+  const was = realDeps.lookup
+  setSetupDeps({ lookup: w.deps.lookup })
+  try {
+    const r = await registerOwn(w.h, '/h', { project: 'proj-a', path: WT, thread: 't1', made: true })
+    expect(r).toMatchObject({ ok: true, setup: 'worktree setup: OK' })
+    expect(w.runs.length).toBe(1)
+    expect(await lineForStart(w.h, { project: 'proj-a', path: WT, thread: 't1' }, w.deps)).toBe('worktree setup: OK')
+    expect(w.runs.length).toBe(1)
+  } finally {
+    setSetupDeps({ lookup: was })
+  }
 })
 
 test('setupAfter / lineForStart: a worktree just made is told once at the start; a reopen runs the script again', async () => {
