@@ -68,23 +68,26 @@ export function scanDiff(diff: string): SecretHit[] {
 }
 
 // ---- recorded test runs (lean_run) ------------------------------------------------------------------------------------------------------------
-export type RunNote = { ts: number; sha: string; exit: number; line: string }
+export type RunNote = { ts: number; sha: string; exit: number; line: string; cmd?: string; cwd?: string; dirty?: boolean } // cmd, cwd, dirty: 1.0.57 (reviewbuild.ts)
 const runsKey = (thread: string) => `prchecks.runs.${thread}`
 const git = async (h: Host, dir: string, ...a: string[]): Promise<string | null> => {
   const r = await h.process.run(['git', '-C', dir, ...a], { timeoutMs: 30_000 }).catch(() => null)
   return r && r.exitCode === 0 ? r.stdout : null
 }
 // called after every lean_run command: the commit it ran on (when cwd is a checkout), the exit code and the first line of the summary
-export async function noteRun(h: Host, thread: string, cwd: string, exit: number, line: string): Promise<void> {
+export async function noteRun(h: Host, thread: string, cwd: string, exit: number, line: string, cmd = ''): Promise<void> {
   try {
     const sha = cwd ? ((await git(h, cwd, 'rev-parse', 'HEAD')) ?? '').trim() : ''
     if (!/^[0-9a-f]{40,64}$/.test(sha)) return
+    // tracked changes not committed: the run did not test `sha` itself (unknown = dirty)
+    const st = cmd ? await git(h, cwd, 'status', '--porcelain', '--untracked-files=no') : ''
     const old = ((await h.store.get(runsKey(thread))) as RunNote[] | null) ?? []
-    await h.store.set(runsKey(thread), [...old.filter(r => r && typeof r.sha === 'string').slice(-9), { ts: await h.clock.now(), sha, exit, line: line.replace(/\s+/g, ' ').trim().slice(0, 160) }])
+    await h.store.set(runsKey(thread), [...old.filter(r => r && typeof r.sha === 'string').slice(-19), { ts: await h.clock.now(), sha, exit, line: line.replace(/\s+/g, ' ').trim().slice(0, 160), ...(cmd ? { cmd: cmd.replace(/\s+/g, ' ').trim().slice(0, 300), cwd, dirty: st === null || !!st.trim() } : {}) }])
   } catch {
     /* a note that cannot be written never fails the run */
   }
 }
+export const runNotes = async (h: Host, thread: string): Promise<RunNote[]> => (((await h.store.get(runsKey(thread)).catch(() => null)) as RunNote[] | null) ?? []).filter(r => r && typeof r.sha === 'string')
 export async function greenRun(h: Host, thread: string, sha: string): Promise<RunNote | null> {
   const all = ((await h.store.get(runsKey(thread)).catch(() => null)) as RunNote[] | null) ?? []
   return [...all].reverse().find(r => r && r.sha === sha && r.exit === 0) ?? null

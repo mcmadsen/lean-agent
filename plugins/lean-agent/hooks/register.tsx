@@ -64,6 +64,7 @@ import { noteReviewerEnd, notDeliveredLine } from './reviewdelivery'
 import { limitStopNote, noteLimitStop, oversizeBrief, takeLimitNote } from './workerstop'
 import { olderDeps, olderTick, restartOlderNow } from './olderrestart'
 import { agentIdIn, recordWorkerCall } from './workerruns'
+import { noteReviewerCall } from './reviewbrief'
 import { overheadReport } from './overhead'
 import { readLiteSetup, threadSkillsLean } from './threadlean'
 import { LITE_DEFERRED_TOOLS, liteHolds } from './firstrequest'
@@ -1838,11 +1839,11 @@ export const register: Register = on => {
       const home = await homeDir(hostOf($))
       if (GATES_RE.test(String(e.command ?? '').trim())) {
         const g = await runGates(hostOf($), { command: String(e.command), cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : undefined, home })
-        await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', g.ok ? 0 : 1, g.text.split('\n')[0] ?? '')
+        await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', g.ok ? 0 : 1, g.text.split('\n')[0] ?? '', 'gates')
         return { result: g.text, ...(g.ok ? {} : { isError: true as const }) } as any
       }
       const r = await runSummary(hostOf($), { command: String(e.command ?? ''), cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : undefined, home })
-      await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', r.exit, r.body.split('\n')[0] ?? '')
+      await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', r.exit, r.body.split('\n')[0] ?? '', String(e.command ?? ''))
       const said = await noteRunUse(hostOf($), String(e.command ?? ''), role.id, r.exit)
       return { result: said ? `${runText(r)}\n${said}` : runText(r), ...(r.exit === 0 ? {} : { isError: true as const }) } as any
     } catch (err) {
@@ -1986,6 +1987,8 @@ export const register: Register = on => {
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && r?.deny === undefined) await noteWorkerLines(host, role.id, atype, e, texts(r?.result).join('\n'))
     // the reviewer's JSON block is saved to scratch/review-<area>-<pass>.json before anything cuts the result: a restart of the thread keeps it (reviewsave.ts)
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !launch?.async) await saveReviewerBlock(host, role.id, String(e.prompt ?? ''), texts(r?.result).join('\n')).catch(() => undefined)
+    // 1.0.57: the brief, model and effort of every reviewer pass, checked against the prepare (reviewbrief.ts); a background launch counts too
+    if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !r?.isError && !r?.result?.isError) await noteReviewerCall(host, role.id, e).catch(() => undefined)
     // a reviewer that ended with no report: the thread is told by script, never left with an empty result (reviewdelivery.ts, synthesised line)
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !launch?.async) {
       const line = notDeliveredLine(role.id, texts(r?.result).join('\n'))
