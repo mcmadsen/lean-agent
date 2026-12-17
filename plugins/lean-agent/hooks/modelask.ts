@@ -47,6 +47,8 @@ export function modelQuestion(r: ModelRequest): ModelQuestion {
   }
 }
 // the line a reply gives the desk: paste the question exactly, with these options
+// a deduped request the user already denied: no question is offered again
+export const deniedAskLine = (r: ModelRequest): string => `The user already denied ${r.family} for ${r.thread} (request ${r.id}): there is no question to ask. Do not start ${r.family} and do not use another model in its place; report it to the desk.`
 export const modelAskLine = (r: ModelRequest): string => {
   const q = modelQuestion(r)
   return `Ask the user NOW with AskUserQuestion (header "${r.family} approval", one question, paste it exactly): ${JSON.stringify(q.question)}\noptions (exactly these labels): ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}\nThe user's Approve there is the written yes (the mod records it by script). Do not start ${r.family} yourself and do not use another model in its place.`

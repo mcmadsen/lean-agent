@@ -6,7 +6,7 @@ import { reviewThreadEffort } from './models'
 import { ABOVE_DEFAULT, askKey, askSays, ceilingRefusal, isAboveDefault, parseReviewAsk } from './reviewask'
 import type { ReviewAsk } from './reviewask'
 import { addRequest, isExpensiveModel } from './expensive'
-import { modelAskLine, parseRuns, runPlan } from './modelask'
+import { deniedAskLine, modelAskLine, parseRuns, runPlan } from './modelask'
 import { expectedReviewCost } from './reviewcost'
 import { fmtTokens } from './formatusage'
 import { readConfig } from './budgetcfg'
@@ -82,7 +82,8 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
       const exp = await expectedReviewCost(h, project, Math.max(1, plan.runs || 1), 'full').catch(() => null)
       const usage = exp ? `about ${fmtTokens(exp.tokens)} usage tokens for ${plan.runs || 1} reviewer run${(plan.runs || 1) === 1 ? '' : 's'} (earlier sonnet passes; ${ask.model} costs more)` : undefined
       const req = await addRequest(h, { thread: id, model: ask.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true, ...(plan.asked ? { runs: plan.text.slice(0, 200) } : {}), ...(usage ? { usage } : {}) }).catch(() => null)
-      if (req) approval = `\n${plan.text ? `${plan.text}\n` : ''}${req.model} needs your approval before the review runs (the ${req.model} pass alone waits; ${id} is created and held). ${modelAskLine(req)} If the user answers "Use sonnet instead" the review restarts with sonnet passes only.`
+      if (req?.state === 'denied') approval = `\n${deniedAskLine(req)}`
+      else if (req) approval = `\n${plan.text ? `${plan.text}\n` : ''}${req.model} needs your approval before the review runs (the ${req.model} pass alone waits; ${id} is created and held). ${modelAskLine(req)} If the user answers "Use sonnet instead" the review restarts with sonnet passes only.`
     }
   }
   const asked = ask ? ` The thread only coordinates (sonnet); the reviewer runs on exactly what you asked: it reviews on ${askSays(ask)}${isAboveDefault(ask) ? ` (${ABOVE_DEFAULT})` : ''}. The effort is applied only through the reviewer Agent call's effort field; if that cannot be set the thread reports it instead of running the review.` : ''

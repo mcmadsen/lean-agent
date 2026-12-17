@@ -29,7 +29,7 @@ import { addDecline, declinesFor, declinesText, enforce, findingLine, normalize 
 import type { Context, Finding, Result } from './reviewgate'
 import { prefillText } from './reviewprefill'
 import { digestOf, mergeRuns, rememberMerged, sameBlocks, wasMerged } from './reviewmerge'
-import { modelAskLine } from './modelask'
+import { deniedAskLine, modelAskLine } from './modelask'
 import { addRequest, isExpensiveModel, modelAllowed } from './expensive'
 import { slugOk } from './rules'
 import { briefLessons, lessonsTool, noteOffered, offeredLine, repoOf } from './reviewlessons'
@@ -303,10 +303,10 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
       why = want.why
     } else if (ask?.model) {
       const req = await addRequest(h, { thread, model: want.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true }).catch(() => null)
-      return { ok: false, text: `prepare: NOT started: the review was asked on ${want.model} and ${want.model} needs the user's approval for this thread. No other model is used in its place: report blocked to the desk with this (the question is below, the desk asks the user), and run prepare again after the approval.${req ? `\n${modelAskLine(req)}` : ''}` }
+      return { ok: false, text: `prepare: NOT started: the review was asked on ${want.model} and ${want.model} needs the user's approval for this thread. No other model is used in its place: report blocked to the desk with this (the question is below, the desk asks the user), and run prepare again after the approval.${req ? `\n${req.state === 'denied' ? deniedAskLine(req) : modelAskLine(req)}` : ''}` }
     } else {
       const req = await addRequest(h, { thread, model: want.model, reason: `the review of ${project} asks for ${want.model} (${want.why})`, action: 'review', origin: 'review', asked: true }).catch(() => null)
-      held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread; sonnet runs meanwhile.${req ? ` The desk asks the user: ${modelAskLine(req)}` : ''}`
+      held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread; sonnet runs meanwhile.${req ? (req.state === 'denied' ? ` ${deniedAskLine(req)}` : ` The desk asks the user: ${modelAskLine(req)}`) : ''}`
     }
   }
   const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area, ...(ask?.effort ? { asked: ask.effort } : {}) })

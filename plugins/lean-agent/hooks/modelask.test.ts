@@ -165,3 +165,17 @@ test('an approval notice is cleared once its ask is no longer open; the toast ke
   expect(await approvalTick(h.host)).toEqual([])
   expect(h.files.has(f)).toBe(false)
 })
+
+test('a review ask deduped to a request the user already denied says so and offers no question', async () => {
+  const h = fakeHost(null)
+  const create = async () => ({ ok: true, text: 't1 created', data: { id: 't1' } })
+  await h.host.fs.write(`${L}/config.json`, '{}')
+  const i = { project: 'proj-a', review: { pr: 12 }, text: 'backend review give it 1 opus and 5 sonnet runs' }
+  await newOrReview(h.host, '/p', i, create)
+  const [r] = await listRequests(h.host)
+  await denyRequest(h.host, r!.id, 'desk')
+  const out = await newOrReview(h.host, '/p', i, create)
+  expect(out.text).toContain(`The user already denied opus for t1 (request ${r!.id}): there is no question to ask`)
+  expect(out.text).not.toContain(JSON.stringify(modelQuestion(r!).question))
+  expect(out.text).not.toContain('AskUserQuestion')
+})
