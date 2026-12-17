@@ -8,6 +8,7 @@ import type { Audit, Auditing, Decision, Meta, Verdict, Version } from './recipe
 import { refreshScriptRules } from './rulelines'
 import { withFolderLock } from './folderlock'
 import { unifiedDiff } from './textdiff'
+import { setSetupDeps } from './wtsetupglue'
 import { scheduleTool } from './schedule' // (schedule.ts imports adoptedScript from here: a cycle that is only used at call time)
 
 export { expandRun, hashText, recipeText }
@@ -1174,3 +1175,4 @@ export async function adoptedRun(h: Host, project: string, name: string): Promis
   const argv = found.meta.run.trim().split(/\s+/).filter(w => !/^<[^>]*>$/.test(w)).map(w => (w === '{script}' ? `${found.dir}/${found.meta.file}` : w))
   return { ok: true, name, sha: found.meta.sha256, argv }
 }
+setSetupDeps({ lookup: adoptedRun })

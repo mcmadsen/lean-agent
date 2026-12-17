@@ -12,7 +12,7 @@ import { azureToken, joinPages, oneLine } from './prhost'
 import { azSuffix } from './azlogin'
 import { typedApproval } from './writeinstr'
 import { RULES_PR_REFUSE, rulesThread } from './rulesbranch'
-import { approvedSetup } from './wtsetupglue'
+import { approvedSetup, setSetupDeps } from './wtsetupglue'
 import { setNotice } from './notices'
 import { holdCovered } from './sendhold'
 import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } from './anchor'
@@ -704,6 +704,7 @@ let humanGrant: null | ((h: Host, r: ActionRequest, now: number, via: Via) => Pr
 export const setHumanGrantWriter = (f: typeof humanGrant): void => {
   humanGrant = f
 }
+setSetupDeps({ ask: async (h, o) => { await addActionRequest(h, DESK_THREAD, { kind: 'worktree-setup', params: { project: o.project, script: o.script, sha: o.sha }, why: 'first run of this adopted script version as the worktree setup' }) } })
 
 const REQUESTS = 'action.requests'
 export const answerKey = (id: string) => `action.answer.${id}`

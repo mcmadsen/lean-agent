@@ -1,20 +1,16 @@
-// 1.0.56: the real dependencies of wtsetup.ts (the adopted-script store, the desk's own request, the registry entry) and the one call every creation path makes.
-// (import cycles with worktreereg.ts, deskactions.ts and scripts.ts are fine: every use is inside a function, at call time)
+// 1.0.56: wtsetup.ts's real deps and the call every creation path makes; scripts.ts / deskactions.ts set lookup / ask (an import was a load cycle)
 import { afterWorktree, doctorRows, recordApproval } from './wtsetup'
 import type { Deps, SetupRec } from './wtsetup'
 import type { Host } from './state'
 import { homeDir, leanDir, readJson } from './state'
 import { readRegistry, recordSetup } from './worktreereg'
-import { adoptedRun } from './scripts'
-import { DESK_THREAD, addActionRequest } from './deskactions'
 
 export const realDeps: Deps = {
-  lookup: async (h, project, name) => adoptedRun(h, project, name),
-  ask: async (h, o) => {
-    await addActionRequest(h, DESK_THREAD, { kind: 'worktree-setup', params: { project: o.project, script: o.script, sha: o.sha }, why: 'first run of this adopted script version as the worktree setup' })
-  },
+  lookup: async () => ({ ok: false, why: 'scripts not loaded' }),
+  ask: async () => {},
   save: (h, path, rec) => recordSetup(h, path, rec),
 }
+export const setSetupDeps = (d: Partial<Deps>): void => { Object.assign(realDeps, d) }
 
 type Ev = 'create' | 'register' | 'open' | 'approved'
 const told = new Map<string, string>()
@@ -23,14 +19,14 @@ export async function setupAfter(h: Host, o: { project: string; path: string; th
   if (o.event === 'create' && r.line) told.set(o.thread, r.line)
   return r.line
 }
-// a thread starting or resuming its own worktree: the line made when the worktree was created, else the script runs again (idempotent) and the line is its result
+// a thread starting or resuming its worktree: the line made at creation, else the script runs again (idempotent)
 export async function lineForStart(h: Host, o: { project: string; path: string; thread: string }, deps: Deps = realDeps): Promise<string> {
   const made = told.get(o.thread)
   if (made !== undefined) { told.delete(o.thread); return made }
   return (await afterWorktree(h, deps, { ...o, event: 'open' })).line
 }
 
-// the desk's Approve of one adopted version (the kind `worktree-setup` executed): the yes is recorded signed, then the worktrees of that project waiting for it run now
+// the desk's Approve of one adopted version (kind worktree-setup): the yes is recorded signed, then the waiting worktrees run
 export async function approvedSetup(h: Host, o: { project: string; script: string; sha: string }, deps: Deps = realDeps): Promise<string> {
   await recordApproval(h, o.project, o.script, o.sha)
   const home = await homeDir(h)
