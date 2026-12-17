@@ -874,7 +874,14 @@ test('branch rule warn: the push goes and says so; ask: it is held with the one 
   expect(held.ok).toBe(false)
   expect(held.text).toContain('BRANCH-AS-IS')
   expect(a.pushes()).toEqual([])
+  // TEXT-AS-IS is the PR text's own flag: it does not lift the branch hold either
+  const txt = await leanThread(a.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: 't7-upgrade-lib', reason: 'TEXT-AS-IS: the user chose push as is' } as any)
+  expect(txt.text).toContain(', as is (PR text)')
+  expect(txt.text).not.toContain('as is (branch name)')
+  expect((await a.push()).text).toContain('BRANCH-AS-IS')
   // the user answered "push as is": the approval carries the signed marker
+  const both = await leanThread(a.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: 't7-upgrade-lib', reason: 'BRANCH-AS-IS: the user chose push as is' } as any)
+  expect(both.text).toContain(', as is (branch name), as is (PR text)') // the earlier text as-is of this sha is kept
   await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1', branch: 't7-upgrade-lib', asis: true })
   const ok = await a.push()
   expect(ok.ok).toBe(true)
