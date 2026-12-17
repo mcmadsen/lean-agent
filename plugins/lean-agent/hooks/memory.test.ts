@@ -49,6 +49,7 @@ test('a near-duplicate is merged: "already remembered as m1: updated"', async ()
 
 test('the cap per scope refuses with the 3 oldest least-used to retire', async () => {
   const h = fresh()
+  h.files.set(`${L}/config.json`, JSON.stringify({ memory: { maxPerScope: 12 } })) // an old explicit 12 is still honoured for every scope
   const nouns = 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november'.split(' ')
   const verbs = 'quartz ranger sierra tango uniform victor whiskey xray yankee zulu amber basalt'.split(' ')
   for (let n = 0; n < 12; n++) { h.clock.t += 1000; expect((await add(h, `keep ${nouns[n]} apart from ${verbs[n]}`, { scope: 'global' })).ok).toBe(true) }

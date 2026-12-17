@@ -15,7 +15,7 @@ long ago. The desk now cleans it up by itself, **once a day, with fixed rules, n
 ## The daily question (1.0.52)
 
 Besides the automatic pass above, lean-agent **asks** once a day whether to clean up, instead of waiting until you think of it or a limit is hit (a memory scope full
-at 12 of 12, 56 prune suggestions nobody read, 39 worktrees). It asks at the desk's first quiet moment of the day (the desk is idle, no turn is running) and **only when
+at its limit, 56 prune suggestions nobody read, 39 worktrees). It asks at the desk's first quiet moment of the day (the desk is idle, no turn is running) and **only when
 something is found**. One question, one choice per group (a group with nothing in it is not asked about):
 
 | Group | What is counted (the existing rules, nothing weaker) | What a yes does |
