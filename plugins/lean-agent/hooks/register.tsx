@@ -742,8 +742,8 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
         // an approval still open after threads.approvalNoticeMinutes (default 2): the desk is told once, naming it (approvaltick.ts)
-        for (const text of await approvalTick(host2).catch(() => [] as string[])) {
-          $.ui.notify(text, { key: `lean-approval-${text.slice(0, 20)}` })
+        for (const { id, text } of await approvalTick(host2).catch(() => [] as { id: string; text: string }[])) {
+          $.ui.notify(text, { key: `lean-approval-${id}` })
           pending.push(`[lean-agent] ${text}`)
         }
       })

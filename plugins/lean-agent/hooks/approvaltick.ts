@@ -24,21 +24,22 @@ export async function openAsks(h: Host): Promise<OpenAsk[]> {
   return out
 }
 
-// the notices due now (each ask once); an ask that is gone is forgotten, so the store does not grow
-export async function approvalTick(h: Host): Promise<string[]> {
+// the notices due now (each ask once); an ask that is gone (answered, expired, withdrawn) is forgotten and its notice cleared, so neither the store nor the notices grow
+export async function approvalTick(h: Host): Promise<{ id: string; text: string }[]> {
   const now = await h.clock.now()
   const open = await openAsks(h)
   const prev = await h.store.get(NOTICED).catch(() => null)
   const noticed = new Set<string>(Array.isArray(prev) ? prev.filter((x): x is string => typeof x === 'string') : [])
   const due = dueAsks(open, now, (await noticeMinutes(h)) * 60_000, noticed)
   const keep = [...noticed].filter(id => open.some(o => o.id === id))
+  for (const id of noticed) if (!keep.includes(id)) await setNotice(h, `approval-${id}`, null).catch(() => undefined)
   for (const o of due) keep.push(o.id)
   if (keep.length !== noticed.size || due.length) await h.store.set(NOTICED, keep.slice(-100)).catch(() => undefined)
-  const texts: string[] = []
+  const out: { id: string; text: string }[] = []
   for (const o of due) {
     const text = askNotice(o, now)
     await setNotice(h, `approval-${o.id}`, text).catch(() => undefined)
-    texts.push(text)
+    out.push({ id: o.id, text })
   }
-  return texts
+  return out
 }

@@ -1,7 +1,7 @@
 // The desk's question about an expensive model (modelask.ts, modelanswer.ts, approvaltick.ts). Everything is synthetic (proj-a, t1).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
-import { addRequest, listRequests, modelAllowed } from './expensive'
+import { addRequest, denyRequest, listRequests, modelAllowed } from './expensive'
 import type { ModelRequest } from './expensive'
 import { MODEL_APPROVE, MODEL_DENY, MODEL_SONNET, askNotice, dueAsks, modelCheck, modelQuestion, parseRuns, runPlan } from './modelask'
 import { bindModelAnswers, modelUnrecorded } from './modelanswer'
@@ -137,9 +137,10 @@ test('an approval open for 2 minutes is named to the desk once; the minutes come
   h.clock.t += 2_000
   const n = await approvalTick(h.host)
   expect(n).toHaveLength(1)
-  expect(n[0]).toContain(r.id)
-  expect(n[0]).toContain('t1')
-  expect(n[0]).toContain('opus')
+  expect(n[0]!.id).toBe(r.id)
+  expect(n[0]!.text).toContain(r.id)
+  expect(n[0]!.text).toContain('t1')
+  expect(n[0]!.text).toContain('opus')
   expect(await approvalTick(h.host)).toEqual([]) // once
   const h2 = fakeHost(null)
   await h2.host.fs.write(`${L}/config.json`, JSON.stringify({ threads: { approvalNoticeMinutes: 5 } }))
@@ -150,4 +151,17 @@ test('an approval open for 2 minutes is named to the desk once; the minutes come
   expect(await approvalTick(h2.host)).toHaveLength(1)
   expect(dueAsks([{ id: 'a', thread: 't1', what: 'x', since: 0 }], 9e9, 1, new Set())).toEqual([])
   expect(askNotice({ id: 'a1-1', thread: 't2', what: 'a reply', since: 0 }, 180_000)).toContain('waited 3 min')
+})
+
+test('an approval notice is cleared once its ask is no longer open; the toast key is the request id', async () => {
+  const h = fakeHost(null)
+  const r = await mk(h)
+  h.clock.t += 121_000
+  const n = await approvalTick(h.host)
+  expect(n.map(x => x.id)).toEqual([r.id])
+  const f = `${L}/notices/approval-${r.id}.txt`
+  expect(h.files.has(f)).toBe(true)
+  await denyRequest(h.host, r.id, 'desk')
+  expect(await approvalTick(h.host)).toEqual([])
+  expect(h.files.has(f)).toBe(false)
 })
