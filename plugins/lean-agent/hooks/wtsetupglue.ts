@@ -54,6 +54,7 @@ async function projectOf(h: Host, home: string, repo: string): Promise<string> {
 // lean_doctor: the setting and the last result per worktree (read only)
 export async function setupRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
+  // config keys read below (through doctorRows in wtsetup.ts): hooks.worktreeCreated, hooks.worktreeCreatedTimeoutMin, hooks.worktreeCreatedEnv
   const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, {}).catch(() => ({}))
   const projects = Object.keys(await readJson<Record<string, unknown>>(h, `${leanDir(home)}/projects.json`, {}).catch(() => ({})))
   const { reg } = await readRegistry(h, home)
