@@ -32,7 +32,7 @@ import { digestOf, mergeRuns, rememberMerged, sameBlocks, wasMerged } from './re
 import { deniedAskLine, modelAskLine } from './modelask'
 import { addRequest, isExpensiveModel, modelAllowed } from './expensive'
 import { slugOk } from './rules'
-import { briefLessons, lessonsTool, noteOffered, offeredLine, repoOf } from './reviewlessons'
+import { briefLessons, deadPathLine, lessonsTool, noteOffered, offeredLine, repoOf } from './reviewlessons'
 import { fetchPrs } from './prhost'
 import { excludeSpecs, excludedText, globsOk } from './reviewexclude'
 import { addPrepNote, expectedReviewCost, expectedText, fanOutText, reviewCostLine } from './reviewcost'
@@ -49,6 +49,10 @@ import { readRegistry, worktreeState } from './worktreereg'
 import { forgeCountStop } from './preflight-review'
 import { buildChecks, buildProof, buildText, typeCheckOn } from './reviewbuild'
 import { briefProof, degradedMode, degradedOf, noteBrief, setDegraded } from './reviewbrief'
+import { followupsOf, syncOf, syncText } from './reviewsync'
+import type { Sync } from './reviewsync'
+import { securityBlock, securityMode } from './reviewsecurity'
+import { exportLessons } from './reviewlessonsrepo'
 
 type Out = { ok: boolean; text: string }
 // light: the carry of a light pass (never green); a full review does not take it as "the last reviewed sha", a light one does
@@ -163,11 +167,19 @@ async function loadContext(h: Host, project: string, r: Range, branch: string, s
       }
     }
   }
-  const earlier = await findEarlier(h, project, r, branch, since, light)
+  // 1.0.57: a merge-only sync is judged on its hand-resolved hunks only (reviewsync.ts); `full` keeps the whole range for the follow-ups
+  let sync: (Sync & { full: Context['prep'] }) | null = null
+  let syncWhy = ''
+  if (!ext && !failed) {
+    const s = await syncOf(async (...a: string[]) => h.process.run(['git', '-C', r.path, ...a], { timeoutMs: 30_000 }).catch(() => null), r.mb, r.head, branch)
+    const hand = s && typeof s === 'object' ? await prepare(h, r, s.auto, exclude) : null
+    if (s && typeof s === 'object' && hand && !hand.failed) { sync = { ...s, full: prep }; prep = hand.prep; diff = hand.diff } else if (typeof s === 'string') syncWhy = s
+  }
+  const earlier = sync ? null : await findEarlier(h, project, r, branch, since, light)
   const d = earlier ? await prepare(h, r, earlier.sha, exclude) : null
   const declines = await declinesFor(h, project, branch)
   const ctx: Context = { prep, delta: d?.prep ?? null, earlier: earlier ? earlier.carry : null, declines, ...(second ? { second } : {}) }
-  return { ctx, diff, deltaDiff: d?.diff ?? null, earlier, failed: failed || !!d?.failed, forgeN, corrected }
+  return { ctx, diff, deltaDiff: d?.diff ?? null, earlier, failed: failed || !!d?.failed, forgeN, corrected, sync, syncWhy }
 }
 
 const namedRef = async (git: (...a: string[]) => Promise<{ exitCode: number } | null>, name: string): Promise<boolean> => {
@@ -199,7 +211,7 @@ async function alreadyReviewed(h: Host, project: string, head: string, level: Le
   return null
 }
 
-async function doPrepare(h: Host, project: string, i: any, thread: string): Promise<Out> {
+async function doPrepare(h: Host, project: string, i: any, thread: string, root = ''): Promise<Out> {
   const level = levelArg(i.level)
   if (!level) return { ok: false, text: `prepare: level must be "light" (one cheap pass at a checkpoint, never green) or "full" (the strict review the push gate needs), not ${JSON.stringify(str(i.level).slice(0, 20))}` }
   const light = level === 'light'
@@ -221,7 +233,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     if ('why' in sc) return { ok: !!sc.nothing, text: `prepare: ${sc.why}` }
     sinceSha = sc.sha
   }
-  const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected } = await loadContext(h, project, range, branch, sinceSha, undefined, light, ext)
+  const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected, sync, syncWhy } = await loadContext(h, project, range, branch, sinceSha, undefined, light, ext)
   if (failed) return { ok: false, text: `prepare: git could not produce the diff of ${range.mb}...${range.head} (an error or a timeout): nothing was computed. Try again; do not review without the lists` }
   const scopeArg = str(i.scope)
   const limits: string[] = []
@@ -342,6 +354,8 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   lines.push(`Range: merge base ${range.mb}, head ${range.head}. The whole change: git -C ${co} diff ${range.mb}...${range.head}${cut} (code before the change: git -C ${co} show ${range.mb}:<path>)`)
   const grants = [`git -C ${co} diff ${range.mb}...${range.head}`, `git -C ${co} log ${range.mb}..${range.head}`, `git -C ${co} show ${range.head}`, `git -C ${co} merge-base ${range.mb} ${range.head}`, ...(rereview ? [`git -C ${co} diff ${earlier!.sha}...${range.head}`] : [])]
   lines.push(`allow-cmd: ${grants.join(', ')}`)
+  if (sync) lines.push(syncText(sync, brief.changed.length))
+  else if (syncWhy) lines.push(syncWhy)
   const ex = excludedText(brief.excluded)
   if (ex) lines.push(ex)
   const bigNote = checkOn(cfg, 'review', 'size') ? sizeNote(whole.length, whole.reduce((n, s) => n + s.add + s.del, 0)) : null
@@ -362,13 +376,17 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const lists = prepText(capPrep(brief))
   lines.push(hunks, lists)
   // the learned lessons of THIS pass's files (an area: its own files), inside the brief: the thread pastes nothing (reviewlessons.ts)
-  const les = await briefLessons(h, project, brief.changed, areaDiff, str(i.goal) || undefined)
+  const les = await briefLessons(h, project, brief.changed, areaDiff, str(i.goal) || undefined, { repo: co, ref: range.mb })
   await noteOffered(h, project, range.head, area ? area.name : '', les.offered)
   lines.push(les.text)
+  const deadPaths = await deadPathLine(h, project, co, range.head).catch(() => '')
+  // 1.0.57: the built-in security pass (reviewsecurity.ts): auth, routes, permissions, crypto or gateway config in the change
+  const sec = await securityBlock(h, root, securityMode((cfg?.review as { security?: unknown } | undefined)?.security), brief.changed, areaDiff)
+  if (sec.text) lines.push(sec.text)
   if (ctx.prep.truncated) lines.push('(the diff was over the size cap: the lists above may be incomplete; read the diff itself)')
   const d = declinesText(ctx.declines)
   if (d) lines.push(d)
-  const meta = { ...(area ? { scope: area.name } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, ...(eff.says || eff.pass ? { effort: eff.effort } : {}), ...(ask ? { asked: askSays(ask) } : {}), summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}${eff.says || eff.pass ? `, ${eff.effort} effort` : ''}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
+  const meta = { ...(area ? { scope: area.name } : {}), ...(sec.text ? { security: sec.why } : {}), ...(sync ? { sync: { merges: sync.merges.length, handFiles: brief.changed.length } } : {}), level, model, runs: nRuns, why, secondOpinion: second, rereview, since: earlier?.sha ?? '', mb: range.mb, head: range.head, lessons: les.offered.n, newSymbols: ctx.prep.symbols.length, editedTests: ctx.prep.tests.length, lines: ctx.prep.lines, excluded: { files: brief.excluded?.files.length ?? 0, lines: brief.excluded?.lines ?? 0 }, expectedTokens: exp.tokens, ...(eff.says || eff.pass ? { effort: eff.effort } : {}), ...(ask ? { asked: askSays(ask) } : {}), summary: `${level.toUpperCase()} review, ${nRuns} pass${nRuns === 1 ? '' : 'es'} (${model}${eff.says || eff.pass ? `, ${eff.effort} effort` : ''}), expected ~${fmtTokens(exp.tokens)} usage tokens` }
   const effLine = eff.says || eff.pass
     ? `\nreviewer effort: ${eff.effort} (${eff.why}): pass effort: "${eff.effort}" on each reviewer Agent call${eff.says ? `, and end your one verdict line with "${eff.says}" so a thin review is never taken for a full one.` : '.'}${eff.pass ? ` ${EFFORT_NOT_APPLIED(eff.effort)}` : ''}`
     : ''
@@ -381,7 +399,8 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     ? 'level: LIGHT (default at a checkpoint: one sonnet pass, correctness + behaviour + reuse; it never records green). Before "ready to push" run prepare again with level: "full": the push gate needs the full review\'s record.'
     : 'level: FULL (the strict review the push gate needs; a green record is possible).'
   const twice = nRuns === 2 ? `\nThis is a high-risk diff: run TWO independent reviewer passes on ${model} (two separate Agent calls with the same prompt; neither sees the other's answer). Pass both JSON blocks to lean_review: action record with reviews: [<block 1>, <block 2>] (or action merge first to see the merged block). Findings both found are marked [2/2]; the union counts.` : ''
-  return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify(meta)}\n${who}${second ? '; run the search-only second opinion first (a new abstraction or a big diff)' : ''}.\n${lvl}\n${expectedText(exp, model)}.\n${fan}.${hot.note ? `\n${hot.note}` : ''}${cover ? `\n${cover}. Review the riskiest files first and list in the record what you did not read.` : ''}${rangeWarn}${spent}${held ? `\n${held}` : ''}${replaces ? `\n${replaces}` : ''}${twice}${build}\n${CAP_EXEMPT}\nPut everything below this line in the reviewer's prompt.\n\n${lines.join('\n\n')}` }
+  const noHand = sync && !brief.changed.length ? `\nMERGE-ONLY SYNC with nothing resolved by hand (git: the merge equals its auto-merge): start NO reviewer. Record with lean_review record, green: true, passes: 0 and review: {"verdict": "approve", "findings": []}.` : ''
+  return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify(meta)}${noHand}\n${who}${second ? '; run the search-only second opinion first (a new abstraction or a big diff)' : ''}.\n${lvl}\n${expectedText(exp, model)}.\n${fan}.${hot.note ? `\n${hot.note}` : ''}${cover ? `\n${cover}. Review the riskiest files first and list in the record what you did not read.` : ''}${rangeWarn}${spent}${held ? `\n${held}` : ''}${replaces ? `\n${replaces}` : ''}${deadPaths ? `\n${deadPaths}` : ''}${twice}${build}\n${CAP_EXEMPT}\nPut everything below this line in the reviewer's prompt.\n\n${lines.join('\n\n')}` }
 }
 
 // the Agent call's own `effort` field sets the reviewer's effort (agents/reviewer.md says high); the reply must never claim one that was not applied (1.0.52)
@@ -438,7 +457,7 @@ async function oldFilterNote(h: Host, thread: string): Promise<string> {
 const contextCfg = async (h: Host): Promise<number> => contextOf(((await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { contextLines?: unknown } })?.review?.contextLines)
 
 // The changed files and line ranges of the range a merge or record is about (best effort: null when the range cannot be read)
-async function changePrep(h: Host, project: string, i: any, thread: string): Promise<Context['prep'] | null> {
+async function changePrep(h: Host, project: string, i: any, thread: string): Promise<{ prep: Context['prep']; full?: Context['prep'] } | null> {
   try {
     let sha = str(i.sha)
     let external = str(i.mode) === 'external'
@@ -451,8 +470,8 @@ async function changePrep(h: Host, project: string, i: any, thread: string): Pro
     const checkout = ext ? ext.path : await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))
     const range = ext ? await resolveRange(h, project, ext.base, sha, ext.path) : await resolveRange(h, project, str(i.base) || undefined, sha || undefined, checkout)
     if (typeof range === 'string') return null
-    const { ctx, failed } = await loadContext(h, project, range, str(i.branch), '', undefined, true, ext)
-    return failed ? null : ctx.prep
+    const { ctx, failed, sync } = await loadContext(h, project, range, str(i.branch), '', undefined, true, ext)
+    return failed ? null : { prep: ctx.prep, ...(sync ? { full: sync.full } : {}) }
   } catch {
     return null
   }
@@ -463,10 +482,12 @@ async function doMerge(h: Host, project: string, i: any, thread = ''): Promise<O
   if (typeof two === 'string') return { ok: false, text: `merge: ${two}` }
   const { result, info } = mergeRuns(normalize(two.a), normalize(two.b))
   // only changed code counts: a finding outside the change is dropped and counted (reviewchange.ts); no range to read = nothing dropped here, record does it
-  const prep = await changePrep(h, project, i, thread)
-  if (!prep) return { ok: false, text: 'merge: could not read the PR diff: review not recorded (the changed lines of the range are needed to drop findings outside the change; pass sha, and mode "external" for someone else\'s ref, or run lean_review prepare first). Nothing was merged.' }
-  const cs = changeScope(result.findings, prep, await contextCfg(h))
-  result.findings = cs.kept
+  const cp = await changePrep(h, project, i, thread)
+  if (!cp) return { ok: false, text: 'merge: could not read the PR diff: review not recorded (the changed lines of the range are needed to drop findings outside the change; pass sha, and mode "external" for someone else\'s ref, or run lean_review prepare first). Nothing was merged.' }
+  const cl = await contextCfg(h)
+  const fu = cp.full ? followupsOf(result.findings, cp.prep, cp.full, cl) : [] // a merge-only sync: kept for record, which lists them as follow-ups
+  const cs = changeScope(result.findings.filter(f => !fu.includes(f)), cp.prep, cl)
+  result.findings = [...cs.kept, ...fu]
   const droppedNote = droppedText(cs.dropped)
   const block = roundTrip(result)
   const digest = digestOf(block)
@@ -529,7 +550,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   const light = str(i.level).toLowerCase() === 'light' || (await preparedLevel(h, project, sha)) === 'light'
   const recGit = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
   const recSince = str(i.since) ? await checkSince(recGit, str(i.since), range.head, range.mb) : null
-  const { ctx, diff, deltaDiff, earlier, failed } = await loadContext(h, project, range, branch, recSince && 'sha' in recSince ? recSince.sha : '', second, light, ext)
+  const { ctx, diff, deltaDiff, earlier, failed, sync } = await loadContext(h, project, range, branch, recSince && 'sha' in recSince ? recSince.sha : '', second, light, ext)
   // only changed code counts (reviewchange.ts): a finding about a file the change does not touch, or a line outside every changed hunk (+-3), is dropped and counted
   if (failed) return noDiff('git could not produce the diff of the range (an error or a timeout)')
   // 1.0.50, a delta review that continues a gate-OK green record of the SAME merge base (a whole-range green, or its own chain) is checked over the delta only and records
@@ -539,8 +560,12 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
     if (start && start.mode !== 'external' && start.level !== 'light' && start.mb === range.mb) chainFrom = earlier.sha
   }
   const judged: Context = chainFrom ? { ...ctx, prep: ctx.delta! } : ctx
-  const cs = changeScope(res.findings, judged.prep, await contextCfg(h))
+  const cl = await contextCfg(h)
+  // 1.0.57: a merge-only sync: a finding on merged code (changed in the range, not resolved by hand) is a follow-up, never open (reviewsync.ts)
+  const fu = sync ? followupsOf(res.findings, judged.prep, sync.full, cl) : []
+  const cs = changeScope(res.findings.filter(f => !fu.includes(f)), judged.prep, cl)
   res.findings = cs.kept
+  if (sync) { rec.sync = `merge-only sync of ${sync.from.join(', ')}: ${judged.prep.changed.length} hand-resolved file(s) reviewed`; rec.followups = fu.map(findingLine) }
   // an area record: the checks (new symbols, edited tests) cover this area's files only
   let area: ReturnType<typeof areaOf>
   let areasAll: ReturnType<typeof partition> = []
@@ -632,7 +657,8 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
   // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
   const openText = v.open.length <= 10 ? `open findings:\n${v.open.map(findingLine).join('\n')}` : `open findings: ${v.open.length} (${countsText(v.open)}); top 10 (all of them are in ${file}):\n${topRows(v.open).join('\n')}`
-  const tail = [dgLine, ...proofOk, v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && effortRank(rec.effort) < effortRank('high') ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
+  const fuText = rec.sync ? `${rec.sync}; ${fu.length ? `follow-ups (merged code, not blocking):\n${fu.slice(0, 10).map(findingLine).join('\n')}${fu.length > 10 ? `\n... and ${fu.length - 10} more in ${file}` : ''}` : 'no follow-ups'}` : ''
+  const tail = [dgLine, ...proofOk, v.open.length ? openText : 'no open findings', fuText, v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && effortRank(rec.effort) < effortRank('high') ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
   const spent = await costNote(h, project, thread, sha)
   const left = area ? (await requiredAreas(h, thread, project, sha)).areas.filter(n => !(rec.areas ?? {})[n]) : []
   const areaLine = area ? `${replaced ? `\n${replaced}` : ''}\narea ${area.name} recorded (${Object.keys(rec.areas ?? {}).length} of ${areasAll.length} areas done${left.length ? `; still to review: ${left.join(', ')}` : '; all areas recorded: list each area\'s verdict in your final report'})` : ''
@@ -676,18 +702,25 @@ async function doDecline(h: Host, project: string, i: any): Promise<Out> {
 
 // `thread`: the calling thread's id (an approval of an expensive reviewer model is for that thread only)
 // a refused call on someone else's ref (prepare with ref, record with mode external) is recorded like every refusal (feedback.ts)
-export async function reviewTool(h: Host, project: string, i: any, thread = ''): Promise<Out> {
-  const out = await reviewToolRun(h, project, i, thread)
+export async function reviewTool(h: Host, project: string, i: any, thread = '', root = ''): Promise<Out> {
+  const out = await reviewToolRun(h, project, i, thread, root)
   if (!out.ok && (str(i?.ref) || str(i?.mode) === 'external')) await logRefusal(h, { role: 'thread', rule: 'external-review-refused', text: 'external review refused (a ref, URL or project that does not fit)', tool: 'lean_review', thread: thread || undefined })
   return out
 }
-async function reviewToolRun(h: Host, project: string, i: any, thread = ''): Promise<Out> {
+async function reviewToolRun(h: Host, project: string, i: any, thread = '', root = ''): Promise<Out> {
   if (!slugOk(project)) return { ok: false, text: 'lean_review needs a project name' }
   const action = str(i.action) || 'record'
+  // 1.0.57: lessons-list with apply writes the local lessons into the repo format, in a registered worktree only (reviewlessonsrepo.ts)
+  if (action === 'lessons-list' && i.apply === true) {
+    const wt = str(i.repo) || str(i.worktree)
+    const co = wt ? await checkoutOf(h, project, thread, '', wt) : await checkoutOf(h, project, thread, str(i.branch), '')
+    if (!co) return { ok: false, text: `lessons-list apply writes into a registered worktree of ${project} only (repo or worktree: its absolute path; lean_worktree register it first); nothing was written` }
+    return exportLessons(h, project, co)
+  }
   const les = await lessonsTool(h, project, i)
   if (les) return les
   if (action === 'prepare') {
-    const out = await doPrepare(h, project, i, thread)
+    const out = await doPrepare(h, project, i, thread, root)
     const old = await oldFilterNote(h, thread)
     return old ? { ...out, text: `${old}\n${out.text}` } : out
   }

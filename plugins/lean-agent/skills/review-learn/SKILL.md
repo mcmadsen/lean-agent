@@ -67,6 +67,9 @@ roles: desk, thread
    marked dropped and `lessons-undo` brings it back. `lessons-check` (read-only; `repo` as above) lists lines with empty or junk paths or
    only generic words, with the derived globs; `lessons-repair` writes them into the project's local store (a `.bak` copy is kept). Run
    them only when the user asks.
+   To share the lessons with the team, `lessons-list` with `apply: true` and `repo` (a registered worktree) writes them into
+   `.lean-agent/lessons/*.md` (`paths:` frontmatter, one lesson per bullet); commit them and push through the review gate. Reviews read
+   those files from the target branch too.
 6. Report which themes were added, which skipped, how many lines went into the store (and how many were duplicates), which helpers were
    refused, which lines went to an area rule, and the comment counts: the last line of the `learn` answer gives them from the `prs`
    fetch ("comments seen N, kept K; excluded: the owner's own A, system threads B, deleted C; dropped as approval D, as typo fix E");

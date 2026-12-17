@@ -1,0 +1,10 @@
+<!-- The security pass of a review (hooks/reviewsecurity.ts reads this file; the text below the comment goes into the reviewer's prompt as written). Keep it short: every line costs tokens in every security review. -->
+- Authn/authz on every route: each added or changed route, handler or gateway rule states who may call it; an anonymous route is anonymous on purpose (say why), and an authorization check runs before any read or write.
+- One-time codes and tokens: single use (consumed atomically, a replay fails), short expiry checked on the server, bound to the user and purpose they were issued for, compared in constant time.
+- Ownership of client-supplied ids: an id from the path, query or body (user, account, tenant, document) is checked against the caller before use; never trust the client's claim of who owns it.
+- Rate limits match the real routes: the limiter's path patterns and methods cover the routes this change adds or renames (login, code, reset, signup, token endpoints first); a renamed route keeps its limit.
+- Token revocation: logout, password change, role change and account removal invalidate sessions, refresh tokens and API keys; a revoked token is refused everywhere it is checked.
+- Secrets: none in code, config, logs, error messages or URLs; read from the secret store or environment; a new secret is documented where it is provisioned.
+- Audit logging: security-relevant actions (login, failed login, permission or role change, key or token issue/revoke, data export, admin actions) are logged with actor, target and outcome, without secrets or personal data beyond what is needed.
+- Input validation and injection: input is validated at the boundary (type, length, range); queries are parameterized; no string-built SQL, shell, path, template or HTML from input; redirects and file paths are allow-listed.
+- Crypto misuse: vetted primitives only (no MD5/SHA1 for security, no ECB, no Math.random for secrets), random IVs/nonces, password hashing with bcrypt/scrypt/argon2, TLS verification never disabled.

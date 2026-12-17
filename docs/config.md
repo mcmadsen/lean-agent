@@ -135,6 +135,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `review.holdWhenThrottled` (sensitive) | review | boolean | true | now | While the 5 h window is above window.throttleAbove, a full review whose diff one haiku pass cannot read is held (nothing runs, no record attempt is spent) until sonnet is available or you say go. |
 | `review.preflightMinFiles` | review | number >= 1 <= 100000 | 20 | now | The forge count check never stops a review of at most this many prepared files. |
 | `review.preflightRatio` | review | number >= 1 <= 100 | 3 | now | Prepared files above this many times the forge's count stop the review as a wrong range. |
+| `review.security` (sensitive) | review | auto / on / off | auto | now | Security pass of a review (a checklist for the reviewer): auto = when the change touches auth, routes, permissions, crypto or gateway config; on = every review; off = never. |
 | `review.lessonsFallback` | review | number >= 0 <= 6 | 2 | now | General review lessons offered per topic when nothing else matches it (at most 6 in all; 0 = off). |
 | `review.typeCheck` (sensitive) | review | json | none | now | A green review needs the type check / build prepare names passing on the reviewed sha; {"proj-a": false} turns that off for proj-a ("*": every project). |
 | `review.degraded` (sensitive) | review | ask / rereview | ask | now | A green review that ran weaker than planned (model, effort, fewer passes): ask = the push question says so and needs your extra choice; rereview = never pushed, review again. |

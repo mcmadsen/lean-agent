@@ -568,7 +568,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
     }
     if (name === 'lean_review') {
       const project = str(i.project) || (await readJson<Partial<Thread>>(h, `${tdir(home, id)}/thread.json`, {})).project || ''
-      return reviewTool(h, project, i, id)
+      return reviewTool(h, project, i, id, root)
     }
     if (name === 'lean_goal') {
       if (!str(i.update)) return { ok: false, text: 'lean_goal needs update' }
