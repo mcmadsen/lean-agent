@@ -37,7 +37,7 @@ export function securityHits(changed: string[], diff: string): string[] {
   const seen = new Set<string>()
   for (const l of diff.slice(0, 2_000_000).split('\n')) {
     if (l.startsWith('diff --git ')) { file = / b\/(.+)$/.exec(l)?.[1] ?? ''; continue }
-    if (l[0] !== '+' || l.startsWith('+++') || isDoc(file) || isTestPath(file)) continue
+    if (l[0] !== '+' || /^\+\+\+ (b\/|\/dev\/null)/.test(l) || isDoc(file) || isTestPath(file)) continue // (only the file header: an added line may start with ++)
     for (const [what, re] of CONTENT) if (!seen.has(what) && re.test(l)) { seen.add(what); out.push(`${what} (${file})`) }
   }
   return out
