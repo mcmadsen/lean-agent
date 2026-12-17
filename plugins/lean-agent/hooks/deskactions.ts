@@ -1023,13 +1023,21 @@ async function ownApproval(h: Host, kind: ActionKind, params: Params): Promise<s
   return null
 }
 
+// the work item writes a rules PR never makes (also inside a batch): the first such kind, or ''
+const RULES_NO = ['ado-workitem-create', 'ado-pr-workitem-link', 'ado-workitem-update', 'ado-workitem-relation']
+export const rulesKinds = (a: { kind?: unknown; params?: unknown; items?: unknown }): string => {
+  const items = a.kind === 'batch' ? (Array.isArray(a.items) ? a.items : Array.isArray((a.params as Params | undefined)?.items) ? ((a.params as Params).items as unknown[]) : []) : [a]
+  const hit = items.map(it => (it && typeof it === 'object' ? (it as { kind?: unknown }).kind : undefined)).find(k => typeof k === 'string' && RULES_NO.includes(k.trim()))
+  return typeof hit === 'string' ? (a.kind === 'batch' ? `batch (${hit.trim()})` : hit.trim()) : ''
+}
 // ---- a thread asks ---------------------------------------------------------------------------------------------------------------------------
 export async function addActionRequest(h: Host, thread: string, a: { kind?: unknown; params?: unknown; items?: unknown; why?: unknown }): Promise<{ ok: boolean; text: string; request?: ActionView }> {
   if (!threadOk(thread)) return { ok: false, text: 'an action request comes from a thread (tN)' }
   // the desk's own kinds (a public issue) are made by the mod for the desk only; a thread asking for one, or the desk asking for a thread's kind, is refused
   if (DESK_ONLY_KINDS.includes(typeof a.kind === 'string' ? a.kind.trim() : '') !== (thread === DESK_THREAD)) return { ok: false, text: thread === DESK_THREAD ? 'the desk makes only its own request kinds this way' : `${typeof a.kind === 'string' ? a.kind.trim().slice(0, 40) : 'that kind'} is not one a thread may ask for` }
   // 1.0.56 (rulesbranch.ts): a rules PR has no work item: creating or linking one for a thread on a rules branch is refused before anything is shown to the user
-  if (thread !== DESK_THREAD && (a.kind === 'ado-workitem-create' || a.kind === 'ado-pr-workitem-link' || a.kind === 'ado-workitem-update') && (await rulesThread(h, thread).catch(() => false))) return { ok: false, text: `action ${String(a.kind)}: ${RULES_PR_REFUSE}` }
+  const rulesHit = rulesKinds(a)
+  if (thread !== DESK_THREAD && rulesHit && (await rulesThread(h, thread).catch(() => false))) return { ok: false, text: `action ${rulesHit}: ${RULES_PR_REFUSE}` }
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   // 1.0.35 (adotext.ts): the Azure DevOps text rules look at the text of a PR reply / comment / description / work item comment BEFORE it is checked and signed: a known PR "#id" is written "!id" in
   const kind0 = typeof a.kind === 'string' ? a.kind.trim() : ''
