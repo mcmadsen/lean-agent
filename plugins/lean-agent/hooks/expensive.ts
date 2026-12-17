@@ -2,16 +2,6 @@
 //
 // Expensive = any model that is not haiku or sonnet (opus, fable, a family nobody has heard of, a name that cannot be read): a
 // deny-by-default test, not a list of names to block. A session never decides to use one.
-//
-// An approval comes ONLY from the user: their Approve in the desk's AskUserQuestion (modelanswer.ts reads it from the tool RESULT) or their press in
-// the pane (pane.tsx); grantModelApproval is called from those two and nothing else (a spec reads the sources to keep it so): no lean_thread / lean_doctor / lean_script action, no config.json value (a session can write the
-// lean-agent folder) and no message creates one. It is signed (HMAC, the review key in the mod's own store: reviews.ts macOf), scoped to
-// ONE thread (or `desk`) and ONE model family, expires after at most 24 h, ends when the thread closes, and is logged in the thread's
-// history.jsonl with the time and what was approved.
-//
-// What is asked for waits as a request (the mod's store, never a file a session can edit) until the user answers the desk's question (Approve / Deny /
-// Use sonnet instead; modelask.ts is its canonical text; the pane shows the request read-only, with the same buttons). A request made by a tool call carries what to run again on Approve; one made by the guard (an Agent call, a `claude
-// --model` in Bash) does not: the thread reports blocked and retries when the user says it is approved.
 import { appendJsonl, homeDir, leanDir, threadsDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -22,7 +12,6 @@ export const REQUESTS_MAX = 40
 
 // ---- which model is expensive ----------------------------------------------------------------------------------------------
 // haiku and sonnet (an alias, a full name, a Bedrock/Vertex style name with a prefix, an old `claude-3-5-sonnet-...` name) are cheap; a name
-// that also says opus or fable is not
 const CHEAP = /^(?:[a-z0-9.]*\.)?(?:claude-)?(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet)(?![a-z])/
 export function isExpensiveModel(model: unknown): boolean {
   const m = typeof model === 'string' ? model.trim().toLowerCase() : ''
@@ -195,7 +184,6 @@ export async function dropRequests(h: Host, thread: string, origin?: ModelReques
 
 // ---- the model an agent type runs on (its frontmatter `model:`) ---------------------------------------------------------------
 // `lean-agent:<name>` is read from the plugin's own agents folder; any other type from the user's or the project's agents folder. null =
-// not found or it names none (the agent inherits the session's model, which is not a choice of this call)
 const frontModel = (text: string): string | null => {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)
   const line = m ? /^model:\s*['"]?([^\s'"#]+)/im.exec(m[1]!) : null
@@ -235,7 +223,6 @@ async function agentText(h: Host, root: string, cwd: string, type: string): Prom
 
 // ---- a `claude ... --model <x>` (or -m) in a shell command ---------------------------------------------------------------------
 // The model the command starts claude on, or null (no claude, no flag). Looks through quotes (bash -c "...") like the push guard does; a
-// value that cannot be read ($MODEL, a substitution) comes back as it is, which counts as expensive.
 const CLAUDE_FLAG = /(?:^|[\s/"'`(;&|=])claude(?=[\s"'`)]|$)[^;&|\n]*?\s(?:--model|-m)(?:=|\s+)["']?([^\s"'`;&|)]+)/i
 const CLAUDE_ENV = /\bANTHROPIC_MODEL=(?:["']?)([^\s"'`;&|)]+)[^;&|\n]*\bclaude\b/i
 export function claudeModelIn(command: string): string | null {

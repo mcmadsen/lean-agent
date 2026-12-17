@@ -90,16 +90,6 @@ function words(c: string): string[] {
 export const PUSH = /\bgit\b[^;&|\n]*\bpush\b/
 // PRIVATE projects (structure in shell.ts): the command is lexed like a shell; quotes, heredocs, here-strings and
 // redirections are data. It is denied (no override) only when a gh/az WRITE is positively found at a program position
-// (also inside bash -c / eval / $(...) / backticks / subshells / pipes, after env, sudo, command, exec ... prefixes),
-// or git push / git remote add|set-url / lean-agent worktree push|pr create|review --post, or a variable / command
-// substitution is used as the program name ($GH pr create, $(echo gh) pr create). Read-only gh/az stay allowed:
-//   gh: pr view|list|diff|checks|status; issue view|list|status; repo view|list; run view|list; auth status; api without
-//       a write method or -f/-F/--field/--raw-field/--input; no subcommand (gh, gh --version).  az: list/show/query/get verbs.
-// Unlexable commands are denied only if they also mention a gh/az token or a variable program. This is the fast first
-// line; the pre-push hook (githooks.ts) is only a backstop (--no-verify and config overrides skip it, so those are refused here).
-// ssh / flock / parallel and similar wrappers are parsed; not parsed (residual risk): python -c and other interpreters' strings, eval with variables; a whole-text check still catches `git push` and `gh ... create|comment|merge`.
-// In non-private projects none of this applies: only the push gate and the protected-branch / --force guard do.
-// Directories a command works in: `git -C dir`, `cd dir`, `--git-dir`-less; the session cwd is always one.
 export function dirsOf(c: string, cwd: string): string[] {
   const out = [cwd]
   for (const m of c.matchAll(/\bgit\s+(?:-[^C\s]\S*\s+)*-C\s+("[^"]+"|'[^']+'|\S+)/g)) out.push(m[1]!.replace(/^["']|["']$/g, ''))
@@ -329,7 +319,6 @@ export const deskAppTool = (name: string): boolean =>
   DESK_APP_TOOLS.all.some(p => name.startsWith(p)) || DESK_APP_TOOLS.read.some(p => name.startsWith(p) && DESK_APP_TOOLS.readVerb.test(name.slice(p.length)))
 export const DESK_TOOLS: readonly string[] = [...DESK_READ, DESK_BASH, ...DESK_FREE]
 // Tools the desk's MOD calls, never the model: the engine's `$.session.send` runs only when the session's tool pool has SendMessage ("this session has no
-// SendMessage tool", seen live), so the pool and the settings keep it (it is a deferred tool: a name in the listing) and deskDenial lets only the mod's own send use it
 export const DESK_MOD_TOOLS: readonly string[] = ['SendMessage']
 // can strict mode ever allow this tool (by name)? lean-agent's own tools always
 export const deskToolPossible = (name: string): boolean => DESK_TOOLS.includes(name) || DESK_MOD_TOOLS.includes(name) || name.startsWith(LEAN_TOOLS) || deskAppTool(name)
@@ -345,7 +334,6 @@ export function deskBashOk(c: string): boolean {
   if (w[0] === 'git' && w[1] === '-C' && w.length === 6 && w[3] === 'remote' && w[4] === 'get-url') return !w[5]!.startsWith('-') // where a project's origin is (the pr skill picks gh or az by it)
   if (w[0] === 'git' && w[1] === '-C' && w.length >= 4) return (w[3] === 'log' || w[3] === 'status') && !w.some(x => x.startsWith('--output'))
   // the plugin's own plain-node check of why the mod is missing or unwell (scripts/diagnose.mjs: reads files, runs `claude auth status`, changes nothing): the status skill
-  // and /lean-agent:status run it; only that file of a lean-agent folder, with at most `--session <id>`
   if (w[0] === 'node' && (w.length === 2 || (w.length === 4 && w[2] === '--session' && /^[A-Za-z0-9][A-Za-z0-9_-]{5,79}$/.test(w[3]!)))) return /^\/(?:[^/]+\/)*lean-agent\/(?:[^/]+\/)?scripts\/diagnose\.mjs$/.test(w[1]!) && !w[1]!.split('/').includes('..')
   return false
 }
@@ -374,7 +362,6 @@ async function deskDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
 
 // ---- workers -------------------------------------------------------------------------------------------------
 // The plugin's subagents carry the plugin prefix in the Agent tool (`lean-agent:worker-sonnet`). Only a type with exactly that
-// leading prefix is ours: a bare `worker-x` can only come from a user or project agent, and `other:worker-x` from another plugin.
 export const OWN_PREFIX = 'lean-agent:'
 export const ownName = (t?: string): string | null => (t && t.startsWith(OWN_PREFIX) ? t.slice(OWN_PREFIX.length) : null)
 export const isWorker = (t?: string) => /^worker-/.test(ownName(t) ?? '')
@@ -390,7 +377,6 @@ export async function grantsFile($: Host, role: Role): Promise<string> {
 
 // Grants are written by the mod when the thread calls the Agent tool (register.tsx): `allow-edit: /abs, /abs` and
 // `allow-cmd: cmd` lines in the prompt. The subagent id is not known yet, so the grant waits as pending and is bound
-// to the first subagent of that type that acts (or to its id when an async launch names it); it is released when the subagent ends.
 export function parseGrants(prompt: unknown): Grants {
   const t = typeof prompt === 'string' ? prompt : ''
   const list = (key: string) => [...t.matchAll(new RegExp(`^\\s*-{0,2}${key}\\s*[:=]\\s*(.+)$`, 'gim'))].flatMap(m => m[1]!.split(',')).map(x => x.trim().replace(/^["'`]|["'`]$/g, '')).filter(Boolean)
@@ -398,8 +384,6 @@ export function parseGrants(prompt: unknown): Grants {
 }
 // does the brief carry anything the guard must remember for the subagent it starts (a grant or a job type)?
 // (allow-edit / allow-cmd lines are accepted and ignored: workers and readers need no grant for them)
-// the absolute paths a brief names (its `allow-edit:` lines and any absolute path in the text, at least two levels deep): what the thread may
-// do itself when the permission check denied that worker call (orchestrate.ts delegation-denied)
 export function pathsOf(prompt: unknown): string[] {
   const t = typeof prompt === 'string' ? prompt : ''
   const found = [...(parseGrants(t).edit ?? []), ...[...t.matchAll(/(?:^|[\s`'"(=:,])((?:~|\/)[\w.@+\-/]*[\w@+\-/])/g)].map(m => m[1]!)]
@@ -474,7 +458,6 @@ export function recordGrant($: Host, role: Role, call: string, type: string | un
 
 // The Agent call returned. A foreground call is the subagent's whole life: the unbound grant goes, the bound one is released (kept only as
 // `ended`, for a resume). An async launch ("Async agent launched", `agentId` in the result) only starts it: the pending grant is bound to that id
-// now (or stays pending, bound by type as before, when the result names no id) and lives until the subagent ends (releaseAgent).
 export function releaseGrant($: Host, role: Role, call: string, o: GrantOpts & { async?: boolean; agentId?: string } = {}): Promise<void> {
   return mutate($, role, o, d => {
     if (o.async) {
@@ -525,11 +508,6 @@ async function grantFor($: Host, ctx: Ctx): Promise<Grants> {
 
 // Built-in read-only commands, so a reader never depends on a brief: only OUR agent types (exact `lean-agent:` prefix) get them;
 // other:explorer, a bare explorer and every other type get nothing (an allow-cmd grant adds on top). One plain `git` command
-// (shell.ts plainPipeline: no redirect, substitution, expansion, glob, brace or tilde outside quotes), the only global options are
-// --no-pager and one absolute -C <dir inside those roots>,
-// and no option that writes a file, runs a program or reads outside the repository. Accepted residual risk: the repository's own
-// config can run programs for status (core.fsmonitor) and diff/show/log -p (diff.external, textconv drivers), git status refreshes
-// .git/index, and `git diff A B` with paths outside the work tree reads them; -c / --ext-diff / -C escapes are what is refused.
 const GIT_EXPLORER = ['log', 'ls-files']
 const GIT_READER = ['log', 'ls-files', 'show', 'diff', 'status', 'rev-parse', 'merge-base'] // (merge-base: the review's `git -C <worktree> merge-base <base> <sha>`; it only reads)
 export const builtinGit = (t?: string): string[] => {
@@ -554,12 +532,9 @@ async function cRoots($: Host, ctx: Ctx): Promise<string[]> {
 }
 // ---- read-only search commands (this Claude Code build has no Grep / Glob: a reader can only search through Bash) ----------------
 // rg, grep, find, ls, wc, head, tail, cat on paths inside the same roots as `git -C`; pipes only between commands the scanner
-// (shell.ts plainPipeline) proves plain and that are each allowed here. Relative words resolve against the session cwd, which must
-// itself be inside the roots when a command names no path.
 const SEARCH_CMDS = new Set(['rg', 'grep', 'find', 'ls', 'wc', 'head', 'tail', 'cat'])
 // more plain read-only file commands, only for the readers and the reviewer (not the explorer, the auditor or the desk):
 // sed -n, stat, file, diff, jq, tree. Same rules: listed flags only, paths inside the roots, no redirect.
-// and the text filters of a pipeline (sort without -o, uniq with at most one operand, cut, tr, nl; xargs, awk and the rest stay refused)
 const MORE_CMDS = new Set(['sed', 'stat', 'file', 'diff', 'jq', 'tree', 'sort', 'uniq', 'cut', 'tr', 'nl'])
 // the commands whose plain file operands may be an unquoted glob (readers and the reviewer; the words are expanded and checked by globOk)
 // (never uniq: its second operand is the OUTPUT file, and a glob can expand to two names)
@@ -570,8 +545,6 @@ export const builtinMore = (t?: string): boolean => {
 }
 // Every flag a built-in search command may carry is listed here; ANY other flag (or abbreviation, or cluster letter) refuses the
 // command, so no option can shift which word is a pattern, read a file, run a program, write, or follow a symlink out of the roots.
-// no: letters without a value; val: letters whose value is attached or the next word; lnone / lval: long names without / with a value
-// (`--name=v` or `--name v`); digits: `-5` / `-A5` style counts.
 type Spec = { no: string; val: string; lnone: string[]; lval: string[]; digits?: boolean }
 const SPECS: Record<string, Spec> = {
   rg: { no: 'nNiSslcvwxFoqIuUHha', val: 'ABCmgtTMde', digits: true,
@@ -599,8 +572,6 @@ const SPECS: Record<string, Spec> = {
 }
 // ---- sed -n: a script of print / delete / quit / hold-space commands and s / y, nothing that writes, reads or runs ----------------
 // Refused: w W e r R a i c b t T : v F z, the s flags w and e, a custom regex delimiter (\cREc), a raw newline inside a part. A
-// bracket expression that holds the delimiter is refused too: GNU sed and BSD sed (macOS) split `s/[/]/x/` differently, so a script
-// both would read the same way is the only one accepted.
 function sedScriptOk(s: string): boolean {
   const n = s.length
   let i = 0
@@ -730,8 +701,6 @@ async function pathOk($: Host, ctx: Ctx, roots: string[], word: string): Promise
 }
 // An unquoted glob operand (shell.ts GLOB_MARK + the pattern): expanded here, level by level, the way the shell would (a superset: dotfiles
 // match, a [...] set matches any one character), and the command is allowed only when the folder it starts in and EVERY possible match
-// resolve inside the roots (a symlink out of them refuses) and no match could be read as a flag (a name starting with `-`). More than
-// GLOB_MAX entries looked at: refused (quote the pattern, or name a narrower folder).
 const GLOB_MAX = 1000
 const hasGlob = (s: string) => /[*?[\]]/.test(s)
 const segRe = (s: string) => new RegExp('^' + s.replace(/\[[^\]]*\]|[*?[\]]|[.+^${}()|\\]/g, m => (m === '*' ? '[^/]*' : m === '?' || m[0] === '[' || m === ']' ? '[^/]' : '\\' + m)) + '$')
@@ -903,7 +872,6 @@ async function gitOk($: Host, ctx: Ctx, w: string[], allowed: string[], roots: s
 
 // A thread's OWN read-only git and `ls` (one cheap command is cheaper than a reader): the same read-only flag checks the readers have (gitOk),
 // only on its registered worktrees and the project repositories (cRoots), and the Bash result of a thread is capped (cap.ts). `branch` only
-// lists and `worktree` only lists; every other word of those two is refused. Anything else falls through to the orchestration rules.
 const THREAD_GIT = ['log', 'ls-files', 'show', 'diff', 'status', 'rev-parse', 'merge-base', 'branch', 'worktree']
 const BRANCH_LIST = /^(-a|-r|-v|-vv|--all|--remotes|--verbose|--show-current|--list|--no-color|--(contains|merged|no-merged|format|sort)=\S+)$/
 const WORKTREE_LIST = /^(--porcelain|-v|--verbose)$/
@@ -928,12 +896,6 @@ async function threadReadOnly($: Host, ctx: Ctx, c: string): Promise<boolean> {
 }
 // ---- what a subagent may do: read and edit, with a short never-list ------------------------------------------------------------
 // Workers (worker-*) edit anywhere the engine's own permission check allows, and run any shell command; readers (reader-*, explorer) read
-// anything and run any shell command that writes nothing outside a temp folder or the calling thread's `scratch/` (the reviewer has the same
-// rule since 1.0.22). The auditor stays on the read-only command list (its verdict must be trustworthy). Never, for any of them: git push /
-// tags / releases, a forge write (gh / az), a change of permissions or settings, lean-agent's own state under the lean home (except that scratch). `allow-edit:` / `allow-cmd:` lines in a brief are accepted and ignored.
-// `git [global options] tag ...` that CREATES or DELETES a tag (1.0.34: the word "tag" anywhere after `git` used to count, so `git log --grep=tag`, `git tag -n5`,
-// `git tag --format=...` and `git tag --no-contains` were refused x10 a day). The subcommand is the first word after git's own options; a tag is listed
-// (read) when no write flag is given and either a list flag is present or there is no tag name; a name without a list flag creates it.
 const GIT_AT = /(?:^|[^\w./-])(?:[\w.~-]*\/)*git(?=\s)([^;&|\n]*)/g
 const GIT_VALUE_OPTS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env'])
 const TAG_WRITE_LONG = /^--(delete|annotate|sign|local-user|force|message|file|edit|create-reflog|cleanup)(=|$)/
@@ -945,7 +907,6 @@ export function tagWrite(c: string): boolean {
     let i = 0
     while (i < w.length && w[i]!.startsWith('-')) i += GIT_VALUE_OPTS.has(w[i]!) ? 2 : 1
     // the other ways to make or delete a tag (1.0.35): `git update-ref [-d] refs/tags/x`, `git push <remote> <ref>:refs/tags/x` (or `:refs/tags/x` to delete),
-    // `git push <remote> tag x` and `git push --delete <remote> tag x`; a push of a branch, `git update-ref refs/heads/x` and `git update-ref HEAD` are no tag write
     if (w[i] === 'update-ref' && w.slice(i + 1).some(a => /(^|:|\+)refs\/tags\//.test(a))) return true
     if (w[i] === 'push') {
       const pos = w.slice(i + 1).filter(a => !a.startsWith('-'))
@@ -979,9 +940,6 @@ const SETTINGS_PATH = /(^|\/)\.claude\/settings(\.local)?\.json$|(^|\/)managed-s
 const TEMP_OK = /^(\/tmp\/|\/private\/tmp\/|\/var\/folders\/|\/dev\/(null|stderr|stdout)$|\$\{?TMPDIR\}?\/|[^\0]*\/\.claude\/jobs\/[^/]+\/tmp\/|[^\0]*\/\.lean-agent\/tmp\/)/
 // `scratch`: the calling thread's own `<thread folder>/scratch` (the one place under the lean home a subagent may write notes and drafts)
 // A path with $VAR parts (1.0.35: `> /tmp/t160b/$d/$f` was refused): allowed when its LITERAL prefix is a temp folder (or the thread's scratch folder) and every
-// variable is a WHOLE path segment after that prefix (`/$name`, `/${name}`): not the first segment (`$HOME/x`, `$d/..`), not a part of one (`$d.txt`,
-// `x$d`), and no literal `..` anywhere. (Residual, accepted: a variable's VALUE can hold `..` or an absolute path; the guard cannot know it. It is a reader's temp
-// file, and the case the field report names is a loop variable over file names.) A command substitution or a backtick is never a variable. `$TMPDIR` as the first segment is a temp folder as before.
 const VAR_SEG = /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})$/
 const TMPDIR_SEG = /^\$\{?TMPDIR\}?$/
 const tempRoot = (p: string, scratch?: string): boolean => TEMP_OK.test(p) || (!!scratch && p.startsWith(`${scratch}/`))
@@ -996,8 +954,6 @@ const tempFile = (w: string, scratch?: string): boolean => {
 }
 // the words that follow a `>` / `>>` / `&>` outside quotes (a `>&2` fd copy is no file)
 // A heredoc body and a `# comment` are text, not commands: a `>` in them ("# result > no-token", "if v > 3.4.0" in a python heredoc)
-// is no redirect (1.0.33: readers were refused with "redirect to ON" / "redirect to 3.4.0"). The rest of the `<<WORD` line stays scanned
-// (`cat <<EOF > f`); a `<<` inside quotes starts nothing; an UNQUOTED heredoc whose body has a substitution still runs that command: scanned.
 const HEREDOC_AT = /<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1/y
 export function redirectTargets(c: string): string[] {
   const out: string[] = []
@@ -1065,8 +1021,6 @@ export function forgeTried(c: string): string {
   return m ? `${m[1]} ${m[2]}` : progName(c.trim().split(/\s+/)[0])
 }
 // A worker commits its OWN change (brief line `commit: <message>`: git add of the files it changed, git commit; status / diff / log read). The git writes that
-// could lose or rewrite someone else's work are refused: reset --hard, a checkout / switch of a branch (`checkout -- <path>` restores a file and stays),
-// rebase, amend (a worker's commit is always a new one). Quoted text is blanked first, so a commit message that says "rebase" is no rebase.
 const GIT_WORDS = /\bgit\s+(?:(?:-C|-c)\s+\S+\s+|-{1,2}[\w-]+(?:=\S+)?\s+)*([a-z][a-z-]*)\b([^;&|\n]*)/g
 export function workerGitDenial(c: string, commit = true): string | null {
   for (const m of UNQUOTED(c).matchAll(GIT_WORDS)) {
@@ -1095,8 +1049,6 @@ async function neverDenial($: Host, c: string): Promise<string | null> {
 }
 // a worker's shell command that names lean-agent's protected state and writes (a redirect, or a program that can)
 // Returns the kind of file the command names (statePattern, never a path) or null. A read of lean state is no change: only a redirect to a
-// file that is not temp or scratch, a program that writes (rm, mv, cp, tee ..., sed -i, an interpreter that says write) counts. The calling
-// thread's own scratch folder is not lean state for this rule.
 const SHELL_WRITERS = /\b(rm|mv|cp|tee|truncate|dd|ln|install|rsync|touch)\b/
 // the parts of a command chain: split at an unquoted && || ; or newline (a pipe stays inside its part, so a reader piped into a writer is one part)
 export function chainParts(c: string): string[] {
@@ -1128,7 +1080,6 @@ async function leanStateShell($: Host, c: string, own?: string): Promise<string 
   const c2 = own ? c.replace(new RegExp(`(?:${alts})/threads/${esc(own)}/scratch(?![\\w.-])([^\\s;&|<>"']*)`, 'g'), (all, rest: string) => (rest.includes('..') ? all : '')) : c
   const naming = (s: string) => s.includes(lean) || /(~|\$HOME|\$\{HOME\})\/\.lean-agent\b/.test(s)
   // 1.0.51: a combined command (a && b ; c) whose parts naming lean state are plain reads (cat / ls / grep ... pipelines, no redirect, no substitution) writes none of it: a writer word in
-  // ANOTHER part (npm install, touch /r/x, rm -rf /r/dist) is not a write to lean state. A part that names lean state and is not such a read keeps the whole-command rule below.
   const parts = chainParts(c2).filter(naming)
   // (a part that changes what the reads mean keeps the whole-command rule: a function or alias, cd, an assignment, export, source, eval, a loop or a group)
   const shapes = chainParts(c2).some(p => /^(function|alias|cd|pushd|export|source|\.|eval|for|while|until|if|case|exec|env|command|builtin)\b|^[A-Za-z_]\w*=|\)\s*\{|\(\)/.test(p))
@@ -1158,7 +1109,6 @@ export function statePattern(rel: string): string {
   return ext ? `*.${ext}` : 'other'
 }
 // a project rules file (<home>/<project>/rules/*.md) is content the user asked for: the worker's own brief names that exact path, or the thread's brief does, or the thread
-// is a review-learn / compare thread (its brief names the skill)
 async function rulesBriefed($: Host, ctx: Ctx, abs: string, home: string, own: string): Promise<boolean> {
   const real = async (p: string) => resolve($, p.startsWith('~/') ? `${home}/${p.slice(2)}` : p, ctx.cwd)
   const named = [...((await grantFor($, ctx).catch(() => ({}) as Grants)).rules ?? [])]
@@ -1197,8 +1147,6 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
   return null
 }
 // 1.0.51: thread.json is the mod's own record of a thread (state, session ids, and in worktree mode the `wt` its ROLE rests on, threadwt.ts roleByWorktree):
-// no thread session and no subagent of one writes it through Edit / Write or the shell (the mod's own code does, outside the guard).
-// Shell: only a write that names the lean home (an absolute or ~ path) is seen; a bare `thread.json` written after a cd is not covered (the role also needs a matching registry entry)
 async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread') return null
   const lean = leanDir(await homeDir($))
@@ -1274,9 +1222,6 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
 
 // ---- expensive models ----------------------------------------------------------------------------------------------------------
 // "opus or higher needs the user's approval" (expensive.ts): a thread's or the desk's own Agent call that would run an expensive model
-// (the worker-opus type, any agent whose frontmatter model is one, a `model` override to one) and a `claude ... --model <x>` / `-m <x>`
-// in a shell command are refused unless the user approved that family for this thread. The refusal is also a request the desk asks the user about
-// (the thread reports blocked). The user's own plain session is never touched: its model is the user's choice.
 async function expensiveDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') return null
   const scope = ctx.role.kind === 'thread' ? ctx.role.id : 'desk'
@@ -1332,7 +1277,6 @@ async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
 }
 
 // 1.0.50: the user's preference for the model and effort of workers and readers (runnerpref.ts, config workers.model / workers.effort / readers.* and the per-job keys): an Agent call
-// that would run above it is refused with the call that is allowed (this guard only refuses, like the window's: the Agent call's input is never rewritten). Judged after the window.
 type EscNote = { esc?: { thread?: string; type: string; job: string | null; what: string } }
 async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<string | null> {
   if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') || ctx.agentId) return null
@@ -1354,11 +1298,6 @@ async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<
 
 // ---- the subagent cap ----------------------------------------------------------------------------------------
 // config.json `agents.cap` (a whole number; absent or 0 = lean-agent sets none, and a cap in the user's own CLAUDE.md is the model's to
-// count): the most subagents a thread's own loop may start in one session (the session id of thread.json; a restart starts again at 0).
-// The review is not "work" under that cap: a thread that spent its cap on traces still gets its reviewer passes. Not counted, and never
-// refused by the cap: `lean-agent:reviewer` (at most REVIEW_EXEMPT per session) and the review's second-opinion reader, a
-// `lean-agent:reader-*` whose prompt has the line `review: second-opinion` (at most SECOND_EXEMPT). Past those numbers they count like any
-// other subagent, so the marker cannot be used to dodge the cap.
 export const REVIEW_EXEMPT = REVIEW_PER_SESSION // (reviewplan.ts says the same number in the review plan)
 export const SECOND_EXEMPT = 2
 export const SECOND_OPINION_LINE = /^\s*review:\s*second-opinion\s*$/im
@@ -1427,7 +1366,6 @@ async function decideRaw($: Host, ctx: Ctx, e: Call, note: EscNote = {}): Promis
     }
   }
   // 1.0.43: a connector asked for later (the user's message "use Acme") in a thread whose start did not ask for one: its tools are not in this session (the connectors are
-  // off unless the start asked), so the worker could do nothing. Said at once, with the way out, never a silent miss. (No record = a thread started before 1.0.43: not judged.)
   if ((e.tool === 'Agent' || e.tool === 'Task') && /^(lean-agent:)?(worker-|reader-|reviewer$|explorer$|auditor$)/.test(sub) && ctx.role.kind === 'thread' && !ctx.agentId) {
     const g = parseGrants(e.prompt)
     const wanted = [...(g.mcp ?? []), ...(g.mcpWrite ?? [])].filter(n => !isOwn(n))

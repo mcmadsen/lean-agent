@@ -1,6 +1,5 @@
 // The desk asks the user about a request for an expensive model (opus / fable): the same shape as the remote-write question (deskactions.ts questionOf).
 // Pure: the canonical question, the run plan of a review ask ("1 opus and 5 sonnet runs"), and the open-approval notice. The answer is read from the
-// AskUserQuestion RESULT (modelanswer.ts); nothing here writes anything and nothing takes a clock (time is passed in).
 import type { ModelRequest } from './expensive'
 import { REVIEW_PER_SESSION } from './reviewplan'
 
@@ -72,7 +71,6 @@ export function parseRuns(text: unknown): RunMix {
 }
 export type RunPlan = { asked: number; runs: number; mix: RunMix; limit: string; text: string }
 // What really runs: at most `perReview` passes in one review (and a session runs `perSession` outside the subagent cap). The expensive passes are kept first, the
-// rest is cut from the end. The text names both numbers and which limit cut.
 export function runPlan(mix: RunMix, perReview = REVIEW_PER_REVIEW, perSession = REVIEW_PER_SESSION): RunPlan {
   const asked = mix.reduce((n, x) => n + x.n, 0)
   const say = (m: RunMix) => m.map(x => `${x.n} ${x.model}`).join(' + ')

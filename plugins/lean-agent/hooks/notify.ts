@@ -1,15 +1,6 @@
 // Desk notifications, by script (no model): a toast when a thread enters "waiting" (an approval, a question, a report ready to push,
 // a blocked thread) or reports done, once per event. The events are the pane's own (view.ts `needsOf`, the done reports), so a toast
 // and the pane's card always agree. Run by a desk timer (pane.tsx paneRole), whether or not the pane is open.
-//
-// config.json `notify: { toast: true, sound: false }`. toast (default true) turns the toasts off. sound is accepted and does nothing:
-// the engine plays only a plugin's own bundled clip (`$.audio.play({ asset })`) and this plugin ships no audio file, so there is no
-// sound to play. (Speech, `$.audio.speak`, needs the platform's synthesizer and would read thread titles aloud: not done.)
-//
-// Once per event: the keys already toasted are kept in desk/notify-seen.json while their event lasts (a key is forgotten when its event
-// is over, so a thread that waits on a prompt twice is two events; the newest SEEN_MAX at most). The first run on a home has no file:
-// it records what is there without a toast (an install must not announce a month of old reports). While toasts are off the keys are
-// still recorded, so turning them on later announces only what happens after.
 import { readConfig } from './budget'
 import { budgetEvents } from './budgetalert'
 import { deskState } from './delivery'

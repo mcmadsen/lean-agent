@@ -1,8 +1,5 @@
 // The user's answer to the desk's question about a request for an expensive model (modelask.ts). Read from the AskUserQuestion RESULT by register.tsx (the same
 // hook that binds the remote-write answers): nothing a model writes can stand in for it. An answer counts only for a question that is word for word the
-// canonical one of ONE open request (its id, check code, text and the three option labels, one choice). Approve records the approval by script
-// (expensive.ts grantModelApproval, the same signed record as the pane's press) and goes on; Deny ends it and tells the thread; "Use sonnet instead" drops the
-// request and restarts the work on sonnet (a review: its marker's ask becomes sonnet, so no opus / fable pass is run).
 import { denyRequest, grantModelApproval, listRequests, removeRequest } from './expensive'
 import type { ModelRequest } from './expensive'
 import { MODEL_APPROVE, MODEL_DENY, MODEL_HEADER, MODEL_SONNET, modelQuestion } from './modelask'

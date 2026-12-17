@@ -1,8 +1,6 @@
 // Feedback export, done by the mod (no model, no network, nothing is ever posted): ONE markdown file,
 // ~/.lean-agent/feedback-export/<YYYY-MM-DD-HHMM>.md, with the environment, the doctor's problem lines, the drafts not exported
 // before, the LEAN-FEEDBACK texts and guard refusals since the last export (grouped, de-duplicated, with counts), the script
-// candidates for lean-agent core and the blocked thread reports. Everything is anonymised by code first (home dir, user and project
-// names, emails, URLs, shas, ticket numbers, secrets) and the file is NOT written when a known private string survived.
 import { appendJsonl, atomicWrite, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { check } from './doctor'
@@ -55,7 +53,6 @@ const KEEP = '\u0003' // stands for PUBLIC_REPO while the name rules run (contro
 const HEX_RE = /\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,}\b/g
 // an id after the word that names what it identifies: PR 12, pull request #12, pullrequest 12, work item 12, work-item 12, thread 12,
 // issue / ticket / story 12, `--id 12`, `--id=12` (a work item, PR or comment thread id from a command's arguments or a result)
-// (plurals and lists too: `PRs 12, 13`, `issues 8 and 9`; `--work-item-id 12`, `--thread-id 9`)
 const ID_WORD_RE = /(?<![A-Za-z0-9])(PRs?|pull[ -]?requests?|work[ -]?items?|threads?|issues?|tickets?|stor(?:y|ies)|--[a-z-]*id)(\s*[#!=:]\s*|\s*)\d+(?:\s*(?:,|and|&)\s*\d+)*\b/gi
 // `"id": 123`, `"ID": 5`, `pullRequestId=123`, `thread_id: 123`, `pull_request_id: 5`, `number: 123`: a result's id field
 const ID_FIELD_RE = /(?<![A-Za-z0-9_])((?:(?:[A-Za-z0-9]+_)*(?:[iI][dD]|number)|[A-Za-z]+I[dD])["']?\s*[:=]\s*["']?)\d+\b/g
@@ -71,7 +68,6 @@ const USER_PATH = /\/(?:Users|home)\/[A-Za-z0-9._-]+(\/|(?![A-Za-z0-9._-]))/g
 
 // ---- branch names, first names, the OS build -----------------------------------------------------------------------------------
 // A branch name is work-specific text (it often carries a ticket's words). The first path segment is kept when it is a branch TYPE
-// (bugfix/, feature/ ...: it says what kind of work, not which), the rest is masked; any other first segment may be a person's name.
 const BRANCH_TYPES = new Set(['bugfix', 'bug', 'feature', 'feat', 'fix', 'hotfix', 'chore', 'infra', 'release', 'refactor', 'docs', 'test', 'ci', 'build', 'perf', 'task', 'story', 'wip', 'dev'])
 const GENERIC_BRANCHES = new Set(['main', 'master', 'develop', 'trunk', 'head'])
 // `feature/alpha-beta` -> `feature/<branch>`, `alpha-beta` and `alice/x` -> `<branch>`
@@ -119,7 +115,6 @@ const label = (n: number) => (n < 26 ? `project-${String.fromCharCode(65 + n)}` 
 
 // project names -> project-A, project-B ... through a stable map kept locally (~/.lean-agent/.private/projects.map.json: it holds the
 // real names, so it is not in the export folder). A name under 3 characters, or "global", is too short or too common to mask.
-// A registered project's folder and the folder's name are masked as the same project. Returns [text, label] pairs, longest first.
 async function projectNames(h: Host, home: string): Promise<[string, string][]> {
   const names: string[] = []
   const extra: [string, string][] = [] // alias -> project name
@@ -381,7 +376,6 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
   const texts: Record<string, { text: string; ts: number }[]> = { missing: [], refused: [], unverified: [], unreached: [] }
   // The feedback rows of feedback.ts hold counts (`refused`, `unverified`, `unreached` numbers; `missing` a flag) and the texts in
   // `unverifiedClaims` / `unreachedFolders`; the refused commands are in refusals.jsonl (worker rows, below). A string value is the
-  // older shape and is taken as the text itself.
   const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
   let missingReports = 0
   for (const r of fb) {

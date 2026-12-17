@@ -14,7 +14,6 @@ export const DESK_EFFORT_CHANGED = `the desk's default effort is medium since 1.
 export const DESK_EFFORT_RUNNING = 'a running desk keeps its effort until the desk is restarted' // true for a settings file that still says high, not for an effort just set live
 export const THREAD_DEFAULT: Choice = { model: 'sonnet', effort: 'high' }
 // 1.0.48: a REVIEW thread only coordinates (prepare, the reviewer passes, merge): the reviewers it starts do the reading and keep their own effort (review.effort, reviewer.md), so the
-// thread's own default is medium. `lean_thread new effort:` and config `threads.effort` still win. The push gate reads the effort the REVIEWER ran at (the signed record), not this one.
 export const REVIEW_THREAD_EFFORT = 'medium'
 export async function reviewThreadEffort(h: Host, home: string): Promise<string> {
   const c = await cfg(h, home, 'threads')
@@ -52,8 +51,6 @@ export async function deskChoice(h: Host, home: string): Promise<Choice> {
 
 // a thread's choice: the call's, else the thread's recorded one, else config.json, else the default; a bad value is an error
 // With `orchestrate` (lean.orchestrate on: the thread only briefs workers) the default effort is medium, not high; the call's effort, a recorded effort
-// the call NAMED (`effortSet`) and config `threads.effort` still win, so fresh starts, restarts and auto restarts follow one rule. High stays for
-// design and refactoring work the desk names (`lean_thread new effort: high`).
 export const ORCHESTRATE_EFFORT = 'medium'
 export async function threadChoice(h: Host, home: string, given: { model?: string; effort?: string }, recorded?: Partial<Choice> & { effortSet?: boolean }, orchestrate = false): Promise<Choice | string> {
   if (given.model !== undefined && !okModel(given.model)) return `model must be one of ${MODELS.join(', ')}`
@@ -92,8 +89,6 @@ export async function mergeModelSettings(h: Host, path: string, c: Choice): Prom
 
 // The Claude app opens a file only inside the session's folders ("This file is outside this session's folders"): the desk folder's
 // settings list ~/.lean-agent in permissions.additionalDirectories so the desk can open the feedback export, handovers and
-// reviews there. Merged, never replaced: every other key (and every other directory the user listed) stays. A file that does not
-// parse is left alone (false).
 export async function mergeAdditionalDirectory(h: Host, path: string, dir: string): Promise<boolean> {
   let cur: Record<string, any> = {}
   if (await h.fs.exists(path)) {

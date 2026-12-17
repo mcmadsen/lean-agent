@@ -1,9 +1,6 @@
 // ONE memory store (1.0.31): what the user told the agents to remember, kept by script, shown by script, never written to CLAUDE.md or a project's rule files.
 //   file:   ~/.lean-agent/memory/items.json (the mod's private store, outside every repo; the guard keeps model writes out of ~/.lean-agent)
 //   scopes: desk | global | project:<name> | thread:<tN> | task:<id>      kinds: rule | fact | decision | preference | correction
-// The model only writes the text; scripts decide the scope (when they can), refuse secrets and long texts, merge near-duplicates, cap each scope and
-// choose what is shown (memoryindex.ts: the index, the relevant reminders, the triggers). Old notes (memory/notes.jsonl, `lean_remember` before 1.0.31)
-// are imported once, newest first, up to the cap per scope; the file itself stays.
 import { leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { readConfig } from './budget'
@@ -374,7 +371,6 @@ export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unco
 export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }
 export const CANDIDATE_DAYS = 7 // a candidate nobody confirmed for this long (the same rule as prune)
 // the plain cues may sit up to 12 non-word characters before the date; by / before / up to are also ordinary words ("sort by 2026-01-01 date", "by hand: 2026-01-01
-// format"), so they count only when the date follows at once ("by 2026-01-01", "before: 2026-01-01") and no sorting / grouping word leads into them
 const DATE_CUE = /\b(?:(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|no\s+later\s+than|deadline)\W{0,12}|(?<!\b(?:sort(?:ed)?|order(?:ed)?|group(?:ed)?|key(?:ed)?|index(?:ed)?|filter(?:ed)?|split|named|prefixed)\s+)(?:before|by|up\s+to)[\s:(*~_"'-]{1,4})(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
 const DATED_KINDS: readonly Kind[] = ['rule', 'preference', 'correction', 'decision'] // a fact with a date ("released 2026-01-02") is history, not an order that lapses
 // the date a rule says it holds until, when ALL its dated cues are before today (the day itself still counts); null when it has none, or one is still ahead
@@ -400,7 +396,6 @@ export async function closedThreadScopes(h: Host, home: string, items: Item[]): 
   return out
 }
 // pure: one group per item, closed thread > expired > duplicate > unconfirmed. Of near-identical items of one scope (the add's own 0.7 overlap, the same
-// polarity) the one kept is the active one, then the used one, then the oldest; the others are the duplicates.
 export function groupItems(items: Item[], now: number, closed: ReadonlySet<string>): RetireCand[] {
   const live = items.filter(i => i.status !== 'retired')
   const out = new Map<string, RetireCand>()
@@ -422,7 +417,6 @@ export function groupItems(items: Item[], now: number, closed: ReadonlySet<strin
   return [...out.values()].sort((a, b) => idNum(a.id) - idNum(b.id))
 }
 // the items of a full scope to offer for retirement, the first one best: expired (a date that passed), of a closed thread, a near copy, an unconfirmed candidate,
-// then the least used and the oldest. Pure; nothing is retired here.
 export function fullCandidates(here: Item[], now: number, closed: ReadonlySet<string>): FullCand[] {
   const grouped = new Map(groupItems(here, now, closed).map(c => [c.id, c]))
   const order: Record<Group, number> = { expired: 0, closed: 1, duplicate: 2, unconfirmed: 3 }

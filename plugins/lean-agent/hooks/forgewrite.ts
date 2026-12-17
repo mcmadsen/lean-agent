@@ -1,11 +1,6 @@
 // A forge WRITE made by script (curl / wget / az rest / az repos|boards|devops|pipelines write subcommands / gh api with a write method /
 // gh pr|issue comment|review|edit ...) against Azure DevOps or GitHub. A thread and a subagent never make one: the write is an action KIND the
 // thread requests with lean_report (deskactions.ts), the user approves, the mod sends it. This module is the ONE detector used by the refusal
-// (orchestrate.ts, guard.ts), the brief lint (thread tool) and the stale-memory retirement (memory load, doctor). The refusal text lists the kinds
-// FROM THE TABLE, never by hand. 1.0.34: az / gh are judged by the READ allow-list (forgecli.ts): only a read verb runs, every other form is a write.
-//   forgeCommandWrite(command)  a shell command (guards): the scanner of shell.ts finds az / gh at a PROGRAM position (also inside bash -c, eval, $(...),
-//                               xargs, a python -c string ...), so `git commit -m "docs: gh pr create"` and `echo gh pr create` are data, not writes
-//   isForgeWrite(text)          prose, a brief, a memory item: text based, az / gh anywhere in the text
 import { ACTION_KINDS } from './deskactions'
 import { DATA, HOST, METHOD, textForgeWrite } from './forgecli'
 import { analyze } from './shell'
@@ -73,12 +68,10 @@ const clean = (c: string): string => c.replace(/\\\r?\n/g, ' ')
 // the label of the first forge write in a TEXT ("az repos", "gh pr", "curl"), or null (prose, brief, memory: az / gh anywhere in it)
 export const forgeTextWrite = (text: string): string | null => fetchWrite(clean(text)) ?? textForgeWrite(text)
 // 1.0.52: the BRIEF check (thread tool new / send): a brief is prose, so only a real write ask counts (forgecli.ts azWrite `prose`); a read-only brief that has the words change /
-// update after a read command is no write. The strict scan above stays the one of guards, memory and doctor.
 export const briefForgeWrite = (text: string): string | null => fetchWrite(clean(text)) ?? textForgeWrite(text, true)
 export const isForgeWrite = (text: string): boolean => forgeTextWrite(text) !== null
 
 // the label of the first forge write in a SHELL COMMAND, or null. az / gh at a program position are judged by the read allow-list; a command the scanner cannot
-// read (unbalanced quotes, a script on stdin) and a variable as the program name that names gh / az fall back to the text scan
 export function forgeCommandWrite(command: string): string | null {
   const t = clean(command)
   const c = fetchWrite(t)

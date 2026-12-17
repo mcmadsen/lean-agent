@@ -1,10 +1,5 @@
 // A FULL MEMORY SCOPE DOES NOT DROP THE ADD (1.0.56). When `lean_memory add` meets a scope at its cap, memory.ts answers with the items it would retire (expired,
 // of a closed thread, a near copy, unconfirmed, then least used and oldest) and THIS module keeps the refused add and asks the user at the desk (AskUserQuestion,
-// the same typed desk action as the cleanup question, cleanask.ts):
-//   "Retire <id> and save"  ·  "Raise the limit to <N>"  ·  "Do not save"
-// The pending add lives in the mod's own store, signed with the mod's key (a session cannot edit it); the question carries its id and check code. The answer is read from
-// the dialog's own RESULT (cleanask.ts bindCleanAnswers calls bindMemFullAnswers; nothing else does): the user's Approve there is the written yes. A thread, a subagent or
-// the desk's model cannot answer; single use (the pending add is consumed before anything runs).
 import { homeDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'

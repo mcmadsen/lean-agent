@@ -104,7 +104,6 @@ test('a pipe or a newline in a cell never breaks the table, and the text stays u
 })
 
 // (a spec module may import only its own files, so it cannot read pane.tsx: this pins PANE_CARDS to the four cards of the pane body as of 1.0.47; whoever adds a card to the
-// pane body must add it to PANE_CARDS and to this list, which is the reminder to give it a section)
 test('every card the pane draws has a section in the text (a pane card without an entry in PANE_CARDS fails here)', () => {
   expect(Object.keys(PANE_CARDS)).toEqual(['headerCard', 'noticeCard', 'healthCard', 'sessionsCard']) // the pane's body, in its order
   const covered = Object.values(PANE_CARDS).flatMap(s => (s === 'transient' ? [] : s))
