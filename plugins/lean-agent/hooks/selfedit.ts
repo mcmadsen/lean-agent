@@ -1,15 +1,6 @@
 // A GRANT THE USER GIVES IN WORDS (or by a click): "let t9 edit its worktree itself". With it the thread's OWN Edit / Write / NotebookEdit / Read / Grep /
 // Glob work inside its registered worktrees (orchestrate.ts selfEditOk), never outside and never lean-agent's own state. It is the way out of a
 // classifier denial of the editing worker (denial.ts): no permission prompt exists for that, so nobody can "press yes" there.
-//
-// Model-proof, like allow-writes (deskwrites.ts):
-//   * the words come from humanprompts.ts only (prompts the engine stamped as the person's). The desk model may PROPOSE (`lean_thread allow-self-edit`),
-//     the mod accepts only when ONE recorded human prompt of the last 24 h (a) names the thread (its id, or its branch / PR number / task title words as
-//     a whole token) and (b) carries an instruction word from the table below. No model judges it.
-//   * or a human answer: the pane's button, or the desk's AskUserQuestion with the canonical question and options (bindSelfEditAnswers reads the tool's
-//     own RESULT, as bindAnswers does for the desk actions; a model cannot fill it in).
-//   * the grant is signed (the mod's key), names the thread's registered worktrees, expires in 24 h or when the thread closes, quotes the words.
-//   * only allowSelfEdit / grantByHuman write one; no lean_report action, thread text or tool call creates or extends one. Revoking only takes power away.
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -156,8 +147,6 @@ export function selfEditQuestion(thread: string): { question: string; options: {
 }
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
 // The desk's AskUserQuestion after the user answered it (the tool's own RESULT): a grant only for the canonical question of ONE open thread with its
-// worktrees, and only when the label chosen is the first option. Returns lines for the desk. Retry: the desk is told to have the thread retry narrowly.
-// Free text that is no option label (the user typed instead of picking) is sent to the thread by `tell` as the user's words and noted: no grant.
 export async function bindSelfEditAnswers(h: Host, questions: unknown, answers: unknown, tell?: (thread: string, text: string) => Promise<void>): Promise<string[]> {
   const qs: Q[] = Array.isArray(questions) ? (questions as Q[]) : []
   const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? (answers as Record<string, unknown>) : null

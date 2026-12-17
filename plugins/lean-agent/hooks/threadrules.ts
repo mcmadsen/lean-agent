@@ -1,7 +1,5 @@
 // Standing rules of ONE thread (1.0.31): the desk's `lean_thread rule tN <text> [on|off]` and the `rules: [..]` of `new` store scope thread:<tN> items (kind
 // rule) in the one memory store (memory.ts). The thread has them in its standing orders (the index: rank 1) at its first prompt and at every restart; they are
-// listed (a count in `list` and the pane), edited and retired with lean_memory edit / retire; they never reach another thread or project and never touch
-// CLAUDE.md or a project's rule files. A follow-on thread inherits them ONLY when the user said so (the desk's `inherit`, checked against the user's words).
 import { threadsDir } from './state'
 import type { Host } from './state'
 import { addItem, flat, memConfig, overlap, readItems, refuseText, retireItem, words } from './memory'

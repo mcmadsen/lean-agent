@@ -1,14 +1,6 @@
 // The rules PR (lean_rules actions pr-plan and retire-upstreamed): what lean-agent learned about a project, turned into a plan for the
 // project's OWN Claude files (CLAUDE.md files and .claude/rules/*.md) so the whole team gets it and the always-loaded text shrinks.
 // Scripts over models: every count, match and estimate here is computed without a model; the thread that runs the rules-pr skill only
-// writes the edits and the PR text from the plan. Read-only on the repo (git ls-files / grep / show), writes only
-// ~/.lean-agent/<project>/rules-pr/ (the plan, as JSON and as text) and, for retire-upstreamed with apply, the project's own store.
-//   - repo files: every CLAUDE.md / CLAUDE.local.md and .claude/rules/**.md, tracked or not (local ones count for tokens, are never
-//     matched against and never proposed for change); loads every session (root CLAUDE.md, .claude/CLAUDE.md, a rule without `paths:`)
-//     or only in an area (a nested CLAUDE.md, a rule with `paths:`); tokens = characters / 4, the estimate the rule caps use;
-//   - lean-agent's side: the learned rules with their load log, the review lessons with the offer log, the workers' missing context;
-//   - computed: duplicates, always-loaded sections that name one folder (moves), upstream candidates, stale lines, recurring missing
-//     context with no rule, and the tokens per session before and after.
 import { atomicWrite, homeDir, leanDir, readJson, readJsonl } from './state'
 import type { Host } from './state'
 import { RULES_LOG, SCRIPTS_BLOCK, bodyOf, checkoutsOf, globProblem, globRe, looksMechanical, pathsIn, pathsOf, projectDir, recordLearn, slugOk, tokensOf, withRulesLock } from './rules'
@@ -275,7 +267,6 @@ export async function ruleUsage(h: Host, project: string, since: number): Promis
 }
 
 // ---- the matching of lines -------------------------------------------------------------------------------------------------------------------------
-// what the team may never be handed: lean-agent's own names, ids, costs and the user's paths
 const UNSAFE: [RegExp, string][] = [
   [/\blean[_-]agent\b|\blean_[a-z]+\b|\bLEAN-(?:FEEDBACK|AUDIT)\b/i, 'names lean-agent'],
   [/\.lean-agent|~\/|\/(?:Users|home|root)\/[^\s`'")]+/, 'a personal path'],
@@ -288,7 +279,6 @@ export const unsafeWhy = (s: string): string => UNSAFE.find(([re]) => re.test(s)
 
 // Do two lines say the same thing? Words are not enough: "use 2 spaces" and "use 4 spaces", "run X" and "never run X" share every word of 3+
 // letters. So the numbers and the negating words (not, never, no, only, avoid ...) of the two lines must be the same, and a line is a
-// duplicate of another only when it is (nearly) all inside it: the line that would be removed never holds anything the kept one lacks.
 export type Q = { words: Set<string>; text: string }
 const NEG = /\b(?:not|never|no|don'?t|doesn'?t|cannot|can'?t|avoid|without|unless|except|only|must|always)\b/gi
 const signature = (t: string) => `${[...new Set(t.match(/\d+/g) ?? [])].sort().join(',')}|${[...new Set((t.toLowerCase().match(NEG) ?? []).map(x => x.replace(/'/g, '')))].sort().join(',')}`
@@ -643,7 +633,6 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
 
   // 6. repo lines said twice. `team` is ordered widest first, so the later file never loads in more sessions than the earlier one: the later
   // copy goes, and only when the earlier one reaches every session (or has the very same paths); two different areas each keep their own line.
-  // The copy that stays must itself stay: not in a section this plan moves, not a line it removes as stale.
   const repoDups: RepoDup[] = []
   const contents = team.map(t => contentOf(t.text))
   const pools = contents.map(poolOf)
@@ -703,7 +692,6 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     if (!keep.size) continue
     // the rule's own lines, with its headings, minus what was dropped (a dropped content line is any not in `keep`); every other line is
     // checked too (a heading, a short line, a line of a code block): one that names lean-agent never reaches a team file, and a code
-    // block with such a line goes whole
     const all = new Set(r.content.map(c => c.n))
     const lines: string[] = []
     let fence: { at: number; bad: boolean } | null = null
@@ -824,8 +812,6 @@ export async function prPlanTool(h: Host, project: string, i: PlanIn): Promise<{
 }
 
 // ---- retire-upstreamed: lean text that now lives in the repo files stops loading from ~/.lean-agent --------------------------------------------------
-// the content lines of the team's own COMMITTED files (never the local one, never an untracked draft), the root CLAUDE.md first so a line
-// said twice is credited to it
 async function teamContent(h: Host, repo: Repo): Promise<{ lines: (Content & { file: string })[]; pool: Pool }> {
   const claude: { path: string; text: string; paths: string[] }[] = []
   for (const p of repo.all.filter(p => isClaudeFile(p) && base(p) !== 'CLAUDE.local.md' && repo.tracked.has(p)).sort((a, b) => Number(b === 'CLAUDE.md') - Number(a === 'CLAUDE.md') || a.localeCompare(b))) claude.push({ path: p, text: (await repo.read(p)) ?? '', paths: [] })

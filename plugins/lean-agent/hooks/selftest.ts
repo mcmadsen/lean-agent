@@ -1,10 +1,5 @@
 // The runtime SELFTEST (1.0.40, docs/selftest.md): what the fake-host specs cannot check, checked on the user's real machine after an update: the login, the
 // plugin, the desk's tools, what a thread will receive (env, connectors), a real thread probe, deliver, memory, the registries, the forge login, the disk.
-//   scripts/selftest-core.mjs   the checks that need no mod (login, plugin, forge, disk, diagnose), the runner (10 s per check, 60 s in all) and the text of a result
-//   this file                   the checks that need the mod, the thread probe (started here, read by `pollProbe` from a desk timer), ~/.lean-agent/selftest.json,
-//                               the doctor row, and when it runs by itself (once per version, deferred, desk idle)
-// Read-only apart from: selftest.json, a temp folder (removed), ONE retired desk memory item, and the probe thread (haiku, low; closed and removed).
-// NEVER from the pane's refresh or a hook on the hot path: the pane and `lean_doctor check` only READ selftest.json (selftestRow).
 import { counts, fail, parseProbeReport, pass, renderItems, runChecks, skip, summaryLine, plainChecks, PROBE_WAIT_MS } from '../scripts/selftest-core.mjs'
 import type { Ctx as CoreCtx, Io, Item, Out } from '../scripts/selftest-core.mjs'
 import { deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir, writeJson } from './state'
@@ -46,7 +41,6 @@ const START_MS = 20_000 // the probe thread's start (claude --bg) may take longe
 // connectors: the claude.ai connectors among the probe's servers (what its start asked for); connectorsOn: whether its start carried ENABLE_CLAUDEAI_MCP_SERVERS=true (1.0.43)
 export type ProbeState = { state: 'running' | 'done'; version: string; id?: string; startedAt?: number; servers?: string[]; connectors?: string[]; connectorsOn?: boolean; tokens?: number | null; at?: number; pingFrom?: number }
 // the probe thread's session, kept for the user when the probe did not pass (cost cap, blocked, refused, silent): the thread itself is closed and removed, its conversation stays in the app's list
-// and in this transcript, until the next probe replaces it (1.0.42)
 export type ProbeSession = { thread: string; sid: string; transcript: string; why: 'cost' | 'blocked' | 'refused' | 'silent' }
 export type Result = { version: string; ts: number; items: Item[]; summary: string; probe?: ProbeState; probeSession?: ProbeSession }
 
@@ -54,7 +48,6 @@ export type Result = { version: string; ts: number; items: Item[]; summary: stri
 export const ENV_START_NOTE = '(the start settings; the probe proves what the thread sees)'
 export const ENV_UNPROVEN_NOTE = '(start flags only: not proven in a live thread)'
 // config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread. Not set: 40000 for a probe that asks for no connector (its context holds no connector tool list),
-// 80000 for a probe that probes connectors (1.0.43: a connector's deferred tool-name list is in every request of the thread; docs/mcp.md has the sizes)
 export const PROBE_MAX_TOKENS = 40_000
 export const PROBE_MAX_TOKENS_CONNECTORS = 80_000
 export const PROBE_MAX_CALLS = 12 // tool calls of the whole probe (the brief says it)
@@ -150,8 +143,6 @@ export async function baselineCheck(h: Host): Promise<Out> {
 }
 
 // 1.0.45 (deskinbox.ts): the desk looks at lean-agent's own state WITHOUT a permission prompt. Its shell asks for every command (the baseline above), so what it needs is not a shell:
-// the Read tool (no prompt under ~/.lean-agent: the desk folder's settings list it as an additional directory, lean_doctor fix writes it) and the typed step lean_thread inbox, which
-// answers here (the same code the desk calls). Nothing widens the desk's Bash: the baseline row above still holds.
 export async function readPromptCheck(h: Host): Promise<Out> {
   const home = await homeDir(h)
   const path = deskSettingsPath(home)
@@ -167,12 +158,8 @@ export function paneCheck(env: Env): Out {
 }
 
 // A thread's own settings (threadSettings) and the argv of its start (threadSpawn) must not carry what only the DESK is given: ENABLE_CLAUDEAI_MCP_SERVERS=false and the other
-// DESK_ENV keys. `declared` = keys a thread may share on purpose (CLAUDE_CODE_DISABLE_CRON and CLAUDE_CODE_DISABLE_AUTO_MEMORY are in both tables by design).
 const SHARED = ['CLAUDE_CODE_DISABLE_CRON', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY']
 // 1.0.43: the connectors switch is PER THREAD (connectors.ts): a thread that asks for no connector must carry false, one that asks for one true (config threads.connectors on: true for every
-// thread, off: false for every thread). The check builds the start of three threads with the functions the real start uses (the connectors decision, the settings fragment, the spawn argv) and
-// compares what each carries with what it SHOULD carry: a thread without a request that carries true pays for a connector's tool list on every request; one with a request that carries false
-// cannot reach it.
 export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   const home = await homeDir(h)
   const shared = new Set([...SHARED, ...(env.declared ?? [])])
@@ -206,7 +193,6 @@ export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   if (leaks.length) return fail(`a thread would receive desk-only settings: ${leaks.join('; ')}`, 'lean_doctor mcp shows where connectors are on; the thread start argv is built in leantools.ts threadSpawn', { label: `thread env leak (${leaks.length})` })
   if (bad.length) return fail(`a thread's start carries the wrong connectors switch: ${bad.join('; ')}`, 'lean_doctor mcp shows what each thread got; connectors.ts decides, leantools.ts threadSpawn builds the flag; config threads.connectors', { label: `thread connectors env wrong (${bad.length})` })
   // The desk's own settings env may be applied to the desk's process, and a thread started from it inherits that: seen, named, not a failure by itself (the thread probe is the proof of
-  // what a thread really sees); a key a thread may share on purpose goes in `declared`.
   const inherited = deskOnly.filter(k => k !== CONNECTORS_ENV && (env.processEnv?.[k] ?? '') !== '')
   const note = inherited.length ? `; the desk's process also has ${inherited.join(', ')} (a thread started from it may inherit them: the probe shows what a thread sees)` : ''
   // 1.0.42: what this row proves is the START (settings and argv); only the probe thread proves what a thread sees (markEnv rewrites the note when no live thread backed it)
@@ -216,7 +202,6 @@ export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
 const PROBE_NAME = /^[\w.:@-]+$/ // the names the probe passes as `needs` (a display name with a space is not one)
 
 // the thread-env row after the probe's outcome is known: PASS keeps its note only when a live thread backed it (the thread-probe row passed or is still running);
-// a probe that was skipped, blocked, silent, refused or over its cost cap leaves "start flags only: not proven in a live thread"
 export function markEnv(items: Item[]): Item[] {
   const probe = items.find(i => i.id === 'thread-probe')
   const running = items.some(i => i.id === 'message-state' && /^waits for the probe thread/.test(i.reason))
@@ -230,7 +215,6 @@ export function envLeaks(given: Record<string, string>, deskOnly: string[], _use
 }
 
 // the connectors switch a thread's start carries (`given`) against what it should carry (`want`: it asked for a connector, or config threads.connectors on); null = right.
-// The user's own refusal stands: lean-agent never carries true against it.
 export function envMismatch(given: Record<string, string>, want: boolean, userOff: boolean): string | null {
   const v = given[CONNECTORS_ENV]
   const isTrue = /^(true|1|yes|on)$/i.test(String(v ?? ''))
@@ -344,7 +328,6 @@ export function realProbeIO(h: Host, root: string): ProbeIO {
 }
 
 // config selftest.probeMaxTokens: the usage tokens the probe thread may use before the job stops it. Not set (or not a number of 1000 or more): 40000, and 80000 when the probe probes
-// connectors (`connectors`: the probe's start carried the connectors switch on; their tool lists are in its context, docs/mcp.md). A value the user set is used as it is for both.
 export async function probeCap(h: Host, home: string, connectors = false): Promise<number> {
   const cfg: any = await readConfig(h, home).catch(() => ({}))
   const v = cfg?.selftest?.probeMaxTokens ?? cfg?.['selftest.probeMaxTokens']
@@ -352,9 +335,6 @@ export async function probeCap(h: Host, home: string, connectors = false): Promi
   return typeof n === 'number' && Number.isFinite(n) && n >= 1000 ? Math.floor(n) : connectors ? PROBE_MAX_TOKENS_CONNECTORS : PROBE_MAX_TOKENS
 }
 // 1.0.48: what part of a probe that went over the cap is lean-agent's and what is the user's environment. `p` is the thread's first request by part (ctxparts.ts); the probe's usage is about
-// proportional to that context (it is re-read by every request), so lean-agent's share is the tokens x (fixed context less the other MCP servers' tool lists) / fixed context.
-// env > 0 only when the share is within the cap, so the cap still catches lean-agent's own growth. null: no breakdown was recorded (the FAIL stands as before).
-// 1.0.51: the first request can be recorded before a connector has loaded its tools; the record with the larger share of other servers is the one that tells the environment's part
 const envOf = (p: Parts | undefined): number => Object.entries(p?.mcpServers ?? {}).filter(([n]) => !isOwn(n)).reduce((n, [, t]) => n + t, 0)
 export const bestParts = (r: { first?: Parts; last?: Parts } | null | undefined): Parts | undefined => (r?.last && envOf(r.last) > envOf(r.first) ? r.last : r?.first ?? r?.last)
 export function costSplit(p: Parts | undefined, tokens: number, cap: number): { env: number; modShare: number; text: string; named: string } | null {
@@ -387,21 +367,11 @@ export async function probeServers(h: Host): Promise<string[]> {
 }
 
 // 1.0.43 (threadallow.ts): ONE plain Bash call of the class a thread really makes (the screenshot's `rg -n -A14 -M 300 '<regex>' <own scratch note>`): a read-only rg over a file in
-// its own folder. The thread guard permits it (orchestrate.ts: absolute path in lean-agent's state, never the old `$` form fix 1.0.42 removed), the engine must not ask about it:
-// the thread reports bash=ok, or the job finds the probe thread stuck on a permission prompt (pollProbe) and FAILs. The file is the thread's own brief.md (written by the start,
-// holds the word PROBE): the thread knows its folder (its working directory), the job never needs the id before the start. `<cwd>` is the thread's working directory.
 export const PROBE_BASH_LINE = 'Bash command=rg -n -A1 PROBE <cwd>/brief.md (<cwd> = your working dir).'
 export const PROBE_BASH_EXAMPLE = 'rg -n -A1 PROBE <cwd>/brief.md'
 
 // The probe brief (1.0.42). Why the 1.0.41 one was blocked and cost 112003 usage tokens (field report):
 //   blocked  it asked for a plain `echo $ENABLE_CLAUDEAI_MCP_SERVERS` in Bash; a thread's Bash is refused by orchestrate.ts (bashBad: a `$` is not a plain command) with "run tests and builds
-//            with lean_run ...". lean_run is the thread's own route (threadDenial lets every mcp__lean-agent__ tool through): the command is `printenv NAME`, no `$`.
-//   cost     the brief was three numbered steps (not oneStepBrief: firstrequest.ts), so the probe thread did NOT get the lite first request (full guide and all tool schemas, ~12k tokens
-//            on every request); it asked for "the tool names" of each server with no max_results and no limit, so a server with hundreds of tools returned them all into the
-//            context, and every later call re-read them; nothing stopped it (the job only waited 5 minutes).
-// Now: ONE paragraph under LITE_BRIEF_CHARS with no numbered step and none of the words isLite refuses, so the probe gets the lite start; ToolSearch with max_results 3 and the first
-// tool name only (never a list); at most 3 calls per server and 12 in all; lean_run for the env; a refusal is reported (refused), not a reason to stop; and the job stops the
-// thread at selftest.probeMaxTokens (pollProbe). Every tool and command named here is checked against the thread guard by selftest.test.ts.
 export const probeBrief = (servers: string[]): string =>
   [
     `Selftest probe: at most ${PROBE_MAX_CALLS} calls in all, ${PROBE_PER_SERVER} per server; no edits, no sub-agents, never list a server's tools.`,
@@ -415,7 +385,6 @@ export const probeBrief = (servers: string[]): string =>
   ].join('\n')
 
 // A probe that proved nothing about threads (1.0.42): a SKIP that names the cause and how to clear it, never "run again when the block is gone". `text` is what the thread (or the
-// job) said, shown cut to 160 characters. kind: the thread reported blocked, or did not report in 5 minutes.
 const one = (s: string): string => s.replace(/\s+/g, ' ').trim()
 const LIMIT_SHAPE = /usage limit|rate limit|limit reached|limit resets|out of (?:usage|credits)/i
 const REFUSAL_SHAPE = /refus|not allowed|denied|guard|lean_run|worker-haiku|reader-haiku|strict mode|permission/i
@@ -431,7 +400,6 @@ export function unprovenProbe(kind: 'blocked' | 'silent', text: string, thread: 
 }
 
 // The probe's answer, judged by script: each requested server must have at least one tool of ITS OWN in the thread (a name the thread made up does not count)
-// o.connectorsOn: whether the probe's own start carried the connectors switch true (1.0.43: only a probe that asks for a connector does); the env it SAW is compared with that
 export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, servers: string[], o: { userOff: boolean; connectors: string[]; hints: (name: string) => Promise<string>; thread?: string; connectorsOn?: boolean }): Promise<Item[]> {
   const items: Item[] = []
   const rep = report === null ? null : parseProbeReport(report)
@@ -502,8 +470,6 @@ export const PERMISSION_WAIT_MS = 20_000
 export const permissionFail = (command: string): Out => fail(`a thread prompts for a read-only command: permission rules missing (${command.replace(/\s+/g, ' ').slice(0, 120)})`, 'lean_doctor fix writes the read-only allow rules (threadallow.ts) into the live thread folders, new threads get them at start; docs/thread-permissions.md says which rule covers which command; one thread: lean_thread allow-rule tN <class>', { label: 'FAIL thread prompts for a read-only command' })
 
 // Called by the selftest JOB (jobwork.ts selftestWork, every 5 s; never a desk timer) while selftest.json says a probe runs: reads the probe's report; the answer, a timeout (5 min),
-// a block, the cost cap (selftest.probeMaxTokens: the probe thread is stopped) or nothing yet. The probe thread is closed and removed only after one of those: a later
-// `lean_thread send` to it answers "no thread", which is expected. Returns the text of the one desk notice when the finished selftest has a failure.
 let polling = false // two ticks (or a tick and a run) never finalize the same probe
 export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; notice: string | null }> {
   if (polling || busy) return { done: false, notice: null }
@@ -556,7 +522,6 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       gone = await removeProbe(h, io, p.id).catch(() => '')
       if (over) {
         // 1.0.48: the figure is the WHOLE probe's usage (every request, cache write 1.25 x, read 0.1 x), not the first prompt. When what the user's own environment put into the context
-        // (other MCP servers and connectors) is the excess, lean-agent's part is within the cap: a SKIP that names the biggest parts, not a FAIL that blames the mod
         const split = costSplit(bestParts(parts), tokens ?? 0, cap)
         // FAIL-COST replaces the probe row (the rows of what it did report stay): the cost is a fact about the probe, whatever it answered
         const cost = split?.env ? skip(`WARN the probe used ${tokens} tokens, cap ${cap}: lean-agent's own part is about ${split.modShare} (within the cap), the rest is your environment${split.named ? ` (${split.named})` : ''}: ${split.text}`, `nothing in lean-agent to fix; turn that connector off for threads that do not need it (do not name it in their brief or needs; lean_config set threads.connectors auto, or off), or trim the biggest server above (lean_doctor overhead lists them by thread); selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `WARN thread probe ${tokens} tokens, ${split.env} of its context are your servers` }) : fail(`the probe used ${tokens} tokens, cap ${cap} (connectors probed: ${probedText(p)}): ${p.connectorsOn ? "a connector's tool list is in every request of the probe: a server with a huge tool list? " : 'it asked for no connector, so the floor of a lite thread is over its cap: '}tell the desk${rec ? ' (it did report: its rows below were judged)' : ' (the thread was stopped before it reported)'}${split ? `; ${split.text}` : ''}`, `lean_doctor export, then tell the desk; ${session ? `the transcript is ${session.transcript} (selftest.json: probeSession)` : 'the conversation stays in the app\'s list'}; lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `FAIL-COST thread probe ${tokens} tokens over ${cap}` })

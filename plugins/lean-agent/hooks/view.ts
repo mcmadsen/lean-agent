@@ -60,13 +60,6 @@ export type AnswerRow = { n: number; rec: DeskRec; unread: boolean }
 export type Verdict = 'green' | 'red' | 'none'
 // working: the session is busy or reports state working (never closed from the pane); done: the thread's LAST record is a done report
 // (a later question or progress makes it not done); asking: its last record is a question or one is unread; needsYou: the session
-// waits on a prompt nobody answers (open it in the app)
-// lastReport: the last report or question as one flat line; branch / sha: what its last reports name (and the review record knows);
-// review: the verdict of that sha; cost: usage tokens in the current window; ready: done, a green review, and the report does not say it was pushed; recTs: when
-// the last record was written (an event's identity)
-// live: what the session really is (threadstate.ts truthOf): running (alive and working) | idle (turn ended, `unread` queued messages) | stuck
-// (queued unread for threads.stuckMinutes, no tool call or inbox read) | done | parked; liveNote: the card's extra line (unread count, a stale
-// [working] report, a start that ended its turn at once)
 export type ThreadRow = { goalState?: GoalState; goalText?: string; goalLine?: string; finishing?: boolean; restarting?: boolean /* hard-stopped at the context limit, the mod restarts it */; id: string; title: string; model?: string; effort?: string; state: string; run: 'running' | 'idle' | 'parked'; live?: Word; unread?: number; liveNote?: string; last: string; resumable: boolean; working: boolean; done: boolean; asking: boolean; blocked: boolean; needsYou: boolean; pausedUntil?: number; finished?: boolean; ctx?: string; ctxLevel?: Level /* "ctx 108k/120k" and its level (threadcontext.ts), only for an open thread with a recorded size */; keep?: boolean; keepGoing?: boolean /* the standing order "keep going" (continuepending.ts) */; rules?: number /* standing rules of this thread (threadrules.ts): the pane says "N rules" */; approval?: string; pending?: string /* "waiting for your Approve: reply to thread 7": a request for a remote write waits (the thread's state stays working, 1.0.28) */; denial?: string /* the reason category of a classifier denial: no permission prompt exists (denial.ts) */; lastReport: string; branch?: string; sha?: string; pr?: PrRow /* the thread's PR link and its last "Check PR" snapshot (prcheck.ts) */; review: Verdict; cost: number; costBadge?: string; costLine?: string /* "window 48k tokens (reviews 12k, restarts 3k)" */; costOver?: boolean; ready: boolean; recTs: number; agents?: string; blockedDismissed?: boolean /* its blocked report is the one the user dismissed */; waitId?: string /* which prompt wait (session + what it waits for), for Dismiss */; permWait?: string /* "tN waits for your permission: <command> (open the thread to allow or deny)" (permwait.ts) */; stallId?: string /* which stall (the last wake), for Dismiss */; noReport?: string /* "idle, no report 12 min": the turn ended with no report (endnudge.ts); a chip, and needs-you in the sort */; synth?: boolean /* lastReport is a script-made line from the last tool result (synthline.ts) */; activity?: number /* ms of its last event: the later of its last report, its recorded activity, its last wake and its newest queued message (the pane sorts by it) */ }
 export type ClosedRow = { id: string; title: string; model?: string; effort?: string /* as recorded on the thread (the card's model chip) */; last: string; activity: number /* ms of its last sign of life (closedAt, last record, last wake) */; cost: number /* usage tokens in the current window */ }
 import { listProjects } from './projects'
@@ -77,11 +70,6 @@ import type { Row as ScheduleRow } from './schedule'
 import type { Waiting } from './scripts'
 // one thing that waits for the user (the pane's first section, and what a toast is made of). key: the event's identity (a toast is shown
 // once per key); notify: false = shown in the pane, never a toast
-// model: a request for an expensive model (Approve / Deny, expensive.ts); deskmodel: the desk runs an expensive model and the mod could not
-// switch it (red)
-// action: a thread's request for the desk to send a typed remote write (deskactions.ts): Approve / Deny presses in the pane, or the desk's question
-// dk: what Dismiss records and the view hides by (dismissstore.ts); every card has one
-// "waiting for your Approve: reply to thread 7" (and how many more): the badge a thread with a pending request wears while its state stays working
 export const pendingText = (r: Pick<ActionView, 'headline'>, n = 1): string => `waiting for your Approve: ${r.headline.replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*$/, '').slice(0, 70)}${n > 1 ? ` (+${n - 1})` : ''}`
 export type NeedKind ='goal' | 'approval' | 'denial' | 'question' | 'push' | 'blocked' | 'script' | 'context' | 'model' | 'deskmodel' | 'action' | 'stalled'
 export type NeedRow = { key: string; kind: NeedKind; thread?: string; text: string; notify: boolean; script?: Waiting; request?: ModelRequest; action?: ActionView; dk?: DItem }
@@ -209,8 +197,6 @@ export const VIEW_TTL = 8_000
 let viewFlight: Promise<View> | null = null
 let flightReuse = false
 // `fresh`: build it now (a mount, a button press, a resize: the user asked); the pane's 5 s timer refresh and the toast tick take the cached one. Either way the result is kept.
-// 1.0.43: a view built by a timer's refresh (not a mount, a press or a resize) never WAITS for the rebuild: the cold build is about 490 engine calls (1.5 s at 3 ms each: the render's budget is 50 ms),
-// so a view up to STALE_VIEW_MS old is shown at once and the rebuild runs on in the background (the 5 s refresh shows it); only a mount, a press, a resize or no view at all waits for one.
 export const STALE_VIEW_MS = 60_000
 export async function loadViewCached(h: Host, fresh = false): Promise<View> {
   const now = Number(await h.clock.now())
@@ -256,7 +242,6 @@ export const resetApprovalsLog = (): void => {
   approvalsLogged = ''
 }
 // `snapshot` (the pane's render and the toast tick, through loadViewCached): the usage ledger is read from memory only (ledger.ts snapshot), no process, every file at most once (renderhost.ts)
-// `reuse` (only the 5 s timer's refresh): the closed rows and the slow files of a live card kept up to a minute / 30 s are not read again (renderhost.ts SLOW_TTL, CLOSED_TTL)
 export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolean; alive?: () => boolean } = {}): Promise<View> {
   const tally: RenderTally = { ops: 0, hits: 0, steps: [] }
   const h = renderHost(h0, tally, o.snapshot === true, o.reuse === true, o.alive)
@@ -305,8 +290,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   let agentsOk = true
   await guard('agents', async () => {
     // 1.0.43: the snapshot a detached refresh keeps (agentsnap.ts), never a `claude agents` of the render's own (2 to 4 s in the field, every 30 to 60 s while the pane was open)
-    // the render reads the snapshot; the 10 s delivery sweep and the 15 s tick keep it fresh. Only when there is NO usable listing (none yet, older than a minute, failed) the render asks once
-    // for a refresh: ONE detached low-priority sh that returns at once (the recovery case; a desk with a snapshot never spawns from here)
     let snap = await agentsSnapshot(h, o.snapshot !== true)
     if (!snap.rows && o.snapshot === true) snap = await agentsSnapshot(h, true)
     if (!snap.rows) {
@@ -397,7 +380,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const stale = agentsOk && !!lr && lr.kind === 'report' && staleWorking(lr.state, truth.word)
       const mine = recsOf.get(t.id) ?? []
       // "idle, no report N min" (1.0.32): the turn ended with no final report (endnudge.ts) or nothing reported since the start (threadstate.ts idleNoReport) and nothing it waits for:
-      // a chip on the card and "waiting" in the pane's sort. A synthesised last line (synthline.ts) is display only: it never counts as a report.
       const idleOpen = agentsOk && t.state === 'open' && !!t.sid
       const noRepMs = !idleOpen || idleAlertMinutes <= 0 ? null : (await endDue(h, home, t, { word: truth.word, now, minutes: idleAlertMinutes, recs: mine }))?.ms ?? (await idleNoReportMs(h, home, t, { word: truth.word, lastAt: actAt, now, minutes: idleAlertMinutes, lastRec: lr }))
       const synth = idleOpen ? await readSynth(h, home, t.id, { idle: truth.word === 'idle', lastReportTs: lr?.ts ?? 0 }) : null
@@ -408,7 +390,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const liveNote = !agentsOk || t.state !== 'open' || !t.sid ? '' : [answerText(ans.open, now), truth.word === 'idle' && truth.unread ? `${truth.unread} unread queued: wake or restart it` : '', isStuck(truth.word) ? `${truth.text}: ${stuckAdvice(ag?.agent)}` : '', stale ? 'its last [working] report is stale: the session is not running' : '', ended ? ENDED_AT_ONCE : ''].filter(Boolean).join(' · ')
       const apv0 = lr && t.state === 'open' ? await liveApproval(h, t.id, approvalOf(lr), lr.ts, !!ag?.working && !paused).catch(() => approvalOf(lr)) : '' // a blocked report that still waits for the user's yes (approvals.ts)
       // "needs your yes in its own session" only when a prompt is really open there (`claude agents --json`: waitingFor / blocked). A classifier or rule denial has none:
-      // the card says so and offers the real options instead of an Open button (denial.ts)
       const noPrompt = agentsOk && !!t.sid && !!ag && sessionAlive(ag.agent) && !ag.needsYou // (a stopped session, after "Open tN" stopped its idle process, says nothing about a prompt)
       const den = lr && lr.kind === 'report' && lr.state === 'blocked' && t.state === 'open' ? await denialCard(h, t.id, { blocked: true, approval: apv0, noPrompt, reportTs: lr.ts, working: !!ag?.working && !paused, text: lr.text }).catch(() => null) : null
       const apv = den ? '' : apv0
@@ -416,7 +397,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const dts = isBlocked ? await dismissedTs(h, home, t.id) : 0
       const cv = t.state === 'open' && t.sid ? await ctxOf(h, home, t, ctxLimits).catch(() => null) : null
       // hard-stopped at the context limit and the mod will restart it (its marker is pending: a give-up drops it): "restarting", amber, nothing for the user to do
-      // (1.0.30: also a thread that checkpointed itself: its checkpoint record names this session and the restart has not happened yet)
       const restarting = (await isRestarting(h, home, t).catch(() => false)) || (t.state === 'open' && !!t.sid && (await readJson<{ reason?: string; sid?: string } | null>(h, `${threadsDir(home)}/${t.id}/checkpoint.json`, null).catch(() => null))?.sid === t.sid && !isDone)
       v.threads.push({
         ...(restarting ? { restarting: true } : {}),
@@ -534,8 +514,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     v.deliverRules = (await deliverRules(h, home)).map(r => ({ id: r.id, line: ruleLine(r) }))
   })
   // the count behind the Health card's "Revoke all approvals (N)" and a thread card's "revoke this thread's approvals" (revokeall.ts; this view is cached: the list is read once per refresh)
-  // 1.0.47: the notices are read ONCE (the own-PR lines among them are entries of the list: a line is an approval the press takes back); when the step fails, the error is written ONCE to the
-  // mod's log (name and message) and v.approvals stays unset: the pane then counts the rows it shows, so the button never goes silently
   const noticeFiles = await readNoticeRows(h)
   await guard('approvals count', async () => {
     try {
@@ -585,7 +563,6 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
 const BUDGET_KEY = /^budget/
 const WARN_KEY = /^(rules-cap|old-desk|desk-autorestart-guard)$/
 // 1.0.32: "t5 owns PR 4321 ..." (ownpr.ts) and "t5 linked its PR to work item ..." (workitemflow.ts) tell the user about a standing grant or an action that
-// went out: INFORMATION, never an error. The file name is the notice key with ':' turned into '_' (notices.ts), so the thread is the second part.
 const INFO_KEY = /^(ownpr|wipr)[_:](t\d+)[_:]/
 export const noticeInfo = (key: string): { info: true; thread: string } | Record<string, never> => {
   const m = INFO_KEY.exec(key)

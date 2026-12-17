@@ -1,8 +1,5 @@
 // Work items and PRs belong to the TASK (1.0.31). A thread row (thread.json) carries `workItem: {id, org?, project?}` and `pr: {number, repo?, host?}`: set by `lean_thread new`
 // (workitem / pr, or taken by script from the brief and the user's typed prompt, unambiguous forms only), by `continues: tN` (inherited), or corrected with `set tN workitem|pr <value>`.
-// A reference is NOT ownership: the own-PR default (ownpr.ts) still needs its own signals (a `pr` with `id` and `since` in the same field is the ownership record).
-// The reference is in every handover (a "work item: 4210 (project-A), PR: 4271" line), in the memory `task` scope (one fact, source script), in `list`, and in the WI -> threads
-// map `~/.lean-agent/workitems.json` that `find` and the one-thread-per-work-item rule read. Scripts only; no model decides any of it.
 import { leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { addItem } from './memory'
@@ -33,7 +30,6 @@ const WI_WORD = /\b(?:WI|work\s?items?)\s*#?\s*(\d{1,9})\b/gi
 const PR_WORD = /\b(?:PR|pull\s?requests?)\s*#?\s*(\d{1,9})\b/gi
 
 // The references a text names, in the unambiguous forms only: the Azure DevOps / GitHub URLs, "WI 4210", "work item 4210", "workitem #4210", "PR 4271", "pull request 4271".
-// A bare "#123" is never taken. Two different work items (or two PRs) in one text: neither is taken, and a note says so.
 export function extractRefs(text: string): Refs & { notes: string[] } {
   const wis = new Map<number, WorkItemRef>()
   const prs = new Map<number, PrRef>()
@@ -210,7 +206,6 @@ export const userSaidNewThread = async (h: Host): Promise<boolean> => (await rec
 
 export type Prepared = { refs: Refs; from?: string; how: string[]; notes: string[] }
 // before a thread is created (an error stops `new` before any folder exists): the references from workitem / pr, the thread it continues, the brief and the user's last typed
-// prompt; and the one-thread-per-work-item rule (a work item that has a thread is answered with that thread, unless `force` with the user's own words)
 export async function prepareRefs(h: Host, home: string, i: { workitem?: unknown; pr?: unknown; continues?: unknown; force?: unknown; text?: string; title?: string }): Promise<Prepared | string> {
   const refs: Refs = {}
   const how: string[] = []

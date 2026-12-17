@@ -1,16 +1,5 @@
 // 1.0.56 hooks.worktreeCreated: a per-project ADOPTED script (lean_script) that lean-agent itself runs after it creates or adopts a worktree (thread start,
 // reopen / resume, lean_worktree register). A script, never a model. ONE helper (`afterWorktree`) that every creation path calls: worktreereg.ts registerOwn
-// (the mod's own `git worktree add` in threadwt.ts, and lean_worktree register) and threads.ts startSession (a thread opening its worktree again).
-//
-//   config (config.json)  hooks.worktreeCreated        {"<project>": "<adopted script name>"}   (project-level: the name is looked up per project; "*" = every project)
-//                         hooks.worktreeCreatedTimeoutMin  minutes (default 10)
-//                         hooks.worktreeCreatedEnv         {"NAME": "value"}  the only variables besides PATH, HOME, LANG, TZ the script gets
-//   contract of the script: idempotent; run as `<its run line> --worktree <dir>` with the worktree as cwd; its LAST output line is `SUMMARY: OK` or `SUMMARY: FAILED`;
-//   anything else, a non-zero exit or a timeout is FAILED. Never retried; one desk notice on FAILED.
-//   what runs: the ADOPTED version only (hash = the adopted sha256, integrity checked); the first run of each adopted version in a project asks the user at the desk
-//   (desk kind `worktree-setup`, Approve = the written yes, recorded signed in the mod's store); until then the worktree's setup is `pending`.
-//   state per worktree: the registry entry's `setup` {state: ok | failed | pending, ...} (worktreereg.ts), shown by lean_doctor.
-// Pure logic over an injected Host (fs, process, clock, store, env) and injected `lookup` / `ask`: no real sleeps or processes in the specs.
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -99,7 +88,6 @@ export function lineOf(r: SetupRec): string {
 }
 
 // ---- THE shared helper ---------------------------------------------------------------------------------------------------------------------------------
-// Every creation / adoption / reopen path calls this once per event. Returns the line the thread is told ('' when no script is set for the project).
 export async function afterWorktree(h: Host, deps: Deps, o: { project: string; path: string; thread: string; event: 'create' | 'register' | 'open' | 'approved' }): Promise<{ state: SetupState | 'none'; line: string }> {
   const home = await homeDir(h)
   const cfg = readCfg(await readJson<any>(h, `${leanDir(home)}/config.json`, {}).catch(() => ({})), o.project)

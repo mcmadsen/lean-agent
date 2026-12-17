@@ -175,7 +175,6 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
 
 // Threads by the model/effort they were started with (thread.json, written into each ledger row since the version that added it):
 // a table, the share of thread spend that predates it, and "threads at the default" so the user can judge the default.
-// Keys of `tme` are `tN|model|effort`; one thread with two choices counts once under each.
 export async function threadChoices(h: Host, home: string, tme: Dim, threadTokens: number, n: number, w: Weights): Promise<string[]> {
   const rows = Object.entries(tme).map(([k, a]) => {
     const [tN = '', model = '', effort = ''] = k.split('|')
@@ -206,7 +205,6 @@ export async function threadChoices(h: Host, home: string, tme: Dim, threadToken
 
 // The share of the last `days` days' usage tokens that went to opus (any model whose family is opus), and the threads that run on it: the ones that
 // used opus in the window (the ledger's thread x model rows) and the open ones started on it (thread.json). Doctor shows a FIX row over
-// OPUS_SHARE_FIX percent: opus needs the user's approval, so a high share means threads got it some other way (an older start, a config value).
 export const OPUS_SHARE_FIX = 40
 // threads: used opus in the window or open on it (history); now: only the open threads that are ON opus now (what doctor can act on)
 export type OpusShare = { tokens: number; total: number; pct: number; threads: string[]; now: string[] }
@@ -247,10 +245,6 @@ export async function spendNumbers(h: Host): Promise<Spend | null> {
 }
 
 // What each thread has used in the CURRENT WINDOW, live (usage.ts windowUsage: the rows of ITS OWN tN from its creation on, never the desk's or another thread's): the numbers for a pane card
-// (the view reads this; it is the one function to wire). `model` and `effort` are the thread's own choice (thread.json); `over` is set when its LIFETIME usage passed its soft budget
-// (config threads.softTokens, or its own: none by default). Threads that used nothing in the window are not listed; an empty object when there is no ledger.
-// `reviews`, `restarts`: of those tokens, what the reviewer agents used and what the first request of each fresh session (a restart, before any work) used
-// `main`, `workers`: the thread's own session and its worker agents (reviews are the third part): "main 20k · workers 16k · reviews 12k" in the thread pane
 export type ThreadCost = { id: string; tokens: number; model: string; effort: string; over: boolean; reviews?: number; restarts?: number; main?: number; workers?: number }
 export async function threadCostsToday(h: Host, spend?: Spend | null): Promise<Record<string, ThreadCost>> {
   const s = spend === undefined ? await spendNumbers(h) : spend
@@ -278,7 +272,6 @@ export async function threadSpendLine(h: Host, id: string): Promise<string | nul
 }
 
 // the window's reviewer, restart, main and worker tokens per thread, from the window's ledger rows (usage.ts windowUsage keeps them): `agent` reviewer rows, and the `fresh` row (the first
-// request of a session) of a session that began more than 10 minutes after the thread was created. Only a thread's own rows (role thread, its tN, from its creation on).
 export type SpendParts = { reviews: number; restarts: number; main: number; workers: number }
 export async function threadSpendParts(h: Host): Promise<Record<string, SpendParts>> {
   const u = await windowUsage(h)
@@ -329,12 +322,9 @@ async function usageScopeLines(h: Host, w: Weights): Promise<string[]> {
 
 // Sessions on a model lean-agent did not configure: spend today per role x model against the desk's pinned model and the
 // threads' recorded ones (a desk started before setup pinned it, a thread from before 1.0.2), and live sessions whose listed
-// model differs (`claude agents --json`, when it reports one). Returns one sentence each.
 const family = modelFamily
 // `info`: spend of today on the model the app started the desk on, when lean-agent switched that session to the pin (deskmodel.ts keeps
 // the record): nothing is wrong now, so doctor shows a note, never FIX
-// What the desk's own requests (not a worker's) cost on a model other than `desk`, from `since` on, per model: today's rows of the ledger tail
-// (the rollup has no clock inside a day). null when the ledger cannot be read, so the caller keeps the whole day's number.
 async function deskSpendSince(h: Host, home: string, since: number, desk: string, now: number, w: Weights): Promise<Record<string, number> | null> {
   try {
     const file = `${leanDir(home)}/${LEDGER}`
@@ -427,7 +417,6 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
 export { addTo }
 
 // 1.0.48 (docs/timers.md "The render path"): the full reads of the usage the pane's render does NOT do any more (no `tail -c +N`, no fold of the ledger on the render path): the rollup, the
-// window's rows and the per-thread costs are read here, by the 15 s toast tick (and at the start), and the render picks them up from memory (ledger.ts snapshot). Never throws.
 export async function warmUsage(h: Host): Promise<void> {
   try {
     await syncRollup(h)

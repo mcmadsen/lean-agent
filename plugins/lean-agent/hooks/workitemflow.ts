@@ -1,10 +1,5 @@
 // The two flows around a work item that a thread must not get wrong (1.0.31):
 //   createCheck      an `ado-workitem-create` request: (a) the requesting thread already has a work item -> REFUSED (link it instead); (b) else the task's other threads' references
-//                    (same PR, or a thread whose title says the same) -> shown; (c) else a READ-ONLY query of the user's active assigned work items (WIQL, the same bearer-token door
-//                    as the other reads) -> the closest titles are shown in the request card. The create itself stays a user-approved write.
-//   afterPrOpened    a thread's PR was opened (the desk's create) or reported (`set pr`): when the thread has a stored work item, the mod itself builds ONE request: link the PR to it
-//                    and move it to Reviewing, one Approve, ONLY when the work item is assigned to the user and the PR was created by the user (owntask.ts); otherwise nothing, and one line why.
-//                    Config workitems.afterPr: ask (default) | off; workitems.reviewState: "Reviewing".
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { setNotice } from './notices'

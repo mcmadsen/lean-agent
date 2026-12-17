@@ -1,15 +1,6 @@
 // The worktree registry, ~/.lean-agent/worktrees.json: an object keyed `<project>/<branch>` with {path, repo, branch, thread?, shared?,
 // adopted?}. The worktree skill used to edit it by hand (Read, edit, Write), which failed silently on a key collision. Everything that
 // adds, lists or prunes entries goes through here: the lean_worktree tool (a thread registers or adopts its worktree), the desk's push
-// (adopts an unregistered linked worktree whose HEAD is the approved commit) and doctor (stale entries).
-//
-// A key is `<project>/<branch>`; when that key already belongs to ANOTHER live worktree the entry gets `<key>~2`, `~3` ... (git forbids `~`
-// in a branch name, so a suffixed key never collides with a real one, and `startsWith('<project>/')` readers still see it). A key whose
-// recorded path no longer exists, or is not a worktree any more, is replaced. A refusal always says why.
-//
-// A worktree registered to another thread that is CLOSED (or whose thread folder is gone) is taken over by the next thread that registers
-// it (lean_worktree register) or pushes it (the desk's push): the entry moves to that thread, marked `adopted` with the former owner in
-// `from`. A worktree of a thread that is open, parked or closing is never taken over: the refusal names the owner and its state.
 import { homeDir, leanDir, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { ANALYSE_CAP, GIT_MS, deadlineAt } from './heavy'
@@ -49,7 +40,6 @@ const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('
 
 // What is at `path`: a git worktree's top folder (what the worktree skill's adopt checks) = live; nothing there = gone; a folder that git
 // says is no worktree top (another top level, or "not a git repository") = plain; git did not answer (cannot run, odd error) = unknown.
-// Only gone and plain are stale: an unknown is never replaced or pruned (a git that fails for a moment must not cost live entries).
 export type WtState = 'live' | 'gone' | 'plain' | 'unknown'
 export async function worktreeState(h: Host, path: string, ms = 15_000): Promise<WtState> {
   if (!abs(path) || !(await h.fs.exists(path).catch(() => false))) return 'gone'
@@ -289,7 +279,6 @@ export async function unregisteredAt(h: Host, home: string, repo: string, sha: s
 
 // The desk's push, second chance: a live linked worktree of the project's repository at `sha`, on a branch, that is registered to OTHER
 // threads only, all of them closed (or gone). Read-only: the registry is written by registerWorktree once the push's gates hold. A
-// worktree of an open, parked or closing thread, a shared one, or one registered without a thread is never a candidate: `why` says so.
 export async function takeoverCandidate(h: Host, home: string, repo: string, sha: string, self: string): Promise<{ one?: Linked & { from: string }; why?: string; shared?: Linked }> {
   const { reg, damaged } = await readRegistry(h, home)
   if (damaged) return {}
@@ -325,7 +314,6 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
 
 // doctor: worktrees whose registered thread is closed or gone (live ones only: a gone folder is a stale entry). An info row, nothing is re-owned
 // here: the next push for that branch (or lean_worktree register) takes it over, which needs a thread that works on the branch.
-// `skip`: paths the prune analysis already reported as safe to prune (worktreeprune.ts): they are not listed a second time
 export async function closedOwnerRows(h: Host, skip?: ReadonlySet<string>, o: { cap?: number; ms?: number } = {}): Promise<string[]> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)

@@ -1,7 +1,5 @@
 // 1.0.56: a RULES PR (the rules-pr skill: learned rules proposed as a PR on the project's own CLAUDE.md files) is ALWAYS a draft and has NO work item (none created, none linked, no id in the branch).
 // How it is recognised: `lean_rules pr-plan` run with `repo` = a worktree whose branch is `rules/<yyyy-mm-dd>[-slug]` writes a signed marker INTO THE PLAN RECORD
-// (<project>/rules-pr/plan-*.json, field `rulesPr` {branch, sig}); a branch is a rules PR only with such a marker (the name alone is not enough to force anything,
-// it only exempts the branch-name rule from asking for a work item id: branchname.ts RULES_BRANCH). No tool field is added.
 import { homeDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'

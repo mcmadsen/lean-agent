@@ -1,16 +1,6 @@
 // SCHEDULES (docs/schedule.md): an adopted script, or a recurring thread, that the desk's mod starts on a clock. ONE core for both:
 // the next run, a missed run (it runs ONCE at the next wake or start, never once per missed day), the state, pause / resume / run-now / remove,
 // ONE desk notice per run, the rows of the pane and of lean_doctor. MOD-ONLY: the mod's 60 s timer and a check at the session start; nothing is
-// installed in launchd or cron, so nothing runs while the mod is not running (the next start catches up, once).
-//   * script: run BY SCRIPT (no model, no thread) through scripts/schedule-run.mjs, a detached node process with a minimal environment
-//     (PATH, HOME, LANG, TZ and the variables the user set for this schedule in config.json `schedule.env`; the session's environment is never inherited),
-//     a timeout (config schedule.timeoutMinutes) and capped tails. The record of every run is ~/.lean-agent/runs/<name>/<run>.json.
-//   * thread: a FRESH thread with the brief the user approved, through lean_thread `new`; closed when it reports done; one run in flight; the usage
-//     window's hold applies (a held slot runs once when the window allows); a token cap per run (config schedule.threadTokens).
-// Trust: the state is in the mod's own signed store (a session cannot edit it). A schedule runs only what the USER confirmed: the adopted file's hash
-// (script) or the hash of the brief, model, effort and needs (thread). A new adopted version, an edited brief or a changed time pauses it and asks
-// again; the confirmation is ONE typed desk request (kind schedule-confirm, deskactions.ts) that the user answers at the desk (Approve); a tool call can never confirm,
-// run now, or resume a schedule that stopped itself. The pane shows the rows and may pause or remove one (that only takes power away).
 import { homeDir, leanDir, mkdirp, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'

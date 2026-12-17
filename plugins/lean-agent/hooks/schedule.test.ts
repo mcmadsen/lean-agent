@@ -11,7 +11,6 @@ import type { Deps } from './schedule'
 import { DEFAULT_TIMEOUT_MIN, dueSlot, latestSlot, minimalEnv, nextRun, parseSpec, reportPath, runCommand, whenText, zonedTime } from '../scripts/schedule-core.mjs'
 
 // Schedules (docs/schedule.md): parsing, the clock across DST, a missed run runs once, the adopted hash, the minimal environment, no retry, 3 failures pause,
-// the overlap guard, the timeout, the notice and the rows. Time is injected everywhere; nothing sleeps. Every name and path is made up.
 const D: Who = { kind: 'desk' }
 const T: Who = { kind: 'thread', id: 't1' }
 const SRC = '/tmp/w/audit.py'

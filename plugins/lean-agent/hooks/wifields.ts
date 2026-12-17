@@ -1,15 +1,6 @@
 // WORK ITEM FIELDS (1.0.38): what ado-workitem-create and ado-workitem-update may set, checked and rendered by script (no model, no host, no network).
 //
 // The table below is the ONLY list. A thread names a field by its short name (`state`, `iteration` ...) or, for the allow-list, by its Azure DevOps reference name
-// (`Microsoft.VSTS.Scheduling.StoryPoints`); anything else is refused with this list. A field that is not here is never sent: not by a typo, not by a model's guess.
-// Every value is checked for its type (text, number, date, path, HTML) before the request is shown and again when it is rebuilt for the send (the plan is derived from the params).
-//
-// HTML fields: `description`, `acceptanceCriteria` (field Microsoft.VSTS.Common.AcceptanceCriteria, its OWN field: never folded into the description), `Microsoft.VSTS.TCM.ReproSteps` and
-// `Microsoft.VSTS.TCM.SystemInfo` are HTML in Azure DevOps. Plain text (blank lines between paragraphs) becomes <div>..</div><div>..</div> with <br> for single line breaks, `& < >`
-// escaped; a text that already starts with an HTML tag is sent as it is (a script, an event handler or a javascript: link in it is refused).
-// Path fields: `iteration` (System.IterationPath) and `area` (System.AreaPath): backslash separated, the project name first ("acme-app\\Sprint 3"); "/" is read as "\\", a leading or
-// trailing "\\" is dropped, an empty part, a character Azure DevOps forbids in a node name, or the "Iteration" / "Area" node in the middle is refused (the work item field has no such part).
-// control, zero-width and bidi characters: what the user reads is what is sent
 export const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/
 
 export type FieldKind = 'text' | 'html' | 'path' | 'int' | 'severity' | 'number' | 'date'
@@ -29,9 +20,6 @@ export const NAMED_FIELDS: FieldDef[] = [
   { name: 'severity', ref: 'Microsoft.VSTS.Common.Severity', kind: 'severity', max: 20, doc: 'severity 1 to 4, or critical | high | medium | low (a bug)' },
 ]
 // the allow-list of the generic `fields` map: documented, plain value fields of the standard processes (https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/work-item-field)
-// that cannot move, delete, link or notify anything. Not here: System.Id, System.Rev, System.WorkItemType, System.TeamProject, System.History (a comment), System.Parent, anything under
-// System.AuthorizedAs / System.ChangedBy / System.CreatedBy (identities), links and attachments. A custom field (Custom.ProductArea) is sent only when the USER listed its reference name in
-// config ado.extraFields (1.0.56, `extraOf` below; a `Custom.*` prefix entry is the user's explicit choice): the guard never extends that list.
 export const SAFE_FIELDS: FieldDef[] = [
   { name: 'Microsoft.VSTS.Scheduling.StoryPoints', ref: 'Microsoft.VSTS.Scheduling.StoryPoints', kind: 'number', max: 1000, doc: 'story points (Agile, Scrum)' },
   { name: 'Microsoft.VSTS.Scheduling.Effort', ref: 'Microsoft.VSTS.Scheduling.Effort', kind: 'number', max: 10_000, doc: 'effort (Scrum)' },
@@ -118,7 +106,6 @@ function one(def: FieldDef, v: unknown, project: string): Value | string {
 
 // ---- custom fields (1.0.56): config ado.extraFields, reference names only ----
 // A reference name is `Namespace.Field` (letters, digits, underscores, dots; each part starts with a letter): no path, no "/", no JSON-patch tricks. The user's list (exact names, or a
-// `Namespace.*` prefix as an explicit choice) is the only way in; the guard never adds to it. Whatever the list says, a system field, a read-only one, an identity, a link or a URL is refused.
 export const REF_SHAPE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/
 const PREFIX_SHAPE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*\.\*$/
 const READONLY_VSTS = /^microsoft\.vsts\.(common\.(statechangedate|activatedby|activateddate|resolvedby|resolveddate|closedby|closeddate|stackrank)|build\.(integrationbuild|foundin)|tcm\.(automatedtestid|automatedtestname|automatedtesttype|automatedteststorage|testsuiteaudit))$/

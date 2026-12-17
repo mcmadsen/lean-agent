@@ -658,7 +658,6 @@ test('1.0.42: the cost cap: a probe over selftest.probeMaxTokens before it repor
 })
 
 // 1.0.43 (field, 1.0.42: "the thread probe cost 44,875 tokens against a 40,000 limit"): the connectors' tool lists were in every request of the probe. A probe that asks for no connector now starts with
-// them off (the floor of a lite thread, docs/selftest.md) and keeps the cap of 40000; a probe of a connector is a deliberate heavier one with a cap of 80000. Both numbers are named in the FAIL-COST text.
 test('1.0.43: the cap depends on what the probe asks for: 40000 with no connector, 80000 when connectors are probed, the user\'s own value for both; FAIL-COST names the cap and the connectors probed', async () => {
   const h = setup()
   expect([PROBE_MAX_TOKENS, PROBE_MAX_TOKENS_CONNECTORS]).toEqual([40000, 80000])
@@ -699,7 +698,6 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
 })
 
 // 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed: the figure is the whole probe's usage, not the first prompt; when the user's own servers are the excess
-// it is a SKIP naming the biggest parts; when lean-agent's own share is over the cap it stays a FAIL (with the parts)
 test('1.0.48: a probe over the cap names its parts: the user\'s servers as the excess are a SKIP, lean-agent\'s own part over the cap stays a FAIL', async () => {
   const run = async (servers: Record<string, number>, fixed: number) => {
     const k = setup()
@@ -809,7 +807,6 @@ test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; 
 })
 
 // 1.0.51: the live case, 101284 usage tokens over 80000 with a connector probed: the first request was recorded before the connector loaded its tools, the last one holds them. The row is a WARN naming
-// the connector and its tokens (lean-agent's own part is within the cap), with the advice to keep it out of threads that do not need it; lean-agent's own part over the cap stays a FAIL
 test('1.0.51: a connector that loaded after the first request is still the environment: the probe row warns naming it, no FAIL-COST', async () => {
   const k = setup()
   k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })

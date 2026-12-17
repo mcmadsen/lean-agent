@@ -1,11 +1,5 @@
 // The thread's own pane (1.0.33: cards only, everything folded): one pane per thread (`lean-agent-thread-<tN>`, titled "tN · <title>"), opened from the desk pane's buttons through
 // openThreadPane. Several may be open at once; each draw reads its own thread's data (threaddetail.ts, threadcards.ts and the desk's view for the decisions), so they never share a view.
-// EVERY block is a card (one border, one padding, the desk pane's fold: a title button with the chevron, chips on the same line, the user's tap kept in the mod's store) and nothing sits
-// outside one: STATUS, REPORT, TO DECIDE, MESSAGES, TASK, RULES, FILES and HEALTH (quiet grey, highlighted only when something needs a fix), plus a notice card for the answer of a press.
-// Folded, a card is ONE line (title cut with an ellipsis, chips right). Open session, Resume, Start new session, Restart from handover, Close and Refresh are in the STATUS card; Approve /
-// Deny / Send now / Dismiss in TO DECIDE (the SAME presses as the desk pane's: pane.tsx makeDecisions, handed over by register.tsx); ack in MESSAGES; Remove and Revoke in RULES.
-// All logic is the lean_thread tool's own code (leanThread), so it exists once. A closed or missing thread draws one card, never a blank pane. pane.foldAll false unfolds TO DECIDE when
-// something waits.
 import { BRIEF_MAX, loadThreadDetail, resetThreadCache, threadTitle } from './threaddetail'
 import type { ThreadDetail } from './threaddetail'
 import { loadThreadExtra, openTasks } from './threadcards'
@@ -49,7 +43,6 @@ const stamp = (ts: number) => (Number.isFinite(ts) && ts > 0 ? new Date(ts).toIS
 const msg = (err: unknown, n = 160) => String((err as Error)?.message ?? err).slice(0, n)
 
 // per-pane view state that is not worth the store: a pending two-press, the last notice. Module state (a mod reload drops it, never data); resetThreadPanes() is called with the
-// other pane state at a session start. The FOLDS are in the mod's store (panestate.ts rows `tp:<tN>:<card>`), so they survive a refresh and a mod reload.
 type PaneState = { confirm: { key: string; until: number } | null; notice: string; bad: boolean; surface?: string }
 const panes = new Map<string, PaneState>()
 const stateOf = (id: string): PaneState => {
@@ -64,7 +57,6 @@ export const resetThreadPanes = () => {
 
 // The first argument is the engine `$` (a render or press handler's own) or the thin host `hostOf($)`: both answer `ui.open` (the engine
 // wants `$` spelled `$.ui.open(...)`, so the parameter is named `$` for both). Returns the pane's id; a pane for a thread that does not
-// exist still opens and says so.
 export async function openThreadPane($: any, surface: string | undefined, id: string): Promise<{ ok: boolean; text: string; pane: string }> {
   const pane = threadPaneId(id)
   if (!threadOfPane(pane)) return { ok: false, text: `${id} is not a thread number`, pane }
