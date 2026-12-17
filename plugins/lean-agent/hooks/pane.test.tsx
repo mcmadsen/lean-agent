@@ -123,7 +123,7 @@ test('pane renders on every surface; Resume presses one claude --bg --resume', {
     expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toContain('t1 one')
     if (surface === 'terminal') expect(await ui.find({ type: 'Text', text: /^(?!selftest).*1\.0\.56/s })).toBeFalsy() // (the selftest's grey Health row names the version too) the version line is on the unfolded header card (the fold is kept across mounts)
     await openHeader(ui)
-    expect(await ui.find({ type: 'Text', text: /1\.0\.55/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /1\.0\.56/ })).toBeTruthy()
     await ui.unmount()
   }
   const ui = await $.ui.mount(PANE as any)
