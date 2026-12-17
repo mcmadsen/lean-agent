@@ -13,13 +13,13 @@ export type AzRead = (url: string) => Promise<unknown | null>
 type Out = { params: Params } | { error: string } | { noop: string }
 export const REL = 'System.LinkTypes.Hierarchy-Reverse'
 
-const enc = encodeURIComponent
-const plain = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object' && !Array.isArray(o)
-const NAME = /^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,99}$/
-const idOf = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) ? v : typeof v === 'string' && /^\d{1,9}$/.test(v.trim()) ? Number(v.trim()) : 0)
-const RANK: Record<string, number> = { epic: 1, feature: 2, 'user story': 3, 'product backlog item': 3, requirement: 3, task: 4 }
+export const enc = encodeURIComponent
+export const plain = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object' && !Array.isArray(o)
+export const NAME = /^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,99}$/
+export const idOf = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) ? v : typeof v === 'string' && /^\d{1,9}$/.test(v.trim()) ? Number(v.trim()) : 0)
+export const RANK: Record<string, number> = { epic: 1, feature: 2, 'user story': 3, 'product backlog item': 3, requirement: 3, task: 4 }
 const LOOP_DEPTH = 20
-const MAX = 1e9
+export const MAX = 1e9
 
 type Item = { rev: number; type: string; parents: { id: number; at: number }[] }
 const itemOf = (o: unknown): Item | null => {

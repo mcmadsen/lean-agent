@@ -43,6 +43,7 @@ import { checkActionText, findingLines } from './adotext'
 import { TARGET_KEYS, readTarget, targetOk } from './adotarget'
 import { LONG_TEXT, readCurrent, sizeOnly, updateView } from './approvalview'
 import type { Cur } from './approvalview'
+import { RELATION_KEYS, readRelation, relationPart } from './adorelation'
 import { PARENT_KEYS, REL as PARENT_REL, parentPart, readParent } from './adoparent'
 import { CONTROL, NAMED_FIELDS, checkFields, extraOf, fieldList, lineOf } from './wifields'
 import { fieldHelp, isRuleError } from './adofieldhelp'
@@ -62,7 +63,7 @@ export const DESK_THREAD = 't0' // the desk's own requests (the feedback export)
 export const DESK_ONLY_KINDS: string[] = ['gh-issue-create'] // never asked for by a thread (lean_report); the mod makes them
 
 // ---- the table: the ONLY kinds, with the params each takes ---------------------------------------------------------------------------
-export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'git-branch-at' | 'batch'
+export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-workitem-relation' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'git-branch-at' | 'batch'
 export const BATCH_MAX = 10
 export const COMMENT_BATCH_MAX = 60 // a batch of ONLY PR comments (inline or general) for ONE PR: a review is one request
 export const WI_BATCH_DEFAULT = 30 // 1.0.38: a batch of ONLY work item writes (update / comment / create) of ONE org and project: config actions.batchWorkItems, 1 to WI_BATCH_CAP
@@ -98,6 +99,7 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'ado-workitem-comment': 'org, project, id, body',
   'ado-workitem-update': `org, project, id, parent? (a work item id: the new parent; replaces the old link; asked every time, never covered by a grant; alone in its request, not in a batch), fields {${NAMED_FIELDS.map(f => f.name).join(', ')}; or an allow-listed reference name like Microsoft.VSTS.Scheduling.StoryPoints} in ONE write (assignedTo "me" = the signed-in identity; description and acceptanceCriteria are plain text, converted to HTML; iteration and area start with the project name)`,
   'ado-workitem-create': `org, project, type (${WI_TYPES.join(' | ')}), title, then description?, acceptanceCriteria? (its own field, never inside description), area?, iteration?, assignedTo?, state?, tags?, priority?, severity?, fields? {allow-listed reference names}, parent? (id), links? [{pr}] with repo`,
+  'ado-workitem-relation': 'org, project, id, type (related | parent | child: what the TARGET is to the item), target (a work item id of the same project), replace? (true: move the item under a new parent, removing the old parent link in the same write). Asked every time, alone in its request, not in a batch; the iteration is not changed (ado-workitem-update does that)',
   'ado-pr-workitem-link': 'org, project, repo, pr, workitem (id)',
   'gh-pr-comment': 'repo (owner/name), pr, body',
   'gh-pr-review-comment': 'repo (owner/name), pr, file, line, body, optional endLine, side right|left, severity (blocker|major|minor|nit|question: the text starts with that word): an inline comment on that line of the PR',
@@ -122,6 +124,7 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
   'ado-workitem-comment': ['org', 'project', 'id', 'body'],
   'ado-workitem-update': ['org', 'project', 'id', 'fields', ...NAMED_FIELDS.map(f => f.name), ...PARENT_KEYS], // (the named fields may also be given flat; they are kept in `fields`)
   'ado-workitem-create': ['org', 'project', 'type', ...NAMED_FIELDS.map(f => f.name), 'fields', 'parent', 'links', 'repo'],
+  'ado-workitem-relation': RELATION_KEYS,
   'ado-pr-workitem-link': ['org', 'project', 'repo', 'pr', 'workitem'],
   'gh-pr-comment': ['repo', 'pr', 'body'],
   'gh-pr-review-comment': ['repo', 'pr', 'file', 'line', 'body', 'endLine', 'side'],
@@ -442,6 +445,13 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     Object.assign(params, { repo, pr, workitem: wi })
     return { ok: true, kind: k, params, plan: linkPlan(az.base, az.org, az.project, repo, pr, String(wi)) }
   }
+  if (k === 'ado-workitem-relation') {
+    // 1.0.56 (adorelation.ts): a Related / parent / child link between two work items, read by the desk when the request was made; ONE json patch
+    const rel = relationPart(p, az.org)
+    if ('error' in rel) return bad(rel.error)
+    Object.assign(params, rel.params)
+    return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${az.base}/_apis/wit/workitems/${rel.params.id}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(rel.ops), headline: `${rel.headline} (${az.org}/${az.project})`, text: rel.text, one: { file: `WI ${rel.params.id}`, where: 'relation', text: lineOf(rel.text.split('\n')) } } }
+  }
   if (k === 'ado-workitem-create') {
     const type = typeof p.type === 'string' ? WI_TYPES.find(t => t.toLowerCase() === (p.type as string).trim().toLowerCase()) : undefined
     if (!type) return bad(`type must be one of ${WI_TYPES.join(', ')}`)
@@ -601,6 +611,7 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
     if (kind === 'batch') return refuse(`batch item ${i + 1}: a batch cannot hold a batch`)
     if (typeof kind === 'string' && kind.trim() === 'ado-pr-update' && (it as { params?: Params }).params && ((it as { params: Params }).params.target !== undefined || (it as { params: Params }).params.targetFrom !== undefined)) return refuse(`batch item ${i + 1}: changing the target branch is its own request (the desk reads the PR first), never part of a batch`)
     if (typeof kind === 'string' && kind.trim() === 'ado-workitem-update' && (it as { params?: Params }).params && PARENT_KEYS.some(k => (it as { params: Params }).params[k] !== undefined)) return refuse(`batch item ${i + 1}: changing the parent is its own request (the desk reads the work item first), never part of a batch`)
+    if (typeof kind === 'string' && kind.trim() === 'ado-workitem-relation') return refuse(`batch item ${i + 1}: a work item relation is its own request (the desk reads both work items first), never part of a batch`)
     if (typeof kind === 'string' && (DESK_ONLY_KINDS.includes(kind.trim()) || RUN_KINDS.includes(kind.trim()) || GIT_LOCAL_KINDS.includes(kind.trim()))) return refuse(`batch item ${i + 1}: ${kind.trim()} is its own request, never part of a batch`)
     const c = checkAction(it, opts)
     if (!c.ok) return refuse(`batch item ${i + 1}: ${c.text}`)
@@ -1036,7 +1047,11 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const par = kind0 === 'ado-workitem-update' && params1 && typeof params1 === 'object' && !Array.isArray(params1) && (params1 as Params).parent !== undefined ? await readParent(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-workitem-update: could not read the work item for its parent (an error while reading Azure DevOps): nothing was shown to the user; try again' })) : null
   if (par && 'error' in par) return { ok: false, text: par.error }
   if (par && 'noop' in par) return { ok: false, text: par.noop }
-  let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h), extraFields: extraOf(cfg?.ado?.extraFields ?? cfg?.['ado.extraFields']) })
+  // 1.0.56 (adorelation.ts): both work items are read now (exists? same project? loop? already linked? current parent); a refusal or a no-op comes before anything is shown to the user
+  const rel = kind0 === 'ado-workitem-relation' && params1 && typeof params1 === 'object' && !Array.isArray(params1) ? await readRelation(url => readerOf(h).az('GET', url), params1 as Params).catch(() => ({ error: 'action ado-workitem-relation: could not read the work items (an error while reading Azure DevOps): nothing was shown to the user; try again' })) : null
+  if (rel && 'error' in rel) return { ok: false, text: rel.error }
+  if (rel && 'noop' in rel) return { ok: false, text: rel.noop }
+  let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : rel ? rel.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h), extraFields: extraOf(cfg?.ado?.extraFields ?? cfg?.['ado.extraFields']) })
   if (!c.ok) return { ok: false, text: c.text }
   // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now (a worktree of THIS thread, a new branch, a commit that exists); the request is rewritten to the FULL sha,
   // so what the user sees and approves is exactly the commit the desk will use
@@ -1909,8 +1924,8 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   }
   if (httpFinal(sent.http) && !progress && !sent.ok && !sent.unknown) {
     // the server refused it (HTTP 4xx / 5xx): nothing was written; the request is closed as failed (one approval sends once: no duplicate); the thread is told here and asks again with a NEW request
-    const help = isRuleError(sent.http!.short) && (r.kind === 'ado-workitem-create' || r.kind === 'ado-workitem-update' || r.kind === 'batch') ? await fieldHelp(readerOf(h), r.kind, r.params, plan.url, sent.http!.short).catch(() => '') : '' // 1.0.56: the field (reference name, allowed values), not a guess
-    if (r.thread !== DESK_THREAD) await say(r.thread, `Your request ${id} (${r.kind}) was approved but the server refused it (${httpText(sent.http!)}).${help ? ` ${help}` : ''} Nothing was written. If it is still needed make a NEW request (the reason says what the server did not accept: fix that field first), or continue without it.`)
+    const help = isRuleError(sent.http!.short) && (r.kind === 'ado-workitem-create' || r.kind === 'ado-workitem-update' || r.kind === 'ado-workitem-relation' || r.kind === 'batch') ? await fieldHelp(readerOf(h), r.kind, r.params, plan.url, sent.http!.short).catch(() => '') : '' // 1.0.56: the field (reference name, allowed values), not a guess
+    if (r.thread !== DESK_THREAD) await say(r.thread, `Your request ${id} (${r.kind}) was approved but the server refused it (${httpText(sent.http!)}).${help ? ` ${help}` : ''}${r.kind === 'ado-workitem-relation' ? ` Attempted: ${plan.text.replace(/\s+/g, ' ')}.` : ''} Nothing was written. If it is still needed make a NEW request (the reason says what the server did not accept: fix that field first), or continue without it.`)
     return { ok: false, outcome, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written.${help ? ` ${help}` : ''} The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${lim}${fb ? `\n${fb}` : ''}` }
   }
   if (sent.ok && r.thread === DESK_THREAD) return { ok: true, text: `posted: ${sent.text}` }
