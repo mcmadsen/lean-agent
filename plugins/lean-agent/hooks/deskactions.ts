@@ -60,10 +60,10 @@ export const FIELD_MAX = 200
 export const FEEDBACK_REPO = 'mcmadsen/lean-agent' // the ONLY repo a feedback issue goes to (feedbackexport.ts REPO_URL names the same repo)
 export const ISSUE_BODY_MAX = 45_000 // the export is capped at 40 KB
 export const DESK_THREAD = 't0' // the desk's own requests (the feedback export): no thread, so nobody is "told" and no history folder is made
-export const DESK_ONLY_KINDS: string[] = ['gh-issue-create'] // never asked for by a thread (lean_report); the mod makes them
+export const DESK_ONLY_KINDS: string[] = ['gh-issue-create', 'schedule-confirm'] // never asked for by a thread (lean_report); the mod makes them
 
 // ---- the table: the ONLY kinds, with the params each takes ---------------------------------------------------------------------------
-export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-workitem-relation' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'git-branch-at' | 'batch'
+export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-workitem-relation' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'git-branch-at' | 'schedule-confirm' | 'batch'
 export const BATCH_MAX = 10
 export const COMMENT_BATCH_MAX = 60 // a batch of ONLY PR comments (inline or general) for ONE PR: a review is one request
 export const WI_BATCH_DEFAULT = 30 // 1.0.38: a batch of ONLY work item writes (update / comment / create) of ONE org and project: config actions.batchWorkItems, 1 to WI_BATCH_CAP
@@ -115,6 +115,7 @@ export const ACTION_KINDS: Record<ActionKind, string> = {
   'ado-pipeline-run': PIPELINE_RUN_TEXT, // 1.0.41 (pipelinerun.ts): queue a pipeline run; never part of a batch
   'gh-workflow-run': WORKFLOW_RUN_TEXT,
   'git-branch-at': GIT_BRANCH_TEXT, // 1.0.52 (gitlocal.ts): a LOCAL branch at a sha in your own registered worktree, made by the desk after one Approve; never part of a batch
+  'schedule-confirm': 'key (script:name | thread:name), verb (confirm | run-now | resume), hash, show. Made by the mod for the desk (schedule.ts), never by a thread: the user\'s Approve confirms a scheduled script or thread, a run now, or a resume',
   batch: `items: up to ${BATCH_MAX} {kind, params} of the kinds above (not batch) for ONE PR (same org, project, repo, pr), up to ${WI_BATCH_DEFAULT} (config actions.batchWorkItems) when ALL are work item writes (ado-workitem-update / -comment / -create) of ONE org and project, even of several work items, up to ${COMMENT_BATCH_MAX} when ALL are PR comments of one PR (plus ONE last vote item: ado-pr-vote or gh-pr-review); one approval covers the list, run in order (an item sees the effect of the items before it: an assignment first, then the state), stopped at the first failure (continueOnError: a failing item is reported and the rest run; the default for PR comments)`,
 }
 const PARAM_KEYS: Record<ActionKind, string[]> = {
@@ -140,6 +141,7 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
   'ado-pipeline-run': PIPELINE_RUN_KEYS,
   'gh-workflow-run': WORKFLOW_RUN_KEYS,
   'git-branch-at': GIT_BRANCH_KEYS,
+  'schedule-confirm': ['key', 'verb', 'hash', 'show'],
   'batch': ['items', 'continueOnError'],
 }
 export const isKind = (k: unknown): k is ActionKind => typeof k === 'string' && Object.prototype.hasOwnProperty.call(ACTION_KINDS, k)
@@ -168,7 +170,7 @@ function gatherFields(p: Params, project: string, extra: string[] = []): FieldsO
 // `items`: a batch of PR comments, numbered, for the card and the question; `cont`: a failing item is reported and the rest still run
 export type ReviewItem = { n: number; file: string; where: string; text: string }
 // `me`: the write names the identity the token belongs to (PH_ME in the URL): read by a GET of connectionData right before it is sent
-export type Plan = { tool: 'azure' | 'github'; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
+export type Plan = { tool: 'azure' | 'github'; sched?: { key: string; verb: string; hash: string } /* schedule-confirm: applied by the mod (schedule.ts) after the Approve */; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
 export type Params = Record<string, unknown>
 type Checked = { ok: true; kind: ActionKind; params: Params; plan: Plan } | { ok: false; text: string }
 
@@ -393,6 +395,17 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     params.body = text
     return { ok: true, kind: k, params, plan: { tool: 'github', issue: { repo, title, body: text }, method: 'POST', url: `https://github.com/${repo}/issues`, contentType: 'text/markdown', body: JSON.stringify({ title, body: text }), headline: `post a public issue on ${repo}: ${JSON.stringify(title)}`, text: `Title: ${title}\n\n${text}` } }
   }
+  if (k === 'schedule-confirm') {
+    const key = typeof p.key === 'string' ? p.key.trim() : ''
+    const verb = typeof p.verb === 'string' ? p.verb.trim() : ''
+    const hash = typeof p.hash === 'string' ? p.hash.trim().toLowerCase() : ''
+    const show = typeof p.show === 'string' ? p.show.replace(/\r\n?/g, '\n') : ''
+    if (!/^(?:script|thread):[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(key) || !['confirm', 'run-now', 'resume'].includes(verb) || !/^[0-9a-f]{16,64}$/.test(hash)) return refuse(`action ${k}: key is script:name or thread:name, verb confirm | run-now | resume, hash the hex hash of what is asked`)
+    if (!show.trim() || show.length > BODY_MAX || CONTROL.test(show.replace(/[\n\t]/g, ''))) return refuse(`action ${k}: show is the non-empty text the user is asked about (at most ${BODY_MAX} characters)`)
+    Object.assign(params, { key, verb, hash, show })
+    const what = verb === 'confirm' ? `start running the scheduled ${key.replace(':', ' ')} on its clock` : verb === 'run-now' ? `run the scheduled ${key.replace(':', ' ')} now` : `resume the scheduled ${key.replace(':', ' ')}`
+    return { ok: true, kind: k, params, plan: { tool: 'github', sched: { key, verb, hash }, method: 'POST', url: `local:schedule/${key}`, contentType: 'text/plain', body: JSON.stringify({ key, verb, hash }), headline: what, text: show } }
+  }
   if (k === 'gh-pr-review') {
     const repo = typeof p.repo === 'string' ? p.repo.trim() : ''
     const pr = num('pr')
@@ -583,7 +596,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
 
 // a batch: up to BATCH_MAX checked items for ONE target; the plan holds every write flat and in order, numbered by item
 export const targetOf = (kind: ActionKind, p: Params): string =>
-  kind === 'gh-issue-create' ? `a public issue on ${p.repo}` : kind === 'git-branch-at' ? `local branch ${p.branch} in ${p.dir}` : kind === 'ado-pipeline-run' ? `Azure DevOps pipeline ${p.org}/${p.project}#${p.pipeline}` : kind === 'gh-workflow-run' ? `GitHub workflow ${p.repo}/${p.workflow}` : kind === 'ado-workitem-create' ? `Azure DevOps work item ${p.org}/${p.project}#new` : kind.startsWith('ado-workitem') ? `Azure DevOps work item ${p.org}/${p.project}#${p.id}` : kind.startsWith('ado-pr') ? `Azure DevOps PR ${p.org}/${p.project}/${p.repo}#${p.pr}` : `GitHub PR ${p.repo}#${p.pr}`
+  kind === 'gh-issue-create' ? `a public issue on ${p.repo}` : kind === 'schedule-confirm' ? `schedule ${p.key}` : kind === 'git-branch-at' ? `local branch ${p.branch} in ${p.dir}` : kind === 'ado-pipeline-run' ? `Azure DevOps pipeline ${p.org}/${p.project}#${p.pipeline}` : kind === 'gh-workflow-run' ? `GitHub workflow ${p.repo}/${p.workflow}` : kind === 'ado-workitem-create' ? `Azure DevOps work item ${p.org}/${p.project}#new` : kind.startsWith('ado-workitem') ? `Azure DevOps work item ${p.org}/${p.project}#${p.id}` : kind.startsWith('ado-pr') ? `Azure DevOps PR ${p.org}/${p.project}/${p.repo}#${p.pr}` : `GitHub PR ${p.repo}#${p.pr}`
 function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   const p = x.params && typeof x.params === 'object' && !Array.isArray(x.params) ? (x.params as Params) : null
   if (p) for (const key of Object.keys(p)) if (!PARAM_KEYS.batch.includes(key)) return refuse(`action batch: unknown param "${key.slice(0, 30)}" (the batch takes items and continueOnError)`)
@@ -1518,7 +1531,12 @@ async function reviewBody(h: Host, plan: Plan): Promise<{ body: string } | { tex
   }
   return { body: JSON.stringify({ ...(JSON.parse(plan.body) as Record<string, unknown>), commit_id: head }) }
 }
+// schedule.ts registers what an Approve of a schedule-confirm does (register.tsx; no import of it here: a cycle with the scripts store)
+type Applier = (h: Host, p: { key: string; verb: string; hash: string }) => Promise<{ ok: boolean; text: string }>
+let applier: Applier | null = null
+export const setScheduleApplier = (f: Applier | null): void => { applier = f }
 async function send(h: Host, plan: Plan): Promise<Sent> {
+  if (plan.sched) return applier ? await applier(h, plan.sched) : { ok: false, text: 'the schedule is not loaded: nothing was started' } // the user's Approve of a scheduled script / thread (schedule.ts): checked again against what is stored now
   if (plan.issue) {
     // gh-issue-create: `gh issue create` by argv (no shell), the repo fixed by the check, the body read from a file the mod writes and removes
     const { repo, title, body } = plan.issue
@@ -2049,3 +2067,6 @@ export async function actionListText(h: Host, tell?: Tell): Promise<string> {
   }
   return `${lines.join('\n')}${exits}${stand}`
 }
+
+// the schedule's own request for the user's Approve (schedule.ts asks through here, registered at the session start by register.tsx: a typed desk request of the desk, never a thread's)
+export const requestSchedule = async (h: Host, params: Record<string, unknown>, why: string): Promise<{ ok: boolean; text: string; id?: string }> => { const r = await addActionRequest(h, DESK_THREAD, { kind: 'schedule-confirm', params, why }); return { ok: r.ok, text: r.text, ...(r.request ? { id: r.request.id } : {}) } }

@@ -10,7 +10,7 @@ import { resetViewCache } from './view'
 const NOW = 1_800_000_000_000
 const MIN = 60_000
 
-const empty = (): View => ({ window: '', scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, projects: [], goals: [], answers: [], inbox: [], archived: 0, needs: [], openQuestions: [], unread: 0, total: 0, threads: [], closed: [], budget: 'n/a', spend: null, desk: { context: 0, limit: 0, model: '', effort: '', note: '' }, errors: [], dismissed: [], notices: [], dismissedNotices: [], modelRequests: [] })
+const empty = (): View => ({ window: '', schedules: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, projects: [], goals: [], answers: [], inbox: [], archived: 0, needs: [], openQuestions: [], unread: 0, total: 0, threads: [], closed: [], budget: 'n/a', spend: null, desk: { context: 0, limit: 0, model: '', effort: '', note: '' }, errors: [], dismissed: [], notices: [], dismissedNotices: [], modelRequests: [] })
 const row = (id: string, over: Partial<ThreadRow> = {}): ThreadRow => ({ id, title: `job ${id}`, state: 'open', run: 'running', last: '', resumable: false, working: true, done: false, asking: false, blocked: false, needsYou: false, lastReport: `report of ${id}`, review: 'none', cost: 0, ready: false, recTs: 0, unread: 0, ...over })
 const closedRow = (id: string, over: Partial<ClosedRow> = {}): ClosedRow => ({ id, title: `old ${id}`, last: 'delivered', activity: NOW - 30 * MIN, cost: 0, ...over })
 

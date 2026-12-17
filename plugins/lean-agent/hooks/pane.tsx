@@ -1334,6 +1334,8 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       await patchUi($, u => ({ ...u, open: { ...u.open, health: true } }))
       tell()
     }
+    // scheduled scripts and threads (schedule.ts): read-only rows; every approval about them is asked at the desk, never here
+    const schedItems = (v?.schedules ?? []).map(r => <Text key={`sched-${r.key}`} color={['failed', 'paused', 'asking'].includes(r.state) ? 'warning' : undefined} dimColor={r.state === 'ok'}>{`${r.line}${r.state === 'asking' ? ' · the desk asks you' : r.state === 'paused' || r.state === 'failed' ? ' · ask the desk to resume or remove it' : ''}`}</Text>)
     const group = (key: string, heading: string, items: any[], extra: any[] = []) =>
       items.length > 0 ? (
         <Box key={key} flexDirection="column">
@@ -1354,9 +1356,10 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           <Box key="health-body" flexDirection="column">
             {group('g-fix', 'Needs a fix', fixItems, fixes.length > 0 ? [<Button key="doctor-fix" label="Run fix" onPress={runSetup} />] : [])}
             {group('g-standing', 'Standing approvals', standItems)}
+            {group('g-sched', 'Scheduled', schedItems)}
             {group('g-info', 'Info', infoItems)}
             {trailing}
-            {fixItems.length + standItems.length + infoItems.length + trailing.length === 0 && <Text dimColor>Nothing to fix.</Text>}
+            {fixItems.length + standItems.length + schedItems.length + infoItems.length + trailing.length === 0 && <Text dimColor>Nothing to fix.</Text>}
           </Box>
         )}
       </Box>
