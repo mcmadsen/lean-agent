@@ -13,8 +13,9 @@
 import { homeDir, leanDir, realPath, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { ANALYSE_CAP, GIT_MS, deadlineAt } from './heavy'
+import { setupAfter } from './wtsetupglue'
 
-export type WtEntry = { path?: unknown; repo?: unknown; branch?: unknown; thread?: unknown; shared?: unknown; adopted?: unknown; from?: unknown }
+export type WtEntry = { path?: unknown; repo?: unknown; branch?: unknown; thread?: unknown; shared?: unknown; adopted?: unknown; from?: unknown; setup?: unknown /* wtsetup.ts SetupRec: ok | failed | pending */ }
 export const registryFile = (home: string) => `${leanDir(home)}/worktrees.json`
 const MAX_SUFFIX = 20
 
@@ -106,7 +107,7 @@ export async function ownerState(h: Host, home: string, id: string): Promise<str
 const takeable = (st: string) => st === 'closed' || st === 'gone'
 
 export type RegInput = { project: string; path: string; repo: string; branch: string; thread: string; adopted?: boolean; shared?: boolean }
-export type RegResult = { ok: boolean; key?: string; text: string; from?: string }
+export type RegResult = { ok: boolean; key?: string; text: string; from?: string; setup?: string /* the line wtsetup.ts tells the thread ('' = no setup script set) */ }
 
 let tail: Promise<unknown> = Promise.resolve()
 const serial = <T>(f: () => Promise<T>): Promise<T> => {
@@ -189,8 +190,24 @@ export async function registerOwn(h: Host, home: string, o: { project: string; p
   if (!br.ok || !br.out) return no(`${o.path} has no branch checked out (detached HEAD)`)
   const { reg } = await readRegistry(h, home)
   const adopted = !o.made && !Object.values(reg).some(e => e && typeof e === 'object' && abs(e.path) && e.path === o.path) // (made: the mod's own `git worktree add`, wherever threads.worktreeBase puts it)
-  return registerWorktree(h, { project: o.project, path: o.path, repo, branch: br.out, thread: o.thread, ...(adopted && !o.path.startsWith(`${leanDir(home)}/worktrees/`) ? { adopted: true } : {}), ...(o.shared ? { shared: true } : {}) })
+  const r = await registerWorktree(h, { project: o.project, path: o.path, repo, branch: br.out, thread: o.thread, ...(adopted && !o.path.startsWith(`${leanDir(home)}/worktrees/`) ? { adopted: true } : {}), ...(o.shared ? { shared: true } : {}) })
+  if (!r.ok) return r
+  // 1.0.56 hooks.worktreeCreated: THE one point every creation path passes (threadwt.ts made it, lean_worktree register adopted it): the project's adopted setup script runs (wtsetup.ts)
+  const setup = await setupAfter(h, { project: o.project, path: o.path, thread: o.thread, event: o.made ? 'create' : 'register' }).catch(() => '')
+  return setup ? { ...r, text: `${r.text}\n${setup}`, setup } : r
 }
+
+// the setup state of a worktree (wtsetup.ts): written on the registry entries whose path is `path`; nothing else changes
+export const recordSetup = (h: Host, path: string, rec: unknown): Promise<void> =>
+  serial(async () => {
+    const home = await homeDir(h)
+    const { reg, damaged } = await readRegistry(h, home)
+    if (damaged) return
+    const real = await realPath(h, path)
+    let hit = false
+    for (const e of Object.values(reg)) if (e && typeof e === 'object' && abs(e.path) && (await realPath(h, e.path)) === real) { e.setup = rec; hit = true }
+    if (hit) await writeJson(h, registryFile(home), reg)
+  })
 
 async function readProjects(h: Host, home: string): Promise<Record<string, unknown>> {
   try {

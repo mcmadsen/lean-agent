@@ -90,6 +90,7 @@ import { resumeArgv, startArgv } from './threadargv'
 import { BOOT_PROMPT, bootNote, pendingOk } from './bootresume'
 import { backgrounded } from '../scripts/bootresume-core.mjs'
 import { createThreadWorktree, readCwdMode, roleByWorktree, worktreeLine } from './threadwt'
+import { lineForStart } from './wtsetupglue'
 import { isLite, liteGuide, liteHolds } from './firstrequest'
 import { readLiteSetup } from './threadlean'
 import { scheduleTool } from './schedule'
@@ -539,7 +540,9 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
     delete t.wtBranch
   }
   if (root) await refreshGuide(h, root, home, t, choice)
-  if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}\n\n${prompt}`
+  // 1.0.56 hooks.worktreeCreated (wtsetup.ts): the project's adopted setup script ran when the worktree was made, or runs again now (a reopen); the thread is told the result, zero static guide text
+  const setupLine = wtOk ? await lineForStart(h, { project: t.project, path: t.wt!, thread: t.id }).catch(() => '') : ''
+  if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}${setupLine ? `\n${setupLine}` : ''}\n\n${prompt}`
   const wtGuide = wtOk ? String(await h.fs.read(`${folder}/CLAUDE.md`).catch(() => '')) : '' // (no folder CLAUDE.md loads from the worktree: the guide is the system prompt's tail)
   // the session's name: "tN · title", then "(2)", "(3)" for each session that replaces an older one (the sidebar shows two rows otherwise)
   const old = t.sid

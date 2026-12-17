@@ -4,6 +4,7 @@
 // warning a "ready to push" answer and the desk's push carry. Nothing here pushes, renames or creates a work item.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
+import { RULES_BRANCH } from './rulesbranch'
 
 export type BranchPolicy = { check: 'off' | 'warn' | 'ask'; pattern: string; types: string[]; requireId: boolean }
 export const DEFAULT_PATTERN = '<type>/<id>-<slug>'
@@ -78,7 +79,7 @@ export function checkBranch(name: string, policy: BranchPolicy, i: { workItem?: 
   const p = policy
   if (p.check === 'off') return { ok: true, reasons: [] }
   const n = String(name ?? '').trim()
-  if (regexOf(p).test(n)) return { ok: true, reasons: [] }
+  if (regexOf(p).test(n) || RULES_BRANCH.test(n)) return { ok: true, reasons: [] } // a rules PR's branch (rules/<date>-<slug>) never asks for a work item id (rulesbranch.ts)
   const reasons: string[] = []
   if (THREAD_ID.test(n)) reasons.push('the name is built from the thread id (t<N>-...), not from a work item')
   const slash = n.indexOf('/')

@@ -18,6 +18,7 @@ import { azItemReader, azStatesReader } from './prtextgate'
 import type { ItemReader, StatesReader } from './prtextgate'
 import { isBroadType, pickState } from './prmention'
 import type { RefHolder } from './workitems'
+import { rulesThread } from './rulesbranch'
 
 const enc = encodeURIComponent
 // the own-PR default (ownpr.ts registers itself here: deskactions.ts imports this file, so this file cannot import ownpr.ts -> deskwrites.ts before deskactions.ts has run)
@@ -96,6 +97,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   const t = await rowOf(h, home, thread)
   const wi = t?.workItem
   if (!t || !wi?.id || t.state === 'closed') return null // no stored work item: nothing
+  if (await rulesThread(h, thread).catch(() => false)) return null // 1.0.56: a rules PR has no work item: nothing is linked or moved (rulesbranch.ts)
   if (t.afterPr === pr.number) return null // once per PR
   await writeJson(h, `${threadsDir(home)}/${thread}/thread.json`, { ...t, afterPr: pr.number })
   const org = wi.org ?? pr.org

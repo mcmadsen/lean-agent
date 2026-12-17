@@ -13,6 +13,7 @@ import { atomicWrite, homeDir, leanDir, readJson, readJsonl } from './state'
 import type { Host } from './state'
 import { RULES_LOG, SCRIPTS_BLOCK, bodyOf, checkoutsOf, globProblem, globRe, looksMechanical, pathsIn, pathsOf, projectDir, recordLearn, slugOk, tokensOf, withRulesLock } from './rules'
 import type { Learn } from './rules'
+import { rulesMarker } from './rulesbranch'
 import { fileSize } from './ledger'
 import { readConfig } from './budget'
 import { contained, identsOf, jaccard, readLessons, removeLesson, repoOf, verifyLessons, wordsOf, wset } from './reviewlessons'
@@ -809,7 +810,10 @@ export async function prPlanTool(h: Host, project: string, i: PlanIn): Promise<{
   let stem = `${dir}/plan-${r.plan.date}`
   for (let n = 2; n < 1000 && (await h.fs.exists(`${stem}.json`)); n++) stem = `${dir}/plan-${r.plan.date}-${n}`
   const md = renderPlan(r.plan)
-  await atomicWrite(h, `${stem}.json`, JSON.stringify(r.plan, null, 2) + '\n')
+  // 1.0.56: a plan made in a worktree on a `rules/<date>-<slug>` branch carries the signed rules-PR marker (rulesbranch.ts): that PR is a draft with no work item
+  const wtBranch = i.repo ? await h.process.run(['git', '-C', i.repo, 'symbolic-ref', '--quiet', '--short', 'HEAD'], { timeoutMs: 15_000 }).then(x => (x.exitCode === 0 ? x.stdout.trim() : ''), () => '') : ''
+  const marker = wtBranch ? await rulesMarker(h, project, wtBranch).catch(() => null) : null
+  await atomicWrite(h, `${stem}.json`, JSON.stringify(marker ? { ...r.plan, rulesPr: marker } : r.plan, null, 2) + '\n')
   await atomicWrite(h, `${stem}.md`, md + '\n')
   // the trace: for every learned line the rule it came from, its owner file and what was decided (a kept line is a line to write)
   if (r.plan.lines.length) await atomicWrite(h, `${stem}.lines.jsonl`, r.plan.lines.map(l => JSON.stringify({ ...l, plan: `${stem.slice(stem.lastIndexOf('/') + 1)}.json` })).join('\n') + '\n')

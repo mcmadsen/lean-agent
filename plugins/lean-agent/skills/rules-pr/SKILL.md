@@ -43,11 +43,12 @@ adds a parallel one**: every line goes to the file that already owns that code, 
 1. **Preview.** `lean_rules` `pr-plan` with `project` (the registered checkout is read; optional `min_sessions`, `min_days`,
    `window_days` from the argument). It writes `~/.lean-agent/<project>/rules-pr/plan-<date>.json`, `.md` and `.lines.jsonl` (a
    second run never overwrites the first: the answer names the files of THIS run, use those) and answers with the summary. "NOTHING to propose" (or a project that is not a git checkout): `lean_report` done with that sentence and stop.
-2. **Worktree.** The `worktree` skill, `new <project> chore/claude-rules-<yyyy-mm-dd>` (today's date) from the project's default
+2. **Worktree.** The `worktree` skill, `new <project> rules/<yyyy-mm-dd>` (today's date; no work item id in the name) from the project's default
    branch (`git -C <repo> symbolic-ref --short refs/remotes/origin/HEAD`, else `main` or `master`), registered. An existing
    registry entry for that branch is reused. Work only there with absolute paths and `git -C <worktree>`, no `cd`.
 3. **Plan against what you edit.** `lean_rules` `pr-plan` again with `repo` = the worktree path (the plan of step 1 may be for a
-   different commit). Read the JSON it names. Everything below uses this plan. Line numbers in it are for the files as they are
+   different commit; run in the worktree on its `rules/<date>` branch it also writes the mod's signed rules-PR marker into the plan). Read the JSON it names.
+   **A rules PR is ALWAYS a draft and has NO work item**: the push forces `draft: true`, the branch needs no id, and creating, linking or moving a work item for it is refused: do not ask for one. Everything below uses this plan. Line numbers in it are for the files as they are
    now: after the first edit of a file find a section or line by its heading and text, not by number.
    - **Map first.** Put the plan's `map` (every CLAUDE.md, AGENTS.md, `.claude/{rules,skills,agents,commands}` file with its
      `paths:` scope, the docs they link) in your own plan: the owner of a line and the duplicates come from it.
@@ -81,7 +82,7 @@ adds a parallel one**: every line goes to the file that already owns that code, 
      per line); when it is clearly higher, find which edit added always-loaded text. Its `stale` has no `remove` left and
      `repoVsRepo` is empty (or only lines you decided to keep).
    - The `review` skill (strict) on the branch against the default branch; fix findings in a new commit and review again.
-   - `lean_report` with state `done`, the text starting `ready to push <full sha> (chore/claude-rules-<date>, <PR title>)`, then
+   - `lean_report` with state `done`, the text starting `ready to push <full sha> (rules/<date>, <PR title>)`, then
      the PR title, `draft: true`, and the PR body between `--- PR body ---` and `--- end ---`. The desk asks the user and pushes;
      you stop there. Never run `git push`, `gh` or `az`.
 
