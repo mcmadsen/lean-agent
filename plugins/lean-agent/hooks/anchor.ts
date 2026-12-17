@@ -13,7 +13,7 @@ export type Reader = {
   az: (method: 'GET' | 'POST', url: string, body?: unknown) => Promise<unknown | null> // Azure DevOps REST with the bearer token: parsed JSON or null
 }
 
-// ---- unified-diff hunks ----------------------------------------------------------------------------------------------------------------------
+// ---- unified-diff hunks
 const add = (r: Range[], n: number): void => {
   const last = r[r.length - 1]
   if (last && last[1] === n - 1) last[1] = n
@@ -68,7 +68,7 @@ export function fileFromGithub(f: unknown): PrFile | null {
   return { path: o.filename, status: changes > 0 ? 'unknown' : status === 'renamed' ? 'renamed' : 'binary', right: [], left: [] }
 }
 
-// ---- the check -------------------------------------------------------------------------------------------------------------------------------
+// ---- the check
 export const CANNOT_VERIFY = 'could not verify the anchor: not sent'
 const at = (a: Pick<Anchor, 'file' | 'line' | 'endLine'>): string => `${a.file}:${a.line}${a.endLine && a.endLine !== a.line ? `-${a.endLine}` : ''}`
 // null = the line is one the PR changes; else the refusal, word for word
@@ -84,7 +84,7 @@ export function checkAnchor(thread: string, files: Map<string, PrFile>, a: Pick<
   return `${head}: the PR does not ${a.side === 'left' ? 'remove' : 'change'} that line (${a.side === 'left' ? 'removed' : 'changed'} ranges: ${formatRanges(ranges)})`
 }
 
-// ---- reading the PR --------------------------------------------------------------------------------------------------------------------------
+// ---- reading the PR
 const enc = encodeURIComponent
 const strip = (p: string): string => p.replace(/^\/+/, '')
 type Loaded = { files: (path: string) => Promise<PrFile | null>; head?: string; paths: string[]; iteration?: number; truncated?: boolean }
@@ -197,7 +197,7 @@ export async function changesTable(r: Reader, a: Pick<Anchor, 'host' | 'org' | '
   return [`PR ${a.pr}${l.iteration !== undefined ? `, iteration ${l.iteration}` : ''}: ${l.paths.length} changed file${l.paths.length === 1 ? '' : 's'} (added = lines of the new side, removed = lines of the old side)${l.truncated ? '; the forge cut its list short' : ''}`, ...rows, ...(more > 0 ? [`... ${more} more files not read`] : [])].join('\n')
 }
 
-// ---- the lint of review-comment TEXT ---------------------------------------------------------------------------------------------------------
+// ---- the lint of review-comment TEXT
 // A comment that only says what the reviewer did not do ("partial coverage", "no tests run", "I could not verify", "not reviewed") or only approves ("LGTM")
 // tells a reader nothing to act on: refused with the reason, the thread keeps it for its own report to the user. One real sentence anywhere lets the text through.
 const DISCLAIMER: RegExp[] = [

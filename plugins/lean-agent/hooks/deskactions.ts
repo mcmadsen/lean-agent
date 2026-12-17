@@ -47,7 +47,7 @@ export const ISSUE_BODY_MAX = 45_000
 export const DESK_THREAD = 't0' // the desk's own requests (the feedback export): no thread, so nobody is "told" and no history folder is made
 export const DESK_ONLY_KINDS: string[] = ['gh-issue-create', 'schedule-confirm', 'worktree-setup']
 
-// ---- the table: the ONLY kinds, with the params each takes ---------------------------------------------------------------------------
+// ---- the table: the ONLY kinds, with the params each takes
 export type ActionKind = 'ado-pr-reply' | 'ado-pr-thread-status' | 'ado-pr-comment' | 'ado-workitem-comment' | 'ado-workitem-update' | 'ado-workitem-create' | 'ado-workitem-relation' | 'ado-pr-workitem-link' | 'gh-pr-comment' | 'gh-pr-review-comment' | 'gh-pr-thread-resolve' | 'ado-pr-vote' | 'ado-pr-update' | 'ado-pr-reviewer' | 'ado-pr-policy-queue' | 'ado-pr-workitem-unlink' | 'ado-pr-label' | 'gh-issue-create' | 'gh-pr-review' | 'ado-pipeline-run' | 'gh-workflow-run' | 'git-branch-at' | 'schedule-confirm' | 'worktree-setup' | 'batch'
 export const BATCH_MAX = 10
 export const COMMENT_BATCH_MAX = 60
@@ -662,7 +662,7 @@ export function reviewListing(items: ReviewItem[], cutAt?: number): string {
   return [...groups].map(([file, list]) => `${file || 'General comments (no file)'} (${list.length})\n${list.map(it => `  ${it.n}. ${it.where}: ${cutAt ? cut(flat(it.text), cutAt) : flat(it.text)}`).join('\n')}`).join('\n')
 }
 
-// ---- the stored request ---------------------------------------------------------------------------------------------------------------
+// ---- the stored request
 // `exit` (1.0.31): how and why the request left the pending list (set once, never removed: the record stays as evidence)
 export type RequestExit = { kind: 'executed' | 'denied' | 'expired' | 'withdrawn' | 'edit' | 'failed'; reason: string; ts: number; result?: string }
 export type ActionRequest = { id: string; thread: string; kind: ActionKind; params: Params; why: string; hash: string; ts: number; exp: number; sig: string; exit?: RequestExit; cur?: Cur /* 1.0.52: the PR as the desk read it when an ado-pr-update was requested (approvalview.ts); display only, not signed */; ado?: string[] /* 1.0.35: the Azure DevOps text findings of this request (adotext.ts), shown before the user approves; display only, not signed */ }
@@ -672,7 +672,7 @@ export type ActionState = 'pending' | 'approved' | 'denied' | 'edit' | 'used' | 
 // a request as the desk and the pane see it (never carries a signature)
 export type ActionView = { lead?: string[] /* 1.0.52: the decision header (approvalview.ts) */; shown?: string /* the text as DISPLAYED (only the changed parts of an update); the signed and sent text is `text` */; partial?: boolean; file?: string /* absolute path of the full exact text */; notes?: string[] /* Azure DevOps text findings (adotext.ts) */; id: string; thread: string; kind: ActionKind; why: string; headline: string; text: string; target: string; hash: string; ts: number; exp: number; state: ActionState; writes?: number /* a batch or a reply with a status: how many writes one Approve covers */; standing?: boolean /* a status change that may carry the third choice (standing approval for this PR) */; anchors?: number /* inline comments whose line was checked against the PR diff */; items?: ReviewItem[] /* a review batch: its comments */; cont?: boolean /* a failing item does not stop the rest */; then?: string /* a review batch ending with a vote: what it does after the comments */; fallback?: string /* this kind failed twice: a command for the user's own shell and why the thread cannot run it (actionfallback.ts) */ }
 
-// ---- standing approval: ONLY a status change carries it (never text) ------------------------------------------------------------------------
+// ---- standing approval: ONLY a status change carries it (never text)
 // The kinds and statuses that can be covered: a thread status to fixed / closed / active, a GitHub review thread resolved. Never a reply, a comment, a
 export const STANDING_KINDS: ActionKind[] = ['ado-pr-thread-status']
 export const STANDING_STATUSES = ['fixed', 'closed', 'active']
@@ -756,7 +756,7 @@ function pruned(all: ActionRequest[]): ActionRequest[] {
 }
 const save = (h: Host, all: ActionRequest[]) => h.store.set(REQUESTS, pruned(all))
 
-// ---- how a request leaves the pending list (1.0.31): executed, denied, expired or withdrawn, each written to its record with the reason and the time ----------------------------
+// ---- how a request leaves the pending list (1.0.31): executed, denied, expired or withdrawn, each written to its record with the reason and the time
 export const exitLine = (r: Pick<ActionRequest, 'id'>, e: Pick<RequestExit, 'kind' | 'reason'>): string =>
   e.kind === 'executed' ? `request ${r.id} executed: ${e.reason}` : e.kind === 'denied' ? `request ${r.id} denied: nothing was sent` : e.kind === 'expired' ? `request ${r.id} expired unsent: ${e.reason}` : e.kind === 'edit' ? `request ${r.id} not sent: ${e.reason}` : e.kind === 'failed' ? `request ${r.id} failed (${e.reason})` : `request ${r.id} withdrawn unsent: ${e.reason}`
 async function markExit(h: Host, id: string, exit: RequestExit): Promise<ActionRequest | null> {
@@ -981,7 +981,7 @@ export async function listActions(h: Host, all = false): Promise<ActionView[]> {
   return out
 }
 
-// ---- what the user is asked, word for word -----------------------------------------------------------------------------------------------
+// ---- what the user is asked, word for word
 export const OPTION_LABELS = ['Approve', 'Deny', 'Edit first'] as const
 export const checkCode = (hash: string): string => hash.slice(0, 12)
 export function questionOf(v: Pick<ActionView, 'id' | 'thread' | 'headline' | 'text' | 'target' | 'hash'> & { notes?: string[]; writes?: number; standing?: boolean; kind?: string; anchors?: number; items?: ReviewItem[]; cont?: boolean; then?: string; lead?: string[]; shown?: string; partial?: boolean; file?: string }):{ question: string; options: { label: string; description: string }[] } {
@@ -1030,7 +1030,7 @@ export const rulesKinds = (a: { kind?: unknown; params?: unknown; items?: unknow
   const hit = items.map(it => (it && typeof it === 'object' ? (it as { kind?: unknown }).kind : undefined)).find(k => typeof k === 'string' && RULES_NO.includes(k.trim()))
   return typeof hit === 'string' ? (a.kind === 'batch' ? `batch (${hit.trim()})` : hit.trim()) : ''
 }
-// ---- a thread asks ---------------------------------------------------------------------------------------------------------------------------
+// ---- a thread asks
 export async function addActionRequest(h: Host, thread: string, a: { kind?: unknown; params?: unknown; items?: unknown; why?: unknown }): Promise<{ ok: boolean; text: string; request?: ActionView }> {
   if (!threadOk(thread)) return { ok: false, text: 'an action request comes from a thread (tN)' }
   // the desk's own kinds (a public issue) are made by the mod for the desk only; a thread asking for one, or the desk asking for a thread's kind, is refused
@@ -1129,7 +1129,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   })
 }
 
-// ---- the human's answer ---------------------------------------------------------------------------------------------------------------------
+// ---- the human's answer
 // ONLY bindAnswers (the desk's AskUserQuestion result) and answerAction (the pane's press) write an answer. First answer wins.
 export async function answerAction(h: Host, id: string, answer: 'approve' | 'deny' | 'edit', by: 'ask' | 'pane', tell?: Tell, standing = false, via?: Via): Promise<{ ok: boolean; text: string }> {
   const rec = await exclusive(async () => {
@@ -1253,7 +1253,7 @@ export async function bindAnswers(h: Host, questions: unknown, answers: unknown,
   return notes
 }
 
-// ---- standing approval: the grant and the user's own rule ---------------------------------------------------------------------------------------
+// ---- standing approval: the grant and the user's own rule
 // A GRANT is signed (the mod's key) and written by writeGrant, which only answerAction calls: the pane's third press, or the third choice of the
 type Grant = { id: string; thread: string; scope: string; kinds: ActionKind[]; statuses: string[]; ts: number; exp: number; sig: string; req?: string; src?: string }
 type SentRec = { ts: number; thread: string; text: string; grant?: string }
@@ -1410,7 +1410,7 @@ export async function revokeGrant(h: Host, id: string, by = 'user, in the pane')
   return { ok: true, text: `revoked the standing approval for ${g.thread} on ${g.scope}: its status changes are asked again` }
 }
 
-// ---- a standing record must rest on the user's own choice (1.0.31) -------------------------------------------------------------------------------
+// ---- a standing record must rest on the user's own choice (1.0.31)
 export async function answerRecord(h: Host, id: string): Promise<Answer | null> {
   const a = (await h.store.get(answerKey(id)).catch(() => null)) as Answer | null
   if (!a || typeof a !== 'object' || a.id !== id || !['approve', 'deny', 'edit'].includes(a.answer) || typeof a.sig !== 'string' || !Number.isFinite(a.ts)) return null
@@ -1463,7 +1463,7 @@ export async function dropGrants(h: Host, thread: string): Promise<void> {
   })
 }
 
-// ---- the desk sends ---------------------------------------------------------------------------------------------------------------------------
+// ---- the desk sends
 const UNKNOWN_EXIT = new Set([28, 52, 55, 56])
 type Sent = { ok: boolean; text: string; unknown?: boolean; id?: string; refused?: boolean /* an anchor that does not stand: nothing was written */; http?: { status: number; short: string } /* the server answered with an error status: "HTTP 400" and its message, cut */ }
 // An HTTP failure of a send (1.0.33; field: ado-workitem-create "fails with HTTP 400 on every send" and the text said only that: curl's stderr line hid the response body). The status is read from

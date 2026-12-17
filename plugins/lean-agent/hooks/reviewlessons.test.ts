@@ -207,7 +207,7 @@ test('verify flags helper lines whose path and symbol cannot be found; apply dro
   expect((await readLessons(h.host, 'proj')).every(l => !l.dropped)).toBe(true)
 })
 
-// ---- the 0.45 layouts -------------------------------------------------------------------------------------------------------------
+// ---- the 0.45 layouts
 function legacy045() {
   const h = fakeHost(null)
   h.clock.t = 5_000_000_000_000
@@ -303,7 +303,7 @@ test('migrate on a fresh 0.45 home imports the lessons too; check warns while le
   expect((await check(h.host, '/plug')).join('\n')).toContain('proj: review lessons: 5 live')
 })
 
-// ---- the tool: lean_review lessons / learn / list / rm / undo / verify --------------------------------------------------------------------
+// ---- the tool: lean_review lessons / learn / list / rm / undo / verify
 test('lean_review actions: lessons selects by base/head or paths through git, learn adds, list/rm/undo/verify manage', async () => {
   const h = bigStore()
   h.files.set(`${L}/projects.json`, JSON.stringify({ proj: { path: '/repo' } }))
@@ -343,7 +343,7 @@ test('lean_review actions: lessons selects by base/head or paths through git, le
   expect((await threadTool(h.host, 't1', 'lean_review', { project: 'proj', green: true })).ok).toBe(false)
 })
 
-// ---- learn: area lines go to the rules, helpers must exist, the PR fetch's drops are reported -------------------------------------
+// ---- learn: area lines go to the rules, helpers must exist, the PR fetch's drops are reported
 function learnRig() {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ proj: { path: '/repo' } }))

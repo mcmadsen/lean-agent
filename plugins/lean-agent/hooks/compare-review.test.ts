@@ -73,7 +73,7 @@ test('the temp thread folder is named so that no real thread number can collide,
   expect(h.files.has(`${L}/threads/t7/thread.json`)).toBe(true)
 })
 
-// ---- task mode ---------------------------------------------------------------------------------------------------------
+// ---- task mode
 function taskSetup(handler?: (a: string[], call: any) => any, help = HELP) {
   const { h, seen } = setup()
   h.claude.handler = (a: string[], call: any) => {

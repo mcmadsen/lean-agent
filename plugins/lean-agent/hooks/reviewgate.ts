@@ -90,7 +90,7 @@ export function normalize(raw: unknown): Result {
   }
 }
 
-// ---- declines: a finding the user decided not to fix, kept per project -------------------------------------------------
+// ---- declines: a finding the user decided not to fix, kept per project
 export const declinesFile = (home: string, project: string) => `${leanDir(home)}/${project}/review-declines.jsonl`
 export async function addDecline(h: Host, project: string, d: Decline): Promise<Decline> {
   const rec: Decline = { ts: await h.clock.now(), project, ...(d.all ? { all: true } : { branch: d.branch }), ...(d.kind ? { kind: d.kind.toLowerCase() } : {}), ...(d.symbol ? { symbol: d.symbol } : {}), ...(d.path ? { path: d.path } : {}), ...(d.text ? { text: d.text.slice(0, 300) } : {}), why: d.why }
@@ -115,7 +115,7 @@ export function isDeclined(f: Finding, ds: Decline[]): boolean {
 export const declinesText = (ds: Decline[]): string =>
   ds.length ? `Declined by the user (decided, do not raise a matching finding again; they never change your verdict for you):\n${ds.map(d => `- ${d.kind || 'any kind'}${d.symbol ? ` ${d.symbol}` : ''}${d.path ? ` (${d.path})` : ''}${d.text ? `: ${d.text.slice(0, 120)}` : ''} (why: ${d.why})`).join('\n')}` : ''
 
-// ---- enforcement -------------------------------------------------------------------------------------------------------------
+// ---- enforcement
 const OPTIONAL = /\b(\(optional\)|optional:|optionally,|(as|in) a (separate )?follow-?up|follow-?up (pr|change|ticket|task|work)|not required (for|in) this|nice[- ]to[- ]have|could be done later|pre-?existing (issue|duplication|pattern|code)|already (duplicated|repeated) (in|across)|out of scope for this (pr|change))/i
 // first person only: "the signature is not verified" is a finding about the code, not a gap in the review
 const UNVERIFIED = /\bI (did not|didn't|could not|couldn't|cannot|can't) (confirm|verify|check|see)\b|^\s*unverified\b|\bunverified:/i

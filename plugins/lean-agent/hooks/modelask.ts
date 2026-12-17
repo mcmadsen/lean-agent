@@ -54,7 +54,7 @@ export const modelAskLine = (r: ModelRequest): string => {
   return `Ask the user NOW with AskUserQuestion (header "${r.family} approval", one question, paste it exactly): ${JSON.stringify(q.question)}\noptions (exactly these labels): ${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}\nThe user's Approve there is the written yes (the mod records it by script). Do not start ${r.family} yourself and do not use another model in its place.`
 }
 
-// ---- the run plan of a review ask ---------------------------------------------------------------------------------------------------------------
+// ---- the run plan of a review ask
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }
 export type RunMix = { model: string; n: number }[]
 // "1 opus and 5 sonnet runs", "one opus pass + three sonnet", "2x sonnet": counts per family. [] = the words give no counts.
@@ -90,7 +90,7 @@ export function runPlan(mix: RunMix, perReview = REVIEW_PER_REVIEW, perSession =
   return { asked, runs, mix: kept, limit: 'per review', text: `You asked for ${asked} reviewer runs (${say(mix)}), but one review runs at most ${perReview} reviewer passes (limit per review; ${perSession} per session), so ${runs} will run: ${say(kept)}. The other ${asked - runs} do not run in this review; ask for a second review if you want them.` }
 }
 
-// ---- the notice for an approval that stays open ------------------------------------------------------------------------------------------------
+// ---- the notice for an approval that stays open
 export type OpenAsk = { id: string; thread: string; what: string; since: number }
 // the asks open for at least `afterMs` that were not named yet (ids in `noticed`)
 export const dueAsks = (open: OpenAsk[], now: number, afterMs: number, noticed: ReadonlySet<string>): OpenAsk[] => open.filter(o => o.since > 0 && now - o.since >= afterMs && !noticed.has(o.id))

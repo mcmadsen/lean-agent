@@ -123,7 +123,7 @@ export const sessionWords = (row: AgentRow): string => {
   return s === 'working' || s === 'idle' || s === 'busy' || s === 'alive' || s === 'running' ? `delivered straight to its running session (${s})` : `sent to its session, which is ${s}, not running: it may not start a turn for it`
 }
 
-// ---- the desk's timer ------------------------------------------------------------------------------------------------------------
+// ---- the desk's timer
 export type DeliveryDeps = {
   agents: () => Promise<AgentRow[] | null>
   restart: (id: string, why: string, rewind: number) => Promise<Out> // stop (forced) + fresh session; the message is the thread's unread inbox again from `rewind`

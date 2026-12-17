@@ -84,7 +84,7 @@ export type Usage = { input_tokens?: number; cache_read_input_tokens?: number; c
 export const contextTokens = (u: Usage): number => (u ? (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) : 0)
 export const kTokens = (n: number) => `${Math.round(n / 1000)}k`
 
-// ---- the session's context size (main loop only) -----------------------------------------------------------------
+// ---- the session's context size (main loop only)
 let ctxTokens = 0
 let sawUsage = false // a request of this session reported its usage (after a compaction the size is unknown until the next one)
 export const noteUsage = (u: Usage): void => {
@@ -412,7 +412,7 @@ export async function sessionId($: any): Promise<string> {
   return typeof s === 'string' ? s : ''
 }
 
-// ---- desk/handover.md ---------------------------------------------------------------------------------------------
+// ---- desk/handover.md
 const flat = (s: string, n: number) => (s.replace(/\s+/g, ' ').trim().length > n ? s.replace(/\s+/g, ' ').trim().slice(0, n - 1) + '…' : s.replace(/\s+/g, ' ').trim())
 const cell = (s: string, n: number) => flat(s, n).replace(/\|/g, '/')
 export const handoverFile = (home: string) => `${deskState(home)}/handover.md`

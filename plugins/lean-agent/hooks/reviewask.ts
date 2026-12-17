@@ -29,7 +29,7 @@ export function modelOf(word: unknown): string | null {
   return FAMILIES.includes(f) && /^(?:[a-z0-9.]*\.)?(?:claude-)?(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet|opus|fable)(?:-\d[\w.]*)*$/.test(w) ? f : null
 }
 
-// ---- natural words ------------------------------------------------------------------------------------------------------------------------------------
+// ---- natural words
 // A model is named by a cue word ("on fable", "with opus", "using claude-fable-5-2", "model: opus"), a key (model=opus), a pair ("opus high") or a full id; an effort by a key,
 // by the word "effort" after a cue ("at max effort", ", x-high effort") or before the value ("effort high"), by "at <effort>" that ends the clause, or by a pair after the model. A bare "opus", a "high level
 // overview", "fable.ts at high risk" are topics, not requests. Two different models or efforts are an error, never a guess.
@@ -74,7 +74,7 @@ export function parseReviewAsk(text: unknown): ReviewAsk & { bad?: string } {
   return out
 }
 
-// ---- the `model` input of lean_review prepare ---------------------------------------------------------------------------------------------------------
+// ---- the `model` input of lean_review prepare
 // "fable", "claude-fable-5-2", "fable:xhigh", "opus@high", "opus high", "xhigh" (an effort alone), ":max". null = no ask (empty, "auto", not a string); an unknown name
 // is passed through as before (expensive.ts treats a name it cannot read as expensive); a word that is neither a model nor an effort after a model is an error.
 export function parseModelInput(v: unknown): ReviewAsk | { error: string } | null {
@@ -100,7 +100,7 @@ export const askSays = (a: ReviewAsk): string => `${a.model ?? 'the default mode
 export const isAboveDefault = (a: ReviewAsk): boolean => (!!a.model && modelRank(a.model) > modelRank(DEFAULT_REVIEW.model)) || (!!a.effort && effortRank(a.effort) > effortRank(DEFAULT_REVIEW.effort))
 export const ABOVE_DEFAULT = `above the default (${DEFAULT_REVIEW.model}, ${DEFAULT_REVIEW.effort}): it costs more than the usage estimate says (the estimate counts earlier ${DEFAULT_REVIEW.model} passes)`
 
-// ---- the runner ceiling ---------------------------------------------------------------------------------------------------------------------------------
+// ---- the runner ceiling
 // The reviewer is a read-only runner: the user's `readers.model` / `readers.effort` ceiling (runnerpref.ts, per job `check`) caps what an ASKED review may use. A refusal names the
 // ceiling and the way out; nothing is lowered to fit, nothing is started.
 export const modelRank = (m: string): number => { const f = modelFamily(m); return f === 'haiku' ? 0 : f === 'sonnet' ? 1 : 2 } // opus, fable and a name nobody knows rank above sonnet

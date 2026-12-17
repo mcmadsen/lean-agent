@@ -44,7 +44,7 @@ const tick = (h: any, sent: string[], rows: any[] = [row()]) => continueTick(h.h
 const inbox = (h: any, ...recs: object[]) => h.files.set(`${L}/desk/inbox.jsonl`, recs.map(r => JSON.stringify(r)).join('\n') + '\n')
 const deps = { agents: async () => [row()], restart: async () => ({ ok: true, text: '' }) as any }
 
-// ---- A. the rule ------------------------------------------------------------------------------------------------------------------
+// ---- A. the rule
 test('the rule is one fixed text of at most 4 lines; its first sentence is the one the agent files and templates carry', () => {
   expect(REPORT_RULE.split('\n').length).toBeLessThanOrEqual(4)
   expect(REPORT_RULE.startsWith(REPORT_RULE_SENTENCE)).toBe(true)
@@ -72,14 +72,14 @@ test('prompt.compose: a thread session gets the rule as its FIRST section (once)
 
 // (the agent files, the thread guide template and the review brief carry the rule: hooks/skills-contract.test.sh, which reads the real files)
 
-// ---- unverified claims --------------------------------------------------------------------------------------------------------------
+// ---- unverified claims
 test('UNVERIFIED_PHRASES: a hedge or a handed-over claim matches; a plain finished text does not', () => {
   expect(UNVERIFIED_PHRASES.length).toBeGreaterThan(3)
   for (const t of [EXAMPLE, "I haven't re-checked it.", 'I didn’t verify the result.', 'Not verified yet.', 'The result is unverified.', 'The worker reports that the build passed.', 'worker says the file is gone', 'I did not verify this']) expect(hasUnverifiedClaim(t)).toBe(true)
   for (const t of ['All done, tests pass (42 of 42).', 'Verified with ls: the folder is gone.', '', null, 42, 'The workers branch is merged.']) expect(hasUnverifiedClaim(t)).toBe(false)
 })
 
-// ---- B(3). the nudge ----------------------------------------------------------------------------------------------------------------
+// ---- B(3). the nudge
 test('the example (a summary handing over a worker claim, "I have not re-checked", no report) is nudged ONCE with the verify hint; a second tick sends nothing', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   expect(await end(h, EXAMPLE)).toBe('end')
@@ -244,7 +244,7 @@ test('threads.endNudge false: no nudge, no record (the 1.0.31 behaviour)', async
   expect(sent).toEqual([])
 })
 
-// ---- B(3). enforcement: the desk alert ----------------------------------------------------------------------------------------------
+// ---- B(3). enforcement: the desk alert
 test('still no report idleAlertMinutes after the turn end: ONE desk alert (not before, not twice); an earlier report of the session and keep-going no longer hide it', { timeoutMs: 20_000 }, async () => {
   const h = setup({ thread: { keepGoing: true }, activityMinAgo: 0 })
   inbox(h, { ts: T0 - 30 * MIN, from: 't1', kind: 'ask', text: 'which folder?' }) // answered long ago: an old report of this session
@@ -302,7 +302,7 @@ test('lean_thread list says "ended without a report, N min" once it is due', { t
   expect(text).not.toContain('idle 12 min, no report') // (replaces the plain idle line)
 })
 
-// ---- C. lean_doctor ------------------------------------------------------------------------------------------------------------------
+// ---- C. lean_doctor
 test('lean_doctor row: report rule injected, N turns ended without a report in 7 days (older ones are not counted)', async () => {
   const h = setup()
   expect(await doctorRow(h.host)).toBe('ok   report rule: injected (threads), 0 turns ended without a report in 7 days')
@@ -314,7 +314,7 @@ test('lean_doctor row: report rule injected, N turns ended without a report in 7
   expect(await doctorRow(h.host)).toBe('ok   report rule: injected (threads), 3 turns ended without a report in 7 days')
 })
 
-// ---- the synthesised last line (synthline.ts) -------------------------------------------------------------------------------------------
+// ---- the synthesised last line (synthline.ts)
 test('a turn that ends on a tool result with no text: a short synthesised line (tool + 100 chars), shown in the list while idle; a turn end WITH text clears it; never a report', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   resetSynth()
@@ -351,7 +351,7 @@ test('a turn that ends on a tool result with no text: a short synthesised line (
   expect(json(h, `${T1}/synth-line.json`).text).toBe('Bash: token … done')
 })
 
-// ---- the pane flag ---------------------------------------------------------------------------------------------------------------------
+// ---- the pane flag
 test('the pane: a thread idle with no report gets the chip "idle, no report N min" and counts as needs-you in the sort; a thread that reported or waits does not; a synthesised line is marked and is not a report', { timeoutMs: 20_000 }, async () => {
   const h = setup({ activityMinAgo: 12 })
   resetViewCache()
@@ -378,7 +378,7 @@ test('the pane: a thread idle with no report gets the chip "idle, no report N mi
   expect((await loadView(g.host)).threads.find(x => x.id === 't1')!.noReport).toBeUndefined()
 })
 
-// ---- threads.requireReport ------------------------------------------------------------------------------------------------------------------
+// ---- threads.requireReport
 test('one-step brief (shared with the lite setup): a short brief for ONE action is one; several steps, a list, sequencing words or a long brief are not', () => {
   for (const b of ['Move /data/old to /data/new.', 'Rename the function parseDate to parseIsoDate in src/date.ts.', 'Find where the retry limit is set and say the file:line.']) expect(oneStepBrief(b)).toBe(true)
   for (const b of ['1. Move the folder\n2. Update the index', 'Move the folder, then update the index.', '- a\n- b', 'x'.repeat(600), '', null, 'Fix the bug. Next, add a test.']) expect(oneStepBrief(b)).toBe(false)

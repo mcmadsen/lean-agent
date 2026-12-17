@@ -72,7 +72,7 @@ const own = async (s: S, kind: string, params: Record<string, unknown>) => {
   return r
 }
 
-// ---- 1 ado-pr-vote ---------------------------------------------------------------------------------------------------------------------
+// ---- 1 ado-pr-vote
 test('ado-pr-vote: every vote is the REST value of az repos pr set-vote, rendered exactly, and anything else is refused', () => {
   const want: Record<string, number> = { approve: 10, 'approve-with-suggestions': 5, reject: -10, reset: 0, 'wait-for-author': -5 }
   for (const [vote, n] of Object.entries(want)) {
@@ -160,7 +160,7 @@ test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; appro
   }
 })
 
-// ---- 2 ado-pr-update -------------------------------------------------------------------------------------------------------------------
+// ---- 2 ado-pr-update
 test('ado-pr-update: title, description, draft and status active | abandoned are one PATCH, rendered exactly', () => {
   const c = checkAction({ kind: 'ado-pr-update', params: { ...BASE, title: 'Digest: retry on 429', description: 'Line one.\nLine two with "quotes".', draft: true, status: 'abandoned' } })
   expect(c.ok).toBe(true)
@@ -222,7 +222,7 @@ test('ado-pr-update: sent only after the user\'s Approve, with the exact PATCH; 
   expect(t.sends()).toHaveLength(0)
 })
 
-// ---- 3 ado-pr-reviewer -----------------------------------------------------------------------------------------------------------------
+// ---- 3 ado-pr-reviewer
 test('ado-pr-reviewer: add is a PUT of the reviewer (required or not), remove a DELETE; the reviewer is named as the API takes it', () => {
   const R = 'dev.reviewer@example.test'
   const add = checkAction({ kind: 'ado-pr-reviewer', params: { ...BASE, op: 'add', reviewer: R, required: true } })
@@ -270,7 +270,7 @@ test('ado-pr-reviewer: sent after Approve (PUT with the body, DELETE with no bod
   expect(t.sends()).toHaveLength(0)
 })
 
-// ---- 4 ado-pr-policy-queue -------------------------------------------------------------------------------------------------------------
+// ---- 4 ado-pr-policy-queue
 const EVAL = 'cccccccc-1111-2222-3333-444444444444'
 test('ado-pr-policy-queue: a PATCH of the policy evaluation, the id must be a GUID', () => {
   const c = checkAction({ kind: 'ado-pr-policy-queue', params: { ...BASE, evaluationId: EVAL.toUpperCase() } })
@@ -298,7 +298,7 @@ test('ado-pr-policy-queue: sent only after Approve; the own-PR default never cov
   expect(t.sends()).toHaveLength(0)
 })
 
-// ---- 5 ado-pr-workitem-unlink ----------------------------------------------------------------------------------------------------------
+// ---- 5 ado-pr-workitem-unlink
 const LINK_URL = `vstfs:///Git/PullRequestId/${PROJECT_ID}%2F${REPO_ID}%2F4321`
 const relations = (...rels: { rel: string; url: string }[]) => (url: string): Reply | null => (url.includes('/_apis/wit/workitems/1234?') ? { exitCode: 0, stdout: JSON.stringify({ id: 1234, relations: rels }) } : null)
 const OTHER = { rel: 'ArtifactLink', url: `vstfs:///Git/PullRequestId/${PROJECT_ID}%2F${REPO_ID}%2F9999` }
@@ -359,7 +359,7 @@ test('ado-pr-workitem-unlink: the own-PR default covers it only for the owned PR
   expect(s.sends()).toHaveLength(1)
 })
 
-// ---- 6 ado-pr-label --------------------------------------------------------------------------------------------------------------------
+// ---- 6 ado-pr-label
 test('ado-pr-label: add is a POST of the name, remove a DELETE of that label', () => {
   const add = checkAction({ kind: 'ado-pr-label', params: { ...BASE, op: 'add', label: 'needs rebase' } })
   expect(add.ok).toBe(true)
@@ -404,7 +404,7 @@ test('ado-pr-label: the own-PR default covers a label on the owned PR, not on an
   expect(none.sends()).toHaveLength(0)
 })
 
-// ---- the table as a whole ---------------------------------------------------------------------------------------------------------------
+// ---- the table as a whole
 test('the six review writes: all asked (approval bound to the request id), batched like any kind, and a batch with an approve vote is never the own-PR default', { timeoutMs: 20_000 }, async () => {
   for (const kind of ['ado-pr-vote', 'ado-pr-update', 'ado-pr-reviewer', 'ado-pr-policy-queue', 'ado-pr-workitem-unlink', 'ado-pr-label']) expect(Object.keys(ACTION_KINDS)).toContain(kind)
   const items = [

@@ -233,7 +233,7 @@ test('the text scan: a stdout-only declaration with a file write is flagged, a d
   expect(strayWriteText("open('in.bin', 'rb')", ['stdout'])).toEqual([])
 })
 
-// ---- small fixes of the second review ------------------------------------------------------------------------------------------------------
+// ---- small fixes of the second review
 test('the handover prompt is cut by bytes as well as characters (3-byte characters would pass E2BIG)', () => {
   const small = 'abc'.repeat(100)
   expect(cutPrompt(small)).toBe(small)
@@ -253,7 +253,7 @@ test('a submodule or separate-gitdir checkout (a .git file that is not a worktre
   expect(await worktreeInfo(h.host, '/h', '/r/wt')).toMatchObject({ repo: '/r/main', why: 'it is a linked git worktree' })
 })
 
-// ---- rules: stats per project, and the lock between the rebuild and a learn record ---------------------------------------------------
+// ---- rules: stats per project, and the lock between the rebuild and a learn record
 test('rulesStats counts only the loads from the project\'s own checkouts: another project\'s api.md does not hide this one\'s', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ a: { path: '/r/a' }, b: { path: '/r/b' } }))

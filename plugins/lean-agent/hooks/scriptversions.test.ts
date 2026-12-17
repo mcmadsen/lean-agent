@@ -53,7 +53,7 @@ const upd = (h: any, o: any = {}, who: Who = T) => scriptTool(h.host, who, { act
 // stale folder (the prompt names it, the mod's brief does not)
 const audV = async (h: any, v: string, text = line()) => aud(h, text, meta(h).pending?.v === v ? await brief(h) : `audit the update in ${DIR}/${v}/`)
 
-// ---- the diff ---------------------------------------------------------------------------------------------------------------
+// ---- the diff
 test('unified diff: head and tail trimmed, hunks with context, empty when equal', () => {
   const a = Array.from({ length: 20 }, (_, i) => `l${i}`).join('\n')
   const b = a.replace('l10', 'changed').replace('l11\n', '')
@@ -66,7 +66,7 @@ test('unified diff: head and tail trimmed, hunks with context, empty when equal'
   expect(unifiedDiff(a, a, 'a', 'b')).toBe('')
 })
 
-// ---- update: audit the change, switch current, rules and skill untouched -------------------------------------------------------
+// ---- update: audit the change, switch current, rules and skill untouched
 test('update stores a pending version and a diff; nothing runs or switches until the diff is audited; then current moves and rules stay as they were', async () => {
   const h = setup()
   await adopted(h)
@@ -174,7 +174,7 @@ test('a rejected update audit drops the update; a desk update starts a thread wi
   expect(meta(h).current).toBe('v1')
 })
 
-// ---- rollback ---------------------------------------------------------------------------------------------------------------
+// ---- rollback
 test('rollback switches back at once, is logged, needs a reason from a thread, and refuses a version that was edited or never adopted', async () => {
   const h = setup()
   await adopted(h)
@@ -213,7 +213,7 @@ test('the stable path never changes: update and rollback leave the command, the 
   expect(h.files.get(`${PDIR}/rules/_project.md`)).toContain(`run \`${cmd()}\``)
 })
 
-// ---- failures, needs-update, report-bad ----------------------------------------------------------------------------------------
+// ---- failures, needs-update, report-bad
 test('a failed Bash run is counted; the second marks needs-update (rule line, list, counts), the next use nudges once; an update clears it', async () => {
   const h = setup()
   await adopted(h)
@@ -263,7 +263,7 @@ test('report-bad marks needs-update at once (threads only, with a reason) and sh
   expect(await noteUse(h.host, `python3 ${DIR}/run x`, 't1')).toContain('counts blank lines too')
 })
 
-// ---- hand edits -------------------------------------------------------------------------------------------------------------
+// ---- hand edits
 test('a hand edit of run is detected on use, in list, rules and sync; a subagent never runs it; rollback restores the audited text', async () => {
   const h = setup()
   await adopted(h)
@@ -319,7 +319,7 @@ test('diff and show: versions with their verdicts, failures, the change between 
   expect((await scriptTool(h.host, D, { action: 'diff', name: 'count-lines', a: 'v1', b: 'v7' })).ok).toBe(false)
 })
 
-// ---- the rule lines (EXTRA 2) -------------------------------------------------------------------------------------------------
+// ---- the rule lines (EXTRA 2)
 const rule = (n = 3) => `---\npaths:\n  - "services/billing/**"\n---\n# billing\n${Array.from({ length: n }, (_, i) => `- line ${i}`).join('\n')}\n<!-- lean-agent: learned abc 2026-01-01 sources: services/billing/** -->\n`
 const LINE = `- Count the lines of a file: run \`python3 ${DIR}/run <file>\` (script, do not compute this by reading files)`
 const blocks = (t: string) => (t.match(/<!-- lean-agent:scripts -->/g) ?? []).length
@@ -331,7 +331,7 @@ async function learned(h: any) {
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ proj: { path: '/repo' } }))
 }
 
-// ---- the seams with the learn flow (1.0.6): sync all, record, and the character caps -----------------------------------------------
+// ---- the seams with the learn flow (1.0.6): sync all, record, and the character caps
 test('lean_rules sync with all goes through the script lines and answers 1.0.6\'s summary; record keeps the scripts block', async () => {
   const h = setup()
   await learned(h)
@@ -469,7 +469,7 @@ test('retire removes the line; a project with no rules and no scripts is left al
   expect([...h2.files.keys()].some(k => k.includes('/nothing-here/'))).toBe(false)
 })
 
-// ---- the done-report question and the gaps classifier ---------------------------------------------------------------------------
+// ---- the done-report question and the gaps classifier
 test('a thread reporting done is asked once per session whether a step could have been a script', () => {
   resetScripts()
   expect(doneQuestion('t1')).toBe(DONE_QUESTION)

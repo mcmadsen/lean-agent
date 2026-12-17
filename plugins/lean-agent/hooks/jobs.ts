@@ -40,7 +40,7 @@ export function stepNote(n: number, budget: number): string | null {
   return `${left} tool call${left === 1 ? '' : 's'} left: finish and answer`
 }
 
-// ---- retries per (thread, job hash) --------------------------------------------------------------------------------
+// ---- retries per (thread, job hash)
 export const WHY_SONNET = /^\s*why-sonnet:\s*\S/m
 // the brief as the retry rule compares it: why-sonnet lines dropped, spacing and case ignored (the second try only ADDS that line)
 export function jobHash(prompt: unknown): string {
@@ -77,7 +77,7 @@ export function retryRan(thread: string, prompt: unknown): void {
   tries.set(k, (tries.get(k) ?? 0) + 1)
 }
 
-// ---- return schemas ------------------------------------------------------------------------------------------------
+// ---- return schemas
 //   lookup        answer:\n<= 20 lines\nrefs: path:line, path:line
 //   edit          files: a, b\ndiffstat: <git --shortstat>\nresult: pass|fail\nnote: <one line>
 //   run | check   result: pass|fail\n<= 20 lines

@@ -15,7 +15,7 @@ export const KEEP = 'Keep'
 export const NOT_TODAY = 'Not today'
 const DAY_MS = 86_400_000
 
-// ---- config -----------------------------------------------------------------------------------------------------------------------------------
+// ---- config
 export type AskCfg = { on: boolean; days: number }
 export async function askConfig(h: Host, home: string): Promise<AskCfg> {
   const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, {})
@@ -26,13 +26,13 @@ export async function askConfig(h: Host, home: string): Promise<AskCfg> {
   return { on: !(a === false || t === 'false' || t === 'off' || t === 'no'), days: Number.isFinite(d) && d >= 1 ? Math.min(30, Math.floor(d)) : 1 }
 }
 
-// ---- days (the user's own calendar day) -------------------------------------------------------------------------------------------------------
+// ---- days (the user's own calendar day)
 const pad = (n: number): string => String(n).padStart(2, '0')
 export const dayKey = (ms: number): string => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
 export const nextMidnight = (ms: number): number => { const d = new Date(ms); d.setHours(24, 0, 0, 0); return d.getTime() }
 const dayNum = (key: string): number => { const [y = 0, m = 1, d = 1] = key.split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / DAY_MS) }
 
-// ---- the signed state ---------------------------------------------------------------------------------------------------------------------------
+// ---- the signed state
 export type Offer = { id: string; code: string; at: number; exp: number; reason: 'daily' | 'scope-full' | 'thread-closed'; scan: Scan; groups: GroupKey[]; note?: string }
 export type State = { v: 1; lastDay?: string; lastAsk?: number; snoozeUntil?: number; offer?: Offer; run?: Offered }
 const message = (json: string): string => `cleanask.state\n${json}`
@@ -56,7 +56,7 @@ let chain: Promise<unknown> = Promise.resolve()
 const exclusive = <T>(f: () => Promise<T>): Promise<T> => { const p = chain.then(f, f); chain = p.catch(() => undefined); return p }
 export const resetCleanAsk = (): void => { chain = Promise.resolve() }
 
-// ---- the gate: is a question due now? -------------------------------------------------------------------------------------------------------------
+// ---- the gate: is a question due now?
 export type Gate = { due: boolean; why: string }
 export async function gate(h: Host, now?: number): Promise<Gate> {
   const t = now ?? (await h.clock.now())
@@ -80,7 +80,7 @@ export async function snooze(h: Host): Promise<void> {
   })
 }
 
-// ---- the question ----------------------------------------------------------------------------------------------------------------------------
+// ---- the question
 const TITLE: Record<GroupKey, string> = { memory: 'Memory', worktrees: 'Worktrees', branches: 'Branches', threads: 'Threads' }
 export type Q = { question: string; header: string; multiSelect: false; options: { label: string; description: string }[] }
 const ITEMS_SHOWN = 5
@@ -107,7 +107,7 @@ export function askLine(o: Offer): string {
   return `${why} Ask the USER now with ONE AskUserQuestion call carrying exactly these ${qs.length} question(s), the text, header and options pasted as they are: ${JSON.stringify(qs)}. Nothing is removed unless the user presses ${YES}; never answer for them, never fill in answers, and do not ask again today whatever they press. The mod reads their answer and does the rest (counts, rules and removal are scripts).`
 }
 
-// ---- opening an offer -------------------------------------------------------------------------------------------------------------------------
+// ---- opening an offer
 const hex6 = (s: string): string => [...sha256(new TextEncoder().encode(s)).slice(0, 4)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 6)
 async function open(h: Host, scan: Scan, reason: Offer['reason'], note?: string): Promise<Offer | null> {
   const groups = GROUP_KEYS.filter(g => countOf(scan, g) > 0)
@@ -140,7 +140,7 @@ export async function offerForThread(h: Host, id: string): Promise<Offer | null>
 }
 const emptyScanAt = async (h: Host): Promise<Scan> => emptyScan(await h.clock.now())
 
-// ---- the answer (only the desk's AskUserQuestion hook calls this, with the dialog's own RESULT) -----------------------------------------------------
+// ---- the answer (only the desk's AskUserQuestion hook calls this, with the dialog's own RESULT)
 export type Deps = {
   retire: (ids: string[]) => Promise<{ ok: boolean; text: string }>
   close: (id: string) => Promise<{ ok: boolean; text: string }>
@@ -204,7 +204,7 @@ async function bindCleanOnly(h: Host, asked: unknown, answers: unknown, deps: De
   return notes
 }
 
-// ---- the desk's timer step: the first quiet moment of the day -----------------------------------------------------------------------------------
+// ---- the desk's timer step: the first quiet moment of the day
 const strs = (v: unknown, max = 200): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length < 400).slice(0, max) : [])
 export function sanitizeScan(x: any, at: number): Scan {
   const s = emptyScan(at)

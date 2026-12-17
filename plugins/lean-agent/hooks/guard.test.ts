@@ -804,7 +804,7 @@ test('every refusal names the code that refused it (version skew); an allow stay
   expect(await decide(h.host, { role: desk, cwd: '/r/app' }, { tool: 'Edit', file_path: '/h/x' })).not.toContain('(lean-agent') // no version known (a spec, a helper): text unchanged
 })
 
-// ---- 1.0.18: workers may read and edit, readers read; a short never-list; the thread's own read-only git -------------------------
+// ---- 1.0.18: workers may read and edit, readers read; a short never-list; the thread's own read-only git
 test('a reader runs any plain shell read (a pipe included); it writes no file outside a temp folder; the never-list holds', async () => {
   const h = setup()
   const reader = (c: string, t = 'lean-agent:reader-haiku') => run(h, thread, { tool: 'Bash', command: c }, '/r', t, 'r1')

@@ -43,7 +43,7 @@ export async function cleanupConfig(h: Host, home: string): Promise<CleanCfg> {
 // the kill switch, read again before every deletion
 export const cleanupOff = async (h: Host): Promise<boolean> => (await cleanupConfig(h, await homeDir(h))).auto === 'off'
 
-// ---- what lives where (the table of docs/cleanup.md; a spec pins that the doc names every row) ----------------------------------------------
+// ---- what lives where (the table of docs/cleanup.md; a spec pins that the doc names every row)
 export type FolderRow = { name: string; writer: string; regenerable: string; rule: string; key: CleanKey | null; undo: string }
 export const FOLDERS: readonly FolderRow[] = [
   { name: 'worktrees/<project>/<name>', writer: 'the worktree skill / lean_worktree (worktreereg.ts)', regenerable: 'yes: the branch is kept', rule: 'a SAFE worktree of the prune analysis (clean, nothing unpushed, merged or its PR closed, owner thread closed, no PR open), idle N days: `git worktree remove`, never --force', key: 'worktreeDays', undo: 'the branch is kept: git worktree add <path> <branch>' },
@@ -68,7 +68,7 @@ export const NEVER = ['ledger.jsonl (the current ledger)', 'rollup.json', 'confi
 export const TOP_OK = (name: string): boolean => /^(worktrees|logs|threads|work|bench|runs|tools|scratch|output|maps)$/.test(name) || /^cleanup-backup-[A-Za-z0-9._-]+$/.test(name) || /^ledger(?:-legacy|-\d{4}-\d{2})(?:-\d+)?\.jsonl$/.test(name) // (never plain ledger.jsonl, the current one)
 export const NAME_OK = (n: string): boolean => /^[A-Za-z0-9][A-Za-z0-9._@+-]{0,200}$/.test(n)
 
-// ---- the path guard --------------------------------------------------------------------------------------------------------------------------
+// ---- the path guard
 const devs = new Map<string, string | null>()
 export const resetGuard = (): void => devs.clear()
 async function device(h: Host, p: string): Promise<string | null> {
@@ -104,7 +104,7 @@ export async function guard(h: Host, home: string, path: string): Promise<Guarde
   return { ok: true, real }
 }
 
-// ---- nothing modified lately -----------------------------------------------------------------------------------------------------------------
+// ---- nothing modified lately
 // the whole days a thing must be quiet: the rule's, and at least one
 export const quietDays = (days: number): number => Math.max(MIN_QUIET_DAYS, Math.ceil(days))
 // true = something in it was modified within `days` days, or nobody can say (the entry is kept); false = quiet
@@ -126,7 +126,7 @@ export const idleDays = async (h: Host, path: string): Promise<number | null> =>
   return st && Number.isFinite(own) && own > 0 ? ((await h.clock.now()) - own) / DAY : null
 }
 
-// ---- what a live thread names ----------------------------------------------------------------------------------------------------------------
+// ---- what a live thread names
 // incomplete: why the corpus cannot be trusted to name everything (too many thread folders, a file that exists and could not be read whole): the plan is then BLOCKED
 export type Corpus = { text: string; live: Set<string>; closed: Map<string, number>; unknown: Set<string>; incomplete: string }
 const FILES = ['thread.json', 'notes.md', 'state.json', 'brief.md', 'scratch/notes.md']
@@ -170,14 +170,14 @@ export function refers(c: Corpus, home: string, path: string): boolean {
   return /\.(txt|md|log|jsonl)$/.test(base) && base.length >= 12 && c.text.includes(base)
 }
 
-// ---- running sessions ------------------------------------------------------------------------------------------------------------------------
+// ---- running sessions
 export { runningSessions }
 export type { Sess }
 export function cwdIn(ss: Sess[], ...paths: string[]): Sess | undefined {
   return ss.find(s => typeof s.cwd === 'string' && paths.some(p => s.cwd === p || s.cwd.startsWith(`${p}/`)))
 }
 
-// ---- the typed order -------------------------------------------------------------------------------------------------------------------------
+// ---- the typed order
 // "cleanup now" and its plain variants, typed by the user (recorded by the desk, never by a tool or a thread). An ORDER, not a question about what could be cleaned.
 export function asksCleanup(text: string): boolean {
   const t = text.toLowerCase().replace(/[`'"“”‘’]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -196,7 +196,7 @@ export function asksCleanup(text: string): boolean {
   return /^(?:(?:do|run|start)\s+(?:the\s+)?(?:lean-agent\s+)?(?:clean\s?up|cleanup)(?:\s+now)?|clean\s?up\s+now|cleanup-run)\b/.test(rest)
 }
 
-// ---- the plan's rows -------------------------------------------------------------------------------------------------------------------------
+// ---- the plan's rows
 export type Cat = 'worktrees' | 'orphans' | 'deps' | 'logs' | 'scratch' | 'threads' | 'work' | 'bench' | 'runs' | 'tools' | 'output' | 'maps' | 'backup' | 'ledger'
 export type Cand = {
   cat: Cat

@@ -98,7 +98,7 @@ export async function recordParts(h: Host, id: string, sid: string, o: { request
   }
 }
 
-// ---- text ------------------------------------------------------------------------------------------------------------------------
+// ---- text
 const k = (x: number) => `${Math.round(x / 100) / 10}k`
 const LABEL: [keyof Parts, string][] = [['tools', 'tools'], ['mcp', 'MCP tools'], ['skills', 'skills'], ['memory', 'memory'], ['system', 'system prompt'], ['agents', 'agents'], ['mcpInstr', 'MCP instructions'], ['other', 'other']]
 // "fixed base 28.2k (MCP tools 7.8k, skills 7.9k, ...)": the parts that matter, largest first

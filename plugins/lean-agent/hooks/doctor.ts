@@ -79,7 +79,7 @@ const text = async (h: Host, p: string) => {
 }
 const asObj = (v: unknown): Record<string, any> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as any) : {})
 
-// ---- install: desk folder, opener script, launch agent, trust ---------------------------------------------------
+// ---- install: desk folder, opener script, launch agent, trust
 export type FixOut = { lines: string[] }
 // why a desk pin was replaced, said only as far as it is known: the user's own config.json desk.model, the old default (sonnet / high,
 async function pinCause(h: Host, home: string, before: { model?: string; effort?: string }): Promise<string> {
@@ -164,7 +164,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   return { lines }
 }
 
-// ---- check ----------------------------------------------------------------------------------------------------
+// ---- check
 export function checkReply(rows: string[], verbose: boolean): string {
   if (verbose) return rows.join('\n')
   const fix = rows.filter(r => /^FIX/.test(r))
@@ -494,7 +494,7 @@ export async function tidyLegacy(h: Host, force = false): Promise<string[]> {
   return lines
 }
 
-// ---- migrate --------------------------------------------------------------------------------------------------
+// ---- migrate
 export type Migrated = { done: boolean; already?: boolean; lines: string[] }
 export async function migrate(h: Host, root: string): Promise<Migrated> {
   const home = await homeDir(h)

@@ -24,7 +24,7 @@ const registry = (h: ReturnType<typeof fakeHost>, entries: { version: string; ke
 const onlyHome = (h: ReturnType<typeof fakeHost>) => ({ ...h.host, env: { get: async () => H }, clock: h.host.clock })
 const PASSING: Item = { id: 'login', status: 'PASS', reason: 'logged in', ms: 1 }
 
-// ---- the runner, the text, the report parser -------------------------------------------------------------------------------------------------------------
+// ---- the runner, the text, the report parser
 test('the summary line comes first: ok count, the failure named by its label, the skips', () => {
   const items: Item[] = [PASSING, { ...PASSING, id: 'a' }, { id: 'thread-mcp:Dd', status: 'FAIL', reason: 'no tools', label: 'connector Dd in threads', ms: 1 }, { id: 'forge', status: 'SKIP', reason: 'none', ms: 1 }]
   expect(summaryLine(items)).toBe('selftest: 2 ok, 1 fail (connector Dd in threads), 1 skipped')
@@ -73,7 +73,7 @@ test('the ids: unique, and the ones a terminal run SKIPs are all real ids (selft
   for (const m of MOD_ONLY) expect(IDS).toContain(m)
 })
 
-// ---- (a) login, (b) plugin ---------------------------------------------------------------------------------------------------------------------------
+// ---- (a) login, (b) plugin
 test('(a) login: PASS when claude auth status says logged in, FAIL when it does not, FAIL when claude is not on the PATH', async () => {
   const h = setup()
   h.claude.handler = a => (a[0] === 'auth' ? { exitCode: 0, stdout: '{"loggedIn":true,"authMethod":"oauth_token"}' } : { exitCode: 0, stdout: '' })
@@ -100,7 +100,7 @@ test('(b) plugin: PASS when installed, enabled and equal to the running version;
   expect(await pluginCheck(ctx(h))).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('switched off') })
 })
 
-// ---- (c) heartbeat, (d) desk tools, (e) baseline, (f) pane --------------------------------------------------------------------------------------------
+// ---- (c) heartbeat, (d) desk tools, (e) baseline, (f) pane
 test('(c) heartbeat: PASS when this session beat lately, FAIL when stale or missing, SKIP without a session id', async () => {
   const h = setup()
   expect((await heartbeatCheck(h.host, env({ sid: '' }))).status).toBe('SKIP')
@@ -130,7 +130,7 @@ test('(f) pane: PASS when registered or opened, FAIL when not, SKIP when unknown
   expect(paneCheck(env({ pane: undefined })).status).toBe('SKIP')
 })
 
-// ---- (g) the env a thread receives ---------------------------------------------------------------------------------------------------------------------
+// ---- (g) the env a thread receives
 test('(g) thread env: PASS (the start carries connectors false for a thread that asks for none, true for one that does, no desk-only key); FAIL when a desk-only key is in the desk process; a declared key passes; your own off switch is declared', async () => {
   const h = setup()
   const ok = await threadEnvCheck(h.host, env())
@@ -179,7 +179,7 @@ test('(g) thread env, per thread: the start of a thread that asks for no connect
   expect((await threadEnvCheck(h.host, env())).status).toBe('PASS')
 })
 
-// ---- (i) deliver, (j) worktrees, (k) memory, (l) config -----------------------------------------------------------------------------------------------
+// ---- (i) deliver, (j) worktrees, (k) memory, (l) config
 test('(i) deliver: asks, copies, records, an identical second deliver is "already delivered"; the temp folder is gone; the user\'s folders are untouched', async () => {
   const h = setup()
   h.files.set(`${H}/Downloads/.keep`, '')
@@ -233,7 +233,7 @@ test('(l) config: PASS with defaults, FAIL (labelled) with an invalid value', as
   expect(bad).toMatchObject({ status: 'FAIL', label: 'config invalid' })
 })
 
-// ---- (m) forge, (o) disk, (p) diagnose -------------------------------------------------------------------------------------------------------------------
+// ---- (m) forge, (o) disk, (p) diagnose
 test('(m) forge: SKIP without a GitHub / Azure DevOps origin; gh and az are asked only for the forge the origin names; the token expiry is named', async () => {
   const h = setup()
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/src/app' }, infra: { path: '/src/infra' } }))
@@ -316,7 +316,7 @@ test('(p) diagnose: NO-CAUSE-FOUND passes, any other verdict fails with it, MOD-
   expect((await diagnoseCheck(ctx(h))).reason).toBe('the diagnose script finds no cause of trouble (NO-CAUSE-FOUND)')
 })
 
-// ---- (h) the thread probe and (n) the message state --------------------------------------------------------------------------------------------------
+// ---- (h) the thread probe and (n) the message state
 const REPORT = (servers: Record<string, string[]>, e = 'true') => `SELFTEST-PROBE ${JSON.stringify({ env: e, servers })}`
 function canned(h: ReturnType<typeof fakeHost>, o: { startOk?: boolean; tokens?: number } = {}) {
   const log = { started: [] as string[], needs: [] as string[][], sent: [] as string[], closed: [] as string[] }
@@ -495,7 +495,7 @@ test('a run by itself returns the ONE notice only when something failed and no p
   expect(both.find(x => !x.ok)!.text).toContain('already running')
 })
 
-// ---- the doctor row and when it runs by itself ---------------------------------------------------------------------------------------------------------------
+// ---- the doctor row and when it runs by itself
 test('the doctor row reads selftest.json: a note until it ran for this version, ok when it passed, FIX when it failed', async () => {
   const h = setup()
   expect(await selftestRow(h.host, '1.0.40')).toBe('note selftest not run for 1.0.40: type "run the selftest"')
@@ -540,7 +540,7 @@ test('a probe thread that is blocked (usage limit, a question) is a SKIP; a thre
   expect(h.files.has(`${L}/threads/t7/thread.json`)).toBe(true)
 })
 
-// ---- 1.0.42: the probe is not blocked by the thread guard, is cheap, and says what it proved ---------------------------------------------------------------
+// ---- 1.0.42: the probe is not blocked by the thread guard, is cheap, and says what it proved
 test('1.0.42: the probe brief is a lite brief (one paragraph, no numbered step, under the lite limit), so the probe thread gets the small first request', () => {
   const b = probeBrief(['acme', 'dd', 'ee'])
   expect(b.length).toBeLessThan(LITE_BRIEF_CHARS)

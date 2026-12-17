@@ -63,7 +63,7 @@ test('the degraded mark lives in the mod\'s store; an empty list clears it', asy
   expect(await degradedOf(h.host, 'app', H2)).toBeNull()
 })
 
-// ---- through lean_review ------------------------------------------------------------------------------------------------------------------
+// ---- through lean_review
 const diff = ['diff --git a/src/plain.ts b/src/plain.ts', 'new file mode 100644', '--- /dev/null', '+++ b/src/plain.ts', '@@ -0,0 +1,1 @@', '+export function plain1() {}'].join('\n') + '\n'
 function world() {
   const h = host()

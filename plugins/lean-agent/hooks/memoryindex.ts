@@ -42,7 +42,7 @@ export async function memoryIndex(h: Host, home: string, ctx: Ctx, o: { budget?:
   return { text, shown, more, other, tokens: tok(text) }
 }
 
-// ---- what the last session really got (lean_doctor memory) ------------------------------------------------------------------------
+// ---- what the last session really got (lean_doctor memory)
 type Injected = { ts: number; indexItems: number; indexTokens: number; more: number; reminders: number; reminderTokens: number }
 const lastFile = (home: string) => `${leanDir(home)}/memory/last.json`
 const who = (role: Role): string => (role.kind === 'thread' ? role.id : 'desk')
@@ -76,7 +76,7 @@ export async function sessionIndex(h: Host, role: Role): Promise<string | null> 
   return ix.text || null
 }
 
-// ---- relevant reminders ------------------------------------------------------------------------------------------------------------
+// ---- relevant reminders
 const seen = new Set<string>() // item ids reminded in this session (the process): once each
 export async function relevantLine(h: Host, home: string, ctx: Ctx, text: string, key = 'desk'): Promise<string | null> {
   const pw = words(text)
@@ -111,7 +111,7 @@ export async function relevantLine(h: Host, home: string, ctx: Ctx, text: string
   return line
 }
 
-// ---- triggers -------------------------------------------------------------------------------------------------------------------------
+// ---- triggers
 let firedTurn = false
 export const resetTurn = (): void => {
   firedTurn = false

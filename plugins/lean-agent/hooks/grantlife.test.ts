@@ -117,7 +117,7 @@ test('worker slots and the step budget follow the subagent\'s life, not the Agen
   expect(orchDecide(c, ctx, call('6'))).toBeNull()
 })
 
-// ---- no grant needed: a worker edits anywhere but lean-agent's own state --------------------------------------------------------
+// ---- no grant needed: a worker edits anywhere but lean-agent's own state
 test('a worker edit with no grant line is allowed; lean-agent\'s own state and settings stay refused', async () => {
   const h = host()
   expect(await run(h, edit('/real/w/a.ts'), 'w1')).toBeNull()
@@ -137,7 +137,7 @@ test('old allow-edit / allow-cmd lines are accepted and ignored: never a refusal
   expect(await run(h, edit('/real/other/a.ts'), 'w1')).toBeNull()
 })
 
-// ---- through the engine (register.tsx) ----------------------------------------------------------------------------------------
+// ---- through the engine (register.tsx)
 async function session($: any, on: any, reply: (e: any) => any, seen: any[] = []) {
   const h = fakeHost(on, { orchestrate: true })
   on('classic.SubagentStop', () => ({}))

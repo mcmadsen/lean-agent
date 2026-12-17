@@ -41,7 +41,7 @@ export function names(v: unknown, max = MAX_NAMES): string[] | undefined {
   return uniq(v.filter(nameOk).map(x => x.trim())).slice(0, max)
 }
 
-// ---- name matching ------------------------------------------------------------------------------------------------
+// ---- name matching
 // `plugin:figma:figma` (how a server is written) and `plugin_figma_figma` (how a tool name spells it) are the same server
 export const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '_')
 // `figma` names the server `plugin_figma_figma`, `azure-devops` names `azure-devops`: the whole name, or whole `_` words of it
@@ -75,7 +75,7 @@ export function nameMatches(entry: string, server: string): boolean {
 export function serverOf(tool: unknown): string {
   return typeof tool === 'string' ? (/^mcp__(.+?)__.+$/.exec(tool)?.[1] ?? '') : ''
 }
-// ---- the project's profile ----------------------------------------------------------------------------------------
+// ---- the project's profile
 // A list that is present but damaged (not a list, or an entry that is no name) makes the whole profile damaged = no profile: a typo must
 // never turn into an empty allow-list that defers every server, nor into a silently unrestricted one.
 export async function readProfile(h: Host, home: string, project: string): Promise<Profile | null> {
@@ -98,7 +98,7 @@ export async function removeProfile(h: Host, home: string, project: string): Pro
   return (await h.process.run(['rm', '-f', profileFile(home, project)])).exitCode === 0
 }
 
-// ---- what a thread is started with --------------------------------------------------------------------------------
+// ---- what a thread is started with
 export async function resolveLoaded(h: Host, home: string, project: string, needs: string[] = []): Promise<Loaded> {
   const prof = project ? await readProfile(h, home, project) : null
   const cfg = await readLeanThreadCfg(h, home).catch(() => null)
@@ -141,7 +141,7 @@ export function deferOutside(l: Loaded | null, tool: string): boolean {
   return !l.mcp.some(n => nameMatches(n, server))
 }
 
-// ---- plugins ------------------------------------------------------------------------------------------------------
+// ---- plugins
 // `enabledPlugins` entries (false) for the installed plugins outside the allow-list, and ONLY the ones that are skills and nothing else:
 // a plugin with an MCP server (it would be removed, not deferred), hooks, agents, commands or a tool of its own (a mod) stays on, and so
 // does one whose folder cannot be read (unknown: left on). Skills have no deferral, so switching a skill-only plugin off is the one lever.
@@ -208,7 +208,7 @@ async function pluginFor(h: Host, installed: Installed[], kind: 'mcp' | 'skills'
   return found
 }
 
-// ---- the usage counter --------------------------------------------------------------------------------------------
+// ---- the usage counter
 type Counts = { mcp: Record<string, number>; skills: Record<string, number> }
 const chains = new Map<string, Promise<unknown>>()
 const counts = (v: any): Record<string, number> => {

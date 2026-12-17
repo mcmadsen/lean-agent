@@ -51,7 +51,7 @@ const approved = async (s: S, action: Record<string, unknown>) => {
 const bodyOf = (stdin: string) => JSON.parse(/data-binary = "(.*)"/.exec(stdin)![1]!.replace(/\\(["\\nrt])/g, (_m, c: string) => ({ '"': '"', '\\': '\\', n: '\n', r: '\r', t: '\t' })[c]!))
 const fail22: Curl = (n, stdin) => (n === 2 ? { exitCode: 22, stdout: '', stderr: 'HTTP 403 forbidden' } : { exitCode: 0, stdout: JSON.stringify({ id: n, url: `https://dev.azure.com/acme/_apis/x/${n}` }) })
 
-// ---- 1a: the thread status alone -----------------------------------------------------------------------------------------------
+// ---- 1a: the thread status alone
 test('ado-pr-thread-status: the fixed status list maps to the REST values and the rendering says what is set', () => {
   expect(Object.values(THREAD_STATUS).sort()).toEqual(['active', 'byDesign', 'closed', 'fixed', 'pending', 'wontFix'])
   for (const [given, rest] of [['active', 'active'], ['fixed', 'fixed'], ['wontFix', 'wontFix'], ['WONTFIX', 'wontFix'], ['closed', 'closed'], ['byDesign', 'byDesign'], ['pending', 'pending']]) {
@@ -83,7 +83,7 @@ test('ado-pr-thread-status alone: one approval, one PATCH with the token on stdi
   expect(JSON.stringify([o.text, s.told, [...s.h.files.values()]])).not.toContain(TOKEN)
 })
 
-// ---- 1b: reply + status ---------------------------------------------------------------------------------------------------------
+// ---- 1b: reply + status
 test('ado-pr-reply with a status: ONE request, one approval, the rendering shows the text AND the status; the mod posts then sets', async () => {
   const s2 = setup()
   expect(checkAction({ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'wontfix' } }).ok).toBe(true)
@@ -163,7 +163,7 @@ test('a reply without a status is unchanged: one POST, and a bad status refuses 
   expect(checkAction({ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 3 } }).ok).toBe(false)
 })
 
-// ---- 1c: the GitHub twin --------------------------------------------------------------------------------------------------------
+// ---- 1c: the GitHub twin
 test('gh-pr-thread-resolve: gh api graphql with argv only, a GraphQL mutation with the thread as a variable', async () => {
   const p = { repo: 'acme/shop-api', pr: 42, thread: NODE }
   for (const bad of [{ thread: 'x' }, { thread: 'PRRT_a; rm -rf /' }, { repo: 'nope' }, { pr: 0 }, { body: 'x' }]) expect(checkAction({ kind: 'gh-pr-thread-resolve', params: { ...p, ...bad } }).ok).toBe(false)
@@ -190,7 +190,7 @@ test('gh-pr-thread-resolve: an answer that does not report the thread resolved i
   expect(o.text).toContain('not reported resolved')
 })
 
-// ---- 2: the batch ---------------------------------------------------------------------------------------------------------------
+// ---- 2: the batch
 const BATCH = { kind: 'batch', items: [{ ...REPLY, params: { ...REPLY.params, status: 'fixed' } }, COMMENT, { kind: 'ado-pr-thread-status', params: { ...PR, thread: 9, status: 'closed' } }] }
 
 test('a batch is one request: every item numbered in the question, in order, one Approve; the mod writes them in order', async () => {

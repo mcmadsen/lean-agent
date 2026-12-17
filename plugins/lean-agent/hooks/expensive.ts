@@ -9,7 +9,7 @@ import { frontEffort } from './runnerpref'
 export const APPROVAL_MAX_MS = 24 * 60 * 60 * 1000
 export const REQUESTS_MAX = 40
 
-// ---- which model is expensive ----------------------------------------------------------------------------------------------
+// ---- which model is expensive
 const CHEAP = /^(?:[a-z0-9.]*\.)?(?:claude-)?(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet)(?![a-z])/
 export function isExpensiveModel(model: unknown): boolean {
   const m = typeof model === 'string' ? model.trim().toLowerCase() : ''
@@ -30,7 +30,7 @@ export function familyOf(model: string): string {
 export const needsApprovalText = (family: string, what: string): string =>
   `${family} needs the user's approval: report it and stop. ${what}. Report this to the desk (lean_report state blocked: "needs your approval for ${family}: ${what}"); the desk asks the user and the user's Approve there is the written yes. Do not work around it: no other model, command or route.`
 
-// ---- approvals -----------------------------------------------------------------------------------------------------------------
+// ---- approvals
 export type ModelApproval = { scope: string; family: string; model: string; reason: string; ts: number; exp: number; sig: string }
 export const scopeOk = (s: unknown): s is string => typeof s === 'string' && /^(t\d{1,9}|desk)$/.test(s)
 const approvalsKey = (scope: string) => `model.approvals.${scope}`
@@ -95,7 +95,7 @@ export async function revokeModelApprovals(h: Host, scope: string): Promise<void
   await dropRequests(h, scope)
 }
 
-// ---- requests -----------------------------------------------------------------------------------------------------------------
+// ---- requests
 export type ModelRequest = {
   id: string
   thread: string // tN, or desk
@@ -178,7 +178,7 @@ export async function dropRequests(h: Host, thread: string, origin?: ModelReques
   })
 }
 
-// ---- the model an agent type runs on (its frontmatter `model:`) ---------------------------------------------------------------
+// ---- the model an agent type runs on (its frontmatter `model:`)
 const frontModel = (text: string): string | null => {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)
   const line = m ? /^model:\s*['"]?([^\s'"#]+)/im.exec(m[1]!) : null
@@ -216,7 +216,7 @@ async function agentText(h: Host, root: string, cwd: string, type: string): Prom
   return null
 }
 
-// ---- a `claude ... --model <x>` (or -m) in a shell command ---------------------------------------------------------------------
+// ---- a `claude ... --model <x>` (or -m) in a shell command
 const CLAUDE_FLAG = /(?:^|[\s/"'`(;&|=])claude(?=[\s"'`)]|$)[^;&|\n]*?\s(?:--model|-m)(?:=|\s+)["']?([^\s"'`;&|)]+)/i
 const CLAUDE_ENV = /\bANTHROPIC_MODEL=(?:["']?)([^\s"'`;&|)]+)[^;&|\n]*\bclaude\b/i
 export function claudeModelIn(command: string): string | null {

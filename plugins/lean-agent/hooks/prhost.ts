@@ -14,7 +14,7 @@ export const DEFAULT_PRS = 10
 const MAX_BODY = 1200 // one comment, cut
 const MAX_TEXT = 30_000 // the whole digest
 
-// ---- the host, from the origin URL ------------------------------------------------------------------------------------
+// ---- the host, from the origin URL
 export type PrHost = { kind: 'github'; owner: string; repo: string } | { kind: 'azure'; org: string; project: string; repo: string } | { kind: 'other'; host: string }
 const dec = (s: string) => {
   try {
@@ -41,7 +41,7 @@ export function parseOrigin(url: string): PrHost {
 export const azureBase = (o: { org: string; project: string; repo: string }) => `https://dev.azure.com/${encodeURIComponent(o.org)}/${encodeURIComponent(o.project)}/_apis/git/repositories/${encodeURIComponent(o.repo)}`
 export const azureFlags = (o: { org: string; project: string; repo: string }) => ['--organization', `https://dev.azure.com/${o.org}`, '--project', o.project, '--repository', o.repo]
 
-// ---- one comment shape ---------------------------------------------------------------------------------------------------
+// ---- one comment shape
 export type PrComment = {
   pr: number
   author: string
@@ -135,7 +135,7 @@ export function keepLessons(raw: Raw[], owner: string): { kept: PrComment[]; cou
 export const addCounts = (a: Counts, b: Counts): Counts => ({ seen: a.seen + b.seen, owner: a.owner + b.owner, system: a.system + b.system, deleted: a.deleted + b.deleted, approvals: a.approvals + b.approvals, typos: a.typos + b.typos, kept: a.kept + b.kept })
 export const countsLine = (c: Counts) => `comments seen ${c.seen}, kept ${c.kept}; excluded: the owner's own ${c.owner}, system threads ${c.system}, deleted ${c.deleted}; dropped as approval ${c.approvals}, as typo fix ${c.typos}`
 
-// ---- the digest the model reads ------------------------------------------------------------------------------------------
+// ---- the digest the model reads
 export type PrRow = { n: number; title: string; target: string; url?: string }
 // `filter`: which PRs were asked for, in one line ("creator: x (signed-in az user), status: completed, 5 of 5"): the model must never read a
 // list without knowing whether it is the owner's own
@@ -154,7 +154,7 @@ export function renderFetched(f: Fetched): string {
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n…(cut at ${MAX_TEXT} characters: ask for fewer PRs, or one with pr)` : text
 }
 
-// ---- the runner ------------------------------------------------------------------------------------------------------------
+// ---- the runner
 type R = { ok: boolean; out: string; err: string }
 async function sh(h: Host, argv: string[], init?: Record<string, unknown>): Promise<R> {
   try {

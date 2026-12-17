@@ -23,7 +23,7 @@ const dec = new TextDecoder()
 
 export const dayOf = (ts: number) => new Date(ts).toISOString().slice(0, 10)
 
-// ---- rows ------------------------------------------------------------------------------------------------------
+// ---- rows
 // effort / tmodel: a thread's row carries the effort and model the thread was started with (absent on older rows and on 0.45 rows)
 export type Norm = { ts: number; role: string; tN: string; agent: string; model: string; in: number; out: number; cr: number; cw: number; usd: number; legacy: boolean; effort?: string; reffort?: string; tmodel?: string; fresh?: true }
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -47,7 +47,7 @@ export function normalizeRow(o: unknown): Norm | null {
   return null
 }
 
-// ---- aggregates ------------------------------------------------------------------------------------------------
+// ---- aggregates
 export type Agg = [usd: number, input: number, output: number, cacheRead: number, cacheWrite: number, requests: number]
 export type Dim = Record<string, Agg>
 // rm: `role|model`; rmm: the same, main requests only; tme: the rows of a real thread that carry an effort (written since this version; a
@@ -126,7 +126,7 @@ export function foldText(ro: Rollup, text: string): number {
   return enc.encode(text.slice(0, end)).length
 }
 
-// ---- files -----------------------------------------------------------------------------------------------------
+// ---- files
 export async function fileSize(h: Host, path: string): Promise<number | null> {
   const st = await h.fs.stat(path).catch(() => null)
   if (typeof st?.size === 'number') return st.size
@@ -162,7 +162,7 @@ export async function ledgerFiles(h: Host, home: string): Promise<string[]> {
   return names.sort()
 }
 
-// ---- the rollup ------------------------------------------------------------------------------------------------
+// ---- the rollup
 const rollupFile = (home: string) => `${leanDir(home)}/${ROLLUP}`
 function valid(r: any): r is Rollup {
   return !!r && r.v === 2 && r.files && typeof r.files === 'object' && r.ids && typeof r.ids === 'object' && r.days && typeof r.days === 'object' && Number.isFinite(r.rows)
@@ -265,7 +265,7 @@ async function foldRollup(h: Host, now?: number): Promise<Rollup> {
   return ro
 }
 
-// ---- rotation --------------------------------------------------------------------------------------------------
+// ---- rotation
 export const firstRow = async (h: Host, path: string): Promise<Norm | null> => {
   const r = await h.process.run(['head', '-n', '1', path]).catch(() => null)
   if (!r || r.exitCode !== 0) return null
@@ -318,7 +318,7 @@ async function rotateWhole(h: Host, info: { target?: string; legacy?: boolean } 
   return [`ledger.jsonl (${(size / 1e6).toFixed(1)} MB) moved to ${target}${first.legacy ? ' (it starts with a 0.45 row)' : ''}; stats still read it`]
 }
 
-// ---- split by row format -----------------------------------------------------------------------------------------
+// ---- split by row format
 // 1.0.5 moved the WHOLE file when it started with a 0.45 row, so that day's 1.0 rows went to ledger-legacy.jsonl with it. Now only the
 // 0.45 rows stay in the legacy file: its 1.0 rows (a new row = a numeric `ts` and `usd`) go back to ledger.jsonl. Idempotent and
 // resumable (a legacy file that already holds 1.0 rows is repaired the same way), lossless (nothing is deleted before it is written

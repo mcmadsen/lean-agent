@@ -140,7 +140,7 @@ export type Thread = {
 }
 export type Inbox = { ts: number; text: string; from?: string; instr?: boolean /* the text of a restart / reopen / start / wake / resume: the LAST part of the first prompt (handover.ts) */ }
 
-// ---- `claude agents --json [--all]` -------------------------------------------------------------------------
+// ---- `claude agents --json [--all]`
 export type AgentRow = { sid: string; name: string; cwd: string; status: string; startedAt: number; pid: number; id: string; state: string; waitingFor: string; model?: string; kind?: string; archived?: boolean }
 // (kind, lower-cased: "background" for a `claude --bg` session; archived: only set when the listing says so)
 
@@ -209,7 +209,7 @@ async function listOnce(h: Host, timeoutMs: number): Promise<AgentRow[] | null> 
   return parseAgents(r.stdout)
 }
 
-// ---- trust ---------------------------------------------------------------------------------------------------
+// ---- trust
 export async function trustFolder(h: Host, folder: string): Promise<boolean> {
   const file = `${await homeDir(h)}/.claude.json`
   let text = ''
@@ -241,7 +241,7 @@ export async function trustFolder(h: Host, folder: string): Promise<boolean> {
   return true
 }
 
-// ---- templates -----------------------------------------------------------------------------------------------
+// ---- templates
 export const attributionLine = (on: boolean) =>
   on
     ? 'attribution: on - end commits and PR text with the attribution lines the session was given'
@@ -299,7 +299,7 @@ export async function deskClaudeMd(h: Host, root: string): Promise<string> {
   return fill(await template(h, root, 'front-desk.md'), { lean: leanDir(await homeDir(h)) })
 }
 
-// ---- the tool ------------------------------------------------------------------------------------------------
+// ---- the tool
 export type Input = { action: string; priority?: string; rewind?: number /* answer-restart only (the delivery tick) */; tN?: string; text?: string; message?: string; title?: string; project?: string; model?: string; effort?: string; path?: string; on?: boolean; keep?: boolean; keepGoing?: boolean; all?: boolean; confirm?: boolean; sha?: string; reason?: string; needs?: string[]; mcp?: string[]; plugins?: string[]; fill?: boolean; pr?: PrInput; id?: string; allowEdit?: string[]; allowCmd?: string[]; force?: boolean; kind?: string; notice?: string; target?: { pr?: number | string; workitem?: number | string; mcp?: string; hours?: number }; kinds?: string[]; section?: string; full?: boolean; verbose?: boolean; file?: string; to?: string; name?: string; rules?: string[]; inherit?: string | boolean; trigger?: string; output?: string; workitem?: number | string; continues?: string; internal?: boolean /* a send of the mod itself (chaser, timer, tell): never reopens a closed thread */; lite?: boolean /* the mod's own start (the selftest probe): the lite first request whatever the brief's words say; still only for haiku / low (not a lean_thread tool parameter) */ }
 export type Out = { ok: boolean; text: string; data?: unknown }
 
@@ -1003,7 +1003,7 @@ export function threeLines(text: string): string {
 // the actions whose `text` (or `message`) is the first instruction of the session they start (queued first, delivered last in its first prompt)
 const CARRY = new Set(['restart', 'reopen', 'start', 'wake', 'resume', 'auto-restart'])
 
-// ---- the fields each action uses (the tool entry refuses the others: a dropped field is a lost instruction) ----------------------------------
+// ---- the fields each action uses (the tool entry refuses the others: a dropped field is a lost instruction)
 const TEXTY = ['text', 'message']
 const USES: Record<string, string[]> = {
   new: [...TEXTY, 'title', 'project', 'model', 'effort', 'review', 'pr', 'keep', 'keepGoing', 'allowEdit', 'allowCmd', 'needs', 'reason', 'rules', 'inherit', 'workitem', 'continues', 'force', 'priority'],

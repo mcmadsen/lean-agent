@@ -44,7 +44,7 @@ test('the machine lines (LEAN-FEEDBACK, LEAN-AUDIT) are not counted; workers.ans
   expect(answerCharsOf({ workers: { answerChars: 5 } })).toBe(ANSWER_CHARS)
 })
 
-// ---- through the engine ---------------------------------------------------------------------------------------------------------------
+// ---- through the engine
 async function session($: any, on: any) {
   const h = fakeHost(on, { orchestrate: true })
   on('classic.SubagentStart', () => ({}))

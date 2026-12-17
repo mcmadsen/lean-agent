@@ -68,7 +68,7 @@ export const tailOf = (s: string, max = TAIL_MAX): string => {
   return t.length > max ? '…' + t.slice(-max) : t
 }
 
-// ---- the desk's yes for one adopted version ------------------------------------------------------------------------------------------------------------
+// ---- the desk's yes for one adopted version
 const okKey = (project: string, script: string, sha: string) => `wtsetup.ok:${project}:${script}:${sha}`
 const okText = (project: string, script: string, sha: string) => `wtsetup.ok\n${project}\n${script}\n${sha}`
 export async function recordApproval(h: Host, project: string, script: string, sha: string): Promise<boolean> {
@@ -84,14 +84,14 @@ export async function isApproved(h: Host, project: string, script: string, sha: 
 }
 const askedKey = (project: string, script: string, sha: string) => `wtsetup.asked:${project}:${script}:${sha}`
 
-// ---- the line the thread is told ----------------------------------------------------------------------------------------------------------------------
+// ---- the line the thread is told
 export function lineOf(r: SetupRec): string {
   if (r.state === 'ok') return 'worktree setup: OK'
   if (r.state === 'pending') return `worktree setup: pending (${r.why ?? 'waiting for the user\'s yes at the desk'}). Until it is OK do not run specs, lint or build as proof, and do not report them as passed.`
   return `worktree setup: FAILED (${r.why ?? 'failed'}).${r.tail ? `\n${r.tail}` : ''}\nThe worktree is NOT set up: do not report lint, test or build as passed (unresolved packages make a run partial); say so in your report.`
 }
 
-// ---- THE shared helper ---------------------------------------------------------------------------------------------------------------------------------
+// ---- THE shared helper
 // okAs (a start): the worktree's last OK result (its script and version): the same version is not run again
 export async function afterWorktree(h: Host, deps: Deps, o: { project: string; path: string; thread: string; event: 'create' | 'register' | 'open' | 'approved'; okAs?: { script: string; sha: string } }): Promise<{ state: SetupState | 'none'; line: string }> {
   const home = await homeDir(h)

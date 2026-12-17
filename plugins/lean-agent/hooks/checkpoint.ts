@@ -36,7 +36,7 @@ export const restartedText = (id: string, tokens: number) => `${id} restarted it
 export const restartInstruction = (next: string, workers?: WorkerRef[], dir = '') => continueText(next, workers, dir)
 const guardText = (min: number) => `checkpoint refused: this thread was restarted ${min} min ago (one automatic restart per 10 minutes). Keep working from your notes; the mod restarts you at the context limit. Never end your turn asking the desk or the user for a restart.`
 
-// ---- what announces a restart (pure; change the tables here, nowhere else) ----------------------------------------------------------
+// ---- what announces a restart (pure; change the tables here, nowhere else)
 // ASKS: a text that asks for a fresh session / a restart of the thread itself. ANNOUNCE (a short announced "next:" line): the same plus the context-cap words.
 // A bare "restart" is not enough ("next: restart the dev server" is a step); the restart has to be of the session, the thread or the context.
 const ASKS = [
@@ -53,7 +53,7 @@ export const announcesRestart = (text: unknown): boolean => typeof text === 'str
 
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-// ---- the warn line's time (the thread's own mod writes it once per session; "notes newer than the warn line") ----------------------------
+// ---- the warn line's time (the thread's own mod writes it once per session; "notes newer than the warn line")
 export async function noteWarn(h: Host, id: string, sid: string): Promise<void> {
   try {
     const home = await homeDir(h)
@@ -77,7 +77,7 @@ async function notesFresh(h: Host, dir: string, since: number): Promise<boolean>
   return false
 }
 
-// ---- the request (the call, an announcing turn, a report) ----------------------------------------------------------------------------
+// ---- the request (the call, an announcing turn, a report)
 export type CheckpointIn = { sid: string; next: string; source: CheckpointRec['source']; tokens?: number; snapshot?: { edited?: string[]; tasks?: unknown } }
 export async function requestCheckpoint(h: Host, id: string, o: CheckpointIn): Promise<Out> {
   try {
@@ -106,7 +106,7 @@ export async function requestCheckpoint(h: Host, id: string, o: CheckpointIn): P
   }
 }
 
-// ---- the desk's tick -----------------------------------------------------------------------------------------------------------------
+// ---- the desk's tick
 export type CheckpointDeps = {
   agents: () => Promise<AgentRow[] | null>
   restart: (id: string, why: string, force: boolean, text: string) => Promise<Out> // text: the LAST instruction of the fresh session

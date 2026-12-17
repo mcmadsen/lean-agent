@@ -64,7 +64,7 @@ async function findCli(h: Host, name: string, places: string[]): Promise<string 
   return null
 }
 
-// ---- Azure DevOps ------------------------------------------------------------------------------------------------
+// ---- Azure DevOps
 export type Ado = { org: string; project: string; repo: string }
 const ADO_ORG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const decoded = (s: string) => {

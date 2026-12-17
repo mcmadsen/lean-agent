@@ -206,7 +206,7 @@ test('the user\'s recorded words that name a thread are offered to it through th
   expect(inbox).toContain('remove the legacy flag from the settings module, I own that decision')
 })
 
-// ---- the guard: the thread's own work inside the granted worktree only ----------------------------------------------------------------------
+// ---- the guard: the thread's own work inside the granted worktree only
 const ctx = (selfEdit?: string[]) => ({ kind: 'thread' as const, home: '/h', threadDir: `${L}/threads/t9`, cwd: `${L}/threads/t9`, selfEdit })
 test('with the grant the thread\'s own Edit / Write / NotebookEdit / Read / Grep / Glob work inside its worktrees; outside them and in lean state never; counted as self-edit-grant', () => {
   const calls = [{ tool: 'Edit', file_path: `${WT}/a.ts` }, { tool: 'Write', file_path: `${WT}/sub/b.ts` }, { tool: 'NotebookEdit', notebook_path: `${WT}/n.ipynb` }, { tool: 'Read', file_path: `${WT}/a.ts` }, { tool: 'Grep', path: WT }, { tool: 'Glob', path: `${WT}/src` }]
@@ -224,7 +224,7 @@ test('with the grant the thread\'s own Edit / Write / NotebookEdit / Read / Grep
   expect(orchDecide(DEFAULTS, ctx([WT]), { tool: 'Bash', command: `sed -i s/a/b/ ${WT}/a.ts` })).not.toBeNull()
 })
 
-// ---- the truth about a prompt ------------------------------------------------------------------------------------------------------------
+// ---- the truth about a prompt
 const row = (o: any = {}) => ({ id: 't9', title: 'x', state: 'open', run: 'idle', last: '', resumable: true, working: false, done: false, asking: false, blocked: true, needsYou: false, lastReport: 'worker denied', review: 'none', cost: 0, ready: false, recTs: 5, ...o })
 const view = (threads: any[]) => ({ threads, openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: { context: 0, limit: 0, model: '', effort: '', note: '' } }) as any
 test('the pane never shows an Open button without a prompt behind it: a denial card (no Open) when no prompt is open, today\'s approval row only for a real prompt', async () => {

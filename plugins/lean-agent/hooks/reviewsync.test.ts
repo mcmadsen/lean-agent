@@ -57,7 +57,7 @@ test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines 
   expect(followupsOf(f, { changed: [], hunks: {} }, full).length).toBe(3)
 })
 
-// ---- through the tool: prepare and record of a sync (fake git: the whole range vs the head's auto-merge) ----------------------------
+// ---- through the tool: prepare and record of a sync (fake git: the whole range vs the head's auto-merge)
 const L = '/h/.lean-agent'
 const HEAD = S('7'), P1 = S('8'), MAIN = S('6')
 const hunk = (f: string, at: number, n: number) => [`diff --git a/${f} b/${f}`, `--- a/${f}`, `+++ b/${f}`, `@@ -${at},0 +${at},${n} @@`, ...Array.from({ length: n }, (_, i) => `+line${i}`)]
@@ -113,7 +113,7 @@ test('a merge-only sync with nothing resolved by hand: prepare says to start no 
   expect(r.text).toContain('follow-ups (merged code, not blocking)')
 })
 
-// ---- 1.0.57: the sync vs the gates of record (reviewbrief.ts degraded / cut brief, reviewbuild.ts type check) -------------------------------
+// ---- 1.0.57: the sync vs the gates of record (reviewbrief.ts degraded / cut brief, reviewbuild.ts type check)
 const briefOf = (text: string) => text.slice(text.indexOf("Put everything below this line in the reviewer's prompt."))
 const plain = { verdict: 'approve', goal: 'g', findings: [], reuse: [], coverage: [] }
 

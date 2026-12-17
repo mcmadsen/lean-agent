@@ -58,7 +58,7 @@ export const rulesOf = (id: string): string[] | null => ALLOWS.find(a => a.id ==
 export type Rules = { allow: string[]; deny: string[] }
 export const TABLE: Rules = { allow: ALLOW_RULES, deny: DENY_RULES }
 
-// ---- how the engine reads a Bash rule (the spec's matcher and the card's class finder; the engine's own is the truth) ----------------------------------
+// ---- how the engine reads a Bash rule (the spec's matcher and the card's class finder; the engine's own is the truth)
 // Read from the engine binary (2.1.333) and its documentation: a compound command (pipe, &&, ||, ;, &) is split and EVERY part must be covered; `Bash(cmd:*)` is the older
 // spelling of `Bash(cmd *)`; a `*` stands for any text; a rule ending in ` *` also covers the bare command. Not verified live: a `*` in the MIDDLE of a rule (the git -C rules).
 export function segmentsOf(command: string): string[] {
@@ -96,7 +96,7 @@ export const coveredBy = (command: string, rules: readonly string[] = ALLOW_RULE
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 
-// ---- the pure merge ------------------------------------------------------------------------------------------------------------------
+// ---- the pure merge
 // the settings object with `want` added to permissions.allow / permissions.deny, the entries of `ours` that left the `table` removed, and the entries that are ours afterwards.
 // An entry that was already there is not ours (never recorded, never removed); a user's own allow or deny entry is never touched. Every other key, array entry and its order
 // stay. null = not an object.
@@ -119,7 +119,7 @@ export function applyThreadRules(cur: unknown, want: Rules = TABLE, ours: Rules 
   return { next: { ...cur, permissions }, ours: { allow: a.ours, deny: d.ours } }
 }
 
-// ---- the thread folder's records -----------------------------------------------------------------------------------------------------
+// ---- the thread folder's records
 export const ownsFile = (home: string, thread: string) => `${threadsDir(home)}/${thread}/allow-ours.json`
 export const settingsFile = (home: string, thread: string) => `${threadsDir(home)}/${thread}/.claude/settings.json`
 const threadOk = (t: unknown): t is string => typeof t === 'string' && /^t\d{1,9}$/.test(t)

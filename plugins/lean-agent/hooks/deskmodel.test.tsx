@@ -273,7 +273,7 @@ test('a side request on a small model does not move the pin: the session\'s own 
   await ui.unmount()
 })
 
-// ---- the doctor's wording ------------------------------------------------------------------------------------------------------
+// ---- the doctor's wording
 const desk = (startedAt: number, model = OPUS) => ({ sessionId: 'D', status: 'busy', model, cwd: '/h/lean-agent-desk', startedAt })
 function spent(rows: unknown[], pinned?: { at: number; model: string }) {
   const h = world()
@@ -356,7 +356,7 @@ test('doctor fix: the pin time is recorded only when setup changes the pin', asy
   expect(JSON.parse(h.files.get(`${L}/desk/pinned.json`)!).at).toBe(NOON + 5_000) // changed back: written again
 })
 
-// ---- the pin holds against the app choosing again (1.0.20) ------------------------------------------------------------------------
+// ---- the pin holds against the app choosing again (1.0.20)
 import { appChoseText, decideSwitch, newSwitchState, noteSdkSwitch, noteSwitched, noteUserChoice, readDeskSwitch, selfSwitching } from './deskmodel'
 
 const isExp = (m: string) => /opus|fable/.test(m)
@@ -448,7 +448,7 @@ test('a refused app choice counts into the same one-line tally and the record sa
   expect(rows.info.join('\n')).toContain('cannot tell the app\'s choice from its model menu')
 })
 
-// ---- 1.0.23: the app's own model at start is not "by hand"; the state in words -----------------------------------------------------
+// ---- 1.0.23: the app's own model at start is not "by hand"; the state in words
 import { deskModelStatus, forgetUserChoice } from './deskmodel'
 
 // a desk session on a scripted engine: `model` is what $.session.model() says; a Model row write moves it to sonnet

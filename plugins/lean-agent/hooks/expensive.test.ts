@@ -16,7 +16,7 @@ const L = '/h/.lean-agent'
 const T1 = `${L}/threads/t1`
 const HOUR = 3_600_000
 
-// ---- the models ---------------------------------------------------------------------------------------------------------------
+// ---- the models
 test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown family and a name that cannot be read are expensive', () => {
   for (const m of ['haiku', 'sonnet', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'Sonnet', 'sonnet[1m]', 'claude-3-5-sonnet-20241022', 'claude-3-haiku-20240307', 'us.anthropic.claude-sonnet-4-5-v1:0', 'anthropic.claude-haiku-4-5']) expect([m, isExpensiveModel(m)]).toEqual([m, false])
   for (const m of ['opus', 'Opus', 'claude-opus-5-5', 'claude-3-opus-20240229', 'opusplan', 'opus[1m]', 'fable', 'claude-fable-5-2', 'gpt-5', 'mystery-model-9', 'default', '$MODEL', '`echo opus`', 'sonnet-opus', 'haiku-fable', 'us.anthropic.claude-opus-4-1']) expect([m, isExpensiveModel(m)]).toEqual([m, true])
@@ -43,7 +43,7 @@ test('a claude command line: --model, --model=, -m, an env variable, quotes and 
   expect(claudeModelIn('claude --max-turns 3 -p hi')).toBeNull()
 })
 
-// ---- approvals ----------------------------------------------------------------------------------------------------------------
+// ---- approvals
 test('an approval is for ONE scope and ONE family, signed, at most 24 h, logged with the time and what was approved', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1' }))
@@ -126,7 +126,7 @@ test('requests: one per thread, family and origin; the same ask is the same row;
   expect(await listRequests(h.host)).toEqual([])
 })
 
-// ---- lean_thread ---------------------------------------------------------------------------------------------------------------
+// ---- lean_thread
 function world() {
   resetLocks()
   const h = fakeHost(null)
@@ -360,7 +360,7 @@ test('no tool action, flag, config value or message creates an approval: only gr
   // (that grantModelApproval is called only from the pane's one Approve press, and that nothing else touches the approvals, is checked on
 })
 
-// ---- the guard inside sessions -------------------------------------------------------------------------------------------------
+// ---- the guard inside sessions
 function guarded() {
   const h = fakeHost(null)
   for (const [n, m] of [['worker-sonnet', 'sonnet'], ['worker-opus', 'opus'], ['reviewer', 'sonnet'], ['bigthink', 'opus'], ['lazy', 'inherit']]) h.files.set(`${ROOT}/agents/${n}.md`, `---\nname: ${n}\nmodel: ${m}\neffort: medium\n---\nbody\n`)
@@ -442,7 +442,7 @@ test('agentModel reads the frontmatter of the plugin\'s, the project\'s and the 
   expect(await agentModel(h.host, '', '/r/app', 'lean-agent:worker-opus')).toBeNull()
 })
 
-// ---- compare, stats, doctor -----------------------------------------------------------------------------------------------------
+// ---- compare, stats, doctor
 test('compare: a model that is not haiku or sonnet needs the thread\'s approval; the default and a cheap one run', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))

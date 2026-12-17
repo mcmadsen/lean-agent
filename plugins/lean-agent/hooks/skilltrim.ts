@@ -56,7 +56,7 @@ export function trimListing(text: string, keep: (name: string) => boolean = n =>
 
 export const leanSkillsOnly = (text: string): string | null => trimListing(text).text
 
-// ---- what this session saw ---------------------------------------------------------------------------------------
+// ---- what this session saw
 type Stat = { type: string; reason: string }
 let last: Stat | null = null
 const types = new Set<string>() // attachment type names only

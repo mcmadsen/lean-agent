@@ -61,7 +61,7 @@ type Earlier = { sha: string; carry: Carry }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
-// ---- the two review levels ---------------------------------------------------------------------------------------------------
+// ---- the two review levels
 // light (the default): ONE sonnet pass over correctness, behaviour and reuse, at an intermediate checkpoint; it never records green.
 export type Level = 'light' | 'full'
 export const levelArg = (v: unknown): Level | null => {

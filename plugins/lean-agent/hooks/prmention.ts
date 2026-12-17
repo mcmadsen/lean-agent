@@ -26,7 +26,7 @@ export function mentionsIn(text: string, host: PrHost): Mention[] {
   return out
 }
 
-// ---- the check -----------------------------------------------------------------------------------------------------------------------------------
+// ---- the check
 export type MentionCtx = {
   host: PrHost
   own: number | null
@@ -90,7 +90,7 @@ function tidy(s: string): string {
     .join('\n')
 }
 
-// ---- the text a project requires in every PR description (config prs.requiredText) ------------------------------------------------------------
+// ---- the text a project requires in every PR description (config prs.requiredText)
 export type RequiredCtx = { host: PrHost; own: number | null; source?: string | null /* a URL or plain text of the thread's source (the story or report it came from); never a "#id" mention */ }
 // one template with {workItem} and {source} filled; null when a placeholder has no value (that line cannot be checked or written)
 export function expandRequired(tpl: string, c: RequiredCtx): string | null {
@@ -135,7 +135,7 @@ export function checkPrMentions(i: { title: string; body: string }, c: MentionCt
 }
 export const findingsLine = (fs: readonly MentionFinding[]): string => fs.map(f => `${f.what} (${f.fix})`).join('; ')
 
-// ---- the state a work item may be moved to after its PR opened ---------------------------------------------------------------------------------
+// ---- the state a work item may be moved to after its PR opened
 const REVIEW_LIKE = ['In Review']
 export function pickState(wanted: string, states: readonly string[] | null | undefined): { state: string } | { why: string } {
   if (!states || !states.length) return { why: `the states of its type are not known, so no state move is offered` }

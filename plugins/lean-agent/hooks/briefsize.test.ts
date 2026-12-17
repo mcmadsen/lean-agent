@@ -104,7 +104,7 @@ test('a build folder: binaries, source maps, packages and lock files are not rea
   expect(both).toMatchObject({ skipped: 6, files: 1 })
 })
 
-// ---- 1.0.44: no false "split this task" alarm (canned lists, no names of any real project) -----------------------------------------------
+// ---- 1.0.44: no false "split this task" alarm (canned lists, no names of any real project)
 const wt = '/w/acme-wt' // a worktree about to be removed
 function removalProject() {
   const h = fakeHost(null)
@@ -195,7 +195,7 @@ test('the roots: the project path and the thread\'s worktree; the start reply st
   expect(freeText(LIM, 53_000)).toBe('free context 67k (limit 120k, base 53k); run lean_doctor overhead probe to see what the base is made of')
 })
 
-// ---- through lean_thread ------------------------------------------------------------------------------------------------------------
+// ---- through lean_thread
 function threads() {
   resetLocks()
   resetFinish()

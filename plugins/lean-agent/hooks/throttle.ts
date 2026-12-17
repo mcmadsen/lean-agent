@@ -82,7 +82,7 @@ async function throttleLine5(h: Host, s: WState): Promise<string> {
   return `5h window ${pctText(s)}: ${what}`
 }
 
-// ---- the guard: a new Agent call -----------------------------------------------------------------------------------------------------------
+// ---- the guard: a new Agent call
 // null = allowed. `model`: the effective model of the call (an override, else the agent type's own, else ''); `urgent`: the calling thread has priority urgent.
 // The override a user can give: raise window.throttleAbove (100 = off) in config.json; no thread can write it.
 export async function agentWindowDenial(h: Host, model: string, urgent: boolean): Promise<string | null> {
@@ -96,7 +96,7 @@ export async function agentWindowDenial(h: Host, model: string, urgent: boolean)
   return `lean-agent: 5h window at ${pctText(s)}: haiku only; ask the user to lift it (config window.throttleAbove). Start the agent with model "haiku" (lean-agent:worker-haiku / lean-agent:reader-haiku, or model: "haiku" on the Agent call), or do the step yourself`
 }
 
-// ---- the desk: new / start ------------------------------------------------------------------------------------------------------------
+// ---- the desk: new / start
 // { refuse } stops the call before anything is created; { warn } is one line the reply carries.
 export async function newWorkGate(h: Host, priority: Priority): Promise<{ refuse?: string; warn?: string }> {
   const s = await windowState(h)
@@ -110,7 +110,7 @@ export async function newWorkGate(h: Host, priority: Priority): Promise<{ refuse
   return { warn: `WARNING 5h window at ${pctText(s)}: throttled (above ${s.throttleAbove}%): this thread's agents run on haiku only until the window drops or resets (${reset}); say so to the user if it matters` }
 }
 
-// ---- lean_review prepare: the same window rules before any reviewer is started --------------------------------------------------------------------
+// ---- lean_review prepare: the same window rules before any reviewer is started
 // { stop } refuses the prepare (blocked, capped); { note } is a line for the reply (throttled: the reviewer agents must run on haiku, the guard refuses sonnet).
 // review.holdWhenThrottled (default true; 1.0.33): a FULL review the throttle would run on haiku, on a diff one haiku pass cannot read (passBytes, reviewarea.ts), is HELD instead of run: such a
 // pass reads a part of the diff, the record tool refuses green for it, and the attempt is spent. `confirm` is the user's word ("go": a weaker haiku review, never green); urgent threads are not held.

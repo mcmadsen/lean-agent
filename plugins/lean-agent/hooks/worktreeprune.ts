@@ -45,7 +45,7 @@ export type PruneOpts = {
 const DAY = 86_400_000
 const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('/')
 
-// ---- config ---------------------------------------------------------------------------------------------------------------------------------
+// ---- config
 export async function pruneConfig(h: Host, home: string): Promise<{ minDays: number; unregistered: boolean }> {
   const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, {})
   const d = cfg?.['worktrees.pruneMinDays'] ?? cfg?.worktrees?.pruneMinDays
@@ -53,7 +53,7 @@ export async function pruneConfig(h: Host, home: string): Promise<{ minDays: num
   return { minDays: typeof d === 'number' && Number.isFinite(d) && d >= 0 ? d : 3, unregistered: u === true }
 }
 
-// ---- git, sessions, size --------------------------------------------------------------------------------------------------------------------
+// ---- git, sessions, size
 type G = { code: number; out: string; err: string }
 async function git(h: Host, dir: string, ...a: string[]): Promise<G> {
   return gitMs(h, dir, GIT_MS, ...a)
@@ -104,7 +104,7 @@ async function sizeKb(h: Host, path: string): Promise<number | undefined> {
   }
 }
 
-// ---- the forge ------------------------------------------------------------------------------------------------------------------------------
+// ---- the forge
 export type Pr = { state: 'merged' | 'closed' | 'open' | 'none' | 'n/a' | 'error'; heads: string[]; why?: string }
 // GitHub: [{state, merged_at, head:{sha}}]; Azure DevOps: {value:[{status, lastMergeSourceCommit:{commitId}}]}
 export function prFrom(text: string): Pr {
@@ -145,7 +145,7 @@ async function forgeGet(h: Host, origin: string, branch: string): Promise<Pr> {
   }
 }
 
-// ---- the analysis ---------------------------------------------------------------------------------------------------------------------------
+// ---- the analysis
 type Ctx = { h: Host; home: string; now: number; minDays: number; forge: boolean; self: string; sessions: () => Promise<Sess[] | null>; projectDirs: Set<string>; def: Map<string, string | null>; prs: Map<string, Pr> }
 
 async function defaultBranch(c: Ctx, repo: string): Promise<string | null> {
@@ -396,7 +396,7 @@ function finish(h: Host, home: string, rows: PruneRow[], failed?: string, more =
   return { rows, safe, keep, review, kb, text, more, orphans: scan.orphans, orphanMore: scan.more, folders: { total: scan.folders, linked: scan.linked }, listed: orph?.listed ?? new Set(), registered: orph?.registered ?? new Set() }
 }
 
-// ---- the actions ----------------------------------------------------------------------------------------------------------------------------
+// ---- the actions
 // the dry run: the analysis as text, nothing is changed
 export async function pruneDryRun(h: Host, o: PruneOpts = {}): Promise<{ ok: boolean; text: string; a: Analysis }> {
   const a = await analyseWorktrees(h, o)
@@ -460,7 +460,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
   return { ok: failed.length === 0 && unfinished.length === 0 && orphFail.length === 0, text: lines.join('\n'), removed: [...removed.map(r => r.path), ...a.orphans.filter(x => orphGone.some(g => g.startsWith(`${x.project}/${x.name} `))).map(x => x.path)] }
 }
 
-// ---- the doctor -----------------------------------------------------------------------------------------------------------------------------
+// ---- the doctor
 // the doctor's step "worktrees": read-only; ONE summary line first, then the analysis
 export async function worktreesStep(h: Host, o: PruneOpts = {}): Promise<string> {
   const a = await analyseWorktrees(h, o)

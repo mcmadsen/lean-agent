@@ -96,7 +96,7 @@ export const instrBlock = (msgs: Inbox[]): string => {
   return m.length ? `${INSTR_HEAD}\n${m.map(x => (flat(x.text).length > INSTR_EACH ? `${flat(x.text).slice(0, INSTR_EACH)}\n…(cut at ${INSTR_EACH} characters; the full text is in your inbox.jsonl)` : flat(x.text))).join('\n\n')}` : ''
 }
 
-// ---- the brief is the OLDEST word: what the desk said to the thread since wins over it -----------------------------------------------
+// ---- the brief is the OLDEST word: what the desk said to the thread since wins over it
 export const CORRECTIONS_HEAD = 'These came after the brief and win where they differ:'
 export const CORRECTIONS_MAX = 30 // newest messages kept; older ones are a count
 export const FOREIGN_NOTE = "(another thread's folder: use your own scratch/ or ask the desk to copy it)"
@@ -119,7 +119,7 @@ export function corrections(rows: Inbox[], queued: Inbox[], created: number): { 
   return { lines: all.slice(-CORRECTIONS_MAX).map(line), older: Math.max(0, all.length - CORRECTIONS_MAX) }
 }
 
-// ---- what a replaced session leaves open (1.0.31) -----------------------------------------------------------------------------------------
+// ---- what a replaced session leaves open (1.0.31)
 // User corrections not yet answered: a message the desk sent this thread (queued, delivered or already read by the OLD session) that no report of the thread
 // answered since (a report is newer than it). They head the new session's first prompt: the old session may have read one and replaced itself before acting.
 // Not an FYI / status check, and not the text given to THIS start (it is at the END of the prompt).
@@ -137,7 +137,7 @@ export async function unansweredBlock(h: Host, home: string, id: string, recs: D
 export const unverifiedLine = (at: number): string =>
   `Findings and area records your previous session recorded are UNVERIFIED (session replaced at ${timeText(at)}): check each against the files before you rely on it or repeat it; your next report that restates or corrects them confirms them.`
 
-// ---- the pull mode (1.0.27): config.json `handover.mode` ---------------------------------------------------------------------------------
+// ---- the pull mode (1.0.27): config.json `handover.mode`
 // "core" (default): the first prompt holds ONLY what changes behaviour (about CORE_TOKENS), script-built; the rest is a pull list of one-line
 // commands with sizes (pull.ts: `lean_run {pull}` returns a section, not the whole store). "full": the bounded prompt (handoverTokens).
 export type HandoverMode = 'core' | 'full'
@@ -269,7 +269,7 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
   return { prompt: tail ? `${base}\n\n${tail}` : base, worktree: wt?.path, branch: wt?.branch, parts: tail ? [...sized, { name: 'instructions', head: INSTR_HEAD, body: tail.slice(INSTR_HEAD.length + 1), mode: 'fixed' as const }] : sized, missing, notes: { content: nl.content.map(f => f.path), listed: nl.listed.map(f => f.path), left: nl.left.map(f => f.path), scratchNotes: !!scratchNotesText } }
 }
 
-// ---- the size budget -------------------------------------------------------------------------------------------------------------
+// ---- the size budget
 export const HANDOVER_TOKENS = 6_000 // config handoverTokens: the handover is cut to about this many tokens (four characters a token)
 export async function handoverTokens(h: Host, home: string): Promise<number> {
   const cfg = await readJson<{ handoverTokens?: unknown } | null>(h, `${leanDir(home)}/config.json`, null)

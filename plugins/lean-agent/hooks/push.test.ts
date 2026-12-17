@@ -603,7 +603,7 @@ test('a GitHub remote still uses gh, whatever the host is called', async () => {
   expect(t.ghCalls[0]!.argv[0]).toBe('gh')
 })
 
-// ---- 1.0.31: the PR text follows the repo's guidelines, no secret in the diff, a draft without a green run ----------------------------------------
+// ---- 1.0.31: the PR text follows the repo's guidelines, no secret in the diff, a draft without a green run
 test('a PR text that breaks the repo template, or a diff with a secret, is refused BEFORE the push and the approval is kept; a clean one goes', async () => {
   const s = await setup()
   s.h.files.set(`${WT}/.github/pull_request_template.md`, '## Summary\n\n## Test plan\n')
@@ -651,7 +651,7 @@ test('without a recorded green run the PR opens as a DRAFT with the reason; draf
   expect((await n.push()).ok).toBe(true) // no PR: no PR text to lint
 })
 
-// ---- 1.0.50: the remote branch, a shared worktree, one question ------------------------------------------------------------------------
+// ---- 1.0.50: the remote branch, a shared worktree, one question
 const OWNED = { host: 'github', org: 'o', project: '', repo: 'r', id: 7, url: 'https://git.example.org/o/r/pull/7', since: 1, how: 'you passed pr' }
 const GH_URLS = { urls: { origin: 'git@git.example.org:o/r.git' } }
 // thread t1 owns the PR; `gh pr view` answers with its source branch
@@ -732,7 +732,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   expect(blind.pushes()).toEqual([])
 })
 
-// ---- 1.0.50 integration: the approval (remote branch, on: true) and the review chain judge different things ---------------------------------
+// ---- 1.0.50 integration: the approval (remote branch, on: true) and the review chain judge different things
 const MB0 = '1'.repeat(40)
 const A0 = 'a'.repeat(40)
 // git answers for the chain: every start is an ancestor, the base branch's merge base with the pushed sha is MB0

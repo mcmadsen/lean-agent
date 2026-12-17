@@ -83,7 +83,7 @@ test('the table lists every timer the desk registers, in order, with its period 
   for (const r of ROWS) expect([r.name, r.cls in LIMITS]).toEqual([r.name, true])
 })
 
-// ---- the desk's tool actions, through the engine (the real hook, the real tool call) ----------------------------------------------------------------
+// ---- the desk's tool actions, through the engine (the real hook, the real tool call)
 // every lean_doctor action and the lean_thread reads, in the big desk. A heavy one starts a job (`job`) or is refused at once (`instant`); the plain reports have a ratchet (`report`):
 // the measured ceiling of an explicit, user-asked report: it may not grow, and docs/timers.md lists what each one still does.
 export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; max?: Partial<(typeof LIMITS)[Cls]>; call?: ($: any) => Promise<any> }[] = [

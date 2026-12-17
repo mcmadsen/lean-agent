@@ -115,7 +115,7 @@ export async function consumeWake(h: Host, id: string, prompt: string): Promise<
   return true
 }
 
-// ---- thread -> desk ------------------------------------------------------------------------------------------
+// ---- thread -> desk
 // approval: a blocked thread's exact command or action that Claude Code's permission check denied. 1.0.52: the user is never sent to a terminal or into the thread: the desk
 // asks ONE question itself (gitlocal.ts approvalGuidance: a covered command goes through the typed action, any other is "not supported as a desk action" with the alternatives)
 // action: a request for the desk to send one of the typed remote writes (deskactions.ts) once the user said yes at the desk
@@ -224,7 +224,7 @@ export const THREAD_TOOLS: Tool[] = [
   },
 ]
 
-// ---- thread -> desk, direct --------------------------------------------------------------------------------------------
+// ---- thread -> desk, direct
 // The inbox stays the source of truth (pane, dedupe, fallback). On top of it a done / blocked report and every question is ALSO
 // sent to the desk's session with `$.session.send` (an idle desk starts a turn for it; a busy one reads it at its next step). The line
 // carries a hidden row key; the desk's `session.receive` hook reads it and marks that inbox row delivered, so the next prompt does not
@@ -417,7 +417,7 @@ async function deliveredKeys(h: Host, home: string): Promise<Set<string>> {
 }
 const keyOf = (r: DeskRec) => `${r.ts}:${r.from}:${r.kind}`
 
-// ---- a report that could not be written -------------------------------------------------------------------------------
+// ---- a report that could not be written
 // The record of the last one is written with `fs.write` (no process is spawned: the failure was usually that) and shown by the doctor.
 export type ReportFailure = { ts: number; thread: string; error: string; text: string }
 const FAILURE = (home: string) => `${leanDir(home)}/report-failure.json`
@@ -668,7 +668,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
   }
 }
 
-// ---- desk side -----------------------------------------------------------------------------------------------
+// ---- desk side
 // `from` is the real read pointer (rows before it were handed over); recs skips rows the desk already got as a direct message
 export async function unreadReports(h: Host): Promise<{ recs: DeskRec[]; upTo: number; from: number }> {
   const home = await homeDir(h)
@@ -695,7 +695,7 @@ export async function markRead(h: Host, upTo: number): Promise<void> {
 export const renderReports = (recs: DeskRec[], dg?: Digest) =>
   recs.map(r => `[lean-agent] ${r.kind === 'ask' ? 'question' : 'report'} from ${r.from}${r.state ? ` (${r.state})` : ''}${r.superseded ? ' [brief superseded by a later user message]' : ''}${r.answered ? ` [answered by the desk at ${new Date(r.answered.at).toTimeString().slice(0, 5)} (${r.answered.id}): already settled, do not ask the user again]` : ''}: ${dg && digestable(r, dg.chars) ? digestText(r, dg) : r.text}${r.options?.length ? ` [options: ${r.options.join(' | ')}]` : ''}${approvalHint(r)}${actionHint(r)}${r.kind === 'report' && r.state === 'done' ? ` (close ${r.from} when nothing is left)` : ''}`).join('\n')
 
-// ---- relay to an idle desk ---------------------------------------------------------------------------------
+// ---- relay to an idle desk
 // $.prompt.submit starts a desk turn of its own once the session is idle. Only what needs the user or ends a thread is worth a
 // turn: a question, or a report that is done or blocked; `working` progress waits for the user's next message.
 export const RELAY_GAP_MS = 60_000

@@ -159,7 +159,7 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
 export const findingLines = (fs: AdoFinding[]): string[] => fs.map(f => `${f.token}: ${f.what} [${f.did}]`)
 export const findingsText = (fs: AdoFinding[]): string => (fs.length ? `Azure DevOps text check: ${findingLines(fs).join('; ')}` : '')
 
-// ---- config and context -------------------------------------------------------------------------------------------------------------------------
+// ---- config and context
 export async function adoMode(h: Host): Promise<AdoMode> {
   const cfg = await readJson<{ ado?: { textRules?: unknown }; 'ado.textRules'?: unknown } | null>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   const v = cfg?.ado?.textRules ?? cfg?.['ado.textRules']
@@ -211,7 +211,7 @@ export async function commitContext(h: Host, dir: string, text: string, remote =
   }
 }
 
-// ---- the text of one typed action request (deskactions.ts addActionRequest, before the request is signed) -------------------------------------------
+// ---- the text of one typed action request (deskactions.ts addActionRequest, before the request is signed)
 type TextField = { field: string; kind: AdoKind; in?: 'fields' }
 const WI_HTML: TextField[] = ['description', 'acceptanceCriteria'].map(field => ({ field, kind: 'workitem-html' as const }))
 const TEXT_FIELDS: Record<string, TextField[]> = {
@@ -275,7 +275,7 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
   }
 }
 
-// ---- a PR title and description before a push (prchecks.ts) -------------------------------------------------------------------------------------
+// ---- a PR title and description before a push (prchecks.ts)
 export async function checkPrText(h: Host, thread: string, o: { title: string; body: string; dir?: string; remote?: string }): Promise<{ title: string; body: string; findings: AdoFinding[] }> {
   try {
     const ctx = await adoContext(h, thread)
@@ -290,7 +290,7 @@ export async function checkPrText(h: Host, thread: string, o: { title: string; b
   }
 }
 
-// ---- a commit message (register.tsx, after a `git commit -m "..."` ran in a thread) -----------------------------------------------------------------
+// ---- a commit message (register.tsx, after a `git commit -m "..."` ran in a thread)
 export function commitMessages(cmd: string): string[] {
   if (!/\bgit\b[^|;&\n]*\bcommit\b/.test(cmd)) return []
   const out: string[] = []

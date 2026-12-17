@@ -106,7 +106,7 @@ test('the doctor says "top refusals" only when a pattern repeats (config refusal
   expect(await topRefusalsRow(h.host)).toContain('(x3)')
 })
 
-// ---- grants up front --------------------------------------------------------------------------------------------------------------
+// ---- grants up front
 function setup() {
   resetLocks()
   const h = fakeHost(null)

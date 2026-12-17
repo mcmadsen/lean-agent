@@ -81,7 +81,7 @@ test('Deny on the card tells the thread and sends nothing; the thread\'s own blo
   await ui.unmount()
 })
 
-// ---- the desk's AskUserQuestion: the answer is read from the tool's RESULT --------------------------------------------------------------
+// ---- the desk's AskUserQuestion: the answer is read from the tool's RESULT
 async function deskAsk($: any, on: any, result: (e: any) => unknown) {
   const w = world(on)
   on('tool.call', { tool: 'AskUserQuestion' }, (_: any, e: any) => ({ result: result(e) }) as any)

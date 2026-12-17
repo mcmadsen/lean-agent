@@ -18,7 +18,7 @@ const GENERIC_USERS = new Set(['root', 'user', 'users', 'admin', 'home', 'ubuntu
 const COMMON_FOLDERS = new Set(['repo', 'repos', 'src', 'app', 'apps', 'code', 'main', 'work', 'tmp', 'git', 'project', 'projects', 'lean-agent', 'source', 'sources', 'dev', 'web', 'api', 'lib', 'docs'])
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// ---- anonymisation ------------------------------------------------------------------------------------------------------------
+// ---- anonymisation
 const SECRET_RES: RegExp[] = [
   /AKIA[0-9A-Z]{16}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
@@ -61,7 +61,7 @@ const AZURE_PATH = /dev\.azure\.com\/[^/\s]+(?:\/[^/\s]+)?/g
 const AZURE_HOST = /\b([A-Za-z0-9-]+)\.visualstudio\.com/g
 const USER_PATH = /\/(?:Users|home)\/[A-Za-z0-9._-]+(\/|(?![A-Za-z0-9._-]))/g
 
-// ---- branch names, first names, the OS build -----------------------------------------------------------------------------------
+// ---- branch names, first names, the OS build
 const BRANCH_TYPES = new Set(['bugfix', 'bug', 'feature', 'feat', 'fix', 'hotfix', 'chore', 'infra', 'release', 'refactor', 'docs', 'test', 'ci', 'build', 'perf', 'task', 'story', 'wip', 'dev'])
 const GENERIC_BRANCHES = new Set(['main', 'master', 'develop', 'trunk', 'head'])
 // `feature/alpha-beta` -> `feature/<branch>`, `alpha-beta` and `alice/x` -> `<branch>`
@@ -247,7 +247,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
   return { anonymise, name, missed }
 }
 
-// ---- sources ------------------------------------------------------------------------------------------------------------------
+// ---- sources
 type Group = { text: string; n: number; first: number }
 const key = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim()
 function group(items: { text: string; ts: number }[]): Group[] {
@@ -421,7 +421,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
   return { notes: A(o.notes ?? '').trim(), env, problems, drafts, sources, statuses: [...counts], missingReports, fields, modErrors, refusals: [...ref.values()].sort((a, b) => b.n - a.n), missingTools: [...miss.values()].sort((a, b) => b.n - a.n), core, blocked }
 }
 
-// ---- rendering with the size cap ------------------------------------------------------------------------------------------------
+// ---- rendering with the size cap
 type Limits = { draft: number; top: number }
 function render(c: Collected, at: number, lim: Limits): string {
   const out: string[] = ['# lean-agent feedback export', '', `Anonymised by the mod (no model, nothing posted). Covers ${at ? `everything since the last export (${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC)` : 'everything so far (no earlier export)'}.`, '']
@@ -474,7 +474,7 @@ export function fit(c: Collected, at: number, cap = EXPORT_CAP): string {
   return `${cut.slice(0, cut.lastIndexOf('\n'))}\n\n_... the rest was cut to keep the file under ${Math.round(cap / 1024)} KB._\n`
 }
 
-// ---- the export ---------------------------------------------------------------------------------------------------------------
+// ---- the export
 export async function exportFeedback(h: Host, root: string, o: { notes?: string; version: string }, deps: { wrap?: (a: Anonymiser) => Anonymiser } = {}): Promise<{ ok: boolean; text: string; path?: string; copy?: string }> {
   try {
     const home = await homeDir(h)

@@ -48,7 +48,7 @@ test('a reviewer that ended with no report: one synthesised line with the calls,
   expect(notDeliveredLine('t2', 'engine: hit turn limit')).toContain('budget unknown') // another thread: nothing recorded
 })
 
-// ---- through the engine ---------------------------------------------------------------------------------------------------------------
+// ---- through the engine
 async function session($: any, on: any, result: unknown) {
   const h = fakeHost(on, { orchestrate: true })
   on('classic.SubagentStart', () => ({}))

@@ -145,7 +145,7 @@ test('the stale-entry look of a fix is capped (40 git questions per call) and ha
   expect(w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length).toBe(asked)
 })
 
-// ---- orphan folders ------------------------------------------------------------------------------------------------------------------------
+// ---- orphan folders
 test('40 orphan folders next to 33 live ones: all 40 are listed apart with size, entries and age; the live ones are never orphans; SAFE-ORPHAN only when untouched for 3 days', async () => {
   const w = world(0, { orphans: 40, live: 33, recent: ['orphan5', 'orphan6'], du: { [`${WT}/acme/orphan1`]: 9_437_184 } })
   const a = await analyseWorktrees(w.h.host, { forge: false })
@@ -266,7 +266,7 @@ test('removeOrphan: a link, a name with .. or a path whose real path leaves ~/.l
   expect(w.h.calls.filter(c => c.argv[0] === 'rm').map(c => c.argv)).toEqual([['rm', '-rf', '--', `${WT}/acme/late`]])
 })
 
-// ---- the size warning ----------------------------------------------------------------------------------------------------------------------
+// ---- the size warning
 test('the warning line appears over worktrees.warnGB (default 20) from the cached size, says the counts, and is gone at 0 or under the limit', async () => {
   const w = world(0)
   const h = w.h.host

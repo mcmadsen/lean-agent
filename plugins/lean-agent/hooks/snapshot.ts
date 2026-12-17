@@ -43,7 +43,7 @@ const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, n) + '…'
 
 export const snapshotFile = (home: string, id: string) => `${threadsDir(home)}/${id}/state.json`
 
-// ---- the files edited in the running turn (the mod's tool.call hooks fill it, turn.start empties it) ----------------------------
+// ---- the files edited in the running turn (the mod's tool.call hooks fill it, turn.start empties it)
 const edited = new Set<string>()
 export const noteEdited = (path: unknown) => {
   if (typeof path === 'string' && path) edited.add(path)
@@ -52,7 +52,7 @@ export const takeEdited = (): string[] => [...edited]
 export const resetEdited = () => edited.clear()
 
 // ---- the task list: what the session wrote with TodoWrite / TaskCreate / TaskUpdate (tool.call hooks fill it; a hooks module cannot read
-// the engine's own list) --------------------------------------------------------------------------------------------------------------
+// the engine's own list)
 let todos: SnapTask[] = []
 const byId = new Map<string, SnapTask>()
 export const resetTasks = () => {

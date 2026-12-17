@@ -67,7 +67,7 @@ export function takeLimitNote(id: string | undefined): string | null {
 }
 export const limitNoteReset = (): void => notes.clear()
 
-// ---- an oversize brief for an edit worker -------------------------------------------------------------------------------------
+// ---- an oversize brief for an edit worker
 export const BRIEF_FILES = 4
 export const BRIEF_STEPS = 3
 // a brief naming more than BRIEF_FILES files, or a list of BRIEF_STEPS or more steps; '' otherwise, and for a job that is not `edit` (a brief without a `job:` line is checked)

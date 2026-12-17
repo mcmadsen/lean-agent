@@ -28,7 +28,7 @@ function world(rows: any[] | null) {
   return { h, state, approval }
 }
 
-// ---- the rule ------------------------------------------------------------------------------------------------------------------
+// ---- the rule
 test('approvalLive: the card needs a text, a session that is not working, and no tool call since the report', () => {
   expect(approvalLive(ACTION, 5, { working: false, resumedAt: 0 })).toBe(ACTION)
   expect(approvalLive(ACTION, 5, { working: true, resumedAt: 0 })).toBe('') // it carried on: the old row said "(it is working: wait)"
@@ -80,7 +80,7 @@ test('noteCall: another thread, a bad id and a new session (the user opened it) 
   expect(await liveApproval(h.host, 't1', ACTION, 100, false)).toBe('')
 })
 
-// ---- the pane and the detail ----------------------------------------------------------------------------------------------------
+// ---- the pane and the detail
 const PROMPT = { waitingFor: 'a permission prompt' } // a real prompt is open in the session (`claude agents --json`)
 test('no prompt open (the session is idle and waits for nothing): there is no Open card, the pane says "no permission prompt exists" and offers the real options', async () => {
   const w = world([row()])
@@ -130,7 +130,7 @@ test('the thread detail follows the same rule', async () => {
   expect((await loadThreadDetail(w.h.host, 't1'))!.approval).toBe('')
 })
 
-// ---- the report ----------------------------------------------------------------------------------------------------------------
+// ---- the report
 test('lean_report: a blocked report with an approval notes it as pending; a working or approval-less one does not; the pending note is no decision', async () => {
   const w = world([row()])
   w.h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'desk-sid' }))

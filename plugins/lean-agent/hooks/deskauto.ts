@@ -85,7 +85,7 @@ export async function noteAutoRun(h: Host, kind: AutoKind, text: string): Promis
   await setNotice(h, GUARD_NOTICE, null)
 }
 
-// ---- the record for the new desk ------------------------------------------------------------------------------------------------
+// ---- the record for the new desk
 type Started = { at: number; reason: string; kind: AutoKind; from: string; cancelled?: boolean; taken?: string }
 export async function writeAutoStart(h: Host, rec: { reason: string; kind: AutoKind; from: string }): Promise<void> {
   await writeJson(h, startFile(await homeDir(h)), { at: await h.clock.now(), reason: flat(rec.reason, 160), kind: rec.kind, from: rec.from } satisfies Started).catch(() => undefined)
@@ -140,7 +140,7 @@ export async function deskStartLines(h: Host, sid: string, o: { served: string |
   return out
 }
 
-// ---- the old desk retires itself --------------------------------------------------------------------------------------------------
+// ---- the old desk retires itself
 type DeskRec = { sid?: string; startedAt?: number; startedSid?: string }
 let retiredNow = false // the last look said: this session is not the current desk (notify.ts reads it: toasts are acts too)
 export const isRetiredNow = (): boolean => retiredNow

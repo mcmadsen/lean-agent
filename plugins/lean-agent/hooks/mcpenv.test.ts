@@ -41,7 +41,7 @@ function uses(j: (p: string, v: unknown) => void, ...names: string[]) {
   j('/h/.claude.json', { mcpServers: { s: { url: `https://x.example.com/${names.map(n => '${' + n + ':-}').join('/')}` } } })
 }
 
-// ---- detect -------------------------------------------------------------------------------------------------------------
+// ---- detect
 test('a synced plugin\'s ${DD_MCP_DOMAIN:-not-setup} is reported by name; empty and usable defaults are not', async () => {
   const { h, j } = home()
   synced(j)
@@ -126,7 +126,7 @@ test('check: MCP rows are not FIX rows (not a setup problem); setupText lists th
   expect(after.join('\n')).not.toContain(S1)
 })
 
-// ---- fix: the settings env block -----------------------------------------------------------------------------------------
+// ---- fix: the settings env block
 test('mcp-env writes the env block: merge, keep every user key, atomic, idempotent, the value is not echoed', async () => {
   const { h, j } = home()
   uses(j, 'DD_MCP_DOMAIN')
@@ -233,7 +233,7 @@ test('mcp-env leaves a settings.json that does not parse (or whose env is not an
   expect(JSON.parse(h.files.get(SETTINGS)!)).toEqual({ env: ['x'] })
 })
 
-// ---- secrets: the command form, at thread start -----------------------------------------------------------------------------
+// ---- secrets: the command form, at thread start
 function withKeyServer(j: (p: string, v: unknown) => void) {
   j('/h/.claude.json', { mcpServers: { dd: { url: 'https://${DD_MCP_DOMAIN:-x.example.com}/mcp', headers: { DD_API_KEY: '${DD_API_KEY:-}', Other: '${NOT_USED_NAME:-}' }, env: { T: '${CMD_TOKEN}' } } } })
 }
@@ -468,7 +468,7 @@ test('a thread start with the name in the user settings env leaves it out of the
   expect(Object.keys(s.env).sort()).toEqual([...Object.keys(leanThreadSettings().env), 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0'].sort())
 })
 
-// ---- migration: 0.45's mcp-env.json ------------------------------------------------------------------------------------------
+// ---- migration: 0.45's mcp-env.json
 test('0.45 import: plain non-secret values go into the settings env block once (names told); commands and secrets stay in mcp-env.json', async () => {
   const { h, j } = home()
   j(SETTINGS, { env: { OLD_THEIRS: 'mine' }, model: 'opus' })
@@ -529,7 +529,7 @@ test('0.45 import: nothing to import is silent; an unparsable settings.json keep
   expect(JSON.parse(h.files.get(SETTINGS)!).env.SITE).toBe(S1)
 })
 
-// ---- values never in logs, reports or the export ------------------------------------------------------------------------------
+// ---- values never in logs, reports or the export
 test('no value reaches a check, a report, the export, a log or a file it was not meant for', async () => {
   const { h, j } = home()
   const call = threads(j, h)
@@ -552,7 +552,7 @@ test('no value reaches a check, a report, the export, a log or a file it was not
   expect(ex.ok).toBe(true)
 })
 
-// ---- the desk's tool ------------------------------------------------------------------------------------------------------------
+// ---- the desk's tool
 const PLUGIN = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 async function desk($: any, on: any) {
   resetFolderLocks()

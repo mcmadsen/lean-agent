@@ -88,7 +88,7 @@ test('the hard stop says the same in a few words', () => {
   expect(stopLine(123_000, 120_000)).toContain('your reading stays in scratch/notes.md and the scratch files')
 })
 
-// ---- through the engine: the line is in the next tool result, once -------------------------------------------------------------------
+// ---- through the engine: the line is in the next tool result, once
 test('through the engine: a tool result of a thread at the warn level carries the line once', { timeoutMs: 20_000 }, async ($, on) => {
   warnReset()
   resetLocks()

@@ -40,7 +40,7 @@ export type GrantOpts = { sid?: string; ttlMin?: number }
 
 export const ROUTE = 'lean-agent strict mode: route this to a thread (thread skill)'
 
-// ---- paths ---------------------------------------------------------------------------------------------------
+// ---- paths
 export function norm(p: string): string {
   const out: string[] = []
   for (const s of p.split('/')) {
@@ -76,7 +76,7 @@ export async function deepReal($: Host, raw: string, cwd: string): Promise<strin
   }
   return abs
 }
-// ---- shell command analysis ----------------------------------------------------------------------------------
+// ---- shell command analysis
 const META = /[;&|<>`\n\r]|\$\(|\$\{/
 export const hasMeta = (c: string) => META.test(c)
 
@@ -291,7 +291,7 @@ async function pushDenial($: Host, c: string, cwd: string, role?: Role): Promise
   return null
 }
 
-// ---- strict mode (desk): an allow-list, every other tool is denied ----------------------------------------------
+// ---- strict mode (desk): an allow-list, every other tool is denied
 const DESK_READ = new Set(['Read', 'Grep', 'Glob'])
 const DESK_BASH = 'Bash' // only the commands deskBashOk lists
 export const DESK_PLAN_TOOLS: readonly string[] = ['EnterPlanMode', 'ExitPlanMode']
@@ -356,7 +356,7 @@ async function deskDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   return isMcpTool(e.tool) ? deskMcpRefusal(e.tool) : `${ROUTE}: ${e.tool} is not for the desk`
 }
 
-// ---- workers -------------------------------------------------------------------------------------------------
+// ---- workers
 export const OWN_PREFIX = 'lean-agent:'
 export const ownName = (t?: string): string | null => (t && t.startsWith(OWN_PREFIX) ? t.slice(OWN_PREFIX.length) : null)
 export const isWorker = (t?: string) => /^worker-/.test(ownName(t) ?? '')
@@ -875,7 +875,7 @@ async function threadReadOnly($: Host, ctx: Ctx, c: string): Promise<boolean> {
   }
   return true
 }
-// ---- what a subagent may do: read and edit, with a short never-list ------------------------------------------------------------
+// ---- what a subagent may do: read and edit, with a short never-list
 const GIT_AT = /(?:^|[^\w./-])(?:[\w.~-]*\/)*git(?=\s)([^;&|\n]*)/g
 const GIT_VALUE_OPTS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env'])
 const TAG_WRITE_LONG = /^--(delete|annotate|sign|local-user|force|message|file|edit|create-reflog|cleanup)(=|$)/
@@ -1195,7 +1195,7 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
   return null
 }
 
-// ---- expensive models ----------------------------------------------------------------------------------------------------------
+// ---- expensive models
 async function expensiveDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') return null
   const scope = ctx.role.kind === 'thread' ? ctx.role.id : 'desk'
@@ -1270,7 +1270,7 @@ async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<
   return v.deny ?? null
 }
 
-// ---- the subagent cap ----------------------------------------------------------------------------------------
+// ---- the subagent cap
 export const REVIEW_EXEMPT = REVIEW_PER_SESSION
 export const SECOND_EXEMPT = 2
 export const SECOND_OPINION_LINE = /^\s*review:\s*second-opinion\s*$/im
@@ -1313,7 +1313,7 @@ async function capDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   })
 }
 
-// ---- entry ---------------------------------------------------------------------------------------------------
+// ---- entry
 export async function decide($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   const note: EscNote = {}
   const why = await decideRaw($, ctx, e, note)

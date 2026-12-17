@@ -72,7 +72,7 @@ export function splitRows(rows: Norm[], w: Weights, created: Record<string, numb
   return s
 }
 
-// ---- the current window ------------------------------------------------------------------------------------------------------------------------------
+// ---- the current window
 // desk/windows.json (windows.ts writes it; read here directly: windows.ts imports delivery.ts, and the guard must not reach that: import cycle)
 export type WindowInfo = { start: number; resetsAt: number; pct: number | null; weekPct: number | null; rolling: boolean; now: number }
 export async function windowInfo(h: Host): Promise<WindowInfo> {
@@ -158,7 +158,7 @@ async function rowsSinceRead(h: Host, home: string, since: number): Promise<{ ro
   return { rows: out, reached }
 }
 
-// ---- a thread's OWN usage ---------------------------------------------------------------------------------------------------------------------
+// ---- a thread's OWN usage
 // Ledger rows carry the thread id (tN) of the session that made the request: a thread's own session, its restarts and its subagents; the desk and plain sessions
 // have none. A thread id can be handed out AGAIN (a removed folder): the new thread must not inherit the old holder's rows, so a thread counts only rows from its
 // own creation on (thread.json `created`). 1.0.33 summed every kept day of the id (budgetthread.ts threadTotals): a thread that reused an id started "over budget".
@@ -192,7 +192,7 @@ export async function windowUsage(h: Host): Promise<WindowUsage> {
   return v
 }
 
-// ---- all time ----------------------------------------------------------------------------------------------------------------------------------
+// ---- all time
 // config budget.since: a day (2026-11-25) or a moment (2026-11-25T09:14:00Z); anything else is "not set" (the default: the first usage the mod has)
 export function parseSince(v: unknown): number | null {
   const s = typeof v === 'string' ? v.trim() : ''
@@ -279,7 +279,7 @@ export async function threadTotals(h: Host): Promise<Record<string, number>> {
   return Object.fromEntries(Object.entries(raw).map(([id, r]) => [id, usageTokens(r, w)]))
 }
 
-// ---- the optional caps (config budget.windowTokens, budget.allTimeTokens; none by default) ------------------------------------------------------
+// ---- the optional caps (config budget.windowTokens, budget.allTimeTokens; none by default)
 export type TokenCap = { scope: 'window' | 'allTime'; key: string; cap: number; used: number }
 const capOf = async (h: Host, key: 'budget.windowTokens' | 'budget.allTimeTokens'): Promise<number | null> => {
   const n = await cfgNum(h, key)

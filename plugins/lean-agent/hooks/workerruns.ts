@@ -57,7 +57,7 @@ export async function readRuns(h: Host, since = 0): Promise<Run[]> {
   return out
 }
 
-// ---- haiku first, measured (the why-sonnet refusal) -------------------------------------------------------------------------------
+// ---- haiku first, measured (the why-sonnet refusal)
 export const HAIKU_MIN_OK = 5
 export const HAIKU_MIN_RATE = 0.8
 // "haiku succeeded 6 of 7 times on edit here", or '' when this project has no such record (at least 5 successful haiku runs of the job and >= 80%)
@@ -74,7 +74,7 @@ export async function haikuRecord(h: Host, project: string, job: string): Promis
   }
 }
 
-// ---- the stats section ---------------------------------------------------------------------------------------------------------------
+// ---- the stats section
 const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : '0%')
 // tokens: the weighted usage tokens (usage.ts), `w` the factors
 type Tot = { tokens: number; req: number; in: number; out: number; cr: number; cw: number }

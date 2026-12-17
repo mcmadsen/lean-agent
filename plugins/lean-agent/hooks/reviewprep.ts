@@ -65,7 +65,7 @@ function existedBefore(base: string, name: string): boolean {
     || new RegExp(`^\\s*(?:(?:public|internal|protected|private|static|final|abstract|override|async|virtual)\\s+)+[\\w<>[\\],.?]+\\s+${n}\\s*\\(`, 'm').test(base)
 }
 
-// ---- tests ------------------------------------------------------------------------------------------------------------
+// ---- tests
 const TITLE_RES: RegExp[] = [
   /^\s*(?:it|test|specify)(?:\.(?:only|skip|each\([^)]*\)))?\s*\(\s*(['"`])(.+?)\1/, // group 2
   /^\s*(?:async\s+)?def\s+(test_\w+)/,
@@ -94,7 +94,7 @@ export function jaccard(a: Set<string>, b: Set<string>): number {
   return n / (a.size + b.size - n)
 }
 
-// ---- parameters with defaults -----------------------------------------------------------------------------------------
+// ---- parameters with defaults
 const NOT_CALL = /^(?:if|for|foreach|while|switch|catch|return|else|do|await|new|typeof|throw|assert|expect|using|try|lock|synchronized)$/
 const HEADS: RegExp[] = [
   /\bfunction\*?\s*[\w$]*\s*(?:<[^>]*>)?\s*\(/,
@@ -142,7 +142,7 @@ export function defaultOf(part: string): { name: string; default: string } | nul
   return /^[A-Za-z_$][\w$]*$/.test(name) ? { name, default: dflt } : null
 }
 
-// ---- module-level state -----------------------------------------------------------------------------------------------
+// ---- module-level state
 const STATE_TOP = /^(?:export\s+)?(?:let|var)\s+([A-Za-z_$][\w$]*)|^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:new\s+(?:Map|Set|WeakMap|Array)\b|\[|\{)|^([a-z_]\w*)\s*(?::\s*[\w[\], ]+)?=\s*(?:\[|\{|None\b|set\(|dict\(|0\b)|^(?:private\s+|internal\s+|fileprivate\s+)?(?:lateinit\s+)?var\s+([A-Za-z_]\w*)/
 const STATE_STATIC = /^\s*(?:(?:public|private|internal|protected)\s+)?static\s+(?!readonly\b|final\b|class\b)(?:volatile\s+)?[\w<>,[\]?. ]+?\s+(\w+)\s*(?:=|;)/
 
@@ -331,7 +331,7 @@ export function prepText(p: Prep): string {
   return parts.join('\n') || 'No new symbols, edited tests, defaults, state or export changes were found by the script (still check new code).'
 }
 
-// ---- git: the diff of a project's range ---------------------------------------------------------------------------------
+// ---- git: the diff of a project's range
 const REF = /^[A-Za-z0-9_][A-Za-z0-9._/@^~+-]*$/
 export const refOk = (r: unknown): r is string => typeof r === 'string' && REF.test(r) && !r.includes('..')
 export const MAX_DIFF_CHARS = 4_000_000

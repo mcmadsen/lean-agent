@@ -122,7 +122,7 @@ test('inbox takes text and tN only (a typed step the desk schema carries), and i
   expect(unusedField({ action: 'inbox', sha: 'abc' })).toContain('inbox does not use the field "sha"')
 })
 
-// ---- the desk-facing texts the mod generates: none names a shell command for lean-agent state --------------------------------------------------
+// ---- the desk-facing texts the mod generates: none names a shell command for lean-agent state
 test('every text the mod hands the desk about its inbox and notes names the typed step, never a shell command or the file', async () => {
   const h = bigInbox()
   const texts: Record<string, string> = {
@@ -159,7 +159,7 @@ test('every text the mod hands the desk about its inbox and notes names the type
   for (const bad of ['tail -n 4 /h/.lean-agent/desk/inbox.jsonl', 'run `rg` over it', 'cat the inbox.jsonl first', 'use claude agents --json']) expect([bad, SHELL_READ.test(bad)]).toEqual([bad, true])
 })
 
-// ---- the desk's permissions are not widened: Edit / Write denied, Bash asks, no allow rule ------------------------------------------------------
+// ---- the desk's permissions are not widened: Edit / Write denied, Bash asks, no allow rule
 test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule; the fix opens ~/.lean-agent to the Read tool', async () => {
   expect(BASELINE_DENY).toEqual(['Edit', 'Write', 'NotebookEdit'])
   expect(BASELINE_ASK).toEqual(['Bash'])

@@ -127,7 +127,7 @@ async function resign(h: Host, g: Omit<WGrant, 'sig'>): Promise<WGrant | null> {
   return sig ? { ...g, sig } : null
 }
 
-// ---- the target the user named ---------------------------------------------------------------------------------------------------------------
+// ---- the target the user named
 export type TargetIn = { pr?: unknown; workitem?: unknown }
 type Target = { scope: string; type: 'pr' | 'workitem'; n: number; url?: boolean; create?: boolean }
 const num = (v: unknown): number | null => {
@@ -304,7 +304,7 @@ export function userAsks(s: string): boolean {
 // does the text point at ANOTHER PR / work item (any number after pr / work item / #, a URL or host path, "the other PR")? Then it is not "here"
 const namesOther = (s: string, tg: Target): boolean => /https?:\/\/|\bwww\.|\w\.\w+\/\w|\bother\s+(pr|pull|work|ticket)/i.test(s) || [...s.matchAll(/(?:\bpr|\bpull\s*request|!|work\s*item|\bwi|\bticket|#)\s*#?\s*(\d+)/gi)].some(m => Number(m[1]) !== tg.n) || /\b(work\s*item|\bwi|\bticket)\s*#?\s*\d+/i.test(s)
 
-// ---- the grant: allow-writes --------------------------------------------------------------------------------------------------------------------
+// ---- the grant: allow-writes
 async function capOf(h: Host): Promise<number> {
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   const v = cfg && typeof cfg === 'object' ? (cfg.actions?.maxWritesPerGrant ?? cfg['actions.maxWritesPerGrant']) : undefined
@@ -399,7 +399,7 @@ async function refusalText(h: Host, thread: string, tg: Target, label: string, p
   }
 }
 
-// ---- the grant OFFER: a dialog answer is the written yes ----------------------------------------------------------------------------------------
+// ---- the grant OFFER: a dialog answer is the written yes
 // `lean_thread allow-ask` (or a refused allow-writes) stores a SIGNED pending offer with the exact scope and kinds and returns its canonical question. The user's
 // answer is read by the mod from the dialog result (bindOfferAnswers, only the desk's AskUserQuestion hook calls it), exactly like an action approval: the
 // question text and option labels must be the canonical ones, and the typed-approval table (writeinstr.ts typedApproval) applies. An Allow creates the same
@@ -547,7 +547,7 @@ async function remoteScopeOf(h: Host, thread: string, tg: Target): Promise<strin
   return tg.type === 'pr' ? repoScope(host, tg.n) : itemScope(host, tg.n)
 }
 
-// ---- execution under a grant ------------------------------------------------------------------------------------------------------------------
+// ---- execution under a grant
 type Item = { kind: ActionKind; params: Params }
 async function verifyThread(h: Host, repo: string, pr: number, thread: string): Promise<boolean> {
   const query = 'query($id: ID!) { node(id: $id) { ... on PullRequestReviewThread { pullRequest { number repository { nameWithOwner } } } } }'
@@ -688,7 +688,7 @@ export async function coverStillHolds(h: Host, id: string): Promise<boolean> {
   return !!plan && !!(await coverOf(h, r.thread, r.kind, r.params, plan, await h.clock.now()))
 }
 
-// ---- what the pane and action-list show ---------------------------------------------------------------------------------------------------------
+// ---- what the pane and action-list show
 export type WritesView = { grants: { id: string; thread: string; scope: string; kinds: string[]; quote: string; used: number; cap: number; exp: number }[]; sent: { ts: number; thread: string; text: string; grant?: string }[] }
 export async function writesView(h: Host): Promise<WritesView> {
   const now = await h.clock.now()
@@ -715,7 +715,7 @@ export async function writesListText(h: Host): Promise<string> {
   return `${fixes}\nthe user's written instructions (a request they cover is sent by the mod at once: do not ask the user again; anything else is asked):${v.grants.map(g => `\n  ${g.id} · ${g.thread} · ${g.scope} · ${g.kinds.join(', ')} · ${g.used}/${g.cap} writes · until ${new Date(g.exp).toISOString().slice(0, 16).replace('T', ' ')} UTC (or the thread closes) · "${g.quote.slice(0, 80)}"`).join('')}`
 }
 
-// ---- revoking only takes power away ----------------------------------------------------------------------------------------------------------------
+// ---- revoking only takes power away
 export async function revokeWrites(h: Host, by: { id?: string; thread?: string; all?: boolean; scopeEnds?: string[] }, who = 'user, in the pane'): Promise<{ ok: boolean; text: string; n: number }> {
   if (by.id?.startsWith('own:')) {
     const thread = by.id.slice(4)

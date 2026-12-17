@@ -66,7 +66,7 @@ export function tableText(rows: Row[]): string {
   return [head, ...rows.map(r => `${r.role.padEnd(w)}  ${[r.template, r.agent, r.skills, r.tools, r.total].map(x => String(x).padStart(11)).join('')}`)].join('\n')
 }
 
-// ---- from a session transcript -------------------------------------------------------------------------------------
+// ---- from a session transcript
 export type Share = { first: number; mcpServers: string[]; mcpTools: number; mcpNameTokens: number; mcpInstructions: number; builtinTools: number }
 const serverOfTool = (t: string) => /^mcp__(.+?)__.+$/.exec(t)?.[1] ?? ''
 

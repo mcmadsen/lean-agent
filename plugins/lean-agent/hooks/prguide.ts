@@ -20,7 +20,7 @@ export type Guide = {
 const dec = (b: Uint8Array): string => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
 export const hashText = (s: string): string => dec(sha256(new TextEncoder().encode(s)))
 
-// ---- where the files are ---------------------------------------------------------------------------------------------------------------------
+// ---- where the files are
 const TEMPLATE_DIRS: { dir: string; re: RegExp }[] = [
   { dir: '.azuredevops', re: /^pull_request_template.*\.md$/i },
   { dir: '.azuredevops/pull_request_template', re: /\.md$/i },
@@ -56,7 +56,7 @@ async function readCapped(h: Host, root: string, rel: string): Promise<string | 
   }
 }
 
-// ---- parsing ---------------------------------------------------------------------------------------------------------------------------------
+// ---- parsing
 const stripNoise = (t: string): string => t.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').replace(/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, '')
 const clean = (s: string): string => s.replace(/[*_`:]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase()
 type Section = { level: number; text: string; body: string }
@@ -91,7 +91,7 @@ export function parseOwners(t: string): { owners: string[]; reviewers: string[] 
   return { owners: [...owners].slice(0, 20), reviewers: reviewers.slice(0, 10) }
 }
 
-// ---- the title convention of the recent merged PRs --------------------------------------------------------------------------------------------
+// ---- the title convention of the recent merged PRs
 const STYLES: { kind: 'conventional' | 'workitem'; re: RegExp; ci: boolean; example: string }[] = [
   { kind: 'conventional', re: /^(feat|fix|docs|style|refactor|perf|test|tests|build|ci|chore|revert)(\([^)]+\))?!?: \S/i, ci: true, example: 'feat(api): add the export endpoint' },
   { kind: 'workitem', re: /^\[?(AB#|#)?\d{1,8}\]?[:\s-]+\S/, ci: false, example: '#1234 add the export endpoint' },
@@ -116,7 +116,7 @@ export function titleStyle(titles: string[]): TitleStyle {
 const WI_REF = /\bAB#\d+|\b[A-Z][A-Z0-9]{1,9}-\d+\b|\brelated work items?\b|\bwork item #?\d+/i
 export const mentionsWorkItem = (t: string): boolean => WI_REF.test(t)
 
-// ---- the record ------------------------------------------------------------------------------------------------------------------------------
+// ---- the record
 type Read = { files: Record<string, string>; contributing: string[] }
 async function readSources(h: Host, root: string): Promise<Read> {
   const files: Record<string, string> = {}
@@ -169,7 +169,7 @@ export async function guideOf(h: Host, project: string, dir: string): Promise<{ 
   return { guide, cached: false }
 }
 
-// ---- the lint: the exact missing parts -------------------------------------------------------------------------------------------------------
+// ---- the lint: the exact missing parts
 const PLACEHOLDER = /^(todo|tbd|\.\.\.|…|-|—|<[^>]*>)$/i
 export function sectionFilled(body: string, heading: string): boolean {
   const want = clean(heading)

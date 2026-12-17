@@ -150,7 +150,7 @@ export async function checkDeskModel(h: Host, eng: Engine | null, running: strin
   return { kind: 'unsettable', text }
 }
 
-// ---- the app choosing again (1.0.20) --------------------------------------------------------------------------------------------
+// ---- the app choosing again (1.0.20)
 export const appChoseText = (model: string, n: number, pin: string) => `the app chose ${modelFamily(model) || model} ${times(n)} this session; lean-agent set ${pin} each time`
 async function noteAppChoice(h: Host, from: string, to: string, session: string, how?: 'start' | 'prompt'): Promise<number> {
   const prev = await readDeskSwitch(h)

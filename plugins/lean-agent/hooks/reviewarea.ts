@@ -121,7 +121,7 @@ export function scopedPrep(p: Prep, keep: (path: string) => boolean, diff: strin
   return { ...p, files: p.files.filter(keep), symbols: p.symbols.filter(x => keep(x.path)), tests: p.tests.filter(x => keep(x.path)), renamed: p.renamed.filter(x => keep(x.path)), params: p.params.filter(x => keep(x.path)), state: p.state.filter(x => keep(x.path)), exports: p.exports.filter(x => keep(x.path)), changed: p.changed.filter(keep), hunks, lines: perFileStats(diff).reduce((n, s) => n + s.add + s.del, 0) }
 }
 
-// ---- the text a too-large prepare returns: counts only -------------------------------------------------------------------------
+// ---- the text a too-large prepare returns: counts only
 const topLevel = (stats: Stat[]) => {
   const m = new Map<string, { files: number; lines: number }>()
   for (const s of stats) {
@@ -144,7 +144,7 @@ export function bigText(stats: Stat[], prep: Pick<Prep, 'symbols' | 'exports'>, 
   ].join('\n')
 }
 
-// ---- the mod's memory of the areas a thread must still review (the report gate) -----------------------------------------------------
+// ---- the mod's memory of the areas a thread must still review (the report gate)
 const key = (project: string) => `review.areas.${project}`
 export async function noteAreas(h: Host, project: string, sha: string, names: string[]): Promise<void> {
   const v = await h.store.get(key(project)).catch(() => undefined)
@@ -159,7 +159,7 @@ export async function areasOf(h: Host, project: string, sha: string): Promise<st
   return Array.isArray(n) ? n.filter((x): x is string => typeof x === 'string') : []
 }
 
-// ---- a compact answer: counts by severity, the top findings, the path of the full list ----------------------------------------------
+// ---- a compact answer: counts by severity, the top findings, the path of the full list
 const SEV = ['blocker', 'major', 'minor', 'nit']
 export type Row = { severity?: string; path?: string; line?: number; text?: string }
 export const TOP_FINDINGS = 10

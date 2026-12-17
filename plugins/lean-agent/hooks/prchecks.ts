@@ -28,7 +28,7 @@ export function numstatTotals(out: string): { files: number; lines: number } {
   return { files, lines }
 }
 
-// ---- secrets in the added lines of the diff ----------------------------------------------------------------------------------------------------
+// ---- secrets in the added lines of the diff
 export type SecretHit = { file: string; line: number; what: string }
 const FAKE = /example|changeme|change_me|your[_-]|xxxx|dummy|placeholder|sample|\bfake\b|<|\$\{|\{\{|%\(|\*{3,}/i
 const SECRET_PATTERNS: { what: string; re: RegExp; check?: (m: string) => boolean }[] = [
@@ -67,7 +67,7 @@ export function scanDiff(diff: string): SecretHit[] {
   return hits.slice(0, 20)
 }
 
-// ---- recorded test runs (lean_run) ------------------------------------------------------------------------------------------------------------
+// ---- recorded test runs (lean_run)
 export type RunNote = { ts: number; sha: string; exit: number; line: string; cmd?: string; cwd?: string; dirty?: boolean } // cmd, cwd, dirty: 1.0.57 (reviewbuild.ts)
 const runsKey = (thread: string) => `prchecks.runs.${thread}`
 const git = async (h: Host, dir: string, ...a: string[]): Promise<string | null> => {
@@ -93,7 +93,7 @@ export async function greenRun(h: Host, thread: string, sha: string): Promise<Ru
   return [...all].reverse().find(r => r && r.sha === sha && r.exit === 0) ?? null
 }
 
-// ---- the checks before a PR is created ---------------------------------------------------------------------------------------------------------
+// ---- the checks before a PR is created
 export type CreateIn = { dir: string; project: string; thread: string; sha: string; remote: string; base: string; title: string; body: string; draft: boolean | undefined; asis?: boolean /* the user chose "push as is" (the signed approval flag) */; readItem?: ItemReader /* a spec's work item reader */ }
 export type CreateOut = { ok: false; text: string } | { ok: true; draft: boolean; notes: string[]; title?: string; body?: string /* the text that goes out when the Azure DevOps text rules converted something (adotext.ts) */ }
 export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {

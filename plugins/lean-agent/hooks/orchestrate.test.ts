@@ -344,7 +344,7 @@ test('contextstat: tokens by tool and size bucket, top results, delegated agains
   expect(contextText(s)).toContain('haiku share of model tokens: 43%')
 })
 
-// ---- wiring of the other 1.0.15 changes under the orchestrate rules ------------------------------------------------------------------------
+// ---- wiring of the other 1.0.15 changes under the orchestrate rules
 test('a thread (a review thread too) keeps what the store-as-memory, review and MCP changes need: lean_thread find/ask/report/dismiss, lean_run, lean_review, reviewer passes, read-only git', () => {
   orchReset()
   for (const tool of ['lean_thread', 'lean_run', 'lean_review', 'lean_report', 'lean_ask', 'lean_doctor']) expect(call(th, { tool: `mcp__lean-agent__${tool}` })).toBeNull()

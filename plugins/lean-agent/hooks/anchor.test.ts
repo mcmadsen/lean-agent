@@ -60,7 +60,7 @@ test('checkAnchor: a deleted file allows only side left; a binary file and an un
   expect(CANNOT_VERIFY).toBe('could not verify the anchor: not sent')
 })
 
-// ---- the readers, canned -----------------------------------------------------------------------------------------------------------------------
+// ---- the readers, canned
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
 function ghReader(over: Record<string, unknown> = {}): { r: Reader; calls: string[] } {
   const calls: string[] = []

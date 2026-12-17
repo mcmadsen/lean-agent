@@ -36,7 +36,7 @@ const started = async (s: S) => {
   s.h.clock.t += 60_000
 }
 
-// ---- item 5: one continue path --------------------------------------------------------------------------------------------------------------
+// ---- item 5: one continue path
 test('5: a desk send to a PARKED thread reopens and wakes it in one call and says so; an internal send leaves it parked', async () => {
   const s = setup()
   await started(s)
@@ -98,7 +98,7 @@ test('5: a desk send to a thread that reported done starts a new session with th
   expect(w.h.claudeCalls().filter(a => a.includes('--resume'))).toHaveLength(1)
 })
 
-// ---- item 6: model and effort in set --------------------------------------------------------------------------------------------------------
+// ---- item 6: model and effort in set
 test('6: set stores a model / effort for the next restart, the list says so, the restart applies it once and clears it', async () => {
   const s = setup()
   await started(s)
@@ -167,7 +167,7 @@ test('6: the desk timer restarts a thread with a stored change once its session 
   expect(restarts).toHaveLength(1)
 })
 
-// ---- item 7: repeated waiting reports --------------------------------------------------------------------------------------------------------
+// ---- item 7: repeated waiting reports
 test('7: the same "still waiting" report is recorded and not forwarded; the list says "waiting for worker since ... (N repeats)"; a changed state goes through', async () => {
   const s = setup()
   await started(s)
@@ -207,7 +207,7 @@ test('7: normalised text equality and the wait target, as pure functions', () =>
   expect(sameReport(null, 'working', 'Waiting for the worker.')).toBe(false)
 })
 
-// ---- item 8: the desk saves a draft ----------------------------------------------------------------------------------------------------------
+// ---- item 8: the desk saves a draft
 function draftWorld(cfg: object | null = { feedback: { destination: 'folder', folder: '~/Downloads' } }) {
   resetLocks()
   const h = fakeHost(null)

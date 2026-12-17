@@ -55,7 +55,7 @@ const one = (s: unknown) => String(s ?? '').replace(/[\s\x00-\x1f\x7f]+/g, ' ').
 const slug = (s: string) => /^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(s)
 const idOf = (kind: Kind, name: string) => `${kind}:${name}`
 
-// ---- the signed state ---------------------------------------------------------------------------------------------------------------------------
+// ---- the signed state
 const message = (json: string) => `${KEY}\n${json}`
 export async function readState(h: Host): Promise<State> {
   const raw = (await h.store.get(KEY).catch(() => null)) as { s?: unknown; mac?: unknown } | null
@@ -80,7 +80,7 @@ let chain: Promise<unknown> = Promise.resolve()
 const exclusive = <T,>(f: () => Promise<T>): Promise<T> => { const p = chain.then(f, f); chain = p.catch(() => undefined); return p }
 export const resetSchedule = (): void => { chain = Promise.resolve() }
 
-// ---- config -------------------------------------------------------------------------------------------------------------------------------------
+// ---- config
 export type Cfg = { timeoutMs: number; threadMs: number; threadTokens: number; env: Record<string, Record<string, string>> }
 export async function scheduleConfig(h: Host, home: string): Promise<Cfg> {
   const c = await readJson<any>(h, `${leanDir(home)}/config.json`, {})
@@ -96,11 +96,11 @@ const zoneOf = async (h: Host, tz?: string): Promise<string> => {
   return z
 }
 
-// ---- what the user confirms ---------------------------------------------------------------------------------------------------------------------
+// ---- what the user confirms
 const defHash = (i: Pick<Item, 'kind' | 'when' | 'args' | 'brief' | 'needs' | 'model' | 'effort' | 'project'>, scriptSha: string): string =>
   hashText(JSON.stringify(i.kind === 'script' ? ['script', scriptSha, i.args, i.when] : ['thread', i.project, i.brief, [...i.needs].sort(), i.model, i.effort, i.when]))
 
-// ---- the tool (lean_script schedule / lean_thread schedule) ------------------------------------------------------------------------------------------
+// ---- the tool (lean_script schedule / lean_thread schedule)
 const VERBS = ['list', 'pause', 'resume', 'run-now', 'remove']
 export type Req = { kind: Kind; name: string; spec: string; reason?: string; project?: string; brief?: string; needs?: string[]; model?: string; effort?: string; confirm?: boolean; sha?: string }
 export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: string } = {}): Promise<Out> {
@@ -223,7 +223,7 @@ async function currentHash(h: Host, it: Item): Promise<string | null> {
   return defHash(it, a.meta.sha256)
 }
 
-// ---- rows (the pane, lean_doctor) ---------------------------------------------------------------------------------------------------------------
+// ---- rows (the pane, lean_doctor)
 export type Row = { key: string; kind: Kind; name: string; when: string; next: number | null; state: 'ok' | 'failed' | 'paused' | 'asking' | 'running' | 'held' | 'not run yet'; last: string; why: string; status: Status; line: string }
 const pad = (n: number) => String(n).padStart(2, '0')
 function when(t: number, tz: string): string {
@@ -253,7 +253,7 @@ export async function scheduleDoctorRows(h: Host, now?: number, tz?: string): Pr
   return (await scheduleRows(h, now, z)).map(r => ({ ok: !['paused', 'failed', 'asking'].includes(r.state), text: `schedule ${rowLine(r, z)}` }))
 }
 
-// ---- notices ------------------------------------------------------------------------------------------------------------------------------------
+// ---- notices
 const dur = (ms: number) => (ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`)
 export function noticeText(i: Pick<Item, 'kind' | 'name'>, r: { ok: boolean; exit: number | null; timedOut?: boolean; durationMs: number; report: string | null; reason?: string; tid?: string }, paused: boolean): string {
   const what = i.kind === 'script' ? `scheduled script ${i.name}` : `scheduled thread ${i.name}${r.tid ? ` (${r.tid})` : ''}`
@@ -261,7 +261,7 @@ export function noticeText(i: Pick<Item, 'kind' | 'name'>, r: { ok: boolean; exi
   return `${what}: ${how} in ${dur(r.durationMs)}, report: ${r.report ?? 'none'}${paused ? `. Paused after ${FAILS_TO_PAUSE} failures in a row: look at ~/.lean-agent/runs/${i.name}, then resume it` : ''}`
 }
 
-// ---- the tick -----------------------------------------------------------------------------------------------------------------------------------
+// ---- the tick
 export type Deps = {
   root: string
   now?: number

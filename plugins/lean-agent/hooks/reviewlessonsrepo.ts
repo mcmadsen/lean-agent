@@ -52,7 +52,7 @@ export async function repoLessons(h: Host, repo: string, ref: string): Promise<L
 }
 setRepoLessons(repoLessons)
 
-// ---- export ---------------------------------------------------------------------------------------------------------------------------
+// ---- export
 const slug = (s: string) => s.toLowerCase().replace(/\*+/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'general'
 export function lessonFileText(family: Family, topic: string, paths: string[], broad: boolean, lines: string[]): string {
   const head = ['---', ...(paths.length ? ['paths:', ...paths.map(p => `  - "${p}"`)] : []), ...(broad ? ['broad: true'] : []), ...(family === 'shared-helpers' ? ['family: shared-helpers'] : [`topic: ${topic}`]), '---']

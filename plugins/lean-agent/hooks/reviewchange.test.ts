@@ -95,7 +95,7 @@ test('the text prepare hands the reviewer names the changed files with their ran
   expect(changedText(prep, { diff: DIFF, context: 3 })).toContain('(or within 3 lines of it)')
 })
 
-// ---- through the tool: prepare (light too), merge and record ----------------------------------------------------------------
+// ---- through the tool: prepare (light too), merge and record
 const MOD = ['diff --git a/src/a.ts b/src/a.ts', '--- a/src/a.ts', '+++ b/src/a.ts', '@@ -10,2 +10,3 @@', '-x', '-y', '+x1', '+y1', '+z1'].join('\n') + '\n'
 function setup() {
   const h = fakeHost(null)
@@ -173,7 +173,7 @@ test('the summary line says what was reviewed and dropped; a thread older than t
   expect(z.text).not.toContain('] src/a.ts:14')
 })
 
-// ---- 1.0.31: never unfiltered; areas only from changed files ----------------------------------------------------------------
+// ---- 1.0.31: never unfiltered; areas only from changed files
 test('merge and record refuse, and write nothing, when the PR diff cannot be read', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   const good = h.git.handler

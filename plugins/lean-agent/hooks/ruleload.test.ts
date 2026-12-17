@@ -184,7 +184,7 @@ test('projectRule: _project.md once per context, nothing for a project without o
   expect(logRows(h).map(r => r.trigger)).toEqual(['session.start'])
 })
 
-// ---- through the real mod: a thread session ---------------------------------------------------------------------------
+// ---- through the real mod: a thread session
 async function thread($: any, on: any, tool: (e: any) => any, more: (h: ReturnType<typeof setup>) => void = () => {}) {
   const h = setup(on)
   more(h)
@@ -235,7 +235,7 @@ test('a thread session: a rule over the cap is named in the first context line a
   expect(s.h.files.has('/repo/.claude/rules/lean-agent/old-only.md')).toBe(false)
 })
 
-// ---- read-only git commands: repo-relative paths ------------------------------------------------------------------------------------
+// ---- read-only git commands: repo-relative paths
 test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` paths and bare file names; the repo of a plain command is the cwd', () => {
   const g = (c: string, cwd?: string) => gitReads(c, cwd)
   expect(g('git -C /repo show abc123:services/billing/a.ts')).toEqual({ paths: ['/repo/services/billing/a.ts'], repos: ['/repo'] })

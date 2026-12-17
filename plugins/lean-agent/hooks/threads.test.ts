@@ -644,7 +644,7 @@ test('a desk save keeps the session ids the thread\'s own mod appended meanwhile
   expect(rec.sids).toEqual(['sess-a'])
 })
 
-// ---- reopen = a fresh session with a handover; resume of an older-version session starts fresh -------------------------------
+// ---- reopen = a fresh session with a handover; resume of an older-version session starts fresh
 const SID2 = '99999999-2222-3333-4444-555555555555'
 function fresh(version = '1.0.5') {
   const s = setup()

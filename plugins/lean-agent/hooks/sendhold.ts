@@ -97,7 +97,7 @@ async function newer(h: Host, home: string, thread: string, now: number): Promis
   return ps.length ? ps[ps.length - 1]!.text : ''
 }
 
-// ---- the desk's timer: a window that ended -------------------------------------------------------------------------------------------
+// ---- the desk's timer: a window that ended
 // `sent` (1.0.50): the request already went out (the user's Approve, approve-action): its hold is dropped silently, never reported as "not sent"
 export type HoldDeps = { run: (id: string) => Promise<HoldResult | null>; tell: (thread: string, text: string) => Promise<void>; sent?: (id: string) => Promise<boolean> }
 export type HoldNotice = { id: string; text: string }
@@ -185,7 +185,7 @@ export async function sendHeldNow(h: Host, id: string): Promise<boolean> {
   return true
 }
 
-// ---- views: the pane's rows and the desk's lines ------------------------------------------------------------------------------------
+// ---- views: the pane's rows and the desk's lines
 export async function holdsView(h: Host): Promise<Held[]> {
   return holds(h)
 }

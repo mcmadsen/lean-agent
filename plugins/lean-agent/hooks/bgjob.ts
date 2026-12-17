@@ -75,7 +75,7 @@ export async function lastJob(h: Host, kind: string): Promise<Job | undefined> {
   return lastDone(h as any, await homeDir(h), kind)
 }
 
-// ---- the timer (every 15 s, instant class) --------------------------------------------------------------------------------------------------
+// ---- the timer (every 15 s, instant class)
 const seen = { mtime: -1, ptr: null as Pointer | null, told: undefined as string | undefined, health: '' }
 export const resetJobTick = (): void => {
   Object.assign(seen, { mtime: -1, ptr: null, told: undefined, health: '' })

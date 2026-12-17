@@ -64,7 +64,7 @@ const logLine = async (h: Host, r: OldDesk, text: string): Promise<void> => {
   r.log = [...(r.log ?? []), `${new Date(await h.clock.now()).toISOString().slice(0, 16).replace('T', ' ')} UTC ${text}`.slice(0, 240)].slice(-LOG_MAX)
 }
 
-// ---- the listing: `claude agents --json --all` ---------------------------------------------------------------------
+// ---- the listing: `claude agents --json --all`
 // the one parser of `claude agents --json --all` is threads.ts (parseAgents / listAgents); this adds the 15 s timeout (a hung service must not
 // hang a desk turn; a timeout is a failed listing)
 type Row = AgentRow
@@ -91,7 +91,7 @@ export async function titleOf(h: Host, sid: string): Promise<string> {
   }
 }
 
-// ---- record (restartDesk, before the new desk opens) --------------------------------------------------------------
+// ---- record (restartDesk, before the new desk opens)
 export async function recordOldDesk(h: Host, sid: string, title = ''): Promise<boolean> {
   if (!SID.test(sid)) return false
   try {
@@ -113,7 +113,7 @@ export const reminder = (r: OldDesk, listed: boolean): string =>
     ? `the old desk session ${who(r)} is still open in the Claude app: ${HOW}`
     : `the old desk session ${who(r)} is not in \`claude agents\` (a desktop session usually is not), so the mod cannot tell whether it is archived: ${HOW}, if you have not. This reminder stops 24 h after the restart, or when dismissed (lean_doctor dismiss-old-desk)`
 
-// ---- desk.closeOld: stop (and remove) the old desk when it is a background session ---------------------------------------------------
+// ---- desk.closeOld: stop (and remove) the old desk when it is a background session
 // the exact recorded id as a background row that runs in the desk folder (rm also removes a worktree the session was started in): a desktop
 // session, another folder, a partial id, or no folder is never closed
 async function closable(h: Host, rec: OldDesk, row: Row | undefined): Promise<boolean> {

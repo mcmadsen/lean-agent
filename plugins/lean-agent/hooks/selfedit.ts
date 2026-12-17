@@ -10,7 +10,7 @@ import { DISMISS_LABEL, RETRY_LABEL, selfEditLabel } from './denial'
 
 export const SELF_EDIT_TTL_MS = 24 * 60 * 60 * 1000
 
-// ---- THE SCRIPT TABLE: which written words count as the instruction. Edit here, nothing else decides. --------------------------------------------
+// ---- THE SCRIPT TABLE: which written words count as the instruction. Edit here, nothing else decides.
 export const GAP = 80
 export const SELF_PHRASES = ['do it yourself', 'do it itself', 'edit it itself', 'edit itself', 'edit its worktree', 'edit the worktree', 'edit the code', 'edit it yourself', 'let it edit', 'let it do', 'let it code', 'let it work']
 export const LEAD = ['edit', 'edits', 'let it', 'let them', 'allow', 'allowed', 'go ahead', 'do it yourself', 'yes', 'approve', 'approved', 'ok', 'okay', 'permit']
@@ -41,7 +41,7 @@ export function selfEditRevokeIn(text: string): boolean {
   return new RegExp(`(?<![\\w-])(${alt(REVOKE_WORDS)})(?![\\w-])`, 'i').test(low)
 }
 
-// ---- what names a thread ---------------------------------------------------------------------------------------------------------------
+// ---- what names a thread
 type Who = { id: string; title: string; branches: string[]; roots: string[]; state: string }
 async function whoIs(h: Host, thread: string): Promise<Who | null> {
   const home = await homeDir(h)
@@ -70,7 +70,7 @@ export async function userWordsFor(h: Host, thread: string): Promise<string> {
   return hit ? quoteOf(hit.text) : ''
 }
 
-// ---- the grant -------------------------------------------------------------------------------------------------------------------------
+// ---- the grant
 type SGrant = { id: string; thread: string; roots: string[]; quote: string; qts: number; by: string; ts: number; exp: number; sig: string }
 const KEY = 'selfedit.grants'
 const sText = (g: Omit<SGrant, 'sig'>) => `self-edit\n${g.id}\n${g.thread}\n${g.roots.join(',')}\n${JSON.stringify(g.quote)}\n${g.qts}\n${g.by}\n${g.ts}\n${g.exp}`
@@ -137,7 +137,7 @@ export async function grantByHuman(h: Host, thread: string, by: 'pane' | 'ask'):
   return make(h, u.w, `${selfEditLabel(thread)} (${by === 'pane' ? 'pressed in the pane' : 'chosen in the desk\'s question'})`, await h.clock.now(), by)
 }
 
-// ---- the canonical question and its verified answer ------------------------------------------------------------------------------------
+// ---- the canonical question and its verified answer
 export const SELF_DESC = 'The mod lets the thread\'s own Edit / Write / Read / Grep / Glob work inside its worktrees (24 h, never lean-agent\'s own state); revocable'
 export const RETRY_DESC = 'The thread starts one small worker again: one file plus its spec, the exact change, one test command, your words as the authority'
 export const DISMISS_DESC = 'Hide this card; nothing changes'
@@ -179,14 +179,14 @@ export async function bindSelfEditAnswers(h: Host, questions: unknown, answers: 
   return notes
 }
 
-// ---- what the pane shows ---------------------------------------------------------------------------------------------------------------
+// ---- what the pane shows
 export type SelfEditView = { grants: { id: string; thread: string; roots: string[]; quote: string; by: string; exp: number }[] }
 export async function selfEditView(h: Host): Promise<SelfEditView> {
   return { grants: (await rowsOf(h, await h.clock.now())).map(g => ({ id: g.id, thread: g.thread, roots: g.roots, quote: g.quote, by: g.by, exp: g.exp })) }
 }
 export const paneLine = (g: { thread: string; quote: string }): string => `${g.thread} may edit its worktree itself (your words: '${g.quote.slice(0, 80)}')`
 
-// ---- revoking only takes power away ----------------------------------------------------------------------------------------------------
+// ---- revoking only takes power away
 export async function revokeSelfEdit(h: Host, by: { id?: string; thread?: string; all?: boolean }, who = 'user, in the pane'): Promise<{ ok: boolean; text: string; n: number }> {
   const hit = await exclusive(async () => {
     const all = await rowsOf(h, await h.clock.now())

@@ -550,7 +550,7 @@ test('the run line: interpreter first, {script}, plain words, <placeholders>', (
   expect(runProblem('')).not.toBeNull()
 })
 
-// ---- the nudge ------------------------------------------------------------------------------------------------------
+// ---- the nudge
 test('nudge: a scratch script this session wrote and ran, never proposed, is named once at the next prompt', async () => {
   const h = setup()
   h.files.set('/tmp/w/tot.py', 'print(1)\n')
@@ -610,7 +610,7 @@ test('nudge: a script in the thread\'s own folder counts as scratch', async () =
   expect(await takeNudges(h.host)).toContain('threads/t1/sum.py')
 })
 
-// ---- wiring through the engine ----------------------------------------------------------------------------------------
+// ---- wiring through the engine
 async function session($: any, on: any, cwd: string, base: () => void = () => undefined) {
   const h = fakeHost(on)
   base()

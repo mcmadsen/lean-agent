@@ -38,7 +38,7 @@ test('the budgets are one set of numbers', () => {
   expect(WAITING_TOOLS).toEqual(['lean_run'])
 })
 
-// ---- session.start --------------------------------------------------------------------------------------------------------------------------------
+// ---- session.start
 // the same start (a desk, and a thread whose session id nobody has recorded) in a desk of 200 and of 2000 thread folders: the same file operations, no listing of the folders
 const trace: string[] = []
 const topOf = (n = 8) => {
@@ -131,7 +131,7 @@ test('sidHolders: a live thread holding the id is found through the index; a clo
   expect(await sidHolders(m.host, 'sid-nobody')).toEqual([])
 })
 
-// ---- the snapshot: no handler waits for `claude agents` -----------------------------------------------------------------------------------------------
+// ---- the snapshot: no handler waits for `claude agents`
 const AGENTS_TIMERS = ['delivery sweep', 'checkpoint restart', 'usage-limit resume', 'continue pending', 'thread auto-restart', 'first-turn watch', 'older-version restart', 'model change', 'stall watch', 'budget parks']
 test('a `claude` that needs 2.5 s makes no timer tick slower: they read the agents snapshot and start its detached refresh', { timeoutMs: 120_000 }, async () => {
   const fails: string[] = []
@@ -178,7 +178,7 @@ test('the agents snapshot: read from the file, never older than a minute, a fail
 })
 const NOWT = (w: any) => w.h.clock.t
 
-// ---- the pane's render -----------------------------------------------------------------------------------------------------------------------------
+// ---- the pane's render
 test('the pane view (what ui.render draws) in a big desk with a slow claude: no process of its own, no doctor check, inside the budget', { timeoutMs: 60_000 }, async () => {
   reset()
   const w = await bigWorld(fakeHost, 2000)
@@ -219,7 +219,7 @@ test('the doctor rows of the pane come from memory and from the file a finished 
   expect(asked).toEqual([1])
 })
 
-// ---- the slow record ---------------------------------------------------------------------------------------------------------------------------------
+// ---- the slow record
 test('the phase label of a slow record names the longest step or process that overlapped it, and the file operations', async () => {
   resetPhases()
   const from = Date.now()

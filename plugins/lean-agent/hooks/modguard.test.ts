@@ -197,7 +197,7 @@ test('heartbeat files older than 2 days are removed at session start; fresh ones
   expect([...h.files.keys()].filter(k => k.startsWith(D)).sort()).toEqual([`${D}/new-session-1.json`, `${D}/notes.json`, `${D}/readme.txt`])
 })
 
-// ---- a module loaded late: the first hook starts the session ------------------------------------------------------------------------------
+// ---- a module loaded late: the first hook starts the session
 test('a module the engine loaded LATE (no session.start): the first hook registers the commands and opens the desk pane, once', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()

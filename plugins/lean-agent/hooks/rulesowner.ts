@@ -9,7 +9,7 @@ const base = (p: string) => p.slice(p.lastIndexOf('/') + 1)
 export const dirOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
 const under = (d: string, scope: string) => scope === '' || d === scope || d.startsWith(`${scope}/`)
 
-// ---- the map of the repo's own setup ---------------------------------------------------------------------------------------------------
+// ---- the map of the repo's own setup
 export type MapKind = 'claude' | 'agents' | 'local' | 'rule' | 'skill' | 'agent' | 'command' | 'doc'
 export type MapEntry = { path: string; kind: MapKind; paths: string[]; tokens: number; tracked: boolean; links: string[]; via: string }
 export const isRulePath = (p: string) => /(^|\/)\.claude\/rules\//.test(p)
@@ -41,7 +41,7 @@ export function linksOf(file: string, text: string): string[] {
   return [...out].sort()
 }
 
-// ---- globs: does one cover the other -------------------------------------------------------------------------------------------------------
+// ---- globs: does one cover the other
 export const fixedDir = (g: string): string => {
   const fixed = g.replace(/[*?[{].*$/, '')
   return fixed.endsWith('/') ? fixed.slice(0, -1) : dirOf(fixed)
@@ -58,7 +58,7 @@ export function commonOf(dirs: string[]): string {
 }
 export const areaOf = (globs: string[]): string => commonOf(globs.map(fixedDir))
 
-// ---- the owner of a learned rule -------------------------------------------------------------------------------------------------------------
+// ---- the owner of a learned rule
 export type Owner = { file: string; kind: 'rule' | 'claude' | 'doc' | 'root' | 'new'; exists: boolean; paths: string[]; load: 'always' | 'scoped' | 'none'; why: string; index: string | null; newReason: string }
 const INDEX = /^(readme|index|_index|overview)\.md$/i
 const scopeDirOf = (e: MapEntry) => { const d = dirOf(e.path); return base(d) === '.claude' ? dirOf(d) : d }
@@ -117,7 +117,7 @@ export function chooseOwner(map: MapEntry[], texts: Map<string, string>, rule: {
   return mk(`.claude/rules/${rule.name}`, 'new', false, rule.paths, 'scoped', 'the repo has no Claude files', 'the repo has no CLAUDE.md and no rule file')
 }
 
-// ---- evidence and the "needed?" gate ----------------------------------------------------------------------------------------------------------
+// ---- evidence and the "needed?" gate
 export type Evidence = 'code fact' | 'user correction' | 'review comment' | 'one-off session lesson'
 // advice about one person's way of working: not for a team file
 const SESSION: [RegExp, string][] = [

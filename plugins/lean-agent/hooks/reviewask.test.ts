@@ -77,7 +77,7 @@ test('the runner ceiling (readers.model / readers.effort) still applies: an ask 
   expect(ceilingRefusal({ model: 'sonnet', effort: 'high' }, { model: 'fable', effort: 'max' })).toMatch(/fable is above.*max is above/)
 })
 
-// ---- the push gate: fable is "sonnet or better"; xhigh and max are "high or more" ---------------------------------------------------------------------
+// ---- the push gate: fable is "sonnet or better"; xhigh and max are "high or more"
 const SHA = 'abc1234def5678abc1234def5678abc1234def56'
 async function gate(model: string, effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max') {
   const h = fakeHost(null)

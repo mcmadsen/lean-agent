@@ -79,7 +79,7 @@ const noToken = (s: S) => {
 }
 const RUN_PARAMS = { ...BASE, pipeline: 90, commit: SHA, templateParameters: { scope: 'smoke-suite', filter: 'Nightly summary' } }
 
-// ---- the plan: URL, body, preview ---------------------------------------------------------------------------------------------------
+// ---- the plan: URL, body, preview
 test('ado-pipeline-run: a pinned run with template parameters is one POST to the runs endpoint, rendered exactly', () => {
   const c = checkAction({ kind: 'ado-pipeline-run', params: RUN_PARAMS })
   expect(c.ok).toBe(true)
@@ -177,7 +177,7 @@ test('no secrets through a run: a name like a secret or a value that looks like 
   for (const repo of ['acme/..', 'acme/.']) expect(checkAction({ kind: 'gh-workflow-run', params: { repo, workflow: 'ci.yml', ref: 'main' } }).ok, repo).toBe(false)
 })
 
-// ---- the name of a pipeline: one bounded read ---------------------------------------------------------------------------------------
+// ---- the name of a pipeline: one bounded read
 test('a pipeline name is resolved by one bounded read; the card shows the name AND the id; the exact name wins, a case difference is allowed', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Suite', branch: 'main' })
@@ -232,7 +232,7 @@ test('an ambiguous name is refused with every candidate; an unknown one with the
   expect(cut.text).toContain('only the first 500 were read: give the definition id')
 })
 
-// ---- approval, send, result -----------------------------------------------------------------------------------------------------------
+// ---- approval, send, result
 test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the shown body; the result line is "run <id> <url>"', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
@@ -283,7 +283,7 @@ test('a run is never covered by a standing approval, a grant or the own-PR defau
   }
 })
 
-// ---- the re-run guard -------------------------------------------------------------------------------------------------------------------
+// ---- the re-run guard
 test('the same run again within five minutes is refused with the first run id; another run, or five minutes later, or "run it again", is a new request', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const first = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
@@ -321,7 +321,7 @@ test('the same run again within five minutes is refused with the first run id; a
   expect(next.request!.id).not.toBe(f2.id)
 })
 
-// ---- gh-workflow-run ----------------------------------------------------------------------------------------------------------------------------
+// ---- gh-workflow-run
 test('gh-workflow-run: one POST to the dispatches endpoint, rendered exactly; the file name or the id; inputs are strings', () => {
   const c = checkAction({ kind: 'gh-workflow-run', params: { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'main', inputs: { scope: 'smoke', retries: '2' } } })
   expect(c.ok).toBe(true)
@@ -376,7 +376,7 @@ test('gh-workflow-run: sent only after Approve by `gh api` with the body on stdi
   expect(f.text).toContain('HTTP 422')
 })
 
-// ---- the lists --------------------------------------------------------------------------------------------------------------------------------
+// ---- the lists
 test('both kinds are in the table, in the kinds list a refusal gives, and a command that does the same write names its kind', () => {
   expect(Object.keys(ACTION_KINDS)).toContain('ado-pipeline-run')
   expect(Object.keys(ACTION_KINDS)).toContain('gh-workflow-run')

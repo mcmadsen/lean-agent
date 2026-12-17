@@ -25,7 +25,7 @@ const T0 = 10_000_000
 const MIN = 60_000
 const json = (h: any, f: string) => JSON.parse(h.files.get(f) ?? '{}')
 
-// ---- B. the reason line ---------------------------------------------------------------------------------------------------------------------
+// ---- B. the reason line
 test('reasonLine: no model call + the API error; a refusal; no reason from the engine; an answer without a report; facts only', () => {
   const f = { steps: 0, calls: 0, denied: 0, usage: false, ms: 2300 }
   expect(reasonLine({ ...f, reason: 'error', error: 'invalid_request: 400 system prompt' })).toBe('no model call, error: invalid_request: 400 system prompt, 0 tool calls, 2 s')
@@ -51,7 +51,7 @@ test('factsOf reads the engine\'s turn.complete (reason, durationMs, usage, refu
   expect((await readTurn(h.host, '/h/.lean-agent'.replace('/.lean-agent', ''), 't1'))?.line).toContain('error: rate_limit')
 })
 
-// ---- A (re-scoped): the login ---------------------------------------------------------------------------------------------------------------------
+// ---- A (re-scoped): the login
 test('isAuthError: the engine\'s authentication words and the texts of a missing / expired login; other errors and the mod\'s own refusal are not', () => {
   for (const e of ['authentication_failed', 'authentication_failed: 401 invalid credentials', 'oauth_org_not_allowed', 'account_on_hold', 'verification_required', 'cloud_credential_error', 'unknown: No session', 'unknown: Not logged in · Please run /login', 'unknown: OAuth token has expired', 'unknown: HTTP 401 Unauthorized', 'invalid x-api-key', 'session expired']) expect([e, isAuthError(e)]).toEqual([e, true])
   for (const e of ['rate_limit', 'overloaded: 529', 'invalid_request: 400 prompt is too long', 'server_error', 'billing_error', 'max_output_tokens', undefined, '', 'the mod refused the request: the daily $1.00 budget for thread sessions is used']) expect([e, isAuthError(e)]).toEqual([e, false])
@@ -172,7 +172,7 @@ test('when a later turn of any thread has model usage the alert clears and the w
   expect(await authHealth(f.h.host)).toBeNull()
 })
 
-// ---- B through the engine: a thread's turn that dies on an API error writes the one-line reason ---------------------------------------------
+// ---- B through the engine: a thread's turn that dies on an API error writes the one-line reason
 async function threadSession($: any, on: any) {
   const h = fakeHost(on)
   on('clock.after', () => new Promise(() => {}))
@@ -253,7 +253,7 @@ test('a thread turn that made a model request and a tool call records them and r
   expect(rec.line).toContain('1 model request')
 })
 
-// ---- D. consumed: only once the model answered ------------------------------------------------------------------------------------------------
+// ---- D. consumed: only once the model answered
 test('a direct message / wake prompt is "consumed" when the model answered the turn that carried it, not when it arrived (no "read 0 s after sending")', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on)
   let usage: unknown = undefined
@@ -280,7 +280,7 @@ test('a direct message / wake prompt is "consumed" when the model answered the t
   expect(json(h, `${T1}/msgs.json`)['1']?.readAt).toBeGreaterThan(0)
 })
 
-// ---- C. the shared nudge cap ------------------------------------------------------------------------------------------------------------------
+// ---- C. the shared nudge cap
 function loopWorld(o: { config?: unknown } = {}) {
   resetActivity()
   resetLocks()
@@ -354,7 +354,7 @@ test('a tool call (or a report) between turn ends lifts the count: the thread is
   expect(sent).toHaveLength(3) // nudged again
 })
 
-// ---- E / F. a failed action is failed; the work item create request -----------------------------------------------------------------------------
+// ---- E / F. a failed action is failed; the work item create request
 const TOKEN = 'SECRET-TOKEN-0123456789'
 const CREATE = { kind: 'ado-workitem-create', params: { org: 'acme', project: 'Shop App', type: 'Bug', title: 'Worker restart telemetry is missing', description: 'line 1\nline "2"', area: 'Shop App\\Team A', iteration: 'Shop App\\Sprint 4' } }
 function azWorld(post: (argv: string[], stdin: string) => { exitCode: number; stdout: string; stderr?: string }) {
@@ -431,7 +431,7 @@ test('a request an older version left "approved" after an HTTP failure (its hist
   expect(await actionListText(s2.h.host, s2.tell)).toContain('call lean_thread approve-action')
 })
 
-// ---- G. the open-only list --------------------------------------------------------------------------------------------------------------------------
+// ---- G. the open-only list
 test('lean_thread list shows the OPEN threads and ends with "N closed (list closed)"; text closed / all shows the rest', async () => {
   const h = loopWorld()
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', title: 'old one', project: 'acme', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
@@ -454,7 +454,7 @@ test('lean_thread list shows the OPEN threads and ends with "N closed (list clos
   expect((await leanThread(h2.host, '/p', { action: 'list' })).text).not.toContain('closed')
 })
 
-// ---- H. config validate ------------------------------------------------------------------------------------------------------------------------------
+// ---- H. config validate
 test('config validate: keys nothing reads are "not read by any 1.0.x version" and offer lean_config unset; desk: {} and desk: {contextLimit: N} are fine; a bare desk key is explained; unset removes only a flagged key', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/config.json`, JSON.stringify({ max_thread_sessions: 4, update_channel: 'stable', desk: { contextLimit: 70000 }, threads: {} }, null, 2))
@@ -494,7 +494,7 @@ test('config validate: keys nothing reads are "not read by any 1.0.x version" an
   expect(JSON.parse(h.files.get(`${L}/config.json`)!)).toEqual({ desk: { contextLimit: 70000 } })
 })
 
-// ---- J. a feedback draft to the feedback folder, no working thread ----------------------------------------------------------------------------
+// ---- J. a feedback draft to the feedback folder, no working thread
 function draftWorld(cfg: object | null = { feedback: { destination: 'folder', folder: '~/Downloads' } }) {
   const h = fakeHost(null)
   resetLocks()

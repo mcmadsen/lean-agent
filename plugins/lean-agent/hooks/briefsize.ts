@@ -55,7 +55,7 @@ export const isSkippedDir = (name: string): boolean => SKIP_DIR.test(name)
 export const isUnread = (name: string): boolean => SKIP_FILE.test(name)
 // no reader reads a file whole: one file counts at most as much as a 64 KB read (a 6 MB file is 16k tokens, not 1.6M)
 export const FILE_CAP_BYTES = 64 * 1024
-// ---- globs ------------------------------------------------------------------------------------------------------------------------
+// ---- globs
 export const GLOB_DEPTH = 4
 export const GLOB_FILES = 200
 const segRe = (s: string): RegExp => new RegExp(`^${s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`)
@@ -149,7 +149,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
   return { bytes, files, found, skipped, realBytes: real, largest: all.sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name)).slice(0, 3) }
 }
 
-// ---- a brief that only lists, deletes, moves or archives reads no sources (1.0.44) --------------------------------------------------
+// ---- a brief that only lists, deletes, moves or archives reads no sources (1.0.44)
 // Worktree removal and cleanup briefs name many files (logs, a dependency folder) only to remove them. By verb, not by path: a brief with a
 // listing / removing verb and NO working verb reads nothing, so its estimate is the brief itself (no hint). `remove dead code from src/` is work.
 const KEEP_VERB = /\b(list|ls|delete|deleting|remove|removal|removing|rm|prune|pruning|clean(?:\s?up)?|cleanup|wipe|purge|discard|move|moving|mv|archive|archiving|unregister|tidy|drop)\b/i

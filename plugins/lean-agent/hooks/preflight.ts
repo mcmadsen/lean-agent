@@ -24,7 +24,7 @@ async function lastReport(h: Host, home: string, id: string): Promise<string> {
   return NA
 }
 
-// ---- the open tasks that are about THIS thread (the to-do list is the whole account's) -----------------------------------------------
+// ---- the open tasks that are about THIS thread (the to-do list is the whole account's)
 export const TASKS_SHOWN = 5
 const STOP = new Set(STOP_WORDS)
 // the significant words of a text: lower case, at least 3 characters, not a stop word, not a bare number

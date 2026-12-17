@@ -25,7 +25,7 @@ export const CTX_MIN_REQ = 3 // a start / end context needs this many requests o
 export const GREW = 1.5 // "context grew" when the end is more than this times the start
 export const SNAPSHOT = (home: string) => `${leanDir(home)}/budget-summary.json`
 
-// ---- what a span of the ledger held ----------------------------------------------------------------------------------------------------------------
+// ---- what a span of the ledger held
 // tk: `tN|kind` -> Agg (the desk and plain sessions are '-'); plain: tN -> Agg of days folded before the split existed; early / late: tN -> Agg of the thread's own session at the start
 // and at the end of the span (null when the span is too short to tell); days: tN -> the days it used anything
 export type Span = { total: Agg; tk: Dim; plain: Dim; early: Dim; late: Dim; days: Record<string, string[]>; dayCount: number; unsplitDays: number; from: string; to: string }
@@ -102,7 +102,7 @@ export function spanFromRows(rows: Norm[], start: number, now: number): Span {
 }
 const kindOfRow = (r: Norm): Kind => kindOf(r.agent)
 
-// ---- who used it -------------------------------------------------------------------------------------------------------------------------------------
+// ---- who used it
 export type Consumer = { id: string; tokens: number; req: number; kinds: Record<Kind, number>; unsplit: number; ctx: number | null; grew: { from: number; to: number } | null; days: number; dayList: string[] }
 const ctxOf = (a: Agg | undefined): number | null => (a && (a[5] ?? 0) > 0 ? ((a[1] ?? 0) + (a[3] ?? 0) + (a[4] ?? 0)) / a[5]! : null) // input + cache read + cache write per request = the context of a request
 export function consumersOf(s: Span, w: Weights): { total: number; req: number; rows: Consumer[] } {
@@ -151,7 +151,7 @@ const clip = (raw: string, n = 40) => {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s
 }
 
-// ---- thread facts (thread.json of the biggest threads only) ----------------------------------------------------------------------------------------
+// ---- thread facts (thread.json of the biggest threads only)
 export type Meta = { title: string; project: string; pr?: number; wi?: number }
 export async function metaOf(h: Host, ids: string[]): Promise<Record<string, Meta>> {
   const home = await homeDir(h)
@@ -208,7 +208,7 @@ export function movesRanking(g: Group, rows: Consumer[]): boolean {
   return rows.some(r => r.id !== '-' && !own.has(r.id) && r.tokens > best && r.tokens < g.tokens)
 }
 
-// ---- the lines ------------------------------------------------------------------------------------------------------------------------------------------
+// ---- the lines
 const kindsText = (c: { kinds: Record<Kind, number> }) => `main ${fmtTokens(c.kinds.main)}, workers ${fmtTokens(c.kinds.workers)}, readers ${fmtTokens(c.kinds.readers)}, reviewers ${fmtTokens(c.kinds.reviewers)}${c.kinds.other > 0 ? `, other ${fmtTokens(c.kinds.other)}` : ''}`
 export function consumerLine(c: Consumer, pct: number, meta?: Meta): string {
   const head = c.id === '-' ? 'desk (and plain sessions)' : `${c.id}${meta?.title ? ` ${clip(meta.title)}` : ''}`
@@ -298,7 +298,7 @@ export function summaryLines(i: SummaryIn): string[] {
   return out.slice(0, MAX_LINES)
 }
 
-// ---- the reads -----------------------------------------------------------------------------------------------------------------------------------------
+// ---- the reads
 // the rollup, brought up to date (only the new bytes are read); null when it was never folded: that fold is the job's, never the desk's
 // "Cold" is also a rollup that is far behind its ledger (more than MAX_GAP_BYTES not folded), or whose files moved (a rotation: a recorded file is gone or shorter than its offset): the desk's
 // minute timer and a tool call never fold more than that, a job does.

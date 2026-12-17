@@ -35,7 +35,7 @@ test('the thread\'s own words that tell the user to press Open are cut from a de
   expect(withoutPress('Worker denied. Needs the user\'s yes in t1\'s own session; press Open t1 in the pane. Path: a.ts')).not.toMatch(/Open|yes/)
 })
 
-// ---- through the engine (register.tsx) --------------------------------------------------------------------------------------------
+// ---- through the engine (register.tsx)
 async function session($: any, on: any, reply: (e: any) => any) {
   const h = fakeHost(on, { orchestrate: true })
   on('classic.SubagentStop', () => ({}))

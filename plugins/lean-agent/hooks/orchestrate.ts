@@ -105,7 +105,7 @@ export async function loadOrch(h: Host): Promise<OrchConfig> {
   return env === '0' || env === 'false' ? { ...c, on: false } : c
 }
 
-// ---- state -----------------------------------------------------------------------------------------------------------------
+// ---- state
 const reads = new Map<string, number>() // thread key -> direct reads this turn
 const inflight = new Map<string, number>() // thread key -> workers running
 const steps = new Map<string, number>() // worker id -> tool calls so far
@@ -155,7 +155,7 @@ export function orchReset(): void {
   retryReset()
 }
 
-// ---- helpers ---------------------------------------------------------------------------------------------------------------
+// ---- helpers
 const bare = (t?: string) => (t ?? '').replace(/^lean-agent:/, '')
 export const isSmall = (t?: string): boolean => /^(worker|reader)-(haiku|sonnet|opus|mcp)$/.test(bare(t))
 const isAgentTool = (e: Call) => e.tool === 'Agent' || e.tool === 'Task'
@@ -345,7 +345,7 @@ function bashInstead(w: string[]): string {
 }
 const BASH_STEP = 'run tests and builds with lean_run, or give the step to lean-agent:worker-haiku / lean-agent:reader-haiku'
 
-// ---- the rules -------------------------------------------------------------------------------------------------------------
+// ---- the rules
 function agentCallDenial(c: OrchConfig, ctx: OCtx, e: Call): string | null {
   if (isSmall(ctx.agentType)) return 'a worker never spawns workers; answer `split: <rest>` and the thread starts the next step'
   const s = bare(typeof e.subagent_type === 'string' ? e.subagent_type : '')
@@ -496,7 +496,7 @@ export function orchAgentEnd(agentId: string): void {
   }
 }
 
-// ---- a delegation the permission check denied ----------------------------------------------------------------------------------
+// ---- a delegation the permission check denied
 // Our guard is a token policy, not a safety boundary: it must never turn a permission denial (the auto mode classifier, a rule) of the
 // thread's worker Agent call into a dead end. When the engine reports the denial (classic.PermissionDenied, or a failed Agent result that
 // says so), the thread's OWN Edit/Write on the paths that call named in its brief (and its own small reads there) are allowed for the
@@ -517,7 +517,7 @@ export function noteDelegationDenied(threadKey: string, roots: string[], info: {
   return next.length > 0
 }
 export const delegationDenied = (threadKey: string): boolean => denied.has(threadKey)
-// ---- a READER the permission check denied (1.0.26) -----------------------------------------------------------------------------------
+// ---- a READER the permission check denied (1.0.26)
 // A denied reader (a lookup job) is no reason to read everything oneself: the thread hears the engine's own reason category, retries ONCE with a
 // narrower brief, and when that is denied too reads only in slices of at most 200 lines, each finding written to scratch/notes.md at once. Those
 // fallback reads are not capped per turn (a denied lookup has to be read by someone) but they are counted; after READER_SLICES_WARN of them in a

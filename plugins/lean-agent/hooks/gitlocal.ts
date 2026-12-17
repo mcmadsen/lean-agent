@@ -91,7 +91,7 @@ export async function runGitBranchAt(h: Host, thread: string, g: GitBranchAt): P
   return { ok: true, text: `created local branch ${g.branch} at ${st.sha.slice(0, 12)} in ${g.dir}${g.checkout ? ' and switched to it' : ''}; nothing was pushed` }
 }
 
-// ---- a thread that is ALREADY stopped at a permission prompt (`approval` on a blocked report) ---------------------------------------------------
+// ---- a thread that is ALREADY stopped at a permission prompt (`approval` on a blocked report)
 // The desk's text for it (delivery.ts approvalHint). The user is never sent to a Terminal tab or into the thread's session: the desk asks ONE question itself. A command a typed
 // action covers is offered through that action; any other is said plainly "not supported as a desk action: why" with the real alternatives in the same question.
 const REMOTE_OR_DESTRUCTIVE = /\bpush\b|\bpull\b|\bfetch\b|\bclone\b|--force|\s-f\b|\breset\s+--hard|\bclean\b|\brm\b|\bbranch\s+(-D|-d|-M|-m)\b|\bworktree\s+remove|\bmerge\b|\brebase\b|\bcurl\b|\baz\b|\bgh\b/

@@ -161,7 +161,7 @@ export function withRelies(t: string, relies: string[], sha: string, date: strin
 // non-empty body lines of a rule: what the line cap counts (the scripts block's lines too; frontmatter and comments are free)
 export const bodyLines = (t: string): number => ruleMetrics(t).lines
 
-// ---- lines an always-loaded file already says ---------------------------------------------------------------------
+// ---- lines an always-loaded file already says
 // CLAUDE.md of the repo (tracked by git or not), .claude/CLAUDE.md, CLAUDE.local.md and the user's ~/.claude/CLAUDE.md load in every
 // session. A learned rule that repeats their lines loads them a second time (and cannot trim the team's file). `recordRule` refuses such
 // a rule, `lean_rules check` reports it. A line counts when its words (markup, bullet and case aside) are inside a line of such a file, or
@@ -351,7 +351,7 @@ export function capLine(s: { over: string[]; skipped: string[]; dropped?: string
   return `rules: ${s.skipped.length} skipped (over cap${s.skipped.length ? `: ${names(s.skipped)}` : ''})${s.over.length ? `, ${s.over.length} over the cap but loaded anyway (${names(s.over)})` : ''}${drop ? `, ${drop}` : ''}; run learn --trim or lean_rules check`
 }
 
-// ---- record ------------------------------------------------------------------------------------------------------
+// ---- record
 export type RecordIn = { globs: string[]; sha: string; lines?: number; relies?: string[]; coveredBy?: string }
 const ruleFile = (area: string) => `${area}.md`
 
@@ -505,7 +505,7 @@ export async function addGap(h: Host, project: string, path: string, text = ''):
   return area
 }
 
-// ---- check: a dry run before any sync -----------------------------------------------------------------------------
+// ---- check: a dry run before any sync
 export async function checkRules(h: Host, project: string, maxExplorers = MAX_EXPLORERS): Promise<{ lines: string[]; over: number }> {
   const home = await homeDir(h)
   const pdir = projectDir(home, project)
@@ -585,7 +585,7 @@ export async function rulesUpdateCheck(h: Host, version: string): Promise<string
   return lines
 }
 
-// ---- verify: do the names a rule mentions still exist ----------------------------------------------------------------
+// ---- verify: do the names a rule mentions still exist
 const COMMAND_WORDS = new Set(['pnpm', 'npm', 'npx', 'yarn', 'go', 'cargo', 'make', 'git', 'docker', 'python', 'python3', 'pip', 'pytest', 'node', 'bun', 'deno', 'rg', 'ls', 'cat', 'sh', 'bash', 'true', 'false', 'null', 'none'])
 export type Token = { kind: 'path' | 'symbol' | 'number'; text: string }
 const trimEnd = (s: string) => s.replace(/(?:\(\))?[,.;:)]*$/, '')

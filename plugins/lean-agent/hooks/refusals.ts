@@ -126,7 +126,7 @@ export async function groupRefusals(h: Host, days = DAYS_DEFAULT): Promise<{ gro
   return { groups: [...groups.values()].sort((a, b) => b.n - a.n || a.key.localeCompare(b.key)), total, since }
 }
 
-// ---- missing tools -------------------------------------------------------------------------------------------------------------
+// ---- missing tools
 const MISSING = /no such tool|unknown tool|tool [^.\n]{0,80}\b(is |was )?not (available|found|connected|enabled|allowed in this)|not available (to|in|for) (this|the) (session|agent|worker|subagent)|(mcp )?server [^.\n]{0,60}(not connected|failed to connect|is unavailable|not found)|not connected to (the )?mcp|no mcp server/i
 export function missingWhat(tool: string, resultText: string): string | null {
   if (!MISSING.test(resultText.slice(0, 600))) return null

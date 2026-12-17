@@ -23,7 +23,7 @@ export const userSettingsPath = (home: string) => `${claudeDir(home)}/settings.j
 export const mcpEnvPath = (home: string) => `${leanDir(home)}/mcp-env.json`
 const LEGACY_ENV = (home: string) => `${leanDir(home)}/legacy-0.45/mcp-env.json`
 
-// ---- names and values ------------------------------------------------------------------------------------------------
+// ---- names and values
 export const NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
 // a name that looks like a credential: never written to a settings file (settings.json is plain text, often synced or committed)
 // (a site or base URL such as JIRA_URL is NOT secret; credential-bearing URLs are named: DATABASE_URL, REDIS_URL, ...; AUTH0_DOMAIN,
@@ -60,7 +60,7 @@ export function secretValue(value: string): boolean {
   return /^[A-Za-z0-9+/]{40,}={0,2}$/.test(value) && !value.startsWith('/') && (/[+=]/.test(value) || (/\d/.test(value) && /[a-z]/.test(value) && /[A-Z]/.test(value))) // base64
 }
 
-// ---- reading configs ---------------------------------------------------------------------------------------------------
+// ---- reading configs
 export async function readObj(h: Host, path: string): Promise<Record<string, any> | null> {
   try {
     const st = await h.fs.stat(path)
@@ -85,7 +85,7 @@ async function setNames(h: Host, home: string, files: string[]): Promise<Set<str
   return out
 }
 
-// ---- finding the servers -----------------------------------------------------------------------------------------------
+// ---- finding the servers
 type Ref = { name: string; dflt: string | null; host: boolean } // dflt: null = no default (`${VAR}`); host: sits in the URL's host part
 export type Server = { id: string; refs: Ref[]; writable: boolean } // writable: plugin and user configs (they are in effect); a project's .mcp.json is not
 const REF_RE = /\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g
@@ -189,7 +189,7 @@ export async function scanServers(h: Host, home: string): Promise<Server[]> {
   return out
 }
 
-// ---- detect ------------------------------------------------------------------------------------------------------------
+// ---- detect
 // a default that cannot be a real value: a placeholder word, or a bare host (no dot) in a URL's host part
 const PLACEHOLDER = /^(?:not[-_ ]?set(?:[-_ ]?up)?|unset|none|changeme|change[-_]me|placeholder|replace[-_]?me|todo|tbd|example|your[-_\w.]*|x{3,}|<.*>)$/i
 const bareHost = (d: string) => !d.includes('.') && !d.includes(':') && !/^localhost$/i.test(d) && !/^\d+$/.test(d)
@@ -229,7 +229,7 @@ export async function mcpRows(h: Host, home: string): Promise<string[]> {
   return [...needs.map(n => `MCP  ${n.server} needs ${n.vars.map(v => `${v.name} (${v.why})`).join(', ')}${n.writable ? '' : "; a project's .mcp.json, which mcp-env does not write for: if you use that server, add the variable to the env block of ~/.claude/settings.json by hand"}`), `MCP  ${HOW}`]
 }
 
-// ---- fix: a non-secret value into the user settings env block -------------------------------------------------------------
+// ---- fix: a non-secret value into the user settings env block
 // `replace`: the caller says the user asked to CHANGE a value that is already set (without it an existing non-empty, different value stays)
 export async function setSettingsEnv(h: Host, home: string, name: unknown, value: unknown, replace = false): Promise<{ ok: boolean; text: string }> {
   const bad = nameProblem(name) ?? valueProblem(value)
@@ -279,7 +279,7 @@ export async function setSettingsEnv(h: Host, home: string, name: unknown, value
   }
 }
 
-// ---- who owns a file (mcp-env.json holds commands and secrets: only the user's own, user-only file is used) --------------------
+// ---- who owns a file (mcp-env.json holds commands and secrets: only the user's own, user-only file is used)
 async function facts(h: Host, path: string): Promise<{ uid: number; mode: number } | null> {
   const tries = [['stat', '-L', '-c', '%u %a', path], ['stat', '-L', '-f', '%u %Lp', path]] // GNU, then BSD (macOS); -L: a symlinked file is judged by its target
   for (const argv of tries) {
@@ -301,7 +301,7 @@ async function userOnly(h: Host, path: string): Promise<boolean> {
   return true
 }
 
-// ---- thread start: the values for a thread's own settings env ---------------------------------------------------------------
+// ---- thread start: the values for a thread's own settings env
 export type ThreadEnv = { env: Record<string, string>; lines: string[] }
 const MAX_COMMANDS = 8
 const COMMAND_MS = 15_000
@@ -402,7 +402,7 @@ export async function writeThreadSettings(h: Host, path: string, text: string, s
   return false
 }
 
-// ---- migration: 0.45's mcp-env.json ------------------------------------------------------------------------------------------
+// ---- migration: 0.45's mcp-env.json
 // Plain non-secret values go into the settings env block once (a name the block already sets is left alone). Command entries and
 // anything secret-looking stay in mcp-env.json (made user-only). Returns the lines to tell the user (names only) and whether to retry.
 export async function importMcpEnv(h: Host, home: string): Promise<{ lines: string[]; retry: boolean }> {

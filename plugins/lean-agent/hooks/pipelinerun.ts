@@ -77,7 +77,7 @@ function flatMap(k: string, what: string, v: unknown, nameRe: RegExp, kinds: ('s
 }
 const show = (v: string | number | boolean): string => (typeof v === 'string' ? JSON.stringify(v) : String(v)) // exactly what is sent
 
-// ---- ado-pipeline-run -------------------------------------------------------------------------------------------------------------------
+// ---- ado-pipeline-run
 // a ref as the pipeline run takes it: a short branch name becomes refs/heads/<name>; refs/heads, refs/tags and refs/pull/N/(merge|head) are kept
 export function refOf(v: unknown): string | null {
   if (typeof v !== 'string') return null
@@ -143,7 +143,7 @@ export function checkPipelineRun(p: Params, az: { org: string; project: string; 
   return { plan: { tool: 'azure', method: 'POST', url: `${az.base}/_apis/pipelines/${id}/runs?api-version=7.1`, contentType: 'application/json', body: JSON.stringify(body), headline: `queue a run of pipeline ${label} (${where})`, text } }
 }
 
-// ---- the name of a pipeline -> its id: one bounded read, never a guess --------------------------------------------------------------------
+// ---- the name of a pipeline -> its id: one bounded read, never a guess
 export type AzRead = (url: string) => Promise<unknown | null> // a GET of Azure DevOps (readerOf(h).az): the parsed JSON, or null
 type Pipe = { id: number; name: string; folder: string }
 const pipesOf = (o: unknown): Pipe[] =>
@@ -204,7 +204,7 @@ export async function resolvePipeline(read: AzRead, p: Params): Promise<Out<{ pa
   return { error: `action ado-pipeline-run: no pipeline named ${JSON.stringify(want)} in ${where} (${pipes.length} pipelines${cut ? '' : ' read'})${cut}${near.length ? `; closest: ${near.map(pipeText).join('; ')}` : ''}. Give the definition id or the exact name; nothing was shown to the user` }
 }
 
-// ---- gh-workflow-run ------------------------------------------------------------------------------------------------------------------------
+// ---- gh-workflow-run
 export const WORKFLOW_RUN_TEXT = 'repo (owner/name), workflow (the file name like ci.yml, or the workflow id), ref (a branch or tag), inputs? {name: string} (non-secret only); GitHub answers 204 with no run id: find the run with lean_run ci {host: "github", repo, branch}'
 export const WORKFLOW_RUN_KEYS = ['repo', 'workflow', 'ref', 'inputs']
 
@@ -230,7 +230,7 @@ export function checkWorkflowRun(p: Params, params: Params): Out<{ plan: Plan }>
   return { plan: { tool: 'github', method: 'POST', url: `https://api.github.com/repos/${repo}/actions/workflows/${enc(workflow)}/dispatches`, contentType: 'application/json', body: JSON.stringify({ ref, ...(inputs ? { inputs: Object.fromEntries(inputs) } : {}) }), headline: `dispatch workflow ${workflow} of ${repo} on ${ref}`, text } }
 }
 
-// ---- what a send answers ------------------------------------------------------------------------------------------------------------------
+// ---- what a send answers
 // the result line of an Azure DevOps run: "run 8123 https://dev.azure.com/acme/Shop%20App/_build/results?buildId=8123" and the run id; null for any other write
 export function runResult(planUrl: string, stdout: string): { text: string; id?: string } | null {
   const m = /^https:\/\/dev\.azure\.com\/([^/]+)\/([^/]+)\/_apis\/pipelines\/\d+\/runs\?/.exec(planUrl)
@@ -247,7 +247,7 @@ export function runResult(planUrl: string, stdout: string): { text: string; id?:
 }
 export const isDispatch = (planUrl: string): boolean => /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/actions\/workflows\/[^/]+\/dispatches$/.test(planUrl)
 
-// ---- the re-run guard: the same request again within five minutes is the first run ----------------------------------------------------------------
+// ---- the re-run guard: the same request again within five minutes is the first run
 type Prior = { id: string; thread: string; kind: string; hash: string; params: Params; exit?: { kind: string; ts: number } }
 const NEGATED = /\b(?:not|never|no|stop|don'?t|dont|without|cancel)\b/i // "don't run it again" is not "run it again"
 const AGAIN =/\b(?:run|queue|start|trigger|dispatch|kick)\b[^.\n]{0,40}\bagain\b|\bagain\b[^.\n]{0,20}\b(?:run|queue|pipeline|workflow)\b/i

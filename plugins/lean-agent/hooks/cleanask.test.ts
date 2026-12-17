@@ -40,7 +40,7 @@ const calls = () => {
 }
 const press = (qs: ReturnType<typeof questionsOf>, label: string | Record<string, string>) => Object.fromEntries(qs.map((q, i) => [q.question, typeof label === 'string' ? label : (label[q.header] ?? KEEP)]))
 
-// ---- counting -------------------------------------------------------------------------------------------------------------------------------------
+// ---- counting
 test('the counts per group and the total; memory words name the four sub-groups', () => {
   const s = full()
   expect([countOf(s, 'memory'), countOf(s, 'worktrees'), countOf(s, 'branches'), countOf(s, 'threads')]).toEqual([3, 2, 2, 2])
@@ -49,7 +49,7 @@ test('the counts per group and the total; memory words name the four sub-groups'
   expect(memoryWords(s.memory.counts)).toBe('2 of closed threads, 1 expired (a date has passed)')
 })
 
-// ---- config -----------------------------------------------------------------------------------------------------------------------------------
+// ---- config
 test('config: on by default, every day; cleanup.ask false / off turns it off; askDays 1 to 30; flat and nested spellings', async () => {
   const h = fresh()
   expect(await askConfig(h.host, '/h')).toEqual({ on: true, days: 1 })
@@ -66,7 +66,7 @@ test('both keys are in the config registry with the defaults the code uses', () 
   expect(reg.get('cleanup.askDays')).toMatchObject({ type: 'number', default: 1, min: 1, max: 30, int: true })
 })
 
-// ---- the gate -------------------------------------------------------------------------------------------------------------------------------------
+// ---- the gate
 test('the gate: due on a fresh day; ONE offer a day; due again tomorrow', async () => {
   const h = fresh()
   expect((await gate(h.host)).due).toBe(true)
@@ -124,7 +124,7 @@ test('"Not today" is one press, holds until tomorrow, and the question that wait
   expect((await gate(h.host)).due).toBe(false)
 })
 
-// ---- the signed state -----------------------------------------------------------------------------------------------------------------------
+// ---- the signed state
 test('the state is signed: an edited record (snoozed, or asked today) is ignored, not trusted', async () => {
   const h = fresh()
   await offerDaily(h.host, full())
@@ -138,7 +138,7 @@ test('the state is signed: an edited record (snoozed, or asked today) is ignored
   expect(await readState(h.host)).toEqual({ v: 1 })
 })
 
-// ---- the question ---------------------------------------------------------------------------------------------------------------------------
+// ---- the question
 test('ONE question call: one question per non-empty group (at most four), three options each, the id and check code in the text', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, full()))!
@@ -168,7 +168,7 @@ test('a second offer while one waits is the same question (ONE question)', async
   expect(b!.id).toBe(a.id)
 })
 
-// ---- the answer -----------------------------------------------------------------------------------------------------------------------------
+// ---- the answer
 test('a yes per group runs that group only: memory and threads in the mod (offered AND still found), worktrees and branches as one job', async () => {
   const h = fresh()
   // real memory items so "still found by the same rules" can be checked
@@ -232,7 +232,7 @@ test('a model-filled answer can not reach here: answers only arrive as the tool 
   expect(c.jobs).toEqual([])
 })
 
-// ---- memory-only offers: a full scope, a closed thread --------------------------------------------------------------------------------------------
+// ---- memory-only offers: a full scope, a closed thread
 test('a scope that is full: the candidates of THAT scope are offered in the same question, the day is not used up; closing a thread offers its rules', async () => {
   const h = fresh()
   await addItem(h.host, '/h', { text: 'use the mirror until 2026-11-01', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
@@ -252,7 +252,7 @@ test('a scope that is full: the candidates of THAT scope are offered in the same
   expect(await offerForScope(fresh().host, 'global')).toBeNull()
 })
 
-// ---- the desk's timer step ------------------------------------------------------------------------------------------------------------------
+// ---- the desk's timer step
 test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it returns the question ONCE; an old scan is not used', async () => {
   const h = fresh()
   let started = 0
@@ -287,7 +287,7 @@ test('the tick: an empty scan asks nothing and uses up the day; off asks and sca
   expect([bad.worktrees.folders, bad.branches, bad.threads]).toEqual([[], [], ['t1']])
 })
 
-// ---- review fixes ---------------------------------------------------------------------------------------------------------------------------
+// ---- review fixes
 test('the off switch and "Not today" hold for the scope-full and thread-closed offers too', async () => {
   const mk = async () => { const h = fresh(); await addItem(h.host, '/h', { text: 'always run the contract tests', scope: 'thread:t1', source: 'desk' } as any, { role: 'desk', projects: [] }); return h }
   const off = await mk()

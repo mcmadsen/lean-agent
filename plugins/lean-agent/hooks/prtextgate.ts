@@ -116,7 +116,7 @@ export async function hostAndRequired(h: Host, thread: string, dir: string, remo
   }
 }
 
-// ---- a Task or Bug the thread creates becomes the thread's work item --------------------------------------------------------------------------
+// ---- a Task or Bug the thread creates becomes the thread's work item
 export type Made = { id: number; org: string; project: string; type?: string; parent?: number }
 // the first Task or Bug of `made` replaces the thread's work item; what the thread had (the Story it started from, else the parent of the new item) is kept as `source`. Never throws.
 export async function adoptCreated(h: Host, thread: string, made: Made[]): Promise<void> {

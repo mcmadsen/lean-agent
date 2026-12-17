@@ -32,7 +32,7 @@ export type LimitRec = {
 // state "blocked" with nothing it waits for (a permission prompt sets waitingFor: that one needs the user)
 export const isLimitRow = (a: { state: string; waitingFor: string } | undefined) => !!a && a.state === 'blocked' && !a.waitingFor
 
-// ---- reset time from text ------------------------------------------------------------------------------------------------
+// ---- reset time from text
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const monthOf = (s: string) => MONTHS.indexOf(s.slice(0, 3).toLowerCase())
 
@@ -140,7 +140,7 @@ export function parseResetText(text: string, seenAt: number): number | null {
   return at > seenAt - PAST_OK_MS && at <= seenAt + MAX_AHEAD_MS ? at : null
 }
 
-// ---- the limit line in `claude logs` output --------------------------------------------------------------------------------
+// ---- the limit line in `claude logs` output
 const ANSI = /\x1b\[[0-9;?]{0,40}[ -/]{0,10}[@-~]|\x1b\][^\x07]{0,200}\x07/g
 const MAX_LINE = 500 // the limit sentence is short; a longer line is not it (and the log is untrusted text: bounded work per line)
 const MAX_RESETS = 80
@@ -164,7 +164,7 @@ export function findLimitLine(out: string): { line: string; resets: string; coun
   return last ? { ...last, count } : null
 }
 
-// ---- reset time from the engine's rate-limit windows -----------------------------------------------------------------------
+// ---- reset time from the engine's rate-limit windows
 export function limitFromUsage(usage: unknown, now: number): number | null {
   const list = (usage as { rateLimits?: unknown } | null | undefined)?.rateLimits
   if (!Array.isArray(list)) return null
@@ -177,7 +177,7 @@ export function limitFromUsage(usage: unknown, now: number): number | null {
   return best > now - STALE_AFTER_MS && best <= now + MAX_AHEAD_MS ? best : null
 }
 
-// ---- the record ------------------------------------------------------------------------------------------------------------
+// ---- the record
 export const limitFile = (home: string, id: string) => `${threadsDir(home)}/${id}/limit.json`
 
 export async function readLimit(h: Host, home: string, id: string): Promise<LimitRec | null> {
@@ -203,7 +203,7 @@ export function fmtUntil(at: number, now: number): string {
   return d.toDateString() === n.toDateString() ? t : `${MONTHS[d.getMonth()]!.replace(/^./, c => c.toUpperCase())} ${d.getDate()} ${t}`
 }
 
-// ---- the desk's tick ---------------------------------------------------------------------------------------------------------
+// ---- the desk's tick
 export type TickRow = { sid: string; id: string; state: string; waitingFor: string }
 export type TickDeps = {
   agents: () => Promise<TickRow[] | null>

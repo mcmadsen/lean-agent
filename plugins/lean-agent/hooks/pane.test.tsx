@@ -207,7 +207,7 @@ test('pane thread card shows the thread\'s model/effort badge', { timeoutMs: 20_
   await ui.unmount()
 })
 
-// ---- fold / unfold, answers, close / reopen ----------------------------------------------------------------------------------
+// ---- fold / unfold, answers, close / reopen
 const rec = (o: unknown) => JSON.stringify(o) + '\n'
 const thr = (h: any, id: string, o: Record<string, unknown> = {}) => h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: `title ${id}`, project: 'p', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...o }))
 const SID_OF = (n: number) => `0000000${n}-2222-3333-4444-555555555555`
@@ -567,7 +567,7 @@ test('Close all done: 2+ done threads, two-step, closes only done ones that are 
   await ui.unmount()
 })
 
-// ---- restart buttons -----------------------------------------------------------------------------------------------
+// ---- restart buttons
 const NEW_SID = '99999999-8888-7777-6666-555555555555'
 const T1_DIR = '/h/.lean-agent/threads/t1'
 // rows with a process in the thread's own folder; `claude stop` ends it; `--bg` starts NEW_SID

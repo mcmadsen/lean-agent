@@ -37,7 +37,7 @@ const aud = async (h: any, text: string) => audited0(h.host, 't1', await withSha
 const meta = (h: any) => JSON.parse(h.files.get(`${DIR}/meta.json`))
 const EDIT = [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if _.strip())' }]
 
-// ---- a: lean_run counts -----------------------------------------------------------------------------------------------------------
+// ---- a: lean_run counts
 test('lean_run of an adopted script counts one use; a non-zero exit is a failure and the second marks needs-update; another command counts nothing', async () => {
   const h = setup()
   await prop(h)
@@ -82,7 +82,7 @@ test('a counting error never stops a lean_run (the helper answers null)', async 
   expect(await noteRunUse(h.host, '', 't1', 1)).toBeNull()
 })
 
-// ---- b: the rule lines ---------------------------------------------------------------------------------------------------------------
+// ---- b: the rule lines
 const LONG = 'Count the lines of every export file and sum them by customer and by month so the monthly report needs no model reading of the data at all, with totals'
 const BASE8 = ['# project', ...Array.from({ length: 7 }, (_, i) => `- learned line ${i + 1}: ${'x'.repeat(i === 6 ? 70 : 78)}`)].join('\n') + '\n'
 
@@ -143,7 +143,7 @@ test('when a script line still cannot fit it is dropped LOUDLY: the sync answer,
   expect(RESERVE_CHARS).toBeGreaterThan(0)
 })
 
-// ---- c: a thread hears of the adopted scripts once ---------------------------------------------------------------------------------
+// ---- c: a thread hears of the adopted scripts once
 test('a thread gets ONE line naming the adopted scripts of its project (at most 6), once per session; none adopted: no line', async () => {
   const h = setup()
   expect(await scriptsLine(h.host, 't1')).toBeNull()
@@ -183,7 +183,7 @@ test('the thread line is the same size with six adopted scripts of long names (t
   expect(l.length / 4).toBeLessThan(100) // tokens (chars / 4): the line a thread's first prompt gets stays small
 })
 
-// ---- d: an update whose only reasons were already accepted ---------------------------------------------------------------------------------
+// ---- d: an update whose only reasons were already accepted
 async function acceptedNetwork(h: any) {
   await prop(h)
   expect(await aud(h, line({ network: true }))).toContain('waits') // the user is asked ...
@@ -330,7 +330,7 @@ test('scriptsLine caches "nothing to say" only after a complete look: an unreada
   expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // looked again
 })
 
-// ---- through the registered tool.call hook of lean_run -----------------------------------------------------------------------------
+// ---- through the registered tool.call hook of lean_run
 test('through the engine: lean_run of an adopted script counts in uses.jsonl and a failing run adds the failure line to the result', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetScripts()

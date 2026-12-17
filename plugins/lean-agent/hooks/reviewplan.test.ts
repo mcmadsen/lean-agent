@@ -21,7 +21,7 @@ const azReader = (n: number): Reader => ({
   },
 })
 
-// ---- the plan ----------------------------------------------------------------------------------------------------------------------
+// ---- the plan
 // the three stops the 1.0.49 sequence met, each its own question: cost (spendStop), "wrong range" (forgeCountStop; no confirm covered it), the session cap (never said)
 test('the stops of one big review (cost, wrong range) still exist as limits; the plan states them once with areas, passes, tokens and restarts', async () => {
   const h = fakeHost(null)
@@ -146,7 +146,7 @@ test('prepare: a first confirm: true with a forge mismatch is refused; the asked
   expect(area.text).not.toContain('NOT started')
 })
 
-// ---- the chain at the push gate ----------------------------------------------------------------------------------------------------
+// ---- the chain at the push gate
 const [MB, A, B, C, OTHER] = ['1', 'a', 'b', 'c', '9'].map(c => c.repeat(40))
 type Link = { sha: string; mb?: string; from?: string }
 async function gate(links: Link[], opts: { ancestors?: [string, string][]; mbNow?: string; dir?: string | null } = {}, push = B!) {

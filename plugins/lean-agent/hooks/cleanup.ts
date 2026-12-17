@@ -41,7 +41,7 @@ async function sizeKb(h: Host, path: string): Promise<number | undefined> {
   return Number.isFinite(n) ? n : undefined
 }
 
-// ---- the plan -------------------------------------------------------------------------------------------------------------------------------
+// ---- the plan
 export async function buildPlan(h: Host, o: { self?: string; deadlineMs?: number; forge?: boolean } = {}): Promise<Plan> {
   resetGuard()
   const home = await homeDir(h)
@@ -246,7 +246,7 @@ async function planLedger(c: Ctx): Promise<void> {
   }
 }
 
-// ---- the execution --------------------------------------------------------------------------------------------------------------------------
+// ---- the execution
 export type Done = { c: Cand; kb: number; extra?: string }
 export type Result = { done: Done[]; failed: { c: Cand; why: string }[]; freedKb: number; counts: Partial<Record<Cat, number>>; stopped?: string; deferred: number }
 
@@ -395,7 +395,7 @@ async function gzipLedger(h: Host, home: string, real: string, c: Cand): Promise
   return rm && rm.exitCode === 0 ? { ok: true, why: '', savedKb: Math.max(0, Math.floor((x.bytes - (Number(gz?.size) || 0)) / 1024)) } : { ok: false, why: 'the original could not be removed (the .gz is complete)' }
 }
 
-// ---- the words -------------------------------------------------------------------------------------------------------------------------------
+// ---- the words
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 // "9 worktrees (safe to prune, 7+ days idle), 3 orphan folders, logs older than 30 days, dependencies of 4 idle worktrees"
 export function phrases(counts: Partial<Record<Cat, number>>, cfg: CleanCfg): string[] {
@@ -426,7 +426,7 @@ const sumKb = (cands: Cand[]) => cands.reduce((n, c) => n + (c.kb ?? 0), 0)
 export const wouldText = (plan: Plan): string => `cleanup would free ${fmtKb(sumKb(plan.cands))}: ${phrases(countsOf(plan.cands), plan.cfg).join(', ') || 'nothing'}`
 export const doneText = (r: Result, cfg: CleanCfg): string => `cleaned ${fmtKb(r.freedKb)}: ${phrases(r.counts, cfg).join(', ') || 'nothing'}${r.failed.length ? `; ${plural(r.failed.length, 'item')} kept (a check or git said no)` : ''}${r.stopped ? `; ${r.stopped}` : r.deferred ? `; ${r.deferred} more next time (a pass removes at most ${MAX_WORKTREES} worktrees, ${MAX_FOLDERS} folders, ${MAX_FILES} files)` : ''}. Log: ~/.lean-agent/logs/cleanup.jsonl`
 
-// ---- the state file and the timer ------------------------------------------------------------------------------------------------------------
+// ---- the state file and the timer
 export type Last = { at: number; mode: 'auto' | 'now' | 'list' | 'ask'; summary: string; freedKb: number; wouldKb?: number }
 export type State = { v: 1; firstAt?: number; lastRun?: number; lastTry?: number; last?: Last }
 export const readState = async (h: Host): Promise<State> => {
@@ -492,7 +492,7 @@ export async function cleanupTick(h: Host, o: { self?: string } = {}): Promise<s
   }
 }
 
-// ---- lean_doctor cleanup (read-only) and cleanup-run (the typed order) -----------------------------------------------------------------------
+// ---- lean_doctor cleanup (read-only) and cleanup-run (the typed order)
 const CAT_NAME: Record<Cat, string> = { worktrees: 'worktrees', orphans: 'orphan folders', deps: 'dependency folders of kept worktrees', logs: 'logs', scratch: 'scratch', threads: 'closed threads: temporary files', runs: 'runs', output: 'output', work: 'work', bench: 'bench', tools: 'tools', maps: 'maps', backup: 'cleanup backups', ledger: 'ledger files' }
 export async function cleanupReport(h: Host, o: { self?: string } = {}): Promise<string> {
   const plan = await buildPlan(h, { self: o.self })

@@ -36,7 +36,7 @@ const asObj = (v: unknown): Record<string, any> => (v && typeof v === 'object' &
 const tok = (s: string) => Math.ceil(s.length / 4)
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
-// ---- text -> topic, paths, keywords -------------------------------------------------------------------------------------
+// ---- text -> topic, paths, keywords
 // topic: ported from 0.45 (keywords in the line, a regex on a changed path)
 const TOPICS: Record<string, [RegExp | null, RegExp | null]> = {
   security: [/\b(security|auth\w*|token|secrets?|password|credential\w*|permission\w*|sanitiz\w*|escap\w*|injection|csrf|xss|encrypt\w*)\b/g, /auth|security|secret|crypt|permission/],
@@ -139,7 +139,7 @@ export function makeLesson(id: number, family: Family, text: string, o: { source
   return { id, family, topic: o.topic && TOPIC_NAMES.includes(o.topic) ? o.topic : topicOf(t), text: t, paths, keywords: keywordsOf(t, hp?.name), source: o.source, added: o.added, ...(o.batch ? { batch: o.batch } : {}) }
 }
 
-// ---- the store ----------------------------------------------------------------------------------------------------------
+// ---- the store
 const valid = (l: any): l is Lesson => l && typeof l.id === 'number' && FAMILIES.includes(l.family) && typeof l.text === 'string' && l.text.length > 0
 export async function readLessons(h: Host, project: string): Promise<Lesson[]> {
   if (!slugOk(project)) return []
@@ -180,7 +180,7 @@ async function logBatch(h: Host, home: string, project: string, ops: Op[], ts: n
   await atomicWrite(h, batchFile(home, project), JSON.stringify([...(Array.isArray(d) ? d : []), { ts, ops }].slice(-30), null, 1) + '\n')
 }
 
-// ---- path validation: a lesson's `paths` must be path GLOBS that the repository's own files can match ---------------------------------
+// ---- path validation: a lesson's `paths` must be path GLOBS that the repository's own files can match
 // pathsIn() reads paths out of the line's words, so an identifier ("vaultId/groupId") or a phrase ("fail-open/fail-closed") used to land in
 // `paths` and never matched a changed file. At learn time (and in lessons-check / lessons-repair) every path is checked: syntax first, then
 // against `git ls-files` (case-insensitive); the rest is DERIVED by script from the finding's file or from the words matched against file names.
@@ -420,7 +420,7 @@ export async function listLessons(h: Host, project: string, family?: string): Pr
   return rows.length ? rows.map(l => `${l.id}. [${l.family === 'shared-helpers' ? 'helper' : l.topic}] ${l.text}`).join('\n') : `no review lessons for ${project}`
 }
 
-// ---- verify: helper lines whose code path or symbol cannot be found --------------------------------------------------------------
+// ---- verify: helper lines whose code path or symbol cannot be found
 async function git(h: Host, repo: string, ...a: string[]): Promise<string | null> {
   try {
     const r = await h.process.run(['git', '-C', repo, ...a])
@@ -487,7 +487,7 @@ export async function verifyLessons(h: Host, project: string, repo: string, appl
   return { lines, flagged: bad.length }
 }
 
-// ---- selection --------------------------------------------------------------------------------------------------------------------
+// ---- selection
 export type Pick = { id: number; family: Family; topic: string; why: string; score: number; general?: boolean }
 export type LessonsOut = { text: string; picked: Pick[]; tokens: number; total: number }
 const dirName = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
@@ -597,7 +597,7 @@ export async function reviewLessons(h: Host, project: string, changedPaths: stri
   return out
 }
 
-// ---- the tool side: changed paths and the diff of a branch, then reviewLessons -----------------------------------------------------
+// ---- the tool side: changed paths and the diff of a branch, then reviewLessons
 const REF = /^[A-Za-z0-9_][\w./@^~{}:-]*$/
 export type LessonsFor = { project: string; repo?: string; base?: string; head?: string; paths?: string[]; goal?: string; budget?: number }
 // the checkout to read: the given absolute path, else the registered project's own
@@ -629,7 +629,7 @@ export async function lessonsFor(h: Host, a: LessonsFor): Promise<{ ok: boolean;
   return { ok: true, text: r.text + tail }
 }
 
-// ---- the brief's block: lean_review prepare puts the lessons of the prepared files into every reviewer brief --------------------------
+// ---- the brief's block: lean_review prepare puts the lessons of the prepared files into every reviewer brief
 // What a pass was offered: ids, how many of how many, and why none (a missing store, a selector error). The mod's store keeps it per head
 // sha and area (the record and merge replies, and the report evidence, say what was offered or that nothing was).
 export type Offered = { ids: number[]; n: number; total: number; general?: number; why?: string }
@@ -676,7 +676,7 @@ export async function offeredLine(h: Host, project: string, sha = '', scope = ''
   return `lessons offered: ${rows.map(([k, o]) => `${k ? `[${k}] ` : ''}${one(o)}`).join('; ')}`
 }
 
-// ---- learn, the tool side ------------------------------------------------------------------------------------------------------------
+// ---- learn, the tool side
 // A checklist line is a string, or {text, area}: a line about ONE area's commands or layout (how that folder builds, tests or is laid
 // out) carries its `area` (a folder or rule name) and goes to that area's rule file, not to the store; a line a reviewer would check in
 // ANY change ("before adding X, check Y") has no area and goes to the store. The tool cannot write a rule file (the learn skill's thread
@@ -737,7 +737,7 @@ async function learnTool(h: Host, project: string, i: any): Promise<{ ok: boolea
   return { ok: true, text: rows.length ? rows.join('\n') : 'nothing to add' }
 }
 
-// ---- audit and repair of a store whose lines were learned before paths were validated ------------------------------------------------
+// ---- audit and repair of a store whose lines were learned before paths were validated
 // lessons-check is read-only; lessons-repair writes the derived globs into the project's own local store file (a .bak copy first; never remote).
 const GENERIC_WORDS = new Set(['logger', 'loggers', 'logging', 'logged', 'log', 'logs', 'metric', 'metrics', 'comment', 'comments', 'mock', 'mocks', 'mocking', 'candidate', 'candidates', 'test', 'tests', 'value', 'values', 'field', 'fields', 'name', 'names', 'code', 'function', 'functions', 'file', 'files', 'check', 'checks', 'add', 'change', 'changes'].flatMap(w => [w, stem(w)]))
 type AuditRow = { l: Lesson; junk: string; generic: boolean; suggest: string[]; how: string }
@@ -806,7 +806,7 @@ async function repairTool(h: Host, project: string, repo: string): Promise<{ ok:
   })
 }
 
-// ---- the lean_review actions of the lesson store (reviewtool.ts hands them over; null = not one of mine) ------------------------------
+// ---- the lean_review actions of the lesson store (reviewtool.ts hands them over; null = not one of mine)
 export const LESSON_ACTIONS = ['lessons', 'learn', 'lessons-list', 'lessons-rm', 'lessons-undo', 'lessons-verify', 'lessons-check', 'lessons-repair']
 export async function lessonsTool(h: Host, project: string, i: any): Promise<{ ok: boolean; text: string } | null> {
   const action = typeof i?.action === 'string' ? i.action.trim() : ''
@@ -826,7 +826,7 @@ export async function lessonsTool(h: Host, project: string, i: any): Promise<{ o
   return { ok: true, text: (await verifyLessons(h, project, repo, i.apply === true)).lines.join('\n') }
 }
 
-// ---- 0.45 import --------------------------------------------------------------------------------------------------------------------
+// ---- 0.45 import
 type Legacy = { family: Family; topic?: string; text: string; id?: number; added: string; batch: string; dropped?: boolean }
 const fam = (cid: string): Family | null => (cid === 'shared-helpers' || cid.startsWith('shared-helpers-') ? 'shared-helpers' : cid === 'review-checklist' || cid.startsWith('review-checklist-') ? 'review-checklist' : null)
 const topicSuffix = (cid: string): string | undefined => TOPIC_NAMES.find(t => cid.endsWith('-' + t) || new RegExp(`-${t}-\\d+$`).test(cid))
@@ -934,7 +934,7 @@ export async function importLegacyLessons(h: Host): Promise<{ lines: string[]; r
   return { lines, retry }
 }
 
-// ---- status (lean_rules check, the doctor) --------------------------------------------------------------------------------------------
+// ---- status (lean_rules check, the doctor)
 export type Status = { exists: boolean; live: number; dropped: number; byFamily: Record<string, number>; lastImport?: number; pending: number; max: number }
 export async function lessonStatus(h: Host, project: string): Promise<Status> {
   const home = await homeDir(h)

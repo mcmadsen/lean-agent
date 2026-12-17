@@ -84,7 +84,7 @@ export async function ownTask(h: Host, t: OwnTarget): Promise<OwnResult> {
   return { ok: true, why: '' }
 }
 
-// ---- the typed actions that MOVE a work item for a PR flow ---------------------------------------------------------------------------------------
+// ---- the typed actions that MOVE a work item for a PR flow
 // ado-pr-workitem-link (PR and work item) and ado-workitem-update that sets the State (the work item); a batch is checked item by item. A comment on a work item is not a
 // move. null = fine (or not a guarded kind); else the refusal text: exactly the why. Called at REQUEST time (nothing is shown to the user when it refuses) and again at SEND time.
 type Req = { kind: string; params: Record<string, unknown> }
@@ -129,7 +129,7 @@ export async function checkMove(h: Host, kind: string, params: Record<string, un
   return null
 }
 
-// ---- "assign to me" and the identity of an assignee (1.0.38) ---------------------------------------------------------------------------------------
+// ---- "assign to me" and the identity of an assignee (1.0.38)
 // `assignedTo` "me" / "@me" is the identity the Azure DevOps login belongs to (connectionData, the same read as the owner check, cached per org for the session). Any other value must
 // be an identity of the organisation: it is looked up BEFORE the request is shown (a read: vssps identities, one match by account, mail, id or display name), and the account name the
 // lookup returns is what is sent, so an address that is not an Azure DevOps identity ends as a plain message here, not as HTTP 400 after the user approved.
@@ -202,7 +202,7 @@ export async function resolveAssignees(h: Host, kind: string, params: unknown): 
   return first.error ? { error: first.error } : { params: next, notes }
 }
 
-// ---- the user's override and the config ---------------------------------------------------------------------------------------------------------
+// ---- the user's override and the config
 export async function onlyOwn(h: Host, home: string): Promise<boolean> {
   const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, null).catch(() => null)
   const v = cfg && typeof cfg === 'object' ? (cfg.workitems && typeof cfg.workitems === 'object' ? cfg.workitems.onlyOwn : undefined) ?? cfg['workitems.onlyOwn'] : undefined

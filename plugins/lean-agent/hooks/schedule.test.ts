@@ -310,7 +310,7 @@ test('the state is signed: an edited copy in the store is ignored', async () => 
   expect((await readState(x.h.host)).items).toEqual([])
 })
 
-// ---- threads ----------------------------------------------------------------------------------------------------------------------------------------
+// ---- threads
 const BRIEF = 'Check the production error rate of the last 24 hours through the connector and report the top three errors. Write the report file and say done.'
 async function threadSetup(spec = '--daily 07:00') {
   const x = await setup()

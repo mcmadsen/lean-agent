@@ -117,7 +117,7 @@ async function dropPending(h: Host, thread: string, file: string, to: string): P
   if (Array.isArray(raw)) await h.store.set(PENDING, raw.filter((p: any) => !(p?.thread === thread && p?.file === file && p?.to === to))).catch(() => undefined)
 }
 
-// ---- a FEEDBACK DRAFT for the configured feedback folder (1.0.33; field: "no way for the desk to copy feedback drafts to the user's folder when threads do not work") --------------------------------
+// ---- a FEEDBACK DRAFT for the configured feedback folder (1.0.33; field: "no way for the desk to copy feedback drafts to the user's folder when threads do not work")
 // No thread is needed: `deliver` {file} (tN left out, or any tN) copies ONE file the mod itself wrote (~/.lean-agent/feedback-drafts, ~/.lean-agent/feedback-export), or a thread's scratch file named as
 // a draft with `to` left out, into config feedback.folder, when feedback.destination includes folder (the user chose that folder once in the config: no question per copy). The same guards as every
 // delivery: one file a call, never overwritten (a taken name gets -2, -3 ...), the target inside feedback.folder only (a plain file name, real paths compared: no .. and no symlink out of it), the folder

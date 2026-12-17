@@ -195,7 +195,7 @@ test('stats count what was saved: "saved 140.0k chars in 12 results"; nothing wh
   expect(await statsText(h.host)).toContain('saved 140.0k chars in 12 results')
 })
 
-// ---- through the engine's hooks -----------------------------------------------------------------------------------
+// ---- through the engine's hooks
 async function session($: any, on: any, cwd: string, result: () => any) {
   const h = fakeHost(on)
   resetLocks()

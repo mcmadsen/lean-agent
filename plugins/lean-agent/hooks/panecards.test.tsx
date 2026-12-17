@@ -67,7 +67,7 @@ async function review(h: any, r: { green: boolean; sha: string; project: string;
   await writeReview(h.host, r)
 }
 
-// ---- what the pane reads out of the reports ----------------------------------------------------------------------------
+// ---- what the pane reads out of the reports
 test('branchIn and shasIn read what a report says; claimsPushed knows "not pushed"', () => {
   expect(branchIn('Done. Branch: feat/synthetic-x, worktree /w')).toBe('feat/synthetic-x')
   expect(branchIn('on branch `fix/thing.` and more')).toBe('fix/thing')
@@ -173,7 +173,7 @@ test('view: a record whose signature does not verify is "not green", whatever it
   expect(v.threads[0]!.ready).toBe(false)
 })
 
-// ---- Waiting ---------------------------------------------------------------------------------------------------------
+// ---- Waiting
 test('1.0.32 what waits for the user: nothing when nothing waits; otherwise approvals, questions, ready reports and blocked threads, each on its own thread card (one primary button collapsed, the details on a tap)', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(4), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   await inDesk($)
@@ -219,7 +219,7 @@ test('1.0.32 what waits for the user: nothing when nothing waits; otherwise appr
   await ui.unmount()
 })
 
-// ---- thread cards ------------------------------------------------------------------------------------------------------
+// ---- thread cards
 test('1.0.32 an idle thread with no report: the chip "idle, no report N min" on its card, and a synthesised last line marked as such (display only)', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'idle', startedAt: 1, pid: 42 }])
   h.clock.t = 10_000_000
@@ -345,7 +345,7 @@ test('1.0.32: a done thread is ONE row (title, chip, cost, age, Open); Resume, R
   await ui.unmount()
 })
 
-// ---- the widget --------------------------------------------------------------------------------------------------------
+// ---- the widget
 test('widget placement: a glance (running, blocked, waiting, desk context, the usage tokens of the window) and no button at all', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1 }])
   thr(h, 't1', { sid: SID(1) })
@@ -371,7 +371,7 @@ test('widget placement outside the desk says so and has no button', { timeoutMs:
   await ui.unmount()
 })
 
-// ---- narrow body, every section empty ------------------------------------------------------------------------------------
+// ---- narrow body, every section empty
 test('a narrow body (24 columns) draws the same tree with the short forms: buttons still there, the title whole', { timeoutMs: 20_000 }, async ($, on) => {
   const title = 'A long synthetic title that has to wrap on a narrow pane and never be cut'
   const h = world(on)

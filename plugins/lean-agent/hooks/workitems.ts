@@ -76,7 +76,7 @@ export function parsePr(v: unknown): PrRef | string {
 }
 export const isNone = (v: unknown): boolean => typeof v === 'string' && /^(none|clear|off|-)$/i.test(v.trim())
 
-// ---- how a thread's references read ------------------------------------------------------------------------------------------------------------
+// ---- how a thread's references read
 export const prNumber = (t: RefHolder): number | undefined => {
   const p = t.pr
   const n = typeof p?.number === 'number' ? p.number : typeof p?.id === 'number' ? p.id : undefined
@@ -91,7 +91,7 @@ export function refsLine(t: RefHolder): string {
   return `${[wi, pr].filter(Boolean).join(', ')}${wi ? ' (this is the task\'s work item: link the PR to it, never create a second one)' : ''}`
 }
 
-// ---- storing -----------------------------------------------------------------------------------------------------------------------------------
+// ---- storing
 const mapFile = (home: string) => `${leanDir(home)}/workitems.json`
 type WiMap = { wi: Record<string, string[]>; pr: Record<string, string[]> }
 async function readMap(h: Host, home: string): Promise<WiMap | null> {
@@ -172,7 +172,7 @@ export async function setRefAction(h: Host, home: string, id: string, i: { worki
   return { ok: true, text: `${id} now has ${refsShort(t) || 'no work item or PR'}` }
 }
 
-// ---- who owns a work item / PR ---------------------------------------------------------------------------------------------------------------
+// ---- who owns a work item / PR
 export type Owner = { id: string; title: string; state: string }
 // the state word of a thread for these messages: open | parked | done (finished) | closed
 export const stateWord = (t: RefHolder): string => (t.state === 'closed' || t.state === 'closing' ? 'closed' : t.state === 'parked' ? 'parked' : t.finished ? 'done' : 'open')
@@ -200,7 +200,7 @@ export async function knownItems(h: Host, home: string): Promise<{ wi: number; t
 export const pickOwner = (o: Owner[]): Owner | undefined => o.find(x => x.state === 'open') ?? o.find(x => x.state !== 'closed') ?? o[o.length - 1]
 export const ownersText = (kind: 'wi' | 'pr', n: number, o: Owner[]): string => `${kind === 'wi' ? 'WI' : 'PR'} ${n}: ${o.map(x => `${x.id} "${x.title.slice(0, 50)}" (${x.state})`).join(', ')}`
 
-// ---- `new` ------------------------------------------------------------------------------------------------------------------------------------
+// ---- `new`
 const NEW_WORDS = /\b(new|separate|fresh|another|different|second)\s+thread\b/i
 export const userSaidNewThread = async (h: Host): Promise<boolean> => (await recentPrompts(h).catch(() => [])).some(p => NEW_WORDS.test(p.text))
 

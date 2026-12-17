@@ -181,7 +181,7 @@ export function orphanLines(scan: OrphanScan, home: string): string[] {
   ]
 }
 
-// ---- the removal (behind the typed-order gate only) ----------------------------------------------------------------------------------------
+// ---- the removal (behind the typed-order gate only)
 // One folder: `rm -rf -- <real path>` after every check. Returns the reason it refused, or the removed size.
 // ctx.recheck (the confirm form): asked right before the `rm`, it says why NOT (the folder was touched, or a session is in it, since the analysis) or null
 export async function removeOrphan(h: Host, o: Orphan, ctx: { listed: ReadonlySet<string>; registered: ReadonlySet<string>; recheck?: (folder: string, real: string) => Promise<string | null> }): Promise<{ ok: boolean; text: string }> {
@@ -206,7 +206,7 @@ export async function removeOrphan(h: Host, o: Orphan, ctx: { listed: ReadonlySe
   return { ok: true, text: `${label} (${o.kb === undefined ? SIZE_CUT : gb(o.kb)})` }
 }
 
-// ---- the size cache --------------------------------------------------------------------------------------------------------------------------
+// ---- the size cache
 export type Space = {
   at: number // the worktrees size was computed
   worktreesKb: number

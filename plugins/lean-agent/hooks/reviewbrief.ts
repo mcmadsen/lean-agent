@@ -76,7 +76,7 @@ export async function briefProof(h: Host, project: string, thread: string, sha: 
   return { reasons, degraded }
 }
 
-// ---- the degraded mark of a green record (the mod's store: a session cannot write it) ------------------------------------------------
+// ---- the degraded mark of a green record (the mod's store: a session cannot write it)
 export async function setDegraded(h: Host, project: string, sha: string, why: string[]): Promise<void> {
   const v = await h.store.get(dgKey(project)).catch(() => undefined)
   const all: Record<string, { why: string; ts: number }> = v && typeof v === 'object' && !Array.isArray(v) ? { ...(v as any) } : {}

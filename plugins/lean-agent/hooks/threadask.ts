@@ -84,7 +84,7 @@ export async function findText(h: Host, home: string, query: string): Promise<Ou
   return { ok: true, text: [`${own}find "${query}": ${rows.length} line(s) in ${threads.size} thread(s)${rows.length > MAX_LINES ? `, first ${MAX_LINES}` : ''}`, ...rows.slice(0, MAX_LINES).map(show)].join('\n'), data: { threads: [...threads] } }
 }
 
-// ---- ask -------------------------------------------------------------------------------------------------------------------------
+// ---- ask
 const STOP = new Set('the and for are was were with what which who whom whose when where why how did does has have had this that these those from into about thread its their there then than but not you your our can could would should will shall may might must any all one two been being his her him she they them out off over under again also just only very too yet'.split(' '))
 
 export type AskDeps = { run?: (prompt: string, model: string, effort: string, cwd: string) => Promise<{ ok: boolean; text: string }> }
@@ -125,7 +125,7 @@ export async function askText(h: Host, home: string, id: string, question: strin
   return { ok: true, text: `${id} (fresh ${model}/${effort} session with the handover, ~${Math.ceil(prompt.length / 4)} tokens in; the old session was not touched): ${clip(r.text, 1_200)}`, data: { source: 'fresh' } }
 }
 
-// ---- report ----------------------------------------------------------------------------------------------------------------------
+// ---- report
 // a heading line of a report: `## Title`, `**Title**` or `Title:` alone on its line; level = the number of #s (the others count as 1)
 const HEADING = /^\s{0,3}(?:(#{1,6})\s+(.+?)\s*#*|\*\*(.+?)\*\*:?|([A-Z][\w /&()-]{0,50}):)\s*$/
 const headingOf = (line: string): { level: number; title: string } | null => {

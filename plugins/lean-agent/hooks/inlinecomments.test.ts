@@ -83,7 +83,7 @@ const approve = async (s: S, action: Record<string, unknown>) => {
 }
 const argvText = (s: S) => JSON.stringify(s.h.calls.map(c => c.argv))
 
-// ---- renderings -------------------------------------------------------------------------------------------------------------------------------
+// ---- renderings
 test('ado-pr-comment with file + line: a NEW thread with threadContext on the right side; left side, endLine and the shown text', () => {
   const c = checkAction(ado())
   expect(c.ok).toBe(true)
@@ -138,7 +138,7 @@ test('the text lint: a pure disclaimer or LGTM is refused with the reason in eve
   expect(checkAction(ado({ body: 'Off-by-one: the loop skips the last item. Partial coverage otherwise.' })).ok).toBe(true)
 })
 
-// ---- Azure DevOps: the check, the question, the executor ----------------------------------------------------------------------------------------
+// ---- Azure DevOps: the check, the question, the executor
 test('ado inline: a line the PR changes is shown with "anchors checked"; the exact refusal, a file not in the PR, and an unreadable diff are never shown to the user', async () => {
   const s = setup()
   const ok = await ask(s, ado())
@@ -196,7 +196,7 @@ test('ado inline: the diff read again at send time; a push that moved the lines 
   expect(s2.w.posts).toHaveLength(1)
 })
 
-// ---- GitHub -----------------------------------------------------------------------------------------------------------------------------------
+// ---- GitHub
 test('gh inline: checked against pulls/<n>/files, sent through gh api with the head commit read at send time, the body on stdin and not in argv', async () => {
   const s = setup()
   expect((await ask(s, gh({ line: 120 }))).text).toBe('t5 asked for src/a.ts:120: the PR does not change that line (changed ranges: 41-52)')
@@ -229,7 +229,7 @@ test('gh inline: a comment text that contains the placeholder words is sent as w
   expect(JSON.parse(s.w.ghPosts[0]!.stdin)).toMatchObject({ body: 'Pin the <PR head commit> in the cache key.', commit_id: SHA })
 })
 
-// ---- the review batch -----------------------------------------------------------------------------------------------------------------------------
+// ---- the review batch
 const review = (n: number, bodyOf = (i: number) => `Issue ${i}: the value is not escaped before it is rendered.`) => Array.from({ length: n }, (_, i) => ({ kind: 'ado-pr-comment', params: { ...PR, body: bodyOf(i + 1), file: (i + 1) % 3 === 0 ? 'src/b.ts' : 'src/a.ts', line: i + 1 } }))
 const a100 = [edit(1, 100)] // lines 1-100 of a.ts
 
@@ -347,7 +347,7 @@ test('the question of a batch the user answered with another text than the canon
   expect((await answerAction(s.h.host, r.request!.id, 'deny', 'pane', s.tell)).ok).toBe(true)
 })
 
-// ---- addendum: the thread's own fields, the iteration, and the pr-changes read ----------------------------------------------------------------------
+// ---- addendum: the thread's own fields, the iteration, and the pr-changes read
 test('ado-pr-comment thread fields: status at creation (1..6), commentType, parentCommentId, offsets and lineEnd; every value is checked', () => {
   const body = (extra: Record<string, unknown>) => {
     const c = checkAction(ado(extra))

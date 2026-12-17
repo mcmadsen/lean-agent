@@ -58,7 +58,7 @@ const GLOSS: [RegExp, string][] = [
 export const glossOf = (tool: string): string => GLOSS.find(([re]) => re.test(toolPart(`mcp__s__${tool}`)))?.[1] ?? 'can change things in the server'
 const andList = (l: string[]): string => (l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`)
 
-// ---- the verified rows ----------------------------------------------------------------------------------------------------------------------------
+// ---- the verified rows
 async function grantRows(h: Host, now: number): Promise<MGrant[]> {
   const v = await h.store.get(GRANTS).catch(() => null)
   const out: MGrant[] = []
@@ -86,7 +86,7 @@ const openThread = async (h: Host, thread: string): Promise<boolean> => {
   return !!t && t.state !== 'closed'
 }
 
-// ---- what the GUARD reads -------------------------------------------------------------------------------------------------------------------------
+// ---- what the GUARD reads
 // The user's signed grant that covers this MCP write tool for this thread, else null. Verified (signature, expiry, thread still open) at every call.
 export async function mcpUserWrite(h: Host, thread: string, tool: string): Promise<UserMcpWrite | null> {
   if (!threadOk(thread) || !isWriteTool(tool)) return null
@@ -97,7 +97,7 @@ export async function mcpUserWrite(h: Host, thread: string, tool: string): Promi
   return { server: hit.server, tools: hit.tools }
 }
 
-// ---- the offer: `lean_thread allow-mcp-write` -----------------------------------------------------------------------------------------------------
+// ---- the offer: `lean_thread allow-mcp-write`
 const offerCode = (o: Omit<MOffer, 'sig'>): string => hashOf(oText(o)).slice(0, 12)
 export function mcpOfferQuestion(o: MOffer): Asked {
   const what = o.tools.length ? andList(o.tools.map(t => `${t} (${glossOf(t)})`)) : `every tool of it that writes${o.tried.length ? ` (${andList(o.tried.map(t => `${t}: ${glossOf(t)}`))} is what ${o.thread} tried)` : ''}`
@@ -153,7 +153,7 @@ export async function askMcpWrite(h: Host, thread: string, target: unknown, kind
   return { ok: true, ask: q, text: `ask the USER with AskUserQuestion, pasting this question exactly, with exactly the options Allow, Not now (${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}): ${JSON.stringify(q.question)}. The mod reads their answer itself: only an Allow they give signs the grant; a text relay of their yes does not count, never answer for them. ${thread} is told by the mod when it is granted. Offer valid 2 h` }
 }
 
-// ---- the answer ---------------------------------------------------------------------------------------------------------------------------------
+// ---- the answer
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
 // The desk's AskUserQuestion after the user answered it (the tool's own RESULT): an Allow for the CANONICAL question of one live offer signs the grant.
 export async function bindMcpAnswers(h: Host, questions: unknown, answers: unknown, tell?: (thread: string, text: string) => Promise<void>): Promise<string[]> {
@@ -218,13 +218,13 @@ async function grantOfOffer(h: Host, o: MOffer): Promise<{ ok: boolean; text: st
   }
 }
 
-// ---- what the lists show ------------------------------------------------------------------------------------------------------------------------
+// ---- what the lists show
 export type McpWriteView = { grants: { id: string; thread: string; server: string; tools: string[]; hours: number; quote: string; ts: number; exp: number }[] }
 export async function mcpWriteView(h: Host): Promise<McpWriteView> {
   return { grants: (await grantRows(h, await h.clock.now())).map(g => ({ id: g.id, thread: g.thread, server: g.server, tools: g.tools, hours: g.hours, quote: g.quote, ts: g.ts, exp: g.exp })) }
 }
 
-// ---- revoking only takes power away -----------------------------------------------------------------------------------------------------------
+// ---- revoking only takes power away
 export async function revokeMcpWrite(h: Host, by: { id?: string; thread?: string; all?: boolean }, who = 'user, by the desk'): Promise<{ ok: boolean; text: string; n: number }> {
   const hit = await exclusive(async () => {
     const all = await grantRows(h, await h.clock.now())

@@ -86,7 +86,7 @@ export async function windowLine(h: Host): Promise<string> {
   }
 }
 
-// ---- the desk's notices ----------------------------------------------------------------------------------------------------------
+// ---- the desk's notices
 // Each window crosses 80 % and 90 % once per window (a window is its kind and reset time): the notice names the threads working now.
 export async function windowTick(h: Host, deps: { working: () => Promise<string[]> }): Promise<string[]> {
   const home = (await h.env.get('HOME'))?.replace(/\/+$/, '')
@@ -114,7 +114,7 @@ export async function windowTick(h: Host, deps: { working: () => Promise<string[
   return out
 }
 
-// ---- the hold warning on new / start ---------------------------------------------------------------------------------------------
+// ---- the hold warning on new / start
 export async function holdAbove(h: Host, home: string): Promise<number> {
   const cfg = await readJson<{ window?: { holdAbove?: unknown } } | null>(h, `${leanDir(home)}/config.json`, null)
   const n = Number(cfg?.window?.holdAbove)

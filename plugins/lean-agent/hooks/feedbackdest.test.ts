@@ -129,7 +129,7 @@ test('a private string that survives anonymising writes nothing anywhere: not th
   expect(h.store.size).toBe(0)
 })
 
-// ---- github: a typed desk action, never automatic ----------------------------------------------------------------------------------
+// ---- github: a typed desk action, never automatic
 const URL_OUT = 'https://github.com/mcmadsen/lean-agent/issues/9001\n'
 function gh(h: any, o: { auth?: number; create?: number } = {}) {
   const seen: { argv: string[]; body: string | undefined }[] = []

@@ -20,7 +20,7 @@ import { waitingOn } from './waitevent'
 import { idleNoReport } from './threadstate'
 import { readTurn } from './turnreason'
 
-// ---- the rule (A): one place ----------------------------------------------------------------------------------------------------
+// ---- the rule (A): one place
 export const REPORT_RULE_SENTENCE = 'Every turn of yours ends with lean_report (done, blocked or question) or, for a worker, with its answer to the thread.'
 export const REPORT_RULE = [
   REPORT_RULE_SENTENCE,
@@ -38,7 +38,7 @@ export function withReportRule<T>(r: T, kind: string): T {
   return { ...x, sections: [{ id: REPORT_RULE_ID, text: REPORT_RULE, scope: 'shared' }, ...x.sections.filter(s => s?.id !== REPORT_RULE_ID)] } as unknown as T
 }
 
-// ---- unverified claims (one list) -----------------------------------------------------------------------------------------------
+// ---- unverified claims (one list)
 export const UNVERIFIED_PHRASES: RegExp[] = [
   /\b(?:i|we) (?:have not|haven't|did not|didn't|have yet to|am yet to) (?:re-?check|re-?verif|verif|confirm|validate|test)/i,
   /\bnot (?:yet |been )?(?:re-?checked|verified|confirmed)\b/i,
@@ -53,7 +53,7 @@ export const hasUnverifiedClaim = (text: unknown): boolean => {
   return UNVERIFIED_PHRASES.some(re => re.test(t))
 }
 
-// ---- the nudge ------------------------------------------------------------------------------------------------------------------
+// ---- the nudge
 export const MAX_NUDGES_PER_HOUR = 2
 export const HINT_KEY = 'unverified' // the pending record's text when the ending text hands over a claim nobody checked
 // req (threads.requireReport, a single-action brief): the whole rule leads the text
@@ -72,7 +72,7 @@ export async function wasNudged(h: Host, home: string, id: string, first: number
 export const endedNote = (ms: number): string => `ended without a report, ${mins(ms)} min`
 const mins = (ms: number) => Math.max(1, Math.round(ms / 60_000))
 
-// ---- config ---------------------------------------------------------------------------------------------------------------------
+// ---- config
 export async function endNudgeOn(h: Host, home: string): Promise<boolean> {
   return (await readJson<{ threads?: { endNudge?: unknown } } | null>(h, `${leanDir(home)}/config.json`, null))?.threads?.endNudge !== false
 }
@@ -84,7 +84,7 @@ export async function requireReportOn(h: Host, home: string): Promise<boolean> {
 }
 // a brief that asks for ONE action: oneStepBrief (firstrequest.ts), the same detection the lite setup uses
 
-// ---- the record (thread side writes, desk side reads) ---------------------------------------------------------------------------
+// ---- the record (thread side writes, desk side reads)
 export type EndRec = { at: number; first: number; sid: string; hint?: boolean; alerted?: number }
 export const endFile = (home: string, id: string) => `${threadsDir(home)}/${id}/ended-noreport.json`
 export const endLogFile = (home: string, id: string) => `${threadsDir(home)}/${id}/end-log.jsonl`
@@ -134,7 +134,7 @@ export const doctorRow = async (h: Host): Promise<string> => {
   return [`ok   report rule: injected (threads), ${await endedCount(h)} turns ended without a report in 7 days`, ...stuck].join('\n')
 }
 
-// ---- desk side: is the alert due? -----------------------------------------------------------------------------------------------
+// ---- desk side: is the alert due?
 // idle for `minutes` since the turn end, still no final report since the first unreported end, waits for nothing (waitevent.ts), same session, open thread
 export async function endDue(h: Host, home: string, t: { id: string; state?: string; sid?: string; finished?: unknown }, o: { word: string | undefined; now: number; minutes: number; recs: DeskRec[] }): Promise<{ ms: number; rec: EndRec } | null> {
   if (o.word !== 'idle' || !(o.minutes > 0) || t.state !== 'open' || !t.sid || t.finished || !(await endNudgeOn(h, home))) return null

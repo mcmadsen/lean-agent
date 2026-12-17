@@ -136,7 +136,7 @@ export function mergeRuns(a: Result, b: Result): { result: Merged; info: MergeIn
 // two blocks that are the same JSON are one pass twice, not two independent passes
 export const sameBlocks = (a: unknown, b: unknown): boolean => stable(a) === stable(b)
 
-// ---- the merged block's identity (the mod's own store) ----------------------------------------------------------------------
+// ---- the merged block's identity (the mod's own store)
 const hex = (b: Uint8Array) => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
 export const digestOf = (block: unknown): string => hex(sha256(new TextEncoder().encode(stable(block))))
 const KEEP = 20

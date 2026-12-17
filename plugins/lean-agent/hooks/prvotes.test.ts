@@ -85,7 +85,7 @@ const noToken = (s: S) => {
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
 }
 
-// ---- 1 the batch: comments, then ONE vote item ----------------------------------------------------------------------------------------------
+// ---- 1 the batch: comments, then ONE vote item
 test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a second vote item, or a vote that is not last, over ten items is refused', () => {
   const comments = (n: number) => Array.from({ length: n }, (_, i) => adoC(i + 1))
   const ok = checkAction(batch([...comments(COMMENT_BATCH_MAX), adoV()]))
@@ -151,7 +151,7 @@ test('the own-PR default and standing approvals never cover a vote: a comments +
   expect(plain.request?.standing).toBeFalsy() // comments alone never carry a standing approval either
 })
 
-// ---- 2 GitHub gh-pr-review --------------------------------------------------------------------------------------------------------------------
+// ---- 2 GitHub gh-pr-review
 test('gh-pr-review: pulls/<n>/reviews with the event and the head placeholder; request-changes and comment need a body, approve may go without; other words are refused', () => {
   const c = checkAction(ghV())
   expect(c.ok && c.plan.url).toBe('https://api.github.com/repos/acme/shop/pulls/7/reviews')
@@ -213,7 +213,7 @@ test('an approval is not sent when the gh login cannot be read (it could be the 
   expect(s.w.log).toEqual([])
 })
 
-// ---- 4b the severity word ---------------------------------------------------------------------------------------------------------------------
+// ---- 4b the severity word
 test('severity: the word of the finding starts the comment text (added when missing, kept when there); an unknown word is refused; config off leaves the text', async () => {
   expect(withSeverity('The handler drops the error.', 'blocker')).toBe('blocking: The handler drops the error.')
   expect(withSeverity('The handler drops the error.', 'nit')).toBe('nit: The handler drops the error.')
@@ -233,7 +233,7 @@ test('severity: the word of the finding starts the comment text (added when miss
   expect(v.text.startsWith('major:')).toBe(false)
 })
 
-// ---- 4f the thread's own PR is never approved --------------------------------------------------------------------------------------------------
+// ---- 4f the thread's own PR is never approved
 test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub, alone or last in a batch); a reject, a wait-for-author and a PR of someone else are not', async () => {
   const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321 (1.0.41: the record decides nothing, the creator read from the forge does: reviewvote.test.ts)
   s.h.files.set(`${L}/threads/t6/thread.json`, JSON.stringify({ id: 't6', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { host: 'github', org: 'acme', project: 'acme', repo: 'shop', id: 7, url: 'https://github.com/acme/shop/pull/7', since: 500_000 } }))
@@ -254,7 +254,7 @@ test('an approval of a PR the USER created is refused at the request (Azure DevO
   expect((await addActionRequest(s.h.host, 't6', { ...{ kind: 'gh-pr-review', params: { repo: 'acme/shop', pr: 8, event: 'approve' } }, why: 'the review' })).ok).toBe(true) // another PR of the same repo
 })
 
-// ---- the script that decides the vote ----------------------------------------------------------------------------------------------------------
+// ---- the script that decides the vote
 test('voteAdvice: a posted blocking / major / minor comment, or a gate that is not green, means waiting for author; green with no ask proposes approve (asked) or nothing for the author', () => {
   expect(voteAdvice(['blocker', 'minor', 'nit'], true, false)).toMatchObject({ vote: 'wait-for-author', summary: '3 comments: 1 blocking' })
   expect(voteAdvice(['nit'], false, false).vote).toBe('wait-for-author') // not green

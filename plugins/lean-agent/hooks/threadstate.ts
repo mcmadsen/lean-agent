@@ -6,7 +6,7 @@ import type { Host } from './state'
 import { syncRollup } from './ledger'
 import type { AgentRow } from './threads'
 
-// ---- the live word ----------------------------------------------------------------------------------------------------
+// ---- the live word
 // working: the process is alive and the turn is going; idle: the process may be alive but the turn ended; gone: the session
 // finished or its process exited. `state` working / blocked / idle decides (the listed `status` can still say busy while the turn
 // has ended: the field case); any other state falls back to the older `status`, where only idle / done words mean "no live work" and
@@ -26,7 +26,7 @@ export function liveOf(r: AgentRow | undefined): Live {
   return 'working'
 }
 
-// ---- config.json: threads.stuckMinutes (default 10), threads.removeOld (default true) ---------------------------------------
+// ---- config.json: threads.stuckMinutes (default 10), threads.removeOld (default true)
 export const STUCK_MINUTES = 10
 export type ThreadsConfig = { stuckMinutes: number; removeOld: boolean }
 export async function threadsConfig(h: Host, home: string): Promise<ThreadsConfig> {
@@ -35,7 +35,7 @@ export async function threadsConfig(h: Host, home: string): Promise<ThreadsConfi
   return { stuckMinutes: Number.isFinite(m) && m > 0 ? m : STUCK_MINUTES, removeOld: cfg?.threads?.removeOld !== false }
 }
 
-// ---- stall watchdog (1.0.20): config threads.stallMinutes (default 10 since 1.0.28), threads.stallRestart (default false) -------------------------------
+// ---- stall watchdog (1.0.20): config threads.stallMinutes (default 10 since 1.0.28), threads.stallRestart (default false)
 // The thread's own hooks record its last activity (a tool call of the thread or of one of its workers, a report, a start or a message
 // handed over) in <thread folder>/activity.json; the desk reads it. A worker that still runs keeps the thread alive through its own tool calls.
 export const STALL_MINUTES = 10 // (1.0.28: was 20; a thread at 80% of its context limit is restarted at once instead, stall.ts)
@@ -87,7 +87,7 @@ export async function touchActivity(h: Host, home: string, id: string, kind: str
   }
 }
 
-// ---- the waiting state (1.0.27c) -------------------------------------------------------------------------------------------
+// ---- the waiting state (1.0.27c)
 // A thread that asks a question (lean_ask, or a blocked report that waits for the user and carries no approval or action) records
 // <thread folder>/waiting.json {since, text, q?}: its own mod writes it at the question, the desk's delivery clears it when an answer or an
 // instruction is delivered (deliver-to-thread.ts). A session is WAITING (word `waiting`, "waiting for your answer") while that record exists and its last
@@ -107,7 +107,7 @@ export const clearWaiting = (h: Host, home: string, id: string): Promise<void> =
 // still waiting: the record exists and nothing was done since the question (`activityAt`: the last activity, null = none recorded)
 export const stillWaiting = (w: { since: number } | null | undefined, activityAt: number | null | undefined): boolean => !!w && w.since > 0 && (activityAt ?? 0) < w.since + WAIT_EPS_MS
 
-// ---- running | idle | stuck | stalled | waiting | done | parked ------------------------------------------------------------------------
+// ---- running | idle | stuck | stalled | waiting | done | parked
 // stuck: the oldest unread queued message is older than stuckMinutes. A working session reads its queue at every tool call (delivery.ts
 // takeBatch), so a message that stays unread that long means no tool call and no inbox read; an idle session never reads it.
 // stalled: the session is alive and working, but no tool call and no report for stallMinutes (activityAt), or a message unread that long.
@@ -154,7 +154,7 @@ export const stuckAdvice = (r: AgentRow | undefined): string => (liveOf(r) === '
 // A [working] report is only true while the session works: a working report of a session that is not running is stale
 export const staleWorking = (lastState: string | undefined, word: Word): boolean => (lastState === undefined || lastState === '' || lastState === 'working') && (word === 'idle' || word === 'done' || word === 'stuck' || word === 'stalled')
 
-// ---- a start or wake whose session ended its turn at once ------------------------------------------------------------------
+// ---- a start or wake whose session ended its turn at once
 export const ENDED_AT_ONCE = 'started, but it ended its turn at once: wake it with the task'
 // requests the thread's sessions made in all (the ledger's per-thread request count): a turn with no tool call is ONE request, one tool
 // call makes two. null = the ledger could not be read (no claim is made then).
@@ -181,7 +181,7 @@ export async function requestsOf(h: Host, id: string, now: number): Promise<numb
 export const endedAtOnce = (o: { word: Word; req0?: number; req?: number | null; reportsSince: number }): boolean =>
   (o.word === 'idle' || o.word === 'done') && typeof o.req0 === 'number' && typeof o.req === 'number' && o.req - o.req0 <= 1 && o.reportsSince === 0
 
-// ---- the session's name ------------------------------------------------------------------------------------------------------
+// ---- the session's name
 // "tN · title" for the first session, "tN · title (2)", "(3)" after each replacement
 export const sessionName = (id: string, title: string, gen: number) => `${id} · ${title}${gen > 1 ? ` (${gen})` : ''}`
 // Claude Code 2.1 can name a background session only at its start (`claude --bg -n`, `claude --bg --resume <id>` takes no flag): no
@@ -193,7 +193,7 @@ export function nameProblem(row: AgentRow | undefined, want: string): string | n
   return row.name === want ? '' : row.name
 }
 
-// ---- close a superseded session (claude rm) -------------------------------------------------------------------------------
+// ---- close a superseded session (claude rm)
 // `claude rm <id>` takes the session out of the app's list and keeps its conversation. It also deletes a worktree the session was started
 // in, so only a session that lives in the thread's own folder is removed, and NEVER with --discard-unpushed or --force-remove-worktree:
 // a refusal ("not safe") is logged and left. Never a session that works, never the thread's current one.

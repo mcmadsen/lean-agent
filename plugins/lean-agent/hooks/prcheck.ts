@@ -22,7 +22,7 @@ export type PrRec = { host?: unknown; org?: unknown; project?: unknown; repo?: u
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const posInt = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 && v < 1e9 ? v : 0)
 
-// ---- the link ----------------------------------------------------------------------------------------------------------------------------------
+// ---- the link
 export const githubPrUrl = (owner: string, repo: string, n: number): string => `https://github.com/${owner}/${repo}/pull/${n}`
 export const azurePrUrl = (org: string, project: string, repo: string, n: number): string => `https://dev.azure.com/${enc(org)}/${enc(project)}/_git/${enc(repo)}/pullrequest/${n}`
 // the recorded PR of a thread -> its URL (null: the thread has no PR, or a record that names none)
@@ -44,7 +44,7 @@ export const prLabelOf = (pr: unknown): string => {
   return n ? `PR ${n}` : ''
 }
 
-// ---- the snapshot ------------------------------------------------------------------------------------------------------------------------------
+// ---- the snapshot
 export type PrSnap = {
   v: 1
   at: number // when the check ended
@@ -79,7 +79,7 @@ export function blockOf(s: PrSnap, now: number): string[] {
 }
 export const blockText = (s: PrSnap, now: number): string => blockOf(s, now).join('\n')
 
-// ---- reading the forge (GET only) -------------------------------------------------------------------------------------------------------------
+// ---- reading the forge (GET only)
 export type Got = { ok: true; data: unknown } | { ok: false; why: string }
 export type Getter = { gh: (path: string, paginate?: boolean) => Promise<Got>; az: (url: string) => Promise<Got> }
 const scrub = (s: string): string => s.replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer ***').replace(/\b(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]{8,}/g, '***').replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]*)?/g, '***')
@@ -234,7 +234,7 @@ async function readAzure(g: Getter, ref: ForgeRef): Promise<Facts | { why: strin
   return { state, conflict, ids, unresolved, pipeline, failed }
 }
 
-// ---- the snapshot of one check ------------------------------------------------------------------------------------------------------------------
+// ---- the snapshot of one check
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 const names = (f: string[]) => f.slice(0, FAILED_MAX).join(' / ') + (f.length > FAILED_MAX ? ` / ${f.length - FAILED_MAX} more` : '')
 export function snapOf(f: Facts, prev: PrSnap | null, o: { at: number; pr: number; url: string; label: string }): PrSnap {

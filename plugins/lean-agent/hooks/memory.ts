@@ -44,7 +44,7 @@ export const isShortScope = (scope: string): boolean => scope.startsWith('thread
 export const capOf = (cfg: Pick<MemConfig, 'maxPerScope' | 'maxPerThread'>, scope: string): number => (isShortScope(scope) ? cfg.maxPerThread : cfg.maxPerScope)
 export const capKey = (scope: string): string => (isShortScope(scope) ? 'memory.maxPerThread' : 'memory.maxPerScope')
 
-// ---- the store -------------------------------------------------------------------------------------------------------------------
+// ---- the store
 const file = (home: string) => `${leanDir(home)}/memory/items.json`
 let chain: Promise<unknown> = Promise.resolve()
 export const resetMemory = (): void => {
@@ -92,7 +92,7 @@ export async function mutate<R>(h: Host, home: string, fn: (s: Store, now: numbe
 export const readItems = async (h: Host, home: string): Promise<Item[]> => (await load(h, home)).items
 const idNum = (id: string): number => Number(id.slice(1)) || 0
 
-// ---- text rules ------------------------------------------------------------------------------------------------------------------
+// ---- text rules
 export const flat = (s: string): string => s.replace(/\s+/g, ' ').trim()
 const SECRET = [/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}/, /\bgh[pousr]_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bAKIA[0-9A-Z]{12,}/, /\bxox[abprs]-[A-Za-z0-9-]{10,}/, /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY/, /\b(password|passwd|pwd|secret|token|api[_ -]?key|apikey|credential|client[_ -]?secret|bearer)s?\b\s*(is|are|=|:)\s*\S{4,}/i, /\b(?![0-9a-f]+\b)[A-Za-z0-9]{32,}\b/]
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/
@@ -175,7 +175,7 @@ export const ageText = (now: number, ts: number): string => {
   return d < 1 ? 'today' : `${d}d`
 }
 
-// ---- add -------------------------------------------------------------------------------------------------------------------------
+// ---- add
 export type AddReq = { text: string; scope?: string; kind?: string; trigger?: string; output?: string; source: Source; status?: 'active' | 'candidate'; viaCommand?: boolean /* the user typed the remember command */; auto?: boolean /* captured by script from a typed prompt: a loosening text is only ever a candidate */ }
 export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Promise<Out> {
   const text = flat(req.text ?? '')
@@ -241,7 +241,7 @@ async function userCommanded(h: Host, text: string): Promise<boolean> {
   return (await recentPrompts(h).catch(() => [])).some(p => /(^|\s)(\/(lean-agent:)?remember|remember)\b/i.test(p.text.slice(0, 80)) && overlap(mine, words(p.text)) >= 0.6)
 }
 
-// ---- retire / edit / confirm -----------------------------------------------------------------------------------------------------
+// ---- retire / edit / confirm
 const ID = /^m\d+$/
 const canTouch = (i: Item, ctx: Ctx): boolean => ctx.role === 'desk' || i.scope === `thread:${ctx.id}` || i.scope.startsWith('task:') || (!!ctx.project && i.scope === `project:${ctx.project}`)
 export async function retireItem(h: Host, home: string, id: string, ctx: Ctx): Promise<Out> {
@@ -255,7 +255,7 @@ export async function retireItem(h: Host, home: string, id: string, ctx: Ctx): P
     return { ok: true, id, text: `retired ${id} (${i.scope}): "${i.text.slice(0, 60)}"` } as Out
   })
 }
-// ---- retire many in one call (1.0.52) ---------------------------------------------------------------------------------------------
+// ---- retire many in one call (1.0.52)
 export const MAX_RETIRE = 200
 export function parseIds(text: string): { ids: string[]; bad: string[] } {
   const ids: string[] = []
@@ -312,7 +312,7 @@ async function namedByUser(h: Host, id: string, text: string): Promise<boolean> 
   return (await userCommanded(h, text)) || (await recentPrompts(h).catch(() => [])).some(p => new RegExp(`\\b(confirm|yes|keep|activate)\\b[^.\\n]{0,20}\\b${id}\\b`, 'i').test(p.text))
 }
 
-// ---- read ------------------------------------------------------------------------------------------------------------------------
+// ---- read
 const order = (scope: string): number => (scope === 'desk' ? 0 : scope === 'global' ? 1 : scope.startsWith('project:') ? 2 : scope.startsWith('task:') ? 3 : 4)
 export function itemLine(i: Item, now: number): string {
   return `${i.id} ${i.kind}${i.status === 'candidate' ? ' [candidate]' : ''}: ${i.text}${i.trigger ? ` · ${i.trigger}` : ''}${i.output ? ` → ${i.output}` : ''} · uses ${i.uses} · ${ageText(now, i.created)} · source ${i.source}`
@@ -363,7 +363,7 @@ export async function touch(h: Host, home: string, ids: string[]): Promise<void>
   }).catch(() => undefined)
 }
 
-// ---- the four cleanup groups (1.0.52): rules of closed threads, expired rules, duplicates, unconfirmed old candidates --------------------------------
+// ---- the four cleanup groups (1.0.52): rules of closed threads, expired rules, duplicates, unconfirmed old candidates
 export type Group = 'closed' | 'expired' | 'duplicate' | 'unconfirmed'
 export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unconfirmed']
 export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }
@@ -427,7 +427,7 @@ export async function retireCandidates(h: Host, home: string, o: { scope?: strin
   return groupItems(items, await h.clock.now(), await closedThreadScopes(h, home, items))
 }
 
-// ---- prune: suggestions only -----------------------------------------------------------------------------------------------------
+// ---- prune: suggestions only
 export const PRUNE_DAYS = 30
 export async function pruneSuggestions(h: Host, home: string): Promise<string> {
   const now = await h.clock.now()

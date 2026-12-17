@@ -16,7 +16,7 @@ export const TASK_CAP_USD = 1
 export const READ_TOOLS = 'Read,Grep,Glob'
 export const ROWS = ['system prompt', 'system tools', 'system tools (deferred)', 'mcp tools', 'custom agents', 'memory files', 'skills', 'messages'] as const
 
-// ---- parsing ------------------------------------------------------------------------------------------------------
+// ---- parsing
 export function parseTokens(s: string): number | null {
   const m = /^~?\s*([\d,]*\.?\d+)\s*([kmKM])?$/.exec(s.trim().replace(/\s*tokens?$/i, ''))
   if (!m) return null
@@ -88,7 +88,7 @@ export function allTokens(stdout: string): number {
   }
 }
 
-// ---- running claude -----------------------------------------------------------------------------------------------
+// ---- running claude
 type Meter = { cost: number; cap: number; runs: number; skipped: string[]; has: Set<string> }
 const FLAGS = ['--max-budget-usd', '--settings', '--plugin-dir', '--disable-slash-commands', '--strict-mcp-config', '--mcp-config', '--effort', '--tools', '--allowedTools', '--add-dir']
 async function helpFlags(h: Host): Promise<Set<string>> {
@@ -117,7 +117,7 @@ async function claude(h: Host, m: Meter, label: string, cwd: string, args: strin
   }
 }
 
-// ---- the overhead columns -----------------------------------------------------------------------------------------
+// ---- the overhead columns
 export type Col = { name: string; input: number | null; cost: number; seconds: number; ctx: Ctx | null; notes: string[]; loaded?: string; profile?: Loaded }
 const JSON_ARGS = (model: string, prompt: string) => ['-p', prompt, '--output-format', 'json', '--model', model]
 
@@ -264,7 +264,7 @@ export function renderReport(r: Report, redact: (s: string) => string): string {
   return redact(out.join('\n')) + '\n' // (the skipped lines were redacted above, before they were scrubbed)
 }
 
-// ---- saved reports -------------------------------------------------------------------------------------------------
+// ---- saved reports
 export const compareDir = (home: string) => `${leanDir(home)}/compare`
 async function saveReport(h: Host, home: string, slug: string, md: string, hist: Record<string, unknown>): Promise<string> {
   const dir = compareDir(home)
@@ -285,7 +285,7 @@ export async function historyText(h: Host, slug?: string): Promise<string> {
     : `${String(r.date)} ${r.project} overhead ${r.model}: clean ${fmtTok(r.totals?.clean)} · thread ${fmtTok(r.totals?.thread)} · desk ${fmtTok(r.totals?.desk)} · $${(r.cost ?? 0).toFixed(3)} (${r.file})`).join('\n')
 }
 
-// ---- the project and the folders -----------------------------------------------------------------------------------
+// ---- the project and the folders
 async function projectOf(h: Host, home: string, name: string): Promise<{ slug: string; path: string } | string> {
   if (!slugOk(name)) return 'compare needs a registered project name (lean_thread projects lists them)'
   const projs = await readJson<Record<string, { path?: string; private?: boolean }>>(h, `${leanDir(home)}/projects.json`, {})
@@ -320,7 +320,7 @@ const THREAD_NOTE = 'the thread folder does not load the project\'s CLAUDE.md or
 
 const meterOf = async (h: Host, cap: number): Promise<Meter> => ({ cost: 0, cap, runs: 0, skipped: [], has: await helpFlags(h) })
 
-// ---- overhead mode ---------------------------------------------------------------------------------------------------
+// ---- overhead mode
 export async function overhead(h: Host, root: string, name: string, o: { model?: string; maxUsd?: number; who?: 'desk' | 'thread' } = {}): Promise<{ ok: boolean; text: string }> {
   const home = await homeDir(h)
   const p = await projectOf(h, home, name)
@@ -363,7 +363,7 @@ export async function overhead(h: Host, root: string, name: string, o: { model?:
   return { ok: true, text: `${md}Saved: ${file}` }
 }
 
-// ---- task mode ---------------------------------------------------------------------------------------------------------
+// ---- task mode
 const JUDGE = 'Two answers to the same read-only task about a code project. Judge correctness and completeness only (not style). Reply with JSON only: {"winner": "A"|"B"|"tie", "reason": "<one sentence>"}.\n\nTASK:\n'
 
 export async function taskMode(h: Host, root: string, name: string, task: string, o: { model?: string; maxUsd?: number; maxTurns?: number } = {}): Promise<{ ok: boolean; text: string }> {
@@ -437,7 +437,7 @@ export async function taskMode(h: Host, root: string, name: string, task: string
   return { ok: true, text: `${md}${reason ? `Judge's reason (not saved): ${reason}\n` : ''}Saved: ${file}` }
 }
 
-// ---- the entry the desk (lean_doctor) and a thread (lean_compare) call ----------------------------------------------
+// ---- the entry the desk (lean_doctor) and a thread (lean_compare) call
 export async function compare(h: Host, root: string, i: { project?: string; mode?: string; task?: string; model?: string; maxUsd?: number }, who: 'desk' | 'thread', scope = who === 'desk' ? 'desk' : ''): Promise<{ ok: boolean; text: string }> {
   const mode = i.mode || 'overhead'
   if (mode === 'history') return { ok: true, text: await historyText(h, i.project || undefined) }

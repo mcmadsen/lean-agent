@@ -237,7 +237,7 @@ test('the pane row of a finished thread carries finished', async () => {
   expect(v.threads.find(t => t.id === 't2')?.finished).toBeUndefined()
 })
 
-// ---- restart ----------------------------------------------------------------------------------------------------------
+// ---- restart
 test('restart: the session is stopped and a NEW one starts with the handover, same model and effort', async () => {
   const { run, starts, stops, thread, h } = setup({ inbox: DONE })
   h.files.set(`${T1}/inbox.jsonl`, JSON.stringify({ ts: 1, text: 'remember the staging url' }) + '\n')

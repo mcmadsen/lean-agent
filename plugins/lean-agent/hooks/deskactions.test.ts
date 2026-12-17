@@ -60,7 +60,7 @@ const human = (s: S, v: Parameters<typeof questionOf>[0], label: string) => {
   return bindAnswers(s.h.host, a.questions, a.answers, s.tell)
 }
 
-// ---- the table -----------------------------------------------------------------------------------------------------------------
+// ---- the table
 test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the work item relation of 1.0.56, the schedule-confirm of the desk, 1.0.56, the local git-branch-at of 1.0.52, the plain five, the two pipeline run kinds of 1.0.41, the public feedback issue of the desk, a GitHub review, a thread status, a GitHub thread resolve, a GitHub review comment, a work item create, a PR-work item link and unlink, a vote, a PR update, a reviewer, a policy queue, a label, a batch) and renders exactly what is sent', () => {
   expect(Object.keys(ACTION_KINDS).sort()).toEqual(['ado-pipeline-run', 'ado-pr-comment', 'ado-pr-label', 'ado-pr-policy-queue', 'ado-pr-reply', 'ado-pr-reviewer', 'ado-pr-thread-status', 'ado-pr-update', 'ado-pr-vote', 'ado-pr-workitem-link', 'ado-pr-workitem-unlink', 'ado-workitem-comment', 'ado-workitem-create', 'ado-workitem-relation', 'ado-workitem-update', 'batch', 'gh-issue-create', 'gh-pr-comment', 'gh-pr-review', 'gh-pr-review-comment', 'gh-pr-thread-resolve', 'gh-workflow-run', 'git-branch-at', 'schedule-confirm', 'worktree-setup'])
   const want: Record<string, [string, string, string]> = {
@@ -135,7 +135,7 @@ test('anything outside the table is refused with the list: other kinds, other pa
   expect(bad('ado-pr-comment', { repo: '' }).ok).toBe(false)
 })
 
-// ---- a thread asks ------------------------------------------------------------------------------------------------------------------
+// ---- a thread asks
 test('lean_report with an action stores a signed request, shows it in the inbox and tells the desk what to do; a bad one reports nothing', async () => {
   const s = setup()
   s.h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-sid-1' }))
@@ -191,7 +191,7 @@ test('a report with an action (working: it does not block) carries the hint; a t
   expect((await addActionRequest(s.h.host, 't6', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 6' } })).ok).toBe(true)
 })
 
-// ---- the human's answer, and approve-action ---------------------------------------------------------------------------------------
+// ---- the human's answer, and approve-action
 test('the human answer binds to the request: Approve from the question result, then approve-action sends exactly that once and tells the thread', async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-reply')
@@ -294,7 +294,7 @@ test('the question names the request id, the check code and the exact text; Deny
   expect(s.writers()).toHaveLength(0)
 })
 
-// ---- forgeries ------------------------------------------------------------------------------------------------------------------
+// ---- forgeries
 test('a model-made approval is refused: no answer, a forged answer, a forged request, a free-text answer, an answer to another question', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
@@ -440,7 +440,7 @@ test('a request expires after 24 h (actions.pendingHours): no late answer, no se
   expect(s2.told).toHaveLength(1)
 })
 
-// ---- the executor fails ---------------------------------------------------------------------------------------------------------------
+// ---- the executor fails
 test('a failing executor (a server error: transient) leaves the request approved and unused, says why, never shows the token, and a retry works', async () => {
   const s = setup({ curl: { exitCode: 22, stdout: '', stderr: `curl: (22) The requested URL returned error: 503 Service Unavailable (token ${TOKEN})` } })
   const v = await ask(s, 'ado-pr-reply')

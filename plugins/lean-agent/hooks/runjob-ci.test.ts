@@ -210,7 +210,7 @@ test('a bad request runs nothing: write-ish or unknown fields, a bad host, id, o
   await expect(runCi(s.host, { ...ADO, id: 1, waitMinutes: 30 })).resolves.toBeDefined() // 30 is the top of the range
 })
 
-// ---- through the tool: a thread (and its workers) call lean_run {ci}; a bad one is a recorded refusal ------------------------------
+// ---- through the tool: a thread (and its workers) call lean_run {ci}; a bad one is a recorded refusal
 test('lean_run {ci} through the engine: a result, an error on a failed run, a refusal for a write subcommand request, and a worker may call it', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()

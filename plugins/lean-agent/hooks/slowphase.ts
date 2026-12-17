@@ -14,7 +14,7 @@ export const budgetOf = (event: string, tool = ''): number => (event === 'sessio
 // run or a CI check (4.8 s to 37 s in the field log). Its time is the work's, not a slow handler: it is neither recorded as slow nor counted for MOD-SLOW.
 export const WAITING_TOOLS: readonly string[] = ['lean_run']
 
-// ---- the phase label: what the slowest step of a slow handler was ------------------------------------------------------------------------------------------
+// ---- the phase label: what the slowest step of a slow handler was
 // Every process the mod runs and every named step of the session start leaves one entry (label, start, end) in a small ring, and every file operation counts one. A handler that
 // turns out slow asks "which entry overlaps me the longest, and how many file operations ran meanwhile": one timestamp per call, nothing read, nothing written.
 type Entry = { label: string; start: number; end: number }

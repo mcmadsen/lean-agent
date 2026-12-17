@@ -69,7 +69,7 @@ export type Env = {
   verbose?: boolean
 }
 
-// ---- the files ---------------------------------------------------------------------------------------------------------------------------
+// ---- the files
 export async function readResult(h: Host): Promise<Result | null> {
   const r = await readJson<Result | null>(h, RESULT_FILE(await homeDir(h)), null).catch(() => null)
   return r && typeof r.version === 'string' && Array.isArray(r.items) ? r : null
@@ -85,7 +85,7 @@ export async function selftestRow(h: Host, version: string): Promise<string> {
   return c.fail ? `FIX  ${r.summary}${probe}; type "run the selftest" for each failure and its next step` : `ok   ${r.summary}${probe}`
 }
 
-// ---- Host <-> core io --------------------------------------------------------------------------------------------------------------------
+// ---- Host <-> core io
 export function ioOf(h: Host): Io {
   return {
     read: async p => {
@@ -121,7 +121,7 @@ const removeTemp = async (h: Host, dir: string): Promise<void> => {
   if (/^\/.+\/lean-selftest-[\w-]+$/.test(dir)) await h.process.run(['rm', '-rf', '--', dir]).catch(() => undefined)
 }
 
-// ---- the checks that need the mod --------------------------------------------------------------------------------------------------------
+// ---- the checks that need the mod
 export async function heartbeatCheck(h: Host, env: Env): Promise<Out> {
   if (!env.sid) return skip('this session has no id yet')
   const b = await readJson<{ ts?: number } | null>(h, `${HEARTBEAT_DIR(await homeDir(h))}/${env.sid}.json`, null).catch(() => null)
@@ -291,7 +291,7 @@ export async function configCheck(h: Host): Promise<Out> {
   return r.ok ? pass(r.text.replace(/^config: /, '')) : fail(r.text.replace(/^config: /, ''), r.fix ?? 'lean_config validate', { label: 'config invalid' })
 }
 
-// ---- the thread probe ----------------------------------------------------------------------------------------------------------------------
+// ---- the thread probe
 export type ProbeIO = {
   start(brief: string, needs: string[]): Promise<{ ok: boolean; id?: string; text: string }>
   send(id: string, text: string): Promise<{ ok: boolean; text: string }>
@@ -543,7 +543,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
   }
 }
 
-// ---- the run -------------------------------------------------------------------------------------------------------------------------------
+// ---- the run
 export const noticeText = (r: Result): string => `[lean-agent] ${r.summary}. Tell the user in one line; lean_doctor selftest lists each failure with its next step. Nothing is blocked.`
 
 let busy = false
@@ -619,7 +619,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
   }
 }
 
-// ---- when it runs by itself ---------------------------------------------------------------------------------------------------------------
+// ---- when it runs by itself
 let tried = ''
 export const resetSelftest = (): void => {
   tried = ''

@@ -38,7 +38,7 @@ const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const DAY_MS = 86_400_000
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
-// ---- types of the plan ------------------------------------------------------------------------------------------------------
+// ---- types of the plan
 export type RepoFile = { path: string; kind: 'claude' | 'local' | 'rule'; tracked: boolean; tokens: number; load: 'always' | 'scoped'; paths: string[]; proposable: boolean }
 export type Move = { file: string; heading: string; from: number; to: number; tokens: number; target: string; paths: string[]; why: 'heading' | 'body'; merge: boolean }
 export type Upstream = { rule: string; target: string; owner: Owner; paths: string[]; text: string; tokens: number; loads: number; sessions: number; spanDays: number; first: string; last: string; triggers: string[]; merge: boolean; dropped: { duplicate: number; stale: number; unsafe: number; session: number; gate: number }; unsafe: string[] }
@@ -70,7 +70,7 @@ export type Plan = {
   notes: string[]
 }
 
-// ---- the repo: files and reads (the working tree, or a ref for the merged state) -------------------------------------------------
+// ---- the repo: files and reads (the working tree, or a ref for the merged state)
 type Repo = { root: string; ref: string | null; all: string[]; set: Set<string>; tracked: Set<string>; warn: string[]; read: (p: string) => Promise<string | null> }
 const run = async (h: Host, cwd: string, argv: string[]): Promise<{ code: number; out: string }> => {
   try {
@@ -112,7 +112,7 @@ export async function openRepo(h: Host, root: string, ref?: string): Promise<Rep
   return { root: dir, ref: null, all: [...all].sort(), set: all, tracked, warn, read: async p => h.fs.read(`${dir}/${p}`).then(String).catch(() => null) }
 }
 
-// ---- reading a Claude file: lines, sections ------------------------------------------------------------------------------------------------
+// ---- reading a Claude file: lines, sections
 type Ln = { n: number; raw: string; kind: 'skip' | 'fence' | 'heading' | 'text' | 'blank'; level: number; title: string }
 export function scan(text: string): Ln[] {
   const raw = text.split('\n')
@@ -168,7 +168,7 @@ export function sectionsOf(text: string): Section[] {
   })
 }
 
-// ---- scope: does a section name a folder? ----------------------------------------------------------------------------------------------------
+// ---- scope: does a section name a folder?
 function scopeDirs(text: string, repo: { set: Set<string>; dirs: Set<string> }): string[] {
   const out: string[] = []
   const toks = new Set<string>()
@@ -201,7 +201,7 @@ function commonDir(dirs: string[]): string {
 }
 const slugOf = (scope: string) => scope.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'area'
 
-// ---- the load log (rule loads), the same file rulesStats counts --------------------------------------------------------------------------
+// ---- the load log (rule loads), the same file rulesStats counts
 const LOG_TAIL_BYTES = 3_000_000
 async function readLog<T>(h: Host, path: string): Promise<T[]> {
   const rows = await readJsonl<T>(h, path)
@@ -264,7 +264,7 @@ export async function ruleUsage(h: Host, project: string, since: number): Promis
   return { byRule, rows }
 }
 
-// ---- the matching of lines -------------------------------------------------------------------------------------------------------------------------
+// ---- the matching of lines
 const UNSAFE: [RegExp, string][] = [
   [/\blean[_-]agent\b|\blean_[a-z]+\b|\bLEAN-(?:FEEDBACK|AUDIT)\b/i, 'names lean-agent'],
   [/\.lean-agent|~\/|\/(?:Users|home|root)\/[^\s`'")]+/, 'a personal path'],
@@ -302,7 +302,7 @@ function best(q: Q, pool: Pool): { i: number; sim: number } | null {
   return hit
 }
 
-// ---- staleness: names a line mentions that the repo does not have ----------------------------------------------------------------------------------
+// ---- staleness: names a line mentions that the repo does not have
 type Exists = (k: { kind: string; text: string }, dir: string) => Promise<boolean | null>
 const GENERATED = /(?:^|\/)(?:dist|build|out|target|coverage|node_modules|\.next|\.nuxt|\.cache|\.turbo|__pycache__|generated|\.venv|venv)(?:\/|$)|\.min\.(?:js|css)$|\.(?:log|tmp|lock)$|^\.env/
 // one checker (and one budget of greps) for all the texts of a plan; a path counts as found at the repo root or beside the file that names it
@@ -369,7 +369,7 @@ async function staleOf(exists: Exists, files: { path: string; text: string }[]):
   return out
 }
 
-// ---- missing context: the workers' LEAN-FEEDBACK `missing`, clustered by words --------------------------------------------------------------------
+// ---- missing context: the workers' LEAN-FEEDBACK `missing`, clustered by words
 type Gap = { ts?: number; path?: string; area?: string | null; text?: string }
 export function clusterGaps(gaps: Gap[], minGaps: number): { clusters: { count: number; keywords: string[]; samples: string[]; paths: string[]; last: number; words: Set<string> }[]; reports: number } {
   const byText = new Map<string, { text: string; words: Set<string>; ts: number; paths: Set<string> }>()
@@ -399,7 +399,7 @@ export function clusterGaps(gaps: Gap[], minGaps: number): { clusters: { count: 
   return { clusters, reports: items.length }
 }
 
-// ---- the plan ------------------------------------------------------------------------------------------------------------------------------------
+// ---- the plan
 type Cfg = { rulesPr?: { minSessions?: number; minDays?: number; minGaps?: number; windowDays?: number } }
 export type PlanIn = { repo?: string; ref?: string; minSessions?: number; minDays?: number; minGaps?: number; windowDays?: number }
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d)
@@ -443,7 +443,7 @@ function dropEmptyHeadings(lines: string[]): string[] {
   }
 }
 
-// ---- the map of the repo's setup -------------------------------------------------------------------------------------------------------------------
+// ---- the map of the repo's setup
 type Sec = { file: string; title: string; words: Set<string>; low: string }
 type Mapped = { entries: MapEntry[]; texts: Map<string, string>; lines: (Content & { file: string })[]; sections: Sec[] }
 // every CLAUDE.md, AGENTS.md and .claude/{rules,skills,agents,commands} file at any depth, the docs they link, docs/*.md and READMEs; the
@@ -760,7 +760,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   return { ok: true, plan }
 }
 
-// ---- the readable summary ----------------------------------------------------------------------------------------------------------------------------
+// ---- the readable summary
 const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n))
 export function renderPlan(p: Plan): string {
   const t = p.tokens
@@ -803,7 +803,7 @@ export async function prPlanTool(h: Host, project: string, i: PlanIn): Promise<{
   return { ok: true, text: `${head}\n\n${body}` }
 }
 
-// ---- retire-upstreamed: lean text that now lives in the repo files stops loading from ~/.lean-agent --------------------------------------------------
+// ---- retire-upstreamed: lean text that now lives in the repo files stops loading from ~/.lean-agent
 async function teamContent(h: Host, repo: Repo): Promise<{ lines: (Content & { file: string })[]; pool: Pool }> {
   const claude: { path: string; text: string; paths: string[] }[] = []
   for (const p of repo.all.filter(p => isClaudeFile(p) && base(p) !== 'CLAUDE.local.md' && repo.tracked.has(p)).sort((a, b) => Number(b === 'CLAUDE.md') - Number(a === 'CLAUDE.md') || a.localeCompare(b))) claude.push({ path: p, text: (await repo.read(p)) ?? '', paths: [] })

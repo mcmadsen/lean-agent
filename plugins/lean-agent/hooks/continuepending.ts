@@ -91,7 +91,7 @@ export async function keepGoingOf(h: Host, t: { id: string; keepGoing?: unknown 
   return !(await markerOf(h, t.id).catch(() => null))
 }
 
-// ---- what a last text announces (pure) ----------------------------------------------------------------------------------------------
+// ---- what a last text announces (pure)
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 export const isQuestion = (text: string): boolean => /\?\s*[)"'*_`]*\s*$/.test(text.trim())
 // the announced next action of a turn's last text, or null (no announcement, or the text ends in a question)
@@ -131,7 +131,7 @@ export function announcedNext(text: unknown): string | null {
   return null
 }
 
-// ---- the task list (structural: no phrase decides anything here) --------------------------------------------------------------------
+// ---- the task list (structural: no phrase decides anything here)
 const OPEN = new Set(['pending', 'in_progress', 'in-progress', 'in progress', 'open', 'todo'])
 export const firstOpen = (tasks: SnapTask[]): SnapTask | null => tasks.find(t => OPEN.has(t.status.toLowerCase())) ?? null
 export const tasksSig = (tasks: SnapTask[]): string => tasks.map(t => `${t.status}:${t.text}`).join('|').slice(0, 2_000)
@@ -142,7 +142,7 @@ async function tasksOfTurn(h: Host, home: string, id: string, o: TurnEndIn): Pro
   return s && s.sid === o.sid && s.at >= o.since ? tasksOf(s.tasks) : []
 }
 
-// ---- thread side -------------------------------------------------------------------------------------------------------------------
+// ---- thread side
 export type TurnEndIn = { sid: string; since: number; lastText?: string | null; tasks?: unknown; human?: boolean /* the user's own typed words started or joined this turn: a chat reply is not an unreported end */ }
 // Returns what was recorded: 'next' | 'keep' | 'todo' | 'remind' | 'end' (the report-rule nudge, endnudge.ts) | 'none'. Never throws (the turn end is not the place for a failure).
 export async function noteTurnEnd(h: Host, id: string, o: TurnEndIn): Promise<Kind | 'none'> {
@@ -200,7 +200,7 @@ async function drop(h: Host, home: string, id: string, keepEnd = false): Promise
   return 'none'
 }
 
-// ---- desk side ---------------------------------------------------------------------------------------------------------------------
+// ---- desk side
 export type ContinueDeps = { agents: () => Promise<AgentRow[] | null>; send: (id: string, text: string) => Promise<Out> }
 export type ContinueNotice = { id: string; text: string }
 const NEWER_EPS = 0

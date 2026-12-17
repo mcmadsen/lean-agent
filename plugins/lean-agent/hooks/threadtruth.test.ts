@@ -62,7 +62,7 @@ function world(o: { rows?: Row[]; thread?: Row; inbox?: string; config?: unknown
   return { h, st, calls, starts, resumes, thread, run: (i: any) => leanThread(h.host, ROOT, i.action === 'list' ? { verbose: true, ...i } : i) } // (the long list form)
 }
 
-// ---- 1. the truth about "running" ----------------------------------------------------------------------------------------
+// ---- 1. the truth about "running"
 test('liveOf: state working, blocked or idle decides (a status that still says busy does not make an idle session running); else the status', () => {
   expect(liveOf(agent({ state: 'idle', status: 'busy', pid: 42 }))).toBe('idle')
   expect(liveOf(agent({ state: 'working', status: 'idle' }))).toBe('working')
@@ -213,7 +213,7 @@ test('a wake of a parked or finished-without-listing thread stays what it was: q
   expect((await none.run({ action: 'wake', tN: 't1' })).text).toContain('no session yet')
 })
 
-// ---- list: idle with unread, stuck, stale working report, ended at once --------------------------------------------------------
+// ---- list: idle with unread, stuck, stale working report, ended at once
 test('list says running | idle with the unread count | stuck | done, and marks a [working] report of a session that is not running as stale', async () => {
   const report = JSON.stringify({ ts: NOW - 5 * MIN, from: 't1', kind: 'report', state: 'working', text: 'milestone 1 under way' }) + '\n'
   const idle = world({ rows: [row()], inbox: msg(1) + msg(2) })
@@ -315,7 +315,7 @@ test('a start or restart whose session is idle at once says so loudly in the rep
   expect(r2.text).not.toContain('ended its turn at once')
 })
 
-// ---- 2. the prompt: the task first ---------------------------------------------------------------------------------------
+// ---- 2. the prompt: the task first
 test('restart, wake and the handover start with the task, and say a status request is answered with a short report as a side effect', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(1, 'continue from milestone 1 and tell me the status') })
   w.h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'ship the login fix', ts: 1 } }))
@@ -330,7 +330,7 @@ test('restart, wake and the handover start with the task, and say a status reque
   expect(b.starts()[0]!.pop()!.startsWith('Resume the work now (task: fix the login bug).')).toBe(true)
 })
 
-// ---- 3. names -------------------------------------------------------------------------------------------------------------
+// ---- 3. names
 test('every fresh start and restart passes -n with the generation: "tN · title", "(2)", "(3)"', async () => {
   const w = world({ rows: [] })
   for (const k of [...w.h.files.keys()]) if (k.startsWith(`${T1}/`)) w.h.files.delete(k) // no thread yet: `new` makes t1
@@ -371,7 +371,7 @@ test('the name is read back from the agents listing; a mismatch is said and left
   expect(nameProblem(agent({ name: 'y' }), 'x')).toBe('y')
 })
 
-// ---- 4. close superseded sessions (claude rm) ---------------------------------------------------------------------------------
+// ---- 4. close superseded sessions (claude rm)
 test('after a fresh session replaces an old one, the old one is removed with a flag-less claude rm; the new one never is', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   const r = await w.run({ action: 'restart', tN: 't1' })
@@ -419,7 +419,7 @@ test('removeSession never removes a working or live process, the current session
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]])
 })
 
-// ---- the doctor row ---------------------------------------------------------------------------------------------------------
+// ---- the doctor row
 const stopped = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'stopped', status: 'stopped', pid: 0, ...o })
 const worker = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'working', status: 'busy', pid: 9, name: 't1 · fix login (2)', ...o })
 
@@ -472,7 +472,7 @@ test('doctor: a session the app lists under another name than the thread\'s is a
   expect(RENAME_NOTE).toContain('no command to rename a background session')
 })
 
-// ---- 5. the thread's CLAUDE.md --------------------------------------------------------------------------------------------------
+// ---- 5. the thread's CLAUDE.md
 test('a fresh start regenerates the guide from thread.json: no stale model line after a model change; a file the user wrote stays', async () => {
   // the guide says opus; the thread's recorded opus is not approved, so the session starts on sonnet and the line follows
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], thread: { model: 'opus', effort: 'high' } })
@@ -492,7 +492,7 @@ test('a fresh start regenerates the guide from thread.json: no stale model line 
   expect(own.h.files.get(`${T1}/CLAUDE.md`)).toBe('my own notes\nmodel: opus')
 })
 
-// ---- 6. restart cost ----------------------------------------------------------------------------------------------------------
+// ---- 6. restart cost
 test('the reply of a restart or fresh start says what the handover uses, as an estimate, and that the old conversation is not resumed', async () => {
   expect(restartCost('x'.repeat(40_000), 'sonnet')).toBe("new session: handover about 10.0k usage tokens (first turn, estimate); the old session's conversation is not resumed")
   expect(restartCost('x'.repeat(40_000), 'claude-haiku-5-5')).toContain('handover about 10.0k usage tokens (first turn') // the same on every model

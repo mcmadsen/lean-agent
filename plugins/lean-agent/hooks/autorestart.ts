@@ -136,7 +136,7 @@ export async function threadTurnEnd(h: Host, id: string, o: TurnEnd): Promise<Tu
   return out
 }
 
-// ---- the desk's tick -------------------------------------------------------------------------------------------------------------
+// ---- the desk's tick
 export type RestartDeps = {
   agents: () => Promise<AgentRow[] | null>
   restart: (id: string, why: string, force: boolean) => Promise<Out> // force: stop a session that still shows as working (the grace rule applied)

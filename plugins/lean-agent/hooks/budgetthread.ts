@@ -35,7 +35,7 @@ export function parseBudget(text: unknown): number | null | string {
   return n
 }
 
-// ---- the soft budget of a thread (config threads.softTokens, none by default; thread.json budgetTokens overrides it; 0 = none) -------------------------------
+// ---- the soft budget of a thread (config threads.softTokens, none by default; thread.json budgetTokens overrides it; 0 = none)
 // The thread's usage is ITS OWN lifetime total in usage tokens (usage.ts threadTotals: the rows of its own sessions, restarts and subagents, from its creation on; never the desk's,
 // never another thread's, never a shared counter). At 80% the thread gets ONE nudge and the desk ONE notice; at 100% the DESK gets one notice (raise / park / continue) and the thread
 // goes on: the soft budget never stops a thread by itself. A real stop is the separate hard cap (config threads.hardTokens, none by default): at it the thread is told to report and

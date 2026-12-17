@@ -24,7 +24,7 @@ function world(pr: unknown, origin = 'https://github.com/acme/app.git') {
   return { h, gits }
 }
 
-// ---- canned forge answers --------------------------------------------------------------------------------------------------------------------
+// ---- canned forge answers
 type GH = { state?: string; merged?: boolean; mergeable?: boolean; comments?: number; checks?: unknown[]; statuses?: unknown[] }
 const github = (o: GH = {}): { get: Getter; asked: string[] } => {
   const asked: string[] = []

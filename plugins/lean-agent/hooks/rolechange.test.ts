@@ -109,7 +109,7 @@ test('a failing migration does not stop the desk tools from registering', { time
   expect(deskTools(reg)).toEqual(['lean_doctor', 'lean_thread'])
 })
 
-// ---- the desk's tool pool ----------------------------------------------------------------------------------------
+// ---- the desk's tool pool
 const POOL = [
   'Read', 'Grep', 'Glob', 'Bash', 'Edit', 'Write', 'Agent', 'WebFetch', 'Skill', 'ToolSearch', 'TodoWrite', 'AskUserQuestion',
   'mcp__other__big_a', 'mcp__other__big_b', 'mcp__lean-agent__lean_thread', 'mcp__lean-agent__lean_doctor',
@@ -187,7 +187,7 @@ test('the spawned agent type is read from AgentInfo.type (prefixed), not only su
   expect(typeOfAgent(list, 'zz')).toBe('unresolved')
 })
 
-// ---- a thread keeps its role (a Bash `cd` into the repo moves the session cwd) ---------------------------------------
+// ---- a thread keeps its role (a Bash `cd` into the repo moves the session cwd)
 const callRules = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_rules', action: 'stats', project: 'proj' } as any)
 const callReport = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_report', text: 'hi' } as any)
 const refused = (r: any) => JSON.stringify(r).includes('needs a thread session')

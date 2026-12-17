@@ -41,7 +41,7 @@ const queued = <T,>(h: Host, f: () => Promise<T>): Promise<T> => {
   return r
 }
 
-// ---- the privacy and secret scrub (deterministic, no model) --------------------------------------------------------
+// ---- the privacy and secret scrub (deterministic, no model)
 const SECRETS: [RegExp, string][] = [
   [/AKIA[0-9A-Z]{16}/, 'an access key id'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'a private key'],
@@ -104,7 +104,7 @@ export function runProblem(run: string): string | null {
   return null
 }
 
-// ---- store layout --------------------------------------------------------------------------------------------------
+// ---- store layout
 const candDir = (home: string, name: string) => `${scriptsDir(home)}/candidates/${name}`
 const adoptedDir = (home: string, project: string, name: string) => (project === 'global' ? `${scriptsDir(home)}/${name}` : `${leanDir(home)}/${project}/scripts/${name}`)
 const nameOk = (n: string) => slugOk(n) && n.length <= 48 && !RESERVED.has(n)
@@ -183,7 +183,7 @@ const refresh = (h: Host, project: string) => refreshScriptRules(h, project).cat
 const ver = (m: Meta, v?: string) => m.versions?.find(x => x.v === (v ?? m.current))
 const vnum = (v: string) => Number(v.slice(1)) || 0
 
-// ---- propose -------------------------------------------------------------------------------------------------------
+// ---- propose
 const proposed = new Set<string>()
 
 async function threadProject(h: Host, home: string, id: string): Promise<string> {
@@ -251,7 +251,7 @@ async function propose(h: Host, who: Who, i: any): Promise<Out> {
   return { ok: true, text: `${name} stored as a candidate (copied, not run; ${project}${core ? '; about lean-agent\'s own data, also filed as a core candidate' : ''}).${hits} Next: lean_script audit ${name}`, data: { name, dir } }
 }
 
-// ---- audit ---------------------------------------------------------------------------------------------------------
+// ---- audit
 export const RECORD_AUDIT_TEXT =
   'If no "audited:" line came back for the auditor (it ran in the background, or the engine returned "Async agent launched"), take the fields of its LEAN-AUDIT line from its hand-back and call lean_script record-audit with name, sha, verdict, network, deletes, secrets, generalises (true or false), reads, writes, hardcoded, changes and a one-line reason. The mod applies the same rules to it; do not invent or soften a verdict.'
 export function auditBrief(meta: Meta, dir: string): string {
@@ -290,7 +290,7 @@ export async function auditorPromptProblem(h: Host, prompt: string): Promise<str
   return 'lean-agent: a lean-agent:auditor is started only with the brief lean_script audit generates, as its whole prompt and unchanged (a brief goes stale when the script is proposed or updated again: ask lean_script audit once more)'
 }
 
-// ---- an audit that is under way: started, no verdict yet ------------------------------------------------------------
+// ---- an audit that is under way: started, no verdict yet
 const subjectSha = (m: Meta): string => (m.status === 'adopted' && m.pending ? m.pending.sha256 : m.sha256)
 const verdictFor = (m: Meta): Audit | undefined => (m.status === 'adopted' && m.pending ? m.pending.audit : m.audit)
 // started (an auditor call or an audit thread was seen for THIS text) and no verdict stored for it
@@ -544,7 +544,7 @@ async function recordAuditTool(h: Host, who: Who, i: any): Promise<Out> {
   return o.ok ? { ...o, text: `${o.text} (recorded through record-audit)` } : o
 }
 
-// ---- decide, retire, list, show ------------------------------------------------------------------------------------
+// ---- decide, retire, list, show
 async function decide(h: Host, who: Who, i: any): Promise<Out> {
   if (who.kind !== 'desk') return err('decide is for the desk, and only after the user said so in the chat')
   const value = str(i.verdict)
@@ -637,7 +637,7 @@ async function retire(h: Host, who: Who, i: any): Promise<Out> {
   return { ok: true, text: `${f.meta.name} retired (kept in ${dest}); its rule line and skill are removed at the next sync` }
 }
 
-// ---- versions: update, rollback, report-bad, diff -------------------------------------------------------------------------
+// ---- versions: update, rollback, report-bad, diff
 export function updateBrief(meta: Meta, dir: string, pend: Version): string {
   const cur = ver(meta)
   const was = (a: string, b: string) => (a === b ? '' : ` (was: ${a})`)
@@ -869,7 +869,7 @@ export async function scriptCounts(h: Host): Promise<{ candidates: number; adopt
   return { candidates: all.filter(x => x.meta.status === 'candidate').length, adopted: all.filter(x => x.meta.status === 'adopted').length, needsUpdate }
 }
 
-// ---- the tool ------------------------------------------------------------------------------------------------------
+// ---- the tool
 export const SCRIPT_SCHEMA = {
   type: 'object',
   properties: {
@@ -983,7 +983,7 @@ export async function scriptTool(h: Host, who: Who, i: any, io: Io = {}): Promis
   }
 }
 
-// ---- the nudge: a scratch script that ran and was never proposed -------------------------------------------------------
+// ---- the nudge: a scratch script that ran and was never proposed
 const created = new Set<string>()
 const ran = new Map<string, { nudged: boolean }>()
 const SEG = /&&|\|\||[;|\n]/
@@ -1065,7 +1065,7 @@ export async function scriptsLine(h: Host, thread: string): Promise<string | nul
   return `[lean-agent] adopted scripts for this project: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` (+${names.length - 6}; lean_script list)` : ''}; run one with lean_run, do not do its work by hand`
 }
 
-// ---- uses: a Bash run of an adopted script counts ----------------------------------------------------------------------
+// ---- uses: a Bash run of an adopted script counts
 type Run = { name: string; project: string; dir: string; meta: Meta }
 async function adoptedRuns(h: Host, cmd: string): Promise<Run[]> {
   if (!cmd.includes('/scripts/')) return []

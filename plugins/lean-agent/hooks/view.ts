@@ -83,7 +83,7 @@ export const ACTION_CARD_MAX = 400
 export const READ_SHOWN = 5
 export const OVER_PCT = 80
 
-// ---- a thread's one-word state and its colour (theme keys) ----------------------------------------------------------------
+// ---- a thread's one-word state and its colour (theme keys)
 export type StateWord = 'parked' | 'paused' | 'restarting' | 'waiting' | 'waiting for answer' | 'approval' | 'blocked' | 'asking' | 'stuck' | 'stalled' | 'working' | 'done (finishing)' | 'done' | 'idle'
 export const stateOf = (t: ThreadRow): { word: StateWord; color: string } => {
   if (t.run === 'parked') return { word: 'parked', color: 'inactive' }
@@ -104,7 +104,7 @@ export const stateOf = (t: ThreadRow): { word: StateWord; color: string } => {
 
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-// ---- the branch and the commit a thread's reports name, and the review record of that commit --------------------------------
+// ---- the branch and the commit a thread's reports name, and the review record of that commit
 const SHA = /\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g
 const BRANCH_STRONG = [/\bbranch\b\s*[:=]\s*[`'"]?([^\s`'",;)]+)/i, /\bbranch\s+[`'"]([^`'"\s]+)[`'"]/i]
 const BRANCH_WEAK = /\bbranch\s+([\w]+[/-][\w./-]*)/i
@@ -138,7 +138,7 @@ async function reviewOf(h: Host, home: string, project: string, sha: string, cac
   return { verdict: green ? 'green' : 'red', branch: typeof rec?.branch === 'string' && rec.branch ? rec.branch : undefined, full }
 }
 
-// ---- the inbox: grouped by thread, unread first, old read rows archived ----------------------------------------------------
+// ---- the inbox: grouped by thread, unread first, old read rows archived
 export const archivedRow = (a: AnswerRow, now: number): boolean => !a.unread && now - (a.rec.ts || 0) > ARCHIVE_MS
 export function groupInbox(answers: AnswerRow[], now: number, titles: Map<string, string>): { groups: InboxGroup[]; archived: number } {
   let archived = 0

@@ -156,7 +156,7 @@ test('risk: security words, schema paths and removed exports earn TWO sonnet run
   expect(wantSecondOpinion(prep({ changed: Array.from({ length: 12 }, (_, i) => `f${i}.ts`) }))).toBe(false) // nothing new to look for
 })
 
-// ---- the lean_review tool, through a scripted git -------------------------------------------------------------------------
+// ---- the lean_review tool, through a scripted git
 const L = '/h/.lean-agent'
 const H1 = 'a'.repeat(40)
 const H2 = 'c'.repeat(40)
@@ -329,7 +329,7 @@ test('a deletion-only hunk in the delta keeps a new major about removed code; li
   expect(run({ findings: [finding({ line: 31, text: 'the removed guard was needed' }), finding({ n: 2, line: 0, text: 'no line known for this one' })] }, c).open.map(f => f.severity)).toEqual(['major', 'major'])
 })
 
-// ---- the reviewer is sonnet; a high-risk diff gets two merged runs; opus only with the user's approval -----------------------------
+// ---- the reviewer is sonnet; a high-risk diff gets two merged runs; opus only with the user's approval
 const plainDiff = newFileDiff('src/plain.ts', 'export function plain1() {}')
 const reuseOf = (...names: string[]) => names.map(symbol => ({ symbol, candidate: '', verdict: 'justified-new', why: 'there is no other helper in this module that does this job' }))
 const riskSetup = () => setup({ '*': newFileDiff('src/auth.ts', 'export function alpha1() {}', 'export function beta2() {}', 'export function gamma3() {}', 'const token = secret') }, { '*': 'A\tsrc/auth.ts\n' })
@@ -448,7 +448,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
   expect(await greenReview(p.host, 'app', H2)).toBe(true)
 })
 
-// ---- light and full reviews, the expected cost, generated files, the thread's worktree ---------------------------------------------
+// ---- light and full reviews, the expected cost, generated files, the thread's worktree
 test('lean_review prepare: light is the default (one pass, no second opinion, never green); full is the strict review; a bad level is refused', async () => {
   const h = riskSetup() // a high-risk diff: security words, three new symbols
   const light = await tool(h, { action: 'prepare', base: 'main' })
@@ -728,7 +728,7 @@ test('lean_review prepare, full: a second prepare for a head with a full record 
   expect(prepMeta(await tool(l, { action: 'prepare', base: 'main', level: 'full' })).skip).toBeUndefined()
 })
 
-// ---- review.effort: the reviewer's effort (default high = the agent's own; auto = medium for a light-risk change) ----------------------
+// ---- review.effort: the reviewer's effort (default high = the agent's own; auto = medium for a light-risk change)
 test('reviewer effort (auto, the default): small+light is medium; small+risky, large+light, large+risky, an area review and an unknown risk are high; push-bound and an explicit high are never lowered', () => {
   const small = prep({ changed: ['src/a.ts'], lines: 20 })
   const risky = prep({ changed: ['src/auth.ts'], lines: 20 })

@@ -106,7 +106,7 @@ test('softCheckpointTick: an idle thread with work left over its soft size is ch
   expect(calls).toHaveLength(1)
 })
 
-// ---- the soft budget in usage tokens ----------------------------------------------------------------------------------------------------------
+// ---- the soft budget in usage tokens
 // A busy day: the desk 144 requests, one thread 530 requests, the other threads 636 requests. One request here is 1000 input tokens (usage token weight 1).
 const row = (o: Record<string, unknown>) => JSON.stringify({ ts: 1_000_000, role: 'thread', model: 'claude-sonnet-5-5', in: 1000, usd: 0.01, ...o })
 function busyDay(h: ReturnType<typeof fakeHost>) {

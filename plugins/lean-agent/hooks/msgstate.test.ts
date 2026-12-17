@@ -61,7 +61,7 @@ const after = <T>(f: () => T) => {
   }
 }
 
-// ---- 1. delivery state ---------------------------------------------------------------------------------------------------------------
+// ---- 1. delivery state
 test('send to a working thread without a direct route: "m1: queued, not read yet" and what will happen', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   const r = await send(h, 'use sqlite')
@@ -119,7 +119,7 @@ test('messages without tN, or for a thread with no messages, says so', { timeout
   after(() => 0)
 })
 
-// ---- 2. unread escalation by script ----------------------------------------------------------------------------------------------------
+// ---- 2. unread escalation by script
 const recOf = (h: any) => json(h, `${T1}/delivery.json`)
 const woken = (h: any) => h.files.set(`${T1}/thread.json`, JSON.stringify({ ...json(h, `${T1}/thread.json`), lastWake: T0 - 1_000 }))
 
@@ -216,7 +216,7 @@ test('an identical text after the thread read the first one, or past 10 minutes,
   after(() => 0)
 })
 
-// ---- 3. an answer clears "waiting for your answer" --------------------------------------------------------------------------------------
+// ---- 3. an answer clears "waiting for your answer"
 const waits = (h: any, since: number) => h.files.set(`${T1}/waiting.json`, JSON.stringify({ since, text: 'sqlite or postgres?' }))
 const deskInbox = (h: any, ...recs: object[]) => h.files.set(`${L}/desk/inbox.jsonl`, recs.map(r => JSON.stringify(r)).join('\n') + '\n')
 const listText = async (h: any) => (await leanThread(h.host, ROOT, { action: 'list' })).text
@@ -281,7 +281,7 @@ test('a desk inbox row whose question was already answered is marked answered an
   after(() => 0)
 })
 
-// ---- 4. idle without a report: ONE desk notice by script, a flag in the list -------------------------------------------------------------------
+// ---- 4. idle without a report: ONE desk notice by script, a flag in the list
 const idleRow = { status: 'idle', state: 'idle' }
 const report = (h: any, rec: object) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify(rec) + '\n')
 
@@ -355,7 +355,7 @@ test('idleAlertMinutes is configurable; `lean_thread list` flags the idle thread
   after(() => 0)
 })
 
-// ---- 5. a restart keeps the in-flight corrections and distrusts the old findings ---------------------------------------------------------------
+// ---- 5. a restart keeps the in-flight corrections and distrusts the old findings
 const restart = (h: any) => leanThread(h.host, ROOT, { action: 'restart', tN: 't1' })
 const lastPrompt = (h: any): string => {
   const bg = h.claudeCalls().filter((x: string[]) => x[0] === '--bg')

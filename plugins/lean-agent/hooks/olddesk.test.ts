@@ -168,7 +168,7 @@ test('a failing listing concludes nothing, and a never-seen old desk still ends 
   expect((await readOldDesk(w.h.host))?.done).toBeTruthy()
 })
 
-// ---- desk.closeOld: claude stop / claude rm ------------------------------------------------------------------------
+// ---- desk.closeOld: claude stop / claude rm
 const QUIET = 'stopped; archive it in the app when you like'
 
 test('desk.closeOld stop (the default): a background old desk is stopped by id at the new desk\'s start, once; the row stays listed, so ONE quiet line follows and ends after the first desk turn', { timeoutMs: 20_000 }, async () => {

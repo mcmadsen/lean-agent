@@ -106,7 +106,7 @@ export function sourcesText(s: ContextStat): string {
   return ['top sources:', ...(top.length ? top.map((t, i) => `  ${i + 1}. ${t.tool}: ${k(t.tokens)} in ${t.calls} result(s)${total ? ` (${Math.round((100 * t.tokens) / total)}%)` : ''} - fix: ${t.fix}`) : ['  none'])].join('\n')
 }
 
-// ---- what fills a THREAD's context, in one line (1.0.27) ------------------------------------------------------------------------------
+// ---- what fills a THREAD's context, in one line (1.0.27)
 // The warn line (scratchnotes.ts) and `lean_doctor context tN` carry it; a thread can ask for it with `lean_run {context: true}`. By script from
 // the thread's own transcript, estimated as characters / 4; the kinds and sizes of the biggest results, never their text.
 export type ThreadBreakdown = { results: Record<string, number>; resultsTotal: number; inputs: Record<string, number>; inputsTotal: number; briefs: number; workers: number; first: number; top: { kind: string; tokens: number }[] }
@@ -211,7 +211,7 @@ export async function readRecords(h: Host, file: string): Promise<any[]> {
   return recs
 }
 
-// ---- the DESK's own conversation: what its Messages consist of ----------------------------------------------------------------
+// ---- the DESK's own conversation: what its Messages consist of
 // The desk only routes, yet its conversation grows: every thread report that reaches it, every lean_thread / lean_doctor reply, the
 // user's long pastes. Tokens by source (chars / 4), the ten largest single items by kind and time (never their text), growth per turn.
 export type DeskItem = { kind: string; tokens: number; at: string }

@@ -61,7 +61,7 @@ export const ownLine = (thread: string, pr: Pick<OwnPr, 'id' | 'how'>, by?: stri
 export const ownItemLine = (thread: string, id: number, how: string): string =>
   `${thread} owns work item ${id} (${how}): moving it to Reviewing goes out without a question when ${thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`
 
-// ---- the text lint: what must not go out without the user reading it ----------------------------------------------------------------------------
+// ---- the text lint: what must not go out without the user reading it
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi
 export function lintText(body: string): string | null {
   if (body.length > TEXT_MAX) return `the text is ${body.length} characters (the limit without a question is ${TEXT_MAX})`
@@ -74,7 +74,7 @@ export function lintText(body: string): string | null {
   return null
 }
 
-// ---- who owns what: thread.json `pr` and `workItems`, written by scripts -------------------------------------------------------------------------
+// ---- who owns what: thread.json `pr` and `workItems`, written by scripts
 async function readT(h: Host, thread: string): Promise<TJ | null> {
   const t = await readJson<TJ | null>(h, await tfile(h, thread), null).catch(() => null)
   return t && typeof t === 'object' ? t : null
@@ -182,7 +182,7 @@ async function branchTokens(h: Host, thread: string): Promise<Set<number>> {
   return out
 }
 
-// ---- the evaluation --------------------------------------------------------------------------------------------------------------------------
+// ---- the evaluation
 type Item = { kind: ActionKind; params: Params }
 type Why = { ok: true } | { ok: false; why: string; ask: boolean /* a covered kind refused by a guard rail (told to the thread), else simply not covered */ }
 const ownsPr = (pr: OwnPr, p: Params): boolean =>

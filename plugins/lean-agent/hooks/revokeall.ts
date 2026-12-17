@@ -32,7 +32,7 @@ const WORDS_MS = 2 * 60 * 60 * 1000
 const USED = 'revokeall.used'
 const utc = (ts: number): string => `${new Date(ts).toISOString().slice(0, 16).replace('T', ' ')} UTC`
 
-// ---- the typed order -------------------------------------------------------------------------------------------------------------------------
+// ---- the typed order
 const norm = (s: string): string => s.toLowerCase().replace(/[`'"“”‘’]/g, ' ').replace(/\s+/g, ' ').trim()
 const NOT_AN_ORDER = /\b(don t|dont|do not|never|no need|not now|without|later|what would|what does|what is|how do|how does|show|list|which|why|whether|if you|when i)\b/
 const EXCEPT = /\b(except|excluding|exclude|but|keep|besides|apart from|other than|aside from|leave|not t\d)\b/
@@ -69,7 +69,7 @@ async function askedRevokeAll(h: Host): Promise<{ ts: number; text: string } | n
   return hit ? { ts: hit.ts, text: hit.text } : null
 }
 
-// ---- the list --------------------------------------------------------------------------------------------------------------------------------
+// ---- the list
 function sourceOfQuote(q: string): string {
   if (/in the pane on request/.test(q)) return 'pane button'
   if (/^you typed .* in the desk's dialog/.test(q)) return "typed answer in the desk's question"
@@ -180,7 +180,7 @@ export function countOf(all: Entry[]): { n: number; byThread: Record<string, num
   return { n: es.length, byThread }
 }
 
-// ---- revoke ----------------------------------------------------------------------------------------------------------------------------------
+// ---- revoke
 export type Told = (thread: string, text: string) => Promise<void>
 const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`
 export type Revoked = { ok: boolean; text: string; n: number; line: string /* 1.0.47: the short outcome the pane shows: how many, which kinds, how many requests went back to waiting, how many threads were told */; told: number }

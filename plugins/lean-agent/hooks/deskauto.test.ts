@@ -171,7 +171,7 @@ test('a restart that fails (the opener) is a notice, writes no record for the ne
   expect(seen.restarts).toBe(1)
 })
 
-// ---- the real restart path: handover, `open -g`, old-desk.json, and the new desk's start --------------------------------------------------
+// ---- the real restart path: handover, `open -g`, old-desk.json, and the new desk's start
 async function viaScript(h: any, o: Record<string, unknown> = {}) {
   return autoRestartDesk(h.host, {
     tokens: 104_000,

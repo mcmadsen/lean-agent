@@ -259,7 +259,7 @@ test('a project without a profile shows no loaded line; the thread folder still 
   expect(r.text).not.toContain('Loaded in')
 })
 
-// ---- task mode -----------------------------------------------------------------------------------------------------
+// ---- task mode
 function taskHost() {
   const { h, seen } = setup({ installed: true })
   h.claude.handler = (a: string[], call: any) => {
@@ -333,7 +333,7 @@ test('task mode needs a task, both runs and a registered project; the desk is to
   expect((await compare(h.host, ROOT, { mode: 'overhead' }, 'desk')).text).toContain('needs project')
 })
 
-// ---- the entry points --------------------------------------------------------------------------------------------
+// ---- the entry points
 test('lean_doctor compare (desk) and lean_compare (thread) answer; history needs no claude run', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   const h = fakeHost(on)

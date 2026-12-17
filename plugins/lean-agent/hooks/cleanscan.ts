@@ -31,7 +31,7 @@ export const GROUP_KEYS: readonly GroupKey[] = ['memory', 'worktrees', 'branches
 export const countOf = (s: Scan, g: GroupKey): number => (g === 'memory' ? s.memory.ids.length : g === 'worktrees' ? s.worktrees.items.length + s.worktrees.folders.length : g === 'branches' ? s.branches.length : s.threads.length)
 export const totalOf = (s: Scan): number => GROUP_KEYS.reduce((n, g) => n + countOf(s, g), 0)
 
-// ---- memory -----------------------------------------------------------------------------------------------------------------------------------
+// ---- memory
 export const oneLine = (t: string, n = 70): string => { const x = t.replace(/\s+/g, ' ').replace(/[\[\]"]/g, "'").trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x }
 export async function scanMemory(h: Host, home: string, scope?: string): Promise<Scan['memory']> {
   const c = await retireCandidates(h, home, scope ? { scope } : {})
@@ -42,7 +42,7 @@ export async function scanMemory(h: Host, home: string, scope?: string): Promise
 export const memoryWords = (c: Record<Group, number>): string =>
   GROUPS.filter(g => c[g]).map(g => `${c[g]} ${g === 'closed' ? 'of closed threads' : g === 'expired' ? 'expired (a date has passed)' : g === 'duplicate' ? 'duplicates' : 'unconfirmed old candidates'}`).join(', ')
 
-// ---- branches whose remote branch is gone -------------------------------------------------------------------------------------------------------
+// ---- branches whose remote branch is gone
 const KEEP_NAMES = new Set(['main', 'master', 'develop', 'trunk'])
 async function git(h: Host, dir: string, ...a: string[]): Promise<{ code: number; out: string }> {
   try {
@@ -78,7 +78,7 @@ export async function goneBranches(h: Host, home: string): Promise<Branch[]> {
   return out
 }
 
-// ---- finished threads that are still open -----------------------------------------------------------------------------------------------------------
+// ---- finished threads that are still open
 export async function finishedOpenThreads(h: Host, home: string, now: number): Promise<string[]> {
   const out: string[] = []
   for (const { name } of (await liveNames(h, home)).slice(0, 500)) {
@@ -90,7 +90,7 @@ export async function finishedOpenThreads(h: Host, home: string, now: number): P
   return out
 }
 
-// ---- the whole scan ---------------------------------------------------------------------------------------------------------------------------------------
+// ---- the whole scan
 export async function scanCleanup(h: Host, o: { forge?: boolean; self?: string; cap?: number } = {}): Promise<Scan> {
   const home = await homeDir(h)
   const now = await h.clock.now()
@@ -109,7 +109,7 @@ export async function scanCleanup(h: Host, o: { forge?: boolean; self?: string; 
   return s
 }
 
-// ---- the removal of the worktree and branch groups (the `cleanrun` job): only what was offered AND is found by the same rules now -----------------------------------
+// ---- the removal of the worktree and branch groups (the `cleanrun` job): only what was offered AND is found by the same rules now
 export type Offered = { worktrees?: { repo: string; path: string }[]; folders?: string[]; branches?: Branch[] }
 export async function runCleanup(h: Host, o: Offered, opts: { self?: string } = {}): Promise<{ ok: boolean; text: string }> {
   const home = await homeDir(h)

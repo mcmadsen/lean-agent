@@ -38,7 +38,7 @@ function setup() {
 // the server as `claude mcp add` stores it in the LOCAL scope of /r/app (the default scope)
 const local = (def: unknown = { type: 'http', url: `${URL}?toolsets=all`, headers: { 'X-Toolsets': 'all', Authorization: 'Bearer ${ACME_TOKEN}' } }) => ({ projects: { '/r/app': { mcpServers: { 'acme-metrics': def } } } })
 
-// ---- names -------------------------------------------------------------------------------------------------------
+// ---- names
 test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and the host all name the same server', () => {
   for (const spec of ['acme', 'Acme', 'ACME', 'acmehq', 'mcp__Acme__', 'mcp__Acme__search_acme_logs', 'acmehq.eu', 'mcp.acmehq.eu', ' Acme ']) expect([spec, nameMatches(spec, 'Acme')]).toEqual([spec, true])
   for (const spec of ['Acme-Metrics', 'acme_metrics', 'acme.metrics', 'acme metrics', 'ACMEMETRICS', 'mcp__acme-metrics__']) expect([spec, nameMatches(spec, 'acme-metrics')]).toEqual([spec, true])
@@ -72,7 +72,7 @@ test('toolPrefix, redactUrl and hostOf: the prefix Claude Code gives, no query, 
   expect(redactUrl(undefined)).toBe('')
 })
 
-// ---- the connectors switch ---------------------------------------------------------------------------------------
+// ---- the connectors switch
 test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and true per thread that asks, the desk false (desk.connectors true leaves it out)', async () => {
   expect(threadSettings().env[CONNECTORS_ENV]).toBe('false') // (1.0.43: a thread that asks for a connector gets true from its start: connectors.test.ts)
   expect(deskSettings().env[CONNECTORS_ENV]).toBe('false')
@@ -147,7 +147,7 @@ test('a user who switches the connectors off in their own settings is not overri
   expect((await call({ action: 'restart', tN: 't2' })).ok).toBe(true)
 })
 
-// ---- loaded / requested wording, restart with needs --------------------------------------------------------------
+// ---- loaded / requested wording, restart with needs
 test('the start reply says "requested" with how to verify, never "loaded"; restart accepts needs', async () => {
   const { h, call, profile } = setup()
   profile('app', { mcp: ['db'] })
@@ -170,7 +170,7 @@ test('the start reply says "requested" with how to verify, never "loaded"; resta
   expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).needs).toEqual(['claude_ai_Acme', 'claude_ai_Other'])
 })
 
-// ---- the mirror --------------------------------------------------------------------------------------------------
+// ---- the mirror
 test('a server configured only for the project folder (local scope) is mirrored into a thread that the profile lists it for', async () => {
   const { h, call, claude, profile, bg } = setup()
   claude(local())
@@ -261,7 +261,7 @@ test('allow-mcp that matches no configured server is named in the start reply', 
   expect(parseGrants('allow-mcp: a\nallow-mcp-write: b').mcpWrite).toEqual(['b'])
 })
 
-// ---- lean_doctor mcp ---------------------------------------------------------------------------------------------
+// ---- lean_doctor mcp
 test('doctor mcp: a local-scope server is not visible to a thread, with the exact next steps; never a token or a query', async () => {
   const { h, claude } = setup()
   claude({ ...local({ type: 'http', url: `${URL}?api_key=${SENTINEL}`, headers: { Authorization: `Bearer ${SENTINEL}` } }), mcpServers: { 'user-wide': { type: 'http', url: 'https://u.example.com/mcp' } } })
@@ -337,7 +337,7 @@ test('doctor check carries the MCP FIX rows (a listed server a thread cannot see
   expect((await check(h.host, ROOT)).some(r => r.startsWith('FIX MCP'))).toBe(false)
 })
 
-// ---- the desk's refusal ------------------------------------------------------------------------------------------
+// ---- the desk's refusal
 test('the desk refuses an MCP tool with the reason and the way (not lean-agent\'s own server)', async () => {
   const { h } = setup()
   const desk = { kind: 'desk' } as const
@@ -349,7 +349,7 @@ test('the desk refuses an MCP tool with the reason and the way (not lean-agent\'
   expect(await call('Edit')).toContain('route this to a thread')
 })
 
-// ---- a server with about 1000 tools ------------------------------------------------------------------------------
+// ---- a server with about 1000 tools
 test('a granted server with 1000 tools: none is cut from a thread\'s pool, none is deferred by the profile, every read tool is allowed to the reader', () => {
   const tools = Array.from({ length: 1000 }, (_, i) => ({ name: `mcp__acme-metrics__${['get', 'list', 'search', 'query'][i % 4]}_thing_${i}` }))
   const pool = [...tools, { name: 'Read' }, { name: 'mcp__lean-agent__lean_report' }]

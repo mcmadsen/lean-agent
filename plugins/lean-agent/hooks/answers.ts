@@ -54,7 +54,7 @@ export async function loadAnswerChars(h: Host): Promise<number> {
   }
 }
 
-// ---- the file a subagent writes its findings to ----------------------------------------------------------------------------------
+// ---- the file a subagent writes its findings to
 const JOB_WORD: Record<string, string> = { reviewer: 'review', auditor: 'audit', explorer: 'explore' }
 const safe = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || 'agent'
 export const shortId = (agentId: string): string => agentId.replace(/[^A-Za-z0-9]/g, '').slice(-6).toLowerCase() || 'x'
@@ -109,7 +109,7 @@ export function startAgent(threadDir: string, agentId: string, agentType: string
 export const startLine = (path: string): string =>
   `[lean-agent] findings longer than a few lines go to a file: ${path} (the folder exists; a Bash redirect or Write there is allowed). Your final answer is that path plus at most ${ANSWER_LINES} lines: the conclusion, pass/fail, what is missing. A long answer is sent back to you once.`
 
-// ---- the stop event -----------------------------------------------------------------------------------------------------------------
+// ---- the stop event
 export const answerLength = (text: string): number => text.split('\n').filter(l => !MACHINE_LINE.test(l)).join('\n').trim().length
 export const answerBlock = (n: number, path: string): string =>
   `your answer is ${n} characters: write the full findings to ${path} and answer again with the path and at most ${ANSWER_LINES} lines`

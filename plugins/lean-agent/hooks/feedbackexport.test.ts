@@ -35,7 +35,7 @@ const jl = (rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\
 const run = (h: any, o: { notes?: string; version?: string } = {}) => exportFeedback(h.host, ROOT, { version: '1.0.4', ...o })
 const read = (h: any, r: { path?: string }) => h.files.get(r.path!)!
 
-// ---- the anonymiser, rule by rule -------------------------------------------------------------------------------------------
+// ---- the anonymiser, rule by rule
 test('the home dir and any user\'s home folder (macOS or Linux style) become ~', async () => {
   const h = setup()
   const a = await makeAnonymiser(h.host)
@@ -168,7 +168,7 @@ test('the OS user name becomes <user> (as a word); running the anonymiser twice 
   expect(p.anonymise(once2)).toBe(once2) // a project called "project" does not eat its own label
 })
 
-// ---- branch names, first names, the OS build ---------------------------------------------------------------------------------
+// ---- branch names, first names, the OS build
 const withRegistry = (h: any) => h.files.set(lean(h, 'worktrees.json'), JSON.stringify({ 'alpha/feature/alpha-beta': { path: '/w/x', branch: 'feature/alpha-beta', thread: 't1' }, 'beta/infra/quebec-romeo~2': { path: '/w/y', branch: 'infra/quebec-romeo', thread: 't2' }, 'alpha/main': { path: '/w/z', branch: 'main' } }))
 
 test('branch names after the word branch keep a type prefix and mask the rest; plain words after it stay', async () => {
@@ -288,7 +288,7 @@ test('the OS build goes, the OS family stays', async () => {
   expect(read(h, r)).not.toContain('25.6.0')
 })
 
-// ---- the survival check -----------------------------------------------------------------------------------------------------
+// ---- the survival check
 test('a private string the rules cannot catch makes the export refuse: nothing is written, no state changes, the rule is named, the string is not echoed', async () => {
   const h = setup('/q/zeldaquux')
   h.files.set('/q/zeldaquux/.lean-agent/feedback-drafts/2026-11-18-bug.md', '# bug\nthe laptop is called zeldaquuxbox and it hangs\n')
@@ -321,7 +321,7 @@ test('the check names each kind of miss', async () => {
   expect(a.missed('the alpha repo')).toContain('project name')
 })
 
-// ---- the export -------------------------------------------------------------------------------------------------------------
+// ---- the export
 test('the file has the environment, doctor problems and notes first; the path is returned; nothing is posted', async () => {
   const h = setup()
   h.files.set(`${ROOT}/.claude-plugin/plugin.json`, JSON.stringify({ version: '1.0.5' })) // installed newer than running
@@ -470,7 +470,7 @@ test('no network and no posting: the only processes are claude --version, uname 
   expect(h.calls.filter(c => c.argv[0] === 'claude').every(c => c.argv[1] === '--version' || (c.argv[1] === 'agents' && c.argv.includes('--json')))).toBe(true)
 })
 
-// ---- what the first real export showed (1.0.5) ---------------------------------------------------------------------------------
+// ---- what the first real export showed (1.0.5)
 test('a draft is titled by its first heading; a long date-slug file name is never taken for a secret, and a draft without text shows its name as words', async () => {
   const h = setup()
   const slug = '2026-11-18-the-desk-did-not-open-the-export-file-from-the-app'
@@ -571,7 +571,7 @@ test('the public repo path passes even when the OS user name is the repo owner; 
   expect(read(h, r)).toContain('see https://github.com/mcmadsen/lean-agent and github.com/mcmadsen/lean-agent, mcmadsen/lean-agent')
 })
 
-// ---- wiring -----------------------------------------------------------------------------------------------------------------
+// ---- wiring
 const PLUGIN = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 async function session($: any, on: any, cwd: string) {
   const h = fakeHost(on)

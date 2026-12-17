@@ -66,7 +66,7 @@ test('GitHub reviews, conversation and inline comments in one shape; an empty ap
   expect(kept.map(c => [c.author, c.kind, c.bot ?? false, c.path ?? ''])).toEqual([['rev2', 'review', false, ''], ['ci-helper[bot]', 'conversation', true, ''], ['rev2', 'inline', false, 'src/a.ts']])
 })
 
-// ---- the runner, with canned gh / az / curl ----------------------------------------------------------------------------------
+// ---- the runner, with canned gh / az / curl
 const TOKEN = 'tok-' + 'S3CR3T-value'
 function azureRig(opts: { prsFor?: (argv: string[]) => any[]; curlFail?: boolean } = {}) {
   const h = fakeHost(null)

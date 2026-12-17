@@ -19,7 +19,7 @@ export const DENIAL_TTL_MS = 6 * 60 * 60 * 1000
 export type DenialKind = 'worker' | 'reader' | 'other'
 export type DenialRec = { ts: number; category: string; kind: DenialKind; agent: string; roots: string[]; broad?: string }
 
-// ---- the matcher ---------------------------------------------------------------------------------------------------------------------------
+// ---- the matcher
 const SIGNATURE = /permission for this action was denied|denied by the claude code auto[ -]mode classifier|auto[ -]mode classifier/i
 const LOOSE = /(denied|blocked|refused|rejected)\b[^.\n]{0,80}\b(permission (check|system)|auto[ -]mode|classifier)|\b(permission (check|system)|auto[ -]mode|classifier)\b[^.\n]{0,80}\b(denied|blocked|refused|rejected)|\[(Destructive or Unwanted Actions|Undermining Oversight)\]/i
 const OURS = /^\s*lean-agent:|\(lean-agent \d[^)]*\)\s*$/
@@ -36,7 +36,7 @@ export function classifierDenial(text: unknown): { category: string } | null {
 export const denialKind = (agentType: unknown): DenialKind => (/^(lean-agent:)?worker-/.test(String(agentType ?? '')) ? 'worker' : /^(lean-agent:)?(reader-|reviewer$|explorer$|auditor$)/.test(String(agentType ?? '')) ? 'reader' : 'other')
 export const isLeanAgentType = (agentType: unknown): boolean => /^(lean-agent:)?(worker|reader)-(haiku|sonnet|opus|mcp)$|^(lean-agent:)?(reviewer|explorer|auditor)$/.test(String(agentType ?? ''))
 
-// ---- the remedy ----------------------------------------------------------------------------------------------------------------------
+// ---- the remedy
 export const NARROW = 'retry with a narrower brief: ONE file plus its spec, the exact change, one test command; start with an additive step; quote the user\'s own words (the mod gives you the recorded ones) as the authority; never one worker for a repo-wide removal or rewrite'
 export const READER_RETRY = 'retry once with one file, one question; else read in slices of 200 lines and write each finding to scratch/notes.md'
 const PATHISH = /(?:^|[\s`'"(=:,])((?:~|\.{0,2})\/?(?:[\w.@+-]+\/)+[\w.@+-]*|[\w-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|py|go|rs|java|cs|rb|php|kt|swift|sh|yml|yaml|css|scss|html|sql|vue|svelte))(?=[\s`'"),.:;]|$)/g
@@ -56,7 +56,7 @@ export function broadBrief(prompt: unknown): string {
   return parts.length ? `this brief is broad: split it (${parts.join('; ')})` : ''
 }
 
-// ---- the record ----------------------------------------------------------------------------------------------------------------------
+// ---- the record
 const KEY = (t: string) => `denial.rec.${t}`
 const idOk = (t: unknown): t is string => typeof t === 'string' && /^t\d{1,9}$/.test(t)
 export async function noteDenialRec(h: Host, thread: string, r: Omit<DenialRec, 'ts'>): Promise<void> {
@@ -73,7 +73,7 @@ export async function clearDenialRec(h: Host, thread: string): Promise<void> {
   if (idOk(thread)) await h.store.set(KEY(thread), null).catch(() => undefined)
 }
 
-// ---- the paths the fallback allows ---------------------------------------------------------------------------------------------------
+// ---- the paths the fallback allows
 const under = (p: string, root: string) => p === root || p.startsWith(root + '/')
 // the thread's registered worktrees (lean_worktree), the worktree folder entries of its project that the brief names (by folder name or branch, as a
 // whole token), and the absolute paths the brief names. Never a path outside a worktree unless the brief named it itself.
@@ -100,7 +100,7 @@ export async function worktreeRoots(h: Host, thread: string, brief: string): Pro
   return out
 }
 
-// ---- the words the thread and the desk get -------------------------------------------------------------------------------------------
+// ---- the words the thread and the desk get
 export const selfEditLabel = (thread: string) => `Let ${thread} edit its worktree itself`
 export const RETRY_LABEL = 'Retry the worker with a narrower brief'
 export const DISMISS_LABEL = 'Dismiss'

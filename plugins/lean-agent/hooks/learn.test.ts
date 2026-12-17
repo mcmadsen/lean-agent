@@ -147,7 +147,7 @@ test('globs: braces expand, several globs in one rule match any of them', () => 
   expect(pathsOf(rule('- x').replace('  - "services/billing/**"', '  - "services/billing/**"\n  - "services/api/client/**"'))).toEqual(['services/billing/**', 'services/api/client/**'])
 })
 
-// ---- stale ---------------------------------------------------------------------------------------------------------
+// ---- stale
 const ST = (names: Record<string, string>) => ({ exitCode: 0, stdout: Object.entries(names).map(([p, s]) => `${s}\t${p}`).join('\n') })
 
 test('stale: a relied-on file that changed or vanished marks the area, a relied-on symbol does not, a few other changes do not', async () => {
@@ -188,7 +188,7 @@ test('areas covered by repo docs are never stale, not even by gaps', async () =>
   expect(JSON.parse(h.files.get(`${SRC}/learn.json`)!).areas.api.stale).toBeUndefined()
 })
 
-// ---- verify --------------------------------------------------------------------------------------------------------
+// ---- verify
 test('tokensOf: backticked paths, numbers and symbols; commands only by their path words; flags, placeholders, URLs, fences never', () => {
   const body = ['- Test: `pnpm --filter billing test -- <file>`, run `scripts/run.sh --fast` from `services/billing/`',
     '- Retries: `30000` ms in `RETRY_MS`, class `LedgerRow`, call `Ledger.load()` and `package.json`; ignore `-x`, `$HOME`, `https://a.b/c`, `7`, `git`',
@@ -235,7 +235,7 @@ test('verify is bounded: names past the per-rule limit are reported as not check
   expect(h.calls.filter(c => c.argv[1] === 'grep').length).toBe(40)
 })
 
-// ---- sync all ------------------------------------------------------------------------------------------------------
+// ---- sync all
 test('sync all: every worktree (git worktree list + worktrees.json) gets one summary line; verbose gives the paths', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/billing.md`, rule('- a'))
