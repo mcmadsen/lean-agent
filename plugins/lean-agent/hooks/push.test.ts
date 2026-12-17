@@ -3,6 +3,7 @@ import { fakeHost } from './fake'
 import { writeReview, writeApproval, APPROVAL_TTL_MS } from './reviews'
 import { leanThread } from './threads'
 import { adoCreateLink, adoOf, adoPrUrl, compareUrl, firstError, repoOf } from './push'
+import { setDegraded } from './reviewbrief'
 
 const SHA = 'abc1234def5678abc1234def5678abc1234def56'
 const WT = '/h/.lean-agent/worktrees/app/feat'
@@ -901,4 +902,30 @@ test('branch rule warn: the push goes and says so; ask: it is held with the one 
   const pr = await p.push()
   expect(pr.ok).toBe(true)
   expect(pr.text).toContain('cannot be renamed')
+})
+
+test('1.0.57: a green review marked degraded needs the user\'s extra choice (approve-push reason DEGRADED-OK, signed); config review.degraded rereview refuses it', async () => {
+  const s = await setup()
+  await setDegraded(s.h.host, 'app', SHA, ['pass 1 ran on haiku, planned sonnet'])
+  const r = await s.push()
+  expect(r.ok).toBe(false)
+  expect(r.text).toContain('is DEGRADED: pass 1 ran on haiku, planned sonnet')
+  expect(r.text).toContain('Ask the user ONE question at the desk (AskUserQuestion')
+  expect(r.text).toContain('"DEGRADED-OK: the user chose push with the weaker review"')
+  expect(s.pushes()).toEqual([])
+  const a = await leanThread(s.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, reason: 'DEGRADED-OK: the user chose push with the weaker review' } as any)
+  expect(a.text).toContain('with the degraded review')
+  // the flag is signed: a hand-edited approval is no approval
+  const f = '/h/.lean-agent/app/approvals/' + SHA + '.json'
+  const raw = s.h.files.get(f)!
+  s.h.files.set(f, JSON.stringify({ ...JSON.parse(raw), degraded: false }))
+  expect((await s.push()).text).toContain('no valid approval')
+  s.h.files.set(f, raw)
+  s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ review: { degraded: 'rereview' } }))
+  expect((await s.push()).text).toContain('config review.degraded is rereview')
+  s.h.files.set('/h/.lean-agent/config.json', '{}')
+  expect((await s.push()).ok).toBe(true)
+  // a review that is not degraded asks nothing more
+  const plain = await setup()
+  expect((await plain.push()).ok).toBe(true)
 })
