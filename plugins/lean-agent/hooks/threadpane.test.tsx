@@ -50,7 +50,7 @@ function world(on: any = null, o: { full?: boolean; rows?: any[] } = {}) {
   }
   h.git.handler = a => {
     let rest = a.slice(2) // after `-C <path>`
-    while (rest[0] === '-c') rest = rest.slice(2) // and the `-c key=value` pairs
+    while (rest[0] === '-c') rest = rest.slice(2)
     if (rest[0] === 'rev-parse' && rest[1] === 'HEAD') return ok(`${HEAD}\n`)
     if (rest[0] === 'rev-parse' && rest.includes('--verify')) {
       const ref = String(rest[rest.length - 1]).replace(/\^\{commit\}$/, '')
@@ -104,9 +104,9 @@ test('data, full: brief, goal, worktree, diff stat against the base, the signed 
   // the worktree path comes from a file a thread can write: no fsmonitor, no hooks of that repo
   expect(h.calls.some(c => c.argv.join(' ') === `git -C ${WT} -c core.fsmonitor=false -c core.hooksPath=/dev/null diff --stat --no-color --no-ext-diff ${BASE}...HEAD`)).toBe(true)
   expect(d.review).toMatchObject({ sha: HEAD, verdict: 'green', passes: 2, findings: ['1. [minor] src/widget.ts:3 name the option -> rename'] })
-  expect(d.cost).toEqual({ window: 1250, total: 2000 }) // its own rows only: not t9's 9000
+  expect(d.cost).toEqual({ window: 1250, total: 2000 })
   expect(d.reportsTotal).toBe(12)
-  expect(d.reports.map(r => r.text)).toEqual(Array.from({ length: 10 }, (_, i) => `report number ${12 - i}`)) // newest first, only t1's
+  expect(d.reports.map(r => r.text)).toEqual(Array.from({ length: 10 }, (_, i) => `report number ${12 - i}`))
   expect(d.queued.map(q => q.text)).toEqual(['please also rename it', 'and add a test'])
   expect(d.run).toBe('idle')
 })
@@ -116,7 +116,7 @@ test('data: a review whose signature does not check is "unverified", never green
   h.files.set(`/h/.lean-agent/app/reviews/${HEAD}.json`, JSON.stringify({ green: true, sha: HEAD, project: 'app', sig: 'forged', base: 'gone-branch' }))
   const d = (await loadThreadDetail(h.host, 't1'))!
   expect(d.review?.verdict).toBe('unverified')
-  expect(d.diff?.summary).toBe('2 files changed, 42 insertions(+)') // base 'gone-branch' does not resolve: the default branch is used
+  expect(d.diff?.summary).toBe('2 files changed, 42 insertions(+)')
   h.files.delete(`/h/.lean-agent/app/reviews/${HEAD}.json`)
   resetThreadCache()
   expect((await loadThreadDetail(h.host, 't1'))!.review?.verdict).toBe('none')
@@ -150,7 +150,7 @@ test('data: the git answer is kept 15 s, dropped by Refresh, and a failed diff i
   resetThreadCache()
   expect((await loadThreadDetail(h.host, 't1'))!.diffNote).toContain('did not answer')
   h.git.handler = real
-  expect((await loadThreadDetail(h.host, 't1'))!.diff?.summary).toBe('2 files changed, 42 insertions(+)') // the failure was not remembered
+  expect((await loadThreadDetail(h.host, 't1'))!.diff?.summary).toBe('2 files changed, 42 insertions(+)')
 })
 
 test('data, empty: no worktree, no reports, no queue, no goal; closed and missing threads', async () => {
@@ -160,7 +160,7 @@ test('data, empty: no worktree, no reports, no queue, no goal; closed and missin
   expect([d.worktree, d.diff, d.review, d.reports, d.queued, d.goal]).toEqual([undefined, undefined, undefined, [], [], ''])
   expect(d.diffNote).toContain('no worktree')
   expect(d.cost).toEqual({ window: 0, total: 0 })
-  expect(d.brief).toBe('empty one') // no brief.md: the title
+  expect(d.brief).toBe('empty one')
   expect((await loadThreadDetail(h.host, 't3'))!.state).toBe('closed')
   expect(await loadThreadDetail(h.host, 't99')).toBeNull()
   expect(await loadThreadDetail(h.host, '../x')).toBeNull()
@@ -193,23 +193,23 @@ test('draw, full: every card has its content, and only the 10 newest reports (ol
   expect((await ui.find({ type: 'Button', key: 'sec-status' }))?.text).toMatch(/^▸ t1 add the widget/)
   await openAll(ui)
   expect(await text(ui, /open · idle · sonnet\/high · project: app/)).toBe(true)
-  expect(await text(ui, /window 1\.3k tokens \(main 1\.3k · workers 0 · reviews 0\) · total 2k tokens/)).toBe(true) // the window's usage tokens and where they went, once
+  expect(await text(ui, /window 1\.3k tokens \(main 1\.3k · workers 0 · reviews 0\) · total 2k tokens/)).toBe(true)
   expect(await text(ui, /goal: widget merged/)).toBe(true)
   expect(await text(ui, /Keep the old layout\./)).toBe(true)
   expect(await text(ui, /Line four/)).toBe(true)
-  expect(await text(ui, /Line five tail/)).toBe(false) // the brief shows its first 4 lines until expanded
+  expect(await text(ui, /Line five tail/)).toBe(false)
   expect(await text(ui, /branch feat-one · worktree \/h\/\.lean-agent\/worktrees\/app\/feat-one/)).toBe(true)
   expect(await text(ui, /diff against bbbbbbbbbbbb: 2 files changed, 42 insertions\(\+\)/)).toBe(true)
   expect(await text(ui, /src\/widget\.ts \| 30/)).toBe(true)
   expect(await text(ui, /no review recorded for HEAD aaaaaaaa/)).toBe(true)
-  expect(await text(ui, /^report number 12$/)).toBe(true) // the newest report is the card's text
+  expect(await text(ui, /^report number 12$/)).toBe(true)
   expect(await text(ui, /Earlier reports \(9 of 11, newest first\)/)).toBe(true)
-  expect((await ui.find({ type: 'Button', key: 'btn-r10' }))?.text).toMatch(/report number 11$/) // (the reports' own rows; the Messages card has the same texts as unread rows with ack)
+  expect((await ui.find({ type: 'Button', key: 'btn-r10' }))?.text).toMatch(/report number 11$/)
   expect((await ui.find({ type: 'Button', key: 'btn-r2' }))?.text).toMatch(/report number 3$/)
-  expect(await ui.find({ type: 'Button', key: 'btn-r1' })).toBeFalsy() // the 11th report is not drawn (10 newest)
-  expect(await ui.find({ type: 'Button', key: 'btn-r11' })).toBeFalsy() // the newest is the card's text, not a row twice
+  expect(await ui.find({ type: 'Button', key: 'btn-r1' })).toBeFalsy()
+  expect(await ui.find({ type: 'Button', key: 'btn-r11' })).toBeFalsy()
   expect((await ui.find({ type: 'Button', key: 'sec-messages' }))?.text).toMatch(/^▾ Messages \(/)
-  expect(await ui.find({ type: 'Button', text: /\[queued\] please also rename it/ })).toBeTruthy() // to the thread: its delivery state
+  expect(await ui.find({ type: 'Button', text: /\[queued\] please also rename it/ })).toBeTruthy()
   expect(await ui.find({ type: 'Button', text: /\[queued\] and add a test/ })).toBeTruthy()
   for (const t of ['Open session', 'Restart from handover', 'Close', 'Refresh']) expect(await ui.find({ type: 'Button', text: t })).toBeTruthy()
   await ui.unmount()
@@ -283,7 +283,7 @@ test('Restart and Close need two presses; Refresh drops the notice; the first pr
   expect(bg()).toBe(0)
   await ui.press({ key: 'restart' })
   expect(bg()).toBe(1)
-  expect(await text(ui, /t1 started/)).toBe(true) // the answer is a notice card
+  expect(await text(ui, /t1 started/)).toBe(true)
   expect(await ui.find({ type: 'Button', key: 'notice-dismiss' })).toBeTruthy()
   await ui.press({ key: 'refresh' })
   expect(await text(ui, /t1 started/)).toBe(false)
@@ -317,7 +317,7 @@ test('a thread that waits for the user says so and cannot be closed from the pan
   const ui = await $.ui.mount(pane('t1'))
   await openKey(ui, 'sec-status')
   await openKey(ui, 'sec-decide')
-  expect(await text(ui, /waits for you in its own session|waiting for your yes|waiting/)).toBe(true) // it is in TO DECIDE, once
+  expect(await text(ui, /waits for you in its own session|waiting for your yes|waiting/)).toBe(true)
   expect((await ui.find({ type: 'Button', key: 'sec-decide' }))?.text).toMatch(/^▾ To decide/)
   expect(await text(ui, /^waiting for you$/)).toBe(true)
   expect(await ui.find({ type: 'Button', text: 'Close' })).toBeFalsy()
@@ -335,13 +335,13 @@ test('an expanded report stays on the same report when a newer one arrives', { t
   const ui = await $.ui.mount(pane('t1'))
   await openKey(ui, 'sec-status')
   await openKey(ui, 'sec-report')
-  await ui.press({ key: 'btn-r10' }) // the second newest, "report number 11" (the newest is the card's own text)
+  await ui.press({ key: 'btn-r10' })
   expect(await text(ui, /^report number 11$/)).toBe(true)
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', (h.files.get('/h/.lean-agent/desk/inbox.jsonl') ?? '') + JSON.stringify({ ts: 9000, from: 't1', kind: 'report', state: 'working', text: 'arrived later' }) + '\n')
   await ui.press({ key: 'refresh' })
   expect(await text(ui, /^report number 11$/)).toBe(true) // still open
-  expect(await text(ui, /^report number 12$/)).toBe(false) // (it moved down one place, folded)
-  expect(await text(ui, /^arrived later$/)).toBe(true) // the newest is the card's text now
+  expect(await text(ui, /^report number 12$/)).toBe(false)
+  expect(await text(ui, /^arrived later$/)).toBe(true)
   expect(await ui.find({ type: 'Button', text: /report number 12/ })).toBeTruthy()
   await ui.unmount()
 })
@@ -393,10 +393,10 @@ test('several panes at once: each draws its own thread and its own two-press', {
   expect(await text(b, /widget merged/)).toBe(false)
   await openKey(a, 'sec-status')
   await openKey(b, 'sec-status')
-  expect((await b.find({ type: 'Button', key: 'sec-task' }))?.text).toMatch(/^▸ Task/) // a fold is per thread: t1's tap did not open t2's cards
+  expect((await b.find({ type: 'Button', key: 'sec-task' }))?.text).toMatch(/^▸ Task/)
   await a.press({ key: 'restart' })
   expect(await a.find({ type: 'Button', text: 'Confirm restart t1' })).toBeTruthy()
-  expect(await b.find({ type: 'Button', text: /Confirm restart/ })).toBeFalsy() // t2's button is not armed by t1's press
+  expect(await b.find({ type: 'Button', text: /Confirm restart/ })).toBeFalsy()
   expect(await b.find({ type: 'Button', text: 'Restart from handover' })).toBeTruthy()
   await a.unmount()
   await b.unmount()
@@ -408,7 +408,7 @@ test('openThreadPane opens lean-agent-thread-<tN> titled "tN · <title>" (the th
   const $ = { ...h.host, ui: { open: async (p: any) => { opened.push(p); return { isPlaced: true } } } } // what hostOf($) is
   expect(await openThreadPane($, 'desktop', 't1')).toMatchObject({ ok: true, pane: 'lean-agent-thread-t1' })
   expect(await openThreadPane($, undefined, 't2')).toMatchObject({ ok: true })
-  expect(await openThreadPane($, undefined, 't99')).toMatchObject({ ok: true }) // a missing thread still opens: the pane says so
+  expect(await openThreadPane($, undefined, 't99')).toMatchObject({ ok: true })
   expect(opened).toEqual([
     { id: 'lean-agent-thread-t1', title: 't1 · add the widget' },
     { id: 'lean-agent-thread-t2', title: 't2 · empty one' },

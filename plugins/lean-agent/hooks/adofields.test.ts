@@ -61,7 +61,7 @@ test('an allow-listed custom field passes on update and create, in the approval 
   const w = world(EXTRA)
   const r = await w.ask(upd({ state: 'Active', 'Custom.ProductArea': 'Web' }))
   expect(r.ok, r.text).toBe(true)
-  expect(r.request!.text).toContain('Custom.ProductArea (custom field): Web') // the desk's question shows each custom field with its value
+  expect(r.request!.text).toContain('Custom.ProductArea (custom field): Web')
   expect((await answerAction(w.h.host, r.request!.id, 'approve', 'pane')).ok).toBe(true)
   expect((await approveAction(w.h.host, r.request!.id, w.tell)).ok).toBe(true)
   expect(w.hits[0]!.method).toBe('PATCH')
@@ -124,7 +124,7 @@ test('values: text, numbers and booleans only, with a length cap; the picklist v
   expect(upd1({ 'Custom.ProductArea': 'x'.repeat(1000) }).ok).toBe(true)
   for (const v of ['', '   ', { a: 1 }, ['a'], null, 'a\u0000b', 'a‮b', Number.NaN, Number.POSITIVE_INFINITY, 1e20]) expect(upd1({ 'Custom.ProductArea': v }).ok, String(v)).toBe(false)
   const c = upd1({ 'Custom.ProductArea': '  Web & Co <b>  ' })
-  expect(c.ok && c.plan.body).toBe('[{"op":"add","path":"/fields/Custom.ProductArea","value":"Web & Co <b>"}]') // (not HTML-converted: trimmed only)
+  expect(c.ok && c.plan.body).toBe('[{"op":"add","path":"/fields/Custom.ProductArea","value":"Web & Co <b>"}]')
 })
 
 test('the fixed field list behaves as before: unknown short names, System.* and the table', () => {
@@ -148,7 +148,7 @@ test('a 400 TF401320 on the send is turned into a message naming the field and i
   const d2 = await send(w2, { kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { state: 'Active' } } })
   expect(d2.text).toContain('"Product Area" (reference name not read)')
   expect(d2.text).toContain('config ado.extraFields')
-  expect(d2.text).toContain('TF401320') // (in the HTTP status text)
+  expect(d2.text).toContain('TF401320')
   expect(d2.text).not.toContain('Allowed values')
 })
 

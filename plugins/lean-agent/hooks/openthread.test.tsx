@@ -58,15 +58,15 @@ test('lean_report: `approval` is kept only on a blocked report (trimmed, one lin
   expect(a.approval).toMatch(/^work-item update --id 4821 --state Done --note x+$/)
   expect(a.approval.length).toBe(300)
   await threadTool(h.host, 't4', 'lean_report', { text: 'denied', state: 'blocked', approval: `run \u001b[31mthis\u0007 now` }, send)
-  expect(rows()[3].approval).toBe('run [31mthis now') // control characters never reach the pane or the desk prompt
-  expect(b.approval).toBeUndefined() // a working report cannot wait for the user's yes
+  expect(rows()[3].approval).toBe('run [31mthis now')
+  expect(b.approval).toBeUndefined()
   expect(c.approval).toBeUndefined()
   expect(sent[0]).toContain('[t1 is stopped at a permission prompt:')
   expect(sent[0]).toContain('Not supported as a desk action:')
   expect(sent[0]).toContain('Add this action to lean-agent / Skip it / I run it myself')
-  expect(sent[0]).not.toContain('press "Open t1"') // 1.0.52: nobody is sent into the thread's session
-  expect(sent[0]).toContain('do not send a yes') // the desk never relays the yes
-  expect(sent).toHaveLength(3) // t2 was a working report: not sent at once
+  expect(sent[0]).not.toContain('press "Open t1"')
+  expect(sent[0]).toContain('do not send a yes')
+  expect(sent).toHaveLength(3)
   expect(sent[1]).not.toContain('needs the user')
   expect(approvalHint({ ts: 1, from: 't9', kind: 'report', state: 'done', text: 'x', approval: 'y' })).toBe('') // only blocked
 })
@@ -91,7 +91,7 @@ test('Open tN: the idle process is stopped and gone first, then the resume link 
   const r = await w.open()
   expect(r.ok).toBe(true)
   expect(r.text).toContain('t1 opened in the Claude app')
-  expect(w.order).toEqual(['stop', `open ${LINK}`]) // the stop comes first
+  expect(w.order).toEqual(['stop', `open ${LINK}`])
   expect(w.h.calls.filter((c: any) => c.argv[0] === 'open').map((c: any) => c.argv)).toEqual([['open', LINK]])
   expect(w.h.claudeCalls()).toContainEqual(['stop', SID.slice(0, 8)])
 })
@@ -129,7 +129,7 @@ test('Open tN refuses, and stops and opens nothing: a working session, a session
     expect(r.text, name).toMatch(text)
     expect(w.order, name).toEqual([])
   }
-  const p = world([row({ waitingFor: 'a permission prompt' })]) // waiting on a prompt of its own: stopping it would drop the prompt
+  const p = world([row({ waitingFor: 'a permission prompt' })])
   const pr = await p.open()
   expect(pr.ok).toBe(false)
   expect(pr.text).toContain('waits on a prompt of its own')
@@ -139,7 +139,7 @@ test('Open tN refuses, and stops and opens nothing: a working session, a session
   const r = await f.open()
   expect(r.ok).toBe(false)
   expect(r.text).toContain('claude stop')
-  expect(f.order).toEqual(['stop']) // no link after a failed stop
+  expect(f.order).toEqual(['stop'])
   const u = world([row()])
   u.h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 1, stdout: '' } : { exitCode: 0, stdout: '' })
   expect((await u.open()).ok).toBe(false)
@@ -156,7 +156,7 @@ test('Open tN: the opener fails -> its first line and the way by hand; the app i
   n.h.app.running = false
   const r2 = await n.open('terminal')
   expect(r2).toEqual({ ok: false, text: 'The Claude app is not running: open it, then press Open t1 again.' })
-  expect(n.order).toEqual([]) // the idle process is still there
+  expect(n.order).toEqual([])
   const none = world([row()])
   none.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'one', project: 'p', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   expect((await none.open()).text).toContain('no session')
@@ -168,7 +168,7 @@ test('Open tN: the opener fails -> its first line and the way by hand; the app i
 const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 
 test('the pane row "tN needs your yes in its own session: <action>" and its Open tN button exist only while a prompt is open in the session (the list says it waits); a prompt is never stopped by the press', { timeoutMs: 20_000 }, async ($, on) => {
-  const w = world([row({ state: 'idle', waitingFor: 'a permission prompt' })], on) // (an Open button only with a prompt behind it: denial.ts)
+  const w = world([row({ state: 'idle', waitingFor: 'a permission prompt' })], on)
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -177,11 +177,11 @@ test('the pane row "tN needs your yes in its own session: <action>" and its Open
   await openSessions(ui)
   expect(await ui.find({ type: 'Button', text: 'Open t1' }), 'the collapsed card has Open t1 as its one button').toBeTruthy()
   expect(await ui.find({ type: 'Text', text: new RegExp(`t1 needs your yes in its own session: ${ACTION}`) }), 'folded').toBeFalsy()
-  await ui.press({ key: 'card-t1' }) // 1.0.32: the row is on the card, unfolded on a tap
+  await ui.press({ key: 'card-t1' })
   expect(await ui.find({ type: 'Text', text: new RegExp(`t1 needs your yes in its own session: ${ACTION}`) }), 'row text').toBeTruthy()
   expect(await ui.find({ type: 'Button', text: 'Open t1' }), 'button').toBeTruthy()
   await ui.press({ key: 'open-t1' })
-  expect(w.order).toEqual([]) // a session that waits on a prompt of its own is never stopped (that would drop the prompt)
+  expect(w.order).toEqual([])
   expect(await ui.find({ type: 'Text', text: /waits on a prompt of its own/ }), 'refused').toBeTruthy()
   await ui.unmount()
 })
@@ -191,7 +191,7 @@ test('no prompt is open (an idle session, a classifier denial): the card says so
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  await openCard(ui, 't1') // 1.0.33: folded on startup; the decision is on the unfolded card (1.0.35: inside the Sessions card)
+  await openCard(ui, 't1')
   expect(await ui.find({ type: 'Text', text: /no permission prompt exists for t1: the auto-mode classifier denied a worker call/ }), 'truth').toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /There is nothing to press in the session\./ }), 'nothing to press').toBeTruthy()
   expect(await ui.find({ type: 'Button', text: 'Let t1 edit its worktree itself' }), 'self edit').toBeTruthy()
@@ -209,7 +209,7 @@ test('a thread that is working again has no yes-row (the blocked report is stale
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await openSessions(ui)
-  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeTruthy() // (the card is drawn: the absence below is real)
+  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /t1 needs your yes in its own session/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', text: 'Open t1' })).toBeFalsy()
   expect(w.order).toEqual([])
@@ -222,7 +222,7 @@ test('a blocked thread without an approval has no yes-row and no Open button', {
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await openSessions(ui)
-  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeTruthy() // (the card is drawn: the absence below is real)
+  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /needs your yes in its own session/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', text: 'Open t1' })).toBeFalsy()
   expect(q.order).toEqual([])

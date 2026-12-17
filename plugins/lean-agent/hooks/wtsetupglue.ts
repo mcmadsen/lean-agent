@@ -17,7 +17,7 @@ export const realDeps: Deps = {
 }
 
 type Ev = 'create' | 'register' | 'open' | 'approved'
-const told = new Map<string, string>() // thread -> the line of its just-made worktree (the start prompt carries it; the start does not run the script a second time)
+const told = new Map<string, string>()
 export async function setupAfter(h: Host, o: { project: string; path: string; thread: string; event: Ev }, deps: Deps = realDeps): Promise<string> {
   const r = await afterWorktree(h, deps, o)
   if (o.event === 'create' && r.line) told.set(o.thread, r.line)

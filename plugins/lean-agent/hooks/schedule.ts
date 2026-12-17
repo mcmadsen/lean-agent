@@ -26,17 +26,17 @@ export type Item = {
   model: string
   effort: string
   status: Status
-  why: string // why it is paused or asks
-  hash: string // what the user confirmed (the script's sha256 / the thread's definition hash)
-  want: string // what it asks about now (the hash it will run once the user confirms)
-  since: number // the moment of the confirmation: slots before it are not due
-  lastSlot: number // the newest slot that was run, skipped or failed: never run again
+  why: string
+  hash: string
+  want: string
+  since: number
+  lastSlot: number
   fails: number // consecutive
   created: number
   last?: Last
   running?: { slot: number; started: number; run: string; out: string; tid?: string }
-  runNow?: number // the moment a run now was approved (good for 10 minutes)
-  held?: number // the slot a window hold was announced for
+  runNow?: number
+  held?: number
 }
 type State = { v: 1; items: Item[] }
 export type Out = { ok: boolean; text: string; data?: unknown }
@@ -62,7 +62,7 @@ export async function readState(h: Host): Promise<State> {
   const raw = (await h.store.get(KEY).catch(() => null)) as { s?: unknown; mac?: unknown } | null
   if (!raw || typeof raw.s !== 'string' || typeof raw.mac !== 'string') return { v: 1, items: [] }
   const want = await macOf(h, message(raw.s), false).catch(() => '')
-  if (!want || want !== raw.mac) return { v: 1, items: [] } // unsigned or edited: ignored
+  if (!want || want !== raw.mac) return { v: 1, items: [] }
   try {
     const s = JSON.parse(raw.s)
     return s && s.v === 1 && Array.isArray(s.items) ? (s as State) : { v: 1, items: [] }
@@ -132,13 +132,13 @@ export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: stri
       if (verb === 'run-now') {
         if (it.status !== 'active') return err(`${r.name} is ${it.status}: ${it.why || 'confirm it first'}`)
         if (it.running) return err(`${r.name} is still running: no second run`)
-        return await ask(h, it, 'run-now', await currentHash(h, it), tz) // a run the user did not schedule: the user's Approve at the desk, then it runs at the next tick
+        return await ask(h, it, 'run-now', await currentHash(h, it), tz)
       }
       // resume: a schedule that stopped itself (3 failures) or whose definition changed asks the user at the desk; a plain pause by the user is lifted at once
       const cur = await currentHash(h, it)
       if (it.status === 'active') return { ok: true, text: `${r.name} is already active` }
       if (cur === null) return err(`${r.name}: ${it.kind === 'script' ? 'the script is no longer adopted and intact' : 'unknown'}: nothing to resume`)
-      if (it.status === 'asking') return await ask(h, it, 'confirm', cur, tz) // it waits for the user's Approve: nothing here lifts it
+      if (it.status === 'asking') return await ask(h, it, 'confirm', cur, tz)
       if (cur !== it.hash || it.fails >= FAILS_TO_PAUSE) return await ask(h, it, cur !== it.hash ? 'confirm' : 'resume', cur, tz)
       it.status = 'active'
       it.why = ''
@@ -205,7 +205,7 @@ export async function scheduleApply(h: Host, p: { key: string; verb: string; has
       await writeState(h, st)
       return { ok: true, text: `${it.name} runs at the next tick (within a minute); its slots stay as they were` }
     }
-    if (p.verb === 'confirm') { it.hash = cur; it.since = now; it.lastSlot = Math.max(it.lastSlot, now) } // nothing before the confirmation is a missed run
+    if (p.verb === 'confirm') { it.hash = cur; it.since = now; it.lastSlot = Math.max(it.lastSlot, now) }
     it.want = cur
     it.status = 'active'
     it.why = ''
@@ -290,18 +290,18 @@ export async function scheduleTick(h: Host, d: Deps): Promise<string[]> {
           if (done) { notes.push(done); dirty = true }
         }
         if (it.status !== 'active') continue
-        if (it.runNow && now - it.runNow > 600_000) it.runNow = undefined // an approved run now that could not start in 10 minutes is dropped
+        if (it.runNow && now - it.runNow > 600_000) it.runNow = undefined
         const forced = !!it.runNow
         const slot = forced ? now : dueSlot(it.when, now, it.lastSlot, it.since, tz)
         if (slot === null) continue
-        if (it.running) { // overlap guard: the slot is skipped, not queued behind the run
+        if (it.running) {
           if (!forced) it.lastSlot = slot
           it.runNow = undefined
           dirty = true
           continue
         }
         const prevSlot = it.lastSlot
-        if (!forced) it.lastSlot = slot // one run per slot, whatever happens (an error below included): a failure is not retried
+        if (!forced) it.lastSlot = slot
         // the definition must still be what the user confirmed
         const cur = await currentHash(h, it)
         if (cur !== it.hash) {
@@ -316,7 +316,7 @@ export async function scheduleTick(h: Host, d: Deps): Promise<string[]> {
         }
         if (it.kind === 'thread') {
           const hold = await holdWarning(h, home).catch(() => '')
-          if (hold) { // held, not failed: runs once when the window allows
+          if (hold) {
             it.lastSlot = prevSlot // held, not spent
             if (it.held !== slot) { it.held = slot; dirty = true; notes.push(`scheduled thread ${it.name} is held: ${hold.slice(0, 200)}. It runs once when the window allows`) }
             continue
@@ -328,7 +328,7 @@ export async function scheduleTick(h: Host, d: Deps): Promise<string[]> {
         await start(h, d, it, home, now, slot, tz, cfg, notes)
       } catch (e) {
         it.running = undefined
-        failed(it, now, it.lastSlot, now, `the mod could not run it: ${one((e as Error)?.message).slice(0, 120)}`, notes) // counted, said once, never retried
+        failed(it, now, it.lastSlot, now, `the mod could not run it: ${one((e as Error)?.message).slice(0, 120)}`, notes)
         dirty = true
       }
     }

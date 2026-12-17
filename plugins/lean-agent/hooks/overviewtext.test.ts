@@ -43,7 +43,7 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(text).toContain('| t8 | job t8 | asking | running | 2 | question | - | - | - | report of t8 |')
   expect(text).toContain('| t7 | job t7 | working | running | 1 | - | fix-a | 48k | - | report of t7 |')
   expect(text).toContain('abc1234 green · ready to push')
-  expect(text.indexOf('| t9 | job t9 |')).toBeLessThan(text.indexOf('| t7 | job t7 |')) // the pane's default order: the highest thread number first
+  expect(text.indexOf('| t9 | job t9 |')).toBeLessThan(text.indexOf('| t7 | job t7 |'))
   expect(text).toContain('| desk model | sonnet/med |')
   expect(text).toContain('| desk context | 90k of 200k (45%) |')
   expect(text).toContain('| usage | window 1.2M tokens (61%) · 7d 40% |')
@@ -74,7 +74,7 @@ test('an empty view renders "nothing" in every section and nothing else but the 
   const lines = text.split('\n').filter(Boolean)
   expect(lines.filter(l => l === 'nothing').length).toBe(SECTION_IDS.length)
   expect(lines.filter(l => l.startsWith('### ')).length).toBe(SECTION_IDS.length)
-  expect(lines.length).toBe(1 + SECTION_IDS.length * 2) // the header, then a heading and "nothing" per section
+  expect(lines.length).toBe(1 + SECTION_IDS.length * 2)
   expect(text).not.toContain('|')
 })
 
@@ -98,14 +98,14 @@ test('a pipe or a newline in a cell never breaks the table, and the text stays u
   v.closed = Array.from({ length: 40 }, (_, i) => closedRow(`t${i + 1}`, { last: long, title: long }))
   const text = overviewText({ view: v, now: NOW, version: '1.0.48', recent: '' })
   expect(text.length).toBeLessThan(DEFAULT_CAP)
-  const cols = THREAD_COLS.length + 1 // a session row; a closed row has 5 cells
+  const cols = THREAD_COLS.length + 1
   for (const l of text.split('\n').filter(l => l.startsWith('| t1'))) expect([cols + 1, 7]).toContain(l.replace(/\\\|/g, '').split('|').length) // (pieces: cells + 2)
   expect(text).not.toMatch(/x \| y/) // an unescaped pipe
 })
 
 // (a spec module may import only its own files, so it cannot read pane.tsx: this pins PANE_CARDS to the four cards of the pane body as of 1.0.47; whoever adds a card to the
 test('every card the pane draws has a section in the text (a pane card without an entry in PANE_CARDS fails here)', () => {
-  expect(Object.keys(PANE_CARDS)).toEqual(['headerCard', 'noticeCard', 'healthCard', 'sessionsCard']) // the pane's body, in its order
+  expect(Object.keys(PANE_CARDS)).toEqual(['headerCard', 'noticeCard', 'healthCard', 'sessionsCard'])
   const covered = Object.values(PANE_CARDS).flatMap(s => (s === 'transient' ? [] : s))
   expect(SECTION_IDS.filter(s => s !== 'recent' && !covered.includes(s))).toEqual([])
   expect(covered.filter(s => !SECTION_IDS.includes(s))).toEqual([])

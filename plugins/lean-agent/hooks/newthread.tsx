@@ -81,7 +81,7 @@ export async function drawNewThread($: any, e: any, roleOf: () => Role): Promise
   } catch (err) {
     listError = `could not list the projects: ${msg(err)}`
   }
-  if (form.project !== NO_PROJECT && !names.includes(form.project) && !listError) form.project = NO_PROJECT // a project that is no longer listed is "none", as the Select shows
+  if (form.project !== NO_PROJECT && !names.includes(form.project) && !listError) form.project = NO_PROJECT
   // (the surface keeps what is typed or picked until the next draw; these handlers keep it here too, so a redraw never loses it)
   const start = async () => {
     if (form.busy) return
@@ -108,7 +108,7 @@ export async function drawNewThread($: any, e: any, roleOf: () => Role): Promise
       } else {
         const opened = await openThreadPane($, surface, id)
         const text = `${out.text}${opened.ok ? '' : ` (${opened.text})`}`
-        Object.assign(form, fresh(surface), { notice: text }) // an empty form again; the new thread has its own pane now
+        Object.assign(form, fresh(surface), { notice: text })
       }
     } catch (err) {
       // (after a timeout the session may still be starting: look at the desk pane before pressing Start again, or it is a second thread)

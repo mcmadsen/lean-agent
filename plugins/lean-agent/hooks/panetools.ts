@@ -35,7 +35,7 @@ export const cardWith = async (ui: any, key: string): Promise<Node | undefined> 
   if (!top) return undefined
   let best = top
   walk(top, x => {
-    if (isCard(x) && x !== top && has(x, y => keyOf(y) === key)) best = x // (walk is depth first: the last match is the deepest)
+    if (isCard(x) && x !== top && has(x, y => keyOf(y) === key)) best = x
   })
   return best
 }

@@ -3,18 +3,18 @@
 import type { Host } from './state'
 import { sha256 } from './sha'
 
-export const FILE_MAX = 20_000 // characters read per source file
+export const FILE_MAX = 20_000
 export const SOURCES_MAX = 12
 export type TitleStyle = { kind: 'conventional' | 'workitem' | 'none'; pattern: string; ci: boolean; example: string }
 export type Guide = {
-  sources: string[] // repo-relative files read
-  headings: string[] // the template's headings, in order
-  required: string[] // the headings that are not marked optional
+  sources: string[]
+  headings: string[]
+  required: string[]
   title: TitleStyle
-  workitems: boolean // the recent history links work items (#123, PROJ-123, "Related work items")
+  workitems: boolean
   owners: string[] // CODEOWNERS handles
-  reviewers: string[] // the handles of the `*` rule: the default reviewers
-  contributing: string[] // CONTRIBUTING files found (the thread reads them when it needs the rules)
+  reviewers: string[]
+  contributing: string[]
   hash: string
 }
 const dec = (b: Uint8Array): string => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')

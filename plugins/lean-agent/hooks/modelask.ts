@@ -7,7 +7,7 @@ export const MODEL_APPROVE = 'Approve'
 export const MODEL_DENY = 'Deny'
 export const MODEL_SONNET = 'Use sonnet instead'
 export const MODEL_HEADER = /\[model request (m\d{1,16}-\d{1,9}), check ([0-9a-f]{12})\]/
-export const REVIEW_PER_REVIEW = 4 // reviewer passes of one review (skills/review/SKILL.md); the session limit is REVIEW_PER_SESSION (reviewplan.ts)
+export const REVIEW_PER_REVIEW = 4
 
 // a short, stable code over what the user is shown (not a secret: the id names a request that only the mod's store can hold)
 export function modelCheck(r: Pick<ModelRequest, 'id' | 'thread' | 'model' | 'effort' | 'reason' | 'action' | 'runs' | 'usage'>): string {

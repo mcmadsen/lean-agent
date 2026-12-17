@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs()
 import { actionListText, addActionRequest, answerAction, approveAction, resetActions, resultOfSend, setOutcomeTeller } from './deskactions'
 import { allowWrites, runGranted } from './deskwrites'
 import { recordHumanPrompt } from './humanprompts'
@@ -100,7 +100,7 @@ test('an Approve later: the message carries the outcome (id, url), once, and the
   const msgs = await leanThread(s.host, ROOT, { action: 'messages', tN: 't5' })
   expect(msgs.ok, msgs.text).toBe(true)
   expect(msgs.text.split('created WI 4210').length - 1).toBe(1)
-  expect((await approveAction(s.host, made.request!.id, s.tell)).ok).toBe(false) // one approval, one send, one message
+  expect((await approveAction(s.host, made.request!.id, s.tell)).ok).toBe(false)
   expect(s.told).toHaveLength(1)
 })
 
@@ -114,7 +114,7 @@ test('a failed send: the thread is told the status and the first 200 chars of th
   expect(s.told[0]).toContain('HTTP 400: TF401320: Rule Error for field Acceptance Criteria')
   expect(s.told[0]).toContain('server refused it')
   expect(s.told[0]).toContain(`${'x'.repeat(20)}`)
-  expect(s.told[0]!.length).toBeLessThan(700) // (a rule error on a field adds the field help, 1.0.56)
+  expect(s.told[0]!.length).toBeLessThan(700)
   expect(await actionListText(s.host)).toContain('failed')
   // the same failure inside the thread's own call (a grant sends it at once): the reply says it, nothing is queued
   const t = setup()
@@ -190,7 +190,7 @@ test('duplicate guard: the same title this thread created in the last 24 h is re
   const again = await addActionRequest(s.host, 't5', { ...create('  fix the FLAKY   login test '), why: 'x' })
   expect(again).toMatchObject({ ok: false })
   expect(again.text).toBe(`${id1} already created WI 4210 (same title) ${URL4210}: use it, or say 'create another' in the chat (a duplicate is only made when you ask for one)`)
-  expect(await actionListText(s.host)).toContain('no request waits for the user') // the refused one was never stored
+  expect(await actionListText(s.host)).toContain('no request waits for the user')
   // the very same text again is refused the same way (not as "already sent")
   expect((await addActionRequest(s.host, 't5', { ...create('Fix the flaky login test'), why: 'x' })).text).toContain('already created WI 4210')
   // another title is allowed

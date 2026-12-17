@@ -55,5 +55,5 @@ export async function fieldHelp(rd: Reader, kind: string, params: Record<string,
     const how = fixed ? ` ${ref} is a standard field: send it by its name from the field list, not through ado.extraFields.` : ref ? ` Allow-list ${ref} in config ado.extraFields, then send it in fields.` : ' Add its reference name to config ado.extraFields.'
     return `Field ${ref ? `${ref} ("${short(String(def?.name ?? field), 60)}")` : `"${short(field, 80)}" (reference name not read)`} ${why}.${values}${how}`
   })
-  return parts.join(' ') // (the server's exact words are in the HTTP status text next to it)
+  return parts.join(' ')
 }

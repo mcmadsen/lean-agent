@@ -48,14 +48,14 @@ import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
 export const VERSION = '1.0.56'
-const NOTE_MS = 30_000 // the one-time "lean-agent set the model" line is drawn this long, then only the header chip carries it
-const GROUP_ROWS = 20 // rows drawn in one unfolded inbox group
-const NARROW = 50 // a body narrower than this (cells) gets the short forms
+const NOTE_MS = 30_000
+const GROUP_ROWS = 20
+const NARROW = 50
 
 let lastError = ''
 let lastRefresh = ''
 let notice = ''
-const noteSeen = new Map<string, number>() // a model-change note -> when the pane first drew it
+const noteSeen = new Map<string, number>()
 // setup state: the last doctor check (kept 30 s; any press drops it), the lines of the last fix, a press in flight
 let chk: { at: number; problems: string[]; notes: string[]; info?: string[]; mcp?: string[]; failed?: boolean } | null = null
 let lastSetup: string[] = []
@@ -277,7 +277,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
   // /lean-agent-feedback [notes]: ONE anonymised export file, written by the mod (no model turn, no network, never posts); any role
   on('command.run', { command: 'lean-agent-feedback' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent-feedback', $, e, async () => {
     try {
-      const o = await askJob(hostOf($), { root: String($.plugin.root), version: VERSION, kind: 'export', args: { root: String($.plugin.root), version: VERSION, notes: typeof e?.args === 'string' ? e.args : undefined }, reuse: false }) // (a background job: the file is built outside the mod)
+      const o = await askJob(hostOf($), { root: String($.plugin.root), version: VERSION, kind: 'export', args: { root: String($.plugin.root), version: VERSION, notes: typeof e?.args === 'string' ? e.args : undefined }, reuse: false })
       return { text: o.text }
     } catch (err) {
       return { text: `Feedback export failed: ${String((err as Error)?.message ?? err).slice(0, 200)}. Nothing was posted.` }
@@ -285,7 +285,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
   })).catch(($: any, e: any, next: any) => caught('command.run:lean-agent-feedback', $, e, next))
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($: any, e: any, next: any) => hooked('ui.render', $, e, async () => {
-    if (!mayRender(e)) return next(e) // a warm-up session has no surface: no tree (rendersurface.ts)
+    if (!mayRender(e)) return next(e)
     const { Box, Text, Button, Progress, Link } = $.ui.resolve(e)
     // every block of the pane is a card (1.0.33): the same border and padding; `color` is the amber / red border, `dim` the quiet one (the default without a color)
     const cardProps = (o: { color?: string; dim?: boolean } = {}) => ({ flexDirection: 'column' as const, borderStyle: 'round' as const, borderColor: o.color, borderDimColor: o.dim ?? !o.color, paddingX: 1 })
@@ -298,7 +298,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     let v: View | null = null
     let fatal = ''
     try {
-      v = await loadViewCached(host, !timerRender) // (only the 5 s timer's refresh may reuse a view under 8 s old: a mount, a press or a resize builds it now)
+      v = await loadViewCached(host, !timerRender)
       timerRender = false
       lastRefresh = new Date(await host.clock.now()).toISOString().slice(11, 19)
     } catch (err) {
@@ -412,7 +412,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const runOlder = setupPress('restart older threads', async () => {
       resetViewCache()
       const o = await restartOlderNow(host, $.plugin.root, olderDeps(host, $.plugin.root))
-      chk = null // the doctor is asked again: the row is gone for the threads that restarted
+      chk = null
       dropDoctorRows()
       return { ok: o.ok, text: o.text }
     })
@@ -520,7 +520,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
 
     // ---- view state: folded sections, expanded rows, a pending confirm (kept in $.state, see panestate.ts) ----
     const ui = await readUi($)
-    const cfgPane = await paneConfig(host) // pane.sort, pane.maxSessions, pane.healthOpen
+    const cfgPane = await paneConfig(host)
     const tell = () => $.ui.invalidate('ui.render')
     const toggleSection = (name: string, dflt: boolean) => async () => {
       await patchUi($, u => ({ ...u, open: { ...u.open, [name]: !isOpen(u, name, dflt) } }))
@@ -559,7 +559,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // the anonymised feedback export (the /lean-agent-feedback command's function: one file, no network, never posts)
     const feedbackPress = async () => {
       try {
-        const r = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'export', args: { root: String($.plugin.root), version: VERSION }, reuse: false }) // (a background job: the pane answers at once)
+        const r = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'export', args: { root: String($.plugin.root), version: VERSION }, reuse: false })
         notice = short(r.text, 300)
       } catch (err) {
         notice = lastError = `Feedback export failed: ${String((err as Error)?.message ?? err).slice(0, 160)}. Nothing was posted.`
@@ -611,7 +611,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         resetViewCache()
         const out = await revokeAllNow(host, thread ? { thread, label: `of ${thread}` } : { label: 'everything' }, 'user, in the pane', (to, text) => leanThread(host, $.plugin.root, { action: 'send', tN: to, text, internal: true }).then(() => undefined))
         resetViewCache()
-        sayModel(out.line, !out.ok) // (1.0.47: the short line: how many were revoked, how many threads were told; the long text stays for lean_thread revoke-all)
+        sayModel(out.line, !out.ok)
         tell()
       })
     // Dismiss on a Needs-you card (two presses): the user acknowledged THIS item (dismissstore.ts: who/when/what in the history, nobody is told);
@@ -652,7 +652,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const restartDeskPress = async () => {
       resetViewCache()
       const run = bounded($, userRestartDesk(host, { recent: () => recentUser($), sid: () => sessionId($), open: () => openDesk(host, e.surface) }), 'restart desk', 45_000).catch(err => ({ ok: false, text: `restart desk failed: ${String((err as Error)?.message ?? err).slice(0, 160)}` }))
-      tell() // (the pane draws "restarting…" while it runs)
+      tell()
       const r = await run
       notice = short(r.text, 200)
       if (!r.ok) lastError = notice
@@ -733,7 +733,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       )
     }
     const inboxGroup = (g: (typeof inbox)[number]) => {
-      const gOpen = ui.rows[`g${g.from}`] ?? false // folded by default, even with something unread: the header carries the unread count
+      const gOpen = ui.rows[`g${g.from}`] ?? false
       const label = `${gOpen ? '▾' : '▸'} ${g.from}${g.title ? ` ${short(g.title, narrow ? 16 : 40)}` : ''} (${g.unread.length ? `${g.unread.length} unread${g.read.length ? `, ${g.read.length} read` : ''}` : `${g.read.length} read`})`
       const newest = [...g.unread, ...g.read].reduce((p, a) => (a.n > p.n ? a : p))
       return (
@@ -911,7 +911,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const hidePress = (id: string, hide: boolean) => async () => {
       const at = itemById.get(id)?.activity ?? 0
       await saveHidden(host, cur => {
-        const kept = { ...cur } // (not `next`: the render hook's continuation is named that)
+        const kept = { ...cur }
         if (hide) kept[id] = at
         else delete kept[id]
         return kept
@@ -942,7 +942,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
                   key={`ack-card-${id}`}
                   label={`ack ${grp.unread.length}`}
                   onPress={act('ack', async () => {
-                    for (const a of grp.unread.slice(0, GROUP_ROWS)) await ackRows(host, a.n) // (only the rows the card shows: an unread row that was never drawn is not read)
+                    for (const a of grp.unread.slice(0, GROUP_ROWS)) await ackRows(host, a.n)
                   })}
                 />
               ) : null,
@@ -1034,7 +1034,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       const blockedWord = ['blocked', 'stuck', 'stalled'].includes(sc.word)
       // the status chip: working / waiting / done / restarting (amber is the chip, never the body)
       const chipWord = ['waiting', 'approval', 'asking'].includes(sc.word) ? 'waiting' : sc.word
-      const live = !['done', 'done (finishing)', 'idle', 'parked'].includes(sc.word) // (a context bar only for a thread that is working or waiting)
+      const live = !['done', 'done (finishing)', 'idle', 'parked'].includes(sc.word)
       const chip = (
         <Text key="state" bold color={sc.color}>
           {`[${chipWord}]`}
@@ -1052,7 +1052,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       const costNode = costText ? piece(costText, <Text color={t.costBadge && t.costOver ? 'warning' : undefined} dimColor={!(t.costBadge && t.costOver)}>{costText}</Text>) : null
       const costDetail = t.costLine ?? (t.cost > 0 ? closedText(t.cost) : '')
       const ageStr = ageText(t.activity ?? t.recTs, now2)
-      const mchip = modelChip(t.model, t.effort) // the model chip, first on line 2 (nothing when neither is recorded)
+      const mchip = modelChip(t.model, t.effort)
       const modelNode = mchip ? piece(mchip, <Text key={`model-${t.id}`} dimColor>{mchip}</Text>) : null
       const openBtn = <Button key={`view-${t.id}`} label="Open" onPress={openPaneOne(t.id)} />
       const resumeBtn = t.resumable && <Button key={`resume-${t.id}`} label="Resume" onPress={thread('resume', t.id)} />
@@ -1167,7 +1167,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const hiddenShown = ui.rows.hiddenShown === true
     const allItems = hiddenShown ? sortedAll : sortedAll.filter(i => !hiddenIds.has(i.id))
     const hideableNow = allItems.filter(i => !hiddenIds.has(i.id) && canHide(i, { unread: unreadIds.has(i.id), held: holdsOf(i.id).length > 0 }))
-    const hiddenUnread = [...hiddenIds].reduce((n, id) => n + (inboxOf.get(id)?.unread.length ?? 0), 0) // (a hidden session has nothing unread by rule: this says so if it ever does)
+    const hiddenUnread = [...hiddenIds].reduce((n, id) => n + (inboxOf.get(id)?.unread.length ?? 0), 0)
     const hideCompleted = async () => {
       await saveHidden(host, cur => ({ ...cur, ...Object.fromEntries(hideableNow.map(i => [i.id, i.activity] as const)) }))
       tell()
@@ -1178,7 +1178,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // a thread that needs the user is never invisible (the session cards are inside the folded Sessions card): "N waiting" on the Sessions line and on the header; a tap unfolds the Sessions card
     const needsN = sortedAll.filter(i => i.needs).length
     const needsLabel = `${needsN} waiting`
-    const sessionsDflt = !cfgPane.foldAll && needsN > 0 // (pane.foldAll false: the Sessions card is unfolded while something waiting, and a decision unfolds its own card inside it)
+    const sessionsDflt = !cfgPane.foldAll && needsN > 0
     const openSessions = async () => {
       await patchUi($, u => ({ ...u, open: { ...u.open, toolbar: true } }))
       tell()
@@ -1224,12 +1224,12 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const revokeOwnPress = (nt: NoticeRow) => async () => {
       resetViewCache()
       const n = await revokeOwn(host, { thread: nt.thread ?? '' }, 'user, pane').catch(() => 0)
-      if (n > 0) for (const o of (v?.notices ?? []).filter(x => x.info && x.thread === nt.thread && /^ownpr/.test(x.key))) await setNotice(host, o.key, null) // (every own-PR line of that thread: the default is gone)
+      if (n > 0) for (const o of (v?.notices ?? []).filter(x => x.info && x.thread === nt.thread && /^ownpr/.test(x.key))) await setNotice(host, o.key, null)
       resetViewCache()
-      sayModel(n > 0 ? `${nt.thread} no longer sends its own PR replies without a question` : `${nt.thread} owns no PR now (it is closed, or you took the default back): its old line is removed`, false) // (1.0.47: revokeOwn clears the lines of a thread that owns nothing too)
+      sayModel(n > 0 ? `${nt.thread} no longer sends its own PR replies without a question` : `${nt.thread} owns no PR now (it is closed, or you took the default back): its old line is removed`, false)
       tell()
     }
-    const looseNeeds = needs.filter(n => !n.thread || !(v?.threads ?? []).some(t => t.id === n.thread)) // (no card to carry them: a script waiting, the desk's own model request)
+    const looseNeeds = needs.filter(n => !n.thread || !(v?.threads ?? []).some(t => t.id === n.thread))
     const fixItems: any[] = []
     if (missing.length > 0) fixItems.push(<Box key="h-setup" flexDirection="column">{problemRows}</Box>)
     if (mcp.length > 0) fixItems.push(<Box key="h-mcp" flexDirection="column">{mcpBlock}</Box>)
@@ -1262,9 +1262,9 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // the desk runs another model than its pin and the mod could not change it (deskmodel.ts): what to pick
     if (v?.deskModel && !v.deskModelRed) fixItems.push(row('h-deskmodel', 'desk model', 'warning', v.deskModel))
     for (const [i, m] of fixes.entries()) fixItems.push(row(`df-${i}`, 'fix', 'warning', short(m, 160), [...(olderRowCount(m) > 0 && /Restart \d+ older thread/.test(m) ? [<Button key={`doctor-older-${i}`} label={restartLabel(olderRowCount(m))} onPress={runOlder} />] : []), <Button key={`doctor-dismiss-fix-${i}`} label="Dismiss" onPress={dismissLine([docId(m)])} />]))
-    for (const n of looseNeeds) fixItems.push(needCard(n)) // (a script waiting, the desk's own model request: no thread card to carry them)
+    for (const n of looseNeeds) fixItems.push(needCard(n))
     const unreadGroups = cardless.filter(g => g.unread.length > 0)
-    fixItems.push(...unreadGroups.map(inboxGroup)) // (messages from senders without a thread: the desk, the mod, an unknown id; each group says "N unread")
+    fixItems.push(...unreadGroups.map(inboxGroup))
     // 1.0.47: a line "t5 linked its PR to work item ..." (wipr, workitemflow.ts) is the record of something that was SENT, no approval and nothing to revoke: it is an Info line. The rows of this group
     const noticeRow = (nt: NoticeRow) => {
       const hid = isHid(nt)
@@ -1272,7 +1272,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     }
     const standNotices = infoNotices.filter(n => !/^wipr/.test(n.key))
     const standRows: any[] = [...standingRows, ...writtenRows, ...selfEditRows, ...deliverRulesRows, ...standNotices.map(noticeRow)]
-    const shownRows = standRows.length - standNotices.filter(isHid).length // (a dismissed line is shown only with "show dismissed": it is no live row)
+    const shownRows = standRows.length - standNotices.filter(isHid).length
     const ap = v?.approvals
     const apN = approvalsShown(ap?.n, shownRows)
     const standOpen = isOpen(ui, 'standing-rows', false)
@@ -1292,7 +1292,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const infoItems: any[] = infoNotices.filter(n => /^wipr/.test(n.key)).map(noticeRow)
     for (const [i, m] of info.entries()) infoItems.push(row(`di-${i}`, '', undefined, short(m, 160), [<Button key={`doctor-dismiss-info-${i}`} label="Dismiss" onPress={dismissLine([docId(m)])} />], true))
     if (showSetNote) infoItems.push(row('h-setnote', '', undefined, setNote, [], true))
-    const staleLine = staleAreasLine(v?.projects) // the count that lost its home with the More card (1.0.35): one grey line, nothing at 0
+    const staleLine = staleAreasLine(v?.projects)
     if (staleLine) infoItems.push(row('h-stale-areas', '', undefined, staleLine, [], true))
     // which case applies, in words (pin applied at start / the app chose it and the pin could not be applied / you chose it by hand); the red row carries the failure
     if (v?.deskModelStatus && !v.deskModel && !showSetNote) infoItems.push(row('h-modelstatus', '', undefined, v.deskModelStatus, [], true))
@@ -1304,7 +1304,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const trailing: any[] = [...(showHidden ? dismissedRows : []).map(n => needCard(n, true)), dismissLine_, ...lastSetup.map((l, i) => row(`su-${i}`, '', undefined, l, [], true))].filter(Boolean)
     const blocker = missing.length > 0 || errors.length > 0 || otherNotices.some(n => !isHid(n) && !n.budget && !n.warn) || looseNeeds.some(n => n.kind === 'deskmodel')
     const hs = healthSummary({ fix: fixItems.length, standing: standN, info: infoItems.length, blocker })
-    const healthDflt = cfgPane.healthOpen || missing.length > 0 || errors.length > 0 // (a missing setup and a failed load are never hidden: the pane is never blank)
+    const healthDflt = cfgPane.healthOpen || missing.length > 0 || errors.length > 0
     const healthUnfolded = isOpen(ui, 'health', healthDflt)
     const openHealth = async () => {
       await patchUi($, u => ({ ...u, open: { ...u.open, health: true } }))
@@ -1529,7 +1529,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
 
 // Called by the mod's session.start once the role is known: /lean-agent exists everywhere, the pane opens by itself
 // only in the desk (and refreshes every 5 s); a thread gets its status line instead.
-let timerRender = false // the next render was asked by the 5 s timer (view.ts loadViewCached)
+let timerRender = false
 // the role-dependent part of the pane: the desk opens it, a thread gets a status line; returns the timers' cancels
 export async function paneRole($: any, role: { kind: string; id?: string }): Promise<Array<() => void>> {
   const cancels: Array<() => void> = []
@@ -1548,7 +1548,7 @@ export async function paneRole($: any, role: { kind: string; id?: string }): Pro
       await agentsSnapshot(host).catch(() => undefined)
       await notifyTick(host, (text: string) => $.ui.toast(text)).then(() => undefined, () => undefined)
     }
-    afterStart('toast baseline', tick) // (1.0.43: queued, run after the start hook answered: a cold view of 75 threads was 216 file reads inside the 300 ms budget)
+    afterStart('toast baseline', tick)
     const n = $.clock.every(15_000, tick)
     cancels.push(() => n.cancel())
   } else if (role.kind === 'thread' && role.id) {

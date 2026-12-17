@@ -15,7 +15,7 @@ export const REQUESTS_MAX = 40
 const CHEAP = /^(?:[a-z0-9.]*\.)?(?:claude-)?(?:\d+(?:[-.]\d+)*-)?(haiku|sonnet)(?![a-z])/
 export function isExpensiveModel(model: unknown): boolean {
   const m = typeof model === 'string' ? model.trim().toLowerCase() : ''
-  if (!m) return false // no model named: the session's own default, nothing was chosen
+  if (!m) return false
   return !(CHEAP.test(m) && !/opus|fable/.test(m))
 }
 // the family an approval is for: opus, fable, haiku, sonnet, else the first word of the name ('unknown' when it has none, e.g. `$MODEL`)
@@ -106,11 +106,11 @@ export type ModelRequest = {
   family: string
   effort?: string
   reason: string
-  action: string // new | start | reopen | restart | resume (tool); agent | bash | review (the others)
+  action: string
   origin: 'tool' | 'guard' | 'review'
-  asked: boolean // the model was named by the call (so the retry names it too), not the thread's recorded one
-  runs?: string // a review ask: how many reviewer runs were asked and will run (modelask.ts runPlan), shown in the desk's question
-  usage?: string // the expected usage, shown in the desk's question
+  asked: boolean
+  runs?: string
+  usage?: string
   state: 'pending' | 'denied'
   ts: number
 }

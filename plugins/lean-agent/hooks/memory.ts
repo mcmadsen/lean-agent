@@ -18,13 +18,13 @@ type Store = { next: number; items: Item[] }
 
 export const TEXT_MAX = 200
 // 1.0.56: the cap follows the token budget (a line of the index is ~16 tokens for a typical 45-char order, 55 for a full 200-char one: 40 typical orders = ~700 tokens)
-export const MAX_PER_SCOPE = 40 // config memory.maxPerScope: desk, always (global), a project; set explicitly it applies to EVERY scope kind
-export const MAX_PER_THREAD = 12 // config memory.maxPerThread: a thread or a task (short-lived)
-export const INDEX_TOKENS = 800 // config memory.indexTokens
-export const RELEVANT_TOKENS = 300 // config memory.relevantTokens
+export const MAX_PER_SCOPE = 40
+export const MAX_PER_THREAD = 12
+export const INDEX_TOKENS = 800
+export const RELEVANT_TOKENS = 300
 export const RETIRED_KEPT = 40
 export const tok = (s: string): number => Math.ceil(s.length / 4)
-export const INDEX_KINDS: readonly Kind[] = ['rule', 'preference', 'correction'] // what the index lists; facts and decisions are found by words (find) or by relevance
+export const INDEX_KINDS: readonly Kind[] = ['rule', 'preference', 'correction']
 
 // who is asking: the user at the prompt, the desk, or a thread (a thread may only remember for itself, its project or a task)
 export type Ctx = { role: 'desk' | 'thread'; id?: string; project?: string; tasks?: string[]; projects?: string[] }
@@ -130,7 +130,7 @@ const NEG = /\b(never|not|don'?t|do not|stop|no longer|avoid|without)\b/i
 // A rule that would LOOSEN a safety rule (permissions, approvals, pushes, sends) is never captured on its own: it needs the user's explicit command.
 export function loosensSafety(text: string): boolean {
   const t = text.toLowerCase()
-  if (/\b(never|don'?t|do not|must not|shouldn'?t|not)\b.{0,50}\bwithout (asking|approval|permission|confirm\w*|review|checking|my ok)/.test(t)) return false // "never push without asking" tightens
+  if (/\b(never|don'?t|do not|must not|shouldn'?t|not)\b.{0,50}\bwithout (asking|approval|permission|confirm\w*|review|checking|my ok)/.test(t)) return false
   return [
     /\b(don'?t|do not|never|no need to|stop|quit)\s+(ask|asking|wait|waiting|confirm|confirming|check|checking)\b/,
     /\bwithout (asking|approval|permission|confirm\w*|review|checking|my ok)/,
@@ -158,7 +158,7 @@ export function guessScope(text: string, ctx: Ctx): ScopeGuess {
   if (named) return { scope: `thread:${(named[1] ?? named[2])!.toLowerCase()}` }
   const proj = (ctx.projects ?? []).find(p => new RegExp(`(^|[^a-z0-9])${p.replace(/[^a-z0-9]/gi, '.')}([^a-z0-9]|$)`, 'i').test(text))
   if (proj) return { scope: `project:${proj}` }
-  if (HABIT.test(text)) return { scope: 'global' } // a user's habit sentence reaches every thread
+  if (HABIT.test(text)) return { scope: 'global' }
   return { ask: 'for this thread, this project or always? Call again with scope: thread:<tN>, project:<name> or global (desk: the desk only)' }
 }
 
@@ -182,7 +182,7 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
   const text = flat(req.text ?? '')
   const bad = refuseText(text)
   if (bad) return { ok: false, text: `not remembered: ${bad}` }
-  const app = req.auto ? harnessProblem(text) : null // an automatic capture never keeps app text (harnesstext.ts)
+  const app = req.auto ? harnessProblem(text) : null
   if (app) return { ok: false, text: `not remembered: ${app}` }
   const kind = (req.kind ?? '') as Kind
   if (req.kind && !KINDS.includes(kind)) return { ok: false, text: `kind must be one of ${KINDS.join(', ')}` }
@@ -369,10 +369,10 @@ export async function touch(h: Host, home: string, ids: string[]): Promise<void>
 export type Group = 'closed' | 'expired' | 'duplicate' | 'unconfirmed'
 export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unconfirmed']
 export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }
-export const CANDIDATE_DAYS = 7 // a candidate nobody confirmed for this long (the same rule as prune)
+export const CANDIDATE_DAYS = 7
 // the plain cues may sit up to 12 non-word characters before the date; by / before / up to are also ordinary words ("sort by 2026-01-01 date", "by hand: 2026-01-01
 const DATE_CUE = /\b(?:(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|no\s+later\s+than|deadline)\W{0,12}|(?<!\b(?:sort(?:ed)?|order(?:ed)?|group(?:ed)?|key(?:ed)?|index(?:ed)?|filter(?:ed)?|split|named|prefixed)\s+)(?:before|by|up\s+to)[\s:(*~_"'-]{1,4})(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
-const DATED_KINDS: readonly Kind[] = ['rule', 'preference', 'correction', 'decision'] // a fact with a date ("released 2026-01-02") is history, not an order that lapses
+const DATED_KINDS: readonly Kind[] = ['rule', 'preference', 'correction', 'decision']
 // the date a rule says it holds until, when ALL its dated cues are before today (the day itself still counts); null when it has none, or one is still ahead
 export function expiredOn(text: string, kind: Kind, now: number): string | null {
   if (!DATED_KINDS.includes(kind)) return null
@@ -444,7 +444,7 @@ export async function pruneSuggestions(h: Host, home: string): Promise<string> {
     else if (i.status === 'candidate' && idle >= 7) why = `a candidate for ${idle} days nobody confirmed`
     else if (!INDEX_KINDS.includes(i.kind) && i.uses === 0 && idle >= PRUNE_DAYS) why = `a ${i.kind} never used in ${idle} days`
     else if (i.scope.startsWith('thread:') && (await readJson<{ state?: string } | null>(h, `${threadsDir(home)}/${i.scope.slice(7)}/thread.json`, null))?.state === 'closed') why = `its thread ${i.scope.slice(7)} is closed`
-    else if (groups.has(i.id)) why = groups.get(i.id)!.why // expired (a date that has passed) or a near copy of another item
+    else if (groups.has(i.id)) why = groups.get(i.id)!.why
     if (why) out.push(`retire ${i.id} (${i.scope}): "${i.text.slice(0, 60)}": ${why}`)
   }
   return out.length ? `${out.length} to consider (nothing was changed; lean_memory retire <id> does it):\n${out.join('\n')}` : 'nothing to prune'

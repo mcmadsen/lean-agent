@@ -12,7 +12,7 @@ import type { View } from './view'
 
 export type NotifyCfg = { toast: boolean; sound: boolean }
 export const SEEN_MAX = 400
-export const PER_TICK = 3 // toasts drawn per tick; the rest are one summary line
+export const PER_TICK = 3
 
 export async function notifyConfig(h: Host): Promise<NotifyCfg> {
   const c: any = await readConfig(h, await homeDir(h)).catch(() => ({}))
@@ -37,11 +37,11 @@ const seenFile = (home: string) => `${deskState(home)}/notify-seen.json`
 // One pass: the toasts that are due are handed to `toast` (the engine's $.ui.toast); returns their texts. Never throws.
 export async function notifyTick(h: Host, toast: (text: string) => void, view?: View): Promise<string[]> {
   try {
-    if (isRetiredNow()) return [] // a newer desk took over (deskauto.ts): its toasts and its seen-list are the newer desk's
+    if (isRetiredNow()) return []
     const home = await homeDir(h)
     const cfg = await notifyConfig(h)
     const v = view ?? (await loadViewCached(h))
-    const events = [...eventsOf(v), ...(await budgetEvents(h))] // (the budget alerts of today: budgetalert.ts)
+    const events = [...eventsOf(v), ...(await budgetEvents(h))]
     const file = await readJson<{ keys?: unknown } | null>(h, seenFile(home), null)
     const first = !file
     const seen = new Set<string>(Array.isArray(file?.keys) ? file.keys.filter((k): k is string => typeof k === 'string') : [])
@@ -58,6 +58,6 @@ export async function notifyTick(h: Host, toast: (text: string) => void, view?: 
     for (const t of shown) toast(t)
     return shown
   } catch {
-    return [] // a notification that cannot be made is not worth a failure; the next tick tries again
+    return []
   }
 }

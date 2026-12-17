@@ -8,7 +8,7 @@ import { recordPushPr } from './ownpr'
 import { readNotices as allNotices } from './notices'
 import { resetLocks } from './threads'
 
-const readNotices = async (h: any) => (await allNotices(h)).filter(n => !/ owns PR /.test(n)) // (the own-PR notice of 1.0.28 is not this feature's line)
+const readNotices = async (h: any) => (await allNotices(h)).filter(n => !/ owns PR /.test(n))
 
 const TOKEN = 'SECRET-TOKEN-0123456789'
 const L = '/h/.lean-agent'
@@ -40,7 +40,7 @@ function world(row: object = {}, cfg?: object, o: { assignee?: unknown; items?: 
       return o.wiqlFails ? { exitCode: 22, stdout: '', stderr: 'HTTP 500' } : j({ workItems: (o.items ?? []).map(x => ({ id: x[0] })) })
     }
     if (method === 'GET' && url.includes('/wit/workitems?ids=')) return j({ value: (o.items ?? []).map(x => ({ id: x[0], fields: { 'System.Title': x[1], 'System.State': x[2] } })) })
-    if (method === 'GET' && url.includes('/wit/workitemtypes/')) return o.states === null ? { exitCode: 22, stdout: '', stderr: 'HTTP 404' } : j({ value: (o.states ?? ['New', 'Active', 'Reviewing', 'Resolved', 'Closed']).map(name => ({ name })) }) // (1.0.56: the states of the item's own type)
+    if (method === 'GET' && url.includes('/wit/workitemtypes/')) return o.states === null ? { exitCode: 22, stdout: '', stderr: 'HTTP 404' } : j({ value: (o.states ?? ['New', 'Active', 'Reviewing', 'Resolved', 'Closed']).map(name => ({ name })) })
     if (method === 'GET' && url.includes('/wit/workitems/')) return j({ id: 4210, fields: { 'System.WorkItemType': o.type ?? 'Task', ...(forge.assignee === null ? {} : { 'System.AssignedTo': forge.assignee }) } })
     if (method === 'GET' && url.includes('/pullrequests/')) return j({ createdBy: JOE })
     wrote.push(`${method} ${url}`)
@@ -69,14 +69,14 @@ test('create with no stored work item: the store\'s matches (same PR, same title
   const b = await w.ask(CREATE)
   expect(b.ok).toBe(true)
   expect(b.request!.why).toContain('a work item may be known for this task: WI 4210 (t2 has the same PR 4271): link it instead of creating one')
-  expect(w.bodies).toHaveLength(0) // the store answered: no forge query
+  expect(w.bodies).toHaveLength(0)
   // (c) the forge: closest titles of the user's own active items
   const f = world({}, undefined, { items: [[4210, 'Worker restart telemetry', 'Active'], [9811, 'Update the logo', 'New'], [9700, 'Telemetry for restart of workers', 'Active']] })
   const c = await f.ask(CREATE)
   expect(c.ok).toBe(true)
   expect(c.request!.why).toContain("no work item known for this task; closest: 4210 'Worker restart telemetry' (assigned to you, Active), 9700 'Telemetry for restart of workers' (assigned to you, Active)")
   expect(c.request!.why).not.toContain('logo')
-  expect(f.bodies[0]).toContain('@Me') // the query is WIQL for the user's own items, a read
+  expect(f.bodies[0]).toContain('@Me')
   expect(f.wrote).toEqual([]) // nothing was written
   // nothing like it / no items / the read failed: said in one line, the request still goes to the user
   expect((await world({}, undefined, { items: [[9811, 'Update the logo', 'New']] }).ask(CREATE)).request!.why).toContain('none of your 1 active items looks like it')
@@ -103,8 +103,8 @@ test('after a PR is opened: ONE request (link + Reviewing), once, only for the u
   expect(open[0]!.text).toContain('Reviewing')
   expect(open[0]!.why).toContain('PR 4271 was opened: link it to WI 4210')
   expect(await readNotices(w.h.host)).toContainEqual(expect.stringContaining('the desk asks you to approve linking it to WI 4210 and move it to Reviewing'))
-  expect(w.wrote).toEqual([]) // nothing is sent without the Approve
-  await recordPushPr(w.h.host, 't5', PRURL) // the same PR again: nothing new
+  expect(w.wrote).toEqual([])
+  await recordPushPr(w.h.host, 't5', PRURL)
   expect(await listActions(w.h.host)).toHaveLength(1)
   // the state name is configurable
   const c = world({ workItem: { id: 4210, project: 'Shop App' } }, { workitems: { reviewState: 'In Review' } }, { states: ['To Do', 'In Review', 'Done'] })
@@ -141,7 +141,7 @@ test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Ta
   await recordPushPr(story.h.host, 't5', PRURL)
   expect(await listActions(story.h.host)).toHaveLength(0)
   expect(await readNotices(story.h.host)).toContainEqual(expect.stringContaining('is a User Story: a PR is linked only to its own Task or Bug'))
-  const read = world({ workItem: { id: 4210, project: 'Shop App' } }, undefined, { type: 'User Story' }) // (the type is read when the row has none)
+  const read = world({ workItem: { id: 4210, project: 'Shop App' } }, undefined, { type: 'User Story' })
   await recordPushPr(read.h.host, 't5', PRURL)
   expect(await listActions(read.h.host)).toHaveLength(0)
   // Reviewing is not a state of this Task: the closest review state of the type, else the link alone
@@ -153,7 +153,7 @@ test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Ta
   expect(await readNotices(task.h.host)).toContainEqual(expect.stringContaining('no state move: its type has no "Reviewing" state (To Do, In Progress, Done)'))
   const bug = world({ workItem: { id: 4210, project: 'Shop App', type: 'Bug' } }, undefined, { states: ['New', 'Active', 'Resolved', 'Closed'] })
   await recordPushPr(bug.h.host, 't5', PRURL)
-  expect((await listActions(bug.h.host))[0]!.text).not.toContain('Resolved') // (Resolved means fixed: never offered as a review state)
+  expect((await listActions(bug.h.host))[0]!.text).not.toContain('Resolved')
   const inrev = world({ workItem: { id: 4210, project: 'Shop App', type: 'Bug' } }, undefined, { states: ['New', 'In Review', 'Closed'] })
   await recordPushPr(inrev.h.host, 't5', PRURL)
   expect((await listActions(inrev.h.host))[0]!.text).toContain('In Review')

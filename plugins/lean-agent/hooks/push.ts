@@ -18,7 +18,7 @@ const FULL = /^[0-9a-f]{40,64}$/
 // a branch, remote or base name: no leading dash or dot-dot, no spaces, no refspec syntax
 const NAME = /^[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}$/
 export const nameOk = (n: string) => NAME.test(n) && !n.includes('..') && !n.includes('//') && !n.endsWith('/') && !n.endsWith('.lock') && !n.startsWith('refs/')
-const GH_PLACES = ['/opt/homebrew/bin/gh', '/usr/local/bin/gh', '/usr/bin/gh'] // the app's PATH (a macOS GUI app) often lacks these
+const GH_PLACES = ['/opt/homebrew/bin/gh', '/usr/local/bin/gh', '/usr/bin/gh']
 const AZ_PLACES = ['/opt/homebrew/bin/az', '/usr/local/bin/az', '/usr/bin/az']
 
 const err = (text: string): Out => ({ ok: false, text })
@@ -93,7 +93,7 @@ export function adoOf(url: string): Ado | null {
   else if ((m = /^(?:ssh:\/\/)?[A-Za-z0-9._~%+-]+@(?:ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)(?::\d+)?[:/]v3\/([^/\s]+)\/([^/\s]+)\/([^/\s]+?)\/?$/i.exec(u))) [, org, project, repo] = m
   if (!m || !org || !ADO_ORG.test(org)) return null
   const r = adoName(repo)
-  const p = project === undefined ? r : adoName(project) // dev.azure.com/<org>/_git/<repo>: the project is named like the repository
+  const p = project === undefined ? r : adoName(project)
   return r && p ? { org, project: p, repo: r } : null
 }
 const enc = encodeURIComponent
@@ -238,7 +238,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // 2. the thread's worktree: the registered one whose HEAD is the approved commit
   const reg = await readJson<Record<string, Wt>>(h, `${leanDir(home)}/worktrees.json`, {})
   const mine = Object.values(reg && typeof reg === 'object' ? reg : {}).filter((w): w is Wt & { path: string } => !!w && typeof w === 'object' && w.thread === id && typeof w.path === 'string' && w.path.startsWith('/'))
-  let wt = null as (Wt & { path: string }) | null // (set inside pick: the cast keeps the compiler from narrowing it to null)
+  let wt = null as (Wt & { path: string }) | null
   let seen = ''
   // What makes a worktree the project's is its git common dir (below), not the folder it sits in: a plain `git worktree add ../x` lives
   // outside the project's folders and must keep working after it is registered. The main checkout itself is not a linked worktree.
@@ -275,7 +275,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
         const refused2 = await pick([{ path: un.one.path, branch: un.one.branch, thread: id }])
         if (refused2) return refused2
         if (wt) adopt = { path: un.one.path, branch: un.one.branch }
-      } else if (!un.why) { // an ambiguity (several unregistered worktrees at the sha) is never settled by taking one over
+      } else if (!un.why) {
         const tk = await takeoverCandidate(h, home, pj.path, sha, id)
         if (tk.one) {
           const refused3 = await pick([{ path: tk.one.path, branch: tk.one.branch, thread: id }])
@@ -323,7 +323,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (!deflt || !nameOk(deflt)) return err(`not pushed: the default branch of ${remote} is unknown (no ${remote}/HEAD here, asking the remote: ${asked}); the user can run git remote set-head ${remote} -a`)
   if (branch === deflt) return err(`not pushed: ${branch} is the default branch of ${remote}`)
   // 4. a green review record for this very commit (what the thread's push gate checks first)
-  const rv = await pushReview(h, t.project, sha, dir) // (a delta review chains back to a whole-range green: reviews.ts)
+  const rv = await pushReview(h, t.project, sha, dir)
   // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push. 1.0.50: the approval is SIGNED with the remote
   const facts = await approvalFacts(h, t.project, sha, id)
   if (!rv?.ok && !facts?.override) {
@@ -351,7 +351,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     if (g2) return err(`not pushed: ${rbranch} matches the guard '${g2}' of project ${t.project}`)
   }
   // 1.0.52: the branch-name rule (branchname.ts, config branches.*). check ask: a name that breaks it is held until the user saw it in ONE question (rename first / push as is / stop) and
-  const rulesPr = !!pr && (await isRulesPr(h, t.project, [branch, rbranch]).catch(() => false)) // 1.0.56 rulesbranch.ts: always a draft, no work item
+  const rulesPr = !!pr && (await isRulesPr(h, t.project, [branch, rbranch]).catch(() => false))
   let nameWarn = ''
   const bpol = await branchPolicy(h)
   if (bpol.check !== 'off') {
@@ -370,8 +370,8 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (pr) {
     const chk = await createChecks(h, { dir, project: t.project, thread: id, sha, remote, base: pr.base || deflt, title: pr.title, body: pr.body, draft: pr.draftSet ? pr.draft : undefined, asis: facts.asis })
     if (!chk.ok) return err(`not pushed: ${chk.text}`)
-    pr.draft = rulesPr ? true : chk.draft // a rules PR is ALWAYS a draft, whatever the thread passed or the checks decided
-    if (chk.title !== undefined) pr.title = chk.title // the Azure DevOps text rules (adotext.ts, ado.textRules convert) wrote a known PR "#id" as "!id"
+    pr.draft = rulesPr ? true : chk.draft
+    if (chk.title !== undefined) pr.title = chk.title
     if (chk.body !== undefined) pr.body = chk.body
     prNotes = rulesPr ? [...chk.notes, RULES_PR_NOTE] : chk.notes
   }
@@ -403,7 +403,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
       notes.push(`history not written (${String((e as Error)?.message ?? e).slice(0, 100)})`)
     }
     try {
-      await appendJsonl(h, `${threadsDir(home)}/${id}/inbox.jsonl`, { ts: await h.clock.now(), text: tell, from: 'desk' } satisfies Inbox) // queued: the desk's 10 s sweep (delivery.ts sweep) wakes an idle thread with it, a running one reads it after its next tool call
+      await appendJsonl(h, `${threadsDir(home)}/${id}/inbox.jsonl`, { ts: await h.clock.now(), text: tell, from: 'desk' } satisfies Inbox)
     } catch (e) {
       notes.push(`thread not told (${String((e as Error)?.message ?? e).slice(0, 100)})`)
     }

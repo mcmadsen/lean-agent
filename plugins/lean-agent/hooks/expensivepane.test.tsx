@@ -50,9 +50,9 @@ test('a request for opus is a card with Approve, Deny and Start on sonnet instea
   const r = await w.ask()
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy() // 1.0.35: inside the folded Sessions card (its chip says "1 waiting")
+  expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy()
   await openSessions(ui)
-  expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toMatch(/^▸ t1/) // 1.0.33: every card starts folded, a request too; the chip says it waits
+  expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toMatch(/^▸ t1/)
   expect(await ui.find({ type: 'Text', text: '1 to decide' })).toBeTruthy()
   await openCard(ui, 't1')
   expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toMatch(/^▾ t1/)
@@ -67,7 +67,7 @@ test('a request for opus is a card with Approve, Deny and Start on sonnet instea
   expect(await modelAllowed(w.store, 't2', 'opus')).toBe(false) // that thread only
   expect(await modelAllowed(w.store, 't1', 'fable')).toBe(false) // that family only
   expect(w.bg()).toHaveLength(1)
-  expect(w.bg()[0]!.slice(3, 7)).toEqual(['--model', 'opus', '--effort', 'high']) // the request's model and effort
+  expect(w.bg()[0]!.slice(3, 7)).toEqual(['--model', 'opus', '--effort', 'high'])
   expect(await listRequests(w.store)).toEqual([])
   expect(await has(ui, /t1 may use opus \(until it closes, at most 24 h\); t1 started/)).toBe(true)
   expect(await has(ui, /Waiting/)).toBe(false) // the card is gone
@@ -93,7 +93,7 @@ test('Deny keeps the thread off opus: a denied card offers Start on sonnet inste
   expect(await modelAllowed(w.store, 't1', 'opus')).toBe(false)
   expect(w.bg()).toHaveLength(0)
   expect(await has(ui, /t1: opus\/high was denied \(a cross-module change\); nothing runs on opus\. Start it on sonnet instead\?/)).toBe(true)
-  expect(await ui.find({ type: 'Button', key: `model-approve-${r.id}` })).toBeFalsy() // a denied one is not approved by a stray press
+  expect(await ui.find({ type: 'Button', key: `model-approve-${r.id}` })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: `model-deny-${r.id}` })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: `model-dismiss-${r.id}` })).toBeTruthy()
   expect(history(w.h)[0]).toMatchObject({ kind: 'deny-model', model: 'opus' })
@@ -133,7 +133,7 @@ test('a request the guard made (a refused Agent call or claude command): Approve
   const ui = await $.ui.mount(PANE as any)
   await openCard(ui, 't1')
   expect(await has(ui, /t1 was refused opus and reported blocked: the worker-opus agent \(rewrite the parser\)\. Approve it to let t1 go on, or deny it\./)).toBe(true)
-  expect(await ui.find({ type: 'Button', key: `model-sonnet-${r.id}` })).toBeFalsy() // nothing to start on sonnet: the thread is working
+  expect(await ui.find({ type: 'Button', key: `model-sonnet-${r.id}` })).toBeFalsy()
   await ui.press({ key: `model-approve-${r.id}` })
   await ui.press({ key: `model-approve-${r.id}` })
   expect(await modelAllowed(w.store, 't1', 'opus')).toBe(true)
@@ -160,13 +160,13 @@ test('the desk\'s own request is for the desk scope; a request of a closed threa
   const d = await w.ask({ thread: 'desk', action: 'agent', origin: 'guard', reason: 'the worker-opus agent' })
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await has(ui, /the desk was refused opus/)).toBe(true) // the desk has no thread card: its request is in Health
-  expect(await has(ui, /t1 (asks to run|was refused)/)).toBe(false) // the closed thread's is not shown
+  expect(await has(ui, /the desk was refused opus/)).toBe(true)
+  expect(await has(ui, /t1 (asks to run|was refused)/)).toBe(false)
   await ui.press({ key: `model-approve-${d.id}` })
   await ui.press({ key: `model-approve-${d.id}` })
   expect(await modelAllowed(w.store, 'desk', 'opus')).toBe(true)
   expect(await modelAllowed(w.store, 't1', 'opus')).toBe(false)
-  expect((w.h.files.get(`${L}/desk/history.jsonl`) ?? '')).toContain('approve-model') // the desk's own approvals are logged in the desk's folder
+  expect((w.h.files.get(`${L}/desk/history.jsonl`) ?? '')).toContain('approve-model')
   await ui.unmount()
 })
 
@@ -176,7 +176,7 @@ test('a desk the app started on an expensive model that the mod could not switch
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
   const line = "the desk runs claude-opus-5-5; pick Sonnet in the app's model menu (lean-agent pins sonnet / high)"
-  expect((await texts(ui)).filter(t => t === line)).toHaveLength(1) // once: in the Health row, not also at the top
+  expect((await texts(ui)).filter(t => t === line)).toHaveLength(1)
   const red = (await ui.findAll({ type: 'Box' })).filter((b: any) => b.props?.borderColor === 'error')
   expect(red.length).toBeGreaterThan(0)
   await ui.unmount()

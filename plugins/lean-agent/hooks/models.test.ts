@@ -12,8 +12,8 @@ test('setup pins the desk to sonnet / medium (the 1.0.10 opus pin is reverted) a
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   h.files.set(DESK, JSON.stringify({ theme: 'dark', permissions: { allow: ['Read'] } }))
   const f = await fix(h.host, '/p')
-  expect(f.lines).toContain('desk pinned to sonnet / effort medium') // nothing was pinned before: no "was"
-  expect(JSON.parse(h.files.get(DESK)!)).toEqual(mergeBaseline(mergeSettings({ model: 'sonnet', effortLevel: 'medium', theme: 'dark', permissions: { allow: ['Read'], additionalDirectories: ['/h/.lean-agent'] } }, deskSettings()))) // plus the tools strict mode cannot allow, removed (leantools.ts), plus the static baseline (deskbaseline.ts: ask for Bash)
+  expect(f.lines).toContain('desk pinned to sonnet / effort medium')
+  expect(JSON.parse(h.files.get(DESK)!)).toEqual(mergeBaseline(mergeSettings({ model: 'sonnet', effortLevel: 'medium', theme: 'dark', permissions: { allow: ['Read'], additionalDirectories: ['/h/.lean-agent'] } }, deskSettings())))
   const ok = (await check(h.host, '/p')).find(l => l.includes('desk model'))!
   expect(ok.startsWith('ok')).toBe(true)
 })
@@ -79,7 +79,7 @@ test('setup lets the desk open files in ~/.lean-agent: the folder is merged into
   expect((await check(h.host, '/p')).find(l => l.includes('open files in ~/.lean-agent'))!.startsWith('FIX')).toBe(true)
   await fix(h.host, '/p')
   const once = h.files.get(DESK)!
-  expect(JSON.parse(once)).toEqual(mergeBaseline(mergeSettings({ model: 'sonnet', effortLevel: 'medium', hooks: { x: 1 }, permissions: { allow: ['Read'], deny: ['Bash(rm:*)'], additionalDirectories: ['/data/shared', '/h/.lean-agent'] } }, deskSettings()))) // the user's deny entry stays, the desk's removed tools are added
+  expect(JSON.parse(once)).toEqual(mergeBaseline(mergeSettings({ model: 'sonnet', effortLevel: 'medium', hooks: { x: 1 }, permissions: { allow: ['Read'], deny: ['Bash(rm:*)'], additionalDirectories: ['/data/shared', '/h/.lean-agent'] } }, deskSettings())))
   await fix(h.host, '/p')
   expect(h.files.get(DESK)).toBe(once)
   // odd shapes: permissions that is not an object, a list that is not an array
@@ -91,7 +91,7 @@ test('setup lets the desk open files in ~/.lean-agent: the folder is merged into
   expect(JSON.parse(h.files.get(DESK)!).permissions).toEqual({ additionalDirectories: ['/h/.lean-agent'], deny: deskSettings().permissions.deny, ask: ['Bash'] })
   h.files.set(DESK, JSON.stringify({ model: 'sonnet', effortLevel: 'high', permissions: { additionalDirectories: [1, null, '/x'] } }))
   await fix(h.host, '/p')
-  expect(JSON.parse(h.files.get(DESK)!).permissions.additionalDirectories).toEqual([1, null, '/x', '/h/.lean-agent']) // the user's entries are not judged
+  expect(JSON.parse(h.files.get(DESK)!).permissions.additionalDirectories).toEqual([1, null, '/x', '/h/.lean-agent'])
 })
 
 test('a desk settings file that does not parse is left alone, and setup says so', async () => {
@@ -118,7 +118,7 @@ test('desk.effort: unset config is medium; an explicit high stays high (never re
   const u = fakeHost(null)
   u.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   expect(await deskChoice(u.host, '/h')).toEqual({ model: 'sonnet', effort: 'medium' })
-  u.files.set(DESK, JSON.stringify({ model: 'sonnet', effortLevel: 'high' })) // what the old default wrote
+  u.files.set(DESK, JSON.stringify({ model: 'sonnet', effortLevel: 'high' }))
   const row = (await check(u.host, '/p')).find(x => x.includes('desk model'))!
   expect(row).toContain('FIX')
   expect(row).toContain('desk model is sonnet / effort high, want sonnet / medium')
@@ -165,10 +165,10 @@ test('effort by role: an orchestrating thread defaults to medium; the call, a na
   const h = fakeHost(null)
   const c = (given: any, rec?: any, orch = true) => threadChoice(h.host, '/h', given, rec, orch).then(x => (typeof x === 'string' ? x : x.effort))
   expect(await c({})).toBe('medium')
-  expect(await c({}, undefined, false)).toBe('high') // lean.orchestrate off: the thread edits itself
-  expect(await c({ effort: 'high' })).toBe('high') // design / refactoring named by the desk
-  expect(await c({}, { effort: 'high' })).toBe('medium') // a recorded default is recomputed (restart, auto restart)
-  expect(await c({}, { effort: 'high', effortSet: true })).toBe('high') // a recorded effort a call named stays
+  expect(await c({}, undefined, false)).toBe('high')
+  expect(await c({ effort: 'high' })).toBe('high')
+  expect(await c({}, { effort: 'high' })).toBe('medium')
+  expect(await c({}, { effort: 'high', effortSet: true })).toBe('high')
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { effort: 'low' } }))
   expect(await c({})).toBe('low')
   expect(await c({ effort: 'high' })).toBe('high')

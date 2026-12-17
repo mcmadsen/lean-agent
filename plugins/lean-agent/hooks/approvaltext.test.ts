@@ -52,14 +52,14 @@ test('a PR update is asked with a header, only the changed sections, and the pat
   expect(q).toContain('draft: false -> true')
   expect(q).toContain('3 sections unchanged')
   expect(q).toContain('[changed] ## E2E\nran the suite\nran it twice')
-  expect(q).not.toContain('## Change\nadds the cache') // an unchanged section is not printed
+  expect(q).not.toContain('## Change\nadds the cache')
   expect(q).toContain(`${L}/approvals/${v.id}.txt`)
   expect(q.length).toBeLessThan(1500)
   // the file holds the whole exact text
   const file = s.h.files.get(`${L}/approvals/${v.id}.txt`)!
   expect(file).toContain(NEXT)
   expect(file).toContain('draft: true')
-  expect(v.text).toContain(NEXT) // the view's text (the signed one) is whole
+  expect(v.text).toContain(NEXT)
 })
 
 test('the signed text equals the sent text, whatever the display shows (partial, full, or the PR unreadable)', { timeoutMs: 30_000 }, async () => {
@@ -68,14 +68,14 @@ test('the signed text equals the sent text, whatever the display shows (partial,
     const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
     const shown = questionOf(v).question
     const reqs = (await s.host.store.get('action.requests')) as { id: string; hash: string }[]
-    expect(reqs.find(r => r.id === v.id)!.hash).toBe(v.hash) // the hash is that of the whole text, not of what is shown
+    expect(reqs.find(r => r.id === v.id)!.hash).toBe(v.hash)
     expect((await answerAction(s.host, v.id, 'approve', 'pane')).ok).toBe(true)
     expect((await approveAction(s.host, v.id)).ok).toBe(true)
     const sent = s.sentBodies()
     expect(sent).toHaveLength(1)
-    expect(sent[0]!.description).toBe(NEXT) // exactly what the thread asked for, byte for byte
+    expect(sent[0]!.description).toBe(NEXT)
     expect(v.text).toBe(`description: ${NEXT}`)
-    if (cfg.approvalFullText || pr === null) expect(shown).toContain(NEXT) // the whole text is displayed
+    if (cfg.approvalFullText || pr === null) expect(shown).toContain(NEXT)
     else expect(shown).not.toContain('## Change\nadds the cache')
   }
 })
@@ -108,7 +108,7 @@ test('a target change keeps its "from -> to" and the PR as read; the file of a l
   const lq = questionOf(long).question
   expect(lq).toContain('size: 2000 characters')
   expect(lq).toContain(`${L}/approvals/${long.id}.txt`)
-  expect(lq).toContain('word '.repeat(400).trim()) // a new text has nothing to diff against: shown whole
+  expect(lq).toContain('word '.repeat(400).trim())
   const short = await ask(s, 'ado-pr-comment', { ...BASE, body: 'the cache key ignores the tenant id' })
   expect(questionOf(short).question).not.toContain('Full exact text')
 })

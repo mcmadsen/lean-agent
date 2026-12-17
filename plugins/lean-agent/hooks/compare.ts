@@ -105,7 +105,7 @@ type Call = { out: Run | null; raw: string; stderr: string; seconds: number }
 // A run that rejects (killed by its timeout) is counted at its full budget: its real cost is unknown and the cap must hold.
 async function claude(h: Host, m: Meter, label: string, cwd: string, args: string[], o: { env?: Record<string, string>; stdin?: string; timeoutMs?: number; budget?: boolean; max?: number } = {}): Promise<Call | null> {
   if (o.budget !== false && m.cost >= m.cap) { m.skipped.push(label); return null }
-  const left = Math.max(0.05, +(m.cap - m.cost).toFixed(3)) // (a cold-cache first turn costs a few cents: a smaller budget would fail it)
+  const left = Math.max(0.05, +(m.cap - m.cost).toFixed(3))
   const budget = Math.min(left, o.max ?? left)
   const argv = ['claude', ...args, ...(o.budget !== false && m.has.has('--max-budget-usd') ? ['--max-budget-usd', String(budget)] : [])]
   const t0 = await h.clock.now()
@@ -117,7 +117,7 @@ async function claude(h: Host, m: Meter, label: string, cwd: string, args: strin
     return { out: run, raw: r.stdout, stderr: r.stderr, seconds: Math.round(((await h.clock.now()) - t0) / 100) / 10 }
   } catch (e) {
     if (o.budget !== false) m.cost += budget
-    m.skipped.push(`${label} (${String((e as Error)?.message ?? e).slice(0, 200)})`) // raw: the report redacts the project and home first, then scrubs
+    m.skipped.push(`${label} (${String((e as Error)?.message ?? e).slice(0, 200)})`)
     return null
   }
 }
@@ -226,7 +226,7 @@ export async function suggestions(h: Host, project: string, slug: string, cols: 
       const hits = Object.entries(use?.mcp ?? {}).filter(([k]) => nameMatches(src, k) || nameMatches(k, src))
       const calls = hits.reduce((s, [, x]) => s + x.calls, 0)
       const threads = Math.max(0, ...hits.map(([, x]) => x.threads))
-      const outside = !!thread.profile?.mcp && !thread.profile.mcp.some(x => nameMatches(x, src) || nameMatches(src, x)) // already deferred in this column
+      const outside = !!thread.profile?.mcp && !thread.profile.mcp.some(x => nameMatches(x, src) || nameMatches(src, x))
       if (!calls && outside) continue
       out.push(calls ? `MCP server ${src}: ${usedText({ calls, threads })}: ${outside ? 'outside the profile (deferred, still found by ToolSearch); add it with a profile fill if threads need it in front' : 'keep'}` : `MCP server ${src}: definition size ~${fmtTok(tok)} (${n} tools; mostly deferred, not first-turn cost)${known ? ", never called by this project's threads" : ' (no usage recorded yet)'}: leave it out of the project profile (${lever('mcp')}): it is then deferred, its tools stay findable by ToolSearch`)
     }
@@ -339,7 +339,7 @@ export async function overhead(h: Host, root: string, name: string, o: { model?:
   const model = o.model || 'haiku'
   const m = await meterOf(h, Math.min(Math.max(o.maxUsd ?? OVERHEAD_CAP_USD, 0.02), 1))
   const keys = await installedKeys(h)
-  const plugin = !keys.length && m.has.has('--plugin-dir') ? ['--plugin-dir', root] : [] // lean-agent not installed (a dev copy): load it by folder
+  const plugin = !keys.length && m.has.has('--plugin-dir') ? ['--plugin-dir', root] : []
   const off = keys.length && m.has.has('--settings') ? ['--settings', JSON.stringify({ enabledPlugins: Object.fromEntries(keys.map(k => [k, false])) })] : []
   const cols: Col[] = []
   cols.push(await column(h, m, 'clean', p.path, off, { CLAUDE_CODE_PLUGIN_DIRS: '' }, model))
@@ -384,7 +384,7 @@ export async function taskMode(h: Host, root: string, name: string, task: string
   if (!task.trim()) return { ok: false, text: 'task mode needs the read-only task text' }
   const model = o.model || 'sonnet'
   const cap = Math.min(Math.max(o.maxUsd ?? TASK_CAP_USD, 0.05), 5)
-  const m = await meterOf(h, cap * 2 + 0.1) // two runs of at most `cap` each, and the judge's 0.1
+  const m = await meterOf(h, cap * 2 + 0.1)
   // read-only is enforced by the tool list, not by a permission rule (--allowedTools only pre-approves): no --tools, no task mode
   if (!m.has.has('--tools')) return { ok: false, text: 'task mode needs `claude --tools` (to keep both runs read-only): this claude does not list it' }
   const keys = await installedKeys(h)
@@ -409,7 +409,7 @@ export async function taskMode(h: Host, root: string, name: string, task: string
     if (tdir) await dropDir(h, tdir)
   }
   if (why(lean, 'thread') || !clean?.out || !lean?.out) return refuse([why(lean, 'thread'), ...m.skipped].filter(Boolean))
-  await mkdirp(h, compareDir(home)) // the judge's neutral folder (it runs with lean-agent's plain role, not in a project)
+  await mkdirp(h, compareDir(home))
   // the judge sees both answers in an order that alternates, so a position bias does not always favour one side
   const swap = (await h.clock.now()) % 2 === 1
   const [a, b] = swap ? [lean.out.text, clean.out.text] : [clean.out.text, lean.out.text]

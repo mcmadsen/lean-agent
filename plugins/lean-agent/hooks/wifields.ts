@@ -45,7 +45,7 @@ export const fieldList = (): string => `${NAMED_FIELDS.map(f => f.name).join(', 
 
 const SEVERITY: Record<string, string> = { '1': '1 - Critical', '2': '2 - High', '3': '3 - Medium', '4': '4 - Low', critical: '1 - Critical', high: '2 - High', medium: '3 - Medium', low: '4 - Low' }
 const NODE_BAD = /[\\/$?*:"&<>#%|+\u0000-\u001f]/
-const UNSAFE_HTML = /<\s*(script|iframe|object|embed|style|link|meta|base|form)\b|\bon[a-z]{3,20}\s*=|javascript\s*:|data-vss-mention|&#x?[0-9a-f]+;?|&colon;|&tab;|&newline;/i // (a mention in HTML is data-vss-mention: it notifies a person without a visible @name; entities hide a scheme)
+const UNSAFE_HTML = /<\s*(script|iframe|object|embed|style|link|meta|base|form)\b|\bon[a-z]{3,20}\s*=|javascript\s*:|data-vss-mention|&#x?[0-9a-f]+;?|&colon;|&tab;|&newline;/i
 
 // plain text -> the HTML Azure DevOps stores: paragraphs on blank lines, <br> on single line breaks, & < > escaped; a text that starts with a tag is HTML already
 export const htmlOf = (text: string): { html: string; converted: boolean } | { error: string } => {
@@ -163,7 +163,7 @@ export function checkFields(named: Record<string, unknown>, project: string, ext
     picked.push({ def, key, v })
   }
   const order = [...NAMED_FIELDS, ...SAFE_FIELDS]
-  const rank = (d: FieldDef): number => (order.includes(d) ? order.indexOf(d) : order.length) // (a custom field after the table's, in the order given)
+  const rank = (d: FieldDef): number => (order.includes(d) ? order.indexOf(d) : order.length)
   picked.sort((a, b) => rank(a.def) - rank(b.def))
   return {
     params: Object.fromEntries(picked.map(p => [p.key, p.v.plain])),

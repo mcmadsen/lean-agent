@@ -142,7 +142,7 @@ export function workerLines(text: string): string[] {
   const out: string[] = []
   for (const l of text.split('\n')) {
     const m = /^\s*(split|missing|refused):\s*(\S.*)$/i.exec(l)
-    if (m && !out.includes(m[1]!.toLowerCase())) out.push(m[1]!.toLowerCase()) // the keyword only: a worker's own words can name a client or a path
+    if (m && !out.includes(m[1]!.toLowerCase())) out.push(m[1]!.toLowerCase())
     if (out.length >= 3) break
   }
   return out

@@ -116,7 +116,7 @@ const projectOk = (p: string) => p === 'global' || (slugOk(p) && !LEAN_DIRS.has(
 // the stored file never takes the name of the store's own files
 const fileOk = (f: string) => {
   const n = f.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '_').slice(0, 64) || 'script'
-  return n === 'meta.json' || n === 'SKILL.md' || n === 'run' || /^v\d+$/.test(n) ? `script-${n}` : n // never a store file or a version folder
+  return n === 'meta.json' || n === 'SKILL.md' || n === 'run' || /^v\d+$/.test(n) ? `script-${n}` : n
 }
 
 type Found = { meta: Meta; dir: string }
@@ -184,12 +184,12 @@ export async function adoptedScript(h: Host, name: string): Promise<{ meta: Meta
 }
 export type Health = 'ok' | 'needs-update' | 'edited, unaudited'
 const healthOf = (meta: Meta, ok: boolean): Health => (!ok ? 'edited, unaudited' : meta.state === 'needs-update' ? 'needs-update' : 'ok')
-const refresh = (h: Host, project: string) => refreshScriptRules(h, project).catch(() => undefined) // rule lines and the copy into the checkout
+const refresh = (h: Host, project: string) => refreshScriptRules(h, project).catch(() => undefined)
 const ver = (m: Meta, v?: string) => m.versions?.find(x => x.v === (v ?? m.current))
 const vnum = (v: string) => Number(v.slice(1)) || 0
 
 // ---- propose -------------------------------------------------------------------------------------------------------
-const proposed = new Set<string>() // source paths this session proposed (the nudge leaves them alone)
+const proposed = new Set<string>()
 
 async function threadProject(h: Host, home: string, id: string): Promise<string> {
   return str((await readJson<{ project?: string }>(h, `${threadsDir(home)}/${id}/thread.json`, {})).project)
@@ -244,7 +244,7 @@ async function propose(h: Host, who: Who, i: any): Promise<Out> {
   const file = fileOk(path.split('/').pop() ?? '')
   const core = ownData(text, purpose, ...inputs, ...outputs)
   const dir = candDir(home, name)
-  if (have) await h.process.run(['rm', '-rf', have.dir]) // a revised candidate replaces the old one (its audit no longer applies)
+  if (have) await h.process.run(['rm', '-rf', have.dir])
   await h.fs.write(`${dir}/${file}`, text)
   const meta: Meta = { name, purpose, run, inputs, outputs, project, author: who.id, created: ts, sha256: sha, file, status: 'candidate', ...(core ? { core: true } : {}), scan: found.privacy, history: [{ ts, what: have ? `re-proposed by ${who.id}` : `proposed by ${who.id}` }] }
   await writeJson(h, `${dir}/meta.json`, meta)
@@ -451,7 +451,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   // A verdict passed on by a tool call is the relaying model's word, not the engine's reply of a real auditor call: it is recorded, and even
   // a clean `adopt` never adopts by itself. It waits for the desk like any adopt the mod's proof did not clear (the user's decide, or the
   const held = relay && j.verdict === 'adopt'
-  const waits = ev.waits || held || ev.carried // (a refresh waits for the desk and shows in the pane's waiting list)
+  const waits = ev.waits || held || ev.carried
   if (waits) audit.waits = true
   const why = (j.verdict !== r.verdict ? ` The auditor said ${r.verdict}; the mod's rules say ${j.verdict}: ${j.blockers.join('; ')}.` : '') + (held ? ' A verdict passed on with record-audit never adopts by itself.' : '')
   const said = `audited: ${j.verdict}${j.verdict !== r.verdict ? ` (auditor said ${r.verdict})` : ''}`
@@ -463,7 +463,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
       return { ok: true, text: `${r.name}: the update ${pend.v} is rejected and dropped (${audit.reason}); ${f.meta.current} stays current.${why}` }
     }
     const meta: Meta = note({ ...f.meta, pending: { ...pend, audit } }, ts, `update ${pend.v} ${said}${waits ? ' (waits for the desk)' : ''}`)
-    await writeJson(h, `${f.dir}/meta.json`, meta) // the audit is kept first, adopted or not
+    await writeJson(h, `${f.dir}/meta.json`, meta)
     if (j.verdict === 'adopt' && !held) return await adoptVersion(h, { meta, dir: f.dir }, 'audit')
     if (ev.carried) {
       // a refresh: the only reasons are the ones the user accepted for the current version, matched by the generic blocker text, so the
@@ -477,7 +477,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   let meta: Meta = note({ ...f.meta, audit, scan: now.privacy }, ts, `${said}${waits ? ' (waits for the desk)' : ''}`)
   if (j.verdict === 'reject') meta = { ...meta, status: 'rejected' }
   if (waits) meta = { ...meta, status: 'audited' }
-  await writeJson(h, `${f.dir}/meta.json`, meta) // the audit is kept first, adopted or not
+  await writeJson(h, `${f.dir}/meta.json`, meta)
   if (j.verdict === 'adopt' && !held) return await adopt(h, { meta, dir: f.dir }, 'audit')
   if (j.verdict === 'reject') return { ok: true, text: `${r.name}: reject${r.reason ? ` (${r.reason})` : ''}.${why}` }
   if (waits) return { ok: true, text: `${r.name}: audited, the auditor said adopt, but it ${waitText}.${why}` }
@@ -577,7 +577,7 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   if (!reason) return err('decide needs reason (why the user decided so)')
   let f = await find(h, str(i.name))
   if (!f) return err(`no script ${str(i.name)}`)
-  let pend = f.meta.status === 'adopted' ? f.meta.pending : undefined // for an adopted script the decision is about its waiting update
+  let pend = f.meta.status === 'adopted' ? f.meta.pending : undefined
   if (f.meta.status === 'retired' || (f.meta.status === 'adopted' && !pend)) return err(`${f.meta.name} is ${f.meta.status}${pend === undefined && f.meta.status === 'adopted' ? ' with no update waiting' : ''}: use retire to take an adopted script out, rollback to go back a version`)
   // the decision is about the text the user saw: a caller that names its sha256 (the pane does) is refused when the script was
   // replaced meanwhile (proposed again under the same name, or a newer update)
@@ -639,7 +639,7 @@ async function auditFromThreadReport(h: Host, f: Found, pend: Version | undefine
   for (const r of rows.reverse()) {
     if (r?.from !== a.thread || r.kind !== 'report' || typeof r.text !== 'string') continue
     const p = parseAudit(r.text)
-    if (!p || p.verdict === null || p.name !== f.meta.name || p.sha.length < 12 || !sha.startsWith(p.sha)) continue // an older or another report: look further back
+    if (!p || p.verdict === null || p.name !== f.meta.name || p.sha.length < 12 || !sha.startsWith(p.sha)) continue
     if (p.network === null || p.deletes === null || p.secrets === null || p.generalises === null) continue
     return { reply: p as Answered, thread: a.thread! }
   }
@@ -658,9 +658,9 @@ async function retire(h: Host, who: Who, i: any): Promise<Out> {
   const mv = await h.process.run(['mv', f.dir, dest])
   if (mv.exitCode !== 0) return err(`could not retire ${f.meta.name}`)
   await h.fs.write(`${dest}/meta.json`, JSON.stringify(note({ ...f.meta, status: 'retired' }, ts, `retired by ${who.kind === 'thread' ? who.id : 'the desk'}`), null, 2) + '\n')
-  await h.process.run(['rm', '-f', `${dest}/SKILL.md`]) // the recipe skill goes at the next lean_rules sync
+  await h.process.run(['rm', '-f', `${dest}/SKILL.md`])
   await appendJsonl(h, `${scriptsDir(home)}/decisions.jsonl`, { ts, name: f.meta.name, by: who.kind === 'thread' ? who.id : 'desk', value: 'retire', reason: txt(i.reason).slice(0, 300), prior: f.meta.status })
-  await refresh(h, f.meta.project) // its rule line and its skill go with the next sync, done now
+  await refresh(h, f.meta.project)
   return { ok: true, text: `${f.meta.name} retired (kept in ${dest}); its rule line and skill are removed at the next sync` }
 }
 
@@ -688,7 +688,7 @@ export function updateBrief(meta: Meta, dir: string, pend: Version): string {
 }
 
 // The new text: a file the thread wrote (`path`) or exact `edits` [{find, replace}] on the current version (each `find` must occur once).
-async function newText(h: Host, i: any, base: string): Promise<string | Out> { // the new text, or the refusal (an object)
+async function newText(h: Host, i: any, base: string): Promise<string | Out> {
   if (str(i.path)) {
     const path = str(i.path)
     if (!path.startsWith('/') || path.split('/').includes('..')) return err('update needs path: the absolute path of the new script file')
@@ -748,7 +748,7 @@ async function update(h: Host, who: Who, i: any, io: Io): Promise<Started> {
   // names an older folder, which no longer matches
   const n = Math.max(m.nextV ?? 0, ...(m.versions ?? []).map(x => vnum(x.v)), m.pending ? vnum(m.pending.v) : 0) + 1
   const v = `v${n}`
-  if (m.pending) await h.process.run(['rm', '-rf', `${f.dir}/${m.pending.v}`]) // a newer update replaces the one still waiting
+  if (m.pending) await h.process.run(['rm', '-rf', `${f.dir}/${m.pending.v}`])
   await h.fs.write(`${f.dir}/${v}/${cur.file}`, text)
   await h.fs.write(`${f.dir}/${v}/.changes.diff`, unifiedDiff(curText, text, `${cur.v}/${cur.file}`, `${v}/${cur.file}`))
   const pend: Version = { v, file: cur.file, sha256: sha, author: who.kind === 'thread' ? who.id : 'desk', ts, purpose, run, changes }
@@ -785,7 +785,7 @@ async function rollback(h: Host, who: Who, i: any): Promise<Out> {
   if (text === null || hashText(text) !== target.sha256) return err(`${target.v}/${target.file} is missing or was edited by hand: it is no longer the audited text`)
   const ts = await h.clock.now()
   await h.fs.write(`${f.dir}/${m.file}`, text)
-  if (m.pending) await h.process.run(['rm', '-rf', `${f.dir}/${m.pending.v}`]) // an update that waits was written against the version being left: it is dropped
+  if (m.pending) await h.process.run(['rm', '-rf', `${f.dir}/${m.pending.v}`])
   const meta: Meta = note({ ...m, current: target.v, sha256: target.sha256, purpose: target.purpose, run: target.run, audit: target.audit, decision: target.decision, failures: 0, state: undefined, badWhy: undefined, pending: undefined, nextV: Math.max(m.nextV ?? 0, ...(m.pending ? [vnum(m.pending.v)] : [])) || undefined }, ts, `rolled back to ${target.v}${target.v === m.current ? ' (restored)' : ` from ${m.current}`} by ${who.kind === 'thread' ? who.id : 'the desk'}${reason ? `: ${reason}` : ''}`)
   await writeJson(h, `${f.dir}/meta.json`, meta)
   await h.fs.write(`${f.dir}/SKILL.md`, recipeText(meta, f.dir))
@@ -873,7 +873,7 @@ async function show(h: Host, who: Who, i: any): Promise<Out> {
 
 // scripts the auditor judged adopt that the mod's rules did not adopt on their own: they wait for the desk (candidates in status
 // `audited`, and updates whose audit waits). What the pane shows with Adopt / Reject.
-export type Waiting = { name: string; project: string; why: string; sha: string; update?: string; carried?: boolean; scope?: string } // carried: a refresh (only reasons accepted for the current version); scope: what the user must see next to them
+export type Waiting = { name: string; project: string; why: string; sha: string; update?: string; carried?: boolean; scope?: string }
 // the scope of a refresh next to what was accepted for the current version: the confirm prompt, the audit's answer and the pane's row show this one text
 export const refreshScope = (a: Pick<Audit, 'network' | 'deletes' | 'reads' | 'writes'> & { blockers: string[]; carried?: string[] }, current: string): string =>
   `this update: network ${a.network ? 'yes' : 'no'}, deletes ${a.deletes ? 'yes' : 'no'}, reads ${a.reads.join(', ') || 'none'}, writes ${a.writes.join(', ') || 'none'}; accepted for ${current}: ${(a.carried ?? a.blockers).join('; ')}`
@@ -956,7 +956,7 @@ export async function scriptTool(h: Host, who: Who, i: any, io: Io = {}): Promis
       case 'update': {
         const u = await queued(h, () => update(h, who, i, io))
         if (!u.start || !io.startThread) return u
-        const t = await io.startThread(u.start.title, u.start.brief, u.start.project) // after the lock: the new thread needs it
+        const t = await io.startThread(u.start.title, u.start.brief, u.start.project)
         return t.ok ? { ok: true, text: `${u.text} The audit started in a thread: ${t.text}` } : t
       }
       case 'schedule': {
@@ -996,7 +996,7 @@ export async function scriptTool(h: Host, who: Who, i: any, io: Io = {}): Promis
           const g = await find(h, name)
           if (!g || g.meta.auditing?.sha !== sha || g.meta.auditing.thread !== 'pending') return
           const { auditing: _drop, ...rest } = g.meta
-          await writeJson(h, `${g.dir}/meta.json`, t.ok && /^t\d+$/.test(id) ? { ...g.meta, auditing: { ...g.meta.auditing, thread: id } } : rest) // a thread that did not start leaves nothing claimed
+          await writeJson(h, `${g.dir}/meta.json`, t.ok && /^t\d+$/.test(id) ? { ...g.meta, auditing: { ...g.meta.auditing, thread: id } } : rest)
         })
         return t.ok ? { ok: true, text: `audit of ${name} started in a thread: ${t.text}. Audit started; verdict not recorded yet: the audit thread records it (lean_script record-audit, or the mod when its auditor returns in the foreground); lean_script show ${name} says "audited, waiting for the verdict" until then` } : t
       }
@@ -1011,7 +1011,7 @@ export async function scriptTool(h: Host, who: Who, i: any, io: Io = {}): Promis
 }
 
 // ---- the nudge: a scratch script that ran and was never proposed -------------------------------------------------------
-const created = new Set<string>() // files written this session (Write tool, shell redirect, tee)
+const created = new Set<string>()
 const ran = new Map<string, { nudged: boolean }>()
 const SEG = /&&|\|\||[;|\n]/
 export const resetScripts = () => {
@@ -1069,25 +1069,25 @@ export async function takeNudges(h: Host): Promise<string | null> {
 // ONE line, once per thread and session, at its first prompt: the adopted scripts it may run (the thread's folder is not a checkout, so the
 // recipe skills and rule lines synced into checkouts are not listed there). Names only, at most 6; built from the store, no model.
 const told = new Set<string>()
-const nothing = new Set<string>() // threads that had no qualifying script when asked (reset with told)
+const nothing = new Set<string>()
 export async function scriptsLine(h: Host, thread: string): Promise<string | null> {
   if (told.has(thread) || nothing.has(thread)) return null
   const home = await homeDir(h)
   const project = await threadProject(h, home, thread)
   const names: string[] = []
-  let clean = true // every listing and meta read worked
+  let clean = true
   for (const base of [...(project && slugOk(project) && !LEAN_DIRS.has(project) ? [`${leanDir(home)}/${project}/scripts`] : []), scriptsDir(home)]) {
     const listed = await h.fs.list(base).catch(() => null)
-    if (listed === null && (await h.fs.exists(base).catch(() => true))) clean = false // a folder that is there but cannot be listed: look again at the next prompt
+    if (listed === null && (await h.fs.exists(base).catch(() => true))) clean = false
     for (const d of (listed ?? []).filter(f => f.kind === 'dir' && !RESERVED.has(f.name))) {
       const m = await readMeta(h, `${base}/${d.name}`)
-      if (!m && (await h.fs.exists(`${base}/${d.name}/meta.json`).catch(() => true))) clean = false // an unreadable meta: not a verdict of "nothing"
+      if (!m && (await h.fs.exists(`${base}/${d.name}/meta.json`).catch(() => true))) clean = false
       // (a script that needs an update or was edited by hand is not offered)
       if (m && m.status === 'adopted' && m.name === d.name && m.state !== 'needs-update' && !names.includes(d.name) && (await integrity(h, `${base}/${d.name}`, m)).ok) names.push(d.name)
     }
   }
   if (!names.length) {
-    if (clean) nothing.add(thread) // nothing to say, and the look was complete: not repeated this session (a script adopted later is not announced to this thread; lean_script list shows it)
+    if (clean) nothing.add(thread)
     return null
   }
   told.add(thread)
@@ -1128,7 +1128,7 @@ export function bashFailed(r: any): boolean {
   return /(?:^|\n)Exit code [1-9]\d*/.test(t)
 }
 
-const warned = new Set<string>() // needs-update nudges given this session, once per script
+const warned = new Set<string>()
 // A thread's Bash ran an adopted script: count the use; a hand-edited copy is warned about (one line, every run); a failed run is
 // counted and the second failure marks the script needs-update; a script that needs an update nudges once per session to propose a fix.
 export async function noteUse(h: Host, cmd: string, thread: string, failed = false): Promise<string | null> {
@@ -1172,7 +1172,7 @@ export function runFailure(h: Host, cmd: string, exit: number): Promise<boolean>
     const segs = cmd.split(SEG).map(s => s.trim()).filter(Boolean)
     if (exit === 0 || segs.length !== 1) return false
     const seg = segs[0]!
-    if (!(await adoptedRuns(h, seg)).length) return false // (only a segment adoptedRuns resolved to an adopted script, not any scripts/ path)
+    if (!(await adoptedRuns(h, seg)).length) return false
     const file = runTarget(seg)
     const words = seg.split(/\s+/)
     const i = words.findIndex(w => w.replace(/^["']|["']$/g, '') === file)

@@ -10,9 +10,9 @@ export type SetupState = 'ok' | 'failed' | 'pending'
 export type SetupRec = { state: SetupState; script: string; sha: string; ts: number; event: string; why?: string; exit?: number; ms?: number; tail?: string }
 export type Found = { ok: true; name: string; sha: string; argv: string[] } | { ok: false; why: string }
 export type Deps = {
-  lookup: (h: Host, project: string, name: string) => Promise<Found> // the adopted version of the script (scripts.ts adoptedRun)
-  ask: (h: Host, o: { project: string; script: string; sha: string }) => Promise<void> // the desk's own request (deskactions.ts kind worktree-setup)
-  save: (h: Host, path: string, rec: SetupRec) => Promise<void> // the registry entry's `setup` (worktreereg.ts recordSetup)
+  lookup: (h: Host, project: string, name: string) => Promise<Found>
+  ask: (h: Host, o: { project: string; script: string; sha: string }) => Promise<void>
+  save: (h: Host, path: string, rec: SetupRec) => Promise<void>
 }
 
 export const KEY = 'hooks.worktreeCreated'

@@ -130,10 +130,10 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   lines.push(opened ? 'desk can open files in ~/.lean-agent' : 'desk .claude/settings.json does not parse: ~/.lean-agent not added to the desk\'s folders, fix the file by hand')
   const slim = await mergeDeskSettingsFile(h, `${deskDir(home)}/.claude/settings.json`, { connectors: await deskConnectorsOn(h, home) })
   lines.push(slim ? 'desk tools: the built-ins strict mode cannot allow are removed from its tool list' : 'desk .claude/settings.json does not parse: tool list not trimmed')
-  lines.push(await fixDeskBaseline(h).catch(e => `desk static baseline not written (${String((e as Error)?.message ?? e).slice(0, 100)})`)) // deskbaseline.ts: holds when the plugin's server is gone
+  lines.push(await fixDeskBaseline(h).catch(e => `desk static baseline not written (${String((e as Error)?.message ?? e).slice(0, 100)})`))
   const trusted = await trustFolder(h, deskDir(home))
   lines.push(trusted ? 'desk folder trusted (real path)' : '~/.claude.json does not parse: desk folder not trusted, accept the dialog once')
-  lines.push(...(await guardParents(h).catch(() => [] as string[]))) // a stale 0.45 guide above the thread folders moves aside
+  lines.push(...(await guardParents(h).catch(() => [] as string[])))
   // 1.0.43 (threadallow.ts): the narrow read-only allow rules into the settings.json of every live thread folder (a thread started before this version has none): merged, a user's own
   try {
     let wrote = 0
@@ -149,7 +149,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
     lines.push('thread permission rules: not written (the thread folders could not be read)')
   }
   try {
-    for (const d of await liveNames(h, home)) if (d.kind === 'dir') await trustFolder(h, `${threadsDir(home)}/${d.name}`) // (the live threads: a reopened one is trusted when it starts; 1.0.41: not a write of ~/.claude.json per closed folder)
+    for (const d of await liveNames(h, home)) if (d.kind === 'dir') await trustFolder(h, `${threadsDir(home)}/${d.name}`)
   } catch {
     /* no threads yet */
   }
@@ -160,8 +160,8 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   } catch (e) {
     lines.push(`worktree registry: stale entries not pruned (${String((e as Error)?.message ?? e).slice(0, 100)})`)
   }
-  lines.push(...(await removeStaleSessions(h).catch(() => [] as string[]))) // threadsessions.ts: claude rm of stale thread sessions, never forced
-  lines.push(await retireMemory(h).catch(e => `remembered items: not retired (${String((e as Error)?.message ?? e).slice(0, 100)})`)) // forgewrite.ts: notes that say to curl / az / gh a forge write
+  lines.push(...(await removeStaleSessions(h).catch(() => [] as string[])))
+  lines.push(await retireMemory(h).catch(e => `remembered items: not retired (${String((e as Error)?.message ?? e).slice(0, 100)})`))
   return { lines }
 }
 
@@ -212,12 +212,12 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   const skewed = await skewedThreads(h, root).catch(() => [])
   // (the cause and advice are in the row itself: `fix` prints FIX rows only, so a separate note row never reached the user; several threads share ONE row, skew.ts skewRow)
   const olderThreads = skewed.filter(s => compareVersions(s.run, s.installed) < 0)
-  const olderRow = skewRow(olderThreads, modeAdvice(await restartOlderMode(h, home).catch(() => 'ask' as const), olderThreads.length)) // (threads.restartOlder: the one step that restarts them, olderrestart.ts)
+  const olderRow = skewRow(olderThreads, modeAdvice(await restartOlderMode(h, home).catch(() => 'ask' as const), olderThreads.length))
   if (olderRow) row(false, olderRow)
   for (const s of skewed) if (compareVersions(s.run, s.installed) >= 0) out.push(`note thread ${s.id} ${runsText(s.run, s.installed)}: a newer copy than the installed plugin (a dev copy?)`)
-  const fb = await feedbackRow(h).catch(() => null) // config.json feedback.destination / folder (feedbackdest.ts): shown once set or wrong
+  const fb = await feedbackRow(h).catch(() => null)
   if (fb) row(fb.ok, fb.text)
-  const cf = await configRow(h).catch(() => null) // the settings differing from the defaults, and the invalid ones (configtool.ts, the registry in configkeys.ts)
+  const cf = await configRow(h).catch(() => null)
   if (cf) row(cf.ok, cf.fix ? `${cf.text}; fix: ${cf.fix}` : cf.text)
   row(await h.fs.exists(deskDir(home)), 'desk folder ~/lean-agent-desk')
   const real = await realPath(h, deskDir(home))
@@ -238,7 +238,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   if (live) row(!live.bad, `desk session model: ${live.text}${live.bad ? '; lean_doctor fix tries the pin again' : ''}`)
   const access = await hasAdditionalDirectory(h, `${deskDir(home)}/.claude/settings.json`, leanDir(home))
   row(access, access ? 'desk can open files in ~/.lean-agent' : 'desk cannot open files in ~/.lean-agent (the app says "outside this session\'s folders"): ~/.lean-agent is missing from the desk settings permissions.additionalDirectories')
-  const base = await deskBaselineRow(h).catch(() => null) // deskbaseline.ts: the static read-only limit that holds without the plugin
+  const base = await deskBaselineRow(h).catch(() => null)
   if (base) row(base.ok, base.text)
   // the desk's restart limit (1.0.33): the configured one, and what the model's real window makes of it (never more than 90% of the window)
   row(true, await deskLimitText(h))
@@ -249,17 +249,17 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   else if (cmp) row(cmp.result === 'compacted',`last desk compaction at ${new Date(cmp.ts).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${cmp.result} (desk context ${kTokens(cmp.tokens)})${cmp.reason ? `: ${cmp.reason}` : ''}${cmp.result === 'compacted' ? '' : '; it is tried again when the desk turn ends (or type /compact, or start a new desk session)'}`)
   // the desk that Restart desk left behind: named until it is archived (olddesk.ts; a note, the user archives it in the app)
   out.push(...(await oldDeskRows(h).catch(() => [] as string[])))
-  out.push(...(await lookRows(h).catch(() => [] as string[]))) // the optional pane theme: off, or on with isDrawn and why not (look.ts)
+  out.push(...(await lookRows(h).catch(() => [] as string[])))
   // a lean_report that could not be written (the thread was given the text and the error): shown until that thread reports again (or 24 h)
   for (const rf of await reportFailures(h).catch(() => [])) row(false,`a lean_report from ${rf.thread} could not be written at ${new Date(rf.ts).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${rf.error} (the thread had to paste the text; cause: its session folder is usually gone, e.g. a removed worktree it had cd'ed into). Text: ${rf.text.replace(/\s+/g, ' ').slice(0, 120)}`)
-  for (const d of await droppedScriptRows(h).catch(() => [] as string[])) row(false, d) // adopted scripts whose rule line the size cap dropped (not a glob row)
-  for (const r of await scheduleDoctorRows(h).catch(() => [])) row(r.ok, r.text) // scheduled scripts and threads: name, next run, last result, paused / failed (schedule.ts)
+  for (const d of await droppedScriptRows(h).catch(() => [] as string[])) row(false, d)
+  for (const r of await scheduleDoctorRows(h).catch(() => [])) row(r.ok, r.text)
   const bigGlobs = await overCapGlobs(h).catch(() => [] as string[])
   for (const g of bigGlobs.slice(0, 5)) row(false, g)
   if (bigGlobs.length > 5) row(false, `${bigGlobs.length - 5} more rule path pattern(s) over the glob caps (lean_rules check names them)`)
   const rows = await modelRows(h).catch(() => ({ fix: [] as string[], info: [] as string[] }))
   for (const m of rows.fix) row(false, m)
-  for (const m of rows.info) out.push(`note ${m}`) // the desk was switched to the pin: spend on the app's model is history, not a fault
+  for (const m of rows.info) out.push(`note ${m}`)
   if (!rows.fix.length) out.push('ok   no session on an unexpected model today')
   // opus is the expensive model: a share over OPUS_SHARE_FIX percent of the last 7 days' spend is a FIX row naming the threads on it
   const os = await opusShare(h).catch(() => null)
@@ -268,15 +268,15 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   else if (os && os.total > 0 && os.pct > OPUS_SHARE_FIX) out.push(`note opus was ${Math.round(os.pct)}% of the last 7 days' usage tokens (${fmtTokens(os.tokens)} of ${fmtTokens(os.total)}); no thread runs on opus now (the desk or a worker used it, or a thread that is closed): nothing to fix`)
   else if (os && os.total > 0) out.push(`ok   opus is ${Math.round(os.pct)}% of the last 7 days' spend`)
   // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for (o.heavy: lean_doctor check,
-  if (sf ? sf.jobLine : jobHealth()) out.push(`note ${sf ? sf.jobLine : jobHealth()}`) // bgjob.ts: the job that runs (or ended a moment ago), from the 15 s timer's last look
-  out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h))) // (spaceRows reads space.json only: the size warning is one grey line in the Health card too)
-  out.push(...(await cleanupRows(h))) // cleanup.ts: the last automatic pass (or the first list), one grey line from cleanup.json; nothing is computed
-  out.push(...(await threadSessionRows(h).catch(() => [] as string[]))) // threadsessions.ts: stale thread sessions, session names
-  out.push((await topRefusalsRow(h).catch(() => null)) ?? 'ok   no guard refusal pattern repeats') // refusals.ts: the same refusal again and again is a missing grant or command
-  const staleMem = await staleMemoryCount(h).catch(() => 0) // forgewrite.ts: remembered items that describe a forge write by script (a thread gets "(retired ...)" instead)
+  if (sf ? sf.jobLine : jobHealth()) out.push(`note ${sf ? sf.jobLine : jobHealth()}`)
+  out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h)))
+  out.push(...(await cleanupRows(h)))
+  out.push(...(await threadSessionRows(h).catch(() => [] as string[])))
+  out.push((await topRefusalsRow(h).catch(() => null)) ?? 'ok   no guard refusal pattern repeats')
+  const staleMem = await staleMemoryCount(h).catch(() => 0)
   row(staleMem === 0, `${staleMem} remembered items describe forge writes by script${staleMem ? ' (threads get a retired note instead; run fix to retire them in the store, a backup is kept)' : ''}`)
-  out.push(await selftestRow(h, runningVersion).catch(() => 'note selftest: result not readable')) // selftest.ts: reads selftest.json only; "run the selftest" writes it
-  const mem = await memoryRow(h, home).catch(() => null) // memorydoctor.ts: only when something is remembered
+  out.push(await selftestRow(h, runningVersion).catch(() => 'note selftest: result not readable'))
+  const mem = await memoryRow(h, home).catch(() => null)
   if (mem) row(mem.ok, mem.text)
   const sh = await text(h, `${leanDir(home)}/bin/open-desk.sh`)
   row(sh !== null && sh === (await text(h, `${root}/opener/open-desk.sh`)), 'opener script current')
@@ -302,11 +302,11 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   const mcp = await mcpRows(h, home).catch(() => [] as string[])
   if (mcp.length) out.push(...mcp)
   else out.push('ok   no MCP server config references an unset variable')
-  out.push(...(await mcpScopeProblems(h, home).catch(() => [] as string[]))) // a server a project's profile lists that its threads cannot see, connectors switched off: lean_doctor mcp (mcpscope.ts)
-  out.push(...(await authRows(h).catch(() => [] as string[]))) // threads that cannot run because the login does not work (authwatch.ts): the finding and its fix
-  out.push(...(await azRows(h).catch(() => [] as string[]))) // the Azure DevOps login expired (azlogin.ts, 1.0.36): the finding, the threads waiting on it and the fix
-  out.push(...(await reportRuleRow(h).catch(() => 'ok   report rule: injected (threads)')).split('\n')) // endnudge.ts: the counters of the end-nudge, + one FIX row per thread that ended its turns at once, with the reason (turnreason.ts)
-  out.push(...(await setupRows(h).catch(() => [] as string[]))) // hooks.worktreeCreated: the setting and the last setup result per worktree (wtsetup.ts, 1.0.56)
+  out.push(...(await mcpScopeProblems(h, home).catch(() => [] as string[])))
+  out.push(...(await authRows(h).catch(() => [] as string[])))
+  out.push(...(await azRows(h).catch(() => [] as string[])))
+  out.push(...(await reportRuleRow(h).catch(() => 'ok   report rule: injected (threads)')).split('\n'))
+  out.push(...(await setupRows(h).catch(() => [] as string[])))
   const imp = await importNote(h, home).catch(() => null)
   if (imp) out.push(`ok   ${imp}`)
   out.push(`desk skill listing: ${sf ? (sf.skill ?? 'unknown') : skillStat()}`)
@@ -322,7 +322,7 @@ async function legacyPresent(h: Host, home: string): Promise<boolean> {
 
 // ---- versioned tidy: runs once per TIDY_VERSION for everyone (0.45 or already on 1.0.x), and again on `migrate` ------------------
 // 0.45 left guide files that a thread or the desk loads as a PARENT-folder memory file and that tell it to use the removed
-export const TIDY_VERSION = 5 // 2: legacy-0.45/index.md; 3: parent guide re-check (guardParents); 4: 0.45 mcp-env.json import (mcpenv.ts); 5: 0.45 review lessons (library/<p>/cards.json, review-learned.json) copied and imported (reviewlessons.ts)
+export const TIDY_VERSION = 5
 const GENERATED = /generated by (the )?lean-agent/
 // a CLAUDE.md 1.0 did not write that mentions lean-agent
 const isForeign = (body: string | null): body is string => body !== null && !GENERATED.test(body.split('\n').slice(0, 3).join('\n')) && /lean-agent/i.test(body)
@@ -340,7 +340,7 @@ export async function foreignGuides(h: Host): Promise<string[]> {
   const lean = leanDir(home)
   const cand = [`${lean}/CLAUDE.md`, `${threadsDir(home)}/CLAUDE.md`, `${lean}/worktrees/CLAUDE.md`]
   const dirs = (p: string) => h.fs.list(p).catch(() => [] as { name: string; kind: string }[])
-  for (const t of await liveNames(h, home)) if (t.kind === 'dir') cand.push(`${threadsDir(home)}/${t.name}/CLAUDE.md`) // (the live threads' own guides: a closed thread's folder is not a session's folder; 1.0.41: not every folder)
+  for (const t of await liveNames(h, home)) if (t.kind === 'dir') cand.push(`${threadsDir(home)}/${t.name}/CLAUDE.md`)
   for (const p of await dirs(`${lean}/worktrees`)) if (p.kind === 'dir') cand.push(`${lean}/worktrees/${p.name}/CLAUDE.md`)
   for (const p of await dirs(lean)) if (p.kind === 'dir' && !['threads', 'worktrees', 'desk', 'legacy-0.45', 'memory', 'logs', 'githooks', 'bin'].includes(p.name)) cand.push(`${lean}/${p.name}/CLAUDE.md`)
   const out: string[] = []
@@ -368,7 +368,7 @@ export async function guardParents(h: Host): Promise<string[]> {
   const lines: string[] = []
   const moved: string[] = []
   for (const f of [`${lean}/CLAUDE.md`, `${threadsDir(home)}/CLAUDE.md`, `${lean}/worktrees/CLAUDE.md`]) {
-    if (!isOldGuide(await text(h, f))) continue // (one read: a missing file is null)
+    if (!isOldGuide(await text(h, f))) continue
     // two sessions starting together: the move is made under a lock and the file looked at again inside it
     const name = await withFolderLock(h, `${lean}/.guard-lock`, async () => (isOldGuide(await text(h, f)) ? moveAside(h, f) : null)).catch(() => null)
     if (name) { moved.push(name); lines.push(`stale 0.45 guide moved to ${LEGACY}: ${name}`) }
@@ -394,7 +394,7 @@ async function guardSignature(h: Host): Promise<string> {
   for (const f of [`${lean}/CLAUDE.md`, `${threadsDir(home)}/CLAUDE.md`, `${lean}/worktrees/CLAUDE.md`, threadsDir(home)]) {
     try {
       const s = await h.fs.stat(f)
-      out.push(`${s.size}:${(s as { mtimeMs?: number }).mtimeMs ?? ''}`) // (the typed stat has no mtime; a host that returns one gets it counted)
+      out.push(`${s.size}:${(s as { mtimeMs?: number }).mtimeMs ?? ''}`)
     } catch {
       out.push('-')
     }
@@ -446,7 +446,7 @@ export async function legacyIndex(h: Host): Promise<string> {
     for (const f of (await h.fs.list(`${leg}/${d.name}`).catch(() => [])).filter(x => x.kind === 'file').sort((a, b) => a.name.localeCompare(b.name))) {
       if (++n > MAX_CARDS) break
       const size = Number((await h.fs.stat(`${leg}/${d.name}/${f.name}`).catch(() => null))?.size) || 0
-      const body = size > MAX_CARD_BYTES ? '' : ((await text(h, `${leg}/${d.name}/${f.name}`)) ?? '') // a huge card is listed by name, not read
+      const body = size > MAX_CARD_BYTES ? '' : ((await text(h, `${leg}/${d.name}/${f.name}`)) ?? '')
       const c = cardTitle(f.name, body)
       cards.push(`- ${f.name} | ${c.title} | ${size || new TextEncoder().encode(body).length} bytes | area? ${c.area}`)
     }
@@ -496,12 +496,12 @@ export async function tidyLegacy(h: Host, force = false): Promise<string[]> {
   // their live lines imported into the per-project lesson store; before the index, which lists the copied note cards
   const les = await importLegacyLessons(h).catch(() => ({ lines: [] as string[], retry: true }))
   lines.push(...les.lines)
-  const idx = await legacyIndex(h).catch(() => '') // for everyone, also for people migrated before 1.0.6
+  const idx = await legacyIndex(h).catch(() => '')
   if (idx) lines.push(idx)
   // 0.45's mcp-env.json: plain non-secret values into the settings env block (names told), commands and secrets stay in the file
   const imp = await importMcpEnv(h, home).catch(() => ({ lines: [] as string[], retry: false }))
   lines.push(...imp.lines)
-  if (moved.length === targets.length && !imp.retry && !les.retry) await h.store.set('tidy.v', TIDY_VERSION).catch(() => undefined) // a failed move or import is tried again at the next start
+  if (moved.length === targets.length && !imp.retry && !les.retry) await h.store.set('tidy.v', TIDY_VERSION).catch(() => undefined)
   return lines
 }
 
@@ -654,10 +654,10 @@ export async function autoMigrate(h: Host, root: string): Promise<{ found: strin
   const lean = leanDir(home)
   const found = await leftover45(h)
   const migrated = await h.fs.exists(`${lean}/migrated-1.0.json`)
-  const guard = () => guardParents(h).catch(() => [] as string[]) // every start, outside the tidy.v gate
+  const guard = () => guardParents(h).catch(() => [] as string[])
   if (!found.length && (migrated || !(await legacyPresent(h, home)))) {
     await setNotice(h, 'migrate', null)
-    const t = await tidyLegacy(h).catch(() => [] as string[]) // for everyone, also on 1.0.x
+    const t = await tidyLegacy(h).catch(() => [] as string[])
     return { found, lines: [...t, ...(await guard())] }
   }
   const lines: string[] = []
@@ -670,7 +670,7 @@ export async function autoMigrate(h: Host, root: string): Promise<{ found: strin
     const r = await run(h, ['systemctl', '--user', 'disable', '--now', 'lean-agent.service'])
     lines.push(r.ok ? 'old systemd unit disabled' : 'old systemd unit: systemctl --user disable --now failed')
   }
-  lines.push(...(await tidyLegacy(h).catch(() => [] as string[]))) // after the old service is unloaded
+  lines.push(...(await tidyLegacy(h).catch(() => [] as string[])))
   lines.push(...(await guard()))
   let error = ''
   try {

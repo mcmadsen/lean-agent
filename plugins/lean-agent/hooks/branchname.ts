@@ -46,7 +46,7 @@ function regexOf(p: BranchPolicy): RegExp {
   let src = esc(p.pattern)
   src = src.replace(esc('<type>'), `(?:${p.types.map(esc).join('|')})`).replace(esc('<slug>'), SLUG)
   src = optId ? src.replace(new RegExp(`${esc('<id>')}[-_.]?`), `(?:${ID}-)?`) : src.replace(esc('<id>'), ID)
-  return new RegExp(`^${src}$`) // case-sensitive: the types, the slug and the pattern's own letters are lowercase unless the config spells them otherwise
+  return new RegExp(`^${src}$`)
 }
 
 export type BranchCheck = { ok: boolean; reasons: string[]; suggest?: string }
@@ -78,7 +78,7 @@ export function checkBranch(name: string, policy: BranchPolicy, i: { workItem?: 
   const p = policy
   if (p.check === 'off') return { ok: true, reasons: [] }
   const n = String(name ?? '').trim()
-  if (regexOf(p).test(n) || RULES_BRANCH.test(n)) return { ok: true, reasons: [] } // a rules PR's branch (rules/<date>-<slug>) never asks for a work item id (rulesbranch.ts)
+  if (regexOf(p).test(n) || RULES_BRANCH.test(n)) return { ok: true, reasons: [] }
   const reasons: string[] = []
   if (THREAD_ID.test(n)) reasons.push('the name is built from the thread id (t<N>-...), not from a work item')
   const slash = n.indexOf('/')

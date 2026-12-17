@@ -10,7 +10,7 @@ export const RELATION_TYPES = ['related', 'parent', 'child'] as const
 export const REL_RELATED = 'System.LinkTypes.Related'
 export const REL_CHILD = 'System.LinkTypes.Hierarchy-Forward'
 const REL_OF: Record<string, string> = { related: REL_RELATED, parent: PARENT_REL, child: REL_CHILD }
-const DEPTH = 10 // the parent chain walked for a loop
+const DEPTH = 10
 type Out = { params: Params } | { error: string } | { noop: string }
 type Op = { op: string; path: string; value?: unknown }
 // what the desk READ: the item's revision, the position(s) and id(s) of its current parent link(s), names = [item title, item type, target title, target type, current parent title?]
@@ -24,7 +24,7 @@ const itemOf = (o: unknown): Item | null => {
   for (const [at, r] of (Array.isArray(o.relations) ? o.relations : []).entries()) {
     if (!plain(r) || typeof r.rel !== 'string') continue
     const id = Number(/\/workItems\/(\d+)$/i.exec(String(r.url ?? ''))?.[1])
-    if (!(id > 0)) { if (r.rel === PARENT_REL) return null; continue } // (a parent link the desk cannot read: not guessed)
+    if (!(id > 0)) { if (r.rel === PARENT_REL) return null; continue }
     rels.push({ rel: r.rel, id, at })
   }
   return { rev: o.rev as number, type: clean(o.fields['System.WorkItemType']), title: clean(o.fields['System.Title']), project: clean(o.fields['System.TeamProject']), rels }

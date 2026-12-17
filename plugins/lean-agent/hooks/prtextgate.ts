@@ -128,7 +128,7 @@ export async function adoptCreated(h: Host, thread: string, made: Made[]): Promi
     const t = await readJson<(TJ & Record<string, unknown>) | null>(h, path, null)
     if (!t || typeof t !== 'object' || t.workItem?.id === m.id) return
     const was = t.workItem
-    const keep = t.source && !isBroadType(was?.type) && was?.id !== t.source.id ? t.source : undefined // (a Task replacing a Task: the Story it started from stays the source)
+    const keep = t.source && !isBroadType(was?.type) && was?.id !== t.source.id ? t.source : undefined
     const src: Ref | undefined = keep ?? (was?.id ? { id: was.id, ...(was.org ? { org: was.org } : {}), ...(was.project ? { project: was.project } : {}), ...(was.type ? { type: was.type } : {}) } : m.parent ? { id: m.parent, org: m.org, project: m.project } : undefined)
     applyRefs(t, { workItem: { id: m.id, org: m.org, project: m.project } })
     if (m.type) t.workItem!.type = m.type.replace(/^./, c => c.toUpperCase())

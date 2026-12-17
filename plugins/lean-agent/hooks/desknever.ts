@@ -49,7 +49,7 @@ export const LIMITS: Record<Cls, { processes: number; fsOps: number; scans: numb
 
 export const NOW = 1_800_000_000_000
 export const L = '/h/.lean-agent'
-export const BIG_PR = i => ({ host: 'github', org: 'acme', project: '', repo: 'app', id: 4000 + i, number: 4000 + i, url: `https://github.com/acme/app/pull/${4000 + i}` }) // (no `since` / `how`: a record of the task's PR, not an own-PR default, so the approvals rows do not count it)
+export const BIG_PR = i => ({ host: 'github', org: 'acme', project: '', repo: 'app', id: 4000 + i, number: 4000 + i, url: `https://github.com/acme/app/pull/${4000 + i}` })
 
 // the big desk of the incident: 44 worktrees registered (33 of them listed by git), 2000 thread folders (15 live), projects, a 27 MB ledger
 export async function bigWorld(fakeHost, folders = 2000, on: any = null) {
@@ -71,12 +71,12 @@ export async function bigWorld(fakeHost, folders = 2000, on: any = null) {
   h.files.set(`${L}/goals.json`, '{}')
   for (let i = 1; i <= folders; i++) {
     const state = i <= 12 ? 'open' : i <= 15 ? 'parked' : 'closed' // 15 live threads: a busy desk
-    h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `thread ${i}`, project: 'acme', state, sid: state === 'closed' ? '' : `sid-${i}`, created: NOW - 9e8, lastWake: NOW - 9e7, delivered: 0, ...(i <= 12 ? { pr: BIG_PR(i) } : {}) })) // (1.0.48: every open thread has a PR and a "Check PR" snapshot: the pane's PR rows are part of the view)
+    h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `thread ${i}`, project: 'acme', state, sid: state === 'closed' ? '' : `sid-${i}`, created: NOW - 9e8, lastWake: NOW - 9e7, delivered: 0, ...(i <= 12 ? { pr: BIG_PR(i) } : {}) }))
     if (i <= 12) h.files.set(`${L}/threads/t${i}/pr-check.json`, JSON.stringify({ v: 1, at: NOW - 240_000, ok: true, pr: 4000 + i, url: BIG_PR(i).url, hash: 'h', lines: ['no change since the last check', `PR ${4000 + i}: open`, 'comments: 3', 'pipeline: passed'] }))
   }
   h.files.set(`${L}/ledger.jsonl`, '{"ts":1,"model":"haiku","in":1,"out":1}\n'.repeat(700_000)) // 27 MB
-  for (let i = 1; i <= 12; i++) h.files.set(`${L}/threads/t${i}/grants.json`, JSON.stringify({ pending: [{ call: 'c1', at: NOW - 60_000, mcp: ['tracker'] }], agents: {}, ended: {} })) // every open thread holds a worker grant (fix921: the approvals list reads them, the live threads only)
-  await buildIndex(h.host) // (the live-thread index: threadidx.ts)
+  for (let i = 1; i <= 12; i++) h.files.set(`${L}/threads/t${i}/grants.json`, JSON.stringify({ pending: [{ call: 'c1', at: NOW - 60_000, mcp: ['tracker'] }], agents: {}, ended: {} }))
+  await buildIndex(h.host)
   return { h, now: NOW, root: '/plug', $: { plugin: { root: '/plug' }, ui: { notify() {}, toast() {}, status() {}, log() {} }, prompt: { submit: async () => undefined } } }
 }
 

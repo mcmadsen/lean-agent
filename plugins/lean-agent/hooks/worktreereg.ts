@@ -118,7 +118,7 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
   // the same worktree under ANY key (its branch may have changed since): another thread's, not shared, is taken over only when that
   // thread is closed (or gone); an open, parked or closing owner is named in the refusal
   let sharedPath = false
-  const replaced: string[] = [] // keys of closed threads' entries for this very worktree: they move to this thread
+  const replaced: string[] = []
   const formerOwners: string[] = []
   for (const [k, e] of Object.entries(reg)) {
     if (!e || typeof e !== 'object' || !abs(e.path) || (await realPath(h, e.path)) !== real) continue
@@ -150,7 +150,7 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
     if (!take) continue
     const prev = reg[key] && typeof reg[key] === 'object' ? reg[key]! : {}
     reg[key] = { ...(prev.path && abs(prev.path) && (await realPath(h, prev.path)) === real ? prev : {}), path: o.path, repo: o.repo, branch: o.branch, thread: o.thread, ...(o.adopted || from ? { adopted: true } : {}), ...(from ? { from } : {}), ...(o.shared || sharedPath ? { shared: true } : {}) }
-    for (const k of replaced) if (k !== key) delete reg[k] // a closed thread's entry under another key (the branch was renamed since)
+    for (const k of replaced) if (k !== key) delete reg[k]
     try {
       await writeJson(h, registryFile(home), reg)
     } catch (e) {
@@ -179,7 +179,7 @@ export async function registerOwn(h: Host, home: string, o: { project: string; p
   const br = await git(h, o.path, 'symbolic-ref', '--quiet', '--short', 'HEAD')
   if (!br.ok || !br.out) return no(`${o.path} has no branch checked out (detached HEAD)`)
   const { reg } = await readRegistry(h, home)
-  const adopted = !o.made && !Object.values(reg).some(e => e && typeof e === 'object' && abs(e.path) && e.path === o.path) // (made: the mod's own `git worktree add`, wherever threads.worktreeBase puts it)
+  const adopted = !o.made && !Object.values(reg).some(e => e && typeof e === 'object' && abs(e.path) && e.path === o.path)
   const r = await registerWorktree(h, { project: o.project, path: o.path, repo, branch: br.out, thread: o.thread, ...(adopted && !o.path.startsWith(`${leanDir(home)}/worktrees/`) ? { adopted: true } : {}), ...(o.shared ? { shared: true } : {}) })
   if (!r.ok) return r
   // 1.0.56 hooks.worktreeCreated: THE one point every creation path passes (threadwt.ts made it, lean_worktree register adopted it): the project's adopted setup script runs (wtsetup.ts)
@@ -223,7 +223,7 @@ export async function staleEntriesCapped(h: Host, cap: number, ms?: number, dead
   for (const [key, e] of Object.entries(reg)) {
     if (!e || typeof e !== 'object' || !abs(e.path)) out.push({ key, path: '', why: 'no usable path' })
     else if (!(await h.fs.exists(e.path).catch(() => false))) out.push({ key, path: e.path, why: 'the folder is gone' })
-    else if (asked >= cap || (deadlineMs !== undefined && Date.now() > deadlineMs)) more++ // (past the cap or the overall deadline: counted, not asked)
+    else if (asked >= cap || (deadlineMs !== undefined && Date.now() > deadlineMs)) more++
     else {
       asked++
       const st = await worktreeState(h, e.path, ms)
@@ -238,7 +238,7 @@ export async function staleEntriesCapped(h: Host, cap: number, ms?: number, dead
 export const pruneStale = (h: Host): Promise<Stale[]> =>
   serial(async () => {
     const home = await homeDir(h)
-    const stale = (await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS, await deadlineAt(h))).stale // (an explicit fix: at most 40 entries are asked of git per run, 5 s each, 20 s in all; run fix again for the rest)
+    const stale = (await staleEntriesCapped(h, ANALYSE_CAP, GIT_MS, await deadlineAt(h))).stale
     if (!stale.length) return []
     const { reg, damaged } = await readRegistry(h, home)
     if (damaged) return []
@@ -283,7 +283,7 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
   const { reg, damaged } = await readRegistry(h, home)
   if (damaged) return {}
   const hits: (Linked & { from: string })[] = []
-  const sharedAt: Linked[] = [] // 1.0.50: never taken over, but the desk's push may run from it (it needs only the committed sha)
+  const sharedAt: Linked[] = []
   let why = ''
   for (const w of await linkedWorktrees(h, repo)) {
     if (w.head !== sha || !w.branch) continue
@@ -296,8 +296,8 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
       else if (typeof e.thread !== 'string' || !e.thread) odd = odd || `${w.path} is registered without a thread: run lean_worktree register from ${self}`
       else if (!owners.includes(e.thread)) owners.push(e.thread)
     }
-    if (!owners.length && !odd) continue // nobody's: the adopt step's business
-    if (owners.includes(self)) continue // this thread's own entry (already looked at)
+    if (!owners.length && !odd) continue
+    if (owners.includes(self)) continue
     if (odd) { why = why || odd; continue }
     let blocked = ''
     for (const o of owners) {

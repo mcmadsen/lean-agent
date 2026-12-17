@@ -6,9 +6,9 @@ import { loadView, resetViewCache } from './view'
 
 const SID = '11111111-2222-3333-4444-555555555555'
 const ROOT = '/p'
-const NOW = Date.UTC(2026, 10, 18, 15, 0, 0) // 2026-11-18 15:00 UTC
+const NOW = Date.UTC(2026, 10, 18, 15, 0, 0)
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString())
-const DUE = NOW + 3_600_000 + RESUME_DELAY_MS // the 16:00 reset of the scripted log line, plus the two minutes
+const DUE = NOW + 3_600_000 + RESUME_DELAY_MS
 
 test('reset text: clock times with a zone, dates, relative; the next occurrence after the seen moment', () => {
   const p = (s: string, seen = NOW) => iso(parseResetText(s, seen))
@@ -17,15 +17,15 @@ test('reset text: clock times with a zone, dates, relative; the next occurrence 
   expect(p('16:00 (UTC)')).toBe('2026-11-18T16:00:00.000Z')
   expect(p('4pm (UTC).')).toBe('2026-11-18T16:00:00.000Z')
   expect(p('at 4pm (UTC)')).toBe('2026-11-18T16:00:00.000Z')
-  expect(p('4pm (UTC)', Date.UTC(2026, 10, 18, 17, 0))).toBe('2026-11-18T16:00:00.000Z') // just past (the desk slept through it): already reset
-  expect(p('4pm (UTC)', Date.UTC(2026, 10, 18, 23, 0))).toBe('2026-11-19T16:00:00.000Z') // 7 h past: the next one
-  expect(p('12am (UTC)')).toBe('2026-11-19T00:00:00.000Z') // 15 h past: the next one
+  expect(p('4pm (UTC)', Date.UTC(2026, 10, 18, 17, 0))).toBe('2026-11-18T16:00:00.000Z')
+  expect(p('4pm (UTC)', Date.UTC(2026, 10, 18, 23, 0))).toBe('2026-11-19T16:00:00.000Z')
+  expect(p('12am (UTC)')).toBe('2026-11-19T00:00:00.000Z')
   expect(p('12pm (UTC)')).toBe('2026-11-18T12:00:00.000Z') // 3 h past
   expect(p('6:30pm (GMT+2)')).toBe('2026-11-18T16:30:00.000Z')
-  expect(p('9:00 (UTC-05:00)')).toBe('2026-11-18T14:00:00.000Z') // an hour past: already reset
+  expect(p('9:00 (UTC-05:00)')).toBe('2026-11-18T14:00:00.000Z')
   expect(p('9:00 (UTC-05:00)', Date.UTC(2026, 10, 18, 22, 0))).toBe('2026-11-19T14:00:00.000Z')
   expect(p('4pm (Europe/Berlin)', Date.UTC(2026, 10, 18, 12, 0))).toBe('2026-11-18T15:00:00.000Z') // CET
-  expect(p('4pm (Europe/Berlin)')).toBe('2026-11-18T15:00:00.000Z') // 16:00 in Berlin is the very second of the seen moment: due now
+  expect(p('4pm (Europe/Berlin)')).toBe('2026-11-18T15:00:00.000Z')
   expect(p('4pm (Europe/Berlin)', Date.UTC(2026, 6, 1, 10, 0))).toBe('2026-07-01T14:00:00.000Z') // CEST
   expect(p('Nov 20, 4pm (UTC)')).toBe('2026-11-20T16:00:00.000Z')
   expect(p('Nov 20 at 4pm (UTC)')).toBe('2026-11-20T16:00:00.000Z')
@@ -150,7 +150,7 @@ test('never twice for one reset: the old line still in the log and a still-block
   x.h.clock.t = DUE
   await x.tick()
   expect(resumes(x)).toHaveLength(1)
-  x.s.rows = [{ ...ROW }] // blocked again (the process is back), the same line in the log
+  x.s.rows = [{ ...ROW }]
   for (let n = 0; n < 4; n++) {
     x.h.clock.t += 6 * 60_000
     expect(await x.tick()).toEqual([])
@@ -188,7 +188,7 @@ test('a parked or closed thread is never resumed, and a later reopen does not re
     expect(await x.tick()).toEqual([])
     expect(x.s.calls).toEqual([])
     expect((await readLimit(x.h.host, '/h', 't1'))!.cancelled).toBe(state)
-    x.setState('open') // reopened after the reset
+    x.setState('open')
     x.h.clock.t += 120_000
     expect(await x.tick()).toEqual([])
     expect(resumes(x)).toHaveLength(0)
@@ -202,7 +202,7 @@ test('a session waiting on a permission prompt, a working one and one with no li
   const x = setup()
   await blocked(x, { waitingFor: 'permission' })
   expect(await x.tick()).toEqual([])
-  expect(x.s.calls).toEqual([]) // not even the log is read
+  expect(x.s.calls).toEqual([])
   x.s.rows = [{ ...ROW, state: 'working', status: 'busy' }]
   expect(await x.tick()).toEqual([])
   expect(x.s.calls).toEqual([])
@@ -211,7 +211,7 @@ test('a session waiting on a permission prompt, a working one and one with no li
   expect(await x.tick()).toEqual([])
   expect(x.s.calls).toEqual(['logs 11111111'])
   x.h.clock.t += 60_000
-  await x.tick() // not asked again for five minutes
+  await x.tick()
   expect(x.s.calls).toEqual(['logs 11111111'])
   x.h.clock.t += 5 * 60_000
   await x.tick()
@@ -283,10 +283,10 @@ test('a usage-limit resume of a session recorded on an unapproved opus starts a 
   x.h.clock.t = DUE
   const did = await x.tick()
   expect(did).toHaveLength(1)
-  expect(did[0]).toContain('t1: not resumed: t1 was recorded on opus') // (a new session, not a resume: the tick words it so)
+  expect(did[0]).toContain('t1: not resumed: t1 was recorded on opus')
   expect(resumes(x)).toHaveLength(0)
   const bg = x.h.claudeCalls().filter(a => a[0] === '--bg')
-  expect(bg).toHaveLength(2) // the thread's first start, then the new session
+  expect(bg).toHaveLength(2)
   expect(bg[1]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
   expect(x.s.calls).toContain('stop 11111111')
 })
@@ -330,7 +330,7 @@ test('two resume calls for one mark (overlapping ticks, a second desk) start one
   const [a, b] = await Promise.all([x.call({ action: 'limit-resume', tN: 't1' }), x.call({ action: 'limit-resume', tN: 't1' })])
   expect(resumes(x)).toHaveLength(1)
   expect([a, b].filter(r => (r.data as any)?.resumed === true)).toHaveLength(1)
-  x.s.rows = [{ ...ROW }] // the process is back, still showing blocked: a third call, later, for the same mark
+  x.s.rows = [{ ...ROW }]
   x.h.clock.t += 5_000
   expect(((await x.call({ action: 'limit-resume', tN: 't1' })).data as any).resumed).toBe(false)
   expect(resumes(x)).toHaveLength(1)
@@ -341,7 +341,7 @@ test('a reset time that moves by seconds between readings is the same reset; a s
   await blocked(x)
   await x.tick()
   x.h.clock.t = DUE
-  await x.tick() // resumed; the log's line stays
+  await x.tick()
   expect(resumes(x)).toHaveLength(1)
   const rec = (await readLimit(x.h.host, '/h', 't1'))!
   // the mod sees the same window a few seconds off
@@ -360,7 +360,7 @@ test('a reset time that moves by seconds between readings is the same reset; a s
 test('first seen after the reset (the desk was off or asleep): due at once, not tomorrow', async () => {
   const x = setup()
   await blocked(x)
-  x.h.clock.t = NOW + 2 * 3_600_000 // 17:00, the line says 4pm
+  x.h.clock.t = NOW + 2 * 3_600_000
   expect(await x.tick()).toEqual(['t1: usage limit until 2026-11-18T16:00:00.000Z', 't1: resumed after the usage limit'])
   expect(resumes(x)).toHaveLength(1)
 })
@@ -371,14 +371,14 @@ test('the pane view: paused until the reset, then waiting again once the one res
   const row = async () => (await loadView(x.h.host)).threads[0]!
   resetViewCache()
   let r = await row()
-  expect([r.needsYou, r.pausedUntil]).toEqual([true, undefined]) // not seen by the desk's tick yet
+  expect([r.needsYou, r.pausedUntil]).toEqual([true, undefined])
   await x.tick()
   resetViewCache()
   r = await row()
   expect([r.needsYou, r.working, r.pausedUntil]).toEqual([false, false, NOW + 3_600_000])
   x.h.clock.t = DUE
   await x.tick()
-  x.s.rows = [{ ...ROW }] // blocked again with the same reset: the resume is spent
+  x.s.rows = [{ ...ROW }]
   resetViewCache()
   r = await row()
   expect([r.needsYou, r.pausedUntil]).toEqual([true, undefined])

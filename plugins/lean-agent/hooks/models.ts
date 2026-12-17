@@ -7,7 +7,7 @@ import type { Host } from './state'
 export const MODELS = ['haiku', 'sonnet', 'opus'] as const
 export const EFFORTS = ['low', 'medium', 'high'] as const
 export type Choice = { model: string; effort: string }
-export const DESK_DEFAULT: Choice = { model: 'sonnet', effort: 'medium' } // the alias `sonnet` is the latest Sonnet; config.json `desk` overrides (an explicit desk.effort, high included, is never changed)
+export const DESK_DEFAULT: Choice = { model: 'sonnet', effort: 'medium' }
 // 1.0.47: the shipped desk effort went from high to medium; the text that says so once and how to go back
 export const OLD_DESK_EFFORT = 'high'
 export const DESK_EFFORT_CHANGED = `the desk's default effort is medium since 1.0.47 (it was high); \`lean_config set desk.effort high\` goes back`
@@ -57,7 +57,7 @@ export async function threadChoice(h: Host, home: string, given: { model?: strin
   if (given.effort !== undefined && !okEffort(given.effort)) return `effort must be one of ${EFFORTS.join(', ')}`
   const c = await cfg(h, home, 'threads')
   const pick = (g: string | undefined, r: string | undefined, conf: unknown, ok: (x: unknown) => boolean, d: string) => g ?? (ok(r) ? r! : ok(conf) ? (conf as string) : d)
-  const keep = !orchestrate || recorded?.effortSet === true // an orchestrating thread's recorded effort counts only when a call named it (a recorded default is recomputed)
+  const keep = !orchestrate || recorded?.effortSet === true
   return {
     model: pick(given.model, recorded?.model, c.model, okModel, THREAD_DEFAULT.model),
     effort: pick(given.effort, keep ? recorded?.effort : undefined, c.effort, okEffort, orchestrate ? ORCHESTRATE_EFFORT : THREAD_DEFAULT.effort),

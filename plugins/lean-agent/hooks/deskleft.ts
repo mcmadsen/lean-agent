@@ -8,7 +8,7 @@ import { markerFile } from './autorestart'
 import { listActions } from './deskactions'
 import { holdsView } from './sendhold'
 
-export const STALE_MIN = 3 // a restart marker this old, with no new session after it, was not acted on (the checkpoint tick restarts one CHECKPOINT_IDLE_MS = 10 s after it)
+export const STALE_MIN = 3
 export type Left = { threads: string[]; requests: number; held: number }
 
 export async function leftUndone(h: Host): Promise<Left> {

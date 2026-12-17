@@ -101,7 +101,7 @@ test('1.0.51: a ready report that names only the title is judged with the descri
   const r = await readyCheck(h.host, 't1', { state: 'working', text: `ready to push\nPR title: ${title}` })
   expect(r).toContain('(OK)')
   expect(r).not.toContain('missing')
-  const body = await readyCheck(h.host, 't1', { state: 'working', text: 'ready to push\nPR description:\n```\n## Summary\nx\n```' }) // a body that is itself short of a section is still judged
+  const body = await readyCheck(h.host, 't1', { state: 'working', text: 'ready to push\nPR description:\n```\n## Summary\nx\n```' })
   expect(body).toContain('"Test plan" is missing')
 })
 

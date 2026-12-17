@@ -117,8 +117,8 @@ test('view: a thread\'s branch, commit, review verdict, usage tokens in the wind
   expect(v.errors).toEqual([])
   const row = (id: string) => v.threads.find(t => t.id === id)!
   expect([row('t1').branch, row('t1').sha, row('t1').review, row('t1').ready]).toEqual(['feat/synthetic-x', 'abcdef1', 'green', true])
-  expect(row('t1').cost).toBe(52_000) // the usage tokens of its own rows in the current window
-  expect([row('t2').branch, row('t2').review, row('t2').ready]).toEqual(['feat/other-y', 'red', false]) // a record that is not green, and it says pushed
+  expect(row('t1').cost).toBe(52_000)
+  expect([row('t2').branch, row('t2').review, row('t2').ready]).toEqual(['feat/other-y', 'red', false])
   expect([row('t3').branch, row('t3').sha, row('t3').review, row('t3').ready, row('t3').cost]).toEqual([undefined, undefined, 'none', false, 0])
   expect(v.needs.map(n => [n.kind, n.thread])).toEqual([['push', 't1']])
   expect(v.needs[0]!.text).toBe('t1 synthetic t1 is ready to push (abcdef1 on feat/synthetic-x, review green): ask the desk to push')
@@ -135,7 +135,7 @@ test('view: the newest report that names a commit decides; an older commit\'s gr
     { ts: 200, from: 't1', kind: 'report', text: 'Done. Branch: feat/new-line, commit 7654321, not pushed.', state: 'done' },
   )
   const row = (await loadView(h.host)).threads[0]!
-  expect([row.review, row.sha, row.ready, row.branch]).toEqual(['none', undefined, false, 'feat/new-line']) // 7654321 has no record
+  expect([row.review, row.sha, row.ready, row.branch]).toEqual(['none', undefined, false, 'feat/new-line'])
 })
 
 test('view: a push the desk recorded in the thread\'s history ends "ready to push" (the desk inbox never hears of it)', async () => {
@@ -148,7 +148,7 @@ test('view: a push the desk recorded in the thread\'s history ends "ready to pus
   const v = await loadView(h.host)
   expect(v.threads[0]!.ready).toBe(false)
   expect(v.needs).toEqual([])
-  expect(v.threads[0]!.review).toBe('green') // the card still says what the review was
+  expect(v.threads[0]!.review).toBe('green')
 })
 
 test('view: a failed push is still ready, a push of another commit changes nothing', async () => {
@@ -166,7 +166,7 @@ test('view: a record whose signature does not verify is "not green", whatever it
   inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Done, commit ${SHA.slice(0, 7)}`, state: 'done' })
   await writeReview(h.host, { green: true, sha: SHA, project: 'proj' })
   const f = `${L}/proj/reviews/${SHA}.json`
-  const forged = h.files.get(f)!.replace(/"sig":\s*"[0-9a-f]+"/, `"sig":"${'0'.repeat(64)}"`) // a copied or forged record
+  const forged = h.files.get(f)!.replace(/"sig":\s*"[0-9a-f]+"/, `"sig":"${'0'.repeat(64)}"`)
   expect(forged).not.toBe(h.files.get(f))
   h.files.set(f, forged)
   const v = await loadView(h.host)
@@ -196,26 +196,26 @@ test('1.0.32 what waits for the user: nothing when nothing waits; otherwise appr
   resetViewCache()
   ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect(await ui.find({ type: 'Text', text: /^4 waiting$/ })).toBeTruthy() // t1 (approval), t2 (question), t3 (blocked), t4 (ready to push): the folded Sessions line says so
-  expect(await ui.find({ type: 'Button', key: 'open-t1' })).toBeFalsy() // ... and the cards are inside the folded Sessions card
+  expect(await ui.find({ type: 'Text', text: /^4 waiting$/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'open-t1' })).toBeFalsy()
   await openSessions(ui)
-  expect((await texts(ui)).some(t => /needs your yes|asks:|ready to push|is blocked/.test(t))).toBe(false) // folded: the cards say it with a chip and ONE button
+  expect((await texts(ui)).some(t => /needs your yes|asks:|ready to push|is blocked/.test(t))).toBe(false)
   expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy()
-  expect((await ui.find({ type: 'Button', key: 'open-t1' }))?.text).toBe('Open t1') // approval: Open (the session) is the primary button
-  expect(await ui.find({ type: 'Button', key: 'view-t2' })).toBeTruthy() // question (waiting): Open
-  expect(await ui.find({ type: 'Button', key: 'view-t3' })).toBeTruthy() // blocked: Open too (1.0.33: Open is at the right end of line 2 of every card; Restart is on the unfolded card)
+  expect((await ui.find({ type: 'Button', key: 'open-t1' }))?.text).toBe('Open t1')
+  expect(await ui.find({ type: 'Button', key: 'view-t2' })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'view-t3' })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'restart-t3' })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'view-t4' })).toBeTruthy() // a done row: Open
   for (const id of ['t1', 't2', 't3', 't4']) await openCard(ui, id)
   const all = await texts(ui)
   const at = (re: RegExp) => all.findIndex(t => re.test(t))
   expect([at(/t1 needs your yes in its own session: git push origin synthetic-branch/), at(/t2 asks: which cache\?/), at(/t4 synthetic t4 is ready to push \(abcdef1 on feat\/synthetic-x, review green\): ask the desk to push/), at(/t3 is blocked: waiting for a credential/)].every(i => i >= 0)).toBe(true)
-  expect(await ui.find({ type: 'Button', text: 'Open t1' })).toBeTruthy() // the approval's own button (the session, not the pane)
-  for (const id of ['t2', 't3', 't4']) expect(await ui.find({ type: 'Button', key: `pane-${id}` })).toBeTruthy() // question, blocked, ready: the thread's pane
-  expect((await ui.findAll({ type: 'Button', text: /^(confirm )?push/i })).length).toBe(0) // a ready report has no push button: the desk pushes
+  expect(await ui.find({ type: 'Button', text: 'Open t1' })).toBeTruthy()
+  for (const id of ['t2', 't3', 't4']) expect(await ui.find({ type: 'Button', key: `pane-${id}` })).toBeTruthy()
+  expect((await ui.findAll({ type: 'Button', text: /^(confirm )?push/i })).length).toBe(0)
   expect((await ui.findAll({ type: 'Button' })).filter((b: any) => /push/i.test(String(b.key))).length).toBe(0)
   await ui.press({ key: 'pane-t2' })
-  expect(byButton()).toEqual([{ id: 'lean-agent-thread-t2', title: 't2 · synthetic t2' }]) // the question's Open button opens that thread's own pane
+  expect(byButton()).toEqual([{ id: 'lean-agent-thread-t2', title: 't2 · synthetic t2' }])
   expect(await ui.find({ type: 'Text', text: /t2 opened in its own pane/ })).toBeTruthy()
   await ui.unmount()
 })
@@ -256,35 +256,35 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   await openSessions(ui)
   let all = await texts(ui)
   const cut = String((await ui.find({ type: 'Button', key: 'card-t1' }))?.text)
-  expect(cut.endsWith('…')).toBe(true) // 1.0.33: a long title is cut with an ellipsis on ONE line (the chips and Open keep line 2) ...
-  expect(cut.length).toBeLessThanOrEqual(80 - 8 - '[working]'.length - 1) // (1.0.35: inside the Sessions card: 4 more cells of border and padding)
+  expect(cut.endsWith('…')).toBe(true)
+  expect(cut.length).toBeLessThanOrEqual(80 - 8 - '[working]'.length - 1)
   expect(all).not.toContain(title)
   // the two lines: a status chip, the usage as ONE figure (no "window ... tokens", no breakdown), the context bar (none recorded here), the age
   for (const piece of ['[working]', '42k']) expect(all).toContain(piece)
-  expect(all.some(t => /window|tokens|reviews|restarts/.test(t) && !/^lean-agent|Sessions|last 5h/.test(t))).toBe(false) // line 2 of a folded card has no breakdown text
-  expect(all.some(t => t.includes('$'))).toBe(false) // no dollar figure on a card
+  expect(all.some(t => /window|tokens|reviews|restarts/.test(t) && !/^lean-agent|Sessions|last 5h/.test(t))).toBe(false)
+  expect(all.some(t => t.includes('$'))).toBe(false)
   expect(all.some(t => /^(just now|\d+ min ago|\d+ h ago|\d+ d ago)$/.test(t))).toBe(true)
   expect(all.some(t => /^busy$|\[running\]/.test(t))).toBe(false)
-  expect(all.filter(t => t === 'sonnet/high')).toHaveLength(1) // 1.0.35: the model chip is on the folded line 2 (t1) ...
-  for (const piece of ['feat/synthetic-x', 'review green', 'Halfway. Branch: feat/synthetic-x, commit abcdef1. Second line.']) expect(all).not.toContain(piece) // ... the rest is folded
-  expect(all).toContain('[idle]') // t2: no report, no model recorded
-  expect(all.some(t => /unknown|not recorded/.test(t))).toBe(false) // and no chip for it (nothing "unknown")
+  expect(all.filter(t => t === 'sonnet/high')).toHaveLength(1)
+  for (const piece of ['feat/synthetic-x', 'review green', 'Halfway. Branch: feat/synthetic-x, commit abcdef1. Second line.']) expect(all).not.toContain(piece)
+  expect(all).toContain('[idle]')
+  expect(all.some(t => /unknown|not recorded/.test(t))).toBe(false)
   // collapsed: no button but the title; a quiet row (idle) has Open; "working" has none
   for (const k of ['resume-t1', 'restart-t1', 'close-t1', 'resume-t2', 'restart-t2', 'close-t2', 'start-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeFalsy()
-  for (const k of ['card-t1', 'card-t2', 'view-t1', 'view-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy() // the title and Open on every card
-  for (const id of ['t1', 't2']) expect(lines((await cardWith(ui, `card-${id}`))!)).toHaveLength(2) // exactly two lines, whatever the state
+  for (const k of ['card-t1', 'card-t2', 'view-t1', 'view-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
+  for (const id of ['t1', 't2']) expect(lines((await cardWith(ui, `card-${id}`))!)).toHaveLength(2)
   await openCard(ui, 't1')
   await openCard(ui, 't2')
   all = await texts(ui)
-  expect(all).toContain(title) // ... and the whole title is the first line of the unfolded card
-  expect(all).toContain('window 42k tokens') // the usage line (with the breakdown, when there is one) is on the unfolded card
-  for (const piece of ['sonnet/high', 'feat/synthetic-x', 'review green', 'no review', 'Halfway. Branch: feat/synthetic-x, commit abcdef1. Second line.']) expect(all).toContain(piece) // the last report, one line
+  expect(all).toContain(title)
+  expect(all).toContain('window 42k tokens')
+  for (const piece of ['sonnet/high', 'feat/synthetic-x', 'review green', 'no review', 'Halfway. Branch: feat/synthetic-x, commit abcdef1. Second line.']) expect(all).toContain(piece)
   for (const k of ['view-t1', 'view-t2', 'resume-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
   for (const k of ['restart-t1', 'restart-t2', 'close-t2', 'start-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'close-t1' })).toBeFalsy() // working: no Close
-  expect(await ui.find({ type: 'Button', key: 'resume-t1' })).toBeFalsy() // a running session is not resumed
+  expect(await ui.find({ type: 'Button', key: 'resume-t1' })).toBeFalsy()
   await ui.press({ key: 'view-t1' })
-  expect(byButton().map(o => o.id)).toEqual(['lean-agent-thread-t1']) // Open on a card opens that thread's pane, not another
+  expect(byButton().map(o => o.id)).toEqual(['lean-agent-thread-t1'])
   expect(byButton()[0]!.title).toContain('t1 · ')
   expect(await ui.find({ type: 'Text', text: /t1 opened in its own pane/ })).toBeTruthy()
   await ui.unmount()
@@ -313,12 +313,12 @@ test('1.0.30: a thread that checkpointed itself is a quiet [restarting] chip, no
   expect(all).toContain('[blocked]')
   expect(all.filter(t => /^t1 is blocked/.test(t))).toHaveLength(0) // no need card for t1
   expect(all.filter(t => /^t2 is blocked/.test(t))).toHaveLength(1)
-  await ui.press({ key: 'card-t1' }) // fold both again: the collapsed buttons
+  await ui.press({ key: 'card-t1' })
   await ui.press({ key: 'card-t2' })
-  expect(await ui.find({ type: 'Button', key: 'view-t2' })).toBeTruthy() // blocked: Open on line 2 (Restart is on the unfolded card, first in its buttons)
+  expect(await ui.find({ type: 'Button', key: 'view-t2' })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'restart-t2' })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'view-t1' })).toBeTruthy()
-  expect(await ui.find({ type: 'Button', key: 'restart-t1' })).toBeFalsy() // restarting: nothing to press, the mod restarts it
+  expect(await ui.find({ type: 'Button', key: 'restart-t1' })).toBeFalsy()
   await ui.unmount()
 })
 
@@ -333,16 +333,16 @@ test('1.0.32: a done thread is ONE row (title, chip, cost, age, Open); Resume, R
   const all = await texts(ui)
   expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toBe('▸ t1 synthetic t1')
   expect(all).toContain('[done]')
-  expect(all).toContain('2.5k') // the figure only on the folded line 2
+  expect(all).toContain('2.5k')
   expect(all.some(t => /window 2\.5k tokens/.test(t))).toBe(false)
-  expect(all.some(t => /^(just now|\d+ min ago|\d+ h ago|\d+ d ago)$/.test(t))).toBe(true) // the age of its last activity
-  expect(all.some(t => /^Done\. Branch/.test(t))).toBe(false) // the report line is not on the one-row form
+  expect(all.some(t => /^(just now|\d+ min ago|\d+ h ago|\d+ d ago)$/.test(t))).toBe(true)
+  expect(all.some(t => /^Done\. Branch/.test(t))).toBe(false)
   expect(await ui.find({ type: 'Button', key: 'view-t1' })).toBeTruthy()
   for (const k of ['resume-t1', 'restart-t1', 'close-t1', 'start-t1']) expect(await ui.find({ type: 'Button', key: k })).toBeFalsy()
   await openCard(ui, 't1')
   for (const k of ['resume-t1', 'restart-t1', 'close-t1', 'start-t1']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'restart-t1', text: 'Restart from handover' })).toBeTruthy() // named by its effect
-  expect(await ui.find({ type: 'Text', text: /^window 2\.5k tokens$/ })).toBeTruthy() // the full usage text moved to the unfolded card
+  expect(await ui.find({ type: 'Text', text: /^window 2\.5k tokens$/ })).toBeTruthy()
   await ui.unmount()
 })
 
@@ -355,12 +355,12 @@ test('widget placement: a glance (running, blocked, waiting, desk context, the u
   h.files.set(`${L}/ledger.jsonl`, line({ ts: h.clock.t, role: 'desk', model: 'x', in: 1500, usd: 0 }))
   await inDesk($)
   const ui = await $.ui.mount(withProps({ placement: 'widget', bodyColumns: 24 }))
-  expect(await ui.findAll({ type: 'Button' })).toHaveLength(0) // clicks may not reach a widget
+  expect(await ui.findAll({ type: 'Button' })).toHaveLength(0)
   const all = await texts(ui)
   expect(all).toContain('1 running · 1 blocked')
   expect(all).toContain('1 waiting')
-  expect(all).toContain('desk context n/a · last 5h 1.5k tokens') // (no window snapshot: the rolling 5 h)
-  expect(all.some(t => /Threads|Inbox|Goals/.test(t))).toBe(false) // a glance, not the pane
+  expect(all).toContain('desk context n/a · last 5h 1.5k tokens')
+  expect(all.some(t => /Threads|Inbox|Goals/.test(t))).toBe(false)
   await ui.unmount()
 })
 
@@ -382,16 +382,16 @@ test('a narrow body (24 columns) draws the same tree with the short forms: butto
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile']) {
     const ui = await $.ui.mount(withProps({ bodyColumns: 24, placement: 'inline' }, surface))
     await openSessions(ui)
-    const label = String((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).slice(2) // (the unfolded state is kept from the previous surface)
-    expect(label.startsWith('t1 A long')).toBe(true) // 1.0.33: the title is cut with an ellipsis on ONE line, so the chips and Open keep line 2
+    const label = String((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).slice(2)
+    expect(label.startsWith('t1 A long')).toBe(true)
     expect(label.endsWith('…')).toBe(true)
     expect(label.length + 2).toBeLessThanOrEqual(14)
     expect(await ui.find({ type: 'Button', key: 'view-t1' })).toBeTruthy()
-    await openHeader(ui) // Setup / repair is in the unfolded header card
+    await openHeader(ui)
     expect(await ui.find({ type: 'Button', key: 'repair' })).toBeTruthy()
-    await ui.press({ key: 'new-t1' }) // the chip unfolds the card and its messages
+    await ui.press({ key: 'new-t1' })
     const row = await ui.find({ type: 'Button', key: 'row-0' })
-    expect(String(row?.text).length).toBeLessThan(40) // an inbox row is cut shorter
+    expect(String(row?.text).length).toBeLessThan(40)
     expect(await ui.find({ type: 'Button', text: /TAIL/ })).toBeFalsy()
     await ui.unmount()
   }
@@ -405,23 +405,23 @@ test('1.0.32 every section empty: an empty-state line for the list, Health quiet
   await setUp(ui)
   const all = await texts(ui)
   expect(all.some(t => /Waiting|Inbox|Nothing from the threads/.test(t))).toBe(false)
-  expect((await topLevel(ui)).loose).toEqual([]) // every block is a card
+  expect((await topLevel(ui)).loose).toEqual([])
   expect(await ui.find({ type: 'Button', text: /Goals|Threads|Closed/ })).toBeFalsy()
-  expect(all).not.toContain('No threads yet.') // (1.0.35: inside the Sessions card, which is folded)
+  expect(all).not.toContain('No threads yet.')
   expect(await toolbarTitle(ui)).toContain('Sessions (0)')
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: '▸ Health: all good' })).toBeTruthy() // folded, quiet
   expect(await ui.find({ type: 'Button', key: 'health-chip' })).toBeFalsy() // no fix: no chip
-  for (const k of ['sort-active', 'sort-needs', 'sort-usage', 'sort-name']) expect(await ui.find({ type: 'Button', key: k })).toBeFalsy() // the chips are on the unfolded toolbar
+  for (const k of ['sort-active', 'sort-needs', 'sort-usage', 'sort-name']) expect(await ui.find({ type: 'Button', key: k })).toBeFalsy()
   await openToolbar(ui)
   for (const k of ['sort-active', 'sort-needs', 'sort-usage', 'sort-name']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
   expect(await texts(ui)).toContain('No threads yet.')
-  expect(await ui.find({ type: 'Button', text: /More \(/ })).toBeFalsy() // 1.0.35: no More card
-  expect(String((await ui.find({ type: 'Button', key: 'sec-header' }))?.text)).toMatch(/^▸ lean-agent · /) // the header card, folded: one line
+  expect(await ui.find({ type: 'Button', text: /More \(/ })).toBeFalsy()
+  expect(String((await ui.find({ type: 'Button', key: 'sec-header' }))?.text)).toMatch(/^▸ lean-agent · /)
   expect(all.some(t => /lean-agent 1\.0\.\d+ · refreshed/.test(t))).toBe(false)
   await openHeader(ui)
   expect((await texts(ui)).some(t => /lean-agent 1\.0\.\d+ · refreshed \d\d:\d\d:\d\d/.test(t))).toBe(true)
-  for (const k of ['new-thread', 'feedback', 'repair', 'restart-desk']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy() // Restart desk is always in the header (1.0.33)
-  expect(await ui.find({ type: 'Button', key: 'restart-desk-footer' })).toBeFalsy() // no footer copy of it
+  for (const k of ['new-thread', 'feedback', 'repair', 'restart-desk']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'restart-desk-footer' })).toBeFalsy()
   await ui.unmount()
 })
 
@@ -435,15 +435,15 @@ test('1.0.30: the rules cap and the old desk are ONE amber line each, never "err
   resetViewCache()
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect((await texts(ui)).some(t => /over the size cap/.test(t))).toBe(false) // in Health, which is folded
-  expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▸ Health: 3 findings') // highlighted (red: a real failure is among them)
+  expect((await texts(ui)).some(t => /over the size cap/.test(t))).toBe(false)
+  expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▸ Health: 3 findings')
   await openHealth(ui)
   const all = await texts(ui)
   const rules = all.filter(t => /over the size cap/.test(t))
   expect(rules).toHaveLength(1)
   expect(rules[0]).not.toMatch(/error/)
   const old = all.filter(t => /old desk session/.test(t))
-  expect(old).toHaveLength(1) // one row for the old desk
+  expect(old).toHaveLength(1)
   expect(old[0]).not.toMatch(/error/)
   expect(old[0]!.length).toBeLessThanOrEqual(160) // one line
   expect(all).toContain('error: something is really broken')
@@ -463,18 +463,18 @@ test('1.0.32 every part full: cards, closed rows, messages (on their cards and i
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   expect(await toolbarTitle(ui)).toMatch(/^▸ Sessions \(3\) · sorted by thread ↓$/)
-  expect(await toolbarLine(ui)).toContain('3 unread') // a chip on the Sessions line
+  expect(await toolbarLine(ui)).toContain('3 unread')
   await openSessions(ui)
   for (const re of [/^1 new$/, /^\[closed\]$/, /^▸ Health: 1 finding$/]) expect(await ui.find({ type: 'Button', text: re }) ?? (await ui.find({ type: 'Text', text: re }))).toBeTruthy()
-  expect(await ui.find({ type: 'Button', text: /More \(/ })).toBeFalsy() // goals and projects have no card of their own any more
-  expect(await ui.findAll({ type: 'Button', text: /^1 new$/ })).toHaveLength(2) // t1 and t2; the desk's message has no card: it is the one finding in Health
+  expect(await ui.find({ type: 'Button', text: /More \(/ })).toBeFalsy()
+  expect(await ui.findAll({ type: 'Button', text: /^1 new$/ })).toHaveLength(2)
   expect(await ui.find({ type: 'Button', key: 'reopen-t3' })).toBeFalsy() // folded
   await ui.press({ key: 'card-t3' })
   expect(await ui.find({ type: 'Button', key: 'reopen-t3' })).toBeTruthy()
-  expect(await ui.find({ type: 'Button', key: 'new-thread' })).toBeFalsy() // the footer is gone: the button is in the unfolded header card
+  expect(await ui.find({ type: 'Button', key: 'new-thread' })).toBeFalsy()
   await openHeader(ui)
   await ui.press({ key: 'new-thread' })
-  expect(byButton()).toEqual([{ id: 'lean-agent-new-thread', title: 'New thread' }]) // the footer button opens the form
+  expect(byButton()).toEqual([{ id: 'lean-agent-new-thread', title: 'New thread' }])
   expect(await ui.find({ type: 'Text', text: /new thread form opened/ })).toBeTruthy()
   await ui.unmount()
 })
@@ -490,14 +490,14 @@ test('1.0.35 older plugin: the Health row of threads on an older plugin has ONE 
   expect(await ui.find({ type: 'Button', text: 'Restart 1 older thread' })).toBeTruthy()
   await ui.unmount()
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { restartOlder: 'auto' } }))
-  h.clock.t += 31_000 // (the pane looks at the doctor job's rows every 5 s)
-  await seedDoctor(h, ROOT) // (the next check job's rows: restartOlder is auto now)
+  h.clock.t += 31_000
+  await seedDoctor(h, ROOT)
   resetViewCache()
   const ui2 =await $.ui.mount(PANE as any)
   await setUp(ui2)
   await openHealth(ui2)
   expect(await ui2.find({ type: 'Button', text: /^Restart \d+ older thread/ })).toBeFalsy()
-  expect((await texts(ui2)).some(t => /run an older plugin|running 1\.0\.34, installed 1\.0\.35/.test(t))).toBe(true) // the row itself stays
+  expect((await texts(ui2)).some(t => /run an older plugin|running 1\.0\.34, installed 1\.0\.35/.test(t))).toBe(true)
   await ui2.unmount()
 })
 

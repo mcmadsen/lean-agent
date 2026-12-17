@@ -23,7 +23,7 @@ test('add stores an item with id, scope, kind, source and counters in the privat
   const [i] = await readItems(h.host, '/h')
   expect(i).toMatchObject({ id: 'm1', scope: 'global', kind: 'rule', source: 'desk', uses: 0, status: 'active', created: 1_000_000 })
   expect([...h.files.keys()].some(k => k.endsWith('/memory/items.json'))).toBe(true)
-  expect([...h.files.keys()].some(k => /CLAUDE\.md|\.claude\/rules/.test(k))).toBe(false) // never a repo or rule file
+  expect([...h.files.keys()].some(k => /CLAUDE\.md|\.claude\/rules/.test(k))).toBe(false)
   expect((await add(h, 'the staging branch is called next', { scope: 'project:form-finder' })).id).toBe('m2')
 })
 
@@ -49,11 +49,11 @@ test('a near-duplicate is merged: "already remembered as m1: updated"', async ()
 
 test('the cap per scope refuses with the 3 oldest least-used to retire', async () => {
   const h = fresh()
-  h.files.set(`${L}/config.json`, JSON.stringify({ memory: { maxPerScope: 12 } })) // an old explicit 12 is still honoured for every scope
+  h.files.set(`${L}/config.json`, JSON.stringify({ memory: { maxPerScope: 12 } }))
   const nouns = 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november'.split(' ')
   const verbs = 'quartz ranger sierra tango uniform victor whiskey xray yankee zulu amber basalt'.split(' ')
   for (let n = 0; n < 12; n++) { h.clock.t += 1000; expect((await add(h, `keep ${nouns[n]} apart from ${verbs[n]}`, { scope: 'global' })).ok).toBe(true) }
-  await mutate(h.host, '/h', s => { s.items.find(i => i.id === 'm1')!.uses = 5 }) // m1 is used: it is not offered
+  await mutate(h.host, '/h', s => { s.items.find(i => i.id === 'm1')!.uses = 5 })
   const r = await add(h, 'a thirteenth completely unrelated sentence zebra', { scope: 'global' })
   expect(r.ok).toBe(false)
   expect(r.text).toContain('global holds 12 of 12')
@@ -79,7 +79,7 @@ test('a text over 200 characters is refused with "shorten it"', async () => {
   expect(r.ok).toBe(false)
   expect(r.text).toContain('shorten it')
   expect(await readItems(h.host, '/h')).toHaveLength(0)
-  expect((await add(h, 'word '.repeat(40).trim(), { scope: 'global' })).ok).toBe(true) // exactly 199 characters
+  expect((await add(h, 'word '.repeat(40).trim(), { scope: 'global' })).ok).toBe(true)
 })
 
 test('a secret, an email and a home-folder path are refused; ~/ is fine', async () => {
@@ -102,7 +102,7 @@ test('the scope is guessed by script: thread inside a thread, global for a habit
   expect(guessScope('after a PR is opened, link the work item and set it to Reviewing', DESK)).toEqual({ scope: 'global' })
   expect(guessScope('in the billing-api keep the changelog short', DESK)).toEqual({ scope: 'project:billing-api' })
   expect(guessScope('t2 should use the staging database', DESK)).toEqual({ scope: 'thread:t2' })
-  expect(guessScope('the form finder uses the staging database', DESK)).toEqual({ scope: 'project:form-finder' }) // a project named in words
+  expect(guessScope('the form finder uses the staging database', DESK)).toEqual({ scope: 'project:form-finder' })
   expect(guessScope('the staging database is reset at night', DESK)).toHaveProperty('ask')
   const h = fresh()
   const ask = await add(h, 'the staging database is reset at night')
@@ -120,7 +120,7 @@ test('a thread remembers only for itself, its project or a task: never global, n
   expect((await add(h, 'run the linter first', { scope: 'project:billing-api' }, T1)).ok).toBe(false)
   expect((await add(h, 'run the linter first', { scope: 'project:form-finder' }, T1)).ok).toBe(true)
   expect((await add(h, 'the work item is a bug fix', { scope: 'task:4711' }, T1)).ok).toBe(true)
-  expect((await add(h, 'run the linter again', { scope: 'thread:t9' })).text).toContain('no thread t9') // the desk names a thread that exists
+  expect((await add(h, 'run the linter again', { scope: 'thread:t9' })).text).toContain('no thread t9')
   expect((await add(h, 'x', { scope: 'nonsense' })).text).toContain('is not one of')
   expect((await add(h, 'x y z', { kind: 'bogus', scope: 'global' })).text).toContain('kind must be one of')
   expect((await add(h, 'x y z', { trigger: 'whenever', scope: 'global' })).text).toContain('trigger must be one of')
@@ -157,7 +157,7 @@ test('list groups by scope; retire and edit work; edit refuses what add refuses'
   expect((await editItem(h.host, '/h', 'm9', 'whatever words', DESK)).text).toContain('no active item m9')
   expect((await retireItem(h.host, '/h', 'm3', DESK)).text).toContain('retired m3')
   expect(await listItems(h.host, '/h')).not.toContain('use staging')
-  expect((await retireItem(h.host, '/h', 'm1', T1)).text).toContain('not yours') // a thread cannot retire the user's global habit
+  expect((await retireItem(h.host, '/h', 'm1', T1)).text).toContain('not yours')
   expect((await retireItem(h.host, '/h', 'm2', T1)).ok).toBe(true)
 })
 
@@ -169,7 +169,7 @@ test('find and get return the full text and count a use', async () => {
   expect(await getItem(h.host, '/h', 'm1')).toContain('uses 2')
   expect((await readItems(h.host, '/h'))[0]!.uses).toBe(2)
   expect(await findItems(h.host, '/h', 'staging', T1)).toContain('staging') // its own project
-  expect(await findItems(h.host, '/h', 'staging', { role: 'thread', id: 't2', project: 'billing-api' })).toContain('nothing remembered') // another project's: invisible
+  expect(await findItems(h.host, '/h', 'staging', { role: 'thread', id: 't2', project: 'billing-api' })).toContain('nothing remembered')
 })
 
 test('prune suggests what to retire and never does it', async () => {
@@ -211,5 +211,5 @@ test('the notes lean_remember kept before are imported once: a thread\'s stays t
   const items = await readItems(h.host, '/h')
   expect(items.map(i => [i.scope, i.text, i.kind])).toEqual([['project:form-finder', 'tests need docker', 'fact'], ['thread:t2', 'thread two fact', 'fact']])
   h.files.set(`${L}/memory/notes.jsonl`, '')
-  expect(await readItems(h.host, '/h')).toHaveLength(2) // read from items.json now
+  expect(await readItems(h.host, '/h')).toHaveLength(2)
 })

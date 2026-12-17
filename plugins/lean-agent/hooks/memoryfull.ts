@@ -12,7 +12,7 @@ export const KEY = 'memfull.state'
 export const NO_SAVE = 'Do not save'
 export const HEADER = 'Memory full'
 const TTL_MS = 24 * 60 * 60 * 1000
-export const RAISE_MAX = 500 // the question never offers a limit above this (the index budget, not the count, decides what a session reads)
+export const RAISE_MAX = 500
 export const raiseTo = (cap: number, scope: string): number | null => (cap >= RAISE_MAX ? null : Math.min(RAISE_MAX, cap + (isShortScope(scope) ? 12 : 20)))
 
 export type Pending = { id: string; code: string; exp: number; scope: string; held: number; cap: number; key: string; cand: FullCand | null; raise: number | null; req: FullInfo['req'] }
@@ -21,7 +21,7 @@ export async function readPending(h: Host): Promise<Pending | null> {
   const raw = (await h.store.get(KEY).catch(() => null)) as { s?: unknown; mac?: unknown } | null
   if (!raw || typeof raw.s !== 'string' || typeof raw.mac !== 'string') return null
   const want = await macOf(h, message(raw.s), false).catch(() => '')
-  if (!want || want !== raw.mac) return null // unsigned, or edited: ignored
+  if (!want || want !== raw.mac) return null
   try {
     const p = JSON.parse(raw.s)
     return p && typeof p === 'object' && typeof p.id === 'string' && typeof p.scope === 'string' && p.req && typeof p.req.text === 'string' ? (p as Pending) : null
@@ -76,8 +76,8 @@ export async function bindMemFullAnswers(h: Host, asked: unknown, answers: unkno
   const a = asked.find(x => x && typeof x.question === 'string' && x.question === c.question && x.header === c.header && x.multiSelect === false && Array.isArray(x.options) && JSON.stringify(x.options.map((o: any) => [o?.label, o?.description])) === JSON.stringify(c.options.map(o => [o.label, o.description]))) as { question: string } | undefined
   if (!a) return []
   const label = labelOf((answers as Record<string, unknown>)[a.question])
-  if (!c.options.some(o => o.label === label)) return [] // closed without an answer: it waits (until it expires)
-  const taken = await exclusive(async () => { // single use: consumed BEFORE anything runs, so a replay does nothing
+  if (!c.options.some(o => o.label === label)) return []
+  const taken = await exclusive(async () => {
     const cur = await readPending(h)
     if (!cur || cur.id !== p.id) return false
     await write(h, null)

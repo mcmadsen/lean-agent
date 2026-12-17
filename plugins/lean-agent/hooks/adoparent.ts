@@ -23,7 +23,7 @@ const itemOf = (o: unknown): Item | null => {
   for (const [at, r] of rels.entries()) {
     if (!plain(r) || r.rel !== REL) continue
     const id = Number(/\/workItems\/(\d+)$/i.exec(String(r.url ?? ''))?.[1])
-    if (!(id > 0)) return null // (a parent link the desk cannot read: not guessed)
+    if (!(id > 0)) return null
     parents.push({ id, at })
   }
   return { rev: o.rev as number, type: String(o.fields['System.WorkItemType'] ?? ''), parents }

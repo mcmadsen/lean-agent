@@ -27,7 +27,7 @@ import { cfgBool, cfgNum } from './budgetcfg'
 import { consumersOf, spanFromRollup } from './budgetsummary'
 import type { Consumer } from './budgetsummary'
 import { localHm, zoneName } from './budgetshort'
-export { windowLine } // for the pane (pane.tsx is not edited here): `windowLine(h)` is one line of text
+export { windowLine }
 
 export const STATS_DAYS = 7
 export const MAX_STATS_DAYS = 90
@@ -77,7 +77,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   const home = await homeDir(h)
   const now = await h.clock.now()
   const asked = Math.floor(Number(opts.days))
-  const n = asked >= 1 ? Math.min(MAX_STATS_DAYS, asked) : STATS_DAYS // a bad value is the default
+  const n = asked >= 1 ? Math.min(MAX_STATS_DAYS, asked) : STATS_DAYS
   const ro = await syncRollup(h, now)
   const span = lastDays(now, n)
   const today = dayOf(now)
@@ -92,11 +92,11 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   const td = ro.days[today]
   const out: string[] = []
   const short = await windowShort(h, true)
-  if (short) out.push(short) // 1.0.36: the short read leads: "5h 94% (resets 13:20) | 7d 65% (resets Mon 09:00)" (weeklycap.ts; also `lean_doctor window`)
-  out.push(await windowLine(h)) // the plan windows: "5h window: 78% used, resets 14:20 (in 1h 13m) | 7d: 41% (snapshot 3 min old)"
+  if (short) out.push(short)
+  out.push(await windowLine(h))
   out.push(`lean-agent stats: last ${n} day(s) to ${today}`)
   const ws = await windowState(h)
-  if (ws.level !== 'ok' || ws.weekly) out.push(await throttleLine(h)) // "5h window 74%: throttled above 70%: new agents haiku only, ..." (throttle.ts)
+  if (ws.level !== 'ok' || ws.weekly) out.push(await throttleLine(h))
   // the period and the files this report read, and a warning when the live file starts inside the window (a rotation moved older rows)
   const read = Object.keys(ro.files).sort()
   out.push(`period: ${span[0]} 00:00Z to now; ledger files read: ${read.join(', ') || 'none'} (rows: ${ro.rows})`)
@@ -107,10 +107,10 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   // usage tokens (usage.ts): weighted = input + 1.25 cache write + 0.1 cache read + 5 output (config budget.weights); the raw sums stay next to them
   out.push(`usage (weighted tokens): today ${fmtTokens(tokensOf(td?.t, w))} (${td?.t[5] ?? 0} req) · ${n}d ${fmtTokens(tokensOf(sum.t, w))} (${sum.t[5]} req) · raw ${n}d ${rawText(rawOfAgg(sum.t))}`)
   out.push(...(await usageScopeLines(h, w)))
-  const bl = await budgetLine(h).catch(() => '') // "thread budgets (80% or more used; threads.softTokens 2M): t1 2.1M/2M tokens!" (budgetthread.ts)
+  const bl = await budgetLine(h).catch(() => '')
   if (bl) out.push(bl)
   out.push(`daily: ${span.map(d => `${d.slice(5)} ${fmtTokens(tokensOf(ro.days[d]?.t, w))}`).join(' · ')}`)
-  if (await cfgBool(h, 'stats.showUsd').catch(() => false)) out.push(`estimated cost (API list prices, not what a plan charges): today ${usd(td?.t[0] ?? 0)} · ${n}d ${usd(sum.t[0])}`) // the ONLY USD figure, off by default (config stats.showUsd)
+  if (await cfgBool(h, 'stats.showUsd').catch(() => false)) out.push(`estimated cost (API list prices, not what a plan charges): today ${usd(td?.t[0] ?? 0)} · ${n}d ${usd(sum.t[0])}`)
   out.push(...table(`by model (${n}d)`, sum.model, w))
   // opus is the expensive model (the user approves it per thread at the desk): its share of the window, and the threads that run on it
   const os = await opusShare(h, n).catch(() => null)
@@ -118,7 +118,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(...table(`by role x model (${n}d; a model you did not configure shows here)`, Object.fromEntries(Object.entries(sum.rm).map(([k, a]) => [k.replace('|', ' / '), a])), w))
   out.push(...table(`by role (${n}d)`, sum.role, w))
   out.push(...table(`by agent (${n}d; main = the session itself)`, sum.agent, w))
-  out.push(...runnerLines(span.map(d => ro.days[d]), tokensOf(sum.t, w), w, n, await prefLine(h), await escalationCount(h, now, n)).lines) // 1.0.50: workers and readers by model x effort, and what a setting could move
+  out.push(...runnerLines(span.map(d => ro.days[d]), tokensOf(sum.t, w), w, n, await prefLine(h), await escalationCount(h, now, n)).lines)
   // 1.0.44: the ledger's "-" is the desk, not a thread. 1.0.47: tokens per request, the main session's average context and the "context grew" flag next to each total; the tail line has its share
   const cons = consumersOf(spanFromRollup(ro, now, n), w)
   out.push(...table(`by thread (${n}d)`, Object.fromEntries(Object.entries(sum.tN).map(([k, a]) => [k === '-' ? DESK_LABEL : k, a])), w, TOP, threadColumn(new Map(cons.rows.map(r => [r.id, r])), w), tokensOf(sum.t, w)))
@@ -275,7 +275,7 @@ export async function threadSpendLine(h: Host, id: string): Promise<string | nul
 export type SpendParts = { reviews: number; restarts: number; main: number; workers: number }
 export async function threadSpendParts(h: Host): Promise<Record<string, SpendParts>> {
   const u = await windowUsage(h)
-  const created = await threadCreated(h, u.rows.filter(r => r.role === 'thread').map(r => r.tN)) // (only the threads that have rows in the window)
+  const created = await threadCreated(h, u.rows.filter(r => r.role === 'thread').map(r => r.tN))
   const out: Record<string, SpendParts> = {}
   for (const r of u.rows) {
     if (r.role !== 'thread' || !/^t\d+$/.test(r.tN) || r.ts < (created[r.tN] ?? 0)) continue
@@ -301,7 +301,7 @@ async function usageScopeLines(h: Host, w: Weights): Promise<string[]> {
   if (kinds.length) out.push(`  window by kind: ${kinds.map(([k, t]) => `${k} ${fmtTokens(t)}`).join(' · ')}`)
   const allTh = Object.entries(u.byThread).sort((a, b) => b[1].tokens - a[1].tokens || a[0].localeCompare(b[0]))
   const th = allTh.slice(0, TOP)
-  const tail = allTh.slice(TOP) // 1.0.47: the tail is one more item with its sum and share, never dropped
+  const tail = allTh.slice(TOP)
   const tailSum = tail.reduce((s, [, t]) => s + t.tokens, 0)
   if (th.length) out.push(`  window by thread: ${th.map(([id, t]) => `${id} ${fmtTokens(t.tokens)}`).join(' · ')}${tail.length ? ` · +${tail.length} more ${fmtTokens(tailSum)}${u.total.tokens > 0 ? ` (${Math.round((tailSum / u.total.tokens) * 100)}%)` : ''}` : ''}`)
   const roles = Object.entries(u.byRole).sort((a, b) => b[1].tokens - a[1].tokens)
@@ -386,7 +386,7 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
   const beforePin = !!deskLive && deskLive.startedAt > 0 && typeof pinRec?.at === 'number' && pinRec.at > 0 && pinRec.model === desk && deskLive.startedAt < pinRec.at && !(deskLive.model && family(deskLive.model) === desk)
   const deskWhy = beforePin ? 'that session started before setup pinned the model; close it and open the desk again' : `the app chose another model for this session: pick ${desk.charAt(0).toUpperCase() + desk.slice(1)} in its model menu${deskLive?.model && family(deskLive.model) === desk ? ` (the live desk session runs ${desk} now)` : ''}`
   const ro = await syncRollup(h, now)
-  const rm = ro.days[dayOf(now)]?.rmm ?? {} // the sessions' own requests: a worker's model is chosen per call and is no mismatch
+  const rm = ro.days[dayOf(now)]?.rmm ?? {}
   // The desk row counts only what was spent AFTER lean-agent pinned the desk model (desk/pinned.json `at`): money spent on the app's model
   // earlier today (before this version pinned one) is history, a note, never a problem that stays until midnight.
   const pinAt = pinRec?.model === desk && typeof pinRec.at === 'number' && pinRec.at > 0 ? pinRec.at : 0
@@ -400,7 +400,7 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
       else if (afterPin && !((afterPin[model] ?? 0) > 0)) info.push(`the desk used ${fmtTokens(a0)} tokens today on ${model} before lean-agent pinned ${desk} at ${hhmm(pinAt)} UTC; nothing on it since`)
       else {
         const spent = afterPin ? afterPin[model]! : a0
-        const history = a0 - spent // used before the pin: not counted (said only when there is some)
+        const history = a0 - spent
         out.push(`the desk used ${fmtTokens(spent)} tokens ${history > 0 ? `on ${model} since lean-agent pinned ${desk} at ${hhmm(pinAt)} UTC (${fmtTokens(history)} before that is history)` : `today on ${model}`}, lean-agent pins ${desk}: ${deskWhy}`)
       }
     }

@@ -79,7 +79,7 @@ export const isNone = (v: unknown): boolean => typeof v === 'string' && /^(none|
 // ---- how a thread's references read ------------------------------------------------------------------------------------------------------------
 export const prNumber = (t: RefHolder): number | undefined => {
   const p = t.pr
-  const n = typeof p?.number === 'number' ? p.number : typeof p?.id === 'number' ? p.id : undefined // (an ownership record of 1.0.28 has `id`)
+  const n = typeof p?.number === 'number' ? p.number : typeof p?.id === 'number' ? p.id : undefined
   return n && n > 0 ? n : undefined
 }
 export const refsShort = (t: RefHolder): string => [t.workItem?.id ? `WI ${t.workItem.id}` : '', prNumber(t) ? `PR ${prNumber(t)}` : ''].filter(Boolean).join(' · ')
@@ -134,7 +134,7 @@ export async function afterRefs(h: Host, home: string, t: RefHolder & { id: stri
     const text = t.workItem
       ? `This task is work item ${t.workItem.id}${t.workItem.project ? ` (${t.workItem.project})` : ''}${prNumber(t) ? `, PR ${prNumber(t)}` : ''}: link every PR to it and do not create a second work item for it.`
       : `This task's pull request is ${prNumber(t)}${t.pr?.repo ? ` (${t.pr.repo})` : ''}: work on that PR and do not open another one for the same work.`
-    await addItem(h, home, { text, scope: `task:${t.task}`, kind: 'fact', source: 'script' }, await deskCtx(h, home)).catch(() => undefined) // (a same-meaning item is updated in place: created once)
+    await addItem(h, home, { text, scope: `task:${t.task}`, kind: 'fact', source: 'script' }, await deskCtx(h, home)).catch(() => undefined)
   }
 }
 // the map is rebuilt from the thread rows when the file is missing (a first use, or the user deleted it)
@@ -181,7 +181,7 @@ export async function ownersOf(h: Host, home: string, kind: 'wi' | 'pr', n: numb
   const out: Owner[] = []
   for (const id of m[kind][String(n)] ?? []) {
     const t = await readJson<RefHolder | null>(h, tfile(home, id), null).catch(() => null)
-    if (!t || (kind === 'wi' ? t.workItem?.id : prNumber(t)) !== n) continue // a stale map row is dropped here
+    if (!t || (kind === 'wi' ? t.workItem?.id : prNumber(t)) !== n) continue
     out.push({ id, title: t.title ?? '', state: stateWord(t) })
   }
   return out
@@ -210,7 +210,7 @@ export async function prepareRefs(h: Host, home: string, i: { workitem?: unknown
   const refs: Refs = {}
   const how: string[] = []
   const notes: string[] = []
-  const exp = typeof i.pr === 'object' && i.pr !== null ? undefined : i.pr // (an object pr is the push option)
+  const exp = typeof i.pr === 'object' && i.pr !== null ? undefined : i.pr
   if (i.workitem !== undefined && i.workitem !== null && i.workitem !== '') {
     const w = parseWorkItem(i.workitem)
     if (typeof w === 'string') return `new: ${w}. No thread was created`
@@ -218,7 +218,7 @@ export async function prepareRefs(h: Host, home: string, i: { workitem?: unknown
   }
   if (exp !== undefined) {
     const p = parsePr(exp)
-    if (typeof p !== 'string') refs.pr = p // (a bad `pr` is the own-PR code's refusal: threads.ts create)
+    if (typeof p !== 'string') refs.pr = p
   }
   let from: string | undefined
   if (i.continues !== undefined && i.continues !== null && i.continues !== '') {
@@ -240,7 +240,7 @@ export async function prepareRefs(h: Host, home: string, i: { workitem?: unknown
   if (!refs.workItem || !refs.pr) {
     // by script, from the brief first and then from the user's last typed prompt (the one that started the task)
     const last = (await recentPrompts(h).catch(() => [])).slice(-1)[0]?.text ?? ''
-    let ambWi = false // a brief that names two work items (or PRs) is ambiguous: the prompt does not settle it
+    let ambWi = false
     let ambPr = false
     for (const [src, label] of [[`${i.text ?? ''}`, 'the brief'], [last, "the user's prompt"]] as const) {
       if (!src) continue

@@ -24,7 +24,7 @@ test('diffSections: changed (with a line count), added, removed and unchanged se
   expect(d.removed).toEqual(['## Follow-ups'])
   expect(d.unchanged).toBe(3)
   expect(diffSections(OLD, OLD).same).toBe(true)
-  expect(diffSections(OLD, OLD + '   \n').same).toBe(true) // trailing space is no change
+  expect(diffSections(OLD, OLD + '   \n').same).toBe(true)
 })
 
 test('workItemsOf finds work items as #id (the GitHub spelling is the same item), not !id', () => {
@@ -55,7 +55,7 @@ test('updateView shows only changed and added sections, whole, with an unchanged
   const full = `description: ${next}`
   const v = updateView({ description: next }, cur(), full, false)
   expect(v.partial).toBe(true)
-  expect(v.shown).toContain('long line '.repeat(300)) // a changed section is never cut
+  expect(v.shown).toContain('long line '.repeat(300))
   expect(v.shown).toContain('[added] ## Notes\nnew section')
   expect(v.shown).toContain('4 sections unchanged')
   expect(v.shown).not.toContain('looked fine')

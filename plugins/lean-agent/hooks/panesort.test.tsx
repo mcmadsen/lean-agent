@@ -62,7 +62,7 @@ test('the default order is the thread number, the highest first (t90, t89, t7); 
   threeThreads(w)
   await inDesk($)
   const ui = await mount($, true)
-  expect(await order(ui)).toEqual([]) // 1.0.35: the cards are inside the folded Sessions card
+  expect(await order(ui)).toEqual([])
   expect(await toolbarTitle(ui)).toMatch(/^▸ Sessions \(3\) · sorted by thread ↓$/)
   expect((await paneConfig(w.host)).sort).toBe('thread')
   await openToolbar(ui)
@@ -88,7 +88,7 @@ test('the direction chip flips the order (t7, t89, t90), the title and the chip 
   await ui.unmount()
   ui = await mount($) // kept
   expect(await order(ui)).toEqual(['t7', 't89', 't90'])
-  await ui.press({ key: 'sort-thread' }) // the active chip flips it
+  await ui.press({ key: 'sort-thread' })
   expect(await order(ui)).toEqual(['t90', 't89', 't7'])
   expect(await toolbarTitle(ui)).toContain('sorted by thread ↓')
   await ui.unmount()
@@ -107,21 +107,21 @@ test('every sort key has both directions in the pane: last active, usage, name (
   const ui = await mount($)
   await openToolbar(ui)
   await ui.press({ key: 'sort-active' })
-  expect(await order(ui)).toEqual(['t1', 't3', 't4', 't2']) // newest first (the default of this sort)
+  expect(await order(ui)).toEqual(['t1', 't3', 't4', 't2'])
   await ui.press({ key: 'sort-dir' })
   expect(await order(ui)).toEqual(['t2', 't4', 't3', 't1'])
-  await ui.press({ key: 'sort-usage' }) // the direction is kept across the sort
-  expect(await order(ui)).toEqual(['t2', 't1', 't4', 't3']) // least usage first (asc); ties by last activity, oldest first
+  await ui.press({ key: 'sort-usage' })
+  expect(await order(ui)).toEqual(['t2', 't1', 't4', 't3'])
   await ui.press({ key: 'sort-dir' })
   expect(await order(ui)).toEqual(['t3', 't4', 't1', 't2']) // most usage first
   await ui.press({ key: 'sort-name' })
-  expect(await order(ui)).toEqual(['t3', 't1', 't4', 't2']) // desc: Z to A (the explicit choice stays desc)
+  expect(await order(ui)).toEqual(['t3', 't1', 't4', 't2'])
   await ui.press({ key: 'sort-dir' })
   expect(await order(ui)).toEqual(['t2', 't4', 't1', 't3']) // asc: A to Z
   await ui.press({ key: 'sort-needs' })
-  expect(await order(ui)).toEqual(['t2', 't4', 't3', 't1']) // t2 is blocked: on top, then the rest oldest first (asc)
+  expect(await order(ui)).toEqual(['t2', 't4', 't3', 't1'])
   await ui.press({ key: 'sort-dir' })
-  expect(await order(ui)).toEqual(['t2', 't1', 't3', 't4']) // desc: t2 still on top, the rest newest first
+  expect(await order(ui)).toEqual(['t2', 't1', 't3', 't4'])
   await ui.unmount()
 })
 
@@ -144,7 +144,7 @@ test('config pane.sortDir overrides the default direction of the sort (asc: t7 f
 function states(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
-  w.thr('t3', { sid: SID(3), lastWake: w.h.clock.t - 4 * HOUR }) // (woken before it reported: a thread whose report is older than its wake would be "no report")
+  w.thr('t3', { sid: SID(3), lastWake: w.h.clock.t - 4 * HOUR })
   w.thr('t4', { state: 'closed', closedAt: w.h.clock.t - 3 * HOUR })
   w.thr('t5', { sid: SID(5), lastWake: w.h.clock.t - 4 * HOUR })
   w.thr('t6', { sid: SID(6), lastWake: w.h.clock.t - 4 * HOUR })
@@ -171,12 +171,12 @@ test('Hide is on a done and on a closed card only (folded line 2 and unfolded), 
   expect(k).toContain('hide-t3') // done
   expect(k).toContain('hide-t4') // closed
   expect(k).toContain('hide-t6')
-  for (const id of ['t1', 't2', 't5']) expect(k, id).not.toContain(`hide-${id}`) // waiting, working, a decision pending
+  for (const id of ['t1', 't2', 't5']) expect(k, id).not.toContain(`hide-${id}`)
   expect(await btn(ui, 'hide-t3')).toBe('Hide')
   expect(k).not.toContain('hide-more-t3') // unfolded only
   await ui.press({ key: 'card-t3' })
   expect(await btn(ui, 'hide-more-t3')).toBe('Hide')
-  expect(await btn(ui, 'view-t3')).toBe('Open') // (Open is still the primary button)
+  expect(await btn(ui, 'view-t3')).toBe('Open')
   await ui.unmount()
 })
 
@@ -191,7 +191,7 @@ test('Hide takes the card out of the list and closes nothing; "N hidden" says ho
   expect(await order(ui)).not.toContain('t3')
   expect(await btn(ui, 'hidden-chip')).toBe('1 hidden')
   expect(Object.keys(w.kv.get('pane.hidden') as object)).toEqual(['t3'])
-  expect(JSON.parse(w.h.files.get(`${L}/threads/t3/thread.json`)!).state).toBe('open') // nothing was closed or deleted
+  expect(JSON.parse(w.h.files.get(`${L}/threads/t3/thread.json`)!).state).toBe('open')
   expect(w.h.claudeCalls().some((a: string[]) => a[0] === 'stop' || a[0] === 'rm')).toBe(false)
   expect(await toolbarTitle(ui)).toContain('Sessions (5)') // the list without it
   await ui.press({ key: 'hide-t4' })
@@ -239,7 +239,7 @@ test('a hidden session comes back by itself when it is woken, has an unread mess
   w.h.files.set(`${L}/threads/t4/thread.json`, JSON.stringify({ id: 't4', title: 'title t4', project: 'p', state: 'open', sid: SID(4), created: 1, lastWake: 0, delivered: 0 }))
   resetViewCache()
   ui = await mount($)
-  expect(await order(ui)).toContain('t4') // reopened: no longer completed
+  expect(await order(ui)).toContain('t4')
   expect(await ui.find({ type: 'Button', key: 'hidden-chip' })).toBeFalsy()
   await ui.unmount()
 })
@@ -257,7 +257,7 @@ test('a hidden done session with a pending decision comes back (and the decision
   resetViewCache()
   ui = await mount($)
   expect(await order(ui)).toContain('t6')
-  expect(await keys(ui)).not.toContain('hide-t6') // nothing to hide away while it waiting
+  expect(await keys(ui)).not.toContain('hide-t6')
   expect((await ui.findAll({ type: 'Text' })).map((t: any) => String(t.text))).toContain('1 to decide')
   await ui.unmount()
 })
@@ -268,15 +268,15 @@ test('Hide all completed (on the unfolded toolbar) hides every done and closed s
   await addActionRequest(w.host, 't5', REPLY)
   await inDesk($)
   let ui = await mount($, true)
-  expect(await ui.find({ type: 'Button', key: 'hide-completed' })).toBeFalsy() // the unfolded part only
+  expect(await ui.find({ type: 'Button', key: 'hide-completed' })).toBeFalsy()
   await openToolbar(ui)
   await ackAll(ui)
-  expect(await btn(ui, 'hide-completed')).toBe('Hide all completed (3)') // t3, t4, t6 (not t5: a decision waits)
+  expect(await btn(ui, 'hide-completed')).toBe('Hide all completed (3)')
   await ui.press({ key: 'hide-completed' })
   expect(await order(ui)).toEqual(expect.arrayContaining(['t1', 't2', 't5']))
   for (const id of ['t3', 't4', 't6']) expect(await order(ui), id).not.toContain(id)
   expect(await btn(ui, 'hidden-chip')).toBe('3 hidden')
-  expect(await ui.find({ type: 'Button', key: 'hide-completed' })).toBeFalsy() // nothing left to hide
+  expect(await ui.find({ type: 'Button', key: 'hide-completed' })).toBeFalsy()
   expect(Object.keys(w.kv.get('pane.hidden') as object).sort()).toEqual(['t3', 't4', 't6'])
   await ui.unmount()
   ui = await mount($) // persisted

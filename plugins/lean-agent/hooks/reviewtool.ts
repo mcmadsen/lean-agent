@@ -126,13 +126,13 @@ async function findEarlier(h: Host, project: string, r: Range, branch: string, s
   const cands: Earlier[] = []
   for (const [sha, carry] of Object.entries(await carries(h, project))) {
     if (sha === r.head || sha === r.mb || (since && sha !== since)) continue
-    if (!light && carry?.light) continue // a full review never takes a light pass for "the last reviewed sha": it reviews the whole range
+    if (!light && carry?.light) continue
     if (carry && typeof carry === 'object' && Array.isArray(carry.open) && (!branch || !carry.branch || carry.branch === branch)) cands.push({ sha, carry })
   }
   cands.sort((a, b) => b.carry.ts - a.carry.ts)
   // an earlier round lies between the merge base and the head: a record from before the branch or from another line of history is not one
   for (const c of cands) if ((await isAncestor(c.sha, r.head)) && (await isAncestor(r.mb, c.sha))) return c
-  if (since && refOk(since)) { // a delta start the caller names but this tool did not record: the diff since it, no earlier findings
+  if (since && refOk(since)) {
     const ok = await git('rev-parse', '--verify', '--end-of-options', `${since}^{commit}`)
     const sha = ok && ok.exitCode === 0 ? ok.stdout.trim() : ''
     if (sha && sha !== r.head && (await isAncestor(sha, r.head))) return { sha, carry: { open: [], reuse: [], coverage: [], branch, ts: 0 } }
@@ -205,11 +205,11 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const ext = refAsked ? await fetchExternal(h, project, refAsked, str(i.base) || undefined) : null
   if (typeof ext === 'string') return { ok: false, text: `prepare: ${ext}` }
   const checkout = ext ? ext.path : await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))
-  if (!ext && str(i.worktree) && !checkout) return { ok: false, text: `prepare: worktree ${JSON.stringify(str(i.worktree).slice(0, 200))} is not a live registered worktree of ${project} (lean_worktree register it first); nothing was computed` } // (never fall back to another checkout silently)
+  if (!ext && str(i.worktree) && !checkout) return { ok: false, text: `prepare: worktree ${JSON.stringify(str(i.worktree).slice(0, 200))} is not a live registered worktree of ${project} (lean_worktree register it first); nothing was computed` }
   const range = await resolveRange(h, project, ext ? ext.base : str(i.base) || undefined, ext ? ext.head : str(i.head) || undefined, checkout)
   if (typeof range === 'string') return { ok: false, text: `prepare: ${range}` }
   if (ext) await noteExternal(h, project, ext)
-  if (ext) await noteReviewed(h, thread, project, range.head) // a review thread's report gate looks for a record of this sha (reviewevidence.ts)
+  if (ext) await noteReviewed(h, thread, project, range.head)
   const branch = str(i.branch)
   // 1.0.52: a `since` is resolved (short sha, branch, tag) and checked up front: the head itself, a non-ancestor or an unknown name is said and refused, never a silent whole range
   const gitIn = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
@@ -222,7 +222,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const { ctx, diff, deltaDiff, earlier, failed, forgeN, corrected } = await loadContext(h, project, range, branch, sinceSha, undefined, light, ext)
   if (failed) return { ok: false, text: `prepare: git could not produce the diff of ${range.mb}...${range.head} (an error or a timeout): nothing was computed. Try again; do not review without the lists` }
   const scopeArg = str(i.scope)
-  const limits: string[] = [] // every limit one yes lifts (reviewplan.ts): they are asked as ONE plan, never one question each
+  const limits: string[] = []
   let ownN: number | undefined
   // a range that is far larger than the PR (the files its own commits touch, or config review.maxFiles, default 150) is most likely the wrong range:
   if (ext && !scopeArg && i.confirm !== true) {
@@ -243,7 +243,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const ask: ReviewAsk | null = given ?? (await markerOf(h, thread).catch(() => null))?.ask ?? null
   // 1.0.52: with a delta start (since, or the last reviewed sha) the plan says and counts the delta only; a full range says why and what would avoid it, with each route's cost
   const askPlan = async (areas: number, passes: number, tokens: number): Promise<string | null> => {
-    if (!limits.length) return null // (nothing to ask: no git call, no cost lookup)
+    if (!limits.length) return null
     const stored = Object.entries(await carries(h, project)).sort((x, y) => (y[1]?.ts ?? 0) - (x[1]?.ts ?? 0)).map(e => e[0])
     const near = earlier ? null : await nearestGreen(h, project, range.head, stored, gitIn, range.path)
     const perPass = (await expectedReviewCost(h, project, 1, level)).tokens
@@ -259,7 +259,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     const own = await ownCommits(h, range).catch(() => null)
     if (own && own.files > 0 && rangeLooksWrong(whole.length, own, Infinity)) rangeWarn = `\nRANGE WARNING: ${whole.length} files in ${range.mb.slice(0, 8)}...${range.head.slice(0, 8)}, while the ${own.commits} commit${own.commits === 1 ? '' : 's'} of the range touch ${own.files} file${own.files === 1 ? '' : 's'} themselves (a long feature branch reviewed against a far base?). Check the base before the reviewers are paid (prepare with base: <the PR's target or the last reviewed commit>); if the range is what the user wants, go on`
   }
-  const areasAll = partition(whole, areaCount(diff.length)) // (more than MAX_AREAS when one pass per area could not read the diff: reviewarea.ts passBytes)
+  const areasAll = partition(whole, areaCount(diff.length))
   const big = !scopeArg && tooLarge(perFileStats(earlier && deltaDiff !== null ? deltaDiff : diff))
   // the prepared state of this thread and ref: a later prepare REPLACES the earlier one (reviewprepared.ts); an area pass (scope) is part of its prepare
   const replaces = ext && !scopeArg ? await notePrepare(h, thread, ext.label, { project, head: range.head, mb: range.mb, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), forgeN, areas: big ? areasAll.map(a => a.name) : [] }) : ''
@@ -269,7 +269,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     const bigFan = fanOutText(bigExp, areasAll.length)
     const bigStop = await spendStop(h, project, bigExp.tokens * areasAll.length, bigFan, false)
     if (bigStop) limits.push(bigStop)
-    const planAreas = earlier && deltaDiff !== null ? partition(perFileStats(deltaDiff), areaCount(deltaDiff.length)).length : areasAll.length // (a delta plan counts the delta's areas)
+    const planAreas = earlier && deltaDiff !== null ? partition(perFileStats(deltaDiff), areaCount(deltaDiff.length)).length : areasAll.length
     const bigPlan = await askPlan(planAreas, planAreas, bigExp.tokens * planAreas)
     if (bigPlan) return { ok: false, text: bigPlan }
     return { ok: true, text: `LEAN-REVIEW-PREP ${JSON.stringify({ tooLarge: true, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), areas: areasAll.length, mb: range.mb, head: range.head, expectedTokens: bigExp.tokens * areasAll.length })}\n${bigText(whole, ctx.prep, areasAll)}\n${areasCoverage(diff, areasAll)}${rangeWarn}\n${bigFan}.${replaces ? `\n${replaces}` : ''}` }
@@ -277,7 +277,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const area = scopeArg ? areaOf(areasAll, scopeArg) : undefined
   if (scopeArg && !area) return { ok: false, text: `prepare: scope ${JSON.stringify(scopeArg.slice(0, 40))} is not an area of this diff (${areasAll.map(a => a.name).join(', ') || 'the diff has no changed files'}); run prepare without scope to see the areas` }
   const keep = (p: string) => !area || inArea(p, area, areasAll)
-  if (!ext && !scopeArg && !sinceSha && !ask) { // (a `since` the caller names is an explicit delta request: always prepared)
+  if (!ext && !scopeArg && !sinceSha && !ask) {
     const skip = await alreadyReviewed(h, project, range.head, level, earlier ? ctx.delta?.lines ?? null : null, earlier?.sha ?? '')
     if (skip) return { ok: true, text: skip + (await costNote(h, project, thread, range.head)) }
   }
@@ -285,14 +285,14 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { model?: unknown; effort?: unknown } }
   // The reviewer is sonnet (twice for a high-risk diff, on the full level). A model that config.json review.model or the brief names is
   // used only when it is cheap, or an expensive one the user approved for THIS thread at the desk; otherwise sonnet runs and the request
-  const areaDiff = area ? keepSections(rereview && deltaDiff !== null ? deltaDiff : diff, keep) : rereview && deltaDiff !== null ? deltaDiff : diff // (the text the reviewer's reading plan counts)
+  const areaDiff = area ? keepSections(rereview && deltaDiff !== null ? deltaDiff : diff, keep) : rereview && deltaDiff !== null ? deltaDiff : diff
   const prepFor = area ? scopedPrep(ctx.prep, keep, keepSections(diff, keep)) : ctx.prep
   const runs = light ? { runs: 1 as const, why: 'light review' } : requiredRuns(prepFor, area ? keepSections(diff, keep) : diff, rereview)
   let model = 'sonnet'
   let nRuns: 1 | 2 = runs.runs
   let why = runs.why
   let held = ''
-  const readers = prefOf((cfg ?? {}) as Record<string, any>, 'readers', 'check') // the reviewer is a read-only runner: its ceiling caps an ASKED review (never lowered to fit)
+  const readers = prefOf((cfg ?? {}) as Record<string, any>, 'readers', 'check')
   const over = ask ? ceilingRefusal(readers, ask) : null
   if (over) return { ok: false, text: `prepare: refused: ${over}.` }
   const want = ask?.model ? { model: ask.model, why: `asked by the user: ${askSays(ask)}` } : light ? null : wantedModel({ config: cfg?.review?.model })
@@ -301,7 +301,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
       model = want.model
       nRuns = 1
       why = want.why
-    } else if (ask?.model) { // asked by the user: the exact model or nothing (no sonnet in its place); the approval is the user's answer to the desk's question
+    } else if (ask?.model) {
       const req = await addRequest(h, { thread, model: want.model, ...(ask.effort ? { effort: ask.effort } : {}), reason: `the review of ${project} was asked for ${askSays(ask)}`, action: 'review', origin: 'review', asked: true }).catch(() => null)
       return { ok: false, text: `prepare: NOT started: the review was asked on ${want.model} and ${want.model} needs the user's approval for this thread. No other model is used in its place: report blocked to the desk with this (the question is below, the desk asks the user), and run prepare again after the approval.${req ? `\n${modelAskLine(req)}` : ''}` }
     } else {
@@ -309,23 +309,23 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
       held = `a review on ${want.model} (${want.why}) needs the user's approval for this thread; sonnet runs meanwhile.${req ? ` The desk asks the user: ${modelAskLine(req)}` : ''}`
     }
   }
-  const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area, ...(ask?.effort ? { asked: ask.effort } : {}) }) // config.json review.effort (default auto: size and risk); the thread passes it as the Agent call's effort. "About to push" is decided by script: a FULL review of our own branch (the review skill asks for full only before "ready to push", the push gate's own path) or effort: "high" in the call: it runs at high without a question
+  const eff = chooseEffort(prepFor, area ? keepSections(diff, keep) : diff, cfg?.review?.effort, { pushBound: (!light && !ext) || str(i.effort).toLowerCase() === 'high', area: !!area, ...(ask?.effort ? { asked: ask.effort } : {}) })
   const exp = await expectedReviewCost(h, project, nRuns, level)
   const fan = fanOutText(exp, 1)
-  const costStop = await spendStop(h, project, exp.tokens, fan, false) // above review.askAboveTokens / maxTokens: the user decides first (reviewspend.ts), as part of the one plan
+  const costStop = await spendStop(h, project, exp.tokens, fan, false)
   if (costStop) limits.push(costStop)
-  const hot0 = await reviewWindowGate(h, thread, { level, bytes: areaDiff.length, confirm: false }) // the 5h window (throttle.ts): blocked or capped = no reviewers (no yes lifts it); throttled = haiku only, and a full review that haiku cannot cover is HELD (a yes lifts it: in the plan)
+  const hot0 = await reviewWindowGate(h, thread, { level, bytes: areaDiff.length, confirm: false })
   if (hot0.stop && !hot0.stop.startsWith('prepare: HELD')) return { ok: false, text: hot0.stop }
   if (hot0.stop) limits.push(hot0.stop)
   const planned = await askPlan(1, nRuns, exp.tokens)
   if (planned) return { ok: false, text: planned }
   const hot = hot0.stop ? await reviewWindowGate(h, thread, { level, bytes: areaDiff.length, confirm: true }) : hot0
-  const cover = coverageNote(areaDiff.length, area ? area.name : 'this diff') // one pass reads passBytes: a bigger diff says so (the partition already split a too-large one)
+  const cover = coverageNote(areaDiff.length, area ? area.name : 'this diff')
   if (hot.stop) return { ok: false, text: hot.stop }
-  const brief0 = rereview ? ctx.delta! : ctx.prep // a re-review looks at what changed since; enforcement still covers the whole range
+  const brief0 = rereview ? ctx.delta! : ctx.prep
   const brief = area ? scopedPrep(brief0, keep, areaDiff) : brief0
   const second = !light && !rereview && wantSecondOpinion(prepFor)
-  const spent = await costNote(h, project, thread, range.head) // what the passes of an earlier prepare of this sha already cost (before this prepare is noted)
+  const spent = await costNote(h, project, thread, range.head)
   await noteLevel(h, project, range.head, level, { effort: eff.effort, model })
   await addPrepNote(h, project, { ts: await h.clock.now(), sha: range.head, level })
   // generated files stay out of the diff the reviewer reads (its own `git diff` takes the pathspecs as written)
@@ -342,7 +342,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
   lines.push(`allow-cmd: ${grants.join(', ')}`)
   const ex = excludedText(brief.excluded)
   if (ex) lines.push(ex)
-  const bigNote = checkOn(cfg, 'review', 'size') ? sizeNote(whole.length, whole.reduce((n, s) => n + s.add + s.del, 0)) : null // 1.0.31: a warning, never a refusal (config review.prChecks)
+  const bigNote = checkOn(cfg, 'review', 'size') ? sizeNote(whole.length, whole.reduce((n, s) => n + s.add + s.del, 0)) : null
   if (bigNote) lines.push(bigNote)
   if (light) lines.push('LIGHT REVIEW (an intermediate checkpoint; one pass; it never records green). Do ONLY pass 1 (correctness, traced end to end), pass 2 (behaviour before -> after) and pass 3 (reuse and duplication). Skip completeness, scope and platform, tests, defaults and style. Report only findings you are sure of, blockers and majors first; keep the answer short. Still answer with the one fenced json block (every key; `[]` for what you skipped).')
   if (rereview) {
@@ -350,13 +350,13 @@ async function doPrepare(h: Host, project: string, i: any, thread: string): Prom
     lines.push(earlier!.carry.open.length ? `Open findings from the last review:\n${earlier!.carry.open.map(findingLine).join('\n')}` : 'Open findings from the last review: none.')
   }
   const orch = await loadOrch(h).catch(() => undefined)
-  const plan = statsText(areaDiff, orch ? reviewerBudget(orch.steps) : REVIEWER_STEPS) // the one number the guard enforces (jobs.ts REVIEWER_STEPS)
+  const plan = statsText(areaDiff, orch ? reviewerBudget(orch.steps) : REVIEWER_STEPS)
   if (plan) lines.push(plan)
-  if (area) { // the area's whole diff in ONE file (written by script): one Read instead of a git diff call per directory
+  if (area) {
     const patch = await spill(h, thread, `diff-${area.name}.patch`, areaDiff)
     if (patch) lines.push(`Patch file of ${area.name} (the whole diff of this area, new-side line numbers in its @@ headers; Read it once instead of one git diff per directory): ${patch}`)
   }
-  lines.push(changedText(brief, { diff: areaDiff, context: await contextCfg(h) })) // the changed hunks with new-side line numbers (over the budget: the ranges): the reviewer reports on these only (reviewchange.ts)
+  lines.push(changedText(brief, { diff: areaDiff, context: await contextCfg(h) }))
   lines.push(prepText(capPrep(brief)))
   // the learned lessons of THIS pass's files (an area: its own files), inside the brief: the thread pastes nothing (reviewlessons.ts)
   const les = await briefLessons(h, project, brief.changed, areaDiff, str(i.goal) || undefined)
@@ -436,7 +436,7 @@ async function changePrep(h: Host, project: string, i: any, thread: string): Pro
   try {
     let sha = str(i.sha)
     let external = str(i.mode) === 'external'
-    if (!sha && !external) { // a review thread's merge names no sha: the sha it last prepared with a ref (the mod's store) is the one to read
+    if (!sha && !external) {
       const seen = await reviewedBy(h, thread)
       if (seen && seen.project === project && (await externalOf(h, project, seen.sha))) { sha = seen.sha; external = true }
     }
@@ -476,8 +476,8 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   const sha = str(i.sha)
   if (!/^[0-9a-f]{40,64}$/.test(sha)) return { ok: false, text: 'review needs the full commit sha (git rev-parse HEAD)' }
   const external = str(i.mode) === 'external'
-  const scope = str(i.scope) // one area of a PR reviewed by area (reviewarea.ts): never green, an external-style record
-  const wantGreen = i.green === true && !external && !scope // an external review (someone else's ref) is never green, and says so below
+  const scope = str(i.scope)
+  const wantGreen = i.green === true && !external && !scope
   const extNote = external ? ' [external review: recorded NOT green by design; it never counts for the push gate]' : scope ? ` [area ${scope}: recorded NOT green by design; it never counts for the push gate]` : ''
   let raw: unknown
   let merged: string | null = null
@@ -492,10 +492,10 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
     raw = roundTrip(m.result)
     verdicts = [normalize(two.a).verdict, normalize(two.b).verdict]
     merged = `merged from 2 reviewer runs (${m.info.both} finding(s) by both [2/2], ${m.info.only} by one run [1/2])`
-  } else raw = parseResult(await blockOf(h, thread, i.review)) // (a path of the file merge wrote is read here)
+  } else raw = parseResult(await blockOf(h, thread, i.review))
   const strings = Array.isArray(i.findings) ? i.findings.filter((x: unknown): x is string => typeof x === 'string') : undefined
   const rec: Review = { project, sha, green: false, passes: Number(i.passes) || undefined, findings: strings, ...(external ? { mode: 'external' as const } : {}) }
-  const ran = await preparedRan(h, project, sha) // the effort and model the mod chose at prepare (the push gate reads them); none = a record without a prepare: effort unknown
+  const ran = await preparedRan(h, project, sha)
   const model = ran.model ?? str(i.model)
   if (model) rec.model = model
   if (ran.effort) rec.effort = ran.effort
@@ -523,9 +523,9 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   const light = str(i.level).toLowerCase() === 'light' || (await preparedLevel(h, project, sha)) === 'light'
   const recGit = async (...a: string[]) => h.process.run(['git', '-C', range.path, ...a], { timeoutMs: 15_000 }).catch(() => null)
   const recSince = str(i.since) ? await checkSince(recGit, str(i.since), range.head, range.mb) : null
-  const { ctx, diff, deltaDiff, earlier, failed } = await loadContext(h, project, range, branch, recSince && 'sha' in recSince ? recSince.sha : '', second, light, ext) // (a since that does not resolve is no delta start: the whole-range check)
+  const { ctx, diff, deltaDiff, earlier, failed } = await loadContext(h, project, range, branch, recSince && 'sha' in recSince ? recSince.sha : '', second, light, ext)
   // only changed code counts (reviewchange.ts): a finding about a file the change does not touch, or a line outside every changed hunk (+-3), is dropped and counted
-  if (failed) return noDiff('git could not produce the diff of the range (an error or a timeout)') // never recorded unfiltered
+  if (failed) return noDiff('git could not produce the diff of the range (an error or a timeout)')
   // 1.0.50, a delta review that continues a gate-OK green record of the SAME merge base (a whole-range green, or its own chain) is checked over the delta only and records
   let chainFrom = ''
   if (wantGreen && !ext && !scope && !light && earlier && ctx.delta) {
@@ -550,7 +550,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
     ctx.prep = scopedPrep(ctx.prep, keep, keepSections(diff, keep))
     if (ctx.delta) ctx.delta = scopedPrep(ctx.delta, keep, keepSections(deltaDiff ?? '', keep))
   }
-  const scoped = scopedOf(ctx.prep, cs.dropped, running.version) // (the area's own files and lines for an area record)
+  const scoped = scopedOf(ctx.prep, cs.dropped, running.version)
   const v = enforce(res, judged)
   // a high-risk diff needs TWO independent runs: the two blocks (`reviews`), or the one block the merge action returned, unchanged
   // (its digest was remembered in the mod's store; a block that merely says `runs: 2` is one pass)
@@ -598,22 +598,22 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
     rec.counts = {}
     for (const a of Object.values(areas)) for (const [k, n] of Object.entries(a.counts ?? {})) rec.counts[k] = (rec.counts[k] ?? 0) + n
   }
-  const lessonsNote = await offeredLine(h, project, sha, scope) // what the prepare brief(s) of this head offered the reviewer, or the visible "not offered"
+  const lessonsNote = await offeredLine(h, project, sha, scope)
   rec.lessons = lessonsNote
-  if (!ext && !area) rec.mb = range.mb // the merge base this record covers (signed): a whole-range green is the root a delta chains to
+  if (!ext && !area) rec.mb = range.mb
   if (chainFrom && green) rec.from = chainFrom
   const file = await writeReview(h, rec)
   const gateNow = rec.from && green ? await pushReview(h, project, sha, range.path) : null
-  const covers = gateNow && gateNow.ok ? gateNow.covers : undefined // what the push gate will take as covered
+  const covers = gateNow && gateNow.ok ? gateNow.covers : undefined
   const chainLine = rec.from && green ? (covers ? `push gate covers: ${covers} (a delta review chained to the whole-range green at ${rec.from.slice(0, 8)})` : `a delta review from ${rec.from.slice(0, 8)}, but the chain does not verify now: the push gate will refuse it`) : ''
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
   // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
   const openText = v.open.length <= 10 ? `open findings:\n${v.open.map(findingLine).join('\n')}` : `open findings: ${v.open.length} (${countsText(v.open)}); top 10 (all of them are in ${file}):\n${topRows(v.open).join('\n')}`
   const tail = [v.open.length ? openText : 'no open findings', v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && effortRank(rec.effort) < effortRank('high') ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
   const spent = await costNote(h, project, thread, sha)
-  const left = area ? (await requiredAreas(h, thread, project, sha)).areas.filter(n => !(rec.areas ?? {})[n]) : [] // (the areas of the thread's LAST prepare)
+  const left = area ? (await requiredAreas(h, thread, project, sha)).areas.filter(n => !(rec.areas ?? {})[n]) : []
   const areaLine = area ? `${replaced ? `\n${replaced}` : ''}\narea ${area.name} recorded (${Object.keys(rec.areas ?? {}).length} of ${areasAll.length} areas done${left.length ? `; still to review: ${left.join(', ')}` : '; all areas recorded: list each area\'s verdict in your final report'})` : ''
-  const prefill = prefillText(v.unlisted ?? [], v.uncovered ?? []) // the entry format and a prefilled JSON, so the thread only confirms it
+  const prefill = prefillText(v.unlisted ?? [], v.uncovered ?? [])
   if (wantGreen && !v.green) return { ok: false, text: `green refused, recorded NOT green in ${file}:\n${v.reasons.map(r => `- ${r}`).join('\n')}${prefill ? `\n${prefill}` : ''}\n${tail}${spent}` }
   return { ok: true, text: `review recorded (${green ? 'green' : 'not green'}) in ${file}${extNote}${merged ? ` (${merged})` : ''}${lessonsNote.startsWith('WARNING') ? ' [WARNING lessons: not offered]' : ''}${!green && !area && v.reasons.length ? `\n${v.reasons.map(r => `- ${r}`).join('\n')}${prefill ? `\n${prefill}` : ''}` : ''}\n${tail}${areaLine}${spent}` }
 }
@@ -622,7 +622,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
 async function doStatus(h: Host, project: string, i: any, thread: string): Promise<Out> {
   const askedSha = str(i.sha) || str(i.since)
   if (!askedSha) return { ok: false, text: 'status needs sha (or since): the commit to look up; head (optional) = the commit the push gate is asked about' }
-  const checkout = (await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))) ?? (str(i.worktree) ? null : await projectPath(h, project)) // (like prepare: the project's own checkout when the thread has no worktree)
+  const checkout = (await checkoutOf(h, project, thread, str(i.branch), str(i.worktree))) ?? (str(i.worktree) ? null : await projectPath(h, project))
   if (!checkout) return { ok: false, text: `status: no checkout of ${project} for this thread; pass a live worktree` }
   const git = async (...a: string[]) => h.process.run(['git', '-C', checkout, ...a], { timeoutMs: 15_000 }).catch(() => null)
   const full = async (n: string): Promise<string> => {
@@ -661,7 +661,7 @@ export async function reviewTool(h: Host, project: string, i: any, thread = ''):
 async function reviewToolRun(h: Host, project: string, i: any, thread = ''): Promise<Out> {
   if (!slugOk(project)) return { ok: false, text: 'lean_review needs a project name' }
   const action = str(i.action) || 'record'
-  const les = await lessonsTool(h, project, i) // the learned lessons (reviewlessons.ts): lessons, learn, lessons-list/-rm/-undo/-verify
+  const les = await lessonsTool(h, project, i)
   if (les) return les
   if (action === 'prepare') {
     const out = await doPrepare(h, project, i, thread)

@@ -33,10 +33,10 @@ export const threadOfPane = (requestId: unknown): string | null => {
   return m ? m[1]! : null
 }
 
-const BRIEF_LINES = 4 // brief lines drawn until expanded
+const BRIEF_LINES = 4
 const TODO_SHOWN = 12
 const GROUP_ROWS = 20
-const NARROW = 50 // a body narrower than this (cells) drops the context bar and the age from the status line
+const NARROW = 50
 const TONE = { working: 'success', waiting: 'warning', stuck: 'error', quiet: 'inactive' } as const
 const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' : s).replace(/\s+/g, ' ')
 const stamp = (ts: number) => (Number.isFinite(ts) && ts > 0 ? new Date(ts).toISOString().slice(5, 16).replace('T', ' ') : '?')
@@ -282,7 +282,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
   const derived = d.needsYou || d.approval ? { word: 'waiting', color: 'warning' } : d.denial ? { word: 'blocked', color: 'error' } : d.live === 'stuck' ? { word: 'stuck', color: 'error' } : d.run === 'unknown' ? { word: 'unknown', color: 'inactive' } : d.run === 'parked' ? { word: 'parked', color: 'inactive' } : d.working ? { word: 'working', color: 'success' } : d.finished ? { word: 'done', color: 'inactive' } : { word: d.run, color: 'inactive' }
   const chipWord = sc ? (['waiting', 'approval', 'asking'].includes(sc.word) ? 'waiting' : sc.word) : derived.word
   const chipColor = sc ? sc.color : derived.color
-  const reasonField = ((t as any)?.reason ?? (t as any)?.endReason ?? (t as any)?.endedReason) as unknown // (the hotfix's reason line, read tolerantly: not there = not shown)
+  const reasonField = ((t as any)?.reason ?? (t as any)?.endReason ?? (t as any)?.endedReason) as unknown
   const reasonText = typeof reasonField === 'string' && reasonField.trim() ? reasonField.trim() : ''
 
   // ---- 1. STATUS ----
@@ -527,14 +527,14 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
   // ---- 5. TASK ---- the goal, the brief (first lines until expanded) and the open items of the thread's task list
   const goalRow = v?.goals.find(g => g.id === id)
   const briefLines = d.brief.split('\n').map(l => l.trimEnd())
-  const cut = d.brief.length >= BRIEF_MAX // the data keeps the first BRIEF_MAX characters of brief.md
+  const cut = d.brief.length >= BRIEF_MAX
   const briefMore = briefLines.length > BRIEF_LINES || cut
   const briefOpen = isOn('brief')
   const open = openTasks(x)
   const taskChips: any[] = []
   let taskChipLen = 0
   if (goalRow) {
-    const gword = goalRow.state === 'open' ? goalRow.tone : goalRow.state // the verdict when the thread reported one (goalstate.ts), else the chaser's tone
+    const gword = goalRow.state === 'open' ? goalRow.tone : goalRow.state
     taskChips.push(<Text key="goal" color={goalRow.state === 'reached' ? 'success' : goalRow.state === 'open' ? TONE[goalRow.tone] : 'warning'}>{`[goal ${gword}]`}</Text>)
     taskChipLen += `[goal ${gword}]`.length + 1
   }

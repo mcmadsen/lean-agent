@@ -35,10 +35,10 @@ const SECRET_RES: RegExp[] = [
 const CRED_LEFT = /(?<![A-Za-z0-9])(?:password|passwd|secret|token|api[_-]?key)\w*["']?\s*[:=]\s*["']?[A-Za-z0-9+/_-]{8,}/i
 const LONG_TOKEN = /\b[A-Za-z0-9_-]{32,}\b/g
 const URL_RE = /(?:https?|ssh|git|ftp):\/\/[^\s)>\]"'`]+/g
-const SCP_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^\s:]+/g // git@host:org/repo.git
+const SCP_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^\s:]+/g
 const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g
 const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)'
-const IP_RE = new RegExp(`(?<![\\d.])${OCTET}(?:\\.${OCTET}){3}(?![\\d.])`, 'g') // a real address, not a 10.0.19045.3693 build number
+const IP_RE = new RegExp(`(?<![\\d.])${OCTET}(?:\\.${OCTET}){3}(?![\\d.])`, 'g')
 // a host name: a known TLD, not followed by more name (settings.local.json is a file, not a host)
 const HOST_RE = /(?<![A-Za-z0-9@/.-])(?:[A-Za-z0-9-]+\.)+(?:com|net|org|io|dev|cloud|local|internal|corp|lan)\b(?![\w-]|\.\w)/g
 const HOST_OK = /^(?:github\.com|dev\.azure\.com)$/i
@@ -60,7 +60,7 @@ const ID_FIELD_RE = /(?<![A-Za-z0-9_])((?:(?:[A-Za-z0-9]+_)*(?:[iI][dD]|number)|
 // followed by its unit (4500 chars, 12000 tokens, 3000 ms, 1500 lines ...) is not an id
 const QUOTED_RE = /`[^`\n]*`|"[^"\n]*"|'[^'\n]*'/g
 const BARE_ID_RE = /(?<![\w.])\d{4,}\b(?!\s*(?:%|(?:chars?|tokens?|k|ms|s|lines?|rows?|files?|tests?)\b))/g
-const ID_KEY_RE = /\b(?!(?:UTF|SHA|ISO|MD|AES|RSA|TLS|SSL|HTTP|ECMA|RFC|GPT|TCP|UDP|IPV)-)[A-Z][A-Z0-9]{1,9}-\d+\b/g // a tracker key like ABC-123, not UTF-8
+const ID_KEY_RE = /\b(?!(?:UTF|SHA|ISO|MD|AES|RSA|TLS|SSL|HTTP|ECMA|RFC|GPT|TCP|UDP|IPV)-)[A-Z][A-Z0-9]{1,9}-\d+\b/g
 const LABEL_RE = /(project-(?:[A-Z]|\d+)\b)/
 const AZURE_PATH = /dev\.azure\.com\/[^/\s]+(?:\/[^/\s]+)?/g
 const AZURE_HOST = /\b([A-Za-z0-9-]+)\.visualstudio\.com/g
@@ -117,7 +117,7 @@ const label = (n: number) => (n < 26 ? `project-${String.fromCharCode(65 + n)}` 
 // real names, so it is not in the export folder). A name under 3 characters, or "global", is too short or too common to mask.
 async function projectNames(h: Host, home: string): Promise<[string, string][]> {
   const names: string[] = []
-  const extra: [string, string][] = [] // alias -> project name
+  const extra: [string, string][] = []
   const ok = (n: unknown): n is string => typeof n === 'string' && n.trim().length >= 3 && n.trim() !== 'global' && n.trim().toLowerCase() !== 'lean-agent'
   const add = (n: unknown) => {
     if (ok(n) && !names.includes(n.trim())) names.push(n.trim())
@@ -174,12 +174,12 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
   const user = home.split('/').pop() ?? ''
   const userOk = user.length >= 4 && !GENERIC_USERS.has(user.toLowerCase())
   const homeRe = home.length > 1 ? new RegExp(`${esc(home)}(?![A-Za-z0-9._-])`, 'g') : null
-  const nameRe = (n: string) => new RegExp(`(?<![A-Za-z0-9])${esc(n)}(?![A-Za-z0-9])`, 'gi') // a name as a word (my-proj-api and proj/x match, projection does not)
-  const hidden = (t: string) => t.replace(/project-(?:[A-Z]|\d+)\b/g, '') // our own labels are not leaks
+  const nameRe = (n: string) => new RegExp(`(?<![A-Za-z0-9])${esc(n)}(?![A-Za-z0-9])`, 'gi')
+  const hidden = (t: string) => t.replace(/project-(?:[A-Z]|\d+)\b/g, '')
 
   // the home, user-name and project rules (shared by a whole text and a file name); the public repo path goes through untouched
   const names = (input: string): string => {
-    let t = input.replace(/[\u0001\u0002\u0003]/g, '') // our placeholder characters can never come from the text
+    let t = input.replace(/[\u0001\u0002\u0003]/g, '')
     if (homeRe) t = t.replace(homeRe, '~')
     t = t.replace(USER_PATH, '~$1')
     t = t.replace(PUBLIC_REPO_RE, KEEP)
@@ -208,7 +208,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
     t = t.replace(OS_BUILD_RE, '$1')
     t = maskMcp(t)
     t = t.replace(URL_RE, u => {
-      const core = u.replace(/[.,;:!?]+$/, '') // sentence punctuation after a URL is not part of it
+      const core = u.replace(/[.,;:!?]+$/, '')
       return (REPO_URL.test(core) ? core : '<url>') + u.slice(core.length)
     })
     // what is left of azure hosts (written without a scheme): the organisation and project segments go
@@ -235,7 +235,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
   // the final check: names the rules that missed. Stricter than the rules on purpose (a user name inside a longer word, say).
   const missed = (text: string): string[] => {
     const t = hidden(text)
-    const tn = t.replace(PUBLIC_REPO_RE, '') // the exact public repo path is no leak of a user or project name that equals its owner
+    const tn = t.replace(PUBLIC_REPO_RE, '')
     const out: string[] = []
     if (homeRe && new RegExp(homeRe.source).test(t)) out.push('home directory')
     if (/\/(?:Users|home)\/[A-Za-z0-9._-]+/.test(t)) out.push('/Users or /home path')
@@ -273,7 +273,7 @@ function group(items: { text: string; ts: number }[]): Group[] {
       g.first = Math.min(g.first, ts)
     } else m.set(key(t), { text: t.slice(0, 300), n: 1, first: ts })
   }
-  return [...m.values()].sort((a, b) => b.n - a.n || b.first - a.first) // most repeated first; among equals the newest
+  return [...m.values()].sort((a, b) => b.n - a.n || b.first - a.first)
 }
 const FB_FIELDS = ['missing', 'refused', 'unverified', 'unreached'] as const
 // A row's time in ms: a number (seconds from 0.45 are scaled), a numeric string or an ISO date; 0 when it has none. A row without a
@@ -313,13 +313,13 @@ type Collected = {
   env: string[]
   problems: string[]
   drafts: { raw: string; title: string; text: string; note: string }[]
-  sources: string[] // "feedback.jsonl: 120 rows" ...: what was read, so an empty section can be told from a file that was not found
+  sources: string[]
   statuses: [string, number][]
-  missingReports: number // reports that name missing context (the texts come from the gap logs and from older rows that carry them)
+  missingReports: number
   fields: Record<(typeof FB_FIELDS)[number], Group[]>
-  modErrors: { counts: [string, number][]; latest: string[] } // the mod's own error log (hooks/modlog.ts): errors since the last export, counted per event, and the three latest messages
+  modErrors: { counts: [string, number][]; latest: string[] }
   refusals: { text: string; agent: string; n: number; rule?: string; version?: string }[]
-  missingTools: { text: string; n: number }[] // rows of kind missing-tool: role, tool or server, job type (counts)
+  missingTools: { text: string; n: number }[]
   core: { name: string; line: string }[]
   blocked: string[]
 }
@@ -346,7 +346,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
     if (!st.drafts.includes(f.name)) {
       const raw = String(await h.fs.read(`${lean}/feedback-drafts/${f.name}`).catch(() => ''))
       const t = draftTitle(raw)
-      const body = t.at >= 0 ? raw.split('\n').filter((_, i) => i !== t.at).join('\n') : raw // exactly the title's line is dropped
+      const body = t.at >= 0 ? raw.split('\n').filter((_, i) => i !== t.at).join('\n') : raw
       // the title is the draft's own first heading (anonymised as text, then cut); a draft without text falls back to its file name as
       // words, which only the name rules see: a long date-slug name is not a secret
       const title = t.text ? A(t.text).slice(0, 120).replace(/<[a-z]*$/, '') : an.name(nameWords(f.name)) || 'untitled draft'
@@ -366,7 +366,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
     for (const r of rows) {
       const k = rowKey(r)
       here.set(k, (here.get(k) ?? 0) + 1)
-      if ((earlier.get(k) ?? 0) >= here.get(k)!) continue // the same row, already read from an earlier file
+      if ((earlier.get(k) ?? 0) >= here.get(k)!) continue
       if (r.kind !== 'core-candidate' && isNew(r, st)) fb.push(r)
     }
     for (const [k, n] of here) earlier.set(k, Math.max(earlier.get(k) ?? 0, n))
@@ -385,7 +385,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
     for (const t of arr(r.unreachedFolders)) texts.unreached!.push({ text: A(t), ts: tsOf(r) })
   }
   const refRows = await readJsonl<{ ts?: number; text?: string; agent?: string; command?: string; src?: string; kind?: string; role?: string; rule?: string; version?: string; tool?: string; job?: string; what?: string; calls?: number; budget?: number; chars?: number; run?: string }>(h, `${lean}/refusals.jsonl`)
-  const steps = new Map<string, { runs: Set<string>; rows: number; chars: number[]; calls: number[]; budget: number }>() // worker-step-budget rows by job: one run keeps calling and writes a row per refused call
+  const steps = new Map<string, { runs: Set<string>; rows: number; chars: number[]; calls: number[]; budget: number }>()
   // a refusal a worker reported: its command and the refusal text, as the worker quoted them
   for (const r of refRows) if (r?.src === 'worker' && typeof r.command === 'string' && isNew(r, st)) texts.refused!.push({ text: A(`${r.command}${r.text ? ` -> ${r.text}` : ''}`), ts: tsOf(r) })
   // `missing` also comes from the gap logs (one line per gap a worker reported)
@@ -403,7 +403,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
       else miss.set(t, { text: t, n: 1 })
       continue
     }
-    if (typeof r?.text !== 'string' || !isNew(r, st) || r.src === 'worker' || r.command !== undefined || r.rule === 'answer-too-long') continue // the guard's own rows only (answer-too-long rows of 1.0.31 are not refusals: a counter now, answers.ts)
+    if (typeof r?.text !== 'string' || !isNew(r, st) || r.src === 'worker' || r.command !== undefined || r.rule === 'answer-too-long') continue
     const agent = (r.agent ?? r.role ?? 'session').replace(/^lean-agent:/, '')
     if (r.rule === 'worker-step-budget' && typeof r.job === 'string' && typeof r.calls === 'number') {
       const s = steps.get(r.job) ?? steps.set(r.job, { runs: new Set(), rows: 0, chars: [], calls: [], budget: 0 }).get(r.job)!
@@ -488,7 +488,7 @@ export function fit(c: Collected, at: number, cap = EXPORT_CAP): string {
   }
   const t = render(c, at, { draft: 600, top: 3 })
   let cut = t.slice(0, Math.max(0, cap - 200))
-  while (bytes(cut) > cap - 200 && cut.length) cut = cut.slice(0, Math.floor(cut.length * 0.9)) // by bytes, not characters
+  while (bytes(cut) > cap - 200 && cut.length) cut = cut.slice(0, Math.floor(cut.length * 0.9))
   return `${cut.slice(0, cut.lastIndexOf('\n'))}\n\n_... the rest was cut to keep the file under ${Math.round(cap / 1024)} KB._\n`
 }
 
@@ -499,11 +499,11 @@ export async function exportFeedback(h: Host, root: string, o: { notes?: string;
     const home = await homeDir(h)
     const dir = exportDir(home)
     const st = { ...emptyState(), ...(await readJson<Partial<State>>(h, `${dir}/state.json`, {})) } as State
-    const startedAt = await h.clock.now() // taken BEFORE collecting: what is written meanwhile belongs to the next export
+    const startedAt = await h.clock.now()
     const real = await makeAnonymiser(h)
     const an = deps.wrap ? deps.wrap(real) : real
     const c = await collect(h, root, o, st, an)
-    const body = an.anonymise(fit(c, st.at)) // once more over the whole file: nothing reaches it unscrubbed
+    const body = an.anonymise(fit(c, st.at))
     const miss = an.missed(body)
     if (miss.length) return { ok: false, text: `Feedback export not written: a private string survived anonymising (rule that missed: ${miss.join(', ')}). Nothing was posted. Please report this to the maintainers without pasting the text.` }
     const now = await h.clock.now()

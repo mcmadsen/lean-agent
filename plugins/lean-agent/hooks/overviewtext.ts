@@ -19,9 +19,9 @@ export type OverviewIn = {
   view: View
   now: number
   version?: string
-  doctor?: Pick<DoctorRows, 'problems' | 'notes' | 'info'> | null // the pane's doctor rows (doctorsnap.ts), when a check ran
-  recent?: string // buildTable(...).text of desktable.ts ('' = nothing)
-  sort?: { key: SortKey; dir?: SortDir | 'auto' } // pane.sort / pane.sortDir
+  doctor?: Pick<DoctorRows, 'problems' | 'notes' | 'info'> | null
+  recent?: string
+  sort?: { key: SortKey; dir?: SortDir | 'auto' }
 }
 
 const cell = (s: unknown, max = 120): string => {
@@ -106,7 +106,7 @@ export function overviewText(i: OverviewIn): string {
   const v = i.view
   const key = i.sort?.key ?? 'thread'
   const dir = !i.sort?.dir || i.sort.dir === 'auto' ? DEFAULT_DIR[key] : i.sort.dir
-  const sorted = sortItems(itemsOf(v.threads, v.closed, v.needs), key, dir) // the pane's own order (panelist.ts)
+  const sorted = sortItems(itemsOf(v.threads, v.closed, v.needs), key, dir)
   const live = sorted.filter(x => x.t).map(x => x.t!)
   const closed = sorted.filter(x => x.c).map(x => x.c as ClosedRow)
   const stand = standingRows(v)

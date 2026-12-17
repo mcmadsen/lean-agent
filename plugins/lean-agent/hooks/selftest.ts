@@ -33,10 +33,10 @@ import { readPermission } from './permwait'
 export const RESULT_FILE = (home: string) => `${leanDir(home)}/selftest.json`
 export const PROBE_TITLE = 'selftest probe'
 const PING = 'selftest ping: nothing to answer, the mod only watches how this message is delivered'
-const AUTO_DEFER_MS = 2 * 60_000 // the first desk session start after an update: wait this long, and until the desk is idle
+const AUTO_DEFER_MS = 2 * 60_000
 const BEAT_FRESH_MS = 3 * 60_000
-const SERVERS_MAX = 4 // 2 ToolSearch calls per server at most + lean_run + Bash + lean_report = 11 calls (1.0.43: was 5 servers and 12 calls before the Bash step); within PROBE_MAX_CALLS, more servers would make the brief contradict itself
-const START_MS = 20_000 // the probe thread's start (claude --bg) may take longer than the 10 s of any other check; the 60 s in all still hold
+const SERVERS_MAX = 4
+const START_MS = 20_000
 
 // connectors: the claude.ai connectors among the probe's servers (what its start asked for); connectorsOn: whether its start carried ENABLE_CLAUDEAI_MCP_SERVERS=true (1.0.43)
 export type ProbeState = { state: 'running' | 'done'; version: string; id?: string; startedAt?: number; servers?: string[]; connectors?: string[]; connectorsOn?: boolean; tokens?: number | null; at?: number; pingFrom?: number }
@@ -50,22 +50,22 @@ export const ENV_UNPROVEN_NOTE = '(start flags only: not proven in a live thread
 // config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread. Not set: 40000 for a probe that asks for no connector (its context holds no connector tool list),
 export const PROBE_MAX_TOKENS = 40_000
 export const PROBE_MAX_TOKENS_CONNECTORS = 80_000
-export const PROBE_MAX_CALLS = 12 // tool calls of the whole probe (the brief says it)
-export const PROBE_PER_SERVER = 2 // tool calls per server (the brief says it): the name query, and the +name query when the first found nothing
+export const PROBE_MAX_CALLS = 12
+export const PROBE_PER_SERVER = 2
 
 // what the register wiring knows and the checks need (nothing here is read from a global)
 export type Env = {
   root: string
   version: string // the running code
   sid: string // this session
-  deskTools?: string[] // the lean tools this session registered
+  deskTools?: string[]
   expectedTools?: string[]
   pane?: 'opened' | 'registered' | 'none'
-  probe?: ProbeIO // specs: a canned probe; the mod: realProbeIO
-  force?: boolean // the user typed "run the selftest" (a run by itself never repeats a probe of this version)
-  auto?: boolean // started by the update timer: a FAIL becomes the one notice
-  processEnv?: Record<string, string | undefined> // the desk-only keys as the desk's own process has them (the mod's Host reads only HOME: register.tsx reads these by literal name); absent = not checked
-  declared?: string[] // desk-only env keys a thread MAY carry (the REMOVALS table of capabilities.json, once it exists)
+  probe?: ProbeIO
+  force?: boolean
+  auto?: boolean
+  processEnv?: Record<string, string | undefined>
+  declared?: string[]
   verbose?: boolean
 }
 
@@ -118,7 +118,7 @@ async function tempDir(h: Host): Promise<string> {
   return `/tmp/lean-selftest-${Math.floor(Math.random() * 1e9).toString(36)}-${(await h.clock.now()) % 100000}`
 }
 const removeTemp = async (h: Host, dir: string): Promise<void> => {
-  if (/^\/.+\/lean-selftest-[\w-]+$/.test(dir)) await h.process.run(['rm', '-rf', '--', dir]).catch(() => undefined) // only a folder this file made
+  if (/^\/.+\/lean-selftest-[\w-]+$/.test(dir)) await h.process.run(['rm', '-rf', '--', dir]).catch(() => undefined)
 }
 
 // ---- the checks that need the mod --------------------------------------------------------------------------------------------------------
@@ -164,7 +164,7 @@ export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   const home = await homeDir(h)
   const shared = new Set([...SHARED, ...(env.declared ?? [])])
   const deskOnly = Object.keys(deskSettings().env).filter(k => !shared.has(k))
-  const userOff = await userDisablesConnectors(h, home) // the user's own refusal: lean-agent never forces connectors on against it
+  const userOff = await userDisablesConnectors(h, home)
   const mode = await connectorMode(h, home)
   const probeAsk = (await probeServers(h).catch(() => [] as string[])).filter(n => PROBE_NAME.test(n))
   const cases: { label: string; asked: string[]; want: boolean }[] = [
@@ -184,7 +184,7 @@ export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
     } catch {
       spawnEnv = {}
     }
-    const given: Record<string, string> = { ...threadSettings().env, [CONNECTORS_ENV]: connectorValue(conn), ...spawnEnv } // what this thread's own start and settings carry (threads.ts startSession)
+    const given: Record<string, string> = { ...threadSettings().env, [CONNECTORS_ENV]: connectorValue(conn), ...spawnEnv }
     if (c === cases[0]) first = given
     const m = envMismatch(given, c.want, userOff)
     if (m) bad.push(`${c.label}: ${m}`)
@@ -298,7 +298,7 @@ export type ProbeIO = {
   close(id: string): Promise<{ ok: boolean; text: string }>
   tokens(id: string): Promise<number | null>
   mcpList(): Promise<string>
-  session?(id: string): Promise<{ sid: string; transcript: string } | null> // the session id and transcript of the probe thread (read before its folder is removed)
+  session?(id: string): Promise<{ sid: string; transcript: string } | null>
 }
 
 // the same start path a normal thread has (leanThread new: its folder, settings, flags, tools), on the smallest model, so it inherits what a thread inherits
@@ -340,13 +340,13 @@ export const bestParts = (r: { first?: Parts; last?: Parts } | null | undefined)
 export function costSplit(p: Parts | undefined, tokens: number, cap: number): { env: number; modShare: number; text: string; named: string } | null {
   if (!p || !(p.fixed > 0) || !(tokens > 0)) return null
   const by = Object.entries(p.mcpServers ?? {})
-  const others = by.filter(([n]) => !isOwn(n)) // (however the own server is spelled: plugin_lean-agent_lean-agent too)
+  const others = by.filter(([n]) => !isOwn(n))
   const own = by.filter(([n]) => isOwn(n)).reduce((n, [, t]) => n + t, 0)
   const env = others.reduce((n, [, t]) => n + t, 0)
   const modShare = Math.round((tokens * Math.max(0, p.fixed - env)) / p.fixed)
   const top = [...others.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, t]) => `server ${n} ${t}`), `CLAUDE.md and rules ${p.memory}`, `skills ${p.skills}`, `agents ${p.agents}`].join(', ')
   const text = `its recorded first request held ${p.fixed} tokens: lean-agent's tool schemas ${own || 'not counted'}, other servers and connectors ${env}; biggest: ${top} (an estimate: usage is taken as proportional to that context)`
-  const named = others.slice(0, 2).map(([n, t]) => `${n} ${t} tokens`).join(', ') // (sorted above: the biggest first)
+  const named = others.slice(0, 2).map(([n, t]) => `${n} ${t} tokens`).join(', ')
   return { env: modShare <= cap ? env : 0, modShare, text, named }
 }
 // "connectors probed: acme-metrics" | "connectors probed: none" | "connectors probed: all threads (config threads.connectors on)"
@@ -412,7 +412,7 @@ export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, se
   const refused = rep.refused ? ` (a step was refused on the way: "${rep.refused}")` : ''
   const sawFalse = /^(false|0|no|off)$/i.test(rep.env)
   const sawTrue = /^(true|1|yes|on)$/i.test(rep.env)
-  const wantOn = o.connectorsOn ?? servers.length > 0 // (no record of the start: a probe that looked up servers is taken to have asked for them, the 1.0.42 rule)
+  const wantOn = o.connectorsOn ?? servers.length > 0
   if (sawFalse && wantOn && !o.userOff) items.push({ id: 'thread-probe', ...fail(`the probe thread asked for ${servers.join(', ') || 'connectors'} and sees ENABLE_CLAUDEAI_MCP_SERVERS=${rep.env}: the claude.ai connectors are off in a thread that asked for one`, 'lean_doctor mcp; a thread that asks for a connector (profile.mcp, needs, allow-mcp) must carry --settings with the variable true (leantools.ts threadSpawn, connectors.ts)', { label: 'connectors off in threads' }), ms: 0 })
   else if (sawTrue && o.connectorsOn === false && !o.userOff) items.push({ id: 'thread-probe', ...fail(`the probe thread asked for no connector and sees ENABLE_CLAUDEAI_MCP_SERVERS=${rep.env}: every thread would carry the connectors' tool list in every request`, 'lean_doctor mcp shows what each thread got; connectors.ts decides, leantools.ts threadSpawn builds the flag; config threads.connectors', { label: 'connectors on in a thread that asked for none' }), ms: 0 })
   else if (!rep.env && rep.refused) items.push({ id: 'thread-probe', ...skip(`the thread guard refused ${refusedStep(rep.refused)}: "${rep.refused}": the env value was not read, so what a thread sees was not proven (the servers below were still judged)`, `the refusal is a bug of the probe brief, not of your setup: lean_doctor export, then tell the desk; lean_doctor check lists the guard rule that repeats`), ms: 0 })
@@ -429,7 +429,7 @@ export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, se
     const what = o.connectors.some(c => nameMatches(name, c)) ? 'connector' : 'server'
     const d = rep.detail[key]
     if (tools.length) {
-      const n = Math.max(1, Math.min(d?.n ?? tools.length, 3)) // (the probe asks for at most 3 tools per query, never a list)
+      const n = Math.max(1, Math.min(d?.n ?? tools.length, 3))
       items.push({ id: `thread-mcp:${name}`, ...pass(`${what} ${name}: ${n} tool${n === 1 ? '' : 's'} seen in the thread, first ${tools[0]}${d?.q === 2 ? '; found after the second query' : ''}`), ms: 0 })
       continue
     }
@@ -470,7 +470,7 @@ export const PERMISSION_WAIT_MS = 20_000
 export const permissionFail = (command: string): Out => fail(`a thread prompts for a read-only command: permission rules missing (${command.replace(/\s+/g, ' ').slice(0, 120)})`, 'lean_doctor fix writes the read-only allow rules (threadallow.ts) into the live thread folders, new threads get them at start; docs/thread-permissions.md says which rule covers which command; one thread: lean_thread allow-rule tN <class>', { label: 'FAIL thread prompts for a read-only command' })
 
 // Called by the selftest JOB (jobwork.ts selftestWork, every 5 s; never a desk timer) while selftest.json says a probe runs: reads the probe's report; the answer, a timeout (5 min),
-let polling = false // two ticks (or a tick and a run) never finalize the same probe
+let polling = false
 export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; notice: string | null }> {
   if (polling || busy) return { done: false, notice: null }
   polling = true
@@ -484,7 +484,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
     const recs = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`).catch(() => [] as DeskRec[])
     const mine = [...recs].reverse().filter(r => r.from === p.id && r.kind === 'report')
     const rec = mine.find(r => r.state === 'done' && /SELFTEST-PROBE/.test(r.text))
-    const blocked = mine.find(r => r.state === 'blocked') // (a usage limit or an approval the probe waits for: not a fault of lean-agent)
+    const blocked = mine.find(r => r.state === 'blocked')
     const late = now - (p.startedAt ?? now) > PROBE_WAIT_MS
     // 1.0.43: the probe thread sits on a permission prompt for a Bash command (its own mod recorded the ask, permwait.ts) and has not reported: the rules are missing, not a slow model
     const asked = !rec ? await readPermission(h, home, p.id).catch(() => null) : null
@@ -518,7 +518,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
         const s = await (io.session?.(p.id) ?? Promise.resolve(null)).catch(() => null)
         if (s) session = { thread: p.id, sid: s.sid, transcript: s.transcript, why }
       }
-      const parts = over ? await readParts(h, home, p.id).catch(() => null) : null // (before the folder goes: the thread's own mod recorded its first request by part)
+      const parts = over ? await readParts(h, home, p.id).catch(() => null) : null
       gone = await removeProbe(h, io, p.id).catch(() => '')
       if (over) {
         // 1.0.48: the figure is the WHOLE probe's usage (every request, cache write 1.25 x, read 0.1 x), not the first prompt. When what the user's own environment put into the context
@@ -536,7 +536,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       items = markEnv([...res.items.filter(i => !PROBE_IDS.test(i.id)), { id: 'thread-probe', ...fail(`the probe answer could not be judged: ${String((e as Error)?.message ?? e).slice(0, 100)}${gone}`, 'run the selftest again; if it repeats, lean_doctor export', { label: 'thread probe not judged' }), ms: 0 }])
     }
     const rest: Result = { ...res }
-    delete rest.probeSession // (the earlier probe's pointer is replaced by this one's, when there is one)
+    delete rest.probeSession
     const next: Result = { ...rest, ts: now, items, summary: summaryLine(items), probe: { ...p, state: 'done', tokens, at: now }, ...(session ? { probeSession: session } : {}) }
     await save(h, next)
     return { done: true, notice: counts(items).fail ? noticeText(next) : null }
@@ -566,7 +566,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const inFlight = prev?.probe?.state === 'running' && (await h.clock.now()) - (prev.probe.startedAt ?? 0) < PROBE_WAIT_MS + 60_000
     // once per version: a run by itself never repeats a probe of this version; the user's own run repeats it only when it did not pass
     const skipProbe = !probeOn || inFlight || (probeRan && (env.force ? probePassed : true))
-    const started: { probe?: ProbeState } = {} // (set by the start step below; a holder, so the flow analysis of the closure's assignment is not lost)
+    const started: { probe?: ProbeState } = {}
     const io = env.probe ?? realProbeIO(h, env.root)
     const ctx: CoreCtx = { io: ioOf(h), home, root: env.root, version: env.version, sid: env.sid, deskDir: deskDir(home), now: await h.clock.now() }
     const plain = plainChecks(ctx)
@@ -593,7 +593,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
       { id: 'desk-no-read-prompt', fn: () => readPromptCheck(h) },
       { id: 'pane', fn: () => paneCheck(env) },
       { id: 'thread-env', fn: () => threadEnvCheck(h, env) },
-      { id: 'thread-probe', fn: skipProbe ? () => skip(!probeOn ? 'config selftest.threadProbe is off' : inFlight ? 'a probe thread is still running' : `already probed for ${env.version}: ${probePassed ? 'it passed' : 'its rows are kept'}`) : probeStart, ms: START_MS }, // (starting a session is the one step that may take longer than 10 s)
+      { id: 'thread-probe', fn: skipProbe ? () => skip(!probeOn ? 'config selftest.threadProbe is off' : inFlight ? 'a probe thread is still running' : `already probed for ${env.version}: ${probePassed ? 'it passed' : 'its rows are kept'}`) : probeStart, ms: START_MS },
       { id: 'deliver', fn: () => deliverCheck(h) },
       { id: 'worktree-registry', fn: () => worktreeCheck(h) },
       { id: 'memory', fn: () => memoryCheck(h) },
@@ -634,7 +634,7 @@ export async function autoDue(h: Host, o: { version: string; sinceStartMs: numbe
   const cfg: any = await readConfig(h, await homeDir(h)).catch(() => ({}))
   if ((cfg?.selftest?.auto ?? cfg?.['selftest.auto']) === false) return false
   const r = await readResult(h)
-  tried = o.version // (this version has its result, or runs now: the 10 s tick reads nothing more for the rest of the session)
+  tried = o.version
   if (r && r.version === o.version) return false
   return true
 }

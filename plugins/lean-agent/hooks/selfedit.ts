@@ -94,7 +94,7 @@ async function rowsOf(h: Host, now: number): Promise<SGrant[]> {
 export async function selfEditRoots(h: Host, thread: string): Promise<string[]> {
   if (!threadOk(thread)) return []
   const raw = await h.store.get(KEY).catch(() => null)
-  if (!Array.isArray(raw) || !raw.some(g => g && g.thread === thread)) return [] // (no store walk and no signature for a thread without a grant)
+  if (!Array.isArray(raw) || !raw.some(g => g && g.thread === thread)) return []
   const g = (await rowsOf(h, await h.clock.now())).filter(x => x.thread === thread)
   if (!g.length) return []
   const t = await readJson<{ state?: unknown } | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null)
@@ -170,7 +170,7 @@ export async function bindSelfEditAnswers(h: Host, questions: unknown, answers: 
     if (a === selfEditLabel(thread)) notes.push((await grantByHuman(h, thread, 'ask')).text)
     else if (a === RETRY_LABEL) notes.push(`the user chose to retry ${thread}'s worker with a narrower brief: send ${thread} a message to do so (lean_thread send; the mod adds the user's recorded words)`)
     else if (a === DISMISS_LABEL) notes.push(`the user dismissed the question about ${thread}: nothing changes`)
-    else if (a) { // free text typed instead of an option (1.0.33): never dropped, never a grant; the user's own words go to the thread by script
+    else if (a) {
       const words = a.replace(/\s+/g, ' ').slice(0, 400)
       let sent = false
       if (tell) sent = await tell(thread, `The user answered the desk's question "may you edit your worktree yourself?" with their own words: "${words}". Follow what they wrote. It is no grant: your own edits stay refused unless the mod says they are allowed.`).then(() => true, () => false)

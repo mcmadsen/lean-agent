@@ -52,11 +52,11 @@ export async function memoryTool(h: Host, home: string, i: In, ctx?: Ctx): Promi
   if (action === 'find') return { ok: true, text: await findItems(h, home, str(i.text), c) }
   if (action === 'retire') {
     const { ids, bad } = parseIds(str(i.id))
-    if (ids.length <= 1 && !bad.length) { // the one-id call is the old one, word for word
+    if (ids.length <= 1 && !bad.length) {
       const o = await retireItem(h, home, ids[0] ?? str(i.id), c)
       return { ok: o.ok, text: o.text }
     }
-    const o = await retireMany(h, home, ids, c) // several ids in the same field: one call, one write
+    const o = await retireMany(h, home, ids, c)
     return { ok: o.ok, text: `${o.text}${bad.length ? `; ignored (not ids like m4): ${bad.slice(0, 5).join(', ')}` : ''}` }
   }
   if (action === 'edit') {

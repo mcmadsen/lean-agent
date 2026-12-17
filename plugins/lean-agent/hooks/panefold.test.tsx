@@ -76,11 +76,11 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   const top = await topLevel(ui)
-  expect(top.loose).toEqual([]) // every top-level child of the pane body is a card
+  expect(top.loose).toEqual([])
   // 1.0.35: exactly THREE cards, header, Health and Sessions, in this order, and nothing after Sessions (no More, no footer buttons, no "show more" card outside it)
   expect(top.cards.map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   const body = await bodyOf(ui)
-  expect(kids(body).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar']) // (nothing else is drawn: the notice card exists only while a press has an answer)
+  expect(kids(body).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   for (const k of ['sec-more', 'new-thread', 'feedback', 'repair', 'sessions-cap', 'card-t1', 'card-t5', 'view-t1']) expect(await ui.find({ type: 'Button', key: k }), k).toBeFalsy()
   // nothing is unfolded: every foldable title starts with the closed arrow, and there is no open one anywhere
   const folded = await buttons(ui)
@@ -97,20 +97,20 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   const sessions = (await cardByKey(ui, 'toolbar'))!
   expect(has(sessions, x => keyOf(x) === 'card-t1')).toBe(true)
   const top2 = await topLevel(ui)
-  expect(top2.cards.map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar']) // still three: the sessions are inside
+  expect(top2.cards.map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   expect(has(top2.cards[0]!, x => /^card-t\d+$/.test(keyOf(x)))).toBe(false)
   expect(has(top2.cards[1]!, x => /^card-t\d+$/.test(keyOf(x)))).toBe(false)
   const all = await buttons(ui)
-  for (const k of ['card-t1', 'card-t2', 'card-t3', 'card-t4', 'card-t5']) expect(all.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true) // every card inside starts folded too
-  expect(all.filter(b => b.text.startsWith('▾')).map(b => b.key)).toEqual(['sec-toolbar']) // the only unfolded thing is the Sessions card the test opened
+  for (const k of ['card-t1', 'card-t2', 'card-t3', 'card-t4', 'card-t5']) expect(all.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true)
+  expect(all.filter(b => b.text.startsWith('▾')).map(b => b.key)).toEqual(['sec-toolbar'])
   // what matters is in the two lines: the state chip, "N new", "N to decide"; the decision itself is behind a tap
   const t = await texts(ui)
   for (const chip of ['[waiting]', '[working]', '[done]', '[closed]']) expect(t).toContain(chip)
-  expect(t).toContain('1 to decide') // t5: the pending approval
+  expect(t).toContain('1 to decide')
   expect(all.find(b => b.key === 'new-t2')?.text).toBe('1 new')
   expect(all.some(b => /^action-(approve|deny)-/.test(b.key))).toBe(false)
   expect(t.some(x => /wants to reply to PR thread/.test(x))).toBe(false)
-  expect(kids(await bodyOf(ui)).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar']) // and still nothing after the Sessions card, unfolded
+  expect(kids(await bodyOf(ui)).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   await ui.unmount()
 })
 
@@ -124,17 +124,17 @@ test('1.0.35 the needs-you chip on the header: a tap unfolds the Sessions card (
   const chip = await ui.find({ type: 'Text', text: /^\d+ waiting$/ })
   expect(chip?.props?.color).toBe('warning') // amber
   expect(await ui.find({ type: 'Text', text: /^\d+ unread$/ })).toBeTruthy()
-  expect(await ui.find({ type: 'Text', text: /hidden$/ })).toBeFalsy() // nothing hidden: no chip
+  expect(await ui.find({ type: 'Text', text: /hidden$/ })).toBeFalsy()
   await ui.press({ key: 'needs-chip' }) // the header's chip
   expect(await toolbarTitle(ui)).toMatch(/^▾ Sessions/)
   expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toMatch(/^▸ t1/)
-  await ui.press({ key: 'needs-chip' }) // a second tap does not fold it (it only unfolds)
+  await ui.press({ key: 'needs-chip' })
   expect(await toolbarTitle(ui)).toMatch(/^▾ Sessions/)
   await ui.unmount()
-  ui = await $.ui.mount(PANE as any) // unfolding persists across a refresh and a remount
+  ui = await $.ui.mount(PANE as any)
   expect(await toolbarTitle(ui)).toMatch(/^▾ Sessions/)
   expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeTruthy()
-  await ui.press({ key: 'sec-toolbar' }) // the title folds it again
+  await ui.press({ key: 'sec-toolbar' })
   expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy()
   await ui.unmount()
   ui = await $.ui.mount(PANE as any)
@@ -161,18 +161,18 @@ test('1.0.35 New thread, Feedback export and Setup / repair are in the UNFOLDED 
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  for (const k of ['new-thread', 'feedback', 'repair']) expect(await ui.find({ type: 'Button', key: k }), k).toBeFalsy() // folded header: none of them, anywhere
+  for (const k of ['new-thread', 'feedback', 'repair']) expect(await ui.find({ type: 'Button', key: k }), k).toBeFalsy()
   await openHeader(ui)
   const header = (await cardWith(ui, 'sec-header'))!
-  for (const k of ['new-thread', 'feedback', 'repair']) expect(has(header, x => x.type === 'Button' && keyOf(x) === k), k).toBe(true) // each a normal Button in the header card
+  for (const k of ['new-thread', 'feedback', 'repair']) expect(has(header, x => x.type === 'Button' && keyOf(x) === k), k).toBe(true)
   expect(String((await ui.find({ type: 'Button', key: 'feedback' }))?.text)).toMatch(/^Feedback export/)
   await ui.press({ key: 'new-thread' })
-  expect(await ui.find({ type: 'Text', text: /new thread form opened/ })).toBeTruthy() // the same form as before (openNewThread)
+  expect(await ui.find({ type: 'Text', text: /new thread form opened/ })).toBeTruthy()
   await ui.press({ key: 'feedback' })
-  expect(await ui.find({ type: 'Text', text: /feedback|Feedback|exported|export/i })).toBeTruthy() // a notice card answers (the export function ran)
+  expect(await ui.find({ type: 'Text', text: /feedback|Feedback|exported|export/i })).toBeTruthy()
   await ui.press({ key: 'repair' })
-  expect(w.h.files.get('/h/.lean-agent/bin/open-desk.sh')).toContain('echo open') // Setup / repair ran the setup
-  expect(kids(await bodyOf(ui)).some(c => keyOf(c) === 'actions')).toBe(false) // no actions card after the sessions
+  expect(w.h.files.get('/h/.lean-agent/bin/open-desk.sh')).toContain('echo open')
+  expect(kids(await bodyOf(ui)).some(c => keyOf(c) === 'actions')).toBe(false)
   await ui.unmount()
 })
 
@@ -188,15 +188,15 @@ test('1.0.33 a tap unfolds only that card and the fold is kept (a refresh, a rem
   const folded = { t1: '▸', t2: '▸', t3: '▸', t4: '▸', t5: '▸' }
   expect(await arrows()).toMatchObject(folded)
   const foldedCard = (await cardWith(ui, 'card-t5'))!
-  expect(has(foldedCard, x => x !== foldedCard && isCard(x))).toBe(false) // no nested card while folded
+  expect(has(foldedCard, x => x !== foldedCard && isCard(x))).toBe(false)
   await ui.press({ key: 'card-t5' })
   expect(await arrows()).toMatchObject({ ...folded, t5: '▾' }) // only that one
   const unfolded = (await cardWith(ui, 'card-t5'))!
   const nested = kids(unfolded).flatMap(k => (isCard(k) ? [k] : kids(k).filter(isCard)))
-  expect(nested.length).toBe(1) // the decision card, inside the unfolded card
+  expect(nested.length).toBe(1)
   expect(has(nested[0]!, x => keyOf(x) === `action-approve-${req.id}`)).toBe(true)
   await ui.unmount()
-  ui = await $.ui.mount(PANE as any) // a refresh keeps it (the pane's store)
+  ui = await $.ui.mount(PANE as any)
   expect(await arrows()).toMatchObject({ ...folded, t5: '▾' })
   await ui.press({ key: 'card-t5' })
   expect(await arrows()).toMatchObject(folded)
@@ -222,7 +222,7 @@ test('1.0.33 pane.foldAll false: the card with a pending approval is unfolded by
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect(await toolbarTitle(ui)).toMatch(/^▾ Sessions/) // the Sessions card is unfolded while something waiting (and ONLY there: nothing else is)
+  expect(await toolbarTitle(ui)).toMatch(/^▾ Sessions/)
   expect((await ui.find({ type: 'Button', key: 'card-t5' }))?.text).toMatch(/^▾/)
   for (const id of ['t1', 't2', 't3', 't4']) expect((await ui.find({ type: 'Button', key: `card-${id}` }))?.text, id).toMatch(/^▸/)
   expect((await buttons(ui)).filter(b => b.text.startsWith('▾')).map(b => b.key).sort()).toEqual(['card-t5', 'sec-toolbar'])
@@ -245,19 +245,19 @@ test('1.0.33 a folded session card is exactly two lines, the same for working / 
     expect(ls, id).toHaveLength(2) // exactly two lines
     for (const l of ls) expect(l.props?.flexWrap, id).toBe('nowrap') // neither wraps
     const [l1, l2] = ls as [Node, Node]
-    expect(keyOf(kids(l1)[0]!)).toBe(`card-${id}`) // line 1: the title button ...
-    expect(textOf(l1)).toContain(chip) // ... and the state chip
-    expect(has(l1, x => x.type === 'Button' && !String(x.props?.label).startsWith('▸'))).toBe(false) // nothing else clickable on line 1
-    const last = kids(kids(l2).at(-1)!).at(-1)! // the right end of line 2: Hide (a completed one) and Open together
-    expect(last.type, id).toBe('Button') // line 2 ends with Open
+    expect(keyOf(kids(l1)[0]!)).toBe(`card-${id}`)
+    expect(textOf(l1)).toContain(chip)
+    expect(has(l1, x => x.type === 'Button' && !String(x.props?.label).startsWith('▸'))).toBe(false)
+    const last = kids(kids(l2).at(-1)!).at(-1)!
+    expect(last.type, id).toBe('Button')
     expect(String(last.props?.label), id).toBe('Open')
-    expect(textOf(l2), id).toMatch(/(just now|\d+ min ago|\d+ h ago|\d+ d ago)/) // the age ("closed 3 h ago" for a closed one)
-    expect(textOf(l2), id).not.toMatch(/window|tokens|reviews|restarts|\(/) // 1.0.35: no breakdown text on line 2: the usage is one figure
+    expect(textOf(l2), id).toMatch(/(just now|\d+ min ago|\d+ h ago|\d+ d ago)/)
+    expect(textOf(l2), id).not.toMatch(/window|tokens|reviews|restarts|\(/)
   }
   const t4 = textOf((await cardWith(ui, 'card-t4'))!)
   expect(t4).toMatch(/closed \d+ h ago/)
   expect(t4).toContain('1.3k')
-  expect(t4).not.toContain('window 1.3k tokens') // (that text is on the unfolded card)
+  expect(t4).not.toContain('window 1.3k tokens')
   expect(textOf(lines((await cardWith(ui, 'card-t2'))!)[1]!)).toContain('1 new')
   // the unfolded card has more than the two lines, and still one Open
   await openCard(ui, 't2')
@@ -277,13 +277,13 @@ test('1.0.33 a long title is cut with an ellipsis on ONE line (the chips and Ope
   await openSessions(ui)
   const label = async () => String((await ui.find({ type: 'Button', key: 'card-t1' }))?.text)
   expect((await label()).endsWith('…')).toBe(true)
-  expect((await label()).length).toBeLessThanOrEqual(80 - 8 - '[done]'.length - 1) // (inside the Sessions card: 4 more cells of border and padding)
+  expect((await label()).length).toBeLessThanOrEqual(80 - 8 - '[done]'.length - 1)
   const card = (await cardWith(ui, 'card-t1'))!
   expect(lines(card)).toHaveLength(2)
   expect(has(lines(card)[0]!, x => x.props?.flexWrap === 'wrap')).toBe(false) // line 1 never wraps
   expect(await texts(ui)).not.toContain(title)
   await openCard(ui, 't1')
-  expect(await texts(ui)).toContain(title) // the whole title, once
+  expect(await texts(ui)).toContain(title)
   await ui.unmount()
   await $.ui.mount(PANE as any).then((u: any) => u.unmount())
   ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 40 } } as any)
@@ -299,29 +299,29 @@ test('1.0.33 the header card: ONE line folded ("lean-agent · 1.6k tokens · 5h 
   w.h.files.set(`${L}/ledger.jsonl`, line({ ts: w.h.clock.t, role: 'desk', model: 'x', in: 1500, out: 0, cache_read: 0, cache_write: 0, usd: 0 }))
   w.h.files.set(`${L}/desk/windows.json`, JSON.stringify({ at: w.h.clock.t - 60_000, windows: [{ kind: 'five_hour', percentUsed: 1, resetsAt: w.h.clock.t + 288 * 60_000 }, { kind: 'seven_day', percentUsed: 65, resetsAt: 0 }] }))
   await inDesk($)
-  w.h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded\n') // (after the session start, which clears one it finds nothing behind) one fix: the chip
+  w.h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded\n')
   await w.feed($, 37_000)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   const header = (await cardWith(ui, 'sec-header'))!
   expect(lines(header)).toHaveLength(1) // ONE line
   expect(lines(header)[0]!.props?.flexWrap).toBe('nowrap')
-  expect((await ui.find({ type: 'Button', key: 'sec-header' }))?.text).toMatch(/^▸ lean-agent · [\d.]+[kM]? tokens · 5h 1% · desk 37k\/60k$/) // (the window's usage tokens, no dollars; the desk's own request counts too: not exactly 1.5k)
-  expect(has(lines(header)[0]!, x => keyOf(x) === 'health-chip')).toBe(true) // the fix chip on the same line
+  expect((await ui.find({ type: 'Button', key: 'sec-header' }))?.text).toMatch(/^▸ lean-agent · [\d.]+[kM]? tokens · 5h 1% · desk 37k\/60k$/)
+  expect(has(lines(header)[0]!, x => keyOf(x) === 'health-chip')).toBe(true)
   expect((await ui.find({ type: 'Button', key: 'health-chip' }))?.text).toMatch(/^\d+ fix(es)?$/)
-  expect(has(lines(header)[0]!, x => keyOf(x) === 'restart-desk')).toBe(true) // and the Restart desk chip-button
+  expect(has(lines(header)[0]!, x => keyOf(x) === 'restart-desk')).toBe(true)
   const folded = await texts(ui)
-  expect(folded.some(x => /resets|7d|snapshot|refreshed/.test(x))).toBe(false) // the rest is unfolded only
+  expect(folded.some(x => /resets|7d|snapshot|refreshed/.test(x))).toBe(false)
   await openHeader(ui)
   const open = (await cardWith(ui, 'sec-header'))!
   expect(lines(open).length).toBeGreaterThan(1)
   const t = await texts(ui)
-  expect(t.some(x => /resets .* \| 7d: 65% \(snapshot 1 min old\)/.test(x))).toBe(true) // the reset time, 7d and the snapshot age
-  expect(t.some(x => /^window [\d.]+[kM]? tokens \(1%\) · 7d 65%$/.test(x))).toBe(true) // the unfolded header: the window's usage tokens with the engine's percentages
+  expect(t.some(x => /resets .* \| 7d: 65% \(snapshot 1 min old\)/.test(x))).toBe(true)
+  expect(t.some(x => /^window [\d.]+[kM]? tokens \(1%\) · 7d 65%$/.test(x))).toBe(true)
   expect(t.some(x => x.includes('$'))).toBe(false)
   expect(t.some(x => /^lean-agent 1\.0\.\d+ · refreshed \d\d:\d\d:\d\d/.test(x))).toBe(true) // the version line
-  expect(t.some(x => /37k of 60k/.test(x))).toBe(true) // the desk context bar
-  expect((await ui.find({ type: 'Button', key: 'restart-desk' }))?.text).toBe('Restart desk') // unfolded: a normal button
+  expect(t.some(x => /37k of 60k/.test(x))).toBe(true)
+  expect((await ui.find({ type: 'Button', key: 'restart-desk' }))?.text).toBe('Restart desk')
   await ui.unmount()
 })
 
@@ -335,7 +335,7 @@ test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is na
   expect(lines(card)).toHaveLength(1)
   expect(await toolbarTitle(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓$/)
   expect(await toolbarLine(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓ \d+ waiting \d+ unread$/)
-  expect(await ui.find({ type: 'Button', key: 'ack-all' })).toBeFalsy() // ack all is inside the unfolded card
+  expect(await ui.find({ type: 'Button', key: 'ack-all' })).toBeFalsy()
   for (const k of ['sort-active', 'sort-needs', 'sort-usage', 'sort-name']) expect(await ui.find({ type: 'Button', key: k }), k).toBeFalsy()
   await openToolbar(ui)
   expect((await toolbarTitle(ui)).startsWith('▾')).toBe(true)
@@ -348,7 +348,7 @@ test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is na
   expect(order.at(-1)).toBe('sessions-cap')
   expect((await ui.find({ type: 'Button', key: 'sort-active' }))?.text).toBe('● last active ↓')
   await ui.press({ key: 'sort-usage' })
-  expect(await toolbarTitle(ui)).toContain('sorted by usage') // the title names the current sort
+  expect(await toolbarTitle(ui)).toContain('sorted by usage')
   await ui.unmount()
 })
 
@@ -361,7 +361,7 @@ test('1.0.33 an unfolded session card says one fact once: the waiting-for-you li
   await setUp(ui)
   await openCard(ui, 't1')
   const same = (await texts(ui)).filter(x => /waiting for you: open it in the app|report is stale|waits on a prompt in its own session/.test(x))
-  expect(same).toHaveLength(1) // one line, not two that say nearly the same
+  expect(same).toHaveLength(1)
   await ui.unmount()
 })
 
@@ -380,7 +380,7 @@ test('1.0.33 a pane that is not the desk is cards too (setup, "not the desk", no
   await ui.press({ key: 'restart-desk' })
   expect(await ui.find({ type: 'Button', key: 'notice-dismiss' })).toBeTruthy()
   const t2 = await topLevel(ui)
-  expect(t2.loose).toEqual([]) // the answer is a card
+  expect(t2.loose).toEqual([])
   expect(t2.cards.some(c => has(c, x => keyOf(x) === 'notice-dismiss'))).toBe(true)
   await ui.press({ key: 'notice-dismiss' })
   expect(await ui.find({ type: 'Button', key: 'notice-dismiss' })).toBeFalsy()
@@ -402,35 +402,35 @@ test('1.0.35 line 2 of a folded session card starts with the model chip (sonnet/
   await openSessions(ui)
   const line2 = async (id: string) => lines((await cardWith(ui, `card-${id}`))!)[1]!
   const first = async (id: string) => {
-    const left = kids(await line2(id))[0]! // the left box of line 2: the model chip is its first piece
+    const left = kids(await line2(id))[0]!
     return textOf(kids(left)[0] ?? left)
   }
   expect(await first('t1')).toBe('sonnet/high')
   expect(await first('t2')).toBe('haiku/low')
   expect(await first('t3')).toBe('opus/med') // abbreviated
   expect(await first('t5')).toBe('sonnet/xhigh') // a closed card too
-  expect(textOf(await line2('t4'))).not.toMatch(/sonnet|haiku|opus|unknown|not recorded|\//) // no chip, no "unknown"
+  expect(textOf(await line2('t4'))).not.toMatch(/sonnet|haiku|opus|unknown|not recorded|\//)
   for (const id of ['t1', 't2', 't3', 't4', 't5']) {
     const l2 = await line2(id)
-    expect(kids(l2), id).toHaveLength(2) // line 2 is the left box and the right box (Hide, Open): no extra wrap element
+    expect(kids(l2), id).toHaveLength(2)
     expect(l2.props?.flexWrap, id).toBe('nowrap')
     expect(has(l2, x => x.props?.flexWrap === 'wrap'), id).toBe(false)
   }
   expect((await texts(ui)).filter(x => x === 'opus/med')).toHaveLength(1)
   await openCard(ui, 't3')
-  expect((await texts(ui)).filter(x => x === 'opus/medium')).toHaveLength(1) // in full in the unfolded card (the effort is not abbreviated there)
+  expect((await texts(ui)).filter(x => x === 'opus/medium')).toHaveLength(1)
   await ui.unmount()
 })
 
 test('1.0.35 a narrow pane keeps line 2 on ONE line: the age moves to the unfolded card when it does not fit, the model chip, usage, Hide and Open stay', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
-  w.thr('t1', { sid: SID(1), model: 'sonnet', effort: 'high', lastWake: w.h.clock.t - 4 * HOUR }) // (woken before it reported, so it is done)
+  w.thr('t1', { sid: SID(1), model: 'sonnet', effort: 'high', lastWake: w.h.clock.t - 4 * HOUR })
   w.report({ ts: w.h.clock.t - 2 * HOUR, from: 't1', kind: 'report', text: 'Done', state: 'done' })
-  w.h.files.set(`${L}/desk/pane-ack.json`, JSON.stringify({ upTo: 1, ns: [] })) // read: the card can be hidden
+  w.h.files.set(`${L}/desk/pane-ack.json`, JSON.stringify({ upTo: 1, ns: [] }))
   w.h.files.set(`${L}/ledger.jsonl`, line({ ts: w.h.clock.t, role: 'thread', tN: 't1', model: 'x', in: 7_700_000, usd: 0 }))
   await inDesk($)
   const AGE = /\d+ h ago/
-  let ui = await $.ui.mount(PANE as any) // 80 columns: everything fits
+  let ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   await openSessions(ui)
   expect(textOf(lines((await cardWith(ui, 'card-t1'))!)[1]!)).toMatch(AGE)
@@ -439,14 +439,14 @@ test('1.0.35 a narrow pane keeps line 2 on ONE line: the age moves to the unfold
   const l2 = lines((await cardWith(ui, 'card-t1'))!)[1]!
   const t2 = textOf(l2)
   expect(t2).toContain('sonnet/high')
-  expect(t2).toMatch(/7\.7M/) // the usage as one figure
-  expect(t2).not.toMatch(AGE) // the age is not on the line ...
+  expect(t2).toMatch(/7\.7M/)
+  expect(t2).not.toMatch(AGE)
   expect(kids(l2)).toHaveLength(2)
-  expect(has(l2, x => x.props?.flexWrap === 'wrap')).toBe(false) // ... and nothing can wrap onto a third line
+  expect(has(l2, x => x.props?.flexWrap === 'wrap')).toBe(false)
   expect(lines((await cardWith(ui, 'card-t1'))!)).toHaveLength(2)
   expect(has(l2, x => keyOf(x) === 'hide-t1')).toBe(true)
-  expect(has(l2, x => keyOf(x) === 'view-t1')).toBe(true) // Hide and Open stay at the end
+  expect(has(l2, x => keyOf(x) === 'view-t1')).toBe(true)
   await openCard(ui, 't1')
-  expect((await texts(ui)).some(x => AGE.test(x))).toBe(true) // the age is in the unfolded card
+  expect((await texts(ui)).some(x => AGE.test(x))).toBe(true)
   await ui.unmount()
 })

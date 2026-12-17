@@ -23,7 +23,7 @@ test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown 
   expect(isExpensiveModel('')).toBe(false) // nothing was named
   expect(isExpensiveModel(undefined)).toBe(false)
   expect([familyOf('claude-opus-5-5'), familyOf('opusplan'), familyOf('claude-fable-5-2'), familyOf('sonnet[1m]'), familyOf('gpt-5'), familyOf('$MODEL')]).toEqual(['opus', 'opus', 'fable', 'sonnet', 'gpt', 'unknown'])
-  expect([DESK_DEFAULT, THREAD_DEFAULT]).toEqual([{ model: 'sonnet', effort: 'medium' }, { model: 'sonnet', effort: 'high' }]) // the 1.0.10 opus pin is reverted
+  expect([DESK_DEFAULT, THREAD_DEFAULT]).toEqual([{ model: 'sonnet', effort: 'medium' }, { model: 'sonnet', effort: 'high' }])
 })
 
 test('a claude command line: --model, --model=, -m, an env variable, quotes and wrappers; a flag of another command is none', () => {
@@ -39,7 +39,7 @@ test('a claude command line: --model, --model=, -m, an env variable, quotes and 
   expect(claudeModelIn('git commit -m "use opus here"')).toBeNull()
   expect(claudeModelIn('git commit -m "claude fix"')).toBeNull()
   expect(claudeModelIn('claude --version')).toBeNull()
-  expect(claudeModelIn('echo claude; ls --model opus')).toBeNull() // another command's flag
+  expect(claudeModelIn('echo claude; ls --model opus')).toBeNull()
   expect(claudeModelIn('claude --max-turns 3 -p hi')).toBeNull()
 })
 
@@ -47,12 +47,12 @@ test('a claude command line: --model, --model=, -m, an env variable, quotes and 
 test('an approval is for ONE scope and ONE family, signed, at most 24 h, logged with the time and what was approved', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1' }))
-  expect(await modelAllowed(h.host, 't1', 'sonnet')).toBe(true) // a cheap model needs nothing
+  expect(await modelAllowed(h.host, 't1', 'sonnet')).toBe(true)
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(false)
   const a = await grantModelApproval(h.host, { scope: 't1', model: 'opus', reason: 'a hard migration', ttlMs: 10 * 24 * HOUR })
-  expect(a.exp - a.ts).toBe(APPROVAL_MAX_MS) // a longer ask is cut to 24 h
+  expect(a.exp - a.ts).toBe(APPROVAL_MAX_MS)
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(true)
-  expect(await modelAllowed(h.host, 't1', 'claude-opus-5-5')).toBe(true) // the family, not the spelling
+  expect(await modelAllowed(h.host, 't1', 'claude-opus-5-5')).toBe(true)
   expect(await modelAllowed(h.host, 't2', 'opus')).toBe(false) // another thread
   expect(await modelAllowed(h.host, 'desk', 'opus')).toBe(false)
   expect(await modelAllowed(h.host, 't1', 'fable')).toBe(false) // another family
@@ -110,7 +110,7 @@ test('requests: one per thread, family and origin; the same ask is the same row;
   const ask = { thread: 't1', model: 'opus', effort: 'high', reason: 'one', action: 'new', origin: 'tool' as const, asked: true }
   const r1 = await addRequest(h.host, ask)
   const r2 = await addRequest(h.host, ask)
-  expect(r2.id).toBe(r1.id) // no new row, no new toast
+  expect(r2.id).toBe(r1.id)
   expect(await listRequests(h.host)).toHaveLength(1)
   const r3 = await addRequest(h.host, { ...ask, reason: 'another reason' })
   expect(r3.id).not.toBe(r1.id)
@@ -176,7 +176,7 @@ test('start on sonnet instead works at once and drops the request; start on opus
   await call({ action: 'new', title: 'hard', text: 'x', model: 'opus', reason: 'r' })
   expect((await call({ action: 'start', tN: 't1', model: 'opus', reason: 'r' })).text).toContain('NOT started on opus')
   expect(bg()).toHaveLength(0)
-  expect(await listRequests(h.host)).toHaveLength(1) // asking again is the same request
+  expect(await listRequests(h.host)).toHaveLength(1)
   // another thread's approval, a family that is not this one: still held
   await grantModelApproval(h.host, { scope: 't2', model: 'opus', reason: 'x' })
   await grantModelApproval(h.host, { scope: 't1', model: 'fable', reason: 'x' })
@@ -186,7 +186,7 @@ test('start on sonnet instead works at once and drops the request; start on opus
   const go = await call({ action: 'start', tN: 't1', model: 'opus', reason: 'r' })
   expect(go.text).toContain(`t1 started (${SID}) · opus/high`)
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'opus', '--effort', 'high'])
-  expect(await listRequests(h.host)).toEqual([]) // a session started: the request is moot
+  expect(await listRequests(h.host)).toEqual([])
   // the other path: no approval, start on sonnet
   const w = world()
   await w.call({ action: 'new', title: 'hard', text: 'x', model: 'opus', reason: 'r' })
@@ -220,8 +220,8 @@ test('restart of a thread recorded on opus (not approved) starts a sonnet/high s
   expect(r.text).toContain('t1 restarted as a new session')
   expect(r.text).toContain("t1 was recorded on opus; started on sonnet (opus needs the user's approval: the desk asks)")
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
-  expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).model).toBe('sonnet') // the record follows what runs
-  expect(await listRequests(h.host)).toEqual([]) // nothing was asked for
+  expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).model).toBe('sonnet')
+  expect(await listRequests(h.host)).toEqual([])
   // an approved opus is honoured as before
   const a = world()
   a.thread()
@@ -290,7 +290,7 @@ test('resume, wake and send of a session recorded on opus (not approved) start a
   expect(r.text).toContain('a new session was started')
   expect(h.claudeCalls().some(a => a.includes('--resume'))).toBe(false)
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
-  expect(bg()[0]!.join(' ')).toContain('one more thing') // the queued message is in the handover
+  expect(bg()[0]!.join(' ')).toContain('one more thing')
   expect(await listRequests(h.host)).toEqual([])
   // an explicit resume (and the pane's Resume button) is the same
   const w = world()
@@ -380,8 +380,8 @@ test('guard: a thread\'s Agent call to worker-opus, to an agent whose model reso
   expect(await run(agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain(REFUSAL)
   expect(await run({ ...agent({ subagent_type: 'lean-agent:worker-opus' }), tool: 'Task' })).toContain(REFUSAL)
   expect(await run(agent({ subagent_type: 'worker-opus' }))).toContain(REFUSAL)
-  expect(await run(agent({ subagent_type: 'lean-agent:bigthink' }))).toContain('lean-agent:bigthink agent runs on opus') // its frontmatter model
-  expect(await run(agent({ subagent_type: 'mine' }))).toContain(REFUSAL) // the user's own agent folder
+  expect(await run(agent({ subagent_type: 'lean-agent:bigthink' }))).toContain('lean-agent:bigthink agent runs on opus')
+  expect(await run(agent({ subagent_type: 'mine' }))).toContain(REFUSAL)
   expect(await run(agent({ subagent_type: 'proj' }))).toContain("fable needs the user's approval") // the project's, another family
   expect(await run(agent({ subagent_type: 'lean-agent:worker-sonnet', model: 'opus' }))).toContain(REFUSAL) // an override
   expect(await run(agent({ subagent_type: 'general-purpose', model: 'claude-opus-5-5' }))).toContain(REFUSAL)
@@ -392,7 +392,7 @@ test('guard: a thread\'s Agent call to worker-opus, to an agent whose model reso
   const reqs = await listRequests(h.host)
   expect(reqs.every(r => r.thread === 't1' && r.origin === 'guard' && r.state === 'pending')).toBe(true)
   expect(reqs.map(r => r.family).sort()).toEqual(['fable', 'opus', 'some'])
-  expect(reqs.find(r => r.family === 'opus')!.reason).toContain('a hard thing') // what the call was for, from its description
+  expect(reqs.find(r => r.family === 'opus')!.reason).toContain('a hard thing')
   // refusals carry the code version when the session knows it
   expect(await decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', root: ROOT, version: '1.0.12' }, agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain('(lean-agent 1.0.12)')
 })
@@ -424,7 +424,7 @@ test('guard: the pane approval for THIS thread and THAT family lets the call thr
   expect(await run(agent({ subagent_type: 'lean-agent:worker-sonnet', model: 'opus' }))).toBeNull()
   expect(await run(agent({ subagent_type: 'lean-agent:worker-sonnet', model: 'fable' }))).toBeNull() // t1 has fable too
   expect(await run(agent({ subagent_type: 'proj', model: 'gpt-5' }))).toContain("gpt needs the user's approval")
-  expect(await run(e, { kind: 'desk' })).toContain(REFUSAL) // the desk's scope is its own
+  expect(await run(e, { kind: 'desk' })).toContain(REFUSAL)
   h.clock.t += 3 * HOUR
   expect(await run(e)).toContain(REFUSAL)
   expect(await run(b)).toContain(REFUSAL)
@@ -469,7 +469,7 @@ test('stats: the cost by model with the opus share and the threads on opus; doct
   h.clock.t = NOON
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', state: 'open', model: 'opus', effort: 'high' }))
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', state: 'open', model: 'sonnet', effort: 'high' }))
-  h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', state: 'closed', model: 'opus', effort: 'high' })) // closed: not "running"
+  h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', state: 'closed', model: 'opus', effort: 'high' }))
   h.files.set(`${L}/ledger.jsonl`,
     row(NOON - 1000, { tN: 't1', model: 'claude-opus-5-5', usd: 6, tmodel: 'opus', effort: 'high' }) +
     row(NOON - 1000, { tN: 't2', model: 'claude-sonnet-5-5', usd: 4 }) +
@@ -479,7 +479,7 @@ test('stats: the cost by model with the opus share and the threads on opus; doct
   expect(s.tokens).toBe(7000)
   expect(s.total).toBe(11_000)
   expect(Math.round(s.pct)).toBe(64)
-  expect(s.threads).toEqual(['t1']) // the one that spent on opus (and is on it); t3 is closed and spent nothing, t4's row names no thread model
+  expect(s.threads).toEqual(['t1'])
   const t = await statsText(h.host)
   expect(t).toContain('by model (7d):')
   expect(t).toContain('opus share (7d): 64% of usage tokens (7k of 11k); threads t1')
@@ -504,7 +504,7 @@ test('stats: the cost by model with the opus share and the threads on opus; doct
 test('doctor: a high opus share is a FIX only while a thread is ON opus now, and then names only those threads; otherwise it is a note', async () => {
   const h = fakeHost(null)
   h.clock.t = NOON
-  h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', state: 'closed', model: 'opus', effort: 'high' })) // spent on opus, closed since
+  h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', state: 'closed', model: 'opus', effort: 'high' }))
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', state: 'open', model: 'sonnet', effort: 'high' }))
   h.files.set(`${L}/ledger.jsonl`, row(NOON - 1000, { tN: 't1', model: 'claude-opus-5-5', usd: 7, tmodel: 'opus', effort: 'high' }) + row(NOON - 1000, { tN: 't2', usd: 3 }))
   const s = await opusShare(h.host)

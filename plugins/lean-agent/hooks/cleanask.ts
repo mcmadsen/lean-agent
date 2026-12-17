@@ -35,13 +35,13 @@ const dayNum = (key: string): number => { const [y = 0, m = 1, d = 1] = key.spli
 
 // ---- the signed state ---------------------------------------------------------------------------------------------------------------------------
 export type Offer = { id: string; code: string; at: number; exp: number; reason: 'daily' | 'scope-full' | 'thread-closed'; scan: Scan; groups: GroupKey[]; note?: string }
-export type State = { v: 1; lastDay?: string; lastAsk?: number; snoozeUntil?: number; offer?: Offer; run?: Offered } // run: a yes whose job could not start yet (another job holds the lock): started by the tick
+export type State = { v: 1; lastDay?: string; lastAsk?: number; snoozeUntil?: number; offer?: Offer; run?: Offered }
 const message = (json: string): string => `cleanask.state\n${json}`
 export async function readState(h: Host): Promise<State> {
   const raw = (await h.store.get(KEY).catch(() => null)) as { s?: unknown; mac?: unknown } | null
   if (!raw || typeof raw.s !== 'string' || typeof raw.mac !== 'string') return { v: 1 }
   const want = await macOf(h, message(raw.s), false).catch(() => '')
-  if (!want || want !== raw.mac) return { v: 1 } // unsigned, or edited: ignored
+  if (!want || want !== raw.mac) return { v: 1 }
   try {
     const s = JSON.parse(raw.s)
     return s && typeof s === 'object' && s.v === 1 ? (s as State) : { v: 1 }
@@ -116,8 +116,8 @@ async function open(h: Host, scan: Scan, reason: Offer['reason'], note?: string)
   return exclusive(async () => {
     const now = await h.clock.now()
     const st = await readState(h)
-    if (reason !== 'daily' && (!(await askConfig(h, await homeDir(h))).on || (st.snoozeUntil ?? 0) > now)) return null // the off switch and "Not today" hold for these offers too
-    if (st.offer && st.offer.exp > now) return st.offer // ONE question: the one that waits is shown again, not a second one
+    if (reason !== 'daily' && (!(await askConfig(h, await homeDir(h))).on || (st.snoozeUntil ?? 0) > now)) return null
+    if (st.offer && st.offer.exp > now) return st.offer
     const id = `c${hex6(`${now}:${groups.join()}:${totalOf(scan)}`).slice(0, 4)}`
     const code = (await macOf(h, `cleanask.code\n${id}`, true)).slice(0, 6)
     const offer: Offer = { id, code, at: now, exp: nextMidnight(now), reason, scan, groups, ...(note ? { note } : {}) }
@@ -163,8 +163,8 @@ async function bindCleanOnly(h: Host, asked: unknown, answers: unknown, deps: De
   const same = (a: any, c: Q) => a && typeof a.question === 'string' && a.question.includes(`[cleanup ${o.id} ${o.code}]`) && a.question.includes(c.question.slice(0, c.question.lastIndexOf(' [cleanup '))) && Array.isArray(a.options) && a.header === c.header && a.multiSelect === false && JSON.stringify(a.options.map((x: any) => [x?.label, x?.description])) === JSON.stringify(c.options.map(x => [x.label, x.description]))
   const seen = canon.map(c => ({ c, a: asked.find(a => same(a, c)) as { question: string } | undefined })).filter(x => x.a)
   const got = seen.map(({ c, a }) => ({ c, label: labelOf((answers as Record<string, unknown>)[a!.question]) })).filter(x => x.label)
-  if (!got.length) return [] // nothing was answered (dialog closed): the question stays until the day ends
-  const taken = await exclusive(async () => { // single use: the offer is consumed BEFORE anything runs, so a replay does nothing
+  if (!got.length) return []
+  const taken = await exclusive(async () => {
     const cur = await readState(h)
     if (!cur.offer || cur.offer.id !== o.id) return false
     await writeState(h, { ...cur, offer: undefined })
@@ -196,7 +196,7 @@ async function bindCleanOnly(h: Host, asked: unknown, answers: unknown, deps: De
   }
   if (offered.worktrees || offered.branches) {
     const j = await deps.job('cleanrun', { offered })
-    if (j.started === false) { // another background job holds the lock: the yes is kept and the tick starts the removal when it is free
+    if (j.started === false) {
       await exclusive(async () => { await writeState(h, { ...(await readState(h)), run: offered }) })
       notes.push('cleanup: your yes is kept; another background job is running, the removal starts by itself when it is done (nothing else is needed)')
     } else notes.push(`cleanup: ${j.text}`)
@@ -213,7 +213,7 @@ export function sanitizeScan(x: any, at: number): Scan {
   if (!x || typeof x !== 'object') return s
   s.memory.ids = strs(x.memory?.ids).filter(i => /^m\d+$/.test(i))
   const its = strs(x.memory?.items, 200)
-  if (its.length === s.memory.ids.length && its.every((l, i) => l.startsWith(`${s.memory.ids[i]} · `) && l.length < 120)) s.memory.items = its // a line belongs to the id at its index, else the ids are shown
+  if (its.length === s.memory.ids.length && its.every((l, i) => l.startsWith(`${s.memory.ids[i]} · `) && l.length < 120)) s.memory.items = its
   for (const g of ['closed', 'expired', 'duplicate', 'unconfirmed'] as const) s.memory.counts[g] = Math.max(0, Math.floor(Number(x.memory?.counts?.[g]) || 0))
   const objs = (v: unknown): any[] => (Array.isArray(v) ? v.filter(o => o && typeof o === 'object').slice(0, 200) : [])
   const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('/') && p.length < 400
@@ -227,9 +227,9 @@ export function sanitizeScan(x: any, at: number): Scan {
 export type TickDeps = { runJob?: (offered: Offered) => Promise<{ started?: boolean }>; idle: boolean; lastScan: () => Promise<{ finished: number; data: unknown } | undefined>; start: () => Promise<unknown> }
 // returns the line for the desk (the question to show), or null. At most one per day: opening the offer writes the day.
 export async function cleanAskTick(h: Host, d: TickDeps): Promise<string | null> {
-  if (!d.idle) return null // only at a quiet moment
+  if (!d.idle) return null
   const kept = (await readState(h)).run
-  if (kept && d.runJob) { // a yes that waited for the job lock
+  if (kept && d.runJob) {
     const r = await d.runJob(kept)
     if (r.started !== false) await exclusive(async () => { const { run: _x, ...rest } = await readState(h); await writeState(h, rest as State) })
   }
@@ -237,7 +237,7 @@ export async function cleanAskTick(h: Host, d: TickDeps): Promise<string | null>
   if (!(await gate(h, now)).due) return null
   const last = await d.lastScan()
   const dayStart = nextMidnight(now) - DAY_MS
-  if (!last || last.finished < dayStart) { await d.start(); return null } // the scan runs as a background job (no model turn, the desk stays free)
+  if (!last || last.finished < dayStart) { await d.start(); return null }
   const scan = sanitizeScan(last.data, last.finished)
   const o = await offerDaily(h, scan)
   if (!o) { await markChecked(h); return null }

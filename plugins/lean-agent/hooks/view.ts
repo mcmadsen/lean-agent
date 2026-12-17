@@ -79,27 +79,27 @@ export type NoticeRow = { key: string; text: string; dk: DItem; budget?: boolean
 export type InboxGroup = { from: string; title: string; unread: AnswerRow[]; read: AnswerRow[]; newest: number }
 export type DeskInfo = { context: number; limit: number; model: string; effort: string; note: string; restarting?: boolean /* the context is at the automatic restart level and the guard allows one: the desk restarts itself (deskauto.ts) */ }
 export type View = { schedules: ScheduleRow[]; scripts: { candidates: number; adopted: number; needsUpdate: number; waiting: Waiting[] }; projects: ProjectRow[]; goals: GoalRow[]; answers: AnswerRow[]; inbox: InboxGroup[]; archived: number; needs: NeedRow[]; openQuestions: { q: number; from?: string; question?: string }[]; unread: number; total: number; threads: ThreadRow[]; closed: ClosedRow[]; budget: string; spend: Spend | null; window: string; desk: DeskInfo; errors: string[]; dismissed: NeedRow[] /* cards the user dismissed (hidden from `needs`, not counted) */; notices: NoticeRow[]; dismissedNotices: NoticeRow[]; deskModel?: string; deskModelRed?: string; deskModelSet?: string; deskModelStatus?: string /* which case applies, in words (deskmodel.ts deskModelStatus) */; modelRequests: ModelRequest[]; actionRequests?: ActionView[]; standing?: StandingView /* active grants and recent standing sends (deskactions.ts) */; holds?: Held[] /* covered replies in their hold window (sendhold.ts) */; writes?: WritesView /* the user's written approvals and what was sent under them (deskwrites.ts) */; selfEdit?: SelfEditView /* the threads the user let edit their worktree themselves (selfedit.ts) */; deliverRules?: { id: string; line: string }[] /* the user's standing delivery rules (deliverrule.ts) */; approvals?: { n: number; byThread: Record<string, number> } /* everything that lets something happen without a question that can be revoked at once (revokeall.ts) */ }
-export const ANSWERS_MAX = 200 // rows the view hands the pane (it draws only what is unfolded)
+export const ANSWERS_MAX = 200
 export const CLOSED_MAX = 40
-export const ARCHIVE_MS = 7 * 86_400_000 // a read inbox row older than this is hidden in the pane (it stays in inbox.jsonl)
-export const ACTION_CARD_MAX = 400 // a write request longer than this is not approved in the pane (the desk question shows all of it)
-export const READ_SHOWN = 5 // read rows drawn per thread until "show all"
-export const OVER_PCT = 80 // the desk context bar turns yellow, and Restart desk appears beside it, from here
+export const ARCHIVE_MS = 7 * 86_400_000
+export const ACTION_CARD_MAX = 400
+export const READ_SHOWN = 5
+export const OVER_PCT = 80
 
 // ---- a thread's one-word state and its colour (theme keys) ----------------------------------------------------------------
 export type StateWord = 'parked' | 'paused' | 'restarting' | 'waiting' | 'waiting for answer' | 'approval' | 'blocked' | 'asking' | 'stuck' | 'stalled' | 'working' | 'done (finishing)' | 'done' | 'idle'
 export const stateOf = (t: ThreadRow): { word: StateWord; color: string } => {
   if (t.run === 'parked') return { word: 'parked', color: 'inactive' }
   if (t.pausedUntil) return { word: 'paused', color: 'warning' }
-  if (t.restarting) return { word: 'restarting', color: 'warning' } // never a red state that asks the user to act: the mod restarts it
-  if (t.live === 'waiting') return { word: 'waiting for answer', color: 'warning' } // it asked a question and did nothing since (threadstate.ts); the engine's `blocked` label is not a prompt
+  if (t.restarting) return { word: 'restarting', color: 'warning' }
+  if (t.live === 'waiting') return { word: 'waiting for answer', color: 'warning' }
   if (t.needsYou) return { word: 'waiting', color: 'warning' }
   if (t.approval) return { word: 'approval', color: 'warning' }
   if (t.blocked) return { word: 'blocked', color: 'error' }
   if (t.asking) return { word: 'asking', color: 'warning' }
   if (t.live === 'stuck') return { word: 'stuck', color: 'error' }
-  if (t.live === 'stalled') return { word: 'stalled', color: 'error' } // alive and working, no tool call or report for threads.stallMinutes (stall.ts)
-  if (t.finishing) return { word: 'done (finishing)', color: 'inactive' } // reported done, the session only waits for a background worker's notification
+  if (t.live === 'stalled') return { word: 'stalled', color: 'error' }
+  if (t.finishing) return { word: 'done (finishing)', color: 'inactive' }
   if (t.working) return { word: 'working', color: 'success' }
   if (t.done || t.finished) return { word: 'done', color: 'inactive' }
   return { word: 'idle', color: 'inactive' }
@@ -108,9 +108,9 @@ export const stateOf = (t: ThreadRow): { word: StateWord; color: string } => {
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 // ---- the branch and the commit a thread's reports name, and the review record of that commit --------------------------------
-const SHA = /\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g // (a word of hex letters only is not taken for a commit)
+const SHA = /\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g
 const BRANCH_STRONG = [/\bbranch\b\s*[:=]\s*[`'"]?([^\s`'",;)]+)/i, /\bbranch\s+[`'"]([^`'"\s]+)[`'"]/i]
-const BRANCH_WEAK = /\bbranch\s+([\w]+[/-][\w./-]*)/i // (`branch fix/x`, never `branch is ready`)
+const BRANCH_WEAK = /\bbranch\s+([\w]+[/-][\w./-]*)/i
 export const branchIn = (text: string): string | undefined => {
   for (const re of BRANCH_STRONG) {
     const m = re.exec(text)
@@ -179,18 +179,18 @@ const lastLine = (t: string) => t.split('\n').map(s => s.trim()).filter(Boolean)
 const BUDGET_TTL = 60_000
 let budgetCache: { at: number; spend: Spend | null } | null = null
 let viewCache: { at: number; view: View } | null = null
-let viewGen = 0 // 1.0.48: bumped by a press (resetViewCache) and by every fresh build; a build writes viewCache, closedMemo and slowMemo only while its generation is the current one
+let viewGen = 0
 export const resetViewCache = () => {
-  resetSnapshotMemo() // (a pressed button: the next view asks for a fresh listing; it never waits for it)
+  resetSnapshotMemo()
   budgetCache = null
   viewCache = null
-  viewGen++ // (a build still running was started before the press: it writes none of the caches, see loadViewCached)
+  viewGen++
   viewFlight = null
   closedMemo.clear()
   resetRenderMemo()
 }
 // 1.0.48: a CLOSED thread's thread.json and notes.md, kept between builds for CLOSED_TTL (the newest 40 closed rows cost 80 reads per build); a press drops them (resetViewCache)
-const CLOSED_TTL = 20_000 // (a thread reopened by a tool shows as closed for at most this long on a timer refresh)
+const CLOSED_TTL = 20_000
 const closedMemo = new Map<string, { at: number; t: Thread; notes: string }>()
 // The view the pane's refresh (every 5 s) and the 15 s toast tick share: built at most every VIEW_TTL, not once per ask. A pressed button drops it (resetViewCache).
 export const VIEW_TTL = 8_000
@@ -203,10 +203,10 @@ export async function loadViewCached(h: Host, fresh = false): Promise<View> {
   const have = viewCache && now >= viewCache.at ? now - viewCache.at : Infinity
   if (!fresh && have < VIEW_TTL) return viewCache!.view
   const build = (): Promise<View> => {
-    if (viewFlight && fresh && flightReuse) viewFlight = null // (a press or a mount does not join a timer build that reuses kept files)
+    if (viewFlight && fresh && flightReuse) viewFlight = null
     if (!viewFlight) {
       flightReuse = !fresh
-      if (fresh) viewGen++ // (a timer build that is still running is now older than this one: it must not overwrite what this one keeps)
+      if (fresh) viewGen++
       const gen = viewGen
       const alive = () => gen === viewGen
       const mine: Promise<View> = (viewFlight = loadView(h, { snapshot: true, reuse: !fresh, alive }).then(view => (alive() && (viewCache = { at: now, view }), view)).finally(() => { if (viewFlight === mine) viewFlight = null }))
@@ -214,7 +214,7 @@ export async function loadViewCached(h: Host, fresh = false): Promise<View> {
     return viewFlight
   }
   if (!fresh && have < STALE_VIEW_MS) {
-    void build().catch(() => undefined) // (loadView never throws: every failure is a line in `errors`)
+    void build().catch(() => undefined)
     return viewCache!.view
   }
   return build()
@@ -279,7 +279,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     const isUnread = (n: number) => n >= pa.upTo && !pa.ns.includes(n)
     v.unread = recs.filter((_, n) => isUnread(n)).length
     const all = recs.map((rec, n) => ({ n, rec, unread: isUnread(n) }))
-    v.archived = all.filter(a => archivedRow(a, now)).length // (counted over every record, not only the ones handed on)
+    v.archived = all.filter(a => archivedRow(a, now)).length
     v.answers = all
       .filter(a => !archivedRow(a, now))
       .sort((a, b) => Number(b.unread) - Number(a.unread) || b.n - a.n)
@@ -300,9 +300,9 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   })
   const asking = new Set<string>()
   const unreadFrom = new Set(v.answers.filter(a => a.unread).map(a => a.rec.from))
-  const owner = new Map<string, string>() // tN -> last record text
-  const lastRec = new Map<string, DeskRec>() // tN -> its last record (report or question)
-  const recsOf = new Map<string, DeskRec[]>() // tN -> its records, oldest first
+  const owner = new Map<string, string>()
+  const lastRec = new Map<string, DeskRec>()
+  const recsOf = new Map<string, DeskRec[]>()
   for (const r of recs.slice(read)) if (r.kind === 'ask') asking.add(r.from)
   for (const r of recs) {
     owner.set(r.from, r.text)
@@ -316,12 +316,12 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   await guard('budget', async () => {
     v.spend = await loadBudget(h, home)
     v.budget = v.spend ? spendText(v.spend) : 'n/a'
-    v.window = await windowLine(h) // the plan windows (windows.ts), one line under the header
-    costs = await threadCostsToday(h, v.spend).catch(() => ({}) as Record<string, ThreadCost>) // the card's badge: the window's usage tokens, "!" over its soft budget
+    v.window = await windowLine(h)
+    costs = await threadCostsToday(h, v.spend).catch(() => ({}) as Record<string, ThreadCost>)
   })
   const reviews: Reviews = new Map()
   await guard('threads', async () => {
-    const stuckMinutes = (await threadsConfig(h, home)).stuckMinutes // (once per refresh, not per thread)
+    const stuckMinutes = (await threadsConfig(h, home)).stuckMinutes
     const stallMinutes = (await stallConfig(h, home)).minutes
     const idleAlertMinutes = (await stallConfig(h, home)).idleAlertMinutes
     const ctxLimits = await threadLimits(h)
@@ -372,7 +372,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const isDone = !!lr && lr.kind === 'report' && lr.state === 'done'
       // the desk's push is recorded in the thread's history (push.ts), not in the desk inbox: a pushed commit is not "ready to push"
       const pushed = isDone && review === 'green' && !!full && (await readJsonl<{ kind?: string; ok?: boolean; sha?: string }>(h, `${threadsDir(home)}/${t.id}/history.jsonl`).catch(() => [])).some(x => x?.kind === 'push' && x.ok === true && typeof x.sha === 'string' && x.sha.length >= 7 && full!.startsWith(x.sha))
-      const used = await agentsText(h, home, t.id).catch(() => '') // "agents 3/4" when config.json agents.cap is set
+      const used = await agentsText(h, home, t.id).catch(() => '')
       // running | idle (N unread queued) | stuck | done | parked: from the session's own state and the queue; an unreadable listing says nothing
       const queued = (await unconsumed(h, home, t.id)).msgs
       const actAt = t.state === 'open' && t.sid ? await lastActivity(h, home, t.id, t.lastWake) : null
@@ -390,7 +390,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const liveNote = !agentsOk || t.state !== 'open' || !t.sid ? '' : [answerText(ans.open, now), truth.word === 'idle' && truth.unread ? `${truth.unread} unread queued: wake or restart it` : '', isStuck(truth.word) ? `${truth.text}: ${stuckAdvice(ag?.agent)}` : '', stale ? 'its last [working] report is stale: the session is not running' : '', ended ? ENDED_AT_ONCE : ''].filter(Boolean).join(' · ')
       const apv0 = lr && t.state === 'open' ? await liveApproval(h, t.id, approvalOf(lr), lr.ts, !!ag?.working && !paused).catch(() => approvalOf(lr)) : '' // a blocked report that still waits for the user's yes (approvals.ts)
       // "needs your yes in its own session" only when a prompt is really open there (`claude agents --json`: waitingFor / blocked). A classifier or rule denial has none:
-      const noPrompt = agentsOk && !!t.sid && !!ag && sessionAlive(ag.agent) && !ag.needsYou // (a stopped session, after "Open tN" stopped its idle process, says nothing about a prompt)
+      const noPrompt = agentsOk && !!t.sid && !!ag && sessionAlive(ag.agent) && !ag.needsYou
       const den = lr && lr.kind === 'report' && lr.state === 'blocked' && t.state === 'open' ? await denialCard(h, t.id, { blocked: true, approval: apv0, noPrompt, reportTs: lr.ts, working: !!ag?.working && !paused, text: lr.text }).catch(() => null) : null
       const apv = den ? '' : apv0
       const isBlocked = !!lr && lr.kind === 'report' && lr.state === 'blocked' && !(t.state === 'open' && approvalOf(lr) && !apv && !den) && !(ans.lastAt > lr.ts)
@@ -400,11 +400,11 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const restarting = (await isRestarting(h, home, t).catch(() => false)) || (t.state === 'open' && !!t.sid && (await readJson<{ reason?: string; sid?: string } | null>(h, `${threadsDir(home)}/${t.id}/checkpoint.json`, null).catch(() => null))?.sid === t.sid && !isDone)
       v.threads.push({
         ...(restarting ? { restarting: true } : {}),
-        ...(cv && cv.tokens !== undefined ? (restarting ? { ctx: `${cv.text} · ${RESTARTING_TEXT}`, ctxLevel: 'warn' as Level } : { ctx: cv.text, ctxLevel: cv.level }) : {}), // (an unknown size says nothing on the card)
+        ...(cv && cv.tokens !== undefined ? (restarting ? { ctx: `${cv.text} · ${RESTARTING_TEXT}`, ctxLevel: 'warn' as Level } : { ctx: cv.text, ctxLevel: cv.level }) : {}),
         ...(t.keep === true ? { keep: true } : {}),
         ...(t.keepGoing === true ? { keepGoing: true } : {}),
-        ...((await ruleCount(h, home, t.id)) ? { rules: await ruleCount(h, home, t.id) } : {}), // "N rules": the thread's standing rules (threadrules.ts), text only
-        ...(agentsOk && t.sid ? { live: truth.word } : {}), // (no listing, or no session yet: nothing is claimed)
+        ...((await ruleCount(h, home, t.id)) ? { rules: await ruleCount(h, home, t.id) } : {}),
+        ...(agentsOk && t.sid ? { live: truth.word } : {}),
         unread: truth.unread,
         ...(liveNote ? { liveNote } : {}),
         ...(used ? { agents: used } : {}),
@@ -413,7 +413,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         ...(noRepMs !== null ? { noReport: noReportChip(noRepMs) } : {}),
         ...(branch ? { branch } : {}),
         ...(sha ? { sha } : {}),
-        ...(await prRowOf(h, t.id, t.pr).then(p => (p ? { pr: p } : {}), () => ({}))), // 1.0.48: the PR link and the last "Check PR" snapshot (one file read for a thread that has a PR)
+        ...(await prRowOf(h, t.id, t.pr).then(p => (p ? { pr: p } : {}), () => ({}))),
         review,
         cost: v.spend?.byThread[t.id] ?? 0,
         ...(costs[t.id] ? { costBadge: costBadge(costs[t.id]!), costLine: costLine(costs[t.id]!), costOver: costs[t.id]!.over } : {}),
@@ -428,19 +428,19 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         run: t.state === 'parked' ? 'parked' : running ? 'running' : 'idle',
         last: lastLine(typeof notes === 'string' ? notes : '') || owner.get(t.id) || '',
         resumable: t.state === 'open' && !running && agentsOk,
-        ...(isDone && agentsOk && truth.word === 'running' && ag?.agent.status === 'idle' ? { finishing: true } : {}), // the last report is done and the session's status is idle: it only finishes (a pending background worker)
-        working: (!!ag?.working && !paused) || !agentsOk, // an unreadable listing is never "not working": nothing is closed on a guess
+        ...(isDone && agentsOk && truth.word === 'running' && ag?.agent.status === 'idle' ? { finishing: true } : {}),
+        working: (!!ag?.working && !paused) || !agentsOk,
         done: isDone,
         asking: !(lastAskTs > 0 && ans.lastAt > lastAskTs) && (asking.has(t.id) || lr?.kind === 'ask'),
-        ...(isBlocked ? (dts >= lr!.ts ? { blocked: false, blockedDismissed: true } : { blocked: true }) : { blocked: false }), // not once its approval ended: it carried on; not once the user dismissed THIS report (a newer blocked one shows again)
+        ...(isBlocked ? (dts >= lr!.ts ? { blocked: false, blockedDismissed: true } : { blocked: true }) : { blocked: false }),
         needsYou: !!ag?.needsYou && !paused,
         ...(ag?.needsYou && !paused ? { waitId: `${t.sid}:${ag.agent.waitingFor || ag.agent.state}` } : {}),
-        ...(ag?.needsYou && !paused ? await permWaitField(h, home, t.id) : {}), // the command it asks about (permwait.ts), read for a waiting thread only
+        ...(ag?.needsYou && !paused ? await permWaitField(h, home, t.id) : {}),
         ...(isStuck(truth.word) && agentsOk && t.state === 'open' && t.sid ? { stallId: String(t.lastWake) } : {}),
         ...(apv ? { approval: apv } : {}),
         ...(den ? { denial: den.category } : {}),
         ...(paused ? { pausedUntil: paused.resetAt } : {}),
-        ...(typeof t.finished === 'number' && t.finished > 0 ? { finished: true } : {}), // reported done and was stopped: the next message starts a new session
+        ...(typeof t.finished === 'number' && t.finished > 0 ? { finished: true } : {}),
       })
     }
   })
@@ -466,13 +466,13 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       v.deskModel = deskModelText(m)
       deskModelNote = v.deskModel
       deskRuns = m.running
-      if (isExpensiveModel(m.running)) v.deskModelRed = v.deskModel // an expensive desk the mod could not switch: a red row in "Waiting", not a header line
+      if (isExpensiveModel(m.running)) v.deskModelRed = v.deskModel
     }
     const st = await deskModelStatus(h)
     if (st) v.deskModelStatus = st.text
     if (!m) {
       const sw = await readDeskSwitch(h)
-      if (sw?.user) deskRuns = sw.user // chosen by hand: the chip says what it runs, not the pin
+      if (sw?.user) deskRuns = sw.user
     }
   })
   // requests for an expensive model (a thread's own `lean_thread` call, the guard's refusal, a review): Approve / Deny in "Waiting"
@@ -537,7 +537,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   await guard('desk', async () => {
     const ctx = contextSize()
     const limit = await deskTokens(h)
-    const restarting = limit > 0 && ctx >= Math.floor((limit * 95) / 100) && (await deskAutoOn(h)) && (await autoGuard(h)) === null // (only with desk.autoRestart true: by default the desk goes on above its limit until Restart desk is pressed)
+    const restarting = limit > 0 && ctx >= Math.floor((limit * 95) / 100) && (await deskAutoOn(h)) && (await autoGuard(h)) === null
     v.desk = { context: ctx, limit, model: deskRuns || pin.model, effort: deskRuns ? '' : pin.effort, note: deskNote(), ...(restarting ? { restarting } : {}) }
   })
   // what the mod set is information, not an error: a dim line at the top, not a red one (and not counted in a thread's status line)
@@ -554,7 +554,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   v.dismissed = all.filter(n => n.dk && gone.has(dkey(n.dk)))
   v.notices = allNotices.filter(n => !gone.has(dkey(n.dk)))
   v.dismissedNotices = allNotices.filter(n => gone.has(dkey(n.dk)))
-  noteRender(tallyLabel('render view', tally, Date.now() - t0), t0, Date.now()) // (the slow log names the whole build: "render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s)")
+  noteRender(tallyLabel('render view', tally, Date.now() - t0), t0, Date.now())
   return v
 }
 
@@ -606,7 +606,7 @@ export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 
   for (const q of v.openQuestions) out.push({ key: `ask:${q.q}`, kind: 'question', thread: q.from, text: `${q.from ?? 'desk'} asks: ${flat(q.question ?? '')}`, notify: true, dk: { thread: q.from ?? 'desk', kind: 'question', id: String(q.q) } })
   for (const t of v.threads) if (t.ready) out.push({ key: `push:${t.id}:${t.sha}`, kind: 'push', thread: t.id, text: `${t.id} ${title(t.id) ? `${flat(title(t.id)).slice(0, 60)} ` : ''}is ready to push (${t.sha}${t.branch ? ` on ${t.branch}` : ''}, review green): ask the desk to push`, notify: true, dk: { thread: t.id, kind: 'ready', id: String(t.recTs) } })
   for (const t of v.threads) {
-    if (t.approval || t.denial !== undefined || asking.has(t.id) || t.run === 'parked' || t.pausedUntil || t.restarting) continue // (a thread that restarts itself is a quiet "restarting" chip, not a card)
+    if (t.approval || t.denial !== undefined || asking.has(t.id) || t.run === 'parked' || t.pausedUntil || t.restarting) continue
     if (t.needsYou && t.live !== 'waiting') out.push({ key: `waiting:${t.id}`, kind: 'blocked', thread: t.id, text: t.permWait ?? `${t.id} waits on a prompt in its own session`, notify: true, dk: { thread: t.id, kind: 'prompt', id: t.waitId ?? '0' } })
     else if (t.blocked || t.blockedDismissed) out.push({ key: `blocked:${t.id}:${t.recTs}`, kind: 'blocked', thread: t.id, text: `${t.id} is blocked: ${t.lastReport.slice(0, 160)}`, notify: true, dk: { thread: t.id, kind: 'blocked', id: String(t.recTs) } })
     else if (t.stallId !== undefined) out.push({ key: `stalled:${t.id}:${t.stallId}`, kind: 'stalled', thread: t.id, text: `${t.id} is ${t.live}: ${t.liveNote || 'no progress'}`, notify: false, dk: { thread: t.id, kind: 'stalled', id: t.stallId } })

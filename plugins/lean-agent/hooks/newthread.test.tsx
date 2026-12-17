@@ -50,7 +50,7 @@ test('validate: empty or blank title and brief, a title or brief too long, an un
   expect(validate({ title: 'x'.repeat(81), brief: 'y', model: 'sonnet', effort: 'high' })[0]).toContain('too long')
   expect(validate({ title: 'x', brief: 'y'.repeat(20_001), model: 'sonnet', effort: 'high' })[0]).toContain('too long')
   expect(validate({ title: 'x', brief: 'y', model: 'gpt', effort: 'max' })).toEqual(['Unknown model gpt.', 'Unknown effort max.'])
-  expect(validate({ title: 'x', brief: 'y', model: 'opus', effort: 'low' })).toEqual(['Reason is empty: opus needs your approval, say why sonnet is not enough.']) // opus needs a reason (the Approve press follows in the pane)
+  expect(validate({ title: 'x', brief: 'y', model: 'opus', effort: 'low' })).toEqual(['Reason is empty: opus needs your approval, say why sonnet is not enough.'])
   expect(validate({ title: 'x', brief: 'y', model: 'opus', effort: 'low', reason: 'a hard migration' })).toEqual([])
   expect(validate({ title: 'x', brief: 'y', model: 'haiku', effort: 'low' })).toEqual([])
 })
@@ -63,11 +63,11 @@ test('the form draws: title, project (none + registered), model (sonnet default)
   expect(title?.type).toBe('Input')
   const brief = await ui.find({ key: 'brief' })
   expect(brief?.type).toBe('Input')
-  expect(brief?.props.rows).toBe(BRIEF_ROWS) // the engine's Input is multi-line from rows: 2
+  expect(brief?.props.rows).toBe(BRIEF_ROWS)
   const optionsOf = async (key: string): Promise<{ value: string; label: string }[]> => ((await ui.find({ key }))?.props as any)?.options ?? []
   const opts = async (key: string) => (await optionsOf(key)).map(o => o.value)
   expect(await opts('project')).toEqual([NO_PROJECT, 'app', 'lib'])
-  expect(await opts('model')).toEqual([DEFAULT, ...MODEL_CHOICES]) // "default" leaves the field out: the tool's default (or config.json) applies
+  expect(await opts('model')).toEqual([DEFAULT, ...MODEL_CHOICES])
   expect(await opts('effort')).toEqual([DEFAULT, ...EFFORT_CHOICES])
   expect((await ui.find({ key: 'project' }))?.props.value).toBe(NO_PROJECT)
   expect((await ui.find({ key: 'model' }))?.props.value).toBe(DEFAULT)
@@ -98,7 +98,7 @@ test('Start with an empty title and brief says both inline and creates nothing',
   expect(h.claudeCalls().some(a => a[0] === '--bg')).toBe(false)
   await ui.input({ key: 'title', text: 'a title', kind: 'change' })
   await ui.press({ key: 'start' })
-  expect(await text(ui, /Title is empty/)).toBe(false) // the message follows the fields
+  expect(await text(ui, /Title is empty/)).toBe(false)
   expect(await text(ui, /Brief is empty/)).toBe(true)
   expect(threadsMade(h)).toEqual([])
   await ui.unmount()
@@ -132,7 +132,7 @@ test('Start: the lean_thread `new` path with the chosen project, model, effort a
   expect(h.files.get(`${THREADS}/t1/brief.md`)).toBe('Add the widget.\nKeep it small.\n')
   const bg = h.claudeCalls().find(a => a[0] === '--bg')!
   expect(bg).toEqual(['--bg', '-n', 't1 · add a widget', '--model', 'haiku', '--effort', 'medium', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"false"}}', '--', 'Add the widget.\nKeep it small.'])
-  expect(h.opened.filter(p => p.id !== 'lean-agent')).toEqual([{ id: 'lean-agent-thread-t1', title: 't1 · add a widget' }]) // the new thread's own pane (the desk opened its own at the start)
+  expect(h.opened.filter(p => p.id !== 'lean-agent')).toEqual([{ id: 'lean-agent-thread-t1', title: 't1 · add a widget' }])
   expect(await text(ui, /t1 started/)).toBe(true)
   expect((await ui.find({ key: 'title' }))?.props.value).toBe('')
   expect((await ui.find({ key: 'model' }))?.props.value).toBe(DEFAULT)
@@ -150,7 +150,7 @@ test('Start on "default" leaves model and effort out: config.json threads.model 
   expect([t.model, t.effort]).toEqual(['haiku', 'medium'])
   expect(h.claudeCalls().find(a => a[0] === '--bg')!.slice(3, 7)).toEqual(['--model', 'haiku', '--effort', 'medium'])
   await fill(ui, 'pinned one', 'do it')
-  await ui.select({ key: 'model', value: 'sonnet' }) // a choice made in the form beats the config
+  await ui.select({ key: 'model', value: 'sonnet' })
   await ui.press({ key: 'start' })
   const u = JSON.parse(h.files.get(`${THREADS}/t2/thread.json`)!)
   expect([u.model, u.effort]).toEqual(['sonnet', 'medium'])
@@ -166,7 +166,7 @@ test('two presses of Start at once make one thread; a project that is no longer 
   expect(threadsMade(h)).toHaveLength(1) // one thread, not two
   await ui.select({ key: 'project', value: 'lib' })
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
-  await ui.press({ key: 'start' }) // empty fields: the form redraws and the stale choice is dropped
+  await ui.press({ key: 'start' })
   expect((await ui.find({ key: 'project' }))?.props.value).toBe(NO_PROJECT)
   await ui.unmount()
 })
@@ -184,7 +184,7 @@ test('Start with the defaults and no project: sonnet / high, no project; a faili
   await ui.press({ key: 'start' })
   expect(await text(ui, /claude --bg failed: no capacity/)).toBe(true)
   expect(h.opened.some(p => p.id === 'lean-agent-thread-t2')).toBe(false)
-  expect((await ui.find({ key: 'title' }))?.props.value).toBe('second') // what was typed stays for another try
+  expect((await ui.find({ key: 'title' }))?.props.value).toBe('second')
   await ui.unmount()
 })
 
@@ -192,22 +192,22 @@ test('picking opus shows that it needs the Approve press and asks for a reason; 
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ key: 'reason' })).toBeFalsy() // sonnet (the default): nothing about approval
+  expect(await ui.find({ key: 'reason' })).toBeFalsy()
   expect(await text(ui, /needs your approval/)).toBe(false)
   const model = (await ui.find({ key: 'model' }))?.props as any
   expect(model.options.find((o: any) => o.value === 'opus').label).toContain('needs your approval at the desk')
   expect(model.options.find((o: any) => o.value === 'sonnet').label).toBe('sonnet')
   await fill(ui, 'migrate the store', 'Move the store to the new layout.')
   await ui.select({ key: 'model', value: 'opus' })
-  expect(await text(ui, new RegExp(APPROVAL_NOTE.slice(0, 40)))).toBe(true) // the note says nothing runs on opus before the press
+  expect(await text(ui, new RegExp(APPROVAL_NOTE.slice(0, 40)))).toBe(true)
   expect(await ui.find({ key: 'reason' })).toBeTruthy()
   await ui.press({ key: 'start' })
-  expect(await text(ui, /Reason is empty/)).toBe(true) // said inline, before anything is created
+  expect(await text(ui, /Reason is empty/)).toBe(true)
   expect(threadsMade(h)).toEqual([])
   await ui.input({ key: 'reason', text: 'a cross-module change that sonnet got wrong twice', kind: 'change' })
   await ui.press({ key: 'start' })
-  expect(threadsMade(h)).toEqual([`${THREADS}/t1/thread.json`]) // the folder exists ...
-  expect(h.claudeCalls().some(a => a[0] === '--bg')).toBe(false) // ... but no session was started
+  expect(threadsMade(h)).toEqual([`${THREADS}/t1/thread.json`])
+  expect(h.claudeCalls().some(a => a[0] === '--bg')).toBe(false)
   expect(JSON.parse(h.files.get(`${THREADS}/t1/thread.json`)!).sid).toBe('')
   const reqs = await requestsIn(h.kv)
   expect(reqs).toHaveLength(1)

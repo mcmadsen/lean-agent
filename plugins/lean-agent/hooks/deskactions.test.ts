@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs()
 import { ACTION_KINDS, ACTION_TTL_MS, actionListText, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, checkCode, dropActions, hashOf, listActions, questionOf, renderingOf, resetActions } from './deskactions'
 import { THREAD_TOOLS, actionHint, threadTool } from './delivery'
 import { leanThread, resetLocks } from './threads'
@@ -82,7 +82,7 @@ test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the
   const update = checkAction({ kind: 'ado-workitem-update', params: PARAMS['ado-workitem-update'] })
   if (update.ok) {
     expect(JSON.parse(update.plan.body)).toEqual([
-      { op: 'add', path: '/fields/System.Title', value: 'Digest test flakes' }, // (1.0.38: the table's order, wifields.ts)
+      { op: 'add', path: '/fields/System.Title', value: 'Digest test flakes' },
       { op: 'add', path: '/fields/System.AssignedTo', value: 'dev@example.test' },
       { op: 'add', path: '/fields/System.State', value: 'Resolved' },
       { op: 'add', path: '/fields/System.Tags', value: 'flaky; digest' },
@@ -94,7 +94,7 @@ test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the
 })
 
 test('anything outside the table is refused with the list: other kinds, other params, other fields, odd values', () => {
-  const kinds = Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm') // (the desk's own kind is not listed for a thread)
+  const kinds = Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm')
   for (const kind of ['push', 'git-push', 'merge', 'delete', 'gh-pr-merge', 'az-run', 'bash', 'settings', 'toString', '__proto__', 'constructor', '']) {
     const c = checkAction({ kind, params: PARAMS['gh-pr-comment'] })
     expect([kind, c.ok]).toEqual([kind, false])
@@ -108,7 +108,7 @@ test('anything outside the table is refused with the list: other kinds, other pa
     for (const d of drop) delete p[d]
     return checkAction({ kind, params: p })
   }
-  expect(bad('gh-pr-comment', { command: 'gh pr merge 1' }).ok).toBe(false) // a param the kind does not have
+  expect(bad('gh-pr-comment', { command: 'gh pr merge 1' }).ok).toBe(false)
   expect(bad('gh-pr-comment', { repo: 'acme/shop-api; rm -rf /' }).ok).toBe(false)
   expect(bad('gh-pr-comment', { repo: '../../etc' }).ok).toBe(false)
   expect(bad('gh-pr-comment', { pr: 'abc' }).ok).toBe(false)
@@ -123,7 +123,7 @@ test('anything outside the table is refused with the list: other kinds, other pa
   expect(bad('ado-pr-reply', { thread: -1 }).ok).toBe(false)
   expect(bad('ado-pr-reply', {}, ['thread']).ok).toBe(false)
   expect(bad('ado-workitem-update', { fields: {} }).ok).toBe(false)
-  expect(bad('ado-workitem-update', { fields: { 'System.History': 'x' } }).ok).toBe(false) // not on the allow-list (1.0.38: priority is on it now)
+  expect(bad('ado-workitem-update', { fields: { 'System.History': 'x' } }).ok).toBe(false)
   expect(bad('ado-workitem-update', { fields: { priority: '1' } }).ok).toBe(true)
   expect(bad('ado-workitem-update', { fields: { state: 'Done', 'System.Id': '5' } }).ok).toBe(false)
   expect(bad('ado-workitem-update', { fields: { state: 5 } }).ok).toBe(false) // values are strings
@@ -131,7 +131,7 @@ test('anything outside the table is refused with the list: other kinds, other pa
   expect(bad('ado-workitem-update', { fields: { title: 'x'.repeat(256) } }).ok).toBe(false)
   expect(bad('ado-workitem-update', { fields: ['state'] as unknown as Record<string, string> }).ok).toBe(false)
   expect(bad('ado-workitem-comment', { id: '12; drop' }).ok).toBe(false)
-  expect(bad('ado-workitem-comment', { id: '55' }).ok).toBe(true) // a whole number as text is fine
+  expect(bad('ado-workitem-comment', { id: '55' }).ok).toBe(true)
   expect(bad('ado-pr-comment', { repo: '' }).ok).toBe(false)
 })
 
@@ -155,8 +155,8 @@ test('lean_report with an action stores a signed request, shows it in the inbox 
   const inbox = s.h.files.get(`${L}/desk/inbox.jsonl`) ?? ''
   const row = JSON.parse(inbox.trim().split('\n').pop()!)
   expect(row.action).toEqual({ id: list[0]!.id, kind: 'ado-pr-reply', headline: list[0]!.headline })
-  expect(row.state).toBe('working') // a pending request does not block the thread: no red state, the Needs-you card carries the request
-  expect(row.approval).toBeUndefined() // not a "needs your yes in its own session" card
+  expect(row.state).toBe('working')
+  expect(row.approval).toBeUndefined()
   // the desk is told: ask the USER with the question from action-list, approve-action only after Approve
   expect(sent.join('\n')).toContain('lean_thread action-list')
   expect(sent.join('\n')).toContain('AskUserQuestion')
@@ -171,9 +171,9 @@ test('lean_report with an action stores a signed request, shows it in the inbox 
   expect(bad.text).toContain('ado-pr-reply')
   expect(bad.text).toContain('gh-pr-comment')
   const wrongState = await threadTool(s.h.host, 't5', 'lean_report', { state: 'done', text: 'x', action: { kind: 'gh-pr-comment', params: PARAMS['gh-pr-comment'] } })
-  expect(wrongState.ok).toBe(false) // a done report ends the session: no request rides on it
+  expect(wrongState.ok).toBe(false)
   expect(wrongState.text).toContain('Report state working with the action')
-  expect((s.h.files.get(`${L}/desk/inbox.jsonl`) ?? '').length).toBe(before) // neither reported anything
+  expect((s.h.files.get(`${L}/desk/inbox.jsonl`) ?? '').length).toBe(before)
   expect(await listActions(s.h.host)).toHaveLength(1)
   expect(THREAD_TOOLS.find(t => t.name === 'lean_report')!.inputSchema).toMatchObject({ properties: { action: { properties: { kind: { enum: Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm') } } } } })
 })
@@ -188,7 +188,7 @@ test('a report with an action (working: it does not block) carries the hint; a t
   const sixth = await addActionRequest(s.h.host, 't5', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 11' } })
   expect(sixth.ok).toBe(false)
   expect(sixth.text).toContain('10 of 10 requests waiting')
-  expect((await addActionRequest(s.h.host, 't6', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 6' } })).ok).toBe(true) // another thread has its own room
+  expect((await addActionRequest(s.h.host, 't6', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 6' } })).ok).toBe(true)
 })
 
 // ---- the human's answer, and approve-action ---------------------------------------------------------------------------------------
@@ -218,7 +218,7 @@ test('the human answer binds to the request: Approve from the question result, t
   for (const c of s.h.calls) if (c.argv[0] !== 'curl') expect(c.stdin ?? '').not.toContain(TOKEN)
   for (const c of s.h.calls) expect(c.argv.join(' ')).not.toContain(TOKEN)
   expect(JSON.stringify([o.text, s.told])).not.toContain(TOKEN)
-  expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN) // no file holds it (history, inbox, thread folders)
+  expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
   // the history line has the result and the check code, never the token or the text's hash in full
   const history = s.h.files.get(`${L}/threads/t5/history.jsonl`)!
   expect(history).toContain('"kind":"action-sent"')
@@ -248,7 +248,7 @@ test('every kind is sent with canned az / curl / gh output', async () => {
       expect(w!.argv).toEqual(['gh', 'api', '--method', 'POST', '-H', 'Accept: application/vnd.github+json', 'repos/acme/shop-api/issues/42/comments', '--input', '-'])
       expect(JSON.parse(w!.stdin!)).toEqual({ body: 'Thanks, updated.' })
       expect(o.text).toContain('https://github.com/acme/shop-api/pull/42#issuecomment-9')
-      expect(s.h.calls.some(c => c.argv[0] === 'az')).toBe(false) // GitHub needs no Azure token
+      expect(s.h.calls.some(c => c.argv[0] === 'az')).toBe(false)
     } else {
       expect(w!.argv[0]).toBe('curl')
       expect(w!.argv).toContain(kind === 'ado-workitem-update' ? 'PATCH' : 'POST')
@@ -380,7 +380,7 @@ test('1.0.35: option DESCRIPTIONS never decide: re-worded or re-capitalised desc
 test('another request\'s answer never approves this one, even for the same text; one thread\'s request is told only to that thread', async () => {
   const s = setup()
   const a = await ask(s, 'gh-pr-comment', 't5')
-  const b = await ask(s, 'gh-pr-comment', 't6') // the very same text: the same check code, another id
+  const b = await ask(s, 'gh-pr-comment', 't6')
   expect(a.hash).toBe(b.hash)
   expect(a.id).not.toBe(b.id)
   await human(s, a, 'Approve')
@@ -450,12 +450,12 @@ test('a failing executor (a server error: transient) leaves the request approved
   expect(o.text).toContain('503')
   expect(o.text).toContain('unused')
   expect(o.text).not.toContain(TOKEN)
-  expect(s.told).toHaveLength(1) // 1.0.41: the thread is told it was NOT sent (yet) and not to ask again; the retry's success is a second message
+  expect(s.told).toHaveLength(1)
   expect(s.told[0]!.text).toContain('NOT sent yet')
   expect(s.told[0]!.text).not.toContain(TOKEN)
   expect((await listActions(s.h.host))[0]!.state).toBe('approved')
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('"kind":"action-failed"')
-  expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN) // not in a log either (curl's own stderr had it: scrubbed)
+  expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
   for (const c of s.h.calls) expect(c.argv.join(' ')).not.toContain(TOKEN)
   s.state.curl = { exitCode: 0, stdout: JSON.stringify({ id: 78 }) }
   const again = await approveAction(s.h.host, v.id, s.tell)
@@ -529,7 +529,7 @@ test('the used mark is written BEFORE the send (a crash mid-send never allows a 
   }
   const o = await approveAction(s.h.host, v.id, s.tell)
   expect(o.ok, o.text).toBe(true)
-  expect(typeof during).toBe('number') // already marked while gh ran
+  expect(typeof during).toBe('number')
   // a definite failure (nothing sent, a transient server error) clears the mark: a retry is allowed (a 4xx answer is final: hotfix1033.test.ts)
   const s2 = setup({ gh: { exitCode: 1, stdout: '', stderr: 'HTTP 502' } })
   const w = await ask(s2, 'gh-pr-comment')

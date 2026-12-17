@@ -13,26 +13,26 @@ import type { Lesson } from './reviewlessons'
 import { areaOf, chooseOwner, dirOf as ownerDirOf, gate, globCovers, isRulePath, linksOf, mapKindOf, placeNew, rulesDirs } from './rulesowner'
 import type { Evidence, MapEntry, Owner } from './rulesowner'
 
-export const MIN_SESSIONS = 3 // a lean rule is an upstream candidate after this many distinct sessions ...
-export const MIN_DAYS = 7 // ... spread over at least this many days between its first and its last load
-export const MIN_GAPS = 2 // a missing-context cluster is recurring from this many distinct reports
-export const WINDOW_DAYS = 90 // loads, offers and reports older than this are not counted
-export const DUP_SIM = 0.6 // word overlap (Jaccard) of two lines that say the same thing, lean-agent text against the repo's
-export const REPO_DUP_SIM = 0.8 // stricter between two repo lines: "keep every team instruction's meaning"
-export const RETIRE_SHARE = 0.8 // a lean rule or lesson whose lines are this much in the repo files is retired by retire-upstreamed
-export const MIN_WORDS = 4 // shorter lines are never compared
-export const MIN_MOVE_TOKENS = 30 // a section smaller than this is not worth a file of its own
-export const MAX_COVER = 0.6 // a folder holding more of the repo than this is no area: nothing is gained by moving a section to it
-export const RULE_FILE_TOKENS = 12 // the frontmatter of a new rule file
+export const MIN_SESSIONS = 3
+export const MIN_DAYS = 7
+export const MIN_GAPS = 2
+export const WINDOW_DAYS = 90
+export const DUP_SIM = 0.6
+export const REPO_DUP_SIM = 0.8
+export const RETIRE_SHARE = 0.8
+export const MIN_WORDS = 4
+export const MIN_MOVE_TOKENS = 30
+export const MAX_COVER = 0.6
+export const RULE_FILE_TOKENS = 12
 export const MAX_SYMBOL_CHECKS = 150
 export const MAX_GLOB_CHECKS = 60
 export const MAX_LINES = 4000
 export const MAX_VERIFY_HELPERS = 150
-export const MAX_MAP_FILES = 400 // the setup files and docs a plan reads for duplicates
-export const MAX_MAP_CHARS = 200_000 // a doc bigger than this is not read
-export const NEAR_SIM = 0.35 // a kept line this close to an existing one is flagged for the writer (a pre-filter, never a verdict)
-export const SECTION_COVER = 0.6 // share of a line's words (and all its names) one doc section must hold for the line to count as said there
-export const MAX_OUT = 6000 // characters of the summary the tool answers with (the files hold the rest)
+export const MAX_MAP_FILES = 400
+export const MAX_MAP_CHARS = 200_000
+export const NEAR_SIM = 0.35
+export const SECTION_COVER = 0.6
+export const MAX_OUT = 6000
 
 export const estTokens = (t: string) => Math.ceil(t.length / 4)
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
@@ -81,7 +81,7 @@ const run = async (h: Host, cwd: string, argv: string[]): Promise<{ code: number
     return { code: -1, out: '' }
   }
 }
-const names = (s: string) => s.split('\0').filter(Boolean) // git -z: a name with a non-ASCII character is not quoted
+const names = (s: string) => s.split('\0').filter(Boolean)
 const base = (p: string) => p.slice(p.lastIndexOf('/') + 1)
 const dirName = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
 export const isClaudeFile = (p: string): boolean => {
@@ -174,7 +174,7 @@ export function sectionsOf(text: string): Section[] {
 function scopeDirs(text: string, repo: { set: Set<string>; dirs: Set<string> }): string[] {
   const out: string[] = []
   const toks = new Set<string>()
-  const norm = (s: string) => s.replace(/^\.\//, '').replace(/[.,;:)]+$/, '').replace(/\/+$/, '') // `services/billing/` and `services/billing` are one name
+  const norm = (s: string) => s.replace(/^\.\//, '').replace(/[.,;:)]+$/, '').replace(/\/+$/, '')
   for (const t of pathsIn(text.replace(/`/g, ' '))) toks.add(norm(t))
   for (const m of text.matchAll(/`([^`\n\s]+)`/g)) if (m[1]!.includes('/')) toks.add(norm(m[1]!))
   for (const t of toks) {
@@ -190,7 +190,7 @@ function scopeDirs(text: string, repo: { set: Set<string>; dirs: Set<string> }):
       else if (repo.set.has(d) && dirName(d)) out.push(dirName(d))
     }
   }
-  return out // (one entry per distinct name the text uses: a section naming one folder three ways counts three)
+  return out
 }
 const under = (d: string, scope: string) => d === scope || d.startsWith(`${scope}/`)
 function commonDir(dirs: string[]): string {
@@ -208,7 +208,7 @@ const LOG_TAIL_BYTES = 3_000_000
 async function readLog<T>(h: Host, path: string): Promise<T[]> {
   const rows = await readJsonl<T>(h, path)
   if (rows.length) return rows
-  const size = await fileSize(h, path) // (a log past 4 MiB cannot be read whole: its newest part is)
+  const size = await fileSize(h, path)
   if (!size) return []
   const from = Math.max(1, size - LOG_TAIL_BYTES + 1)
   const r = await h.process.run(['tail', '-c', `+${from}`, path]).catch(() => null)
@@ -234,7 +234,7 @@ export async function ruleUsage(h: Host, project: string, since: number): Promis
     let a = acc.get(rule)
     if (!a) acc.set(rule, (a = { loads: 0, sessions: new Set(), first: Infinity, last: 0, trig: new Map() }))
     a.loads++
-    a.sessions.add(session || `day:${day(ts * 1000)}`) // (a load with no session id counts once per day: never more sessions than the log proves)
+    a.sessions.add(session || `day:${day(ts * 1000)}`)
     a.first = Math.min(a.first, ts * 1000)
     a.last = Math.max(a.last, ts * 1000)
     if (trigger) a.trig.set(trigger, (a.trig.get(trigger) ?? 0) + 1)
@@ -297,7 +297,7 @@ function best(q: Q, pool: Pool): { i: number; sim: number } | null {
   for (const [i, n] of hits) {
     const p = pool.items[i]!
     const j = n / (q.words.size + p.words.size - n || 1)
-    const inside = q.words.size >= 5 && n / q.words.size >= 0.9 // q is (nearly) all in p
+    const inside = q.words.size >= 5 && n / q.words.size >= 0.9
     const sim = inside ? Math.max(j, 0.9) : j
     if (sim < DUP_SIM || signature(p.text) !== sig) continue
     if (!hit || sim > hit.sim || (sim === hit.sim && i < hit.i)) hit = { i, sim }
@@ -324,7 +324,7 @@ function existsIn(h: Host, repo: Repo, dirs: Set<string>): Exists {
   const grep = async (name: string): Promise<boolean | null> => {
     if (symbols >= MAX_SYMBOL_CHECKS) return null
     symbols++
-    const args = ['git', 'grep', '-F', '-w', '-q', '-e', name, ...(repo.ref ? [repo.ref] : ['--untracked', '--exclude-standard']), '--', '.', ...['*CLAUDE.md', '*CLAUDE.local.md', '.claude/rules'].map(x => `:(exclude)${x}`)] // (the Claude files themselves are never a hit)
+    const args = ['git', 'grep', '-F', '-w', '-q', '-e', name, ...(repo.ref ? [repo.ref] : ['--untracked', '--exclude-standard']), '--', '.', ...['*CLAUDE.md', '*CLAUDE.local.md', '.claude/rules'].map(x => `:(exclude)${x}`)]
     const r = await run(h, repo.root, args)
     return r.code === 0 ? true : r.code === 1 ? false : null
   }
@@ -336,12 +336,12 @@ function existsIn(h: Host, repo: Repo, dirs: Set<string>): Exists {
       const t = k.text.replace(/\/+$/, '')
       // found at the repo root, beside the file that names it, or beside any folder above that file (a relative path as the folder's own docs write it)
       const near = (p: string) => { for (let d = dir; ; d = ownerDirOf(d)) { const q = d ? `${d}/${p}` : p; if (repo.set.has(q) || dirs.has(q)) return true; if (!d) return false } }
-      if (GENERATED.test(t)) res = null // build output (dist/, target/, coverage/ ...) is made by a build: it is not in the tree, which says nothing
+      if (GENERATED.test(t)) res = null
       else if (/[*?[{]/.test(t)) {
         if (globProblem(t) || globs >= MAX_GLOB_CHECKS) res = null
         else { globs++; const re = globRe(t); const rd = dir ? globRe(`${dir}/${t}`) : re; res = repo.all.some(f => re.test(f) || rd.test(f)) }
       } else if (t.includes('/')) res = near(t) ? true : await ignored(t) ? null : false
-      else res = basenames.has(t) || dirs.has(t) ? true : await grep(t) // `Config.load` looks like a file name but may be a symbol
+      else res = basenames.has(t) || dirs.has(t) ? true : await grep(t)
     } else res = await grep(k.text)
     cache.set(key, res)
     return res
@@ -381,7 +381,7 @@ export function clusterGaps(gaps: Gap[], minGaps: number): { clusters: { count: 
     const text = String(g.text ?? '').replace(/\s+/g, ' ').trim()
     if (!text) continue
     const same = byText.get(text.toLowerCase())
-    if (same) { if (g.path) same.paths.add(g.path); continue } // (one report names several paths: one row each)
+    if (same) { if (g.path) same.paths.add(g.path); continue }
     byText.set(text.toLowerCase(), { text, words: new Set(wordsOf(text)), ts: g.ts ?? 0, paths: new Set(g.path ? [g.path] : []) })
   }
   const items = [...byText.values()]
@@ -420,7 +420,7 @@ async function leanRules(h: Host, project: string): Promise<LeanRule[]> {
   const out: LeanRule[] = []
   for (const f of (await h.fs.list(pdir).catch(() => [])).filter(x => x.kind === 'file' && x.name.endsWith('.md')).sort((a, b) => a.name.localeCompare(b.name))) {
     const t = String(await h.fs.read(`${pdir}/${f.name}`).catch(() => ''))
-    const body = bodyOf(t).replace(SCRIPTS_BLOCK, '') // the adopted scripts' lines name lean_script: never the team's
+    const body = bodyOf(t).replace(SCRIPTS_BLOCK, '')
     out.push({ name: f.name, text: body, paths: pathsOf(t), content: contentOf(body), tokens: estTokens(body.trim()) })
   }
   return out
@@ -528,7 +528,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   const notes: string[] = [...repo.warn]
   const since = now - th.windowDays * DAY_MS
   const dirs = dirs0(repo)
-  const exists = existsIn(h, repo, dirs) // one budget of greps for the repo's lines and the lean rules' lines
+  const exists = existsIn(h, repo, dirs)
 
   // 1. the repo's Claude files
   const texts: { path: string; text: string; file: RepoFile }[] = []
@@ -538,15 +538,15 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     const b = base(p)
     const kind: RepoFile['kind'] = b === 'CLAUDE.local.md' ? 'local' : isRulePath(p) ? 'rule' : 'claude'
     const d0 = dirName(p)
-    const d = base(d0) === '.claude' ? dirName(d0) : d0 // (area/.claude/CLAUDE.md is the area's file)
+    const d = base(d0) === '.claude' ? dirName(d0) : d0
     const paths = kind === 'rule' ? pathsOf(text) : kind === 'claude' && d !== '' ? [`${d}/**`] : []
     const load: RepoFile['load'] = kind === 'rule' ? (paths.length ? 'scoped' : 'always') : d === '' ? 'always' : 'scoped'
-    texts.push({ path: p, text, file: { path: p, kind, tracked: repo.tracked.has(p), tokens: estTokens(text), load, paths, proposable: kind !== 'local' && repo.tracked.has(p) } }) // (an untracked file counts for tokens but a PR cannot change it)
+    texts.push({ path: p, text, file: { path: p, kind, tracked: repo.tracked.has(p), tokens: estTokens(text), load, paths, proposable: kind !== 'local' && repo.tracked.has(p) } })
   }
-  const order = (f: RepoFile) => (f.load === 'always' ? 0 : 1) + (f.path === 'CLAUDE.md' ? -1 : 0) // the root CLAUDE.md first, then what loads every session, then the areas
+  const order = (f: RepoFile) => (f.load === 'always' ? 0 : 1) + (f.path === 'CLAUDE.md' ? -1 : 0)
   texts.sort((a, b) => order(a.file) - order(b.file) || a.path.localeCompare(b.path))
   const files = texts.map(t => t.file)
-  const team = texts.filter(t => t.file.proposable) // what the team shares (committed, not local): the only text a line can be "already there" in, and the only text a PR edits
+  const team = texts.filter(t => t.file.proposable)
   // the whole map of the repo's own setup (every CLAUDE.md, AGENTS.md, .claude rules / skills / agents / commands at any depth, the docs they
   // link, docs/*.md and READMEs): a line is "already said" when ANY of it says it, and an owner is chosen from it
   const mapped = await readMap(h, repo, texts.map(t => ({ path: t.path, text: t.text, paths: t.file.paths })), notes)
@@ -597,13 +597,13 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   const moves: Move[] = []
   const total = repo.all.length || 1
   const tree = { set: repo.set, dirs }
-  const targetPaths = new Map<string, string[] | null>() // a target that exists: its `paths:` (a move only joins a file with the same scope)
+  const targetPaths = new Map<string, string[] | null>()
   for (const t of team) {
     if (t.file.load !== 'always') continue
     let until = 0
     for (const s of sectionsOf(t.text)) {
-      if (s.from <= until || (s.level === 1 && s.children) || s.tokens < MIN_MOVE_TOKENS) continue // (a level-1 title with sections under it is the file's title, its sections are judged one by one)
-      if (/^\s*@\S/m.test(s.text) || /\]\((?!https?:|mailto:|#|\/)/.test(s.text)) continue // an @import or a relative link means something else from another folder
+      if (s.from <= until || (s.level === 1 && s.children) || s.tokens < MIN_MOVE_TOKENS) continue
+      if (/^\s*@\S/m.test(s.text) || /\]\((?!https?:|mailto:|#|\/)/.test(s.text)) continue
       const head = scopeDirs(s.title, tree)
       const body = scopeDirs(s.text, tree)
       let scope = ''
@@ -611,7 +611,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
       if (head.length) {
         const c = commonDir(head)
         if (c && body.filter(d => under(d, c)).length / Math.max(1, body.length) >= 0.7) { scope = c; why = 'heading' }
-      } else if (body.length >= 3) scope = commonDir(body) // three names, all in one folder: a passing mention of two is not an area
+      } else if (body.length >= 3) scope = commonDir(body)
       if (!scope || repo.all.filter(f => under(f, scope)).length / total > MAX_COVER) continue
       const wanted = [`${scope}/**`]
       // an existing rule file with exactly these paths takes the section; else a new file goes where the repo keeps the rules of that area
@@ -744,10 +744,10 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     else if (t.file.load === 'always') removedAlways += n
     else removedScoped += n
   }
-  const movedGross = moves.reduce((s, m) => s + m.tokens, 0) // leaves the always-loaded files whole (its removed lines go with it)
+  const movedGross = moves.reduce((s, m) => s + m.tokens, 0)
   const newFiles = new Set(moves.filter(m => !m.merge).map(m => m.target)).size
   const addAlways = upstream.filter(u => u.owner.load === 'always').reduce((s, u) => s + u.tokens, 0)
-  const addScoped = upstream.filter(u => u.owner.load === 'scoped').reduce((s, u) => s + u.tokens + (u.merge ? 0 : RULE_FILE_TOKENS), 0) // (a doc is loaded by nobody: it costs no session)
+  const addScoped = upstream.filter(u => u.owner.load === 'scoped').reduce((s, u) => s + u.tokens + (u.merge ? 0 : RULE_FILE_TOKENS), 0)
   const fileCost = newFiles * RULE_FILE_TOKENS
   const alwaysBefore = files.filter(f => f.load === 'always').reduce((s, f) => s + f.tokens, 0)
   const scopedBefore = files.filter(f => f.load === 'scoped').reduce((s, f) => s + f.tokens, 0)
@@ -886,7 +886,7 @@ export async function retireUpstreamed(h: Host, project: string, i: { repo?: str
   })
   if (lessons.length) {
     await atomicWrite(h, `${backup}/lessons.json`, JSON.stringify(lessons.map(x => x.l), null, 2) + '\n')
-    for (const x of lessons) await removeLesson(h, project, x.l.id, 'upstreamed') // soft: the line stays in the store marked dropped (reason upstreamed: learning does not add it again)
+    for (const x of lessons) await removeLesson(h, project, x.l.id, 'upstreamed')
   }
   out.push(`backup: ${backup}/ (rules as they were, lessons as JSON). Run lean_rules sync with all: true to remove the copies from the checkouts.${gone.some(g => g.r.name === '_project.md') ? ' _project.md was retired: learn may write a new one.' : ''}`)
   return { ok: true, text: out.join('\n') }

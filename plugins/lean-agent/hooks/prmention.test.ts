@@ -48,7 +48,7 @@ test('a parent story is flagged and dropped, with the label it stood in', () => 
 test('a story/feature by type and an unrelated item are flagged and dropped; the own item and a Task child stay unflagged only when own', () => {
   const r = checkMentions('Also #78 and #56 and #12', ctx)
   expect(r.findings.map(f => [f.code, f.token])).toEqual([['story', '#78'], ['foreign', '#56']])
-  expect(r.text).toBe('Also and and #12') // (the words stay, only the tokens go)
+  expect(r.text).toBe('Also and and #12')
 })
 
 test('with no own item known only the type and the parent decide; nothing is "foreign"', () => {

@@ -73,7 +73,7 @@ test('the budget: a full scope of 40 typical orders is all in the index; a full 
   const full = await memoryIndex(g.host, '/h', DESK)
   ;(globalThis as any).console?.log(`memory index for 40 orders of ${TEXT_MAX} characters: ${tok(line) + 1} tokens a line, ${full.tokens} tokens of ${INDEX_TOKENS}, ${full.shown.length} shown`)
   expect(full.tokens).toBeLessThanOrEqual(INDEX_TOKENS)
-  expect(tok(INDEX_HEAD) + 40 * (tok(line) + 1)).toBeGreaterThan(INDEX_TOKENS) // a full scope of the longest orders does not fit whole: the budget cuts it, never the count
+  expect(tok(INDEX_HEAD) + 40 * (tok(line) + 1)).toBeGreaterThan(INDEX_TOKENS)
   expect(full.more).toBe(40 - full.shown.length)
   expect(full.text).toContain(`+${full.more} more`)
 })
@@ -81,12 +81,12 @@ test('the budget: a full scope of 40 typical orders is all in the index; a full 
 test('a full scope keeps the add: the candidates (expired first), the config key, and the desk question with the three options', async () => {
   const h = fresh(3)
   await add(h, 'use tabs in the form code zulu', 'desk')
-  await add(h, 'freeze the release branch until 2026-01-05 yankee', 'desk') // a date that has passed
+  await add(h, 'freeze the release branch until 2026-01-05 yankee', 'desk')
   await add(h, 'answer in short sentences xray', 'desk')
   const r = await memoryTool(h.host, '/h', { action: 'add', text: 'name branches fix/<id>-<slug> whiskey', scope: 'desk' })
   expect(r.ok).toBe(false)
   expect(r.text).toContain('desk holds 3 of 3')
-  expect(r.text).toContain('memory.maxPerScope') // never a dead end: the key is named
+  expect(r.text).toContain('memory.maxPerScope')
   expect(r.text).toContain('m2 "freeze the release') // the expired one is the first choice
   expect(r.text).toContain('AskUserQuestion')
   const p = (await readPending(h.host))!
@@ -204,6 +204,6 @@ test('doctor: one line with the items per scope against the cap and the index bu
   expect(f.line).toContain('memory.maxPerScope')
   expect((await memoryRow(g.host, '/h'))?.ok).toBe(false)
   const x = fresh()
-  await fill(x, 'desk', 24, TEXT_MAX) // 24 orders of 200 characters: the desk's index needs well over 80% of 800
+  await fill(x, 'desk', 24, TEXT_MAX)
   expect((await memoryFill(x.host, '/h')).warn.some(w => w.startsWith('index '))).toBe(true)
 })

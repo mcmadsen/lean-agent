@@ -44,7 +44,7 @@ export async function forgetUserChoice(h: Host, session: string): Promise<void> 
 }
 async function clearState(h: Host): Promise<void> {
   const f = stateFile(await homeDir(h))
-  await setNotice(h, NOTICE_KEY, null) // the notice first: a pane load in between never shows it as a stray red line
+  await setNotice(h, NOTICE_KEY, null)
   if (await h.fs.exists(f).catch(() => false)) await h.process.run(['rm', '-f', f]).catch(() => undefined)
 }
 
@@ -109,18 +109,18 @@ const times = (n: number) => (n === 2 ? 'twice' : `${n} times`)
 export async function checkDeskModel(h: Host, eng: Engine | null, running: string, apply: boolean, session = '', how: 'start' | 'prompt' = 'start'): Promise<CheckResult> {
   const pin = await deskChoice(h, await homeDir(h))
   const fam = modelFamily(running)
-  if (!DESK_FAMILIES.includes(fam)) return { kind: 'unknown' } // a gateway's own name, or nothing yet: no claim
+  if (!DESK_FAMILIES.includes(fam)) return { kind: 'unknown' }
   const need = fam !== pin.model
   const prev = await readDeskSwitch(h)
   const same = !!session && prev?.session === session
-  if (need && same && prev?.user && modelFamily(prev.user) === fam) return { kind: 'match' } // the person chose it: not ours to undo
+  if (need && same && prev?.user && modelFamily(prev.user) === fam) return { kind: 'match' }
   let done: Applied | null = null
-  if (apply && !same) await setNotice(h, NOTICE_SET, null) // a new session's attempt: the last one's note is old
+  if (apply && !same) await setNotice(h, NOTICE_SET, null)
   if (apply && eng) done = await applyPin(eng, pin, need)
   if (!need) {
     await clearState(h)
     if (done?.effort) {
-      const dflt = pin.effort === DESK_DEFAULT.effort && !(await deskEffortConfigured(h, await homeDir(h))) // the shipped default, not the user's own value
+      const dflt = pin.effort === DESK_DEFAULT.effort && !(await deskEffortConfigured(h, await homeDir(h)))
       const text = `the desk's effort was not ${pin.effort}: lean-agent set it through /config (the app may keep that as your default for new sessions)${dflt ? `; ${DESK_EFFORT_CHANGED}` : ''}`
       await setNotice(h, NOTICE_SET, text)
       return { kind: 'set', text }
@@ -137,7 +137,7 @@ export async function checkDeskModel(h: Host, eng: Engine | null, running: strin
       // only what was really written is claimed; `$.config.set` is the /config menu's own writer, so the app may keep it as the default
       const eff = done.effort ? ` / ${pin.effort}` : ` (effort not changed: ${done.why.find(w => /effort/.test(w)) ?? 'it already was the pin'})`
       const text = n > 1 ? appChoseText(running, n, pin.model) : `the desk was on ${running} (the app chose it); lean-agent set ${pin.model}${eff} through /config (the app may keep that as your default for new sessions)`
-      await setNotice(h, NOTICE_SET, text) // (shown until the next desk session's attempt)
+      await setNotice(h, NOTICE_SET, text)
       return { kind: 'set', text, ...(n > 1 ? { repeat: true } : {}) }
     }
     still = `the session is still on ${now} after the Model row was set`
@@ -161,7 +161,7 @@ async function noteAppChoice(h: Host, from: string, to: string, session: string,
   const prev = await readDeskSwitch(h)
   const same = !!session && prev?.session === session && modelFamily(prev.from) === modelFamily(from)
   const count = (same ? (prev?.count ?? 0) : 0) + 1
-  await writeSwitch(h, { from: from.slice(0, 80), to, at: await h.clock.now(), ...(session ? { session } : {}), count, ...(same && prev?.user ? { user: prev.user, ...(prev.userAt ? { userAt: prev.userAt } : {}) } : {}), ...(prev?.blind ? { blind: true } : {}), ...(how ? { how } : {}) }).catch(() => undefined) // (doctor: today's spend on that model is info, not FIX)
+  await writeSwitch(h, { from: from.slice(0, 80), to, at: await h.clock.now(), ...(session ? { session } : {}), count, ...(same && prev?.user ? { user: prev.user, ...(prev.userAt ? { userAt: prev.userAt } : {}) } : {}), ...(prev?.blind ? { blind: true } : {}), ...(how ? { how } : {}) }).catch(() => undefined)
   return count
 }
 // the person chose `model` by hand: this session keeps it

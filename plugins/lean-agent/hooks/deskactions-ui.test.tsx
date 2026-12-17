@@ -42,10 +42,10 @@ test('a request is a Needs-you card with the exact text; Approve and Deny press 
   const v = await w.ask()
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that waiting is its chip (and the header's)
+  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy()
   expect(await ui.find({ type: 'Text', text: /^1 waiting$/ })).toBeTruthy()
   await openSessions(ui)
-  expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/) // 1.0.33: every card starts folded; the decision is behind a tap, the chip says it waits
+  expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/)
   expect(await ui.find({ type: "Text", text: /^\d+ to decide$/ })).toBeTruthy()
   await openCard(ui, "t5")
   expect(await has(ui, new RegExp(`t5 wants to reply to PR thread 7 on PR 42 \\(acme/Shop/shop-api\\): ${BODY.replace('.', '\\.')}`))).toBe(true)
@@ -84,7 +84,7 @@ test('Deny on the card tells the thread and sends nothing; the thread\'s own blo
 // ---- the desk's AskUserQuestion: the answer is read from the tool's RESULT --------------------------------------------------------------
 async function deskAsk($: any, on: any, result: (e: any) => unknown) {
   const w = world(on)
-  on('tool.call', { tool: 'AskUserQuestion' }, (_: any, e: any) => ({ result: result(e) }) as any) // the engine's own tool, beneath the plugin
+  on('tool.call', { tool: 'AskUserQuestion' }, (_: any, e: any) => ({ result: result(e) }) as any)
   await inDesk($)
   return w
 }
@@ -99,7 +99,7 @@ test('the desk\'s AskUserQuestion: Approve in the result is recorded when the qu
   expect(r.deny).toBeUndefined()
   expect(JSON.stringify(r.context ?? [])).toContain(`approve-action ${v.id}`)
   expect((await listActions(w.host))[0]!.state).toBe('approved')
-  expect(w.curls()).toHaveLength(0) // approving only records the human's answer: the desk's approve-action sends
+  expect(w.curls()).toHaveLength(0)
 })
 
 test('through the desk hook: text typed under "Other" is read from the result: a clear approval counts, anything else reaches the desk as one line (never dropped)', { timeoutMs: 20_000 }, async ($, on) => {
@@ -116,7 +116,7 @@ test('through the desk hook: text typed under "Other" is read from the result: a
   const yes = await ask()
   expect(JSON.stringify(yes.context ?? [])).toContain(`approve-action ${v.id}`)
   expect((await listActions(w.host))[0]!.state).toBe('approved')
-  expect(w.curls()).toHaveLength(0) // a typed approval, like a pressed one, only records the human's answer
+  expect(w.curls()).toHaveLength(0)
 })
 
 test('a question that does not carry the exact text records nothing, and a model that fills in `answers` is refused before the dialog', { timeoutMs: 20_000 }, async ($, on) => {
@@ -165,10 +165,10 @@ test('a text the card cannot show in full has no Approve in the pane (the desk q
   const v = long.request!
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that waiting is its chip (and the header's)
+  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy()
   expect(await ui.find({ type: 'Text', text: /^1 waiting$/ })).toBeTruthy()
   await openSessions(ui)
-  expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/) // 1.0.33: every card starts folded; the decision is behind a tap, the chip says it waits
+  expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/)
   expect(await ui.find({ type: "Text", text: /^\d+ to decide$/ })).toBeTruthy()
   await openCard(ui, "t5")
   expect(!!(await ui.find({ type: 'Button', key: `action-approve-${v.id}` }))).toBe(false)
@@ -179,7 +179,7 @@ test('a text the card cannot show in full has no Approve in the pane (the desk q
   const fullLen = (await texts(ui)).filter(t => t.includes('more words')).reduce((m, t) => Math.max(m, t.length), 0)
   await ui.press({ key: `action-full-${v.id}` })
   const fullLen2 = (await texts(ui)).filter(t => t.includes('more words')).reduce((m, t) => Math.max(m, t.length), 0)
-  expect(fullLen2).toBeGreaterThan(fullLen) // the whole text is drawn after the tap
+  expect(fullLen2).toBeGreaterThan(fullLen)
   expect(await ui.find({ type: 'Button', key: `action-full-${v.id}`, text: 'hide full text' })).toBeTruthy()
   await ui.unmount()
 })
@@ -193,17 +193,17 @@ test('a review batch is numbered one-liners grouped by file (anchor + the first 
   const v = r.request!
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy() // 1.0.35: the session cards are inside the folded Sessions card; the thread that waiting is its chip (and the header's)
+  expect(await ui.find({ type: 'Button', key: 'card-t5' })).toBeFalsy()
   expect(await ui.find({ type: 'Text', text: /^1 waiting$/ })).toBeTruthy()
   await openSessions(ui)
-  expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/) // 1.0.33: every card starts folded; the decision is behind a tap, the chip says it waits
+  expect((await ui.find({ type: "Button", key: "card-t5" }))?.text).toMatch(/^▸ t5/)
   expect(await ui.find({ type: "Text", text: /^\d+ to decide$/ })).toBeTruthy()
   await openCard(ui, "t5")
   expect(await has(ui, /General comments \(no file\) \(12\)/)).toBe(true)
   expect(await has(ui, /^ {2}1\. PR comment: Point 1 is wrong\.$/)).toBe(true)
   const four = (await texts(ui)).find(t => /^ {2}4\. /.test(t))!
   expect(four.length).toBeLessThanOrEqual('  4. PR comment: '.length + 120)
-  expect(four).not.toContain('the-end') // cut at 120 characters
+  expect(four).not.toContain('the-end')
   // too long for the card: no Approve, the hint, Deny and Open stay; the buttons come before the text
   expect(!!(await ui.find({ type: 'Button', key: `action-approve-${v.id}` }))).toBe(false)
   expect(await has(ui, /Approve in the desk question/)).toBe(true)
@@ -211,6 +211,6 @@ test('a review batch is numbered one-liners grouped by file (anchor + the first 
   const keys = (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key))
   expect(keys.indexOf(`action-deny-${v.id}`)).toBeLessThan(keys.indexOf(`action-full-${v.id}`))
   await ui.press({ key: `action-full-${v.id}` })
-  expect(await has(ui, /the-end/)).toBe(true) // the full text, after the tap
+  expect(await has(ui, /the-end/)).toBe(true)
   await ui.unmount()
 })

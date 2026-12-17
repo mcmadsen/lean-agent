@@ -77,7 +77,7 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   let approval = ''
   if (id) {
     const marker: ReviewMarker = { kind: 'review', project, ref: t.ref, ...(t.base ? { base: t.base } : {}), ...(ask ? { ask } : {}), ts: await h.clock.now() }
-    await h.store.set(`review.marker.${id}`, marker).catch(() => undefined) // the mod's store, not a file in the session's own folder
+    await h.store.set(`review.marker.${id}`, marker).catch(() => undefined)
     // an expensive reviewer the user asked for: the request is filed now and the reply carries the desk's question (the user's Approve there is the written yes, modelanswer.ts)
     if (ask?.model && isExpensiveModel(ask.model)) {
       const exp = await expectedReviewCost(h, project, Math.max(1, plan.runs || 1), 'full').catch(() => null)

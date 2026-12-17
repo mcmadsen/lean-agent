@@ -20,7 +20,7 @@ function world(on: any) {
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)
-  h.clock.t = 1000 * HOUR // (the fake clock starts at 16 minutes past the epoch: ages in hours need room)
+  h.clock.t = 1000 * HOUR
   // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
   h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
   h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
@@ -61,21 +61,21 @@ test('the list is ordered by thread number (the highest first) by default; the c
   thr('t3', { lastWake: now - 2 * HOUR })
   thr('t4', { state: 'closed', closedAt: now - HOUR / 2 })
   thr('t5', { lastWake: now - 5 * HOUR })
-  h.files.set(`${L}/desk/inbox.jsonl`, line({ ts: now - 10 * 60_000, from: 't5', kind: 'report', text: 'a report 10 minutes ago', state: 'working' })) // a report is activity too
+  h.files.set(`${L}/desk/inbox.jsonl`, line({ ts: now - 10 * 60_000, from: 't5', kind: 'report', text: 'a report 10 minutes ago', state: 'working' }))
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUpFolded(ui)
-  expect(await order(ui)).toEqual([]) // 1.0.35: the cards are inside the folded Sessions card
-  expect(await toolbarTitle(ui)).toContain('sorted by thread ↓') // the sort and its direction are named in the folded title; the chips are in the unfolded card
+  expect(await order(ui)).toEqual([])
+  expect(await toolbarTitle(ui)).toContain('sorted by thread ↓')
   expect(await ui.find({ type: 'Button', key: 'sort-active' })).toBeFalsy()
   await openToolbar(ui)
-  expect(await order(ui)).toEqual(['t5', 't4', 't3', 't2', 't1']) // the default: thread, t5 before t4
+  expect(await order(ui)).toEqual(['t5', 't4', 't3', 't2', 't1'])
   expect((await ui.find({ type: 'Button', key: 'sort-thread' }))?.text).toBe('● thread ↓')
   await ui.press({ key: 'sort-active' })
   expect(await order(ui)).toEqual(['t5', 't4', 't2', 't3', 't1'])
   expect((await ui.find({ type: 'Button', key: 'sort-active' }))?.text).toBe('● last active ↓')
   expect((await ui.find({ type: 'Button', key: 'sort-name' }))?.text).toBe('name')
-  expect(await texts(ui)).toContain('closed 30 min ago') // the closed row carries the age of its last activity
+  expect(await texts(ui)).toContain('closed 30 min ago')
   expect(await texts(ui)).toContain('2 h ago') // t3
   await ui.unmount()
 })
@@ -96,15 +96,15 @@ test('closed and done threads are one quiet row with their age ("closed 3 h ago"
   expect(all).toContain('closed 3 h ago')
   expect(all).toContain('[done]')
   expect(all).toContain('2 h ago')
-  expect(all).toContain('1.3k') // the usage of the closed row: the figure only (the "window ... tokens" text is on its unfolded card)
+  expect(all).toContain('1.3k')
   expect(all).not.toContain('window 1.3k tokens')
-  for (const k of ['view-t1', 'view-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy() // ONE row each: title, chip, cost, age, Open
+  for (const k of ['view-t1', 'view-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'reopen-t1' })).toBeFalsy()
   expect(await ui.find({ type: 'Text', text: /the last note of t1/ })).toBeFalsy()
   await ui.press({ key: 'card-t1' })
   expect(await ui.find({ type: 'Button', key: 'reopen-t1' })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /the last note of t1/ })).toBeTruthy()
-  await ui.press({ key: 'card-t1' }) // a second tap folds it again
+  await ui.press({ key: 'card-t1' })
   expect(await ui.find({ type: 'Button', key: 'reopen-t1' })).toBeFalsy()
   await ui.unmount()
 })
@@ -121,7 +121,7 @@ test('the sort control: one tap changes the order, keeps it across a remount and
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect(await order(ui)).toEqual(['t4', 't3', 't2', 't1']) // thread (the default)
+  expect(await order(ui)).toEqual(['t4', 't3', 't2', 't1'])
   await openToolbar(ui)
   await ui.press({ key: 'sort-active' })
   expect(await order(ui)).toEqual(['t1', 't4', 't3', 't2']) // last active
@@ -131,9 +131,9 @@ test('the sort control: one tap changes the order, keeps it across a remount and
   expect((await ui.find({ type: 'Button', key: 'sort-name' }))?.text).toBe('● name ↑')
   expect((await ui.find({ type: 'Button', key: 'sort-active' }))?.text).toBe('last active')
   await ui.press({ key: 'sort-usage' })
-  expect(await order(ui)).toEqual(['t3', 't4', 't1', 't2']) // most usage tokens first, then the last activity
+  expect(await order(ui)).toEqual(['t3', 't4', 't1', 't2'])
   await ui.press({ key: 'sort-needs' })
-  expect(await order(ui)).toEqual(['t2', 't1', 't4', 't3']) // t2 is blocked: on top; the rest by last activity
+  expect(await order(ui)).toEqual(['t2', 't1', 't4', 't3'])
   expect((await paneConfig(h.host)).sort).toBe('needs') // config pane.sort
   expect(kv.get('pane.sort')).toBe('needs') // and the mod's store
   expect(JSON.parse(h.files.get(`${L}/config.json`)!)).toMatchObject({ pane: { sort: 'needs' } })
@@ -158,15 +158,15 @@ test('a card is two lines collapsed: title, state chip, cost, age (the report li
   expect(all).toContain('[working]')
   expect(all).toContain('1 min ago')
   expect(all).not.toContain('Halfway through the synthetic job') // folded
-  expect(await ui.find({ type: 'Button', key: 'new-t1' })).toBeTruthy() // the "N new" chip stays on the collapsed card
+  expect(await ui.find({ type: 'Button', key: 'new-t1' })).toBeTruthy()
   for (const k of ['restart-t1', 'inbox-toggle-t1']) expect(await ui.find({ type: 'Button', key: k })).toBeFalsy()
-  expect(await ui.find({ type: 'Button', key: 'view-t1' })).toBeTruthy() // 1.0.33: Open is at the right end of line 2 of every card, folded
+  expect(await ui.find({ type: 'Button', key: 'view-t1' })).toBeTruthy()
   expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toBe('▸ t1 title t1')
   await ui.press({ key: 'card-t1' })
   expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toBe('▾ t1 title t1')
   expect(await texts(ui)).toContain('Halfway through the synthetic job')
   for (const k of ['view-t1', 'restart-t1', 'inbox-toggle-t1']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
-  expect(await ui.findAll({ type: 'Button', key: 'view-t1' })).toHaveLength(1) // (one Open, not one on the line and one in the buttons)
+  expect(await ui.findAll({ type: 'Button', key: 'view-t1' })).toHaveLength(1)
   await ui.unmount()
 })
 
@@ -174,12 +174,12 @@ test('pane.maxSessions: the list stops at the cap with ONE "show more" row; a ro
   const { h, thr } = world(on)
   const now = h.clock.t
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'active', maxSessions: 5 } }))
-  for (let n = 1; n <= 12; n++) thr(`t${n}`, { lastWake: now - n * HOUR }) // t1 is the newest, t12 the oldest
+  for (let n = 1; n <= 12; n++) thr(`t${n}`, { lastWake: now - n * HOUR })
   h.files.set(`${L}/desk/inbox.jsonl`, line({ ts: now - 20 * HOUR, from: 't12', kind: 'report', text: 'an old unread report', state: 'working' }))
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect(await order(ui)).toEqual(['t1', 't2', 't3', 't4', 't5', 't12']) // the cap, and t12 because it has an unread message
+  expect(await order(ui)).toEqual(['t1', 't2', 't3', 't4', 't5', 't12'])
   expect(await ui.findAll({ type: 'Button', text: /^show more/ })).toHaveLength(1)
   expect((await ui.find({ type: 'Button', key: 'sessions-more' }))?.text).toBe('show more (6 older)')
   expect(await toolbarTitle(ui)).toContain('Sessions (12)')
@@ -189,7 +189,7 @@ test('pane.maxSessions: the list stops at the cap with ONE "show more" row; a ro
   await ui.press({ key: 'sessions-less' })
   expect(await order(ui)).toHaveLength(6)
   await ui.unmount()
-  h.files.delete(`${L}/config.json`) // the default is 30: all twelve
+  h.files.delete(`${L}/config.json`)
   const ui2 = await $.ui.mount(PANE as any)
   expect(await order(ui2)).toHaveLength(12)
   expect(await ui2.find({ type: 'Button', key: 'sessions-more' })).toBeFalsy()
@@ -218,11 +218,11 @@ test('Health: folded on startup; quiet and grey ("Health: all good", no chip) wh
   expect(await bordered('warning')).toBe(1)
   expect(await bordered('error')).toBe(0)
   expect(await ui.find({ type: 'Text', text: /over the size cap/ })).toBeFalsy() // folded
-  await ui.press({ key: 'health-chip' }) // a tap on the chip opens it
+  await ui.press({ key: 'health-chip' })
   expect(await ui.find({ type: 'Text', text: 'Needs a fix' })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /over the size cap/ })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'notice-dismiss-rules-cap' })).toBeTruthy() // its own Dismiss
-  await ui.press({ key: 'notice-dismiss-rules-cap' }) // dismissed: quiet again
+  await ui.press({ key: 'notice-dismiss-rules-cap' })
   expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toMatch(/^▾ Health: all good/)
   expect(await ui.find({ type: 'Button', key: 'health-chip' })).toBeFalsy()
   await ui.unmount()
@@ -232,7 +232,7 @@ test('Health: folded on startup; quiet and grey ("Health: all good", no chip) wh
   ui = await $.ui.mount(PANE as any)
   expect(await bordered('error')).toBe(1)
   expect(await bordered('warning')).toBe(0)
-  expect(await ui.find({ type: 'Text', text: 'error: something is really broken' })).toBeTruthy() // (Health stays unfolded: it was opened above)
+  expect(await ui.find({ type: 'Text', text: 'error: something is really broken' })).toBeTruthy()
   await ui.unmount()
 })
 
@@ -252,7 +252,7 @@ test('a done thread with a report ready to push is a card with an amber border a
   const { h, thr, kv } = world(on)
   const sha = 'abcdef1' + '0'.repeat(33)
   const KEY = 'k'.repeat(64)
-  kv.set('review.key', KEY) // the pane's engine instance signs and verifies with this key
+  kv.set('review.key', KEY)
   thr('t1', { lastWake: h.clock.t - HOUR })
   h.files.set(`${L}/desk/inbox.jsonl`, line({ ts: h.clock.t - 60_000, from: 't1', kind: 'report', text: `Done. Branch: feat/x, commit ${sha.slice(0, 7)}, not pushed.`, state: 'done' }))
   await h.host.store.set('review.key', KEY)
@@ -298,7 +298,7 @@ test('a PR-link notice (wipr) is information with Dismiss only; Revoke is for an
   await ui.press({ key: 'own-revoke-ownpr_t5_4321' })
   expect(h.files.has(`${L}/notices/ownpr_t5_4321.txt`)).toBe(false)
   expect(h.files.has(`${L}/notices/ownpr_t5_wi9.txt`)).toBe(false)
-  expect(h.files.has(`${L}/notices/wipr_t5_4321.txt`)).toBe(true) // what already went out stays as information
+  expect(h.files.has(`${L}/notices/wipr_t5_4321.txt`)).toBe(true)
   await ui.unmount()
 })
 
@@ -307,7 +307,7 @@ test('pane.healthOpen starts Health unfolded; the pane remembers a fold after th
   thr('t1')
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { healthOpen: true } }))
   await inDesk($)
-  h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded\n') // (after the session start: it clears a rules-cap notice it finds nothing behind)
+  h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded\n')
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
   expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▾ Health: 1 finding')
@@ -331,8 +331,8 @@ test('Health groups: a finding that needs a fix, the standing approvals and info
   await openHealth(ui)
   const own = await ui.find({ type: 'Text', text: /t5 owns PR 4321/ })
   expect(own).toBeTruthy()
-  expect(String(own?.text)).not.toMatch(/^error/) // 1.0.31 drew this line as "error: ..."
-  expect(own?.props?.color).toBeUndefined() // not red, not amber: the normal text colour
+  expect(String(own?.text)).not.toMatch(/^error/)
+  expect(own?.props?.color).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: 'Standing approvals' })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: 'Needs a fix' })).toBeFalsy()
   expect((await ui.findAll({ type: 'Box' })).filter((b: any) => b.props?.borderColor === 'error').length).toBe(0)
@@ -350,12 +350,12 @@ test('Health lists the user\'s standing delivery rules as grey lines under Stand
   const { h, host } = world(on)
   h.files.set(`${L}/memory/items.json`, JSON.stringify({ next: 3, items: [
     { id: 'm1', scope: 'desk', kind: 'rule', text: 'Overwrite plan.md in Downloads without asking me.', created: 1, source: 'user-typed', uses: 0, lastUsed: 0, status: 'active' },
-    { id: 'm2', scope: 'desk', kind: 'rule', text: 'Overwrite notes.md in Downloads without asking me.', created: 2, source: 'desk', uses: 0, lastUsed: 0, status: 'active' }, // (the desk's own item is no rule)
+    { id: 'm2', scope: 'desk', kind: 'rule', text: 'Overwrite notes.md in Downloads without asking me.', created: 2, source: 'desk', uses: 0, lastUsed: 0, status: 'active' },
   ] }))
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▸ Health: all good') // information only, never a finding
+  expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▸ Health: all good')
   expect(await ui.find({ type: 'Text', text: '1 standing approval' })).toBeTruthy()
   await openHealth(ui)
   const rule = await ui.find({ type: 'Text', text: 'overwrite plan.md in Downloads without asking (typed by you)' })
@@ -414,7 +414,7 @@ test('the Standing approvals group of the screenshot (30 own-PR / own-work-item 
   // the press: two steps (the first arms, the second does it)
   await ui.press({ key: 'approvals-revoke-all' })
   expect((await ui.find({ type: 'Button', key: 'approvals-revoke-all' }))?.text).toBe('Confirm: revoke all approvals (30)')
-  expect(h.files.has(`${L}/notices/${keys[0]}.txt`)).toBe(true) // (nothing revoked by the first press)
+  expect(h.files.has(`${L}/notices/${keys[0]}.txt`)).toBe(true)
   await ui.press({ key: 'approvals-revoke-all' })
   const done = await ui.find({ type: 'Text', text: /^revoked 30 of 30 approvals/ })
   expect(done).toBeTruthy()

@@ -9,7 +9,7 @@ import { typeOfAgent } from './register'
 // A session the app pre-started in a spare folder, then moved into the user's folder.
 async function start($: any, on: any, first: string) {
   const h = fakeHost(on)
-  on('clock.after', () => new Promise(() => {})) // a step's timeout never fires here
+  on('clock.after', () => new Promise(() => {}))
   resetLocks()
   h.files.set('/p/templates/thread.md', '# {{id}}')
   h.files.set('/p/templates/front-desk.md', 'desk {{lean}}')
@@ -45,7 +45,7 @@ test('a session started in a spare folder gets the desk tools once it moves to t
   expect(s.timers).toEqual([])
   await s.move('/h/lean-agent-desk')
   expect(deskTools(s.reg)).toEqual(['lean_doctor', 'lean_thread'])
-  expect(s.timers.filter(m => m === 10_000 || m === 60_000 || m === 30_000).sort()).toEqual([10_000, 10_000, 10_000, 10_000, 10_000, 30_000, 30_000, 30_000, 30_000, 30_000, 30_000, 30_000, 60_000, 60_000, 60_000, 60_000, 60_000, 60_000, 60_000, 60_000]) // the schedules tick (1.0.56), the runtime selftest's probe poll and update timer (1.0.40), the heartbeat tick (1.0.39), the Azure DevOps login watch (1.0.36), the first-turn watch of a restarted session (1.0.35), threads that run an older plugin (threads.restartOlder auto, 1.0.35), budget and window tick (1.0.31), reports/sweep (and finished threads), "next:" continue, checkpoint restart (1.0.29), desk context, parent guide stat, schedule, automatic restart, stall watchdog, chaser, usage-limit resume, plan window
+  expect(s.timers.filter(m => m === 10_000 || m === 60_000 || m === 30_000).sort()).toEqual([10_000, 10_000, 10_000, 10_000, 10_000, 30_000, 30_000, 30_000, 30_000, 30_000, 30_000, 30_000, 60_000, 60_000, 60_000, 60_000, 60_000, 60_000, 60_000, 60_000])
   const r: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'list' } as any)
   expect(JSON.stringify(r)).toContain('t1')
 })
@@ -85,7 +85,7 @@ test('a desk session that moves elsewhere stays the desk: its tools work and str
   const r: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'list' } as any)
   expect(JSON.stringify(r)).not.toContain('needs a desk session')
   const d: any = await $.tool.call({ tool: 'Write', file_path: '/h/code/proj/x', content: 'x' } as any)
-  expect(JSON.stringify(d)).toContain('deny') // the desk's allow-list still applies
+  expect(JSON.stringify(d)).toContain('deny')
   await s.move('/h/lean-agent-desk')
   expect(JSON.stringify(await $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'list' } as any))).not.toContain('needs a desk session')
 })
@@ -94,7 +94,7 @@ test('a plain session refuses the desk tool, re-resolving once first', { timeout
   const s = await start($, on, SPARE)
   const r: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'list' } as any)
   expect(JSON.stringify(r)).toContain('needs a desk session')
-  s.set('/h/lean-agent-desk') // no CwdChanged came: the refusal path looks again and finds the desk
+  s.set('/h/lean-agent-desk')
   expect(JSON.stringify(await $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'list' } as any))).not.toContain('needs a desk session')
 })
 
@@ -131,7 +131,7 @@ test('config tools.desk.drop applies on top of the desk cut', async () => {
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ tools: { desk: { drop: ['TodoWrite', 'mcp__lean-agent__lean_doctor'] } } }))
   const n = await NAMES(h, 'desk')
   expect(n).not.toContain('TodoWrite')
-  expect(n).toContain('mcp__lean-agent__lean_doctor') // lean-agent's own tools are never dropped
+  expect(n).toContain('mcp__lean-agent__lean_doctor')
   expect(n).not.toContain('Edit')
 })
 
@@ -167,7 +167,7 @@ test('a second session.start in the same process registers by name again, never 
   const s = await start($, on, '/h/lean-agent-desk')
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   // the engine replaces a tool registered under the same name: two registrations of a name are one tool
-  expect(new Set(s.reg).size).toBe(5) // lean_thread, lean_doctor, lean_script, lean_config, lean_memory
+  expect(new Set(s.reg).size).toBe(5)
   expect(s.reg.length).toBe(10)
 })
 
@@ -199,8 +199,8 @@ test('a thread session that cd\'s into the repo is still a thread (lean_rules an
   await s.move('/h/code/proj')
   expect(refused(await callRules($))).toBe(false)
   expect(refused(await callReport($))).toBe(false)
-  s.set('/h/code/proj/src') // a cd the hook never reported
-  await $.prompt.submit({ text: 'hi' } as any) // the lazy re-detection must not demote
+  s.set('/h/code/proj/src')
+  await $.prompt.submit({ text: 'hi' } as any)
   await $.turn.start({} as any).catch(() => undefined)
   expect(refused(await callRules($))).toBe(false)
   await s.move('/h/.lean-agent/threads/t1')
@@ -221,7 +221,7 @@ test('a session whose id is a thread\'s sid is that thread from any directory', 
   s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'proj', state: 'open', sid: 'sess-thread-1', created: 1, lastWake: 0, delivered: 0 }))
   expect(refused(await callRules($))).toBe(true) // another sid: plain
   s.setSid('sess-thread-1')
-  expect(refused(await callRules($))).toBe(false) // the refusal path resolves by sid first
+  expect(refused(await callRules($))).toBe(false)
   await s.move('/h/code/other')
   expect(refused(await callReport($))).toBe(false)
 })
@@ -248,8 +248,8 @@ test('a session first resolved as a thread records its id in thread.json sids (s
   const rec = JSON.parse(String(s.h.files.get('/h/.lean-agent/threads/t1/thread.json')))
   expect(rec.sids).toEqual(['sess-x'])
   expect(rec.sid).toBe('')
-  expect(rec.title).toBe('x') // the rest of the record is kept
-  await $.session.start({ cwd: '/h/code/proj', surface: 'desktop', isInteractive: true } as any) // mod reload / resume elsewhere
+  expect(rec.title).toBe('x')
+  await $.session.start({ cwd: '/h/code/proj', surface: 'desktop', isInteractive: true } as any)
   expect(refused(await callRules($))).toBe(false)
   expect(JSON.parse(String(s.h.files.get('/h/.lean-agent/threads/t1/thread.json'))).sids).toEqual(['sess-x']) // no duplicate
 })
@@ -258,7 +258,7 @@ test('a sid another thread already holds is never recorded for a second thread',
   const s = await start($, on, '/h/code/proj')
   s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: '', state: 'open', sid: 'sess-x', created: 1, lastWake: 0, delivered: 0 }))
   s.h.files.set('/h/.lean-agent/threads/t2/thread.json', JSON.stringify({ id: 't2', title: 'y', project: '', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
-  await s.move('/h/.lean-agent/threads/t2') // a plain session that holds t1's id walks into t2's folder: it IS t1 (by id), t2 gets nothing
+  await s.move('/h/.lean-agent/threads/t2')
   expect(JSON.parse(String(s.h.files.get('/h/.lean-agent/threads/t2/thread.json'))).sids).toBeUndefined()
 })
 

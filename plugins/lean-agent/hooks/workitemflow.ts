@@ -91,8 +91,8 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   const home = await homeDir(h)
   const t = await rowOf(h, home, thread)
   const wi = t?.workItem
-  if (!t || !wi?.id || t.state === 'closed') return null // no stored work item: nothing
-  if (await rulesThread(h, thread).catch(() => false)) return null // 1.0.56: a rules PR has no work item: nothing is linked or moved (rulesbranch.ts)
+  if (!t || !wi?.id || t.state === 'closed') return null
+  if (await rulesThread(h, thread).catch(() => false)) return null
   if (t.afterPr === pr.number) return null // once per PR
   await writeJson(h, `${threadsDir(home)}/${thread}/thread.json`, { ...t, afterPr: pr.number })
   const org = wi.org ?? pr.org
@@ -116,7 +116,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   const move = 'state' in st ? ` and move the work item to ${st.state}` : ''
   const made = await addActionRequest(h, thread, { kind: 'batch', items, why: `PR ${pr.number} was opened: link it to WI ${wi.id}${move} (the mod builds this itself)${'why' in st ? `; no state move: ${st.why}` : ''}` })
   if (!made.ok || !made.request) return say(`${thread}: WI ${wi.id} not linked to PR ${pr.number}: ${made.text}`)
-  const sent = runOwn ? await runOwn(h, made.request.id).catch(() => null) : null // the own-PR default (ownpr.ts) may cover it; otherwise it waits for one Approve
+  const sent = runOwn ? await runOwn(h, made.request.id).catch(() => null) : null
   const noMove = 'why' in st ? ` (no state move: ${st.why})` : ''
   return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id}${move.replace(' and move the work item to ', ' and moved to ')} (${sent.line})${noMove}` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id}${move.replace(' and move the work item to ', ' and move it to ')}${noMove}`)
 }

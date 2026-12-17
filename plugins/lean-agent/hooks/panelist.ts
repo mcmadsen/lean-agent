@@ -116,11 +116,11 @@ export async function paneConfig(h: Host): Promise<PaneConfig> {
   const open = pick('healthOpen')
   const fold = pick('foldAll')
   return {
-    sort: isSort(sortAlias(pick('sort'))) ? (sortAlias(pick('sort')) as SortKey) : isSort(sortAlias(stored)) ? (sortAlias(stored) as SortKey) : 'thread', // (the config key wins: it is what the user wrote; the store keeps the press when config.json cannot be written; the old "cost" reads as usage)
-    sortDir: isDirChoice(pick('sortDir')) ? (pick('sortDir') as SortDir | 'auto') : isDirChoice(storedDir) ? storedDir : 'auto', // (same rule; auto = the default direction of the sort)
+    sort: isSort(sortAlias(pick('sort'))) ? (sortAlias(pick('sort')) as SortKey) : isSort(sortAlias(stored)) ? (sortAlias(stored) as SortKey) : 'thread',
+    sortDir: isDirChoice(pick('sortDir')) ? (pick('sortDir') as SortDir | 'auto') : isDirChoice(storedDir) ? storedDir : 'auto',
     maxSessions: Number.isInteger(max) && max >= 5 && max <= 500 ? max : MAX_SESSIONS,
     healthOpen: open === true || open === 'open',
-    foldAll: !(fold === false || fold === 'false'), // (1.0.33: every card starts folded; false brings back the old auto-unfold of a session card with a decision to take)
+    foldAll: !(fold === false || fold === 'false'),
   }
 }
 export async function saveSort(h: Host, key: SortKey): Promise<void> {

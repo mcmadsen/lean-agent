@@ -6,9 +6,9 @@ import { MODEL_APPROVE, MODEL_DENY, MODEL_HEADER, MODEL_SONNET, modelQuestion } 
 import type { Host } from './state'
 
 export type ModelAnswerDeps = {
-  tell: (thread: string, text: string) => Promise<unknown> // a message to the thread (by script)
-  retry: (r: ModelRequest, model?: string) => Promise<{ ok: boolean; text: string }> // a tool call's own action again (start / reopen / restart / resume), on `model` when given
-  sonnetReview: (thread: string) => Promise<boolean> // the review thread's marker now asks for sonnet (reviewkind.ts reviewOnSonnet)
+  tell: (thread: string, text: string) => Promise<unknown>
+  retry: (r: ModelRequest, model?: string) => Promise<{ ok: boolean; text: string }>
+  sonnetReview: (thread: string) => Promise<boolean>
 }
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
 

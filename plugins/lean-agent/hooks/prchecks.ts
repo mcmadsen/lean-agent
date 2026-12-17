@@ -156,12 +156,12 @@ export async function runPrGuide(h: Host, thread: string, input: unknown, cwd: u
     const head = ((await git(h, dir, 'rev-parse', 'HEAD')) ?? '').trim()
     const green = head ? await greenRun(h, thread, head) : null
     const text = { title: typeof o.title === 'string' ? o.title : '', body: typeof o.body === 'string' ? o.body : '' }
-    await storeIntent(h, thread, text.title, text.body) // the lean_report ready check lints this text again (prready.ts)
+    await storeIntent(h, thread, text.title, text.body)
     const missing = lintPr(guide, text, { evidence: green?.line })
     lines.push(missing.length ? `lint: refused:\n- ${missing.join('\n- ')}` : 'lint: the title and the description follow the guidelines')
     const origin = ((await git(h, dir, 'remote', 'get-url', 'origin')) ?? '').trim()
     if (origin && isAdoUrl(origin)) {
-      const ado = await checkPrText(h, thread, { ...text, dir }) // (adotext.ts: "#<id>" is a work item here, a PR is "!<id>"; mentions, hashes, emoji, HTML, 4000 characters)
+      const ado = await checkPrText(h, thread, { ...text, dir })
       if (ado.findings.length) lines.push(findingsText(ado.findings))
     }
   }

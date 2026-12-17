@@ -67,18 +67,18 @@ test('the tool: dismiss tN hides its current item, tN kind: that one, notice hid
   expect((await dismissAction(h.host, { tN: 'nope' })).ok).toBe(false)
   expect((await dismissAction(h.host, { tN: 't3', kind: 'bogus' })).ok).toBe(false)
   expect((await dismissAction(h.host, { tN: 't3', kind: 'question' })).text).toContain('nothing to dismiss')
-  const r = await leanThread(h.host, '/root', { action: 'dismiss', tN: 't3' }) // the one dispatch line in threads.ts
+  const r = await leanThread(h.host, '/root', { action: 'dismiss', tN: 't3' })
   expect(r.ok).toBe(true)
   expect(r.text).toContain('hid the blocked report')
   expect(r.text).toContain('A newer blocked report will show again')
-  expect(await dismissedTs(h.host, '/h', 't3')).toBe(110) // (what the blocked badge reads)
+  expect(await dismissedTs(h.host, '/h', 't3')).toBe(110)
   expect(hist(h, 't3')[0]).toMatchObject({ kind: 'dismiss', by: 'user', what: 'blocked', id: '110' }) // who, when, what
   expect(typeof hist(h, 't3')[0].ts).toBe('number')
   resetViewCache()
   const v = await loadView(h.host)
   expect(v.threads.find(t => t.id === 't3')!.blocked).toBe(false)
   expect(v.needs.some(n => n.thread === 't3')).toBe(false)
-  expect(v.needs.some(n => n.thread === 't8')).toBe(true) // another thread's item is untouched
+  expect(v.needs.some(n => n.thread === 't8')).toBe(true)
   expect(v.dismissed.map(n => n.thread)).toEqual(['t3'])
   expect(h.files.get(`${L}/desk/inbox.jsonl`)).toContain('waiting for a credential') // the report stays
   expect((await dismissAction(h.host, { tN: 't3' })).text).toContain('already dismissed') // twice is harmless
@@ -112,7 +112,7 @@ test('the tool: dismiss notice <id|all> hides a line until its text changes; a b
   h.files.set(`${L}/notices/githooks.txt`, 'lean-agent: git hooks not installed\n')
   const v = await loadView(h.host)
   expect(v.notices.map(n => n.key).sort()).toEqual(['budget-t5', 'githooks'])
-  expect(v.notices.find(n => n.key === 'budget-t5')!.budget).toBe(true) // an alert, not an error
+  expect(v.notices.find(n => n.key === 'budget-t5')!.budget).toBe(true)
   expect(v.errors.some(e => /budget/.test(e))).toBe(false)
   expect((await dismissAction(h.host, { notice: 'budget-t5' })).text).toContain('A newer notice will show again')
   expect((await dismissAction(h.host, { notice: 'budget-t5' })).text).toContain('not shown')
@@ -120,7 +120,7 @@ test('the tool: dismiss notice <id|all> hides a line until its text changes; a b
   const a = await loadView(h.host)
   expect(a.notices.map(n => n.key)).toEqual(['githooks'])
   expect(a.dismissedNotices.map(n => n.key)).toEqual(['budget-t5'])
-  expect(h.files.get(`${L}/notices/budget-t5.txt`)).toContain('$12.34') // the notice file stays
+  expect(h.files.get(`${L}/notices/budget-t5.txt`)).toContain('$12.34')
   expect(h.files.get(`${L}/desk/history.jsonl`)).toContain('"what":"notice"') // the desk's history
   h.files.set(`${L}/notices/budget-t5.txt`, 'budget: t5 has spent $30.00 today, over its $10.00 daily alert\n') // the next occurrence
   resetViewCache()
@@ -128,7 +128,7 @@ test('the tool: dismiss notice <id|all> hides a line until its text changes; a b
   expect((await dismissAction(h.host, { notice: 'all' })).text).toContain('budget: t5')
   resetViewCache()
   expect((await loadView(h.host)).notices).toEqual([])
-  h.clock.t += 2 * 86_400_000 // the next day: the same text is a new alert (and the file's own text is gone with the old day in real use)
+  h.clock.t += 2 * 86_400_000
   resetViewCache()
   expect((await loadView(h.host)).notices.map(n => n.key)).toEqual(['budget-t5'])
 })
@@ -154,27 +154,27 @@ test('the pane: each card has a two-press Dismiss that logs it; the count leaves
     const b = await ui.find({ type: 'Button', key })
     if (b && String(b.text).startsWith('▸')) await ui.press({ key })
   }
-  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy() // 1.0.32: the cards are on their thread cards, folded
+  expect(await ui.find({ type: 'Text', text: /Waiting/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'dismiss-t7-question' })).toBeFalsy()
-  expect(await ui.find({ type: 'Button', key: 'card-t7' })).toBeFalsy() // 1.0.35: the thread cards are inside the folded Sessions card
+  expect(await ui.find({ type: 'Button', key: 'card-t7' })).toBeFalsy()
   await unfold('sec-toolbar')
   for (const id of ['t3', 't4', 't5', 't7', 't8']) await unfold(`card-${id}`)
   for (const k of ['t3-blocked', 't4-prompt', 't5-approval', 't7-question', 't8-blocked']) expect([k, !!(await ui.find({ type: 'Button', key: `dismiss-${k}` }))]).toEqual([k, true])
-  await unfold('sec-health') // the notice is in Health
-  expect(await has(ui, /^budget: t5 has spent/)).toBe(true) // an alert: "budget:", no "error:" in front
+  await unfold('sec-health')
+  expect(await has(ui, /^budget: t5 has spent/)).toBe(true)
   expect(await has(ui, /error: budget/)).toBe(false)
   await ui.press({ key: 'dismiss-t7-question' })
-  expect(await ui.find({ type: 'Button', text: /Confirm dismiss t7/ })).toBeTruthy() // armed, nothing recorded yet
+  expect(await ui.find({ type: 'Button', text: /Confirm dismiss t7/ })).toBeTruthy()
   expect(hist(h, 't7')).toEqual([])
   await ui.press({ key: 'dismiss-t7-question' })
   expect(hist(h, 't7')[0]).toMatchObject({ kind: 'dismiss', what: 'question', id: '1' })
   expect(await ui.find({ type: 'Button', key: 'dismiss-t7-question' })).toBeFalsy() // gone from t7's card
   expect(await has(ui, /^t7 asks/)).toBe(false)
-  expect(await has(ui, /t8 is blocked/)).toBe(true) // another thread's card stays
+  expect(await has(ui, /t8 is blocked/)).toBe(true)
   expect(await has(ui, /^1 dismissed$/)).toBe(true)
   await ui.press({ key: 'dismissed-toggle' })
   expect(await has(ui, /^t7 asks: Post it\?.*\(dismissed: a newer one will show again\)/)).toBe(true)
-  expect(await ui.find({ type: 'Button', key: 'dismiss-t7-question' })).toBeFalsy() // shown dim, no buttons, still not an item that waits
+  expect(await ui.find({ type: 'Button', key: 'dismiss-t7-question' })).toBeFalsy()
   await ui.press({ key: 'dismissed-toggle' })
   expect(await has(ui, /^t7 asks/)).toBe(false)
   await ui.press({ key: 'notice-dismiss-budget-t5' }) // one press

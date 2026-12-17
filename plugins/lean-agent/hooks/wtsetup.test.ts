@@ -66,7 +66,7 @@ test('first run of an adopted version asks the desk once and is pending; nothing
   expect(w.runs.length).toBe(0)
   expect(w.asked).toEqual([{ project: 'proj-a', script: 'wt-setup', sha: SHA }])
   await go(w, 'open')
-  expect(w.asked.length).toBe(1) // asked once per version, not on every event
+  expect(w.asked.length).toBe(1)
   expect(w.saved[0]!.state).toBe('pending')
 })
 
@@ -141,7 +141,7 @@ test('every creation path calls the one helper: only threadwt.ts runs `git workt
   expect(adders).toEqual(['threadwt.ts'])
   expect(src('threadwt.ts')).toContain('registerOwn(')
   expect(src('worktreereg.ts')).toMatch(/export async function registerOwn[\s\S]*setupAfter/)
-  expect(src('delivery.ts')).toContain('registerOwn(h, home') // lean_worktree register
+  expect(src('delivery.ts')).toContain('registerOwn(h, home')
   expect(src('threads.ts')).toContain('lineForStart(')
   // no other module writes a registry entry for a new worktree without registerOwn/registerWorktree: the desk's push adopts through registerWorktree (an existing branch, not a creation)
   expect(readdirSync(dir).filter(f => /\.tsx?$/.test(f) && !/\.test\./.test(f) && /worktree', 'add'|worktree add \$\{|'worktree add'/.test(src(f)) && f !== 'threadwt.ts')).toEqual([])
@@ -153,7 +153,7 @@ test('setupAfter / lineForStart: a worktree just made is told once at the start;
   const line = await setupAfter(w.h, { project: 'proj-a', path: WT, thread: 't1', event: 'create' }, w.deps)
   expect(line).toBe('worktree setup: OK')
   expect(await lineForStart(w.h, { project: 'proj-a', path: WT, thread: 't1' }, w.deps)).toBe('worktree setup: OK')
-  expect(w.runs.length).toBe(1) // the start after the creation did not run it again
+  expect(w.runs.length).toBe(1)
   expect(await lineForStart(w.h, { project: 'proj-a', path: WT, thread: 't1' }, w.deps)).toBe('worktree setup: OK')
-  expect(w.runs.length).toBe(2) // a reopen: idempotent, runs again
+  expect(w.runs.length).toBe(2)
 })

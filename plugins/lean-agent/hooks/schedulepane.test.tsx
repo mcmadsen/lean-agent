@@ -40,7 +40,7 @@ test('Health lists the scheduled items read-only (state, next run, last result) 
   expect(text).toContain('the desk asks you')
   const labels: string[] = []
   walk(body, n => { if (n.type === 'Button') labels.push(String(n.props?.label ?? '')) })
-  expect(labels.filter(l => /schedule|pause|resume|confirm|run now|remove/i.test(l))).toEqual([]) // no approval and no button of its own in the pane
+  expect(labels.filter(l => /schedule|pause|resume|confirm|run now|remove/i.test(l))).toEqual([])
   const rows = await scheduleDoctorRows(h.host)
   expect(rows.map(r => [r.text.split(' · ')[0], r.ok])).toEqual([['schedule script dd-check', false], ['schedule script fe-audit-daily', true], ['schedule script new-one', false]])
 })

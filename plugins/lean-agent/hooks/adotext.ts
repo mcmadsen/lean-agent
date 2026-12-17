@@ -15,8 +15,8 @@ export type AdoResult = { text: string; findings: AdoFinding[] }
 export type CommitCtx = { web: string; full: Record<string, string> }
 export type AdoOpts = { kind: AdoKind; mode?: AdoMode; knownPrs?: readonly number[]; userText?: string; commits?: CommitCtx | null }
 
-export const PR_DESCRIPTION_MAX = 4000 // https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update ("Description (up to 4000 characters)")
-export const isAdoUrl = (url: string): boolean => isAdoOrigin(url) // (prmention.ts: the one host detection)
+export const PR_DESCRIPTION_MAX = 4000
+export const isAdoUrl = (url: string): boolean => isAdoOrigin(url)
 
 const FILL = '\u0001'
 const blank = (s: string, re: RegExp): string => s.replace(re, m => FILL.repeat(m.length))
@@ -220,7 +220,7 @@ const TEXT_FIELDS: Record<string, TextField[]> = {
   'ado-workitem-comment': [{ field: 'body', kind: 'workitem-comment' }],
   'ado-pr-update': [{ field: 'title', kind: 'pr-title' }, { field: 'description', kind: 'pr-description' }],
   'ado-workitem-create': [...WI_HTML, ...WI_HTML.map(f => ({ ...f, in: 'fields' as const }))],
-  'ado-workitem-update': [...WI_HTML.map(f => ({ ...f, in: 'fields' as const })), ...WI_HTML], // (the fields map; the flat spelling too)
+  'ado-workitem-update': [...WI_HTML.map(f => ({ ...f, in: 'fields' as const })), ...WI_HTML],
 }
 // params with the converted text (convert mode changes more; warn mode links resolvable hashes in PR comments and descriptions) and the findings; a batch is walked item by item. Never throws.
 export async function checkActionText(h: Host, thread: string, kind: string, params: unknown): Promise<{ params: unknown; findings: AdoFinding[] }> {
@@ -228,9 +228,9 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
     if (!params || typeof params !== 'object') return { params, findings: [] }
     const ctx = await adoContext(h, thread)
     const findings: AdoFinding[] = []
-    let dir: string | null = null // the thread's checkout, looked up once and only when a text holds a bare hash
+    let dir: string | null = null
     const walk = async (k: string, p: Record<string, unknown>): Promise<Record<string, unknown>> => {
-      const fields = ctx.mode === 'off' ? [] : TEXT_FIELDS[k] // (ado.textRules off: only the prs.checkText pass below still runs)
+      const fields = ctx.mode === 'off' ? [] : TEXT_FIELDS[k]
       if (!fields) return p
       const next = { ...p }
       for (const f of fields) {

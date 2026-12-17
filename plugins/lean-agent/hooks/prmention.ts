@@ -29,9 +29,9 @@ export function mentionsIn(text: string, host: PrHost): Mention[] {
 // ---- the check -----------------------------------------------------------------------------------------------------------------------------------
 export type MentionCtx = {
   host: PrHost
-  own: number | null // the thread's own work item (the Task or Bug); null when unknown
-  parents?: readonly number[] // the parent(s) of the own item, and the source it was made from
-  types?: Readonly<Record<number, string>> // work item type by id, for the ones the text mentions (when known)
+  own: number | null
+  parents?: readonly number[]
+  types?: Readonly<Record<number, string>>
 }
 export type MentionFinding = { code: 'ab-on-ado' | 'parent' | 'story' | 'foreign' | 'required'; token: string; what: string; fix: string }
 const BROAD = /^(user story|feature|epic|product backlog item|requirement|initiative)$/i
@@ -81,7 +81,7 @@ function tidy(s: string): string {
         .replace(/\s+[,;]\s*/g, ' ')
         .replace(/\s*[,;]\s*$/g, '')
         .replace(/^(\s*)[,;]\s*/, '$1')
-        .replace(/(\S)[,;] {2,}(?=\S)/g, '$1 ') // (the comma that joined the dropped mention to the one before)
+        .replace(/(\S)[,;] {2,}(?=\S)/g, '$1 ')
         .replace(/(\S) {2,}/g, '$1 ')
         .replace(/[ \t]+$/, '')
       if (/^\s*(?:[-*+]\s*)?$/.test(x) || /^\s*(?:[-*+]\s*)?[^:\n]{0,40}:\s*$/.test(x)) return []
@@ -130,14 +130,14 @@ export function checkPrMentions(i: { title: string; body: string }, c: MentionCt
     for (const m of miss) findings.push({ code: 'required', token: m, what: `the description does not hold the required line "${m}"`, fix: 'add it' })
     body = appendLines(body, miss)
   }
-  const title = t.text.trim() ? t.text : i.title // (a title that was only a dropped mention is kept: the finding says so)
+  const title = t.text.trim() ? t.text : i.title
   return { findings, title, body, changed: title !== i.title || body !== i.body }
 }
 export const findingsLine = (fs: readonly MentionFinding[]): string => fs.map(f => `${f.what} (${f.fix})`).join('; ')
 
 // ---- the state a work item may be moved to after its PR opened ---------------------------------------------------------------------------------
 // `states`: the state names of the item's own type (null = not known). A move is offered only to a state the type HAS: the configured one, else the first of a short list of review-like names
-const REVIEW_LIKE = ['In Review'] // (never Resolved: that means fixed)
+const REVIEW_LIKE = ['In Review']
 export function pickState(wanted: string, states: readonly string[] | null | undefined): { state: string } | { why: string } {
   if (!states || !states.length) return { why: `the states of its type are not known, so no state move is offered` }
   const has = (n: string): string | undefined => states.find(s => s.toLowerCase() === n.toLowerCase())
