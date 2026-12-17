@@ -101,13 +101,22 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
     await setNotice(h, `wipr:${thread}:${pr.number}`, line).catch(() => undefined)
     return line
   }
+  // a "try again" path: the once-per-PR mark is taken back, so the next call asks again
+  const retry = async (line: string): Promise<string> => {
+    const cur = await rowOf(h, home, thread)
+    if (cur && cur.afterPr === pr.number) {
+      const { afterPr: _, ...rest } = cur
+      await writeJson(h, `${threadsDir(home)}/${thread}/thread.json`, rest).catch(() => undefined)
+    }
+    return say(line)
+  }
   const mv = await moveAllowed(h, home, { workItem: { org, project, id: wi.id }, pr })
   if (!mv.ok) return say(`${thread}: ${mv.why}`)
   // 1.0.56: only the thread's OWN Task or Bug is linked to the PR (never a User Story, Feature or Epic), and it is moved only to a state its own TYPE has (never "Reviewing" for a type without it)
   const info = (await (rd.item ?? azItemReader(h))(org, project, wi.id).catch(() => null)) ?? {}
   const type = wi.type ?? info.type
   if (isBroadType(type)) return say(`${thread}: WI ${wi.id} is a ${type}: a PR is linked only to its own Task or Bug, so PR ${pr.number} is not linked to it and no state move is offered (have ${thread} create its Task or Bug first)`)
-  if (!type) return say(`${thread}: WI ${wi.id}: its type could not be read, so PR ${pr.number} is not linked to it (it may be a User Story); try again when Azure DevOps can be read`)
+  if (!type) return retry(`${thread}: WI ${wi.id}: its type could not be read, so PR ${pr.number} is not linked to it (it may be a User Story); try again when Azure DevOps can be read`)
   const st = type ? pickState(cfg.reviewState, await (rd.states ?? azStatesReader(h))(org, project, type).catch(() => null)) : { why: 'its type is not known, so no state move is offered' }
   const items = [
     { kind: 'ado-pr-workitem-link', params: { org, project, repo: pr.repo, pr: pr.number, workitem: wi.id } },
@@ -115,7 +124,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   ]
   const move = 'state' in st ? ` and move the work item to ${st.state}` : ''
   const made = await addActionRequest(h, thread, { kind: 'batch', items, why: `PR ${pr.number} was opened: link it to WI ${wi.id}${move} (the mod builds this itself)${'why' in st ? `; no state move: ${st.why}` : ''}` })
-  if (!made.ok || !made.request) return say(`${thread}: WI ${wi.id} not linked to PR ${pr.number}: ${made.text}`)
+  if (!made.ok || !made.request) return retry(`${thread}: WI ${wi.id} not linked to PR ${pr.number}: ${made.text}`)
   const sent = runOwn ? await runOwn(h, made.request.id).catch(() => null) : null
   const noMove = 'why' in st ? ` (no state move: ${st.why})` : ''
   return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id}${move.replace(' and move the work item to ', ' and moved to ')} (${sent.line})${noMove}` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id}${move.replace(' and move the work item to ', ' and move it to ')}${noMove}`)

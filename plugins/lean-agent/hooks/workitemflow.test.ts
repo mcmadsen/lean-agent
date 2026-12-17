@@ -6,6 +6,7 @@ import { addActionRequest, listActions, resetActions } from './deskactions'
 import { resetOwnTask } from './owntask'
 import { recordPushPr } from './ownpr'
 import { readNotices as allNotices } from './notices'
+import { afterPrOpened } from './workitemflow'
 import { resetLocks } from './threads'
 
 const readNotices = async (h: any) => (await allNotices(h)).filter(n => !/ owns PR /.test(n))
@@ -161,4 +162,17 @@ test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Ta
   await recordPushPr(unknown.h.host, 't5', PRURL)
   expect((await listActions(unknown.h.host))[0]).toMatchObject({ writes: 1 })
   expect(await readNotices(unknown.h.host)).toContainEqual(expect.stringContaining('the states of its type are not known, so no state move is offered'))
+})
+
+test('after a PR is opened: a type that could not be read is asked again on the next call (the once-per-PR mark is taken back)', async () => {
+  const w = world({ workItem: { id: 4210, project: 'Shop App' } })
+  const pr = { org: 'acme', project: 'Shop App', repo: 'shop-api', number: 4271 }
+  const first = await afterPrOpened(w.h.host, 't5', pr, { item: async () => null })
+  expect(first).toContain('its type could not be read')
+  expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).afterPr).toBeUndefined()
+  expect(await listActions(w.h.host)).toHaveLength(0)
+  const again = await afterPrOpened(w.h.host, 't5', pr, { item: async () => ({ type: 'Task' }), states: async () => ['New', 'Reviewing', 'Done'] })
+  expect(again).toContain('the desk asks you to approve linking it to WI 4210')
+  expect(await listActions(w.h.host)).toHaveLength(1)
+  expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).afterPr).toBe(4271)
 })
