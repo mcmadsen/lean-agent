@@ -76,7 +76,7 @@ export type NeedRow = { key: string; kind: NeedKind; thread?: string; text: stri
 export type NoticeRow = { key: string; text: string; dk: DItem; budget?: boolean; warn?: boolean /* a heads-up, nothing is broken (the rules cap, the old desk, the restart guard): amber, one line */; info?: boolean /* information only (1.0.32): a standing own-PR / own-work-item grant. Never an error, the pane lists it under Standing approvals */; thread?: string /* the thread an info notice is about (its Revoke button) */ }
 export type InboxGroup = { from: string; title: string; unread: AnswerRow[]; read: AnswerRow[]; newest: number }
 export type DeskInfo = { context: number; limit: number; model: string; effort: string; note: string; restarting?: boolean /* the context is at the automatic restart level and the guard allows one: the desk restarts itself (deskauto.ts) */ }
-export type View = { schedules: ScheduleRow[]; scripts: { candidates: number; adopted: number; needsUpdate: number; waiting: Waiting[] }; projects: ProjectRow[]; goals: GoalRow[]; answers: AnswerRow[]; inbox: InboxGroup[]; archived: number; needs: NeedRow[]; openQuestions: { q: number; from?: string; question?: string }[]; unread: number; total: number; threads: ThreadRow[]; closed: ClosedRow[]; budget: string; spend: Spend | null; window: string; desk: DeskInfo; errors: string[]; dismissed: NeedRow[] /* cards the user dismissed (hidden from `needs`, not counted) */; notices: NoticeRow[]; dismissedNotices: NoticeRow[]; deskModel?: string; deskModelRed?: string; deskModelSet?: string; deskModelStatus?: string /* which case applies, in words (deskmodel.ts deskModelStatus) */; modelRequests: ModelRequest[]; actionRequests?: ActionView[]; standing?: StandingView /* active grants and recent standing sends (deskactions.ts) */; holds?: Held[] /* covered replies in their hold window (sendhold.ts) */; writes?: WritesView /* the user's written approvals and what was sent under them (deskwrites.ts) */; selfEdit?: SelfEditView /* the threads the user let edit their worktree themselves (selfedit.ts) */; deliverRules?: { id: string; line: string }[] /* the user's standing delivery rules (deliverrule.ts) */; approvals?: { n: number; byThread: Record<string, number> } /* everything that lets something happen without a question that can be revoked at once (revokeall.ts) */ }
+export type View = { prs?: { id: string; row: PrRow }[] /* 1.0.60: the user's own open PRs (prcheckstep.ts ownPrs) */; schedules: ScheduleRow[]; scripts: { candidates: number; adopted: number; needsUpdate: number; waiting: Waiting[] }; projects: ProjectRow[]; goals: GoalRow[]; answers: AnswerRow[]; inbox: InboxGroup[]; archived: number; needs: NeedRow[]; openQuestions: { q: number; from?: string; question?: string }[]; unread: number; total: number; threads: ThreadRow[]; closed: ClosedRow[]; budget: string; spend: Spend | null; window: string; desk: DeskInfo; errors: string[]; dismissed: NeedRow[] /* cards the user dismissed (hidden from `needs`, not counted) */; notices: NoticeRow[]; dismissedNotices: NoticeRow[]; deskModel?: string; deskModelRed?: string; deskModelSet?: string; deskModelStatus?: string /* which case applies, in words (deskmodel.ts deskModelStatus) */; modelRequests: ModelRequest[]; actionRequests?: ActionView[]; standing?: StandingView /* active grants and recent standing sends (deskactions.ts) */; holds?: Held[] /* covered replies in their hold window (sendhold.ts) */; writes?: WritesView /* the user's written approvals and what was sent under them (deskwrites.ts) */; selfEdit?: SelfEditView /* the threads the user let edit their worktree themselves (selfedit.ts) */; deliverRules?: { id: string; line: string }[] /* the user's standing delivery rules (deliverrule.ts) */; approvals?: { n: number; byThread: Record<string, number> } /* everything that lets something happen without a question that can be revoked at once (revokeall.ts) */ }
 export const ANSWERS_MAX = 200
 export const CLOSED_MAX = 40
 export const ARCHIVE_MS = 7 * 86_400_000
@@ -165,7 +165,8 @@ export function groupInbox(answers: AnswerRow[], now: number, titles: Map<string
 import { STALE_MS } from './chaser'
 import { dismissedKeys, dismissedTs, dkey } from './dismissstore'
 import type { DItem } from './dismissstore'
-import { prRowOf } from './prcheckstep'
+import { ownPrs, prRowOf } from './prcheckstep'
+import { PR_LIST_MAX } from './prcheck'
 import type { PrRow } from './prcheckstep'
 export { STALE_MS }
 const ID = /^t\d+$/
@@ -324,6 +325,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     const ctxLimits = await threadLimits(h)
     // the live threads, the newest closed ones and the closed ones with an unread message (threadidx.ts): never every folder, and never a read of a closed thread the list does not show
     const ents = await viewNames(h, home, unreadFrom)
+    const prRows: Parameters<typeof ownPrs>[0] = []
     for (const e of ents.filter(x => ID.test(x.name)).sort((a, b) => Number(b.name.slice(1)) - Number(a.name.slice(1)))) {
       const kept = closedMemo.get(e.name)
       const fresh = o.reuse === true && kept && now >= kept.at && now - kept.at < CLOSED_TTL ? kept : null
@@ -337,6 +339,8 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         }
         // a closed thread is a row of the pane's list (1.0.32): the newest CLOSED_MAX, and always one that still has an unread message (nothing unread is lost)
         if (v.closed.length < CLOSED_MAX || unreadFrom.has(t.id)) v.closed.push({ id: t.id, title: t.title, last: lastLine(typeof notes === 'string' ? notes : '') || owner.get(t.id) || '', activity: Math.max(Number(t.closedAt) || 0, lastRec.get(t.id)?.ts ?? 0, Number(t.lastWake) || 0, Number(t.created) || 0), cost: v.spend?.byThread[t.id] ?? 0, ...(t.model ? { model: t.model } : {}), ...(t.effort ? { effort: t.effort } : {}) })
+        // 1.0.60: a closed thread's own PR is still a row of the pane's PR list (its last check; at most PR_LIST_MAX reads)
+        if (t.pr && prRows.length < PR_LIST_MAX * 2) prRows.push({ id: t.id, pr: t.pr, row: await prRowOf(h, t.id, t.pr).catch(() => null) })
         continue
       }
       const ag = t.sid ? rows.get(t.sid) : undefined
@@ -395,6 +399,8 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const cv = t.state === 'open' && t.sid ? await ctxOf(h, home, t, ctxLimits).catch(() => null) : null
       // hard-stopped at the context limit and the mod will restart it (its marker is pending: a give-up drops it): "restarting", amber, nothing for the user to do
       const restarting = (await isRestarting(h, home, t).catch(() => false)) || (t.state === 'open' && !!t.sid && (await readJson<{ reason?: string; sid?: string } | null>(h, `${threadsDir(home)}/${t.id}/checkpoint.json`, null).catch(() => null))?.sid === t.sid && !isDone)
+      const prr = await prRowOf(h, t.id, t.pr).catch(() => null)
+      prRows.push({ id: t.id, pr: t.pr, row: prr })
       v.threads.push({
         ...(restarting ? { restarting: true } : {}),
         ...(cv && cv.tokens !== undefined ? (restarting ? { ctx: `${cv.text} · ${RESTARTING_TEXT}`, ctxLevel: 'warn' as Level } : { ctx: cv.text, ctxLevel: cv.level }) : {}),
@@ -410,7 +416,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         ...(noRepMs !== null ? { noReport: noReportChip(noRepMs) } : {}),
         ...(branch ? { branch } : {}),
         ...(sha ? { sha } : {}),
-        ...(await prRowOf(h, t.id, t.pr).then(p => (p ? { pr: p } : {}), () => ({}))),
+        ...(prr ? { pr: prr } : {}),
         review,
         cost: v.spend?.byThread[t.id] ?? 0,
         ...(costs[t.id] ? { costBadge: costBadge(costs[t.id]!), costLine: costLine(costs[t.id]!), costOver: costs[t.id]!.over } : {}),
@@ -440,6 +446,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         ...(typeof t.finished === 'number' && t.finished > 0 ? { finished: true } : {}),
       })
     }
+    v.prs = ownPrs(prRows, now)
   })
   await guard('goals', async () => {
     const goals = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {})

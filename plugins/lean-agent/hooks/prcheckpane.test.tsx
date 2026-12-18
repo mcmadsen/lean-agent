@@ -7,7 +7,7 @@ import { openCard } from './panetools'
 import { loadView, resetViewCache } from './view'
 import { resetLocks } from './threads'
 import { seedDoctor } from './doctorseed'
-import { prRowOf } from './prcheckstep'
+import { ownPrLine, prRowOf } from './prcheckstep'
 import type { PrSnap } from './prcheck'
 
 const SID = '11111111-2222-3333-4444-555555555555'
@@ -48,7 +48,7 @@ test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snaps
     await openCard(ui, 't2')
     await openCard(ui, 't3')
     const links = await ui.findAll({ type: 'Link' })
-    expect(links.map((l: any) => l.props?.href).sort()).toEqual([ADO.url, GH.url].sort())
+    expect([...new Set(links.map((l: any) => l.props?.href))].sort()).toEqual([ADO.url, GH.url].sort()) // (1.0.60: t3's PR is also a row of My open PRs)
     expect(texts(links).some(t => t.endsWith('PR 4321'))).toBe(true) // (the terminal draws the URL beside the label when it has no hyperlinks)
     expect(texts(links).some(t => t.endsWith('PR 77'))).toBe(true)
     expect(await ui.find({ type: 'Button', key: 'pr-check-t3' })).toBeTruthy()
@@ -94,4 +94,37 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
   expect(v.threads.find(t => t.id === 't1')!.pr).toMatchObject({ url: GH.url, label: 'PR 4321' })
   expect(v.threads.find(t => t.id === 't2')!.pr).toBeUndefined()
   expect(v.threads.find(t => t.id === 't3')!.pr).toEqual({ url: ADO.url, label: 'PR 77' })
+})
+
+// 1.0.60: My open PRs: the user's own PRs of their threads (the last check says the signed-in user created it, or the thread's push opened it), never a review
+// thread's or someone else's; a completed one shows for a day; the LAST KNOWN state with its age; "Check PRs" starts ONE job, "Check" the PR check of that row
+test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age; Check PRs is one job', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = setup(on)
+  const f = (id: string, pr: object, snap?: object) => {
+    h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: 'app', state: id === 't6' ? 'closed' : 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...GH, ...pr } }))
+    if (snap) h.files.set(`/h/.lean-agent/threads/${id}/pr-check.json`, JSON.stringify({ ...SNAP, ...snap }))
+  }
+  const x = (o: object = {}) => ({ x: { title: 'Fix save', draft: false, merge: 'no', pipe: 'failed', mine: true, ...o } })
+  f('t1', {}, { ...x({ draft: true }), unresolved: 2 })
+  f('t4', { how: 'you started a review for it', id: 5 }, x())
+  f('t5', { id: 6 }, x({ mine: false }))
+  f('t6', { id: 7 }, { ...x(), state: 'completed', at: 1_000_000 - 2 * 86_400_000 })
+  f('t7', { id: 8 }, { ...x({ merge: 'unknown', pipe: undefined }), state: 'open', at: 1_000_000 - 3 * 3_600_000, ok: false })
+  const v = await loadView(h.host)
+  expect(v.prs!.map(p => p.id).sort()).toEqual(['t1', 't3', 't7'])
+  const line = (id: string) => ownPrLine(id, v.prs!.find(p => p.id === id)!.row, 1_000_000)
+  expect(line('t1')).toBe('PR 4321 Fix save · t1 · draft · conflicts: no · comments: 2 active / 5 · checks: failed · checked 4 min ago')
+  expect(line('t3')).toBe('PR 77 · t3 · not checked yet (status, conflicts and comments are known after a check)')
+  expect(line('t7')).toContain('open · conflicts: unknown · comments: ? active / 5 · checked 3 h ago (the last check failed)')
+  await inDesk($, h)
+  const ui = await $.ui.mount(PANE as any)
+  expect(await ui.find({ type: 'Text', text: /My open PRs \(3\)/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'prs-check-t4' })).toBeFalsy()
+  const jobs = () => h.calls.filter(c => c.argv[0] === 'sh' && JSON.stringify(c.argv).includes('prcheck'))
+  await ui.press({ key: 'prs-check' })
+  expect(jobs()).toHaveLength(1)
+  expect(JSON.parse([...h.files].find(([k]) => /jobs\/j1\.args/.test(k))![1]).threads.sort()).toEqual(['t1', 't3', 't7']) // ONE job over the list
+  expect(await ui.find({ type: 'Button', key: 'prs-check-t3' })).toBeTruthy() // (a row's Check is the card's pr-check of that thread: one prcheck job at a time)
+  expect(h.calls.some(c => ['gh', 'az', 'curl'].includes(c.argv[0]!))).toBe(false)
+  await ui.unmount()
 })

@@ -220,31 +220,29 @@ test('1.0.60 the write\'s answer: a create left at the root area or unassigned i
 })
 
 const ROW = { workItem: { id: 4210, org: 'org-a', project: 'proj-a' }, pr: { host: 'azure', org: 'org-a', project: 'proj-a', repo: 'r', id: 12 } }
+const Y = { mine: true }
 const row = (w: any) => JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!)
 test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differs or is still the root, once', async () => {
   const w = world(ROW, DEF, { type: 'Bug' })
-  const [out, dup] = await Promise.all([afterPrMerged(w.h.host, 't5', 12), afterPrMerged(w.h.host, 't5', 12)])
+  const [out, dup] = await Promise.all([afterPrMerged(w.h.host, 't5', 12, Y), afterPrMerged(w.h.host, 't5', 12, Y)])
   expect(out).toContain('the desk asks you to approve moving WI 4210 to Resolved')
   expect(dup).toBeNull()
   const [a] = await listActions(w.h.host)
   expect(a!.text).toBe(`area ${M} proj-a\\Team-A\niteration ${M} proj-a\\Current\nstate (from config workitems.mergedState): Resolved`)
-  expect(await afterPrMerged(w.h.host, 't5', 12)).toBeNull()
+  expect(await afterPrMerged(w.h.host, 't5', 12, Y)).toBeNull()
   // the script default (a Task: Closed); unreadable states take the mark back; the PR check asks again
   const t = world(ROW, {}, { type: 'Task' })
-  expect(await afterPrMerged(t.h.host, 't5', 12, { states: async () => null })).toContain('could not be read')
+  expect(await afterPrMerged(t.h.host, 't5', 12, { ...Y, states: async () => null })).toContain('could not be read')
   expect(row(t).afterMerge).toBeUndefined()
-  t.h.files.set(`${L}/threads/t5/pr-check.json`, JSON.stringify({ v: 1, at: t.h.clock.t, ok: true, pr: 12, url: 'u', state: 'completed', lines: ['PR 12: completed'] }))
+  t.h.files.set(`${L}/threads/t5/pr-check.json`, JSON.stringify({ v: 1, at: t.h.clock.t, ok: true, pr: 12, url: 'u', state: 'completed', lines: ['PR 12: completed'], x: { title: 'x', draft: false, merge: 'no', mine: true } }))
   expect((await prCheckStep(t.h.host, '/p', 't5')).text).toContain('moving WI 4210 to Closed')
   expect((await listActions(t.h.host))[0]!.text).toBe('state: Closed')
   // a User Story / Issue, a PR of someone else, a closed thread: nothing is asked
   for (const [w2, want] of [[world(ROW, {}, { type: 'User Story' }), 'only the thread\'s own Task or Bug'], [world(ROW, {}, { type: 'Issue' }), 'is a Issue'], [world(ROW, {}, { type: 'Bug', assignee: ANN }), 'not you'], [world({ ...ROW, state: 'closed' }, {}), null]] as const) {
-    const o = await afterPrMerged(w2.h.host, 't5', 12)
+    const o = await afterPrMerged(w2.h.host, 't5', 12, Y)
     if (want) expect(o).toContain(want)
     else expect(o).toBeNull()
     expect(await listActions(w2.h.host)).toHaveLength(0)
   }
-  const o = world(ROW, {}, { type: 'Bug' })
-  const base = o.h.exec.handler!
-  o.h.exec.handler = (a: string[], c: any) => (/pullrequests\//.test(a.at(-1)!) ? { exitCode: 0, stdout: JSON.stringify({ createdBy: ANN }) } : base(a, c))
-  expect(await afterPrMerged(o.h.host, 't5', 12)).toContain('the PR was not created by you')
+  expect(await afterPrMerged(world(ROW, {}, { type: 'Bug' }).h.host, 't5', 12, { mine: false })).toContain('the PR was not created by you')
 })

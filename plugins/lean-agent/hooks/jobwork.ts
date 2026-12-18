@@ -21,6 +21,7 @@ import { mcpOf, notesOf, problemsOf, setupFix, setupText } from './setup'
 import { writeDoctorRows } from './doctorsnap'
 import { refreshSummary } from './budgetsummary'
 import { runPrCheck } from './prcheck'
+import { PR_LIST_MAX } from './prcheck'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
 
 export type WorkCtx = { progress: (done: number, total: number, label?: string) => Promise<void>; partial: (line: string) => Promise<void> }
@@ -146,12 +147,18 @@ export const budgetWork: Work = async (h, ctx, args) => {
 
 // 1.0.48 (pr-check-from-overview): the READ-ONLY check of a thread's PR (prcheck.ts): the forge reads and the snapshot write happen here, never in the desk. Started by the card's
 // button or `lean_thread pr-check tN`, never by a timer.
+// 1.0.60: `threads` (the pane's "Check PRs"): at most PR_LIST_MAX PRs, one after the other
 export const prcheckWork: Work = async (h, ctx, args) => {
-  const thread = String(args.thread ?? '')
-  await ctx.progress(0, 1, 'reading the PR')
-  const r = await runPrCheck(h, thread)
-  const head = r.snap?.lines[0] ?? r.text.split('\n')[0] ?? 'PR check finished'
-  return { headline: `${thread}: ${head}`.slice(0, 160), text: r.text, ok: r.ok, notices: [`${thread} PR check: ${head}`.slice(0, 200)] }
+  const list = Array.isArray(args.threads) ? args.threads.map(String).slice(0, PR_LIST_MAX) : [String(args.thread ?? '')]
+  const outs: { thread: string; head: string; r: Awaited<ReturnType<typeof runPrCheck>> }[] = []
+  for (const [i, thread] of list.entries()) {
+    await ctx.progress(i, list.length, 'reading the PR')
+    const r = await runPrCheck(h, thread)
+    outs.push({ thread, r, head: r.snap?.lines[0] ?? r.text.split('\n')[0] ?? 'PR check finished' })
+  }
+  const one = outs.length === 1 ? outs[0]! : null
+  const heads = outs.map(o => `${o.thread}: ${o.head}`.slice(0, 160))
+  return { headline: one ? heads[0]! : `${outs.length} PRs checked`, text: one ? one.r.text : heads.join('\n'), ok: outs.every(o => o.r.ok), notices: one ? [`${one.thread} PR check: ${one.head}`.slice(0, 200)] : [heads.join('; ').slice(0, 200)] }
 }
 
 // 1.0.52: the daily cleanup question. `cleanscan` only counts (read-only, `data` is what the mod turns into the question); `cleanrun` removes, started by the mod

@@ -16,6 +16,7 @@ import { hostOf } from './host'
 import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
 import { snapAge } from './prcheck'
+import { ownPrLine, prCheckAll } from './prcheckstep'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
 import { afterStart } from './afterstart'
@@ -1521,12 +1522,34 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         )}
       </Box>
     )
+    // 1.0.60: the user's own open PRs, as their last PR check saw them (no timer reads a forge): "Check PRs" runs ONE read-only job over the list, "Check" one PR
+    const prs = v?.prs ?? []
+    const prsCard = prs.length
+      ? card(
+          'prs',
+          <Box flexDirection="column">
+            <Box flexWrap="wrap" columnGap={1}>
+              <Text bold>My open PRs ({prs.length})</Text>
+              <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => prCheckAll(host, $.plugin.root, prs.map(p => p.id)))} />
+            </Box>
+            {prs.map(p => (
+              <Box key={`prs-${p.id}`} flexWrap="wrap" columnGap={1}>
+                <Text wrap="wrap" dimColor={!p.row.check}>
+                  <Link href={p.row.url}>{ownPrLine(p.id, p.row, now2)}</Link>
+                </Text>
+                <Button key={`prs-check-${p.id}`} label="Check" onPress={thread('pr-check', p.id)} />
+              </Box>
+            ))}
+          </Box>,
+        )
+      : null
     // the pane body: the header, Health (and the notice of a press, while there is one), then the Sessions card; NOTHING after it (the More card and the footer buttons are gone: New thread,
     return (
       <Box flexDirection="column">
         {headerCard}
         {noticeCard}
         {healthCard}
+        {prsCard}
         {sessionsCard}
       </Box>
     )

@@ -4,18 +4,19 @@
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { askJob } from './bgjob'
-import { FRESH_MS, blockText, prLabelOf, prUrlOf, readSnap } from './prcheck'
+import { FRESH_MS, PR_LIST_MAX, blockText, prLabelOf, prUrlOf, readSnap, snapAge } from './prcheck'
 import type { PrSnap } from './prcheck'
+import { REVIEW_HOW } from './ownpr'
 import { afterPrMerged } from './workitemflow'
 
-export type PrRow = { url: string; label: string; check?: { at: number; lines: string[]; ok: boolean; news?: string } }
+export type PrRow = { url: string; label: string; check?: { at: number; lines: string[]; ok: boolean; news?: string } & Pick<PrSnap, 'state' | 'unresolved' | 'comments' | 'conflict' | 'x'> }
 
 // the card's data of one thread: its PR link and its last snapshot. ONE file read (pr-check.json), only for a thread that has a PR; never a process, never the forge.
 export async function prRowOf(h: Host, thread: string, pr: unknown): Promise<PrRow | null> {
   const url = prUrlOf(pr)
   if (!url) return null
   const snap: PrSnap | null = await readSnap(h, thread).catch(() => null)
-  return { url, label: prLabelOf(pr) || 'PR', ...(snap ? { check: { at: snap.at, lines: snap.lines, ok: snap.ok, ...(snap.news ? { news: snap.news } : {}) } } : {}) }
+  return { url, label: prLabelOf(pr) || 'PR', ...(snap ? { check: { at: snap.at, lines: snap.lines, ok: snap.ok, ...(snap.news ? { news: snap.news } : {}), state: snap.state, unresolved: snap.unresolved, comments: snap.comments, conflict: snap.conflict, x: snap.x } } : {}) }
 }
 
 export async function prCheckStep(h: Host, root: string, thread: string): Promise<{ ok: boolean; text: string }> {
@@ -27,7 +28,7 @@ export async function prCheckStep(h: Host, root: string, thread: string): Promis
   const now = Number(await h.clock.now())
   const snap = await readSnap(h, thread)
   // 1.0.60: a snapshot that read the thread's Azure DevOps PR as completed (merged): the one work item update after the merge, asked at the desk (workitemflow.ts)
-  const m = snap?.state === 'completed' && (t.pr as { host?: unknown } | undefined)?.host === 'azure' ? await afterPrMerged(h, thread, snap.pr).catch(() => null) : null
+  const m = snap?.state === 'completed' && (t.pr as { host?: unknown } | undefined)?.host === 'azure' ? await afterPrMerged(h, thread, snap.pr, { mine: snap.x?.mine }).catch(() => null) : null
   const tail = m ? `\n${m}` : ''
   // ONE block of at most 10 lines: the status of this step rides on its first line (the age line)
   const withNote = (s: PrSnap, note: string): string => {
@@ -38,4 +39,29 @@ export async function prCheckStep(h: Host, root: string, thread: string): Promis
   const job = await askJob(h, { root, version: '', kind: 'prcheck', args: { thread }, key: thread, reuse: false, eta: 'a few seconds' })
   const note = job.started ? `started ${job.id}: new check, ask pr-check ${thread} again in a minute` : job.text.split('\n')[0]!.slice(0, 120)
   return { ok: true, text: (snap ? withNote(snap, note) : `no check yet: ${note}`) + tail }
+}
+
+// 1.0.60: the pane's list of the user's OWN open PRs: a thread's PR (never a review thread's) that the last check read as created by the signed-in user, or that the
+// thread's own push opened (not checked yet); a completed or abandoned one shows for a day. The LAST KNOWN state only: no timer reads a forge (docs/timers.md).
+export function ownPrs(rows: { id: string; pr?: unknown; row?: PrRow | null }[], now: number): { id: string; row: PrRow }[] {
+  return rows
+    .filter((r): r is { id: string; pr?: unknown; row: PrRow } => {
+      const how = (r.pr as { how?: unknown } | undefined)?.how
+      const c = r.row?.check
+      const mine = c?.x?.mine ?? (how === 'it opened the PR' ? true : undefined)
+      return !!r.row && how !== REVIEW_HOW && mine === true && (!c?.state || c.state === 'open' || now - c.at < 86_400_000)
+    })
+    .slice(0, PR_LIST_MAX)
+}
+export function ownPrLine(id: string, p: PrRow, now: number): string {
+  const c = p.check
+  if (!c) return `${p.label} · ${id} · not checked yet (status, conflicts and comments are known after a check)`
+  const x = c.x
+  return [`${p.label}${x?.title ? ` ${x.title.slice(0, 60)}` : ''}`, id, c.state === 'open' && x?.draft ? 'draft' : (c.state ?? 'unknown'), `conflicts: ${x?.merge ?? (c.conflict ? 'yes' : 'unknown')}`, `comments: ${c.unresolved ?? '?'} active / ${c.comments ?? '?'}`, ...(x?.pipe ? [`checks: ${x.pipe}`] : []), `${snapAge(c.at, now)}${c.ok ? '' : ' (the last check failed)'}`].join(' · ')
+}
+// "Check PRs": ONE job that checks the listed PRs one after the other (at most PR_LIST_MAX), read-only; the rows show its result when it is done
+export async function prCheckAll(h: Host, root: string, threads: string[]): Promise<{ ok: boolean; text: string }> {
+  if (!threads.length) return { ok: false, text: 'no own PR to check' }
+  const job = await askJob(h, { root, version: '', kind: 'prcheck', args: { threads: threads.slice(0, PR_LIST_MAX) }, key: 'all', reuse: false, eta: 'a minute' })
+  return { ok: !!job.started, text: job.started ? `started ${job.id}: checking ${Math.min(threads.length, PR_LIST_MAX)} PRs` : job.text.split('\n')[0]!.slice(0, 120) }
 }

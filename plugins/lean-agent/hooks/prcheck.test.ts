@@ -91,7 +91,8 @@ test('check, GitHub: new comments and a failed pipeline (failing job and its fir
 
 test('check, Azure DevOps: unresolved threads (system and deleted comments left out), a merge conflict, the', async () => {
   const { h } = world(ADO_PR, 'https://dev.azure.com/acme/shop%20floor/_git/app')
-  const r = await runPrCheck(h.host, 't5', { get: azure({ merge: 'conflicts', failed: true }) })
+  const r = await runPrCheck(h.host, 't5', { get: azure({ merge: 'conflicts', failed: true }), mine: async () => true })
+  expect(r.snap!.x).toEqual({ title: '', draft: false, merge: 'yes', pipe: 'failed', mine: true }) // 1.0.60: kept for the pane's own-PR list
   expect(r.snap!.lines).toEqual(['first check: pipeline failed: build / unit tests, merge conflict, 1 unresolved thread', 'PR 4321: open, merge conflict', 'comments: 2, 1 unresolved thread', 'pipeline: failed (2 jobs)', '  build: tsc: error TS2322 in a.ts', '  unit tests: 2 tests failed'])
   expect(r.snap!.failed).toEqual(['build', 'unit tests'])
 })

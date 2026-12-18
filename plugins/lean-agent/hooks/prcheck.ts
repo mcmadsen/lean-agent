@@ -10,12 +10,14 @@ import { azureToken, joinPages, oneLine } from './prhost'
 import { parseForgeUrl, resolveRef } from './deskwrites'
 import type { ForgeRef } from './deskwrites'
 import { sha256 } from './sha'
+import { prCreator } from './prcreator'
 
 const hashOf = (s: string): string => Array.from(sha256(new TextEncoder().encode(s)), x => x.toString(16).padStart(2, '0')).join('')
 
 const enc = encodeURIComponent
 export const FAILED_MAX = 5 // failed jobs named in a block
 export const BLOCK_MAX = 10 // lines of a block, the age line included
+export const PR_LIST_MAX = 8 // 1.0.60: the pane's own-PR list and its "Check PRs" (one job, one PR after the other)
 export const FRESH_MS = 30_000 // a snapshot younger than this is shown again instead of asking the forge again
 
 export type PrRec = { host?: unknown; org?: unknown; project?: unknown; repo?: unknown; id?: unknown; number?: unknown; url?: unknown; how?: unknown }
@@ -61,6 +63,7 @@ export type PrSnap = {
   conflict?: boolean
   lines: string[] // at most BLOCK_MAX - 1: the news line first
   news?: string // the first line, when it says something happened ("2 new comments, pipeline failed: build / unit tests")
+  x?: PrX
 }
 export const snapFile = async (h: Host, thread: string): Promise<string> => `${threadsDir(await homeDir(h))}/${thread}/pr-check.json`
 export async function readSnap(h: Host, thread: string): Promise<PrSnap | null> {
@@ -126,7 +129,9 @@ export function forgeGetter(h: Host): Getter {
   }
 }
 
-type Facts = { state: 'open' | 'completed' | 'abandoned'; conflict: boolean; ids: string[]; unresolved: number | null; pipeline: 'failed' | 'running' | 'passed' | 'none'; failed: { name: string; error: string }[] }
+type Facts = { state: 'open' | 'completed' | 'abandoned'; conflict: boolean; ids: string[]; unresolved: number | null; pipeline: 'failed' | 'running' | 'passed' | 'none'; failed: { name: string; error: string }[]; x?: PrX }
+// 1.0.60 (the pane's own-PR list): the title, draft, conflict state (yes | no | unknown), the pipeline word and whether the signed-in user created it
+export type PrX = { title: string; draft: boolean; merge: string; pipe?: string; mine?: boolean }
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 // the first useful line of an error text: no ##[error] marker, no blank line, cut
@@ -184,7 +189,7 @@ async function readGithub(g: Getter, ref: ForgeRef): Promise<Facts | { why: stri
     const waiting = list.some(r => str(r.status) !== 'completed') || statuses.some(s => str(s.state) === 'pending')
     pipeline = failed.length ? 'failed' : waiting ? 'running' : list.length || statuses.length ? 'passed' : 'none'
   }
-  return { state, conflict, ids, unresolved: null /* REST has no resolved flag of a review thread */, pipeline, failed }
+  return { state, conflict, ids, unresolved: null /* REST has no resolved flag of a review thread */, pipeline, failed, x: { title: str(p.title), draft: p.draft === true, merge: p.mergeable === false || p.mergeable_state === 'dirty' ? 'yes' : p.mergeable === true ? 'no' : 'unknown' } }
 }
 
 async function readAzure(g: Getter, ref: ForgeRef): Promise<Facts | { why: string }> {
@@ -231,7 +236,8 @@ async function readAzure(g: Getter, ref: ForgeRef): Promise<Facts | { why: strin
     }
     pipeline = failed.length ? 'failed' : latest.some(b => str(b.status) !== 'completed') ? 'running' : latest.length ? 'passed' : 'none'
   }
-  return { state, conflict, ids, unresolved, pipeline, failed }
+  const ms = str(p.mergeStatus)
+  return { state, conflict, ids, unresolved, pipeline, failed, x: { title: str(p.title), draft: p.isDraft === true, merge: ms === 'conflicts' ? 'yes' : ms === 'succeeded' ? 'no' : 'unknown' } }
 }
 
 // ---- the snapshot of one check
@@ -266,17 +272,17 @@ export function snapOf(f: Facts, prev: PrSnap | null, o: { at: number; pr: numbe
     lines.push(f.pipeline === 'failed' ? `pipeline: failed (${plural(f.failed.length, 'job')})` : f.pipeline === 'none' ? 'pipeline: none found' : `pipeline: ${f.pipeline}`)
     for (const x of f.failed.slice(0, FAILED_MAX)) lines.push(`  ${x.name}: ${x.error}`)
   }
-  return { v: 1, at: o.at, ok: true, goodAt: o.at, pr: o.pr, url: o.url, state: f.state, hash, comments: f.ids.length, unresolved: f.unresolved, failed: failedNames, conflict: f.conflict, lines: lines.slice(0, BLOCK_MAX - 1), ...(news.length ? { news: head } : {}) }
+  return { v: 1, at: o.at, ok: true, goodAt: o.at, pr: o.pr, url: o.url, state: f.state, hash, ...(f.x ? { x: { ...f.x, pipe: f.pipeline } } : {}), comments: f.ids.length, unresolved: f.unresolved, failed: failedNames, conflict: f.conflict, lines: lines.slice(0, BLOCK_MAX - 1), ...(news.length ? { news: head } : {}) }
 }
 // a check that could not read the forge: one line, and the last good fields stay (the next check compares with them)
 export const failSnap = (prev: PrSnap | null, o: { at: number; pr: number; url: string }, why: string): PrSnap => {
-  const keep = prev?.hash ? { hash: prev.hash, comments: prev.comments, unresolved: prev.unresolved, failed: prev.failed, conflict: prev.conflict, state: prev.state } : {}
+  const keep = prev?.hash ? { hash: prev.hash, comments: prev.comments, unresolved: prev.unresolved, failed: prev.failed, conflict: prev.conflict, state: prev.state, x: prev.x } : {}
   const line = `check failed: ${scrub(why).slice(0, 140)}`
   return { v: 1, at: o.at, ok: false, why: line, ...(prev?.goodAt ? { goodAt: prev.goodAt } : {}), pr: o.pr, url: o.url, ...keep, lines: [line] }
 }
 
 // The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge, writes pr-check.json. Never throws.
-export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
+export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; mine?: () => Promise<boolean | undefined> } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
   const done = (snap: PrSnap | null, text: string) => ({ ok: !!snap?.ok, snap, text })
   try {
     if (!/^t\d+$/.test(thread)) return done(null, 'pr-check: tN names a thread (t5)')
@@ -299,6 +305,9 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter }
     }
     const g = deps.get ?? forgeGetter(h)
     const got = ref.host === 'github' ? await readGithub(g, r.ref) : await readAzure(g, r.ref)
+    // (who created it: one more read, the same door as an approval's check; unknown when it cannot be read)
+    const ref2 = r.ref
+    if (!('why' in got) && got.x) got.x.mine = deps.mine ? await deps.mine() : deps.get ? undefined : await prCreator(h, ref2.host === 'github' ? { forge: 'github', repo: `${ref2.org}/${ref2.repo}`, pr: ref2.n } : { forge: 'azure', org: ref2.org, project: ref2.project, repo: ref2.repo, pr: ref2.n }).then(c => (c.ok ? c.mine : undefined), () => undefined)
     const s = await write('why' in got ? failSnap(prev, me, got.why) : snapOf(got, prev, { ...me, label: prLabelOf(t.pr) || `PR ${ref.n}` }))
     return done(s, blockText(s, await h.clock.now()))
   } catch (e) {

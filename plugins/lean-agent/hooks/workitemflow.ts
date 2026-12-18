@@ -14,7 +14,6 @@ import type { ItemReader, StatesReader } from './prtextgate'
 import { isBroadType, pickState } from './prmention'
 import type { RefHolder } from './workitems'
 import { rulesThread } from './rulesbranch'
-import { prCreator } from './prcreator'
 import { defaultsFor, doneState, wiCfg } from './widefaults'
 
 const enc = encodeURIComponent
@@ -137,7 +136,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
 // The item is read first: the state (workitems.mergedState) only when it differs; area / iteration (workitems.defaults) only where the item still has the project root;
 // the assignee only when it has none. Once per PR (thread.json afterMerge); every refusal that may pass later takes the mark back (only a wrong type, no state, nothing to do keep it).
 const merging = new Set<string>()
-export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { item?: ItemReader; states?: StatesReader } = {}): Promise<string | null> {
+export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { item?: ItemReader; states?: StatesReader; mine?: boolean } = {}): Promise<string | null> {
   const key = `${thread}:${pr}`
   if (merging.has(key)) return null
   merging.add(key)
@@ -158,8 +157,8 @@ export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { i
     const project = String(wi?.project ?? p.project ?? '')
     if (wiCfg(cfg, 'afterMerge') === 'off' || !t || !wi?.id || t.afterMerge === pr || t.state === 'closed' || !org || !project || (await rulesThread(h, thread).catch(() => false))) return (keep = true) && null
     await writeJson(h, file, { ...t, afterMerge: pr })
-    const c = await prCreator(h, { forge: 'azure', org, project, repo: String(p.repo ?? ''), pr })
-    if (!c.ok || !c.mine) return say(`${thread}: PR ${pr} merged; WI ${wi.id} is not moved: ${c.ok ? 'the PR was not created by you' : `who created the PR could not be read (${c.why})`}`, c.ok)
+    // (who created the PR: the PR check read it, prcheck.ts x.mine)
+    if (rd.mine !== true) return say(`${thread}: PR ${pr} merged; WI ${wi.id} is not moved: ${rd.mine === false ? 'the PR was not created by you' : 'who created the PR is not known yet (asked again on the next PR check)'}`, rd.mine === false)
     const mv = await moveAllowed(h, home, { workItem: { org, project, id: wi.id }, pr: { org, project, repo: String(p.repo ?? ''), number: pr } })
     if (!mv.ok) return say(`${thread}: ${mv.why}`, !/could not/.test(mv.why))
     const info = await (rd.item ?? azItemReader(h))(org, project, wi.id).catch(() => null)

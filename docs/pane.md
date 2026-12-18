@@ -128,3 +128,14 @@ pipeline: failed (2 jobs)
   Drawing the pane reads one small file per thread that has a PR and starts no process (`desknever.test.ts`, rows "pane PR rows" and `lean_thread pr-check`). One job runs at a time, so a check waits for a running
   worktree analysis or selftest ("job j1 is still running"): press again.
 - Not judged visually here (no desktop app in the container): the specs check the tree on the terminal and the desktop surface, not the look.
+
+## My open PRs (1.0.60)
+
+A card above Sessions lists **your own open PRs** made with lean-agent: the PR of each of your threads (open, and the newest closed ones the pane reads) that the last PR check read as **created by the signed-in user** (`az` / `gh` login, the same check as an approval), or that the thread's own push opened and that was not checked yet. A review thread's PR and a PR someone else created never show; at most 8 rows. Each row is one line, a link to the PR:
+
+`PR 4321 Fix save · t1 · draft · conflicts: no · comments: 2 active / 5 · checks: failed · checked 4 min ago`
+
+- **status** open or draft (completed and abandoned PRs stay for a day after the check that saw it, then drop off); **conflicts** yes / no / unknown (Azure DevOps `mergeStatus`; GitHub `mergeable`, unknown while the forge is still computing it); **comments** the active (unresolved) threads and all comments (GitHub has no resolved flag: `?`); **checks** the pipeline word of the check (passed / failed / running / none); the **age** of the data, and `(the last check failed)` when the newest check could not read the forge (the row keeps the last good values).
+- **The last known state only.** Nothing polls a forge (docs/timers.md): the row shows what the last PR check saved in the thread's `pr-check.json`. Conflicts, comments and checks are only known after a check: a PR that was never checked says `not checked yet`.
+- **Check PRs** starts ONE read-only job that checks the listed PRs one after the other (the `prcheck` job, at most 8, the forge reads of Check PR); **Check** on a row is that thread's Check PR. One job runs at a time: a press while one runs says so.
+- A merged PR of a thread with its own Task or Bug also asks once to move the work item (see [actions.md](actions.md#work-item-defaults-and-the-state-after-the-merge-1060)).
