@@ -157,7 +157,7 @@ test('report gate: a light record is not enough, and a thread that is not a revi
   expect(await reviewReport(plain.host, 't2', 'done', 'x')).toEqual({ ok: true, text: 'x' })
 })
 
-test('1.0.58: done external review, nothing posted: the desk gets ONE question (post comments / vote / leave), made by script', async () => {
+test('1.0.58: done external review, nothing posted: ONE desk question by script', async () => {
   const h = setup()
   await tool(h, { action: 'prepare', ref: '12', base: 'main', level: 'full' })
   await tool(h, { sha: HEAD, mode: 'external', base: 'main', passes: 1, review: { ...approve, findings: [{ n: 1, severity: 'minor', category: 'style', path: 'src/a.ts', line: 1, text: 'naming', fix: 'rename' }, { n: 2, severity: 'nit', category: 'style', path: 'src/a.ts', line: 1, text: 'spacing', fix: 'space' }] } })
@@ -176,10 +176,12 @@ test('1.0.58: done external review, nothing posted: the desk gets ONE question (
   expect(await unpostedOf(h.host, 't1')).toEqual([]) // asked once: the list went into the question
 })
 
-test('1.0.58: the follow-up: a review that wrote to the PR asks nothing; unposted findings alone ask post-as-general / leave; a plain thread asks nothing', () => {
+test('1.0.58: the follow-up question and its options', () => {
   const rec = { mode: 'external', level: 'full', verdicts: ['approve'], counts: {} }
   const base = { thread: 't3', label: 'PR #7', project: 'proj-a', rec, wrote: false, sent: [], unposted: [] }
-  expect(followup(base)!.options).toEqual(['Vote only (approve)', 'Leave it (post nothing)'])
+  expect(followup(base)).toBeNull() // approve, no findings: the author is unknown, so no approve is offered, nothing to post
+  expect(followup({ ...base, rec: { ...rec, counts: { nit: 1 } } })!.options).toEqual(['Post the comments (1)', 'Leave it (post nothing)'])
+  expect(followup({ ...base, wrote: true, unposted: [{ where: 'a:1', text: ' ', why: 'w', ts: 1 }], sent: ['x'] })).not.toBeNull() // an empty text is never "posted"
   expect(followup({ ...base, wrote: true })).toBeNull()
   const u = { where: 'src/x.ts:9', text: 'minor: a finding text', why: 'the forge gave no diff for src/x.ts', ts: 1 }
   const lost = followup({ ...base, wrote: true, unposted: [u] })!
@@ -191,7 +193,7 @@ test('1.0.58: the follow-up: a review that wrote to the PR asks nothing; unposte
   expect(followup({ ...base, wrote: true, unposted: [q], sent: ['src/x.ts:9 nit: use "strict" and a \\ path'] })).toBeNull()
 })
 
-test('1.0.58: every done report clears the unposted list and its notice, also when nothing is asked', async () => {
+test('1.0.58: a done report clears the unposted list', async () => {
   const h = setup('t2', false)
   await noteUnposted(h.host, 't2', [{ where: 'src/x.ts:9', text: 'minor: a finding text', why: 'w' }])
   await notePosted(h.host, 't2', ['src/x.ts:9 minor: a finding text'])

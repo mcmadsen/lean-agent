@@ -1,7 +1,5 @@
 // Delivery desk <-> threads (design 2.3). Pure helpers over a Host; register.tsx wires them to the engine.
-// Desk -> thread: threads/tN/inbox.jsonl (a line's id is its 1-based position). The thread reads lines past
-// max(thread.json.delivered, consumed.json.n) and marks them consumed, so each line is delivered once.
-// Thread -> desk: desk/inbox.jsonl (reports, questions), read marker desk/inbox-read.json.
+// Desk -> thread: threads/tN/inbox.jsonl (a line's id is its 1-based position). The thread reads lines past …
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'
@@ -82,9 +80,7 @@ export async function unconsumed(h: Host, home: string, id: string): Promise<{ m
 const render = (msgs: Inbox[]) => msgs.map(m => `[lean-agent] message from ${m.from || 'the desk'}: ${m.text}`).join('\n')
 
 // Thread side, after a tool call: the batch as extra context, marked consumed first (once only).
-// `defer` (1.0.35): the 1.0.33 rule for every route, not only a wake prompt: a message is consumed once the model ANSWERED a request that carried it. The lines are handed
-// out now (once: `handed` remembers how far in this process) and `defer(upTo)` tells the caller which position the next answered request makes consumed (register.tsx wakeAt);
-// without `defer` they are marked at once (the old path, the specs).
+// `defer` (1.0.35): the 1.0.33 rule for every route, not only a wake prompt: a message is consumed once the model ANSWERED a request that carried it. The lines are handed …
 const handed = new Map<string, number>()
 export const resetHanded = (): void => handed.clear()
 export async function takeBatch(h: Host, id: string, o: { defer?: (upTo: number) => void } = {}): Promise<string | null> {
@@ -104,8 +100,7 @@ export async function takeBatch(h: Host, id: string, o: { defer?: (upTo: number)
 }
 
 // The inbox position a wake / direct-send prompt names (its lines are in the prompt), or null. 1.0.33 (field: "consumed, read 0 s after sending" on threads whose turn then ended at once): the
-// thread's mod no longer marks them consumed when the prompt ARRIVES (the model may never see it: an error ended the turn), but when the model has answered the prompt's turn
-// (register.tsx turn.step with usage, or a tool call that takes a batch); until then they stay "delivered".
+// thread's mod no longer marks them consumed when the prompt ARRIVES (the model may never see it: an error ended the turn), but when the model has answered the prompt's turn …
 export const wakeUpTo = (prompt: unknown): number | null => {
   const m = typeof prompt === 'string' ? WAKE_MARK.exec(prompt) : null
   return m ? Number(m[1]) : null
@@ -119,9 +114,7 @@ export async function consumeWake(h: Host, id: string, prompt: string): Promise<
 }
 
 // ---- thread -> desk
-// approval: a blocked thread's exact command or action that Claude Code's permission check denied. 1.0.52: the user is never sent to a terminal or into the thread: the desk
-// asks ONE question itself (gitlocal.ts approvalGuidance: a covered command goes through the typed action, any other is "not supported as a desk action" with the alternatives)
-// action: a request for the desk to send one of the typed remote writes (deskactions.ts) once the user said yes at the desk
+// approval: a blocked thread's exact command or action that Claude Code's permission check denied. 1.0.52: the user is never sent to a terminal or into the thread: the desk …
 export type DeskAction = { id: string; kind: string; headline: string }
 export type DeskRec = { ts: number; from: string; kind: 'report' | 'ask'; text: string; state?: string; options?: string[]; superseded?: boolean; approval?: string; action?: DeskAction; report?: string /* a question the mod made from the prose of this report (proserequest.ts) */; prose?: boolean; requeued?: string /* a mod row that puts an open item back to the desk (waitrestart.ts) */; answered?: { at: number; id: string } /* set when the row is read (never stored): the desk already sent the thread an answer after it (msgstate.ts) */ }
 export const APPROVAL_MAX = 300
@@ -242,30 +235,21 @@ async function doneFollowup(h: Host, id: string, now: number): Promise<{ questio
 }
 
 // ---- thread -> desk, direct
-// The inbox stays the source of truth (pane, dedupe, fallback). On top of it a done / blocked report and every question is ALSO
-// sent to the desk's session with `$.session.send` (an idle desk starts a turn for it; a busy one reads it at its next step). The line
-// carries a hidden row key; the desk's `session.receive` hook reads it and marks that inbox row delivered, so the next prompt does not
-// hand it over a second time. No desk session id known, or a refused send: the inbox alone, and the tool result says so.
+// The inbox stays the source of truth (pane, dedupe, fallback). On top of it a done / blocked report and every question is ALSO …
 export type Send = (sid: string, text: string) => Promise<{ isDelivered: boolean; reason?: string } | void>
 export const deskFile = (home: string) => `${leanDir(home)}/desk.json`
 const DELIVERED = (home: string) => `${deskState(home)}/inbox-delivered.json`
 const ROW_KEY = /<!--\s*lean:r=(\d+):(t\d+):(report|ask)\s*-->\s*$/ // the LAST thing on the line: text a thread wrote can never carry it there
 const oneLine = (s: string, n: number) => (s.replace(/\s+/g, ' ').trim().length > n ? s.replace(/\s+/g, ' ').trim().slice(0, n - 1) + '…' : s.replace(/\s+/g, ' ').trim())
 // A REPORT longer than this is sent cut. The full text is first written to its own file, desk/reports/<ts>-<from>-<kind>.md (plain lines the
-// desk can Read; the inbox is one JSON line per row), and the cut line names that file and carries the row key too: the row counts as
-// delivered and the full report is NOT handed over a second time at the next prompt (a long done report used to arrive twice). The
-// pane's Answers list still shows it. When the file cannot be written the cut line has no key and the row stays unread (nothing is lost).
-// A question is cut only far past that (ASK_MAX, the real question may be its last sentence), by the same file and pointer; its options
-// are clamped to OPTIONS_MAX characters in the line (the file has them all).
+// desk can Read; the inbox is one JSON line per row), and the cut line names that file and carries the row key too: the row counts as …
 export const DIRECT_MAX = 1500
 export const ASK_MAX = 8000
 const OPTIONS_MAX = 1000
 export const reportFile = (home: string, r: { ts: number; from: string; kind: 'report' | 'ask' }) => `${deskState(home)}/reports/${r.ts}-${r.from}-${r.kind}.md` // (the kind: a report and a question of one thread in one millisecond never share a file)
 
 // The desk's CURRENT session id, looked up when desk.json has none or the send says the recorded one is gone (a desk restart, a resume, an
-// older mod that never recorded it): the live session `claude agents --json` lists in the desk folder (the newest when several). '' = none.
-// `cached`: the lookup for a send with NO recorded id: a miss is remembered for a minute (every report would otherwise run `claude agents`
-// again while no desk is live); the lookup after a refusal is never cached.
+// older mod that never recorded it): the live session `claude agents --json` lists in the desk folder (the newest when several). '' = none. …
 export const DESK_MISS_MS = 60_000
 export async function liveDeskSid(h: Host, home: string, cached = false): Promise<string> {
   const missAt = cached ? await h.store.get('desk-sid-miss').catch(() => undefined) : undefined
@@ -310,10 +294,7 @@ export async function recordDeskSid(h: Host, sid: string): Promise<void> {
 }
 
 // The line sent to the desk. `cut`: a report longer than DIRECT_MAX (cut, with a pointer). `keyed`: the line carries the row key, so the
-// row may be marked delivered: always, except a cut report whose full text has no file (`file` = the display path of the written
-// file; none = it could not be written).
-// `dg`: the digest form (reportdigest.ts): a plain report longer than dg.chars is sent as its first dg.chars characters cut at a sentence end,
-// the structured parts (dg.parts, one line each) and the file pointer; a question, an approval request and a blocked report are never digested.
+// row may be marked delivered: always, except a cut report whose full text has no file (`file` = the display path of the written …
 export function directLine(r: { ts: number; from: string; kind: 'report' | 'ask'; state?: string; text: string; options?: string[]; approval?: string; action?: DeskAction }, file?: string, dg?: { chars: number; parts?: string[] }): { line: string; cut: boolean; keyed: boolean } {
   const flat = r.text.replace(/\s+/g, ' ').trim().replace(/<!--|-->/g, '‹comment›') // no comment marker of a thread's can pose as the key
   const dig = !!dg && digestable(r, dg.chars)
@@ -330,8 +311,7 @@ export function directLine(r: { ts: number; from: string; kind: 'report' | 'ask'
 }
 
 // desk/reports/ is pruned when a new full-text file is written, at most once an hour: files older than 30 days (by the time in the file
-// name), then everything past the newest 500. Only files this module names (`<ts>-t<N>-<report|ask>.md`); never the file just written;
-// never an error to the send.
+// name), then everything past the newest 500. Only files this module names (`<ts>-t<N>-<report|ask>.md`); never the file just written; …
 export const REPORT_DAYS = 30
 export const REPORT_KEEP = 500
 export const REPORT_PRUNE_MS = 3_600_000
@@ -360,8 +340,7 @@ async function setKey(h: Host, home: string, key: string, on: boolean): Promise<
 }
 
 // '' = nothing to add to the tool result (not sent on purpose); else the sentence to append.
-// The row is marked delivered BEFORE the send (a desk that reads its inbox meanwhile must not hand it over a second time) and
-// unmarked again if the send fails or is refused.
+// The row is marked delivered BEFORE the send (a desk that reads its inbox meanwhile must not hand it over a second time) and …
 async function tellDesk(h: Host, home: string, send: Send | undefined, rec: { ts: number; from: string; kind: 'report' | 'ask'; state?: string; text: string; options?: string[]; approval?: string; action?: DeskAction }, important: boolean): Promise<string> {
   if (!send) return ''
   const worth = rec.kind === 'ask' || rec.state === 'done' || rec.state === 'blocked' || important
@@ -508,9 +487,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         }
       }
       // A report is never lost: a failed write is tried once more with the user's home as the working folder (a session whose own folder
-      // is gone makes every spawn fail); when that fails too the thread gets the text back with the exact error, to paste to the user
-      // an `action` is a typed remote write for the DESK to send after the user's yes (deskactions.ts): checked against the fixed table first,
-      // so a bad kind or param refuses the whole call (nothing is reported) and the thread fixes it
+      // is gone makes every spawn fail); when that fails too the thread gets the text back with the exact error, to paste to the user …
       let action: DeskAction | undefined
       let standing = '' // set when a standing approval sent the request: the report is a progress note, not a block
       let standingFail = ''
@@ -524,10 +501,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
           return { ok: false, text: `lean_report action refused: ${made.text}` }
         }
         // the user's standing approval (a grant from the card / the question, or a rule in config.json) that covers EVERY write of the request: the
-        // mod sends it at once (deskactions.ts runStanding) and nothing is left for the user to answer
-        // (then the user's WRITTEN instruction, a grant of `lean_thread allow-writes`: deskwrites.ts runGranted, the same executor)
-        // (then the own-PR default of 1.0.28, ownpr.ts: a reply, a link or its own work item's state on the PR the thread owns, by script, no question)
-        // (1.0.41: inline = this call's reply carries the outcome of the send (id, url, status), and no separate message goes: one outcome, once)
+        // mod sends it at once (deskactions.ts runStanding) and nothing is left for the user to answer …
         const std = (await runStanding(h, made.request!.id, true).catch(() => null)) ?? (await runGranted(h, made.request!.id, true).catch(() => null)) ?? (await runOwnPr(h, made.request!.id, true).catch(() => null))
         if (std?.outcome) outcomeText = std.outcome
         if (std?.sent) standing = std.line
@@ -570,12 +544,14 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         sent += `\n${PROSE_REPLY}`
       }
       // 1.0.58: a finished external review with nothing posted, or findings that could not be posted: the desk's next question, made here (reviewfollow.ts)
-      const fu = isDone ? await doneFollowup(h, id, ts).catch(() => null) : null
-      if (isDone) await clearUnposted(h, id) // asked now, or nothing is left to ask about
+      // (the unposted list is cleared once asked, or when nothing is left; an error keeps it)
+      const fu = isDone ? await doneFollowup(h, id, ts).catch(() => undefined) : undefined
+      if (fu === null) await clearUnposted(h, id)
       if (fu) {
         await appendJsonl(h, `${leanDir(home)}/questions.jsonl`, { ts, from: id, question: fu.question, options: fu.options, answered: false })
         await appendJsonl(h, `${deskState(home)}/inbox.jsonl`, { ts, from: id, kind: 'ask', text: fu.question, options: fu.options } satisfies DeskRec)
         await tellDesk(h, home, send, { ts, from: id, kind: 'ask', text: fu.question, options: fu.options }, true)
+        await clearUnposted(h, id)
         sent += ' The mod asks the user at the desk what to post (comments / vote / leave); the answer comes as a message.'
       }
       const base = missing.length >= 3 ? `reported to the desk${sent}. Reminder: a done report is the handover (the next session of this thread starts from it): also say ${missing.join(', ')}.` : `reported to the desk${sent}`
@@ -722,8 +698,7 @@ export const renderReports = (recs: DeskRec[], dg?: Digest) =>
   recs.map(r => `[lean-agent] ${r.kind === 'ask' ? 'question' : 'report'} from ${r.from}${r.state ? ` (${r.state})` : ''}${r.superseded ? ' [brief superseded by a later user message]' : ''}${r.answered ? ` [answered by the desk at ${new Date(r.answered.at).toTimeString().slice(0, 5)} (${r.answered.id}): already settled, do not ask the user again]` : ''}: ${dg && digestable(r, dg.chars) ? digestText(r, dg) : r.text}${r.options?.length ? ` [options: ${r.options.join(' | ')}]` : ''}${approvalHint(r)}${actionHint(r)}${r.kind === 'report' && r.state === 'done' ? ` (close ${r.from} when nothing is left)` : ''}`).join('\n')
 
 // ---- relay to an idle desk
-// $.prompt.submit starts a desk turn of its own once the session is idle. Only what needs the user or ends a thread is worth a
-// turn: a question, or a report that is done or blocked; `working` progress waits for the user's next message.
+// $.prompt.submit starts a desk turn of its own once the session is idle. Only what needs the user or ends a thread is worth a …
 export const RELAY_GAP_MS = 60_000
 export const BUSY_MAX_MS = 15 * 60_000 // a turn that never reported its end (aborted) stops blocking the relay after this
 export const worthRelay = (recs: DeskRec[]) => recs.some(r => !r.answered && (r.kind === 'ask' || r.state === 'done' || r.state === 'blocked'))

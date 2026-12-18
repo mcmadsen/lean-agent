@@ -53,8 +53,11 @@ export async function envArgv(h: Host, extra: Record<string, string>): Promise<s
     if (k === 'PATH' && typeof v === 'string') inherited = v
     if (typeof v === 'string' && v && !/[\0\n]/.test(v) && !(k === 'PATH' && extra.PATH !== undefined)) out.push(`${k}=${v}`)
   }
-  // a configured PATH replaces the inherited one ("$PATH" / "${PATH}" in it = the inherited PATH)
-  for (const [k, v] of Object.entries(extra)) out.push(`${k}=${(k === 'PATH' ? v.replace(/\$\{PATH\}|\$PATH\b/g, () => inherited).split(':').filter(Boolean).join(':') : v).replace(/[\0\n]/g, ' ')}`) // (no empty entry: that would be the cwd)
+  // a configured PATH replaces the inherited one ("$PATH" in it = that); only absolute dirs (an empty or relative one resolves in the worktree); none left: no PATH
+  for (const [k, v] of Object.entries(extra)) {
+    const val = k === 'PATH' ? v.replace(/\$\{PATH\}|\$PATH\b/g, () => inherited).split(':').filter(d => d.startsWith('/')).join(':') : v
+    if (k !== 'PATH' || val) out.push(`${k}=${val.replace(/[\0\n]/g, ' ')}`)
+  }
   return out
 }
 
@@ -68,7 +71,7 @@ export function verdictOf(o: { exit: number; timedOut?: boolean; stdout: string;
 }
 
 // 1.0.58: a command the script could not find (the minimal PATH): the fix is named, not guessed at
-export const NOT_FOUND = /command not found|^env: [^\n:]+: No such file or directory|: not found$/im // (a command lookup, never any missing file)
+export const NOT_FOUND = /command not found|^env: [^\n:]+: No such file or directory$|^\S*sh: \d+: [^\n:]+: not found$/m // (a command lookup, never any missing file)
 export const pathHint = (path: string): string => `a command was not found with PATH=${path || '(none)'}: set ${KEY}Env {"PATH": "<dirs>:$PATH"} (lean_config; "$PATH" keeps the inherited one)`
 export const tailOf = (s: string, max = TAIL_MAX): string => {
   const t = s.replace(/\r/g, '').replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').trim()
@@ -138,7 +141,7 @@ export async function afterWorktree(h: Host, deps: Deps, o: { project: string; p
   const all = `${r.stdout ?? ''}${r.stderr ? `\n${r.stderr}` : ''}`
   const v = verdictOf({ exit: r.exitCode, timedOut: r.timedOut === true || (r.exitCode === -1 && /time/i.test(r.stderr ?? '')), stdout: r.stdout ?? '' })
   await h.fs.write(`${leanDir(home)}/logs/worktree-setup-${o.thread || o.project}.log`, tailOf(all, LOG_MAX) + '\n').catch(() => undefined)
-  const hint = v.state === 'failed' && (r.exitCode === 127 || r.exitCode === 126 || NOT_FOUND.test(tailOf(all))) ? `; ${pathHint((env.find(a => a.startsWith('PATH=')) ?? '').slice(5))}` : ''
+  const hint = v.state === 'failed' && (r.exitCode === 127 || NOT_FOUND.test(tailOf(all))) ? `; ${pathHint((env.find(a => a.startsWith('PATH=')) ?? '').slice(5))}` : ''
   return done({ ...base, state: v.state, sha: found.sha, exit: r.exitCode, ms, ...(v.why ? { why: `${v.why}${hint}` } : {}), ...(v.state === 'failed' ? { tail: tailOf(all) } : {}) })
 }
 

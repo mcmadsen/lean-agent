@@ -1265,13 +1265,31 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const apN = approvalsShown(ap?.n, shownRows)
     const standOpen = isOpen(ui, 'standing-rows', false)
     const folded = standRowsFolded(standRows, standOpen)
+    // 1.0.58 Dismiss all: what the per-card / per-line Dismiss already allows, in one two-step press through recordDismiss; never a request that waits on the user
+    const dCards = needs.filter(n => !!n.dk && !n.request && n.kind !== 'approval' && !(n.action && (n.action.state === 'pending' || n.action.state === 'approved')))
+    const dLines: DItem[] = [...otherNotices.filter(n => !isHid(n) && !!n.dk).map(n => n.dk!), ...[...fixes, ...info].map(docId).filter(d => !isGone(d))]
+    const dN = dCards.length + dLines.length
+    const dismissAll = twoStep('dismissall', async () => {
+      try {
+        for (const n of dCards) await recordDismiss(host, homeP, n.dk!, n.text)
+        for (const i of dLines) await recordDismiss(host, homeP, i, i.id.slice(i.id.indexOf(':') + 1))
+        notice = `dismissed ${dN} item${dN === 1 ? '' : 's'} (a newer one will show again)`
+      } catch (err) {
+        notice = lastError = `dismiss failed: ${String((err as Error)?.message ?? err).slice(0, 160)}`
+      }
+      resetViewCache()
+      tell()
+    })
+    const dismissAllBtn = dN > 0 ? <Button key="dismiss-all" label={confirming(ui, 'dismissall', now2) ? `Confirm: dismiss all (${dN})` : `Dismiss all (${dN})`} onPress={dismissAll} /> : null
     const approvalsBlock =
       apN > 0 ? (
         <Box key="approvals-all" flexWrap="wrap" columnGap={1}>
           <Text dimColor wrap="wrap">{`${apN} standing approval${apN === 1 ? '' : 's'} active`}</Text>
           <Button key="approvals-revoke-all" label={confirming(ui, 'revokeall:*', now2) ? `Confirm: revoke all approvals (${apN})` : `Revoke all approvals (${apN})`} onPress={revokeAllPress()} />
+          {dismissAllBtn}
         </Box>
       ) : null
+    const dismissAllRow = !approvalsBlock && dismissAllBtn ? <Box key="dismiss-all-row">{dismissAllBtn}</Box> : null
     const moreButton = standRows.length > STAND_FOLD ? (
       <Button key="standing-rows-more" label={standOpen ? `show the first ${STAND_FOLD} only (fold)` : `+${folded.more} more (fold)`} onPress={toggleSection('standing-rows', false)} />
     ) : null
@@ -1289,7 +1307,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     for (const g of cardless.filter(x => x.unread.length === 0)) infoItems.push(inboxGroup(g))
     if (v?.archived && cardless.length > 0) infoItems.push(row('h-archived', '', undefined, `${v.archived} read message(s) older than 7 days are archived (still in the inbox file)`, [], true))
     // below the groups, not counted: the dismissed list with its show / hide, and the lines of the last setup run
-    const trailing: any[] = [...(showHidden ? dismissedRows : []).map(n => needCard(n, true)), dismissLine_, ...lastSetup.map((l, i) => row(`su-${i}`, '', undefined, l, [], true))].filter(Boolean)
+    const trailing: any[] = [dismissAllRow, ...(showHidden ? dismissedRows : []).map(n => needCard(n, true)), dismissLine_, ...lastSetup.map((l, i) => row(`su-${i}`, '', undefined, l, [], true))].filter(Boolean)
     const blocker = missing.length > 0 || errors.length > 0 || otherNotices.some(n => !isHid(n) && !n.budget && !n.warn) || looseNeeds.some(n => n.kind === 'deskmodel')
     const hs = healthSummary({ fix: fixItems.length, standing: standN, info: infoItems.length, blocker })
     const healthDflt = cfgPane.healthOpen || missing.length > 0 || errors.length > 0

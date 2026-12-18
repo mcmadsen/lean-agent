@@ -41,7 +41,7 @@ export async function clearUnposted(h: Host, thread: string): Promise<void> {
   await setNotice(h, `unposted-${thread}`, null)
 }
 // the ones no text that went out carries (a later general comment quotes it)
-export const remaining = (l: Unposted[], sent: string[]): Unposted[] => l.filter(u => !sent.some(s => flat(s).includes(flat(u.text).slice(0, 60))))
+export const remaining = (l: Unposted[], sent: string[]): Unposted[] => l.filter(u => !flat(u.text) || !sent.some(s => flat(s).includes(flat(u.text).slice(0, 60))))
 
 export const FOLLOW = { post: 'Post the comments', vote: 'Vote only', leave: 'Leave it', general: 'Post them as one general comment', drop: 'Leave them' } as const
 export type Follow = { question: string; options: string[] }
@@ -64,9 +64,11 @@ export function followup(i: FollowIn): Follow | null {
   if (ext && !i.wrote) {
     const counts = i.rec!.counts ?? {}
     const sev = Object.entries(counts).flatMap(([k, n]) => Array.from({ length: Math.max(0, Math.min(60, n)) }, () => k))
-    const adv = voteAdvice(sev, i.rec!.verdicts!.every(v => v === 'approve'), false)
-    const vote = adv.vote === 'approve' ? 'approve' : 'wait for author / request changes'
-    const options = [...(sev.length ? [`${FOLLOW.post} (${sev.length}) and vote ${vote}`] : []), `${FOLLOW.vote} (${vote})`, `${FOLLOW.leave} (post nothing)`]
+    // the PR's author is unknown here: never an approve (author = true); the unsigned verdicts can only make the vote stricter
+    const wait = voteAdvice(sev, i.rec!.verdicts!.every(v => v === 'approve'), true).vote === 'wait-for-author'
+    const vote = 'wait for author / request changes'
+    const options = [...(sev.length ? [`${FOLLOW.post} (${sev.length})${wait ? ` and vote ${vote}` : ''}`] : []), ...(wait ? [`${FOLLOW.vote} (${vote})`] : []), `${FOLLOW.leave} (post nothing)`]
+    if (options.length < 2 && !left.length) return null
     return { question: `${i.thread} finished the review of ${i.label} (${i.project}): verdict ${i.rec!.verdicts!.join('/')}, ${count(counts) || 'no open findings'}; nothing is posted on the PR yet.${notPosted} What next? (Send the answer to ${i.thread}: a post or a vote is then its own request with your Approve. Leave it: close ${i.thread}.)`, options }
   }
   if (!left.length) return null

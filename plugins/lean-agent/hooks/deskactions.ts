@@ -1,7 +1,5 @@
 // Typed remote writes a thread needs and may not make itself, performed by the DESK-SIDE MOD after the HUMAN said yes.
-//
-// Why: Claude Code's own permission check (or the auto-mode classifier) denies a thread's remote write (a PR comment, a work item update),
-// and no hook can carry a desk yes past that verdict (see the changelog of 1.0.14). So the pattern that already works for pushes is used:
+// …
 import { appendJsonl, atomicWrite, dirOf, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'

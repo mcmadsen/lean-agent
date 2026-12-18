@@ -5,7 +5,7 @@ import { fakeHost } from './fake'
 import { cardWith, lines, openCard, openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle, topLevel } from './panetools'
 import { branchIn, claimsPushed, loadView, resetViewCache, shasIn, stateOf } from './view'
 import type { ThreadRow } from './view'
-import { lightEffort, writeReview } from './reviews'
+import { lightEffort, lightText, writeReview } from './reviews'
 import { partsOf as digestParts } from './reportdigest'
 import { overviewText } from './overviewtext'
 import { reportText } from './threadask'
@@ -86,7 +86,7 @@ test('branchIn and shasIn read what a report says; claimsPushed knows "not pushe
   expect(claimsPushed('commit is local only')).toBe(false)
 })
 
-test('1.0.58: a green record below high effort is "light, not green for push" in the row, the overview, the desk digest and the evidence; it is never ready to push', async () => {
+test('1.0.58: a green record the gate refuses for effort reads light everywhere, never ready', async () => {
   const h = world()
   thr(h, 't1')
   inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Done. Branch: feat/synthetic-x, commit ${SHA.slice(0, 7)}, review green, not pushed.`, state: 'done' })
@@ -104,6 +104,9 @@ test('1.0.58: a green record below high effort is "light, not green for push" in
   expect(await digestParts(h.host, '/h', 't1')).toContain('review: green')
   await writeReview(h.host, { green: true, sha: SHA, project: 'proj' }) // no signed effort: the push gate refuses it, so it is light too
   expect(await lightEffort(h.host, 'proj', SHA)).toBe('unknown')
+  await writeReview(h.host, { green: true, sha: SHA, project: 'proj', effort: 'high', model: 'claude-haiku-4-5' })
+  expect(lightText(await lightEffort(h.host, 'proj', SHA))).toBe('light, not green for push (reviewed at high effort on haiku)')
+  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' })
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'proj', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   expect((await reportText(h.host, '/h', 't1')).text).toContain('light, not green for push (reviewed at unknown effort)') // lean_thread report tN
 })
@@ -551,4 +554,37 @@ test('1.0.35 stale rule areas: ONE grey info line in Health with the count of pr
   await openHealth(ui3)
   expect((await texts(ui3)).some(t => /stale rule areas/.test(t))).toBe(false) // none: no line
   await ui3.unmount()
+})
+
+test('1.0.58 Dismiss all (N): two presses, the same records, never an approval', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = world(on, [{ sessionId: SID(4), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
+  thr(h, 't1', { sid: SID(1) })
+  thr(h, 't3')
+  thr(h, 't4', { sid: SID(4) })
+  inbox(
+    h,
+    { ts: 100, from: 't1', kind: 'report', text: 'cannot run it', state: 'blocked', approval: 'git push origin synthetic-branch' },
+    { ts: 110, from: 't3', kind: 'report', text: 'waiting for a credential', state: 'blocked' },
+    { ts: 120, from: 't4', kind: 'report', text: `Done. Branch: feat/synthetic-x, commit ${SHA.slice(0, 7)}, not pushed.`, state: 'done' },
+  )
+  await review(h, { green: true, effort: 'high', sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
+  h.files.set(`${L}/notices/wtsetup-t9.txt`, 'worktree setup of proj FAILED (exit 1): /w\n')
+  await inDesk($)
+  const ui = await $.ui.mount(PANE as any)
+  await setUp(ui)
+  await openHealth(ui)
+  const before = new Map(h.files)
+  const btn = await ui.find({ type: 'Button', key: 'dismiss-all' })
+  const n = Number(/\((\d+)\)/.exec(String(btn?.text))![1])
+  expect(n).toBeGreaterThanOrEqual(3) // t3 blocked, t4 ready, the notice (t1's approval is not counted)
+  await ui.press({ key: 'dismiss-all' })
+  expect((await ui.find({ type: 'Button', key: 'dismiss-all' }))?.text).toBe(`Confirm: dismiss all (${n})`)
+  expect([...h.files.keys()].filter(k => h.files.get(k) !== before.get(k))).toEqual([]) // the first press only arms
+  await ui.press({ key: 'dismiss-all' })
+  const rows = (f: string) => String(h.files.get(f) ?? '').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(r => r.kind === 'dismiss')
+  expect(rows(`${L}/threads/t3/history.jsonl`).length + rows(`${L}/threads/t4/history.jsonl`).length).toBe(2)
+  expect(rows(`${L}/threads/t1/history.jsonl`)).toEqual([]) // the approval that waits on the user is never dismissed
+  expect(rows(`${L}/desk/history.jsonl`).length).toBe(n - 2)
+  const changed = [...h.files.keys()].filter(k => h.files.get(k) !== before.get(k) && !/history\.jsonl$/.test(k))
+  expect(changed.filter(k => !/\/(ui|view|pane|desk\/notify)|state\.json$/.test(k))).toEqual([]) // nothing approved, denied, revoked or sent
 })

@@ -348,7 +348,12 @@ export async function configTool(h: Host, a: ConfigArgs): Promise<ConfigResult> 
   return apply(h, home, e, action, value, 'tool')
 }
 
-const plain = (s: string) => s.replace(/\\(["\\])/g, '$1').replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
+// strict: the pasted text as it is, or with ONE layer of JSON escapes removed (what the reply showed); only the outer ends are trimmed
+const unesc = (s: string): string | null => { try { return JSON.parse(`"${s}"`) as string } catch { return null } }
+const pasted = (want: string, got: unknown): string => {
+  const g = String(got ?? '').trim()
+  return g === want ? g : unesc(g)?.trim() ?? g
+}
 // the first difference, one line: where and a short excerpt of each side
 export const textDiff = (want: string, got: string): string => {
   if (want === got) return ''
@@ -373,9 +378,10 @@ export async function bindConfigAnswers(h: Host, questions: unknown, answers: un
       continue
     }
     const canon = await offerQuestion(h, o)
-    const opts = Array.isArray(q.options) ? (q.options as { label?: unknown }[]) : []
-    // 1.0.58: compared as plain text (a JSON-escaped quote or backslash, curly quotes and spacing are not a difference); the labels, never the descriptions
-    const diff = textDiff(plain(canon.question), plain(text)) || (opts.length !== canon.options.length || !canon.options.every((c, i) => plain(String(opts[i]?.label ?? '')) === c.label) ? `the options were ${opts.map(x => String(x?.label ?? '')).join(' / ') || 'none'}, expected Approve / Not now` : q.multiSelect === true ? 'it was multi-select' : '')
+    const opts = Array.isArray(q.options) ? (q.options as { label?: unknown; description?: unknown }[]) : []
+    // 1.0.58: the text, the labels AND the descriptions, each exact or with one layer of JSON escapes removed
+    const badD = canon.options.find((c, i) => pasted(c.description, opts[i]?.description) !== c.description)
+    const diff = textDiff(canon.question, pasted(canon.question, text)) || (opts.length !== canon.options.length || !canon.options.every((c, i) => pasted(c.label, opts[i]?.label) === c.label) ? `the options were ${opts.map(x => String(x?.label ?? '')).join(' / ') || 'none'}, expected Approve / Not now` : badD ? `the description of ${badD.label} differs: ${textDiff(badD.description, pasted(badD.description, opts[canon.options.indexOf(badD)]?.description))}` : q.multiSelect === true ? 'it was multi-select' : '')
     if (diff) {
       notes.push(`the answer to the question about config change ${o.id} was NOT recorded: the question the user saw was not the canonical one: ${diff}. Ask again with the question from lean_config unchanged, or the user types /lean-agent:config ${o.key} ${o.op === 'unset' ? 'reset' : show(o.value)}`)
       continue

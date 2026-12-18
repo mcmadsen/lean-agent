@@ -1,10 +1,5 @@
 // Answers from the store (user requirement: the store is the memory, scripts not model turns):
-//   lean_thread find <words|PR|branch|project>  script search over titles, goals, branches, reports, notes, remembered items and the state
-//                                               snapshot: matching lines with the thread id and the source file
-//   lean_thread ask tN "<question>"             (a) by script when lines of the store match; (b) else a FRESH small session (haiku / low,
-//                                               config ask.model / ask.effort) with the handover and the question; the big old session is
-//                                               never resumed
-//   lean_thread report tN                       a script summary (state, sha, verdict, open questions, counts, the path of the full text)
+//   lean_thread find <words|PR|branch|project>  script search over titles, goals, branches, reports, notes, remembered items and the state …
 import { leanDir, mkdirp, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
 import { deskState, reportFile } from './delivery'

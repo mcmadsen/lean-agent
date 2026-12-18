@@ -1,8 +1,5 @@
 // Review records (the push gate's input). A record carries an HMAC-SHA256 over project, sha and verdict, keyed with a
-// secret that lives ONLY in the mod's own store ($.store, a file outside every project and outside what a session can
-// read through the mod's tools): no file a session can read holds the key, so a forged or copied record fails
-// verification and no path or glob guard is needed. The writers are the mod tool `lean_review` (delivery.ts) and, for a push the
-// user approved in the desk chat, `approve-push` of the desk's lean_thread (threads.ts): a signed, single-use, expiring record.
+// secret that lives ONLY in the mod's own store ($.store, a file outside every project and outside what a session can …
 import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
 import { slugOk } from './rules'
@@ -47,8 +44,7 @@ export function hmac(key: Uint8Array, msg: Uint8Array): Uint8Array {
   return sha256(cat(0x5c, sha256(cat(0x36, msg))))
 }
 // `effort` is part of the message only when the record says one (a record from before 1.0.47 is signed without it and still verifies, as a
-// record of an unknown effort: the push gate counts it as not high; a record edited to claim an effort fails the check below)
-// 1.0.50: `mb` (the merge base the review covered) and `from` (a delta review: the last green sha it starts at) are signed too, so a session cannot re-point a chain link
+// record of an unknown effort: the push gate counts it as not high; a record edited to claim an effort fails the check below) …
 async function sign(key: string, project: string, sha: string, green: boolean, effort?: string, mb?: string, from?: string, base?: string): Promise<string> {
   const enc = new TextEncoder()
   return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}${effort ? `\neffort=${effort}` : ''}${mb ? `\nrange=${mb}:${from ?? ''}:${base ?? ''}` : ''}`))) // (the base branch name is signed too: the gate resolves the target from it)
@@ -115,25 +111,26 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
   return (await signedEffort(key, project, sha, rec as Review & { sig: string })).valid
 }
 
-// 1.0.58: a GREEN record the push gate refuses for its effort (no SIGNED effort of high or more, or haiku: linkOk's rule) never reads as a full
-// review: every summary of it says LIGHT_TEXT. '' = not such a record; else the effort ('unknown' when the record names none)
+// 1.0.58: a green record the push gate refuses for its effort (linkOk's rule) reads LIGHT_TEXT everywhere; '' = not such a record
 export const LIGHT_TEXT = 'light, not green for push'
-export const belowHigh = (effort: string | undefined, model?: string): boolean => !effort || !AT_LEAST_HIGH.includes(effort) || modelFamily(String(model ?? '').toLowerCase()) === 'haiku'
+const haiku = (model?: string) => modelFamily(String(model ?? '').toLowerCase()) === 'haiku'
+export const belowHigh = (effort: string | undefined, model?: string): boolean => !effort || !AT_LEAST_HIGH.includes(effort) || haiku(model)
+// the same signed read as greenReview: the signed effort ('unknown' when none), ' on haiku' when that is the cause
 export async function lightEffort(h: Host, project: string, sha: string): Promise<string> {
-  const rec = await readReview(h, project, sha).catch(() => null) // (readReview keeps only the effort the signature covers)
-  return rec?.green === true && belowHigh(rec.effort, rec.model) ? rec.effort ?? 'unknown' : ''
+  const rec = await readJson<Partial<Review> | null>(h, reviewFile(await homeDir(h), project, sha), null).catch(() => null)
+  const key = rec?.green === true && typeof rec.sig === 'string' && rec.sig ? await secret(h, false) : ''
+  const sig = key ? await signedEffort(key, project, sha, rec as Review & { sig: string }) : null
+  if (!sig?.valid || !belowHigh(sig.effort, rec!.model)) return ''
+  return `${sig.effort ?? 'unknown'}${haiku(rec!.model) ? ' on haiku' : ''}`
 }
-export const lightText = (effort: string): string => `${LIGHT_TEXT} (reviewed at ${effort} effort)`
+export const lightText = (effort: string): string => `${LIGHT_TEXT} (reviewed at ${effort.replace(' on haiku', '')} effort${effort.endsWith(' on haiku') ? ' on haiku' : ''})`
 
 // The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort (1.0.52: or xhigh / max) on sonnet or better (fable and opus count). null = no
-// green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47,
-// or by a prepare the mod has no note of) counts as NOT high.
+// green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47, …
 export type PushReview = { ok: true; covers?: string; chain?: string[] /* a delta chain's shas, oldest first (push.ts checks each for a degraded mark) */ } | { ok: false; text: string }
 export const pushGateText = (ran: string, why = ''): string => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high${why}`
 // 1.0.50, the chain: a green record that starts at a sha (`from`, signed) is a DELTA review. The gate takes it only when the sha it starts at is itself covered, walking back
-// to a green WHOLE-range record (no `from`) of the same merge base, with no gap: every link's `from` is an ancestor of its sha, the merge base is an ancestor of every link,
-// and the merge base of the base branch and the pushed sha is still that merge base (a rebase or a merge of the target changes one of them). `dir` = a checkout to ask git in;
-// without it a chain cannot be verified and is refused. Never weaker for an unreviewed commit: every link needs its own signed green record at high effort.
+// to a green WHOLE-range record (no `from`) of the same merge base, with no gap: every link's `from` is an ancestor of its sha, the merge base is an ancestor of every link, …
 const MAX_CHAIN = 12
 async function linkOk(h: Host, project: string, sha: string): Promise<{ rec?: Review & { sig: string }; text?: string }> {
   if (!(await greenReview(h, project, sha))) return { text: `${sha.slice(0, 8)} has no green review record` }

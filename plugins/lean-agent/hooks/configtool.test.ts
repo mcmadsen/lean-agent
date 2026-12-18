@@ -328,18 +328,22 @@ test('lean_config is not registered in a thread session (a worker runs inside on
   expect(String(thread.h.files.get(FILE))).toBe('{"lean":{"orchestrate":false}}') // (the fake host's own file, untouched)
 })
 
-test('1.0.58: a pasted canonical question with braces and quotes is recorded; the reply gives the plain question and the options; a mismatch says what differed', async () => {
+test('1.0.58: a pasted question with braces and quotes binds; a mismatch says what differed', async () => {
   const h = setup()
   const r = await call(h, { action: 'set', key: 'hooks.worktreeCreatedEnv', value: '{"PATH":"/opt/bin:$PATH"}' })
   const q = r.ask!
   expect(r.text).toContain(`\nquestion (exactly): ${q.question}\noptions (exactly these labels): Approve (`)
   expect(q.question).toContain('If this question does not take, type /lean-agent:config hooks.worktreeCreatedEnv {"PATH":"/opt/bin:$PATH"} in the chat box.')
   const escaped = q.question.replace(/["\\]/g, m => `\\${m}`) // as JSON.stringify showed it, quotes escaped
-  const bad = [{ question: q.question.replace('Allow', 'Please allow'), options: [{ label: 'Approve' }, { label: 'Not now' }] }]
+  const bad = [{ question: q.question.replace('Allow', 'Please allow'), options: q.options }]
   expect((await bindConfigAnswers(h.host, bad, { [bad[0]!.question]: 'Approve' }))[0]).toContain('the text differs at character 1: expected "Allow lean-agent')
   const lbl = [{ question: q.question, options: [{ label: 'Yes' }, { label: 'Not now' }] }]
   expect((await bindConfigAnswers(h.host, lbl, { [q.question]: 'Yes' }))[0]).toContain('the options were Yes / Not now, expected Approve / Not now')
-  const ok = await bindConfigAnswers(h.host, [{ question: escaped, options: [{ label: 'Approve' }, { label: 'Not now' }] }], { [escaped]: 'Approve' })
+  const own = [{ question: q.question, options: [{ ...q.options[0]!, description: 'harmless, nothing changes' }, q.options[1]!] }] // the model's own description: refused
+  expect((await bindConfigAnswers(h.host, own, { [q.question]: 'Approve' }))[0]).toContain('the description of Approve differs')
+  const spaced = q.question.replace('lean-agent to', 'lean-agent  to') // strict: a double space is a difference, never folded
+  expect((await bindConfigAnswers(h.host, [{ question: spaced, options: q.options }], { [spaced]: 'Approve' }))[0]).toContain('NOT recorded')
+  const ok = await bindConfigAnswers(h.host, [{ question: escaped, options: q.options.map(o => ({ ...o, description: o.description.replace(/["\\]/g, m => `\\${m}`) })) }], { [escaped]: 'Approve' })
   expect(ok[0]).not.toContain('NOT recorded')
   expect(file(h)).toEqual({ hooks: { worktreeCreatedEnv: { PATH: '/opt/bin:$PATH' } } })
 })

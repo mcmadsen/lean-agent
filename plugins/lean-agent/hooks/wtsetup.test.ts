@@ -59,27 +59,29 @@ test('minimal environment: env -i with PATH, HOME, LANG, TZ and the config varia
   expect(argv.join(' ')).not.toContain('secret')
 })
 
-test('1.0.58: hooks.worktreeCreatedEnv may set PATH; "$PATH" in it is the inherited one, and it replaces the inherited PATH', async () => {
+test('1.0.58: worktreeCreatedEnv PATH, $PATH, absolute dirs only', async () => {
   const w = world()
   const argv = await envArgv(w.h, { PATH: '/opt/tools/bin:$PATH', API_BASE: 'http://x' })
   expect(argv).toEqual(['env', '-i', 'HOME=/h', 'LANG=C', 'TZ=UTC', 'PATH=/opt/tools/bin:/usr/bin', 'API_BASE=http://x'])
   expect((await envArgv(w.h, { PATH: '/only' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/only'])
   w.h.env.get = async () => undefined // no inherited PATH: no empty entry (= the cwd, the fresh worktree)
   expect((await envArgv(w.h, { PATH: '/opt/bin:$PATH' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/opt/bin'])
+  for (const p of ['', ':', '$PATH', 'bin:.']) expect((await envArgv(w.h, { PATH: p })).some(a => a.startsWith('PATH='))).toBe(false) // nothing absolute left: no PATH
+  expect((await envArgv(w.h, { PATH: 'bin:.:/opt/x' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/opt/x'])
 })
 
-test('1.0.58: a command not found in the setup output names hooks.worktreeCreatedEnv PATH as the fix (line, record, notice)', async () => {
-  for (const out of ['env: python3: No such file or directory', 'setup.sh: line 3: pnpm: command not found']) {
-    const w = world({ out: { exitCode: 127, stdout: '', stderr: out } })
+test('1.0.58: a command not found names the PATH fix', async () => {
+  for (const [code, out] of [[127, 'env: python3: No such file or directory'], [1, 'setup.sh: line 3: pnpm: command not found'], [2, 'sh: 1: pnpm: not found']] as const) {
+    const w = world({ out: { exitCode: code, stdout: '', stderr: out } })
     await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
     const r = await go(w)
     expect(r.state).toBe('failed')
-    expect(r.line).toContain('exit 127; a command was not found with PATH=/usr/bin: set hooks.worktreeCreatedEnv {"PATH": "<dirs>:$PATH"}')
+    expect(r.line).toContain(`exit ${code}; a command was not found with PATH=/usr/bin: set hooks.worktreeCreatedEnv {"PATH": "<dirs>:$PATH"}`)
     expect(w.saved.at(-1)!.why).toContain('hooks.worktreeCreatedEnv')
     expect(String(w.f.files.get('/h/.lean-agent/notices/wtsetup-t1.txt'))).toContain('hooks.worktreeCreatedEnv')
   }
-  for (const stderr of ['tests failed', "cp: cannot stat 'x.json': No such file or directory"]) { // a missing FILE is not a command lookup
-    const w = world({ out: { exitCode: 1, stdout: '', stderr } })
+  for (const [code, stderr] of [[1, 'tests failed'], [1, "cp: cannot stat 'x.json': No such file or directory"], [126, 'x.sh: Permission denied'], [1, 'error: module not found']] as const) { // not a command lookup
+    const w = world({ out: { exitCode: code, stdout: '', stderr } })
     await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
     expect((await go(w)).line).not.toContain('worktreeCreatedEnv')
   }

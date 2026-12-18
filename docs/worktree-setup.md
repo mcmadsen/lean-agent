@@ -13,7 +13,7 @@ pass one helper (`hooks/wtsetup.ts`, called from `registerOwn` and the thread st
 | --- | --- |
 | `hooks.worktreeCreated` | `{"proj-a": "wt-setup"}`: project to adopted script name (`"*"` = every project) |
 | `hooks.worktreeCreatedTimeoutMin` | minutes before the script is killed and counted FAILED (default 10) |
-| `hooks.worktreeCreatedEnv` | `{"NAME": "value"}`: variables besides PATH, HOME, LANG, TZ. PATH may be set too (1.0.58): it replaces the inherited one, and `$PATH` in it keeps that: `{"PATH": "/opt/homebrew/bin:$PATH"}`. The session environment is never passed |
+| `hooks.worktreeCreatedEnv` | `{"NAME": "value"}`: variables besides PATH, HOME, LANG, TZ. PATH may be set too (1.0.58): it replaces the inherited one, and `$PATH` in it keeps that: `{"PATH": "/opt/homebrew/bin:$PATH"}`. Only absolute directories are kept (an empty or relative entry would resolve inside the worktree); none left: no PATH is passed. The session environment is never passed |
 
 **Contract of the script.** Idempotent. Run as `<its run line> --worktree <dir>` with the worktree as cwd, under `env -i`.
 Its LAST output line is `SUMMARY: OK` or `SUMMARY: FAILED`; anything else, a non-zero exit or a timeout counts as FAILED.

@@ -6,7 +6,6 @@ import { fakeHost } from './fake'
 import { ANCHOR_NOTE, BATCH_MAX, COMMENT_BATCH_MAX, PR_CHANGES_MAX, addActionRequest, approveAction, answerAction, bindAnswers, checkAction, listActions, questionOf, resetActions, runPrChanges } from './deskactions'
 import { resetLocks } from './threads'
 import { postedOf, remaining, unpostedOf } from './reviewfollow'
-// 1.0.58: an unreadable diff names the file and how the finding can still be posted
 const cantText = (where: string) => `could not verify the anchor: not sent (the forge gave no diff for ${where.split(':')[0]}: post it as a general PR comment that names ${where}, or leave it; the desk names it to the user either way)`
 
 const TOKEN = 'SECRET-TOKEN-0123456789'
