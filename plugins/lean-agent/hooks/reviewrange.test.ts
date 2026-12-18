@@ -9,7 +9,7 @@ const L = '/h/.lean-agent'
 const [S, M, P1, T] = ['5', 'a', '1', '7'].map(c => c.repeat(40))
 function origin(merge: boolean) {
   const h = fakeHost(null)
-  h.files.set(`${L}/config.json`, '{"toolResultChars":0}') // (inline briefs)
+  h.files.set(`${L}/config.json`, '{"toolResultChars":0}')
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
   const refs = new Map<string, string>()
   const remote: Record<string, string> = { 'refs/pull/7/head': S!, 'refs/heads/main': T! , ...(merge ? { 'refs/pull/7/merge': M! } : {}) }

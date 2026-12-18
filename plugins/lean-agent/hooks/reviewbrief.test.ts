@@ -65,7 +65,7 @@ test('the degraded mark lives in the mod\'s store; an empty list clears it', asy
   expect(await degradedOf(h.host, 'app', H2)).toBeNull()
 })
 
-// ---- through lean_review
+// lean_review
 const diff = ['diff --git a/src/plain.ts b/src/plain.ts', 'new file mode 100644', '--- /dev/null', '+++ b/src/plain.ts', '@@ -0,0 +1,1 @@', '+export function plain1() {}'].join('\n') + '\n'
 function world() {
   const h = host()
@@ -148,7 +148,7 @@ test('record: the SECURITY PASS is a brief part', async () => {
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
 })
 
-test('two passes, one cut: re-running it is enough; older prepares do not count', async () => {
+test('two passes, one cut: re-run it; older prepares do not count', async () => {
   const h = host()
   await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
   await noteReviewerCall(h.host, 't1', { prompt: full })
@@ -179,8 +179,8 @@ test('a call is matched by the head and kind in its prompt', async () => {
   expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
 })
 
-// 1.0.60: a prepare text over the thread cap (cap.ts) reached the thread cut in the middle
-test('a brief over the cap is a file line; a cut paste says where it differs', async () => {
+// 1.0.60: cut by the thread cap (cap.ts)
+test('a brief over the cap is a file line; a cut paste says where', async () => {
   const h = world()
   const big = diff.replace('+1,1', '+1,301') + Array.from({ length: 300 }, (_, i) => `+ "k${i}": {"p": "^a\\\\d+\\t\\"q\\""},`).join('\n') + '\n'
   h.git.handler = (g => (a: string[], o: any) => (a.join(' ').includes(' diff ') ? { exitCode: 0, stdout: big } : g(a, o)))(h.git.handler!)
