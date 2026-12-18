@@ -39,7 +39,7 @@ function world() {
   return h
 }
 
-test('from 80% of the limit the handover is written once (naming the desk session) and nothing is compacted; below 80% nothing is written', async () => {
+test('from 80% of the limit the handover is written once (naming the desk session) and nothing is compacted', async () => {
   const h = world()
   expect(soonAt(100_000)).toBe(80_000)
   expect(await deskTick(h.host, deps(70_000).d)).toBe('quiet')
@@ -60,7 +60,7 @@ test('from 80% of the limit the handover is written once (naming the desk sessio
   expect(h.files.has(handoverFile('/h'))).toBe(true)
 })
 
-test('the pane line: amber text from 80% ("desk context N k of L k: restart the desk soon (the handover is ready)"), none below', () => {
+test('the pane line: amber text from 80% ("desk context N k of L k: restart the desk soon (the handover is', () => {
   expect(soonText(79_000, 100_000)).toBe('')
   expect(soonText(85_000, 100_000)).toBe('desk context 85k of 100k: restart the desk soon (the handover is ready)')
   expect(soonText(104_000, 100_000)).toBe('desk context 104k of 100k: restart the desk now (the handover is ready)')
@@ -110,7 +110,7 @@ test('desk.autoRestart: opt-in (1.0.33: off by default, see deskwarn.test.ts); o
   expect([...h.files.entries()].some(([k]) => /desk-autorestart/.test(k))).toBe(false) // the notice is gone
 })
 
-test('the desk handover carries open questions, pending requests, grants and what each open thread is doing, and stays within 3k tokens', async () => {
+test('the desk handover carries open questions, pending requests, grants and what each open thread is doing', async () => {
   const h = world()
   h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
   h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'make the parser accept the new header form', ts: 1 } }))

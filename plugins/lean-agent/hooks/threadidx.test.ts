@@ -18,7 +18,7 @@ function desk(n: number, o: { live?: number; parked?: number } = {}) {
   return h
 }
 
-test('build: only open and parked threads are in the index, with the newest closed ones and a closed count; one scan, by the', async () => {
+test('build: only open and parked threads are in the index, with the newest closed ones and a closed count', async () => {
   const h = desk(500)
   expect(await indexDue(h.host)).toBe(true)
   const r = await buildIndex(h.host)
@@ -33,7 +33,7 @@ test('build: only open and parked threads are in the index, with the newest clos
   expect(await indexDue(h.host)).toBe(true) // the 6-hour safety net
 })
 
-test('a big desk without an index gets the newest folders only (never nothing, never every folder); a small one is listed as', async () => {
+test('a big desk without an index gets the newest folders only (never nothing, never every folder); a small', async () => {
   const big = desk(SMALL + 100)
   const m = counting(big.host)
   const fb = await liveNames(m.host, '/h')
@@ -49,7 +49,7 @@ test('a big desk without an index gets the newest folders only (never nothing, n
   expect(m2.ops.read).toBe(1)
 })
 
-test('threads.ts save() keeps the index current: new, parked, closed and reopened threads move in and out; nothing is written', async () => {
+test('threads.ts save() keeps the index current: new, parked, closed and reopened threads move in and out', async () => {
   const h = desk(0)
   resetLocks()
   h.git.handler = () => ({ exitCode: 1, stdout: '' })
@@ -75,7 +75,7 @@ test('threads.ts save() keeps the index current: new, parked, closed and reopene
   void leanThread
 })
 
-test('the pane list: the live threads, the newest closed ones and a named closed one (an unread message), never the folders before them', async () => {
+test('the pane list: the live threads, the newest closed ones and a named closed one (an unread message)', async () => {
   const h = desk(300)
   await buildIndex(h.host)
   const names = (await viewNames(h.host, '/h', ['t100', 'bad'])).map(x => x.name)
@@ -87,7 +87,7 @@ test('the pane list: the live threads, the newest closed ones and a named closed
   expect(names.length).toBe(4 + 60 + 1)
 })
 
-test('the first-turn watch reads its own small index, not the thread folders: an empty one returns at once; a record is found', async () => {
+test('the first-turn watch reads its own small index, not the thread folders: an empty one returns at once; a', async () => {
   const h = desk(2000)
   const m = counting(h.host)
   const deps = { agents: async () => [], send: async () => ({ ok: true, text: '' }) }

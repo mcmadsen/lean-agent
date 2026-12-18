@@ -71,7 +71,7 @@ const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1'
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 const CHECK = { dir: R, cmd: 'npm run typecheck', why: 'x' }
 
-test('buildProof: only a passing lean_run of the same command in the same folder on that sha with a clean tree counts; gates', async () => {
+test('buildProof: only a passing lean_run of the same command in the same folder on that sha with a clean tree', async () => {
   const { h, st } = world()
   expect((await buildProof(h.host, 't1', H2, [CHECK])).reasons[0]).toContain(`run lean_run {command: "npm run typecheck", cwd: "${R}"}`)
   await noteRun(h.host, 't1', R, 2, 'error TS2345', 'npm run typecheck')
@@ -117,7 +117,7 @@ test('buildText names every check past the sixth: record needs them all', () => 
   expect(t).toContain('(+2 more, all needed: npx tsc --noEmit in /r/p6; npx tsc --noEmit in /r/p7)')
 })
 
-test('lean_review: prepare names the type check; record refuses green until it passed on the sha; config off lets it through', async () => {
+test('lean_review: prepare names the type check; record refuses green until it passed on the sha; config off', async () => {
   const { h } = world()
   const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(p.text).toContain(`type check / build (tests transpile without it): before record run lean_run {command: "npm run typecheck", cwd: "${R}"}`)

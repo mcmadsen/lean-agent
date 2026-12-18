@@ -61,7 +61,7 @@ test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snaps
   }
 })
 
-test('the render never reads the forge: no process of any kind is started for the PR rows, one file read per thread that has', { timeoutMs: 20_000 }, async ($, on) => {
+test('the render never reads the forge: no process of any kind is started for the PR rows, one file read per', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)

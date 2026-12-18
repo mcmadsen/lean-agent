@@ -62,7 +62,7 @@ test('5: a parked thread whose wake fails stays parked and the text stays queued
   expect(s.thread().state).toBe('parked')
 })
 
-test('5: a desk send to a CLOSED thread (no work item or PR: closed by mistake) reopens it as a new session; an internal send never does', async () => {
+test('5: a desk send to a CLOSED thread (no work item or PR: closed by mistake) reopens it as a new session', async () => {
   const s = setup()
   await started(s)
   await s.call({ action: 'close', tN: 't1' })
@@ -79,7 +79,7 @@ test('5: a desk send to a CLOSED thread (no work item or PR: closed by mistake) 
   expect(s.bg()[1]!.at(-1)).toContain('go on')
 })
 
-test('5: a desk send to a thread that reported done starts a new session with the handover (the done rule), and an open idle', async () => {
+test('5: a desk send to a thread that reported done starts a new session with the handover (the done rule)', async () => {
   const s = setup()
   await started(s)
   const t = s.thread()
@@ -216,7 +216,7 @@ function draftWorld(cfg: object | null = { feedback: { destination: 'folder', fo
   return h
 }
 
-test('8: save-draft writes the desk\'s text into feedback.folder: one file a call, never overwritten, a safe .md / .txt name', async () => {
+test('8: save-draft writes the desk\'s text into feedback.folder: one file a call, never overwritten, a safe', async () => {
   const h = draftWorld()
   const a = await saveDraft(h.host, { text: '# draft\nthe menu hides the setting', name: 'menu.md' })
   expect(a.ok, a.text).toBe(true)

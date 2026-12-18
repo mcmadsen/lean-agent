@@ -34,7 +34,7 @@ const V30 = {
   'lean.orchestrate': true,
 }
 
-test('a 1.0.30-era config has no invalid setting except its USD budgets, which are "no longer used" (aliases, nested and flat', () => {
+test('a 1.0.30-era config has no invalid setting except its USD budgets, which are "no longer used" (aliases', () => {
   const r = reportOf(V30 as any)
   expect(r.keys.sort()).toEqual(['budget.daily', 'budget.threadDaily', 'dailyCapUsd.desk', 'dailyCapUsd.thread', 'workerCapUsd', 'workerCaps'])
   for (const p of r.problems) {

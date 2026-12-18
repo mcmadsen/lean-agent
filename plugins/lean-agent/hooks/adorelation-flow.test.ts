@@ -71,7 +71,7 @@ test('a Related link: read first, ONE question naming both items, nothing writte
   expect(w.hits[0]!.body).toEqual([{ op: 'add', path: '/relations/-', value: { rel: 'System.LinkTypes.Related', url: 'https://dev.azure.com/acme/_apis/wit/workItems/102' } }])
 })
 
-test('a parent move needs replace; with it: test + remove + add in ONE patch, the question names old and new parent and says', { timeoutMs: 20_000 }, async () => {
+test('a parent move needs replace; with it: test + remove + add in ONE patch, the question names old and new', { timeoutMs: 20_000 }, async () => {
   const w = world(TREE)
   const no = await w.ask({ id: 100, type: 'parent', target: 400 })
   expect(no.ok).toBe(false)

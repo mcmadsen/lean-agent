@@ -27,7 +27,7 @@ function setup() {
 }
 
 // ---- parsing (pure) ----
-test('goal derived from a goal line, else the title, else the first sentence of the brief; done when from a line or a section', () => {
+test('goal derived from a goal line, else the title, else the first sentence of the brief; done when from a', () => {
   expect(parseBrief('Some context.\ngoal: ship the login fix\nmore', 'fix login').goal).toBe('ship the login fix')
   expect(parseBrief('fix the login bug. Then tidy.', 'fix login').goal).toBe('fix login')
   expect(parseBrief('Fix the login bug. Then tidy up the tests.', '').goal).toBe('Fix the login bug.')
@@ -106,7 +106,7 @@ test('a done report with a verdict line is recorded; reached clears the chase an
   expect(await chase(h.host, async () => undefined)).toEqual([])
 })
 
-test('a done report without the line gets ONE reminder; the second without it records unverified; partly / not reached are kept', async () => {
+test('a done report without the line gets ONE reminder; the second without it records unverified; partly / not', async () => {
   const { h, call, goals } = setup()
   await call({ action: 'new', title: 'a', text: 'brief\ndone when: green' })
   const first = await report(h, 'all done')
@@ -160,7 +160,7 @@ test('closing a thread names the goal state', async () => {
 })
 
 // ---- the desk's attention list and the pane row ----
-test('a done thread with goal partly / not reached / unverified is in the attention list with the goal text; reached and open are not', () => {
+test('a done thread with goal partly / not reached / unverified is in the attention list with the goal text', () => {
   const row = (id: string, goalState: string, goalLine: string) => ({ id, title: id, goalState, goalLine, goalText: 'users can log in again', recTs: 7, lastReport: 'x' }) as any
   const needs = needsOf({ threads: [row('t1', 'partly', 'goal partly - docs missing'), row('t2', 'reached', 'goal reached'), row('t3', 'open', 'goal open'), row('t4', 'unverified', 'goal unverified')], openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: {} as any })
   const goal = needs.filter(n => n.kind === 'goal')

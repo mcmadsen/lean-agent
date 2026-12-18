@@ -88,7 +88,7 @@ test('(ii) the show-rule: news = a block, no news = no block, the list asked = a
   expect(await tableBlock(h.host)).toBeNull()
 })
 
-test('(ii) a quiet desk (open threads, nothing finished, nothing waiting) adds no table; an empty one answers the asked list in one line', async () => {
+test('(ii) a quiet desk (open threads, nothing finished, nothing waiting) adds no table; an empty one answers', async () => {
   resetLocks()
   const h = fakeHost(null)
   h.clock.t = T
@@ -100,7 +100,7 @@ test('(ii) a quiet desk (open threads, nothing finished, nothing waiting) adds n
   expect(await tableBlock(h.host, { asked: true })).toContain('no open or recent threads')
 })
 
-test('a new desk session or a compaction forgets the table it was handed: the next news (a delivery already in the ledger) hands it again', async () => {
+test('a new desk session or a compaction forgets the table it was handed: the next news (a delivery already in', async () => {
   const h = await canned()
   expect(await tableBlock(h.host, { sid: 'S1' })).toContain('[lean-agent] table:')
   expect(await tableBlock(h.host, { sid: 'S1' })).toBeNull()
@@ -130,7 +130,7 @@ test('a path is never cut (it has to open); a pipe is escaped; long names stay w
   expect(b.text).toContain(`~/Downloads/${'d'.repeat(150)}/a\\|b.json verified: exists, 1 B`)
 })
 
-test('the pending deliver is named only for a report that asks for one: "nothing to deliver" and an already delivered file name are not', async () => {
+test('the pending deliver is named only for a report that asks for one: "nothing to deliver" and an already', async () => {
   const l = (path: string, at: number): any => ({ path, at, sha256: 'a'.repeat(64), size: 1, source: '/h/.lean-agent/threads/t6/scratch/dash.json' })
   expect(pendingDeliver('done: wrote scratch/dash.json; deliver it to Downloads', 100, [])).toBe(true)
   expect(pendingDeliver('done: notes in scratch/notes.md, nothing to deliver', 100, [])).toBe(false)
@@ -152,7 +152,7 @@ test('a pending deliver is named; a thread that has delivered is not "not delive
   expect(b.text).toMatch(/\| t6 job t6 \| done \| not delivered yet \| deliver t6 \|/)
 })
 
-test('(v) a path under the home folder is shown with ~; a path outside it shows only the file name, never another user\'s folders', async () => {
+test('(v) a path under the home folder is shown with ~; a path outside it shows only the file name, never', async () => {
   expect(shortPath('/h/Downloads/dash.json', '/h')).toBe('~/Downloads/dash.json')
   expect(shortPath('/Users/jdoe/Downloads/x.json', '/h')).toBe('…/x.json')
   expect(shortPath('/hx/Downloads/x.json', '/h')).toBe('…/x.json') // a sibling folder that merely starts with the same letters
@@ -164,7 +164,7 @@ test('(v) a path under the home folder is shown with ~; a path outside it shows 
   expect(b.text).not.toContain('/Users/jdoe')
 })
 
-test('at most 8 rows and 8 stat calls, whatever the number of threads; the rest is counted in one line; a title cannot break the table', async () => {
+test('at most 8 rows and 8 stat calls, whatever the number of threads; the rest is counted in one line; a', async () => {
   resetLocks()
   const h = fakeHost(null)
   h.clock.t = T
@@ -194,7 +194,7 @@ test('the rows and minutes are settings: threads.recentTable and threads.recentT
 })
 
 // ---- through the hooks of a live desk: the prompt carries the block once; the deliver reply carries it when the news arises in the turn ----
-test('through the hooks: the desk\'s prompt carries the table when there is news, not again, and again when the user asks for the list', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the hooks: the desk\'s prompt carries the table when there is news, not again, and again when', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await canned(on)
   const seen: any[] = []
   on('session.id', () => ({ value: 'S2' }) as any)

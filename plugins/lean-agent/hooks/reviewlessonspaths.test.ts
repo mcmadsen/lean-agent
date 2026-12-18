@@ -208,7 +208,7 @@ test('learn: a line dropped as upstreamed is not "removed earlier" and broad: tr
   expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
 })
 
-test('learn: {text, paths} on a live line ADDS the valid paths (de-duplicated, cap 6) and says so; it never replaces or moves them', { timeoutMs: 20_000 }, async () => {
+test('learn: {text, paths} on a live line ADDS the valid paths (de-duplicated, cap 6) and says so; it never', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   const text = 'Check the billing owner before changing the invoice rules'
   await tool({ action: 'learn', checklist: [{ text, paths: ['src/vault/**'] }] })
@@ -249,7 +249,7 @@ test('learn: paths that were all invalid never rescope a live line to folders de
   expect(w.broad).toBe(true)
 })
 
-test('learn: only the SAME text rescopes a live line or revives a removed one; a merely similar line is left alone and says so', { timeoutMs: 20_000 }, async () => {
+test('learn: only the SAME text rescopes a live line or revives a removed one; a merely similar line is left', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   await tool({ action: 'learn', checklist: [{ text: 'Check vault IDs are validated', paths: ['src/vault/**'] }] })
   const other = 'Check vault IDs are validated in the CLI'

@@ -64,7 +64,7 @@ test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of t
   expect(lists).toHaveLength(1) // the server filtered: one page was enough
 })
 
-test('az ignoring --creator (or matching nothing by name): every row is checked, more pages are read until N matches, and the', async () => {
+test('az ignoring --creator (or matching nothing by name): every row is checked, more pages are read until N', async () => {
   const { h, lists } = rig({ serverFilters: false })
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5 })
   expect(nums(r)).toEqual([24, 18, 12, 9, 6])
@@ -155,7 +155,7 @@ test('counts follow the PRs learned from: a wrong first fetch, then the right fe
   expect(by.counts.seen).toBe(2)
 })
 
-test('GitHub: --author is the signed-in login and filters before --limit; rows by another author are dropped and the shortfall is said', async () => {
+test('GitHub: --author is the signed-in login and filters before --limit; rows by another author are dropped', async () => {
   const g = fakeHost(null)
   g.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
   g.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'git@github.com:acme/widgets.git\n' } : { exitCode: 1, stdout: '' })
@@ -190,7 +190,7 @@ test('the digest stays within the thread result cap: the filter line is in the h
   expect(r.text.indexOf('filter: ')).toBeLessThan(900)
 })
 
-test('lean_review prs reads the creator from the existing text field (default: the owner\'s own; "any" = everyone), through the real tool', async () => {
+test('lean_review prs reads the creator from the existing text field (default: the owner\'s own; "any" =', async () => {
   const { h, lists } = rig()
   const own = await threadTool(h.host, 't1', 'lean_review', { action: 'prs', project: 'widgets', last: 2 })
   expect(own.text).toContain(`filter: creator: ${OWNER} (signed-in az user)`)

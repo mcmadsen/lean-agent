@@ -38,7 +38,7 @@ async function cycle(h: any, i: number, tasks: unknown, text = 'Going on in the 
   return { sent, notes }
 }
 
-test('a continue by the open-TODO rule writes one line to the thread record, counts it, and says it once in the desk (the first one)', async () => {
+test('a continue by the open-TODO rule writes one line to the thread record, counts it, and says it once in', async () => {
   const h = setup()
   const a = await cycle(h, 0, TASKS)
   expect(a.sent).toHaveLength(1)

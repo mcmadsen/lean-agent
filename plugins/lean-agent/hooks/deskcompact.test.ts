@@ -34,7 +34,7 @@ function deskDeps(o: { tokens?: number; busy?: boolean; compact?: (i: string) =>
   }
 }
 
-test('context size is input + cache read + cache write; the desk limit defaults to 200k (1.0.33), config deskTokens overrides', async () => {
+test('context size is input + cache read + cache write; the desk limit defaults to 200k (1.0.33), config', async () => {
   expect(contextTokens({ input_tokens: 1, cache_read_input_tokens: 20, cache_creation_input_tokens: 300 })).toBe(321)
   expect(contextTokens(null)).toBe(0)
   expect(DEFAULT_TOKENS).toBe(200_000)
@@ -68,7 +68,7 @@ test('an idle desk over its limit compacts itself with the fixed instructions; b
   expect(await deskTick(h.host, deskDeps().deps)).toBe('quiet')
 })
 
-test('a hook veto is recorded with its reason (record, notice, doctor), not turned into a handover, and tried again when the turn ends', async () => {
+test('a hook veto is recorded with its reason (record, notice, doctor), not turned into a handover, and tried', async () => {
   const { h } = setup()
   const v = deskDeps({ compact: async () => ({ skip: 'a hook said no' }) })
   expect(await deskTick(h.host, v.deps)).toBe('skipped')
@@ -131,7 +131,7 @@ test('without a turn end a veto is tried again after the retry gap', async () =>
   expect(v.seen.compact.length).toBe(2)
 })
 
-test('a failed compact is recorded with its reason; twice in a row (or an engine without it) writes desk/handover.md and the', async () => {
+test('a failed compact is recorded with its reason; twice in a row (or an engine without it) writes', async () => {
   const r = setup()
   r.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the desk handover is core by default since 1.0.31: deskbudget.test.ts)
   r.h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'ship the login fix', ts: 1 } }))
@@ -167,7 +167,7 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
 const HEADLESS_TEXT = 'lean-agent: $.session.compact: not available in a headless (-p / SDK) session yet: compaction here runs inside a turn (a /compact prompt); catch it and carry on; it is tried again when the desk turn ends (or type /compact, or start a new desk session)'
 const MANUAL = 'desk context 250k: the app cannot compact the desk automatically. Press Restart desk (fresh desk with the handover) or type /compact'
 
-test('a headless (SDK) session cannot compact: asked once, no failure row, no notice, one calm line; the doctor shows an info', async () => {
+test('a headless (SDK) session cannot compact: asked once, no failure row, no notice, one calm line; the', async () => {
   const { h } = setup()
   const d = deskDeps({ compact: async () => { throw new Error(HEADLESS_TEXT) } })
   expect(await deskTick(h.host, d.deps)).toBe('fallback')
@@ -212,7 +212,7 @@ test('a 1.0.8 record of the headless rejection reads as unavailable; both messag
   expect(await deskTick(t.h.host, deskDeps({ compact: async () => { throw new Error('overloaded, 529') } }).deps)).toBe('skipped')
 })
 
-test('a transient rejection is recorded and tried again at the turn end before the handover file; the status line is cleared', async () => {
+test('a transient rejection is recorded and tried again at the turn end before the handover file; the status', async () => {
   const { h } = setup()
   let n = 0
   const d = deskDeps({ compact: async () => { n++; throw new Error('overloaded, try again') } })
@@ -243,7 +243,7 @@ test('a transient rejection is recorded and tried again at the turn end before t
   expect(deskNote()).toBe('')
 })
 
-test('a compact that is rejected because a turn started meanwhile is no failure: nothing recorded, no handover, tried at the turn end', async () => {
+test('a compact that is rejected because a turn started meanwhile is no failure: nothing recorded, no', async () => {
   const { h } = setup()
   let busy = false
   const d = deskDeps({ compact: async () => { busy = true; throw new Error('a turn is running') } })
@@ -262,7 +262,7 @@ test('the handover marks a finished thread and carries no checkpoint count', asy
   expect(md.toLowerCase()).not.toContain('checkpoint')
 })
 
-test('serving the handover renames it to handover-read-<date>.md, keeps the last 3, and names the new path; nothing waiting says nothing', async () => {
+test('serving the handover renames it to handover-read-<date>.md, keeps the last 3, and names the new path', async () => {
   const { h } = setup()
   const D = `${L}/desk`
   expect(await serveHandover(h.host)).toBeNull()

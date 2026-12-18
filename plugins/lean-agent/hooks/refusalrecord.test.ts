@@ -76,7 +76,7 @@ test('a worker over its step budget and an MCP call without a grant are recorded
   expect(t).toContain('worker-step-budget:')
 })
 
-test('a step-budget refusal records the job, the run\'s calls, its budget and the brief size; the export counts RUNS per job', { timeoutMs: 20_000 }, async ($, on) => {
+test('a step-budget refusal records the job, the run\'s calls, its budget and the brief size; the export', { timeoutMs: 20_000 }, async ($, on) => {
   const answer = (e: any) => (e.tool === 'Agent' ? { result: 'Async agent launched successfully.\nagentId: agent-1 (use SendMessage)' } : { result: 'ok' }) // a background worker: its grant binds to its id
   const h = await session($, on, `${L}/threads/t1`, answer)
   const prompt = `job: edit\nchange thing${'x'.repeat(980)}` // 1000+ characters, within the brief cap

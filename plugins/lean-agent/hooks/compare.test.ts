@@ -38,7 +38,7 @@ test('/context: the category table, the model, the total and the lists by source
   expect(parseContext('no table here')).toBeNull()
 })
 
-test('the -p JSON: the first iteration\'s input (input + cache creation + cache read), cost, turns, model; arrays, errors and garbage', () => {
+test('the -p JSON: the first iteration\'s input (input + cache creation + cache read), cost, turns, model', () => {
   const r = parseRun(runJson(38724))!
   expect(r).toMatchObject({ input: 38724, output: 4, turns: 1, ms: 2631, model: 'claude-haiku-5-5', error: '', text: 'OK' })
   expect(Math.round(r.cost * 1e8)).toBe(219014)
@@ -81,7 +81,7 @@ function setup(opts: { installed?: boolean; flags?: string; costs?: number; mcp?
   return { h, seen }
 }
 
-test('overhead: clean (lean-agent switched off by settings), thread-shaped and desk columns; the report is saved by name with numbers only', async () => {
+test('overhead: clean (lean-agent switched off by settings), thread-shaped and desk columns; the report is', async () => {
   const { h, seen } = setup({ installed: true, mcp: true })
   await h.host.fs.write(`${L}/proj/rules/a.md`, '# a\n')
   h.files.set(`${L}/proj/gaps.jsonl`, JSON.stringify({ text: 'had to count the open items by hand' }) + '\n')
@@ -217,7 +217,7 @@ test('a server or plugin with recorded use is "keep" with its numbers; an unused
   expect(s).not.toContain('MCP server db: definition size')
 })
 
-test('a thread running compare is told to ask the desk (it cannot set a profile); a server already outside the profile is not', async () => {
+test('a thread running compare is told to ask the desk (it cannot set a profile); a server already outside the', async () => {
   const { h } = setup({ mcp: true })
   h.files.set(`${L}/proj/profile.json`, JSON.stringify({ mcp: ['db'], plugins: [] }))
   const r = await compare(h.host, ROOT, { project: 'proj' }, 'thread')
@@ -230,7 +230,7 @@ test('a thread running compare is told to ask the desk (it cannot set a profile)
   expect(desk.text).not.toContain('ask the desk')
 })
 
-test('the thread column starts like a thread of the project: its profile is applied and shown, the clean and desk columns are not', async () => {
+test('the thread column starts like a thread of the project: its profile is applied and shown, the clean and', async () => {
   const { h, seen } = setup({ installed: true, mcp: true })
   h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults: threadlean.test.ts)
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/la' }], 'other@mk': [{ installPath: '/c/other' }] } }))
@@ -278,7 +278,7 @@ function taskHost() {
   return { h, seen }
 }
 
-test('task mode runs the same read-only task clean and thread-shaped on one model and effort, then a haiku judge; the report', async () => {
+test('task mode runs the same read-only task clean and thread-shaped on one model and effort, then a haiku', async () => {
   const { h, seen } = taskHost()
   const r = await taskMode(h.host, ROOT, 'proj', 'Which module owns retries?')
   expect(r.ok).toBe(true)

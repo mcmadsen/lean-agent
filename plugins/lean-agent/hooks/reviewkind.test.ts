@@ -46,7 +46,7 @@ test('reviewOf: exactly one of pr, branch, sha; plain words only', () => {
   expect(typeof reviewOf({ review: 'x' })).toBe('string')
 })
 
-test('new with review: the brief comes from the template and names the skill; haiku is raised to sonnet; a marker is written', async () => {
+test('new with review: the brief comes from the template and names the skill; haiku is raised to sonnet; a', async () => {
   const h = fakeHost(null)
   h.files.set('/root/templates/review-brief.md', 'Review {{label}} of {{project}} via lean-agent:review ({{ref}}{{baseArg}})')
   let seen: any
@@ -87,7 +87,7 @@ test('external prepare reads a PR into a scratch repo (never the project tree) a
   expect(lost.text).toContain('needs lean_review prepare with ref')
 })
 
-test('prepare warns about a large PR (over 400 changed lines or 15 files), refuses nothing, and the switch review.prChecks turns it off', async () => {
+test('prepare warns about a large PR (over 400 changed lines or 15 files), refuses nothing, and the switch', async () => {
   const big = `diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,451 @@\n-x\n${'+y\n'.repeat(450)}`
   const h = setup()
   const old = h.git.handler
@@ -118,7 +118,7 @@ test('external: an unreadable ref or a URL of another repo is refused before any
   expect(typeof parseExt('a..b')).toBe('string')
 })
 
-test('report gate: a review thread cannot report done without a record for the reviewed sha; the evidence is appended from the store', async () => {
+test('report gate: a review thread cannot report done without a record for the reviewed sha; the evidence is', async () => {
   const h = setup()
   expect((await reviewReport(h.host, 't1', 'working', 'halfway')).text).toBe('halfway')
   const none = await reviewReport(h.host, 't1', 'done', 'looks fine')

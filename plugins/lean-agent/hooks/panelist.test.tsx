@@ -50,7 +50,7 @@ const openHealth = async (ui: any) => {
   if (b && String(b.text).startsWith('▸')) await ui.press({ key: 'sec-health' })
 }
 
-test('the list is ordered by thread number (the highest first) by default; the chip "last active" puts the newest first, open', { timeoutMs: 20_000 }, async ($, on) => {
+test('the list is ordered by thread number (the highest first) by default; the chip "last active" puts the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr } = world(on)
   const now = h.clock.t
   thr('t1', { lastWake: now - 3 * HOUR })
@@ -77,7 +77,7 @@ test('the list is ordered by thread number (the highest first) by default; the c
   await ui.unmount()
 })
 
-test('closed and done threads are one quiet row with their age ("closed 3 h ago"), an Open button and a state chip; the rest', { timeoutMs: 20_000 }, async ($, on) => {
+test('closed and done threads are one quiet row with their age ("closed 3 h ago"), an Open button and a state', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr } = world(on)
   const now = h.clock.t
   thr('t1', { state: 'closed', closedAt: now - 3 * HOUR })
@@ -142,7 +142,7 @@ test('the sort control: one tap changes the order, keeps it across a remount and
   await ui.unmount()
 })
 
-test('a card is two lines collapsed: title, state chip, cost, age (the report line, the buttons and the messages are folded)', { timeoutMs: 20_000 }, async ($, on) => {
+test('a card is two lines collapsed: title, state chip, cost, age (the report line, the buttons and the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr } = world(on)
   const now = h.clock.t
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: JSON.stringify([{ sessionId: '00000001-2222-3333-4444-555555555555', name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1 }]) } : { exitCode: 0, stdout: '' })
@@ -193,7 +193,7 @@ test('pane.maxSessions: the list stops at the cap with ONE "show more" row; a ro
   await ui2.unmount()
 })
 
-test('Health: folded on startup; quiet and grey ("Health: all good", no chip) when nothing needs a fix; amber with the count', { timeoutMs: 20_000 }, async ($, on) => {
+test('Health: folded on startup; quiet and grey ("Health: all good", no chip) when nothing needs a fix; amber', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr } = world(on)
   thr('t1')
   await inDesk($)
@@ -233,7 +233,7 @@ test('Health: folded on startup; quiet and grey ("Health: all good", no chip) wh
   await ui.unmount()
 })
 
-test('a failed load is never hidden: Health is unfolded by itself and the red error line is on screen (the pane is never blank)', { timeoutMs: 20_000 }, async ($, on) => {
+test('a failed load is never hidden: Health is unfolded by itself and the red error line is on screen (the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr } = world(on)
   thr('t1')
   await inDesk($)
@@ -245,7 +245,7 @@ test('a failed load is never hidden: Health is unfolded by itself and the red er
   await ui.unmount()
 })
 
-test('a done thread with a report ready to push is a card with an amber border and its Open button, not a quiet row; its need', { timeoutMs: 20_000 }, async ($, on) => {
+test('a done thread with a report ready to push is a card with an amber border and its Open button, not a', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr, kv } = world(on)
   const sha = 'abcdef1' + '0'.repeat(33)
   const KEY = 'k'.repeat(64)
@@ -279,7 +279,7 @@ test('"ack N" on a card reads only the rows the card shows (20 at most): an unre
   await ui.unmount()
 })
 
-test('a PR-link notice (wipr) is information with Dismiss only; Revoke is for an own-PR line, and it clears every own-PR line', { timeoutMs: 20_000 }, async ($, on) => {
+test('a PR-link notice (wipr) is information with Dismiss only; Revoke is for an own-PR line, and it clears', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr } = world(on)
   thr('t5', { pr: { host: 'azure', org: 'acme', project: 'Shop', repo: 'shop-api', id: 4321, number: 4321, url: '', since: 1, how: 'you passed pr' } })
   await inDesk($)
@@ -314,7 +314,7 @@ test('pane.healthOpen starts Health unfolded; the pane remembers a fold after th
   await ui.unmount()
 })
 
-test('Health groups: a finding that needs a fix, the standing approvals and information; the own-PR line is information under', { timeoutMs: 20_000 }, async ($, on) => {
+test('Health groups: a finding that needs a fix, the standing approvals and information; the own-PR line is', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, thr, host } = world(on)
   thr('t5', { pr: { host: 'azure', org: 'acme', project: 'Shop', repo: 'shop-api', id: 4321, number: 4321, url: '', since: 1, how: 'you passed pr' } })
   h.files.set(`${L}/notices/ownpr_t5_4321.txt`, ownLine('t5', { id: 4321, how: 'you passed pr' }) + '\n')
@@ -343,7 +343,7 @@ test('Health groups: a finding that needs a fix, the standing approvals and info
   await ui.unmount()
 })
 
-test('Health lists the user\'s standing delivery rules as grey lines under Standing approvals, each with a Revoke button that', { timeoutMs: 20_000 }, async ($, on) => {
+test('Health lists the user\'s standing delivery rules as grey lines under Standing approvals, each with a', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, host } = world(on)
   h.files.set(`${L}/memory/items.json`, JSON.stringify({ next: 3, items: [
     { id: 'm1', scope: 'desk', kind: 'rule', text: 'Overwrite plan.md in Downloads without asking me.', created: 1, source: 'user-typed', uses: 0, lastUsed: 0, status: 'active' },

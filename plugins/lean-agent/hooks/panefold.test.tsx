@@ -111,7 +111,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   await ui.unmount()
 })
 
-test('1.0.35 the needs-you chip on the header: a tap unfolds the Sessions card (the unfold is kept); the folded Sessions line', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 the needs-you chip on the header: a tap unfolds the Sessions card (the unfold is kept); the', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   await inDesk($)
@@ -152,7 +152,7 @@ test('1.0.35 a quiet pane: no chip for what is zero (no waiting, no unread), the
   await ui.unmount()
 })
 
-test('1.0.35 New thread, Feedback export and Setup / repair are in the UNFOLDED header card (not after the sessions) and run', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 New thread, Feedback export and Setup / repair are in the UNFOLDED header card (not after the', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   w.thr('t1')
   await inDesk($)
@@ -173,7 +173,7 @@ test('1.0.35 New thread, Feedback export and Setup / repair are in the UNFOLDED 
   await ui.unmount()
 })
 
-test('1.0.33 a tap unfolds only that card and the fold is kept (a refresh, a remount); a second tap folds it; a decision is a', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 a tap unfolds only that card and the fold is kept (a refresh, a remount); a second tap folds it', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   const req = (await addActionRequest(w.host, 't5', REPLY)).request!
@@ -202,7 +202,7 @@ test('1.0.33 a tap unfolds only that card and the fold is kept (a refresh, a rem
   await ui.unmount()
 })
 
-test('1.0.33 pane.foldAll false brings the old auto-unfold of a card with a decision back; the default (true) never unfolds by itself', async () => {
+test('1.0.33 pane.foldAll false brings the old auto-unfold of a card with a decision back; the default (true)', async () => {
   const h = fakeHost(null)
   expect((await paneConfig(h.host)).foldAll).toBe(true)
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { foldAll: false } }))
@@ -263,7 +263,7 @@ test('1.0.33 a folded session card is exactly two lines, the same for working / 
   await ui.unmount()
 })
 
-test('1.0.33 a long title is cut with an ellipsis on ONE line (the chips and Open keep line 2); the whole title is the first', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 a long title is cut with an ellipsis on ONE line (the chips and Open keep line 2); the whole', { timeoutMs: 20_000 }, async ($, on) => {
   const title = 'Rename the synthetic widget registry across all four example modules, then update every example that mentions the old name and the docs'
   const w = world(on, [])
   w.thr('t1', { title })
@@ -349,7 +349,7 @@ test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is na
   await ui.unmount()
 })
 
-test('1.0.33 an unfolded session card says one fact once: the waiting-for-you line is not repeated next to the decision that says it', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 an unfolded session card says one fact once: the waiting-for-you line is not repeated next to the', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1, waitingFor: 'permission prompt' }])
   w.thr('t1', { sid: SID(1) })
   w.report({ ts: w.h.clock.t - 60_000, from: 't1', kind: 'report', text: 'Halfway', state: 'working' })
@@ -419,7 +419,7 @@ test('1.0.35 line 2 of a folded session card starts with the model chip (sonnet/
   await ui.unmount()
 })
 
-test('1.0.35 a narrow pane keeps line 2 on ONE line: the age moves to the unfolded card when it does not fit, the model chip', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 a narrow pane keeps line 2 on ONE line: the age moves to the unfolded card when it does not fit', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   w.thr('t1', { sid: SID(1), model: 'sonnet', effort: 'high', lastWake: w.h.clock.t - 4 * HOUR })
   w.report({ ts: w.h.clock.t - 2 * HOUR, from: 't1', kind: 'report', text: 'Done', state: 'done' })

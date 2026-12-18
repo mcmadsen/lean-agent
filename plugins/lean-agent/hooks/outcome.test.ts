@@ -152,7 +152,7 @@ test('a thread that closed is told in its inbox and never reopened', { timeoutMs
   expect(JSON.parse(s.h.files.get(`${T5}/thread.json`)!).state).toBe('closed')
 })
 
-test('a hold that ends: the grant sends it and the thread is told the outcome by message; a cancelled hold is told as before', { timeoutMs: 20_000 }, async () => {
+test('a hold that ends: the grant sends it and the thread is told the outcome by message; a cancelled hold is', { timeoutMs: 20_000 }, async () => {
   const s = setup({ hold: 30 })
   setOutcomeTeller(s.tell)
   await grantPr(s)

@@ -98,7 +98,7 @@ test('a delivered done report carries the close hint; progress, blocked and ques
   expect(t.match(/close t\d when nothing is left/g)).toHaveLength(1)
 })
 
-test('relay: one desk turn for a question or a done/blocked report; never for progress, never while busy, debounced, undone when refused', async () => {
+test('relay: one desk turn for a question or a done/blocked report; never for progress, never while busy', async () => {
   const { h } = setup()
   const sent: string[] = []
   const submit = async (t: string) => void sent.push(t)
@@ -255,7 +255,7 @@ test('a direct message that arrived marks its inbox row delivered: the next prom
   expect(await relayReports(h.host, { busy: false, last: 0, submit: async t => void sub.push(t) })).toBe(false) // only progress is left
 })
 
-test('a long report is sent cut WITH its row key: it arrives once, the full text stays in the pane and inbox, and the cut line says where', async () => {
+test('a long report is sent cut WITH its row key: it arrives once, the full text stays in the pane and inbox', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
@@ -308,7 +308,7 @@ test('a refused send removes the full-text file that very call wrote (nothing po
   expect(h.files.has(`${dir}/${h.clock.t}-t3-report.md`)).toBe(true)
 })
 
-test('desk/reports/ is pruned when a file is written: over 30 days old, then past the newest 500; at most once an hour; only', async () => {
+test('desk/reports/ is pruned when a file is written: over 30 days old, then past the newest 500; at most once', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const long = 'handover '.repeat(300)
@@ -409,7 +409,7 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   expect((await unreadReports(h.host)).recs.map(x => x.from)).toContain('odd name')
 })
 
-test('direct send: a forged key in text cannot hide another row; a failed send unmarks; a refused relay rewinds to the real pointer', async () => {
+test('direct send: a forged key in text cannot hide another row; a failed send unmarks; a refused relay', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
@@ -446,7 +446,7 @@ test('lean_report superseded: true is kept, shown to the desk text and the pane 
   expect(renderReports(recs)).toContain('[brief superseded by a later user message]: user changed')
 })
 
-test('the registered lean_review tool accepts level (light | full) and worktree, so a thread can ask for the full review the', () => {
+test('the registered lean_review tool accepts level (light | full) and worktree, so a thread can ask for the', () => {
   const rev: any = THREAD_TOOLS.find(t => t.name === 'lean_review')
   expect(rev.inputSchema.properties.level.enum).toEqual(['light', 'full'])
   expect(rev.inputSchema.properties.worktree.type).toBe('string')

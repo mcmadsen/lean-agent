@@ -57,7 +57,7 @@ const withList = (list: string[]) => ({ extraFields: list })
 const upd1 = (fields: Record<string, unknown>, list: string[] = ['Custom.ProductArea']) => checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields } }, withList(list))
 const msg = (c: ReturnType<typeof checkAction>): string => (c.ok ? 'ACCEPTED' : c.text)
 
-test('an allow-listed custom field passes on update and create, in the approval text, with the right op and path in the PATCH / POST body', { timeoutMs: 20_000 }, async () => {
+test('an allow-listed custom field passes on update and create, in the approval text, with the right op and', { timeoutMs: 20_000 }, async () => {
   const w = world(EXTRA)
   const r = await w.ask(upd({ state: 'Active', 'Custom.ProductArea': 'Web' }))
   expect(r.ok, r.text).toBe(true)
@@ -134,7 +134,7 @@ test('the fixed field list behaves as before: unknown short names, System.* and 
   expect(msg(checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { 'System.History': 'x' } } }))).toContain('is not allowed. Allowed:')
 })
 
-test('a 400 TF401320 on the send is turned into a message naming the field and its allowed values (and says how to allow-list', { timeoutMs: 20_000 }, async () => {
+test('a 400 TF401320 on the send is turned into a message naming the field and its allowed values (and says', { timeoutMs: 20_000 }, async () => {
   const w = world(null, { patch: { exitCode: 22, stdout: RULE } })
   const done = await send(w, { kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { state: 'Active' } } })
   expect(done.ok).toBe(false)
@@ -164,7 +164,7 @@ test('ruleFields / isRuleError / fieldHelp read the server text, cap the values,
   expect(await fieldHelp(rd, 'ado-workitem-create', { type: 'Bug' }, 'https://dev.azure.com/org-a/_apis/wit/workitems/$Bug', 'no field here')).toBe('')
 })
 
-test('field help: prose is not a field name, a standard field is not sent to ado.extraFields, and an auth error is no rule error', async () => {
+test('field help: prose is not a field name, a standard field is not sent to ado.extraFields, and an auth', async () => {
   expect(ruleFields('the field is required.')).toEqual([])
   expect(isRuleError('Authentication required for field access.')).toBe(false)
   const rd = { gh: async () => null, az: async () => null } as never

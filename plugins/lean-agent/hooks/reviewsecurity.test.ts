@@ -24,7 +24,7 @@ test('securityHits: auth, routes, permissions, crypto and gateway paths; route, 
   expect(securityHits(['src/a.ts'], `diff --git a/src/a.ts b/src/a.ts\n+++ b/src/a.ts\n+++count; const k = createHmac('sha256', s)\n`)).toEqual(['crypto call (src/a.ts)'])
 })
 
-test('securityMode and securityBlock: auto only when detected, on always, off never; the checklist comes from the template, a', async () => {
+test('securityMode and securityBlock: auto only when detected, on always, off never; the checklist comes from', async () => {
   expect([securityMode(undefined), securityMode('on'), securityMode(true), securityMode('off'), securityMode(false), securityMode('weird')]).toEqual(['auto', 'on', 'on', 'off', 'off', 'auto'])
   const h = fakeHost(null)
   h.files.set('/plug/templates/security-checklist.md', '<!-- a comment -->\n- Authn/authz on every route.\n- Token revocation.\n')

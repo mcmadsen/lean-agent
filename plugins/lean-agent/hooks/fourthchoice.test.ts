@@ -61,7 +61,7 @@ const sentNow = async (s: S, kind: string, params: Record<string, unknown>, thre
   return sent
 }
 
-test('a plain reply: the fourth choice allows replies (not a status) on THIS PR for this thread, 24 h, at most 40, and Revoke ends it', { timeoutMs: 20_000 }, async () => {
+test('a plain reply: the fourth choice allows replies (not a status) on THIS PR for this thread, 24 h, at most', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allowed(s, 'ado-pr-reply', REPLY)
   const g = (await writesView(s.host)).grants[0]!
@@ -138,7 +138,7 @@ test('at most 40 writes under one grant (counted per write), then the user is as
   expect((await writesView(s.host)).grants[0]!.cap).toBe(3)
 })
 
-test('a request outside the choice (a note, another status, another kind) has three options and a pressed fourth label records nothing', { timeoutMs: 20_000 }, async () => {
+test('a request outside the choice (a note, another status, another kind) has three options and a pressed', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-comment', { ...P, body: 'hello' })
   expect(questionOf(v).options).toHaveLength(3)

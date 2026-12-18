@@ -28,7 +28,7 @@ function setup(o: { config?: unknown; files?: Record<string, string> } = {}) {
 const ask = (h: any, o: Record<string, unknown> = {}) => requestCheckpoint(h.host, 't1', { sid: S1, next: NEXT, source: 'call', tokens: 104_000, ...o } as any)
 const restarts = (calls: unknown[][], ok = true) => ({ agents: async () => [row()], restart: async (...a: unknown[]) => (calls.push(a), { ok, text: 'x', data: { fresh: ok } }) })
 
-test('checkpoint with notes: marker, answer text, then the restart carries next as the last instruction and the desk gets one line', async () => {
+test('checkpoint with notes: marker, answer text, then the restart carries next as the last instruction and', async () => {
   const h = setup({ files: { [`${T1}/scratch/notes.md`]: '## src/a.ts\nparser reads x' } })
   const r = await ask(h)
   expect(r).toEqual({ ok: true, text: savedText(NEXT) })
@@ -49,7 +49,7 @@ test('checkpoint with notes: marker, answer text, then the restart carries next 
   expect(json(h, 'autorestart.json').last).toMatchObject({ at: T0 + 11_000, oldSid: S1 })
 })
 
-test('checkpoint without notes (or notes older than the warn line) writes next.md itself; a working session is waited for until the grace', async () => {
+test('checkpoint without notes (or notes older than the warn line) writes next.md itself; a working session is', async () => {
   const h = setup()
   await ask(h)
   expect(h.files.get(`${T1}/scratch/next.md`)).toContain(`Next: ${NEXT}`)

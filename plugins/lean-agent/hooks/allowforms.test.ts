@@ -37,7 +37,7 @@ function setup(remote: 'azure' | 'github' = 'azure', reads: Reads = {}) {
 }
 const scopes = async (s: ReturnType<typeof setup>) => (await writesView(s.host)).grants.map(g => g.scope)
 
-test('a pasted Azure DevOps PR URL with GUIDs (the number at its end is the target) is accepted with "please lets get this done"', { timeoutMs: 20_000 }, async () => {
+test('a pasted Azure DevOps PR URL with GUIDs (the number at its end is the target) is accepted with "please', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await s.say(`please lets get this done ${GUID_URL}`)
   const o = await allowWrites(s.host, 't5', { pr: GUID_URL })

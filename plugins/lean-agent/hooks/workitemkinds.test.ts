@@ -103,7 +103,7 @@ test('ado-workitem-create renders the JSON patch (fields, parent) and returns th
   expect(s.writes()).toHaveLength(1)
 })
 
-test('create with links: the new id is read from the create answer and the PR is linked to it, in the same approval (repo goes with links)', { timeoutMs: 20_000 }, async () => {
+test('create with links: the new id is read from the create answer and the PR is linked to it, in the same', { timeoutMs: 20_000 }, async () => {
   expect(checkAction({ kind: 'ado-workitem-create', params: { ...CREATE, links: [{ pr: 42 }] } }).ok).toBe(false) // no repo
   expect(checkAction({ kind: 'ado-workitem-create', params: { ...CREATE, repo: 'shop-api' } }).ok).toBe(false) // repo without links
   expect(checkAction({ kind: 'ado-workitem-create', params: { ...CREATE, repo: 'shop-api', links: [{ pr: 42, x: 1 }] } }).ok).toBe(false)

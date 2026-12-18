@@ -99,7 +99,7 @@ async function startIn(folders: number, cwd: string, sid: string, on: any) {
 
 // 1.0.42 read every thread.json of the 2000 folders (at least 2000 reads, one scan), twice for a thread: one engine call is about 3 ms, so the budget of 300 ms is about 100 calls
 const START_FS_MAX = 150
-test('session.start of the desk in a desk of 2000 thread folders: no listing of the folders, about a hundred file operations', { timeoutMs: 60_000 }, async ($, on) => {
+test('session.start of the desk in a desk of 2000 thread folders: no listing of the folders, about a hundred', { timeoutMs: 60_000 }, async ($, on) => {
   const big = await startIn(2000, '/h/lean-agent-desk', 'sid-desk-new', on)
   const { ms, o, top } = await big.start($)
   ;(globalThis as any).console?.log(`desk-fast: desk session.start, 2000 folders: ${fsOps(o)} file ops (${o.read} reads, ${o.list} lists, ${o.scans} scans), ${o.runs.length} processes, ${ms} ms\n  top: ${top}`)
@@ -117,7 +117,7 @@ test('session.start of a thread whose session id is new, in a desk of 2000 threa
   expect(ms).toBeLessThan(BUDGET.sessionStartMs * SPEC_FACTOR)
 })
 
-test('sidHolders: a live thread holding the id is found through the index; a closed thread keeps its old id and matches in no', async () => {
+test('sidHolders: a live thread holding the id is found through the index; a closed thread keeps its old id', async () => {
   reset()
   const w = await bigWorld(fakeHost, 2000)
   const m = counting(w.h.host)
@@ -179,7 +179,7 @@ test('the agents snapshot: read from the file, never older than a minute, a fail
 const NOWT = (w: any) => w.h.clock.t
 
 // ---- the pane's render
-test('the pane view (what ui.render draws) in a big desk with a slow claude: no process of its own, no doctor check, inside the budget', { timeoutMs: 60_000 }, async () => {
+test('the pane view (what ui.render draws) in a big desk with a slow claude: no process of its own, no doctor', { timeoutMs: 60_000 }, async () => {
   reset()
   const w = await bigWorld(fakeHost, 2000)
   const slow = counting(slowClaude(w.h.host, 8_000)) // (8 s: far above what a loaded CI machine needs for the build, so waiting for `claude` cannot pass by luck)
@@ -193,7 +193,7 @@ test('the pane view (what ui.render draws) in a big desk with a slow claude: no 
   expect(v.threads.length).toBeGreaterThan(0)
 })
 
-test('the doctor rows of the pane come from memory and from the file a finished check job wrote: the render never runs the check', async () => {
+test('the doctor rows of the pane come from memory and from the file a finished check job wrote: the render', async () => {
   reset()
   const w = await bigWorld(fakeHost, 200)
   const slow = counting(slowClaude(w.h.host))

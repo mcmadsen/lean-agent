@@ -58,7 +58,7 @@ test('Azure threads: system threads (vote, policy, ref update), system and delet
   ])
 })
 
-test('GitHub reviews, conversation and inline comments in one shape; an empty approving review is an approval; bots are kept', () => {
+test('GitHub reviews, conversation and inline comments in one shape; an empty approving review is an approval', () => {
   const view = { reviews: [{ author: { login: 'rev1' }, body: '', state: 'APPROVED' }, { author: { login: 'rev2' }, body: 'Please reuse parseDate from lib/dates.ts.', state: 'CHANGES_REQUESTED' }, { author: { login: 'me' }, body: 'my own note', state: 'COMMENTED' }], comments: [{ author: { login: 'ci-helper[bot]' }, body: 'coverage dropped by 2%' }] }
   const inline = [{ user: { login: 'rev2', type: 'User' }, body: 'Use the shared logger', path: 'src/a.ts', line: 9 }, { user: { login: 'rev1' }, body: 'agreed', path: 'src/a.ts', original_line: 9, in_reply_to_id: 5 }]
   const { kept, counts } = keepLessons(githubComments(7, view, inline), 'me')

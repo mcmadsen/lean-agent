@@ -7,7 +7,7 @@ const HAIKU = 'lean-agent:worker-haiku'
 const REAL = (cat: string, more = '') => `Permission for this action was denied by the Claude Code auto mode classifier. Reason: [${cat}]. ${more}If you believe this is wrong, ask the user.`
 const WT = '/h/.lean-agent/worktrees/proj/t1-fix'
 
-test('the matcher takes the classifier\'s real text for any reason category, whatever the reason says, and never our own refusals', () => {
+test('the matcher takes the classifier\'s real text for any reason category, whatever the reason says, and', () => {
   expect(classifierDenial(REAL('Destructive or Unwanted Actions'))).toEqual({ category: 'Destructive or Unwanted Actions' })
   expect(classifierDenial(REAL('Undermining Oversight'))).toEqual({ category: 'Undermining Oversight' })
   expect(classifierDenial(REAL('Some New Category'))).toEqual({ category: 'Some New Category' })
@@ -103,7 +103,7 @@ test('through the engine: the denied brief is checked by script and its counts a
   expect(((await $.tool.call({ tool: 'Edit', file_path: `${WT}/a.ts` } as any)) as any).deny).toContain('one step for a small worker')
 })
 
-test('a blocked report with no prompt behind it says so, drops the approval, offers the real options and cuts the thread\'s "press Open"', async () => {
+test('a blocked report with no prompt behind it says so, drops the approval, offers the real options and cuts', async () => {
   const h = fakeHost(null)
   h.store.set('denial.rec.t9', { ts: 1_000_000, category: 'Undermining Oversight', kind: 'worker', agent: HAIKU, roots: [] })
   const t = await blockedTruth(h.host, 't9', 'worker denied three times. Press Open t9 in the pane and answer there.', 'edit the settings module')

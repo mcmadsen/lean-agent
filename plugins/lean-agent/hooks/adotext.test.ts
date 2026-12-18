@@ -12,7 +12,7 @@ import { resetLocks } from './threads'
 const L = '/h/.lean-agent'
 const tokens = (t: string, o: Parameters<typeof checkAdoText>[1] = { kind: 'pr-comment' }) => checkAdoText(t, o).findings.map(f => f.token)
 
-test('#<id>: a known PR is converted to !<id> only in convert mode; warn mode only says so; an unknown number only warns and', () => {
+test('#<id>: a known PR is converted to !<id> only in convert mode; warn mode only says so; an unknown number', () => {
   const t = 'Follows up #4271 and the work item #4210.'
   const w = checkAdoText(t, { kind: 'pr-description', knownPrs: [4271] })
   expect(w.text).toBe(t)
@@ -35,7 +35,7 @@ test('#<id> is left alone inside code spans, code blocks, URLs, AB#<id>, HTML en
   expect(tokens('(#4271)', { kind: 'pr-title' })).toEqual(['#4271'])
 })
 
-test('@mentions: warned with the count, ignored in code, e-mail addresses and URLs, allowed when the user wrote them, put in', () => {
+test('@mentions: warned with the count, ignored in code, e-mail addresses and URLs, allowed when the user', () => {
   const t = 'Thanks @alice and @bob.smith, ping @9a1c4f20-1b2c-4d3e-8f90-123456789abc.'
   const w = checkAdoText(t, { kind: 'pr-comment' })
   expect(w.text).toBe(t)
@@ -51,7 +51,7 @@ test('@mentions: warned with the count, ignored in code, e-mail addresses and UR
   expect(checkAdoText('Fixes it @alice', { kind: 'commit' }).findings).toEqual([]) // a commit message mentions nobody
 })
 
-test('commit hashes without a resolved repo: only a warning, never rewritten; not in code, URLs, words or plain numbers; not', () => {
+test('commit hashes without a resolved repo: only a warning, never rewritten; not in code, URLs, words or', () => {
   const t = 'Broken since 3f9a1c2 and 0123456789abcdef0123456789abcdef01234567.'
   const r = checkAdoText(t, { kind: 'pr-comment', mode: 'convert' })
   expect(r.text).toBe(t)
@@ -105,7 +105,7 @@ async function ctxFor(origin: string, text: string, known?: string[]) {
 }
 const EVIDENCE = 'Fixed in a1b2c3d4e5, 9f8e7d6c5b and 0c1d2e3f4a.'
 
-test('adoWebUrl: https (with credentials), ssh, vs-ssh and visualstudio.com origins give the same normalised web URL, spaces', () => {
+test('adoWebUrl: https (with credentials), ssh, vs-ssh and visualstudio.com origins give the same normalised', () => {
   for (const o of ['https://dev.azure.com/acme/Shop%20App/_git/shop-api', `https://alex:pw${AT}dev.azure.com/acme/Shop App/_git/shop-api.git`, `https://acme${AT}dev.azure.com/acme/Shop%20App/_git/shop-api`, 'git@ssh.dev.azure.com:v3/acme/Shop%20App/shop-api', `ssh://git${AT}ssh.dev.azure.com${SL}v3/acme/Shop App/shop-api`, `acme${AT}vs-ssh.${VS}.com:v3/acme/Shop%20App/shop-api`, 'https://acme.visualstudio.com/Shop%20App/_git/shop-api', 'https://acme.visualstudio.com/DefaultCollection/Shop%20App/_git/shop-api']) expect(adoWebUrl(o), o).toBe(WEB)
   expect(adoWebUrl('https://dev.azure.com/acme/_git/shop-api')).toBe('https://dev.azure.com/acme/shop-api/_git/shop-api') // project = repo
   expect(adoWebUrl('https://github.com/acme/shop-api.git')).toBe(null)
@@ -167,7 +167,7 @@ test('a commit message is never converted; a GitHub origin gives no context (Git
   expect(await ctxFor('https://github.com/acme/shop-api.git', EVIDENCE)).toBe(null)
 })
 
-test('a request and the PR text before a push carry the converted text (what the user sees is what is sent); GitHub kinds and', { timeoutMs: 20_000 }, async () => {
+test('a request and the PR text before a push carry the converted text (what the user sees is what is sent)', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   h.files.set(`${L}/worktrees.json`, JSON.stringify({ w1: { path: '/w', thread: 't5' } }))
   h.git.handler = gitFor('https://dev.azure.com/acme/Shop%20App/_git/shop-api')
@@ -252,7 +252,7 @@ test('a mention the user wrote is not flagged on a request', { timeoutMs: 20_000
   expect(r.request!.notes).toBeUndefined()
 })
 
-test('the PR text before a push: warn mode gives the findings, convert mode the converted text; the Azure DevOps origin test', async () => {
+test('the PR text before a push: warn mode gives the findings, convert mode the converted text; the Azure', async () => {
   const h = setup()
   const t = await checkPrText(h.host, 't5', { title: 'Fix login (#4271)', body: '## Summary\nSupersedes #4271 @dana\n' })
   expect(t.title).toBe('Fix login (#4271)')
@@ -266,7 +266,7 @@ test('the PR text before a push: warn mode gives the findings, convert mode the 
   expect(isAdoUrl('https://github.com/acme/shop-api.git')).toBe(false)
 })
 
-test('commit message lint: a hint line (never a refusal) for "#<id>" in a git commit -m on an Azure DevOps origin; GitHub and', async () => {
+test('commit message lint: a hint line (never a refusal) for "#<id>" in a git commit -m on an Azure DevOps', async () => {
   expect(commitMessages('git commit -m "Fix #4271" -m \'second #1\'')).toEqual(['Fix #4271', 'second #1'])
   expect(commitMessages('git -C /w commit --message="Fix #4271"')).toEqual(['Fix #4271'])
   expect(commitMessages('git status')).toEqual([])

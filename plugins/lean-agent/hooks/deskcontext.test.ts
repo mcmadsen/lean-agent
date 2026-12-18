@@ -22,7 +22,7 @@ const RECS = [
   say('done', { input_tokens: 5, cache_read_input_tokens: 30_000, cache_creation_input_tokens: 0 }),
 ]
 
-test('desk context: tokens by source, lean_thread replies by action, lean_doctor replies, other tool results, prompts, own answers', () => {
+test('desk context: tokens by source, lean_thread replies by action, lean_doctor replies, other tool results', () => {
   const s = deskStat(RECS)
   expect(s.by[SRC_USER]!.tokens).toBe(1000)
   expect(s.by[SRC_REPORTS]).toEqual({ items: 1, tokens: 1000 })
@@ -50,7 +50,7 @@ test('desk context: the ten largest items carry kind and time, never their text;
   expect(deskText(deskStat([]))).toContain('none')
 })
 
-test('desk context: a damaged or sidechain record is skipped, a report arriving as an attachment counts as a delivered report', () => {
+test('desk context: a damaged or sidechain record is skipped, a report arriving as an attachment counts as a', () => {
   const s = deskStat([null, { type: 'user' }, { type: 'user', isSidechain: true, message: { content: 'q'.repeat(4000) } }, { type: 'attachment', attachment: { content: '[lean-agent] t1 done: ' + 'a'.repeat(78) } }])
   expect(s.by[SRC_USER]).toBeUndefined()
   expect(s.by[SRC_REPORTS]!.tokens).toBe(25)

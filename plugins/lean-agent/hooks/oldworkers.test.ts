@@ -39,7 +39,7 @@ test('the note names the worker, says it cannot report, and gives the two ways o
   expect(oldWorkersNote([W, { id: 'b1' }], dir)).toContain('worker a7f3c91d02b4e5f60 (worker-haiku), worker b1 belonged to the previous session')
 })
 
-test('the continue text: plain when nothing is running or waited for; with the note when the old session had a running worker', () => {
+test('the continue text: plain when nothing is running or waited for; with the note when the old session had a', () => {
   const dir = '/h/.lean-agent/threads/t1'
   expect(continueText('run the parser specs', [], dir)).toBe('Continue now with: run the parser specs')
   expect(restartInstruction('run the parser specs')).toBe('Continue now with: run the parser specs') // the old call shape
@@ -87,7 +87,7 @@ test('a checkpoint made while a worker of the old session ran: the restart text 
   expect(text).not.toMatch(/^Continue now with: Wait/)
 })
 
-test('a checkpoint whose step waits for a worker nobody recorded gets the generic words; without workers or a wait the text is as before', async () => {
+test('a checkpoint whose step waits for a worker nobody recorded gets the generic words; without workers or a', async () => {
   const h = setup({ [`${T1}/scratch/notes.md`]: '## a\nx' })
   await requestCheckpoint(h.host, 't1', { sid: S1, next: 'wait for the background job to finish, then merge', source: 'call', tokens: 85_000 })
   h.clock.t = T0 + 11_000
@@ -103,7 +103,7 @@ test('a checkpoint whose step waits for a worker nobody recorded gets the generi
   expect(c2[0]![3]).toBe('Continue now with: run the parser specs')
 })
 
-test('a handover of a thread whose session had a running worker (the limit restart, a stall restart, a restart from the pane)', async () => {
+test('a handover of a thread whose session had a running worker (the limit restart, a stall restart, a restart', async () => {
   const h = setup()
   await writeWorkers(h.host, 't1', S1, [W])
   const t = JSON.parse(h.files.get(`${T1}/thread.json`)!)

@@ -33,7 +33,7 @@ function setup(opts: { fail?: string } = {}) {
 }
 const copies = (s: ReturnType<typeof setup>) => s.h.calls.filter(c => c.argv[0] === 'cp').map(c => c.argv)
 
-test('allowed when a recorded human prompt names the folder: the file is copied by argv (no shell), the quote and the full path are said', async () => {
+test('allowed when a recorded human prompt names the folder: the file is copied by argv (no shell), the quote', async () => {
   const s = setup()
   await s.say('please put the report in Downloads when it is ready')
   const r = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -99,7 +99,7 @@ test('the human\'s answer to the canonical question allows that one copy; a bent
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(false)
 })
 
-test('never overwrites on its own: a different file at the target is asked about; "Save as a new copy" gets -2, the same file', async () => {
+test('never overwrites on its own: a different file at the target is asked about; "Save as a new copy" gets', async () => {
   const s = setup()
   await s.say('save it to Downloads')
   s.h.files.set('/h/Downloads/report.md', 'the user\'s own file')
@@ -136,7 +136,7 @@ test('EPERM says exactly what macOS needs; another failure says what failed', as
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).text).toContain('copy to Downloads failed: cp: disk full')
 })
 
-test('a file outside the thread\'s scratch folder, its worktrees and the desk reports, and a destination outside the user\'s', async () => {
+test('a file outside the thread\'s scratch folder, its worktrees and the desk reports, and a destination', async () => {
   const s = setup()
   await s.say('save everything to Downloads and /etc and /h/.ssh and /h/.lean-agent/x')
   for (const file of ['/etc/passwd', '/h/.ssh/id_rsa', `${L}/config.json`, `${L}/threads/t6/scratch/other.md`, `${L}/threads/t5/scratch/../../t6/scratch/other.md`, `${L}/threads/t5/thread.json`, `${L}/worktrees/app/other.md`, '/h/Documents/.keep', 'relative/x.md', `${L}/threads/t5/scratch`]) {

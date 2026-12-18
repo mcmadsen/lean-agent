@@ -34,7 +34,7 @@ function world() {
 }
 const section = (h: any, id: string) => memorySection(h.host, { kind: 'thread', id })
 
-test('new with rules: stored as the thread\'s standing rules, in its session section, counted in list, never in another thread', async () => {
+test('new with rules: stored as the thread\'s standing rules, in its session section, counted in list, never', async () => {
   const { h, call } = world()
   const r = await call({ action: 'new', title: 'form finder', text: 'build the new form finder', rules: ['keep the living plan doc up to date at all times in ~/Downloads', 'never touch the lockfile by hand'] })
   expect(r.ok).toBe(true)
@@ -87,7 +87,7 @@ test('rule tN <text>: adds with a trigger and an output path; on: false takes on
   expect(unusedField({ action: 'new', title: 't', rules: ['a'], inherit: 't1' })).toBeNull()
 })
 
-test('a rule is editable and removable with lean_memory; it survives a restart (the handover carries it) and reaches only its own thread', async () => {
+test('a rule is editable and removable with lean_memory; it survives a restart (the handover carries it) and', async () => {
   const { h, bg, rows, call } = world()
   await call({ action: 'new', title: 'form finder', text: 'build it', rules: ['keep the living plan doc up to date'] })
   expect((await memoryTool(h.host, '/h', { action: 'edit', id: 'm1', text: 'keep the living plan doc up to date in ~/Downloads' })).ok).toBe(true)

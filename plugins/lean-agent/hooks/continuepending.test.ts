@@ -123,7 +123,7 @@ test('at most 2 continues in a row without a tool call (the one shared nudge cou
   expect(cstate(h).consec).toBe(0)
 })
 
-test('keep-going: every plain turn end is continued ("Continue with the next step of your task."), a question is not, 30 per', async () => {
+test('keep-going: every plain turn end is continued ("Continue with the next step of your task."), a question', async () => {
   const h = setup({ thread: { keepGoing: true } })
   expect(await end(h, 'Finished the module.')).toBe('keep')
   expect(await end(h, 'Which branch do you want?')).toBe('none')

@@ -79,7 +79,7 @@ test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewe
   expect(await weeklyHeld(h.host)).toBeNull()
 })
 
-test('the weekly tick: the desk is told ONCE per window, each working non-urgent thread gets ONE checkpoint message, idle and', async () => {
+test('the weekly tick: the desk is told ONCE per window, each working non-urgent thread gets ONE checkpoint', async () => {
   const h = fakeHost(null)
   win(h, 20, 97)
   cfg(h, { window: { capWeeklyPct: 97 } })

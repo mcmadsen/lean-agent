@@ -36,7 +36,7 @@ test('a rotation whose rollup write was lost: the renamed file is found by its s
   expect(b.rows).toBe(5)
 })
 
-test('a fresh ledger.jsonl that outgrew the old offset (rotation lost, no rename seen) rebuilds from the files instead of reading mid-line', async () => {
+test('a fresh ledger.jsonl that outgrew the old offset (rotation lost, no rename seen) rebuilds from the files', async () => {
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 1 }))
   await syncRollup(h.host)

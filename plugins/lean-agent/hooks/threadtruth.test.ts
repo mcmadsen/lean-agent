@@ -76,7 +76,7 @@ test('liveOf: state working, blocked or idle decides (a status that still says b
   expect(liveOf(undefined)).toBe('gone')
 })
 
-test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | done | parked; a session that waits for the user', () => {
+test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | done | parked; a session that', () => {
   const q = (...ago: number[]) => ago.map(m => ({ ts: NOW - m * MIN }))
   const t = (o: Record<string, unknown>) => truthOf({ threadState: 'open', now: NOW, queued: [], row: undefined, stallMinutes: 20, ...o } as any)
   const working = agent({ state: 'working', status: 'busy', pid: 42 })
@@ -136,7 +136,7 @@ test('send to an idle session whose listed status still says busy wakes it (stop
   expect(w.resumes()).toHaveLength(1)
 })
 
-test('a stuck session that still WORKS is never stopped by send, wake or resume (one long tool call looks stuck); only restart replaces it', async () => {
+test('a stuck session that still WORKS is never stopped by send, wake or resume (one long tool call looks', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(12, 'old question') })
   for (const action of ['send', 'wake', 'resume']) {
     const r = await w.run({ action, tN: 't1', text: 'new question' })
@@ -155,7 +155,7 @@ test('a stuck session that still WORKS is never stopped by send, wake or resume 
   expect(w.starts()[0]!.pop()).toContain('old question')
 })
 
-test('send to a stuck session whose turn ended queues and says so; wake replaces it (stop, new session with the handover, the', async () => {
+test('send to a stuck session whose turn ended queues and says so; wake replaces it (stop, new session with', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'idle', pid: 42 })], inbox: msg(12, 'old question') })
   const s = await w.run({ action: 'send', tN: 't1', text: 'new question' })
   expect(s.text).toContain('stuck: 2 unread queued for 12 min, no tool call or inbox read')
@@ -259,7 +259,7 @@ test('a status ping answered with one report, then idle, is not "ended at once";
   expect(idle.thread().req0).toBe(5)
 })
 
-test('a start of a thread that had a session (the start action) says what it costs and closes the old session; a first start does not', async () => {
+test('a start of a thread that had a session (the start action) says what it costs and closes the old session', async () => {
   const w = world({ rows: [stopped(OLD)] })
   const r = await w.run({ action: 'start', tN: 't1' })
   expect(r.text).toContain('new session: handover about')
@@ -273,7 +273,7 @@ test('a start of a thread that had a session (the start action) says what it cos
   expect(lost.starts().map(a => a[a.indexOf('-n') + 1])).toEqual(['t1 · fix login (2)', 't1 · fix login (3)'])
 })
 
-test('the pane row and the thread pane carry the truth: stuck is a word of its own, idle names the unread count, a stale report is said', async () => {
+test('the pane row and the thread pane carry the truth: stuck is a word of its own, idle names the unread', async () => {
   const report = JSON.stringify({ ts: NOW - 5 * MIN, from: 't1', kind: 'report', state: 'working', text: 'milestone 1 under way' }) + '\n'
   const stuck = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(15) })
   const v = await loadView(stuck.h.host)
@@ -316,7 +316,7 @@ test('a start or restart whose session is idle at once says so loudly in the rep
 })
 
 // ---- 2. the prompt: the task first
-test('restart, wake and the handover start with the task, and say a status request is answered with a short report as a side effect', async () => {
+test('restart, wake and the handover start with the task, and say a status request is answered with a short', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(1, 'continue from milestone 1 and tell me the status') })
   w.h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'ship the login fix', ts: 1 } }))
   await w.run({ action: 'restart', tN: 't1' })
@@ -404,7 +404,7 @@ test('config threads.removeOld false keeps the old session', async () => {
   expect(r.text).not.toContain('stays in the app')
 })
 
-test('removeSession never removes a working or live process, the current session, one outside the thread folder, or one that is not listed', async () => {
+test('removeSession never removes a working or live process, the current session, one outside the thread', async () => {
   const w = world()
   const rm = (r: Row | undefined, o: Record<string, unknown> = {}) => removeSession(w.h.host, '/h', { id: 't1', sid: OLD, current: NEW, row: r ? parseAgents(JSON.stringify([r]))[0] : undefined, ...o })
   expect(await rm(row({ state: 'working', status: 'busy', pid: 42 }))).toMatchObject({ removed: false, skipped: 'its process is still alive' })
@@ -423,7 +423,7 @@ test('removeSession never removes a working or live process, the current session
 const stopped = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'stopped', status: 'stopped', pid: 0, ...o })
 const worker = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'working', status: 'busy', pid: 9, name: 't1 · fix login (2)', ...o })
 
-test('doctor: "stale thread sessions" lists stopped sessions of threads that have a newer one; fix removes them with a flag-less claude rm', async () => {
+test('doctor: "stale thread sessions" lists stopped sessions of threads that have a newer one; fix removes', async () => {
   const w = world({ rows: [stopped(OLD), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
   const rows = await threadSessionRows(w.h.host)
   expect(rows[0]).toContain('FIX  stale thread sessions: 1 stopped session(s) of threads that have a newer session')
@@ -438,7 +438,7 @@ test('doctor: "stale thread sessions" lists stopped sessions of threads that hav
   expect(await threadSessionRows(clean.h.host)).toEqual(['ok   no stale thread sessions'])
 })
 
-test('doctor fix: a refusal is left (never forced); a session with a live process, the current session and a thread without a', async () => {
+test('doctor fix: a refusal is left (never forced); a session with a live process, the current session and a', async () => {
   const w = world({ rows: [stopped(OLD), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
   w.st.rm = { exitCode: 1, stdout: '', stderr: 'not safe: unpushed work' }
   const lines = await removeStaleSessions(w.h.host)
@@ -473,7 +473,7 @@ test('doctor: a session the app lists under another name than the thread\'s is a
 })
 
 // ---- 5. the thread's CLAUDE.md
-test('a fresh start regenerates the guide from thread.json: no stale model line after a model change; a file the user wrote stays', async () => {
+test('a fresh start regenerates the guide from thread.json: no stale model line after a model change; a file', async () => {
   // the guide says opus; the thread's recorded opus is not approved, so the session starts on sonnet and the line follows
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], thread: { model: 'opus', effort: 'high' } })
   w.h.files.set(`${T1}/CLAUDE.md`, '<!-- generated by lean-agent for thread t1 -->\nmodel: opus, effort: high\n# t1 fix login')
@@ -493,7 +493,7 @@ test('a fresh start regenerates the guide from thread.json: no stale model line 
 })
 
 // ---- 6. restart cost
-test('the reply of a restart or fresh start says what the handover uses, as an estimate, and that the old conversation is not resumed', async () => {
+test('the reply of a restart or fresh start says what the handover uses, as an estimate, and that the old', async () => {
   expect(restartCost('x'.repeat(40_000), 'sonnet')).toBe("new session: handover about 10.0k usage tokens (first turn, estimate); the old session's conversation is not resumed")
   expect(restartCost('x'.repeat(40_000), 'claude-haiku-5-5')).toContain('handover about 10.0k usage tokens (first turn') // the same on every model
   expect(restartCost('x'.repeat(40_000), 'opus')).toBe(restartCost('x'.repeat(40_000), 'sonnet'))

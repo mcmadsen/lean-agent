@@ -34,7 +34,7 @@ test('the desk tool pool keeps the app tools and the plan tools, and drops the r
   expect(deskToolPossible('mcp__ccd_session_mgmt__archive_session')).toBe(false)
 })
 
-test('the allow-list is ONE named constant; every name in it is a prefix of an app server and none reads code or changes a file', () => {
+test('the allow-list is ONE named constant; every name in it is a prefix of an app server and none reads code', () => {
   expect([...DESK_APP_TOOLS.all, ...DESK_APP_TOOLS.read].every(p => /^mcp__ccd_[a-z_]+__$/.test(p))).toBe(true)
   expect(deskAppTool('mcp__ccd_session__list_x')).toBe(true)
   expect(deskAppTool('mcp__ccd_session__listx')).toBe(false)

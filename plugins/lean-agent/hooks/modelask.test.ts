@@ -41,7 +41,7 @@ test('Approve records the approval by script and tells the review thread; the pa
   expect((h.files.get(`${L}/threads/t1/history.jsonl`) ?? '')).toContain('user, asked by the desk')
 })
 
-test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it with a note; Use sonnet instead starts on sonnet', async () => {
+test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it with a note; Use sonnet', async () => {
   const h = fakeHost(null)
   const r = await mk(h, { action: 'new', origin: 'tool' })
   const x = deps()
@@ -98,7 +98,7 @@ test('a question that is not the canonical one, a free-text answer, a multi-sele
   expect((await bindModelAnswers(h.host, gone.questions, gone.answers, x.d)).join(' ')).toContain('no such request')
 })
 
-test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (limit per review, 6 per session); the opus pass is kept', () => {
+test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (limit per review, 6 per session)', () => {
   expect(parseRuns('backend review give it 1 opus and 5 sonnet runs')).toEqual([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 5 }])
   expect(parseRuns('one opus pass and two sonnet')).toEqual([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 2 }])
   expect(parseRuns('review on opus')).toEqual([])

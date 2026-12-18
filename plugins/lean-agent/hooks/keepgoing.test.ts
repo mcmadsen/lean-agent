@@ -33,7 +33,7 @@ function setup(o: { thread?: Record<string, unknown>; config?: unknown; activity
 const deps = (state: { restarts: string[]; rows?: any[] }) => ({ agents: async () => state.rows ?? [row()], restart: async (id: string, why: string) => (state.restarts.push(`${id}|${why}`), { ok: true, text: `${id} started`, data: { fresh: true } }) })
 const flag = (h: any) => JSON.parse(h.files.get(`${T1}/thread.json`)!).keepGoing
 
-test('keep-going tN on|off (desk): stored in thread.json, said back, shown in the list; without on/off it only says what is set', async () => {
+test('keep-going tN on|off (desk): stored in thread.json, said back, shown in the list; without on/off it only', async () => {
   const h = setup()
   expect((await leanThread(h.host, '/p', { action: 'keep-going', tN: 't1' })).text).toContain('t1 keep-going on (the default, threads.keepGoing)') // 1.0.31: on unless told off
   const on = await leanThread(h.host, '/p', { action: 'keep-going', tN: 't1', on: true })
@@ -49,7 +49,7 @@ test('keep-going tN on|off (desk): stored in thread.json, said back, shown in th
   expect((await leanThread(h.host, '/p', { action: 'list' })).text).not.toContain('keep-going')
 })
 
-test('keepGoing is a field of new and start, keep-going takes on, action-cancel takes id (the tool entry refuses the others)', () => {
+test('keepGoing is a field of new and start, keep-going takes on, action-cancel takes id (the tool entry', () => {
   expect(unusedField({ action: 'new', title: 'x', text: 'y', keepGoing: true })).toBeNull()
   expect(unusedField({ action: 'start', tN: 't1', keepGoing: true })).toBeNull()
   expect(unusedField({ action: 'keep-going', tN: 't1', on: true })).toBeNull()
@@ -93,7 +93,7 @@ test('a stalled thread at 80% of the context limit is restarted at once by scrip
   expect(st4.restarts).toEqual([])
 })
 
-test('a thread that keeps stopping after "next:" (halted by continuepending) is in the stall state while idle; its own notice', async () => {
+test('a thread that keeps stopping after "next:" (halted by continuepending) is in the stall state while idle', async () => {
   const h = setup({ activityMinAgo: 1 })
   h.files.set(`${T1}/continue-state.json`, JSON.stringify({ consec: 3, sentAt: T0 - 2 * MIN, halted: T0 - 5 * MIN }))
   const notes = await stallTick(h.host, deps({ restarts: [], rows: [row({ status: 'idle', state: 'idle' })] }))

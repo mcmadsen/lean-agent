@@ -85,7 +85,7 @@ test('OLD-DESK: the recorded old desk, found by the session id, says when it was
   expect(r.lines.join('\n')).toContain('THIS session')
 })
 
-test('desk.json naming another session is a fact, never the OLD-DESK verdict (only the mod writes it: a new desk without its', () => {
+test('desk.json naming another session is a fact, never the OLD-DESK verdict (only the mod writes it: a new', () => {
   const stale = { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER, startedAt: Date.parse('2026-11-30T10:05:00Z') }) }
   // a NEW desk session whose module is not loaded (login gone): the real cause is the login
   const loginGone = world({ files: stale, cmds: { 'claude auth status': { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
@@ -99,14 +99,14 @@ test('desk.json naming another session is a fact, never the OLD-DESK verdict (on
   expect(diagnose(ctx(g, { sid: '' })).lines.join('\n')).toContain('a guess: the newest session file of this folder')
 })
 
-test('the session id comes from the skill argument, then the environment; a placeholder the skill did not fill in is ignored', () => {
+test('the session id comes from the skill argument, then the environment; a placeholder the skill did not fill', () => {
   const w = world()
   expect(collect(ctx(w, { sid: OTHER })).sid).toEqual({ id: OTHER, source: 'the argument the skill passed' })
   expect(collect(ctx(w, { sid: '${CLAUDE_SESSION_ID}', env: { CLAUDE_CODE_SESSION_ID: SID } })).sid.id).toBe(SID)
   expect(collect(ctx(w, { sid: '', env: {} })).sid.id).toBe('')
 })
 
-test('NOT-DESK-FOLDER: a session in another folder (even a subfolder name that only starts like the desk) says to start a NEW', () => {
+test('NOT-DESK-FOLDER: a session in another folder (even a subfolder name that only starts like the desk) says', () => {
   const line = first(world(), { cwd: '/work/acme' })
   expect(line).toMatch(/^NOT-DESK-FOLDER: this session runs in \/work\/acme, not in the desk folder ~\/lean-agent-desk/)
   expect(line).toContain('start a NEW session in ~/lean-agent-desk')
@@ -171,7 +171,7 @@ test('PLUGIN-OLD is not claimed for a dev copy: a check that does not live in th
   expect(diagnose(ctx(w, { root: dev })).lines.join('\n')).toContain('not in the plugin cache (a dev copy?)')
 })
 
-test('Windows paths: backslashes, a drive letter in either case and a trailing slash still find the desk folder and its trust', () => {
+test('Windows paths: backslashes, a drive letter in either case and a trailing slash still find the desk', () => {
   const home = 'C:\\Users\\acme'
   const deskWin = `${home}/lean-agent-desk` // the script joins with "/", the engine and the registry write backslashes
   const w = world({
@@ -328,7 +328,7 @@ test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran 
 // 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest): the 14 slow records of the 1.0.40 timers kept the verdict long after 1.0.41 fixed them. Only THIS session's records of the last 60
 // minutes count; older ones are one history line and never a verdict. The same rule for errors and for the start's busy step / event-loop gap.
 const OLD_TIMER = (ts: number) => JSON.stringify({ ts, kind: 'slow', sid: SID, event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch', ms: 10_000, version: '1.0.40' }) + '\n'
-test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give NO-CAUSE-FOUND and ONE history line naming', () => {
+test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give NO-CAUSE-FOUND and ONE', () => {
   const before = NOW - 61 * 60_000
   const old = OLD_TIMER(before).repeat(14)
   const r = diagnose(ctx(world({ files: { [LOGF]: old } })))
@@ -367,7 +367,7 @@ test('MOD-BUSY follows the same window: a start step or an event-loop gap older 
 })
 
 // 1.0.41: the verdict names WHAT ran (the incident: "a hook ran for 927 s ... the last: timer 10s #10 2.1 s" named no culprit)
-test('MOD-SLOW names the culprits: the worst step first, then the top three by max and by total, with the specific next step', () => {
+test('MOD-SLOW names the culprits: the worst step first, then the top three by max and by total, with the', () => {
   const row = (event: string, what: string, ms: number, ts: number, tool = '') => JSON.stringify({ ts, kind: 'slow', sid: SID, event, what, ms, ...(tool ? { tool } : {}), version: '1.0.40' }) + '\n'
   const log = row('tool.call:lean_doctor', 'lean_doctor worktrees', 927_000, NOW - 30 * 60_000, 'lean_doctor') + row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(369) + row('timer 60s #19', 'timer 60s #19 = budget parks', 3_000, NOW - 120_000).repeat(2)
   const lines = diagnose(ctx(world({ files: { [LOGF]: log } }))).lines

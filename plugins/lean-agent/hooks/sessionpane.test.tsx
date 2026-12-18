@@ -71,7 +71,7 @@ function world(on: any, o: { config?: unknown; wtGone?: boolean } = {}) {
 const arrows = async (ui: any) => Object.fromEntries(await Promise.all(CARDS.map(async c => [c, String((await sec(ui, c))?.text ?? '?')[0]])))
 const allFolded = Object.fromEntries(CARDS.map(c => [c, '▸']))
 
-test('the session pane is cards only: every top-level child is a card, the eight cards in order, and every card starts FOLDED', { timeoutMs: 20_000 }, async ($, on) => {
+test('the session pane is cards only: every top-level child is a card, the eight cards in order, and every', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -170,7 +170,7 @@ test('STATUS folded: state chip, age (no dollar figure); unfolded: model, branch
   await ui.unmount()
 })
 
-test('REPORT: the last report with its state chip; the earlier ones are rows (never the newest twice); an empty thread says so', { timeoutMs: 20_000 }, async ($, on) => {
+test('REPORT: the last report with its state chip; the earlier ones are rows (never the newest twice); an', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -216,7 +216,7 @@ test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false d
   await ui.unmount()
 })
 
-test('MESSAGES: the messages to the thread with their delivery state, a "queued" chip; the unread ones from it with ack; the', { timeoutMs: 20_000 }, async ($, on) => {
+test('MESSAGES: the messages to the thread with their delivery state, a "queued" chip; the unread ones from it', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))

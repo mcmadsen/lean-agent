@@ -15,7 +15,7 @@ const BREAKDOWN = {
   memoryFiles: [{ path: '/p/CLAUDE.md', type: 'Project', tokens: 3000 }, { path: '/u/CLAUDE.md', type: 'User', tokens: 1400 }],
 }
 
-test('the used rows by part: fixed = everything but Messages; free space, the buffer and deferred schemas are not in the window', () => {
+test('the used rows by part: fixed = everything but Messages; free space, the buffer and deferred schemas are', () => {
   const p = partsOf(BREAKDOWN, true)!
   expect(p).toMatchObject({ system: 5000, tools: 0, mcp: 7800, memory: 4400, agents: 1600, mcpInstr: 1500, skills: 7900, messages: 66500, fixed: 28200, total: 94700, full: true })
   expect(p.skillsListed).toEqual({ total: 40, included: 33, bySource: { 'plugin lean-agent': { n: 1, tokens: 1400 }, userSettings: { n: 1, tokens: 300 }, 'plugin other': { n: 1, tokens: 6200 } } })
@@ -26,7 +26,7 @@ test('the used rows by part: fixed = everything but Messages; free space, the bu
   expect(['MCP server instructions', 'MCP tools', 'System tools', 'System prompt', 'Skills', 'Memory files', 'Custom agents', 'Messages', 'Slash commands'].map(partOf)).toEqual(['mcpInstr', 'mcp', 'tools', 'system', 'skills', 'memory', 'agents', 'messages', 'other'])
 })
 
-test('the reply says "fixed base F (parts) + first prompt P = first request"; without a breakdown it says "first request" and', () => {
+test('the reply says "fixed base F (parts) + first prompt P = first request"; without a breakdown it says', () => {
   const p = partsOf(BREAKDOWN, true)!
   expect(fixedParts(p)).toBe('skills 7.9k, MCP tools 7.8k, system prompt 5k, memory 4.4k, agents 1.6k, MCP instructions 1.5k')
   expect(requestText(53_000, p, '')).toBe('fixed base 28.2k (skills 7.9k, MCP tools 7.8k, system prompt 5k, memory 4.4k, agents 1.6k, MCP instructions 1.5k) + first prompt 24.8k = first request 53k (full built-in tool set; config threads.tools can cut it)')
@@ -63,7 +63,7 @@ test('the table of lean_doctor overhead tN: largest first, each with the line th
   expect((await readParts(h.host, '/h', 't1'))?.first).toBeUndefined()
 })
 
-test('noteBase keeps the first request in the thread\'s record; the newest reading + breakdown make the start reply\'s fixed-base line', async () => {
+test('noteBase keeps the first request in the thread\'s record; the newest reading + breakdown make the start', async () => {
   resetBase()
   const h = fakeHost(null)
   expect(await noteBase(h.host, 't1', 'sess-1', { input_tokens: 3, cache_creation_input_tokens: 52_997 }, '')).toBe(true)

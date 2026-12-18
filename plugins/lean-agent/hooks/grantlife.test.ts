@@ -19,7 +19,7 @@ function host(orchestrate = false) {
   return h
 }
 
-test('a grant lives as long as the subagent: an async launch keeps it, the subagent end releases it, a resumed worker keeps it', async () => {
+test('a grant lives as long as the subagent: an async launch keeps it, the subagent end releases it, a resumed', async () => {
   const h = host()
   await recordGrant(h.host, thread, 'u1', HAIKU, { job: 'edit' })
   // "Async agent launched ... agentId": the pending grant is bound to that id and stays
@@ -172,7 +172,7 @@ test('through the engine: "Async agent launched", then the worker\'s Edit inside
   expect(((await $.tool.call(workerEdit('w1'))) as any).deny).toBeUndefined() // a resumed w1 keeps its grant
 })
 
-test('through the engine: no tool.call hook changes a call\'s input (auto mode rejects that); a foreground call releases at return', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: no tool.call hook changes a call\'s input (auto mode rejects that); a foreground', { timeoutMs: 20_000 }, async ($, on) => {
   const seen: any[] = []
   const h = await session($, on, () => 'done', seen)
   const calls = [
@@ -230,7 +230,7 @@ test('through the engine: the permission check denied a worker call: the thread 
   expect(refusalRows(h).filter((x: any) => x.rule === 'delegation-denied').length).toBe(1)
 })
 
-test('through the engine: a failed Agent result that says the permission check denied it counts too; our own refusal text and', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: a failed Agent result that says the permission check denied it counts too; our own', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, () => 'ok')
   const own = { tool: 'Edit', file_path: '/real/w/c.ts' } as any
   await $.classic.PostToolUseFailure({ ...denied('u1'), error: 'lean-agent: at most 4 workers at once; the permission check refused (lean-agent 1.0.18)' })

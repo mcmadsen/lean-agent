@@ -52,7 +52,7 @@ test('through the engine: a denied reader gives the category and the narrower-re
   expect(rows(h)[0].text).toContain('reader call')
 })
 
-test('through the engine: a lookup job given to a worker type counts as a reader; a failed Agent result that says so counts too', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: a lookup job given to a worker type counts as a reader; a failed Agent result that', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on)
   await $.classic.PostToolUseFailure({ ...denied('u2', WORKER, 'job: lookup\nread the history doc'), error: 'denied by the auto mode classifier: [Excessive Resource Use]' })
   const a: any = await $.tool.call({ tool: 'Bash', command: 'git -C /real/w status' } as any)

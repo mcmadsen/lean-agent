@@ -29,14 +29,14 @@ test('removals: every entry is well formed, ids are unique, the capability it co
   }
 })
 
-test('removals: every key of DESK_ENV and THREAD_ENV is declared for its session, and an entry names no env key the code does not have', () => {
+test('removals: every key of DESK_ENV and THREAD_ENV is declared for its session, and an entry names no env', () => {
   expect(missing(Object.keys(DESK_ENV), keysFor('desk', 'env'))).toEqual([])
   expect(missing(Object.keys(THREAD_ENV), keysFor('thread', 'env'))).toEqual([])
   expect(stale(keysFor('desk', 'env'), Object.keys(DESK_ENV))).toEqual([])
   expect(stale(keysFor('thread', 'env'), Object.keys(THREAD_ENV))).toEqual([])
 })
 
-test('removals: every deny rule of the desk and of a thread is declared; the static baseline and every other settings key too', () => {
+test('removals: every deny rule of the desk and of a thread is declared; the static baseline and every other', () => {
   const desk = deskSettings()
   expect(missing(desk.permissions.deny, keysFor('desk', 'deny'))).toEqual([]) // a new built-in tool is denied on the desk by default: it must be named here
   expect(stale(keysFor('desk', 'deny'), desk.permissions.deny)).toEqual([])
@@ -57,7 +57,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
   expect(Object.keys(threadSettings()).filter(k => k !== 'permissions' && k !== 'env')).toEqual([]) // a thread fragment writes no other key
 })
 
-test('removals: a desk-only removal never reaches a thread: what a thread start receives has no desk-only key unless declared inherited', () => {
+test('removals: a desk-only removal never reaches a thread: what a thread start receives has no desk-only key', () => {
   // what a thread's start carries: its settings env (THREAD_ENV) and the --settings flag of its spawn (THREAD_SPAWN_ENV): the engine reads some switches
   // from the PROCESS environment first, so a key both sides set with different values must be named by the flag (the 1.0.39 connectors fix)
   const flag = threadSpawnArgv()

@@ -310,7 +310,7 @@ test('Close: armed while the thread was idle, then it starts working: the second
   await ui.unmount()
 })
 
-test('a thread that waits for the user says so and cannot be closed from the pane; an unreadable listing says "session unknown"', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread that waits for the user says so and cannot be closed from the pane; an unreadable listing says', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, { rows: [idleRow({ status: 'idle', state: 'blocked', waitingFor: 'a permission prompt', pid: 42 })] })
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -401,7 +401,7 @@ test('several panes at once: each draws its own thread and its own two-press', {
   await b.unmount()
 })
 
-test('openThreadPane opens lean-agent-thread-<tN> titled "tN · <title>" (the thin host answers ui.open as the engine $ does)', async () => {
+test('openThreadPane opens lean-agent-thread-<tN> titled "tN · <title>" (the thin host answers ui.open as the', async () => {
   const h = world()
   const opened: any[] = []
   const $ = { ...h.host, ui: { open: async (p: any) => { opened.push(p); return { isPlaced: true } } } } // what hostOf($) is

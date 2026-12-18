@@ -138,7 +138,7 @@ test('2: a standing record with no matching press is flagged "recorded without y
   expect(await writesListText(s.host)).toContain('REVOKED because they were recorded without the user\'s choice')
 })
 
-test('2: a grant that says "pane" but whose answer came from the dialog is flagged too; a legacy quote with an Approve on record is not', { timeoutMs: 20_000 }, async () => {
+test('2: a grant that says "pane" but whose answer came from the dialog is flagged too; a legacy quote with an', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const a = await ask(s, 'ado-workitem-update', WI('Active'))
   await answerAction(s.host, a.id, 'approve', 'ask', s.tell, true) // the dialog's choice
@@ -253,7 +253,7 @@ test('4: expiry (default 24 h, config actions.pendingHours): unsent, on the reco
   expect((await ask(s3, 'ado-pr-thread-status', STATUS)).exp - (await s3.host.clock.now())).toBe(24 * HOUR)
 })
 
-test('4: withdraw needs a reason, ends the request unsent, tells the thread and the desk, and a later Approve cannot send it', { timeoutMs: 20_000 }, async () => {
+test('4: withdraw needs a reason, ends the request unsent, tells the thread and the desk, and a later Approve', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update', WI('Active'))
   const none = await withdrawAction(s.host, v.id, '  ', s.tell)
@@ -275,7 +275,7 @@ test('4: withdraw needs a reason, ends the request unsent, tells the thread and 
   expect(s.writers().length).toBe(0)
 })
 
-test('4: a request withdrawn because a later one of the thread was approved and SENT is no error line; with no sent successor it stays one', { timeoutMs: 20_000 }, async () => {
+test('4: a request withdrawn because a later one of the thread was approved and SENT is no error line; with no', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const old = await ask(s, 'ado-workitem-update', WI('Active'))
   const next = await ask(s, 'ado-workitem-update', WI('Resolved'))
@@ -309,7 +309,7 @@ test('4: typed words "withdraw <id>" (a recorded human prompt) withdraw that req
   expect(s.told.join('\n')).toContain('withdrawn unsent: you said so')
 })
 
-test('4: a Deny and a closed thread are exits with a reason on the record; a failed send that sent nothing is NOT an exit (it', { timeoutMs: 20_000 }, async () => {
+test('4: a Deny and a closed thread are exits with a reason on the record; a failed send that sent nothing is', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const d = await ask(s, 'ado-workitem-update', WI('Active'))
   await answerAction(s.host, d.id, 'deny', 'pane', s.tell)

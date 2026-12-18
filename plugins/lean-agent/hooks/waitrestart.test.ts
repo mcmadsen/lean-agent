@@ -14,7 +14,7 @@ const INBOX = `${HOME}/desk/inbox.jsonl`
 const jl = (rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\n'
 const ASK: DeskRec = { ts: 500, from: 't1', kind: 'ask', text: 'Use postgres or sqlite for the cache?' }
 
-test('restart while waiting with an open item: the item goes back to the desk by script, the prompt says the desk has it open', async () => {
+test('restart while waiting with an open item: the item goes back to the desk by script, the prompt says the', async () => {
   const h = fakeHost(null)
   h.files.set(INBOX, jl([ASK]))
   const lead = await restartWaiting(h.host, H, 't1', [ASK], true)
@@ -44,7 +44,7 @@ test('restart while waiting with NO open item in the store (a prose request from
   expect(await restartWaiting(fakeHost(null).host, H, 't1', [{ ts: 800, from: 't1', kind: 'report', state: 'working', text: 'Ran the specs; 40 pass. Next the docs.' }], false)).toBeNull()
 })
 
-test('a restarted thread reports `waiting` once; without a report the mod writes it; the word stays waiting from the original', async () => {
+test('a restarted thread reports `waiting` once; without a report the mod writes it; the word stays waiting', async () => {
   const h = fakeHost(null)
   h.files.set(INBOX, jl([ASK]))
   await restartWaiting(h.host, H, 't1', [ASK], true)

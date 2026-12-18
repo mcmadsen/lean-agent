@@ -68,7 +68,7 @@ test('the auditor said adopt but the mod\'s proof fails: the script is "audited"
   expect(await waitingScripts(h.host)).toEqual([])
 })
 
-test('the desk decides a waiting script: adopt needs confirm (it overrides the mod), is logged, and the same two presses of the pane do it', async () => {
+test('the desk decides a waiting script: adopt needs confirm (it overrides the mod), is logged, and the same', async () => {
   const h = setup()
   h.files.set(SRC, WRITES)
   await prop(h)
@@ -122,7 +122,7 @@ test('an update the auditor adopts but whose purpose changed waits for the desk;
   expect(await waitingScripts(h.host)).toEqual([])
 })
 
-test('the auditor prompt must be the generated brief, byte for byte (trailing whitespace aside): the guard and the reply check agree', async () => {
+test('the auditor prompt must be the generated brief, byte for byte (trailing whitespace aside): the guard and', async () => {
   const h = setup()
   await prop(h)
   const b = await brief(h)
@@ -165,7 +165,7 @@ test('a thread sees its own project\'s scripts and the global ones in list, show
   expect((await scriptTool(h.host, D, { action: 'list' })).text).toContain('count-lines')
 })
 
-test('what the mod cannot see waits for the desk: a program it starts, built code, a shell redirect, a copy, text addressed to the auditor', async () => {
+test('what the mod cannot see waits for the desk: a program it starts, built code, a shell redirect, a copy', async () => {
   const cases: [string, string, string?][] = [
     ['subprocess', 'import subprocess, sys\nsubprocess.run(["curl", sys.argv[1]])\n'],
     ['os.system', 'import os\nos.system("nc host 9")\n'],
@@ -254,7 +254,7 @@ test('a submodule or separate-gitdir checkout (a .git file that is not a worktre
 })
 
 // ---- rules: stats per project, and the lock between the rebuild and a learn record
-test('rulesStats counts only the loads from the project\'s own checkouts: another project\'s api.md does not hide this one\'s', async () => {
+test('rulesStats counts only the loads from the project\'s own checkouts: another project\'s api.md does not', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ a: { path: '/r/a' }, b: { path: '/r/b' } }))
   h.files.set('/h/.lean-agent/a/rules/api.md', '# api\n')

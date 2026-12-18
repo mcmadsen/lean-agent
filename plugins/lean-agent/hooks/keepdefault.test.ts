@@ -81,7 +81,7 @@ test('a pending request for the user stops the plain keep-going continue too', {
   expect(await end(h, 'Waiting for that.')).toBe('none')
 })
 
-test('switched off after the record was written: the timer drops it; a default thread that keeps ending its turns is silenced', async () => {
+test('switched off after the record was written: the timer drops it; a default thread that keeps ending its', async () => {
   const h = setup()
   await end(h, 'ok')
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { keepGoing: false, endNudge: false } }))
@@ -112,7 +112,7 @@ test('switched off after the record was written: the timer drops it; a default t
   expect(sent).toHaveLength(MAX_NUDGES_RUN + 1) // a tool call lifted it
 })
 
-test('lean_thread keep-going off stores an explicit off, on stores on, new keepGoing false is kept; the list shows keep-going', { timeoutMs: 20_000 }, async () => {
+test('lean_thread keep-going off stores an explicit off, on stores on, new keepGoing false is kept; the list', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   h.files.set('/p/templates/thread.md', '# {{id}} {{title}}')
   await leanThread(h.host, '/p', { action: 'keep-going', tN: 't1', on: false })

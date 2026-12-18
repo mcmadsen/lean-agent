@@ -45,7 +45,7 @@ test('turn.step writes a ledger row with its token counts; a request is never re
   expect(h.files.get('/h/.lean-agent/ledger.jsonl')!.trim().split('\n')).toHaveLength(2)
 })
 
-test('an Agent call records the thread\'s job and mcp grants while it runs and removes them after (allow-edit lines are ignored)', { timeoutMs: 20_000 }, async ($, on) => {
+test('an Agent call records the thread\'s job and mcp grants while it runs and removes them after (allow-edit', { timeoutMs: 20_000 }, async ($, on) => {
   let during = ''
   let h: any
   h = await threadSession($, on, () =>
@@ -100,7 +100,7 @@ test('the first session.start of any local session unloads a leftover 0.45 launc
   expect(h.files.has('/h/Library/LaunchAgents/com.lean-agent.up.plist')).toBe(false)
 })
 
-test('the desk records its session id; a thread report goes out through $.session.send and the desk marks the arrival delivered', { timeoutMs: 20_000 }, async ($, on) => {
+test('the desk records its session id; a thread report goes out through $.session.send and the desk marks the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetLocks()
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })

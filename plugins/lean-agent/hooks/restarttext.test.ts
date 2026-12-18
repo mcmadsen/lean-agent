@@ -90,7 +90,7 @@ test('a start that is held (an expensive model needs the user\'s Approve) says "
   expect(c.prompt().endsWith(`${INSTR_HEAD}\nwake text`)).toBe(true)
 })
 
-test('lean_thread refuses a field the action does not use, naming it and where it belongs; the text may be text or message, not both', () => {
+test('lean_thread refuses a field the action does not use, naming it and where it belongs; the text may be', () => {
   const u = (e: Record<string, unknown>) => unusedField({ tool: 'mcp__lean-agent__lean_thread', ...e })
   expect(u({ action: 'close', tN: 't1', text: 'hello' })).toContain('close does not use the field "text"')
   expect(u({ action: 'close', tN: 't1', text: 'hello' })).toContain('use send')

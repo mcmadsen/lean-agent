@@ -72,7 +72,7 @@ test('ownTask: unassigned, assigned to someone else, a PR created by someone els
   expect(d.reads).toEqual(['me', 'wi'])
 })
 
-test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer with no creator, no token); the identity is read', async () => {
+test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer with no creator, no token); the', async () => {
   const CANT = 'could not verify the owner/assignee: not moving it'
   for (const fail of ['connectionData', '/wit/workitems/', '/pullrequests/']) {
     const w = world(undefined, { fail: [fail] })
@@ -114,7 +114,7 @@ test('request time: a link or a state change of a work item that is not yours is
   expect((await down.ask(STATE)).text).toBe('could not verify the owner/assignee: not moving it')
 })
 
-test('send time: the assignee changed after the request: the approved request is NOT sent, nothing is written, the thread is told', async () => {
+test('send time: the assignee changed after the request: the approved request is NOT sent, nothing is written', async () => {
   const w = world()
   const made = await w.ask(LINK)
   expect(made.ok).toBe(true)
@@ -134,7 +134,7 @@ test('send time: the assignee changed after the request: the approved request is
   expect(w2.writes).toHaveLength(1)
 })
 
-test('the user lifts it for ONE work item with their typed words; config workitems.onlyOwn false lifts it for all; a thread cannot', async () => {
+test('the user lifts it for ONE work item with their typed words; config workitems.onlyOwn false lifts it for', async () => {
   const w = world(undefined, { assignee: ANN })
   expect((await w.ask({ ...STATE, force: true, params: { ...STATE.params, force: true } })).ok).toBe(false) // nothing a thread passes lifts it
   w.h.store.set('desk.human.prompts', [{ text: 'move WI 1234 anyway', ts: w.h.clock.t }])

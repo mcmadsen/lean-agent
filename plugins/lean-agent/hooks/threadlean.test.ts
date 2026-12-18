@@ -24,7 +24,7 @@ test('config: lean plugins and skills by default, MCP all; nested or dotted keys
   expect(leanThreadCfg({ threads: { mcp: 'everything', plugins: 7 } })).toEqual({ plugins: [], skills: 'lean', mcp: 'all' })
 })
 
-test('a thread without a profile loads lean-agent only: plugins [] (restricted), MCP untouched, and the note says what is on', async () => {
+test('a thread without a profile loads lean-agent only: plugins [] (restricted), MCP untouched, and the note', async () => {
   const h = host()
   const l = await resolveLoaded(h.host, '/h', 'bare', ['azure'])
   expect(l.mcp).toBeNull()
@@ -43,7 +43,7 @@ test('threads.plugins adds plugins, "all" is the old behaviour (nothing restrict
   expect(all).toEqual({ mcp: null, plugins: null, needs: [] })
 })
 
-test('every installed plugin outside the list is switched off, except lean-agent, one with an MCP server and one that cannot be read', async () => {
+test('every installed plugin outside the list is switched off, except lean-agent, one with an MCP server and', async () => {
   const h = host()
   expect(await disabledPlugins(h.host, [])).toEqual({ 'hooked@mk': false, 'plain@mk': false })
   expect(await disabledPlugins(h.host, ['plain'])).toEqual({ 'hooked@mk': false })
@@ -51,7 +51,7 @@ test('every installed plugin outside the list is switched off, except lean-agent
   expect(await disabledPlugins(old.host, [])).toEqual({}) // "all": only skill-only plugins were switched off before, none here
 })
 
-test('threads.mcp: all = as before; project = the project\'s own list (projects.json mcp, valid names) plus needs; none = needs only', async () => {
+test('threads.mcp: all = as before; project = the project\'s own list (projects.json mcp, valid names) plus', async () => {
   expect((await resolveLoaded(host().host, '/h', 'app', [])).mcp).toBeNull()
   expect((await resolveLoaded(host({ threads: { mcp: 'project' } }).host, '/h', 'app', ['sentry'])).mcp).toEqual(['db', 'sentry'])
   expect((await resolveLoaded(host({ threads: { mcp: 'project' } }).host, '/h', 'bare', [])).mcp).toEqual([])

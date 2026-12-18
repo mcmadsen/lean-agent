@@ -52,7 +52,7 @@ function setup(o: Opts = {}) {
 }
 
 // ---- config ----
-test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the effective limit and the warn level', () => {
+test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the effective limit and', () => {
   expect(DEFAULT_LIMIT).toBe(200_000)
   expect(limitsOf({})).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf(null)).toEqual({ limit: 200_000, warn: 160_000 })
@@ -98,7 +98,7 @@ test('config: threadLimits reads config.json; a damaged file gives the defaults'
   expect(await threadLimits(a.host)).toEqual({ limit: 200_000, warn: 160_000 })
 })
 
-test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a 200k window; a write without a', async () => {
+test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a 200k window; a', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0 }))
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 200_000, warn: 160_000 })
@@ -145,7 +145,7 @@ test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a siz
   expect(overText(142_000, 120_000)).toBe('context was 142k (limit 120k): started a new session with the handover (old conversation kept read-only, not resumed)')
 })
 
-test('usage wording: the resume phrase says which rule applied and counts the cached re-read in usage tokens, 0.1 of an input', () => {
+test('usage wording: the resume phrase says which rule applied and counts the cached re-read in usage tokens', () => {
   expect(resumedText('keep', 85_000, 'opus')).toBe('resumed (keep mode): context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1
   expect(resumedText('', 85_000, 'sonnet')).toBe('resumed: context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1 (any model)
   expect(resumedText('keep', null, 'opus')).toBe('resumed (keep mode): context size unknown')
@@ -229,7 +229,7 @@ test('idle session AT the limit is still resumed; one token over starts a new se
   expect(r.text).toContain("the old session's conversation is not resumed") // the cost phrase of the start
 })
 
-test('over the limit: the reply names the size, the limit and the handover cost; the queued message and brief go to the new session', async () => {
+test('over the limit: the reply names the size, the limit and the handover cost; the queued message and brief', async () => {
   const s = setup({ ctx: 142_000 })
   const r = await s.run({ action: 'send', tN: 't1', text: 'and the footer' })
   expect(r.ok).toBe(true)
@@ -262,7 +262,7 @@ test('a working session is never touched, however large its recorded context: th
   expect(wake.starts().length + wake.resumes().length).toBe(0)
 })
 
-test('unknown size (no record, a record of another session, a damaged one) is treated as under the limit: resumed, no claim about the size', async () => {
+test('unknown size (no record, a record of another session, a damaged one) is treated as under the limit', async () => {
   const none = setup({})
   const a = await none.run({ action: 'send', tN: 't1', text: 'x' })
   expect(none.resumes().length).toBe(1)
@@ -307,7 +307,7 @@ test('done + no keep: the next message starts a NEW session and says it is not i
   expect(r.text).toContain('new session (not in keep mode)')
 })
 
-test('over the limit + done + keep: a NEW session (the turn-end restart beats keep mode), the reply says the context was the reason', async () => {
+test('over the limit + done + keep: a NEW session (the turn-end restart beats keep mode), the reply says the', async () => {
   const s = setup({ done: true, ctx: 131_000, thread: { keep: true } })
   const r = await s.run({ action: 'send', tN: 't1', text: 'follow-up' })
   expect(s.starts().length).toBe(1)
@@ -325,7 +325,7 @@ test('the limit follows config.json threadTokens; a bad value falls back to 1200
   expect(bad.starts().length).toBe(0)
 })
 
-test('a record under another id of the same session (a resume or reload, kept in sids) counts only when written since the last wake', async () => {
+test('a record under another id of the same session (a resume or reload, kept in sids) counts only when', async () => {
   const MOD = 'aaaaaaaa-2222-3333-4444-555555555555'
   const h = fakeHost(null)
   h.files.set(CTX, JSON.stringify({ tokens: 130_000, at: 9_000_000, sid: MOD }))
@@ -351,7 +351,7 @@ test('over the limit inside the 30 s wake gap the message still queues; a usage-
   expect(lim.starts().length).toBe(0)
 })
 
-test('over the limit on a recorded opus that is not approved: no opus session is started (the replacement is held or runs on sonnet)', async () => {
+test('over the limit on a recorded opus that is not approved: no opus session is started (the replacement is', async () => {
   const s = setup({ ctx: 150_000, thread: { model: 'opus' } })
   const r = await s.run({ action: 'send', tN: 't1', text: 'x' })
   expect(r.ok).toBe(true)

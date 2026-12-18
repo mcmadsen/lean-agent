@@ -23,7 +23,7 @@ function setup(conf?: unknown) {
 const run = (h: any) => exportFeedback(h.host, ROOT, { version: '1.0.4' })
 const cps = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'cp')
 
-test('config: the default is local; destination and folder are read nested or flat; a bad value falls back to local with a problem', async () => {
+test('config: the default is local; destination and folder are read nested or flat; a bad value falls back to', async () => {
   expect(await feedbackConfig(setup().host, '/h')).toMatchObject({ dest: 'local', folder: '', set: false, problems: [] })
   expect(await feedbackConfig(setup({ feedback: { destination: 'folder', folder: '~/Downloads' } }).host, '/h')).toMatchObject({ dest: 'folder', folder: '~/Downloads', set: true, problems: [] })
   expect(await feedbackConfig(setup({ 'feedback.destination': 'folder+github', 'feedback.folder': '~/Downloads' }).host, '/h')).toMatchObject({ dest: 'folder+github', folder: '~/Downloads', problems: [] })
@@ -55,7 +55,7 @@ test('local (the default and an explicit "local"): the file in the export folder
   }
 })
 
-test('folder: the anonymised file is copied ONCE as lean-agent-feedback-<stamp>.md; the copy is the same text; nothing is posted', async () => {
+test('folder: the anonymised file is copied ONCE as lean-agent-feedback-<stamp>.md; the copy is the same text', async () => {
   const h = setup({ feedback: { destination: 'folder', folder: '~/Downloads' } })
   h.made.add('/h/Downloads')
   const r = await run(h)
@@ -84,7 +84,7 @@ test('folder: an existing file is never overwritten (-2, -3), a user file keeps 
   expect(h.files.get(`/h/Downloads/${NAME}`)).toBe('mine')
 })
 
-test('folder: a missing folder, a file instead of a folder, a read-only folder, a refused folder and no folder all fall back', async () => {
+test('folder: a missing folder, a file instead of a folder, a read-only folder, a refused folder and no folder', async () => {
   const miss = setup({ feedback: { destination: 'folder', folder: '~/Downloads' } }) // no such folder
   const r1 = await run(miss)
   expect(r1.ok).toBe(true)
@@ -172,7 +172,7 @@ test('github: the export ends with ONE desk request holding the exact title and 
   expect((await listActions(h.host)).length).toBe(1)
 })
 
-test('github: Approve (the pane press) runs gh issue create by argv with the fixed repo, a body file and the title; the file', async () => {
+test('github: Approve (the pane press) runs gh issue create by argv with the fixed repo, a body file and the', async () => {
   const h = github()
   const seen = gh(h)
   await run(h)
@@ -213,7 +213,7 @@ test('github: the desk\'s own question, answered Approve, is bound to the reques
   expect(seen2.length).toBe(0)
 })
 
-test('github: a failing gh keeps the request approved and unused, says how to log in; a lost answer is marked used (never posted twice)', async () => {
+test('github: a failing gh keeps the request approved and unused, says how to log in; a lost answer is marked', async () => {
   const h = github()
   gh(h, { create: 1 })
   await run(h)
@@ -259,7 +259,7 @@ test('github: gh missing or not logged in says so, offers nothing, keeps the loc
   expect((await listActions(out.host)).length).toBe(0)
 })
 
-test('the repo is FIXED: another repo, a look-alike, a title or body that does not fit are refused; a thread cannot ask, the', async () => {
+test('the repo is FIXED: another repo, a look-alike, a title or body that does not fit are refused; a thread', async () => {
   const h = github()
   const p = { repo: 'mcmadsen/lean-agent', title: 'Feedback 1.0.31 x', body: 'text' }
   expect(checkAction({ kind: 'gh-issue-create', params: p }).ok).toBe(true)

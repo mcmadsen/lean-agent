@@ -42,7 +42,7 @@ function world(on: any) {
 }
 const history = (h: any, id = 't1') => (h.files.get(`${L}/threads/${id}/history.jsonl`) ?? '').trim().split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
 
-test('a request for opus is a card with Approve, Deny and Start on sonnet instead; the first Approve press only arms it, the', { timeoutMs: 20_000 }, async ($, on) => {
+test('a request for opus is a card with Approve, Deny and Start on sonnet instead; the first Approve press', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   w.thread()
   const r = await w.ask()
@@ -76,7 +76,7 @@ test('a request for opus is a card with Approve, Deny and Start on sonnet instea
   await ui.unmount()
 })
 
-test('Deny keeps the thread off opus: a denied card offers Start on sonnet instead and Dismiss; nothing is approved or started', { timeoutMs: 20_000 }, async ($, on) => {
+test('Deny keeps the thread off opus: a denied card offers Start on sonnet instead and Dismiss; nothing is', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   w.thread()
   const r = await w.ask()

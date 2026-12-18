@@ -37,7 +37,7 @@ function setup(cfg: Record<string, unknown> = {}) {
 const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1', 'lean_review', input)
 const green = (sha: string, extra: Record<string, unknown> = {}) => ({ project: 'app', sha, green: true, effort: 'high' as const, model: 'sonnet', base: 'main', mb: MB, level: 'full' as const, ...extra })
 
-test('checkSince: a short sha, branch or tag resolves; the head, a non-ancestor and an unknown name are said with the reason', async () => {
+test('checkSince: a short sha, branch or tag resolves; the head, a non-ancestor and an unknown name are said', async () => {
   const h = setup()
   const git = async (...a: string[]) => h.git.handler!(a, {} as never)
   expect(await checkSince(git as any, 'aaaaaaa', H2)).toEqual({ sha: H1 })
@@ -48,7 +48,7 @@ test('checkSince: a short sha, branch or tag resolves; the head, a non-ancestor 
   expect(await checkSince(git as any, 'a..b', H2)).toMatchObject({ why: expect.stringContaining('not a sha, branch or tag') })
 })
 
-test('prepare with since: the head itself = nothing to review; a non-ancestor is refused with the reason; never a silent whole range', async () => {
+test('prepare with since: the head itself = nothing to review; a non-ancestor is refused with the reason', async () => {
   const h = setup()
   const none = await tool(h, { action: 'prepare', base: 'main', branch: 'feat', since: H2, level: 'full' })
   expect(none.ok).toBe(true)
@@ -71,7 +71,7 @@ test('prepare with since = an ancestor with no stored record, by short sha or ta
   }
 })
 
-test('the plan of a delta says DELTA since..head with the delta counts; a full range says why and what avoids it, with costs', async () => {
+test('the plan of a delta says DELTA since..head with the delta counts; a full range says why and what avoids', async () => {
   const h = setup({ review: { askAboveTokens: 1000 } }) // any review asks: the plan is shown
   const d = await tool(h, { action: 'prepare', base: 'main', branch: 'feat', since: H1, level: 'full' })
   expect(d.ok).toBe(false)
@@ -140,7 +140,7 @@ test('status needs a sha; an unknown name is said', async () => {
   expect(r.text).toContain('is not a commit')
 })
 
-test('since at or below the merge base is refused (that is the whole range or more); the record path resolves since like prepare', async () => {
+test('since at or below the merge base is refused (that is the whole range or more); the record path resolves', async () => {
   const h = setup()
   for (const since of [MB, OLD]) {
     const r = await tool(h, { action: 'prepare', base: 'main', branch: 'feat', since, level: 'full' })

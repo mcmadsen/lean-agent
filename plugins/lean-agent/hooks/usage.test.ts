@@ -212,7 +212,7 @@ test('formatusage: 950, 9.5k, 48k, 2.1M, 1.2G; headers, cards, the sort badge, t
   expect(['2m', '500k', '1.5M', '250000', '48 000', '2 m', '2m tokens', 'x', '', '-3'].map(parseTokenCount)).toEqual([2_000_000, 500_000, 1_500_000, 250_000, 48_000, 2_000_000, 2_000_000, null, null, null])
 })
 
-test('the cards: a thread\'s window usage with its reviews and restarts, "!" over its soft budget; nothing for a thread that', async () => {
+test('the cards: a thread\'s window usage with its reviews and restarts, "!" over its soft budget; nothing for', async () => {
   const h = home()
   snap(h, 5, NOW + 3 * HOUR)
   ledger(h, [
@@ -230,7 +230,7 @@ test('the cards: a thread\'s window usage with its reviews and restarts, "!" ove
   expect(await threadCostsToday(fakeHost(null).host)).toEqual({}) // no ledger
 })
 
-test('lean_doctor stats: usage tokens (weighted, with the raw sums), the window with its percentage, all time, the kinds, the', async () => {
+test('lean_doctor stats: usage tokens (weighted, with the raw sums), the window with its percentage, all time', async () => {
   const h = home()
   snap(h, 12, NOW + 2 * HOUR)
   ledger(h, [

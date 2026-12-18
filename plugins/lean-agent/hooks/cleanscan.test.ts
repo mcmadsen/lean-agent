@@ -61,7 +61,7 @@ test('nothing to clean is a total of 0 (no question)', async () => {
   expect(totalOf(await scanCleanup(w.h.host, { forge: false }))).toBe(0)
 })
 
-test('a yes removes only what was offered AND the rules still find: one safe worktree of two, never a branch that is not gone', async () => {
+test('a yes removes only what was offered AND the rules still find: one safe worktree of two, never a branch', async () => {
   const w = build()
   const deleted = branches(w, [['old-1', '[gone]'], ['old-2', '[gone]'], ['old-3', '']], ['old-2'])
   const r = await runCleanup(w.h.host, {

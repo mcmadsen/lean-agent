@@ -53,7 +53,7 @@ test('verdict: only exit 0 with a last line SUMMARY: OK is ok; FAILED, other tex
   expect(verdictOf({ exit: 0, stdout: 'SUMMARY: OK\n', timedOut: true })).toEqual({ state: 'failed', why: 'timed out' })
 })
 
-test('minimal environment: env -i with PATH, HOME, LANG, TZ and the config variables; a secret of the parent never reaches the script', async () => {
+test('minimal environment: env -i with PATH, HOME, LANG, TZ and the config variables; a secret of the parent', async () => {
   const w = world()
   const argv = await envArgv(w.h, { API_BASE: 'http://x' })
   expect(argv).toEqual(['env', '-i', `PATH=${DEFAULT_PATH}`, 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
@@ -100,7 +100,7 @@ test('first run of an adopted version asks the desk once and is pending; nothing
   expect(w.saved[0]!.state).toBe('pending')
 })
 
-test('approved: runs once in the worktree with --worktree <dir>, the minimal env and the timeout; OK is told to the thread and recorded', async () => {
+test('approved: runs once in the worktree with --worktree <dir>, the minimal env and the timeout; OK is told', async () => {
   const w = world()
   await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
   expect(await isApproved(w.h, 'proj-a', 'wt-setup', SHA)).toBe(true)
@@ -201,7 +201,7 @@ test('setupAfter / lineForStart: a worktree just made is told once at the start;
   expect(w.runs.length).toBe(2)
 })
 
-test('the desk is asked again when the ask failed, or its request is no longer open (denied, expired, withdrawn); not while it waits', async () => {
+test('the desk is asked again when the ask failed, or its request is no longer open (denied, expired', async () => {
   const w = world()
   let fail = true
   const open = new Set<string>()
@@ -231,7 +231,7 @@ test('no key to sign the yes: nothing is recorded, approvedSetup does not report
   expect(w.runs.length).toBe(0)
 })
 
-test('after the desk\'s yes each waiting worktree runs and its thread is told the line; without a teller a notice names the thread', async () => {
+test('after the desk\'s yes each waiting worktree runs and its thread is told the line; without a teller a', async () => {
   for (const withTell of [true, false]) {
     const w = world()
     w.f.files.set('/h/.lean-agent/projects.json', JSON.stringify({ 'proj-a': { path: '/r/app' } }))

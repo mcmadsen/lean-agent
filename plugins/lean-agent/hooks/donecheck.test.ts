@@ -9,7 +9,7 @@ const L = '/h/.lean-agent'
 const INBOX = `${L}/desk/inbox.jsonl`
 const inbox = (h: any) => (h.files.get(INBOX) ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
 
-test('outputClaims: absolute or ~/ paths with an extension after saved/written/at/in or in backticks; URLs and gone files are not claims', () => {
+test('outputClaims: absolute or ~/ paths with an extension after saved/written/at/in or in backticks; URLs and', () => {
   const c = (t: string) => outputClaims(t, '/h')
   expect(c('done, draft saved at ~/Downloads/draft.md')).toEqual(['/h/Downloads/draft.md'])
   expect(c('written to /tmp/out/summary.csv.')).toEqual(['/tmp/out/summary.csv'])

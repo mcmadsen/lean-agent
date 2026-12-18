@@ -78,7 +78,7 @@ const ok = async (w: W, a: Record<string, unknown>) => {
 }
 const body = (w: W, i: number) => w.hits[i]!.body as { op: string; path: string; value: unknown }[]
 
-test('update takes every field of the table in ONE patch: HTML for text, the project first in a path, "me" resolved, severity', { timeoutMs: 20_000 }, async () => {
+test('update takes every field of the table in ONE patch: HTML for text, the project first in a path, "me"', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, upd(4210, { title: 'A better title', description: 'Line one\n\nPara <b> & two\nsecond line', acceptanceCriteria: 'Given x\nThen y', area: 'Shop App\\Web', iteration: '/Shop App/Sprint 3/', assignedTo: 'me', state: 'Active', tags: 'a; b', priority: 2, severity: 'high', 'Microsoft.VSTS.Scheduling.StoryPoints': 5 }))
   // the card shows every field, the HTML as it is sent
@@ -121,7 +121,7 @@ test('a create has the same fields: the acceptance criteria are their OWN field,
   expect(ops.some(o => o.path === '/relations/-')).toBe(true)
 })
 
-test('what is not allowed is refused with the list: an unknown field, a path of another project, an Iteration node, a script, a bad number', () => {
+test('what is not allowed is refused with the list: an unknown field, a path of another project, an Iteration', () => {
   const upd1 = (fields: Record<string, unknown>) => checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields } })
   const bad = (fields: Record<string, unknown>): string => {
     const c = upd1(fields)
@@ -216,7 +216,7 @@ test('ONE approval for a batch across work items: items apply in order, a later 
   expect(bad).toMatchObject({ ok: false, text: 'WI 4210 is unassigned: not moving it; items this thread created are allowed' })
 })
 
-test('a batch is ONE org and project and work item writes only; the size is config actions.batchWorkItems (default 30, at most 60)', { timeoutMs: 20_000 }, async () => {
+test('a batch is ONE org and project and work item writes only; the size is config actions.batchWorkItems', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const many = (n: number) => Array.from({ length: n }, (_, i) => cmt(1000 + i))
   expect((await w.ask({ kind: 'batch', items: many(30) })).ok).toBe(true)

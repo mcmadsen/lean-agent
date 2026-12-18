@@ -144,7 +144,7 @@ test('a thread session records the version it runs at its start (through the eng
   expect(runningOf(rec(h))).toBe(VERSION)
 })
 
-test('the doctor names a thread that runs an older plugin than installed, the cause and what the user can do; a newer one is', async () => {
+test('the doctor names a thread that runs an older plugin than installed, the cause and what the user can do', async () => {
   const { h, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   await call({ action: 'new', title: 'b', text: 'brief' })

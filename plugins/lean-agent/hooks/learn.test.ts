@@ -62,7 +62,7 @@ test('sync copies a rule over the char cap or with a wide line anyway (grandfath
   expect(h.files.get('/repo/.claude/rules/lean-agent/huge.md')).toContain('- short')
 })
 
-test('check is a dry run: lines and chars per rule, violations, no paths warning, covered and missing areas; nothing is copied', async () => {
+test('check is a dry run: lines and chars per rule, violations, no paths warning, covered and missing areas', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/big.md`, rule(lines(26)))
   h.files.set(`${SRC}/rules/ok.md`, rule(lines(3)))
@@ -150,7 +150,7 @@ test('globs: braces expand, several globs in one rule match any of them', () => 
 // ---- stale
 const ST = (names: Record<string, string>) => ({ exitCode: 0, stdout: Object.entries(names).map(([p, s]) => `${s}\t${p}`).join('\n') })
 
-test('stale: a relied-on file that changed or vanished marks the area, a relied-on symbol does not, a few other changes do not', async () => {
+test('stale: a relied-on file that changed or vanished marks the area, a relied-on symbol does not, a few', async () => {
   const h = setup()
   await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'abc', relies: ['services/billing/db.ts', 'LedgerRow'] }) // no rule file: recorded with a warning, relies kept
   await recordRule(h.host, 'proj', 'api', { globs: ['services/api/**'], sha: 'abc', relies: ['services/api/gone.ts'] })
@@ -189,7 +189,7 @@ test('areas covered by repo docs are never stale, not even by gaps', async () =>
 })
 
 // ---- verify
-test('tokensOf: backticked paths, numbers and symbols; commands only by their path words; flags, placeholders, URLs, fences never', () => {
+test('tokensOf: backticked paths, numbers and symbols; commands only by their path words; flags, placeholders', () => {
   const body = ['- Test: `pnpm --filter billing test -- <file>`, run `scripts/run.sh --fast` from `services/billing/`',
     '- Retries: `30000` ms in `RETRY_MS`, class `LedgerRow`, call `Ledger.load()` and `package.json`; ignore `-x`, `$HOME`, `https://a.b/c`, `7`, `git`',
     '```\n`inside fence`\n```'].join('\n')
@@ -307,7 +307,7 @@ test('inline paths with braces, single-alternative braces; verify says NOT CHECK
   expect(u).toContain('r5.md: nothing to check')
 })
 
-test('paths: zero-indent and flow lists parse; relies folders without a slash, and globs, match changes; relies are verified first', async () => {
+test('paths: zero-indent and flow lists parse; relies folders without a slash, and globs, match changes', async () => {
   expect(pathsOf('---\npaths:\n- "a/**"\n- b/**\n---\n')).toEqual(['a/**', 'b/**'])
   expect(pathsOf('---\npaths: ["a/**", "b/**"]\n---\n')).toEqual(['a/**', 'b/**'])
   const h = setup()

@@ -15,7 +15,7 @@ test('mayRender: terminal / desktop / mobile / vscode draw the Pane, an undefine
   expect(APP_SURFACES).toEqual(['desktop', 'mobile', 'vscode'])
 })
 
-test('the mod draws one component, Pane (a spec cannot read the sources: skills-contract.test.sh greps them for BesidePrompt', () => {
+test('the mod draws one component, Pane (a spec cannot read the sources: skills-contract.test.sh greps them', () => {
   expect(Object.keys(RENDER_COMPONENTS)).toEqual(['Pane'])
 })
 

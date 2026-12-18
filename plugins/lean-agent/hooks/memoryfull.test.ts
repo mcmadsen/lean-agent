@@ -78,7 +78,7 @@ test('the budget: a full scope of 40 typical orders is all in the index; a full 
   expect(full.text).toContain(`+${full.more} more`)
 })
 
-test('a full scope keeps the add: the candidates (expired first), the config key, and the desk question with the three options', async () => {
+test('a full scope keeps the add: the candidates (expired first), the config key, and the desk question with', async () => {
   const h = fresh(3)
   await add(h, 'use tabs in the form code zulu', 'desk')
   await add(h, 'freeze the release branch until 2026-01-05 yankee', 'desk')
@@ -98,7 +98,7 @@ test('a full scope keeps the add: the candidates (expired first), the config key
   expect(await active(h)).toHaveLength(3) // nothing changed yet
 })
 
-test('without a date, the least used and then the oldest is offered; a thread scope names memory.maxPerThread and raises by 12', async () => {
+test('without a date, the least used and then the oldest is offered; a thread scope names memory.maxPerThread', async () => {
   const h = fresh(2)
   await add(h, 'first alpha rule', 'desk')
   await add(h, 'second bravo rule', 'desk')

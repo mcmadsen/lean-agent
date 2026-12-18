@@ -15,7 +15,7 @@ test('jest clean: ONE line with the totals, no PASS lines, no coverage', () => {
   expect(t).toBe('exit 0 · Tests:       120 passed, 120 total · full log: /h/.lean-agent/runs/1.log')
 })
 
-test('jest failing: totals, each failed test with at most 12 lines, no frames, no duplicate summary block, at most 5 then "(N more)"', () => {
+test('jest failing: totals, each failed test with at most 12 lines, no frames, no duplicate summary block, at', () => {
   const fail = (n: number) => [
     `  ● widget ${n} › renders`,
     '',
@@ -88,7 +88,7 @@ test('mocha and node:test: totals and failures', () => {
   expect(digest(node, 1).body.split('\n')).toEqual(['tests 2, pass 1, fail 1', 'FAILED (1):', 'subtracts', '  ---', '  error: expected 1 to equal 2', '  ...'])
 })
 
-test('an unknown runner keeps the last 15 lines (progress and PASS lines dropped); a known runner that failed without a test', () => {
+test('an unknown runner keeps the last 15 lines (progress and PASS lines dropped); a known runner that failed', () => {
   const log = [...Array.from({ length: 40 }, (_, i) => `step ${i} done`), '.....', 'PASS something', 'final line'].join('\n')
   const lines = digest(log, 2).body.split('\n')
   expect(lines).toHaveLength(15)

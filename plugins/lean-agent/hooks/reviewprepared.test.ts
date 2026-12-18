@@ -158,7 +158,7 @@ test('two refs of one thread keep their own prepared state: a prepare or a reset
   expect(slots(h, 't2')).toBeUndefined()
 })
 
-test('done: the last prepare holds more files than the forge lists -> "the range of the last prepare looks wrong; prepare again"', { timeoutMs: 20_000 }, async () => {
+test('done: the last prepare holds more files than the forge lists -> "the range of the last prepare looks', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   await noteReviewed(h.host, 't1', 'app', HEAD)
   await notePrepare(h.host, 't1', 'PR #12', { project: 'app', head: HEAD, mb: BASE, files: 1200, lines: 9000, forgeN: 7, areas: ['area-1', 'area-2'] })

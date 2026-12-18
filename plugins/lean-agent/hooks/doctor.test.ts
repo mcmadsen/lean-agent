@@ -107,7 +107,7 @@ test('fix is repeatable and never overwrites an unparsable ~/.claude.json', asyn
   expect(h.calls.filter(c => c.argv[1] === 'bootstrap').length).toBe(1)
 })
 
-test('check: a node row (the background jobs need node 22.6 or newer): ok with the version, FIX with the install step when it', async () => {
+test('check: a node row (the background jobs need node 22.6 or newer): ok with the version, FIX with the', async () => {
   const h = fakeHost(null)
   h.claude.handler = () => ({ exitCode: 0, stdout: '2.1.327' })
   const row = async () => (await check(h.host, '/plug')).find(l => /node /.test(l) && !/claude/.test(l)) ?? ''
@@ -139,7 +139,7 @@ test('check reports what to fix and the last opener line', async () => {
   expect(out).toContain('ok   no stale worktree registry entry')
 })
 
-test('doctor: a stale worktree registry entry is a FIX row (the key blocks a new worktree) and fix drops it; live entries stay', async () => {
+test('doctor: a stale worktree registry entry is a FIX row (the key blocks a new worktree) and fix drops it', async () => {
   const h = fakeHost(null)
   h.files.set('/plug/opener/open-desk.sh', 'x')
   h.claude.handler = () => ({ exitCode: 0, stdout: '2.1.327' })
@@ -175,7 +175,7 @@ test('migrate on Linux disables and archives the 0.45 systemd unit; check says 1
   expect((await check(h.host, '/plug')).join('\n')).toContain('lean-agent 1.0 needs Claude Desktop (macOS)')
 })
 
-test('autoMigrate: leftover 0.45 service is unloaded FIRST (fake launchctl, tolerant), then migrate runs once; clean homes are untouched', async () => {
+test('autoMigrate: leftover 0.45 service is unloaded FIRST (fake launchctl, tolerant), then migrate runs once', async () => {
   const h = legacy()
   const order: string[] = []
   const run = h.host.process.run
@@ -274,7 +274,7 @@ test('doctor names a rule whose path pattern is over the glob caps; none, no row
   expect(out[0]).toMatch(/^FIX {2}rule app\/wide\.md: path pattern "a\/\*\*\/b\/\*\*\/c\/\*\*\/d\/\*\*\/e\/\*\*\/f" is more than 4 '\*\*'/)
 })
 
-test('guardTick (the desk\'s 30 s tick): stats only while nothing changed; a guide that reappears mid-session is moved at the next tick', async () => {
+test('guardTick (the desk\'s 30 s tick): stats only while nothing changed; a guide that reappears mid-session', async () => {
   resetGuardTick()
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, '{}')
@@ -311,7 +311,7 @@ test('guardTick (the desk\'s 30 s tick): stats only while nothing changed; a gui
   expect(h.files.has(`${L}/worktrees/CLAUDE.md`)).toBe(false)
 })
 
-test('guardParents: not version gated; a guide that comes back after the tidy is moved at any session start, the guard file stays put', async () => {
+test('guardParents: not version gated; a guide that comes back after the tidy is moved at any session start', async () => {
   const h = fakeHost(null)
   await h.store.set('tidy.v', TIDY_VERSION) // the gate says done
   h.files.set(`${L}/migrated-1.0.json`, '{}')
@@ -376,7 +376,7 @@ test('check reports version skew as a FIX row, and "ok" when the code is the ins
   }
 })
 
-test('legacy index: one line per card (title, size, area guess); migrate and the versioned tidy write it; unchanged = no rewrite', async () => {
+test('legacy index: one line per card (title, size, area guess); migrate and the versioned tidy write it', async () => {
   const h = legacy()
   h.files.set(`${L}/a/cards/db.md`, '# Database access\nuse the pool in services/billing/db.ts\n')
   h.files.set(`${L}/a/cards/web.json`, JSON.stringify({ title: 'Web build', paths: ['apps/web/**'] }))

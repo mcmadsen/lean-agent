@@ -37,7 +37,7 @@ test('the report names the biggest component and the config line, and says it co
   expect(probeText(rows.map(r => ({ ...r, tokens: null })), { lean: false })).toContain('no usage')
 })
 
-test('the probe runs one claude call per variant, prompt first and flags after, in the throw-away thread folder, and cleans it up', async () => {
+test('the probe runs one claude call per variant, prompt first and flags after, in the throw-away thread', async () => {
   const h = fakeHost(null)
   h.clock.t = Date.UTC(2026, 10, 18, 12)
   h.files.set('/p/templates/thread.md', '# {{id}}')

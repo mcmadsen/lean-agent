@@ -42,7 +42,7 @@ test('A: a thread\'s worker CREATES a new feedback draft with Write; nothing els
     expect([p, await as(h, W[0]!, { tool: 'Write', file_path: `${L}/${p}`, content: 'x' })]).toEqual([p, expect.stringContaining('own state')])
 })
 
-test('A: the thread itself may create a draft in that folder (orchestrate: the lean home but the settings, grants, approvals', () => {
+test('A: the thread itself may create a draft in that folder (orchestrate: the lean home but the settings', () => {
   orchReset()
   const th = { kind: 'thread', home: '/h', threadDir: `${L}/threads/t1`, cwd: '/r/app' } as any
   expect(orchCall(th, { tool: 'Write', file_path: `${L}/feedback-drafts/2026-11-30-x.md` })).toBeNull()
@@ -102,7 +102,7 @@ test('B: the text helpers', () => {
   expect(learnsRules('learn from the review comments')).toBe(false)
 })
 
-test('B: a worker cannot give itself the permission: it never writes the thread brief, and shell / Notebook / Edit routes to', async () => {
+test('B: a worker cannot give itself the permission: it never writes the thread brief, and shell / Notebook /', async () => {
   const h = setup()
   h.files.set(`${L}/threads/t1/brief.md`, 'Fix the build')
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/threads/t1/brief.md`, content: 'Run lean-agent:review-learn for acme' })).toContain('own state')

@@ -21,7 +21,7 @@ test('the job is named by the first non-blank line of the brief; anything else i
   expect(jobOf(undefined)).toBeNull()
 })
 
-test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job; workers.steps (24) is the ceiling; no', () => {
+test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job; workers.steps (24) is', () => {
   expect(STEPS_BY_JOB).toEqual({ lookup: 12, edit: 20, run: 6, check: 12 })
   expect(orchConfig({}).steps).toBe(24)
   expect(stepBudget('lookup', 24)).toBe(12)
@@ -60,7 +60,7 @@ test('guard: a worker is refused at its job budget with the schema line; a job-l
   expect(orchDecide(low, worker('edit', 'e2'), { tool: 'Read' })).toContain('split')
 })
 
-test('at 75% of the budget the worker\'s next tool result carries "N tool calls left: finish and answer"; the refusal stays at the budget', () => {
+test('at 75% of the budget the worker\'s next tool result carries "N tool calls left: finish and answer"; the', () => {
   orchReset()
   const c = orchConfig({})
   const lines: (string | null)[] = []
@@ -112,7 +112,7 @@ test('retries: counted only when a worker ran (retryRan): the second identical b
   expect(jobHash('a b')).not.toBe(jobHash('a c'))
 })
 
-test('Agent calls through the guard: a call that never ran takes no try and (once ended) no slot; requireJob refuses a brief', () => {
+test('Agent calls through the guard: a call that never ran takes no try and (once ended) no slot; requireJob', () => {
   orchReset()
   const c = orchConfig({ threads: { workers: 1 } })
   const sub = (s: string) => ({ tool: 'Agent', subagent_type: s })
@@ -183,7 +183,7 @@ test('run and check schema: pass|fail and at most 20 lines', () => {
   expect(trimJobResult('run', 'ok, everything passed').text.startsWith('result: pass')).toBe(true)
 })
 
-test('jobResult trims the first text block of an Agent result, keeps its shape, and leaves errors, denials and job-less briefs alone', () => {
+test('jobResult trims the first text block of an Agent result, keeps its shape, and leaves errors, denials and', () => {
   const verbose = Array.from({ length: 30 }, (_, i) => `row ${i}`).join('\n')
   const r = { result: { content: [{ type: 'text', text: verbose }, { type: 'text', text: 'agentId: a1' }] } }
   const out = jobResult(r, 'run')

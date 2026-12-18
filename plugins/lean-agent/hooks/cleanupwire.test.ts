@@ -39,7 +39,7 @@ test('the desk session registers the cleanup check as a 10 minute timer', { time
   expect(every).toContain(600_000)
 })
 
-test('lean_doctor cleanup is a read-only dry run; cleanup-run refuses without the user\'s typed "cleanup now" and removes nothing', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_doctor cleanup is a read-only dry run; cleanup-run refuses without the user\'s typed "cleanup now"', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await desk($, on)
   h.files.set(`${L}/work/r1/x`, 'x')
   h.mtimes.set(`${L}/work/r1`, NOW - 40 * DAY)

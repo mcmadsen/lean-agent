@@ -54,7 +54,7 @@ test('1.0.24: the refusal text names the kinds FROM THE TABLE, stays under 60 wo
   expect(ruleOf(t + ' [tried: curl]')).toBe('forge-write')
 })
 
-test('1.0.24: a thread\'s curl PATCH is refused with the action kinds (not the lean_run line); a plain refused command keeps its old text', () => {
+test('1.0.24: a thread\'s curl PATCH is refused with the action kinds (not the lean_run line); a plain refused', () => {
   const c = orchConfig({})
   const cmd = `curl -X PATCH -H "Authorization: Bearer $T" -d '{"status":"fixed"}' "${ADO}"`
   const r = String(orchDecide(c, th, { tool: 'Bash', command: cmd }))
@@ -97,7 +97,7 @@ test('1.0.24: a remembered item that describes a forge write by script is retire
   expect((await check(h.host, '/plug')).join('\n')).toContain('ok   0 remembered items describe forge writes by script')
 })
 
-test('1.0.24: a subagent\'s forge write by curl / az rest / gh api / gh pr create gets the same text (1.0.34: gh pr create too)', { timeoutMs: 20_000 }, async () => {
+test('1.0.24: a subagent\'s forge write by curl / az rest / gh api / gh pr create gets the same text (1.0.34', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   const run = (command: string, agentType: string) => decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', agentType, agentId: 'a1' }, { tool: 'Bash', command })
@@ -268,7 +268,7 @@ test('1.0.34: the read allow-list for az / gh / curl: every allowed command pass
   for (const c of REFUSED) expect([c, isForgeWrite(c)]).toEqual([c, true])
 })
 
-test('1.0.34: a command that only MENTIONS az / gh (a commit message, an echo, a grep pattern, a heredoc note) is data, not a write', () => {
+test('1.0.34: a command that only MENTIONS az / gh (a commit message, an echo, a grep pattern, a heredoc note)', () => {
   const data = [
     'git commit -m "docs: gh pr create and az repos pr work-item add"',
     "git commit -m 'run gh pr merge later'",
@@ -290,7 +290,7 @@ test('1.0.34: a command that only MENTIONS az / gh (a commit message, an echo, a
     expect([c, forgeCommandWrite(c) !== null]).toEqual([c, true])
 })
 
-test('1.0.34: a thread\'s own az / gh / curl write is refused, with orchestration on or off, in a private project or not, and', { timeoutMs: 20_000 }, async () => {
+test('1.0.34: a thread\'s own az / gh / curl write is refused, with orchestration on or off, in a private', { timeoutMs: 20_000 }, async () => {
   for (const orchOn of [true, false]) {
     const h = fakeHost(null)
     h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))

@@ -125,7 +125,7 @@ test('already on the pin: nothing is written; only an effort that differs is set
   expect(ok.sets).toEqual([])
 })
 
-test('when the engine cannot set it (no row, locked, denied, throws, no option of that family, no listing, not verified) the', async () => {
+test('when the engine cannot set it (no row, locked, denied, throws, no option of that family, no listing, not', async () => {
   const cases: [string, unknown, Record<string, unknown>, RegExp][] = [
     ['no model row', [effortRow()], {}, /no model row/],
     ['locked', [modelRow({ isLocked: true })], {}, /locked/],
@@ -296,7 +296,7 @@ test('doctor: "started before setup pinned the model" only when the live desk se
   expect(await deskLine(spent([desk(NOON - 100, 'claude-sonnet-5-5')]))).toBe(`${chose} (the live desk session runs sonnet now)`) // the spend is of an earlier session
 })
 
-test('doctor: spend on the model the app started the desk on is an info note, not FIX, once lean-agent switched the session to the pin', async () => {
+test('doctor: spend on the model the app started the desk on is an info note, not FIX, once lean-agent', async () => {
   const note = `the app started the desk on ${OPUS}; lean-agent switched it to sonnet (2.3k tokens used on ${OPUS} today)`
   // the switch is recorded when the session was really moved (verified), and only then
   const h = spent([desk(NOON - 100, 'claude-sonnet-5-5')])
@@ -361,7 +361,7 @@ import { appChoseText, decideSwitch, newSwitchState, noteSdkSwitch, noteSwitched
 const isExp = (m: string) => /opus|fable/.test(m)
 const sonnetPin = { model: 'sonnet', effort: 'high' } as any
 
-test('the app choosing opus again and again in one session: the pin goes back each time, ONE line says so the first time, the', async () => {
+test('the app choosing opus again and again in one session: the pin goes back each time, ONE line says so the', async () => {
   const h = world()
   const rows = [modelRow(), effortRow({ value: 'high' })]
   const e = engine(rows, { models: ['claude-sonnet-5-5'] })
@@ -484,7 +484,7 @@ test('a switch to opus (source picker) BEFORE the first prompt is the app\'s cho
   expect((await deskModelStatus(h.host))?.text).toBe('sonnet / high (pin applied at the first prompt)')
 })
 
-test('the same switch AFTER a prompt is by hand: kept for the session, said in words; a new session forgets it and applies the pin', { timeoutMs: 20_000 }, async ($, on) => {
+test('the same switch AFTER a prompt is by hand: kept for the session, said in words; a new session forgets it', { timeoutMs: 20_000 }, async ($, on) => {
   let sid = 'S1'
   const { h, sets, st } = await liveDesk($, on, { startModel: 'claude-sonnet-5-5', sid: () => sid })
   await $.prompt.submit({ text: 'first' } as any)

@@ -80,7 +80,7 @@ test('UNVERIFIED_PHRASES: a hedge or a handed-over claim matches; a plain finish
 })
 
 // ---- B(3). the nudge
-test('the example (a summary handing over a worker claim, "I have not re-checked", no report) is nudged ONCE with the verify', { timeoutMs: 20_000 }, async () => {
+test('the example (a summary handing over a worker claim, "I have not re-checked", no report) is nudged ONCE', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   expect(await end(h, EXAMPLE)).toBe('end')
   expect(pend(h)).toEqual({ at: T0, sid: S1, kind: 'end', text: HINT_KEY })
@@ -132,7 +132,7 @@ test('a turn with a final report (done, blocked, a question) is not nudged and c
   }
 })
 
-test('the user chatting in the thread pane (human turn) is not an unreported end: no nudge, no record, no alert; a plain-text', { timeoutMs: 20_000 }, async () => {
+test('the user chatting in the thread pane (human turn) is not an unreported end: no nudge, no record, no', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   inbox(h, { ts: T0 - 30 * MIN, from: 't1', kind: 'report', state: 'done', text: 'finished the move' })
   expect(await noteTurnEnd(h.host, 't1', { sid: S1, since: T0 - 2 * MIN, lastText: 'Yes, it is in /data/new.', human: true })).toBe('none')
@@ -188,7 +188,7 @@ test('closed, finished, hard-stopped or parked: no nudge, and a pending nudge of
   expect(await end(p, EXAMPLE)).toBe('none')
 })
 
-test('max 2 nudges an hour a thread: the third ended turn is not nudged (the record stays for the desk alert); an hour later it is again', async () => {
+test('max 2 nudges an hour a thread: the third ended turn is not nudged (the record stays for the desk alert)', async () => {
   const h = setup()
   const sent: string[] = []
   for (let i = 0; i < 2; i++) {
@@ -263,7 +263,7 @@ test('still no report idleAlertMinutes after the turn end: ONE desk alert (not b
   expect(ended(h).alerted).toBe(T0 + 11 * MIN)
 })
 
-test('no alert when it reported meanwhile, when it waits for something, when it works, when the alert is off or threads.endNudge is false', { timeoutMs: 20_000 }, async () => {
+test('no alert when it reported meanwhile, when it waits for something, when it works, when the alert is off', { timeoutMs: 20_000 }, async () => {
   const mk = async (cfg?: unknown) => {
     const h = setup(cfg ? { config: cfg } : {})
     await end(h, 'Moved the files.')
@@ -413,7 +413,7 @@ test('threads.requireReport: a single-action thread that ends without a report i
   expect(NUDGE_TEXT(false)).not.toContain('Refused')
 })
 
-test('1.0.50 a thread stopped by a safeguard flag: the idle alert carries the turn line with the flag note; a normal ended turn does not', { timeoutMs: 20_000 }, async () => {
+test('1.0.50 a thread stopped by a safeguard flag: the idle alert carries the turn line with the flag note; a', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   h.files.set(`${T1}/turn-reason.json`, JSON.stringify({ at: T0, sid: S1, run: 1, reason: 'refusal', steps: 1, calls: 0, denied: 0, usage: true, ms: 2000, line: '1 model request, model refused: cyber: x, 0 tool calls, 2 s; stopped by a safeguard flag. Tell the user plainly' }))
   h.files.set(`${T1}/activity.json`, JSON.stringify({ at: T0, kind: 'tool' }))

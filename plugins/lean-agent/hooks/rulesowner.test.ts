@@ -71,7 +71,7 @@ const plan = async (h: ReturnType<typeof setup>, o: any = {}) => {
   return r.plan
 }
 
-test('a learned rule for area/** extends area/.claude/rules/x.md: no root rule file, lines said there or in a linked doc are dropped', async () => {
+test('a learned rule for area/** extends area/.claude/rules/x.md: no root rule file, lines said there or in a', async () => {
   const p = await plan(setup())
   expect(p.upstream).toHaveLength(1)
   const u = p.upstream[0]!
@@ -100,7 +100,7 @@ test('A: the map lists every setup file with its scope, and the docs they link',
   expect(renderPlan(await plan(h))).toContain('## Map of the repo')
 })
 
-test('B: owners in order: a rule file that covers the paths, then the nearest nested CLAUDE.md, then a linked doc, then a new', () => {
+test('B: owners in order: a rule file that covers the paths, then the nearest nested CLAUDE.md, then a linked', () => {
   const e = (path: string, kind: any, paths: string[] = [], links: string[] = []) => ({ path, kind, paths, tokens: 10, tracked: true, links, via: '' })
   const map = [e('CLAUDE.md', 'claude'), e('svc/.claude/rules/a.md', 'rule', ['svc/**']), e('svc/api/CLAUDE.md', 'claude', ['svc/api/**']), e('tools/docs/guide.md', 'doc'), e('CLAUDE.md', 'claude', [], ['tools/docs/guide.md'])]
   const texts = new Map<string, string>()
@@ -129,7 +129,7 @@ test('B: a repo with no rule folder near the area gets its new file where the re
   expect(u.owner.kind).toBe('new')
 })
 
-test('D, E, F: the gate drops restated commands, versions, file lists, code descriptions and session notes; evidence is tagged', async () => {
+test('D, E, F: the gate drops restated commands, versions, file lists, code descriptions and session notes', async () => {
   const p = await plan(setup())
   const row = (s: string) => p.lines.find(l => l.text.startsWith(s))!
   expect(row('Run `pnpm test`')).toMatchObject({ decision: 'drop' })

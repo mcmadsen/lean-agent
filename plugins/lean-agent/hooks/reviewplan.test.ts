@@ -80,7 +80,7 @@ function bigPr(n: number) {
 }
 const prep = (h: any, extra: Record<string, unknown> = {}) => threadTool(h.host, 't1', 'lean_review', { action: 'prepare', ref: '7', level: 'full', ...extra })
 
-test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE question; the one yes starts it, no second prepare question', { timeoutMs: 20_000 }, async () => {
+test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE question; the one yes starts it', { timeoutMs: 20_000 }, async () => {
   const h = bigPr(400)
   const first = await prep(h)
   expect(first.ok).toBe(false)
@@ -116,7 +116,7 @@ test('planStop: a bare confirm with no stored plan does not lift the forge file-
   expect((await planStop(s.host, 't1', { ...scoped, mb: 'd'.repeat(40) }, false))!).toContain('wrong range') // another range: not covered
 })
 
-test('prepare: a first confirm: true with a forge mismatch is refused; the asked plan then confirmed starts it, and a scoped', { timeoutMs: 30_000 }, async () => {
+test('prepare: a first confirm: true with a forge mismatch is refused; the asked plan then confirmed starts', { timeoutMs: 30_000 }, async () => {
   const mk = () => {
     const h = bigPr(400)
     h.gh.handler = (a: string[]) => {
@@ -183,7 +183,7 @@ test('chain: a gap is refused (the delta starts at a sha with no green record), 
   expect((noDir as { text: string }).text).toContain('no checkout was given')
 })
 
-test('chain: a rebased A (not an ancestor of B), another merge base, a start that is another range and a forged start are refused', async () => {
+test('chain: a rebased A (not an ancestor of B), another merge base, a start that is another range and a', async () => {
   const links = [{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }]
   const rebased = await gate(links, { ancestors: [[MB!, A!], [MB!, B!]] }) // A is no longer in B's history
   expect((rebased as { text: string }).text).toContain('is not an ancestor')
@@ -209,7 +209,7 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   expect(self).toMatchObject({ ok: false })
 })
 
-test('chain: a record whose own sha field was edited to another commit is no link (the signature covers the sha asked for, not the field)', async () => {
+test('chain: a record whose own sha field was edited to another commit is no link (the signature covers the', async () => {
   const h = fakeHost(null)
   h.git.handler = (a: string[]) => {
     const s = a.join(' ')
@@ -236,7 +236,7 @@ test('chain: a record whose own sha field was edited to another commit is no lin
   expect((r2 as { text: string }).text).toContain('no usable green review')
 })
 
-test('a confirm made before any plan was asked keeps its 1.0.49 meaning (the call is the user\'s word); a plan that was asked', async () => {
+test('a confirm made before any plan was asked keeps its 1.0.49 meaning (the call is the user\'s word); a plan', async () => {
   const h = fakeHost(null)
   const plan = { project: 'shop', mb: 'a'.repeat(40), head: 'b'.repeat(40), files: 400, lines: 9000, areas: 6, passes: 6, tokens: 4_200_000, limits: ['prepare: NOT started: above review.askAboveTokens 2M. Ask the user now: lean_ask x'] }
   expect(await planStop(h.host, 't1', plan, true)).toBeNull()

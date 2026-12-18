@@ -61,7 +61,7 @@ test('one jump past both levels says the higher one only; under 80% says nothing
   expect(await checkBudget(h.host)).toEqual([]) // the 80% level was marked with it
 })
 
-test('a new window starts again: the old notice is cleared and the levels fire once more; the usage counts only the new window', async () => {
+test('a new window starts again: the old notice is cleared and the levels fire once more; the usage counts', async () => {
   const h = setup([{ in: 900_000 }])
   window5h(h, NOON + 2 * HOUR)
   config(h, { budget: { windowTokens: 1_000_000 } })

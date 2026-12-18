@@ -49,7 +49,7 @@ test('a covered command goes through git-branch-at; everything else is "not supp
   expect(approvalGuidance('t5', `git switch -c ${GOOD.branch} ${GOOD.at}`)).toMatch(/A yes given at the desk is enough/)
 })
 
-test('the ask text of the typed action, the failed-twice fallback, the waiting-prompt card and the queued-message refusal send nobody away', async () => {
+test('the ask text of the typed action, the failed-twice fallback, the waiting-prompt card and the', async () => {
   const h = fakeHost(null)
   resetLocks()
   resetActions()

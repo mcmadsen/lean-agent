@@ -8,7 +8,7 @@ import type { Cur } from './approvalview'
 const OLD = ['Intro line', '', '## Change', 'adds the cache', 'removes the shim', '', '## E2E', 'ran the suite', '', '## Review', 'looked fine', '', '## Follow-ups', 'none', '', 'Related work items: #100'].join('\n')
 const cur = (over: Partial<Cur> = {}): Cur => ({ title: 'Add cache', description: OLD, draft: false, target: 'develop', status: 'active', at: Date.UTC(2026, 11, 1, 9, 30), ...over })
 
-test('sectionsOf splits at headings outside code fences, keeps an intro, numbers repeated headings, and falls back to paragraphs', () => {
+test('sectionsOf splits at headings outside code fences, keeps an intro, numbers repeated headings, and falls', () => {
   const s = sectionsOf(OLD)
   expect(s.map(x => x.key)).toEqual(['(intro)', '## Change', '## E2E', '## Review', '## Follow-ups'])
   expect(sectionsOf('## A\nx\n```\n## not a heading\n```\n## A\ny').map(x => x.key)).toEqual(['## A', '## A (2)'])
@@ -50,7 +50,7 @@ test('sizeLine keeps the limit warning: over 90% warns, over the limit says so',
   expect(sizeLine(4100)).toContain('OVER the limit')
 })
 
-test('updateView shows only changed and added sections, whole, with an unchanged marker; the full text is the fallback and the option', () => {
+test('updateView shows only changed and added sections, whole, with an unchanged marker; the full text is the', () => {
   const next = OLD.replace('ran the suite', 'ran the suite\n' + 'long line '.repeat(300)) + '\n\n## Notes\nnew section'
   const full = `description: ${next}`
   const v = updateView({ description: next }, cur(), full, false)

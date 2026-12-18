@@ -33,7 +33,7 @@ test('a bad key form or two different models is named, never guessed', () => {
   expect(parseReviewAsk('review.model=auto effort=auto')).toEqual({}) // auto = no ask
 })
 
-test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", a bare effort; auto and empty are none; a bad', () => {
+test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", a bare effort; auto and empty', () => {
   expect(parseModelInput('fable')).toEqual({ model: 'fable' })
   expect(parseModelInput('claude-fable-5-2')).toEqual({ model: 'fable' })
   expect(parseModelInput('fable:xhigh')).toEqual({ model: 'fable', effort: 'xhigh' })
@@ -47,7 +47,7 @@ test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", 
   expect(parseModelInput('my-own-model')).toEqual({ model: 'my-own-model' }) // an unknown name goes through as before (expensive.ts treats it as expensive)
 })
 
-test('the one-word forms: key for the model input, the words the reply says, and what counts as above the default (sonnet / high)', () => {
+test('the one-word forms: key for the model input, the words the reply says, and what counts as above the', () => {
   expect(askKey({ model: 'fable', effort: 'xhigh' })).toBe('fable:xhigh')
   expect(askKey({ model: 'opus' })).toBe('opus')
   expect(askKey({ effort: 'max' })).toBe('max')

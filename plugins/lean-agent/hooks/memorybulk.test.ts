@@ -87,7 +87,7 @@ test('expiredOn: a date after a cue word that has passed; the day itself is stil
   expect(expiredOn('until 2026-13-45 whatever', 'rule', now)).toBeNull() // not a date
 })
 
-test('retireCandidates: the four groups, one group per item (closed thread > expired > duplicate > unconfirmed), open threads untouched', async () => {
+test('retireCandidates: the four groups, one group per item (closed thread > expired > duplicate >', async () => {
   const h = fresh()
   setNow(h, '2026-12-10T12:00:00Z')
   const now = h.clock.t

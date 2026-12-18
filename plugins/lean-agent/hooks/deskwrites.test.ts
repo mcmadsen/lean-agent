@@ -73,7 +73,7 @@ test('a prompt that names the PR and asks to fix its comments makes a signed gra
   expect(now[0]!.kinds).toEqual(['reply'])
 })
 
-test('refused, nothing created: another PR, older than 24 h, no instruction verb, injected, a number inside a longer number, a negation', { timeoutMs: 20_000 }, async () => {
+test('refused, nothing created: another PR, older than 24 h, no instruction verb, injected, a number inside a', { timeoutMs: 20_000 }, async () => {
   const refused = async (setupFn: (s: S) => Promise<void>) => {
     const s = setup()
     await setupFn(s)
@@ -295,7 +295,7 @@ const OWN = { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api',
 const UPDATE = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, description: 'What changed and why.' }
 const own = (s: S, t = 't5') => s.h.files.set(`${L}/threads/${t}/thread.json`, JSON.stringify({ id: t, title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0, pr: OWN }))
 
-test('a request from the session ("post the finding as a comment here") grants the PR the thread owns, without the PR in the', { timeoutMs: 20_000 }, async () => {
+test('a request from the session ("post the finding as a comment here") grants the PR the thread owns, without', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   own(s)
   await s.say('post the finding as a comment here')
@@ -336,7 +336,7 @@ test('a request from the session ("post the finding as a comment here") grants t
   expect((await allowWrites(w.host, 't5', { pr: 42 })).ok).toBe(true)
 })
 
-test('the session path needs a request from the user: imperative or please / can you / could you; a third party as the actor', { timeoutMs: 20_000 }, async () => {
+test('the session path needs a request from the user: imperative or please / can you / could you; a third', { timeoutMs: 20_000 }, async () => {
   const granted = async (text: string, kinds?: string[]) => {
     const s = setup()
     own(s)

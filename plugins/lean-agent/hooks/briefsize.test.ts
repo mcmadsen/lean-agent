@@ -27,7 +27,7 @@ function project() {
   return h
 }
 
-test('the paths a brief names: files and folders, relative or absolute, never a URL; existing files only are summed (bytes / 4)', async () => {
+test('the paths a brief names: files and folders, relative or absolute, never a URL; existing files only are', async () => {
   const text = 'read docs/living.md, ./docs/history.md and the folder reports/ plus https://example.org/docs/living.md and /w/app/src/a.ts, not nothere/ghost.md'
   expect(pathWords(text)).toEqual(['docs/living.md', './docs/history.md', 'reports/', '/w/app/src/a.ts', 'nothere/ghost.md'])
   const h = project()
@@ -52,7 +52,7 @@ test('free context = the limit minus the FIXED base (unknown: 40k); the lint fir
   expect((await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 }))?.line).toContain('reads about 25k tokens')
 })
 
-test('no hint when the brief names no source that exists, or the estimate is under tasks.splitHintTokens (default 60000; 0 =', async () => {
+test('no hint when the brief names no source that exists, or the estimate is under tasks.splitHintTokens', async () => {
   const h = project()
   const at = (t: string, fixed = 28_200) => briefLint(h.host, t, [APP], { limit: LIM, fixed })
   expect(await at('audit the extension build and fix every failing check, all of them, in full')).toBeNull() // names nothing
@@ -69,7 +69,7 @@ test('no hint when the brief names no source that exists, or the estimate is und
   expect((await at('read docs/hist/'))?.tokens).toBe(60_000)
 })
 
-test('a glob counts the files it matches (not node_modules, not binaries), once each; a glob that matches nothing names nothing', async () => {
+test('a glob counts the files it matches (not node_modules, not binaries), once each; a glob that matches', async () => {
   const h = project()
   h.files.set(`${APP}/ext/src/a.ts`, 'a'.repeat(40_000))
   h.files.set(`${APP}/ext/src/deep/b.ts`, 'b'.repeat(40_000))
@@ -117,7 +117,7 @@ function removalProject() {
 }
 const SRC36 = Array.from({ length: 36 }, (_, i) => `src/f${i + 1}.ts`).join(' ')
 
-test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders are not counted; a 6.3 MB file counts at most 64 KB', async () => {
+test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders are not counted; a 6.3 MB file', async () => {
   const h = removalProject()
   const s = await sourceBytes(h.host, pathWords(`${SRC36} ./.yarn-integrity node_modules/.yarn-integrity setup/setup-1.log setup/setup-2.log setup/setup-3.log setup/setup-4.log`), [wt], '/h')
   expect(s).toMatchObject({ files: 36, found: 42, skipped: 6 }) // the 36 sources only: 2 integrity files and 4 logs are not counted
@@ -139,7 +139,7 @@ test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders 
   expect(await sourceBytes(h.host, ['src/dataIntegrity.ts'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 })
 })
 
-test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives reads no sources (the estimate is the brief', async () => {
+test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives reads no sources (the', async () => {
   const h = removalProject()
   const at = (t: string) => briefLint(h.host, t, [wt], { limit: LIM, fixed: 53_000 })
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 1 } })) // a floor of 1 token: only the verb rule and the skips keep these quiet
@@ -161,7 +161,7 @@ test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives
   expect(real).not.toBeNull()
 })
 
-test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contributors with their size and says how to ignore it', async () => {
+test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contributors with their size and', async () => {
   const h = fakeHost(null)
   for (let i = 1; i <= 40; i++) h.files.set(`${APP}/mod/m${i}.ts`, 'm'.repeat(i <= 3 ? 400_000 : 20_000 + i)) // three big modules (capped at 64 KB), 37 of ~20 KB
   const names = Array.from({ length: 40 }, (_, i) => `mod/m${i + 1}.ts`).join(' ')
@@ -174,7 +174,7 @@ test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contri
   expect(IGNORE_TEXT.split('. ').length).toBe(1) // one sentence
 })
 
-test('the count rule: five sources named, or two fan-out words with two sources, fire it (with the floor off: they are small)', async () => {
+test('the count rule: five sources named, or two fan-out words with two sources, fire it (with the floor off', async () => {
   const h = project()
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   const five = await briefLint(h.host, 'compare a/1.md a/2.md a/3.md a/4.md a/5.md', [APP], { limit: LIM, fixed: 28_200 })
@@ -185,7 +185,7 @@ test('the count rule: five sources named, or two fan-out words with two sources,
   expect(await briefLint(h.host, 'fix all failing tests in src/a.ts', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // one fan word, one source
 })
 
-test('the roots: the project path and the thread\'s worktree; the start reply states the free context and the probe hint over a 40k base', async () => {
+test('the roots: the project path and the thread\'s worktree; the start reply states the free context and the', async () => {
   const h = project()
   h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { path: '/w/wt', branch: 'b', thread: 't1' }, b: { path: '/w/other', thread: 't2' } }))
   expect(await lintRoots(h.host, 'app', 't1')).toEqual(['/w/wt', APP])
@@ -216,7 +216,7 @@ function threads() {
   return h
 }
 
-test('lean_thread send: an oversized brief gets the line in the reply and in the message the thread receives; a small one nothing', async () => {
+test('lean_thread send: an oversized brief gets the line in the reply and in the message the thread receives', async () => {
   const h = threads()
   const small = await leanThread(h.host, '/p', { action: 'send', tN: 't1', text: 'check docs/living.md' })
   expect(small.text).not.toContain('split it')

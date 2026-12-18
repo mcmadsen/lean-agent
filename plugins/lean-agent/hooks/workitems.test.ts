@@ -59,7 +59,7 @@ test('extraction: the unambiguous forms are taken, a bare #123 and ambiguous tex
   expect(refsLine({})).toBe('')
 })
 
-test('new: workitem and pr are stored on the row, shown in list; taken from the brief with a "say if wrong" line; a bare #123 is not taken', { timeoutMs: 20_000 }, async () => {
+test('new: workitem and pr are stored on the row, shown in list; taken from the brief with a "say if wrong"', { timeoutMs: 20_000 }, async () => {
   const { h, call, row } = world()
   const a = await call({ action: 'new', title: 'worker telemetry', text: 'diagnose it', workitem: 4210 })
   expect(a.ok).toBe(true)
@@ -95,7 +95,7 @@ test('new takes the references from the USER\'S typed prompt when the brief name
   expect(row('t2').workItem).toBeUndefined()
 })
 
-test('set tN workitem|pr corrects what a script took; none clears; the map file and find follow; the task memory item is made once', { timeoutMs: 20_000 }, async () => {
+test('set tN workitem|pr corrects what a script took; none clears; the map file and find follow; the task', { timeoutMs: 20_000 }, async () => {
   const { h, call, row } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'look at WI 4210 (PR 4271)' })
   expect(JSON.parse(h.files.get(`${L}/workitems.json`)!)).toEqual({ wi: { '4210': ['t1'] }, pr: { '4271': ['t1'] } })
@@ -151,7 +151,7 @@ test('the handover of a restart carries "work item: <id> (<project>), PR: <n>" i
   expect(bg.at(-1)!.at(-1)).not.toContain('work item:')
 })
 
-test('continues: tN inherits the work item and the PR, never the thread rules without inherit; a follow-on for the same work', { timeoutMs: 20_000 }, async () => {
+test('continues: tN inherits the work item and the PR, never the thread rules without inherit; a follow-on for', { timeoutMs: 20_000 }, async () => {
   const { h, call, row } = world()
   await call({ action: 'new', title: 'frontend fix', text: 'WI 4210, PR 4271', rules: ['keep the living plan doc up to date'] })
   const plain = await call({ action: 'new', title: 'backend fix', text: 'the backend part', continues: 't1' })
@@ -199,7 +199,7 @@ test('one thread per work item: new is refused with the owner and the way out; f
   expect((await call({ action: 'new', title: 'other', text: 'WI 9999' })).ok).toBe(true)
 })
 
-test('send to a DONE thread restarts it by script with its handover and the text; send to a CLOSED thread of a work item reopens it', { timeoutMs: 20_000 }, async () => {
+test('send to a DONE thread restarts it by script with its handover and the text; send to a CLOSED thread of a', { timeoutMs: 20_000 }, async () => {
   const { h, bg, call, patch, row } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'WI 4210' })
   patch('t1', { finished: 1 })
@@ -231,7 +231,7 @@ test('send to a DONE thread restarts it by script with its handover and the text
   expect(row('t2').state).toBe('open')
 })
 
-test('a send of the mod itself (internal: a chaser, a timer, a tell) never reopens a closed thread that has a work item; the', { timeoutMs: 20_000 }, async () => {
+test('a send of the mod itself (internal: a chaser, a timer, a tell) never reopens a closed thread that has a', { timeoutMs: 20_000 }, async () => {
   const { bg, call, row } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'WI 4210' })
   await call({ action: 'close', tN: 't1' })

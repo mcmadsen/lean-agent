@@ -120,7 +120,7 @@ test('declines drop a matching finding last and never flip a verdict by themselv
   expect(isDeclined(normalize({ findings: [{ severity: 'minor', category: 'style', path: 'a/b.ts', text: 'the label formatter repeats a pattern' }] }).findings[0]!, [{ path: 'x/b.ts', text: 'the label formatter repeats a pattern', why: 'ok' }])).toBe(true)
 })
 
-test('re-review: a new major about code unchanged since the last review is minor; an earlier open one and a changed line keep theirs', () => {
+test('re-review: a new major about code unchanged since the last review is minor; an earlier open one and a', () => {
   const delta = prep({ hunks: { 'src/a.ts': [[10, 20]] } })
   const earlier = { open: [normalize({ findings: [finding({ text: 'empty input crashes the parser' })] }).findings[0]!], reuse: [], coverage: [] }
   const c = ctx({}, { delta, earlier })
@@ -183,7 +183,7 @@ function setup(diffs: Record<string, string>, added: Record<string, string> = {}
 const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1', 'lean_review', input)
 const rec = (h: any, sha: string) => JSON.parse(h.files.get(`${L}/app/reviews/${sha}.json`)!)
 
-test('lean_review record: green without the reviewer\'s JSON is refused and recorded not green; a plain not-green record is fine', async () => {
+test('lean_review record: green without the reviewer\'s JSON is refused and recorded not green; a plain', async () => {
   const h = setup({})
   const r = await tool(h, { sha: H1, green: true, passes: 2 })
   expect(r.ok).toBe(false)
@@ -337,7 +337,7 @@ const runA = { ...base, reuse: reuseOf('alpha1', 'beta2', 'gamma3'), searches: [
 const runB = { ...base, reuse: reuseOf('alpha1', 'beta2', 'gamma3'), searches: [{ for: 'compare', found: 'none' }], findings: [finding({ severity: 'minor', category: 'security', path: './src/auth.ts', line: 4, text: 'token compared with plain equality, not constant time' })] }
 const prepMeta = (r: { text: string }) => JSON.parse(r.text.split('\n')[0]!.replace('LEAN-REVIEW-PREP ', ''))
 
-test('mergeRuns: a finding both runs raised is [2/2], the others [1/2]; the union counts; the stricter entry wins; fixed is what both say', () => {
+test('mergeRuns: a finding both runs raised is [2/2], the others [1/2]; the union counts; the stricter entry', () => {
   const a = normalize({ ...base, verdict: 'approve', findings: [finding({ text: 'empty input crashes the parser', severity: 'minor', line: 9 }), finding({ n: 2, path: 'src/b.ts', category: 'tests', severity: 'major', text: 'no test for the retry path' })], fixed: [1, 2], reuse: [{ symbol: 'X', candidate: 'src/x.ts:1 X', verdict: 'justified-new', why: 'short' }], coverage: [{ test: 'adds', protected: 'sum', status: 'still-covered' }] })
   const b = normalize({ ...base, verdict: 'changes-requested', findings: [finding({ text: 'the parser crashes on empty input', severity: 'major', line: 7 }), finding({ n: 2, path: 'src/c.ts', category: 'scope', severity: 'minor', text: 'a sibling file needs the same fix' })], fixed: [2, 3], reuse: [{ symbol: 'x', candidate: '', verdict: 'duplicate', why: 'copies X in src/x.ts, 12 lines the same' }], coverage: [{ test: 'adds', protected: 'sum of two', status: 'lost' }] })
   const { result, info } = mergeRuns(a, b)
@@ -449,7 +449,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
 })
 
 // ---- light and full reviews, the expected cost, generated files, the thread's worktree
-test('lean_review prepare: light is the default (one pass, no second opinion, never green); full is the strict review; a bad', async () => {
+test('lean_review prepare: light is the default (one pass, no second opinion, never green); full is the strict', async () => {
   const h = riskSetup() // a high-risk diff: security words, three new symbols
   const light = await tool(h, { action: 'prepare', base: 'main' })
   expect(prepMeta(light)).toMatchObject({ level: 'light', model: 'sonnet', runs: 1, secondOpinion: false })
@@ -472,7 +472,7 @@ test('lean_review prepare: light is the default (one pass, no second opinion, ne
   expect(await listRequests(h.host)).toHaveLength(0)
 })
 
-test('lean_review record: a light pass never records green, however the call is made; the push gate needs the full review\'s record', async () => {
+test('lean_review record: a light pass never records green, however the call is made; the push gate needs the', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const ok = { ...base, reuse: reuseOf('plain1'), searches: [{ for: 'plain', found: 'none' }] }
   // after a light prepare of this sha: green is refused (the level is the mod's memory of the prepare, not the call's word)
@@ -501,7 +501,7 @@ test('lean_review record: a light pass never records green, however the call is 
   expect((await tool(solo, { sha: H2, base: 'main', green: true, review: ok })).ok).toBe(true)
 })
 
-test('lean_review: a light pass is the "last reviewed sha" of the next light pass only; a full review reviews the whole range again', async () => {
+test('lean_review: a light pass is the "last reviewed sha" of the next light pass only; a full review reviews', async () => {
   const first = newFileDiff('src/cache.ts', 'export class Cache {}')
   const delta = ['diff --git a/src/cache.ts b/src/cache.ts', '--- a/src/cache.ts', '+++ b/src/cache.ts', '@@ -1 +1,2 @@', ' export class Cache {}', '+// fixed'].join('\n') + '\n'
   const h = setup({ '*': first, [H1]: delta }, { '*': 'A\tsrc/cache.ts\n', [H1]: '' })
@@ -619,7 +619,7 @@ test('lean_review prepare: generated files are left out of the lists, the line c
   expect(s.text).toContain('say so in "missing"')
 })
 
-test('reviewexclude: a .gitattributes changed anywhere in the range (not only in the re-review delta) switches the attribute rule off', async () => {
+test('reviewexclude: a .gitattributes changed anywhere in the range (not only in the re-review delta) switches', async () => {
   const f = fakeHost(null)
   f.git.handler = a => (a.includes('check-attr') ? { exitCode: 0, stdout: 'src/gen.ts: linguist-generated: set\n' } : { exitCode: 1, stdout: '' })
   const asked = await generatedFiles(f.host, '/r', ['src/gen.ts', 'src/a.ts'], [])

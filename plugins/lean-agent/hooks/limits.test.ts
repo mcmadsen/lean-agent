@@ -274,7 +274,7 @@ test('a resume that does not start gives the mark back and counts a try; after t
   expect(resumes(x)).toHaveLength(MAX_TRIES)
 })
 
-test('a usage-limit resume of a session recorded on an unapproved opus starts a NEW sonnet session (a resume cannot change a saved model)', async () => {
+test('a usage-limit resume of a session recorded on an unapproved opus starts a NEW sonnet session (a resume', async () => {
   const x = setup()
   await blocked(x)
   const f = '/h/.lean-agent/threads/t1/thread.json'

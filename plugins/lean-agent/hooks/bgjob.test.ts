@@ -64,7 +64,7 @@ test('a second request while a job runs starts nothing: the same kind shows its 
   expect(h.calls.slice(before).filter(c => c.argv[0] === 'sh')).toEqual([]) // no second process
 })
 
-test('the job script: progress, partial lines, the result, and a pointer under 4 KB however big the job file is; the lock is', async () => {
+test('the job script: progress, partial lines, the result, and a pointer under 4 KB however big the job file', async () => {
   const h = world()
   const host = { ...h.host, alive: () => true }
   await startJob(host, { home: '/h', root: '/plug', kind: 'worktrees' })
@@ -113,7 +113,7 @@ test('two jobs never run at once: a live pid in the lock refuses; a dead one doe
   expect(dead.state).toBe('done')
 })
 
-test('a job whose process is gone and never finished reads as interrupted (a new session never sees "running" for good); one', async () => {
+test('a job whose process is gone and never finished reads as interrupted (a new session never sees "running"', async () => {
   const h = world()
   const running = { id: 'j1', kind: 'worktrees', state: 'running', pid: 55, started: T0, progress: { done: 18, total: 44 } }
   expect(effective(running, T0 + 1000, { alive: () => true })!.state).toBe('running')
@@ -168,7 +168,7 @@ test('the 15 s timer: one stat and a read of under 4 KB; the Health line while i
   expect((await jobTick(h.host)).notices).toEqual([])
 })
 
-test('lean_doctor job: no name lists the newest jobs, a name shows one with progress and partial lines, the finished one shows its result', async () => {
+test('lean_doctor job: no name lists the newest jobs, a name shows one with progress and partial lines, the', async () => {
   const h = world()
   const host = { ...h.host, alive: () => true }
   await startJob(host, { home: '/h', root: '/plug', kind: 'worktrees' })
@@ -186,7 +186,7 @@ test('lean_doctor job: no name lists the newest jobs, a name shows one with prog
   expect(await readPointer(host, '/h')).toMatchObject({ id: 'j1' })
 })
 
-test('the worktree step of the job reports progress per worktree and keeps the doctor rows; worktreesStep (in-process) still', async () => {
+test('the worktree step of the job reports progress per worktree and keeps the doctor rows; worktreesStep', async () => {
   const h = world()
   const seen: string[] = []
   const r = await worktreesWork(h.host, { progress: async (d, t) => void seen.push(`${d}/${t}`), partial: async () => undefined }, { forge: false })
@@ -194,7 +194,7 @@ test('the worktree step of the job reports progress per worktree and keeps the d
   expect(Array.isArray(r.checkRows)).toBe(true)
 })
 
-test('every job kind runs its work and returns a headline and a text (prune, cleanup dry / auto, selftest without a probe, export, index)', async () => {
+test('every job kind runs its work and returns a headline and a text (prune, cleanup dry / auto, selftest', async () => {
   const h = world()
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { threadProbe: false } }))
   h.files.set('/plug/opener/open-desk.sh', 'x')

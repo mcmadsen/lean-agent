@@ -12,7 +12,7 @@ const OUT = `${L}/output` // the one output folder (the Bash line squeeze saves 
 const big = (n: number, line = 'line of output number') => Array.from({ length: Math.ceil(n / 1000) }, (_, i) => `${line} ${i} `.padEnd(999, '.')).join('\n').slice(0, n)
 const outFiles = (h: any) => [...h.files.keys()].filter((k: string) => k.startsWith(OUT + '/'))
 
-test('a Bash result over the cap keeps head and tail, the full text is a file in the thread folder, one pointer line says where', async () => {
+test('a Bash result over the cap keeps head and tail, the full text is a file in the thread folder, one', async () => {
   const h = fakeHost(null)
   h.clock.t = 1_000_000
   const stdout = big(50_000)

@@ -17,7 +17,7 @@ const fill = (c: string) => c.replaceAll('{f}', `${T}/scratch/plan.md`).replaceA
 const setup = () => fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread; the fake host has it off unless a spec opts in)
 const call = (command: string): Call => ({ tool: 'Bash', command })
 
-test('every allow entry is a class the guard permits for the role it names: each example goes through the real guard, and the', async () => {
+test('every allow entry is a class the guard permits for the role it names: each example goes through the real', async () => {
   const h = setup()
   expect(ALLOWS.length).toBeGreaterThanOrEqual(7)
   for (const a of ALLOWS) {
@@ -182,7 +182,7 @@ test('a thread folder\'s settings: refresh merges the table (a thread started be
   expect(JSON.parse(h.files.get(ownsFile(H, 't9'))!)).toEqual({ allow: ALLOW_RULES, deny: DENY_RULES })
 })
 
-test('lean_thread allow-rule adds ONE class of the table (and the deny rules that go with it), never a rule of the caller\'s', async () => {
+test('lean_thread allow-rule adds ONE class of the table (and the deny rules that go with it), never a rule of', async () => {
   const h = setup()
   const f = settingsFile(H, 't7')
   h.files.set(f, JSON.stringify({ permissions: { allow: ['Bash', 'Edit(//h/.lean-agent/**)'], deny: [] } }))
@@ -211,7 +211,7 @@ test('1.0.43 guard: a value flag is no operand (rg -M 300, head -n 20, find ... 
   for (const c of no) expect([c, (await decide(h.host, own, call(c))) !== null]).toEqual([c, true])
 })
 
-test('1.0.43 review: grep and rg have their own value flags (grep -E is a switch), sort never writes through a cluster or an', async () => {
+test('1.0.43 review: grep and rg have their own value flags (grep -E is a switch), sort never writes through a', async () => {
   const h = setup()
   // grep -E / -T / --color are switches: the pattern is the pattern, and a path outside lean next to a lean one is still refused
   for (const c of [`grep -E 'a|b' ${T}/scratch/plan.md`, `grep -T x ${T}/scratch/plan.md`, `grep --color x ${T}/scratch/plan.md`, `rg -E utf8 x ${T}/scratch/plan.md`]) expect([c, await decide(h.host, own, call(c))]).toEqual([c, null])

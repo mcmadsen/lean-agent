@@ -40,7 +40,7 @@ test('config: threads.firstTurnSeconds defaults to 90; a junk or too small value
   }
 })
 
-test('a restarted session that shows no sign of work: nothing before 90 s, then ONE kick with its instruction, then ONE alert', async () => {
+test('a restarted session that shows no sign of work: nothing before 90 s, then ONE kick with its instruction', async () => {
   const w = world({ files: { [`${T1}/turn-reason.json`]: JSON.stringify({ at: T0, sid: S1, run: 1, line: 'no model call, ended at once', steps: 0, calls: 0, denied: 0, usage: false, ms: 5 }) } })
   await noteFirstTurn(w.h.host, 't1', { sid: S1, text: TEXT, why: 'checkpoint' })
   expect(JSON.parse(w.h.files.get(recFile('/h', 't1'))!)).toMatchObject({ sid: S1, text: TEXT, why: 'checkpoint', at: T0 })
@@ -92,7 +92,7 @@ test('a sign of work (a model answer or a tool call, written by the session) end
   expect(b.sent).toEqual([])
 })
 
-test('a blocked session is kicked (it is not working); a session that works gets three times the time; an open prompt, a gone', async () => {
+test('a blocked session is kicked (it is not working); a session that works gets three times the time; an open', async () => {
   const blocked = world()
   await noteFirstTurn(blocked.h.host, 't1', { sid: S1, text: TEXT, why: 'checkpoint' })
   after(blocked.h, 91)
@@ -192,7 +192,7 @@ function restartWorld(msgs: string[]) {
   return h
 }
 
-test('a checkpoint / limit / stall restart starts the first-turn watch with its instruction (the continue text, or the task)', async () => {
+test('a checkpoint / limit / stall restart starts the first-turn watch with its instruction (the continue', async () => {
   const h = restartWorld([])
   const r = await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'Checkpoint at 85k.', text: TEXT })
   expect(r.text).toContain('restarted')

@@ -59,7 +59,7 @@ test('startup.json: written at the start, then at most once a minute and only wh
   expect(await flushStartup(h.host, { sid: '', worktrees: async () => 0, heartbeat: 0, force: true })).toBe(false)
 })
 
-test('44 registry entries whose git answers after 2 s: the start, every hook, the tool registration and the pane run in under', { timeoutMs: 60_000 }, async ($, on) => {
+test('44 registry entries whose git answers after 2 s: the start, every hook, the tool registration and the', { timeoutMs: 60_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)

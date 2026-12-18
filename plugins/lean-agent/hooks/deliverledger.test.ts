@@ -59,7 +59,7 @@ test('(a) the same file at the target: "already delivered, identical", no questi
   expect(await t.ledger()).toHaveLength(1)
 })
 
-test('(b) a different file: the answer says own / edited / foreign; the typed word "overwrite" replaces it once, the old file', async () => {
+test('(b) a different file: the answer says own / edited / foreign; the typed word "overwrite" replaces it', async () => {
   const s = setup()
   await s.say('save the deck in Downloads')
   await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })

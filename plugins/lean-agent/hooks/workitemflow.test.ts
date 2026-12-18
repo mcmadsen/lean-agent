@@ -165,7 +165,7 @@ test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Ta
   expect(await readNotices(unknown.h.host)).toContainEqual(expect.stringContaining('the states of its type are not known, so no state move is offered'))
 })
 
-test('after a PR is opened: a type that could not be read is asked again on the next call (the once-per-PR mark is taken back)', async () => {
+test('after a PR is opened: a type that could not be read is asked again on the next call (the once-per-PR', async () => {
   const w = world({ workItem: { id: 4210, project: 'Shop App' } })
   const pr = { org: 'acme', project: 'Shop App', repo: 'shop-api', number: 4271 }
   const first = await afterPrOpened(w.h.host, 't5', pr, { item: async () => null })
@@ -183,7 +183,7 @@ const DEF = { workitems: { defaults: { 'proj-a': { area: 'proj-a\\Team-A', assig
 const mk = (p: object) => ({ kind: 'ado-workitem-create', params: { org: 'org-a', project: 'proj-a', title: 'user-a cannot save', ...p } })
 const M = '(from config workitems.defaults):'
 
-test('1.0.60 defaults: added to a create, marked before the value; own fields win; later rules win; a batch has ONE items source', async () => {
+test('1.0.60 defaults: added to a create, marked before the value; own fields win; later rules win; a batch', async () => {
   const w = world({ source: { id: 77 } }, DEF)
   const r = await w.ask(mk({ type: 'Bug', tags: 'ui', priority: 1, defaulted: ['title'] }))
   expect(r.ok, r.text).toBe(true)
@@ -206,7 +206,7 @@ test('1.0.60 defaults: added to a create, marked before the value; own fields wi
   expect(ok.request!.text).not.toContain(`title ${M}`)
 })
 
-test('1.0.60 the write\'s answer: a create left at the root area or unassigned is named in the result, the message, the done report source', async () => {
+test('1.0.60 the write\'s answer: a create left at the root area or unassigned is named in the result, the', async () => {
   const w = world({}, null as any)
   const base = w.h.exec.handler
   w.h.exec.handler = (a: string[], c: any) => (a[0] === 'curl' && /workitems\/\$Task/.test(a.at(-1)!) ? { exitCode: 0, stdout: JSON.stringify({ id: 1, url: 'u1', fields: { 'System.AreaPath': 'proj-a', 'System.IterationPath': 'proj-a\\S1' } }) } : base!(a, c))
@@ -221,7 +221,7 @@ test('1.0.60 the write\'s answer: a create left at the root area or unassigned i
 
 const ROW = { workItem: { id: 4210, org: 'org-a', project: 'proj-a' }, pr: { host: 'azure', org: 'org-a', project: 'proj-a', repo: 'r', id: 12 } }
 const row = (w: any) => JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!)
-test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differs or is still the root, once; never for others\' PRs', async () => {
+test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differs or is still the root, once', async () => {
   const w = world(ROW, DEF, { type: 'Bug' })
   const [out, dup] = await Promise.all([afterPrMerged(w.h.host, 't5', 12), afterPrMerged(w.h.host, 't5', 12)])
   expect(out).toContain('the desk asks you to approve moving WI 4210 to Resolved')

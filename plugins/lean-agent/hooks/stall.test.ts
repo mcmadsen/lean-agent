@@ -128,7 +128,7 @@ test('tick with threads.stallRestart: the mod restarts the stalled thread itself
   expect(bad.restarts).toHaveLength(3)
 })
 
-test('stall-restart through leanThread: the working session is stopped and a fresh one started (same path as the context restart)', async () => {
+test('stall-restart through leanThread: the working session is stopped and a fresh one started (same path as', async () => {
   const h = setup({ config: { threads: { stallRestart: true } } })
   const live = [{ sessionId: S1, name: 't1 · fix login', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'abcd1234' }] as any[]
   h.claude.handler = (a: string[]) => {

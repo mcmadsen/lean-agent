@@ -136,7 +136,7 @@ test('anything outside the table is refused with the list: other kinds, other pa
 })
 
 // ---- a thread asks
-test('lean_report with an action stores a signed request, shows it in the inbox and tells the desk what to do; a bad one reports nothing', async () => {
+test('lean_report with an action stores a signed request, shows it in the inbox and tells the desk what to do', async () => {
   const s = setup()
   s.h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-sid-1' }))
   const sent: string[] = []
@@ -295,7 +295,7 @@ test('the question names the request id, the check code and the exact text; Deny
 })
 
 // ---- forgeries
-test('a model-made approval is refused: no answer, a forged answer, a forged request, a free-text answer, an answer to another question', async () => {
+test('a model-made approval is refused: no answer, a forged answer, a forged request, a free-text answer, an', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   // the model calls approve-action through the tool: nothing is on record
@@ -360,7 +360,7 @@ test('an answer is recorded only when the question the user saw named that reque
   expect((await listActions(s.h.host)).map(x => `${x.id}:${x.state}`)).toEqual([`${v.id}:approved`, `${other.id}:pending`])
 })
 
-test('1.0.35: option DESCRIPTIONS never decide: re-worded or re-capitalised descriptions are recorded; a different label says', async () => {
+test('1.0.35: option DESCRIPTIONS never decide: re-worded or re-capitalised descriptions are recorded; a', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   const w = await ask(s, 'gh-pr-comment', 't6', { body: 'second' })
@@ -377,7 +377,7 @@ test('1.0.35: option DESCRIPTIONS never decide: re-worded or re-capitalised desc
   expect((await listActions(s.h.host)).map(x => `${x.id}:${x.state}`)).toEqual([`${v.id}:approved`])
 })
 
-test('another request\'s answer never approves this one, even for the same text; one thread\'s request is told only to that thread', async () => {
+test('another request\'s answer never approves this one, even for the same text; one thread\'s request is told', async () => {
   const s = setup()
   const a = await ask(s, 'gh-pr-comment', 't5')
   const b = await ask(s, 'gh-pr-comment', 't6')
@@ -441,7 +441,7 @@ test('a request expires after 24 h (actions.pendingHours): no late answer, no se
 })
 
 // ---- the executor fails
-test('a failing executor (a server error: transient) leaves the request approved and unused, says why, never shows the token', async () => {
+test('a failing executor (a server error: transient) leaves the request approved and unused, says why, never', async () => {
   const s = setup({ curl: { exitCode: 22, stdout: '', stderr: `curl: (22) The requested URL returned error: 503 Service Unavailable (token ${TOKEN})` } })
   const v = await ask(s, 'ado-pr-reply')
   await human(s, v, 'Approve')
@@ -517,7 +517,7 @@ test('the pane\'s decision is the same one: answerAction by the pane approves, a
   expect((await answerAction(s.h.host, 'a1-404', 'approve', 'pane')).ok).toBe(false)
 })
 
-test('the used mark is written BEFORE the send (a crash mid-send never allows a second one) and cleared only by a definite failure', async () => {
+test('the used mark is written BEFORE the send (a crash mid-send never allows a second one) and cleared only', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   await human(s, v, 'Approve')

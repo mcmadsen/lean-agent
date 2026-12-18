@@ -93,7 +93,7 @@ test('the push refusal carries the skeleton', { timeoutMs: 20_000 }, async () =>
 })
 
 // 1.0.51: the same title and body: lean_run pr-guide accepted them (and stored them), the ready report only named the title and said "sections missing". The part the report does not carry is the stored one.
-test('1.0.51: a ready report that names only the title is judged with the description lean_run pr-guide stored: same text, same verdict', { timeoutMs: 20_000 }, async () => {
+test('1.0.51: a ready report that names only the title is judged with the description lean_run pr-guide', { timeoutMs: 20_000 }, async () => {
   const h = world()
   const title = 'feat(api): add export'
   const guide = await runPrGuide(h.host, 't1', { title, body: `${GOOD}\nRelated work items: #4210` }, '/r')

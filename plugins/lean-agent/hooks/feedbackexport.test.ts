@@ -54,7 +54,7 @@ test('emails, URLs (only the lean-agent repo stays), azure organisations', async
   expect(a.anonymise('acme.visualstudio.com/widgets')).toBe('<org>.visualstudio.com/widgets')
 })
 
-test('project names become project-A, B ... through a stable local map that is never exported; a name inside a longer word is left', async () => {
+test('project names become project-A, B ... through a stable local map that is never exported; a name inside a', async () => {
   const h = setup()
   const a = await makeAnonymiser(h.host)
   expect(a.anonymise('alpha failed, beta ok, alpha-api and alpha/src, Alpha again, alphabet')).toBe('project-A failed, project-B ok, project-A-api and project-A/src, project-A again, alphabet')
@@ -67,7 +67,7 @@ test('project names become project-A, B ... through a stable local map that is n
   expect((await makeAnonymiser(h.host)).anonymise('delta t3')).toBe('project-D t3')
 })
 
-test('review round: env-style credentials, scp remotes, IPs and hosts, a registered project\'s folder, case, short and numeric names', async () => {
+test('review round: env-style credentials, scp remotes, IPs and hosts, a registered project\'s folder, case', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ alpha: { path: '/r/alpha' }, ledgerx: { path: '/work/ledger-repo' }, '123': { path: '/w/n' }, delta: {}, ab: {} }))
   const a = await makeAnonymiser(h.host)
@@ -92,7 +92,7 @@ test('review round: env-style credentials, scp remotes, IPs and hosts, a registe
   expect(s.missed('kimbos and kimboard')).toEqual([])
 })
 
-test('second review round: github paths, file names that look like hosts, build numbers, placeholder characters, common folder names', async () => {
+test('second review round: github paths, file names that look like hosts, build numbers, placeholder', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ alpha: { path: '/work/repo' }, gamma: { path: '/work/lean-agent' }, kappa: { path: '/work/kappa-tools' } }))
   const a = await makeAnonymiser(h.host)
@@ -345,7 +345,7 @@ test('the file has the environment, doctor problems and notes first; the path is
   expect(read(h, await run(h))).not.toContain('SKEW')
 })
 
-test('LEAN-FEEDBACK since the last export: counts by status, texts grouped and de-duplicated with counts, most repeated first', async () => {
+test('LEAN-FEEDBACK since the last export: counts by status, texts grouped and de-duplicated with counts, most', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback.jsonl'), jl([
     { ts: 1, status: 'done' }, { ts: 2, status: 'done' }, { ts: 3, status: 'done', refused: 'git push was refused for t4' }, { ts: 4, status: 'partial', unverified: 'did not run the tests', unreached: 'the staging box' },
@@ -367,7 +367,7 @@ test('LEAN-FEEDBACK since the last export: counts by status, texts grouped and d
   expect(t).toContain('### unreached\n\n- the staging box')
 })
 
-test('the rows feedback.ts really writes (counts, claims, folders, worker refusals) reach the export; one refusal is not counted twice', async () => {
+test('the rows feedback.ts really writes (counts, claims, folders, worker refusals) reach the export; one', async () => {
   const h = setup()
   const fb = { status: 'partial', used: [], unneeded: [], missing: '', remember: [], refused: [{ command: 'rg -n foo src', text: 'lean-agent: rg is not allowed here' }], unverified: ['the cache is rebuilt nightly'], unreached: ['vendor/'] }
   await applyFeedback(h.host, { thread: 't1', agent: 'lean-agent:explorer', version: '1.0.4' }, fb as any)
@@ -552,7 +552,7 @@ test('every section is printed, "none" when empty, and the old feedback/feedback
   expect(read(h, await run(h))).toContain('Reports: none')
 })
 
-test('the public repo path passes even when the OS user name is the repo owner; another repo, a longer name or the plain name does not', async () => {
+test('the public repo path passes even when the OS user name is the repo owner; another repo, a longer name or', async () => {
   const h = setup('/q/mcmadsen')
   const a = await makeAnonymiser(h.host)
   for (const s of ['https://github.com/mcmadsen/lean-agent', 'github.com/mcmadsen/lean-agent', 'mcmadsen/lean-agent', 'see https://github.com/mcmadsen/lean-agent/issues/new.', 'gh issue create --repo mcmadsen/lean-agent --body-file x'])

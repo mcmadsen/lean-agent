@@ -230,7 +230,7 @@ test('a home path or email in the stored text blocks adopt even when the auditor
   expect(h.files.has('/h/.lean-agent/proj/scripts/count-lines/p.py')).toBe(false)
 })
 
-test('there is no way to hand the mod a verdict: no report parameter, and a reply only counts for the folder the auditor was pointed at', async () => {
+test('there is no way to hand the mod a verdict: no report parameter, and a reply only counts for the folder', async () => {
   const h = setup()
   await propose(h)
   const r = await scriptTool(h.host, T, { action: 'audit', name: 'count-lines', report: line() }) // an old parameter: it only returns the brief
@@ -285,7 +285,7 @@ test('purpose, run, inputs and outputs are scanned too: a secret, a home path or
   expect(h.files.has(`${CAND}/meta.json`)).toBe(false)
 })
 
-test('a thread proposes only for its own project or global; a script named meta.json or SKILL.md cannot clobber the store files', async () => {
+test('a thread proposes only for its own project or global; a script named meta.json or SKILL.md cannot', async () => {
   const h = setup()
   expect((await propose(h, { project: 'other' })).text).toContain("own project (proj)")
   expect((await propose(h, { project: 'proj' })).ok).toBe(true)
@@ -672,7 +672,7 @@ test('an auditor\'s Agent reply with a LEAN-AUDIT line is recorded by the mod, w
   expect(JSON.stringify(r2.context ?? '')).not.toContain('count-lines')
 })
 
-test('an auditor call is handed on unchanged (never a rewrite); a foreground reply records the verdict, an async launch tells', { timeoutMs: 20_000 }, async ($, on) => {
+test('an auditor call is handed on unchanged (never a rewrite); a foreground reply records the verdict, an', { timeoutMs: 20_000 }, async ($, on) => {
   let sha = ''
   const seen: any[] = []
   let reply = (): string => ''

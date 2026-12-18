@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { DESK_TOOLS } from './guard'
 import { BUILTIN_TOOLS, THREAD_NEVER, deskSettings, leanDeskSettings, leanThreadSettings, mergeSettings, threadSettings } from './leantools'
 
-test('desk: every built-in tool strict mode cannot allow is denied, the ones it can allow are not; connectors and project servers are off', () => {
+test('desk: every built-in tool strict mode cannot allow is denied, the ones it can allow are not; connectors', () => {
   const s = deskSettings()
   for (const t of DESK_TOOLS) expect([t, s.permissions.deny.includes(t)]).toEqual([t, false])
   for (const t of ['Agent', 'Task', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Monitor', 'CronCreate', 'EnterWorktree', 'Workflow']) expect([t, s.permissions.deny.includes(t)]).toEqual([t, true]) // (1.0.39: the plan tools are the app's and allowed: guard.ts DESK_FREE)
@@ -14,7 +14,7 @@ test('desk: every built-in tool strict mode cannot allow is denied, the ones it 
   expect(leanDeskSettings).toBe(deskSettings)
 })
 
-test('thread: only what lean-agent threads never call; Agent, Skill, the file tools and Bash stay; no connector, no MCP server is touched', () => {
+test('thread: only what lean-agent threads never call; Agent, Skill, the file tools and Bash stay; no', () => {
   const s = threadSettings()
   expect(s.permissions.deny).toEqual([...THREAD_NEVER])
   for (const t of ['Agent', 'Task', 'Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Skill', 'ToolSearch', 'TodoWrite', 'WebFetch', 'WebSearch'])

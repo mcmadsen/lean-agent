@@ -4,7 +4,7 @@ import { REGISTRY } from './configkeys'
 import { DAY, L, NOW, world } from './cleanworld'
 
 // ---- config
-test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch 30, runs 14, output 7, backups', async () => {
+test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch 30, runs 14', async () => {
   const w = world()
   const c = await cleanupConfig(w.h.host, '/h')
   expect(c).toEqual({ auto: 'on', worktreeDays: 7, depsDays: 14, logDays: 30, logMaxMB: 20, scratchDays: 30, workDays: 30, benchDays: 30, runsDays: 14, toolsDays: 60, outputDays: 7, backupDays: 14, ledgerArchiveDays: 30, mapsDays: 30, threadsClosedDays: 60 })
@@ -73,7 +73,7 @@ test('guard: a symbolic link, a link inside the path, another device and an unkn
 })
 
 // ---- nothing modified lately
-test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown mtime counts as touched; the', async () => {
+test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown mtime counts', async () => {
   const w = world()
   const { h, put, age } = w
   put(`${L}/work/old/a.txt`, 40)
@@ -112,7 +112,7 @@ test('an open, parked, closing or unreadable thread protects the paths its files
 })
 
 // ---- the typed order
-test('asksCleanup: an order is "cleanup now" and its plain variants; a question, a negation, a "later" or another topic is none', () => {
+test('asksCleanup: an order is "cleanup now" and its plain variants; a question, a negation, a "later" or', () => {
   for (const t of ['cleanup now', 'Cleanup now.', "'cleanup now'", 'please clean up now', 'run the cleanup', 'Run the cleanup now', 'do the lean-agent cleanup', 'ok, go ahead and cleanup now', 'can you run the cleanup?', 'lean_doctor cleanup-run', 'please run lean_doctor cleanup-run']) expect([t, asksCleanup(t)]).toEqual([t, true])
   for (const t of ['what would the cleanup now free?', "don't cleanup now", 'do not run the cleanup', 'cleanup later', 'not now, cleanup', 'show me what the cleanup would remove', 'is the cleanup now running?', 'the cleanup now is on', 'prune the worktrees', 'never lean_doctor cleanup-run', 'cleanup', 'what does lean_doctor cleanup-run do?', 'first show what lean_doctor cleanup-run would remove', 'is lean_doctor cleanup-run safe?', 'how does lean_doctor cleanup-run decide']) expect([t, asksCleanup(t)]).toEqual([t, false])
 })

@@ -52,7 +52,7 @@ test('a synced plugin\'s ${DD_MCP_DOMAIN:-not-setup} is reported by name; empty 
   expect(rows).toHaveLength(2)
 })
 
-test('a variable the user settings env block sets (non-empty) is not reported; an empty one still is; the shell does not count', async () => {
+test('a variable the user settings env block sets (non-empty) is not reported; an empty one still is; the', async () => {
   const { h, j } = home()
   synced(j)
   j(SETTINGS, { env: { DD_MCP_DOMAIN: '' } })
@@ -94,7 +94,7 @@ test('a synced plugin switched off in the user settings is skipped; a plugin.jso
   expect(await mcpRows(h.host, H)).toEqual([]) // neither path is read (and the default .mcp.json is absent)
 })
 
-test('user servers (~/.claude.json) and a registered project\'s .mcp.json; a bare host default is a placeholder, a real one is not', async () => {
+test('user servers (~/.claude.json) and a registered project\'s .mcp.json; a bare host default is a', async () => {
   const { h, j } = home()
   j('/h/.claude.json', { mcpServers: { mine: { url: 'https://${MY_SITE:-local}/mcp' }, fine: { url: 'https://${REGION:-eu.example.com}/mcp' }, port: { url: 'http://${H2:-localhost}:1/x' } } })
   j('/h/.lean-agent/projects.json', { app: { path: '/r/app' } })
@@ -198,7 +198,7 @@ test('mcp-env refuses secret-looking names, reserved names, bad names and bad va
   expect([nameProblem('MY_SITE'), valueProblem('x.example'), looksSecret('DD_MCP_DOMAIN'), looksSecret('PATTERN')]).toEqual([null, null, false, false])
 })
 
-test('legitimate site-like names and values are written: JIRA_URL, AUTH0_DOMAIN, KEYCLOAK_REALM, a UUID, a path, a region, a', async () => {
+test('legitimate site-like names and values are written: JIRA_URL, AUTH0_DOMAIN, KEYCLOAK_REALM, a UUID, a', async () => {
   const { h, j } = home()
   const good: [string, string][] = [['JIRA_URL', 'https://acme.atlassian.net'], ['GRAFANA_URL', 'https://grafana.example.com/'], ['AUTH0_DOMAIN', 'tenant.eu.auth0.com'], ['KEYCLOAK_REALM', 'main'], ['AZURE_TENANT', '123e4567-e89b-12d3-a456-426614174000'], ['VAULT_DIR', '/opt/data/Documents/Obsidian/Vault-Of-Notes'], ['AWS_REGION', 'eu-west-1'], ['MCP_HOST_NAME', 'mcp.example.com:8443'], ['SSH_HOST', 'box.example.com'], ['ENABLE_TOOLS', 'core'], ['COMPAT', 'v2']]
   uses(j, ...good.map(g => g[0]))
@@ -270,7 +270,7 @@ test('threadEnv: a plain value works; a name the user settings env already sets 
   expect(ran).toBe(0) // DD_API_KEY is set by the user: its command never ran
 })
 
-test('threadEnv: a name no MCP config references, a reserved name and a bad command are skipped with a reason, never a value', async () => {
+test('threadEnv: a name no MCP config references, a reserved name and a bad command are skipped with a reason', async () => {
   const { h, j } = home()
   withKeyServer(j)
   j(MCPENV, { UNUSED_ONE: { value: S2 }, PATH: { value: '/evil' }, GIT_CONFIG_COUNT: { value: '9' }, DD_API_KEY: { command: 'exit 3' }, CMD_TOKEN: { command: 7 } })
@@ -292,7 +292,7 @@ test('threadEnv: a name no MCP config references, a reserved name and a bad comm
   expect((await threadEnv(h.host, H)).lines.join('\n')).toContain('did not run or timed out')
 })
 
-test('threadEnv: a file somebody else owns is ignored (no command runs); a group-readable own file is tightened to 600 and used', async () => {
+test('threadEnv: a file somebody else owns is ignored (no command runs); a group-readable own file is', async () => {
   const { h, j } = home()
   withKeyServer(j)
   j(MCPENV, { DD_API_KEY: { command: 'pass show dd' } })
@@ -354,7 +354,7 @@ test('writeThreadSettings with secrets: the file exists empty and user-only BEFO
   expect(plain.h.calls.some(c => c.argv[0] === 'chmod')).toBe(false)
 })
 
-test('writeThreadSettings: a failing chmod, a throwing run, or a mode that stays loose never leave the secret in a loose file', async () => {
+test('writeThreadSettings: a failing chmod, a throwing run, or a mode that stays loose never leave the secret', async () => {
   const f = '/h/t/.claude/settings.json'
   const WITH = `{"env":{"X":"${S2}"}}`
   const PLAIN = '{"env":{}}'
@@ -454,7 +454,7 @@ test('a thread start puts the command\'s value into THAT thread\'s settings env,
   for (const [k, v] of h.files) if (k !== f) expect([k, v.includes(S2)]).toEqual([k, false])
 })
 
-test('a thread start with the name in the user settings env leaves it out of the thread settings; failures are lines, never a failed start', async () => {
+test('a thread start with the name in the user settings env leaves it out of the thread settings; failures are', async () => {
   const { h, j } = home()
   const call = threads(j, h)
   withKeyServer(j)
@@ -469,7 +469,7 @@ test('a thread start with the name in the user settings env leaves it out of the
 })
 
 // ---- migration: 0.45's mcp-env.json
-test('0.45 import: plain non-secret values go into the settings env block once (names told); commands and secrets stay in mcp-env.json', async () => {
+test('0.45 import: plain non-secret values go into the settings env block once (names told); commands and', async () => {
   const { h, j } = home()
   j(SETTINGS, { env: { OLD_THEIRS: 'mine' }, model: 'opus' })
   uses(j, 'SITE', 'OLD_THEIRS', 'LEG_SITE', 'API_KEY', 'GH', 'DOC_ID', 'PIP_INDEX_URL')
@@ -493,7 +493,7 @@ test('0.45 import: plain non-secret values go into the settings env block once (
   expect(note).toBe('ok   0.45 mcp-env.json: moved to settings env: SITE, LEG_SITE; kept in mcp-env.json: API_KEY, GH, UNUSED_SITE, TOKEN_LIKE, DOC_ID, PIP_INDEX_URL')
 })
 
-test('0.45 import: a file that is not yours or that others can write is not read; the import stays pending; the archive is checked too', async () => {
+test('0.45 import: a file that is not yours or that others can write is not read; the import stays pending', async () => {
   const { h, j } = home()
   uses(j, 'SITE', 'LEG_SITE')
   j(MCPENV, { SITE: { value: S1 } })

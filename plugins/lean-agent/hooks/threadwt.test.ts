@@ -41,7 +41,7 @@ function setup(cwd?: 'worktree' | 'folder') {
 }
 const NEW = { action: 'new', title: 'fix login', text: 'fix the login bug', project: 'app' }
 
-test('threads.cwd unset: the start is exactly as before (cwd = thread folder, no setting-sources, the connectors --settings, no worktree)', async () => {
+test('threads.cwd unset: the start is exactly as before (cwd = thread folder, no setting-sources, the', async () => {
   const s = setup()
   expect((await s.call(NEW)).ok).toBe(true)
   const c = s.start()
@@ -176,7 +176,7 @@ test('a restart whose worktree is still registered keeps the worktree guide and 
   expect(JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!).wt).toBe(WT)
 })
 
-test('resume of a worktree thread: the full session id, no flag, run from the thread folder (the saved session keeps its own folder)', async () => {
+test('resume of a worktree thread: the full session id, no flag, run from the thread folder (the saved session', async () => {
   const s = setup('worktree')
   await s.call(NEW)
   s.state.rows = [{ sessionId: SID, name: 't1 · fix login', cwd: WT, status: 'done', startedAt: 1 }]
@@ -207,7 +207,7 @@ test('threads.worktreeBase repo: the worktree is <project folder>/.claude/worktr
   expect(d.start().cwd).toBe(WT)
 })
 
-test('worktree mode: a server only the project folder defines (local scope, .mcp.json) is still passed with --mcp-config next', async () => {
+test('worktree mode: a server only the project folder defines (local scope, .mcp.json) is still passed with', async () => {
   const s = setup('worktree')
   const def = { type: 'http', url: 'https://mcp.acme.example/x' }
   s.h.files.set('/h/.claude.json', JSON.stringify({ projects: { '/r/app': { mcpServers: { 'acme-local': def } }, '/r/elsewhere': { mcpServers: { 'acme-lost': def } } } }))
@@ -225,7 +225,7 @@ test('worktree mode: a server only the project folder defines (local scope, .mcp
   expect(r.text).toContain('/r/elsewhere')
 })
 
-test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\'s .claude/worktrees and a closed thread stay plain', async () => {
+test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\'s .claude/worktrees and a', async () => {
   const s = setup('worktree')
   s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ handover: { mcp: 0 }, threads: { cwd: 'worktree', worktreeBase: 'repo' } }))
   await s.call(NEW)

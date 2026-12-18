@@ -54,7 +54,7 @@ test('validate: empty or blank title and brief, a title or brief too long, an un
   expect(validate({ title: 'x', brief: 'y', model: 'haiku', effort: 'low' })).toEqual([])
 })
 
-test('the form draws: title, project (none + registered), model (sonnet default), effort (high default), a multi-line brief, Start', { timeoutMs: 20_000 }, async ($, on) => {
+test('the form draws: title, project (none + registered), model (sonnet default), effort (high default), a', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -170,7 +170,7 @@ test('two presses of Start at once make one thread; a project that is no longer 
   await ui.unmount()
 })
 
-test('Start with the defaults and no project: sonnet / high, no project; a failing start is said inline and nothing is opened', { timeoutMs: 20_000 }, async ($, on) => {
+test('Start with the defaults and no project: sonnet / high, no project; a failing start is said inline and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -187,7 +187,7 @@ test('Start with the defaults and no project: sonnet / high, no project; a faili
   await ui.unmount()
 })
 
-test('picking opus shows that it needs the Approve press and asks for a reason; Start files a request, creates the thread and', { timeoutMs: 20_000 }, async ($, on) => {
+test('picking opus shows that it needs the Approve press and asks for a reason; Start files a request, creates', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)

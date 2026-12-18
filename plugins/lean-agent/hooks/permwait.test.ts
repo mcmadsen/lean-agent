@@ -13,7 +13,7 @@ const L = `${H}/.lean-agent`
 const SID = '11111111-2222-3333-4444-555555555555'
 const SHOT = "rg -n -A14 -M 300 '^#+ .*(Still open|Before the PR|PR )|\\b6\\.1\\b' /h/.lean-agent/threads/t1/scratch/plan.md"
 
-test('commandOf: Bash\'s command on one line, cut to 200 characters; a file tool\'s path; an MCP tool by name; nothing without a tool', () => {
+test('commandOf: Bash\'s command on one line, cut to 200 characters; a file tool\'s path; an MCP tool by name', () => {
   expect(commandOf({ tool_name: 'Bash', tool_input: { command: SHOT } })).toEqual({ tool: 'Bash', command: SHOT })
   const long = commandOf({ tool_name: 'Bash', tool_input: { command: `echo ${'x'.repeat(500)}\nsecond line` } })
   expect(long.command).toHaveLength(PERM_COMMAND_CHARS)
@@ -24,7 +24,7 @@ test('commandOf: Bash\'s command on one line, cut to 200 characters; a file tool
   expect(commandOf(null)).toEqual({ tool: '', command: '' })
 })
 
-test('the thread\'s mod records the ask, a completed tool call ends it, a record older than a day is ignored, a bad thread id', async () => {
+test('the thread\'s mod records the ask, a completed tool call ends it, a record older than a day is ignored', async () => {
   resetPermWait()
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/threads/t1/thread.json', '{}')

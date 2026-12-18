@@ -101,7 +101,7 @@ test('300 registered worktrees: one analysis makes at most 40 judgments, every c
   expect(w.h.calls.filter(x => x.argv[0] === 'du').length).toBe(ANALYSE_CAP) // du only for the analysed SAFE ones
 })
 
-test('a second analysis within 5 minutes uses the cache (only the worktree list is asked again); an hour later it is computed', async () => {
+test('a second analysis within 5 minutes uses the cache (only the worktree list is asked again); an hour later', async () => {
   const w = world(60)
   await analyseWorktrees(w.h.host, { forge: false })
   const first = w.gitCalls().length
@@ -117,7 +117,7 @@ test('a second analysis within 5 minutes uses the cache (only the worktree list 
   expect(w.counts.get('status')).toBe(3 * ANALYSE_CAP)
 })
 
-test('the check (light or heavy) runs no git, du or claude at all: it shows the rows of the last background analysis, or says', async () => {
+test('the check (light or heavy) runs no git, du or claude at all: it shows the rows of the last background', async () => {
   const w = world(80, { orphans: 3 })
   const git = () => w.h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du' || c.argv[0] === 'gh').length
   expect(await check(w.h.host, '/plug')).not.toContain('safe to prune')
@@ -180,7 +180,7 @@ test('orphan analysis is capped (40 per call; the rest counted), cached for 5 mi
   expect(small.orphanMore).toBe(45)
 })
 
-test('a folder whose .git names an admin folder that is gone is an orphan; one whose admin folder names it is not; a copy of', async () => {
+test('a folder whose .git names an admin folder that is gone is an orphan; one whose admin folder names it is', async () => {
   const w = world(0)
   const f = (n: string) => `${WT}/acme/${n}`
   w.h.files.set(`${f('gone')}/.git`, 'gitdir: /r/acme/.git/worktrees/gone')
@@ -267,7 +267,7 @@ test('removeOrphan: a link, a name with .. or a path whose real path leaves ~/.l
 })
 
 // ---- the size warning
-test('the warning line appears over worktrees.warnGB (default 20) from the cached size, says the counts, and is gone at 0 or', async () => {
+test('the warning line appears over worktrees.warnGB (default 20) from the cached size, says the counts, and', async () => {
   const w = world(0)
   const h = w.h.host
   w.h.exec.handler = argv => (argv[0] === 'du' ? { exitCode: 0, stdout: `${argv[2] === WT ? 72 * 1_048_576 : 4_800_000}\t${argv[2]}\n` } : { exitCode: 127, stdout: '', stderr: '' })

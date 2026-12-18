@@ -54,7 +54,7 @@ test('the first pass records what is there and toasts nothing; a new event toast
   expect(w.toasts).toEqual(['t2 done: synthetic t2'])
 })
 
-test('a question, an approval and a blocked thread each toast once; a new blocked report is a new event, the same one is not', async () => {
+test('a question, an approval and a blocked thread each toast once; a new blocked report is a new event, the', async () => {
   const w = world()
   await w.tick() // first pass
   w.h.files.set(`${L}/questions.jsonl`, line({ ts: 300, from: 't2', question: 'which cache?' }))
@@ -89,7 +89,7 @@ test('a thread that waits on a prompt, resumes and waits again is two events; a 
   expect(w.toasts).toHaveLength(2)
 })
 
-test('config notify.toast false: no toast, and what happened meanwhile is not announced when it is turned on again; sound does nothing', async () => {
+test('config notify.toast false: no toast, and what happened meanwhile is not announced when it is turned on', async () => {
   const w = world()
   await w.tick()
   w.h.files.set(`${L}/config.json`, JSON.stringify({ notify: { toast: false, sound: true } }))

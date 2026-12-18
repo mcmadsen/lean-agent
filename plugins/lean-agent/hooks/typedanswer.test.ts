@@ -39,7 +39,7 @@ test('the script table: clear approvals count, any negation or wish to change re
   for (const t of ['', '   ', 'tell me more', 'sounds interesting', 'disapprove', 'okayish', 'x'.repeat(130) + ' yes']) expect([t, typedApproval(t).approve]).toEqual([t, false])
 })
 
-test('a typed approval is the Approve press for exactly that request: it is sent by approve-action, logged, and nothing else is approved', { timeoutMs: 20_000 }, async () => {
+test('a typed approval is the Approve press for exactly that request: it is sent by approve-action, logged', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await type(s, 'ado-pr-reply', REPLY, 'yes, go ahead')
   expect(r.notes.join(' ')).toContain(`the user approved ${r.id}`)
@@ -51,7 +51,7 @@ test('a typed approval is the Approve press for exactly that request: it is sent
   expect((await listActions(s.host)).find(v => v.id === other.request!.id)?.state).toBe('pending') // a typed word never carries to the next request
 })
 
-test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth choice where the request carries it, else the', { timeoutMs: 20_000 }, async () => {
+test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth choice where the request', { timeoutMs: 20_000 }, async () => {
   for (const text of ['ALWAYS APPROVE THIS!', 'Always approve actions like this']) {
     const s = setup()
     const r = await type(s, 'ado-pr-reply', REPLY, text)
@@ -67,7 +67,7 @@ test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth 
   expect((await writesView(s.host)).grants).toEqual([])
 })
 
-test('a negation or any other free text is no approval and is said, with the first 80 characters and the way out; nothing is', { timeoutMs: 20_000 }, async () => {
+test('a negation or any other free text is no approval and is said, with the first 80 characters and the way', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const a = await type(s, 'ado-pr-reply', REPLY, 'no, do not send that')
   expect(a.state).toBe('pending')

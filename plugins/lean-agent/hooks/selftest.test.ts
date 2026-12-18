@@ -36,7 +36,7 @@ test('the summary line comes first: ok count, the failure named by its label, th
   expect(summaryLine([PASSING])).toBe('selftest: 1 ok')
 })
 
-test('a check that does not answer is a FAIL after its limit, one that throws is a FAIL, and the whole run stops at its total', async () => {
+test('a check that does not answer is a FAIL after its limit, one that throws is a FAIL, and the whole run', async () => {
   const hang = await bounded(() => new Promise<never>(() => undefined), 30)
   expect(hang.status).toBe('FAIL')
   expect(hang.reason).toContain('no answer within')
@@ -86,7 +86,7 @@ test('(a) login: PASS when claude auth status says logged in, FAIL when it does 
   expect(gone).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('not installed') })
 })
 
-test('(b) plugin: PASS when installed, enabled and equal to the running version; FAIL when older / disabled; SKIP without a registry entry', async () => {
+test('(b) plugin: PASS when installed, enabled and equal to the running version; FAIL when older / disabled', async () => {
   const h = setup()
   expect((await pluginCheck(ctx(h))).status).toBe('SKIP')
   registry(h, [{ version: '1.0.40' }])
@@ -111,7 +111,7 @@ test('(c) heartbeat: PASS when this session beat lately, FAIL when stale or miss
   expect(await heartbeatCheck(h.host, env())).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('10 min old') })
 })
 
-test('(d) desk tools: PASS when every expected tool was registered, FAIL naming the missing one, SKIP when the list is unknown', () => {
+test('(d) desk tools: PASS when every expected tool was registered, FAIL naming the missing one, SKIP when the', () => {
   expect(deskToolsCheck(env()).status).toBe('PASS')
   expect(deskToolsCheck(env({ deskTools: ['lean_thread'] }))).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('lean_doctor') })
   expect(deskToolsCheck(env({ deskTools: undefined })).status).toBe('SKIP')
@@ -190,7 +190,7 @@ test('(i) deliver: asks, copies, records, an identical second deliver is "alread
   expect([...h.files.keys()].filter(k => k.startsWith(`${L}/threads/`))).toEqual([])
 })
 
-test('on the mod\'s real Host (env.get answers HOME for every name): no variable is mistaken for a leak, and the temp folder', async () => {
+test('on the mod\'s real Host (env.get answers HOME for every name): no variable is mistaken for a leak, and', async () => {
   const h = setup()
   const real = onlyHome(h)
   expect((await threadEnvCheck(real, env())).status).toBe('PASS')
@@ -249,7 +249,7 @@ test('(m) forge: SKIP without a GitHub / Azure DevOps origin; gh and az are aske
   expect(h.calls.filter(c => c.argv[0] === 'az' && c.argv.includes('--query')).length).toBe(1)
 })
 
-test('(o) disk: PASS under worktrees.warnGB, FAIL over it (labelled), SKIP when space.json is not measured; nothing is measured here', async () => {
+test('(o) disk: PASS under worktrees.warnGB, FAIL over it (labelled), SKIP when space.json is not measured', async () => {
   const h = setup()
   expect((await diskCheck(ctx(h))).status).toBe('SKIP')
   h.files.set(`${L}/space.json`, JSON.stringify({ at: h.clock.t, worktreesKb: 5 * 1024 * 1024, worktrees: 3, orphans: 0, dailyAt: h.clock.t, folders: [{ name: 'logs', kb: 1024 * 1024 }], ledgers: [] }))
@@ -346,7 +346,7 @@ function canned(h: ReturnType<typeof fakeHost>, o: { startOk?: boolean; tokens?:
 const report = (h: ReturnType<typeof fakeHost>, text: string) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: h.clock.t, from: 't7', kind: 'report', state: 'done', text }) + '\n')
 const byId = (items: Item[], id: string) => items.find(i => i.id === id)
 
-test('(h) the brief names every server, the env and the report line; the servers come from the profiles and config selftest.mcp', async () => {
+test('(h) the brief names every server, the env and the report line; the servers come from the profiles and', async () => {
   const h = setup()
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['Dd'] } }))
   expect(await probeServers(h.host)).toEqual(['Dd'])
@@ -427,7 +427,7 @@ test('the probe answer is read later: not yet = still running; the report finish
   expect(await pollProbe(h.host, env({ probe: io }))).toEqual({ done: true, notice: null })
 })
 
-test('(n) message state: queued -> delivered -> consumed is PASS (delivered counts), a ping that stayed queued FAILS, a probe', async () => {
+test('(n) message state: queued -> delivered -> consumed is PASS (delivered counts), a ping that stayed queued', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   const { io } = canned(h)
@@ -452,7 +452,7 @@ test('(n) message state: queued -> delivered -> consumed is PASS (delivered coun
   expect(c2.log.closed).toEqual(['t7'])
 })
 
-test('once per version: a run by itself never probes again; the user\'s run probes again only when the earlier probe did not', async () => {
+test('once per version: a run by itself never probes again; the user\'s run probes again only when the earlier', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   const { io, log } = canned(h)
@@ -480,7 +480,7 @@ test('once per version: a run by itself never probes again; the user\'s run prob
   expect(byId(b.result!.items, 'thread-probe')).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('could not be started') })
 })
 
-test('a run by itself returns the ONE notice only when something failed and no probe is pending; a second run at the same time is refused', async () => {
+test('a run by itself returns the ONE notice only when something failed and no probe is pending; a second run', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 1, stdout: '{"loggedIn":false}' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { threadProbe: false } }))
@@ -507,7 +507,7 @@ test('the doctor row reads selftest.json: a note until it ran for this version, 
   expect(await selftestRow(h.host, '1.0.40')).toMatch(/^FIX {2}selftest: 0 ok, 1 fail \(x\)/)
 })
 
-test('it runs by itself once per version: not before 2 minutes, not in a turn, not when selftest.auto is false, not when this', async () => {
+test('it runs by itself once per version: not before 2 minutes, not in a turn, not when selftest.auto is', async () => {
   const h = setup()
   const o = { version: '1.0.40', sinceStartMs: 3 * 60_000, idle: true }
   expect(await autoDue(h.host, { ...o, sinceStartMs: 60_000 })).toBe(false)
@@ -566,7 +566,7 @@ test('1.0.42 / 1.0.43: the call limits of the brief never contradict each other:
   expect(names.length * PROBE_PER_SERVER + 3).toBeLessThanOrEqual(PROBE_MAX_CALLS)
 })
 
-test('1.0.42: judged rows say what was proven: the count and first tool only, "found after the second query", "no tools found', async () => {
+test('1.0.42: judged rows say what was proven: the count and first tool only, "found after the second query"', async () => {
   const h = setup()
   const { io } = canned(h)
   const o = { userOff: false, connectors: [] as string[], hints: async (n: string) => (n === 'Dd' ? 'Dd: scope user (only the desk folder)' : '') }
@@ -698,7 +698,7 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
 })
 
 // 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed: the figure is the whole probe's usage, not the first prompt; when the user's own servers are the excess
-test('1.0.48: a probe over the cap names its parts: the user\'s servers as the excess are a SKIP, lean-agent\'s own part over', async () => {
+test('1.0.48: a probe over the cap names its parts: the user\'s servers as the excess are a SKIP', async () => {
   const run = async (servers: Record<string, number>, fixed: number) => {
     const k = setup()
     k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
@@ -731,7 +731,7 @@ test('1.0.48: a probe over the cap names its parts: the user\'s servers as the e
   expect(byId((await readResult(k.host))!.items, 'thread-probe')!.status).toBe('FAIL')
 })
 
-test('1.0.43: the env the probe thread SAW is compared with what its start carried: a probe that asked for no connector must', async () => {
+test('1.0.43: the env the probe thread SAW is compared with what its start carried: a probe that asked for no', async () => {
   const h = setup()
   const { io } = canned(h)
   const hints = async () => ''
@@ -766,7 +766,7 @@ test('1.0.42: the cap is a config (selftest.probeMaxTokens, default 40000): unde
   expect(c2.log.closed).toEqual(['t7'])
 })
 
-test('1.0.42: a probe that reported but used more than the cap is FAIL-COST too, its server rows kept; one that passed under', async () => {
+test('1.0.42: a probe that reported but used more than the cap is FAIL-COST too, its server rows kept; one', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['acme'] } }))
@@ -807,7 +807,7 @@ test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; 
 })
 
 // 1.0.51: the live case, 101284 usage tokens over 80000 with a connector probed: the first request was recorded before the connector loaded its tools, the last one holds them. The row is a WARN naming
-test('1.0.51: a connector that loaded after the first request is still the environment: the probe row warns naming it, no FAIL-COST', async () => {
+test('1.0.51: a connector that loaded after the first request is still the environment: the probe row warns', async () => {
   const k = setup()
   k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   k.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Dd'] } }))

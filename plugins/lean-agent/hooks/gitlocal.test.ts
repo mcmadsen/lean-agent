@@ -127,7 +127,7 @@ test('Deny runs nothing', async () => {
   expect(s.mutating()).toEqual([])
 })
 
-test('refused before anything is shown: not a registered folder, another thread\'s worktree, not a worktree, existing branch', async () => {
+test('refused before anything is shown: not a registered folder, another thread\'s worktree, not a worktree', async () => {
   const elsewhere = await make(setup(), { ...GOOD, dir: '/h/some/other/folder' })
   expect(elsewhere.ok).toBe(false)
   expect(elsewhere.text).toMatch(/not a worktree registered to t5/)
@@ -175,7 +175,7 @@ test('the card and the request carry the FULL sha, even when the thread gave an 
   expect((r.request as unknown as { params?: { at?: string } }).params?.at ?? SHA).toBe(SHA)
 })
 
-test('hooks and fsmonitor of the thread-controlled repository never run; a configured git filter refuses the checkout but not', async () => {
+test('hooks and fsmonitor of the thread-controlled repository never run; a configured git filter refuses the', async () => {
   const f = setup({ filter: true })
   const no = await make(f, GOOD)
   expect(no.ok).toBe(false)

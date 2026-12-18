@@ -110,7 +110,7 @@ test('thread: wider direct commands: read-only forge queries and piped filters, 
     expect([c, ok(c)]).toEqual([c, false])
 })
 
-test('thread: at most threads.directReads small direct reads per turn (<= 200 lines), lean home reads are free, a new turn resets', () => {
+test('thread: at most threads.directReads small direct reads per turn (<= 200 lines), lean home reads are', () => {
   orchReset()
   const read = (extra: any = { limit: 100 }) => call(th, { tool: 'Read', file_path: '/r/app/a.ts', ...extra })
   expect(read()).toBeNull()
@@ -164,7 +164,7 @@ test('Agent: at most threads.workers at once; a finished worker frees its slot; 
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', prompt: 'y1' }, orchConfig({ threads: { workers: 1 } }))).toContain('at most 1')
 })
 
-test('worker: a tool-call budget (workers.steps); at the budget the call is refused with the split line; counts are per worker', () => {
+test('worker: a tool-call budget (workers.steps); at the budget the call is refused with the split line', () => {
   orchReset()
   const c = orchConfig({ workers: { steps: 3 } })
   for (let i = 0; i < 3; i++) expect(call(worker, { tool: 'Read' }, c)).toBeNull()
@@ -223,7 +223,7 @@ test('guard: small workers are exempt from the user subagent cap (agents.cap); o
   }
 })
 
-test('capTo: any tool result over the limit keeps head and tail, the full text is a file; short results and limit 0 are untouched', async () => {
+test('capTo: any tool result over the limit keeps head and tail, the full text is a file; short results and', async () => {
   const h = fakeHost(null)
   const text = Array.from({ length: 400 }, (_, i) => `line ${i} `.padEnd(60, '.')).join('\n')
   const r: any = { result: [{ type: 'text', text }] }
@@ -244,7 +244,7 @@ test('capTo: any tool result over the limit keeps head and tail, the full text i
   expect(b.result.interrupted).toBe(false)
 })
 
-test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the number the brief states) and is told what to do at the end', () => {
+test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the number the brief states) and is', () => {
   expect(REVIEWER_STEPS).toBe(16)
   orchReset()
   const rv = { ...worker, agentType: 'lean-agent:reviewer', agentId: 'rv1' }

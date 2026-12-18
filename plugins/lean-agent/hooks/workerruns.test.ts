@@ -13,7 +13,7 @@ type R = Norm & { agentId?: string }
 const req = (agent: string, agentId: string | undefined, usd: number, o: Partial<R> = {}): R => ({ ts: 1, role: 'thread', tN: 't1', agent, model: agent.endsWith('haiku') ? 'haiku' : 'sonnet', in: 1000, out: 600, cr: 24_000, cw: 0, usd, legacy: false, ...(agentId ? { agentId } : {}), ...o })
 const run = (agent: string, job: string, agentId: string | undefined, o: Partial<Run> = {}): Run => ({ ts: 1, tN: 't1', project: 'app', agent, job, ...(agentId ? { agentId } : {}), retry: false, budget: false, ok: true, ...o })
 
-test('by worker tier and job: runs, requests, usage tokens, tokens per run, second tries and step budgets; the thread\'s own', () => {
+test('by worker tier and job: runs, requests, usage tokens, tokens per run, second tries and step budgets; the', () => {
   const runs = [run('worker-sonnet', 'edit', 'a1'), run('worker-sonnet', 'edit', 'a2', { retry: true }), run('worker-sonnet', 'edit', 'a3', { budget: true, ok: false }), run('worker-sonnet', 'edit', 'a4'), run('worker-haiku', 'edit', 'h1'), run('worker-haiku', 'lookup', 'h2'), run('worker-haiku', 'lookup', undefined)]
   const rows = [
     req('worker-sonnet', 'a1', 0.3), req('worker-sonnet', 'a1', 0.3), req('worker-sonnet', 'a2', 0.4), req('worker-sonnet', 'a3', 0.5), req('worker-sonnet', 'a4', 0.3),
@@ -66,7 +66,7 @@ test('haiku first, measured: at least 5 successful haiku runs of the job in this
   expect(haikuRecordText([...ok(9), run('worker-sonnet', 'edit', undefined)], 'app', 'edit')).toContain('9 of 9')
 })
 
-test('the why-sonnet refusal names the haiku record of the project for that job type; no new refusal, no text without a record', async () => {
+test('the why-sonnet refusal names the haiku record of the project for that job type; no new refusal, no text', async () => {
   orchReset()
   const h = fakeHost(null, { orchestrate: true })
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))

@@ -46,7 +46,7 @@ const tick = (h: any, sent: string[], rows: any[] = [row()]) => continueTick(h.h
 const pend = (h: any) => JSON.parse(h.files.get(`${T1}/continue-pending.json`) ?? '{}')
 const wait = async (h: any) => waitingOn(h.host, await homeDir(h.host), 't1')
 
-test('W1 waitingOn: push (ready to push / approve-push newer than the desk\'s push record, 24 h), nothing when pushed or old', async () => {
+test('W1 waitingOn: push (ready to push / approve-push newer than the desk\'s push record, 24 h), nothing when', async () => {
   const h = setup()
   expect(await wait(h)).toBeNull()
   inbox(h, READY)
@@ -64,7 +64,7 @@ test('W1 waitingOn: push (ready to push / approve-push newer than the desk\'s pu
   expect(await wait(other)).toBeNull()
 })
 
-test('W1 waitingOn: an action request (pending or approved, not sent), an open question, waiting.json, a CI record, a `waiting` report', { timeoutMs: 20_000 }, async () => {
+test('W1 waitingOn: an action request (pending or approved, not sent), an open question, waiting.json, a CI', { timeoutMs: 20_000 }, async () => {
   const a = setup()
   a.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-sid-1' }))
   const reply = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, thread: 7, body: 'Fixed in the next commit.' }
@@ -92,7 +92,7 @@ test('W1 waitingOn: an action request (pending or approved, not sent), an open q
   expect(waitText('ci')).toBe('waiting for CI')
 })
 
-test('W1 the open-TODO rule and keep-going never fire for a thread that waits by record; the user\'s second example is not continued', async () => {
+test('W1 the open-TODO rule and keep-going never fire for a thread that waits by record; the user\'s second', async () => {
   const h = setup({ config: { threads: { keepGoing: true } } })
   inbox(h, READY)
   expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still: it waits for the push
@@ -127,7 +127,7 @@ const CONDITIONAL = [
   "Pending the reviewer's answer, nothing else changes.",
   'If you approve, I send the reply.',
 ]
-test('W2 a last paragraph that is conditional on an external event is not a stall announcement (the exact example and 12 more)', () => {
+test('W2 a last paragraph that is conditional on an external event is not a stall announcement (the exact', () => {
   for (const text of CONDITIONAL) {
     expect(isConditional(text), text).toBe(true)
     expect(announcedNext(text), text).toBeNull()
@@ -138,7 +138,7 @@ test('W2 a last paragraph that is conditional on an external event is not a stal
   expect(announcedNext('Waiting for CI.\n\nNext: run the suite')).toBe('run the suite')
 })
 
-test('W3 a conditional last text with nothing that wakes the thread: ONE reminder after the grace (not "do it now"), once per', async () => {
+test('W3 a conditional last text with nothing that wakes the thread: ONE reminder after the grace (not "do it', async () => {
   const h = setup()
   const sent: string[] = []
   const notes: string[] = []

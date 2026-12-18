@@ -43,7 +43,7 @@ function items(h: any) {
 }
 const WAITING = [{ sessionId: SID(4), name: 'x', cwd: '/x', status: 'idle', state: 'blocked', waitingFor: 'a prompt', startedAt: 1 }]
 
-test('every kind of card has a dk (thread or desk, kind, the item\'s own id); a model request and a script keep their own buttons', () => {
+test('every kind of card has a dk (thread or desk, kind, the item\'s own id); a model request and a script', () => {
   const t = (o: Partial<ThreadRow>) => ({ id: 't1', title: '', state: 'open', run: 'idle', last: '', resumable: false, working: false, done: false, asking: false, blocked: false, needsYou: false, lastReport: 'x', review: 'none', cost: 0, ready: false, recTs: 5, unread: 0, ...o }) as ThreadRow
   const desk = { context: 0, limit: 0, model: '', effort: '', note: '' }
   const rows = needsOf({

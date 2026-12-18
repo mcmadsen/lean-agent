@@ -17,7 +17,7 @@ async function created(cfg: unknown, input: Record<string, unknown> = {}) {
   return seen
 }
 
-test('a review thread defaults to sonnet / medium; an explicit effort and config threads.effort still win; a plain thread is untouched', async () => {
+test('a review thread defaults to sonnet / medium; an explicit effort and config threads.effort still win; a', async () => {
   expect(await created(undefined)).toMatchObject({ model: 'sonnet', effort: 'medium' })
   expect(await created({})).toMatchObject({ model: 'sonnet', effort: 'medium' })
   expect(await created({}, { effort: 'high' })).toMatchObject({ effort: 'high' }) // the call names it

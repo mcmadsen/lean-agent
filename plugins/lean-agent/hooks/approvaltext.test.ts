@@ -40,7 +40,7 @@ const ask = async (s: S, kind: string, params: Record<string, unknown>) => {
 }
 const NEXT = SECTIONS('ran the suite\nran it twice') + ', #200'
 
-test('a PR update is asked with a header, only the changed sections, and the path of the full text; the other sections are only counted', { timeoutMs: 20_000 }, async () => {
+test('a PR update is asked with a header, only the changed sections, and the path of the full text; the other', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, title: 'Add cache layer', description: NEXT, draft: true })
   const q = questionOf(v).question
@@ -100,7 +100,7 @@ test('the size line and the text check warning are kept; an unchanged descriptio
   expect(same).not.toContain('## Change')
 })
 
-test('a target change keeps its "from -> to" and the PR as read; the file of a long comment is named; short comments are unchanged', { timeoutMs: 20_000 }, async () => {
+test('a target change keeps its "from -> to" and the PR as read; the file of a long comment is named; short', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const q = questionOf(await ask(s, 'ado-pr-update', { ...BASE, target: 'develop2' })).question
   expect(q).toContain('target: develop -> develop2')
@@ -126,7 +126,7 @@ test('the options are short and keep their labels; nothing is sent by asking; fi
   expect(s.h.files.has(`${L}/approvals/${v.id}.txt`)).toBe(true)
 })
 
-test('the partial question is deterministic: it goes through bindAnswers as asked; a missing or altered file shows the whole', { timeoutMs: 30_000 }, async () => {
+test('the partial question is deterministic: it goes through bindAnswers as asked; a missing or altered file', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
   const q = questionOf(v)

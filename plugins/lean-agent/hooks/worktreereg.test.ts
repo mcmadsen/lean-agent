@@ -105,7 +105,7 @@ test('the same worktree of another thread is refused with the reason, unless it 
   expect(Object.keys(moved.reg())).toEqual(['app/old-name'])
 })
 
-test('a worktree registered to a CLOSED (or vanished) thread is taken over by register: the entry moves, the former owner is kept in from', async () => {
+test('a worktree registered to a CLOSED (or vanished) thread is taken over by register: the entry moves, the', async () => {
   const s = setup({ registry: { 'app/feat': { path: '/w/a', repo: '/r/app', branch: 'feat', thread: 't2' } }, threads: { t2: 'closed' }, branch: { '/w/a': 'feat' } })
   s.live('/w/a')
   const r = await registerWorktree(s.h.host, input('/w/a'))
@@ -139,7 +139,7 @@ test('a worktree registered to a CLOSED (or vanished) thread is taken over by re
   expect(d.h.files.get(FILE)).toBe('{ not json')
 })
 
-test('takeoverCandidate: only a live linked worktree at the sha whose owners are all closed; an open owner is named; nothing is written', async () => {
+test('takeoverCandidate: only a live linked worktree at the sha whose owners are all closed; an open owner is', async () => {
   const list = `worktree /r/app\nHEAD ${'1'.repeat(40)}\nbranch refs/heads/main\n\nworktree /w/a\nHEAD ${SHA}\nbranch refs/heads/feat\n`
   const reg = { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't2' } }
   const s = setup({ list, registry: reg, threads: { t2: 'closed' } })
@@ -268,7 +268,7 @@ test('a git that does not answer never makes an entry stale: nothing is replaced
   expect(await staleEntries(s.h.host)).toEqual([])
 })
 
-test('registerOwn: a thread registers its worktree (made by plain git worktree add) only when it is a linked worktree of the project', async () => {
+test('registerOwn: a thread registers its worktree (made by plain git worktree add) only when it is a linked', async () => {
   const ok = setup({ branch: { '/w/feat': 'feat' } })
   ok.live('/w/feat')
   const r = await registerOwn(ok.h.host, '/h', { project: 'app', path: '/w/feat', thread: 't1' })

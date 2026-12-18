@@ -103,7 +103,7 @@ test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a
   expect(checkAction(batch([ghC(1), { ...ghV(), params: { ...ghV().params, pr: 8 } }])).ok).toBe(false)
 })
 
-test('the card and the question list the vote last ("then: set the PR to Waiting for author"); the hash covers every item in order', async () => {
+test('the card and the question list the vote last ("then: set the PR to Waiting for author"); the hash covers', async () => {
   const s = setup()
   const v = await ask(s, batch([adoC(1), adoC(2), adoV()]))
   expect(v.headline).toContain('post 2 review comments, then set the PR to Waiting for author')
@@ -119,7 +119,7 @@ test('the card and the question list the vote last ("then: set the PR to Waiting
   expect(new Set(hashes).size).toBe(3)
 })
 
-test('Azure DevOps: one Approve sends the comments first, then the vote -5 as the identity the login belongs to; the token is', { timeoutMs: 20_000 }, async () => {
+test('Azure DevOps: one Approve sends the comments first, then the vote -5 as the identity the login belongs', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, batch([adoC(1), adoC(2), adoV()]))
   const r = await approve(s, v)
@@ -139,7 +139,7 @@ test('when every comment fails, the vote is NOT sent (and the request may be rep
   expect(r.text).toContain('3: not run (no comment of this request was posted, so the vote was not sent)')
 })
 
-test('the own-PR default and standing approvals never cover a vote: a comments + vote batch on the thread\'s own PR is still asked', { timeoutMs: 20_000 }, async () => {
+test('the own-PR default and standing approvals never cover a vote: a comments + vote batch on the thread\'s', { timeoutMs: 20_000 }, async () => {
   const s = setup(undefined, true)
   const made = await addActionRequest(s.h.host, 't5', { ...batch([adoC(1), adoV()]), why: 'the review round' })
   expect(made.ok, made.text).toBe(true)
@@ -165,7 +165,7 @@ test('gh-pr-review: pulls/<n>/reviews with the event and the head placeholder; r
   expect(checkAction({ kind: 'gh-pr-review', params: { repo: 'acme/shop', pr: 7, event: 'Request Changes', body: 'x' } }).ok).toBe(true) // the words, any case
 })
 
-test('gh-pr-review: sent through gh api (argv, the body on stdin) with the head commit read NOW; after the comments in a batch', { timeoutMs: 20_000 }, async () => {
+test('gh-pr-review: sent through gh api (argv, the body on stdin) with the head commit read NOW; after the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, batch([ghC(1), ghC(2), ghV()]))
   s.w.head = { sha: 'b'.repeat(40) } // a push between the request and the send: the NEW head is the commit named

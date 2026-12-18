@@ -34,7 +34,7 @@ test('scrub, shortName and redactor keep folders out: whole path words only, eve
   expect(r('/home/u/app/x and /home/u/app-secret/y and /home/u/.claude')).toBe('<project>/x and ~/app-secret/y and ~/.claude')
 })
 
-test('the saved report and history never carry a path: memory files above the project, in the home, in the project, and error text', async () => {
+test('the saved report and history never carry a path: memory files above the project, in the home, in the', async () => {
   const { h, seen } = setup()
   h.files.set('/repo/CLAUDE.md', 'SECRET-CONTENT')
   h.claude.handler = (a: string[], call: any) => {
@@ -128,7 +128,7 @@ test('the thread run keeps its own full budget when the clean run was cheap; a f
   expect(r.text).toContain('cost so far $1.100')
 })
 
-test('a path in a failed run\'s error text never reaches the report: the project and home go first, then every other path is cut', async () => {
+test('a path in a failed run\'s error text never reaches the report: the project and home go first, then every', async () => {
   const { h } = setup()
   h.claude.handler = (a: string[], call: any) => {
     if (a[0] === '--help') return { exitCode: 0, stdout: HELP }

@@ -6,7 +6,7 @@ import { DEFAULT_TOKENS, deskHandover, deskTokens } from './deskcompact'
 
 const L = '/h/.lean-agent'
 
-test('the desk limit: desk.contextLimit (nested or flat) wins over the older deskTokens, default 200000 (1.0.33), a bad value is ignored', async () => {
+test('the desk limit: desk.contextLimit (nested or flat) wins over the older deskTokens, default 200000', async () => {
   const h = fakeHost(null)
   expect(DEFAULT_TOKENS).toBe(200_000)
   expect(await deskTokens(h.host)).toBe(200_000)

@@ -87,7 +87,7 @@ test('a thread is started with the project profile plus its needs; no profile (o
   expect(await readProfile(h.host, '/h', '../x')).toBeNull()
 })
 
-test('plugins outside the allow-list are switched off, except lean-agent, a plugin with an MCP server (deferred instead) and', async () => {
+test('plugins outside the allow-list are switched off, except lean-agent, a plugin with an MCP server', async () => {
   const { h } = setup()
   plugins(h)
   expect(await disabledPlugins(h.host, ['keep'])).toEqual({ 'skillsonly@mk': false })
@@ -98,7 +98,7 @@ test('plugins outside the allow-list are switched off, except lean-agent, a plug
   expect(await disabledPlugins(h.host, [])).toEqual({}) // no registry: nothing to switch off
 })
 
-test('the usage counter counts MCP servers and skills by name, never arguments; lean-agent\'s own tools and other tools count nothing', async () => {
+test('the usage counter counts MCP servers and skills by name, never arguments; lean-agent\'s own tools and', async () => {
   const { h } = setup()
   expect(usageKey('mcp__sentry__issues', {})).toEqual(['mcp', 'sentry'])
   expect(usageKey('mcp__lean-agent__lean_report', {})).toBeNull()
@@ -182,7 +182,7 @@ test('fill writes only the lists it has evidence for: threads that called nothin
   expect(JSON.parse(h.files.get(`${L}/app/profile.json`)!).source).toBe('desk')
 })
 
-test('the thread folder is saved with model, effort and needs BEFORE the session starts (its mod reads thread.json at its first request)', async () => {
+test('the thread folder is saved with model, effort and needs BEFORE the session starts (its mod reads', async () => {
   const { h, call } = setup()
   let atStart = ''
   h.claude.handler = (a: string[]) => {
@@ -196,7 +196,7 @@ test('the thread folder is saved with model, effort and needs BEFORE the session
   expect(JSON.parse(atStart)).toMatchObject({ model: 'haiku', effort: 'low', needs: ['x'] })
 })
 
-test('a thread of a project without a profile gets no profile text in its CLAUDE.md; lean_profile fill is limited to its own project', async () => {
+test('a thread of a project without a profile gets no profile text in its CLAUDE.md; lean_profile fill is', async () => {
   const { h, call } = setup()
   await call({ action: 'new', title: 'a', project: 'app' })
   expect(h.files.get(`${L}/threads/t1/CLAUDE.md`)).toBe('# t1 a\nrest')
@@ -213,7 +213,7 @@ test('a thread of a project without a profile gets no profile text in its CLAUDE
   expect((await threadTool(h.host, 't1', 'lean_profile', { action: 'show' })).text).toContain('damaged')
 })
 
-test('new without a profile is unchanged: no enabledPlugins, no suffix; loaded.json says everything loads and a usage counter starts', async () => {
+test('new without a profile is unchanged: no enabledPlugins, no suffix; loaded.json says everything loads and', async () => {
   const { h, call } = setup()
   plugins(h)
   const r = await call({ action: 'new', title: 'a', text: 'brief', project: 'app' })
@@ -284,7 +284,7 @@ test('start with needs on a running thread changes nothing and says so', async (
   expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).needs).toBeUndefined()
 })
 
-test('lean_thread profile: show, set (a list left out stays), fill from usage, remove; unknown project and bad names are refused', async () => {
+test('lean_thread profile: show, set (a list left out stays), fill from usage, remove; unknown project and bad', async () => {
   const { h, call } = setup()
   expect((await call({ action: 'profile', project: 'nope' })).ok).toBe(false)
   expect((await call({ action: 'profile' })).ok).toBe(false)

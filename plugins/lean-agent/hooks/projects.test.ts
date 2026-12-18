@@ -140,7 +140,7 @@ test('a hidden private project is neither named nor reachable without all: true'
   expect(projects().secret.private).toBe(true)
 })
 
-test('project-add refuses a git worktree or branch folder (the project is the main checkout); doctor flags one already registered', async () => {
+test('project-add refuses a git worktree or branch folder (the project is the main checkout); doctor flags one', async () => {
   const { h, call, projects } = setup()
   // a linked worktree of the registered app: its .git is a file pointing into the main checkout
   h.files.set('/w/bugfix-login-ab12cd/.git', 'gitdir: /w/app/.git/worktrees/bugfix-login-ab12cd\n')

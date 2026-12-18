@@ -45,7 +45,7 @@ function world(rows: any[], on: any = null, last: Record<string, unknown> = { st
   return { h, order, state, open }
 }
 
-test('lean_report: `approval` is kept only on a blocked report (trimmed, one line, cut); the desk line says to press Open and not to do it', async () => {
+test('lean_report: `approval` is kept only on a blocked report (trimmed, one line, cut); the desk line says to', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'desk-sid' }))
   const sent: string[] = []
@@ -71,7 +71,7 @@ test('lean_report: `approval` is kept only on a blocked report (trimmed, one lin
   expect(approvalHint({ ts: 1, from: 't9', kind: 'report', state: 'done', text: 'x', approval: 'y' })).toBe('') // only blocked
 })
 
-test('the pane view: a blocked report with an approval is the thread\'s approval while a prompt is open; a later record or a', async () => {
+test('the pane view: a blocked report with an approval is the thread\'s approval while a prompt is open; a', async () => {
   const w = world([row({ waitingFor: 'a permission prompt' })])
   expect((await loadView(w.h.host)).threads.find(t => t.id === 't1')?.approval).toBe(ACTION)
   w.h.files.set('/h/.lean-agent/desk/inbox.jsonl', (w.h.files.get('/h/.lean-agent/desk/inbox.jsonl') ?? '') + JSON.stringify({ ts: 9, from: 't1', kind: 'report', state: 'working', text: 'went on' }) + '\n')
@@ -96,7 +96,7 @@ test('Open tN: the idle process is stopped and gone first, then the resume link 
   expect(w.h.claudeCalls()).toContainEqual(['stop', SID.slice(0, 8)])
 })
 
-test('Open tN: the reply cannot claim the right session opened: it says what to do if a new desk did, the session\'s name and', async () => {
+test('Open tN: the reply cannot claim the right session opened: it says what to do if a new desk did, the', async () => {
   const w = world([row()])
   const r = await w.open()
   expect(r.text).toContain('if a new desk opened instead, close it')
@@ -146,7 +146,7 @@ test('Open tN refuses, and stops and opens nothing: a working session, a session
   expect(u.h.calls.some((c: any) => c.argv[0] === 'open')).toBe(false)
 })
 
-test('Open tN: the opener fails -> its first line and the way by hand; the app is not running -> nothing is stopped; a thread', async () => {
+test('Open tN: the opener fails -> its first line and the way by hand; the app is not running -> nothing is', async () => {
   const w = world([row()])
   w.h.opener.handler = (a: string[]) => { w.order.push(`open ${a[a.length - 1]}`); return { exitCode: 1, stdout: '', stderr: 'no app\nsecond line' } }
   const r = await w.open()
@@ -167,7 +167,7 @@ test('Open tN: the opener fails -> its first line and the way by hand; the app i
 
 const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 
-test('the pane row "tN needs your yes in its own session: <action>" and its Open tN button exist only while a prompt is open', { timeoutMs: 20_000 }, async ($, on) => {
+test('the pane row "tN needs your yes in its own session: <action>" and its Open tN button exist only while a', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world([row({ state: 'idle', waitingFor: 'a permission prompt' })], on)
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await inDesk($)
@@ -186,7 +186,7 @@ test('the pane row "tN needs your yes in its own session: <action>" and its Open
   await ui.unmount()
 })
 
-test('no prompt is open (an idle session, a classifier denial): the card says so, offers the real options and has NO Open tN button', { timeoutMs: 20_000 }, async ($, on) => {
+test('no prompt is open (an idle session, a classifier denial): the card says so, offers the real options and', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world([row()], on)
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await inDesk($)

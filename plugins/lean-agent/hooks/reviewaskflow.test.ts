@@ -59,7 +59,7 @@ test('an asked model and effort (the model input "fable:xhigh") run exactly that
   expect(await pushReview(h.host, 'app', H2)).toEqual({ ok: true })
 })
 
-test('rule 1: the ask beats review.model and review.effort for that one review; the next prepare without an ask is back on the config', async () => {
+test('rule 1: the ask beats review.model and review.effort for that one review; the next prepare without an', async () => {
   const h = setup({ review: { model: 'opus', effort: 'low' } })
   const a = await tool(h, { ...FULL, model: 'sonnet:high' })
   expect(meta(a)).toMatchObject({ model: 'sonnet' })
@@ -135,7 +135,7 @@ test('config review.effort xhigh / max applies without an ask and a push-bound r
   expect(meta(await tool(low, FULL)).effort).toBeUndefined()
 })
 
-test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker, says what will run and files', async () => {
+test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker, says what will', async () => {
   const h = fakeHost(null)
   h.files.set('/root/templates/review-brief.md', 'Review {{label}} of {{project}}')
   let seen: any
@@ -156,7 +156,7 @@ test('a review thread started with "on fable at xhigh" in its text keeps the ask
   expect(plain.text).not.toContain('reviews on')
 })
 
-test('the marker\'s ask reaches prepare when the call names no model; a bad ask or a ceiling refuses the thread before it is created', async () => {
+test('the marker\'s ask reaches prepare when the call names no model; a bad ask or a ceiling refuses the', async () => {
   const h = setup()
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'app' }))
   await h.host.store.set('review.marker.t1', { kind: 'review', project: 'app', ref: '12', ts: 1, ask: { model: 'opus', effort: 'high' } })

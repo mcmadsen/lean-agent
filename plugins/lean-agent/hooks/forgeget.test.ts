@@ -26,7 +26,7 @@ function setup(curl: (stdin: string | undefined) => { exitCode: number; stdout: 
 }
 const ADO = { host: 'ado', org: 'org-a', project: 'Proj A' }
 
-test('1.0.26: get threads: one line per thread (id, status, the first comment\'s first 80 characters); the token is on stdin', { timeoutMs: 20_000 }, async () => {
+test('1.0.26: get threads: one line per thread (id, status, the first comment\'s first 80 characters); the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await runGet(s.h.host, { ...ADO, repo: 'repo-a', pr: 42, threads: true })
   const lines = r.text.split('\n')

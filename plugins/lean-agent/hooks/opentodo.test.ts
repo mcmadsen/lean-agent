@@ -113,7 +113,7 @@ test('a pending request for the user (a remote write waits for Approve) is not a
   expect(await end(h, 'Waiting for that, then TODO 2.')).toBe('none')
 })
 
-test('never while a tool runs, never after the user\'s own message arrived meanwhile, never for a parked thread or another session', async () => {
+test('never while a tool runs, never after the user\'s own message arrived meanwhile, never for a parked', async () => {
   const running = setup()
   await end(running, USER_TEXT)
   const sent: string[] = []

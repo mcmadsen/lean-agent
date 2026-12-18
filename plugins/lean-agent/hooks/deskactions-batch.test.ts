@@ -84,7 +84,7 @@ test('ado-pr-thread-status alone: one approval, one PATCH with the token on stdi
 })
 
 // ---- 1b: reply + status
-test('ado-pr-reply with a status: ONE request, one approval, the rendering shows the text AND the status; the mod posts then sets', async () => {
+test('ado-pr-reply with a status: ONE request, one approval, the rendering shows the text AND the status; the', async () => {
   const s2 = setup()
   expect(checkAction({ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'wontfix' } }).ok).toBe(true)
   const v = await approved(s2,{ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
@@ -122,7 +122,7 @@ test('reply + status: the reply fails with an HTTP error -> the status is NOT se
   expect(s.writers()).toHaveLength(1) // nothing was sent a second time
 })
 
-test('reply + status: a failure that is NOT an HTTP answer (no network) leaves nothing written and the request retryable, as before', async () => {
+test('reply + status: a failure that is NOT an HTTP answer (no network) leaves nothing written and the request', async () => {
   let ok = false
   const s = setup((n, stdin) => (!ok ? { exitCode: 6, stdout: '', stderr: 'curl: (6) Could not resolve host' } : { exitCode: 0, stdout: JSON.stringify({ id: n }) }))
   const v = await approved(s, { kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
@@ -137,7 +137,7 @@ test('reply + status: a failure that is NOT an HTTP answer (no network) leaves n
   expect(s.writers()).toHaveLength(3)
 })
 
-test('reply + status: the reply is posted but the status fails -> partly done, never repeated whole, the thread is told what is left', async () => {
+test('reply + status: the reply is posted but the status fails -> partly done, never repeated whole, the', async () => {
   const s = setup(fail22)
   const v = await approved(s, { kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
   const o = await approveAction(s.h.host, v.id, s.tell)
@@ -281,7 +281,7 @@ test('batch hash mismatch: an item changed after the approval is refused, nothin
   expect(s.writers()).toHaveLength(0)
 })
 
-test('batch: the first failure stops it; the result says done / failed with the reason / not run per item; it is not repeated whole', async () => {
+test('batch: the first failure stops it; the result says done / failed with the reason / not run per item; it', async () => {
   const s = setup((n) => (n === 2 ? { exitCode: 22, stdout: '', stderr: 'HTTP 409 conflict' } : { exitCode: 0, stdout: JSON.stringify({ id: n }) }))
   const v = await approved(s, { kind: 'batch', items: [COMMENT, { ...REPLY }, { kind: 'ado-pr-thread-status', params: { ...PR, thread: 9, status: 'closed' } }] })
   const o = await approveAction(s.h.host, v.id, s.tell)

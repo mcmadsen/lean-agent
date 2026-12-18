@@ -111,7 +111,7 @@ test('blocked: config off, a turn running, the desk not in the app, a thread que
   expect(seen.restarts).toBe(1)
 })
 
-test('the loop guard: 30 minutes between automatic restarts and fewer than desk.autoRestartPerDay (default 12) in 24 h; then', async () => {
+test('the loop guard: 30 minutes between automatic restarts and fewer than desk.autoRestartPerDay (default 12)', async () => {
   const { h, run, seen } = world()
   const over = { tokens: 100_000 }
   expect(await run(over)).toBe('restarted')
@@ -161,7 +161,7 @@ test('desk.autoRestartPerDay sets the daily cap (the 30-minute gap stays); a bad
   expect(await run(over)).toBe('restarted') // the default 12 applies again
 })
 
-test('a restart that fails (the opener) is a notice, writes no record for the new desk and is not counted; once per desk session otherwise', async () => {
+test('a restart that fails (the opener) is a notice, writes no record for the new desk and is not counted', async () => {
   const { h, run, seen } = world()
   expect(await run({ tokens: 120_000, restart: async () => ({ ok: false, text: 'the Claude app is not running' }) })).toBe('failed')
   expect(h.files.get(`${L}/notices/desk-autorestart.txt`)).toMatch(/could not open a new one by itself: the Claude app is not running/)
@@ -210,7 +210,7 @@ test('the script restart writes the handover, opens the link with open -g, recor
   expect((await newDeskStart(h, 'desk-b')).some(l => /started automatically/.test(l))).toBe(false)
 })
 
-test('a desk started by the button and one started by the script behave the same at start (the script adds only its one line)', async () => {
+test('a desk started by the button and one started by the script behave the same at start (the script adds', async () => {
   const a = world()
   a.h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
   a.h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })

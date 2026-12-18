@@ -91,7 +91,7 @@ test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and t
   expect(REGISTRY.find(e => e.key === 'threads.mirrorMcp')?.default).toBe(true)
 })
 
-test('start and resume spawn the thread with the connectors switch in the settings flag and the env (true when it asks for a', async () => {
+test('start and resume spawn the thread with the connectors switch in the settings flag and the env (true when', async () => {
   const { h, call, bg, state } = setup()
   await call({ action: 'new', title: 'a', text: 'brief', project: 'app', needs: ['claude_ai_Acme'] })
   const s = bg()[0]!
@@ -190,7 +190,7 @@ test('a server configured only for the project folder (local scope) is mirrored 
   expect(bg().at(-1)!.argv).toContain('--mcp-config')
 })
 
-test('with the tool list on (orchestrate), the start carries tools, connectors switch and mirror; a resume carries none (the', async () => {
+test('with the tool list on (orchestrate), the start carries tools, connectors switch and mirror; a resume', async () => {
   resetLocks()
   const h = fakeHost(null, { orchestrate: true })
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')

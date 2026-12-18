@@ -32,7 +32,7 @@ test('the hunk ranges are right for added, modified, deleted, renamed files and 
 
 const f = (path: string, line: number, category = 'correctness', text = 'it breaks') => ({ n: 1, severity: 'major', category, path, line, text, fix: '' })
 
-test('findings outside the changed lines (context 0) are dropped and counted; changed lines and deletions stay; context lines widen it', async () => {
+test('findings outside the changed lines (context 0) are dropped and counted; changed lines and deletions', async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const kept = [f('src/mod.ts', 11), f('src/mod.ts', 10), f('src/mod.ts', 12), f('src/new.ts', 3), f('src/gone.ts', 2), f('src/gone.ts', 0), f('src/new-name.ts', 1), f('src/cut.ts', 20), f('/r/app/src/mod.ts', 12)]
   const out = [f('src/mod.ts', 13), f('src/mod.ts', 9), f('src/new.ts', 9), f('src/other.ts', 3), f('lib/util.ts', 40), f('src/cut.ts', 30), f('./src/mod.ts', 0)]
@@ -78,7 +78,7 @@ test('a finding with no file or no line, or about something absent, is dropped; 
   expect(cross.dropped.files).toEqual(['README.md', 'tests'])
 })
 
-test('the text prepare hands the reviewer names the changed files with their ranges and the rule, and the hunks within the budget', async () => {
+test('the text prepare hands the reviewer names the changed files with their ranges and the rule, and the', async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const t = changedText(prep, { diff: DIFF })
   expect(t).toContain('CHANGED CODE ONLY (6 changed files')
@@ -142,7 +142,7 @@ test('prepare (light and full) lists the changed files with their ranges; record
   expect(m.text).toContain('top 1 of 1')
 })
 
-test('the summary line says what was reviewed and dropped; a thread older than the filter is told first; review.contextLines', { timeoutMs: 20_000 }, async () => {
+test('the summary line says what was reviewed and dropped; a thread older than the filter is told first', { timeoutMs: 20_000 }, async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const cs = changeScope([f('src/mod.ts', 11), f('src/other.ts', 3), f('lib/x.ts', 4)], prep)
   const s = scopedOf(prep, cs.dropped, '1.0.31')

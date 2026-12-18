@@ -80,7 +80,7 @@ async function allKinds(s: S) {
   expect((await deliverRules(s.host, '/h')).length).toBe(1)
 }
 
-test('the order gate: an imperative the user typed; no question, no negation, no tool or thread text; the scope words narrow it', { timeoutMs: 20_000 }, async () => {
+test('the order gate: an imperative the user typed; no question, no negation, no tool or thread text; the', { timeoutMs: 20_000 }, async () => {
   for (const ok of ['revoke all approvals', 'Revoke all standing approvals', 'please revoke all approvals', 'stop all writes', 'cancel every grant', 'revoke all approvals of t5', 'revoke all approvals for work items', '/lean-agent:revoke all', 'can you revoke all approvals?', 'lean_thread revoke-all']) expect(asksRevokeAll(ok), ok).toBe(true)
   for (const no of ['what would revoke all approvals do?', "don't revoke all approvals", 'should I revoke all approvals?', 'show all approvals', 'never revoke all approvals', 'revoke the approval of t5', 'stop writes', 'list all approvals', 'revoke all approvals later', 'when I revoke all approvals what happens', 'revoke all approvals except t5', 'revoke all approvals but keep t5', 'revoke all approvals, keep PRs', '/lean-agent:revoke all but t5', 'stop all writes apart from t6']) expect(asksRevokeAll(no), no).toBe(false)
   expect(scopeOfOrder('revoke all approvals of t5')).toMatchObject({ thread: 't5', label: 'of t5' })
@@ -155,7 +155,7 @@ test('revoke-all needs the user\'s own typed order: a tool\'s or a thread\'s tex
   expect((await revokeAllOrdered(s.host, s.tell)).ok).toBe(false)
 })
 
-test('revoke-all removes each kind in one call, says the counts and what was left, sends nothing, and one order is spent once', { timeoutMs: 20_000 }, async () => {
+test('revoke-all removes each kind in one call, says the counts and what was left, sends nothing, and one', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allKinds(s)
   const writes0 = s.writers().length

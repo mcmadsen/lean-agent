@@ -7,7 +7,7 @@ import { deskChoice, mergeModelSettings, readModelSettings, threadChoice } from 
 
 const DESK = '/h/lean-agent-desk/.claude/settings.json'
 
-test('setup pins the desk to sonnet / medium (the 1.0.10 opus pin is reverted) and keeps every other key of an existing settings file', async () => {
+test('setup pins the desk to sonnet / medium (the 1.0.10 opus pin is reverted) and keeps every other key of an', async () => {
   const h = fakeHost(null)
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   h.files.set(DESK, JSON.stringify({ theme: 'dark', permissions: { allow: ['Read'] } }))
@@ -18,7 +18,7 @@ test('setup pins the desk to sonnet / medium (the 1.0.10 opus pin is reverted) a
   expect(ok.startsWith('ok')).toBe(true)
 })
 
-test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix and the row says so; the check says fix does', async () => {
+test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix and the row says so; the', async () => {
   const h = fakeHost(null)
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   h.files.set(DESK, JSON.stringify({ model: 'opus', effortLevel: 'high', theme: 'dark' }))
@@ -64,7 +64,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   expect((await fix(x.host, '/p')).lines).toContain('desk pinned to sonnet / effort medium (was haiku / low: updated, the desk default is sonnet)')
 })
 
-test('setup lets the desk open files in ~/.lean-agent: the folder is merged into permissions.additionalDirectories, user keys', async () => {
+test('setup lets the desk open files in ~/.lean-agent: the folder is merged into', async () => {
   const h = fakeHost(null)
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   // no settings file yet: the check flags it, setup writes it

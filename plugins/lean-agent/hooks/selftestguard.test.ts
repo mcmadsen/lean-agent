@@ -50,7 +50,7 @@ async function refusalsOf(h: ReturnType<typeof fakeHost>, text: string, servers:
   return out
 }
 
-test('1.0.42: the old probe step (a plain Bash `echo $VAR`) IS refused by the thread guard; the same read through lean_run is', async () => {
+test('1.0.42: the old probe step (a plain Bash `echo $VAR`) IS refused by the thread guard; the same read', async () => {
   const h = fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread; the fake host has it off unless a spec opts in)
   const old = await decide(h.host, ctx, { tool: 'Bash', command: 'echo $ENABLE_CLAUDEAI_MCP_SERVERS' })
   expect(old).toContain('run tests and builds with lean_run, or give the step to lean-agent:worker-haiku / lean-agent:reader-haiku')
@@ -84,7 +84,7 @@ test('1.0.42 / 1.0.43: every tool and command the probe brief names is allowed b
   expect((await refusalsOf(h, 'lean_run command=git push origin main.\n', [])).some(l => l.startsWith('lean_run:'))).toBe(true)
 })
 
-test('1.0.42: the selftest job message to the probe thread (the ping) asks for no tool and no command; the thread is started', async () => {
+test('1.0.42: the selftest job message to the probe thread (the ping) asks for no tool and no command; the', async () => {
   resetSelftest()
   const h = fakeHost(null, { orchestrate: true })
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })

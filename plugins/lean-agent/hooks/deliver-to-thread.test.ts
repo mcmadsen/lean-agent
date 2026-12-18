@@ -149,7 +149,7 @@ test('kinds: a status check or FYI is never verified; an answer to a waiting thr
   after(() => 0)
 })
 
-test('tick: no activity within 45 s after an answer to a waiting thread: escalate by script, ONE notice, no question to the user', async () => {
+test('tick: no activity within 45 s after an answer to a waiting thread: escalate by script, ONE notice, no', async () => {
   const { h, deps, restarts } = setup({ row: { status: 'busy', state: 'working' } })
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -167,7 +167,7 @@ test('tick: no activity within 45 s after an answer to a waiting thread: escalat
   after(() => 0)
 })
 
-test('a send refused for the TARGET (stale id, ...) is still watched; the sweep\'s repeats keep the clock, so the answer to a', async () => {
+test('a send refused for the TARGET (stale id, ...) is still watched; the sweep\'s repeats keep the clock, so', async () => {
   const { h, deps, restarts } = setup({ row: { status: 'busy', state: 'working' }, send: async () => ({ isDelivered: false, reason: 'no live session on this machine has id abc' }) })
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -214,7 +214,7 @@ test('state blocked + status idle + NO waitingFor is an idle session: the engine
   after(() => 0)
 })
 
-test('the cached refusal means no 45 s wait on a send that never went out; it ends after UNAVAILABLE_MS and when the send works again', async () => {
+test('the cached refusal means no 45 s wait on a send that never went out; it ends after UNAVAILABLE_MS and', async () => {
   let ok = false
   const { h, st, sent } = setup({ row: { status: 'busy', state: 'working' }, send: async (sid, text) => (ok ? (void 0, undefined) : { isDelivered: false, reason: NO_TOOL }) })
   await send(h, 'one')
@@ -229,7 +229,7 @@ test('the cached refusal means no 45 s wait on a send that never went out; it en
   after(() => 0)
 })
 
-test('wake without activity after threads.answerWaitSeconds: the escalation to a fresh session by script (one notice); with activity: none', async () => {
+test('wake without activity after threads.answerWaitSeconds: the escalation to a fresh session by script (one', async () => {
   const quiet = setup({ row: { status: 'idle', state: 'blocked' }, send: async () => ({ isDelivered: false, reason: NO_TOOL }) })
   activity(quiet.h, T0 - 60_000)
   waits(quiet.h, T0 - 60_000)
@@ -252,7 +252,7 @@ test('wake without activity after threads.answerWaitSeconds: the escalation to a
   after(() => 0)
 })
 
-test('tick: activity newer than the send (a prompt, a tool call, a worker\'s call) = it reacted: no restart, the record is dropped', async () => {
+test('tick: activity newer than the send (a prompt, a tool call, a worker\'s call) = it reacted: no restart', async () => {
   for (const kind of ['prompt', 'tool', 'worker']) {
     const { h, deps, restarts } = setup()
     await send(h, 'use sqlite')
@@ -265,7 +265,7 @@ test('tick: activity newer than the send (a prompt, a tool call, a worker\'s cal
   after(() => 0)
 })
 
-test('tick: never while a permission prompt is open (re-checked), nor for a working session that asked nothing (a long tool call)', async () => {
+test('tick: never while a permission prompt is open (re-checked), nor for a working session that asked nothing', async () => {
   const p = setup()
   await send(p.h, 'use sqlite')
   p.st.rows[0]!.state = 'blocked'
@@ -319,7 +319,7 @@ test('config threads.escalate false: no restart, one notice that asks; answerWai
   after(() => 0)
 })
 
-test('leanThread answer-restart: the inbox goes back to where the batch began; a new session whose first prompt carries the message', async () => {
+test('leanThread answer-restart: the inbox goes back to where the batch began; a new session whose first', async () => {
   const { h, st } = setup()
   await send(h, 'use sqlite')
   expect(thread(h).delivered).toBe(1)
@@ -335,7 +335,7 @@ test('leanThread answer-restart: the inbox goes back to where the batch began; a
   after(() => 0)
 })
 
-test('waiting state: a question with no activity since is `waiting` (not running), the list and pane say so, the answer clears it', async () => {
+test('waiting state: a question with no activity since is `waiting` (not running), the list and pane say so', async () => {
   const row = { sid: S1, name: '', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'a', waitingFor: '' }
   const base = { threadState: 'open', row, queued: [], now: T0 + 5 * 60_000, activityAt: T0 }
   expect(truthOf(base).word).toBe('running')
@@ -357,7 +357,7 @@ test('waiting state: a question with no activity since is `waiting` (not running
   after(() => 0)
 })
 
-test('the desk keeps the SendMessage tool (the engine gates the mod\'s direct send on it); an older settings file that denied', async () => {
+test('the desk keeps the SendMessage tool (the engine gates the mod\'s direct send on it); an older settings', async () => {
   expect(deskSettings().permissions.deny).not.toContain('SendMessage')
   expect(deskSettings().permissions.deny).toContain('ScheduleWakeup')
   const h = fakeHost(null)
@@ -368,7 +368,7 @@ test('the desk keeps the SendMessage tool (the engine gates the mod\'s direct se
   expect(deny).not.toContain('SendMessage')
 })
 
-test('the desk\'s tool pool keeps SendMessage for the mod\'s own send (the engine checks the pool); only that send, marked by', async () => {
+test('the desk\'s tool pool keeps SendMessage for the mod\'s own send (the engine checks the pool); only that', async () => {
   expect(deskToolPossible('SendMessage')).toBe(true)
   expect(trimTools([{ name: 'SendMessage' }, { name: 'Edit' }, { name: 'Read' }], 'desk', undefined).map(t => t.name)).toEqual(['SendMessage', 'Read'])
   const line = `${MOD_SEND_PREFIX}:\nhello`

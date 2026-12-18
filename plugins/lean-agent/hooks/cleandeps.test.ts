@@ -23,7 +23,7 @@ test('the allow-list is documented in code: names, and what must exist to recrea
   for (const d of DEP_DIRS) expect([d.name, d.needs.length > 0]).toEqual([d.name, true])
 })
 
-test('a kept worktree idle 14+ days loses node_modules only: the source, the manifest, the branch and the worktree stay; the', async () => {
+test('a kept worktree idle 14+ days loses node_modules only: the source, the manifest, the branch and the', async () => {
   const { w, plan, deps } = await go([kept()])
   expect(deps.map(d => d.label)).toEqual(['~/.lean-agent/worktrees/acme/kept/node_modules'])
   expect(deps[0]!.rule).toBe('dependency / build folder of a kept worktree idle 14+ days (cleanup.depsDays 14)')
@@ -43,7 +43,7 @@ test('a kept worktree idle 14+ days loses node_modules only: the source, the man
   expect(w.log().find(r => r.cat === 'deps')).toMatchObject({ kind: 'removed', undo: 'run the install (npm ci, yarn install or pnpm install)', note: 'noted in t1/notes.md', kb: 900_000 })
 })
 
-test('only what git lists as IGNORED and nothing tracked: an untracked non-ignored folder, a folder with a tracked file, one', async () => {
+test('only what git lists as IGNORED and nothing tracked: an untracked non-ignored folder, a folder with a', async () => {
   const a = await go([kept({ ignored: [] })]) // node_modules is not ignored (untracked, not in .gitignore)
   expect(a.deps).toEqual([])
   const b = await go([kept({ tracked: ['node_modules'] })])
@@ -70,7 +70,7 @@ test('each folder only when a lockfile or manifest can recreate it', async () =>
   expect(gradle.deps.map(d => d.label.split('/').pop())).toEqual(['.gradle'])
 })
 
-test('only the root: a nested node_modules of a monorepo package and anything not on the list stay; __pycache__ trees of one', async () => {
+test('only the root: a nested node_modules of a monorepo package and anything not on the list stay', async () => {
   const a = await go([kept({ ignored: ['node_modules/', 'packages/a/node_modules/', 'coverage/', '.env.d/'], files: { ...JS, 'packages/a/node_modules/y': 'y', 'coverage/c': 'c' } })])
   expect(a.deps.map(d => d.label.split('kept/')[1])).toEqual(['node_modules'])
   const b = await go([kept({ ignored: ['src/__pycache__/', 'tests/__pycache__/', 'tools/x/__pycache__/'], files: { 'pyproject.toml': '[x]', 'src/__pycache__/a.pyc': '1', 'tests/__pycache__/b.pyc': '2', 'tools/x/__pycache__/c.pyc': '3' } })])
@@ -83,7 +83,7 @@ test('only the root: a nested node_modules of a monorepo package and anything no
   expect(b.w.h.files.has(`${WT}/kept/pyproject.toml`)).toBe(true)
 })
 
-test('idle means idle: a file modified in the last 14 days, a recent commit, a running session, an unreadable git or depsDays', async () => {
+test('idle means idle: a file modified in the last 14 days, a recent commit, a running session, an unreadable', async () => {
   const idle = await go([kept()])
   expect(idle.deps.length).toBe(1) // (the control: the same worktree, nothing touched)
   // a file of the source modified 3 days ago
@@ -103,7 +103,7 @@ test('idle means idle: a file modified in the last 14 days, a recent commit, a r
   expect(days.deps).toEqual([])
 })
 
-test('a dependency folder written lately (an install or a build an hour ago) is kept, at plan time and again right before the removal', async () => {
+test('a dependency folder written lately (an install or a build an hour ago) is kept, at plan time and again', async () => {
   const w = world({ wts: [kept()], threads: { t1: 'open' } })
   w.age(`${WT}/kept/node_modules`, 30)
   w.age(`${WT}/kept/node_modules/x/index.js`, 0.05) // an hour ago
@@ -134,7 +134,7 @@ test('a link, or another device, or a folder outside the worktree is not removed
   expect(out.deps).toEqual([])
 })
 
-test('a SAFE worktree is removed whole (its dependencies go with it); with worktreeDays 0 it counts as kept and only its dependencies go', async () => {
+test('a SAFE worktree is removed whole (its dependencies go with it); with worktreeDays 0 it counts as kept', async () => {
   const whole = await go([kept({ thread: 't9' })])
   expect(whole.plan.cands.map(c => c.cat)).toEqual(['worktrees'])
   expect(whole.deps).toEqual([])

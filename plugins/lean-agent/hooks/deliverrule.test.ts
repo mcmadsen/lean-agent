@@ -80,7 +80,7 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   expect(s.cps().filter(c => c.includes('-f')).length).toBe(3)
 })
 
-test('an edited target, or one the ledger does not know, is asked about anyway, and the question says why the rule did not apply', async () => {
+test('an edited target, or one the ledger does not know, is asked about anyway, and the question says why the', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -143,7 +143,7 @@ async function mutateItems(s: ReturnType<typeof setup>, items: unknown[]) {
   resetMemory()
 }
 
-test('scopes and spellings that DO apply: global, the thread\'s own, no folder named, a ~/ path; keepBackup false keeps no .bak', async () => {
+test('scopes and spellings that DO apply: global, the thread\'s own, no folder named, a ~/ path; keepBackup', async () => {
   for (const [text, scope] of [['Overwrite plan.md in Downloads without asking me.', 'global'], ['Overwrite plan.md in Downloads without asking me.', 'thread:t5'], ['replace plan.md without asking', 'desk'], ['Overwrite ~/Downloads/plan.md, no need to ask.', 'desk'], ['Always overwrite plan.md in Downloads, don\'t ask me.', 'desk']] as const) {
     const s = setup({ deliver: { keepBackup: false } })
     await s.say('save the plan in Downloads')
@@ -158,7 +158,7 @@ test('scopes and spellings that DO apply: global, the thread\'s own, no folder n
   }
 })
 
-test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a missing file or a missing "without', () => {
+test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a missing file or a', () => {
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
   expect(parseDeliverRule('overwrite ~/Documents/reports/plan-v2.pdf without asking')).toEqual({ file: 'plan-v2.pdf', folder: '~/Documents/reports' })
   expect(parseDeliverRule('always replace deck.pptx on the Desktop, no need to ask')).toEqual({ file: 'deck.pptx', folder: 'Desktop' })
@@ -171,7 +171,7 @@ test('parseDeliverRule: a named file + overwrite / replace + without asking; a n
   expect(ruleLine({ id: 'm1', scope: 'desk', text: '', file: 'plan.md', folder: 'Downloads' })).toBe('overwrite plan.md in Downloads without asking (typed by you)')
 })
 
-test('what /lean-agent:remember says: what the rule will do, or that it has no effect on deliver; lean_memory list shows the source', async () => {
+test('what /lean-agent:remember says: what the rule will do, or that it has no effect on deliver; lean_memory', async () => {
   const s = setup()
   expect(remindsDeliver('Overwrite plan.md in Downloads without asking me.')).toContain('applies to deliver of plan.md in Downloads when the target is your last delivery, unedited')
   const some = await s.type('/lean-agent:remember "Overwrite plan.md in Downloads, thanks."')

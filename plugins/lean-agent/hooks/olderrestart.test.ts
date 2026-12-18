@@ -40,7 +40,7 @@ test('candidates: open and parked threads whose recorded session is older; close
   expect((await olderCandidates(w.h.host, '/plug')).map(c => c.id)).toEqual(['t1', 't2', 't3', 't4', 't5', 't8'])
 })
 
-test('ask: the press restarts idle, parked-with-session and done-not-closed threads; a working one and one at an open prompt', async () => {
+test('ask: the press restarts idle, parked-with-session and done-not-closed threads; a working one and one at', async () => {
   const w = world(ALL, ROWS)
   const o = await restartOlderNow(w.h.host, '/plug', w.deps)
   expect(w.calls.map(c => c.id)).toEqual(['t1', 't4', 't5', 't8'])

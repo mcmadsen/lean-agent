@@ -120,7 +120,7 @@ test('verifyAnchors (Azure DevOps): the last iteration, its changes and the file
   expect(d[0]!.body).toEqual({ fileDiffParams: [{ path: '/src/a.ts', originalPath: '/src/a.ts' }], baseVersionCommit: 'cCommit', targetVersionCommit: 'sCommit' })
 })
 
-test('verifyAnchors (Azure DevOps): not in the PR, deleted file, renamed file, numeric block types, unreadable diff, cut-short listing', async () => {
+test('verifyAnchors (Azure DevOps): not in the PR, deleted file, renamed file, numeric block types, unreadable', async () => {
   const del = { value: [{ lineDiffBlocks: [{ changeType: 2, originalLineNumberStart: 1, originalLinesCount: 5 }] }] }
   const a = azReader(del)
   expect((await verifyAnchors(a.r, 't7', [AZA({ file: 'src/none.ts', line: 1 })])).refusals[0]).toBe('t7 asked for src/none.ts:1: the PR does not change that file')

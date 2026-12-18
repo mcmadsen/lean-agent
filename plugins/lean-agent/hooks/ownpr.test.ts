@@ -49,7 +49,7 @@ const go = async (s: S, kind: string, params: Record<string, unknown>, thread = 
   return r
 }
 
-test('a plain reply on the PR the thread owns is sent without a question: the exact text is a line in the pane with a Revoke', { timeoutMs: 20_000 }, async () => {
+test('a plain reply on the PR the thread owns is sent without a question: the exact text is a line in the pane', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await go(s, 'ado-pr-reply', REPLY)
   expect(r?.sent).toBe(true)
@@ -89,7 +89,7 @@ test('a thread that owns nothing, another thread, or a closed thread gets no def
   expect(s.writes()).toHaveLength(0)
 })
 
-test('the thread\'s own work item moves to Reviewing | Active | In Progress | Resolved; any other state, other field or other', { timeoutMs: 20_000 }, async () => {
+test('the thread\'s own work item moves to Reviewing | Active | In Progress | Resolved; any other state, other', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   for (const st of ['Reviewing', 'active', 'In Progress', 'Resolved']) expect([st, (await go(s, 'ado-workitem-update', WI(st)))?.sent]).toEqual([st, true])
   expect(await go(s, 'ado-workitem-update', WI('Closed'))).toBeNull()
@@ -152,7 +152,7 @@ test('a work item is owned only by creation, by the brief\'s AB#N / "work item N
   expect((await go(s, 'ado-workitem-update', WI('Resolved', 77)))?.sent).toBe(true)
 })
 
-test('at most 20 writes per owned PR per day (config actions.ownPrMaxPerDay), counted per write of a batch; the next day starts again', { timeoutMs: 20_000 }, async () => {
+test('at most 20 writes per owned PR per day (config actions.ownPrMaxPerDay), counted per write of a batch', { timeoutMs: 20_000 }, async () => {
   const s = setup({ config: { actions: { ownPrMaxPerDay: 3 } } })
   expect((await ownConfig(s.host)).max).toBe(3)
   for (let i = 0; i < 3; i++) expect((await go(s, 'ado-pr-reply', { ...REPLY, body: `reply ${i}` }))?.sent).toBe(true)
@@ -166,7 +166,7 @@ test('at most 20 writes per owned PR per day (config actions.ownPrMaxPerDay), co
   expect((await ownConfig(d.host)).max).toBe(20)
 })
 
-test('the reply text is linted by script: an absolute path, an email address, a token-like string and over 2000 characters go', { timeoutMs: 20_000 }, async () => {
+test('the reply text is linted by script: an absolute path, an email address, a token-like string and over', { timeoutMs: 20_000 }, async () => {
   expect(lintText(REPLY.body)).toBeNull() // a build link is fine
   expect(lintText('see https://dev.azure.com/acme/Shop%20App/_git/shop-api/pullrequest/4321?_a=files for the diff')).toBeNull()
   expect(lintText('look at /home/dev/work/app/src/a.ts')).toContain('absolute path')
@@ -282,7 +282,7 @@ test('through lean_thread: new with pr owns it and says how; a brief that mentio
 })
 
 // 1.0.50: the own-PR default honours the hold window like every other covered send: held and said so (no question), then sent by the desk's timer; no "FAILED", no card
-test('an own-PR reply in its hold window is reported as held (sent: true), no question is made, and the timer sends it after the window', { timeoutMs: 20_000 }, async () => {
+test('an own-PR reply in its hold window is reported as held (sent: true), no question is made, and the timer', { timeoutMs: 20_000 }, async () => {
   const s = setup({ config: { actions: { holdSeconds: 30 } } })
   const made = await addActionRequest(s.host, 't5', { kind: 'ado-pr-reply', params: REPLY, why: 'the PR round' })
   expect(made.ok, made.text).toBe(true)

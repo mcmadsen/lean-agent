@@ -67,7 +67,7 @@ test('unified diff: head and tail trimmed, hunks with context, empty when equal'
 })
 
 // ---- update: audit the change, switch current, rules and skill untouched
-test('update stores a pending version and a diff; nothing runs or switches until the diff is audited; then current moves and', async () => {
+test('update stores a pending version and a diff; nothing runs or switches until the diff is audited; then', async () => {
   const h = setup()
   await adopted(h)
   const rules = h.files.get(`${PDIR}/rules/_project.md`)!
@@ -95,7 +95,7 @@ test('update stores a pending version and a diff; nothing runs or switches until
   expect(h.files.get(`${DIR}/SKILL.md`)).toBe(skill)
 })
 
-test('the update audit is bound to the update folder: the current version, the candidate path or two folders are refused; one', async () => {
+test('the update audit is bound to the update folder: the current version, the candidate path or two folders', async () => {
   const h = setup()
   await adopted(h)
   await upd(h)
@@ -129,7 +129,7 @@ test('update with a new file, a repeat, an identical text and an old text are ha
   expect((await upd(h, { edits: undefined, path: '/tmp/w/k.py' })).text).toContain('not stored')
 })
 
-test('a changed purpose or run line is shown and never adopted by the audit alone; the desk decides (confirm), or rejects the update', async () => {
+test('a changed purpose or run line is shown and never adopted by the audit alone; the desk decides (confirm)', async () => {
   const h = setup()
   await adopted(h)
   const r = await upd(h, { run: 'python3 -u {script} <file>', purpose: 'Count the non-empty lines of a file' })
@@ -175,7 +175,7 @@ test('a rejected update audit drops the update; a desk update starts a thread wi
 })
 
 // ---- rollback
-test('rollback switches back at once, is logged, needs a reason from a thread, and refuses a version that was edited or never adopted', async () => {
+test('rollback switches back at once, is logged, needs a reason from a thread, and refuses a version that was', async () => {
   const h = setup()
   await adopted(h)
   await upd(h)
@@ -214,7 +214,7 @@ test('the stable path never changes: update and rollback leave the command, the 
 })
 
 // ---- failures, needs-update, report-bad
-test('a failed Bash run is counted; the second marks needs-update (rule line, list, counts), the next use nudges once; an update clears it', async () => {
+test('a failed Bash run is counted; the second marks needs-update (rule line, list, counts), the next use', async () => {
   const h = setup()
   await adopted(h)
   const run = `python3 ${DIR}/run /tmp/x.log`
@@ -264,7 +264,7 @@ test('report-bad marks needs-update at once (threads only, with a reason) and sh
 })
 
 // ---- hand edits
-test('a hand edit of run is detected on use, in list, rules and sync; a subagent never runs it; rollback restores the audited text', async () => {
+test('a hand edit of run is detected on use, in list, rules and sync; a subagent never runs it; rollback', async () => {
   const h = setup()
   await adopted(h)
   const run = `python3 ${DIR}/run /tmp/x.log`
@@ -347,7 +347,7 @@ test('lean_rules sync with all goes through the script lines and answers 1.0.6\'
   expect(blocks(h.files.get(`${PDIR}/rules/billing.md`)!)).toBe(1)
 })
 
-test('the character and width caps hold for the script lines: what does not fit an area rule goes to _project, and no rule is', async () => {
+test('the character and width caps hold for the script lines: what does not fit an area rule goes to _project', async () => {
   const h = setup()
   await learned(h)
   // 24 lines of 81 characters: 1,967 of the 2,000 characters; the rule line would make it 2,070
@@ -388,7 +388,7 @@ test('a _project rule with no room under the soft cap gets the reserve (1.0.49):
   expect(ruleProblems('_project.md', p, 3)).toEqual([]) // the reserve stays under the hard cap
 })
 
-test('adopt writes ONE marked line into the rule of the script\'s area and syncs it into the checkout; _project gets its line once', async () => {
+test('adopt writes ONE marked line into the rule of the script\'s area and syncs it into the checkout', async () => {
   const h = setup()
   await learned(h)
   await adopted(h, { inputs: ['services/billing/data.csv'] })
@@ -410,7 +410,7 @@ test('adopt writes ONE marked line into the rule of the script\'s area and syncs
   expect(h.files.get(`${PDIR}/rules/_project.md`)!.split(PREFACE).length - 1).toBe(1)
 })
 
-test('a script outside every area (or global) goes to _project; learn / trim rewrites keep the line because the next sync writes it again', async () => {
+test('a script outside every area (or global) goes to _project; learn / trim rewrites keep the line because', async () => {
   const h = setup()
   await learned(h)
   await adopted(h, { inputs: ['a log file'] })
@@ -532,7 +532,7 @@ test('gaps that read like mechanical work are listed as script candidates by sta
 })
 
 // ---- review round: audits tied to the text they read, numbers never reused, project limits, lock, rule-line edges ------------------
-test('an audit that read an older text is never recorded against a newer one: new number for every update, the sha is echoed', async () => {
+test('an audit that read an older text is never recorded against a newer one: new number for every update, the', async () => {
   const h = setup()
   await adopted(h)
   await upd(h) // v2
@@ -574,7 +574,7 @@ test('a rollback drops the update that waits; a changed purpose is always judged
   expect(meta(h).pending.v).toBe('v4') // and the numbers keep counting
 })
 
-test('a thread changes only its own project\'s scripts and global ones: update, rollback, report-bad and retire; the desk may touch all', async () => {
+test('a thread changes only its own project\'s scripts and global ones: update, rollback, report-bad and', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/threads/t2/thread.json', JSON.stringify({ id: 't2', project: 'other' }))
   await adopted(h) // a script of project proj

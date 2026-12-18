@@ -56,7 +56,7 @@ test('a stale snapshot is recomputed once, written back, and the handover prints
   }
 })
 
-test('a fresh snapshot (under 60 s) is reused as it is: no git call, "as of" its time, the same numbers in the one place they are printed', async () => {
+test('a fresh snapshot (under 60 s) is reused as it is: no git call, "as of" its time, the same numbers in the', async () => {
   const { h, st } = world()
   await writeSnapshot(h.host, '/h', await buildSnapshot(h.host, '/h', 't1', { sid: 's1' }))
   h.clock.t = 1_000_000 + 30_000

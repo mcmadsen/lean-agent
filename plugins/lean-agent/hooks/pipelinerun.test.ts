@@ -93,7 +93,7 @@ test('ado-pipeline-run: a pinned run with template parameters is one POST to the
   expect(targetOf('ado-pipeline-run', c.params)).toBe('Azure DevOps pipeline acme/Shop App#90')
 })
 
-test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-secret), stages to skip, numbers and booleans', () => {
+test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-secret), stages to skip', () => {
   const c = checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: '90', pipelineName: 'Shop Suite', branch: 'feature/summary', variables: { RUN_LABEL: 'mobile', 'build.note': 'x y' }, templateParameters: { retries: 2, full: true, name: 'a' }, stagesToSkip: ['Deploy', 'Notify'] } })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -114,7 +114,7 @@ test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-s
   expect(bare.ok && bare.plan.body).toBe('{}')
 })
 
-test('ado-pipeline-run: a bad request is refused with its own words (unknown param, name not resolved, ref, commit, flat maps, stages)', () => {
+test('ado-pipeline-run: a bad request is refused with its own words (unknown param, name not resolved, ref', () => {
   const bad: [Record<string, unknown>, RegExp][] = [
     [{ ...BASE, pipeline: 90, yamlOverride: 'x' }, /unknown param "yamlOverride"/],
     [{ ...BASE, pipeline: 90, resources: {} }, /unknown param "resources"/],
@@ -207,7 +207,7 @@ test('a numeric id is read once for its name; an unknown id is refused; a name g
   expect(off.text).toContain('could not read the pipelines of acme/Shop App')
 })
 
-test('an ambiguous name is refused with every candidate; an unknown one with the closest matches; both before anything is shown', { timeoutMs: 20_000 }, async () => {
+test('an ambiguous name is refused with every candidate; an unknown one with the closest matches; both before', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const amb = await make(s, 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Nightly' })
   expect(amb.ok).toBe(false)
@@ -233,7 +233,7 @@ test('an ambiguous name is refused with every candidate; an unknown one with the
 })
 
 // ---- approval, send, result
-test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the shown body; the result line', { timeoutMs: 20_000 }, async () => {
+test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the shown body', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
   expect(v.state).toBe('pending')
@@ -284,7 +284,7 @@ test('a run is never covered by a standing approval, a grant or the own-PR defau
 })
 
 // ---- the re-run guard
-test('the same run again within five minutes is refused with the first run id; another run, or five minutes later, or "run it', { timeoutMs: 30_000 }, async () => {
+test('the same run again within five minutes is refused with the first run id; another run, or five minutes', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const first = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
   expect((await approve(s, first)).ok).toBe(true)

@@ -93,7 +93,7 @@ test('allow-self-edit from the user\'s words (id, branch, PR number or title wor
   expect(await selfEditRoots(e.host, 't9')).toEqual([])
 })
 
-test('the grant needs a thread with registered worktrees, an open thread; a forged or edited row is no grant; closing the thread ends it', async () => {
+test('the grant needs a thread with registered worktrees, an open thread; a forged or edited row is no grant', async () => {
   const s = setup()
   await s.say('let t90 edit its worktree itself')
   const none = await allowSelfEdit(s.host, 't90')
@@ -115,7 +115,7 @@ test('the grant needs a thread with registered worktrees, an open thread; a forg
   expect(grantsRaw(s)).toEqual([])
 })
 
-test('a human click (the pane) or the human answer to the desk\'s canonical question makes the same grant; a model\'s text or', async () => {
+test('a human click (the pane) or the human answer to the desk\'s canonical question makes the same grant; a', async () => {
   const s = setup()
   const c = await grantByHuman(s.host, 't9', 'pane')
   expect(c.ok, c.text).toBe(true)
@@ -174,7 +174,7 @@ test('no tool action, thread text or report creates a grant: only allow-self-edi
   expect(((await leanThread(s.host, '/p', { action: 'revoke-self-edit', tN: 't9' })) as any).ok).toBe(false)
 })
 
-test('the user\'s typed "stop editing" / "revoke" / /lean-agent:revoke-edit takes the grant back (a thread named: that one, else all)', async () => {
+test('the user\'s typed "stop editing" / "revoke" / /lean-agent:revoke-edit takes the grant back (a thread', async () => {
   const s = setup()
   for (const t of ['t9', 't90']) {
     h2(s, t)

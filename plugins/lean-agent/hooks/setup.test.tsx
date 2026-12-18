@@ -53,7 +53,7 @@ test('a plain session on a fresh home shows Set up; pressing it runs fix once, t
 const opens = (h: any) => h.calls.filter((c: any) => ['open', 'xdg-open', 'rundll32'].includes(c.argv[0]))
 const desktopCalls = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'claude' && c.argv[1] === '--desktop')
 
-test('Open desk opens the new-session deep link for the desk folder with the system opener, never when the Claude app is not running', { timeoutMs: 20_000 }, async ($, on) => {
+test('Open desk opens the new-session deep link for the desk folder with the system opener, never when the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   await start($)
   const ui = await $.ui.mount(PANE as any)
@@ -198,7 +198,7 @@ test('Open desk from a pane on the desktop surface skips pgrep (the app is runni
   await ui.unmount()
 })
 
-test('Open desk elsewhere: second pgrep form finds the app; a pgrep that errors still opens the link and shows the opener\'s real error', { timeoutMs: 20_000 }, async ($, on) => {
+test('Open desk elsewhere: second pgrep form finds the app; a pgrep that errors still opens the link and shows', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   await start($)
   const ui = await $.ui.mount(PANE as any)

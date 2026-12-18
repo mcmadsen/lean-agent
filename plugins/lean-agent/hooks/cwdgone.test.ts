@@ -146,7 +146,7 @@ test('a report of another thread does not clear the record of a failed one', asy
   expect((await reportFailures(g.host)).map(f => f.thread)).toEqual(['t7'])
 })
 
-test('one record per thread: two failed threads are both shown, one clearing leaves the other, and a record is dropped after 24 h', async () => {
+test('one record per thread: two failed threads are both shown, one clearing leaves the other, and a record is', async () => {
   const h = fakeHost(null)
   h.clock.t = 5_000_000
   failing(h, () => true)

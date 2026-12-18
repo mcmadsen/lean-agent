@@ -41,7 +41,7 @@ test('only a plain report longer than the limit is digested: a question, a block
   expect(digestable({ ...base, approval: 'push t1' }, 400)).toBe(false)
 })
 
-test('direct send: a long done report arrives as thread id, state, the first 400 characters at a sentence end, the parts, the', async () => {
+test('direct send: a long done report arrives as thread id, state, the first 400 characters at a sentence end', async () => {
   const line = directLine({ ts: 5, from: 't7', kind: 'report', state: 'done', text: LONG }, '/h/.lean-agent/desk/reports/5-t7-report.md', { chars: 400, parts: ['sha: abcdef1234', 'branch: fix-x', 'review: green'] }).line
   expect(line).toContain('[lean-agent] t7 done: The parser now accepts')
   expect(line).toContain('\n  sha: abcdef1234\n  branch: fix-x\n  review: green')
@@ -52,7 +52,7 @@ test('direct send: a long done report arrives as thread id, state, the first 400
   expect(line).not.toContain(LONG.slice(0, 600))
 })
 
-test('direct send through the tool: the long report goes out as a digest, its full text is in the file, and the row counts as delivered', async () => {
+test('direct send through the tool: the long report goes out as a digest, its full text is in the file, and', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/desk.json', '{"sid":"d"}')
   const lines: string[] = []
@@ -92,7 +92,7 @@ test('a question and a blocked report keep their whole text through the digest',
   expect(lines[1]).toContain('git push origin b')
 })
 
-test('the inbox read path (takeReports) and the auto relay hand over the digest, with the file written and the pointer to it', async () => {
+test('the inbox read path (takeReports) and the auto relay hand over the digest, with the file written and the', async () => {
   const h = fakeHost(null)
   await threadTool(h.host, 't7', 'lean_report', { text: LONG, state: 'done' }) // no send: inbox only
   h.clock.t += 10

@@ -139,7 +139,7 @@ test('the state is signed: an edited record (snoozed, or asked today) is ignored
 })
 
 // ---- the question
-test('ONE question call: one question per non-empty group (at most four), three options each, the id and check code in the text', async () => {
+test('ONE question call: one question per non-empty group (at most four), three options each, the id and check', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, full()))!
   const qs = questionsOf(o)
@@ -169,7 +169,7 @@ test('a second offer while one waits is the same question (ONE question)', async
 })
 
 // ---- the answer
-test('a yes per group runs that group only: memory and threads in the mod (offered AND still found), worktrees and branches as one job', async () => {
+test('a yes per group runs that group only: memory and threads in the mod (offered AND still found), worktrees', async () => {
   const h = fresh()
   // real memory items so "still found by the same rules" can be checked
   for (const t of ['always run the contract tests before pushing', 'prefer squash merges for release branches']) await addItem(h.host, '/h', { text: t, scope: 'thread:t1', source: 'desk' } as any, { role: 'desk', projects: [] })
@@ -233,7 +233,7 @@ test('a model-filled answer can not reach here: answers only arrive as the tool 
 })
 
 // ---- memory-only offers: a full scope, a closed thread
-test('a scope that is full: the candidates of THAT scope are offered in the same question, the day is not used up; closing a', async () => {
+test('a scope that is full: the candidates of THAT scope are offered in the same question, the day is not used', async () => {
   const h = fresh()
   await addItem(h.host, '/h', { text: 'use the mirror until 2026-11-01', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
   await addItem(h.host, '/h', { text: 'prefer small commits on forms', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
@@ -253,7 +253,7 @@ test('a scope that is full: the candidates of THAT scope are offered in the same
 })
 
 // ---- the desk's timer step
-test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it returns the question ONCE; an', async () => {
+test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it returns the', async () => {
   const h = fresh()
   let started = 0
   let scanned: { finished: number; data: unknown } | undefined
@@ -349,7 +349,7 @@ test('nit 2: the scan carries one short line per candidate (a real memory scan)'
   expect(line.length).toBeLessThan(80)
   expect(questionsOf(o)[0]!.question).toContain(line)
 })
-test('nit 3: a reworded question that keeps the offer tag still answers the day\'s offer; a lost tag or other options do not', async () => {
+test('nit 3: a reworded question that keeps the offer tag still answers the day\'s offer; a lost tag or other', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, full()))!
   const { c, deps } = calls()

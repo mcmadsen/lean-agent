@@ -135,7 +135,7 @@ test('the pane\'s press is the same human answer; a request outside the table of
   expect(await tryNow(s, 'gh-pr-thread-resolve', { ...RESOLVE, thread: 'PRRT_kwDOZzYyXx9' })).toBeNull() // the 1.0.24 grant never covered a GitHub resolve
 })
 
-test('a grant covers only its thread, its PR, its kinds and statuses; text is never covered; a batch only when EVERY item is', { timeoutMs: 20_000 }, async () => {
+test('a grant covers only its thread, its PR, its kinds and statuses; text is never covered; a batch only when', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await granted(s)
   const n = () => s.writers().length

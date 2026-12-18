@@ -58,7 +58,7 @@ test('0 is never, and nothing modified in the last 24 hours is touched whatever 
   expect(plan.recent.runs).toBe(1)
 })
 
-test('protected, with the reason: a symbolic link, a folder an open thread names, a folder with a running session in it, another device', async () => {
+test('protected, with the reason: a symbolic link, a folder an open thread names, a folder with a running', async () => {
   const w = world({ threads: { t1: { state: 'open', text: `keep ${L}/work/named` } }, sessions: [{ cwd: `${L}/work/busy/sub`, pid: 4, name: 't9' }] })
   const { put, age, h } = w
   for (const n of ['named', 'busy', 'plain', 'moved']) { put(`${L}/work/${n}/x`, 50); age(`${L}/work/${n}`, 50) }
@@ -71,7 +71,7 @@ test('protected, with the reason: a symbolic link, a folder an open thread names
 })
 
 // ---- logs
-test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never goes by age, a big file idle for a day is cut', async () => {
+test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never goes by age, a big file idle', async () => {
   const w = world()
   const { put, h } = w
   const line = 'abcdefghi\n' // 10 bytes
@@ -107,7 +107,7 @@ test('a log that is written while it is being cut is left as it is', async () =>
 })
 
 // ---- scratch and the temporary files of closed threads
-test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, unreadable, recently closed and "closed at an', async () => {
+test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, unreadable, recently closed', async () => {
   const w = world({
     threads: {
       t1: { state: 'open', text: `look at ${L}/threads/t6/scratch/findings.md` },
@@ -153,7 +153,7 @@ test('temporary files of a thread closed 60+ days ago go; thread.json, the inbox
 })
 
 // ---- the ledger
-test('ledger files are compressed, never deleted: only an old one that rollup.json has fully counted; the current ledger is never touched', async () => {
+test('ledger files are compressed, never deleted: only an old one that rollup.json has fully counted; the', async () => {
   const w = world()
   const { put, h } = w
   const rows = 'row\n'.repeat(100)
@@ -215,7 +215,7 @@ test('time: no operation starts after the deadline; the one that started is fini
 })
 
 // ---- worktrees
-test('worktrees: only the SAFE ones go, by `git worktree remove` without --force; the branch, a dirty / unpushed / unmerged /', async () => {
+test('worktrees: only the SAFE ones go, by `git worktree remove` without --force; the branch, a dirty /', async () => {
   const w = world({
     wts: [
       { name: 'safe', thread: 't9' },
@@ -305,7 +305,7 @@ test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo an
 })
 
 // ---- the kill switch
-test('cleanup.auto false takes effect at the next check, also in the middle of a pass; the user\'s typed order is not stopped by it', async () => {
+test('cleanup.auto false takes effect at the next check, also in the middle of a pass; the user\'s typed order', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }, { name: 'b', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const plan = await buildPlan(w.h.host)
   w.hooks.onRemove = () => void w.h.files.set(`${L}/config.json`, JSON.stringify({ cleanup: { auto: false } })) // the user flips it while the first one is removed
@@ -321,7 +321,7 @@ test('cleanup.auto false takes effect at the next check, also in the middle of a
 })
 
 // ---- never
-test('whatever is old, the current ledger, rollup, config, the registry, memory, desk, scripts and a thread\'s own files are', async () => {
+test('whatever is old, the current ledger, rollup, config, the registry, memory, desk, scripts and a thread\'s', async () => {
   const w = world({ threads: { t7: { state: 'closed', closedAt: NOW - 300 * DAY } } })
   const { put, age, h } = w
   const never = [`${L}/ledger.jsonl`, `${L}/rollup.json`, `${L}/config.json`, `${L}/worktrees.json`, `${L}/projects.json`, `${L}/threads.json`, `${L}/memory/notes.jsonl`, `${L}/desk/handover.md`, `${L}/scripts/a/script.sh`, `${L}/bin/open-desk.sh`, `${L}/legacy-0.45/index.md`, `${L}/notices/a.txt`, `${L}/threads/t7/thread.json`, `${L}/threads/t7/inbox.jsonl`, `${L}/githooks/pre-push`, '/h/other/precious.txt', '/h/.claude/settings.json']
@@ -456,7 +456,7 @@ test('lean_doctor cleanup-run: only on a message the user typed ("cleanup now");
   expect(h.files.has(`${L}/work/r5/x`)).toBe(true)
 })
 
-test('a typed order is not spent while the running sessions are unknown: nothing is removed, the same words work a moment later', async () => {
+test('a typed order is not spent while the running sessions are unknown: nothing is removed, the same words', async () => {
   const w = world({ sessions: 'fail' })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   await say(w, 'cleanup now')
@@ -471,7 +471,7 @@ test('a typed order is not spent while the running sessions are unknown: nothing
   expect(w.h.files.has(`${L}/work/r1/x`)).toBe(false)
 })
 
-test('what the open threads name must be readable whole: a file that cannot be read, or more than 3000 thread folders, blocks', { timeoutMs: 20_000 }, async () => {
+test('what the open threads name must be readable whole: a file that cannot be read, or more than 3000 thread', { timeoutMs: 20_000 }, async () => {
   const w = world({ threads: { t1: { state: 'open', text: 'x' } } })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   const real = w.h.host.fs.read
@@ -485,7 +485,7 @@ test('what the open threads name must be readable whole: a file that cannot be r
   expect((await buildPlan(w.h.host)).blocked).toContain('3002 thread folders (more than 3000)')
 })
 
-test('the day is spent before anything is removed: when cleanup.json cannot be written no pass runs; a typed order refuses and stays valid', async () => {
+test('the day is spent before anything is removed: when cleanup.json cannot be written no pass runs; a typed', async () => {
   const w = world()
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   w.h.files.set(`${L}/cleanup.json`, JSON.stringify({ v: 1, firstAt: NOW - 5 * DAY, lastRun: NOW - 2 * DAY }))

@@ -39,7 +39,7 @@ test('a cut brief is refused with what was left out; a later full pass replaces 
   expect((await briefProof(h.host, 'app', 't1', H2)).reasons[0]).toContain('its stored copy is gone or changed')
 })
 
-test('degraded: a smaller model, a lower effort, fewer passes than planned, no pass seen, or the ledger serving a smaller model', async () => {
+test('degraded: a smaller model, a lower effort, fewer passes than planned, no pass seen, or the ledger', async () => {
   const h = host()
   expect((await briefProof(h.host, 'app', 't1', H2)).degraded[0]).toContain('no reviewer pass with the prepare brief')
   await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
@@ -105,7 +105,7 @@ test('lean_review record: a reviewer given a cut prepare text is refused green; 
   expect(await degradedOf(h.host, 'app', H2)).toBeNull()
 })
 
-test('lean_review record: a weaker pass records green but DEGRADED (the store says so); config review.degraded rereview refuses green', async () => {
+test('lean_review record: a weaker pass records green but DEGRADED (the store says so); config review.degraded', async () => {
   const h = world()
   const brief = briefOf((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text)
   await noteReviewerCall(h.host, 't1', { prompt: brief, model: 'haiku' })

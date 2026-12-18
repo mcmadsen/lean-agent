@@ -30,7 +30,7 @@ function repo(files: Record<string, string>, w: Partial<World> = {}) {
   return { h, world }
 }
 
-test('the template: headings in order, the lone top heading and comments / code fences are not sections, "(optional)" is not required', () => {
+test('the template: headings in order, the lone top heading and comments / code fences are not sections', () => {
   expect(templateHeadings(TEMPLATE)).toEqual({ headings: ['Summary', 'Test plan', 'Screenshots (optional)'], required: ['Summary', 'Test plan'] })
   expect(templateHeadings('no headings here')).toEqual({ headings: [], required: [] })
 })
@@ -39,7 +39,7 @@ test('CODEOWNERS: the handles, the default reviewers are the * rule; comments ar
   expect(parseOwners('# owners\n* @acme/core dev@acme.test\n/ui/ @acme/ui # the ui\nplain words\n')).toEqual({ owners: ['@acme/core', 'dev@acme.test', '@acme/ui'], reviewers: ['@acme/core', 'dev@acme.test'] })
 })
 
-test('titles: "Merged PR 12: x" and "x (#12)" are titles, a plain merge commit names none; the style needs 5 titles and 60% of them', () => {
+test('titles: "Merged PR 12: x" and "x (#12)" are titles, a plain merge commit names none; the style needs 5', () => {
   expect(prTitleOf('Merged PR 12: AB#7 add it')).toBe('AB#7 add it')
   expect(prTitleOf('fix: the thing (#42)')).toBe('fix: the thing')
   expect(prTitleOf('Merge pull request #3 from o/feat')).toBeNull()
@@ -79,7 +79,7 @@ test('a repo with a .github template folder, a docs template and a size cap: the
   expect((await guideOf(n.host, 'app', '/r')).guide).toMatchObject({ headings: [], sources: [], owners: [] })
 })
 
-test('lintPr names the exact missing parts: the title pattern, every empty required section, the work item, the test evidence line', () => {
+test('lintPr names the exact missing parts: the title pattern, every empty required section, the work item', () => {
   const g = { sources: [], headings: ['Summary', 'Test plan'], required: ['Summary', 'Test plan'], title: titleStyle(CONV), workitems: true, owners: [], reviewers: [], contributing: [], hash: 'x' }
   const body = '## Summary\nAdds the export endpoint.\n\n## Test plan\n<!-- how -->\n'
   const missing = lintPr(g, { title: 'Add export', body }, { evidence: '412 passed' })

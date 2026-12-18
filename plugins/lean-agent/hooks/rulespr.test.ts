@@ -124,7 +124,7 @@ const plan = async (h: ReturnType<typeof setup>, o: any = {}) => {
   return r.plan
 }
 
-test('the repo files: every CLAUDE.md, the local one and the rules with their tokens; tracked or not; what loads every session', async () => {
+test('the repo files: every CLAUDE.md, the local one and the rules with their tokens; tracked or not; what', async () => {
   const p = await plan(setup())
   const by = Object.fromEntries(p.files.map(f => [f.path, f]))
   expect(Object.keys(by).sort()).toEqual(['.claude/rules/draft.md', '.claude/rules/general.md', '.claude/rules/web.md', 'CLAUDE.local.md', 'CLAUDE.md']) // (the synced lean-agent copy is not the team's)
@@ -182,7 +182,7 @@ test('(d) stale lines: names the repo no longer has; remove when every name is g
   expect(p.lean.lessons.stale).toEqual([2]) // the helper line whose path and symbol are gone (the lesson verify logic)
 })
 
-test('lines said twice in the repo files: the copy in the narrower file goes, an instruction is never left without its only copy', async () => {
+test('lines said twice in the repo files: the copy in the narrower file goes, an instruction is never left', async () => {
   const p = await plan(setup())
   const d = p.duplicates.repoVsRepo.map(x => `${x.file}:${x.line} = ${x.sameAs}`).sort()
   expect(d).toEqual(['.claude/rules/general.md:2 = CLAUDE.md:7', '.claude/rules/web.md:7 = CLAUDE.md:8'])
@@ -274,7 +274,7 @@ test('contentOf: headings, code, comments and frontmatter are not content lines;
   expect(contentOf(t).map(c => c.text)).toEqual(['A real instruction with enough words in it.', 'a table row with several words'])
 })
 
-test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a backup, learn will not write the area again', async () => {
+test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a backup, learn will not write', async () => {
   const h = setup()
   const before = await threadTool(h.host, 't1', 'lean_rules', { action: 'check' })
   expect(before.text).toContain('rule infra.md: 2 of 2 lines are already in the repo')
@@ -344,7 +344,7 @@ test('a duplicate whose kept copy is in a section the plan moves is not removed 
   expect(p.duplicates.repoVsRepo.map(d => d.text).filter(t => t.startsWith('Ledger rows'))).toEqual([])
 })
 
-test('stale: a path alone is a line to look at, never removed (it may be generated or ignored); a path beside the file counts as found', async () => {
+test('stale: a path alone is a line to look at, never removed (it may be generated or ignored); a path beside', async () => {
   const h = setup({ tracked: ['services/billing/CLAUDE.md'] })
   h.files.set('/repo/CLAUDE.md', `${CLAUDE}\n- Old output goes to \`tools/old/bundle.js\` and \`tools/old/cache/\` before a release.\n- Build output goes to \`dist/bundle.js\` and \`build/cache/\` before a release.\n`)
   const p = await plan(h)

@@ -123,7 +123,7 @@ test('stateOf: one word per thread, the colour a theme key', () => {
   ])
 })
 
-test('view: a thread\'s branch, commit, review verdict, usage tokens in the window and "ready to push" come from its reports', async () => {
+test('view: a thread\'s branch, commit, review verdict, usage tokens in the window and "ready to push" come', async () => {
   const h = world()
   thr(h, 't1')
   thr(h, 't2')
@@ -245,7 +245,7 @@ test('1.0.32 what waits for the user: nothing when nothing waits; otherwise appr
 })
 
 // ---- thread cards
-test('1.0.32 an idle thread with no report: the chip "idle, no report N min" on its card, and a synthesised last line marked', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32 an idle thread with no report: the chip "idle, no report N min" on its card, and a synthesised', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'idle', startedAt: 1, pid: 42 }])
   h.clock.t = 10_000_000
   const now = h.clock.t
@@ -346,7 +346,7 @@ test('1.0.30: a thread that checkpointed itself is a quiet [restarting] chip, no
   await ui.unmount()
 })
 
-test('1.0.32: a done thread is ONE row (title, chip, cost, age, Open); Resume, Restart, Close and Start are on its unfolded part', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32: a done thread is ONE row (title, chip, cost, age, Open); Resume, Restart, Close and Start are on', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   thr(h, 't1', { sid: SID(1) })
   inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Done. Branch: feat/synthetic-y, commit ${SHA.slice(0, 7)}.`, state: 'done' })
@@ -371,7 +371,7 @@ test('1.0.32: a done thread is ONE row (title, chip, cost, age, Open); Resume, R
 })
 
 // ---- the widget
-test('widget placement: a glance (running, blocked, waiting, desk context, the usage tokens of the window) and no button at all', { timeoutMs: 20_000 }, async ($, on) => {
+test('widget placement: a glance (running, blocked, waiting, desk context, the usage tokens of the window) and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1 }])
   thr(h, 't1', { sid: SID(1) })
   thr(h, 't2')
@@ -525,7 +525,7 @@ test('1.0.35 older plugin: the Health row of threads on an older plugin has ONE 
   await ui2.unmount()
 })
 
-test('1.0.35 stale rule areas: ONE grey info line in Health with the count of projects that have one; nothing at 0; it follows the count', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 stale rule areas: ONE grey info line in Health with the count of projects that have one; nothing', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   h.files.set(`${L}/projects.json`, JSON.stringify({ alpha: { path: '/r/alpha' }, beta: { path: '/r/beta' }, gamma: { path: '/r/gamma' } }))
   h.files.set(`${L}/alpha/learn.json`, JSON.stringify({ sha: 'x', areas: { a: { stale: true, at: 1 }, b: { at: 1 } } }))

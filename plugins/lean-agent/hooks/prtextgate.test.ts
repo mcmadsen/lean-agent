@@ -34,7 +34,7 @@ test('config: prs.checkText defaults to warn, prs.requiredText to none; nested o
   expect(prsConfigOf({ prs: { checkText: 'loud' } }).checkText).toBe('warn')
 })
 
-test('context: the own item, the parent read from the item and the source are parents; the types of mentioned items are read', async () => {
+test('context: the own item, the parent read from the item and the source are parents; the types of mentioned', async () => {
   const h = world(ADO)
   const { mc, rc } = await contextFor(h.host, 't1', 'ado', ['see #56 and #78'], read)
   expect(mc.own).toBe(12)
@@ -54,7 +54,7 @@ test('warn (default): the prefixed form in an Azure DevOps PR, the parent story 
   expect(r.ok && r.body).toBeUndefined()
 })
 
-test('the prefixed form stays for a GitHub repository (and a bare #id there is a GitHub issue: untouched); a parent is still flagged', async () => {
+test('the prefixed form stays for a GitHub repository (and a bare #id there is a GitHub issue: untouched); a', async () => {
   const h = world(GH)
   const ok = await createChecks(h.host, IN(h, `Fixes ${AB}12 and #99`))
   expect(ok.ok && ok.notes.join('\n')).not.toContain('PR text check')
@@ -85,7 +85,7 @@ test('ask: the push is held with the corrected text; "push as is" (the signed fl
   expect((await createChecks(h.host, IN(h, 'Intro\n\nRelated work items: #12'))).ok).toBe(true)
 })
 
-test('required text: a missing line is a finding (ask holds it); the corrected body holds it; the source is a link, never a mention', async () => {
+test('required text: a missing line is a finding (ask holds it); the corrected body holds it; the source is a', async () => {
   const h = world(ADO, { prs: { checkText: 'ask', requiredText: ['Work item: {workItem}', 'Report: {source}'] } })
   const held = await createChecks(h.host, IN(h, 'Intro'))
   expect(held.ok).toBe(false)
@@ -96,7 +96,7 @@ test('required text: a missing line is a finding (ask holds it); the corrected b
   expect(ok.ok).toBe(true)
 })
 
-test('a description update request: warn lists the findings and keeps the text; ask puts the corrected text in the request so', async () => {
+test('a description update request: warn lists the findings and keeps the text; ask puts the corrected text in', async () => {
   const params = { org: 'org-a', project: 'proj-a', repo: 'repo-a', pr: 7, description: `Work item ${AB}12 and #34` }
   const w = world(ADO)
   const a = await checkActionText(w.host, 't1', 'ado-pr-update', params)
@@ -153,7 +153,7 @@ test('gatePrText: no thread row, host other: no findings and no throw', async ()
   expect((await gatePrText(h.host, 'tX', 'other', { title: `a ${AB}1`, body: '' })).res.findings).toEqual([])
 })
 
-test('a thread whose work item it created itself may still create further items; one it was given (the Story) still refuses a create', async () => {
+test('a thread whose work item it created itself may still create further items; one it was given (the Story)', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', workItem: { id: 34, org: 'org-a', project: 'proj-a' }, task: 'wi-34' }))
   const p = { org: 'org-a', project: 'proj-a', type: 'Task', title: 'Another part' }

@@ -31,7 +31,7 @@ function setup(o: { git?: boolean; config?: unknown } = {}) {
 }
 const rec = (o: Record<string, unknown>) => JSON.stringify(o) + '\n'
 
-test('snapshot: branch, HEAD, status, diff stat, edited files, tasks, last report, open questions, context, written atomically', async () => {
+test('snapshot: branch, HEAD, status, diff stat, edited files, tasks, last report, open questions, context', async () => {
   const h = setup()
   h.files.set(`${L}/desk/inbox.jsonl`, rec({ ts: 10, from: 't1', kind: 'report', state: 'working', text: 'login form done' }) + rec({ ts: 20, from: 't1', kind: 'ask', text: 'which db?' }) + rec({ ts: 30, from: 't2', kind: 'ask', text: 'other thread' }))
   const s = await buildSnapshot(h.host, '/h', 't1', { sid: 's1', tokens: 98_765.4, edited: ['/w/app/src/a.ts'], tasks: [{ content: 'write the spec', status: 'in_progress' }, 'ship it'] })

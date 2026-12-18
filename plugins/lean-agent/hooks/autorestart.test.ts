@@ -230,7 +230,7 @@ test('leanThread auto-restart: a new session with the handover (the old one stop
   expect((await leanThread(p.h.host, ROOT, { action: 'auto-restart', tN: 't1' })).ok).toBe(false)
 })
 
-test('over-limit thread whose session still shows working: after the grace minutes the timer stops it and starts a fresh session', async () => {
+test('over-limit thread whose session still shows working: after the grace minutes the timer stops it and', async () => {
   const { h, st } = setup({ row: { status: 'busy', state: 'working' } })
   await end(h)
   const deps = { agents: async () => st.rows.map(r => ({ sid: r.sessionId, name: '', cwd: r.cwd, status: r.status, state: r.state, startedAt: 1, pid: r.pid, id: r.id, waitingFor: '' })) as any, restart: (id: string, why: string, force: boolean) => leanThread(h.host, ROOT, { action: 'auto-restart', tN: id, reason: why, force }) }
@@ -249,7 +249,7 @@ test('over-limit thread whose session still shows working: after the grace minut
   expect((await leanThread(w.h.host, ROOT, { action: 'auto-restart', tN: 't1' })).text).toContain('is running: no new session started')
 })
 
-test('desk tick: two overlapping ticks restart once (a restart can outlast the timer), and a finished thread is never restarted', async () => {
+test('desk tick: two overlapping ticks restart once (a restart can outlast the timer), and a finished thread', async () => {
   const { h } = setup()
   await end(h)
   h.clock.t = 1_000_000 + IDLE_MS
@@ -356,7 +356,7 @@ test('send to a hard-stopped session that still shows working: a fresh session w
   expect(st.rows[0]!.pid).toBe(0)
 })
 
-test('an approval result (a send from the desk) to a thread stopped while waiting: fresh session with the answer under the waiting prompt', async () => {
+test('an approval result (a send from the desk) to a thread stopped while waiting: fresh session with the', async () => {
   const { h } = setup({ row: { status: 'busy', state: 'blocked' } })
   h.files.set(INBOX, rec({ ts: 500, from: 't1', kind: 'report', state: 'blocked', text: QUESTION, approval: 'git push origin fix-1' }))
   await end(h, { since: 400 })
@@ -374,7 +374,7 @@ test('a send to a session that is NOT hard-stopped still queues behind a working
   expect(h.claudeCalls().filter(x => x[0] === '--bg')).toHaveLength(0)
 })
 
-test('pane word: a hard-stopped thread with a pending restart is "restarting" (amber); after a give-up or the restart it is not', async () => {
+test('pane word: a hard-stopped thread with a pending restart is "restarting" (amber); after a give-up or the', async () => {
   const { h } = setup()
   await end(h)
   const t = JSON.parse(h.files.get(`${T1}/thread.json`)!)

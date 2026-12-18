@@ -34,7 +34,7 @@ const answer = (s: S, q: Asked, text: string, mutate: (q: Asked) => void = () =>
   return bindOfferAnswers(s.host, [qq], { [qq.question]: text })
 }
 
-test('a refusal says what the mod can see (the time of the last recorded prompt), the plain-text hint, and carries the canonical question', { timeoutMs: 20_000 }, async () => {
+test('a refusal says what the mod can see (the time of the last recorded prompt), the plain-text hint, and', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const none = await allowWrites(s.host, 't5', { pr: 42 })
   expect(none.ok).toBe(false)
@@ -57,7 +57,7 @@ test('a refusal says what the mod can see (the time of the last recorded prompt)
   expect((await writesView(s.host)).grants).toEqual([])
 })
 
-test('a refusal lists what was recorded; the same refusal twice with nothing new typed says "ask with AskUserQuestion now"; a', { timeoutMs: 20_000 }, async () => {
+test('a refusal lists what was recorded; the same refusal twice with nothing new typed says "ask with', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await recordHumanPrompt(s.host, { text: 'thanks, looks fine', origin: { kind: 'composer' } })
   await recordHumanPrompt(s.host, { text: 'PR 42 looks big', origin: { kind: 'composer' } })
@@ -78,7 +78,7 @@ test('a refusal lists what was recorded; the same refusal twice with nothing new
   expect((await writesView(s.host)).grants.length).toBe(1)
 })
 
-test('allow-ask: the update kind (title, description) is offered only on the PR the thread owns; a foreign PR or one it only', { timeoutMs: 20_000 }, async () => {
+test('allow-ask: the update kind (title, description) is offered only on the PR the thread owns; a foreign PR', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const foreign = await askWrites(s.host, 't5', { pr: 42 }, ['update'])
   expect(foreign.ok).toBe(false)
@@ -167,7 +167,7 @@ test('only the canonical question counts: another text, other options, a multi-s
   expect((await writesView(s2.host)).grants).toEqual([])
 })
 
-test('allow-ask: kinds narrow the question, a work item and a create have their own wording, a closed thread or a bad kind is refused', { timeoutMs: 20_000 }, async () => {
+test('allow-ask: kinds narrow the question, a work item and a create have their own wording, a closed thread', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect((await offer(s, { pr: 42 }, ['status'])).question).toContain('Allow t5 to set thread statuses on PR 42 and move its own work item to Reviewing for 24 h?')
   expect((await offer(s, { workitem: 1234 })).question).toContain('Allow t5 to comment on and update work item 1234 for 24 h?')

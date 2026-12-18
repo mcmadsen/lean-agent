@@ -221,7 +221,7 @@ const waits = (h: any, since: number) => h.files.set(`${T1}/waiting.json`, JSON.
 const deskInbox = (h: any, ...recs: object[]) => h.files.set(`${L}/desk/inbox.jsonl`, recs.map(r => JSON.stringify(r)).join('\n') + '\n')
 const listText = async (h: any) => (await leanThread(h.host, ROOT, { action: 'list' })).text
 
-test('queuing an answer to a waiting thread clears its waiting state: the list says "answer queued, not read yet (age)" until', { timeoutMs: 20_000 }, async () => {
+test('queuing an answer to a waiting thread clears its waiting state: the list says "answer queued, not read', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -246,7 +246,7 @@ test('a plain instruction to a thread that waits for nothing is not an answer: n
   after(() => 0)
 })
 
-test('the pane row: the question card is answered (not asking) once an answer is queued, and the row text says so until it is read', { timeoutMs: 20_000 }, async () => {
+test('the pane row: the question card is answered (not asking) once an answer is queued, and the row text says', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -345,7 +345,7 @@ test('a thread that really waits (ready to push, no push yet) raises no idle ale
   after(() => 0)
 })
 
-test('idleAlertMinutes is configurable; `lean_thread list` flags the idle thread with no report, the stall features stay as they were', { timeoutMs: 20_000 }, async () => {
+test('idleAlertMinutes is configurable; `lean_thread list` flags the idle thread with no report, the stall', { timeoutMs: 20_000 }, async () => {
   const { h, deps } = setup({ row: idleRow, config: { threads: { idleAlertMinutes: 3 } } })
   activity(h, T0 - 4 * 60_000)
   expect(await listText(h)).toContain('idle 4 min, no report')
@@ -363,7 +363,7 @@ const lastPrompt = (h: any): string => {
   return String(a[a.length - 1] ?? '')
 }
 
-test('a restart carries the user corrections no report answered into the NEW session\'s first prompt (queued AND read-but-unanswered ones)', { timeoutMs: 20_000 }, async () => {
+test('a restart carries the user corrections no report answered into the NEW session\'s first prompt (queued', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 15 * 60_000)
   report(h, { ts: T0 - 10 * 60_000, from: 't1', kind: 'report', state: 'working', text: 'parser done, now the writer' })
@@ -396,7 +396,7 @@ test('a correction a later report answered is not carried; an FYI is not a corre
   after(() => 0)
 })
 
-test('the old session\'s findings are marked "unverified (session replaced at <time>)" until the new session reports; the handover says so', { timeoutMs: 20_000 }, async () => {
+test('the old session\'s findings are marked "unverified (session replaced at <time>)" until the new session', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 15 * 60_000)
   report(h, { ts: T0 - 10 * 60_000, from: 't1', kind: 'report', state: 'working', text: 'found two issues in the parser' })

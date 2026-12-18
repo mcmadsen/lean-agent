@@ -123,7 +123,7 @@ test('stats: counts loads of lean-agent rules from the hook log and lists rules 
   expect(await rulesStats(h.host, 'proj')).toMatchObject({ loaded: { 'billing.md': 2 }, never: ['api.md'], neverConfirmed: ['api.md'], events: 2, verified: true, scriptCandidates: [] })
 })
 
-test('stats honesty: no log = loading unverified (nothing is "never loaded"); a rule written after the last recorded load is', async () => {
+test('stats honesty: no log = loading unverified (nothing is "never loaded"); a rule written after the last', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/billing.md`, rule())
   h.files.set(`${SRC}/rules/api.md`, rule())
@@ -145,7 +145,7 @@ test('stats honesty: no log = loading unverified (nothing is "never loaded"); a 
   expect((await rulesStats(h.host, 'proj')).neverConfirmed).toEqual(['api.md'])
 })
 
-test('update check: once per version, over-cap rules are told to the desk, the 0.45 rules:off key is dropped (and only that key)', async () => {
+test('update check: once per version, over-cap rules are told to the desk, the 0.45 rules:off key is dropped', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ proj: { path: '/repo', rules: 'off', private: true }, other: { path: '/o' } }))
   h.files.set(`${SRC}/rules/fat.md`, rule(26)) // over the 25-line cap
@@ -189,7 +189,7 @@ const dupWorld = () => {
 }
 const ruleOf = (...body: string[]) => `---\npaths:\n  - "services/billing/**"\n---\n# billing\n${body.join('\n')}\n<!-- lean-agent: learned abc 2026-01-01 -->\n`
 
-test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.md, CLAUDE.local.md and the user memory; lines', async () => {
+test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.md, CLAUDE.local.md and the', async () => {
   const h = dupWorld()
   h.files.set('/repo/.claude/CLAUDE.md', 'Use pnpm for installs, never npm.')
   h.files.set('/repo/CLAUDE.local.md', 'My local scratch note about the staging database.')
@@ -209,7 +209,7 @@ test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.m
   expect(dupLines('---\npaths:\n  - "Run yarn test before every commit, from the repo root."\n---\n# Run yarn test before every commit, from the repo root.\n<!-- Run yarn test before every commit, from the repo root. -->\n', files)).toEqual([])
 })
 
-test('record refuses a rule that repeats an always-loaded file (nothing is recorded); other lines are fine; covered_by needs no file', async () => {
+test('record refuses a rule that repeats an always-loaded file (nothing is recorded); other lines are fine', async () => {
   const h = dupWorld()
   h.files.set(`${SRC}/rules/billing.md`, ruleOf('- Run `yarn test` before every commit, from the repo root.', '- The billing service rounds half up, never down.'))
   const r = await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 's' })

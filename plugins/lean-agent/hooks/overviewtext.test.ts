@@ -55,7 +55,7 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(text).toContain('| t9 job | done | ~/Downloads/a.md | close t9 |')
 })
 
-test('a thread with a PR and a failed check: its row carries the whole PR link and the check\'s first line (the pane card\'s', () => {
+test('a thread with a PR and a failed check: its row carries the whole PR link and the check\'s first line', () => {
   const v = empty()
   const url = 'https://dev.azure.com/acme/shop%20floor/_git/app/pullrequest/4321'
   v.threads = [

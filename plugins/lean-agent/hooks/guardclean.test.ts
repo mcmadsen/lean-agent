@@ -19,7 +19,7 @@ function world() {
 }
 const run = (h: any, command: string, agentType?: string, cwd = WT) => decide(h.host, { role: thread, cwd, agentType, agentId: agentType ? 'a1' : undefined }, { tool: 'Bash', command })
 
-test('scriptFiles: the file of python / python3 / node / bash / sh runs; -c / -e / -m code, stdin, variables and globs name no file', () => {
+test('scriptFiles: the file of python / python3 / node / bash / sh runs; -c / -e / -m code, stdin, variables', () => {
   const T: [string, string[]][] = [
     ['python3 tools/post.py', ['tools/post.py']], ['python post.py --x 1', ['post.py']], ['python3.12 /abs/p.py', ['/abs/p.py']], ['node run.js', ['run.js']], ['nodejs run.js a b', ['run.js']],
     ['bash run.sh', ['run.sh']], ['sh run.sh', ['run.sh']], ['/usr/bin/python3 -u -B p.py', ['p.py']], ['python3 -W ignore p.py', ['p.py']], ['node -r ts-node/register run.js', ['run.js']],
@@ -68,7 +68,7 @@ test('a script file with a forge write refuses the run (thread and worker), with
   }
 })
 
-test('scriptForgeWrite: needs the thread; a path that climbs out of the folders is not read; the detector is the one of -c strings', async () => {
+test('scriptForgeWrite: needs the thread; a path that climbs out of the folders is not read; the detector is', async () => {
   const h = world()
   h.files.set(`${WT}/vote.py`, POST_AZ)
   h.files.set('/r/other/vote.py', POST_AZ)
@@ -79,7 +79,7 @@ test('scriptForgeWrite: needs the thread; a path that climbs out of the folders 
   expect(forgeCommandWrite(`python3 -c "${POST_AZ.replace(/"/g, "'").replace(/\n/g, ';')}"`)).toBe('az repos') // the same text through -c is the same verdict
 })
 
-test('one gh / az read list: shell.ts judges the forge groups by forgecli.ts, everything outside them stays refused as before', () => {
+test('one gh / az read list: shell.ts judges the forge groups by forgecli.ts, everything outside them stays', () => {
   const WRITE = ['gh pr create --title x', 'gh pr merge 3', 'gh pr comment 3 -b x', 'gh issue create', 'gh api -X POST repos/o/r/issues', 'gh api repos/o/r/issues -f title=x', 'gh auth login', 'gh config set a b', 'gh browse', 'gh workflow run x.yml', 'gh secret set X', 'gh release create v1', 'gh repo delete o/r --yes', 'gh alias set a b',
     'az repos pr create', 'az repos pr set-vote --id 1 --vote approve', 'az boards work-item update --id 1', 'az login', 'az group delete -n x', 'az account set -s x', 'az aks get-credentials -n x -g y', 'az storage blob download -n x', 'az rest --method post --url https://x', 'az pipelines run --name p', 'az devops invoke --http-method POST --area git']
   const READ = ['gh pr view 3', 'gh pr list', 'gh pr diff 3', 'gh pr checks 3', 'gh pr status', 'gh pr', 'gh issue view 1', 'gh issue list', 'gh search prs x', 'gh repo view', 'gh run list', 'gh run view 1', 'gh release view v1', 'gh release list', 'gh auth status', 'gh --version',

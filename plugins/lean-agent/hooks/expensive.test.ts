@@ -17,7 +17,7 @@ const T1 = `${L}/threads/t1`
 const HOUR = 3_600_000
 
 // ---- the models
-test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown family and a name that cannot be read are expensive', () => {
+test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown family and a name that cannot', () => {
   for (const m of ['haiku', 'sonnet', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'Sonnet', 'sonnet[1m]', 'claude-3-5-sonnet-20241022', 'claude-3-haiku-20240307', 'us.anthropic.claude-sonnet-4-5-v1:0', 'anthropic.claude-haiku-4-5']) expect([m, isExpensiveModel(m)]).toEqual([m, false])
   for (const m of ['opus', 'Opus', 'claude-opus-5-5', 'claude-3-opus-20240229', 'opusplan', 'opus[1m]', 'fable', 'claude-fable-5-2', 'gpt-5', 'mystery-model-9', 'default', '$MODEL', '`echo opus`', 'sonnet-opus', 'haiku-fable', 'us.anthropic.claude-opus-4-1']) expect([m, isExpensiveModel(m)]).toEqual([m, true])
   expect(isExpensiveModel('')).toBe(false) // nothing was named
@@ -105,7 +105,7 @@ test('a forged, edited or copied approval does not count; closing the thread rev
   expect(await modelAllowed(broken as any, 't1', 'opus')).toBe(false)
 })
 
-test('requests: one per thread, family and origin; the same ask is the same row; a denied one stays denied; closing drops them', async () => {
+test('requests: one per thread, family and origin; the same ask is the same row; a denied one stays denied', async () => {
   const h = fakeHost(null)
   const ask = { thread: 't1', model: 'opus', effort: 'high', reason: 'one', action: 'new', origin: 'tool' as const, asked: true }
   const r1 = await addRequest(h.host, ask)
@@ -171,7 +171,7 @@ test('new with opus: a reason is required (nothing is created without one); with
   expect((await call({ action: 'new', title: 'cheap', text: 'x', model: 'haiku' })).text).toContain('t3 started')
 })
 
-test('start on sonnet instead works at once and drops the request; start on opus waits, then runs after the user approved THAT thread', async () => {
+test('start on sonnet instead works at once and drops the request; start on opus waits, then runs after the', async () => {
   const { h, call, bg } = world()
   await call({ action: 'new', title: 'hard', text: 'x', model: 'opus', reason: 'r' })
   expect((await call({ action: 'start', tN: 't1', model: 'opus', reason: 'r' })).text).toContain('NOT started on opus')
@@ -339,7 +339,7 @@ test('a configured threads.model of opus is no approval: a thread started withou
   expect((await listRequests(h.host))[0]).toMatchObject({ thread: 't1', asked: false, model: 'opus' })
 })
 
-test('no tool action, flag, config value or message creates an approval: only grantModelApproval does, and only the pane\'s press calls it', async () => {
+test('no tool action, flag, config value or message creates an approval: only grantModelApproval does, and', async () => {
   const { h, call, bg } = world()
   for (const action of ['approve-model', 'approve', 'grant', 'approve-opus', 'allow-model', 'approval', 'model-approve']) {
     const r = await call({ action, tN: 't1', model: 'opus', reason: 'r', confirm: true })
@@ -374,7 +374,7 @@ function guarded() {
 const agent = (o: Record<string, unknown>): Record<string, any> & { tool: string } => ({ tool: 'Agent', prompt: 'do it', description: 'a hard thing', ...o })
 const REFUSAL = "opus needs the user's approval: report it and stop"
 
-test('guard: a thread\'s Agent call to worker-opus, to an agent whose model resolves to opus (or any expensive family) and a', async () => {
+test('guard: a thread\'s Agent call to worker-opus, to an agent whose model resolves to opus (or any expensive', async () => {
   const { h, run } = guarded()
   expect(await run(agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain(REFUSAL)
   expect(await run({ ...agent({ subagent_type: 'lean-agent:worker-opus' }), tool: 'Task' })).toContain(REFUSAL)
@@ -396,7 +396,7 @@ test('guard: a thread\'s Agent call to worker-opus, to an agent whose model reso
   expect(await decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', root: ROOT, version: '1.0.12' }, agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain('(lean-agent 1.0.12)')
 })
 
-test('guard: a claude command that names an expensive model (--model, --model=, -m, an env variable, one that cannot be read)', async () => {
+test('guard: a claude command that names an expensive model (--model, --model=, -m, an env variable, one that', async () => {
   const { h, run, thread } = guarded()
   const bad = ['claude -p hi --model opus', 'claude --model=claude-opus-5-5 -p hi', 'claude -p hi -m opus', 'claude --bg -n x --model opus -- hi', '~/.local/bin/claude --model fable -p hi', 'bash -c "claude --model opus -p hi"', 'ANTHROPIC_MODEL=opus claude -p hi', 'claude --model $M -p hi']
   for (const command of bad) expect([command, String(await run({ tool: 'Bash', command })).includes('needs the user\'s approval: report it and stop')]).toEqual([command, true])
@@ -463,7 +463,7 @@ test('compare: a model that is not haiku or sonnet needs the thread\'s approval;
 const row = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'thread', tN: 't1', model: 'claude-sonnet-5-5', in: 1000, out: 100, cache_read: 5000, cache_write: 200, usd: 1, ...(typeof o.usd === 'number' ? { in: o.usd * 1000, out: 0, cache_read: 0, cache_write: 0 } : {}), ...o }) + '\n'
 const NOON = Date.UTC(2026, 10, 18, 12)
 
-test('stats: the cost by model with the opus share and the threads on opus; doctor says so as a FIX row over 40 % of the last 7 days', async () => {
+test('stats: the cost by model with the opus share and the threads on opus; doctor says so as a FIX row over', async () => {
   const h = fakeHost(null)
   h.clock.t = NOON
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', state: 'open', model: 'opus', effort: 'high' }))
@@ -500,7 +500,7 @@ test('stats: the cost by model with the opus share and the threads on opus; doct
   expect((await check(none.host, ROOT)).some(l => l.includes('opus is'))).toBe(false)
 })
 
-test('doctor: a high opus share is a FIX only while a thread is ON opus now, and then names only those threads; otherwise it is a note', async () => {
+test('doctor: a high opus share is a FIX only while a thread is ON opus now, and then names only those', async () => {
   const h = fakeHost(null)
   h.clock.t = NOON
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', state: 'closed', model: 'opus', effort: 'high' }))

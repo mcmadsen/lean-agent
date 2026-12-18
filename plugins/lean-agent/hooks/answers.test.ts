@@ -21,7 +21,7 @@ test('the file of a subagent: <thread folder>/scratch/<job>-<short id>.md, the j
   expect(scratchPath(DIR, 'lookup', 'A-b_c')).toBe(`${DIR}/scratch/lookup-abc.md`)
 })
 
-test('the stop event: a long answer is sent back ONCE with its size and path; the second long answer is let through and counted', () => {
+test('the stop event: a long answer is sent back ONCE with its size and path; the second long answer is let', () => {
   answersReset()
   noteAgentCall(DIR, READER, 'lookup')
   startAgent(DIR, 'w1aaaa', READER)

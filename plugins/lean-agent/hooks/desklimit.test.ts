@@ -35,7 +35,7 @@ test('the desk limit defaults to 200000 (no 60000 left), config desk.contextLimi
   expect(await deskTokens(h.host)).toBe(200_000)
 })
 
-test('the effective limit is min(configured, 90 % of the real window): a 200k setting on a 200k window is 180k, never beyond the window', async () => {
+test('the effective limit is min(configured, 90 % of the real window): a 200k setting on a 200k window is', async () => {
   expect(WINDOW_PCT).toBe(90)
   expect(effectiveLimit(200_000, 200_000)).toBe(180_000)
   expect(effectiveLimit(150_000, 200_000)).toBe(150_000) // below 90 %: as configured
@@ -69,7 +69,7 @@ test('the doctor row says the limit and what the window makes of it: "desk limit
   expect(await deskLimitText(h.host)).toBe('desk limit 200k (window 1000k)')
 })
 
-test('a USER restart writes the handover and opens the new desk in one call; it is not counted against the automatic ones and', async () => {
+test('a USER restart writes the handover and opens the new desk in one call; it is not counted against the', async () => {
   const { h } = setup()
   // 12 automatic restarts in 24 h, the last 5 min ago: the automatic guard says no ...
   const runs = Array.from({ length: 12 }, (_, n) => ({ at: h.clock.t - 300_000 - n * 60_000, kind: 'context', text: 'context' }))
@@ -110,7 +110,7 @@ test('the floor: no desk restart of any kind within 60 s of the last one, a coun
   expect(opened).toHaveLength(3)
 })
 
-test('a restart that is in progress blocks a second one ("restarting…" in the pane); a failed open frees it again but the floor stays', async () => {
+test('a restart that is in progress blocks a second one ("restarting…" in the pane); a failed open frees it', async () => {
   const { h } = setup()
   let release: (v: { ok: boolean; text: string }) => void = () => undefined
   let reached = false

@@ -18,7 +18,7 @@ function world() {
   return h
 }
 
-test('files in notes/ and scratch/ (not notes.md) are found: progress.md carries its text, the others are listed by name with', async () => {
+test('files in notes/ and scratch/ (not notes.md) are found: progress.md carries its text, the others are', async () => {
   const h = world()
   h.files.set(`${T}/notes/progress.md`, '# Progress\nphase 1 done, phase 2 needs the owner list\n')
   h.files.set(`${T}/notes/plan-extract.md`, '# Plan extract\nthe four phases\n')

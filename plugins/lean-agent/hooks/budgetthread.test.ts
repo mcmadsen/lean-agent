@@ -69,7 +69,7 @@ test('ctxText stays "ctx 85k/200k" (the card); the list adds "soft limit 160k" o
   expect((await leanThread(h.host, '/plug', { action: 'list', verbose: true })).text).toContain('ctx 170k/200k · soft limit 160k')
 })
 
-test('the warn line moves with the per-thread limit: told once at the soft size, "next natural boundary", the checkpoint call', () => {
+test('the warn line moves with the per-thread limit: told once at the soft size, "next natural boundary", the', () => {
   warnReset()
   const own = limitsOf(null, 90_000) // soft 72k
   expect(takeWarn('s1', 72_000, own)).toBeNull()
@@ -172,7 +172,7 @@ test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thre
   expect(list).toMatch(/t3[^\n]*· 0\/1M tokens/) // just started: 0
 })
 
-test('a thread number that was used before (a removed folder) does not bring the old thread\'s usage: only rows from its own', async () => {
+test('a thread number that was used before (a removed folder) does not bring the old thread\'s usage: only', async () => {
   const h = fakeHost(null)
   const NOW = 20 * 86_400_000
   h.clock.t = NOW
@@ -191,7 +191,7 @@ test('a thread number that was used before (a removed folder) does not bring the
   expect(await run({ tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', model: 'haiku', prompt: 'x' })).toBeNull()
 })
 
-test('softBudgetTick: ONE nudge at 80% and one desk notice; at 100% ONE desk notice (raise / park / continue) and the thread', async () => {
+test('softBudgetTick: ONE nudge at 80% and one desk notice; at 100% ONE desk notice (raise / park / continue)', async () => {
   const h = fakeHost(null)
   thread(h, 't1')
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 8000 } }))

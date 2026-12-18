@@ -82,7 +82,7 @@ test('a shrunk ledger or a damaged rollup is rebuilt from the files', async () =
   expect((await syncRollup(h.host)).rows).toBe(1)
 })
 
-test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl once; nothing is counted twice or lost; stats', async () => {
+test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl once; nothing is counted twice', async () => {
   const h = setup()
   const mixed = old('2026-11-10T08:00:00') + old('2026-11-11T08:00:00') + row(NOON) + row(NOON, { usd: 2 })
   h.files.set(`${L}/ledger.jsonl`, mixed)
@@ -110,7 +110,7 @@ test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl 
   expect(h.files.has(`${L}/ledger-legacy-2.jsonl`)).toBe(true)
 })
 
-test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gives them back to ledger.jsonl; a row written', async () => {
+test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gives them back to ledger.jsonl', async () => {
   const h = setup()
   h.files.set(`${L}/ledger-legacy.jsonl`, old('2026-11-10T08:00:00') + old('2026-11-11T08:00:00') + row(NOON - 5000, { usd: 5 }) + row(NOON - 4000, { usd: 6 }))
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 7 })) // what the desk wrote after the 1.0.5 rotation
@@ -179,7 +179,7 @@ test('a split keeps byte-identical rows (two equal turns in one second) in ledge
   expect(again.join('\n')).toContain('ledger repaired: 3 1.0 row(s) moved from ledger-legacy.jsonl back to ledger.jsonl, 2 to ledger-YYYY-MM.jsonl files (a past month), 1 0.45 row(s) stay')
 })
 
-test('a split into an existing past-month file that ends in a torn line does not glue a row to it; a row whose ts is no date', async () => {
+test('a split into an existing past-month file that ends in a torn line does not glue a row to it; a row whose', async () => {
   const h = setup()
   const sep = Date.UTC(2026, 8, 20)
   h.files.set(`${L}/ledger-2026-09.jsonl`, row(sep - 1000, { usd: 2 }) + '{"ts":1') // torn, no newline
@@ -286,7 +286,7 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   expect((await statsText(h.host)).split('\n').filter(l => l.includes('$'))).toEqual(['estimated cost (API list prices, not what a plan charges): today $13.00 · 7d $14.50'])
 })
 
-test('stats shows rule loads per project (_project.md counted), worker feedback and gaps from the 1.0 files, and 0.45 leftovers', async () => {
+test('stats shows rule loads per project (_project.md counted), worker feedback and gaps from the 1.0 files', async () => {
   const h = setup()
   h.files.set(`${L}/projects.json`, JSON.stringify({ proj: { path: '/repo' } }))
   h.files.set(`${L}/proj/rules/billing.md`, '# b\n- x\n')
@@ -368,7 +368,7 @@ test('an expensive session on a model lean-agent did not configure is named (led
   expect(await modelMismatches(ok.host)).toEqual([])
 })
 
-test('the desk spend on another model counts only what was spent AFTER the pin: earlier spend today is a note, later spend is the problem', async () => {
+test('the desk spend on another model counts only what was spent AFTER the pin: earlier spend today is a note', async () => {
   const h = setup()
   const PIN = NOON - 2 * 3_600_000 // 10:00 UTC
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } }))
@@ -447,7 +447,7 @@ test('a thread\'s window usage line: reviewer passes and the first request of ea
   expect(costLine({ tokens: 25_000, over: true, reviews: 1000 })).toBe('window 25k tokens! (reviews 1k)')
 })
 
-test('lean_doctor budget-reset: the all-time usage tokens start again from now (config budget.since), the rows before are no', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_doctor budget-reset: the all-time usage tokens start again from now (config budget.since), the rows', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetLocks()
   h.clock.t = NOON

@@ -11,7 +11,7 @@ const REV = 'lean-agent:reviewer'
 
 // (agents/reviewer.md maxTurns = REVIEWER_STEPS + 6 and its Budget line: skills-contract.mjs, run by skills-contract.test.sh)
 
-test('the first long answer of a reviewer that used its budget is let through (counted), without the budget it is sent back once as before', () => {
+test('the first long answer of a reviewer that used its budget is let through (counted), without the budget it', () => {
   answersReset()
   noteAgentCall(DIR, REV, null)
   startAgent(DIR, 'rvaaaa', REV)
@@ -24,7 +24,7 @@ test('the first long answer of a reviewer that used its budget is let through (c
   expect(stopAnswer(DIR, 'rvcccc', REV, 'short', 1200, true)).toBeNull() // a short answer says nothing
 })
 
-test('hasReport: a verdict line, a review json block or the review file path is a report; silence and the engine\'s limit text are not', () => {
+test('hasReport: a verdict line, a review json block or the review file path is a report; silence and the', () => {
   expect(hasReport(`${DIR}/scratch/review-ab12cd.md\nverdict: approve`)).toBe(true)
   expect(hasReport('```json\n{"verdict":"approve","findings":[]}\n```')).toBe(true)
   expect(hasReport(`${DIR}/scratch/review-ab12cd.md`)).toBe(true)

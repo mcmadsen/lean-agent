@@ -56,7 +56,7 @@ test('prepare\'s lessons: the repo file is read from git at the given ref (only 
   expect((await briefLessons(h.host, 'proj', ['src/auth/codes.ts'], diff)).offered.total).toBe(1)
 })
 
-test('dead path patterns: a local or repo lesson whose glob matches no file is warned about in prepare\'s line and in the doctor\'s lines', { timeoutMs: 20_000 }, async () => {
+test('dead path patterns: a local or repo lesson whose glob matches no file is warned about in prepare\'s line', { timeoutMs: 20_000 }, async () => {
   const gone = `---\npaths:\n  - "src/legacy/**"\n---\n- Old rule.\n`
   const { h } = rig({ files: { '.lean-agent/lessons/security-src-auth.md': FILE, '.lean-agent/lessons/old.md': gone }, tree: [...TREE, '.lean-agent/lessons/old.md'] })
   h.files.set(`${L}/proj/review-lessons.jsonl`, [local(1, 'Rate limits cover the code routes.', ['src/routes/codes/**']), local(2, 'Orders check the owner.', ['src/api/*.ts'])].join('\n') + '\n')

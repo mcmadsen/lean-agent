@@ -120,7 +120,7 @@ test('the script line is cut to the width cap: purpose first, then the explanati
   expect(h2.files.get(`${PDIR}/rules/_project.md`)).toContain(`- Count the lines of a file: run \`python3 ${DIR}/run <file>\` (script, do not compute this by reading files)`)
 })
 
-test('when a script line still cannot fit it is dropped LOUDLY: the sync answer, lean_rules check, doctor and the thread line all name it', async () => {
+test('when a script line still cannot fit it is dropped LOUDLY: the sync answer, lean_rules check, doctor and', async () => {
   const h = setup()
   const full = ['# project', ...Array.from({ length: 12 }, (_, i) => `- learned line ${i + 1}: ${'y'.repeat(150)}`)].join('\n') + '\n' // over the hard cap: no reserve helps
   h.files.set(`${PDIR}/rules/_project.md`, full)
@@ -290,7 +290,7 @@ test('a long line keeps a short "(script)" tail and the purpose is cut first', a
   expect(l.endsWith(' (script)')).toBe(true)
 })
 
-test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: one fits under the soft cap, the reserve holds', async () => {
+test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: one fits under the soft cap, the', async () => {
   const h = setup()
   const base = ['# project', ...Array.from({ length: 6 }, (_, i) => `- learned line ${i + 1} ${'x'.repeat(17)}`)].join('\n') + '\n'
   h.files.set(`${PDIR}/rules/_project.md`, base)
@@ -310,7 +310,7 @@ test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: on
   expect(h.files.has(`${PDIR}/scripts-dropped.json`)).toBe(false)
 })
 
-test('scriptsLine remembers "nothing to say" per thread and session: no re-listing; a script adopted later is not announced to that thread', async () => {
+test('scriptsLine remembers "nothing to say" per thread and session: no re-listing; a script adopted later is', async () => {
   const h = setup()
   expect(await scriptsLine(h.host, 't1')).toBeNull()
   await prop(h)
@@ -320,7 +320,7 @@ test('scriptsLine remembers "nothing to say" per thread and session: no re-listi
   expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // a new session asks again
 })
 
-test('scriptsLine caches "nothing to say" only after a complete look: an unreadable meta leaves it uncached, the next prompt retries', async () => {
+test('scriptsLine caches "nothing to say" only after a complete look: an unreadable meta leaves it uncached', async () => {
   const h = setup()
   h.files.set(`${PDIR}/scripts/broken/meta.json`, '{not json')
   expect(await scriptsLine(h.host, 't1')).toBeNull()
@@ -331,7 +331,7 @@ test('scriptsLine caches "nothing to say" only after a complete look: an unreada
 })
 
 // ---- through the registered tool.call hook of lean_run
-test('through the engine: lean_run of an adopted script counts in uses.jsonl and a failing run adds the failure line to the result', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: lean_run of an adopted script counts in uses.jsonl and a failing run adds the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetScripts()
   resetLocks()

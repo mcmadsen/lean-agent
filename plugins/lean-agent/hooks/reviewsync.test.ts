@@ -22,7 +22,7 @@ function gitOf(o: { list?: string; remote?: Record<string, string>; trees?: Reco
   return { git, calls }
 }
 
-test('syncOf: a first-parent line of merges of published code is a sync (the head\'s auto-merge tree); a commit of its own is not', async () => {
+test('syncOf: a first-parent line of merges of published code is a sync (the head\'s auto-merge tree); a', async () => {
   const s = await syncOf(gitOf().git, MB, M2, 'develop')
   expect(typeof s === 'object' && s).toEqual({ merges: [M2], auto: AUTO, from: ['origin/main'] })
   expect(syncText(s as any, 0)).toContain('MERGE-ONLY SYNC: the range is 1 merge commit of code already on origin/main')
@@ -33,7 +33,7 @@ test('syncOf: a first-parent line of merges of published code is a sync (the hea
   expect(await syncOf(gitOf({ list: '' }).git, MB, M2, 'develop')).toBe(null)
 })
 
-test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and an old git are reviewed whole, with the reason', async () => {
+test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and an old git are reviewed whole', async () => {
   expect(await syncOf(gitOf({ remote: {} }).git, MB, M2, 'develop')).toContain('which is on no remote integration branch')
   // the branch's own remote ref does not count as published elsewhere
   expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/develop' } }).git, MB, M2, 'develop')).toContain('on no remote integration branch')
@@ -48,7 +48,7 @@ test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and a
   expect(typeof conflicted === 'object' && conflicted?.auto).toBe(AUTO)
 })
 
-test('syncOf: no branch is no sync; a parent only on a pushed topic branch is unreviewed code; the base and the remote default count', async () => {
+test('syncOf: no branch is no sync; a parent only on a pushed topic branch is unreviewed code; the base and', async () => {
   expect(await syncOf(gitOf().git, MB, M2)).toBe(null)
   expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/wip-x\norigin/feature/y' } }).git, MB, M2, 'develop')).toContain('on no remote integration branch (main, master)')
   const rel = await syncOf(gitOf({ remote: { [MAIN2]: 'origin/release-2' } }).git, MB, M2, 'topic', 'origin/release-2')
@@ -57,7 +57,7 @@ test('syncOf: no branch is no sync; a parent only on a pushed topic branch is un
   expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/develop' } }).git, MB, M2, 'develop', 'develop')).toContain('on no remote integration branch')
 })
 
-test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines stay findings; lines outside the range stay out', () => {
+test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines stay findings; lines outside', () => {
   const hand = { changed: ['src/a.ts'], hunks: { 'src/a.ts': [[10, 12]] as [number, number][] } }
   const full = { changed: ['src/a.ts', 'src/b.ts'], hunks: { 'src/a.ts': [[1, 40]] as [number, number][], 'src/b.ts': [[5, 9]] as [number, number][] } }
   const f = [{ path: 'src/a.ts', line: 11 }, { path: 'src/a.ts', line: 30 }, { path: 'src/b.ts', line: 6 }, { path: 'src/c.ts', line: 1 }, { path: 'src/b.ts', line: 50 }]
@@ -126,7 +126,7 @@ test('a merge-only sync with nothing resolved by hand: prepare says to start no 
 const briefOf = (text: string) => text.slice(text.indexOf("Put everything below this line in the reviewer's prompt."))
 const plain = { verdict: 'approve', goal: 'g', findings: [], reuse: [], coverage: [] }
 
-test('a sync with nothing resolved by hand: no type check named or required, no brief note, green with passes 0 and NOT degraded', { timeoutMs: 20_000 }, async () => {
+test('a sync with nothing resolved by hand: no type check named or required, no brief note, green with passes', { timeoutMs: 20_000 }, async () => {
   const h = flow([])
   h.files.set('/r/app/tsconfig.json', '{}') // a typed project: an ordinary review would need the type check
   const p = await tool(h, { action: 'prepare', level: 'full' })

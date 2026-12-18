@@ -381,7 +381,7 @@ test('an ambiguous short copy id keeps the old sid and says it matches several s
   expect(r.text).toContain('several sessions')
 })
 
-test('new and start pass --model/--effort (call > config.json > default), record them, and list shows them; resume passes none', async () => {
+test('new and start pass --model/--effort (call > config.json > default), record them, and list shows them', async () => {
   const { h, state, call } = setup()
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { model: 'haiku' } }))
   await call({ action: 'new', title: 'cheap', text: 'x' })
@@ -409,7 +409,7 @@ test('new and start pass --model/--effort (call > config.json > default), record
   for (const r of resumes) expect(r.some(x => x === '--model' || x === '--effort')).toBe(false)
 })
 
-test('thread defaults are sonnet/medium while lean.orchestrate is on (high when off); config.json threads.effort and the call', async () => {
+test('thread defaults are sonnet/medium while lean.orchestrate is on (high when off); config.json', async () => {
   const { h, call } = setup(null, true)
   await call({ action: 'new', title: 'plain', text: 'x' })
   expect(h.claudeCalls().filter(a => a[0] === '--bg')[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'medium'])
@@ -421,7 +421,7 @@ test('thread defaults are sonnet/medium while lean.orchestrate is on (high when 
   expect(h.claudeCalls().filter(a => a[0] === '--bg')[3]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
 })
 
-test('effort by role: a restart recomputes a recorded default, keeps an effort a call named, and lean.orchestrate off means high', async () => {
+test('effort by role: a restart recomputes a recorded default, keeps an effort a call named, and', async () => {
   const { h, call } = setup(null, true)
   const bg = () => h.claudeCalls().filter(a => a[0] === '--bg')
   await call({ action: 'new', title: 'plain', text: 'x' }) // t1: default
@@ -472,7 +472,7 @@ test('close stops a finished session whose process is still alive, by the listed
   expect(r.text).toBe("t1 closed, goal cleared (goal open); session stopped and removed from the app's list (its conversation is kept)")
 })
 
-test('close says what happened to the session: stopped, already stopped, not listed, never started; rm only for a session in', async () => {
+test('close says what happened to the session: stopped, already stopped, not listed, never started; rm only', async () => {
   const { h, state, call } = setup()
   expect((await call({ action: 'new', title: 'never', text: 'b' })).ok).toBe(true)
   const t = (n: string) => JSON.parse(h.files.get(`/h/.lean-agent/threads/${n}/thread.json`)!)
@@ -508,7 +508,7 @@ test('close says what happened to the session: stopped, already stopped, not lis
   expect(h.claudeCalls().filter(a => a[0] === 'rm')).toHaveLength(2) // t2 and t3 only
 })
 
-test('a failed claude stop runs no rm; a guide built without a choice (compare\'s folder) has no model line instead of a guessed one', async () => {
+test('a failed claude stop runs no rm; a guide built without a choice (compare\'s folder) has no model line', async () => {
   const { h, state, call } = setup()
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}\nmodel: {{model}}, effort: {{effort}} (from thread.json)\nafter')
   await call({ action: 'new', title: 'a', text: 'brief' })
@@ -545,7 +545,7 @@ test('start, new and reopen say the model and effort the session got; the thread
   expect(h.files.get('/h/.lean-agent/threads/t1/CLAUDE.md')).toContain('model: haiku, effort: high (from thread.json)')
 })
 
-test('list shows "agents 3/4" next to a thread when agents.cap is set (reviewer passes are not in the count), and nothing without a cap', async () => {
+test('list shows "agents 3/4" next to a thread when agents.cap is set (reviewer passes are not in the count)', async () => {
   const { h, call } = setup()
   await call({ action: 'new', title: 'one', text: 'y' })
   expect((await call({ action: 'list' })).text).not.toContain('agents')
@@ -613,7 +613,7 @@ test('new writes the attribution line into the thread CLAUDE.md: off by default,
   expect(await mk({ attribution: true })).toContain('attribution: on')
 })
 
-test('attribution off: the CLAUDE.md line names the Claude Code reminder it overrides, and the thread settings.json switches', async () => {
+test('attribution off: the CLAUDE.md line names the Claude Code reminder it overrides, and the thread', async () => {
   const mk = async (cfg?: unknown) => {
     const s = setup()
     s.h.files.set(`${ROOT}/templates/thread.md`, '{{attribution}}')
@@ -673,7 +673,7 @@ test('close clears the thread goal (and says so); the folder and the reports sta
   expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed; no session in the list (already removed)') // nothing left to clear
 })
 
-test('reopen of a closed thread starts a NEW session (claude --bg, never --resume) with a handover; the old sid stays as history', async () => {
+test('reopen of a closed thread starts a NEW session (claude --bg, never --resume) with a handover; the old', async () => {
   const { h, state, bg, call } = fresh()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   await call({ action: 'new', title: 'fix login', text: 'fix the login bug in the api', project: 'app', model: 'haiku', effort: 'low' })
@@ -729,7 +729,7 @@ test('reopen refuses while the old session still runs, and a parked thread reope
   expect(jf(h, tfile(h, 'thread.json')).state).toBe('closed')
 })
 
-test('resume of an idle thread stays a resume when the recorded version is current or unknown; an older one starts fresh and says why', async () => {
+test('resume of an idle thread stays a resume when the recorded version is current or unknown; an older one', async () => {
   const { h, state, bg, call } = fresh('1.0.5')
   await call({ action: 'new', title: 'a', text: 'brief' })
   expect(jf(h, tfile(h, 'thread.json')).version).toBe('1.0.5')
@@ -781,7 +781,7 @@ test('a fresh session regenerates the thread CLAUDE.md only when lean-agent wrot
   expect(h.files.get(tfile(h, 'CLAUDE.md'))).toBe('my own notes')
 })
 
-test('a huge report and queue cannot blow the handover past one argv string; a close with an empty goal text still says cleared', async () => {
+test('a huge report and queue cannot blow the handover past one argv string; a close with an empty goal text', async () => {
   const { h, state, bg, call } = fresh()
   await call({ action: 'new', title: 'a', text: 'brief' })
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', JSON.stringify({ ts: 1, from: 't1', kind: 'report', text: 'Z'.repeat(200_000), state: 'done' }) + '\n')
@@ -842,7 +842,7 @@ test('1.0.27: the handover keeps the last 3 reports as 200-character digests and
   expect(reportHistory([]).lines).toEqual([])
 })
 
-test('thread numbers are handed out once: the highest number ever given is kept after its folder is removed (a reused number', async () => {
+test('thread numbers are handed out once: the highest number ever given is kept after its folder is removed (a', async () => {
   const { h, call } = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   expect((await call({ action: 'new', title: 'a', text: 'brief a', project: 'app' })).ok).toBe(true)

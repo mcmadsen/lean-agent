@@ -43,7 +43,7 @@ const ask = async (s: S, params: Record<string, unknown>, kind = 'ado-pr-reply')
 }
 const tick = (s: S) => holdsTick(s.h.host, { run: s.run, tell: s.tell })
 
-test('a recorded prompt newer than the last delivery (within 30 min) holds the covered request: not sent, asked as usual, said to the desk', { timeoutMs: 20_000 }, async () => {
+test('a recorded prompt newer than the last delivery (within 30 min) holds the covered request: not sent', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   s.h.clock.t += 5_000
   await s.say('wait, do not promise the refactor in the reply, only fix the typo')
@@ -79,7 +79,7 @@ test('a prompt that was delivered, one older than 30 minutes, or none: no hold b
   expect(old.writers()).toHaveLength(1)
 })
 
-test('hold window: a covered reply waits actions.holdSeconds (default 30), its exact text is shown, and it is sent when the window ends', { timeoutMs: 20_000 }, async () => {
+test('hold window: a covered reply waits actions.holdSeconds (default 30), its exact text is shown, and it is', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   const r = await s.run(id)
@@ -113,7 +113,7 @@ test('status-only kinds and actions.holdSeconds 0 are not held', { timeoutMs: 20
   expect((await c.run(await ask(c, REPLY)))?.line).toContain('held 5 s')
 })
 
-test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the thread is told, the request stays pending for the', { timeoutMs: 20_000 }, async () => {
+test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the thread is told, the request stays', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   await s.run(id)

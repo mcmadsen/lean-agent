@@ -12,7 +12,7 @@ import { scheduleDoctorRows } from './schedule'
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'terminal', props: { title: 'lean-agent', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 40 } } }
 const item = (name: string, o: object) => ({ kind: 'script', name, when: { kind: 'daily', h: 7, m: 30 }, project: 'p', args: '', brief: '', needs: [], model: '', effort: '', status: 'active', why: '', hash: 'a', want: 'a', since: 1, lastSlot: 1, fails: 0, created: 1, ...o })
 
-test('Health lists the scheduled items read-only (state, next run, last result) and the doctor makes a paused or failed one a FIX row', { timeoutMs: 20_000 }, async ($, on) => {
+test('Health lists the scheduled items read-only (state, next run, last result) and the doctor makes a paused', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)

@@ -91,7 +91,7 @@ test('the direction chip flips the order (t7, t89, t90), the title and the chip 
   await ui.unmount()
 })
 
-test('every sort key has both directions in the pane: last active, usage, name (A to Z by default), and "waiting first" keeps', { timeoutMs: 20_000 }, async ($, on) => {
+test('every sort key has both directions in the pane: last active, usage, name (A to Z by default), and', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const now = w.h.clock.t
   w.thr('t1', { title: 'mike', lastWake: now - HOUR })
@@ -122,7 +122,7 @@ test('every sort key has both directions in the pane: last active, usage, name (
   await ui.unmount()
 })
 
-test('config pane.sortDir overrides the default direction of the sort (asc: t7 first); auto is the default; a bad value is auto', { timeoutMs: 20_000 }, async ($, on) => {
+test('config pane.sortDir overrides the default direction of the sort (asc: t7 first); auto is the default; a', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   threeThreads(w)
   w.h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sortDir: 'asc' } }))
@@ -157,7 +157,7 @@ const ackAll = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'ack-all' })) await ui.press({ key: 'ack-all' })
 }
 
-test('Hide is on a done and on a closed card only (folded line 2 and unfolded), never on a working, waiting or needs-you one', { timeoutMs: 20_000 }, async ($, on) => {
+test('Hide is on a done and on a closed card only (folded line 2 and unfolded), never on a working, waiting or', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   states(w)
   await addActionRequest(w.host, 't5', REPLY)
@@ -259,7 +259,7 @@ test('a hidden done session with a pending decision comes back (and the decision
   await ui.unmount()
 })
 
-test('Hide all completed (on the unfolded toolbar) hides every done and closed session that has nothing unread or waiting, and only those', { timeoutMs: 20_000 }, async ($, on) => {
+test('Hide all completed (on the unfolded toolbar) hides every done and closed session that has nothing unread', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   states(w)
   await addActionRequest(w.host, 't5', REPLY)

@@ -45,7 +45,7 @@ test('a parent story is flagged and dropped, with the label it stood in', () => 
   expect(checkMentions('Relates to #12 (#34)', ctx).text).toBe('Relates to #12')
 })
 
-test('a story/feature by type and an unrelated item are flagged and dropped; the own item and a Task child stay unflagged only when own', () => {
+test('a story/feature by type and an unrelated item are flagged and dropped; the own item and a Task child', () => {
   const r = checkMentions('Also #78 and #56 and #12', ctx)
   expect(r.findings.map(f => [f.code, f.token])).toEqual([['story', '#78'], ['foreign', '#56']])
   expect(r.text).toBe('Also and and #12')
@@ -63,7 +63,7 @@ test('title and description together; findings are not repeated', () => {
   expect(r.findings.map(f => f.code).sort()).toEqual(['ab-on-ado', 'parent'])
 })
 
-test('required text: expanded with the work item and the source, included in a draft, checked, appended when missing; a line', () => {
+test('required text: expanded with the work item and the source, included in a draft, checked, appended when', () => {
   const tpls = ['Work item: {workItem}', 'Source: {source}', 'Reviewed by the team']
   const rc = { host: 'ado' as const, own: 12, source: 'https://dev.azure.com/org-a/proj-a/_workitems/edit/34' }
   expect(expandRequired(tpls[0]!, rc)).toBe('Work item: #12')

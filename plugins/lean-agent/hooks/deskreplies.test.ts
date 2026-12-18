@@ -5,7 +5,7 @@ import { fakeHost } from './fake'
 import { checkReply } from './doctor'
 import { LIST_LINE_MAX, REPLY_LINES, REPLY_TAIL_MAX, leanThread, listLine, threeLines } from './threads'
 
-test('listLine: id, state word, ctx, window usage, the first 80 characters of the last report; never longer than LIST_LINE_MAX', () => {
+test('listLine: id, state word, ctx, window usage, the first 80 characters of the last report; never longer', () => {
   const l = listLine({ id: 't3', title: 'parser work', state: 'open', live: 'running', ctx: 'ctx 108k/120k', usage: 'window 42k tokens (reviews 10k)', lastText: `${'word '.repeat(60)}` })
   expect(l.startsWith('t3 running · ctx 108k/120k · window 42k tokens · "word word')).toBe(true)
   expect(l).not.toContain('reviews')
@@ -29,7 +29,7 @@ test('lean_thread list: one line per thread by default, the long form with verbo
   expect(short.text.length).toBeLessThan(3 * LIST_LINE_MAX + 100) // pinned: three threads, three short lines
 })
 
-test('start / restart / send replies: at most 3 lines (the rest joins the third, cut); a long one-line reply is not cut here', () => {
+test('start / restart / send replies: at most 3 lines (the rest joins the third, cut); a long one-line reply', () => {
   expect(threeLines('a\nb\nc')).toBe('a\nb\nc')
   const t = threeLines('1\n2\n3\n4\n5')
   expect(t.split('\n')).toHaveLength(REPLY_LINES)
