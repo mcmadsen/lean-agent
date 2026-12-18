@@ -46,7 +46,7 @@ test('threads in full; system / deleted counted, --all, filters', async () => {
 
 test('only the thread\'s own project; nothing read otherwise', async () => {
   const f = fake(() => THREADS)
-  expect(['git@ssh.dev.azure.com:v3/org-a/proj-a/repo-a', 'https://org-a.visualstudio.com/DefaultCollection/proj-a/_git/repo-a', 'https://github.com/org-a/repo-a'].map(parseOrigin)).toEqual([T, T, null])
+  expect(['git@ssh.dev.azure.com:v3/org-a/proj-a/repo-a', 'https://org.visualstudio.com/DefaultCollection/proj-a/_git/repo-a', 'https://github.com/owner/repo-a'].map(parseOrigin)).toEqual([T, { ...T, org: 'org' }, null])
   expect((await f.go(['threads', '--pr', 'https://dev.azure.com/ORG-A/proj-a/_git/repo-a/pullrequest/7'])).code).toBe(0)
   for (const argv of [['threads', '--pr', '7', '--org', 'org-b'], ['pr', '--pr', 'https://dev.azure.com/org-a/proj-b/_git/repo-a/pullrequest/7'], ['threads', '--pr', '7', '--repo', 'repo-b'], ['builds', '--ids', '1', '--project', 'proj-b']]) {
     expect(await f.go(argv)).toEqual({ code: 2, text: expect.stringContaining("is not your project's") })
@@ -88,7 +88,7 @@ test('wait for a PR: abandoned, conflict, validation failed, merged + builds, pe
 })
 
 test('no token in any answer; no login ends at once', async () => {
-  const f = fake(() => new Error('401 Unauthorized: Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyLWEifQ.c2lnbmF0dXJl accessToken=abcdefghijk123 token: zzzzzzzzzz9'))
+  const f = fake(() => new Error('401 Unauthorized: Authorization: Bearer eyJhbGciO.eyJzdWIiO.c2lnbmF0 accessToken=abcdefghijk123 token: zzzzzzzzzz9'))
   for (const argv of [['threads', '--pr', '7'], ['builds', '--ids', '1', '--minutes', '1'], ['pr', '--pr', '7', '--minutes', '1']]) {
     const r = await f.go(argv)
     expect([r.code > 0, r.text.includes('401 Unauthorized'), /eyJ|abcdefghijk123|zzzzzzzzzz9/.test(r.text)]).toEqual([true, true, false])

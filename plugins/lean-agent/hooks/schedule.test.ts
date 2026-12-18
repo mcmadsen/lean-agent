@@ -95,7 +95,7 @@ test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own c
   expect(Object.keys(minimalEnv({}, {}, 'Europe/Copenhagen')).sort()).toEqual(['HOME', 'LANG', 'PATH', 'TZ'])
   // 1.0.59: own PATH replaces the default, $PATH = it; inherited dirs follow; relative / empty dropped
   const P = (parent: string | undefined, own?: string) => minimalEnv({ PATH: parent } as any, own === undefined ? {} : { PATH: own }).PATH
-  expect(P('/usr/bin:.:/home/u/.nvm/bin::bin')).toBe(`${DEFAULT_PATH}:/home/u/.nvm/bin`)
+  expect(P('/usr/bin:.:/home/user/.nvm/bin::bin')).toBe(`${DEFAULT_PATH}:/home/user/.nvm/bin`)
   expect(P('/x', '/opt/py/bin:$PATH:rel::')).toBe(`/opt/py/bin:${DEFAULT_PATH}:/x`)
   expect([P(undefined, '/only'), P(undefined, '.:'), P(undefined, '${PATH}')]).toEqual(['/only', DEFAULT_PATH, DEFAULT_PATH])
   // a failed start names the command, the PATH and the fix
