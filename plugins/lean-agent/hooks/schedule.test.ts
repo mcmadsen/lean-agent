@@ -93,15 +93,13 @@ test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own c
   expect(DEFAULT_PATH).toBe('/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin')
   expect(minimalEnv({ PATH: '/bin', HOME: '/h' } as any, { LD_PRELOAD: '/x.so', BASH_ENV: '/x', HOME: '/e', DYLD_INSERT_LIBRARIES: 'x' })).toEqual({ PATH: DEFAULT_PATH, HOME: '/h', LANG: 'C.UTF-8' })
   expect(Object.keys(minimalEnv({}, {}, 'Europe/Copenhagen')).sort()).toEqual(['HOME', 'LANG', 'PATH', 'TZ'])
-  // 1.0.59: schedule.env PATH replaces the default ("$PATH" keeps it); the inherited dirs follow the default; relative and empty entries are dropped
+  // 1.0.59: own PATH replaces the default, $PATH = it; inherited dirs follow; relative / empty dropped
   const P = (parent: string | undefined, own?: string) => minimalEnv({ PATH: parent } as any, own === undefined ? {} : { PATH: own }).PATH
   expect(P('/usr/bin:.:/home/u/.nvm/bin::bin')).toBe(`${DEFAULT_PATH}:/home/u/.nvm/bin`)
   expect(P('/x', '/opt/py/bin:$PATH:rel::')).toBe(`/opt/py/bin:${DEFAULT_PATH}:/x`)
   expect([P(undefined, '/only'), P(undefined, '.:'), P(undefined, '${PATH}')]).toEqual(['/only', DEFAULT_PATH, DEFAULT_PATH])
-  // a failed start names the command, the PATH and the fix, never a bare "exit 127" / "exit null"
-  const fix = 'set schedule.env {"audit": {"PATH": "<dirs>:$PATH"}}'
-  expect(notFoundText({ exit: 127, stderr: 'sh: 1: python3: not found\n' }, '/usr/bin:/bin', 'audit')).toBe(`command not found: python3 (PATH=/usr/bin:/bin): ${fix}`)
-  for (const o of [{ exit: 127, stderr: 'bash: line 1: yarn: command not found' }, { exit: null, error: 'spawn yarn ENOENT' }, { exit: 127, cmd: 'yarn build' }, { exit: 1, stderr: 'zsh: command not found: yarn' }]) expect(notFoundText(o, '/b', 'audit')).toBe(`command not found: yarn (PATH=/b): ${fix}`)
+  // a failed start names the command, the PATH and the fix
+  for (const o of [{ exit: 127, stderr: 'sh: 1: yarn: not found' }, { exit: 127, stderr: 'env: yarn: No such file or directory' }, { exit: 127, stderr: 'bash: line 1: yarn: command not found' }, { exit: null, error: 'spawn yarn ENOENT' }, { exit: 127, cmd: 'yarn build' }, { exit: 1, stderr: 'zsh: command not found: yarn' }]) expect(notFoundText(o, '/b', 'a')).toBe('command not found: yarn (PATH=/b): set schedule.env {"a": {"PATH": "<dirs>:$PATH"}}')
   expect(notFoundText({ exit: null, error: 'spawn /bin/sh ENOENT', cwd: '/gone' }, '/b')).toBe('the run could not start (spawn /bin/sh ENOENT): is the folder /gone there?')
   for (const o of [{ exit: 1, stderr: "cat: x: No such file or directory" }, { exit: null, timedOut: true }]) expect(notFoundText(o, '/b')).toBeNull()
 })

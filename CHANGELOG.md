@@ -16,6 +16,7 @@
 - `schedule.env` was ignored for `PATH`: a schedule's own `PATH` now replaces the default, `$PATH` in it keeps the default, relative and empty entries are dropped (the rule of `hooks.worktreeCreatedEnv`); `HOME`, `LANG` and `TZ` stay fixed. The run line keeps its bare interpreter (`lean_script` still refuses `/opt/homebrew/bin/python3 {script}`): the PATH is how to choose one (docs/schedule.md, docs/worktree-setup.md).
 - A scheduled run that could not find its command said only `exit 127` or `exit null`: it now says `command not found: python3 (PATH=...): set schedule.env {"<name>": {"PATH": "<dirs>:$PATH"}}` (or that the run could not start in a missing folder), and the runner starts `/bin/sh` by its path. The worktree setup's line names the missing command too.
 - Size: `hooks/capabilitydata.ts` is generated one capability per line, and the pane specs share their fixtures from `hooks/fake.ts` (-27 KB of TypeScript, room under the type-check limit of `claude plugin validate`).
+- Size: `hooks/capabilitydata.ts` is generated as compact rows (`[id, title, area, why, owner, must, checks]`, decoded to the same objects; -19 KB). The type-check limit of `claude plugin validate` also counts every `.d.mts` and every `.mjs` a TypeScript file or spec imports (docs/development.md).
 
 ## 1.0.58
 

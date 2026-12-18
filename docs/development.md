@@ -19,6 +19,8 @@ The plugin validator renders at most 262144 bytes of `README.md` for the plugin'
 
 `node scripts/readme-sizes.mjs [file] [--sort] [--level N]` prints the bytes of every section of a Markdown file (default README.md), to see what is big.
 
+**The type-check size limit.** `claude plugin validate` stops type-checking the mod (a warning "its TypeScript files come to more than 8388608 bytes", and no TS errors are reported any more) when the files of its TypeScript program pass 8 MiB. Measured at 1.0.59, what counts is every `.ts` / `.tsx` under `plugins/lean-agent`, every `.d.mts`, and every `.mjs` a TypeScript file (a spec too) imports, even one with a `.d.mts` beside it. A script under `plugins/lean-agent/scripts` that no `.ts` file imports (a CLI such as `scripts/ado.mjs`) does not count; its pure core does as soon as a spec imports it. Dynamic `import()` and `.json` imports are not allowed in a hooks module or a spec, so there is no way around it: keep imported cores compact, and check the margin with `claude plugin validate plugins/lean-agent` (no size warning) before a release. `hooks/capabilitydata.ts` is generated as compact rows for the same reason.
+
 ## Links between the docs
 
 Links between README.md and docs/ are relative, so they work on GitHub, in a clone and in the plugin listing. `node scripts/check-doc-links.mjs` checks that every relative link of `README.md` and `docs/**/*.md` points to an existing file and, with an `#anchor`, to an existing heading; `hooks/skills-contract.test.sh` runs it, so a broken link is a failing spec. Link a page by its file name; when you rename a page or a heading, run the check and fix what it lists (the table "Where the old README sections went" in [README.md](README.md) holds old section names too).

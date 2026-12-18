@@ -117,16 +117,14 @@ export function dueSlot(w, now, last, since, tz = '') {
 }
 
 // ---- the environment ----------------------------------------------------------------------------------------------------------------------------------
-// The default PATH of a scheduled script and of the worktree setup step (1.0.59): the Homebrew folders (macOS; on other systems they simply do not
-// exist), then the system ones, then the absolute folders of the inherited PATH that are not in it yet. Only absolute folders, no empty entry.
+// The default PATH of a scheduled script and of the worktree setup (1.0.59): Homebrew (macOS), system, then the inherited absolute folders it lacks.
 export const DEFAULT_PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin'
 export const cleanPath = s => [...new Set(String(s ?? '').split(':').filter(d => d.startsWith('/') && !/[\0\n]/.test(d)))].join(':')
 export const basePath = inherited => cleanPath(`${DEFAULT_PATH}:${inherited ?? ''}`)
-// a configured PATH (schedule.env, hooks.worktreeCreatedEnv) replaces the base; "$PATH" / "${PATH}" in it stands for the base; nothing usable left: the base
+// a configured PATH (schedule.env, hooks.worktreeCreatedEnv) replaces the base, "$PATH" in it = the base; nothing absolute left: the base
 export const pathFrom = (configured, base) => (typeof configured !== 'string' ? base : cleanPath(configured.replace(/\$\{PATH\}|\$PATH\b/g, () => base)) || base)
 
 // PATH, HOME, LANG, TZ and the variables the user set for this schedule in config: nothing else. `parent` is read only for those four names.
-// PATH: the base above, or the schedule's own PATH (pathFrom); HOME, LANG and TZ are never taken from the config.
 export function minimalEnv(parent, extra = {}, tz = '') {
   const env = { PATH: pathFrom(extra?.PATH, basePath(parent?.PATH)), HOME: parent?.HOME || '', LANG: parent?.LANG || 'C.UTF-8' }
   const zone = parent?.TZ || tz
@@ -135,8 +133,7 @@ export function minimalEnv(parent, extra = {}, tz = '') {
   for (const [k, v] of Object.entries(extra || {})) if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && typeof v === 'string' && !/^(?:LD_|DYLD_)/.test(k) && !['BASH_ENV', 'ENV', 'IFS', 'PATH', 'HOME', 'LANG', 'TZ', 'SHELL'].includes(k)) env[k] = v
   return env
 }
-// The command a run could not find, from its own words: `sh: 1: python3: not found`, `bash: yarn: command not found`, `env: node: No such file or directory`,
-// `spawn python3 ENOENT`; else the first word of the command line when the shell said 127 or the start failed. null: not a lookup failure.
+// the command a run could not find, from the shell's / env's / spawn's words, else the command's first word on 127 or a failed start
 export function missingCommand(o) {
   const t = `${o.error ?? ''}\n${o.stderr ?? ''}`
   const m = /(?:^|\n)\S*sh: (?:\d+: |line \d+: )?([^\s:]+): (?:command )?not found/.exec(t) ?? /(?:^|\n)env: ‘?'?([^\s:'’]+)'?’?: No such file or directory/.exec(t) ?? /command not found: (\S+)/.exec(t) ?? /spawn (\S+) ENOENT/.exec(t)
@@ -146,7 +143,7 @@ export function missingCommand(o) {
 // the reason a scheduled run names instead of "exit 127" / "exit null"
 export function notFoundText(o, path, name = '<name>') {
   const c = missingCommand(o)
-  if (c === '/bin/sh') return `the run could not start (${String(o.error).slice(0, 120)}): is the folder ${o.cwd || '(none)'} there?` // (node says "spawn /bin/sh ENOENT" for a missing cwd too)
+  if (c === '/bin/sh') return `the run could not start (${String(o.error).slice(0, 120)}): is the folder ${o.cwd || '(none)'} there?` // (also a missing cwd)
   return c ? `command not found: ${c} (PATH=${path || '(none)'}): set schedule.env {"${name}": {"PATH": "<dirs>:$PATH"}}` : null
 }
 

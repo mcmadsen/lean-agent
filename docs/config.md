@@ -88,8 +88,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threadWarnTokens` | threads | number >= 10000 | none | now | A thread is told to wrap up when its context passes this many tokens (default: the soft checkpoint size, 80% of the effective limit, at most 83%). |
 | `threadToolResultChars` | threads | number >= 2000 (0 = off) | 8000 | now | Largest tool result a thread keeps whole, in characters (0 = no cut). |
 | `attribution` | threads | boolean | false | next session | Let threads add Claude attribution lines to commits and pull requests. |
-| `ado.waitMinutes` | threads | number >= 1 <= 9 | 8 | now | Minutes one wait of the Azure DevOps helpers (skill ado: builds, pr) waits before it answers still pending with what is done and what is not. |
-| `ado.waitMaxMinutes` | threads | number >= 1 <= 9 | 9 | now | Hard cap in minutes of one wait of the Azure DevOps helpers, --minutes included (at most 9: lean_run stops a command at 10); call again to wait on. |
+| `ado.waitMinutes` | threads | number >= 1 <= 9 | 8 | now | Minutes one wait of the Azure DevOps helpers (skill ado) lasts before it answers still pending with what is done and not. |
+| `ado.waitMaxMinutes` | threads | number >= 1 <= 9 | 9 | now | Hard cap in minutes of one wait of the Azure DevOps helpers, --minutes included (at most 9: lean_run stops a command at 10). |
 | `workers.model` | workers | haiku / sonnet | none | now | Strongest model workers may run on: a call above it is refused (a brief line "why-sonnet: <reason>" lets one through, recorded). Never opus. Unset: the desk and thread choose. |
 | `workers.effort` | workers | low / medium / high | none | now | Highest effort workers may run at: a call above it is refused (a brief line "why-effort: <reason>" lets one through, recorded). Unset: the agent's own effort. |
 | `workers.modelByJob.lookup` | workers | haiku / sonnet | none | now | Like workers.model, for briefs whose first line is "job: lookup" (wins over workers.model). |
