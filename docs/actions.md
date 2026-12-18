@@ -233,7 +233,8 @@ GET only, forge hosts only, no `..` in the path. The Azure bearer token from `az
 argv, a log or the output); GitHub goes through `gh api`. The answer is the JSON, cut to 8000 characters, and `select` (a list of dotted
 field paths, e.g. `["value.id", "value.status"]`) keeps only those fields. The common check is a shortcut:
 `lean_run {get: {host: "ado", org, project, repo, pr, threads: true}}` returns one line per thread: id, status, the first comment's first
-80 characters. A thread and its workers may call it; builds are `lean_run {ci}`.
+80 characters. A thread and its workers may call it; builds are `lean_run {ci}`. Every thread in full, waiting for builds or for a PR to merge: the built-in
+[Azure DevOps helpers](ado-helpers.md) (1.0.59).
 
 ### Why a thread gets blocked (measured)
 

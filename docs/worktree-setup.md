@@ -13,16 +13,21 @@ pass one helper (`hooks/wtsetup.ts`, called from `registerOwn` and the thread st
 | --- | --- |
 | `hooks.worktreeCreated` | `{"proj-a": "wt-setup"}`: project to adopted script name (`"*"` = every project) |
 | `hooks.worktreeCreatedTimeoutMin` | minutes before the script is killed and counted FAILED (default 10) |
-| `hooks.worktreeCreatedEnv` | `{"NAME": "value"}`: variables besides PATH, HOME, LANG, TZ. PATH may be set too (1.0.58): it replaces the inherited one, and `$PATH` in it keeps that: `{"PATH": "/opt/homebrew/bin:$PATH"}`. Only absolute directories are kept (an empty or relative entry would resolve inside the worktree); none left: no PATH is passed. The session environment is never passed |
+| `hooks.worktreeCreatedEnv` | `{"NAME": "value"}`: variables besides PATH, HOME, LANG, TZ. PATH may be set too (1.0.58): it replaces the default one, and `$PATH` in it keeps that: `{"PATH": "/Users/me/.nvm/versions/node/v22/bin:$PATH"}`. Only absolute directories are kept (an empty or relative entry would resolve inside the worktree); none left: the default. The session environment is never passed |
 
 **Contract of the script.** Idempotent. Run as `<its run line> --worktree <dir>` with the worktree as cwd, under `env -i`.
 Its LAST output line is `SUMMARY: OK` or `SUMMARY: FAILED`; anything else, a non-zero exit or a timeout counts as FAILED.
 Expect about a minute on a fresh worktree and under a second when nothing is stale. Never retried; one desk notice on FAILED;
 the output is logged (`~/.lean-agent/logs/worktree-setup-<tN>.log`, tail kept).
 
-**A command not found** (`env: python3: No such file or directory`, `pnpm: command not found`): the script runs with the
-PATH lean-agent itself got, which can be minimal (an app started from the dock). The FAILED line, the record and the desk
-notice then name the fix: set `hooks.worktreeCreatedEnv` to `{"PATH": "<the tool's dir>:$PATH"}` (1.0.58).
+**PATH** (1.0.59). The default is `/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin`, then the absolute
+folders of the PATH lean-agent itself got that are not in it yet (that PATH can be minimal: an app started from the dock). The
+same default as a scheduled script ([Schedules](schedule.md)). Tools in your home (nvm's `node` and `yarn`, `~/.local/bin`)
+are not in it: add their folders with `hooks.worktreeCreatedEnv` `{"PATH": "<dirs>:$PATH"}`. A run line cannot name an
+interpreter by its path (`lean_script` wants a bare `python3 {script}`); the PATH is the way to choose which one runs.
+
+**A command not found** (`env: python3: No such file or directory`, `pnpm: command not found`): the FAILED line, the record and
+the desk notice name the command and the fix: `command not found: pnpm with PATH=...: set hooks.worktreeCreatedEnv {"PATH": "<dirs>:$PATH"}`.
 
 **Trust.** Only the adopted version runs (an edited copy is refused). The first run of each adopted version in a project is
 asked at the desk (Approve there is the written yes); a new adopted version asks again. Until then the setup is `pending`.

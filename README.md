@@ -203,6 +203,7 @@ This page is the front page. The long reference moved to [docs/](docs/README.md)
 | `worktree` | create, list, remove and bulk-clean (prune) worktrees under `~/.lean-agent/worktrees` and sync learned rules into them |
 | `branch` | branch names the way the project wants them (no `lean/` prefix, optional type and task id) |
 | `pr` | pull requests on GitHub (`gh`) or Azure DevOps (`az`), by the origin URL: a thread opens and updates them, the desk only reads status |
+| `ado` | Azure DevOps reads for a thread (built in, no adopted script): a PR's review threads in full, wait for builds, wait for a PR to merge ([docs/ado-helpers.md](docs/ado-helpers.md)) |
 | `review` | every review: `/lean-agent:review <pr\|branch\|sha\|url> [base]` on the desk starts a review thread; in a thread it reviews the worktree (or someone else's ref, read-only) in passes and records the verdict |
 | `review-learn` | learn from review comments on pull requests |
 | `learn` | write path-scoped rules for a project |

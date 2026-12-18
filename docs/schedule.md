@@ -36,6 +36,14 @@ changed again) starts nothing. No tool call can confirm a schedule. The state (`
 
 - `scripts/schedule-run.mjs` is started detached (`nice -n 10`) with the run line of the **adopted** file. The environment is **minimal**: `PATH`, `HOME`, `LANG`, `TZ` and
   the variables you set for that schedule in config (`schedule.env`: `{"<name>": {"VAR": "value"}}`). The session's environment, tokens and keys are never inherited.
+- **PATH** (1.0.59). The default is `/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin` followed by the absolute folders of the PATH lean-agent got that
+  are not in it yet (folders that do not exist, such as the Homebrew ones on Linux, are harmless). `schedule.env` **can** set `PATH` for one schedule: it replaces the
+  default, and `$PATH` (or `${PATH}`) in it stands for the default: `{"fe-audit": {"PATH": "/Users/me/.nvm/versions/node/v22/bin:$PATH"}}`. Only absolute folders are
+  kept (an empty or relative entry is dropped; nothing left: the default). `HOME`, `LANG` and `TZ` cannot be overridden.
+- A run line always starts with a bare interpreter (`python3 {script}`, `node {script}`): `lean_script` refuses `/opt/homebrew/bin/python3 {script}`, so an adopted
+  run line stays the same on every machine. To use another `python3` (macOS: `/usr/bin/python3` is only Apple's shim), put its folder first in the PATH above.
+- A start that fails names the cause instead of `exit 127` or `exit null`: `command not found: python3 (PATH=...): set schedule.env {"<name>": {"PATH": "<dirs>:$PATH"}}`
+  (the shell said `not found` / `command not found`, or the start failed with ENOENT), or `the run could not start (...)` when the folder it runs in is gone.
 - One run per slot. A **failure is never retried**: the slot is spent, the schedule shows `failed`, the next slot runs normally. After **3 failures in a row** it pauses itself
   (said once, in that run's notice). A slot that falls while the previous run still goes is **skipped**, not queued.
 - A run is killed at `schedule.timeoutMinutes` (default 10; SIGTERM, then SIGKILL of its process group). A run whose runner is lost (the machine restarted) is failed after the limit plus a minute.
