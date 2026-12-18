@@ -69,7 +69,7 @@ test('an allow-listed custom field passes on update and create, in the approval 
   const w2 = world(EXTRA)
   const done = await send(w2, mk({ 'Custom.Team': 'Platform', 'Custom.ProductArea': 'Mobile' }))
   expect(done.ok, done.text).toBe(true)
-  expect(w2.hits.at(-1)!.body).toEqual([{ op: 'add', path: '/fields/System.Title', value: 'Crash on save' }, { op: 'add', path: '/fields/Custom.Team', value: 'Platform' }, { op: 'add', path: '/fields/Custom.ProductArea', value: 'Mobile' }])
+  expect(w2.hits.findLast((x: any) => x.method !== 'GET')!.body).toEqual([{ op: 'add', path: '/fields/System.Title', value: 'Crash on save' }, { op: 'add', path: '/fields/Custom.Team', value: 'Platform' }, { op: 'add', path: '/fields/Custom.ProductArea', value: 'Mobile' }])
   // numbers and booleans go as they are
   const n = upd1({ 'Custom.ProductArea': 3 })
   expect(n.ok && n.plan.body).toBe('[{"op":"add","path":"/fields/Custom.ProductArea","value":3}]')

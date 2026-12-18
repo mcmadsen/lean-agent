@@ -14,6 +14,7 @@ import type { ItemReader, StatesReader } from './prtextgate'
 import { isBroadType, pickState } from './prmention'
 import type { RefHolder } from './workitems'
 import { rulesThread } from './rulesbranch'
+import { defaultsFor, doneState, wiCfg } from './widefaults'
 
 const enc = encodeURIComponent
 // the own-PR default (ownpr.ts registers itself here: deskactions.ts imports this file, so this file cannot import ownpr.ts -> deskwrites.ts before deskactions.ts has run)
@@ -128,4 +129,35 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   const sent = runOwn ? await runOwn(h, made.request.id).catch(() => null) : null
   const noMove = 'why' in st ? ` (no state move: ${st.why})` : ''
   return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id}${move.replace(' and move the work item to ', ' and moved to ')} (${sent.line})${noMove}` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id}${move.replace(' and move the work item to ', ' and move it to ')}${noMove}`)
+}
+
+// 1.0.60 (widefaults.ts): the thread's own PR merged (its PR check read it completed): ONE ado-workitem-update of its own Task or Bug (state per workitems.mergedState, area, iteration
+// and assignee per workitems.defaults; workitems.afterMerge off: never), asked at the desk like any request (never sent without the user's Approve). Once per PR (thread.json afterMerge); an unreadable type or states asks again.
+export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { item?: ItemReader; states?: StatesReader } = {}): Promise<string | null> {
+  const home = await homeDir(h)
+  const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, null).catch(() => null)
+  const t = await rowOf(h, home, thread)
+  const wi = t?.workItem
+  const p = (t?.pr ?? {}) as Record<string, unknown>
+  const org = String(wi?.org ?? p.org ?? '')
+  const project = String(wi?.project ?? p.project ?? '')
+  if (wiCfg(cfg, 'afterMerge') === 'off' || !t || !wi?.id || t.afterMerge === pr || !org || !project || (await rulesThread(h, thread).catch(() => false))) return null
+  const file = `${threadsDir(home)}/${thread}/thread.json`
+  await writeJson(h, file, { ...t, afterMerge: pr })
+  const say = async (line: string, again = false): Promise<string> => {
+    const cur = again ? await rowOf(h, home, thread) : null
+    if (cur?.afterMerge === pr) await writeJson(h, file, { ...cur, afterMerge: undefined }).catch(() => undefined)
+    await setNotice(h, `wimerge:${thread}:${pr}`, line).catch(() => undefined)
+    return line
+  }
+  const type = wi.type ?? (await (rd.item ?? azItemReader(h))(org, project, wi.id).catch(() => null))?.type
+  if (isBroadType(type)) return say(`${thread}: PR ${pr} merged; WI ${wi.id} is a ${type}: only the thread's own Task or Bug is moved after a merge`)
+  if (!type) return say(`${thread}: PR ${pr} merged; WI ${wi.id}: its type could not be read, so no state move is asked yet (asked again on the next PR check)`, true)
+  const st = doneState(cfg, type, await (rd.states ?? azStatesReader(h))(org, project, type).catch(() => null))
+  if ('why' in st) return say(`${thread}: PR ${pr} merged; WI ${wi.id} is not moved: ${st.why}`, /could not/.test(st.why))
+  const d = defaultsFor(cfg, project, { type })
+  const keep = Object.fromEntries(['area', 'iteration', 'assignedTo'].filter(k => d[k] !== undefined).map(k => [k, d[k]]))
+  const params = { org, project, id: wi.id, fields: { state: st.state, ...keep }, defaulted: [...(st.set ? ['state'] : []), ...Object.keys(keep)] }
+  const made = await addActionRequest(h, thread, { kind: 'ado-workitem-update', params, why: `PR ${pr} merged: move WI ${wi.id} to ${st.state} (the mod builds this itself)` }, true)
+  return made.ok ? say(`${thread}: PR ${pr} merged: the desk asks you to approve moving WI ${wi.id} to ${st.state}`) : say(`${thread}: PR ${pr} merged; WI ${wi.id} not moved: ${made.text}`, /could not/.test(made.text))
 }

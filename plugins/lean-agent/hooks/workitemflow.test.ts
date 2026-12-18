@@ -2,11 +2,12 @@
 // the desk opened for a thread with a stored work item builds ONE link + Reviewing request, for the user's own task only (workitemflow.ts). Canned az / curl JSON. Synthetic names.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
-import { addActionRequest, listActions, resetActions } from './deskactions'
+import { addActionRequest, answerAction, approveAction, listActions, resetActions } from './deskactions'
 import { resetOwnTask } from './owntask'
 import { recordPushPr } from './ownpr'
 import { readNotices as allNotices } from './notices'
-import { afterPrOpened } from './workitemflow'
+import { afterPrMerged, afterPrOpened } from './workitemflow'
+import { prCheckStep } from './prcheckstep'
 import { resetLocks } from './threads'
 
 const readNotices = async (h: any) => (await allNotices(h)).filter(n => !/ owns PR /.test(n))
@@ -175,4 +176,59 @@ test('after a PR is opened: a type that could not be read is asked again on the 
   expect(again).toContain('the desk asks you to approve linking it to WI 4210')
   expect(await listActions(w.h.host)).toHaveLength(1)
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).afterPr).toBe(4271)
+})
+
+// 1.0.60: config workitems.defaults, the read-back of a write, the one update after the merge (widefaults.ts). Made-up names: org-a, proj-a, user-a.
+const DEF = { workitems: { defaults: { 'proj-a': { area: 'proj-a\\Team-A', assignedTo: 'me', priority: 3, rules: [{ type: 'Bug|Task', iteration: 'proj-a\\Current' }, { type: 'Bug', tag: 'ui', area: 'proj-a\\Team-B', parent: 'source' }] } }, mergedState: { Bug: 'Resolved' } } }
+const mk = (p: object) => ({ kind: 'ado-workitem-create', params: { org: 'org-a', project: 'proj-a', title: 'user-a cannot save', ...p } })
+const M = '(from config workitems.defaults)'
+
+test('1.0.60 defaults: added to a create, marked in the exact text; the request\'s own fields win; later rules win per field', async () => {
+  const w = world({ source: { id: 77 } }, DEF)
+  const r = await w.ask(mk({ type: 'Bug', tags: 'ui', priority: 1, defaulted: ['title'] }))
+  expect(r.ok, r.text).toBe(true)
+  const t = r.request!.text
+  for (const l of [`area: proj-a\\Team-B ${M}`, `iteration: proj-a\\Current ${M}`, `assignedTo: joe@example.test ${M}`, `parent: work item 77 ${M}`, 'priority: 1\n']) expect(t).toContain(l)
+  expect(t).not.toContain(`priority: 1 ${M}`)
+  expect(t).not.toContain(`cannot save ${M}`)
+  const f = await world({}, DEF).ask(mk({ type: 'Issue', area: 'proj-a\\Own' }))
+  expect(f.request!.text).toContain('area: proj-a\\Own\n')
+  expect(f.request!.text).not.toContain('iteration')
+  expect(f.request!.text).toContain(`priority: 3 ${M}`)
+  const none = await world({}, { workitems: { defaults: { other: { area: 'other\\X' } } } }).ask(mk({ type: 'Task' }))
+  expect(none.request!.text).not.toContain('from config')
+})
+
+test('1.0.60 read-back: a work item left with the root area / iteration or no assignee is named in the result, the thread\'s message and thread.json', async () => {
+  const w = world({}, null as any)
+  const base = w.h.exec.handler
+  w.h.exec.handler = (a: string[], c: any) => (a[0] === 'curl' && /workitems\/1\?fields=/.test(a.at(-1)!) ? { exitCode: 0, stdout: JSON.stringify({ fields: { 'System.AreaPath': 'proj-a', 'System.IterationPath': 'proj-a\\S1' } }) } : base!(a, c))
+  const told: string[] = []
+  const r = await w.ask(mk({ type: 'Task' }))
+  await answerAction(w.h.host, r.request!.id, 'approve', 'pane')
+  const s = await approveAction(w.h.host, r.request!.id, async (_t, x) => void told.push(x))
+  expect(s.text).toContain('work item 1 has the generic area "proj-a" / no assignee')
+  expect(told.join()).toMatch(/created WI 1 \S+; work item 1 has the generic area/)
+  expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).wiWarn).toEqual({ 1: 'work item 1 has the generic area "proj-a" / no assignee' })
+})
+
+test('1.0.60 after the merge: ONE update of the own Task / Bug (state per mergedState or the script default, the defaults kept), once; a Story never', async () => {
+  const row = { workItem: { id: 4210, org: 'org-a', project: 'proj-a' }, pr: { host: 'azure', org: 'org-a', project: 'proj-a', repo: 'r', id: 12 } }
+  const w = world(row, DEF, { type: 'Bug' })
+  const out = await afterPrMerged(w.h.host, 't5', 12, { states: async () => ['New', 'Active', 'Resolved', 'Closed'] })
+  expect(out).toContain('the desk asks you to approve moving WI 4210 to Resolved')
+  const [a] = await listActions(w.h.host)
+  expect(a!.text).toContain(`area: proj-a\\Team-A ${M}\niteration: proj-a\\Current ${M}\nassignedTo: joe@example.test ${M}\nstate: Resolved (from config workitems.mergedState)`)
+  expect(await afterPrMerged(w.h.host, 't5', 12)).toBeNull()
+  // the script default (no config): the first of Merged, Done, Closed, Resolved the type has; unreadable states ask again on the next check
+  const t = world(row, {}, { type: 'Task' })
+  expect(await afterPrMerged(t.h.host, 't5', 12, { states: async () => null })).toContain('could not be read')
+  expect(JSON.parse(t.h.files.get(`${L}/threads/t5/thread.json`)!).afterMerge).toBeUndefined()
+  t.h.clock.t += 60_000
+  t.h.files.set(`${L}/threads/t5/pr-check.json`, JSON.stringify({ v: 1, at: t.h.clock.t, ok: true, pr: 12, url: 'u', state: 'completed', lines: ['PR 12: completed'] }))
+  expect((await prCheckStep(t.h.host, '/p', 't5')).text).toContain('moving WI 4210 to Closed')
+  expect((await listActions(t.h.host))[0]!.text).toBe('state: Closed')
+  const s = world({ ...row, workItem: { ...row.workItem, type: 'User Story' } }, {})
+  expect(await afterPrMerged(s.h.host, 't5', 12)).toContain('only the thread\'s own Task or Bug')
+  expect(await listActions(s.h.host)).toHaveLength(0)
 })

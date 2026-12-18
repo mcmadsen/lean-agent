@@ -6,6 +6,7 @@ import type { Host } from './state'
 import { askJob } from './bgjob'
 import { FRESH_MS, blockText, prLabelOf, prUrlOf, readSnap } from './prcheck'
 import type { PrSnap } from './prcheck'
+import { afterPrMerged } from './workitemflow'
 
 export type PrRow = { url: string; label: string; check?: { at: number; lines: string[]; ok: boolean; news?: string } }
 
@@ -25,13 +26,16 @@ export async function prCheckStep(h: Host, root: string, thread: string): Promis
   if (!prUrlOf(t.pr)) return { ok: false, text: `${thread} has no PR to check (a PR is recorded when you pass pr to new, or when the thread's push opens one)` }
   const now = Number(await h.clock.now())
   const snap = await readSnap(h, thread)
+  // 1.0.60: a snapshot that read the thread's Azure DevOps PR as completed (merged): the one work item update after the merge, asked at the desk (workitemflow.ts)
+  const m = snap?.state === 'completed' && (t.pr as { host?: unknown } | undefined)?.host === 'azure' ? await afterPrMerged(h, thread, snap.pr).catch(() => null) : null
+  const tail = m ? `\n${m}` : ''
   // ONE block of at most 10 lines: the status of this step rides on its first line (the age line)
   const withNote = (s: PrSnap, note: string): string => {
     const [age, ...rest] = blockText(s, now).split('\n')
     return [`${age} (${note})`, ...rest].join('\n')
   }
-  if (snap && snap.ok && now - snap.at >= 0 && now - snap.at < FRESH_MS) return { ok: true, text: withNote(snap, 'the forge was not asked again') }
+  if (snap && snap.ok && now - snap.at >= 0 && now - snap.at < FRESH_MS) return { ok: true, text: withNote(snap, 'the forge was not asked again') + tail }
   const job = await askJob(h, { root, version: '', kind: 'prcheck', args: { thread }, key: thread, reuse: false, eta: 'a few seconds' })
   const note = job.started ? `started ${job.id}: new check, ask pr-check ${thread} again in a minute` : job.text.split('\n')[0]!.slice(0, 120)
-  return { ok: true, text: snap ? withNote(snap, note) : `no check yet: ${note}` }
+  return { ok: true, text: (snap ? withNote(snap, note) : `no check yet: ${note}`) + tail }
 }

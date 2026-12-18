@@ -29,6 +29,7 @@ import type { Cur } from './approvalview'
 import { RELATION_KEYS, readRelation, relationPart } from './adorelation'
 import { PARENT_KEYS, REL as PARENT_REL, parentPart, readParent } from './adoparent'
 import { CONTROL, NAMED_FIELDS, checkFields, extraOf, fieldList, lineOf } from './wifields'
+import { genericOf, markDefaults, withDefaults } from './widefaults'
 import { fieldHelp, isRuleError } from './adofieldhelp'
 import { budgetOf, limitText, recordCreated } from './wilimits'
 import { adoptCreated } from './prtextgate'
@@ -108,8 +109,8 @@ const PARAM_KEYS: Record<ActionKind, string[]> = {
   'ado-pr-thread-status': ['org', 'project', 'repo', 'pr', 'thread', 'status'],
   'ado-pr-comment': ['org', 'project', 'repo', 'pr', 'body', 'file', 'line', 'endLine', 'lineEnd', 'offset', 'offsetEnd', 'side', 'status', 'commentType', 'parentCommentId', 'iteration', 'changeTrackingId'],
   'ado-workitem-comment': ['org', 'project', 'id', 'body'],
-  'ado-workitem-update': ['org', 'project', 'id', 'fields', ...NAMED_FIELDS.map(f => f.name), ...PARENT_KEYS],
-  'ado-workitem-create': ['org', 'project', 'type', ...NAMED_FIELDS.map(f => f.name), 'fields', 'parent', 'links', 'repo'],
+  'ado-workitem-update': ['org', 'project', 'id', 'fields', ...NAMED_FIELDS.map(f => f.name), ...PARENT_KEYS, 'defaulted'],
+  'ado-workitem-create': ['org', 'project', 'type', ...NAMED_FIELDS.map(f => f.name), 'fields', 'parent', 'links', 'repo', 'defaulted'],
   'ado-workitem-relation': RELATION_KEYS,
   'ado-pr-workitem-link': ['org', 'project', 'repo', 'pr', 'workitem'],
   'gh-pr-comment': ['repo', 'pr', 'body'],
@@ -472,12 +473,14 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     const ops: { op: string; path: string; value: unknown }[] = [...f.ops]
     const lines = [`${type}: ${title}`, ...f.lines.filter(l => !l.startsWith('title: '))]
     const parent = p.parent === undefined ? undefined : num('parent')
+    if (Array.isArray(p.defaulted)) params.defaulted = p.defaulted.filter(x => typeof x === 'string').slice(0, 9)
     if (parent === null) return bad('parent must be a work item number')
     if (parent !== undefined) {
       params.parent = parent
       ops.push({ op: 'add', path: '/relations/-', value: { rel: PARENT_REL, url: `https://dev.azure.com/${enc(az.org)}/_apis/wit/workItems/${parent}` } })
       lines.push(`parent: work item ${parent}`)
     }
+    lines.splice(0, lines.length, ...markDefaults(lines, params.defaulted))
     const prs: number[] = []
     if (p.links !== undefined) {
       const list = Array.isArray(p.links) ? p.links : null
@@ -520,7 +523,8 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     if (f.ops.length) params.fields = f.params
     if (par) Object.assign(params, par.params)
     const ops = [...(par?.ops ?? []), ...f.ops]
-    const lines = [...(par ? [par.line] : []), ...f.lines]
+    if (Array.isArray(p.defaulted)) params.defaulted = p.defaulted.filter(x => typeof x === 'string').slice(0, 9)
+    const lines = markDefaults([...(par ? [par.line] : []), ...f.lines], params.defaulted)
     return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'PATCH', url: `${az.base}/_apis/wit/workitems/${id}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `update work item ${id} (${az.org}/${az.project})`, text: lines.join('\n'), one: { file: `WI ${id}`, where: 'update', text: lineOf(lines) } } }
   }
   const repo = name('repo')
@@ -1030,7 +1034,7 @@ export const rulesKinds = (a: { kind?: unknown; params?: unknown; items?: unknow
   return typeof hit === 'string' ? (a.kind === 'batch' ? `batch (${hit.trim()})` : hit.trim()) : ''
 }
 // ---- a thread asks
-export async function addActionRequest(h: Host, thread: string, a: { kind?: unknown; params?: unknown; items?: unknown; why?: unknown }): Promise<{ ok: boolean; text: string; request?: ActionView }> {
+export async function addActionRequest(h: Host, thread: string, a: { kind?: unknown; params?: unknown; items?: unknown; why?: unknown }, mod = false): Promise<{ ok: boolean; text: string; request?: ActionView }> {
   if (!threadOk(thread)) return { ok: false, text: 'an action request comes from a thread (tN)' }
   // the desk's own kinds (a public issue) are made by the mod for the desk only; a thread asking for one, or the desk asking for a thread's kind, is refused
   if (DESK_ONLY_KINDS.includes(typeof a.kind === 'string' ? a.kind.trim() : '') !== (thread === DESK_THREAD)) return { ok: false, text: thread === DESK_THREAD ? 'the desk makes only its own request kinds this way' : `${typeof a.kind === 'string' ? a.kind.trim().slice(0, 40) : 'that kind'} is not one a thread may ask for` }
@@ -1040,7 +1044,11 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   // 1.0.35 (adotext.ts): the Azure DevOps text rules look at the text of a PR reply / comment / description / work item comment BEFORE it is checked and signed: a known PR "#id" is written "!id" in
   const kind0 = typeof a.kind === 'string' ? a.kind.trim() : ''
-  const a1 = kind0 === 'batch' && a.params === undefined && Array.isArray(a.items) ? { ...a, params: { items: a.items }, items: undefined } : a
+  const a0 = kind0 === 'batch' && a.params === undefined && Array.isArray(a.items) ? { ...a, params: { items: a.items }, items: undefined } : a
+  // 1.0.60 (widefaults.ts): config workitems.defaults are added to a create here (the request's own fields win); the mod's own requests (mod) keep their marks
+  const dflt = thread !== DESK_THREAD && !mod && /^(ado-workitem|batch)/.test(kind0)
+  const t0 = dflt ? await readJson<any>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null) : null
+  const a1 = dflt ? { ...a0, params: withDefaults(kind0, a0.params, cfg, t0?.source?.id ?? (/^(task|bug)$/i.test(t0?.workItem?.type ?? '') ? undefined : t0?.workItem?.id)) } : a0
   const adoChk = thread !== DESK_THREAD && (kind0.startsWith('ado-') || kind0 === 'batch') ? await checkActionText(h, thread, kind0, a1.params) : null
   // 1.0.38 (owntask.ts): an assignedTo of "me" / "@me" is the signed-in Azure DevOps identity; any other value must be an identity of the organisation, looked up NOW: a value that is none
   const who = thread !== DESK_THREAD && (kind0.startsWith('ado-workitem') || kind0 === 'batch') ? await resolveAssignees(h, kind0, adoChk ? adoChk.params : a1.params).catch(() => ({ error: 'could not look up the assignee (an error while reading Azure DevOps): nothing was shown to the user; try again, or use "me"' })) : null
@@ -1062,7 +1070,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   if (rel && 'error' in rel) return { ok: false, text: rel.error }
   if (rel && 'noop' in rel) return { ok: false, text: rel.noop }
   let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : rel ? rel.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h), extraFields: extraOf(cfg?.ado?.extraFields ?? cfg?.['ado.extraFields']) })
-  if (!c.ok) return { ok: false, text: c.text }
+  if (!c.ok) return { ok: false, text: /"defaulted"/.test(JSON.stringify(a1.params ?? null)) ? `${c.text} (a field may come from config workitems.defaults)` : c.text }
   // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now (a worktree of THIS thread, a new branch, a commit that exists); the request is rewritten to the FULL sha,
   if (c.plan.git) {
     const st = await gitBranchAtState(h, thread, c.plan.git).catch(() => ({ error: 'action git-branch-at: could not check the worktree: nothing was shown to the user' }))
@@ -1911,11 +1919,12 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   const exited = exit ? await exclusive(() => markExit(h, id, exit)).catch(() => null) : null
   if (exited) await announceExit(h, exited, tell, exit!.kind === 'executed')
   if (created.length) await noteOwnItems(h, r, created).catch(() => undefined)
+  const gen = sent.ok || progress ? await genericCheck(h, r, created).catch(() => '') : ''
   const lim0 = await limitNote(h, r.thread, r.kind, r.params).catch(() => '')
   const lim = lim0 ? ` (${lim0})` : ''
   const fb = !sent.ok && !sent.unknown && !progress && !sent.refused ? await fallbackOf(h, r).catch(() => null) : null
   if (sent.ok) {
-    result = resultOfSend(r.kind, sent.text)
+    result = resultOfSend(r.kind, sent.text) + (gen ? `; ${gen}` : '')
     await say(r.thread, `Request ${id} (${r.kind}) was sent at ${clockOf(now2)} UTC: ${result}${lim}. Carry on; do not request it again.`)
   }
   if (sent.unknown) await say(r.thread, `Your request ${id} (${r.kind}) was approved and sent, but the outcome is unknown (${sent.text}). Check the target before asking again.`)
@@ -1944,7 +1953,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
     return { ok: false, outcome, text: `failed (${httpText(sent.http!)}): ${plan.steps ? `${sent.text}; ` : ''}nothing was written.${help ? ` ${help}` : ''} The request is closed as failed, not approved-and-waiting: ${r.thread === DESK_THREAD ? 'make it again' : `${r.thread} was told to send a NEW request`} if it is still needed${lim}${fb ? `\n${fb}` : ''}` }
   }
   if (sent.ok && r.thread === DESK_THREAD) return { ok: true, text: `posted: ${sent.text}` }
-  if (sent.ok) return { ok: true, outcome, result, text: `sent ${r.kind} for ${r.thread}: ${sent.text}; ${r.thread} was told${lim}` }
+  if (sent.ok) return { ok: true, outcome, result, text: `sent ${r.kind} for ${r.thread}: ${sent.text}${gen ? `; ${gen}` : ''}; ${r.thread} was told${lim}` }
   // a send that did not go out and may be tried again (no token, no network, a 5xx): the thread is told too, so it neither waits for nothing nor asks again
   const toldKey = `action.told.notsent.${id}` // (told once per request: a second failed attempt does not send a second message)
   if (!sent.unknown && r.thread !== DESK_THREAD && !(await h.store.get(toldKey).catch(() => null)) && (await h.store.set(toldKey, now2).then(() => true, () => true))) await say(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent yet, nothing was written: ${sent.text}. It stays approved until it expires and the desk can send it again: do not send the same request again; if you need it, ask the desk with lean_report question, naming ${id}.`)
@@ -1973,6 +1982,26 @@ async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<vo
   await addOwnWorkItems(h, r.thread, ids)
   await adoptCreated(h, r.thread, made)
   for (const id of ids.slice(-3)) await setNotice(h, `ownpr:${r.thread}:wi${id}`, `${r.thread} owns work item ${id} (it created the work item): moving it to Reviewing goes out without a question when ${r.thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`).catch(() => undefined)
+}
+
+// 1.0.60 (widefaults.ts): the work items a create / update wrote, read back (else the create's own fields): the root area or iteration, or no assignee, is one line that the
+// result, the thread's message and its done report (thread.json wiWarn) carry
+async function genericCheck(h: Host, r: ActionRequest, made: Made[]): Promise<string> {
+  const its = (r.kind === 'batch' ? ((r.params.items ?? []) as { kind: string; params: Params }[]) : [{ kind: r.kind, params: r.params }]).filter(x => /^ado-workitem-(create|update)$/.test(x.kind))
+  const creates = its.filter(x => x.kind === 'ado-workitem-create').map(x => x.params)
+  const all = [...made.map((m, i) => ({ id: m.id, org: m.org, project: m.project, p: creates[i] })), ...its.filter(x => x.kind === 'ado-workitem-update').map(x => ({ id: Number(x.params.id), org: String(x.params.org), project: String(x.params.project), p: undefined }))]
+  const out: Record<string, string> = {}
+  for (const w of all) {
+    const got = (await readerOf(h).az('GET', `https://dev.azure.com/${enc(w.org)}/${enc(w.project)}/_apis/wit/workitems/${w.id}?fields=System.AreaPath,System.IterationPath,System.AssignedTo&api-version=7.1`)) as { fields?: Record<string, unknown> } | null
+    const f = got?.fields ?? (w.p ? { 'System.AreaPath': w.p.area ?? w.project, 'System.IterationPath': w.p.iteration ?? w.project, 'System.AssignedTo': w.p.assignedTo } : null)
+    if (f) out[w.id] = genericOf(w.id, w.project, f)
+  }
+  if (!Object.keys(out).length) return ''
+  const path = `${threadsDir(await homeDir(h))}/${r.thread}/thread.json`
+  const t = await readJson<Record<string, any> | null>(h, path, null)
+  const warn = Object.fromEntries(Object.entries({ ...(t?.wiWarn ?? {}), ...out }).filter(([, v]) => v))
+  if (t) await writeJson(h, path, { ...t, wiWarn: warn })
+  return Object.values(out).filter(Boolean).join('; ')
 }
 
 // 1.0.41 (revokeall.ts): a request a standing approval had approved but that was never sent (a transient failure leaves it approved and unused) goes back to "waiting for your Approve" when

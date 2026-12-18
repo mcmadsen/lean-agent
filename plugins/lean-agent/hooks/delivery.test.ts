@@ -68,6 +68,8 @@ test('a message after the last tool call is delivered by the sweep, once', async
 
 test('lean_report, lean_ask, lean_goal and lean_remember write; the desk reads each report once', async () => {
   const { h } = setup()
+  const tj = '/h/.lean-agent/threads/t1/thread.json' // 1.0.60: a work item left generic is named in the done report
+  h.files.set(tj, JSON.stringify({ ...JSON.parse(h.files.get(tj) ?? '{}'), wiWarn: { 9: 'work item 9 has no assignee' } }))
   expect((await threadTool(h.host, 't1', 'lean_report', { text: 'done with x', state: 'done' })).ok).toBe(true)
   expect((await threadTool(h.host, 't1', 'lean_ask', { question: 'which db?', options: ['a', 'b'] })).ok).toBe(true)
   expect((await threadTool(h.host, 't1', 'lean_goal', { update: 'ship login' })).ok).toBe(true)
@@ -78,6 +80,7 @@ test('lean_report, lean_ask, lean_goal and lean_remember write; the desk reads e
   expect((await unreadReports(h.host)).recs.length).toBe(2)
   const text = await takeReports(h.host)
   expect(text).toContain('report from t1 (done): done with x')
+  expect(text).toContain('(lean-agent: work item 9 has no assignee)')
   expect(text).toContain('question from t1')
   expect(text).toContain('a | b')
   expect(await takeReports(h.host)).toBeNull()
