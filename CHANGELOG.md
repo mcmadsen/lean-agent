@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.58
+
+### Added
+- **The desk asks what to do after an external review.** A review thread's done report with a verdict and nothing posted on the PR now comes with ONE desk question made by script (`hooks/reviewfollow.ts`), the same records as a thread's `lean_ask`, so it is never cut or digested: post the comments (and the vote the script picks) / vote only / leave it. The desk asks it with AskUserQuestion before closing and sends the answer to the thread; a post or a vote is then the usual request with the user's Approve (no new approval path).
+- `hooks.worktreeCreatedEnv` may set `PATH`: it replaces the inherited one, and `$PATH` in it keeps that (`{"PATH": "/opt/homebrew/bin:$PATH"}`).
+- Desk guide: a decision that blocks progress (follow-up work, a push, a PR's draft state) is asked with AskUserQuestion at the desk, never left only in a wrap_up ask box.
+
+### Fixed
+- A review comment that could not be posted (an anchor the forge could not check, "the forge gave no diff for <file>", or a line the PR does not change) was dropped silently by the thread. The request refusal and the send result now name its `file:line` and text, a pane notice lists it, and the desk's question after the done report names it (or asks: post them as one general comment / leave them).
+- A green review below high effort (`review.effort` auto on a small light-risk change) read as a full one: the desk's report digest, the pane, the overview, the thread detail and the review evidence now say "light, not green for push", and such a thread is never "ready to push".
+- The worktree setup step failed with `env: python3: No such file or directory` under a minimal PATH and named no fix: a "No such file or directory" / "command not found" in the output now names `hooks.worktreeCreatedEnv` `{"PATH": "<dirs>:$PATH"}` in the thread's line, the record, `lean_doctor` and the desk notice.
+
 ## 1.0.57
 
 ### Added

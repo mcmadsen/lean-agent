@@ -37,6 +37,12 @@ reviewer ran at (signed in the record), never the thread's. `lean_thread new eff
 `templates/review-brief.md`. It reads the ref read-only into a scratch repository (never your tree), runs the passes and records with
 `mode: "external"`: such a record is never green and never counts for the push gate. The thread cannot report done without a full-level
 record for the reviewed sha; the mod appends the evidence (sha, level, passes, verdicts, findings by severity) to the report itself.
+**After the review (1.0.58).** When that done report has a verdict and nothing was posted on the PR, the mod adds ONE desk question by
+script, the same records as a thread's `lean_ask` (never cut or digested): post the comments (and the vote the script picks) / vote only /
+leave it. The desk asks it with AskUserQuestion and sends the answer to the thread; a post or a vote is then the usual request with your
+Approve. A finding whose inline comment could not be posted (an anchor the forge cannot check: "the forge gave no diff for `<file>`", or a
+line the PR does not change) is never dropped in silence: the refusal and the send result name its `file:line` and text, a pane notice
+lists it, and the desk question names it (or, after a post, asks: post them as one general comment / leave them).
 
 **Review lessons.** What human reviewers caught that an automated review missed ("before adding a date parser, check
 `parseDate` in `src/lib/dates.ts`") and the shared helpers that already exist are kept per project in
@@ -163,8 +169,9 @@ file lists, the risk, the line count and the diff the reviewer reads (it gets `'
   high effort (sonnet or better); this one ran at <effort>: run lean_review again with effort high" (the user's own approve-push still
   works). A review below high says so ("reviewed at medium effort (review.effort auto, small change, light risk); this review does not open
   the push gate"). The gate trusts the effort and model the mod chose at prepare: it cannot see what the thread's Agent call really ran
-  at. A later light prepare of the same sha replaces the note (the gate then refuses: prepare full again). The pane and `lean_thread ask`
-  still show "green" for any green record, including one the gate refuses. What it saves is not measured. The auditor keeps its own effort (high): it is started from the scripts skill's brief, not from a prepare.
+  at. A later light prepare of the same sha replaces the note (the gate then refuses: prepare full again). A green record below high
+  effort reads "light, not green for push" in the desk's report digest, the pane, the overview and the evidence, and is never "ready to
+  push" (1.0.58); `lean_thread ask` still shows "green" for it. What it saves is not measured. The auditor keeps its own effort (high): it is started from the scripts skill's brief, not from a prepare.
 - **Re-review**: pass 2+ gives the reviewer only the open findings, the declines and the diff since the last reviewed sha (plus the
   reuse, scope and platform passes on the files changed since). An earlier round's `reuse` and `coverage` entries still count (kept in
   the mod's own store, which a session cannot write), an earlier blocker or major must be listed again or named in `fixed`, and a new

@@ -28,6 +28,9 @@ The desk never reviews itself (it has no reviewer agents and no review tool): it
 4. Say the thread id and that its done report carries the evidence (record sha, level, passes, verdicts, findings by severity) from the
    mod's store; a review thread cannot report done without a record. A user who asks to review a thread's OWN work: that thread runs this
    skill (`send` it the request); the desk does not.
+5. Its done report with a verdict and nothing posted comes with a question the mod made (post the comments / vote only / leave it; plus any finding
+   that could not be posted, by file): ask it right away with AskUserQuestion, exactly, before closing; `send` the answer to the thread (a post or
+   a vote is then its own request: action-list and the user's Approve, as for any remote write). "Leave it": close the thread.
 
 ## Thread
 
@@ -146,5 +149,5 @@ the head sha. Run the reviewer passes exactly as in step 5 (and 3, 4); fix nothi
 `review` / `reviews`. An external record is NEVER green and never counts for the push gate; the answer says so. The mod remembers the head sha
 you prepared: a review thread's `lean_report` done is refused until a full-level record exists for it, and the mod appends the evidence
 (record sha, level, passes, per-pass verdicts, findings by severity) to your report from its store. A second prepare replaces the first; `reset-prepare` clears stale areas: never review files outside the PR to satisfy the record check. Report: the verdict, the findings by severity
-with `file:line`, in the user's words, never an approval of a merge. Posting comments on the PR only when the user asked (the `pr` skill).
+with `file:line`, in the user's words, never an approval of a merge. Posting comments on the PR only when the user asked (the `pr` skill); the desk's answer to the mod's question after your done report counts: "Post the comments" = ONE batch of every finding plus the vote item, "Vote only" = the vote item alone, "Post them as one general comment" = one PR comment (no line) naming each `file:line`. A comment refused for its anchor ("the forge gave no diff") is never dropped: post it as a general comment or say so; the mod lists it for the desk.
 Review vote: give each comment its `severity` and end the SAME batch with ONE vote item as the record's `PR vote:` line says (`ado-pr-vote` wait-for-author, `gh-pr-review` request-changes with body "N comments: M blocking"); never approve yourself; after the author pushed and every thread is fixed or closed, ONE request: reset the vote or approve (asked).
