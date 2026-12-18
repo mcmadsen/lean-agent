@@ -1,7 +1,7 @@
 // The desk pane's session list and Health card as drawn (1.0.32): the order of the rows, the sort chips, closed rows with their age, folded and unfolded
 // cards, the cap with "show more", Health folded / highlighted / quiet, the own-PR notice under Standing approvals. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane, templates } from './fake'
 import { openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle } from './panetools'
 import { ownRevoked } from './deskwrites'
 import { REVIEW_HOW, ownItemLine, ownLine } from './ownpr'
@@ -11,8 +11,7 @@ import { resetApprovalsLog, resetViewCache } from './view'
 import { resetLocks } from './threads'
 
 const L = '/h/.lean-agent'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
+const PANE = pane()
 const HOUR = 3_600_000
 const line = (o: unknown) => JSON.stringify(o) + '\n'
 
@@ -22,9 +21,7 @@ function world(on: any) {
   const h = fakeHost(on)
   h.clock.t = 1000 * HOUR
   // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '' })
   const kv = new Map<string, unknown>()
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))

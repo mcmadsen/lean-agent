@@ -2,7 +2,7 @@
 // 55 rows in the sessions list, a 50 MB usage ledger, a toast baseline file, an inbox of 200 rows with deliveries), counted by the engine's own fs / process events (the pane through
 // $.ui.mount) and by a counting host (the view build in its phases). The numbers are a canned desk's, not the user's real one. The assertions are counts, never wall time.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT } from './fake'
 import { counting } from './jobfake'
 import { bigWorld, L, resetAgentsMemo, resetGitHooksSoon, resetJobTick } from './desknever'
 import { resetLocks } from './threads'
@@ -18,7 +18,6 @@ import { notifyTick } from './notify'
 import { seedDoctor } from './doctorseed'
 import { openToolbar } from './panetools'
 
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
 const FILE_HELPERS = new Set(['mv', 'rm', 'tee', 'mkdir']) // the mod's own file API (the engine's fs has no rename or append): not "a process spawn" of work
 

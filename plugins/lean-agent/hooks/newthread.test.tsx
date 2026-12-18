@@ -1,7 +1,7 @@
 // The new-thread form: it draws, says what is wrong inline before anything is created, and Start runs the lean_thread `new` code with
 // the chosen fields (no model involved), then opens the new thread's detail pane.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT } from './fake'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 import { resetThreadCache } from './threaddetail'
@@ -10,7 +10,6 @@ import { APPROVAL_NOTE, BRIEF_ROWS, DEFAULT, EFFORT_CHOICES, MODEL_CHOICES, NEW_
 import { listRequests } from './expensive'
 
 const SID = '11111111-2222-3333-4444-555555555555'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: NEW_THREAD_PANE, surface: 'terminal', props: { title: 'New thread', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
 const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 const text = async (ui: any, re: RegExp) => !!(await ui.find({ type: 'Text', text: re }))

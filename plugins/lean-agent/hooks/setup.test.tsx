@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, templates } from './fake'
 import { openHeader, openToolbar, toolbarTitle } from './panetools'
 import { resetViewCache } from './view'
 import { resetLocks } from './threads'
@@ -15,16 +15,13 @@ const PANE = {
 } as const
 
 // the plugin's own folder, as the mod sees it (`$.plugin.root`): the specs' fake file system gets its opener there
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 
 // a fresh home: no desk folder, no opener, nothing trusted; the plugin ships its opener
 function fresh(on: any, cwd: string) {
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.0.0' : a[0] === 'agents' ? '[]' : '' })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => ({}))

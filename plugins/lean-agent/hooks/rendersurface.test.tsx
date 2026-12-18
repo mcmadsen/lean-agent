@@ -2,10 +2,10 @@
 // "ui_render failed (BesidePrompt): surface must be desktop, mobile or vscode"; this mod draws no BesidePrompt, and its one component (Pane) draws nothing
 // for an event without a surface.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, pane } from './fake'
 import { APP_SURFACES, KNOWN_SURFACES, RENDER_COMPONENTS, mayRender } from './rendersurface'
 
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'terminal', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
+const PANE = pane('terminal', 30)
 
 test('mayRender: terminal / desktop / mobile / vscode draw the Pane, an undefined or unknown surface draws nothing', () => {
   for (const surface of KNOWN_SURFACES) expect([surface, mayRender({ surface }, 'Pane')]).toEqual([surface, true])

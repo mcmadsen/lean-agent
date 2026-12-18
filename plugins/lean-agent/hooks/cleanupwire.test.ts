@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, templates } from './fake'
 import { doJob, resetJobFake } from './jobfake'
 import { readJob } from '../scripts/bgjob-core.mjs'
 import { check } from './doctor'
@@ -20,8 +20,7 @@ async function desk($: any, on: any) {
   h.clock.t = NOW
   on('clock.after', () => new Promise(() => {}))
   on('clock.every', (_: any, e: any) => { every.push(Number(e.ms ?? e.intervalMs ?? e.interval)); return { value: { cancel() {} } } })
-  h.files.set(`${PLUGIN}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${PLUGIN}/templates/thread.md`, '# {{id}}')
+  templates(h, PLUGIN, '# {{id}}')
   h.files.set(`${PLUGIN}/.claude-plugin/plugin.json`, JSON.stringify({ version: '1.0.4' }))
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.1.327' : a[0] === 'agents' ? '[]' : '' })
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))

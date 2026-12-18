@@ -1,7 +1,7 @@
 // The Sessions toolbar card of the desk pane (1.0.33): the sort by thread number (the default, t90 before t89), the direction of every sort (asc / desc chip, a tap on the active chip,
 // "sorted by thread ↓" in the folded title, kept in the mod's store and config pane.sortDir), and Hide / Unhide of completed sessions (the "N hidden" chip, Hide all completed, a hidden
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane, templates } from './fake'
 import { addActionRequest } from './deskactions'
 import { openToolbar, toolbarTitle } from './panetools'
 import { paneConfig } from './panelist'
@@ -9,11 +9,10 @@ import { resetViewCache } from './view'
 import { resetLocks } from './threads'
 
 const L = '/h/.lean-agent'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const HOUR = 3_600_000
 const SID = (n: number) => `0000000${n}-2222-3333-4444-555555555555`
 const line = (o: unknown) => JSON.stringify(o) + '\n'
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
+const PANE = pane()
 const REPLY = { kind: 'ado-pr-reply', params: { org: 'acme', project: 'Shop', repo: 'shop-api', pr: 4321, thread: 7, body: 'Fixed in the next commit.' }, why: 'close the thread' }
 
 function world(on: any, rows: any[] = []) {
@@ -21,9 +20,7 @@ function world(on: any, rows: any[] = []) {
   resetViewCache()
   const h = fakeHost(on)
   h.clock.t = 1000 * HOUR
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: JSON.stringify(rows) } : { exitCode: 0, stdout: '' })
   const kv = new Map<string, unknown>()
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))

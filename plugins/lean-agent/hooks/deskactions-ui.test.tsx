@@ -1,15 +1,14 @@
 // The user's side of the typed desk actions (deskactions.ts): the Needs-you card with its exact text and two-press Approve / Deny, and the desk's
 // AskUserQuestion hook that reads the user's answer from the tool's result. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane } from './fake'
 import { openCard, openSessions } from './panetools'
 import { addActionRequest, listActions, questionOf } from './deskactions'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const L = '/h/.lean-agent'
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
+const PANE = pane()
 const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const has = async (ui: any, re: RegExp) => (await texts(ui)).some(t => re.test(t))

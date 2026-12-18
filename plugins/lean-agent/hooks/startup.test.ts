@@ -1,14 +1,14 @@
 // How long the mod's start takes (hooks/startup.ts, logs/startup.json) and the proof that nothing on a start path, a hook, the tool registration or the pane
 // asks git or du about the worktree registry: a desk with 44 registry entries whose git answers after 2 s (fake time) starts and answers in under 1 s.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, pane } from './fake'
 import { KEEP_SESSIONS, STARTUP_FILE, WRITE_EVERY_MS, flushStartup, loopTick, phaseDone, resetStartup, startupState } from './startup'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 
 const L = '/h/.lean-agent'
 const WT = `${L}/worktrees/acme`
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'terminal', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
+const PANE = pane('terminal', 30)
 
 test('phases under 50 ms are not kept, a repeat keeps the larger one; a tick that comes late records the gap', () => {
   resetStartup(1_000_000)

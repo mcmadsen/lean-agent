@@ -126,7 +126,7 @@ export function generated(list, removals, floor) {
     "export type Check = { kind: 'spec'; file: string; name: string } | { kind: 'selftest'; id: string } | { kind: 'manual'; steps: string }\n" +
     'export type Capability = { id: string; title: string; area: string; why: string; owner: string[]; severity: string; checks: Check[] }\n' +
     `export const AREAS: string[] = ${JSON.stringify(AREAS)}\n` +
-    `export const CAPABILITIES: Capability[] = ${JSON.stringify(list, null, 2)}\n` +
+    `export const CAPABILITIES: Capability[] = [\n${list.map(c => JSON.stringify(c)).join(',\n')}\n]\n` + // one capability per line (1.0.59: the indented form cost 29 KB of the type-check budget)
     `export const FLOOR = ${floor} // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)\n`
   const counts = c => {
     const n = k => c.checks.filter(x => x.kind === k).length

@@ -1,7 +1,7 @@
 // Dismiss: every Needs-you card has a two-press Dismiss; a notice at the top hides on one press. One store (dismissstore.ts): who/when/what in the
 // thread's history.jsonl (the desk's for a desk-level item); the view hides THAT item until a newer one of its kind arrives; the record behind it
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, pane } from './fake'
 import { dismissAction } from './dismiss'
 import { dismissedTs } from './dismissstore'
 import { leanThread, resetLocks } from './threads'
@@ -14,7 +14,7 @@ const line = (o: unknown) => JSON.stringify(o) + '\n'
 const thr = (h: any, id: string, o: Record<string, unknown> = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: `synthetic ${id}`, project: 'proj', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...o }))
 const inbox = (h: any, ...recs: unknown[]) => h.files.set(`${L}/desk/inbox.jsonl`, (h.files.get(`${L}/desk/inbox.jsonl`) ?? '') + recs.map(line).join(''))
 const hist = (h: any, id: string) => (h.files.get(`${L}/threads/${id}/history.jsonl`) ?? '').trim().split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
+const PANE = pane('desktop', 30)
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const has = async (ui: any, re: RegExp) => (await texts(ui)).some(t => re.test(t))
 

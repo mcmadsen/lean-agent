@@ -1,7 +1,7 @@
 // The desk pane as cards (1.0.33): EVERY block is a card, everything is folded on startup (a session that waiting too), only the user's tap unfolds one and the
 // fold is kept, a folded session card is exactly two lines, the header card is one line folded, the toolbar card shows its sort chips only unfolded.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane, templates } from './fake'
 import { addActionRequest } from './deskactions'
 import { paneConfig } from './panelist'
 import { bodyOf, cardByKey, cardWith, has, isCard, keyOf, kids, lines, openCard, openHeader, openSessions, openToolbar, textOf, toolbarLine, toolbarTitle, topLevel, walk } from './panetools'
@@ -10,11 +10,10 @@ import { resetViewCache } from './view'
 import { resetLocks } from './threads'
 
 const L = '/h/.lean-agent'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const HOUR = 3_600_000
 const SID = (n: number) => `0000000${n}-2222-3333-4444-555555555555`
 const line = (o: unknown) => JSON.stringify(o) + '\n'
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
+const PANE = pane()
 const REPLY = { kind: 'ado-pr-reply', params: { org: 'acme', project: 'Shop', repo: 'shop-api', pr: 4321, thread: 7, body: 'Fixed in the next commit.' }, why: 'close the thread' }
 
 // the hook that feeds the desk a request with `n` tokens of context must be registered before the test first touches `$` (an engine rule): world() does it
@@ -23,9 +22,7 @@ function world(on: any, rows: any[] = []) {
   resetViewCache()
   const h = fakeHost(on)
   h.clock.t = 1000 * HOUR
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   h.files.set('/h/lean-agent-desk/CLAUDE.md', 'desk')
   h.exec.handler = () => ({ exitCode: 127, stdout: '', stderr: 'unknown' })
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: JSON.stringify(rows) } : { exitCode: 0, stdout: '' })

@@ -2,7 +2,7 @@
 // pending approval too), one tap unfolds only that card and the fold is kept, a folded card is ONE line, the count chip of TO DECIDE, HEALTH loud only with a fix, nothing outside a card.
 // Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT } from './fake'
 import { addActionRequest } from './deskactions'
 import { cardWith, has, isCard, keyOf, kids, lines, openKey, textOf, topLevel } from './panetools'
 import { resetLocks } from './threads'
@@ -13,7 +13,6 @@ import { ruleAction, ruleCount as countRules } from './threadrules'
 
 const L = '/h/.lean-agent'
 const SID = '11111111-2222-3333-4444-555555555555'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const DAY = 86_400_000
 const WT = '/h/.lean-agent/worktrees/app/feat-one'
 const CARDS = ['status', 'report', 'decide', 'messages', 'task', 'rules', 'files', 'health']

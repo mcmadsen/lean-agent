@@ -1,7 +1,7 @@
 // The desk pane's sections: Waiting, thread cards (state, branch, review verdict, cost), the widget glance, a narrow body, and every
 // section empty. Everything is synthetic: thread titles, branches, shas and numbers are made up.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane, templates } from './fake'
 import { cardWith, lines, openCard, openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle, topLevel } from './panetools'
 import { branchIn, claimsPushed, loadView, resetViewCache, shasIn, stateOf } from './view'
 import type { ThreadRow } from './view'
@@ -13,13 +13,12 @@ import { resetLocks } from './threads'
 import { seedDoctor } from './doctorseed'
 
 const L = '/h/.lean-agent'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const SHA = 'abcdef1' + '0'.repeat(33)
 const SID = (n: number) => `0000000${n}-2222-3333-4444-555555555555`
 const line = (o: unknown) => JSON.stringify(o) + '\n'
 const thr = (h: any, id: string, o: Record<string, unknown> = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: `synthetic ${id}`, project: 'proj', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...o }))
 const inbox = (h: any, ...recs: unknown[]) => h.files.set(`${L}/desk/inbox.jsonl`, (h.files.get(`${L}/desk/inbox.jsonl`) ?? '') + recs.map(line).join(''))
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
+const PANE = pane('desktop', 30)
 const withProps = (props: Record<string, unknown>, surface = 'desktop') => ({ ...PANE, surface, props: { ...PANE.props, ...props } }) as any
 
 let cur: ReturnType<typeof fakeHost> | null = null
@@ -29,9 +28,7 @@ function world(on: any = null, agents: any[] = []) {
   resetViewCache()
   const h = (cur = fakeHost(on))
   // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: JSON.stringify(agents) } : { exitCode: 0, stdout: '' })
   if (on) {
     on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))

@@ -1,14 +1,13 @@
 // The pane header: "lean-agent is not set up" + Set up only while the setup itself is missing; what else the doctor found is
 // "Doctor: N findings (F fix, I info)". Synthetic data only.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane, templates } from './fake'
 import { resetViewCache } from './view'
 import { resetLocks } from './threads'
 import { infoOf, missingOf } from './setup'
 import { seedDoctor } from './doctorseed'
 
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'terminal', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
+const PANE = pane('terminal', 30)
 
 test('missingOf keeps only the setup rows; infoOf the note rows', () => {
   const rows = ['desk folder ~/lean-agent-desk', 'desk folder trusted', 'opener script current', 'launch agent installed', 'thread t2 runs 1.0.1, installed 1.0.2: restart it', 'a lean_report from t3 could not be written', 'worktrees.json has 1 stale entry']
@@ -21,9 +20,7 @@ test('a set-up home with a doctor finding shows "Doctor: 1 finding (1 fix, 0 inf
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.0.0' : a[0] === 'agents' ? '[]' : '' })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => ({}))

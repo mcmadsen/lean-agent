@@ -1,6 +1,6 @@
 // The thread detail pane: its data (threaddetail.ts), what it draws with full and with empty data, its buttons, several panes at once.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT } from './fake'
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 import { hostOf } from './host'
@@ -13,7 +13,6 @@ const SID = '11111111-2222-3333-4444-555555555555'
 const HEAD = 'a'.repeat(40)
 const BASE = 'b'.repeat(40)
 const WT = '/h/.lean-agent/worktrees/app/feat-one'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const DAY = 86_400_000
 const paneProps = { title: 't', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as const
 const pane = (id: string, surface = 'terminal') => ({ plugin: 'lean-agent', component: 'Pane', requestId: threadPaneId(id), surface, props: paneProps }) as any

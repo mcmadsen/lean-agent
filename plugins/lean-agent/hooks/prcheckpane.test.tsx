@@ -1,7 +1,7 @@
 // 1.0.48 (pr-check-from-overview): the thread card of the desk pane shows the PR as a link, a "Check PR" button and the last snapshot with its age, on the terminal and the desktop surface;
 // a thread without a PR shows none of it; the render never runs a process and reads one file more per thread that has a PR; the button starts the job (the desk never reads the forge).
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane, templates } from './fake'
 import { counting } from './jobfake'
 import { openCard } from './panetools'
 import { loadView, resetViewCache } from './view'
@@ -11,8 +11,7 @@ import { prRowOf } from './prcheckstep'
 import type { PrSnap } from './prcheck'
 
 const SID = '11111111-2222-3333-4444-555555555555'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'terminal', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
+const PANE = pane('terminal', 30)
 const GH = { host: 'github', org: 'acme', project: '', repo: 'app', id: 4321, number: 4321, url: 'https://github.com/acme/app/pull/4321', since: 1, how: 'you passed pr' }
 const ADO = { host: 'azure', org: 'acme', project: 'shop', repo: 'app', id: 77, number: 77, url: 'https://dev.azure.com/acme/shop/_git/app/pullrequest/77', since: 1, how: 'it opened the PR' }
 const SNAP: PrSnap = { v: 1, at: 1_000_000 - 4 * 60_000, ok: true, goodAt: 1_000_000 - 4 * 60_000, pr: 4321, url: GH.url, state: 'open', hash: 'h1', comments: 5, failed: ['build', 'unit tests'], lines: ['2 new comments, pipeline failed: build / unit tests', 'PR 4321: open', 'comments: 5', 'pipeline: failed (2 jobs)', '  build: tsc error', '  unit tests: 2 tests failed'], news: '2 new comments, pipeline failed: build / unit tests' }
@@ -22,9 +21,7 @@ function setup(on: any = null) {
   resetViewCache()
   const h = fakeHost(on)
   const f = (p: string, o: unknown) => h.files.set(`/h/.lean-agent/${p}`, typeof o === 'string' ? o : JSON.stringify(o))
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   f('projects.json', { app: { path: '/r/app' } })
   const mk = (id: string, pr?: unknown) => f(`threads/${id}/thread.json`, { id, title: `title ${id}`, project: 'app', state: 'open', sid: id === 't1' ? SID : '', created: 1, lastWake: 0, delivered: 0, ...(pr ? { pr } : {}) })
   mk('t1', GH)

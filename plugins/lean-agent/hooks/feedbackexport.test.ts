@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, templates } from './fake'
 import { doJob, resetJobFake } from './jobfake'
 import { readJob } from '../scripts/bgjob-core.mjs'
 import { readJsonl } from './state'
@@ -581,8 +581,7 @@ async function session($: any, on: any, cwd: string) {
   h.clock.t = T0
   on('clock.after', () => new Promise(() => {}))
   on('clock.every', () => ({ value: { cancel() {} } }))
-  h.files.set(`${PLUGIN}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${PLUGIN}/templates/thread.md`, '# {{id}}')
+  templates(h, PLUGIN, '# {{id}}')
   h.files.set(`${PLUGIN}/.claude-plugin/plugin.json`, JSON.stringify({ version: '1.0.4' }))
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.1.327' : a[0] === 'agents' ? '[]' : '' })
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ alpha: { path: '/r/alpha' } }))

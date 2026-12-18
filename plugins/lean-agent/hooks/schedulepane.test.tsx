@@ -1,7 +1,7 @@
 // 1.0.56: the pane SHOWS scheduled scripts and threads (Health, "Scheduled": name, time, state, next run, last result) and holds no approval and no button for them:
 // every approval is asked at the desk. lean_doctor shows the same rows (a paused or failed one is a FIX row).
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, templates } from './fake'
 import { bodyOf, openHealth, textOf, walk } from './panetools'
 import { loadView, resetViewCache } from './view'
 import { resetLocks } from './threads'
@@ -9,7 +9,6 @@ import { seedDoctor } from './doctorseed'
 import { macOf } from './reviews'
 import { scheduleDoctorRows } from './schedule'
 
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'terminal', props: { title: 'lean-agent', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 40 } } }
 const item = (name: string, o: object) => ({ kind: 'script', name, when: { kind: 'daily', h: 7, m: 30 }, project: 'p', args: '', brief: '', needs: [], model: '', effort: '', status: 'active', why: '', hash: 'a', want: 'a', since: 1, lastSlot: 1, fails: 0, created: 1, ...o })
 
@@ -17,8 +16,7 @@ test('Health lists the scheduled items read-only (state, next run, last result) 
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}')
   h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\n')
   h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '' })
   on('store.get', (_: any, e: any) => ({ value: h.store.get(e.key) }))

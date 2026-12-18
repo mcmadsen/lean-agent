@@ -1,7 +1,7 @@
 // The desk's model / effort pin against what the session runs on (deskmodel.ts): applied through the engine's `/config` rows when the
 // build has them, else a state for the pane's top row and a notice; and the doctor's wording for a desk that spent on another model.
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT } from './fake'
 import { applyPin, checkDeskModel, deskModelText, readDeskModel } from './deskmodel'
 import { check, fix } from './doctor'
 import { modelMismatches, modelRows } from './stats'
@@ -9,7 +9,6 @@ import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 import { seedDoctor } from './doctorseed'
 
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const L = '/h/.lean-agent'
 const NOON = Date.UTC(2026, 10, 18, 12)
 const PIN = { model: 'sonnet', effort: 'high' }

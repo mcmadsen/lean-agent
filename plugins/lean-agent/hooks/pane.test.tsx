@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, templates } from './fake'
 import { openCard, openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle } from './panetools'
 import { ackRows, loadView, resetViewCache, threadStatus } from './view'
 import { deskClaudeMd, resetLocks } from './threads'
@@ -7,7 +7,6 @@ import { hashText } from './recipe'
 import { seedDoctor } from './doctorseed'
 
 const SID = '11111111-2222-3333-4444-555555555555'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const PANE = {
   plugin: 'lean-agent',
   component: 'Pane',
@@ -23,9 +22,7 @@ function setup(on: any = null, rows: any[] = []) {
   const h = (cur = fakeHost(on))
   const f = (p: string, o: unknown) => h.files.set(`/h/.lean-agent/${p}`, typeof o === 'string' ? o : JSON.stringify(o))
   // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
-  h.files.set(`${ROOT}/opener/open-desk.sh`, '#!/bin/sh\necho open\n')
-  h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}')
+  templates(h, ROOT, '# {{id}}', true)
   f('goals.json', { t1: { text: 'ship it', ts: 1_000_000 }, t2: { text: 'old goal', ts: 1 } })
   f('desk/inbox.jsonl', [{ ts: 1, from: 't1', kind: 'report', text: 'first done' }, { ts: 2, from: 't2', kind: 'ask', text: 'which db?' }].map(r => JSON.stringify(r)).join('\n') + '\n')
   f('threads/t1/thread.json', { id: 't1', title: 'one', project: 'p', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0 })

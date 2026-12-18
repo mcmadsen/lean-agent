@@ -1,7 +1,7 @@
 // The user's side of the expensive-model rule: a request for opus is a card in the pane's "Waiting" with Approve and Deny (two presses
 // each) and "Start on sonnet instead"; only a press there approves. Also the red row of a desk the mod could not switch off an expensive
 import { expect, test } from 'claude-code/testing'
-import { fakeHost } from './fake'
+import { fakeHost, ROOT, pane } from './fake'
 import { openCard, openSessions } from './panetools'
 import { addRequest, listRequests, modelAllowed } from './expensive'
 import { resetLocks } from './threads'
@@ -9,10 +9,9 @@ import { resetViewCache } from './view'
 import { seedDoctor } from './doctorseed'
 
 const SID = '11111111-2222-3333-4444-555555555555'
-const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 const L = '/h/.lean-agent'
 const T1 = `${L}/threads/t1`
-const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface: 'desktop', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } } as const
+const PANE = pane()
 // (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would, from the world as it is when the desk has started)
 const inDesk = async ($: any) => {
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
