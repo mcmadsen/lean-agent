@@ -18,7 +18,7 @@ test('noteRestart appends, drops junk, caps at 20 and always keeps the first sta
   expect(l[1]!.ts).toBe(12) // the 19 newest follow it
 })
 
-test('the card line: only when the last restart differs from the first start or from the current model; never for a thread', () => {
+test('the card line: only when the last restart differs from the first start or from the current', () => {
   expect(lastRestartLine({ model: 'sonnet', effort: 'medium' })).toBe('')
   expect(lastRestartLine({ model: 'sonnet', effort: 'medium', restarts: [R('sonnet', 'medium')] })).toBe('')
   expect(lastRestartLine({ model: 'sonnet', effort: 'medium', restarts: [R('sonnet', 'medium'), R('sonnet', 'medium', 2)] })).toBe('') // restarted on the same
@@ -28,7 +28,7 @@ test('the card line: only when the last restart differs from the first start or 
   expect(lastRestartLine({ model: 'sonnet', effort: 'high', restarts: [R('sonnet', 'high'), R('haiku', 'low', 2), R('sonnet', 'high', 3)] })).toBe('') // back on the first
 })
 
-test('a start and a restart record their model and effort in thread.json; the detail carries the line only when it differs', async () => {
+test('a start and a restart record their model and effort in thread.json; the detail carries the line', async () => {
   resetLocks()
   const h = fakeHost(null)
   const T = '/h/.lean-agent/threads/t1'

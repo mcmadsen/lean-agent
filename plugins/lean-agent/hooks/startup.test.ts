@@ -10,7 +10,7 @@ const L = '/h/.lean-agent'
 const WT = `${L}/worktrees/acme`
 const PANE = pane('terminal', 30)
 
-test('phases under 50 ms are not kept, a repeat keeps the larger one; a tick that comes late records the gap', () => {
+test('phases under 50 ms are not kept, a repeat keeps the larger one; a tick that comes late records', () => {
   resetStartup(1_000_000)
   phaseDone('register', 12)
   phaseDone('session.start', 900)
@@ -28,7 +28,7 @@ test('phases under 50 ms are not kept, a repeat keeps the larger one; a tick tha
   expect(startupState().maxLoopGapMs).toBe(49_000)
 })
 
-test('startup.json: written at the start, then at most once a minute and only when something changed; the last 20 sessions', async () => {
+test('startup.json: written at the start, then at most once a minute and only when something changed', async () => {
   const h = fakeHost(null)
   h.clock.t = 5_000_000
   resetStartup(h.clock.t)
@@ -59,7 +59,7 @@ test('startup.json: written at the start, then at most once a minute and only wh
   expect(await flushStartup(h.host, { sid: '', worktrees: async () => 0, heartbeat: 0, force: true })).toBe(false)
 })
 
-test('44 registry entries whose git answers after 2 s: the start, every hook, the tool registration and the', { timeoutMs: 60_000 }, async ($, on) => {
+test('44 registry entries whose git answers after 2 s: the start, every hook, the tool registration', { timeoutMs: 60_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)

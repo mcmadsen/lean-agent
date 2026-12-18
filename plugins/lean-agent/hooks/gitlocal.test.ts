@@ -85,7 +85,7 @@ test('refused params: branch charset, sha shape, dir shape, push-like fields', (
   expect(checkAction({ kind: 'batch', params: { items: [{ kind: 'git-branch-at', params: GOOD }] } }).ok).toBe(false)
 })
 
-test('a valid request is asked once at the desk: the text says a yes here is enough, pushes nothing, and sends nobody to a', async () => {
+test('a valid request is asked once at the desk: the text says a yes here is enough, pushes nothing', async () => {
   const s = setup()
   const r = await make(s, GOOD)
   expect(r.ok, r.text).toBe(true)
@@ -100,7 +100,7 @@ test('a valid request is asked once at the desk: the text says a yes here is eno
   expect(s.mutating()).toEqual([]) // nothing runs before the answer
 })
 
-test('Approve: the desk itself runs git switch -c at the verified full sha, and tells the thread; never a push', async () => {
+test('Approve: the desk itself runs git switch -c at the verified full sha, and tells the thread', async () => {
   const s = setup()
   const r = await make(s, { ...GOOD, at: SHA.slice(0, 10) })
   const done = await approve(s, r.request!)
@@ -127,7 +127,7 @@ test('Deny runs nothing', async () => {
   expect(s.mutating()).toEqual([])
 })
 
-test('refused before anything is shown: not a registered folder, another thread\'s worktree, not a worktree', async () => {
+test('refused before anything is shown: not a registered folder, another thread\'s worktree, not a', async () => {
   const elsewhere = await make(setup(), { ...GOOD, dir: '/h/some/other/folder' })
   expect(elsewhere.ok).toBe(false)
   expect(elsewhere.text).toMatch(/not a worktree registered to t5/)
@@ -175,7 +175,7 @@ test('the card and the request carry the FULL sha, even when the thread gave an 
   expect((r.request as unknown as { params?: { at?: string } }).params?.at ?? SHA).toBe(SHA)
 })
 
-test('hooks and fsmonitor of the thread-controlled repository never run; a configured git filter refuses the', async () => {
+test('hooks and fsmonitor of the thread-controlled repository never run; a configured git filter', async () => {
   const f = setup({ filter: true })
   const no = await make(f, GOOD)
   expect(no.ok).toBe(false)

@@ -28,7 +28,7 @@ function rig(o: { files?: Record<string, string>; tree?: string[] } = {}) {
   return { h, shown }
 }
 
-test('parseLessonFile: paths frontmatter, topic, family, broad; one lesson per bullet; comments are not lessons', () => {
+test('parseLessonFile: paths frontmatter, topic, family, broad; one lesson per bullet; comments are', () => {
   const ls = parseLessonFile('security-src-auth.md', FILE, REPO_ID + 1)
   expect(ls.map(l => [l.id, l.paths, l.topic, l.family, l.source])).toEqual([
     [REPO_ID + 1, ['src/auth/**'], 'security', 'review-checklist', 'repo:.lean-agent/lessons/security-src-auth.md'],
@@ -41,7 +41,7 @@ test('parseLessonFile: paths frontmatter, topic, family, broad; one lesson per b
   expect([back[0]!.paths, back[0]!.topic, back[0]!.text]).toEqual([['src/api/**', 'src/x.ts'], 'api', 'Check the owner of an order id.'])
 })
 
-test('prepare\'s lessons: the repo file is read from git at the given ref (only .md under .lean-agent/lessons), merged with', { timeoutMs: 20_000 }, async () => {
+test('prepare\'s lessons: the repo file is read from git at the given ref (only .md under', { timeoutMs: 20_000 }, async () => {
   const { h, shown } = rig()
   h.files.set(`${L}/proj/review-lessons.jsonl`, local(1, 'A one-time code is consumed atomically and refused on replay.', ['src/auth/**']) + '\n')
   expect((await repoLessons(h.host, '/repo', MB)).length).toBe(2)
@@ -56,7 +56,7 @@ test('prepare\'s lessons: the repo file is read from git at the given ref (only 
   expect((await briefLessons(h.host, 'proj', ['src/auth/codes.ts'], diff)).offered.total).toBe(1)
 })
 
-test('dead path patterns: a local or repo lesson whose glob matches no file is warned about in prepare\'s line', { timeoutMs: 20_000 }, async () => {
+test('dead path patterns: a local or repo lesson whose glob matches no file is warned about in', { timeoutMs: 20_000 }, async () => {
   const gone = `---\npaths:\n  - "src/legacy/**"\n---\n- Old rule.\n`
   const { h } = rig({ files: { '.lean-agent/lessons/security-src-auth.md': FILE, '.lean-agent/lessons/old.md': gone }, tree: [...TREE, '.lean-agent/lessons/old.md'] })
   h.files.set(`${L}/proj/review-lessons.jsonl`, [local(1, 'Rate limits cover the code routes.', ['src/routes/codes/**']), local(2, 'Orders check the owner.', ['src/api/*.ts'])].join('\n') + '\n')
@@ -73,7 +73,7 @@ test('dead path patterns: a local or repo lesson whose glob matches no file is w
   expect(await deadPathLine(ok.h.host, 'proj', '/repo', 'HEAD')).toBe('')
 })
 
-test('export: the local lines go into .lean-agent/lessons files grouped by topic and paths, lines already in the repo are', { timeoutMs: 20_000 }, async () => {
+test('export: the local lines go into .lean-agent/lessons files grouped by topic and paths, lines', { timeoutMs: 20_000 }, async () => {
   const { h } = rig()
   h.files.set(`${L}/proj/review-lessons.jsonl`, [
     local(1, 'A one-time code is consumed atomically and refused on replay.', ['src/auth/**']),

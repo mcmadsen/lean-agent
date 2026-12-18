@@ -30,7 +30,7 @@ test('a thread defers the MCP servers outside its profile and leaves everything 
   expect(((await describe($, 'Bash')) as any).isDeferred).toBeUndefined()
 })
 
-test('a needs entry that was added to the profile keeps its server in front; an empty allow-list defers every other server', { timeoutMs: 20_000 }, async ($, on) => {
+test('a needs entry that was added to the profile keeps its server in front; an empty allow-list', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on, () => on('tool.describe', (_: any, e: any) => ({ description: e.description })), { loaded: { mcp: ['azure-devops'], plugins: null, needs: ['azure-devops'] } })
   expect(((await describe($, 'mcp__azure-devops__list_prs')) as any).isDeferred).toBeUndefined()
   expect(((await describe($, 'mcp__db__query')) as any).isDeferred).toBe(true)

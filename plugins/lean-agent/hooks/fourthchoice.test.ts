@@ -61,7 +61,7 @@ const sentNow = async (s: S, kind: string, params: Record<string, unknown>, thre
   return sent
 }
 
-test('a plain reply: the fourth choice allows replies (not a status) on THIS PR for this thread, 24 h, at most', { timeoutMs: 20_000 }, async () => {
+test('a plain reply: the fourth choice allows replies (not a status) on THIS PR for this thread, 24', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allowed(s, 'ado-pr-reply', REPLY)
   const g = (await writesView(s.host)).grants[0]!
@@ -78,7 +78,7 @@ test('a plain reply: the fourth choice allows replies (not a status) on THIS PR 
   expect(await sentNow(s, 'ado-pr-reply', { ...REPLY, thread: 12, body: 'After the revoke.' })).toBe(false)
 })
 
-test('a reply WITH a status: replies and the statuses fixed / closed / active are allowed on that PR, no other status; a', { timeoutMs: 20_000 }, async () => {
+test('a reply WITH a status: replies and the statuses fixed / closed / active are allowed on that PR', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allowed(s, 'ado-pr-reply', { ...REPLY, status: 'fixed' })
   const g = (await writesView(s.host)).grants[0]!
@@ -90,7 +90,7 @@ test('a reply WITH a status: replies and the statuses fixed / closed / active ar
   expect(await sentNow(s, 'ado-pr-thread-status', { ...P, thread: 11, status: 'pending' })).toBe(false)
 })
 
-test('a work item state, a PR link, a GitHub comment and a GitHub thread resolve: each its own scope and kind', { timeoutMs: 20_000 }, async () => {
+test('a work item state, a PR link, a GitHub comment and a GitHub thread resolve: each its own scope', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update', WI('Resolved'))
   expect(questionOf(v).options[3]!.label).toBe(STANDING_LABEL_WI)
@@ -115,7 +115,7 @@ test('a work item state, a PR link, a GitHub comment and a GitHub thread resolve
   expect(await sentNow(rs, 'gh-pr-thread-resolve', { repo: 'acme/shop-api', pr: 42, thread: 'PRRT_kwDOZzYyXx9' })).toBe(true)
 })
 
-test('a batch of eligible items carries the choice (the kinds of every item); a batch with one item outside it does not', { timeoutMs: 20_000 }, async () => {
+test('a batch of eligible items carries the choice (the kinds of every item); a batch with one item', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const items = [
     { kind: 'ado-pr-reply', params: { ...REPLY, body: 'Build 9981 is green.' } },
@@ -138,7 +138,7 @@ test('at most 40 writes under one grant (counted per write), then the user is as
   expect((await writesView(s.host)).grants[0]!.cap).toBe(3)
 })
 
-test('a request outside the choice (a note, another status, another kind) has three options and a pressed', { timeoutMs: 20_000 }, async () => {
+test('a request outside the choice (a note, another status, another kind) has three options and a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-comment', { ...P, body: 'hello' })
   expect(questionOf(v).options).toHaveLength(3)

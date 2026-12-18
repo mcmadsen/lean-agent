@@ -17,14 +17,14 @@ function host(cfg?: unknown) {
   return h
 }
 
-test('config: lean plugins and skills by default, MCP all; nested or dotted keys; bad values fall back', () => {
+test('config: lean plugins and skills by default, MCP all; nested or dotted keys; bad values fall', () => {
   expect(leanThreadCfg({})).toEqual({ plugins: [], skills: 'lean', mcp: 'all' })
   expect(leanThreadCfg({ threads: { plugins: ['figma', 'bad name!', 'figma'], skills: 'all', mcp: 'none' } })).toEqual({ plugins: ['figma'], skills: 'all', mcp: 'none' })
   expect(leanThreadCfg({ 'threads.plugins': 'all', 'threads.mcp': 'project' })).toEqual({ plugins: 'all', skills: 'lean', mcp: 'project' })
   expect(leanThreadCfg({ threads: { mcp: 'everything', plugins: 7 } })).toEqual({ plugins: [], skills: 'lean', mcp: 'all' })
 })
 
-test('a thread without a profile loads lean-agent only: plugins [] (restricted), MCP untouched, and the note', async () => {
+test('a thread without a profile loads lean-agent only: plugins [] (restricted), MCP untouched, and', async () => {
   const h = host()
   const l = await resolveLoaded(h.host, '/h', 'bare', ['azure'])
   expect(l.mcp).toBeNull()
@@ -43,7 +43,7 @@ test('threads.plugins adds plugins, "all" is the old behaviour (nothing restrict
   expect(all).toEqual({ mcp: null, plugins: null, needs: [] })
 })
 
-test('every installed plugin outside the list is switched off, except lean-agent, one with an MCP server and', async () => {
+test('every installed plugin outside the list is switched off, except lean-agent, one with an MCP', async () => {
   const h = host()
   expect(await disabledPlugins(h.host, [])).toEqual({ 'hooked@mk': false, 'plain@mk': false })
   expect(await disabledPlugins(h.host, ['plain'])).toEqual({ 'hooked@mk': false })
@@ -51,7 +51,7 @@ test('every installed plugin outside the list is switched off, except lean-agent
   expect(await disabledPlugins(old.host, [])).toEqual({}) // "all": only skill-only plugins were switched off before, none here
 })
 
-test('threads.mcp: all = as before; project = the project\'s own list (projects.json mcp, valid names) plus', async () => {
+test('threads.mcp: all = as before; project = the project\'s own list (projects.json mcp, valid', async () => {
   expect((await resolveLoaded(host().host, '/h', 'app', [])).mcp).toBeNull()
   expect((await resolveLoaded(host({ threads: { mcp: 'project' } }).host, '/h', 'app', ['sentry'])).mcp).toEqual(['db', 'sentry'])
   expect((await resolveLoaded(host({ threads: { mcp: 'project' } }).host, '/h', 'bare', [])).mcp).toEqual([])
@@ -61,7 +61,7 @@ test('threads.mcp: all = as before; project = the project\'s own list (projects.
   expect(leanNote({ plugins: [], skills: 'lean', mcp: 'project' })).toContain("MCP the project's")
 })
 
-test('the thread skills listing is trimmed to lean-agent\'s unless threads.skills is "all"; the desk has its own rule', async () => {
+test('the thread skills listing is trimmed to lean-agent\'s unless threads.skills is "all"; the desk', async () => {
   expect(await threadSkillsLean(host().host, 'thread')).toBe(true)
   expect(await threadSkillsLean(host({ threads: { skills: 'all' } }).host, 'thread')).toBe(false)
   expect(await threadSkillsLean(host().host, 'desk')).toBe(false)

@@ -41,7 +41,7 @@ const settingsOf = (h: ReturnType<typeof setup>['h'], id: string) => JSON.parse(
 // the account has this connector connected (~/.claude.json) and one plain server of the user's
 const ACCOUNT = { mcpServers: { 'acme-docs': { type: 'http', url: 'https://docs.example.com/mcp' } }, claudeAiMcpEverConnected: ['claude.ai Acme Metrics'] }
 
-test('connectors per thread: a thread that asks for none starts with the switch false in the flag, the', async () => {
+test('connectors per thread: a thread that asks for none starts with the switch false in the flag', async () => {
   const { h, call, bg, claude } = setup()
   claude(ACCOUNT)
   const r = await call({ action: 'new', title: 'a', text: 'brief', project: 'app' })
@@ -58,7 +58,7 @@ test('connectors per thread: a thread that asks for none starts with the switch 
   expect(JSON.parse(threadSpawnArgv(true)[1]!).env[CONNECTORS_ENV]).toBe('true')
 })
 
-test('connectors per thread: the project profile.mcp naming a connector gets it (true, and the reply names it); a profile', async () => {
+test('connectors per thread: the project profile.mcp naming a connector gets it (true, and the reply', async () => {
   const { h, call, bg, claude, profile } = setup()
   claude(ACCOUNT)
   profile('app', { mcp: ['claude_ai_Acme'] })
@@ -76,7 +76,7 @@ test('connectors per thread: the project profile.mcp naming a connector gets it 
   expect(flag(bg()[2]!)).toBe('true')
 })
 
-test('connectors per thread: needs naming a connector, and an allow-mcp line of the brief naming one, each', async () => {
+test('connectors per thread: needs naming a connector, and an allow-mcp line of the brief naming one', async () => {
   const { h, call, bg, claude } = setup()
   claude(ACCOUNT)
   const needs = await call({ action: 'new', title: 'a', text: 'brief', needs: ['acme-metrics'] })
@@ -91,7 +91,7 @@ test('connectors per thread: needs naming a connector, and an allow-mcp line of 
   expect(plain.text).toContain('connectors: off (none requested)')
 })
 
-test('connectors per thread: only a connector\'s own spelling or one the account has connected asks for', async () => {
+test('connectors per thread: only a connector\'s own spelling or one the account has connected asks', async () => {
   const { h, claude } = setup()
   expect(await requestedConnectors(h.host, '/h', ['acme-metrics', 'claude_ai_Acme', 'claude.ai Gmail', 'Claude-AI-Mail'])).toEqual(['claude_ai_Acme', 'claude.ai Gmail', 'Claude-AI-Mail']) // no file: the spelling alone
   claude(ACCOUNT)
@@ -100,7 +100,7 @@ test('connectors per thread: only a connector\'s own spelling or one the account
   expect(await requestedConnectors(h.host, '/h', ['plugin:figma:figma', 'figma'])).toEqual([]) // (a plugin, however it is named)
 })
 
-test('connectors per thread: config threads.connectors on gives every thread the connectors, off gives none (a request is', async () => {
+test('connectors per thread: config threads.connectors on gives every thread the connectors, off', async () => {
   const { h, call, bg, claude, config, profile } = setup()
   claude(ACCOUNT)
   expect(connectorModeOf({ threads: { connectors: 'on' } })).toBe('on')
@@ -122,7 +122,7 @@ test('connectors per thread: config threads.connectors on gives every thread the
   expect([e.default, e.type, [...(e.values ?? [])]]).toEqual(['auto', 'enum', ['auto', 'on', 'off']])
 })
 
-test("connectors per thread: the user's own refusal stands (no flag, never true), and the decision function says so", async () => {
+test("connectors per thread: the user's own refusal stands (no flag, never true), and the decision", async () => {
   const { h, claude } = setup()
   claude(ACCOUNT)
   h.files.set('/h/.claude/settings.json', JSON.stringify({ disableClaudeAiConnectors: true }))
@@ -132,7 +132,7 @@ test("connectors per thread: the user's own refusal stands (no flag, never true)
   expect(connectorsText({ on: false, names: [], mode: 'auto', why: 'user-off' })).toContain('your own ~/.claude/settings.json turns connectors off')
 })
 
-test('restart recomputes the switch from the thread\'s current needs; a resume carries no flag at all (the', async () => {
+test('restart recomputes the switch from the thread\'s current needs; a resume carries no flag at all', async () => {
   const { h, call, bg, claude, state } = setup()
   claude(ACCOUNT)
   await call({ action: 'new', title: 'a', text: 'brief', project: 'app' })
@@ -170,7 +170,7 @@ test('a start that fails (claude --bg exits 1) leaves the record of the session 
   expect(await readConnectors(h.host, '/h', 't1')).toMatchObject({ on: false, names: [] }) // (not the decision of the start that never happened)
 })
 
-test('lean_thread list says what each start carried: "connectors: on (requested: X)" or "connectors: off (none requested)"', async () => {
+test('lean_thread list says what each start carried: "connectors: on (requested: X)" or "connectors', async () => {
   const { h, call, claude, profile } = setup()
   claude(ACCOUNT)
   profile('app', { mcp: ['claude_ai_Acme'] })
@@ -187,7 +187,7 @@ test('lean_thread list says what each start carried: "connectors: on (requested:
   expect(rows).toContain('threads got: t2 false (none requested); t1 true (requested: claude_ai_Acme)')
 })
 
-test('a connector asked for LATER (a message "use Acme", an allow-mcp line for a worker) in a thread started without', async () => {
+test('a connector asked for LATER (a message "use Acme", an allow-mcp line for a worker) in a thread', async () => {
   const h = fakeHost(null, { orchestrate: true })
   h.files.set('/h/.claude.json', JSON.stringify(ACCOUNT))
   const ctx = { role: { kind: 'thread', id: 't7' } as const, cwd: '/h/.lean-agent/threads/t7' }

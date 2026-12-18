@@ -54,7 +54,7 @@ function fresh() {
   return { h, $: dollar(h) as any, clock, told }
 }
 
-test('a hook that throws is recorded (event, message, 5 stack lines, version, session) and handed on; its', async () => {
+test('a hook that throws is recorded (event, message, 5 stack lines, version, session) and handed on', async () => {
   const { h, $ } = fresh()
   const e = { tool: 'Read' }
   const err = new Error('boom at /h/secret/file.ts')
@@ -82,7 +82,7 @@ test('a hook that throws is recorded (event, message, 5 stack lines, version, se
   expect(log(h).length).toBe(2)
 })
 
-test('the answers of a failed hook: a lean_* tool gets its own error text, a command a text, a guard its deny', async () => {
+test('the answers of a failed hook: a lean_* tool gets its own error text, a command a text, a guard', async () => {
   const { h, $ } = fresh()
   const next: any = () => 'beneath'
   next.called = false
@@ -105,7 +105,7 @@ test('the answers of a failed hook: a lean_* tool gets its own error text, a com
   expect(last.kind).toBe('error')
 })
 
-test('a hook over 2 s is recorded as slow, over 10 s the desk is told ONCE per session; a tool call waiting', async () => {
+test('a hook over 2 s is recorded as slow, over 10 s the desk is told ONCE per session; a tool call', async () => {
   const { h, $, clock, told } = fresh()
   await hooked('prompt.submit', $, {}, async () => { clock.t += 1_500 })
   expect(log(h).length).toBe(0)
@@ -138,7 +138,7 @@ test('a hook over 2 s is recorded as slow, over 10 s the desk is told ONCE per s
   expect(log(h).at(-1)).toMatchObject({ kind: 'slow', event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch' })
 })
 
-test('no more than 20 records a minute: the rest is counted and the next minute\'s first record names it; the', async () => {
+test('no more than 20 records a minute: the rest is counted and the next minute\'s first record names', async () => {
   const { h, $ } = fresh()
   for (let i = 0; i < 25; i++) await hooked('turn.start', $, {}, async () => { throw new Error(`e${i}`) }).catch(() => undefined)
   expect(log(h).length).toBe(20)
@@ -161,7 +161,7 @@ test('no more than 20 records a minute: the rest is counted and the next minute\
   expect(h.files.get(LOG)).not.toContain('secret')
 })
 
-test('the heartbeat: written at session start, then at most once per 30 s, with role, cwd, version, last event', async () => {
+test('the heartbeat: written at session start, then at most once per 30 s, with role, cwd, version', async () => {
   const { h } = fresh()
   const host = h.host
   const base = { sid: 'S-1234567', role: 'desk', cwd: '/h/lean-agent-desk', version: '9.9.9' }
@@ -186,7 +186,7 @@ test('the heartbeat: written at session start, then at most once per 30 s, with 
   expect(h.files.has(`${HEARTBEAT_DIR('/h')}/../x.json`)).toBe(false)
 })
 
-test('heartbeat files older than 2 days are removed at session start; fresh ones and files that are not ours stay', async () => {
+test('heartbeat files older than 2 days are removed at session start; fresh ones and files that are', async () => {
   const { h } = fresh()
   const D = HEARTBEAT_DIR('/h')
   h.files.set(`${D}/old-session-1.json`, JSON.stringify({ ts: h.clock.t - 3 * 86_400_000 }))
@@ -198,7 +198,7 @@ test('heartbeat files older than 2 days are removed at session start; fresh ones
 })
 
 // ---- a module loaded late: the first hook starts the session
-test('a module the engine loaded LATE (no session.start): the first hook registers the commands and opens the', { timeoutMs: 20_000 }, async ($, on) => {
+test('a module the engine loaded LATE (no session.start): the first hook registers the commands and', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
   resetModLog()
@@ -242,7 +242,7 @@ test('strict mode lets the desk run the plugin\'s own diagnose script and nothin
   expect(ok('node /h/.claude/plugins/cache/acme/lean-agent/../evil/lean-agent/scripts/diagnose.mjs')).toBe(false)
 })
 
-test('1.0.43: a slow record names the phase (the longest process or step that overlapped it) and the budget of', async () => {
+test('1.0.43: a slow record names the phase (the longest process or step that overlapped it) and the', async () => {
   const { h, $, clock } = fresh()
   await hooked('session.start', $, {}, async () => {
     await tracked('process claude agents', new Promise(r => (globalThis as any).setTimeout(r, 120)))

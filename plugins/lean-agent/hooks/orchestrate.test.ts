@@ -45,7 +45,7 @@ test('thread: lean tools, git, task tools and its own folder files are allowed',
     expect([command, call(th, { tool: 'Bash', command })]).toEqual([command, null])
 })
 
-test('thread: its own Edit / Write on project files, greps, searches and other commands are refused with the one-step line', () => {
+test('thread: its own Edit / Write on project files, greps, searches and other commands are refused', () => {
   orchReset()
   // lean-agent's own state is not a way round the model: worktrees (a worker's step), the settings, grants and review records
   for (const f of ['/h/.lean-agent/worktrees/app/src/a.ts', '/h/.lean-agent/config.json', '/h/.lean-agent/projects.json', '/h/.lean-agent/app/reviews/abc.json']) {
@@ -66,7 +66,7 @@ test('thread: its own Edit / Write on project files, greps, searches and other c
   expect(call(th, { tool: 'Bash', command: 'npm test' })).toContain('lean_run')
 })
 
-test('thread: a Bash refusal says what was tried (program and subcommand only) and how to do it instead', () => {
+test('thread: a Bash refusal says what was tried (program and subcommand only) and how to do it', () => {
   const r = (command: string) => String(call(th, { tool: 'Bash', command }))
   expect(r('npm test')).toContain(tried('npm test'))
   expect(r('npm test')).toContain('lean_run')
@@ -84,7 +84,7 @@ test('thread: a Bash refusal says what was tried (program and subcommand only) a
   expect(triedWords(['/usr/bin/pytest', '-q'])).toBe('pytest')
 })
 
-test('thread: wider direct commands: read-only forge queries and piped filters, script listing, git work in its OWN', () => {
+test('thread: wider direct commands: read-only forge queries and piped filters, script listing, git', () => {
   orchReset()
   const ok = (command: string) => bashOk(th, command)
   // forge reads and a filter pipe; filters read stdin only
@@ -110,7 +110,7 @@ test('thread: wider direct commands: read-only forge queries and piped filters, 
     expect([c, ok(c)]).toEqual([c, false])
 })
 
-test('thread: at most threads.directReads small direct reads per turn (<= 200 lines), lean home reads are', () => {
+test('thread: at most threads.directReads small direct reads per turn (<= 200 lines), lean home reads', () => {
   orchReset()
   const read = (extra: any = { limit: 100 }) => call(th, { tool: 'Read', file_path: '/r/app/a.ts', ...extra })
   expect(read()).toBeNull()
@@ -126,7 +126,7 @@ test('thread: at most threads.directReads small direct reads per turn (<= 200 li
   expect(call(th, { tool: 'Read', file_path: '/r/app/a.ts', limit: 10 }, orchConfig({ threads: { directReads: 0 } }))).toContain(THREAD_STEP)
 })
 
-test('Agent: sonnet needs why-sonnet, opus is left to the approval, briefs are capped, a worker never spawns workers', () => {
+test('Agent: sonnet needs why-sonnet, opus is left to the approval, briefs are capped, a worker never', () => {
   orchReset()
   const ag = (sub: string, prompt = `do one thing ${++seqN}`) => call(th, { tool: 'Agent', subagent_type: sub, prompt })
   expect(ag('lean-agent:worker-haiku')).toBeNull()
@@ -164,7 +164,7 @@ test('Agent: at most threads.workers at once; a finished worker frees its slot; 
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', prompt: 'y1' }, orchConfig({ threads: { workers: 1 } }))).toContain('at most 1')
 })
 
-test('worker: a tool-call budget (workers.steps); at the budget the call is refused with the split line', () => {
+test('worker: a tool-call budget (workers.steps); at the budget the call is refused with the split', () => {
   orchReset()
   const c = orchConfig({ workers: { steps: 3 } })
   for (let i = 0; i < 3; i++) expect(call(worker, { tool: 'Read' }, c)).toBeNull()
@@ -189,7 +189,7 @@ test('config off: every rule is off (today)', () => {
   for (let i = 0; i < 50; i++) expect(call(worker, { tool: 'Read' }, off)).toBeNull()
 })
 
-test('guard: the rules run inside decide; the desk refusal is the routing line, and config off restores the old text', async () => {
+test('guard: the rules run inside decide; the desk refusal is the routing line, and config off', async () => {
   orchReset()
   const h = fakeHost(null, { orchestrate: true })
   const run = (role: any, e: any, agentType?: string) => decide(h.host, { role, cwd: '/r/app', agentType, agentId: agentType ? 'a1' : undefined }, e)
@@ -207,7 +207,7 @@ test('guard: the rules run inside decide; the desk refusal is the routing line, 
   expect(await decide(envOff.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app' }, { tool: 'Edit', file_path: '/r/app/a.ts' })).toBeNull()
 })
 
-test('guard: small workers are exempt from the user subagent cap (agents.cap); other agents still count', async () => {
+test('guard: small workers are exempt from the user subagent cap (agents.cap); other agents still', async () => {
   orchReset()
   const h = fakeHost(null, { orchestrate: true })
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ agents: { cap: 1 } }))
@@ -223,7 +223,7 @@ test('guard: small workers are exempt from the user subagent cap (agents.cap); o
   }
 })
 
-test('capTo: any tool result over the limit keeps head and tail, the full text is a file; short results and', async () => {
+test('capTo: any tool result over the limit keeps head and tail, the full text is a file; short', async () => {
   const h = fakeHost(null)
   const text = Array.from({ length: 400 }, (_, i) => `line ${i} `.padEnd(60, '.')).join('\n')
   const r: any = { result: [{ type: 'text', text }] }
@@ -244,7 +244,7 @@ test('capTo: any tool result over the limit keeps head and tail, the full text i
   expect(b.result.interrupted).toBe(false)
 })
 
-test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the number the brief states) and is', () => {
+test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the number the brief states)', () => {
   expect(REVIEWER_STEPS).toBe(16)
   orchReset()
   const rv = { ...worker, agentType: 'lean-agent:reviewer', agentId: 'rv1' }
@@ -267,7 +267,7 @@ test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the numbe
   for (let n = 1; n <= 30; n++) expect(call(ex, bash)).toBeNull()
 })
 
-test('lean_run: an unknown runner keeps the last 15 lines; runSummary runs the command with its output in a file', async () => {
+test('lean_run: an unknown runner keeps the last 15 lines; runSummary runs the command with its', async () => {
   const log = [...Array.from({ length: 100 }, (_, i) => `ok ${i}`), 'FAIL  a.test.ts > adds', '✗ b fails', 'FAIL  a.test.ts > adds', ...Array.from({ length: 50 }, (_, i) => `tail ${i}`)].join('\n')
   const s = digest(log, 1)
   expect(s.body.split('\n')).toHaveLength(15)
@@ -294,7 +294,7 @@ test('lean_run: an unknown runner keeps the last 15 lines; runSummary runs the c
   await expect(runSummary(h.host, { command: '  ', home: '/h' })).rejects.toThrow('no command')
 })
 
-test('preflight: branch, HEAD, status, diff, last report, tasks, ref; a failing part prints n/a and never throws', async () => {
+test('preflight: branch, HEAD, status, diff, last report, tasks, ref; a failing part prints n/a and', async () => {
   const h = fakeHost(null)
   h.git.handler = (a: string[]) => {
     if (a.includes('rev-parse')) return { exitCode: 0, stdout: 'fix-x\n' }
@@ -345,7 +345,7 @@ test('contextstat: tokens by tool and size bucket, top results, delegated agains
 })
 
 // ---- wiring of the other 1.0.15 changes under the orchestrate rules
-test('a thread (a review thread too) keeps what the store-as-memory, review and MCP changes need: lean_thread', () => {
+test('a thread (a review thread too) keeps what the store-as-memory, review and MCP changes need', () => {
   orchReset()
   for (const tool of ['lean_thread', 'lean_run', 'lean_review', 'lean_report', 'lean_ask', 'lean_doctor']) expect(call(th, { tool: `mcp__lean-agent__${tool}` })).toBeNull()
   // the review skill: git rev-parse / branch / diff --stat, then the reviewer agent with its allow-cmd lines (it is not a small worker: no brief limit, no why-sonnet)
@@ -359,7 +359,7 @@ test('a thread (a review thread too) keeps what the store-as-memory, review and 
   expect(call({ ...worker, agentType: 'lean-agent:reader-mcp' }, { tool: 'mcp__datadog__query' })).toBeNull()
 })
 
-test('the preflight pack is in the handover once connected (setPreflight(preflightFor) in register.tsx): the thread\'s', async () => {
+test('the preflight pack is in the handover once connected (setPreflight(preflightFor) in', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/config.json', '{"handover":{"mode":"full"}}') // (the full prompt carries the preflight section; core only lists it)
   h.git.handler = (a: string[]) => (a.includes('rev-parse') ? { exitCode: 0, stdout: 'fix-x\n' } : { exitCode: 1, stdout: '' })
@@ -377,7 +377,7 @@ test('the preflight pack is in the handover once connected (setPreflight(preflig
   }
 })
 
-test('a worker trail: its newest Bash command and edited folder are kept, a call refused past the budget is not, and', () => {
+test('a worker trail: its newest Bash command and edited folder are kept, a call refused past the', () => {
   orchReset()
   const w = { ...worker, agentId: 'wt1', job: 'run' }
   call(w, { tool: 'Bash', command: '  npm   test ', cwd: '/r/app/pkg' })

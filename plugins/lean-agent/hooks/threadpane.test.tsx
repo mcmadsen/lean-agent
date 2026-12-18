@@ -89,7 +89,7 @@ test('parseStat: files, the summary line, and a long list cut with "+N more"', (
   expect(parseStat('')).toEqual({ files: [], more: 0, summary: '' })
 })
 
-test('data, full: brief, goal, worktree, diff stat against the base, the signed review for HEAD, usage tokens in the window', async () => {
+test('data, full: brief, goal, worktree, diff stat against the base, the signed review for HEAD', async () => {
   const h = world()
   await writeReview(h.host, { project: 'app', sha: HEAD, green: true, effort: 'high', passes: 2, findings: ['1. [minor] src/widget.ts:3 name the option -> rename'], base: 'main' })
   const d = (await loadThreadDetail(h.host, 't1'))!
@@ -110,7 +110,7 @@ test('data, full: brief, goal, worktree, diff stat against the base, the signed 
   expect(d.run).toBe('idle')
 })
 
-test('data: a review whose signature does not check is "unverified", never green; a missing one is "none"; a bad base falls', async () => {
+test('data: a review whose signature does not check is "unverified", never green; a missing one is', async () => {
   const h = world()
   h.files.set(`/h/.lean-agent/app/reviews/${HEAD}.json`, JSON.stringify({ green: true, sha: HEAD, project: 'app', sig: 'forged', base: 'gone-branch' }))
   const d = (await loadThreadDetail(h.host, 't1'))!
@@ -121,7 +121,7 @@ test('data: a review whose signature does not check is "unverified", never green
   expect((await loadThreadDetail(h.host, 't1'))!.review?.verdict).toBe('none')
 })
 
-test('data: a hostile base in the review record (an option, a range) never reaches git; the default branch is used instead', async () => {
+test('data: a hostile base in the review record (an option, a range) never reaches git; the default', async () => {
   const h = world()
   for (const base of ['--output=/h/pwned', 'a..b', '-x', 'main --stat']) {
     resetThreadCache()
@@ -165,7 +165,7 @@ test('data, empty: no worktree, no reports, no queue, no goal; closed and missin
   expect(await loadThreadDetail(h.host, '../x')).toBeNull()
 })
 
-test('data: a worktree that is gone is said, not diffed; an unreadable session listing counts as working', async () => {
+test('data: a worktree that is gone is said, not diffed; an unreadable session listing counts as', async () => {
   const h = world()
   h.files.delete(`${WT}/.git`)
   const d = (await loadThreadDetail(h.host, 't1'))!
@@ -294,7 +294,7 @@ test('Restart and Close need two presses; Refresh drops the notice; the first pr
   await ui.unmount()
 })
 
-test('Close: armed while the thread was idle, then it starts working: the second press looks again and closes nothing', { timeoutMs: 20_000 }, async ($, on) => {
+test('Close: armed while the thread was idle, then it starts working: the second press looks again', { timeoutMs: 20_000 }, async ($, on) => {
   const rows: any[] = [idleRow({ pid: undefined, status: undefined, state: 'stopped' })]
   const h = world(on, { rows })
   await inDesk($)
@@ -310,7 +310,7 @@ test('Close: armed while the thread was idle, then it starts working: the second
   await ui.unmount()
 })
 
-test('a thread that waits for the user says so and cannot be closed from the pane; an unreadable listing says', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread that waits for the user says so and cannot be closed from the pane; an unreadable', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, { rows: [idleRow({ status: 'idle', state: 'blocked', waitingFor: 'a permission prompt', pid: 42 })] })
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -401,7 +401,7 @@ test('several panes at once: each draws its own thread and its own two-press', {
   await b.unmount()
 })
 
-test('openThreadPane opens lean-agent-thread-<tN> titled "tN · <title>" (the thin host answers ui.open as the', async () => {
+test('openThreadPane opens lean-agent-thread-<tN> titled "tN · <title>" (the thin host answers', async () => {
   const h = world()
   const opened: any[] = []
   const $ = { ...h.host, ui: { open: async (p: any) => { opened.push(p); return { isPlaced: true } } } } // what hostOf($) is

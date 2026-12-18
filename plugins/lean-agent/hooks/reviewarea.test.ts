@@ -29,7 +29,7 @@ function setup(diff: string) {
 }
 const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1', 'lean_review', input)
 
-test('partition: at most 6 areas, every file in exactly one, balanced by changed lines; thresholds 300 files / 20000 lines', () => {
+test('partition: at most 6 areas, every file in exactly one, balanced by changed lines; thresholds', () => {
   const stats = Array.from({ length: 400 }, (_, i) => ({ path: `${['api', 'web', 'db', 'docs'][i % 4]}/m${i % 9}/f${i}.ts`, add: 10 + (i % 5), del: 1 }))
   expect(tooLarge(stats)).toBe(true)
   expect(tooLarge(stats.slice(0, BIG_FILES))).toBe(false)
@@ -47,7 +47,7 @@ test('partition: at most 6 areas, every file in exactly one, balanced by changed
   for (const s of lop) expect(a2.filter(a => inArea(s.path, a, a2)).length).toBe(1)
 })
 
-test('riskiest: size, new symbols, export changes and risky names, ten at most; counts and top rows are short', () => {
+test('riskiest: size, new symbols, export changes and risky names, ten at most; counts and top rows', () => {
   const stats = [...Array.from({ length: 30 }, (_, i) => ({ path: `src/f${i}.ts`, add: i, del: 0 })), { path: 'src/auth/token.ts', add: 5, del: 1 }]
   const top = riskiest(stats, { symbols: [], exports: [{ name: 'x', path: 'src/f3.ts', line: 1, kind: 'changed' }] })
   expect(top).toHaveLength(10)
@@ -58,7 +58,7 @@ test('riskiest: size, new symbols, export changes and risky names, ten at most; 
   expect(topRows(rows)[0]!.length).toBeLessThan(160)
 })
 
-test('prepare on a diff over 300 files: counts only, the areas, no file list; scope reviews one area; an', async () => {
+test('prepare on a diff over 300 files: counts only, the areas, no file list; scope reviews one area', async () => {
   const h = setup(bigDiff(320))
   const asked = await tool(h, { action: 'prepare', base: 'main', level: 'full' }) // the fan-out (areas x passes) is over review.askAboveTokens: the user decides first
   expect(asked.ok).toBe(false)
@@ -82,7 +82,7 @@ test('prepare on a diff over 300 files: counts only, the areas, no file list; sc
   expect(bad.text).toContain('is not an area of this diff')
 })
 
-test('an area record is never green and joins the earlier ones of the sha; more than 10 open findings are', async () => {
+test('an area record is never green and joins the earlier ones of the sha; more than 10 open findings', async () => {
   const h = setup(bigDiff(320))
   const prep = await tool(h, { action: 'prepare', base: 'main', level: 'full', confirm: true })
   const names = [...prep.text.matchAll(/^- (area-\d+):/gm)].map(m => m[1]!)
@@ -105,7 +105,7 @@ test('an area record is never green and joins the earlier ones of the sha; more 
   expect(rec?.findings?.length).toBe(14) // the second area added none, the first one's stay
 })
 
-test('an area prepare writes the area diff to one patch file; recording an area again says it replaces the earlier record', { timeoutMs: 20_000 }, async () => {
+test('an area prepare writes the area diff to one patch file; recording an area again says it', { timeoutMs: 20_000 }, async () => {
   const h = setup(bigDiff(320))
   const prep = await tool(h, { action: 'prepare', base: 'main', level: 'full', confirm: true }) // (6 areas x 500k tokens is above review.askAboveTokens: the user said yes)
   const names = [...prep.text.matchAll(/^- (area-\d+):/gm)].map(m => m[1]!)

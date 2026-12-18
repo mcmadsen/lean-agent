@@ -30,7 +30,7 @@ test('desk.baselineAsk false: no ask is written, only the deny; the row does not
   expect(await fixDeskBaseline(h.host)).toContain('already in place')
 })
 
-test('switching it off removes the ask the baseline added, never one the user wrote; switching it on again adds it back', async () => {
+test('switching it off removes the ask the baseline added, never one the user wrote; switching it on', async () => {
   const h = fakeHost(null)
   await ensureDeskBaseline(h.host) // ours: Bash
   expect(parsed(h).permissions.ask).toEqual(['Bash'])
@@ -85,7 +85,7 @@ test('merged, never replaced: every other key and entry the file has stays', asy
   expect(s.permissions.ask).toEqual(['Skill', 'Bash'])
 })
 
-test('a Bash the user denies outright is stricter than ask: no ask is added; a file that does not parse is left alone', async () => {
+test('a Bash the user denies outright is stricter than ask: no ask is added; a file that does not', async () => {
   const h = fakeHost(null)
   h.files.set(FILE, JSON.stringify({ permissions: { deny: ['Bash', 'Edit', 'Write', 'NotebookEdit'] } }))
   expect(await ensureDeskBaseline(h.host)).toBe('present')

@@ -6,7 +6,7 @@ import { DEFAULT_TOKENS, deskHandover, deskTokens } from './deskcompact'
 
 const L = '/h/.lean-agent'
 
-test('the desk limit: desk.contextLimit (nested or flat) wins over the older deskTokens, default 200000', async () => {
+test('the desk limit: desk.contextLimit (nested or flat) wins over the older deskTokens, default', async () => {
   const h = fakeHost(null)
   expect(DEFAULT_TOKENS).toBe(200_000)
   expect(await deskTokens(h.host)).toBe(200_000)
@@ -39,7 +39,7 @@ function busyDesk() {
   return { h, recent }
 }
 
-test('desk handover core: open items, the thread table and an index; the goals section and the user\'s last words stay in', async () => {
+test('desk handover core: open items, the thread table and an index; the goals section and the', async () => {
   const { h, recent } = busyDesk()
   const core = await deskHandover(h.host, 58_000, recent, 'dsk1', 'core')
   const full = await deskHandover(h.host, 58_000, recent, 'dsk1', 'full')

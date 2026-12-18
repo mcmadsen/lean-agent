@@ -59,7 +59,7 @@ test('extraction: the unambiguous forms are taken, a bare #123 and ambiguous tex
   expect(refsLine({})).toBe('')
 })
 
-test('new: workitem and pr are stored on the row, shown in list; taken from the brief with a "say if wrong"', { timeoutMs: 20_000 }, async () => {
+test('new: workitem and pr are stored on the row, shown in list; taken from the brief with a "say if', { timeoutMs: 20_000 }, async () => {
   const { h, call, row } = world()
   const a = await call({ action: 'new', title: 'worker telemetry', text: 'diagnose it', workitem: 4210 })
   expect(a.ok).toBe(true)
@@ -84,7 +84,7 @@ test('new: workitem and pr are stored on the row, shown in list; taken from the 
   expect(unusedField({ action: 'set', tN: 't1', title: 'x' })).toContain('does not use the field "title"')
 })
 
-test('new takes the references from the USER\'S typed prompt when the brief names none; two work items in a text link none', { timeoutMs: 20_000 }, async () => {
+test('new takes the references from the USER\'S typed prompt when the brief names none; two work', { timeoutMs: 20_000 }, async () => {
   const { call, row, typed } = world()
   typed('please look at the production telemetry bug, WI 4210 in project-A')
   const a = await call({ action: 'new', title: 'sql look', text: 'investigate the data' })
@@ -95,7 +95,7 @@ test('new takes the references from the USER\'S typed prompt when the brief name
   expect(row('t2').workItem).toBeUndefined()
 })
 
-test('set tN workitem|pr corrects what a script took; none clears; the map file and find follow; the task', { timeoutMs: 20_000 }, async () => {
+test('set tN workitem|pr corrects what a script took; none clears; the map file and find follow; the', { timeoutMs: 20_000 }, async () => {
   const { h, call, row } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'look at WI 4210 (PR 4271)' })
   expect(JSON.parse(h.files.get(`${L}/workitems.json`)!)).toEqual({ wi: { '4210': ['t1'] }, pr: { '4271': ['t1'] } })
@@ -134,7 +134,7 @@ test('find 4210 lists the threads that own it (id, title, state) before the matc
   expect((await call({ action: 'find', text: 'PR 4210' })).text).not.toContain('owned by')
 })
 
-test('the handover of a restart carries "work item: <id> (<project>), PR: <n>" in the core and the full mode', { timeoutMs: 20_000 }, async () => {
+test('the handover of a restart carries "work item: <id> (<project>), PR: <n>" in the core and the', { timeoutMs: 20_000 }, async () => {
   const { h, bg, call } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'WI 4210 and PR 4271', workitem: 'https://dev.azure.com/acme-org/project-A/_workitems/edit/4210' })
   for (const mode of ['core', 'full']) {
@@ -151,7 +151,7 @@ test('the handover of a restart carries "work item: <id> (<project>), PR: <n>" i
   expect(bg.at(-1)!.at(-1)).not.toContain('work item:')
 })
 
-test('continues: tN inherits the work item and the PR, never the thread rules without inherit; a follow-on for', { timeoutMs: 20_000 }, async () => {
+test('continues: tN inherits the work item and the PR, never the thread rules without inherit; a', { timeoutMs: 20_000 }, async () => {
   const { h, call, row } = world()
   await call({ action: 'new', title: 'frontend fix', text: 'WI 4210, PR 4271', rules: ['keep the living plan doc up to date'] })
   const plain = await call({ action: 'new', title: 'backend fix', text: 'the backend part', continues: 't1' })
@@ -173,7 +173,7 @@ test('continues: tN inherits the work item and the PR, never the thread rules wi
   expect((await readItems(h.host, '/h')).filter(i => i.scope === 'thread:t3' && i.kind === 'rule')).toHaveLength(1)
 })
 
-test('one thread per work item: new is refused with the owner and the way out; force needs the user\'s own words', { timeoutMs: 20_000 }, async () => {
+test('one thread per work item: new is refused with the owner and the way out; force needs the', { timeoutMs: 20_000 }, async () => {
   const { h, call, patch, typed } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'WI 4210' })
   patch('t1', { finished: 1 })
@@ -199,7 +199,7 @@ test('one thread per work item: new is refused with the owner and the way out; f
   expect((await call({ action: 'new', title: 'other', text: 'WI 9999' })).ok).toBe(true)
 })
 
-test('send to a DONE thread restarts it by script with its handover and the text; send to a CLOSED thread of a', { timeoutMs: 20_000 }, async () => {
+test('send to a DONE thread restarts it by script with its handover and the text; send to a CLOSED', { timeoutMs: 20_000 }, async () => {
   const { h, bg, call, patch, row } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'WI 4210' })
   patch('t1', { finished: 1 })
@@ -231,7 +231,7 @@ test('send to a DONE thread restarts it by script with its handover and the text
   expect(row('t2').state).toBe('open')
 })
 
-test('a send of the mod itself (internal: a chaser, a timer, a tell) never reopens a closed thread that has a', { timeoutMs: 20_000 }, async () => {
+test('a send of the mod itself (internal: a chaser, a timer, a tell) never reopens a closed thread', { timeoutMs: 20_000 }, async () => {
   const { bg, call, row } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'WI 4210' })
   await call({ action: 'close', tN: 't1' })

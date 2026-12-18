@@ -80,7 +80,7 @@ const noToken = (s: S) => {
 const RUN_PARAMS = { ...BASE, pipeline: 90, commit: SHA, templateParameters: { scope: 'smoke-suite', filter: 'Nightly summary' } }
 
 // ---- the plan: URL, body, preview
-test('ado-pipeline-run: a pinned run with template parameters is one POST to the runs endpoint, rendered exactly', () => {
+test('ado-pipeline-run: a pinned run with template parameters is one POST to the runs endpoint', () => {
   const c = checkAction({ kind: 'ado-pipeline-run', params: RUN_PARAMS })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -93,7 +93,7 @@ test('ado-pipeline-run: a pinned run with template parameters is one POST to the
   expect(targetOf('ado-pipeline-run', c.params)).toBe('Azure DevOps pipeline acme/Shop App#90')
 })
 
-test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-secret), stages to skip', () => {
+test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-secret), stages to', () => {
   const c = checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: '90', pipelineName: 'Shop Suite', branch: 'feature/summary', variables: { RUN_LABEL: 'mobile', 'build.note': 'x y' }, templateParameters: { retries: 2, full: true, name: 'a' }, stagesToSkip: ['Deploy', 'Notify'] } })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -114,7 +114,7 @@ test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-s
   expect(bare.ok && bare.plan.body).toBe('{}')
 })
 
-test('ado-pipeline-run: a bad request is refused with its own words (unknown param, name not resolved, ref', () => {
+test('ado-pipeline-run: a bad request is refused with its own words (unknown param, name not', () => {
   const bad: [Record<string, unknown>, RegExp][] = [
     [{ ...BASE, pipeline: 90, yamlOverride: 'x' }, /unknown param "yamlOverride"/],
     [{ ...BASE, pipeline: 90, resources: {} }, /unknown param "resources"/],
@@ -145,7 +145,7 @@ test('ado-pipeline-run: a bad request is refused with its own words (unknown par
 
 const API = 'https://api.github' + '.com' // (the GitHub API host, split so the privacy grep does not read "github.com/repos/<owner>" as a repo of someone else)
 
-test('no secrets through a run: a name like a secret or a value that looks like one is refused, the value never repeated', () => {
+test('no secrets through a run: a name like a secret or a value that looks like one is refused, the', () => {
   const TOKENISH = 'ghp' + '_0123456789abcdefghijklmnopqrstuv' // (a made-up value that looks like a GitHub token; split so the privacy grep does not read it as one)
   const cases: [string, Record<string, unknown>][] = [
     ['ado-pipeline-run', { ...BASE, pipeline: 90, variables: { API_TOKEN: 'x' } }],
@@ -178,7 +178,7 @@ test('no secrets through a run: a name like a secret or a value that looks like 
 })
 
 // ---- the name of a pipeline: one bounded read
-test('a pipeline name is resolved by one bounded read; the card shows the name AND the id; the exact name wins, a case', { timeoutMs: 20_000 }, async () => {
+test('a pipeline name is resolved by one bounded read; the card shows the name AND the id; the exact', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Suite', branch: 'main' })
   expect(s.gets()).toEqual(['https://dev.azure.com/acme/Shop%20App/_apis/pipelines?api-version=7.1&$top=500&orderBy=name%20asc'])
@@ -191,7 +191,7 @@ test('a pipeline name is resolved by one bounded read; the card shows the name A
   expect(lower.text).toContain('"Shop Smoke" (93)')
 })
 
-test('a numeric id is read once for its name; an unknown id is refused; a name given by the thread is never believed', { timeoutMs: 20_000 }, async () => {
+test('a numeric id is read once for its name; an unknown id is refused; a name given by the thread is', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', { ...BASE, pipeline: 94, pipelineName: 'Shop Suite' })
   expect(s.gets()).toEqual(['https://dev.azure.com/acme/Shop%20App/_apis/pipelines/94?api-version=7.1'])
@@ -207,7 +207,7 @@ test('a numeric id is read once for its name; an unknown id is refused; a name g
   expect(off.text).toContain('could not read the pipelines of acme/Shop App')
 })
 
-test('an ambiguous name is refused with every candidate; an unknown one with the closest matches; both before', { timeoutMs: 20_000 }, async () => {
+test('an ambiguous name is refused with every candidate; an unknown one with the closest matches', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const amb = await make(s, 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Nightly' })
   expect(amb.ok).toBe(false)
@@ -233,7 +233,7 @@ test('an ambiguous name is refused with every candidate; an unknown one with the
 })
 
 // ---- approval, send, result
-test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the shown body', { timeoutMs: 20_000 }, async () => {
+test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
   expect(v.state).toBe('pending')
@@ -255,7 +255,7 @@ test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST 
   expect(s.posts()).toHaveLength(1)
 })
 
-test('ado-pipeline-run: the server refusing it (HTTP 400) is a failure with its words, nothing queued; an answer without a', { timeoutMs: 20_000 }, async () => {
+test('ado-pipeline-run: the server refusing it (HTTP 400) is a failure with its words, nothing', { timeoutMs: 20_000 }, async () => {
   const s = setup({ write: { exitCode: 22, stdout: '{"message":"Parameter scope is not defined in the template"}', stderr: 'The requested URL returned error: 400' } })
   const out = await approve(s, await ask(s, 'ado-pipeline-run', RUN_PARAMS))
   expect(out.ok).toBe(false)
@@ -267,7 +267,7 @@ test('ado-pipeline-run: the server refusing it (HTTP 400) is a failure with its 
   expect(o2.text).toContain('queued (Azure DevOps answered without a run id')
 })
 
-test('a run is never covered by a standing approval, a grant or the own-PR default: the user is asked every time', { timeoutMs: 20_000 }, async () => {
+test('a run is never covered by a standing approval, a grant or the own-PR default: the user is asked', { timeoutMs: 20_000 }, async () => {
   expect(standingEligible('ado-pipeline-run', RUN_PARAMS)).toBe(false)
   expect(standingEligible('gh-workflow-run', { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'main' })).toBe(false)
   const s = setup()
@@ -284,7 +284,7 @@ test('a run is never covered by a standing approval, a grant or the own-PR defau
 })
 
 // ---- the re-run guard
-test('the same run again within five minutes is refused with the first run id; another run, or five minutes', { timeoutMs: 30_000 }, async () => {
+test('the same run again within five minutes is refused with the first run id; another run, or five', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const first = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
   expect((await approve(s, first)).ok).toBe(true)
@@ -322,7 +322,7 @@ test('the same run again within five minutes is refused with the first run id; a
 })
 
 // ---- gh-workflow-run
-test('gh-workflow-run: one POST to the dispatches endpoint, rendered exactly; the file name or the id; inputs are strings', () => {
+test('gh-workflow-run: one POST to the dispatches endpoint, rendered exactly; the file name or the', () => {
   const c = checkAction({ kind: 'gh-workflow-run', params: { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'main', inputs: { scope: 'smoke', retries: '2' } } })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -351,7 +351,7 @@ test('gh-workflow-run: one POST to the dispatches endpoint, rendered exactly; th
   }
 })
 
-test('gh-workflow-run: sent only after Approve by `gh api` with the body on stdin; GitHub answers 204 and the result says', { timeoutMs: 30_000 }, async () => {
+test('gh-workflow-run: sent only after Approve by `gh api` with the body on stdin; GitHub answers 204', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const params = { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'main', inputs: { scope: 'smoke' } }
   const v = await ask(s, 'gh-workflow-run', params)
@@ -377,7 +377,7 @@ test('gh-workflow-run: sent only after Approve by `gh api` with the body on stdi
 })
 
 // ---- the lists
-test('both kinds are in the table, in the kinds list a refusal gives, and a command that does the same write names its kind', () => {
+test('both kinds are in the table, in the kinds list a refusal gives, and a command that does the', () => {
   expect(Object.keys(ACTION_KINDS)).toContain('ado-pipeline-run')
   expect(Object.keys(ACTION_KINDS)).toContain('gh-workflow-run')
   expect(kindsText()).toContain('ado-pipeline-run {org, project, pipeline')

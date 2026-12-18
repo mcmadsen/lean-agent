@@ -100,7 +100,7 @@ test('questions, narration and other slash commands are not captured', () => {
   expect(classify('/remember use tabs').command).toBe('use tabs')
 })
 
-test('a secret, a text over 200 characters and a duplicate are said in one line, nothing unsafe is stored', async () => {
+test('a secret, a text over 200 characters and a duplicate are said in one line, nothing unsafe is', async () => {
   const h = fresh()
   const secret = await captureTyped(h.host, '/h', typed('remember the key is sk-abcdefghijklmnop1234567890'), DESK)
   expect(secret[0]).toContain('looks like a secret')
@@ -118,7 +118,7 @@ test('config memory.autoCapture: false turns the capture off', async () => {
   expect(await captureTyped(h.host, '/h', typed('always use tabs'), DESK)).toEqual([])
 })
 
-test('the desk tool: add asks for the scope when it cannot tell, edit and retire work; a thread tool is for itself', async () => {
+test('the desk tool: add asks for the scope when it cannot tell, edit and retire work; a thread tool', async () => {
   const h = fresh()
   const ask = await memoryTool(h.host, '/h', { action: 'add', text: 'the staging database resets at night' })
   expect(ask.ok).toBe(false)

@@ -71,7 +71,7 @@ function world(on: any, o: { config?: unknown; wtGone?: boolean } = {}) {
 const arrows = async (ui: any) => Object.fromEntries(await Promise.all(CARDS.map(async c => [c, String((await sec(ui, c))?.text ?? '?')[0]])))
 const allFolded = Object.fromEntries(CARDS.map(c => [c, '▸']))
 
-test('the session pane is cards only: every top-level child is a card, the eight cards in order, and every', { timeoutMs: 20_000 }, async ($, on) => {
+test('the session pane is cards only: every top-level child is a card, the eight cards in order, and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -93,7 +93,7 @@ test('the session pane is cards only: every top-level child is a card, the eight
   await ui2.unmount()
 })
 
-test('every non-thread answer is a card too: a missing thread, a closed one, a pane outside the desk, a failed draw', { timeoutMs: 20_000 }, async ($, on) => {
+test('every non-thread answer is a card too: a missing thread, a closed one, a pane outside the desk', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', title: 'gone one', project: '', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   await inDesk($)
@@ -130,7 +130,7 @@ test('a tap unfolds only that card, the fold is kept (a refresh, a remount) and 
   await other.unmount()
 })
 
-test('a folded card is exactly ONE line (title cut with an ellipsis, chips beside it, nothing wraps); unfolded it has more', { timeoutMs: 20_000 }, async ($, on) => {
+test('a folded card is exactly ONE line (title cut with an ellipsis, chips beside it, nothing wraps)', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'Rename the synthetic widget registry across all four example modules, then update every example that mentions the old name', project: 'app', state: 'open', sid: SID, created: 1000, lastWake: 0, delivered: 0, model: 'sonnet', effort: 'high' }))
   await inDesk($)
@@ -151,7 +151,7 @@ test('a folded card is exactly ONE line (title cut with an ellipsis, chips besid
   await ui.unmount()
 })
 
-test('STATUS folded: state chip, age (no dollar figure); unfolded: model, branch / worktree, started, restarts and the', { timeoutMs: 20_000 }, async ($, on) => {
+test('STATUS folded: state chip, age (no dollar figure); unfolded: model, branch / worktree, started', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -170,7 +170,7 @@ test('STATUS folded: state chip, age (no dollar figure); unfolded: model, branch
   await ui.unmount()
 })
 
-test('REPORT: the last report with its state chip; the earlier ones are rows (never the newest twice); an', { timeoutMs: 20_000 }, async ($, on) => {
+test('REPORT: the last report with its state chip; the earlier ones are rows (never the newest', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -188,7 +188,7 @@ test('REPORT: the last report with its state chip; the earlier ones are rows (ne
   await e.unmount()
 })
 
-test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false does), the decision is a nested card with', { timeoutMs: 20_000 }, async ($, on) => {
+test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false does), the decision is', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   const req = (await addActionRequest(h.host, 't1', REPLY)).request!
   await inDesk($)
@@ -216,7 +216,7 @@ test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false d
   await ui.unmount()
 })
 
-test('MESSAGES: the messages to the thread with their delivery state, a "queued" chip; the unread ones from it', { timeoutMs: 20_000 }, async ($, on) => {
+test('MESSAGES: the messages to the thread with their delivery state, a "queued" chip; the unread', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -280,7 +280,7 @@ test('RULES: the thread\'s standing rules with Remove (two presses); a change go
 })
 const ruleCount = (h: ReturnType<typeof fakeHost>): Promise<number> => countRules(h.host, '/h', 't1')
 
-test('FILES: the changed files and the scratch notes are chips on the folded line, the diff and the files inside', { timeoutMs: 20_000 }, async ($, on) => {
+test('FILES: the changed files and the scratch notes are chips on the folded line, the diff and the', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -294,7 +294,7 @@ test('FILES: the changed files and the scratch notes are chips on the folded lin
   await ui.unmount()
 })
 
-test('HEALTH: quiet grey ("all good") while nothing is wrong; highlighted only with a fix (a gone worktree), red only for a', { timeoutMs: 20_000 }, async ($, on) => {
+test('HEALTH: quiet grey ("all good") while nothing is wrong; highlighted only with a fix (a gone', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   let ui = await $.ui.mount(pane('t1'))

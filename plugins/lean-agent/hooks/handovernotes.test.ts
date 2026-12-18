@@ -18,7 +18,7 @@ function world() {
   return h
 }
 
-test('files in notes/ and scratch/ (not notes.md) are found: progress.md carries its text, the others are', async () => {
+test('files in notes/ and scratch/ (not notes.md) are found: progress.md carries its text, the others', async () => {
   const h = world()
   h.files.set(`${T}/notes/progress.md`, '# Progress\nphase 1 done, phase 2 needs the owner list\n')
   h.files.set(`${T}/notes/plan-extract.md`, '# Plan extract\nthe four phases\n')
@@ -38,7 +38,7 @@ test('files in notes/ and scratch/ (not notes.md) are found: progress.md carries
   expect(ho.notes).toMatchObject({ content: ['notes/progress.md'], listed: ['notes/plan-extract.md', 'scratch/legacy-inventory.md'], left: [] })
 })
 
-test('no goal set: the goal is the first line of the brief; no goal and no brief says so; a set goal wins', async () => {
+test('no goal set: the goal is the first line of the brief; no goal and no brief says so; a set goal', async () => {
   const h = world()
   const goalOf = async () => (await buildHandover(h.host, '/h', THREAD as any, 'Because.', [])).prompt
   expect(await goalOf()).toContain('## Goal\ngoal: Port the inventory to the new store')
@@ -52,7 +52,7 @@ test('no goal set: the goal is the first line of the brief; no goal and no brief
   expect((await buildHandover(bare.host, '/h', THREAD as any, 'Because.', [])).missing!.join(';')).toContain('no goal')
 })
 
-test('lean_doctor handover: lists the notes files it used and those it found but left out, with the reason (budget)', async () => {
+test('lean_doctor handover: lists the notes files it used and those it found but left out, with the', async () => {
   const h = world()
   h.files.set(`${T}/notes.md`, '# Notes\nthe state\n')
   for (let i = 0; i < 9; i++) h.files.set(`${T}/scratch/r${i}.md`, `# summary ${i}\ntext`)

@@ -19,7 +19,7 @@ test('long output keeps head, tail and the error line', () => {
 })
 
 // Bash's result is the record { stdout, stderr, interrupted, ... }; the engine validates a hook's answer against that schema
-test('squeezeResult squeezes stdout of the Bash record, keeps its shape and every other field, and saves the full text', async () => {
+test('squeezeResult squeezes stdout of the Bash record, keeps its shape and every other field, and', async () => {
   const h = fakeHost(null)
   const full = long(300)
   const rec = { stdout: full, stderr: '', interrupted: false, backgroundTaskId: undefined, rawOutputPath: '/x' }
@@ -51,7 +51,7 @@ test('a >100 KB stdout and a long stderr are both squeezed; a short stderr stays
   expect(saved[0]![1]).toContain('--- stderr ---')
 })
 
-test('every other result shape passes unchanged: a failed call\'s error text (a string), content blocks, no result, deny', async () => {
+test('every other result shape passes unchanged: a failed call\'s error text (a string), content', async () => {
   const h = fakeHost(null)
   const text = long(500, [10, 'Error: boom'])
   for (const r of [{ result: text, isError: true }, { result: [{ type: 'text', text }] }, { result: Array.from({ length: 3 }, () => ({ type: 'text', text })) }, { result: { content: text } }, { result: null }, { context: ['x'] }, { deny: 'no' }, { result: 'short' }]) expect(await squeezeResult(h.host, r)).toBe(r)

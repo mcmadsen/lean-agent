@@ -3,7 +3,7 @@ import { branchNote, checkBranch, policyOf, suggestBranch, DEFAULT_POLICY } from
 
 const P = { ...DEFAULT_POLICY, check: 'warn' as const }
 
-test('a name of the form <type>/<id>-<slug> is ok; thread-id, no type, no id, other type fail with reasons', () => {
+test('a name of the form <type>/<id>-<slug> is ok; thread-id, no type, no id, other type fail with', () => {
   expect(checkBranch('bugfix/20345-upgrade-lib', P).ok).toBe(true)
   expect(checkBranch('feature/AB-77-add-page', P).ok).toBe(true)
   const t = checkBranch('t99-upgrade-lib-x', P)
@@ -14,7 +14,7 @@ test('a name of the form <type>/<id>-<slug> is ok; thread-id, no type, no id, ot
   expect(checkBranch('chore/20345-x', P).reasons[0]).toContain('"chore" is not one of')
 })
 
-test('a suggestion appears only when a work item id is known; it drops the thread id and picks the type', () => {
+test('a suggestion appears only when a work item id is known; it drops the thread id and picks the', () => {
   expect(checkBranch('t99-upgrade-lib-x', P).suggest).toBeUndefined()
   expect(checkBranch('t99-upgrade-lib-x', P, { workItem: 20345 }).suggest).toBe('bugfix/20345-upgrade-lib-x')
   expect(suggestBranch('fix/flaky-test', P, 5)).toBe('bugfix/5-flaky-test')
@@ -44,7 +44,7 @@ test('note: rename advice, no-work-item advice, and an open PR is warn only', ()
   expect(pr).not.toContain('git branch -m')
 })
 
-test('nit 4: type prefix and slug are case-sensitive by default; the config may spell a type with capitals', () => {
+test('nit 4: type prefix and slug are case-sensitive by default; the config may spell a type with', () => {
   expect(checkBranch('Feature/20345-add-page', P).ok).toBe(false)
   expect(checkBranch('Feature/20345-add-page', P).reasons[0]).toContain('must be written "feature"')
   expect(checkBranch('feature/20345-Add-Page', P).ok).toBe(false)

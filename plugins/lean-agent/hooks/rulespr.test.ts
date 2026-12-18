@@ -124,7 +124,7 @@ const plan = async (h: ReturnType<typeof setup>, o: any = {}) => {
   return r.plan
 }
 
-test('the repo files: every CLAUDE.md, the local one and the rules with their tokens; tracked or not; what', async () => {
+test('the repo files: every CLAUDE.md, the local one and the rules with their tokens; tracked or not', async () => {
   const p = await plan(setup())
   const by = Object.fromEntries(p.files.map(f => [f.path, f]))
   expect(Object.keys(by).sort()).toEqual(['.claude/rules/draft.md', '.claude/rules/general.md', '.claude/rules/web.md', 'CLAUDE.local.md', 'CLAUDE.md']) // (the synced lean-agent copy is not the team's)
@@ -144,7 +144,7 @@ test('(b) an always-loaded section about one folder moves to a path rule; the ot
   expect(p.moves.map(m => m.heading)).not.toContain('Commands')
 })
 
-test('(a) lean rules and lessons that are already in the repo files; a rule that is mostly there is retired, not proposed', async () => {
+test('(a) lean rules and lessons that are already in the repo files; a rule that is mostly there is', async () => {
   const p = await plan(setup())
   const dups = p.duplicates.leanVsRepo.map(d => `${d.source} = ${d.file}`)
   expect(dups).toContain('rule billing.md = CLAUDE.md')
@@ -155,7 +155,7 @@ test('(a) lean rules and lessons that are already in the repo files; a rule that
   expect(p.tokens.leanTwice).toBe(p.lean.rules.find(r => r.name === 'infra.md')!.tokens)
 })
 
-test('(c) a lean rule loaded in enough sessions over enough days becomes an upstream candidate with its evidence, minus', async () => {
+test('(c) a lean rule loaded in enough sessions over enough days becomes an upstream candidate with', async () => {
   const p = await plan(setup())
   expect(p.upstream.map(u => u.rule)).toEqual(['billing.md']) // payments.md: one session; infra.md: two sessions on one day and duplicated
   const u = p.upstream[0]!
@@ -172,7 +172,7 @@ test('(c) a lean rule loaded in enough sessions over enough days becomes an upst
   expect((await plan(setup(), { minDays: 13 })).upstream).toEqual([])
 })
 
-test('(d) stale lines: names the repo no longer has; remove when every name is gone, review when only some are', async () => {
+test('(d) stale lines: names the repo no longer has; remove when every name is gone, review when only', async () => {
   const p = await plan(setup())
   const old = p.stale.find(s => s.text.includes('legacy/deploy.sh'))!
   expect(old).toMatchObject({ file: 'CLAUDE.md', missing: ['legacy/deploy.sh', 'OldDeployer'], checked: 2, action: 'remove' })
@@ -182,7 +182,7 @@ test('(d) stale lines: names the repo no longer has; remove when every name is g
   expect(p.lean.lessons.stale).toEqual([2]) // the helper line whose path and symbol are gone (the lesson verify logic)
 })
 
-test('lines said twice in the repo files: the copy in the narrower file goes, an instruction is never left', async () => {
+test('lines said twice in the repo files: the copy in the narrower file goes, an instruction is never', async () => {
   const p = await plan(setup())
   const d = p.duplicates.repoVsRepo.map(x => `${x.file}:${x.line} = ${x.sameAs}`).sort()
   expect(d).toEqual(['.claude/rules/general.md:2 = CLAUDE.md:7', '.claude/rules/web.md:7 = CLAUDE.md:8'])
@@ -221,7 +221,7 @@ test('(f) tokens per session before and after: the numbers follow from the plan'
   expect(p.tokens.scopedAfter).toBe(scoped - dupWeb + up.tokens + 12 + sec.tokens + 12) // the upstream rule's file and the moved section's file
 })
 
-test('no log, no candidate: loading is unverified; a plan is deterministic and its two files are written', async () => {
+test('no log, no candidate: loading is unverified; a plan is deterministic and its two files are', async () => {
   const h = setup({ log: false })
   const p = await plan(h)
   expect(p.upstream).toEqual([])
@@ -269,12 +269,12 @@ test('what a team file may never carry is recognised', () => {
   expect(unsafeWhy('Run `pnpm test` before every commit')).toBe('')
 })
 
-test('contentOf: headings, code, comments and frontmatter are not content lines; short lines are not compared', () => {
+test('contentOf: headings, code, comments and frontmatter are not content lines; short lines are not', () => {
   const t = '---\npaths:\n  - "a/**"\n---\n# Title\n- A real instruction with enough words in it.\n```\nnot a content line at all, just code\n```\n<!-- a comment line with many words in it -->\nshort one\n| a | table row with several words |\n'
   expect(contentOf(t).map(c => c.text)).toEqual(['A real instruction with enough words in it.', 'a table row with several words'])
 })
 
-test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a backup, learn will not write', async () => {
+test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a backup, learn will', async () => {
   const h = setup()
   const before = await threadTool(h.host, 't1', 'lean_rules', { action: 'check' })
   expect(before.text).toContain('rule infra.md: 2 of 2 lines are already in the repo')
@@ -336,7 +336,7 @@ test('two lines with the same words are not duplicates when a number or a negati
   expect(d.filter(t => t.startsWith('Run the linter'))).toHaveLength(1) // the identical one is
 })
 
-test('a duplicate whose kept copy is in a section the plan moves is not removed (the instruction would reach no session)', async () => {
+test('a duplicate whose kept copy is in a section the plan moves is not removed (the instruction', async () => {
   const h = setup()
   h.files.set('/repo/.claude/rules/general.md', `${GENERAL}- Ledger rows are created only through LedgerRow.create in services/billing/ledger.ts, never by raw inserts.\n`)
   const p = await plan(h)
@@ -344,7 +344,7 @@ test('a duplicate whose kept copy is in a section the plan moves is not removed 
   expect(p.duplicates.repoVsRepo.map(d => d.text).filter(t => t.startsWith('Ledger rows'))).toEqual([])
 })
 
-test('stale: a path alone is a line to look at, never removed (it may be generated or ignored); a path beside', async () => {
+test('stale: a path alone is a line to look at, never removed (it may be generated or ignored); a', async () => {
   const h = setup({ tracked: ['services/billing/CLAUDE.md'] })
   h.files.set('/repo/CLAUDE.md', `${CLAUDE}\n- Old output goes to \`tools/old/bundle.js\` and \`tools/old/cache/\` before a release.\n- Build output goes to \`dist/bundle.js\` and \`build/cache/\` before a release.\n`)
   const p = await plan(h)
@@ -358,7 +358,7 @@ test('stale: a path alone is a line to look at, never removed (it may be generat
   expect(nested[0]).toMatchObject({ line: 4, missing: ['src/gone/helper.ts'], action: 'review' })
 })
 
-test('the unsafe check covers every kept line: a heading and a code block that name lean-agent never reach a team file', async () => {
+test('the unsafe check covers every kept line: a heading and a code block that name lean-agent never', async () => {
   const h = setup()
   h.files.set(`${L}/proj/rules/helpers.md`, '---\npaths:\n  - "apps/web/**"\n---\n# helpers\n## Use lean_script for the counting\n- Web components are built from the shared button and the dialog primitives only.\n```sh\nlean_script run count-rows\n```\n```sh\npnpm --filter web build\n```\n')
   const log = [12, 9, 3, 1].map((d, i) => JSON.stringify({ ts: ago(d), src: 'loader', rule: 'helpers.md', project: 'proj', session: `h${i}`, trigger: 'Read', sha: 'h' })).join('\n')
@@ -380,7 +380,7 @@ test('a rule without paths joins the root CLAUDE.md, not a new always-loaded rul
   expect(u).toMatchObject({ target: 'CLAUDE.md', merge: true, paths: [] })
 })
 
-test('a move into an existing rule file needs the same paths; otherwise it is not moved and the plan says why', async () => {
+test('a move into an existing rule file needs the same paths; otherwise it is not moved and the plan', async () => {
   const same = setup({ tracked: ['.claude/rules/services-billing.md'] })
   same.files.set('/repo/.claude/rules/services-billing.md', '---\npaths:\n  - "services/billing/**"\n---\n# Billing\n- Amounts are integers in cents.\n')
   const a = await plan(same)
@@ -393,13 +393,13 @@ test('a move into an existing rule file needs the same paths; otherwise it is no
   expect(b.notes.join('\n')).toContain('not moved')
 })
 
-test('a section with an @import or a relative link is not moved: from another folder it would mean something else', async () => {
+test('a section with an @import or a relative link is not moved: from another folder it would mean', async () => {
   const h = setup()
   h.files.set('/repo/CLAUDE.md', CLAUDE.replace('owns every ledger write.', 'owns every ledger write; see [the ledger notes](./docs/guide.md) for how.'))
   expect((await plan(h)).moves).toEqual([])
 })
 
-test('git that cannot list the files completely is an error, never an empty repo (every path would look gone); a failed', async () => {
+test('git that cannot list the files completely is an error, never an empty repo (every path would', async () => {
   const r = await threadTool(setup({ failOthers: true }).host, 't1', 'lean_rules', { action: 'pr-plan' })
   expect(r.ok).toBe(false)
   expect(r.text).toContain('incomplete')

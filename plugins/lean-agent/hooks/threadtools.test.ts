@@ -37,7 +37,7 @@ function setup(config: unknown, orchestrate = true) {
 }
 const bg = (h: any) => h.claudeCalls().filter((x: string[]) => x[0] === '--bg')
 
-test('no threads.tools: the default list (what an orchestrating thread and its workers need) is passed with --tools', async () => {
+test('no threads.tools: the default list (what an orchestrating thread and its workers need) is', async () => {
   const h = setup({})
   await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'context' })
   expect(bg(h)).toHaveLength(1)
@@ -46,7 +46,7 @@ test('no threads.tools: the default list (what an orchestrating thread and its w
   expect(argv.indexOf('--tools')).toBeLessThan(argv.indexOf('--'))
 })
 
-test('threads.tools: the list goes before the `--` and the prompt on a fresh start, an auto restart and a resume', async () => {
+test('threads.tools: the list goes before the `--` and the prompt on a fresh start, an auto restart', async () => {
   const cfg = { threads: { tools: ['Agent', 'Bash', 'Read', 'Skill', 'SendMessage', 'TaskStop', 'Edit', 'Write', 'Grep', 'Glob'] } }
   const h = setup(cfg)
   await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'context' })
@@ -63,7 +63,7 @@ test('threads.tools: the list goes before the `--` and the prompt on a fresh sta
   expect(resume.filter((x: string) => x.startsWith('-'))).toEqual(['--bg', '--resume', '--'])
 })
 
-test('threads.tools: junk is dropped, an empty list is no flag, and lean.orchestrate false uses the full set', async () => {
+test('threads.tools: junk is dropped, an empty list is no flag, and lean.orchestrate false uses the', async () => {
   expect(await threadToolsArgv(setup({ threads: { tools: ['Read', 'Read', 'Bash; rm', '', 5, 'Agent'] } }).host)).toEqual(['--tools', 'Read,Agent'])
   expect(await threadToolsArgv(setup({ threads: { tools: [] } }).host)).toEqual([])
   expect(await threadToolsArgv(setup({ threads: { tools: 'Read' } }).host)).toEqual([])
@@ -71,7 +71,7 @@ test('threads.tools: junk is dropped, an empty list is no flag, and lean.orchest
   expect(await threadToolsArgv(setup({ lean: { orchestrate: false }, threads: { tools: ['Read'] } }).host)).toEqual([])
 })
 
-test('the measured base: written once per session from the first request, shown by lean_doctor overhead and the start reply', async () => {
+test('the measured base: written once per session from the first request, shown by lean_doctor', async () => {
   const h = setup({})
   expect(await noteBase(h.host, 't1', SID, { input_tokens: 3, cache_read_input_tokens: 0, cache_creation_input_tokens: 47_130 }, '')).toBe(true)
   expect(await noteBase(h.host, 't1', SID, { input_tokens: 3, cache_read_input_tokens: 60_000 }, '')).toBe(false) // later requests do not change it

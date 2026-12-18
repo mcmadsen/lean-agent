@@ -20,7 +20,7 @@ const ask = (r: ModelRequest, label: string, over: Partial<ReturnType<typeof mod
   return { questions: [{ question: q.question, options: q.options, multiSelect: false }], answers: { [q.question]: label } }
 }
 
-test('the canonical question names the model, effort, expected usage, thread and has Approve / Deny / Use sonnet instead', async () => {
+test('the canonical question names the model, effort, expected usage, thread and has Approve / Deny /', async () => {
   const h = fakeHost(null)
   const r = await mk(h, { effort: 'xhigh', usage: 'about 400k usage tokens', runs: 'You asked for 6 runs' })
   const q = modelQuestion(r)
@@ -41,7 +41,7 @@ test('Approve records the approval by script and tells the review thread; the pa
   expect((h.files.get(`${L}/threads/t1/history.jsonl`) ?? '')).toContain('user, asked by the desk')
 })
 
-test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it with a note; Use sonnet', async () => {
+test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it with a note; Use', async () => {
   const h = fakeHost(null)
   const r = await mk(h, { action: 'new', origin: 'tool' })
   const x = deps()
@@ -63,7 +63,7 @@ test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it
   expect(await modelAllowed(h3.host, 't1', 'opus')).toBe(false)
 })
 
-test('Deny of a review tells the thread; Use sonnet instead restarts the review on sonnet passes (marker ask becomes sonnet', async () => {
+test('Deny of a review tells the thread; Use sonnet instead restarts the review on sonnet passes', async () => {
   const h = fakeHost(null)
   const marker = { kind: 'review', project: 'proj-a', ref: '12', ask: { model: 'opus' }, ts: 1 }
   await h.host.store.set('review.marker.t1', marker)
@@ -83,7 +83,7 @@ test('Deny of a review tells the thread; Use sonnet instead restarts the review 
   expect(x2.told[0]![1]).toContain('DENIED')
 })
 
-test('a question that is not the canonical one, a free-text answer, a multi-select or an unknown request is not recorded', async () => {
+test('a question that is not the canonical one, a free-text answer, a multi-select or an unknown', async () => {
   const h = fakeHost(null)
   const r = await mk(h)
   const x = deps()
@@ -98,7 +98,7 @@ test('a question that is not the canonical one, a free-text answer, a multi-sele
   expect((await bindModelAnswers(h.host, gone.questions, gone.answers, x.d)).join(' ')).toContain('no such request')
 })
 
-test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (limit per review, 6 per session)', () => {
+test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (limit per review, 6 per', () => {
   expect(parseRuns('backend review give it 1 opus and 5 sonnet runs')).toEqual([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 5 }])
   expect(parseRuns('one opus pass and two sonnet')).toEqual([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 2 }])
   expect(parseRuns('review on opus')).toEqual([])
@@ -111,7 +111,7 @@ test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (lim
   expect(runPlan([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 2 }]).text).toContain('all 3 run')
 })
 
-test('lean_thread new for a review with an opus ask: the reply has the canonical question, the run count and the limit, and', async () => {
+test('lean_thread new for a review with an opus ask: the reply has the canonical question, the run', async () => {
   const h = fakeHost(null)
   const created: unknown[] = []
   const create = async (i: any) => (created.push(i), { ok: true, text: 't1 created', data: { id: 't1' } })
@@ -128,7 +128,7 @@ test('lean_thread new for a review with an opus ask: the reply has the canonical
   expect(JSON.stringify(created)).toContain('Run plan (by script')
 })
 
-test('an approval open for 2 minutes is named to the desk once; the minutes come from threads.approvalNoticeMinutes', async () => {
+test('an approval open for 2 minutes is named to the desk once; the minutes come from', async () => {
   const h = fakeHost(null)
   const r = await mk(h)
   expect(await approvalTick(h.host)).toEqual([])

@@ -16,7 +16,7 @@ test('a review refuses every git command that changes the PR checkout, in every 
   ]) refused(c)
 })
 
-test('the read-only forms stay allowed: diff, log, show, merge-base, status, rev-parse, ls-tree, cat-file, worktree list', () => {
+test('the read-only forms stay allowed: diff, log, show, merge-base, status, rev-parse, ls-tree', () => {
   for (const c of [
     'git diff main...HEAD', 'git -C /r/app diff abc...def -- src/a.ts', 'git log --oneline abc..def', 'git show abc:src/a.ts', 'git merge-base main HEAD', 'git status --short',
     'git rev-parse HEAD', 'git ls-tree -r HEAD', 'git cat-file -p abc', 'git worktree list', 'git worktree add --detach /tmp/pr abc123', 'git fetch origin', 'git fetch origin refs/pull/7/merge:refs/ext/head-1',

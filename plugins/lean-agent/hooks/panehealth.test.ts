@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { staleAreasLine } from './panehealth'
 
-test('staleAreasLine: the count of projects with a stale rule area, singular for one, nothing for none or no data', () => {
+test('staleAreasLine: the count of projects with a stale rule area, singular for one, nothing for', () => {
   expect(staleAreasLine(undefined)).toBe('')
   expect(staleAreasLine([])).toBe('')
   expect(staleAreasLine([{ stale: 0 }, {}])).toBe('')

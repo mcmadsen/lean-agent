@@ -32,7 +32,7 @@ function world() {
 const th = (o: Partial<ThreadRow>): ThreadRow => ({ id: 't1', title: 'x', state: 'open', run: 'idle', last: '', resumable: false, working: false, done: false, asking: false, blocked: false, needsYou: false, lastReport: '', review: 'none', cost: 0, ready: false, recTs: 5, ...o })
 const need = (o: Partial<NeedRow>): NeedRow => ({ key: 'k', kind: 'blocked', text: 'x', notify: true, ...o })
 
-test('events: the needs that notify, a done report once, and a ready-to-push report is one event, not two', () => {
+test('events: the needs that notify, a done report once, and a ready-to-push report is one event, not', () => {
   const ev = eventsOf({
     needs: [need({ key: 'a', kind: 'approval', thread: 't1', text: 't1 needs your yes in its own session: run it' }), need({ key: 's', kind: 'script', notify: false, text: 'a script waits' }), need({ key: 'p', kind: 'push', thread: 't3', text: 't3 is ready to push (abc1234 on feat/x, review green): ask the desk to push' })],
     threads: [th({ id: 't2', done: true, title: 'finished one', recTs: 9 }), th({ id: 't3', done: true, ready: true, recTs: 10 }), th({ id: 't4', done: true, state: 'parked', recTs: 11 })],
@@ -42,7 +42,7 @@ test('events: the needs that notify, a done report once, and a ready-to-push rep
   expect(ev[2]!.text).toBe('t2 done: finished one')
 })
 
-test('the first pass records what is there and toasts nothing; a new event toasts once, however many ticks follow', async () => {
+test('the first pass records what is there and toasts nothing; a new event toasts once, however many', async () => {
   const w = world()
   inbox(w.h, { ts: 100, from: 't1', kind: 'report', text: 'all merged', state: 'done' })
   expect(await w.tick()).toEqual([]) // the install must not announce old reports
@@ -54,7 +54,7 @@ test('the first pass records what is there and toasts nothing; a new event toast
   expect(w.toasts).toEqual(['t2 done: synthetic t2'])
 })
 
-test('a question, an approval and a blocked thread each toast once; a new blocked report is a new event, the', async () => {
+test('a question, an approval and a blocked thread each toast once; a new blocked report is a new', async () => {
   const w = world()
   await w.tick() // first pass
   w.h.files.set(`${L}/questions.jsonl`, line({ ts: 300, from: 't2', question: 'which cache?' }))
@@ -69,7 +69,7 @@ test('a question, an approval and a blocked thread each toast once; a new blocke
   expect(w.toasts).toHaveLength(4)
 })
 
-test('a thread that waits on a prompt, resumes and waits again is two events; a failed listing in between is not one', async () => {
+test('a thread that waits on a prompt, resumes and waits again is two events; a failed listing in', async () => {
   const w = world()
   const SID = '11111111-2222-3333-4444-555555555555'
   thr(w.h, 't1', { sid: SID })
@@ -89,7 +89,7 @@ test('a thread that waits on a prompt, resumes and waits again is two events; a 
   expect(w.toasts).toHaveLength(2)
 })
 
-test('config notify.toast false: no toast, and what happened meanwhile is not announced when it is turned on', async () => {
+test('config notify.toast false: no toast, and what happened meanwhile is not announced when it is', async () => {
   const w = world()
   await w.tick()
   w.h.files.set(`${L}/config.json`, JSON.stringify({ notify: { toast: false, sound: true } }))
@@ -115,7 +115,7 @@ test(`more than ${PER_TICK} events in one pass: ${PER_TICK} toasts and one summa
   expect(out[PER_TICK]).toBe(`+${5 - PER_TICK} more: see the lean-agent pane`)
 })
 
-test('the desk queues the first pass for after the start hook (it only records) and runs it every 15 s; a due toast goes to', async () => {
+test('the desk queues the first pass for after the start hook (it only records) and runs it every 15', async () => {
   const w = world()
   const every: { ms: number; fn: () => unknown; cancelled: boolean }[] = []
   const shown: string[] = []

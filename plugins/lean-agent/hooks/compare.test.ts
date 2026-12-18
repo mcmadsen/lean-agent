@@ -38,7 +38,7 @@ test('/context: the category table, the model, the total and the lists by source
   expect(parseContext('no table here')).toBeNull()
 })
 
-test('the -p JSON: the first iteration\'s input (input + cache creation + cache read), cost, turns, model', () => {
+test('the -p JSON: the first iteration\'s input (input + cache creation + cache read), cost, turns', () => {
   const r = parseRun(runJson(38724))!
   expect(r).toMatchObject({ input: 38724, output: 4, turns: 1, ms: 2631, model: 'claude-haiku-5-5', error: '', text: 'OK' })
   expect(Math.round(r.cost * 1e8)).toBe(219014)
@@ -81,7 +81,7 @@ function setup(opts: { installed?: boolean; flags?: string; costs?: number; mcp?
   return { h, seen }
 }
 
-test('overhead: clean (lean-agent switched off by settings), thread-shaped and desk columns; the report is', async () => {
+test('overhead: clean (lean-agent switched off by settings), thread-shaped and desk columns; the', async () => {
   const { h, seen } = setup({ installed: true, mcp: true })
   await h.host.fs.write(`${L}/proj/rules/a.md`, '# a\n')
   h.files.set(`${L}/proj/gaps.jsonl`, JSON.stringify({ text: 'had to count the open items by hand' }) + '\n')
@@ -121,7 +121,7 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   expect(await historyText(h.host, 'proj')).toContain('proj overhead haiku: clean 38.7k · thread 40.9k · desk 40.7k')
 })
 
-test('overhead without an installed lean-agent loads the plugin folder for the thread and desk columns; missing flags are', async () => {
+test('overhead without an installed lean-agent loads the plugin folder for the thread and desk', async () => {
   const { h, seen } = setup({ installed: false, flags: '  --settings <x>\n  --plugin-dir <p>\n' })
   const r = await overhead(h.host, ROOT, 'proj')
   expect(r.ok).toBe(true)
@@ -152,7 +152,7 @@ test('a project that is unknown, private or without usage is refused plainly', a
   expect(r.text).toContain('the clean run gave no usage')
 })
 
-test('memory files are marked tracked or untracked (git ls-files); a tracked one is a team file: no --gaps advice, only', async () => {
+test('memory files are marked tracked or untracked (git ls-files); a tracked one is a team file: no', async () => {
   const h = fakeHost(null)
   h.git.handler = a => (a.includes('ls-files') && a[1] === '/repo' && a[a.length - 1] === 'CLAUDE.md' ? { exitCode: 0, stdout: 'CLAUDE.md\n' } : { exitCode: 1, stdout: '', stderr: "error: pathspec 'CLAUDE.md' did not match any file(s) known to git" })
   const item = (name: string, source: string, tokens: number) => ({ name, source, tokens })
@@ -203,7 +203,7 @@ test('suggestions come from the numbers, each with the concrete step', async () 
   expect(r.text).toContain('MCP servers in thread (definition size, an estimate: mostly deferred, not first-turn cost): db 1.6k (2)')
 })
 
-test('a server or plugin with recorded use is "keep" with its numbers; an unused one is named as never called', async () => {
+test('a server or plugin with recorded use is "keep" with its numbers; an unused one is named as', async () => {
   const { h } = setup({ mcp: true })
   for (const [id, n] of [['t1', 20], ['t2', 15], ['t3', 6]] as const) {
     h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, project: 'proj' }))
@@ -217,7 +217,7 @@ test('a server or plugin with recorded use is "keep" with its numbers; an unused
   expect(s).not.toContain('MCP server db: definition size')
 })
 
-test('a thread running compare is told to ask the desk (it cannot set a profile); a server already outside the', async () => {
+test('a thread running compare is told to ask the desk (it cannot set a profile); a server already', async () => {
   const { h } = setup({ mcp: true })
   h.files.set(`${L}/proj/profile.json`, JSON.stringify({ mcp: ['db'], plugins: [] }))
   const r = await compare(h.host, ROOT, { project: 'proj' }, 'thread')
@@ -230,7 +230,7 @@ test('a thread running compare is told to ask the desk (it cannot set a profile)
   expect(desk.text).not.toContain('ask the desk')
 })
 
-test('the thread column starts like a thread of the project: its profile is applied and shown, the clean and', async () => {
+test('the thread column starts like a thread of the project: its profile is applied and shown, the', async () => {
   const { h, seen } = setup({ installed: true, mcp: true })
   h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults: threadlean.test.ts)
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/la' }], 'other@mk': [{ installPath: '/c/other' }] } }))
@@ -252,7 +252,7 @@ test('the thread column starts like a thread of the project: its profile is appl
   expect(seen.some(s => s.cwd === '/h/lean-agent-desk')).toBe(true)
 })
 
-test('a project without a profile shows no loaded line; the thread folder still gets loaded.json (everything loads)', async () => {
+test('a project without a profile shows no loaded line; the thread folder still gets loaded.json', async () => {
   const { h } = setup({ installed: true })
   h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults: threadlean.test.ts)
   const r = await overhead(h.host, ROOT, 'proj')
@@ -278,7 +278,7 @@ function taskHost() {
   return { h, seen }
 }
 
-test('task mode runs the same read-only task clean and thread-shaped on one model and effort, then a haiku', async () => {
+test('task mode runs the same read-only task clean and thread-shaped on one model and effort, then a', async () => {
   const { h, seen } = taskHost()
   const r = await taskMode(h.host, ROOT, 'proj', 'Which module owns retries?')
   expect(r.ok).toBe(true)

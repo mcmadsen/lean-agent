@@ -27,7 +27,7 @@ test('add stores an item with id, scope, kind, source and counters in the privat
   expect((await add(h, 'the staging branch is called next', { scope: 'project:form-finder' })).id).toBe('m2')
 })
 
-test('the kind is guessed: an order is a rule (so it reaches the index), a declarative sentence a fact', () => {
+test('the kind is guessed: an order is a rule (so it reaches the index), a declarative sentence a', () => {
   for (const t of ['answer in short sentences', 'use tabs in the form code', 'the changelog stays short', 'always run the linter', 'keep the plan doc current']) expect([t, guessKind(t)]).toEqual([t, 'rule'])
   for (const t of ['the staging database resets at night', 'the work item is a bug fix', 'our build runs on the large agents']) expect([t, guessKind(t)]).toEqual([t, 'fact'])
   expect(guessKind('we decided to use tabs because the formatter does')).toBe('decision')
@@ -97,7 +97,7 @@ test('a secret, an email and a home-folder path are refused; ~/ is fine', async 
   expect(r.item!.output).toBe('~/Downloads/plan.md')
 })
 
-test('the scope is guessed by script: thread inside a thread, global for a habit on the desk, asked when unclear', async () => {
+test('the scope is guessed by script: thread inside a thread, global for a habit on the desk, asked', async () => {
   expect(guessScope('use tabs', T1)).toEqual({ scope: 'thread:t1' })
   expect(guessScope('after a PR is opened, link the work item and set it to Reviewing', DESK)).toEqual({ scope: 'global' })
   expect(guessScope('in the billing-api keep the changelog short', DESK)).toEqual({ scope: 'project:billing-api' })
@@ -205,7 +205,7 @@ test('a candidate is confirmed; a loosening candidate needs the user\'s own word
   expect((await confirmItem(h.host, '/h', 'm2')).ok).toBe(true)
 })
 
-test('the notes lean_remember kept before are imported once: a thread\'s stays the thread\'s, a project\'s the project\'s', async () => {
+test('the notes lean_remember kept before are imported once: a thread\'s stays the thread\'s, a', async () => {
   const h = fresh()
   h.files.set(`${L}/memory/notes.jsonl`, [{ ts: 5, from: 't1', project: 'form-finder', text: 'tests need docker' }, { ts: 6, from: 't2', text: 'thread two fact' }, { ts: 7, from: 'desk', text: 'no owner' }].map(r => JSON.stringify(r)).join('\n') + '\n')
   const items = await readItems(h.host, '/h')

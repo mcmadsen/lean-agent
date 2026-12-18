@@ -12,7 +12,7 @@ const L = '/h/.lean-agent'
 const REPLY = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, thread: 7, body: 'Fixed in the next commit.' }
 const row = (over: Partial<ThreadRow>): ThreadRow => ({ id: 't5', title: 'x', state: 'open', run: 'running', last: '', resumable: true, working: true, done: false, asking: false, blocked: false, needsYou: false, lastReport: '', review: 'none' as any, cost: 0, ready: false, recTs: 1, ...over }) as ThreadRow
 
-test('a report with an action stays working: the desk row says working, the card carries the request, the', { timeoutMs: 20_000 }, async () => {
+test('a report with an action stays working: the desk row says working, the card carries the request', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   resetLocks()
   resetActions()

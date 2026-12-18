@@ -29,7 +29,7 @@ test('no cap set (the default): no alert, no notice, however much is used', asyn
   expect(await checkBudget(fakeHost(null).host)).toEqual([]) // no ledger at all: nothing, no error
 })
 
-test('budget.windowTokens: a notice at 80% and another at 100%, once per window each, with the top threads', async () => {
+test('budget.windowTokens: a notice at 80% and another at 100%, once per window each, with the top', async () => {
   const h = setup([{ tN: 't1', in: 500_000 }, { tN: 't2', in: 350_000 }]) // 850k of 1M = 85%
   window5h(h, NOON + 2 * HOUR)
   config(h, { budget: { windowTokens: 1_000_000 } })
@@ -61,7 +61,7 @@ test('one jump past both levels says the higher one only; under 80% says nothing
   expect(await checkBudget(h.host)).toEqual([]) // the 80% level was marked with it
 })
 
-test('a new window starts again: the old notice is cleared and the levels fire once more; the usage counts', async () => {
+test('a new window starts again: the old notice is cleared and the levels fire once more; the usage', async () => {
   const h = setup([{ in: 900_000 }])
   window5h(h, NOON + 2 * HOUR)
   config(h, { budget: { windowTokens: 1_000_000 } })
@@ -76,7 +76,7 @@ test('a new window starts again: the old notice is cleared and the levels fire o
   expect(await readNotices(h.host)).toHaveLength(1)
 })
 
-test('budget.allTimeTokens: 80% and 100% since budget.since; starting again (a later since) ends the notice', async () => {
+test('budget.allTimeTokens: 80% and 100% since budget.since; starting again (a later since) ends the', async () => {
   const h = setup([{ in: 850_000 }])
   config(h, { budget: { allTimeTokens: 1_000_000 } })
   expect(await checkBudget(h.host)).toEqual(['a80'])
@@ -88,7 +88,7 @@ test('budget.allTimeTokens: 80% and 100% since budget.since; starting again (a l
   expect(await checkBudget(h.host)).toEqual([])
 })
 
-test('the toasts: each alert is shown once through notifyTick, after the first run; toasts off keeps quiet', async () => {
+test('the toasts: each alert is shown once through notifyTick, after the first run; toasts off keeps', async () => {
   const h = setup([{ in: 100_000 }])
   window5h(h, NOON + 2 * HOUR)
   config(h, { budget: { windowTokens: 1_000_000 } })
@@ -111,7 +111,7 @@ test('the toasts: each alert is shown once through notifyTick, after the first r
   expect(await notifyTick(h.host, toast, view)).toEqual([]) // switched off: nothing drawn
 })
 
-test('the chaser runs the budget check, and asks a stale thread that is over its soft budget what the usage bought', async () => {
+test('the chaser runs the budget check, and asks a stale thread that is over its soft budget what the', async () => {
   const h = setup([{ tN: 't1', in: 2_100_000 }])
   config(h, { threads: { softTokens: 2_000_000 } })
   h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'a', ts: 1 }, t2: { text: 'b', ts: 1 } }))

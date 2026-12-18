@@ -23,7 +23,7 @@ function setup(conf?: unknown) {
 const run = (h: any) => exportFeedback(h.host, ROOT, { version: '1.0.4' })
 const cps = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'cp')
 
-test('config: the default is local; destination and folder are read nested or flat; a bad value falls back to', async () => {
+test('config: the default is local; destination and folder are read nested or flat; a bad value falls', async () => {
   expect(await feedbackConfig(setup().host, '/h')).toMatchObject({ dest: 'local', folder: '', set: false, problems: [] })
   expect(await feedbackConfig(setup({ feedback: { destination: 'folder', folder: '~/Downloads' } }).host, '/h')).toMatchObject({ dest: 'folder', folder: '~/Downloads', set: true, problems: [] })
   expect(await feedbackConfig(setup({ 'feedback.destination': 'folder+github', 'feedback.folder': '~/Downloads' }).host, '/h')).toMatchObject({ dest: 'folder+github', folder: '~/Downloads', problems: [] })
@@ -44,7 +44,7 @@ test('the doctor row: none on a default install, the destination once set, FIX f
   expect(fix).toMatch(/^FIX\s/)
 })
 
-test('local (the default and an explicit "local"): the file in the export folder only, today\'s words, no copy', async () => {
+test('local (the default and an explicit "local"): the file in the export folder only, today\'s', async () => {
   for (const conf of [undefined, { feedback: { destination: 'local', folder: '~/Downloads' } }]) {
     const h = setup(conf)
     h.made.add('/h/Downloads')
@@ -55,7 +55,7 @@ test('local (the default and an explicit "local"): the file in the export folder
   }
 })
 
-test('folder: the anonymised file is copied ONCE as lean-agent-feedback-<stamp>.md; the copy is the same text', async () => {
+test('folder: the anonymised file is copied ONCE as lean-agent-feedback-<stamp>.md; the copy is the', async () => {
   const h = setup({ feedback: { destination: 'folder', folder: '~/Downloads' } })
   h.made.add('/h/Downloads')
   const r = await run(h)
@@ -84,7 +84,7 @@ test('folder: an existing file is never overwritten (-2, -3), a user file keeps 
   expect(h.files.get(`/h/Downloads/${NAME}`)).toBe('mine')
 })
 
-test('folder: a missing folder, a file instead of a folder, a read-only folder, a refused folder and no folder', async () => {
+test('folder: a missing folder, a file instead of a folder, a read-only folder, a refused folder and', async () => {
   const miss = setup({ feedback: { destination: 'folder', folder: '~/Downloads' } }) // no such folder
   const r1 = await run(miss)
   expect(r1.ok).toBe(true)
@@ -112,7 +112,7 @@ test('folder: a missing folder, a file instead of a folder, a read-only folder, 
   expect(none.text).toContain('feedback.folder is not set: written to')
 })
 
-test('a private string that survives anonymising writes nothing anywhere: not the local file, not the folder', async () => {
+test('a private string that survives anonymising writes nothing anywhere: not the local file, not the', async () => {
   const h = fakeHost(null, { home: '/q/zeldaquux' })
   h.clock.t = T0
   h.files.set(`${ROOT}/.claude-plugin/plugin.json`, JSON.stringify({ version: '1.0.4' }))
@@ -149,7 +149,7 @@ const github = (dest = 'github') => {
 }
 const created = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'gh' && c.argv[1] === 'issue')
 
-test('github: the export ends with ONE desk request holding the exact title and the full anonymised body; nothing is posted', async () => {
+test('github: the export ends with ONE desk request holding the exact title and the full anonymised', async () => {
   const h = github()
   const seen = gh(h)
   const r = await run(h)
@@ -172,7 +172,7 @@ test('github: the export ends with ONE desk request holding the exact title and 
   expect((await listActions(h.host)).length).toBe(1)
 })
 
-test('github: Approve (the pane press) runs gh issue create by argv with the fixed repo, a body file and the', async () => {
+test('github: Approve (the pane press) runs gh issue create by argv with the fixed repo, a body file', async () => {
   const h = github()
   const seen = gh(h)
   await run(h)
@@ -194,7 +194,7 @@ test('github: Approve (the pane press) runs gh issue create by argv with the fix
   expect(created(h).length).toBe(1)
 })
 
-test('github: the desk\'s own question, answered Approve, is bound to the request id; a Deny posts nothing', async () => {
+test('github: the desk\'s own question, answered Approve, is bound to the request id; a Deny posts', async () => {
   const h = github()
   const seen = gh(h)
   await run(h)
@@ -213,7 +213,7 @@ test('github: the desk\'s own question, answered Approve, is bound to the reques
   expect(seen2.length).toBe(0)
 })
 
-test('github: a failing gh keeps the request approved and unused, says how to log in; a lost answer is marked', async () => {
+test('github: a failing gh keeps the request approved and unused, says how to log in; a lost answer', async () => {
   const h = github()
   gh(h, { create: 1 })
   await run(h)
@@ -244,7 +244,7 @@ test('folder+github: the folder copy is made at once, the post still waits for A
   expect(r2.text).toContain('waits for the user\'s Approve')
 })
 
-test('github: gh missing or not logged in says so, offers nothing, keeps the local and the folder copy', async () => {
+test('github: gh missing or not logged in says so, offers nothing, keeps the local and the folder', async () => {
   const none = github('folder+github') // the fake answers 127 for gh by default
   const r1 = await run(none)
   expect(r1.ok).toBe(true)
@@ -259,7 +259,7 @@ test('github: gh missing or not logged in says so, offers nothing, keeps the loc
   expect((await listActions(out.host)).length).toBe(0)
 })
 
-test('the repo is FIXED: another repo, a look-alike, a title or body that does not fit are refused; a thread', async () => {
+test('the repo is FIXED: another repo, a look-alike, a title or body that does not fit are refused; a', async () => {
   const h = github()
   const p = { repo: 'mcmadsen/lean-agent', title: 'Feedback 1.0.31 x', body: 'text' }
   expect(checkAction({ kind: 'gh-issue-create', params: p }).ok).toBe(true)

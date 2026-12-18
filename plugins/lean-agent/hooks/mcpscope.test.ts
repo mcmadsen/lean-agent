@@ -39,7 +39,7 @@ function setup() {
 const local = (def: unknown = { type: 'http', url: `${URL}?toolsets=all`, headers: { 'X-Toolsets': 'all', Authorization: 'Bearer ${ACME_TOKEN}' } }) => ({ projects: { '/r/app': { mcpServers: { 'acme-metrics': def } } } })
 
 // ---- names
-test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and the host all name the same server', () => {
+test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and the host all name the', () => {
   for (const spec of ['acme', 'Acme', 'ACME', 'acmehq', 'mcp__Acme__', 'mcp__Acme__search_acme_logs', 'acmehq.eu', 'mcp.acmehq.eu', ' Acme ']) expect([spec, nameMatches(spec, 'Acme')]).toEqual([spec, true])
   for (const spec of ['Acme-Metrics', 'acme_metrics', 'acme.metrics', 'acme metrics', 'ACMEMETRICS', 'mcp__acme-metrics__']) expect([spec, nameMatches(spec, 'acme-metrics')]).toEqual([spec, true])
   expect(nameMatches('claude.ai Acme', 'claude_ai_Acme')).toBe(true) // (as before)
@@ -62,7 +62,7 @@ test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and 
   expect(deferOutside({ mcp: ['sentry'], plugins: null, needs: [] }, tool)).toBe(true)
 })
 
-test('toolPrefix, redactUrl and hostOf: the prefix Claude Code gives, no query, no user info, no secret path part', () => {
+test('toolPrefix, redactUrl and hostOf: the prefix Claude Code gives, no query, no user info, no', () => {
   expect(toolPrefix('acme-metrics')).toBe('mcp__acme-metrics__')
   expect(toolPrefix('claude.ai Acme')).toBe('mcp__claude_ai_Acme__')
   expect(redactUrl(`${URL}?api_key=${SENTINEL}&x=1`)).toBe('https://mcp.example.com/v1/mcp?…')
@@ -91,7 +91,7 @@ test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and t
   expect(REGISTRY.find(e => e.key === 'threads.mirrorMcp')?.default).toBe(true)
 })
 
-test('start and resume spawn the thread with the connectors switch in the settings flag and the env (true when', async () => {
+test('start and resume spawn the thread with the connectors switch in the settings flag and the env', async () => {
   const { h, call, bg, state } = setup()
   await call({ action: 'new', title: 'a', text: 'brief', project: 'app', needs: ['claude_ai_Acme'] })
   const s = bg()[0]!
@@ -117,7 +117,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   expect(bg().at(-1)!.argv).toContain('--settings')
 })
 
-test('a user who switches the connectors off in their own settings is not overridden, and a connector request is refused', async () => {
+test('a user who switches the connectors off in their own settings is not overridden, and a connector', async () => {
   const { h, call, bg, profile } = setup()
   h.files.set('/h/.claude/settings.json', JSON.stringify({ disableClaudeAiConnectors: true }))
   profile('app', { mcp: ['claude_ai_Acme'] })
@@ -171,7 +171,7 @@ test('the start reply says "requested" with how to verify, never "loaded"; resta
 })
 
 // ---- the mirror
-test('a server configured only for the project folder (local scope) is mirrored into a thread that the profile lists it for', async () => {
+test('a server configured only for the project folder (local scope) is mirrored into a thread that', async () => {
   const { h, call, claude, profile, bg } = setup()
   claude(local())
   profile('app', { mcp: ['acme-metrics'] })
@@ -190,7 +190,7 @@ test('a server configured only for the project folder (local scope) is mirrored 
   expect(bg().at(-1)!.argv).toContain('--mcp-config')
 })
 
-test('with the tool list on (orchestrate), the start carries tools, connectors switch and mirror; a resume', async () => {
+test('with the tool list on (orchestrate), the start carries tools, connectors switch and mirror; a', async () => {
   resetLocks()
   const h = fakeHost(null, { orchestrate: true })
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')
@@ -212,7 +212,7 @@ test('with the tool list on (orchestrate), the start carries tools, connectors s
   expect(res).toEqual(['--bg', '--resume', SID, '--', res.at(-1)!]) // exactly `--bg --resume <id> -- <message>`: any flag would start a copy of the thread
 })
 
-test('mirror: only what was asked for, the project .mcp.json too, user-scope servers never, a brief allow-mcp counts', async () => {
+test('mirror: only what was asked for, the project .mcp.json too, user-scope servers never, a brief', async () => {
   const { h, call, claude, profile, bg } = setup()
   claude({ mcpServers: { 'user-wide': { type: 'http', url: 'https://u.example.com/mcp' } }, projects: { '/r/app': { mcpServers: { 'acme-metrics': { type: 'http', url: URL }, 'not-asked': { type: 'http', url: 'https://n.example.com/mcp' } } }, '/r/other': { mcpServers: { 'acme-metrics': { type: 'http', url: 'https://wrong.example.com/mcp' } } } } })
   h.files.set('/r/app/.mcp.json', JSON.stringify({ mcpServers: { 'repo-docs': { command: 'node', args: ['docs.js'], env: { DOCS_ROOT: '${DOCS_ROOT:-/r/app/docs}' } } } }))
@@ -233,7 +233,7 @@ test('mirror: only what was asked for, the project .mcp.json too, user-scope ser
   expect(h2.files.has(mirrorFile('/h', 't1'))).toBe(false)
 })
 
-test('mirror never copies a literal secret: the server is skipped, named, and no value reaches a file or a reply', async () => {
+test('mirror never copies a literal secret: the server is skipped, named, and no value reaches a file', async () => {
   const { h, call, claude, profile } = setup()
   claude(local({ type: 'http', url: URL, headers: { Authorization: `Bearer ${SENTINEL}` } }))
   profile('app', { mcp: ['acme-metrics'] })
@@ -262,7 +262,7 @@ test('allow-mcp that matches no configured server is named in the start reply', 
 })
 
 // ---- lean_doctor mcp
-test('doctor mcp: a local-scope server is not visible to a thread, with the exact next steps; never a token or a query', async () => {
+test('doctor mcp: a local-scope server is not visible to a thread, with the exact next steps; never a', async () => {
   const { h, claude } = setup()
   claude({ ...local({ type: 'http', url: `${URL}?api_key=${SENTINEL}`, headers: { Authorization: `Bearer ${SENTINEL}` } }), mcpServers: { 'user-wide': { type: 'http', url: 'https://u.example.com/mcp' } } })
   const rows = (await mcpScopeRows(h.host, '/h')).join('\n')
@@ -281,7 +281,7 @@ test('doctor mcp: a local-scope server is not visible to a thread, with the exac
   expect(await mcpScopeProblems(h.host, '/h')).toEqual([])
 })
 
-test('doctor mcp: listed in the profile = mirrored (yes); with mirroring off or another project listing it = a FIX row with', async () => {
+test('doctor mcp: listed in the profile = mirrored (yes); with mirroring off or another project', async () => {
   const { h, claude, profile } = setup()
   claude(local())
   profile('app', { mcp: ['acme-metrics'] })
@@ -301,7 +301,7 @@ test('doctor mcp: listed in the profile = mirrored (yes); with mirroring off or 
   expect((await mcpScopeRows(h.host, '/h')).join('\n')).toContain('lean_thread project-add (project <name>, path /r/unknown)')
 })
 
-test('doctor mcp: only the OWNING project\'s profile decides FIX; another project listing the name is a note, and the hint', async () => {
+test('doctor mcp: only the OWNING project\'s profile decides FIX; another project listing the name is', async () => {
   const { h, claude, profile } = setup()
   claude(local())
   profile('other', { mcp: ['acme-metrics'] })
@@ -311,7 +311,7 @@ test('doctor mcp: only the OWNING project\'s profile decides FIX; another projec
   expect(await mcpScopeProblems(h.host, '/h')).toEqual([])
 })
 
-test('doctor mcp: the desk and thread values of the connectors switch are shown, and a drifted desk file is a FIX row', async () => {
+test('doctor mcp: the desk and thread values of the connectors switch are shown, and a drifted desk', async () => {
   const { h } = setup()
   expect((await mcpScopeRows(h.host, '/h', { connectorsOnDesk: true })).join('\n')).toContain('desk: ENABLE_CLAUDEAI_MCP_SERVERS=(not set: the engine default, on) (config desk.connectors true)')
   h.files.set('/h/lean-agent-desk/.claude/settings.json', JSON.stringify({ env: { [CONNECTORS_ENV]: 'false' } }))
@@ -325,7 +325,7 @@ test('doctor mcp: the desk and thread values of the connectors switch are shown,
   expect(await mcpScopeProblems(h.host, '/h')).toEqual([]) // a deliberate user choice is no FIX row in the doctor check
 })
 
-test('doctor check carries the MCP FIX rows (a listed server a thread cannot see) and nothing when all is well', async () => {
+test('doctor check carries the MCP FIX rows (a listed server a thread cannot see) and nothing when', async () => {
   const { h, claude, profile } = setup()
   claude(local())
   profile('app', { mcp: ['acme-metrics'] })
@@ -350,7 +350,7 @@ test('the desk refuses an MCP tool with the reason and the way (not lean-agent\'
 })
 
 // ---- a server with about 1000 tools
-test('a granted server with 1000 tools: none is cut from a thread\'s pool, none is deferred by the profile, every read tool', () => {
+test('a granted server with 1000 tools: none is cut from a thread\'s pool, none is deferred by the', () => {
   const tools = Array.from({ length: 1000 }, (_, i) => ({ name: `mcp__acme-metrics__${['get', 'list', 'search', 'query'][i % 4]}_thing_${i}` }))
   const pool = [...tools, { name: 'Read' }, { name: 'mcp__lean-agent__lean_report' }]
   expect(trimTools(pool, 'thread', undefined)).toHaveLength(1002)

@@ -6,7 +6,7 @@ import { changedFiles, limitNote, limitStop, limitStopNote, noteLimitStop, overs
 const W = 'lean-agent:worker-haiku'
 const trail = { cmd: 'npm test -- --run', dir: '/h/wt/app/src' }
 
-test('a limit stop of a worker: the changed files, unknown build state, the last command and the advice', async () => {
+test('a limit stop of a worker: the changed files, unknown build state, the last command and the', async () => {
   const h = fakeHost(null)
   h.files.set('/h/wt/app/src/a.ts', '')
   h.git.handler = a => (a.includes('status') ? { exitCode: 0, stdout: ' M src/a.ts\n?? src/b.ts\nR  old.ts -> new.ts\n' } : { exitCode: 1, stdout: '' })

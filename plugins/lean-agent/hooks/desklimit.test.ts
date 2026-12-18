@@ -20,7 +20,7 @@ const deps = (opened: string[] = [], o: { open?: () => Promise<{ ok: boolean; te
   open: o.open ?? (async () => (opened.push('open'), { ok: true, text: 'Desk opened in the Claude app.' })),
 })
 
-test('the desk limit defaults to 200000 (no 60000 left), config desk.contextLimit and the older aliases still win', async () => {
+test('the desk limit defaults to 200000 (no 60000 left), config desk.contextLimit and the older', async () => {
   const { h } = setup()
   expect(DEFAULT_TOKENS).toBe(200_000)
   expect(await configuredDeskTokens(h.host)).toBe(200_000)
@@ -35,7 +35,7 @@ test('the desk limit defaults to 200000 (no 60000 left), config desk.contextLimi
   expect(await deskTokens(h.host)).toBe(200_000)
 })
 
-test('the effective limit is min(configured, 90 % of the real window): a 200k setting on a 200k window is', async () => {
+test('the effective limit is min(configured, 90 % of the real window): a 200k setting on a 200k', async () => {
   expect(WINDOW_PCT).toBe(90)
   expect(effectiveLimit(200_000, 200_000)).toBe(180_000)
   expect(effectiveLimit(150_000, 200_000)).toBe(150_000) // below 90 %: as configured
@@ -55,7 +55,7 @@ test('the effective limit is min(configured, 90 % of the real window): a 200k se
   expect(windowTokens()).toBe(0)
 })
 
-test('the doctor row says the limit and what the window makes of it: "desk limit 200k (window 200k: effective 180k)"', async () => {
+test('the doctor row says the limit and what the window makes of it: "desk limit 200k (window 200k', async () => {
   const { h } = setup()
   expect(await deskLimitText(h.host)).toBe('desk limit 200k') // no window known yet
   expect((await check(h.host, '/plug')).join('\n')).toMatch(/ok {3}desk limit 200k$/m)
@@ -69,7 +69,7 @@ test('the doctor row says the limit and what the window makes of it: "desk limit
   expect(await deskLimitText(h.host)).toBe('desk limit 200k (window 1000k)')
 })
 
-test('a USER restart writes the handover and opens the new desk in one call; it is not counted against the', async () => {
+test('a USER restart writes the handover and opens the new desk in one call; it is not counted', async () => {
   const { h } = setup()
   // 12 automatic restarts in 24 h, the last 5 min ago: the automatic guard says no ...
   const runs = Array.from({ length: 12 }, (_, n) => ({ at: h.clock.t - 300_000 - n * 60_000, kind: 'context', text: 'context' }))
@@ -84,7 +84,7 @@ test('a USER restart writes the handover and opens the new desk in one call; it 
   expect(restartingNow()).toBe(false)
 })
 
-test('the floor: no desk restart of any kind within 60 s of the last one, a countdown in the answer, free again after 60 s', async () => {
+test('the floor: no desk restart of any kind within 60 s of the last one, a countdown in the answer', async () => {
   const { h } = setup()
   expect(RESTART_FLOOR_MS).toBe(60_000)
   expect(await restartWaitMs(h.host)).toBe(0) // nothing ran yet
@@ -110,7 +110,7 @@ test('the floor: no desk restart of any kind within 60 s of the last one, a coun
   expect(opened).toHaveLength(3)
 })
 
-test('a restart that is in progress blocks a second one ("restarting…" in the pane); a failed open frees it', async () => {
+test('a restart that is in progress blocks a second one ("restarting…" in the pane); a failed open', async () => {
   const { h } = setup()
   let release: (v: { ok: boolean; text: string }) => void = () => undefined
   let reached = false

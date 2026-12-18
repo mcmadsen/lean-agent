@@ -66,7 +66,7 @@ test('a healthy desk session: NO-CAUSE-FOUND, with the three things to try', () 
   expect(r.lines[0]).toContain('/lean-agent-setup')
 })
 
-test('the facts name the node the background jobs use: "node: v22.x", a flag note from 22.6 to 22.17, a too old node and a', () => {
+test('the facts name the node the background jobs use: "node: v22.x", a flag note from 22.6 to 22.17', () => {
   const line = (cmds: World['cmds']) => diagnose(ctx(world({ cmds }))).lines.find(l => l.startsWith('node: '))
   expect(line({ 'node --version': { code: 0, stdout: 'v22.23.4\n', stderr: '' } })).toBe('node: v22.23.4')
   expect(line({ 'node --version': { code: 0, stdout: 'v22.9.0\n', stderr: '' } })).toContain('restart themselves with a flag')
@@ -75,7 +75,7 @@ test('the facts name the node the background jobs use: "node: v22.x", a flag not
   expect(diagnose(ctx(world({ cmds: { 'node --version': { code: 0, stdout: 'v18.0.0', stderr: '' } } }))).decision.verdict).toBe('NO-CAUSE-FOUND') // (a fact line, not a cause)
 })
 
-test('OLD-DESK: the recorded old desk, found by the session id, says when it was replaced and where to continue', () => {
+test('OLD-DESK: the recorded old desk, found by the session id, says when it was replaced and where', () => {
   const restartedAt = Date.parse('2026-11-30T09:41:00Z')
   const w = world({ files: { [`${HOME}/.lean-agent/desk/old-desk.json`]: JSON.stringify({ sid: SID, title: 'acme desk', restartedAt, closedAt: restartedAt + 60_000, how: 'stop' }), [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER }) } })
   const r = diagnose(ctx(w))
@@ -85,7 +85,7 @@ test('OLD-DESK: the recorded old desk, found by the session id, says when it was
   expect(r.lines.join('\n')).toContain('THIS session')
 })
 
-test('desk.json naming another session is a fact, never the OLD-DESK verdict (only the mod writes it: a new', () => {
+test('desk.json naming another session is a fact, never the OLD-DESK verdict (only the mod writes it', () => {
   const stale = { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER, startedAt: Date.parse('2026-11-30T10:05:00Z') }) }
   // a NEW desk session whose module is not loaded (login gone): the real cause is the login
   const loginGone = world({ files: stale, cmds: { 'claude auth status': { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
@@ -99,14 +99,14 @@ test('desk.json naming another session is a fact, never the OLD-DESK verdict (on
   expect(diagnose(ctx(g, { sid: '' })).lines.join('\n')).toContain('a guess: the newest session file of this folder')
 })
 
-test('the session id comes from the skill argument, then the environment; a placeholder the skill did not fill', () => {
+test('the session id comes from the skill argument, then the environment; a placeholder the skill did', () => {
   const w = world()
   expect(collect(ctx(w, { sid: OTHER })).sid).toEqual({ id: OTHER, source: 'the argument the skill passed' })
   expect(collect(ctx(w, { sid: '${CLAUDE_SESSION_ID}', env: { CLAUDE_CODE_SESSION_ID: SID } })).sid.id).toBe(SID)
   expect(collect(ctx(w, { sid: '', env: {} })).sid.id).toBe('')
 })
 
-test('NOT-DESK-FOLDER: a session in another folder (even a subfolder name that only starts like the desk) says', () => {
+test('NOT-DESK-FOLDER: a session in another folder (even a subfolder name that only starts like the', () => {
   const line = first(world(), { cwd: '/work/acme' })
   expect(line).toMatch(/^NOT-DESK-FOLDER: this session runs in \/work\/acme, not in the desk folder ~\/lean-agent-desk/)
   expect(line).toContain('start a NEW session in ~/lean-agent-desk')
@@ -115,7 +115,7 @@ test('NOT-DESK-FOLDER: a session in another folder (even a subfolder name that o
   expect(first(world(), { cwd: `${HOME}/.lean-agent/threads/t5` })).toContain('a thread folder')
 })
 
-test('LOGIN: no login (or an "expired" answer) says claude auth login and that the module loads at the next turn; a past', () => {
+test('LOGIN: no login (or an "expired" answer) says claude auth login and that the module loads at', () => {
   const past = world({ cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: true, loginExpiresAt: NOW - 3_600_000 }), stderr: '' } } })
   expect(first(past)).toMatch(/^NO-CAUSE-FOUND/)
   expect(diagnose(ctx(past)).lines.join('\n')).toContain('login time 2026-11-30 11:00 UTC (passed; claude auth status still says logged in)')
@@ -161,7 +161,7 @@ test('PLUGIN-OLD: the installed plugin is newer than this session loaded, or old
   expect(first(world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.9', enabled: true }]), stderr: '' } } }))).toMatch(/^PLUGIN-OLD/) // 1.0.9 < 1.0.38 by number, not text
 })
 
-test('PLUGIN-OLD is not claimed for a dev copy: a check that does not live in the plugin cache only gets a note', () => {
+test('PLUGIN-OLD is not claimed for a dev copy: a check that does not live in the plugin cache only', () => {
   const dev = '/work/lean-agent/plugins/lean-agent'
   const w = world({
     files: { [`${dev}/.claude-plugin/plugin.json`]: JSON.stringify({ version: '1.0.39' }), [`${dev}/opener/open-desk.sh`]: OPENER },
@@ -171,7 +171,7 @@ test('PLUGIN-OLD is not claimed for a dev copy: a check that does not live in th
   expect(diagnose(ctx(w, { root: dev })).lines.join('\n')).toContain('not in the plugin cache (a dev copy?)')
 })
 
-test('Windows paths: backslashes, a drive letter in either case and a trailing slash still find the desk', () => {
+test('Windows paths: backslashes, a drive letter in either case and a trailing slash still find the', () => {
   const home = 'C:\\Users\\acme'
   const deskWin = `${home}/lean-agent-desk` // the script joins with "/", the engine and the registry write backslashes
   const w = world({
@@ -193,7 +193,7 @@ test('Windows paths: backslashes, a drive letter in either case and a trailing s
   expect(diagnose(c('C:\\Users\\acme\\lean-agent-desk')).decision.verdict).toBe('NO-CAUSE-FOUND')
 })
 
-test('SETUP-MISSING: untrusted desk folder, a stale opener, a missing launch agent on macOS; each names /lean-agent-setup', () => {
+test('SETUP-MISSING: untrusted desk folder, a stale opener, a missing launch agent on macOS; each', () => {
   const untrusted = world({ files: { [`${HOME}/.claude.json`]: JSON.stringify({ projects: {} }) } })
   expect(first(untrusted)).toMatch(/^SETUP-MISSING: the desk folder is not trusted\. Next: type \/lean-agent-setup/)
   const stale = world({ files: { [`${HOME}/.lean-agent/bin/open-desk.sh`]: '#!/bin/sh\nold\n' } })
@@ -204,7 +204,7 @@ test('SETUP-MISSING: untrusted desk folder, a stale opener, a missing launch age
   expect(first(mac, { platform: 'darwin' })).toMatch(/^NO-CAUSE-FOUND/)
 })
 
-test('the order: an old desk beats a login problem, a disabled plugin beats both; the other facts are still printed', () => {
+test('the order: an old desk beats a login problem, a disabled plugin beats both; the other facts are', () => {
   const both = world({
     files: { [`${HOME}/.lean-agent/desk/old-desk.json`]: JSON.stringify({ sid: SID, restartedAt: NOW - 3_600_000 }) },
     cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } },
@@ -216,7 +216,7 @@ test('the order: an old desk beats a login problem, a disabled plugin beats both
   expect(diagnose(ctx(off)).decision.verdict).toBe('PLUGIN-DISABLED')
 })
 
-test('the report: one verdict line first, the facts after it, the hooks-module line to look for last; only NOT-DESK-FOLDER', () => {
+test('the report: one verdict line first, the facts after it, the hooks-module line to look for last', () => {
   const seen = new Set<Verdict>()
   const cases: [World, Partial<Ctx>][] = [
     [world({ files: { [`${HOME}/.lean-agent/desk/old-desk.json`]: JSON.stringify({ sid: SID, restartedAt: NOW }) } }), {}],
@@ -251,7 +251,7 @@ test('the report: one verdict line first, the facts after it, the hooks-module l
   expect(render(collect(ctx(world())), decide(collect(ctx(world()))))[0]).toMatch(/^NO-CAUSE-FOUND/)
 })
 
-test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use says when the mod stopped; /reload-plugins', () => {
+test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use says when the mod', () => {
   const stopped = NOW - 48 * 60_000
   const w = world({ files: { [HB]: beatFile(stopped) } })
   const line = first(w, INSIDE)
@@ -280,7 +280,7 @@ test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use
   expect(diagnose(ctx(login, INSIDE)).lines.join('\n')).toContain('mod: NOT ALIVE: heartbeat at')
 })
 
-test('MOD-NEVER-LOADED: no heartbeat file for this session, the plugin installed and enabled, the session in use; not for a', () => {
+test('MOD-NEVER-LOADED: no heartbeat file for this session, the plugin installed and enabled, the', () => {
   const line = first(world(), INSIDE)
   expect(line).toMatch(/^MOD-NEVER-LOADED: the mod never started in this session \(no heartbeat file for it\): look for the "lean-agent: hooks module not loaded" line at the top of the session\. Next: type \/reload-plugins --force in this session/)
   expect(line).toContain('then open a new session in ~/lean-agent-desk')
@@ -292,7 +292,7 @@ test('MOD-NEVER-LOADED: no heartbeat file for this session, the plugin installed
   expect(first(world(), { ...INSIDE, cwd: t })).toMatch(/^MOD-NEVER-LOADED/)
 })
 
-test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session: count, last time, event, message', () => {
+test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session: count, last time', () => {
   const log = errLine(SID, 'turn.start', 'x is not a function', NOW - 48 * 60_000) + errLine(SID, 'ui.render', 'Cannot read properties of undefined', NOW - 5 * 60_000) + errLine(OTHER, 'prompt.submit', 'elsewhere')
   const line = first(world({ files: { [LOGF]: log } }))
   expect(line).toBe(`MOD-CRASHED: the mod threw 2 errors in this session in the last 60 min; the last at ${hhmm(NOW - 5 * 60_000)} in ui.render: Cannot read properties of undefined. Next: type /reload-plugins --force in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`)
@@ -311,7 +311,7 @@ test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session:
   expect(diagnose(ctx(world({ files: { [LOGF]: log } }))).lines.join('\n')).toContain("2 errors in the mod's log (last: ui.render: Cannot read properties of undefined)")
 })
 
-test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran long (a test run) and a tool call do not', () => {
+test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran long (a test run) and', () => {
   const slow = slowLine(SID, 'prompt.submit', 14_000)
   expect(first(world({ files: { [LOGF]: slow } }))).toMatch(/^MOD-SLOW: a lean-agent step ran for 14 s: prompt\.submit\. 1 slow step in this session \(last 60 min\); the worst: prompt\.submit 14 s at /)
   expect(first(world({ files: { [LOGF]: slow } }))).toContain('type /reload-plugins --force in this session')
@@ -328,7 +328,7 @@ test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran 
 // 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest): the 14 slow records of the 1.0.40 timers kept the verdict long after 1.0.41 fixed them. Only THIS session's records of the last 60
 // minutes count; older ones are one history line and never a verdict. The same rule for errors and for the start's busy step / event-loop gap.
 const OLD_TIMER = (ts: number) => JSON.stringify({ ts, kind: 'slow', sid: SID, event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch', ms: 10_000, version: '1.0.40' }) + '\n'
-test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give NO-CAUSE-FOUND and ONE', () => {
+test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give NO-CAUSE-FOUND and', () => {
   const before = NOW - 61 * 60_000
   const old = OLD_TIMER(before).repeat(14)
   const r = diagnose(ctx(world({ files: { [LOGF]: old } })))
@@ -357,7 +357,7 @@ test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone gi
   expect(first(world({ files: { [LOGF]: OLD_TIMER(NOW - 60 * 60_000) } }))).toMatch(/^MOD-SLOW/)
 })
 
-test('MOD-BUSY follows the same window: a start step or an event-loop gap older than 60 minutes is not a verdict', () => {
+test('MOD-BUSY follows the same window: a start step or an event-loop gap older than 60 minutes is', () => {
   const STARTUP = `${HOME}/.lean-agent/logs/startup.json`
   const file = (o: Record<string, unknown>) => JSON.stringify({ sessions: [{ sid: SID, at: NOW - 40 * 60_000, phases: {}, maxLoopGapMs: 0, maxLoopGapAt: 0, worktrees: 1, heartbeat: NOW - 60_000, ...o }] })
   expect(first(world({ files: { [STARTUP]: file({ maxLoopGapMs: 51_000, maxLoopGapAt: NOW - 30 * 60_000 }) } }))).toMatch(/^MOD-BUSY/)
@@ -367,7 +367,7 @@ test('MOD-BUSY follows the same window: a start step or an event-loop gap older 
 })
 
 // 1.0.41: the verdict names WHAT ran (the incident: "a hook ran for 927 s ... the last: timer 10s #10 2.1 s" named no culprit)
-test('MOD-SLOW names the culprits: the worst step first, then the top three by max and by total, with the', () => {
+test('MOD-SLOW names the culprits: the worst step first, then the top three by max and by total, with', () => {
   const row = (event: string, what: string, ms: number, ts: number, tool = '') => JSON.stringify({ ts, kind: 'slow', sid: SID, event, what, ms, ...(tool ? { tool } : {}), version: '1.0.40' }) + '\n'
   const log = row('tool.call:lean_doctor', 'lean_doctor worktrees', 927_000, NOW - 30 * 60_000, 'lean_doctor') + row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(369) + row('timer 60s #19', 'timer 60s #19 = budget parks', 3_000, NOW - 120_000).repeat(2)
   const lines = diagnose(ctx(world({ files: { [LOGF]: log } }))).lines
@@ -386,7 +386,7 @@ test('MOD-SLOW names the culprits: the worst step first, then the top three by m
 const STARTUP = `${HOME}/.lean-agent/logs/startup.json`
 const startupFile = (o: Record<string, unknown>, sid = SID) => JSON.stringify({ sessions: [{ sid: OTHER, at: NOW - 3_600_000, phases: { 'session.start': 20_000 }, maxLoopGapMs: 30_000, maxLoopGapAt: NOW, worktrees: 1, heartbeat: NOW }, { sid, at: NOW - 40 * 60_000, phases: {}, maxLoopGapMs: 0, maxLoopGapAt: 0, worktrees: 44, heartbeat: NOW - 60_000, ...o }] })
 
-test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says how long, when, and that a busy mod cannot', () => {
+test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says how long, when, and', () => {
   const gapAt = NOW - 30 * 60_000
   const gap = first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 51_000, maxLoopGapAt: gapAt }) } }))
   expect(gap).toMatch(new RegExp(`^MOD-BUSY: the mod was blocked for 51 s at ${hhmm(gapAt)}: its event loop did not answer \\(a 1 s tick came late\\); 44 worktrees are registered\\. A mod that is busy cannot answer the app's own calls`))
@@ -407,7 +407,7 @@ test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says
 })
 
 // ---- the old desk through the hooks of a live session: it is a desk (by folder), keeps its desk tools, and every prompt carries the one line ----
-test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets carries the line that a newer desk took over', { timeoutMs: 20_000 }, async ($, on) => {
+test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets carries the line that a', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)
@@ -434,7 +434,7 @@ test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets ca
   }
 })
 
-test('the retired line names the time, the newest session of the desk folder and says that typing here is not seen', () => {
+test('the retired line names the time, the newest session of the desk folder and says that typing', () => {
   expect(retiredLine({ startedAt: Date.parse('2026-03-02T09:41:00Z') })).toContain('"this desk was replaced by a newer one at 09:41 UTC (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk"')
   expect(retiredLine({ startedAt: 0 })).toContain('"this desk was replaced by a newer one (the newest session in ~/lean-agent-desk): continue there.')
 })

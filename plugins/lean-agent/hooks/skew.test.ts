@@ -12,7 +12,7 @@ test('compareVersions orders numerically', () => {
   expect(skewText('1.0.3', '1.0.4')).toBe('lean-agent code 1.0.3 is running but 1.0.4 is installed: start a new session (threads: close and Start)')
 })
 
-test('the installed version is the highest of the plugin root manifest and the install registry; an unreadable one is null', async () => {
+test('the installed version is the highest of the plugin root manifest and the install registry; an', async () => {
   const h = fakeHost(null)
   expect(await installedVersion(h.host, '/plug')).toBeNull()
   h.files.set('/plug/.claude-plugin/plugin.json', JSON.stringify({ version: '1.0.3' }))
@@ -23,7 +23,7 @@ test('the installed version is the highest of the plugin root manifest and the i
   expect(await installedVersion(h.host, '/plug')).toBe('1.0.4')
 })
 
-test('skewNote: only a difference is a note; unknown running version or manifest is silent; cached for a minute', async () => {
+test('skewNote: only a difference is a note; unknown running version or manifest is silent; cached', async () => {
   const h = fakeHost(null)
   h.files.set('/plug/.claude-plugin/plugin.json', JSON.stringify({ version: '1.0.4' }))
   resetSkew()
@@ -49,7 +49,7 @@ test('an install that is older or the same (pre-release) is not skew', async () 
   expect(await skewNote(h.host, '/plug', '1.0.4-rc.1')).toBeNull()
 })
 
-test('a session that runs older code than is installed: status line, one prompt line, guard refusals and feedback carry the', { timeoutMs: 20_000 }, async ($, on) => {
+test('a session that runs older code than is installed: status line, one prompt line, guard refusals', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetLocks()
   const status: string[] = []

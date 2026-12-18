@@ -52,7 +52,7 @@ const bodyOf = (stdin: string) => JSON.parse(/data-binary = "(.*)"/.exec(stdin)!
 const fail22: Curl = (n, stdin) => (n === 2 ? { exitCode: 22, stdout: '', stderr: 'HTTP 403 forbidden' } : { exitCode: 0, stdout: JSON.stringify({ id: n, url: `https://dev.azure.com/acme/_apis/x/${n}` }) })
 
 // ---- 1a: the thread status alone
-test('ado-pr-thread-status: the fixed status list maps to the REST values and the rendering says what is set', () => {
+test('ado-pr-thread-status: the fixed status list maps to the REST values and the rendering says what', () => {
   expect(Object.values(THREAD_STATUS).sort()).toEqual(['active', 'byDesign', 'closed', 'fixed', 'pending', 'wontFix'])
   for (const [given, rest] of [['active', 'active'], ['fixed', 'fixed'], ['wontFix', 'wontFix'], ['WONTFIX', 'wontFix'], ['closed', 'closed'], ['byDesign', 'byDesign'], ['pending', 'pending']]) {
     const c = checkAction({ kind: 'ado-pr-thread-status', params: { ...STATUS.params, status: given } })
@@ -84,7 +84,7 @@ test('ado-pr-thread-status alone: one approval, one PATCH with the token on stdi
 })
 
 // ---- 1b: reply + status
-test('ado-pr-reply with a status: ONE request, one approval, the rendering shows the text AND the status; the', async () => {
+test('ado-pr-reply with a status: ONE request, one approval, the rendering shows the text AND the', async () => {
   const s2 = setup()
   expect(checkAction({ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'wontfix' } }).ok).toBe(true)
   const v = await approved(s2,{ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
@@ -107,7 +107,7 @@ test('ado-pr-reply with a status: ONE request, one approval, the rendering shows
   expect(o.text).toContain('status: done')
 })
 
-test('reply + status: the reply fails with an HTTP error -> the status is NOT set, the request is FAILED (1.0.33): not', async () => {
+test('reply + status: the reply fails with an HTTP error -> the status is NOT set, the request is', async () => {
   const s = setup(() => ({ exitCode: 22, stdout: '{"message":"TF401444: no access"}', stderr: 'curl: (22) The requested URL returned error: 403' }))
   const v = await approved(s, { kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
   const o = await approveAction(s.h.host, v.id, s.tell)
@@ -122,7 +122,7 @@ test('reply + status: the reply fails with an HTTP error -> the status is NOT se
   expect(s.writers()).toHaveLength(1) // nothing was sent a second time
 })
 
-test('reply + status: a failure that is NOT an HTTP answer (no network) leaves nothing written and the request', async () => {
+test('reply + status: a failure that is NOT an HTTP answer (no network) leaves nothing written and', async () => {
   let ok = false
   const s = setup((n, stdin) => (!ok ? { exitCode: 6, stdout: '', stderr: 'curl: (6) Could not resolve host' } : { exitCode: 0, stdout: JSON.stringify({ id: n }) }))
   const v = await approved(s, { kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
@@ -137,7 +137,7 @@ test('reply + status: a failure that is NOT an HTTP answer (no network) leaves n
   expect(s.writers()).toHaveLength(3)
 })
 
-test('reply + status: the reply is posted but the status fails -> partly done, never repeated whole, the', async () => {
+test('reply + status: the reply is posted but the status fails -> partly done, never repeated whole', async () => {
   const s = setup(fail22)
   const v = await approved(s, { kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
   const o = await approveAction(s.h.host, v.id, s.tell)
@@ -164,7 +164,7 @@ test('a reply without a status is unchanged: one POST, and a bad status refuses 
 })
 
 // ---- 1c: the GitHub twin
-test('gh-pr-thread-resolve: gh api graphql with argv only, a GraphQL mutation with the thread as a variable', async () => {
+test('gh-pr-thread-resolve: gh api graphql with argv only, a GraphQL mutation with the thread as a', async () => {
   const p = { repo: 'acme/shop-api', pr: 42, thread: NODE }
   for (const bad of [{ thread: 'x' }, { thread: 'PRRT_a; rm -rf /' }, { repo: 'nope' }, { pr: 0 }, { body: 'x' }]) expect(checkAction({ kind: 'gh-pr-thread-resolve', params: { ...p, ...bad } }).ok).toBe(false)
   const s = setup()
@@ -182,7 +182,7 @@ test('gh-pr-thread-resolve: gh api graphql with argv only, a GraphQL mutation wi
   expect(s.h.calls.some(c => c.argv[0] === 'az')).toBe(false)
 })
 
-test('gh-pr-thread-resolve: an answer that does not report the thread resolved is a failure, retryable', async () => {
+test('gh-pr-thread-resolve: an answer that does not report the thread resolved is a failure', async () => {
   const s = setup(undefined, { exitCode: 0, stdout: JSON.stringify({ data: { resolveReviewThread: { thread: { id: NODE, isResolved: false } } } }) })
   const v = await approved(s, { kind: 'gh-pr-thread-resolve', params: { repo: 'acme/shop-api', pr: 42, thread: NODE } })
   const o = await approveAction(s.h.host, v.id, s.tell)
@@ -193,7 +193,7 @@ test('gh-pr-thread-resolve: an answer that does not report the thread resolved i
 // ---- 2: the batch
 const BATCH = { kind: 'batch', items: [{ ...REPLY, params: { ...REPLY.params, status: 'fixed' } }, COMMENT, { kind: 'ado-pr-thread-status', params: { ...PR, thread: 9, status: 'closed' } }] }
 
-test('a batch is one request: every item numbered in the question, in order, one Approve; the mod writes them in order', async () => {
+test('a batch is one request: every item numbered in the question, in order, one Approve; the mod', async () => {
   const s = setup()
   const v = await ask(s, BATCH)
   expect(v.kind).toBe('batch')
@@ -249,7 +249,7 @@ test('batch deny and edit first send nothing and tell the thread', async () => {
   expect(s2.writers()).toHaveLength(0)
 })
 
-test('a batch the user did not see in full is not approved: a question that drops an item is not recorded', async () => {
+test('a batch the user did not see in full is not approved: a question that drops an item is not', async () => {
   const s = setup()
   const v = await ask(s, BATCH)
   const q = questionOf(v)
@@ -281,7 +281,7 @@ test('batch hash mismatch: an item changed after the approval is refused, nothin
   expect(s.writers()).toHaveLength(0)
 })
 
-test('batch: the first failure stops it; the result says done / failed with the reason / not run per item; it', async () => {
+test('batch: the first failure stops it; the result says done / failed with the reason / not run per', async () => {
   const s = setup((n) => (n === 2 ? { exitCode: 22, stdout: '', stderr: 'HTTP 409 conflict' } : { exitCode: 0, stdout: JSON.stringify({ id: n }) }))
   const v = await approved(s, { kind: 'batch', items: [COMMENT, { ...REPLY }, { kind: 'ado-pr-thread-status', params: { ...PR, thread: 9, status: 'closed' } }] })
   const o = await approveAction(s.h.host, v.id, s.tell)
@@ -309,7 +309,7 @@ test('batch: a first item that fails writes nothing and the request stays retrya
   expect((await approveAction(s.h.host, v.id, s.tell)).ok).toBe(true)
 })
 
-test('batch: another target, a nested batch, a bad item, an empty list and more than ten items are refused with the reason', () => {
+test('batch: another target, a nested batch, a bad item, an empty list and more than ten items are', () => {
   const other = (over: Record<string, unknown>, kind = 'ado-pr-comment') => checkAction({ kind: 'batch', items: [COMMENT, { kind, params: { ...COMMENT.params, ...over } }] })
   for (const over of [{ pr: 43 }, { repo: 'shop-web' }, { project: 'Other' }, { org: 'other' }]) {
     const c = other(over)
@@ -345,7 +345,7 @@ test('batch: another target, a nested batch, a bad item, an empty list and more 
   expect(checkAction({ kind: 'batch', items: elevenComments }).ok).toBe(true)
 })
 
-test('a batch request refused by the door reports nothing; a good one through addActionRequest is signed and listed', async () => {
+test('a batch request refused by the door reports nothing; a good one through addActionRequest is', async () => {
   const s = setup()
   const r = await addActionRequest(s.h.host, 't5', { kind: 'batch', items: [COMMENT, { kind: 'ado-pr-comment', params: { ...COMMENT.params, pr: 99 } }] })
   expect(r.ok).toBe(false)

@@ -7,7 +7,7 @@ const L = '/h/.lean-agent'
 const j = (h: any, p: string, o: unknown) => h.files.set(`${L}/${p}`, typeof o === 'string' ? o : JSON.stringify(o))
 const jl = (h: any, rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\n'
 
-test('memory section: the standing orders a thread may see (its own, its project\'s, the user\'s), nothing for plain', async () => {
+test('memory section: the standing orders a thread may see (its own, its project\'s, the user\'s)', async () => {
   const h = fakeHost(null)
   j(h, 'threads/t1/thread.json', { id: 't1', project: 'app' })
   const it = (id: string, scope: string, text: string) => ({ id, scope, kind: 'rule', text, created: 1, source: 'desk', uses: 0, lastUsed: 0, status: 'active' })

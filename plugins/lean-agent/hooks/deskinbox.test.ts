@@ -95,7 +95,7 @@ test('inbox: unread only, one thread, one row in full, the cap, the notes, bad w
   expect((await leanThread(h.host, ROOT, { action: 'inbox', message: '2' })).text.split('\n')).toHaveLength(3)
 })
 
-test('inbox: a row with no ts and no from, and a numeric text, never print undefined or a stray separator', async () => {
+test('inbox: a row with no ts and no from, and a numeric text, never print undefined or a stray', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ kind: 'report', text: 'odd row' }) + '\n')
   const r = (await inboxText(h.host, '/h', '', '1')).text
@@ -115,7 +115,7 @@ test('inbox: a cut row names the report file the mod wrote, when there is one', 
   expect((await leanThread(h.host, ROOT, { action: 'inbox', text: '#1' })).text).toContain(`the whole text is in ${L}/desk/reports/5-t1-report.md: Read it`)
 })
 
-test('inbox takes text and tN only (a typed step the desk schema carries), and is an instant read of the desk', async () => {
+test('inbox takes text and tN only (a typed step the desk schema carries), and is an instant read of', async () => {
   expect(unusedField({ action: 'inbox', text: 'unread', tN: 't3' })).toBeNull()
   expect(unusedField({ action: 'inbox', message: '4' })).toBeNull()
   expect(unusedField({ action: 'inbox', full: true })).toContain('does not use the field "full"')
@@ -160,7 +160,7 @@ test('every text the mod hands the desk about its inbox and notes names the type
 })
 
 // ---- the desk's permissions are not widened: Edit / Write denied, Bash asks, no allow rule
-test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule; the fix opens', async () => {
+test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule', async () => {
   expect(BASELINE_DENY).toEqual(['Edit', 'Write', 'NotebookEdit'])
   expect(BASELINE_ASK).toEqual(['Bash'])
   const h = fakeHost(null)
@@ -174,7 +174,7 @@ test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash a
   expect((await check(h.host, '/p')).some(r => r.includes('desk can open files in ~/.lean-agent'))).toBe(true)
 })
 
-test('selftest desk-no-read-prompt: passes with the directory and a working inbox step, fails without the directory, skips', async () => {
+test('selftest desk-no-read-prompt: passes with the directory and a working inbox step, fails without', async () => {
   const h = bigInbox()
   expect((await readPromptCheck(h.host)).status).toBe('SKIP') // no desk settings yet
   await fix(h.host, '/p')

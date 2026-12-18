@@ -40,7 +40,7 @@ const ask = async (s: S, kind: string, params: Record<string, unknown>) => {
 }
 const NEXT = SECTIONS('ran the suite\nran it twice') + ', #200'
 
-test('a PR update is asked with a header, only the changed sections, and the path of the full text; the other', { timeoutMs: 20_000 }, async () => {
+test('a PR update is asked with a header, only the changed sections, and the path of the full text', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, title: 'Add cache layer', description: NEXT, draft: true })
   const q = questionOf(v).question
@@ -62,7 +62,7 @@ test('a PR update is asked with a header, only the changed sections, and the pat
   expect(v.text).toContain(NEXT)
 })
 
-test('the signed text equals the sent text, whatever the display shows (partial, full, or the PR unreadable)', { timeoutMs: 30_000 }, async () => {
+test('the signed text equals the sent text, whatever the display shows (partial, full, or the PR', { timeoutMs: 30_000 }, async () => {
   for (const [cfg, pr] of [[{}, undefined], [{ approvalFullText: true }, undefined], [{}, null]] as const) {
     const s = pr === null ? setup(cfg, null) : setup(cfg)
     const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
@@ -80,7 +80,7 @@ test('the signed text equals the sent text, whatever the display shows (partial,
   }
 })
 
-test('actions.approvalFullText shows the whole text of an update; an unreadable PR does too, and says so', { timeoutMs: 20_000 }, async () => {
+test('actions.approvalFullText shows the whole text of an update; an unreadable PR does too, and says', { timeoutMs: 20_000 }, async () => {
   const full = questionOf(await ask(setup({ approvalFullText: true }), 'ado-pr-update', { ...BASE, description: NEXT })).question
   expect(full).toContain('## Change\nadds the cache')
   expect(full).toContain('The exact text that will be sent')
@@ -100,7 +100,7 @@ test('the size line and the text check warning are kept; an unchanged descriptio
   expect(same).not.toContain('## Change')
 })
 
-test('a target change keeps its "from -> to" and the PR as read; the file of a long comment is named; short', { timeoutMs: 20_000 }, async () => {
+test('a target change keeps its "from -> to" and the PR as read; the file of a long comment is named', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const q = questionOf(await ask(s, 'ado-pr-update', { ...BASE, target: 'develop2' })).question
   expect(q).toContain('target: develop -> develop2')
@@ -113,7 +113,7 @@ test('a target change keeps its "from -> to" and the PR as read; the file of a l
   expect(questionOf(short).question).not.toContain('Full exact text')
 })
 
-test('the options are short and keep their labels; nothing is sent by asking; files of requests no longer kept are removed', { timeoutMs: 20_000 }, async () => {
+test('the options are short and keep their labels; nothing is sent by asking; files of requests no', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
   expect(questionOf(v).options.map(o => o.label)).toEqual(['Approve', 'Deny', 'Edit first'])
@@ -126,7 +126,7 @@ test('the options are short and keep their labels; nothing is sent by asking; fi
   expect(s.h.files.has(`${L}/approvals/${v.id}.txt`)).toBe(true)
 })
 
-test('the partial question is deterministic: it goes through bindAnswers as asked; a missing or altered file', { timeoutMs: 30_000 }, async () => {
+test('the partial question is deterministic: it goes through bindAnswers as asked; a missing or', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
   const q = questionOf(v)

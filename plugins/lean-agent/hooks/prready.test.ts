@@ -26,7 +26,7 @@ function world(cfg: unknown = {}) {
   return h
 }
 
-test('ready wording: ready state or "ready to push" / "ready for PR"; never blocked, waiting or a question', () => {
+test('ready wording: ready state or "ready to push" / "ready for PR"; never blocked, waiting or a', () => {
   expect(readyToPush('ready', 'x')).toBe(true)
   expect(readyToPush('working', 'All done, ready to push.')).toBe(true)
   expect(readyToPush('working', 'ready for PR')).toBe(true)
@@ -42,7 +42,7 @@ test('intentFrom reads PR title / PR description lines or a fenced block', () =>
   expect(intentFrom('ready to push')).toBeNull()
 })
 
-test('a ready report with an empty body gets a skeleton with the template headings and the work item link', { timeoutMs: 20_000 }, async () => {
+test('a ready report with an empty body gets a skeleton with the template headings and the work item', { timeoutMs: 20_000 }, async () => {
   const h = world()
   const r = await readyCheck(h.host, 't1', { state: 'working', text: 'Ready to push.\nPR title: add export' })
   expect(r).toContain('## Summary')
@@ -93,7 +93,7 @@ test('the push refusal carries the skeleton', { timeoutMs: 20_000 }, async () =>
 })
 
 // 1.0.51: the same title and body: lean_run pr-guide accepted them (and stored them), the ready report only named the title and said "sections missing". The part the report does not carry is the stored one.
-test('1.0.51: a ready report that names only the title is judged with the description lean_run pr-guide', { timeoutMs: 20_000 }, async () => {
+test('1.0.51: a ready report that names only the title is judged with the description lean_run', { timeoutMs: 20_000 }, async () => {
   const h = world()
   const title = 'feat(api): add export'
   const guide = await runPrGuide(h.host, 't1', { title, body: `${GOOD}\nRelated work items: #4210` }, '/r')
@@ -105,7 +105,7 @@ test('1.0.51: a ready report that names only the title is judged with the descri
   expect(body).toContain('"Test plan" is missing')
 })
 
-test('1.0.52 ready report: a branch that breaks the rule is warned about (suggestion with a known work item, a request for', async () => {
+test('1.0.52 ready report: a branch that breaks the rule is warned about (suggestion with a known', async () => {
   const mk = (cfg: unknown, branch: string, wi?: number) => {
     const h = world(cfg)
     h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ project: 'app', ...(wi ? { workItem: { id: wi } } : {}) }))

@@ -58,7 +58,7 @@ const TREE: Record<number, Wi | null> = {
   400: { type: 'User Story', parents: [] },
 }
 
-test('a Related link: read first, ONE question naming both items, nothing written before the answer, then ONE patch', { timeoutMs: 20_000 }, async () => {
+test('a Related link: read first, ONE question naming both items, nothing written before the answer', { timeoutMs: 20_000 }, async () => {
   const w = world({ ...TREE, 102: { type: 'Bug' } })
   const r = await w.ask({ id: 100, type: 'related', target: 102 })
   expect(r.ok, r.text).toBe(true)
@@ -71,7 +71,7 @@ test('a Related link: read first, ONE question naming both items, nothing writte
   expect(w.hits[0]!.body).toEqual([{ op: 'add', path: '/relations/-', value: { rel: 'System.LinkTypes.Related', url: 'https://dev.azure.com/acme/_apis/wit/workItems/102' } }])
 })
 
-test('a parent move needs replace; with it: test + remove + add in ONE patch, the question names old and new', { timeoutMs: 20_000 }, async () => {
+test('a parent move needs replace; with it: test + remove + add in ONE patch, the question names old', { timeoutMs: 20_000 }, async () => {
   const w = world(TREE)
   const no = await w.ask({ id: 100, type: 'parent', target: 400 })
   expect(no.ok).toBe(false)
@@ -90,7 +90,7 @@ test('a parent move needs replace; with it: test + remove + add in ONE patch, th
   ])
 })
 
-test('already linked and a self link are refused before anything is shown; a forged relRead is overwritten', { timeoutMs: 20_000 }, async () => {
+test('already linked and a self link are refused before anything is shown; a forged relRead is', { timeoutMs: 20_000 }, async () => {
   const w = world({ ...TREE, 103: { type: 'Task', related: [101] } })
   const dup = await w.ask({ id: 103, type: 'related', target: 101 })
   expect(dup.ok).toBe(false)

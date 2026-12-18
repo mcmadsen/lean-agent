@@ -46,7 +46,7 @@ test('defaults: 40 per desk / always / project scope, 12 per thread or task, an 
   expect(['thread:t1', 'task:4711'].map(s => capOf(c, s))).toEqual([12, 12])
 })
 
-test('old config values are honoured: memory.maxPerScope is the override for every scope, memory.maxPerThread the more', async () => {
+test('old config values are honoured: memory.maxPerScope is the override for every scope', async () => {
   const h = fresh()
   h.files.set(`${L}/config.json`, JSON.stringify({ memory: { maxPerScope: 12 } }))
   let c = await memConfig(h.host, '/h')
@@ -59,7 +59,7 @@ test('old config values are honoured: memory.maxPerScope is the override for eve
   expect(['desk', 'thread:t1'].map(s => capOf(c, s))).toEqual([40, 3])
 })
 
-test('the budget: a full scope of 40 typical orders is all in the index; a full scope of 200-character orders is cut inside', async () => {
+test('the budget: a full scope of 40 typical orders is all in the index; a full scope of', async () => {
   const h = fresh()
   const typical = 'run the linter and the unit tests before every commit'.slice(0, 45)
   for (let k = 1; k <= 40; k++) expect((await add(h, `${order(k, 12)} ${typical}`.slice(0, 45), 'desk')).ok).toBe(true)
@@ -78,7 +78,7 @@ test('the budget: a full scope of 40 typical orders is all in the index; a full 
   expect(full.text).toContain(`+${full.more} more`)
 })
 
-test('a full scope keeps the add: the candidates (expired first), the config key, and the desk question with', async () => {
+test('a full scope keeps the add: the candidates (expired first), the config key, and the desk', async () => {
   const h = fresh(3)
   await add(h, 'use tabs in the form code zulu', 'desk')
   await add(h, 'freeze the release branch until 2026-01-05 yankee', 'desk')
@@ -98,7 +98,7 @@ test('a full scope keeps the add: the candidates (expired first), the config key
   expect(await active(h)).toHaveLength(3) // nothing changed yet
 })
 
-test('without a date, the least used and then the oldest is offered; a thread scope names memory.maxPerThread', async () => {
+test('without a date, the least used and then the oldest is offered; a thread scope names', async () => {
   const h = fresh(2)
   await add(h, 'first alpha rule', 'desk')
   await add(h, 'second bravo rule', 'desk')
@@ -155,7 +155,7 @@ test('answer "Do not save": nothing is retired, raised or saved', async () => {
   expect(await readPending(h.host)).toBe(null)
 })
 
-test('only the dialog answers: a changed question, an answer outside the options, a replay and an edited store do nothing', async () => {
+test('only the dialog answers: a changed question, an answer outside the options, a replay and an', async () => {
   const h = fresh(3)
   await fill(h, 'desk', 3)
   await memoryTool(h.host, '/h', { action: 'add', text: 'a brand new standing order lima', scope: 'desk', kind: 'rule' })
@@ -175,7 +175,7 @@ test('only the dialog answers: a changed question, an answer outside the options
   expect(await readPending(h.host)).toBe(null)
 })
 
-test('a thread add into a full scope names the candidates and the key; it cannot ask (only the desk does)', async () => {
+test('a thread add into a full scope names the candidates and the key; it cannot ask (only the desk', async () => {
   const h = fresh(2)
   await fill(h, 'thread:t1', 2)
   const r = await rememberTool(h.host, '/h', 't1', { text: 'a third standing order nine' })
@@ -186,7 +186,7 @@ test('a thread add into a full scope names the candidates and the key; it cannot
   expect(await readPending(h.host)).toBe(null)
 })
 
-test('doctor: one line with the items per scope against the cap and the index budget used; a warning from 80% of either', async () => {
+test('doctor: one line with the items per scope against the cap and the index budget used; a warning', async () => {
   const h = fresh()
   await fill(h, 'desk', 5)
   let f = await memoryFill(h.host, '/h')

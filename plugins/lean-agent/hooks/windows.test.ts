@@ -26,7 +26,7 @@ test('parseWindows is tolerant: the two kinds, ISO or ms reset times, clamps, ju
   expect(w).toEqual([{ kind: 'five_hour', percentUsed: 100, resetsAt: 5 }, { kind: 'seven_day', percentUsed: 41, resetsAt: 0 }])
 })
 
-test('recordWindows snapshots to desk/windows.json; unchanged readings are not rewritten within 2 minutes', async () => {
+test('recordWindows snapshots to desk/windows.json; unchanged readings are not rewritten within 2', async () => {
   const h = fresh()
   expect(await recordWindows(h.host, { context: {} })).toBe(false) // no windows: nothing
   expect(h.files.has(FILE)).toBe(false)
@@ -44,7 +44,7 @@ test('recordWindows snapshots to desk/windows.json; unchanged readings are not r
   expect((await readWindows(h.host, '/h'))?.at).toBe(NOW + 5 * MIN)
 })
 
-test('windowLine: "5h window: 78% used, resets HH:MM (in 1h 13m) | 7d: 41%" and the snapshot age; never "no source"', async () => {
+test('windowLine: "5h window: 78% used, resets HH:MM (in 1h 13m) | 7d: 41%" and the snapshot age', async () => {
   const h = fresh()
   expect(await windowLine(h.host)).toContain('not measured yet')
   expect(await windowLine(h.host)).not.toMatch(/no source/i)

@@ -141,7 +141,7 @@ async function phases(folders: number) {
   return out
 }
 
-test('the view build of the pane in phases: cached render, timer refresh, state change; the same with 200', { timeoutMs: 120_000 }, async () => {
+test('the view build of the pane in phases: cached render, timer refresh, state change; the same with', { timeoutMs: 120_000 }, async () => {
   const big = await phases(2000)
   const small = await phases(200)
   ;(globalThis as any).console?.log(`render-path view phases (canned desk, 2000 folders / 200 folders)\n${Object.entries(big).map(([k, c]) => `${row(k, c)}  (200: ${fsTotal(small[k]!)})`).join('\n')}`)
@@ -168,7 +168,7 @@ test('a render with NO sessions snapshot asks for one refresh: one detached sh a
   expect(snap(m).spawns.map(s => s.split(' ')[0])).toEqual(['sh'])
 })
 
-test('a render on a big ledger after the window rolled (another key) shows the newest snapshot of the usage, never an empty', { timeoutMs: 60_000 }, async () => {
+test('a render on a big ledger after the window rolled (another key) shows the newest snapshot of the', { timeoutMs: 60_000 }, async () => {
   reset()
   const w = await bigWorld(fakeHost, 200)
   seedCanned(w)
@@ -185,7 +185,7 @@ test('a render on a big ledger after the window rolled (another key) shows the n
   expect(snap(m).spawns).toEqual([]) // and no process from the render's host
 })
 
-test('the slow log names the render: the whole call and its dearest step, with the unattributed remainder named', () => {
+test('the slow log names the render: the whole call and its dearest step, with the unattributed', () => {
   resetPhases()
   const t = Date.now()
   noteRender('render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s)', t - 1100, t)

@@ -22,7 +22,7 @@ function guarded() {
 }
 const WS = { subagent_type: 'lean-agent:worker-sonnet' }
 
-test('keys unset: nothing changes (a sonnet worker with its reason, a sonnet reader, an effort override all go)', async () => {
+test('keys unset: nothing changes (a sonnet worker with its reason, a sonnet reader, an effort', async () => {
   const { h, run } = guarded()
   expect(await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: needs reasoning' }))).toBeNull()
   expect(await run(call({ subagent_type: 'lean-agent:reader-sonnet', prompt: 'job: lookup\nwhy-sonnet: trace' }))).toBeNull()
@@ -50,7 +50,7 @@ test('workers.model haiku: sonnet above it is refused with the allowed call; hai
   expect(log).toContain('"thread":"t1"')
 })
 
-test('effort: a runner above workers.effort is refused; the call with the lower effort or a why-effort line goes; haiku at', async () => {
+test('effort: a runner above workers.effort is refused; the call with the lower effort or a', async () => {
   const { h, run } = guarded()
   cfg(h, { 'workers.model': 'sonnet', 'workers.effort': 'low' })
   expect((await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!).toContain('effort medium is above your preference low') // worker-sonnet's own effort is medium
@@ -61,7 +61,7 @@ test('effort: a runner above workers.effort is refused; the call with the lower 
   expect(await run(call({ subagent_type: 'lean-agent:worker-haiku', prompt: 'job: edit\nrename a' }))).toBeNull()
 })
 
-test('effort ceiling: xhigh and max rank above high; an effort named nowhere (call and agent file) is refused with a text', async () => {
+test('effort ceiling: xhigh and max rank above high; an effort named nowhere (call and agent file) is', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'sonnet', effort: 'high' } })
   for (const ef of ['xhigh', 'max', 'MAX']) expect([ef, ((await run(call({ ...WS, effort: ef, prompt: 'job: edit\nwhy-sonnet: x' }))) ?? '').includes(`effort ${ef.toLowerCase()} is above your preference high`)]).toEqual([ef, true])
@@ -80,7 +80,7 @@ test('effort ceiling: xhigh and max rank above high; an effort named nowhere (ca
   expect(await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' }))).toBeNull()
 })
 
-test('the bare spelling (worker-sonnet, reader-sonnet) is the same type: the model and effort ceilings apply to it too', async () => {
+test('the bare spelling (worker-sonnet, reader-sonnet) is the same type: the model and effort', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'haiku', effort: 'low' }, readers: { model: 'haiku' } })
   const w = (await run(call({ subagent_type: 'worker-sonnet', prompt: 'job: edit\nrename a' })))!
@@ -103,7 +103,7 @@ test('the preference never rewrites UP: a lower call than the key goes as it is'
   expect(judge({ model: 'sonnet', effort: 'high' }, { type: 'worker-haiku', model: 'haiku', effort: 'low', prompt: '' })).toEqual({})
 })
 
-test('per job type: the job key wins over the kind key; no job line = the kind key; readers and workers are separate', async () => {
+test('per job type: the job key wins over the kind key; no job line = the kind key; readers and', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'sonnet', modelByJob: { lookup: 'haiku' } }, 'readers.effortByJob.check': 'low', 'readers.modelByJob.run': 'haiku' })
   expect((await run(call({ ...WS, prompt: 'job: lookup\nwhy-sonnet: x' })))).toBeNull() // why-sonnet is an escalation over the lookup ceiling (logged)
@@ -117,7 +117,7 @@ test('per job type: the job key wins over the kind key; no job line = the kind k
   expect((await run(call({ subagent_type: 'lean-agent:reader-sonnet', model: 'sonnet', prompt: 'job: run\nx' })))!).toContain('above your preference haiku')
 })
 
-test('the 5h throttle still wins above the window; worker-opus is never produced by a preference and keeps its own refusal', async () => {
+test('the 5h throttle still wins above the window; worker-opus is never produced by a preference and', async () => {
   const { h, run } = guarded()
   h.files.set(`${L}/desk/windows.json`, JSON.stringify({ v: 1, at: h.clock.t, windows: [{ kind: 'five_hour', percentUsed: 74, resetsAt: h.clock.t + 2 * HOUR }, { kind: 'seven_day', percentUsed: 40, resetsAt: h.clock.t + 3 * 86_400_000 }] }))
   cfg(h, { workers: { model: 'sonnet' } })

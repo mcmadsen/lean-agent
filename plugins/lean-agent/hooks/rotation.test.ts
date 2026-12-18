@@ -17,7 +17,7 @@ const setup = () => {
 }
 const total = (ro: any) => Math.round(Object.values<any>(ro.days).reduce((s, d) => s + d.t[0], 0) * 1e6) / 1e6
 
-test('a rotation whose rollup write was lost: the renamed file is found by its start and not folded again', async () => {
+test('a rotation whose rollup write was lost: the renamed file is found by its start and not folded', async () => {
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, old('2026-11-10T08:00:00') + row(NOON, { usd: 2 }))
   const before = await syncRollup(h.host)
@@ -36,7 +36,7 @@ test('a rotation whose rollup write was lost: the renamed file is found by its s
   expect(b.rows).toBe(5)
 })
 
-test('a fresh ledger.jsonl that outgrew the old offset (rotation lost, no rename seen) rebuilds from the files', async () => {
+test('a fresh ledger.jsonl that outgrew the old offset (rotation lost, no rename seen) rebuilds from', async () => {
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 1 }))
   await syncRollup(h.host)
@@ -48,7 +48,7 @@ test('a fresh ledger.jsonl that outgrew the old offset (rotation lost, no rename
   expect(ro.bad).toBe(0)
 })
 
-test('a sync between the rename and the rollup write counts the moved file once (the rename is recognised)', async () => {
+test('a sync between the rename and the rollup write counts the moved file once (the rename is', async () => {
   const h = setup()
   const mixed = old('2026-11-10T08:00:00') + row(NOON, { usd: 2 })
   h.files.set(`${L}/ledger.jsonl`, mixed)
@@ -60,7 +60,7 @@ test('a sync between the rename and the rollup write counts the moved file once 
   expect((await syncRollup(h.host)).rows).toBe(2)
 })
 
-test('a rotation loses and doubles no usage tokens: the all-time total is the same before and after, and a regrown', async () => {
+test('a rotation loses and doubles no usage tokens: the all-time total is the same before and after', async () => {
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, old('2026-11-10T08:00:00') + row(NOON, { role: 'desk', usd: 2 }))
   expect((await allTimeUsage(h.host)).total.tokens).toBe(1 + 1000) // the 0.45 row counts its input token

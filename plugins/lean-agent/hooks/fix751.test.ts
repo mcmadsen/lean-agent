@@ -37,7 +37,7 @@ const started = async (s: S) => {
 }
 
 // ---- item 5: one continue path
-test('5: a desk send to a PARKED thread reopens and wakes it in one call and says so; an internal send leaves it parked', async () => {
+test('5: a desk send to a PARKED thread reopens and wakes it in one call and says so; an internal', async () => {
   const s = setup()
   await started(s)
   await s.call({ action: 'park', tN: 't1' })
@@ -62,7 +62,7 @@ test('5: a parked thread whose wake fails stays parked and the text stays queued
   expect(s.thread().state).toBe('parked')
 })
 
-test('5: a desk send to a CLOSED thread (no work item or PR: closed by mistake) reopens it as a new session', async () => {
+test('5: a desk send to a CLOSED thread (no work item or PR: closed by mistake) reopens it as a new', async () => {
   const s = setup()
   await started(s)
   await s.call({ action: 'close', tN: 't1' })
@@ -79,7 +79,7 @@ test('5: a desk send to a CLOSED thread (no work item or PR: closed by mistake) 
   expect(s.bg()[1]!.at(-1)).toContain('go on')
 })
 
-test('5: a desk send to a thread that reported done starts a new session with the handover (the done rule)', async () => {
+test('5: a desk send to a thread that reported done starts a new session with the handover (the done', async () => {
   const s = setup()
   await started(s)
   const t = s.thread()
@@ -99,7 +99,7 @@ test('5: a desk send to a thread that reported done starts a new session with th
 })
 
 // ---- item 6: model and effort in set
-test('6: set stores a model / effort for the next restart, the list says so, the restart applies it once and clears it', async () => {
+test('6: set stores a model / effort for the next restart, the list says so, the restart applies it', async () => {
   const s = setup()
   await started(s)
   const r = await s.call({ action: 'set', tN: 't1', model: 'haiku' })
@@ -121,7 +121,7 @@ test('6: set stores a model / effort for the next restart, the list says so, the
   expect((await s.call({ action: 'list' })).text).not.toContain('at next restart')
 })
 
-test('6: set refuses a bad model, opus (it needs the user\'s approval), and a same value clears a pending change', async () => {
+test('6: set refuses a bad model, opus (it needs the user\'s approval), and a same value clears a', async () => {
   const s = setup()
   await started(s)
   expect((await s.call({ action: 'set', tN: 't1', model: 'gpt' })).ok).toBe(false)
@@ -139,7 +139,7 @@ test('6: set refuses a bad model, opus (it needs the user\'s approval), and a sa
   expect(pendingChange({})).toBe('')
 })
 
-test('6: the desk timer restarts a thread with a stored change once its session has been idle for 20 s: never a working one', async () => {
+test('6: the desk timer restarts a thread with a stored change once its session has been idle for 20', async () => {
   const s = setup()
   await started(s)
   await s.call({ action: 'set', tN: 't1', effort: 'low' })
@@ -168,7 +168,7 @@ test('6: the desk timer restarts a thread with a stored change once its session 
 })
 
 // ---- item 7: repeated waiting reports
-test('7: the same "still waiting" report is recorded and not forwarded; the list says "waiting for worker since ... (N', async () => {
+test('7: the same "still waiting" report is recorded and not forwarded; the list says "waiting for', async () => {
   const s = setup()
   await started(s)
   const inbox = () => (s.h.files.get(`${L}/desk/inbox.jsonl`) ?? '').split('\n').filter(Boolean).length
@@ -216,7 +216,7 @@ function draftWorld(cfg: object | null = { feedback: { destination: 'folder', fo
   return h
 }
 
-test('8: save-draft writes the desk\'s text into feedback.folder: one file a call, never overwritten, a safe', async () => {
+test('8: save-draft writes the desk\'s text into feedback.folder: one file a call, never overwritten', async () => {
   const h = draftWorld()
   const a = await saveDraft(h.host, { text: '# draft\nthe menu hides the setting', name: 'menu.md' })
   expect(a.ok, a.text).toBe(true)
@@ -241,7 +241,7 @@ test('8: save-draft writes the desk\'s text into feedback.folder: one file a cal
   expect((await saveDraft(h.host, { text: 'x'.repeat(DRAFT_MAX), name: 'edge.md' })).ok).toBe(true)
 })
 
-test('8: save-draft needs the feedback folder the user chose once, refuses another folder, a missing folder and a hidden /', async () => {
+test('8: save-draft needs the feedback folder the user chose once, refuses another folder, a missing', async () => {
   expect((await saveDraft(draftWorld(null).host, { text: 'x' })).text).toContain('feedback.destination is local')
   expect((await saveDraft(draftWorld({ feedback: { destination: 'folder' } }).host, { text: 'x' })).text).toContain('feedback.folder is not set')
   const other = draftWorld()

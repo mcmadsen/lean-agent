@@ -57,7 +57,7 @@ const withList = (list: string[]) => ({ extraFields: list })
 const upd1 = (fields: Record<string, unknown>, list: string[] = ['Custom.ProductArea']) => checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields } }, withList(list))
 const msg = (c: ReturnType<typeof checkAction>): string => (c.ok ? 'ACCEPTED' : c.text)
 
-test('an allow-listed custom field passes on update and create, in the approval text, with the right op and', { timeoutMs: 20_000 }, async () => {
+test('an allow-listed custom field passes on update and create, in the approval text, with the right', { timeoutMs: 20_000 }, async () => {
   const w = world(EXTRA)
   const r = await w.ask(upd({ state: 'Active', 'Custom.ProductArea': 'Web' }))
   expect(r.ok, r.text).toBe(true)
@@ -77,7 +77,7 @@ test('an allow-listed custom field passes on update and create, in the approval 
   expect(b.ok && b.plan.body).toBe('[{"op":"add","path":"/fields/Custom.ProductArea","value":true}]')
 })
 
-test('a field that is not allow-listed is refused naming ado.extraFields; with the default (empty) list nothing custom goes', async () => {
+test('a field that is not allow-listed is refused naming ado.extraFields; with the default (empty)', async () => {
   const c = upd1({ 'Custom.ProductArea': 'Web' }, [])
   expect(msg(c)).toContain('config ado.extraFields')
   expect(msg(c)).toContain('"Custom.ProductArea"')
@@ -119,7 +119,7 @@ test('a malformed reference name is refused: path, JSON-patch and other tricks',
   expect(msg(upd1({ 'Custom/ProductArea': 'x' }, ['Custom.*']))).toContain('not a reference name')
 })
 
-test('values: text, numbers and booleans only, with a length cap; the picklist value is passed as given', () => {
+test('values: text, numbers and booleans only, with a length cap; the picklist value is passed as', () => {
   expect(upd1({ 'Custom.ProductArea': 'x'.repeat(1001) }).ok).toBe(false)
   expect(upd1({ 'Custom.ProductArea': 'x'.repeat(1000) }).ok).toBe(true)
   for (const v of ['', '   ', { a: 1 }, ['a'], null, 'a\u0000b', 'a‮b', Number.NaN, Number.POSITIVE_INFINITY, 1e20]) expect(upd1({ 'Custom.ProductArea': v }).ok, String(v)).toBe(false)
@@ -134,7 +134,7 @@ test('the fixed field list behaves as before: unknown short names, System.* and 
   expect(msg(checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { 'System.History': 'x' } } }))).toContain('is not allowed. Allowed:')
 })
 
-test('a 400 TF401320 on the send is turned into a message naming the field and its allowed values (and says', { timeoutMs: 20_000 }, async () => {
+test('a 400 TF401320 on the send is turned into a message naming the field and its allowed values', { timeoutMs: 20_000 }, async () => {
   const w = world(null, { patch: { exitCode: 22, stdout: RULE } })
   const done = await send(w, { kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { state: 'Active' } } })
   expect(done.ok).toBe(false)
@@ -152,7 +152,7 @@ test('a 400 TF401320 on the send is turned into a message naming the field and i
   expect(d2.text).not.toContain('Allowed values')
 })
 
-test('ruleFields / isRuleError / fieldHelp read the server text, cap the values, and a non-rule error says nothing extra', async () => {
+test('ruleFields / isRuleError / fieldHelp read the server text, cap the values, and a non-rule error', async () => {
   expect(ruleFields('TF401320: Rule Error for field Product Area. Error code: Required, InvalidNotEmpty.')).toEqual([{ field: 'Product Area', code: 'Required, InvalidNotEmpty' }])
   expect(isRuleError('TF401320: Rule Error for field X.')).toBe(true)
   expect(isRuleError('TF401444: no access')).toBe(false)
@@ -164,7 +164,7 @@ test('ruleFields / isRuleError / fieldHelp read the server text, cap the values,
   expect(await fieldHelp(rd, 'ado-workitem-create', { type: 'Bug' }, 'https://dev.azure.com/org-a/_apis/wit/workitems/$Bug', 'no field here')).toBe('')
 })
 
-test('field help: prose is not a field name, a standard field is not sent to ado.extraFields, and an auth', async () => {
+test('field help: prose is not a field name, a standard field is not sent to ado.extraFields, and an', async () => {
   expect(ruleFields('the field is required.')).toEqual([])
   expect(isRuleError('Authentication required for field access.')).toBe(false)
   const rd = { gh: async () => null, az: async () => null } as never

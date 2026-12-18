@@ -54,7 +54,7 @@ test('validate: empty or blank title and brief, a title or brief too long, an un
   expect(validate({ title: 'x', brief: 'y', model: 'haiku', effort: 'low' })).toEqual([])
 })
 
-test('the form draws: title, project (none + registered), model (sonnet default), effort (high default), a', { timeoutMs: 20_000 }, async ($, on) => {
+test('the form draws: title, project (none + registered), model (sonnet default), effort (high', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -116,7 +116,7 @@ test('a project that was unregistered after the form drew is refused inline, bef
   await ui.unmount()
 })
 
-test('Start: the lean_thread `new` path with the chosen project, model, effort and brief; then the thread\'s own pane opens', { timeoutMs: 20_000 }, async ($, on) => {
+test('Start: the lean_thread `new` path with the chosen project, model, effort and brief; then the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -138,7 +138,7 @@ test('Start: the lean_thread `new` path with the chosen project, model, effort a
   await ui.unmount()
 })
 
-test('Start on "default" leaves model and effort out: config.json threads.model / threads.effort apply, as for the tool', { timeoutMs: 20_000 }, async ($, on) => {
+test('Start on "default" leaves model and effort out: config.json threads.model / threads.effort', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { model: 'haiku', effort: 'medium' } }))
   await inDesk($)
@@ -170,7 +170,7 @@ test('two presses of Start at once make one thread; a project that is no longer 
   await ui.unmount()
 })
 
-test('Start with the defaults and no project: sonnet / high, no project; a failing start is said inline and', { timeoutMs: 20_000 }, async ($, on) => {
+test('Start with the defaults and no project: sonnet / high, no project; a failing start is said', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -187,7 +187,7 @@ test('Start with the defaults and no project: sonnet / high, no project; a faili
   await ui.unmount()
 })
 
-test('picking opus shows that it needs the Approve press and asks for a reason; Start files a request, creates', { timeoutMs: 20_000 }, async ($, on) => {
+test('picking opus shows that it needs the Approve press and asks for a reason; Start files a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -215,7 +215,7 @@ test('picking opus shows that it needs the Approve press and asks for a reason; 
   await ui.unmount()
 })
 
-test('openNewThread opens lean-agent-new-thread (the thin host answers ui.open as the engine $ does); outside the desk the', { timeoutMs: 20_000 }, async ($, on) => {
+test('openNewThread opens lean-agent-new-thread (the thin host answers ui.open as the engine $ does)', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const seen: any[] = []
   const thin = { ...w.host, ui: { open: async (p: any) => { seen.push(p); return { isPlaced: true } } } } // what hostOf($) is

@@ -6,7 +6,7 @@ import { fakeHost } from './fake'
 import { askKey, askSays, ceilingRefusal, isAboveDefault, parseModelInput, parseReviewAsk } from './reviewask'
 import { pushReview, writeReview } from './reviews'
 
-test('natural words: "on fable at xhigh", "opus high", "at max effort", model=/effort= pairs, a full model id', () => {
+test('natural words: "on fable at xhigh", "opus high", "at max effort", model=/effort= pairs, a full', () => {
   expect(parseReviewAsk('review PR 12 on fable at xhigh')).toEqual({ model: 'fable', effort: 'xhigh' })
   expect(parseReviewAsk('/lean review PR 12 model=opus effort=high')).toEqual({ model: 'opus', effort: 'high' })
   expect(parseReviewAsk('please review it at max effort')).toEqual({ effort: 'max' })
@@ -33,7 +33,7 @@ test('a bad key form or two different models is named, never guessed', () => {
   expect(parseReviewAsk('review.model=auto effort=auto')).toEqual({}) // auto = no ask
 })
 
-test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", a bare effort; auto and empty', () => {
+test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", a bare effort; auto', () => {
   expect(parseModelInput('fable')).toEqual({ model: 'fable' })
   expect(parseModelInput('claude-fable-5-2')).toEqual({ model: 'fable' })
   expect(parseModelInput('fable:xhigh')).toEqual({ model: 'fable', effort: 'xhigh' })
@@ -47,7 +47,7 @@ test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", 
   expect(parseModelInput('my-own-model')).toEqual({ model: 'my-own-model' }) // an unknown name goes through as before (expensive.ts treats it as expensive)
 })
 
-test('the one-word forms: key for the model input, the words the reply says, and what counts as above the', () => {
+test('the one-word forms: key for the model input, the words the reply says, and what counts as above', () => {
   expect(askKey({ model: 'fable', effort: 'xhigh' })).toBe('fable:xhigh')
   expect(askKey({ model: 'opus' })).toBe('opus')
   expect(askKey({ effort: 'max' })).toBe('max')
@@ -62,7 +62,7 @@ test('the one-word forms: key for the model input, the words the reply says, and
   expect(isAboveDefault({ model: 'haiku', effort: 'medium' })).toBe(false)
 })
 
-test('the runner ceiling (readers.model / readers.effort) still applies: an ask above it is refused with the reason and the', () => {
+test('the runner ceiling (readers.model / readers.effort) still applies: an ask above it is refused', () => {
   expect(ceilingRefusal({}, { model: 'fable', effort: 'max' })).toBeNull() // no preference, no ceiling
   expect(ceilingRefusal({ model: 'sonnet', effort: 'high' }, { model: 'sonnet', effort: 'high' })).toBeNull() // at the ceiling is fine
   expect(ceilingRefusal({ model: 'sonnet' }, { effort: 'max' })).toBeNull()
@@ -86,7 +86,7 @@ async function gate(model: string, effort: 'low' | 'medium' | 'high' | 'xhigh' |
   return pushReview(h.host, 'app', SHA)
 }
 
-test('the push gate opens for fable and opus at high, xhigh and max, and for sonnet at xhigh; not for haiku, and not below', async () => {
+test('the push gate opens for fable and opus at high, xhigh and max, and for sonnet at xhigh; not for', async () => {
   for (const model of ['fable', 'claude-fable-5-2', 'opus', 'claude-opus-5-5', 'sonnet']) for (const effort of ['high', 'xhigh', 'max'] as const) expect(await gate(model, effort)).toEqual({ ok: true })
   for (const effort of ['high', 'xhigh', 'max'] as const) expect(await gate('haiku', effort)).toMatchObject({ ok: false, text: expect.stringContaining(`${effort} on haiku`) })
   for (const model of ['fable', 'opus', 'sonnet']) for (const effort of ['low', 'medium'] as const) {
@@ -96,7 +96,7 @@ test('the push gate opens for fable and opus at high, xhigh and max, and for son
   }
 })
 
-test('the signed record carries xhigh and max; a record edited to claim a higher effort fails the signature', async () => {
+test('the signed record carries xhigh and max; a record edited to claim a higher effort fails the', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   const file = await writeReview(h.host, { green: true, effort: 'medium', model: 'fable', sha: SHA, project: 'app' })

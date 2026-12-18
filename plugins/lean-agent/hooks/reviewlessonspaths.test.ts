@@ -20,7 +20,7 @@ function rig(tree: string[] | null = TREE) {
   return { h, tool: (i: any) => threadTool(h.host, 't1', 'lean_review', { project: 'proj', ...i }) }
 }
 
-test('globSyntax and checkPaths: globs and files pass; identifiers, phrases and words with no match are rejected with a', () => {
+test('globSyntax and checkPaths: globs and files pass; identifiers, phrases and words with no match', () => {
   for (const ok of ['src/auth/**', 'src/lib/dates.ts', '**/*.test.ts', 'docs/', 'README.md', 'a/b']) expect(globSyntax(ok)).toBe('')
   expect(globSyntax('vault Id/group')).toContain('has a space')
   expect(globSyntax('logger')).toContain('no / , * or file extension')
@@ -36,7 +36,7 @@ test('globSyntax and checkPaths: globs and files pass; identifiers, phrases and 
   expect(checkPaths(['vaultId/groupId', 'two words'], null).keep).toEqual(['vaultId/groupId'])
 })
 
-test('derivePaths: the finding\'s own file first, else the top 3 directories whose file names the words match', () => {
+test('derivePaths: the finding\'s own file first, else the top 3 directories whose file names the', () => {
   expect(derivePaths('anything', TREE, 'src/lib/dates.ts')).toEqual({ paths: ['src/lib/dates.ts'], how: "the finding's own file" })
   expect(derivePaths('anything', TREE, 'src/auth/gone.ts').paths).toEqual(['src/auth/**'])
   const d = derivePaths('Check the vault group membership before changing the login', TREE)
@@ -46,7 +46,7 @@ test('derivePaths: the finding\'s own file first, else the top 3 directories who
   expect(derivePaths('zzz qqq', TREE).paths).toEqual([])
 })
 
-test('learn checks paths: junk is dropped and derived, a glob with no file is a warning, no path = refused with the fix', { timeoutMs: 20_000 }, async () => {
+test('learn checks paths: junk is dropped and derived, a glob with no file is a warning, no path =', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   const r = await tool({ action: 'learn', checklist: [
     'Before adding a date parser, reuse src/lib/dates.ts',
@@ -81,7 +81,7 @@ test('learn checks paths: junk is dropped and derived, a glob with no file is a 
   expect((await readLessons(h.host, 'proj')).find(l => l.text.includes('Phoneless'))?.paths).toEqual([])
 })
 
-test('learn without a repo to read: the syntax is checked, the lesson is stored, and the answer says the paths were not', { timeoutMs: 20_000 }, async () => {
+test('learn without a repo to read: the syntax is checked, the lesson is stored, and the answer says', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig(null)
   const r = await tool({ action: 'learn', checklist: ['Check the vault group membership before changing it'] })
   expect(r.ok).toBe(true)
@@ -90,7 +90,7 @@ test('learn without a repo to read: the syntax is checked, the lesson is stored,
   expect(makeLesson(1, 'review-checklist', 'x', { source: 't', added: '2026-01-01' }).paths).toEqual([])
 })
 
-test('lessons-check lists junk and empty paths and generic-only lines with a derived suggestion, changing nothing', { timeoutMs: 20_000 }, async () => {
+test('lessons-check lists junk and empty paths and generic-only lines with a derived suggestion', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig([...TREE, 'src/lib/logger.ts'])
   const mk = (id: number, text: string, paths: string[], extra: Record<string, unknown> = {}) => ({ ...makeLesson(id, 'review-checklist', text, { source: 't', added: '2026-01-01' }), paths, ...extra })
   const rows = [
@@ -196,7 +196,7 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   expect(live[0]!.broad).toBe(true)
 })
 
-test('learn: a line dropped as upstreamed is not "removed earlier" and broad: true does not bring it back (own wording)', { timeoutMs: 20_000 }, async () => {
+test('learn: a line dropped as upstreamed is not "removed earlier" and broad: true does not bring it', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/vault/**'] }] })
   await removeLesson(h.host, 'proj', 1, 'upstreamed')
@@ -208,7 +208,7 @@ test('learn: a line dropped as upstreamed is not "removed earlier" and broad: tr
   expect((await readLessons(h.host, 'proj')).filter(l => !l.dropped)).toHaveLength(0)
 })
 
-test('learn: {text, paths} on a live line ADDS the valid paths (de-duplicated, cap 6) and says so; it never', { timeoutMs: 20_000 }, async () => {
+test('learn: {text, paths} on a live line ADDS the valid paths (de-duplicated, cap 6) and says so; it', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   const text = 'Check the billing owner before changing the invoice rules'
   await tool({ action: 'learn', checklist: [{ text, paths: ['src/vault/**'] }] })
@@ -231,7 +231,7 @@ test('learn: a live line with two paths hit by {text, file} keeps both paths (a 
   expect(l.paths).toEqual(['src/vault/**', 'src/auth/**'])
 })
 
-test('learn: paths that were all invalid never rescope a live line to folders derived from its words; broad: true with bad', { timeoutMs: 20_000 }, async () => {
+test('learn: paths that were all invalid never rescope a live line to folders derived from its words', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   const text = 'Check the vault group membership before changing it'
   await tool({ action: 'learn', checklist: [{ text, paths: ['src/auth/**'] }] })
@@ -249,7 +249,7 @@ test('learn: paths that were all invalid never rescope a live line to folders de
   expect(w.broad).toBe(true)
 })
 
-test('learn: only the SAME text rescopes a live line or revives a removed one; a merely similar line is left', { timeoutMs: 20_000 }, async () => {
+test('learn: only the SAME text rescopes a live line or revives a removed one; a merely similar line', { timeoutMs: 20_000 }, async () => {
   const { h, tool } = rig()
   await tool({ action: 'learn', checklist: [{ text: 'Check vault IDs are validated', paths: ['src/vault/**'] }] })
   const other = 'Check vault IDs are validated in the CLI'

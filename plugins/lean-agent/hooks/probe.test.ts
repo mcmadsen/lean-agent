@@ -6,7 +6,7 @@ import type { Measured } from './probe'
 
 const out = (input: number, cost = 0.004) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: cost, num_turns: 1, usage: { input_tokens: 3, cache_read_input_tokens: input - 3, cache_creation_input_tokens: 0, output_tokens: 4 }, result: 'ok' })
 
-test('variants: one thing off each, user CLAUDE.md excluded by path, plugins by key, the lean case measures the user\'s', () => {
+test('variants: one thing off each, user CLAUDE.md excluded by path, plugins by key, the lean case', () => {
   const v = variants({ tools: ['--tools', 'Read'], others: ['a@m', 'b@m'], home: '/h', lean: false })
   expect(v.map(x => x.key)).toEqual(['today', 'mcp', 'skills', 'plugins', 'claudemd', 'floor'])
   expect(v[1]!.args).toContain('--strict-mcp-config')
@@ -37,7 +37,7 @@ test('the report names the biggest component and the config line, and says it co
   expect(probeText(rows.map(r => ({ ...r, tokens: null })), { lean: false })).toContain('no usage')
 })
 
-test('the probe runs one claude call per variant, prompt first and flags after, in the throw-away thread', async () => {
+test('the probe runs one claude call per variant, prompt first and flags after, in the throw-away', async () => {
   const h = fakeHost(null)
   h.clock.t = Date.UTC(2026, 10, 18, 12)
   h.files.set('/p/templates/thread.md', '# {{id}}')

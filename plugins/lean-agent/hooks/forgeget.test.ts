@@ -26,7 +26,7 @@ function setup(curl: (stdin: string | undefined) => { exitCode: number; stdout: 
 }
 const ADO = { host: 'ado', org: 'org-a', project: 'Proj A' }
 
-test('1.0.26: get threads: one line per thread (id, status, the first comment\'s first 80 characters); the', { timeoutMs: 20_000 }, async () => {
+test('1.0.26: get threads: one line per thread (id, status, the first comment\'s first 80', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await runGet(s.h.host, { ...ADO, repo: 'repo-a', pr: 42, threads: true })
   const lines = r.text.split('\n')
@@ -56,7 +56,7 @@ test('1.0.26: get with select keeps only the named fields; an Azure path and a G
   expect(g.seen()[0]!.argv).toEqual(['gh', 'api', 'repos/o/r/pulls/3/comments?per_page=50', '-H', 'Accept: application/vnd.github+json'])
 })
 
-test('1.0.26: get is GET only, forge hosts only, no ".."; nothing is run for a refused request; an error never carries the', { timeoutMs: 20_000 }, async () => {
+test('1.0.26: get is GET only, forge hosts only, no ".."; nothing is run for a refused request; an', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const bad: [Record<string, unknown>, RegExp][] = [
     [{ ...ADO, path: 'git/repositories', method: 'POST' }, /GET only/],

@@ -5,7 +5,7 @@ import { FEEDBACK_DESTS } from './feedbackdest'
 
 // (the source scan and the README comparison need files: scripts/config-table.mjs --check, run by hooks/skills-contract.test.sh)
 
-test('registry: every key has a one-line description, a valid group and applies, and a default that passes its own check', async () => {
+test('registry: every key has a one-line description, a valid group and applies, and a default that', async () => {
   const seen = new Set<string>()
   for (const e of REGISTRY) {
     expect(seen.has(e.key)).toBe(false)

@@ -86,7 +86,7 @@ test('desk strict mode: table of allowed and denied calls', async () => {
   expect(await run(h, desk, { tool: 'Edit', file_path: '/x' }, '/h/lean-agent-desk')).toContain('route this to a thread')
 })
 
-test('push gate needs a review at high effort (sonnet or better): a medium record and an effort-less old record are refused', async () => {
+test('push gate needs a review at high effort (sonnet or better): a medium record and an effort-less', async () => {
   const push = { tool: 'Bash', command: 'git push origin feature' }
   const text = (ran: string) => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high`
   const h = setup()
@@ -115,7 +115,7 @@ test('push gate needs a review at high effort (sonnet or better): a medium recor
   expect(await run(ok, thread, push)).toBeNull()
 })
 
-test('push gate: only a signed green review for HEAD unlocks that sha, and only registered projects are gated', async () => {
+test('push gate: only a signed green review for HEAD unlocks that sha, and only registered projects', async () => {
   const h = setup()
   const push = { tool: 'Bash', command: 'git push origin feature' }
   expect(await run(h, thread, push)).toContain('no green review')
@@ -175,7 +175,7 @@ test('push parsing is per git push segment: chained commands are neither over- n
   expect(await r('git push origin nosuch 2>&1')).toContain('cannot resolve nosuch')
 })
 
-test('review records are HMAC-signed with a key only in the mod store: forged, copied or legacy-keyed records fail', async () => {
+test('review records are HMAC-signed with a key only in the mod store: forged, copied or legacy-keyed', async () => {
   const h = setup()
   const push = { tool: 'Bash', command: 'git push origin feature' }
   const file = `/h/.lean-agent/app/reviews/${SHA}.json`
@@ -220,7 +220,7 @@ test('protected branches are never force-pushed or deleted, in any repo', async 
   expect(await run(h, plain, { tool: 'Bash', command: 'git push --force' }, '/elsewhere')).toBeNull()
 })
 
-test('1.0.31: a force-push to a branch whose open PR has comments is refused (GitHub and Azure DevOps); no PR, no comments', async () => {
+test('1.0.31: a force-push to a branch whose open PR has comments is refused (GitHub and Azure', async () => {
   const forge = (url: string, gh: unknown, az: { prs: unknown; threads: unknown } | null = null) => {
     const h = setup()
     h.git.handler = a => (a.includes('--abbrev-ref') ? { exitCode: 0, stdout: 'feature\n' } : a.includes('get-url') ? { exitCode: 0, stdout: `${url}\n` } : { exitCode: 0, stdout: SHA + '\n' })
@@ -357,7 +357,7 @@ test('private projects never push or publish, review or not', async () => {
     expect([command, await run(h, thread, { tool: 'Bash', command }, '/r/app')]).toEqual([command, expect.stringContaining('forge writes go through the desk')])
 })
 
-test('workers: readers are read-only; unknown subagent types are readers; grants come from the Agent call', async () => {
+test('workers: readers are read-only; unknown subagent types are readers; grants come from the Agent', async () => {
   const h = setup()
   expect(parseGrants('do it\nallow-edit: /a/b, /c\nallow-cmd: git log, ls\n--allow-edit=rel')).toEqual({ edit: ['/a/b', '/c', ], cmds: ['git log', 'ls'], mcp: [], mcpWrite: [] })
   await recordGrant(h.host, thread, 'call1', 'lean-agent:reviewer', { cmds: ['git log', 'ls'] })
@@ -407,7 +407,7 @@ test('the review skill grants the reviewer exactly the read-only git commands fo
   expect(await bash('git merge-base main x')).toBeNull() // read-only, so built in for a reader and the reviewer (from 1.0.12)
 })
 
-test('the review grants its git commands as `git -C <worktree> ...`: the thread folder is not a repository', async () => {
+test('the review grants its git commands as `git -C <worktree> ...`: the thread folder is not a', async () => {
   const h = setup()
   const wt = '/h/.lean-agent/worktrees/app/fix-x'
   const cwd = '/h/.lean-agent/threads/t1'
@@ -427,7 +427,7 @@ test('the review grants its git commands as `git -C <worktree> ...`: the thread 
   expect(await bash('git -C /elsewhere diff main...abc1234', 'lean-agent:auditor')).toContain('may run only') // the auditor stays on the read-only list
 })
 
-test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per session; the reviewer passes and the', async () => {
+test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per session; the', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', sid: 'sess-1' }))
   const agent = (sub: string, prompt = 'do it') => run(h, thread, { tool: 'Agent', subagent_type: sub, prompt }, '/h/.lean-agent/threads/t1')
@@ -464,7 +464,7 @@ test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per
   expect(capKind({ tool: 'Agent', subagent_type: 'lean-agent:reviewer' } as any)).toBe('review')
 })
 
-test('the plugin-prefixed agent types: lean-agent:worker-* edits under a grant; reviewer, readers, foreign and', async () => {
+test('the plugin-prefixed agent types: lean-agent:worker-* edits under a grant; reviewer, readers', async () => {
   const h = fakeHost(null)
   const thread = { kind: 'thread', id: 't1' } as any
   await recordGrant(h.host, thread, 'c1', 'lean-agent:worker-sonnet', { edit: ['/h/.lean-agent/worktrees/app/t1'] })
@@ -478,7 +478,7 @@ test('the plugin-prefixed agent types: lean-agent:worker-* edits under a grant; 
   expect([isWorker('lean-agent:worker-opus'), isWorker('worker-opus'), isWorker('other:worker-opus'), isWorker(undefined)]).toEqual([true, false, false, false])
 })
 
-test('built-in read-only git: the explorer runs ls-files / log without a grant; refusals; readers run show', async () => {
+test('built-in read-only git: the explorer runs ls-files / log without a grant; refusals; readers run', async () => {
   const h = fakeHost(null)
   const thread = { kind: 'thread', id: 't1' } as any
   const bash = (command: string, t: string) => run(h, thread, { tool: 'Bash', command }, '/r', t, 'e1')
@@ -512,7 +512,7 @@ test('built-in read-only git: the explorer runs ls-files / log without a grant; 
   expect(await bash('git push origin x', 'lean-agent:worker-sonnet')).not.toContain('built-in')
 })
 
-test('an unresolved agent type is a reader with no grants and says so; a subagent with no type at all too', async () => {
+test('an unresolved agent type is a reader with no grants and says so; a subagent with no type at all', async () => {
   const h = fakeHost(null)
   const thread = { kind: 'thread', id: 't1' } as any
   await recordGrant(h.host, thread, 'c1', undefined, { cmds: ['git log'], edit: ['/h/.lean-agent/worktrees/app/t1'] })
@@ -538,7 +538,7 @@ test('git -C reaches the session folder, ~/.lean-agent and registered projects o
   expect(await bash('git diff --no-ind a b')).toContain('may run only')
 })
 
-test('an unknown or root session cwd widens no git -C root; a desk subagent without a type is refused as unresolved', async () => {
+test('an unknown or root session cwd widens no git -C root; a desk subagent without a type is refused', async () => {
   const h = fakeHost(null)
   const thread = { kind: 'thread', id: 't1' } as any
   for (const cwd of ['', '/'])
@@ -547,7 +547,7 @@ test('an unknown or root session cwd widens no git -C root; a desk subagent with
   expect(await run(h, desk, { tool: 'Bash', command: 'git log' }, '/r', undefined as any, 'x1')).toContain('type unresolved')
 })
 
-test('approve-push: the desk approves one sha once, for 2 h; forged, wrong-sha and expired records fail; the', async () => {
+test('approve-push: the desk approves one sha once, for 2 h; forged, wrong-sha and expired records', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   const push = { tool: 'Bash', command: 'git push origin feature' }
@@ -586,7 +586,7 @@ test('a private project is never pushed, approval or not', async () => {
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin feature' })).toContain('private project')
 })
 
-test('built-in search commands: rg, grep, find, ls, wc, head, tail, cat inside the roots; pipes only between', async () => {
+test('built-in search commands: rg, grep, find, ls, wc, head, tail, cat inside the roots; pipes only', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/h/code/app' } }))
   const thread = { kind: 'thread', id: 't1' } as any
@@ -603,7 +603,7 @@ test('built-in search commands: rg, grep, find, ls, wc, head, tail, cat inside t
   expect(await as('lean-agent:worker-sonnet')('rg foo src')).toBeNull()
 })
 
-test('readers and the reviewer also run sed -n, stat, file, diff, jq, tree; every write / exec / outside-root', async () => {
+test('readers and the reviewer also run sed -n, stat, file, diff, jq, tree; every write / exec /', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/h/code/app' } }))
   for (const f of ['src/a.ts', 'src/b.ts', 'other/a.ts']) h.files.set(`/h/.lean-agent/worktrees/app/t1/${f}`, 'x')
@@ -628,7 +628,7 @@ test('readers and the reviewer also run sed -n, stat, file, diff, jq, tree; ever
   for (const c of ['stat a', 'sed -n 1p a', 'tree', 'jq . a']) expect(await lean(c), c).toContain('may run only')
 })
 
-test('a refusal names the refused program (first word only, no arguments), so the export shows what was asked for', async () => {
+test('a refusal names the refused program (first word only, no arguments), so the export shows what', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/h/code/app' } }))
   const thread = { kind: 'thread', id: 't1' } as any
@@ -650,7 +650,7 @@ test('a refusal names the refused program (first word only, no arguments), so th
   expect(await as('lean-agent:auditor')('npm test')).toContain('(git, rg, grep, find, ls, wc, head, tail, cat, sed -n')
 })
 
-test('readers and the reviewer: globs inside the roots, 2>/dev/null, grep/rg with no path, sort/uniq/cut/tr/nl; every other', async () => {
+test('readers and the reviewer: globs inside the roots, 2>/dev/null, grep/rg with no path', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/h/code/app' } }))
   const wt = '/h/.lean-agent/worktrees/app/t1'
@@ -704,7 +704,7 @@ test('search commands refuse a relative path when the session cwd is unknown or 
   }
 })
 
-test('allow-edit / allow-cmd lines in an Agent call are accepted and ignored (never refused); allow-mcp lines', async () => {
+test('allow-edit / allow-cmd lines in an Agent call are accepted and ignored (never refused)', async () => {
   const h = setup()
   const call = (role: any, prompt: string, agentId?: string) => run(h, role, { tool: 'Agent', prompt, subagent_type: 'lean-agent:reader-haiku' }, '/r', agentId ? 'lean-agent:worker-sonnet' : undefined, agentId)
   for (const role of [plain, thread]) expect(await call(role, 'Look.\nallow-cmd: git log\nallow-edit: /a/b\n')).not.toContain('cannot own grants')
@@ -725,7 +725,7 @@ test('the desk may run read-only search under ~/.lean-agent only', async () => {
   expect(await bash('find /h/.lean-agent -delete')).toContain('route this to a thread')
 })
 
-test('approve-push: a push naming one sha twice, or two shas where one lacks approval, burns nothing; private', async () => {
+test('approve-push: a push naming one sha twice, or two shas where one lacks approval, burns nothing', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   await writeApproval(h.host, { project: 'app', sha: SHA, thread: 't1' })
@@ -741,7 +741,7 @@ test('approve-push: a push naming one sha twice, or two shas where one lacks app
   expect(r.text).toContain('private project')
 })
 
-test('search: attached and clustered -e/-f, symlink-following flags, recursion without a path, tail abbreviations, a cwd', async () => {
+test('search: attached and clustered -e/-f, symlink-following flags, recursion without a path, tail', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/h/code/app' } }))
   const thread = { kind: 'thread', id: 't1' } as any
@@ -761,7 +761,7 @@ test('search: attached and clustered -e/-f, symlink-following flags, recursion w
   expect(await at('/h/code/app/src')('rg foo')).toBeNull() // inside a registered project
 })
 
-test('search: separate-value options do not shift the pattern; rg --files; grep abbreviations; files0-from; a', async () => {
+test('search: separate-value options do not shift the pattern; rg --files; grep abbreviations', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/h/code/app' } }))
   h.links.set('/h/.lean-agent/worktrees/app/t1/link', '/h/.ssh')
@@ -805,7 +805,7 @@ test('every refusal names the code that refused it (version skew); an allow stay
 })
 
 // ---- 1.0.18: workers may read and edit, readers read; a short never-list; the thread's own read-only git
-test('a reader runs any plain shell read (a pipe included); it writes no file outside a temp folder; the never-list holds', async () => {
+test('a reader runs any plain shell read (a pipe included); it writes no file outside a temp folder', async () => {
   const h = setup()
   const reader = (c: string, t = 'lean-agent:reader-haiku') => run(h, thread, { tool: 'Bash', command: c }, '/r', t, 'r1')
   for (const c of ['git log --oneline | head -5', 'cat /r/app/a.ts | grep -n foo | wc -l', 'awk "{print $1}" /r/app/a.ts', 'npm ls --depth=0 2>/dev/null', 'python3 -c "print(1)"', 'ls -la /r/app && cat /r/app/a.ts', 'rg foo /r/app > /tmp/out.txt', 'cat /r/app/a.ts 2>&1 | head'])
@@ -818,7 +818,7 @@ test('a reader runs any plain shell read (a pipe included); it writes no file ou
   expect(await reader('gh pr view 3')).toBeNull()
 })
 
-test('a worker runs any shell command except the never-list, and edits anywhere but lean-agent\'s own state', async () => {
+test('a worker runs any shell command except the never-list, and edits anywhere but lean-agent\'s own', async () => {
   const h = setup()
   const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')
   for (const c of ['npm test && git add -A && git commit -m x', 'rm -rf /r/app/dist', 'sed -i s/a/b/ /r/app/a.ts', 'curl -s https://example.org | head', 'echo x > /r/app/a.txt', 'git tag -l']) expect(await worker(c), c).toBeNull()
@@ -837,7 +837,7 @@ test('a worker runs any shell command except the never-list, and edits anywhere 
   expect(await edit('/h/.lean-agent/worktrees/app/t1/a.ts')).toBeNull()
 })
 
-test('a thread runs its own read-only git and ls in its registered worktrees and project repos, never a write', async () => {
+test('a thread runs its own read-only git and ls in its registered worktrees and project repos, never', async () => {
   const h = fakeHost(null, { orchestrate: true })
   h.git.handler = x => (x.includes('rev-parse') ? { exitCode: 0, stdout: SHA + '\n' } : { exitCode: 1, stdout: '' })
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
@@ -849,7 +849,7 @@ test('a thread runs its own read-only git and ls in its registered worktrees and
     expect(await own(c), c).not.toBeNull()
 })
 
-test('1.0.22: the reviewer has the readers\' shell rule (reads that write nothing), the auditor stays on its list', async () => {
+test('1.0.22: the reviewer has the readers\' shell rule (reads that write nothing), the auditor stays', async () => {
   const h = setup()
   let n = 0
   const T = '/h/.lean-agent/threads/t1'
@@ -870,7 +870,7 @@ test('1.0.22: the reviewer has the readers\' shell rule (reads that write nothin
   expect(await rev('rg foo /elsewhere | head', 'lean-agent:auditor')).toContain('may run only')
 })
 
-test('1.0.22: a refusal says what was tried: kind of path and file pattern for lean state, program and', async () => {
+test('1.0.22: a refusal says what was tried: kind of path and file pattern for lean state, program', async () => {
   const h = setup()
   let n = 0
   const W = 'lean-agent:worker-haiku'
@@ -900,7 +900,7 @@ test('1.0.22: a refusal says what was tried: kind of path and file pattern for l
   expect(statePattern('/secret-name')).toBe('other') // never the file's own name
 })
 
-test('1.0.22: a worker and a reader write under <thread folder>/scratch (and temp); reads of lean state are no change; the', async () => {
+test('1.0.22: a worker and a reader write under <thread folder>/scratch (and temp); reads of lean', async () => {
   const h = setup()
   let n = 0
   const T = '/h/.lean-agent/threads/t1'
@@ -927,7 +927,7 @@ test('1.0.22: a worker and a reader write under <thread folder>/scratch (and tem
   expect(readerWrite(`rg x > ${T}/scratch/a`)).toContain('writes no file') // no scratch known: only temp
 })
 
-test('a reader may redirect to a temp or scratch path with $VAR segments: only whole segments after a literal', () => {
+test('a reader may redirect to a temp or scratch path with $VAR segments: only whole segments after a', () => {
   const S = '/h/.lean-agent/threads/t1/scratch'
   const ok = ['/tmp/t160b/$d/$f', '/tmp/t160b/${d}/${f}.x'.replace('${f}.x', '${f}'), '/tmp/$d/out.txt', '/tmp/a/$d/b/$f', `${S}/$d/$f`, `${S}/$d`, '/private/tmp/x/$a/$b', '$TMPDIR/$d/$f', '${TMPDIR}/$d', '/tmp/a_b/$_x1/y']
   const bad = [
@@ -948,7 +948,7 @@ test('a reader may redirect to a temp or scratch path with $VAR segments: only w
   expect(typeof readerWrite('rg x | tee $d/out', S)).toBe('string')
 })
 
-test('a reader: a > in a shell comment or a quoted heredoc body is text, not a redirect; the heredoc line itself and a body', async () => {
+test('a reader: a > in a shell comment or a quoted heredoc body is text, not a redirect; the heredoc', async () => {
   // field (1.0.32 export): "a reader writes no file (redirect to ON / 3.4.0 / no-token)" for comments and python heredoc text
   for (const c of ['rg x /r/app # result -> ON', 'rg x /r/app\n# the answer > no-token\nls /r', "python3 - <<'PY'\nif v > 3.4.0: pass\nPY", 'python3 - <<EOF\nprint(1 > 0)\nEOF', 'rg "a#b" /r/app', 'rg x /r/app > /tmp/o # copy > ON'])
     expect([c, redirectTargets(c).filter(w => !/^\/tmp\//.test(w))]).toEqual([c, []])
@@ -983,7 +983,7 @@ const TAG_WRITES = [
 ]
 const TAG_OTHER = ['git push origin --tags', 'git push origin :refs/tags/v1', 'git push origin refs/tags/v1', 'gh release create v1', 'gh release delete v1', 'gh release edit v1 --notes x', 'gh release upload v1 a.zip']
 
-test('1.0.35: git update-ref refs/tags/..., a push of a refspec into refs/tags and the push --delete tag forms are tag', () => {
+test('1.0.35: git update-ref refs/tags/..., a push of a refspec into refs/tags and the push --delete', () => {
   const W = [
     'git update-ref refs/tags/v1 HEAD', 'git update-ref -d refs/tags/v1', 'git -C /r/app update-ref refs/tags/v1 abc1234', 'git update-ref --no-deref refs/tags/v1 HEAD', 'git update-ref -m msg refs/tags/v1 HEAD',
     'git push origin HEAD:refs/tags/v1', 'git push origin abc1234:refs/tags/v1', 'git push origin :refs/tags/v1', 'git push origin +HEAD:refs/tags/v1', 'git push origin refs/tags/v1', 'git push --force origin HEAD:refs/tags/v1',
@@ -997,7 +997,7 @@ test('1.0.35: git update-ref refs/tags/..., a push of a refspec into refs/tags a
   for (const c of R) expect([c, tagWrite(c)]).toEqual([c, false])
 })
 
-test('1.0.34: tag reads are allowed for a worker and the reviewer; creating or deleting a tag or a release', { timeoutMs: 20_000 }, async () => {
+test('1.0.34: tag reads are allowed for a worker and the reviewer; creating or deleting a tag or a', { timeoutMs: 20_000 }, async () => {
   expect(TAG_READS.length + TAG_WRITES.length + TAG_OTHER.length).toBeGreaterThanOrEqual(40)
   for (const c of TAG_READS) expect([c, tagWrite(c)]).toEqual([c, false])
   for (const c of TAG_WRITES) expect([c, tagWrite(c)]).toEqual([c, true])
@@ -1035,7 +1035,7 @@ test('thread.json guard: reads, scratch copies and a project file of that name s
 
 // 1.0.51: a worker's combined command that READS lean state in one part and runs a writer word in another (npm install, touch /r/x, rm -rf /r/dist) was refused as a write to lean state: the
 // whole command was scanned. Now the parts that name lean state decide: plain reads leave the rest alone; anything else naming lean state keeps the old rule.
-test('1.0.51: a combined worker command: a read of lean state next to an unrelated writer is allowed, a write to lean state', async () => {
+test('1.0.51: a combined worker command: a read of lean state next to an unrelated writer is allowed', async () => {
   const h = setup()
   const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')
   for (const c of ['cat /h/.lean-agent/config.json && npm install', 'ls /h/.lean-agent/threads/t1 ; touch /r/app/x', 'grep -n a /h/.lean-agent/projects.json | head -3 && rm -rf /r/app/dist', 'cat ~/.lean-agent/config.json\nrm /r/app/old.txt'])
@@ -1044,7 +1044,7 @@ test('1.0.51: a combined worker command: a read of lean state next to an unrelat
     expect([c, typeof (await worker(c))]).toEqual([c, 'string'])
 })
 
-test('1.0.51: the read-only chain rule keeps the whole-command scan when another part changes what the reader means', async () => {
+test('1.0.51: the read-only chain rule keeps the whole-command scan when another part changes what', async () => {
   const h = setup()
   const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')
   for (const c of ['cat(){ rm "$@"; }; cat /h/.lean-agent/config.json', 'cat /h/.lean-agent/config.json; cd ../../.lean-agent; rm config.json', 'cat /h/.lean-agent/projects.json | while read f; do rm $f; done', 'cat /h/.lean-agent/config.json & rm /h/.lean-agent/config.json'])

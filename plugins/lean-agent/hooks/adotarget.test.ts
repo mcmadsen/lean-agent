@@ -35,7 +35,7 @@ function setup(pr: { status?: string; targetRefName?: string } = {}, refs: strin
   return { h, host: h.host, patches }
 }
 
-test('a target change is read first and asked with old -> new in the text and the headline; the body is targetRefName', { timeoutMs: 20_000 }, async () => {
+test('a target change is read first and asked with old -> new in the text and the headline; the body', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const made = await addActionRequest(s.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, target: 'main' }, why: 'retarget' })
   expect(made.ok, made.text).toBe(true)
@@ -50,7 +50,7 @@ test('a target change is read first and asked with old -> new in the text and th
   expect(both.request!.text).toBe('title: Retarget\ntarget branch: develop -> release/2.0')
 })
 
-test('a thread cannot supply the old target: targetFrom is overwritten by the read, and refused without target', { timeoutMs: 20_000 }, async () => {
+test('a thread cannot supply the old target: targetFrom is overwritten by the read, and refused', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const made = await addActionRequest(s.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, target: 'main', targetFrom: 'somewhere' } })
   expect(made.request!.text).toBe('target branch: develop -> main')
@@ -77,7 +77,7 @@ test('the same target is a no-op with a plain message; nothing is asked', { time
   expect(r.request).toBeUndefined()
 })
 
-test('an invalid name is refused (no leading dash, .., refs/, refspec, spaces around), nothing is stripped', { timeoutMs: 20_000 }, async () => {
+test('an invalid name is refused (no leading dash, .., refs/, refspec, spaces around), nothing is', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   for (const bad of ['-main', 'a..b', 'refs/heads/main', 'main:other', '+main', ' main', 'main ', 'a b', '', 'main.lock', 'a//b', 42]) {
     const r = await addActionRequest(s.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, target: bad } })
@@ -85,7 +85,7 @@ test('an invalid name is refused (no leading dash, .., refs/, refspec, spaces ar
   }
 })
 
-test('a closed or abandoned PR is refused, an unknown branch is refused, an unreadable branch list is left to Azure DevOps', { timeoutMs: 20_000 }, async () => {
+test('a closed or abandoned PR is refused, an unknown branch is refused, an unreadable branch list is', { timeoutMs: 20_000 }, async () => {
   const done = setup({ status: 'completed' })
   const r1 = await addActionRequest(done.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, target: 'main' } })
   expect(r1.ok).toBe(false)
@@ -100,7 +100,7 @@ test('a closed or abandoned PR is refused, an unknown branch is refused, an unre
   expect((await addActionRequest(blind.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, target: 'main' } })).ok).toBe(true)
 })
 
-test('a grant on the thread\'s own PR does NOT cover a target change (asked each time); a description still is covered', { timeoutMs: 20_000 }, async () => {
+test('a grant on the thread\'s own PR does NOT cover a target change (asked each time); a description', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect(await recordHumanPrompt(s.host, { text: 'update the PR description with the suggestion of t326', wait: false, origin: { kind: 'composer' } })).toBe(true)
   const g = await allowWrites(s.host, 't5', { pr: 42 }, ['update'])

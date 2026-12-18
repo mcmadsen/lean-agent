@@ -50,7 +50,7 @@ async function measure(row: (typeof ROWS)[number], folders: number): Promise<{ o
   return { ops: { ...m.ops, runs: [...m.ops.runs], timeouts: [...m.ops.timeouts], scanned: [...m.ops.scanned] }, maxRead, ms: Date.now() - t0 }
 }
 
-test('every timer stays inside its declared cost class in a big desk, and costs the same with 2000 thread', { timeoutMs: 240_000 }, async () => {
+test('every timer stays inside its declared cost class in a big desk, and costs the same with 2000', { timeoutMs: 240_000 }, async () => {
   const lines: string[] = []
   const fails: string[] = []
   for (const row of ROWS.filter(r => !r.unmeasured)) {
@@ -67,7 +67,7 @@ test('every timer stays inside its declared cost class in a big desk, and costs 
   expect(fails).toEqual([])
 })
 
-test('the table lists every timer the desk registers, in order, with its period (a new timer needs a row and a class)', { timeoutMs: 20_000 }, async ($, on) => {
+test('the table lists every timer the desk registers, in order, with its period (a new timer needs a', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   const h = fakeHost(on)
   const every: number[] = []
@@ -206,7 +206,7 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
 
 // 1.0.47 (revoke-all-approvals): the pane lists a line per own PR / own work item / review (33 in the field): each is an entry of the count behind "Revoke all approvals (N)". The count reads the
 // notices folder once (one listing, the own-PR files only), never the thread folders: the same cost with 2000 folders as with 200, and the number is exact (12 worker grants + 33 lines).
-test('the approvals count with 33 own-PR / work item / review lines costs the same with 2000 thread folders as with 200, and', { timeoutMs: 60_000 }, async () => {
+test('the approvals count with 33 own-PR / work item / review lines costs the same with 2000 thread folders as with 200', { timeoutMs: 60_000 }, async () => {
   const run = async (folders: number) => {
     resetLocks()
     resetAgentsMemo()
@@ -229,7 +229,7 @@ test('the approvals count with 33 own-PR / work item / review lines costs the sa
   expect(fsOps(big.ops)).toBeLessThanOrEqual(150) // (the row "pane approvals count" of desknever.ts)
 })
 
-test('a job-class timer that is DUE starts exactly one detached sh and nothing else; the guard itself fails a handler that', { timeoutMs: 60_000 }, async () => {
+test('a job-class timer that is DUE starts exactly one detached sh and nothing else; the guard itself', { timeoutMs: 60_000 }, async () => {
   for (const row of ROWS.filter(r => (r as any).startsJob)) {
     resetLocks()
     resetAgentsMemo()

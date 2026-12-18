@@ -44,7 +44,7 @@ test('the measuring script and the mod share one rule (noNewFact): a canned sequ
   expect(noNewFact('Still waiting for worker w3 (13:42).', 'still WAITING for worker w9 (09:05)')).toBe(true) // the same modulo the clock and digits
 })
 
-test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE goes through; the card counts them', async () => {
+test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE goes through; the', async () => {
   const s = setup()
   await leanThread(s.h.host, ROOT, { action: 'new', title: 'a', text: 'brief' })
   s.h.clock.t += MIN
@@ -77,7 +77,7 @@ test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE 
   expect(st.heldChars).toBeGreaterThan(40)
 })
 
-test('the very same wait text is held for 30 minutes too, then one goes through; the same words with another', async () => {
+test('the very same wait text is held for 30 minutes too, then one goes through; the same words with', async () => {
   const s = setup()
   await leanThread(s.h.host, ROOT, { action: 'new', title: 'a', text: 'brief' })
   s.h.clock.t += MIN
@@ -92,7 +92,7 @@ test('the very same wait text is held for 30 minutes too, then one goes through;
   expect((await s.rep('working', 'Still waiting: 5 of 10 tests passed')).text).toContain('reported to the desk')
 })
 
-test('a fact, a question, another state, blocked, done, an error or `important` always goes through, inside', async () => {
+test('a fact, a question, another state, blocked, done, an error or `important` always goes through', async () => {
   const s = setup()
   await leanThread(s.h.host, ROOT, { action: 'new', title: 'a', text: 'brief' })
   s.h.clock.t += MIN

@@ -48,7 +48,7 @@ test('no task is linked to the thread (or no task source): "none linked to this 
   expect(await preflightText(fakeHost(null).host, me)).toContain('open tasks: none linked to this thread')
 })
 
-test('what links a task: id (not t850), branch, worktree, work item; one shared word is not enough; stop words never count', () => {
+test('what links a task: id (not t850), branch, worktree, work item; one shared word is not enough', () => {
   const c = { id: 't9', title: 'orbit parser rework', goal: 'rework the orbit parser', branch: 'fix-orbit-parser', worktree: '/w/orbit', ref: 'work item #7' }
   expect(taskIsAbout({ text: 'see t9 notes' }, c)).toBe(true)
   expect(taskIsAbout({ text: 'see t850 notes' }, c)).toBe(false)

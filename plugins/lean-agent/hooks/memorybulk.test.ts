@@ -20,7 +20,7 @@ const add = (h: any, text: string, extra: Record<string, unknown> = {}) => addIt
 // the fake clock starts at 1_000_000 ms (1970-01-01): spec dates are relative to a clock we set
 const setNow = (h: any, iso: string) => { h.clock.t = Date.parse(iso) }
 
-test('parseIds: ids split on commas, spaces and newlines; duplicates dropped; capped at 200; bad tokens come back apart', () => {
+test('parseIds: ids split on commas, spaces and newlines; duplicates dropped; capped at 200; bad', () => {
   expect(parseIds('m4')).toEqual({ ids: ['m4'], bad: [] })
   expect(parseIds('m4, m7\nm9  m4;m10')).toEqual({ ids: ['m4', 'm7', 'm9', 'm10'], bad: [] })
   expect(parseIds('m1 oops 7 M3')).toEqual({ ids: ['m1'], bad: ['oops', '7', 'M3'] })
@@ -30,7 +30,7 @@ test('parseIds: ids split on commas, spaces and newlines; duplicates dropped; ca
   expect(parseIds('')).toEqual({ ids: [], bad: [] })
 })
 
-test('retireMany retires every id in ONE write, reports the ones that were not retired, and never fails the rest for one', async () => {
+test('retireMany retires every id in ONE write, reports the ones that were not retired, and never', async () => {
   const h = fresh()
   for (const t of ['alpha rule one about linting', 'beta rule two about naming', 'gamma rule three about tests']) await add(h, t, { scope: 'global' })
   let writes = 0
@@ -46,7 +46,7 @@ test('retireMany retires every id in ONE write, reports the ones that were not r
   expect(items.filter(i => i.status === 'retired').map(i => i.id).sort()).toEqual(['m1', 'm3'])
 })
 
-test('retireMany: a thread may only retire what it can touch; nothing at all to retire is a refusal with the way forward', async () => {
+test('retireMany: a thread may only retire what it can touch; nothing at all to retire is a refusal', async () => {
   const h = fresh()
   await add(h, 'global rule about something', { scope: 'global' })
   const T: Ctx = { role: 'thread', id: 't2', project: 'acme' }
@@ -59,7 +59,7 @@ test('retireMany: a thread may only retire what it can touch; nothing at all to 
   expect(none.text).toContain('retire needs')
 })
 
-test('lean_memory retire takes a list in the EXISTING id field (no new input field, the schema keeps its eight)', async () => {
+test('lean_memory retire takes a list in the EXISTING id field (no new input field, the schema keeps', async () => {
   const h = fresh()
   for (const t of ['aaa rule uno about x', 'bbb rule dos about y', 'ccc rule tres about z']) await add(h, t, { scope: 'global' })
   expect(Object.keys(MEMORY_SPEC.inputSchema.properties)).toEqual(['action', 'text', 'id', 'scope', 'kind', 'trigger', 'output'])
@@ -73,7 +73,7 @@ test('lean_memory retire takes a list in the EXISTING id field (no new input fie
   expect(one.text).toMatch(/^retired m1 \(global\)/)
 })
 
-test('expiredOn: a date after a cue word that has passed; the day itself is still valid; a later date wins; facts and bare', () => {
+test('expiredOn: a date after a cue word that has passed; the day itself is still valid; a later date', () => {
   const now = Date.parse('2026-12-10T12:00:00Z')
   expect(expiredOn('use the old API until 2026-11-30', 'rule', now)).toBe('2026-11-30')
   expect(expiredOn('use the old API until 2026-12-10', 'rule', now)).toBeNull() // today: still valid
@@ -116,7 +116,7 @@ test('retireCandidates for ONE scope (a scope that is full): only that scope, th
   expect(c.map(x => x.id)).toEqual(['m2'])
 })
 
-test('the scope-full refusal names the retire candidates of the four groups and says one call retires the list', async () => {
+test('the scope-full refusal names the retire candidates of the four groups and says one call retires', async () => {
   const h = fresh()
   setNow(h, '2026-12-10T12:00:00Z')
   h.files.set(`${L}/config.json`, JSON.stringify({ memory: { maxPerScope: 2 } }))

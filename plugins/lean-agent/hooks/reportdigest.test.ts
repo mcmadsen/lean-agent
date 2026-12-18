@@ -9,7 +9,7 @@ const sentence = 'The parser now accepts the new header form. '
 const LONG = sentence.repeat(40).trim() // ~1.7k characters of whole sentences
 const CFG = '/h/.lean-agent/config.json'
 
-test('sentenceCut: the first n characters cut at a sentence end; no sentence end early enough = a hard cut with an ellipsis', () => {
+test('sentenceCut: the first n characters cut at a sentence end; no sentence end early enough = a', () => {
   const c = sentenceCut(LONG, 400)
   expect(c.length).toBeLessThanOrEqual(400)
   expect(c.endsWith('form.')).toBe(true)
@@ -31,7 +31,7 @@ test('reportChars: default 400, desk.reportChars sets it, 0 means the full text,
   expect(await reportChars(h.host)).toBe(400)
 })
 
-test('only a plain report longer than the limit is digested: a question, a blocked report, an approval or an action request', () => {
+test('only a plain report longer than the limit is digested: a question, a blocked report, an', () => {
   const base = { kind: 'report' as const, state: 'done', text: LONG }
   expect(digestable(base, 400)).toBe(true)
   expect(digestable({ ...base, text: 'short' }, 400)).toBe(false)
@@ -41,7 +41,7 @@ test('only a plain report longer than the limit is digested: a question, a block
   expect(digestable({ ...base, approval: 'push t1' }, 400)).toBe(false)
 })
 
-test('direct send: a long done report arrives as thread id, state, the first 400 characters at a sentence end', async () => {
+test('direct send: a long done report arrives as thread id, state, the first 400 characters at a', async () => {
   const line = directLine({ ts: 5, from: 't7', kind: 'report', state: 'done', text: LONG }, '/h/.lean-agent/desk/reports/5-t7-report.md', { chars: 400, parts: ['sha: abcdef1234', 'branch: fix-x', 'review: green'] }).line
   expect(line).toContain('[lean-agent] t7 done: The parser now accepts')
   expect(line).toContain('\n  sha: abcdef1234\n  branch: fix-x\n  review: green')
@@ -52,7 +52,7 @@ test('direct send: a long done report arrives as thread id, state, the first 400
   expect(line).not.toContain(LONG.slice(0, 600))
 })
 
-test('direct send through the tool: the long report goes out as a digest, its full text is in the file, and', async () => {
+test('direct send through the tool: the long report goes out as a digest, its full text is in the', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/desk.json', '{"sid":"d"}')
   const lines: string[] = []
@@ -92,7 +92,7 @@ test('a question and a blocked report keep their whole text through the digest',
   expect(lines[1]).toContain('git push origin b')
 })
 
-test('the inbox read path (takeReports) and the auto relay hand over the digest, with the file written and the', async () => {
+test('the inbox read path (takeReports) and the auto relay hand over the digest, with the file', async () => {
   const h = fakeHost(null)
   await threadTool(h.host, 't7', 'lean_report', { text: LONG, state: 'done' }) // no send: inbox only
   h.clock.t += 10
@@ -122,7 +122,7 @@ test('the inbox read path (takeReports) and the auto relay hand over the digest,
   expect(renderReports([{ ts: 1, from: 't1', kind: 'report', state: 'done', text: LONG }])).toContain(LONG) // no digest argument = full text
 })
 
-test('lean_thread report tN: section returns one section of the last report, full: true the whole text', () => {
+test('lean_thread report tN: section returns one section of the last report, full: true the whole', () => {
   const text = '# Result\nall green\n\n## Open items\n- one\n- two\n\n## Next\nmerge'
   expect(sectionOf(text, 'open')).toEqual({ title: 'Open items', body: '- one\n- two' })
   expect(sectionOf(text, 'result')).toEqual({ title: 'Result', body: 'all green\n\n## Open items\n- one\n- two\n\n## Next\nmerge' }) // (a higher heading holds its subsections)

@@ -34,7 +34,7 @@ test('the table has the eight roles; template, agent, skills and lean tools are 
   expect(txt).toContain('auditor')
 })
 
-test('the skills listing is name and description only, per role (a skill with roles: lists only for those)', async () => {
+test('the skills listing is name and description only, per role (a skill with roles: lists only for', async () => {
   const h = plugin()
   expect(await skillsListing(h.host, ROOT, 'desk')).toBe('- both: for both roles\n- deskonly: only the desk')
   expect(await skillsListing(h.host, ROOT, 'thread')).toBe('- both: for both roles\n- threadonly: only a thread')
@@ -62,7 +62,7 @@ test('transcript: first request tokens, MCP servers and tool names, MCP instruct
   expect(transcriptShare([]).first).toBe(0)
 })
 
-test('report: table, the note about what no file holds, and the transcript share when records are given', async () => {
+test('report: table, the note about what no file holds, and the transcript share when records are', async () => {
   const h = plugin()
   const none = await overheadReport(h.host, ROOT, { tools })
   expect(none).toContain('fixed overhead per role')

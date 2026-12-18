@@ -7,7 +7,7 @@ const DIR = '/h/.lean-agent/threads/t1'
 const READER = 'lean-agent:reader-haiku'
 const long = (n: number) => 'x'.repeat(n)
 
-test('the file of a subagent: <thread folder>/scratch/<job>-<short id>.md, the job from the Agent call, paired by type', () => {
+test('the file of a subagent: <thread folder>/scratch/<job>-<short id>.md, the job from the Agent', () => {
   answersReset()
   noteAgentCall(DIR, READER, 'lookup')
   noteAgentCall(DIR, 'lean-agent:reviewer', null)
@@ -21,7 +21,7 @@ test('the file of a subagent: <thread folder>/scratch/<job>-<short id>.md, the j
   expect(scratchPath(DIR, 'lookup', 'A-b_c')).toBe(`${DIR}/scratch/lookup-abc.md`)
 })
 
-test('the stop event: a long answer is sent back ONCE with its size and path; the second long answer is let', () => {
+test('the stop event: a long answer is sent back ONCE with its size and path; the second long answer', () => {
   answersReset()
   noteAgentCall(DIR, READER, 'lookup')
   startAgent(DIR, 'w1aaaa', READER)
@@ -35,7 +35,7 @@ test('the stop event: a long answer is sent back ONCE with its size and path; th
   expect(stopAnswer(DIR, 'w3cccc', 'other:thing', long(5000), 1200)).toBeNull() // not ours
 })
 
-test('the machine lines (LEAN-FEEDBACK, LEAN-AUDIT) are not counted; workers.answerChars changes the limit', () => {
+test('the machine lines (LEAN-FEEDBACK, LEAN-AUDIT) are not counted; workers.answerChars changes the', () => {
   const feedback = 'LEAN-FEEDBACK ' + long(800)
   expect(answerLength(`${DIR}/scratch/a.md\nok\n${feedback}`)).toBe(`${DIR}/scratch/a.md\nok`.length)
   expect(answerCharsOf({})).toBe(ANSWER_CHARS)
@@ -61,7 +61,7 @@ async function session($: any, on: any) {
 }
 const rows = (h: any) => (h.files.get('/h/.lean-agent/refusals.jsonl') ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
 
-test('through the engine: SubagentStart names the file (the call input is not changed); SubagentStop blocks the first long', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: SubagentStart names the file (the call input is not changed); SubagentStop', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on)
   await $.tool.call({ tool: 'Agent', subagent_type: READER, prompt: 'job: lookup\nwhere is x', toolUseId: 'u1' } as any)
   const s: any = await $.classic.SubagentStart({ agent_id: 'agentw1', agent_type: READER } as any)

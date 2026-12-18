@@ -30,7 +30,7 @@ function setup(installed = '1.0.11') {
 }
 const rec = (h: any) => JSON.parse(String(h.files.get(TJ)))
 
-test('the thread\'s mod records the version it runs once per session; a desk save keeps it; a closed thread is left alone', async () => {
+test('the thread\'s mod records the version it runs once per session; a desk save keeps it; a closed', async () => {
   const { h, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   expect(rec(h).running).toBeUndefined()
@@ -62,7 +62,7 @@ test('runningOf counts only the record of the CURRENT session; threadSkew only a
   expect(threadSkew('1.0.9', null)).toBe('')
 })
 
-test('threads lists "running X, installed Y" only when they differ; a restarted session\'s old record is ignored', async () => {
+test('threads lists "running X, installed Y" only when they differ; a restarted session\'s old record', async () => {
   const { h, state, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   expect((await call({ action: 'list' })).text).not.toContain('running 1.0')
@@ -88,7 +88,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
   expect((await call({ action: 'list' })).text).toContain('running 1.0.11, installed 1.0.12')
 })
 
-test('the start and restart reply says "running X, installed Y" when the new session\'s mod reports a different version in', async () => {
+test('the start and restart reply says "running X, installed Y" when the new session\'s mod reports a', async () => {
   const { h, state, call } = setup()
   let reports: string | null = null // what the session's mod will write while the desk waits
   h.sleeper.on = true // the wait is a `sleep` process (pause.ts); the session's mod writes its version while it "runs"
@@ -144,7 +144,7 @@ test('a thread session records the version it runs at its start (through the eng
   expect(runningOf(rec(h))).toBe(VERSION)
 })
 
-test('the doctor names a thread that runs an older plugin than installed, the cause and what the user can do', async () => {
+test('the doctor names a thread that runs an older plugin than installed, the cause and what the user', async () => {
   const { h, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   await call({ action: 'new', title: 'b', text: 'brief' })
@@ -177,7 +177,7 @@ test('the doctor names a thread that runs an older plugin than installed, the ca
   expect(clean).not.toContain('pins no version')
 })
 
-test('the doctor gives ONE row for several threads on an older plugin: each id with its version, the restart step, never a', async () => {
+test('the doctor gives ONE row for several threads on an older plugin: each id with its version, the', async () => {
   const { h, call } = setup('1.0.32')
   for (const n of ['a', 'b', 'c', 'd']) await call({ action: 'new', title: n, text: 'brief' })
   const put = (id: string, patch: object) => h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ ...JSON.parse(String(h.files.get(`/h/.lean-agent/threads/${id}/thread.json`))), ...patch }))

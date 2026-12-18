@@ -28,7 +28,7 @@ function setup(o: { config?: unknown; files?: Record<string, string> } = {}) {
 const ask = (h: any, o: Record<string, unknown> = {}) => requestCheckpoint(h.host, 't1', { sid: S1, next: NEXT, source: 'call', tokens: 104_000, ...o } as any)
 const restarts = (calls: unknown[][], ok = true) => ({ agents: async () => [row()], restart: async (...a: unknown[]) => (calls.push(a), { ok, text: 'x', data: { fresh: ok } }) })
 
-test('checkpoint with notes: marker, answer text, then the restart carries next as the last instruction and', async () => {
+test('checkpoint with notes: marker, answer text, then the restart carries next as the last', async () => {
   const h = setup({ files: { [`${T1}/scratch/notes.md`]: '## src/a.ts\nparser reads x' } })
   const r = await ask(h)
   expect(r).toEqual({ ok: true, text: savedText(NEXT) })
@@ -49,7 +49,7 @@ test('checkpoint with notes: marker, answer text, then the restart carries next 
   expect(json(h, 'autorestart.json').last).toMatchObject({ at: T0 + 11_000, oldSid: S1 })
 })
 
-test('checkpoint without notes (or notes older than the warn line) writes next.md itself; a working session is', async () => {
+test('checkpoint without notes (or notes older than the warn line) writes next.md itself; a working', async () => {
   const h = setup()
   await ask(h)
   expect(h.files.get(`${T1}/scratch/next.md`)).toContain(`Next: ${NEXT}`)
@@ -68,7 +68,7 @@ test('checkpoint without notes (or notes older than the warn line) writes next.m
   expect(calls[0]![2]).toBe(true) // forced
 })
 
-test('checkpoint loop guard: a fresh session that asks again within 10 minutes gets a notice, no marker; other sessions and', async () => {
+test('checkpoint loop guard: a fresh session that asks again within 10 minutes gets a notice, no', async () => {
   const h = setup({ files: { [`${T1}/autorestart.json`]: JSON.stringify({ last: { at: T0 - 5 * 60_000, oldSid: 'old' } }) } })
   const r = await ask(h)
   expect(r.ok).toBe(false)
@@ -84,7 +84,7 @@ test('checkpoint loop guard: a fresh session that asks again within 10 minutes g
   expect((await ask(h3)).text).toContain('automatic restarts are off')
 })
 
-test('a turn that announces a restart is a checkpoint restart, never "do the next step now" into the full session', async () => {
+test('a turn that announces a restart is a checkpoint restart, never "do the next step now" into the', async () => {
   const text = 'Notes written.\nNext: my context is near its cap, so a fresh session continues from scratch/notes.md. It starts step 4.5b-2 (the parser specs)'
   expect(announcedNext(text)).toContain('fresh session')
   const h = setup({ files: { [`${T1}/scratch/notes.md`]: 'notes' } })
@@ -116,7 +116,7 @@ test('a turn that announces a restart is a checkpoint restart, never "do the nex
   expect(sent3[0]).toContain('checkpoint refused')
 })
 
-test('the phrases: a text asking for a fresh session / a restart of the thread, and a report asking the desk for one', () => {
+test('the phrases: a text asking for a fresh session / a restart of the thread, and a report asking', () => {
   for (const s of ['please restart t7', 'Ask the desk to restart me', 'a fresh session continues from the notes', 'my context is near its cap', 'near the cap, the new session continues', 'I asked the desk for a restart', 'restart this thread please']) expect([s, asksRestart(s)]).toEqual([s, true])
   for (const s of ['restart the dev server', 'fixed the cap on the retry limit', 'all specs green']) expect([s, asksRestart(s)]).toEqual([s, false])
   for (const s of ['context limit reached soon', 'my context is near the cap', 'new session continues']) expect([s, announcesRestart(s)]).toEqual([s, true])

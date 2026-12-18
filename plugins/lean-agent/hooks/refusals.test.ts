@@ -17,7 +17,7 @@ async function rows(h: ReturnType<typeof fakeHost>, list: [string, string][], n 
   for (const [text, agent] of list) for (let k = 0; k < n; k++) await logRefusal(h.host, { text, agent, tool: 'Bash', thread: 't3', version: '1.0.14' })
 }
 
-test('a refusal text becomes a pattern with a one-line fix: the program and the reason, a worker path, the', () => {
+test('a refusal text becomes a pattern with a one-line fix: the program and the reason, a worker', () => {
   const cd = patternOf(REFUSED('cd', 'redirect, ;, &&, ||, substitution, glob, & or another shell form is not allowed'), 'reviewer')
   expect(cd.label).toContain('`cd`')
   expect(cd.fix).toContain('git -C')
@@ -38,7 +38,7 @@ test('a refusal text becomes a pattern with a one-line fix: the program and the 
   expect(patternOf(REFUSED('cd', 'x'), 'reviewer').key).toBe(patternOf(REFUSED('cd', 'x').replace('1.0.14', '1.0.9'), 'reviewer').key)
 })
 
-test('1.0.22: a refusal text ending in [tried: ...] is recorded with `what` and grouped by it (a program and', async () => {
+test('1.0.22: a refusal text ending in [tried: ...] is recorded with `what` and grouped by it (a', async () => {
   const h = fakeHost(null)
   const ORCH = (w: string) => `run tests and builds with lean_run, or give the step to lean-agent:worker-haiku / lean-agent:reader-haiku [tried: ${w}] (lean-agent 1.0.22)`
   const STEP = (w: string) => `one step for a small worker: lean-agent:worker-haiku (workers may read and edit) / lean-agent:reader-haiku (set the Agent parameter run_in_background to the boolean false; a worker that still starts in the background is fine: wait for its result notification, do not poll or duplicate the job) [tried: ${w}]`
@@ -62,7 +62,7 @@ test('1.0.22: a refusal text ending in [tried: ...] is recorded with `what` and 
   expect(triedOf('x [tried: git checkout] (lean-agent 1.0.22)')).toBe('git checkout')
 })
 
-test('lean_doctor refusals groups the guard rows by pattern with counts, most frequent first; worker rows and', async () => {
+test('lean_doctor refusals groups the guard rows by pattern with counts, most frequent first; worker', async () => {
   const h = fakeHost(null)
   await rows(h, [[REFUSED('cd', 'redirect, ;, &&, ||, substitution, glob, & or another shell form is not allowed'), 'lean-agent:reviewer']], 4)
   await rows(h, [[REFUSED('cd', 'redirect, ;, &&, ||, substitution, glob, & or another shell form is not allowed', 'lean-agent:reader-sonnet'), 'lean-agent:reader-sonnet']], 2)
@@ -116,7 +116,7 @@ function setup() {
   return h
 }
 
-test('lean_thread new accepts allowEdit and allowCmd and ignores them: the brief is exactly what it was, nothing is refused', async () => {
+test('lean_thread new accepts allowEdit and allowCmd and ignores them: the brief is exactly what it', async () => {
   const h = setup()
   const r = await leanThread(h.host, '/p', { action: 'new', title: 'skills change', text: 'update the skill file', allowEdit: ['/r/app/.claude/skills/x/SKILL.md', 'rel/path'], allowCmd: ['git -C /h/wt/app-t1 log --stat'] } as any)
   expect(r.ok, r.text).toBe(true)

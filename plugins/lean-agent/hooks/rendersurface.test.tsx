@@ -7,7 +7,7 @@ import { APP_SURFACES, KNOWN_SURFACES, RENDER_COMPONENTS, mayRender } from './re
 
 const PANE = pane('terminal', 30)
 
-test('mayRender: terminal / desktop / mobile / vscode draw the Pane, an undefined or unknown surface draws nothing', () => {
+test('mayRender: terminal / desktop / mobile / vscode draw the Pane, an undefined or unknown surface', () => {
   for (const surface of KNOWN_SURFACES) expect([surface, mayRender({ surface }, 'Pane')]).toEqual([surface, true])
   for (const surface of [undefined, null, '', 'warmup', 5]) expect([String(surface), mayRender({ surface }, 'Pane')]).toEqual([String(surface), false])
   expect(mayRender(undefined)).toBe(false)
@@ -15,11 +15,11 @@ test('mayRender: terminal / desktop / mobile / vscode draw the Pane, an undefine
   expect(APP_SURFACES).toEqual(['desktop', 'mobile', 'vscode'])
 })
 
-test('the mod draws one component, Pane (a spec cannot read the sources: skills-contract.test.sh greps them', () => {
+test('the mod draws one component, Pane (a spec cannot read the sources: skills-contract.test.sh', () => {
   expect(Object.keys(RENDER_COMPONENTS)).toEqual(['Pane'])
 })
 
-test('the Pane hooks: terminal and desktop draw, an event without a surface is passed on untouched (no tree, no throw)', { timeoutMs: 20_000 }, async ($, on) => {
+test('the Pane hooks: terminal and desktop draw, an event without a surface is passed on untouched', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   if (on) on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)

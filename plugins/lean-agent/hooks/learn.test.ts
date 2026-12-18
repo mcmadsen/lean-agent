@@ -31,7 +31,7 @@ test('size budget: chars per rule, chars for _project, line width', () => {
   expect(ruleProblems('a.md', rule('- ' + 'z'.repeat(250))).some(p => p.includes('characters wide'))).toBe(true)
 })
 
-test('sync copies a rule over the char cap or with a wide line anyway (grandfathered) and says why; one far over it is', async () => {
+test('sync copies a rule over the char cap or with a wide line anyway (grandfathered) and says why', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/fat.md`, rule(Array.from({ length: 12 }, () => '- ' + 'x'.repeat(190)).join('\n')))
   h.files.set(`${SRC}/rules/wide.md`, rule('- ' + 'z'.repeat(250)))
@@ -62,7 +62,7 @@ test('sync copies a rule over the char cap or with a wide line anyway (grandfath
   expect(h.files.get('/repo/.claude/rules/lean-agent/huge.md')).toContain('- short')
 })
 
-test('check is a dry run: lines and chars per rule, violations, no paths warning, covered and missing areas', async () => {
+test('check is a dry run: lines and chars per rule, violations, no paths warning, covered and missing', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/big.md`, rule(lines(26)))
   h.files.set(`${SRC}/rules/ok.md`, rule(lines(3)))
@@ -84,7 +84,7 @@ test('check is a dry run: lines and chars per rule, violations, no paths warning
   expect([...h.files.keys()].some(k => k.startsWith('/repo/'))).toBe(false)
 })
 
-test('record counts lines from the file, reports a differing caller value, writes relies-on into the footer', async () => {
+test('record counts lines from the file, reports a differing caller value, writes relies-on into the', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/billing.md`, rule(lines(4)))
   const msg = await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'abcdef1234', lines: 99, relies: ['services/billing/db.ts', 'LedgerRow'] })
@@ -105,7 +105,7 @@ test('record counts lines from the file, reports a differing caller value, write
   expect(JSON.parse(h.files.get(`${SRC}/learn.json`)!).areas.billing.relies).toEqual(['Other'])
 })
 
-test('record: over-cap warns, a missing file warns, a footer is made when there is none, covered areas have no file', async () => {
+test('record: over-cap warns, a missing file warns, a footer is made when there is none, covered', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/big.md`, rule(lines(30)))
   expect(await recordRule(h.host, 'proj', 'big', { globs: ['a/**'], sha: 's' })).toContain('WARNING over the cap, sync still copies it but warns: more than 25 lines')
@@ -150,7 +150,7 @@ test('globs: braces expand, several globs in one rule match any of them', () => 
 // ---- stale
 const ST = (names: Record<string, string>) => ({ exitCode: 0, stdout: Object.entries(names).map(([p, s]) => `${s}\t${p}`).join('\n') })
 
-test('stale: a relied-on file that changed or vanished marks the area, a relied-on symbol does not, a few', async () => {
+test('stale: a relied-on file that changed or vanished marks the area, a relied-on symbol does not, a', async () => {
   const h = setup()
   await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'abc', relies: ['services/billing/db.ts', 'LedgerRow'] }) // no rule file: recorded with a warning, relies kept
   await recordRule(h.host, 'proj', 'api', { globs: ['services/api/**'], sha: 'abc', relies: ['services/api/gone.ts'] })
@@ -189,7 +189,7 @@ test('areas covered by repo docs are never stale, not even by gaps', async () =>
 })
 
 // ---- verify
-test('tokensOf: backticked paths, numbers and symbols; commands only by their path words; flags, placeholders', () => {
+test('tokensOf: backticked paths, numbers and symbols; commands only by their path words; flags', () => {
   const body = ['- Test: `pnpm --filter billing test -- <file>`, run `scripts/run.sh --fast` from `services/billing/`',
     '- Retries: `30000` ms in `RETRY_MS`, class `LedgerRow`, call `Ledger.load()` and `package.json`; ignore `-x`, `$HOME`, `https://a.b/c`, `7`, `git`',
     '```\n`inside fence`\n```'].join('\n')
@@ -236,7 +236,7 @@ test('verify is bounded: names past the per-rule limit are reported as not check
 })
 
 // ---- sync all
-test('sync all: every worktree (git worktree list + worktrees.json) gets one summary line; verbose gives the paths', async () => {
+test('sync all: every worktree (git worktree list + worktrees.json) gets one summary line; verbose', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/billing.md`, rule('- a'))
   h.files.set(`${SRC}/rules/big.md`, rule(lines(80)))
@@ -291,7 +291,7 @@ test('relied-on folders (trailing /) and ./ paths count as changed or gone', asy
   expect(l.areas.b.stale).toBe('relied-on file changed: b/x.ts')
 })
 
-test('inline paths with braces, single-alternative braces; verify says NOT CHECKED when the budget ran out', async () => {
+test('inline paths with braces, single-alternative braces; verify says NOT CHECKED when the budget', async () => {
   expect(pathsOf('---\npaths: src/**/*.{ts,tsx}, lib/**\n---\nx')).toEqual(['src/**/*.{ts,tsx}', 'lib/**'])
   expect(globRe('a/{b}.ts').test('a/b.ts')).toBe(true)
   const h = setup()
@@ -307,7 +307,7 @@ test('inline paths with braces, single-alternative braces; verify says NOT CHECK
   expect(u).toContain('r5.md: nothing to check')
 })
 
-test('paths: zero-indent and flow lists parse; relies folders without a slash, and globs, match changes', async () => {
+test('paths: zero-indent and flow lists parse; relies folders without a slash, and globs, match', async () => {
   expect(pathsOf('---\npaths:\n- "a/**"\n- b/**\n---\n')).toEqual(['a/**', 'b/**'])
   expect(pathsOf('---\npaths: ["a/**", "b/**"]\n---\n')).toEqual(['a/**', 'b/**'])
   const h = setup()

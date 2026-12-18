@@ -4,7 +4,7 @@
 import { expect, test } from 'claude-code/testing'
 import { SKILL_ROLES, offeredTo, trimListing } from './skilltrim'
 
-test('the table: skills for a thread, desk-only ones and commands; an unknown lean-agent skill is never hidden', () => {
+test('the table: skills for a thread, desk-only ones and commands; an unknown lean-agent skill is', () => {
   expect(offeredTo('thread', 'lean-agent:review')).toBe(true)
   expect(offeredTo('thread', 'lean-agent:doctor')).toBe(false)
   expect(offeredTo('thread', 'lean-agent:new')).toBe(false) // a command: the desk's
@@ -31,7 +31,7 @@ const MIXED = [
   '- a bullet after the listing: kept',
 ].join('\n')
 
-test('a multi-line or annotated entry does not end the filtering: every other plugin\'s skill after it goes too; the role', () => {
+test('a multi-line or annotated entry does not end the filtering: every other plugin\'s skill after', () => {
   const t = trimListing(MIXED, n => offeredTo('thread', n))
   expect(t.text).toBe(['The following skills are available for use with the Skill tool:', '', '- lean-agent:review: both', '- lean-agent:worktree: thread only', '', '- a bullet after the listing: kept'].join('\n'))
   expect(t.reason).toBe('trimmed 6 -> 2')
@@ -42,7 +42,7 @@ test('a multi-line or annotated entry does not end the filtering: every other pl
   expect(d.text).not.toContain('claude-api')
 })
 
-test('the old shape still works: the default keeps every lean-agent skill and drops the rest, wrapped descriptions with it', () => {
+test('the old shape still works: the default keeps every lean-agent skill and drops the rest, wrapped', () => {
   const list = ['- lean-agent:thread: a', '- other:big: b', '  wrapped', '- lean-agent:pr: c'].join('\n')
   expect(trimListing(list).text).toBe(['- lean-agent:thread: a', '- lean-agent:pr: c'].join('\n'))
   expect(trimListing('- lean-agent:a: x\n- lean-agent:b: y').reason).toBe('already only lean-agent skills (2)')

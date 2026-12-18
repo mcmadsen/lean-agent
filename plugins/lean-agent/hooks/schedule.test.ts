@@ -63,7 +63,7 @@ test('parsing: --daily HH:MM, --every for threads, --args for scripts; junk is r
   expect(whenText({ kind: 'daily', h: 7, m: 30 })).toBe('daily 07:30')
 })
 
-test('the next run across DST: a gap is shifted, a repeated hour runs once (the first), a normal day keeps its wall time', () => {
+test('the next run across DST: a gap is shifted, a repeated hour runs once (the first), a normal day', () => {
   const tz = 'America/New_York'
   const w = { kind: 'daily', h: 2, m: 30 } as const
   // 2026-03-08: 02:00-03:00 does not exist: 02:30 happens right after the gap (03:30 EDT = 07:30Z)
@@ -78,7 +78,7 @@ test('the next run across DST: a gap is shifted, a repeated hour runs once (the 
   expect(latestSlot({ kind: 'daily', h: 7, m: 30 }, Date.UTC(2026, 2, 29, 5, 0), 'Europe/Copenhagen')).toBe(Date.UTC(2026, 2, 28, 6, 30))
 })
 
-test('a missed run is ONE due slot, however many days were missed; handled slots are never due again; slots before the', () => {
+test('a missed run is ONE due slot, however many days were missed; handled slots are never due again', () => {
   const w = { kind: 'daily', h: 7, m: 30 } as const
   const since = at(0, 8)
   expect(dueSlot(w, at(0, 9), since, since, 'UTC')).toBeNull()
@@ -88,7 +88,7 @@ test('a missed run is ONE due slot, however many days were missed; handled slots
   expect(dueSlot(w, at(5, 7, 31), s!, since, 'UTC')).toBe(at(5, 7, 30))
 })
 
-test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own config variables; a secret of', () => {
+test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own config variables; a', () => {
   const env = minimalEnv({ PATH: '/bin', HOME: '/h', LANG: 'en_US.UTF-8', TZ: 'UTC', API_TOKEN: 'secret-value', ANTHROPIC_API_KEY: 'x' } as any, { REPO_DIR: '/h/repo', 'bad name': 'x', N: 3 as any })
   expect(env).toEqual({ PATH: DEFAULT_PATH, HOME: '/h', LANG: 'en_US.UTF-8', TZ: 'UTC', REPO_DIR: '/h/repo' })
   expect(DEFAULT_PATH).toBe('/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin')
@@ -142,7 +142,7 @@ test('the runner kills a run at its timeout (SIGTERM, then SIGKILL) and keeps ca
   expect(timers.every(x => !x.live)).toBe(true)
 })
 
-test('scheduling needs an adopted, intact script; nothing is live until the user\'s Approve; a tool call cannot confirm', async () => {
+test('scheduling needs an adopted, intact script; nothing is live until the user\'s Approve; a tool', async () => {
   const x = await setup()
   x.h.clock.t = at(0, 8)
   expect((await scriptTool(x.h.host, T, { action: 'schedule', name: 'dep-audit', at: '--daily 07:30' })).ok).toBe(false)
@@ -166,7 +166,7 @@ test('scheduling needs an adopted, intact script; nothing is live until the user
   expect((await readState(x.h.host)).items[0]).toMatchObject({ status: 'active' })
 })
 
-test('a slot runs the adopted script by script: the runner is started detached, the env is minimal, one run', async () => {
+test('a slot runs the adopted script by script: the runner is started detached, the env is minimal', async () => {
   const x = await setup()
   await live(x)
   expect(await scheduleTick(x.h.host, x.deps(at(1, 7, 29)))).toEqual([]) // not yet
@@ -187,7 +187,7 @@ test('a slot runs the adopted script by script: the runner is started detached, 
   expect((await scheduleRows(x.h.host, at(1, 9), 'UTC'))[0]).toMatchObject({ state: 'ok', next: at(2, 7, 30) })
 })
 
-test('a secret in the session environment never reaches the run: the host\'s env is read for PATH, HOME, LANG, TZ only', async () => {
+test('a secret in the session environment never reaches the run: the host\'s env is read for PATH', async () => {
   const x = await setup()
   const asked: string[] = []
   const get = x.h.host.env.get
@@ -202,7 +202,7 @@ test('a secret in the session environment never reaches the run: the host\'s env
   expect(x.spec(1)).toMatchObject({ name: 'dep-audit', timeoutMs: 180_000, env: { REPO_DIR: '/h/repo' } })
 })
 
-test('a failure is not retried: the slot is spent, the schedule shows failed, the next slot runs normally; 3 failures in a', async () => {
+test('a failure is not retried: the slot is spent, the schedule shows failed, the next slot runs', async () => {
   const x = await setup()
   await live(x)
   const notes: string[] = []
@@ -231,7 +231,7 @@ test('a failure is not retried: the slot is spent, the schedule shows failed, th
   expect((await readState(x.h.host)).items[0]).toMatchObject({ status: 'active', fails: 0 })
 })
 
-test('overlap: a slot is skipped (not queued) while the previous run is still going; a lost run is failed', async () => {
+test('overlap: a slot is skipped (not queued) while the previous run is still going; a lost run is', async () => {
   const y = await setup('--daily 07:30')
   await live(y)
   await scheduleTick(y.h.host, y.deps(at(1, 7, 31)))
@@ -284,7 +284,7 @@ test('a new adopted version pauses the schedule and asks again at the desk; the 
   expect(x.runs()).toHaveLength(1)
 })
 
-test('run-now is a request for the user\'s Approve; after it the run starts at the next tick without spending the slots', async () => {
+test('run-now is a request for the user\'s Approve; after it the run starts at the next tick without', async () => {
   const x = await setup()
   await live(x)
   const r = await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'run-now' })
@@ -301,7 +301,7 @@ test('run-now is a request for the user\'s Approve; after it the run starts at t
   expect(x.runs()).toHaveLength(2)
 })
 
-test('pause, list and remove are the tool\'s own actions (they only take power away); the rows show name, next', async () => {
+test('pause, list and remove are the tool\'s own actions (they only take power away); the rows show', async () => {
   const x = await setup()
   await live(x)
   expect((await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'list' })).text).toContain('script dep-audit · daily 07:30 · not run yet')
@@ -339,7 +339,7 @@ async function threadSetup(spec = '--daily 07:00') {
   return x
 }
 
-test('a scheduled thread starts a FRESH thread with the approved brief plus the no-standing-approval line', async () => {
+test('a scheduled thread starts a FRESH thread with the approved brief plus the no-standing-approval', async () => {
   const x = await threadSetup()
   expect(await scheduleTick(x.h.host, x.deps(at(1, 7, 1)))).toEqual([])
   expect(x.started).toHaveLength(1)
@@ -353,7 +353,7 @@ test('a scheduled thread starts a FRESH thread with the approved brief plus the 
   expect(x.ended).toEqual(['close t5'])
 })
 
-test('a scheduled thread: one run in flight (the slot is skipped), a held window holds the slot once and runs it when it', async () => {
+test('a scheduled thread: one run in flight (the slot is skipped), a held window holds the slot once', async () => {
   const x = await threadSetup()
   await scheduleTick(x.h.host, x.deps(at(1, 7, 1)))
   await scheduleTick(x.h.host, x.deps(at(2, 7, 1)))
@@ -371,7 +371,7 @@ test('a scheduled thread: one run in flight (the slot is skipped), a held window
   expect(items.find(i => i.kind === 'thread')!.running?.tid).toBe('t5')
 })
 
-test('a scheduled thread never runs on opus and needs its brief; editing the brief asks again (the old', async () => {
+test('a scheduled thread never runs on opus and needs its brief; editing the brief asks again (the', async () => {
   const x = await threadSetup()
   expect((await scheduleTool(x.h.host, { kind: 'thread', name: 'error-check', spec: '--daily 07:00', project: 'proj', brief: BRIEF, model: 'opus' })).ok).toBe(false)
   expect((await scheduleTool(x.h.host, { kind: 'thread', name: 'x1', spec: '--daily 07:00', project: 'proj', brief: 'short' })).ok).toBe(false)
@@ -382,7 +382,7 @@ test('a scheduled thread never runs on opus and needs its brief; editing the bri
   expect(x.started).toHaveLength(0)
 })
 
-test('overlap guard: an interval slot that falls while the previous thread still runs is skipped, not queued behind it', async () => {
+test('overlap guard: an interval slot that falls while the previous thread still runs is skipped, not', async () => {
   const x = await threadSetup('--every 15m')
   await scheduleTick(x.h.host, x.deps(at(0, 8, 16)))
   expect(x.started).toHaveLength(1)
@@ -396,7 +396,7 @@ test('overlap guard: an interval slot that falls while the previous thread still
   expect(x.started).toHaveLength(2)
 })
 
-test('review: a schedule that stopped itself cannot be lifted by re-adding it and resuming; a thrown step is a counted', async () => {
+test('review: a schedule that stopped itself cannot be lifted by re-adding it and resuming; a thrown', async () => {
   const x = await setup()
   await live(x)
   for (const day of [1, 2, 3]) {
@@ -426,7 +426,7 @@ test('review: a schedule that stopped itself cannot be lifted by re-adding it an
   expect(await scheduleTick(z.h.host, z.deps(at(1, 7, 32)))).toEqual([])
 })
 
-test('resume does not run the slots passed while paused as one missed run; the next run is the next slot', async () => {
+test('resume does not run the slots passed while paused as one missed run; the next run is the next', async () => {
   const x = await setup()
   await live(x)
   expect((await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'pause', reason: 'holiday' })).ok).toBe(true)
@@ -438,7 +438,7 @@ test('resume does not run the slots passed while paused as one missed run; the n
   expect(x.runs()).toHaveLength(1)
 })
 
-test('the runner settles without a close: 2 s after exit, or 5 s after the SIGKILL, and destroys the pipes', async () => {
+test('the runner settles without a close: 2 s after exit, or 5 s after the SIGKILL, and destroys the', async () => {
   for (const how of ['exit', 'kill'] as const) {
     const timers: { f: () => void; ms: number; live: boolean }[] = []
     const handlers: Record<string, (...a: any[]) => void> = {}

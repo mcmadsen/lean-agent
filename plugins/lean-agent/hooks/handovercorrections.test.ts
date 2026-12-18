@@ -9,7 +9,7 @@ const T = `${L}/threads/t9`
 const THREAD = { id: 't9', title: 'port the inventory', project: 'app', state: 'open', sid: 's1', created: 1000, lastWake: 0, delivered: 0 }
 const rows = (...r: Record<string, unknown>[]) => r.map(x => JSON.stringify(x)).join('\n') + '\n'
 
-test('a brief with a path into another thread\'s folder and a later correction: both, in that order, the path flagged', async () => {
+test('a brief with a path into another thread\'s folder and a later correction: both, in that order', async () => {
   const h = fakeHost(null)
   h.files.set(`${T}/thread.json`, JSON.stringify(THREAD))
   h.files.set(`${T}/brief.md`, `Port the inventory.\nRead the plan copy at ${L}/threads/t12/notes/plan.md and keep going.\nYour own: ${T}/scratch/a.md\n`)
@@ -39,7 +39,7 @@ test('a brief with a path into another thread\'s folder and a later correction: 
   expect(p.split('still queued: skip the retry work').length).toBe(2) // once
 })
 
-test('flagForeignPaths: only threads/tM/ with M != N; a relative path too; nothing to flag leaves the text alone', () => {
+test('flagForeignPaths: only threads/tM/ with M != N; a relative path too; nothing to flag leaves the', () => {
   expect(flagForeignPaths('see threads/t7/x.md.', 't9')).toBe(`see threads/t7/x.md. ${FOREIGN_NOTE}`)
   expect(flagForeignPaths('see ~/.lean-agent/threads/t850/x.md and threads/t9/y.md', 't9')).toBe(`see ~/.lean-agent/threads/t850/x.md ${FOREIGN_NOTE} and threads/t9/y.md`)
   expect(flagForeignPaths('no paths here, threads are fine', 't9')).toBe('no paths here, threads are fine')

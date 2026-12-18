@@ -42,7 +42,7 @@ test('list and get: grouped, current against the default, non-defaults marked, t
   expect(await call(h, { action: 'bogus' })).toMatchObject({ ok: false })
 })
 
-test('set: each type is validated, written nested, and says when it applies; a bad value changes nothing', async () => {
+test('set: each type is validated, written nested, and says when it applies; a bad value changes', async () => {
   const h = setup()
   let r = await call(h, { action: 'set', key: 'desk.autoRestart', value: 'off' })
   expect(r.ok).toBe(true)
@@ -68,7 +68,7 @@ test('set: each type is validated, written nested, and says when it applies; a b
   expect(String(h.files.get(FILE))).toBe(before)
 })
 
-test('set: a path key must name an existing folder; ~ is kept in the file and expanded only for display', async () => {
+test('set: a path key must name an existing folder; ~ is kept in the file and expanded only for', async () => {
   const h = setup()
   h.files.set('/h/Downloads/keep.txt', 'x')
   const bad = await call(h, { action: 'set', key: 'feedback.folder', value: '~/Nowhere' })
@@ -83,7 +83,7 @@ test('set: a path key must name an existing folder; ~ is kept in the file and ex
   expect(file(h).feedback).toEqual({ folder: '~/Downloads', destination: 'folder' })
 })
 
-test('nested vs flat: the file keeps its style; unknown keys, the indent and the final newline are kept', async () => {
+test('nested vs flat: the file keeps its style; unknown keys, the indent and the final newline are', async () => {
   const flat = setup({ 'feedback.destination': 'folder', other: { keep: [1, 2] } })
   await call(flat, { action: 'set', key: 'feedback.destination', value: 'github' })
   expect(file(flat)).toEqual({ 'feedback.destination': 'github', other: { keep: [1, 2] } })
@@ -142,7 +142,7 @@ test('validate: unknown keys get their nearest key, bad values and ignored spell
   expect(ok.text).toContain('1 setting, 1 differ from the defaults, 0 problems')
 })
 
-test('deprecated USD keys: validate says "no longer used: replaced by budget.windowTokens ..." (not unknown); get / set say', async () => {
+test('deprecated USD keys: validate says "no longer used: replaced by budget.windowTokens ..." (not', async () => {
   const conf = { dailyCapUsd: { desk: 5, thread: 20 }, workerCapUsd: 2, workerCaps: { 'worker-opus': 4 }, budget: { daily: 25, threadDaily: 'off', windowTokens: 5_000_000 }, threads: { softUsd: 8, hardUsd: 20, softTokens: 1_000_000 }, 'review.maxUsd': 25, review: { askAboveUsd: 5 }, tips: false }
   const h = setup(conf)
   const v = await call(h, { action: 'validate' })
@@ -183,7 +183,7 @@ test('deprecated USD keys: validate says "no longer used: replaced by budget.win
   expect(file(o)).toEqual({})
 })
 
-test('budget.since: "today" starts the all-time usage again from this moment; a day or a moment is kept as typed; anything', async () => {
+test('budget.since: "today" starts the all-time usage again from this moment; a day or a moment is', async () => {
   const h = setup({})
   const a = await call(h, { action: 'set', key: 'budget.since', value: 'today' })
   expect(a.ok).toBe(true)
@@ -234,7 +234,7 @@ test('sensitive: refused with the way forward unless the user typed the key; the
   expect(file(u)).toEqual({})
 })
 
-test('sensitive: the user\'s Approve on the mod\'s own question changes it, bound to the request; anything else does not', async () => {
+test('sensitive: the user\'s Approve on the mod\'s own question changes it, bound to the request', async () => {
   const h = setup({ actions: { ownPrDefault: true } })
   const r = await call(h, { action: 'set', key: 'actions.ownPrDefault', value: 'false' })
   const q = r.ask!
@@ -272,7 +272,7 @@ test('doctor row: nothing for a default install, the differing keys and the inva
   expect((await configRow(setup(undefined, '{ nope').host))!.ok).toBe(false)
 })
 
-test('lean_doctor check: the config row, a FIX naming lean_config validate only when something is invalid', async () => {
+test('lean_doctor check: the config row, a FIX naming lean_config validate only when something is', async () => {
   const doc = (conf?: unknown) => {
     const h = setup(conf)
     h.files.set('/p/.claude-plugin/plugin.json', JSON.stringify({ version: '1.0.4' }))
@@ -320,7 +320,7 @@ test('lean_config is a desk tool: registered on the desk with a short spec, and 
   expect(JSON.parse(String(desk.h.files.get(FILE)))).toMatchObject({ desk: { model: 'opus' } }) // (the fake host's own file holds lean.orchestrate false)
 })
 
-test('lean_config is not registered in a thread session (a worker runs inside one) and is refused there, nothing changed', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_config is not registered in a thread session (a worker runs inside one) and is refused', { timeoutMs: 20_000 }, async ($, on) => {
   const thread = await start($, on, '/h/.lean-agent/threads/t1')
   expect(thread.reg.map(x => x.name)).not.toContain('lean_config')
   const r: any = await $.tool.call(CALL)

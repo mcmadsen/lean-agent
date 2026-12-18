@@ -39,7 +39,7 @@ function setup(config: unknown = null) {
   return { h, host: h.host, say, type, go, cps }
 }
 
-test('the 4-delivery sequence of the field report: deliver, rule, deliver passes, deliver again passes (an unedited target)', async () => {
+test('the 4-delivery sequence of the field report: deliver, rule, deliver passes, deliver again', async () => {
   const s = setup()
   // 1. the first delivery (the user said where)
   await s.say('save the plan in Downloads')
@@ -80,7 +80,7 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   expect(s.cps().filter(c => c.includes('-f')).length).toBe(3)
 })
 
-test('an edited target, or one the ledger does not know, is asked about anyway, and the question says why the', async () => {
+test('an edited target, or one the ledger does not know, is asked about anyway, and the question says', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -105,7 +105,7 @@ test('an edited target, or one the ledger does not know, is asked about anyway, 
   expect(foreign.data.targetState).toBe('foreign')
 })
 
-test('the rule needs the user\'s typed words, the right file, folder and scope; a desk add that loosens a safety rule stays', async () => {
+test('the rule needs the user\'s typed words, the right file, folder and scope; a desk add that', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -143,7 +143,7 @@ async function mutateItems(s: ReturnType<typeof setup>, items: unknown[]) {
   resetMemory()
 }
 
-test('scopes and spellings that DO apply: global, the thread\'s own, no folder named, a ~/ path; keepBackup', async () => {
+test('scopes and spellings that DO apply: global, the thread\'s own, no folder named, a ~/ path', async () => {
   for (const [text, scope] of [['Overwrite plan.md in Downloads without asking me.', 'global'], ['Overwrite plan.md in Downloads without asking me.', 'thread:t5'], ['replace plan.md without asking', 'desk'], ['Overwrite ~/Downloads/plan.md, no need to ask.', 'desk'], ['Always overwrite plan.md in Downloads, don\'t ask me.', 'desk']] as const) {
     const s = setup({ deliver: { keepBackup: false } })
     await s.say('save the plan in Downloads')
@@ -158,7 +158,7 @@ test('scopes and spellings that DO apply: global, the thread\'s own, no folder n
   }
 })
 
-test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a missing file or a', () => {
+test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a missing', () => {
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
   expect(parseDeliverRule('overwrite ~/Documents/reports/plan-v2.pdf without asking')).toEqual({ file: 'plan-v2.pdf', folder: '~/Documents/reports' })
   expect(parseDeliverRule('always replace deck.pptx on the Desktop, no need to ask')).toEqual({ file: 'deck.pptx', folder: 'Desktop' })
@@ -171,7 +171,7 @@ test('parseDeliverRule: a named file + overwrite / replace + without asking; a n
   expect(ruleLine({ id: 'm1', scope: 'desk', text: '', file: 'plan.md', folder: 'Downloads' })).toBe('overwrite plan.md in Downloads without asking (typed by you)')
 })
 
-test('what /lean-agent:remember says: what the rule will do, or that it has no effect on deliver; lean_memory', async () => {
+test('what /lean-agent:remember says: what the rule will do, or that it has no effect on deliver', async () => {
   const s = setup()
   expect(remindsDeliver('Overwrite plan.md in Downloads without asking me.')).toContain('applies to deliver of plan.md in Downloads when the target is your last delivery, unedited')
   const some = await s.type('/lean-agent:remember "Overwrite plan.md in Downloads, thanks."')
@@ -198,7 +198,7 @@ test('a message that STARTS with "overwrite" is the typed answer; one that only 
   }
 })
 
-test('with NO question pending, a long message that merely starts with "Overwrite" is a coding instruction, not the word; a', async () => {
+test('with NO question pending, a long message that merely starts with "Overwrite" is a coding', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -218,7 +218,7 @@ test('with NO question pending, a long message that merely starts with "Overwrit
   }
 })
 
-test('a text with the opposite in another sentence is no rule; the verb, the clause and the file are in one sentence', () => {
+test('a text with the opposite in another sentence is no rule; the verb, the clause and the file are', () => {
   expect(parseDeliverRule("Ask me before you overwrite plan.md. Don't ask when replacing notes.txt.")).toBeNull()
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me. Overwrite notes.md without asking too.')).toBeNull() // two files: say one each
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me. It is my working copy.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
@@ -239,7 +239,7 @@ test('the typed word is spent by one overwrite; the remember command is never th
   expect((await s.go()).ok).toBe(false)
 })
 
-test('two pending questions: the typed word applies to one call and the answer names it and the question that is still open', async () => {
+test('two pending questions: the typed word applies to one call and the answer names it and the', async () => {
   const s = setup()
   await s.say('save the plan and the notes in Downloads')
   await s.go()
@@ -270,7 +270,7 @@ test('two pending questions: the typed word applies to one call and the answer n
   expect((await t.go()).ok).toBe(true)
 })
 
-test('the question is a list, one option per line "Label: description"; the typed-word hint is a separate last line, never', async () => {
+test('the question is a list, one option per line "Label: description"; the typed-word hint is a', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -293,7 +293,7 @@ test('the question is a list, one option per line "Label: description"; the type
   expect(b.text).not.toContain('may also type')
 })
 
-test('the answer is matched by LABEL: a description with the hint sentence appended (what the desk pasted in the field) is', async () => {
+test('the answer is matched by LABEL: a description with the hint sentence appended (what the desk', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -342,7 +342,7 @@ test('a standing rule is a memory item: retire (the Health card\'s Revoke) takes
   expect((await readItems(s.host, '/h')).find(i => i.id === rule!.id)!.status).toBe('retired')
 })
 
-test('a text the desk adds after the user typed the command stays source desk: it is no standing delivery rule (only the', async () => {
+test('a text the desk adds after the user typed the command stays source desk: it is no standing', async () => {
   const s = setup()
   await s.say(REMEMBER)
   const o = await addItem(s.host, '/h', { text: 'Overwrite plan.md in Downloads without asking me.', scope: 'desk', source: 'desk' }, { role: 'desk' })

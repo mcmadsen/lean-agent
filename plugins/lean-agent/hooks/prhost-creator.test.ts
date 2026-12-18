@@ -45,7 +45,7 @@ function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean; fa
 }
 const nums = (r: { fetched?: { prs: { n: number }[] } }) => r.fetched!.prs.map(p => p.n)
 
-test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of them the owner\'s; the fix asks az for the', async () => {
+test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of them the owner\'s; the', async () => {
   // what 1.0.47 sent: az repos pr list --status completed --top 5 (no --creator): by the canned data, that is 30..26, all by someone else
   const { h: old } = rig()
   const asked = await old.host.process.run(['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', '5', '--output', 'json'])
@@ -64,7 +64,7 @@ test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of t
   expect(lists).toHaveLength(1) // the server filtered: one page was enough
 })
 
-test('az ignoring --creator (or matching nothing by name): every row is checked, more pages are read until N', async () => {
+test('az ignoring --creator (or matching nothing by name): every row is checked, more pages are read', async () => {
   const { h, lists } = rig({ serverFilters: false })
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5 })
   expect(nums(r)).toEqual([24, 18, 12, 9, 6])
@@ -88,7 +88,7 @@ test('fewer than N by the creator: it says "found 3 of 5 within K pages", and wi
   expect(b.text).toContain(`found 0 of 5 completed PR(s) for creator ${OWNER} within ${MAX_PAGES} pages`)
 })
 
-test('a failed az page after the first (page 3) is said, with its number; it is not a silent "found N of M"', async () => {
+test('a failed az page after the first (page 3) is said, with its number; it is not a silent "found N', async () => {
   const many = Array.from({ length: 120 }, (_, k) => mk(120 - k, k === 119))
   const { h } = rig({ all: many, serverFilters: false, failSkip: 10 }) // (--top 5: page 3 starts at --skip 10)
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5 })
@@ -130,7 +130,7 @@ test('the signed-in user cannot be resolved: one line, nothing fetched, never "a
   expect(gr.text.split('\n')).toHaveLength(1)
 })
 
-test('counts follow the PRs learned from: a wrong first fetch, then the right fetch; and PRs re-fetched one by one', async () => {
+test('counts follow the PRs learned from: a wrong first fetch, then the right fetch; and PRs', async () => {
   const { h } = rig()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
   // the wrong first fetch (everyone's newest 5): 5 comments seen
@@ -155,7 +155,7 @@ test('counts follow the PRs learned from: a wrong first fetch, then the right fe
   expect(by.counts.seen).toBe(2)
 })
 
-test('GitHub: --author is the signed-in login and filters before --limit; rows by another author are dropped', async () => {
+test('GitHub: --author is the signed-in login and filters before --limit; rows by another author are', async () => {
   const g = fakeHost(null)
   g.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
   g.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'git@github.com:acme/widgets.git\n' } : { exitCode: 1, stdout: '' })
@@ -190,7 +190,7 @@ test('the digest stays within the thread result cap: the filter line is in the h
   expect(r.text.indexOf('filter: ')).toBeLessThan(900)
 })
 
-test('lean_review prs reads the creator from the existing text field (default: the owner\'s own; "any" =', async () => {
+test('lean_review prs reads the creator from the existing text field (default: the owner\'s own', async () => {
   const { h, lists } = rig()
   const own = await threadTool(h.host, 't1', 'lean_review', { action: 'prs', project: 'widgets', last: 2 })
   expect(own.text).toContain(`filter: creator: ${OWNER} (signed-in az user)`)
@@ -200,7 +200,7 @@ test('lean_review prs reads the creator from the existing text field (default: t
   expect(lists[1]).not.toContain('--creator')
 })
 
-test('a look at a PR outside a correctly filtered last-N round leaves its counts alone; a creator with a space is refused', async () => {
+test('a look at a PR outside a correctly filtered last-N round leaves its counts alone; a creator', async () => {
   const { h } = rig()
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 3 })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 28 }) // not the owner's, not in the set

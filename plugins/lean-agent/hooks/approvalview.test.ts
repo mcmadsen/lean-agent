@@ -8,7 +8,7 @@ import type { Cur } from './approvalview'
 const OLD = ['Intro line', '', '## Change', 'adds the cache', 'removes the shim', '', '## E2E', 'ran the suite', '', '## Review', 'looked fine', '', '## Follow-ups', 'none', '', 'Related work items: #100'].join('\n')
 const cur = (over: Partial<Cur> = {}): Cur => ({ title: 'Add cache', description: OLD, draft: false, target: 'develop', status: 'active', at: Date.UTC(2026, 11, 1, 9, 30), ...over })
 
-test('sectionsOf splits at headings outside code fences, keeps an intro, numbers repeated headings, and falls', () => {
+test('sectionsOf splits at headings outside code fences, keeps an intro, numbers repeated headings', () => {
   const s = sectionsOf(OLD)
   expect(s.map(x => x.key)).toEqual(['(intro)', '## Change', '## E2E', '## Review', '## Follow-ups'])
   expect(sectionsOf('## A\nx\n```\n## not a heading\n```\n## A\ny').map(x => x.key)).toEqual(['## A', '## A (2)'])
@@ -31,7 +31,7 @@ test('workItemsOf finds work items as #id (the GitHub spelling is the same item)
   expect(workItemsOf(`see ${AB}4471, #12 and !77, ${AB}4471 again, &#38;`)).toEqual(['#4471', '#12'])
 })
 
-test('changesOf: title, description sections, work items added, draft flip, target and status against the current PR', () => {
+test('changesOf: title, description sections, work items added, draft flip, target and status against', () => {
   const next = OLD.replace('ran the suite', 'ran the suite and e2e').replace('#100', '#100, #200')
   const c = changesOf({ title: 'Add cache layer', description: next, draft: true, target: 'main', targetFrom: 'develop' }, cur()).parts
   expect(c).toContain('title: "Add cache" -> "Add cache layer"')
@@ -50,7 +50,7 @@ test('sizeLine keeps the limit warning: over 90% warns, over the limit says so',
   expect(sizeLine(4100)).toContain('OVER the limit')
 })
 
-test('updateView shows only changed and added sections, whole, with an unchanged marker; the full text is the', () => {
+test('updateView shows only changed and added sections, whole, with an unchanged marker; the full', () => {
   const next = OLD.replace('ran the suite', 'ran the suite\n' + 'long line '.repeat(300)) + '\n\n## Notes\nnew section'
   const full = `description: ${next}`
   const v = updateView({ description: next }, cur(), full, false)
@@ -76,7 +76,7 @@ test('updateView of a description that did not change says so and shows no body'
   expect(v.lead[0]).toContain('draft: false -> true')
 })
 
-test('sections that match as a set but are reordered or spaced differently are NOT "unchanged": the whole text is shown', () => {
+test('sections that match as a set but are reordered or spaced differently are NOT "unchanged": the', () => {
   const swapped = ['Intro line', '', '## E2E', 'ran the suite', '', '## Change', 'adds the cache', 'removes the shim', '', '## Review', 'looked fine', '', '## Follow-ups', 'none', '', 'Related work items: #100'].join('\n')
   const d = diffSections(OLD, swapped)
   expect(d.same).toBe(false)

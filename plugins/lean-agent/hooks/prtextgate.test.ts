@@ -27,14 +27,14 @@ function world(origin: string, cfg: object = {}, row: object = ROW) {
 }
 const IN = (h: ReturnType<typeof world>, body: string, extra: object = {}) => ({ dir: '/r', project: 'app', thread: 't1', sha: SHA, remote: 'origin', base: 'main', title: 'Fix the export', body, draft: false, readItem: read, ...extra })
 
-test('config: prs.checkText defaults to warn, prs.requiredText to none; nested or flat; junk is ignored', () => {
+test('config: prs.checkText defaults to warn, prs.requiredText to none; nested or flat; junk is', () => {
   expect(prsConfigOf(null)).toEqual({ checkText: 'warn', requiredText: [] })
   expect(prsConfigOf({ prs: { checkText: 'ask', requiredText: ['Work item: {workItem}', 3, ''] } })).toEqual({ checkText: 'ask', requiredText: ['Work item: {workItem}'] })
   expect(prsConfigOf({ 'prs.checkText': 'off' }).checkText).toBe('off')
   expect(prsConfigOf({ prs: { checkText: 'loud' } }).checkText).toBe('warn')
 })
 
-test('context: the own item, the parent read from the item and the source are parents; the types of mentioned', async () => {
+test('context: the own item, the parent read from the item and the source are parents; the types of', async () => {
   const h = world(ADO)
   const { mc, rc } = await contextFor(h.host, 't1', 'ado', ['see #56 and #78'], read)
   expect(mc.own).toBe(12)
@@ -43,7 +43,7 @@ test('context: the own item, the parent read from the item and the source are pa
   expect(rc.source).toBe('https://dev.azure.com/org-a/proj-a/_workitems/edit/34')
 })
 
-test('warn (default): the prefixed form in an Azure DevOps PR, the parent story and an unrelated item are warnings with the', async () => {
+test('warn (default): the prefixed form in an Azure DevOps PR, the parent story and an unrelated item', async () => {
   const h = world(ADO)
   const r = await createChecks(h.host, IN(h, `Related work items: ${AB}12, #34, #56`))
   expect(r.ok).toBe(true)
@@ -54,7 +54,7 @@ test('warn (default): the prefixed form in an Azure DevOps PR, the parent story 
   expect(r.ok && r.body).toBeUndefined()
 })
 
-test('the prefixed form stays for a GitHub repository (and a bare #id there is a GitHub issue: untouched); a', async () => {
+test('the prefixed form stays for a GitHub repository (and a bare #id there is a GitHub issue', async () => {
   const h = world(GH)
   const ok = await createChecks(h.host, IN(h, `Fixes ${AB}12 and #99`))
   expect(ok.ok && ok.notes.join('\n')).not.toContain('PR text check')
@@ -68,7 +68,7 @@ test('off: nothing is checked', async () => {
   expect(r.ok && r.notes.join('\n')).not.toContain('PR text check')
 })
 
-test('ask: the push is held with the corrected text; "push as is" (the signed flag) lifts it; a clean text is not held', async () => {
+test('ask: the push is held with the corrected text; "push as is" (the signed flag) lifts it; a clean', async () => {
   const h = world(ADO, { prs: { checkText: 'ask' } })
   const held = await createChecks(h.host, IN(h, `Intro\n\nRelated work items: ${AB}12, #34`))
   expect(held.ok).toBe(false)
@@ -85,7 +85,7 @@ test('ask: the push is held with the corrected text; "push as is" (the signed fl
   expect((await createChecks(h.host, IN(h, 'Intro\n\nRelated work items: #12'))).ok).toBe(true)
 })
 
-test('required text: a missing line is a finding (ask holds it); the corrected body holds it; the source is a', async () => {
+test('required text: a missing line is a finding (ask holds it); the corrected body holds it; the', async () => {
   const h = world(ADO, { prs: { checkText: 'ask', requiredText: ['Work item: {workItem}', 'Report: {source}'] } })
   const held = await createChecks(h.host, IN(h, 'Intro'))
   expect(held.ok).toBe(false)
@@ -96,7 +96,7 @@ test('required text: a missing line is a finding (ask holds it); the corrected b
   expect(ok.ok).toBe(true)
 })
 
-test('a description update request: warn lists the findings and keeps the text; ask puts the corrected text in', async () => {
+test('a description update request: warn lists the findings and keeps the text; ask puts the', async () => {
   const params = { org: 'org-a', project: 'proj-a', repo: 'repo-a', pr: 7, description: `Work item ${AB}12 and #34` }
   const w = world(ADO)
   const a = await checkActionText(w.host, 't1', 'ado-pr-update', params)
@@ -113,7 +113,7 @@ test('a description update request: warn lists the findings and keeps the text; 
   expect(c.findings).toEqual([])
 })
 
-test('the approval card: the prefixed spelling is not a native link on Azure DevOps; both spellings of one id are one item', () => {
+test('the approval card: the prefixed spelling is not a native link on Azure DevOps; both spellings', () => {
   expect(workItemsOf(`${AB}12, #12 and !77, #34`)).toEqual(['#12', '#34'])
   const cur = { title: 't', description: 'Related work items: #12', draft: false, target: 'main', status: 'active', at: 1 }
   const c = changesOf({ description: `Related work items: ${AB}12` }, cur)
@@ -122,7 +122,7 @@ test('the approval card: the prefixed spelling is not a native link on Azure Dev
   expect(c.parts.join('\n')).toContain('GitHub syntax, not a work item link on Azure DevOps (write #12)')
 })
 
-test('a Task or Bug the thread creates becomes its work item; the Story stays as source; a Story does not; the same item', async () => {
+test('a Task or Bug the thread creates becomes its work item; the Story stays as source; a Story does', async () => {
   const h = fakeHost(null)
   const row = { id: 't1', title: 'x', project: 'app', state: 'open', workItem: { id: 34, org: 'org-a', project: 'proj-a' }, task: 'wi-34' }
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify(row))
@@ -153,7 +153,7 @@ test('gatePrText: no thread row, host other: no findings and no throw', async ()
   expect((await gatePrText(h.host, 'tX', 'other', { title: `a ${AB}1`, body: '' })).res.findings).toEqual([])
 })
 
-test('a thread whose work item it created itself may still create further items; one it was given (the Story)', async () => {
+test('a thread whose work item it created itself may still create further items; one it was given', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', workItem: { id: 34, org: 'org-a', project: 'proj-a' }, task: 'wi-34' }))
   const p = { org: 'org-a', project: 'proj-a', type: 'Task', title: 'Another part' }

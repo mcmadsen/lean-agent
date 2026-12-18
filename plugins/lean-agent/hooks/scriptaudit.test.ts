@@ -40,7 +40,7 @@ const io = (h: any, id = 't9') => ({
 const record = (h: any, who: Who, o: any = {}) => scriptTool(h.host, who, { action: 'record-audit', ...fields(o), ...o, sha: o.sha ?? shaOf(h) })
 const inbox = (h: any, from: string, text: string) => h.files.set('/h/.lean-agent/desk/inbox.jsonl', `${h.files.get('/h/.lean-agent/desk/inbox.jsonl') ?? ''}${JSON.stringify({ ts: 5, from, kind: 'report', state: 'done', text })}\n`)
 
-test('foreground: the verdict is recorded from the auditor\'s reply; `show` says the audit is waiting for the', async () => {
+test('foreground: the verdict is recorded from the auditor\'s reply; `show` says the audit is waiting', async () => {
   const h = setup()
   await prop(h)
   expect(JSON.parse((await scriptTool(h.host, D, { action: 'show', name: 'count-lines' })).text).verdict).toBe('unaudited') // not started
@@ -60,7 +60,7 @@ test('foreground: the verdict is recorded from the auditor\'s reply; `show` says
   expect(meta(h2).auditing).toBeUndefined()
 })
 
-test('the desk\'s audit starts ONE audit thread per text, says the verdict is not recorded yet, and starts', async () => {
+test('the desk\'s audit starts ONE audit thread per text, says the verdict is not recorded yet, and', async () => {
   const h = setup()
   await prop(h)
   started.length = 0
@@ -89,7 +89,7 @@ test('the desk\'s audit starts ONE audit thread per text, says the verdict is no
   expect(started).toHaveLength(2)
 })
 
-test('background hand-back: the audit thread passes the LEAN-AUDIT fields on with record-audit and the mod', async () => {
+test('background hand-back: the audit thread passes the LEAN-AUDIT fields on with record-audit and', async () => {
   const h = setup()
   await prop(h)
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h))
@@ -133,7 +133,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
   expect((await record(a, T, { verdict: 'reject', reason: '' })).text).toContain('needs a reason')
 })
 
-test('record-audit is refused: a wrong or missing sha, no auditor started, a caller that is not allowed, an incomplete', async () => {
+test('record-audit is refused: a wrong or missing sha, no auditor started, a caller that is not', async () => {
   const h = setup()
   await prop(h)
   // no auditor was started: the mod saw nothing to record a verdict for (a thread cannot just assert one)
@@ -180,7 +180,7 @@ test('record-audit is refused: a wrong or missing sha, no auditor started, a cal
   expect(meta(e).status).toBe('rejected')
 })
 
-test('decide falls back to the audit thread\'s last report for that sha when the store has no verdict, and says so; the', async () => {
+test('decide falls back to the audit thread\'s last report for that sha when the store has no', async () => {
   const h = setup()
   await prop(h)
   expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })).text).toContain('never audited') // nothing started, nothing to fall back to
@@ -206,7 +206,7 @@ test('decide falls back to the audit thread\'s last report for that sha when the
   expect(log[log.length - 1]).toMatchObject({ name: 'count-lines', value: 'adopt', note: "verdict taken from the audit thread's report" })
 })
 
-test('decide fallback: a report with the network flag needs the user\'s explicit adopt; the last report for the sha wins', async () => {
+test('decide fallback: a report with the network flag needs the user\'s explicit adopt; the last', async () => {
   const h = setup()
   await prop(h)
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h))

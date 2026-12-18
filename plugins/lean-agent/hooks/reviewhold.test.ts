@@ -20,7 +20,7 @@ const world = () => {
 }
 const BIG = 875_000
 
-test('what one pass reads: 16 calls of 5.5 KB; areas grow from 6 to what the bytes need, never past the hard cap', () => {
+test('what one pass reads: 16 calls of 5.5 KB; areas grow from 6 to what the bytes need, never past', () => {
   expect(REVIEWER_STEPS * BYTES_PER_CALL).toBe(passBytes())
   expect(areaCount(10_000)).toBe(MAX_AREAS)
   expect(areaCount(passBytes() * MAX_AREAS)).toBe(MAX_AREAS)
@@ -29,7 +29,7 @@ test('what one pass reads: 16 calls of 5.5 KB; areas grow from 6 to what the byt
   expect(areaCount(1e12)).toBe(MAX_AREAS_HARD)
 })
 
-test('coverageNote: silent when the diff fits one pass; otherwise sizes, the share one pass reads and how many', () => {
+test('coverageNote: silent when the diff fits one pass; otherwise sizes, the share one pass reads and', () => {
   expect(coverageNote(passBytes())).toBeNull()
   const t = coverageNote(BIG, 'area-3')!
   expect(t).toContain('COVERAGE: area-3 is 875 KB')
@@ -43,7 +43,7 @@ const diffOf = (files: number, folders: number, bytes: number) =>
   Array.from({ length: files }, (_v, i) => `diff --git a/f${i % folders}/file${i}.ts b/f${i % folders}/file${i}.ts\n--- a/f${i % folders}/file${i}.ts\n+++ b/f${i % folders}/file${i}.ts\n@@ -1 +1 @@\n+${'x'.repeat(bytes)}\n`).join('')
 const statsOf = (files: number, folders: number) => Array.from({ length: files }, (_v, i) => ({ path: `f${i % folders}/file${i}.ts`, add: 40, del: 0 }))
 
-test('a 393-file, 875 KB diff is split into the areas its bytes need, each within one pass, and the thread is', () => {
+test('a 393-file, 875 KB diff is split into the areas its bytes need, each within one pass, and the', () => {
   const files = 393
   const bytes = Math.floor(BIG / files)
   const diff = diffOf(files, 200, bytes)
@@ -61,7 +61,7 @@ test('a 393-file, 875 KB diff is split into the areas its bytes need, each withi
   expect(areasCoverage(lone, one)).toContain('is still more than one pass reads')
 })
 
-test('throttled window + a full review whose diff one haiku pass cannot read: HELD (no reviewer, no record', async () => {
+test('throttled window + a full review whose diff one haiku pass cannot read: HELD (no reviewer, no', async () => {
   const h = world()
   win(h, 73)
   const held = await reviewWindowGate(h.host, 't1', { level: 'full', bytes: BIG })
@@ -74,7 +74,7 @@ test('throttled window + a full review whose diff one haiku pass cannot read: HE
   expect(held.note).toBeUndefined()
 })
 
-test('the hold has its ways out: the user\'s go (confirm), a small diff, a light review, an urgent thread, a', async () => {
+test('the hold has its ways out: the user\'s go (confirm), a small diff, a light review, an urgent', async () => {
   const h = world()
   win(h, 73)
   const note = (r: { stop?: string; note?: string }) => {

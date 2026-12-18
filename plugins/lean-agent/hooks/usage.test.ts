@@ -28,7 +28,7 @@ function home() {
   return h
 }
 
-test('usageTokens: input + 1.25 x cache write + 0.1 x cache read + 5 x output, rounded; the raw sums stay as they are', () => {
+test('usageTokens: input + 1.25 x cache write + 0.1 x cache read + 5 x output, rounded; the raw sums', () => {
   expect(DEFAULT_WEIGHTS).toEqual({ input: 1, cacheWrite: 1.25, cacheRead: 0.1, output: 5 })
   expect(usageTokens({ input: 1000, cacheWrite: 1000, cacheRead: 10_000, output: 100 })).toBe(1000 + 1250 + 1000 + 500)
   expect(usageTokens({ output: 3 })).toBe(15)
@@ -52,7 +52,7 @@ test('budget.weights: a missing or bad factor keeps its default; read from confi
   expect(await weightsOf(h.host)).toEqual({ input: 1, cacheWrite: 1.25, cacheRead: 0, output: 5 })
 })
 
-test('kindOf: the session itself, reviewers, workers, readers (explorer and auditor read only), the rest', () => {
+test('kindOf: the session itself, reviewers, workers, readers (explorer and auditor read only), the', () => {
   expect(kindOf('main')).toBe('main')
   expect(kindOf('')).toBe('main')
   expect(kindOf('lean-agent:reviewer')).toBe('reviewers')
@@ -63,7 +63,7 @@ test('kindOf: the session itself, reviewers, workers, readers (explorer and audi
   expect(kindOf('Explore')).toBe('other')
 })
 
-test('the window scope from the snapshot: start = reset time - 5 h; rows before it are not in it; the engine\'s percentage', async () => {
+test('the window scope from the snapshot: start = reset time - 5 h; rows before it are not in it; the', async () => {
   const h = home()
   snap(h, 1, NOW + 2 * HOUR) // the window started at NOW - 3 h
   ledger(h, [
@@ -99,7 +99,7 @@ test('the window scope falls back to a rolling 5 h when no window is known, or i
   expect(foldedText({ windowTokens: 3000, windowPct: null, weekPct: null, rolling: true })).toBe('last 5h 3k tokens')
 })
 
-test('the all-time scope: from the first usage by default; budget.since (a day, or a moment) moves it; "today" starts again', async () => {
+test('the all-time scope: from the first usage by default; budget.since (a day, or a moment) moves', async () => {
   const h = home()
   ledger(h, [
     { ts: NOW - 40 * DAY, in: 1000 },
@@ -134,7 +134,7 @@ test('the all-time scope: from the first usage by default; budget.since (a day, 
   expect(parseSince('2026-11-18T09:14:00Z')).toBe(Date.UTC(2026, 10, 18, 9, 14))
 })
 
-test('days past the rollup\'s 120 are folded into one total that all time still counts (the start on or before it); a later', async () => {
+test('days past the rollup\'s 120 are folded into one total that all time still counts (the start on', async () => {
   const h = home()
   // 125 days with one request of 10 tokens each: the oldest 5 are past the 120 the rollup keeps per day
   ledger(h, Array.from({ length: 125 }, (_, i) => ({ ts: NOW - (124 - i) * DAY - 60_000, in: 10 })))
@@ -164,7 +164,7 @@ test('the optional caps: none by default; windowTokens and allTimeTokens are rea
   expect(await capReached(h.host)).toMatchObject({ scope: 'allTime', key: 'budget.allTimeTokens' })
 })
 
-test('a reached token cap holds new work like window.capFiveHourPct: the guard, the desk, the review prepare, the park tick', async () => {
+test('a reached token cap holds new work like window.capFiveHourPct: the guard, the desk, the review', async () => {
   const h = home()
   h.files.set('/plug/agents/worker-haiku.md', '---\nname: worker-haiku\nmodel: haiku\n---\nbody\n')
   snap(h, 20, NOW + 2 * HOUR)
@@ -212,7 +212,7 @@ test('formatusage: 950, 9.5k, 48k, 2.1M, 1.2G; headers, cards, the sort badge, t
   expect(['2m', '500k', '1.5M', '250000', '48 000', '2 m', '2m tokens', 'x', '', '-3'].map(parseTokenCount)).toEqual([2_000_000, 500_000, 1_500_000, 250_000, 48_000, 2_000_000, 2_000_000, null, null, null])
 })
 
-test('the cards: a thread\'s window usage with its reviews and restarts, "!" over its soft budget; nothing for', async () => {
+test('the cards: a thread\'s window usage with its reviews and restarts, "!" over its soft budget', async () => {
   const h = home()
   snap(h, 5, NOW + 3 * HOUR)
   ledger(h, [
@@ -230,7 +230,7 @@ test('the cards: a thread\'s window usage with its reviews and restarts, "!" ove
   expect(await threadCostsToday(fakeHost(null).host)).toEqual({}) // no ledger
 })
 
-test('lean_doctor stats: usage tokens (weighted, with the raw sums), the window with its percentage, all time', async () => {
+test('lean_doctor stats: usage tokens (weighted, with the raw sums), the window with its percentage', async () => {
   const h = home()
   snap(h, 12, NOW + 2 * HOUR)
   ledger(h, [
@@ -265,7 +265,7 @@ test('budget.weights moves the stats and the windows the same way', async () => 
   expect((await allTimeUsage(h.host)).total.tokens).toBe(1100)
 })
 
-test('splitRows: a desk or plain row never counts for a thread, whatever its tN says; a row from before the thread was', () => {
+test('splitRows: a desk or plain row never counts for a thread, whatever its tN says; a row from', () => {
   const rows = [
     { ts: 10, role: 'desk', tN: 't1', agent: 'main', model: 'm', in: 100, out: 0, cr: 0, cw: 0, usd: 0, legacy: false },
     { ts: 20, role: 'thread', tN: 't1', agent: 'main', model: 'm', in: 7, out: 0, cr: 0, cw: 0, usd: 0, legacy: false },

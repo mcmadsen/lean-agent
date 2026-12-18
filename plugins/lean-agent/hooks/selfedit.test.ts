@@ -27,7 +27,7 @@ function setup() {
 }
 const grantsRaw = (s: ReturnType<typeof setup>) => (s.h.store.get('selfedit.grants') as any[]) ?? []
 
-test('the table: an instruction needs an edit / let it / allow / go ahead / do it yourself word; a negation cancels it', () => {
+test('the table: an instruction needs an edit / let it / allow / go ahead / do it yourself word; a', () => {
   for (const ok of ['let t9 edit its worktree itself', 'yes approve the worker edit', 'go ahead, edit the code', 'do it yourself', 'allow t9 to edit', '/lean-agent:allow-edit t9', 'okay, let it edit']) expect(selfEditInstruction(ok), ok).not.toBeNull()
   for (const no of ['how is t9 going?', "don't let t9 edit it itself", 'never allow the worker to edit', 'yes thanks', 'stop editing']) expect(selfEditInstruction(no), no).toBeNull()
 })
@@ -38,7 +38,7 @@ test('a thread is named by its id, its branch, a PR number or a title word, as a
   for (const no of ['t850 needs it', 'the legacyfoo task', 'PR 44210', 'the other task', 'at85']) expect(namesThread(no, w), no).toBe(false)
 })
 
-test('allow-self-edit: refused without a recorded human prompt that names the thread AND carries an instruction; the reply', async () => {
+test('allow-self-edit: refused without a recorded human prompt that names the thread AND carries an', async () => {
   const s = setup()
   const none = await allowSelfEdit(s.host, 't9')
   expect(none.ok).toBe(false)
@@ -57,7 +57,7 @@ test('allow-self-edit: refused without a recorded human prompt that names the th
   expect(await selfEditRoots(s.host, 't9')).toEqual([])
 })
 
-test('allow-self-edit from the user\'s words (id, branch, PR number or title word): signed, the worktrees of that thread', async () => {
+test('allow-self-edit from the user\'s words (id, branch, PR number or title word): signed, the', async () => {
   const s = setup()
   await s.say('Yes approve: let t9 edit its worktree itself, the worker keeps being denied')
   const o = await allowSelfEdit(s.host, 't9')
@@ -93,7 +93,7 @@ test('allow-self-edit from the user\'s words (id, branch, PR number or title wor
   expect(await selfEditRoots(e.host, 't9')).toEqual([])
 })
 
-test('the grant needs a thread with registered worktrees, an open thread; a forged or edited row is no grant', async () => {
+test('the grant needs a thread with registered worktrees, an open thread; a forged or edited row is', async () => {
   const s = setup()
   await s.say('let t90 edit its worktree itself')
   const none = await allowSelfEdit(s.host, 't90')
@@ -115,7 +115,7 @@ test('the grant needs a thread with registered worktrees, an open thread; a forg
   expect(grantsRaw(s)).toEqual([])
 })
 
-test('a human click (the pane) or the human answer to the desk\'s canonical question makes the same grant; a', async () => {
+test('a human click (the pane) or the human answer to the desk\'s canonical question makes the same', async () => {
   const s = setup()
   const c = await grantByHuman(s.host, 't9', 'pane')
   expect(c.ok, c.text).toBe(true)
@@ -152,7 +152,7 @@ test('a human click (the pane) or the human answer to the desk\'s canonical ques
   expect(retry.join()).toContain('narrower brief')
 })
 
-test('no tool action, thread text or report creates a grant: only allow-self-edit on recorded words and a human answer do', async () => {
+test('no tool action, thread text or report creates a grant: only allow-self-edit on recorded words', async () => {
   const s = setup()
   const e1: any = await leanThread(s.host, '/p', { action: 'allow-self-edit', tN: 't9' })
   expect(e1.ok).toBe(false)
@@ -174,7 +174,7 @@ test('no tool action, thread text or report creates a grant: only allow-self-edi
   expect(((await leanThread(s.host, '/p', { action: 'revoke-self-edit', tN: 't9' })) as any).ok).toBe(false)
 })
 
-test('the user\'s typed "stop editing" / "revoke" / /lean-agent:revoke-edit takes the grant back (a thread', async () => {
+test('the user\'s typed "stop editing" / "revoke" / /lean-agent:revoke-edit takes the grant back (a', async () => {
   const s = setup()
   for (const t of ['t9', 't90']) {
     h2(s, t)
@@ -193,7 +193,7 @@ function h2(s: ReturnType<typeof setup>, t: string) {
   if (t === 't90') s.h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'proj/cleanup-legacy': { path: WT, repo: '/h/proj', branch: 'cleanup-legacy-4421', thread: 't9' }, 'proj/t90': { path: `${L}/worktrees/proj/t90`, repo: '/h/proj', branch: 't90-x', thread: 't90' } }))
 }
 
-test('the user\'s recorded words that name a thread are offered to it through the desk\'s retry message (quoted verbatim)', async () => {
+test('the user\'s recorded words that name a thread are offered to it through the desk\'s retry', async () => {
   const s = setup()
   expect(await userWordsFor(s.host, 't9')).toBe('')
   await s.say('about t9: remove the legacy flag from the settings module, I own that decision')
@@ -208,7 +208,7 @@ test('the user\'s recorded words that name a thread are offered to it through th
 
 // ---- the guard: the thread's own work inside the granted worktree only
 const ctx = (selfEdit?: string[]) => ({ kind: 'thread' as const, home: '/h', threadDir: `${L}/threads/t9`, cwd: `${L}/threads/t9`, selfEdit })
-test('with the grant the thread\'s own Edit / Write / NotebookEdit / Read / Grep / Glob work inside its worktrees; outside', () => {
+test('with the grant the thread\'s own Edit / Write / NotebookEdit / Read / Grep / Glob work inside', () => {
   const calls = [{ tool: 'Edit', file_path: `${WT}/a.ts` }, { tool: 'Write', file_path: `${WT}/sub/b.ts` }, { tool: 'NotebookEdit', notebook_path: `${WT}/n.ipynb` }, { tool: 'Read', file_path: `${WT}/a.ts` }, { tool: 'Grep', path: WT }, { tool: 'Glob', path: `${WT}/src` }]
   for (const c of calls) {
     expect(orchDecide(DEFAULTS, ctx(), c), JSON.stringify(c)).toContain('one step for a small worker') // no grant: refused
@@ -227,7 +227,7 @@ test('with the grant the thread\'s own Edit / Write / NotebookEdit / Read / Grep
 // ---- the truth about a prompt
 const row = (o: any = {}) => ({ id: 't9', title: 'x', state: 'open', run: 'idle', last: '', resumable: true, working: false, done: false, asking: false, blocked: true, needsYou: false, lastReport: 'worker denied', review: 'none', cost: 0, ready: false, recTs: 5, ...o })
 const view = (threads: any[]) => ({ threads, openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: { context: 0, limit: 0, model: '', effort: '', note: '' } }) as any
-test('the pane never shows an Open button without a prompt behind it: a denial card (no Open) when no prompt is open', async () => {
+test('the pane never shows an Open button without a prompt behind it: a denial card (no Open) when no', async () => {
   const n = needsOf(view([row({ denial: 'Undermining Oversight' })]))
   expect(n.map(x => x.kind)).toEqual(['denial'])
   expect(n[0]!.text).toContain('no permission prompt exists for t9: the auto-mode classifier denied a worker call (reason Undermining Oversight). There is nothing to press in the session.')

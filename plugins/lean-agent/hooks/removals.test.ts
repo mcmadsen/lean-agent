@@ -15,7 +15,7 @@ const keysFor = (who: 'desk' | 'thread' | 'lite', prefix: string): string[] =>
 const missing = (code: string[], declared: string[]): string[] => code.filter(k => !declared.includes(k))
 const stale = (declared: string[], code: string[]): string[] => declared.filter(k => !code.includes(k))
 
-test('removals: every entry is well formed, ids are unique, the capability it costs exists in capabilities.json', () => {
+test('removals: every entry is well formed, ids are unique, the capability it costs exists in', () => {
   const ids = REMOVALS.map(r => r.id)
   expect(ids.length).toBe(new Set(ids).size)
   const caps = new Set(CAPABILITIES.map(c => c.id))
@@ -29,14 +29,14 @@ test('removals: every entry is well formed, ids are unique, the capability it co
   }
 })
 
-test('removals: every key of DESK_ENV and THREAD_ENV is declared for its session, and an entry names no env', () => {
+test('removals: every key of DESK_ENV and THREAD_ENV is declared for its session, and an entry names', () => {
   expect(missing(Object.keys(DESK_ENV), keysFor('desk', 'env'))).toEqual([])
   expect(missing(Object.keys(THREAD_ENV), keysFor('thread', 'env'))).toEqual([])
   expect(stale(keysFor('desk', 'env'), Object.keys(DESK_ENV))).toEqual([])
   expect(stale(keysFor('thread', 'env'), Object.keys(THREAD_ENV))).toEqual([])
 })
 
-test('removals: every deny rule of the desk and of a thread is declared; the static baseline and every other', () => {
+test('removals: every deny rule of the desk and of a thread is declared; the static baseline and', () => {
   const desk = deskSettings()
   expect(missing(desk.permissions.deny, keysFor('desk', 'deny'))).toEqual([]) // a new built-in tool is denied on the desk by default: it must be named here
   expect(stale(keysFor('desk', 'deny'), desk.permissions.deny)).toEqual([])
@@ -57,7 +57,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
   expect(Object.keys(threadSettings()).filter(k => k !== 'permissions' && k !== 'env')).toEqual([]) // a thread fragment writes no other key
 })
 
-test('removals: a desk-only removal never reaches a thread: what a thread start receives has no desk-only key', () => {
+test('removals: a desk-only removal never reaches a thread: what a thread start receives has no', () => {
   // what a thread's start carries: its settings env (THREAD_ENV) and the --settings flag of its spawn (THREAD_SPAWN_ENV): the engine reads some switches
   // from the PROCESS environment first, so a key both sides set with different values must be named by the flag (the 1.0.39 connectors fix)
   const flag = threadSpawnArgv()

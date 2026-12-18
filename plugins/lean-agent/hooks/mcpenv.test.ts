@@ -52,7 +52,7 @@ test('a synced plugin\'s ${DD_MCP_DOMAIN:-not-setup} is reported by name; empty 
   expect(rows).toHaveLength(2)
 })
 
-test('a variable the user settings env block sets (non-empty) is not reported; an empty one still is; the', async () => {
+test('a variable the user settings env block sets (non-empty) is not reported; an empty one still is', async () => {
   const { h, j } = home()
   synced(j)
   j(SETTINGS, { env: { DD_MCP_DOMAIN: '' } })
@@ -83,7 +83,7 @@ test('installed plugins count only when enabled; a bare ${TOKEN} says the server
   expect(n[0]!.vars[0]!.why).toContain('looks secret')
 })
 
-test('a synced plugin switched off in the user settings is skipped; a plugin.json path outside the plugin is ignored', async () => {
+test('a synced plugin switched off in the user settings is skipped; a plugin.json path outside the', async () => {
   const { h, j } = home()
   synced(j)
   j(SETTINGS, { enabledPlugins: { 'datadog@synced': false } })
@@ -109,7 +109,7 @@ test('refsOf: the same variable used with and without a default is required; nam
   expect(r.map(x => [x.name, x.dflt])).toEqual([['A', null], ['B', ''], ['C', 'todo']])
 })
 
-test('check: MCP rows are not FIX rows (not a setup problem); setupText lists them and still says set up', async () => {
+test('check: MCP rows are not FIX rows (not a setup problem); setupText lists them and still says set', async () => {
   const { h, j } = home()
   synced(j)
   const lines = await check(h.host, '/plug')
@@ -127,7 +127,7 @@ test('check: MCP rows are not FIX rows (not a setup problem); setupText lists th
 })
 
 // ---- fix: the settings env block
-test('mcp-env writes the env block: merge, keep every user key, atomic, idempotent, the value is not echoed', async () => {
+test('mcp-env writes the env block: merge, keep every user key, atomic, idempotent, the value is not', async () => {
   const { h, j } = home()
   uses(j, 'DD_MCP_DOMAIN')
   j(SETTINGS, { permissions: { allow: ['Bash'] }, model: 'opus', env: { KEEP: '1' } })
@@ -167,7 +167,7 @@ test('mcp-env creates ~/.claude/settings.json when there is none, and writes thr
   expect(JSON.parse(b.h.files.get('/dot/settings.json')!)).toEqual({ theme: 'dark', env: { MY_SITE: 'x.example' } })
 })
 
-test('mcp-env refuses secret-looking names, reserved names, bad names and bad values; nothing is written', async () => {
+test('mcp-env refuses secret-looking names, reserved names, bad names and bad values; nothing is', async () => {
   const { h, j } = home()
   j(SETTINGS, { env: { KEEP: '1' } })
   const secrets = ['DD_API_KEY', 'DD_APPLICATION_KEY', 'GITHUB_TOKEN', 'MY_SECRET', 'DB_PASSWORD', 'AWS_CREDENTIALS', 'AUTH_HEADER', 'GH_PAT', 'github_pat', 'API_KEY_2', 'DD_PASSPHRASE', 'PASSCODE', 'AWS_CREDS', 'SESSION_ID', 'SLACK_WEBHOOK', 'SENTRY_DSN', 'DATABASE_URL', 'REDIS_URL', 'JWT', 'BEARER', 'COOKIE', 'GITHUBPAT', 'PAT1', 'CONNECTION_STRING', 'SIGNATURE']
@@ -198,7 +198,7 @@ test('mcp-env refuses secret-looking names, reserved names, bad names and bad va
   expect([nameProblem('MY_SITE'), valueProblem('x.example'), looksSecret('DD_MCP_DOMAIN'), looksSecret('PATTERN')]).toEqual([null, null, false, false])
 })
 
-test('legitimate site-like names and values are written: JIRA_URL, AUTH0_DOMAIN, KEYCLOAK_REALM, a UUID, a', async () => {
+test('legitimate site-like names and values are written: JIRA_URL, AUTH0_DOMAIN, KEYCLOAK_REALM, a', async () => {
   const { h, j } = home()
   const good: [string, string][] = [['JIRA_URL', 'https://acme.atlassian.net'], ['GRAFANA_URL', 'https://grafana.example.com/'], ['AUTH0_DOMAIN', 'tenant.eu.auth0.com'], ['KEYCLOAK_REALM', 'main'], ['AZURE_TENANT', '123e4567-e89b-12d3-a456-426614174000'], ['VAULT_DIR', '/opt/data/Documents/Obsidian/Vault-Of-Notes'], ['AWS_REGION', 'eu-west-1'], ['MCP_HOST_NAME', 'mcp.example.com:8443'], ['SSH_HOST', 'box.example.com'], ['ENABLE_TOOLS', 'core'], ['COMPAT', 'v2']]
   uses(j, ...good.map(g => g[0]))
@@ -238,7 +238,7 @@ function withKeyServer(j: (p: string, v: unknown) => void) {
   j('/h/.claude.json', { mcpServers: { dd: { url: 'https://${DD_MCP_DOMAIN:-x.example.com}/mcp', headers: { DD_API_KEY: '${DD_API_KEY:-}', Other: '${NOT_USED_NAME:-}' }, env: { T: '${CMD_TOKEN}' } } } })
 }
 
-test('threadEnv runs a stored command (string = fixed /bin/sh -c, list = argv, no shell), bounded, and returns the value', async () => {
+test('threadEnv runs a stored command (string = fixed /bin/sh -c, list = argv, no shell), bounded', async () => {
   const { h, j } = home()
   withKeyServer(j)
   j(MCPENV, { DD_API_KEY: { command: 'pass show dd' }, CMD_TOKEN: { command: ['security', 'find-generic-password', '-w'] } })
@@ -255,7 +255,7 @@ test('threadEnv runs a stored command (string = fixed /bin/sh -c, list = argv, n
   expect(JSON.stringify(t.lines)).not.toMatch(new RegExp(`${S2}|${S3}`))
 })
 
-test('threadEnv: a plain value works; a name the user settings env already sets is NOT run and NOT added (never shadows)', async () => {
+test('threadEnv: a plain value works; a name the user settings env already sets is NOT run and NOT', async () => {
   const { h, j } = home()
   withKeyServer(j)
   j(SETTINGS, { env: { DD_MCP_DOMAIN: S1, DD_API_KEY: 'user-has-it' } })
@@ -270,7 +270,7 @@ test('threadEnv: a plain value works; a name the user settings env already sets 
   expect(ran).toBe(0) // DD_API_KEY is set by the user: its command never ran
 })
 
-test('threadEnv: a name no MCP config references, a reserved name and a bad command are skipped with a reason', async () => {
+test('threadEnv: a name no MCP config references, a reserved name and a bad command are skipped with', async () => {
   const { h, j } = home()
   withKeyServer(j)
   j(MCPENV, { UNUSED_ONE: { value: S2 }, PATH: { value: '/evil' }, GIT_CONFIG_COUNT: { value: '9' }, DD_API_KEY: { command: 'exit 3' }, CMD_TOKEN: { command: 7 } })
@@ -342,7 +342,7 @@ test('threadEnv: an entry with an invalid name is skipped without echoing the na
   expect(t.lines).toEqual(['mcp-env.json: an entry with an invalid variable name was skipped'])
 })
 
-test('writeThreadSettings with secrets: the file exists empty and user-only BEFORE the content is written', async () => {
+test('writeThreadSettings with secrets: the file exists empty and user-only BEFORE the content is', async () => {
   const { h } = home()
   const seen: unknown[] = []
   const host = { ...h.host, fs: { ...h.host.fs, write: async (p: string, t: string) => { seen.push([t === '' ? 'empty' : 'content', h.perms.get(p)?.mode]); return h.host.fs.write(p, t) } } }
@@ -354,7 +354,7 @@ test('writeThreadSettings with secrets: the file exists empty and user-only BEFO
   expect(plain.h.calls.some(c => c.argv[0] === 'chmod')).toBe(false)
 })
 
-test('writeThreadSettings: a failing chmod, a throwing run, or a mode that stays loose never leave the secret', async () => {
+test('writeThreadSettings: a failing chmod, a throwing run, or a mode that stays loose never leave', async () => {
   const f = '/h/t/.claude/settings.json'
   const WITH = `{"env":{"X":"${S2}"}}`
   const PLAIN = '{"env":{}}'
@@ -411,7 +411,7 @@ test('a synced plugin\'s generation that is not a plain word is never put into a
   expect(await mcpRows(h.host, H)).toEqual([])
 })
 
-test('a thread start whose settings file cannot be made user-only still starts, without the variables, and says so', async () => {
+test('a thread start whose settings file cannot be made user-only still starts, without the', async () => {
   const { h, j } = home()
   threads(j, h)
   withKeyServer(j)
@@ -435,7 +435,7 @@ function threads(j: (p: string, v: unknown) => void, h: any) {
   return (i: any) => leanThread(h.host, '/p', i)
 }
 
-test('a thread start puts the command\'s value into THAT thread\'s settings env, merged with the git hooks env, user-only', async () => {
+test('a thread start puts the command\'s value into THAT thread\'s settings env, merged with the git', async () => {
   const { h, j } = home()
   const call = threads(j, h)
   withKeyServer(j)
@@ -454,7 +454,7 @@ test('a thread start puts the command\'s value into THAT thread\'s settings env,
   for (const [k, v] of h.files) if (k !== f) expect([k, v.includes(S2)]).toEqual([k, false])
 })
 
-test('a thread start with the name in the user settings env leaves it out of the thread settings; failures are', async () => {
+test('a thread start with the name in the user settings env leaves it out of the thread settings', async () => {
   const { h, j } = home()
   const call = threads(j, h)
   withKeyServer(j)
@@ -469,7 +469,7 @@ test('a thread start with the name in the user settings env leaves it out of the
 })
 
 // ---- migration: 0.45's mcp-env.json
-test('0.45 import: plain non-secret values go into the settings env block once (names told); commands and', async () => {
+test('0.45 import: plain non-secret values go into the settings env block once (names told); commands', async () => {
   const { h, j } = home()
   j(SETTINGS, { env: { OLD_THEIRS: 'mine' }, model: 'opus' })
   uses(j, 'SITE', 'OLD_THEIRS', 'LEG_SITE', 'API_KEY', 'GH', 'DOC_ID', 'PIP_INDEX_URL')
@@ -493,7 +493,7 @@ test('0.45 import: plain non-secret values go into the settings env block once (
   expect(note).toBe('ok   0.45 mcp-env.json: moved to settings env: SITE, LEG_SITE; kept in mcp-env.json: API_KEY, GH, UNUSED_SITE, TOKEN_LIKE, DOC_ID, PIP_INDEX_URL')
 })
 
-test('0.45 import: a file that is not yours or that others can write is not read; the import stays pending', async () => {
+test('0.45 import: a file that is not yours or that others can write is not read; the import stays', async () => {
   const { h, j } = home()
   uses(j, 'SITE', 'LEG_SITE')
   j(MCPENV, { SITE: { value: S1 } })
@@ -512,7 +512,7 @@ test('0.45 import: a file that is not yours or that others can write is not read
   expect(again).toContain('it was not read')
 })
 
-test('0.45 import: nothing to import is silent; an unparsable settings.json keeps the import pending and says what to do', async () => {
+test('0.45 import: nothing to import is silent; an unparsable settings.json keeps the import pending', async () => {
   const quiet = home()
   expect(await tidyLegacy(quiet.h.host)).toEqual([])
   const { h, j } = home()
@@ -573,7 +573,7 @@ async function desk($: any, on: any) {
   return { h, j }
 }
 
-test('lean_doctor mcp-env (desk): lists what needs a value; with name + value writes the env block, replies without the', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_doctor mcp-env (desk): lists what needs a value; with name + value writes the env block', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, j } = await desk($, on)
   synced(j)
   const list: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'mcp-env' } as any)

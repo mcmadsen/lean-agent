@@ -28,7 +28,7 @@ test('write tools are recognised by name (verb first, camelCase too, or a write 
   expect(toolPart('mcp__claude_ai_Datadog__createMonitor')).toBe('create_monitor')
 })
 
-test('decision: granted server read tool allowed; no grant, other server, write tool refused; own server never judged', () => {
+test('decision: granted server read tool allowed; no grant, other server, write tool refused; own', () => {
   expect(mcpDecision({ mcp: ['Datadog'] }, DD)).toBeNull()
   expect(mcpDecision({ mcp: ['datadog'] }, 'mcp__plugin_datadog_datadog__get_monitor')).toBeNull() // either spelling of the server
   expect(mcpDecision({}, DD)).toContain('no allow-mcp line')
@@ -59,7 +59,7 @@ test('guard: a worker or reader gets exactly the granted server, read-only, for 
   expect(await run(h, 'general-purpose', 'g1', { tool: DD })).toBeNull()
 })
 
-test('guard: allow-mcp lines in an Agent call of the desk or a subagent are refused (only a thread records grants)', async () => {
+test('guard: allow-mcp lines in an Agent call of the desk or a subagent are refused (only a thread', async () => {
   const h = fakeHost(null)
   const e = { tool: 'Agent', subagent_type: 'lean-agent:reader-mcp', prompt: 'allow-mcp: Datadog' }
   expect(await decide(h.host, { role: { kind: 'desk' }, cwd: '/r' }, e)).toContain('allow-mcp')

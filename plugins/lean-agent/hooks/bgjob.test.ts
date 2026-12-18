@@ -32,7 +32,7 @@ function world(o: { worktrees?: number } = {}) {
 }
 const ask = (h: any, o: Record<string, unknown> = {}) => askJob(h.host, { root: '/plug', version: '1.0.41', kind: 'worktrees', args: { self: '/x' }, key: '/x', ...o })
 
-test('"show the worktrees" with 44 worktrees: one process (the detached script) starts and the call answers at once; git and', async () => {
+test('"show the worktrees" with 44 worktrees: one process (the detached script) starts and the call answers at once', async () => {
   const h = world({ worktrees: 44 })
   const m = counting(h.host)
   const r = await askJob(m.host, { root: '/plug', version: '1.0.41', kind: 'worktrees', args: { self: '/x' }, key: '/x', eta: await etaOf(m.host) })
@@ -51,7 +51,7 @@ test('"show the worktrees" with 44 worktrees: one process (the detached script) 
   expect(startArgv({ log: 'l', script: 's', args: ['a'] }).slice(3)).toEqual(['sh', 'l', 'node', 's', 'a'])
 })
 
-test('a second request while a job runs starts nothing: the same kind shows its progress, another kind waits for it', async () => {
+test('a second request while a job runs starts nothing: the same kind shows its progress, another', async () => {
   const h = world()
   await ask(h)
   const before = h.calls.length
@@ -64,7 +64,7 @@ test('a second request while a job runs starts nothing: the same kind shows its 
   expect(h.calls.slice(before).filter(c => c.argv[0] === 'sh')).toEqual([]) // no second process
 })
 
-test('the job script: progress, partial lines, the result, and a pointer under 4 KB however big the job file', async () => {
+test('the job script: progress, partial lines, the result, and a pointer under 4 KB however big the', async () => {
   const h = world()
   const host = { ...h.host, alive: () => true }
   await startJob(host, { home: '/h', root: '/plug', kind: 'worktrees' })
@@ -94,7 +94,7 @@ test('the job script: progress, partial lines, the result, and a pointer under 4
   expect(h.files.has(lockFile('/h'))).toBe(false)
 })
 
-test('a job that never ends is stopped by its own deadline (jobs.maxMinutes) and says so; what it found stays', async () => {
+test('a job that never ends is stopped by its own deadline (jobs.maxMinutes) and says so; what it', async () => {
   const h = world()
   const host = { ...h.host, alive: () => true }
   const job = await runJob(host, { home: '/h', id: 'j1', kind: 'worktrees', pid: 1, limitMs: 40, work: async ctx => { await ctx.partial('SAFE a /w/a: merged'); await new Promise(() => undefined) } })
@@ -113,7 +113,7 @@ test('two jobs never run at once: a live pid in the lock refuses; a dead one doe
   expect(dead.state).toBe('done')
 })
 
-test('a job whose process is gone and never finished reads as interrupted (a new session never sees "running"', async () => {
+test('a job whose process is gone and never finished reads as interrupted (a new session never sees', async () => {
   const h = world()
   const running = { id: 'j1', kind: 'worktrees', state: 'running', pid: 55, started: T0, progress: { done: 18, total: 44 } }
   expect(effective(running, T0 + 1000, { alive: () => true })!.state).toBe('running')
@@ -142,7 +142,7 @@ test('a fresh result (under 5 minutes) is shown without starting anything; later
   expect((await ask(h, { key: 'project:other' })).fresh).toBeUndefined()
 })
 
-test('the 15 s timer: one stat and a read of under 4 KB; the Health line while it runs; ONE notice when it finished, never', async () => {
+test('the 15 s timer: one stat and a read of under 4 KB; the Health line while it runs; ONE notice', async () => {
   const h = world()
   const m = counting(h.host)
   expect(await jobTick(m.host)).toEqual({ notices: [] })
@@ -168,7 +168,7 @@ test('the 15 s timer: one stat and a read of under 4 KB; the Health line while i
   expect((await jobTick(h.host)).notices).toEqual([])
 })
 
-test('lean_doctor job: no name lists the newest jobs, a name shows one with progress and partial lines, the', async () => {
+test('lean_doctor job: no name lists the newest jobs, a name shows one with progress and partial', async () => {
   const h = world()
   const host = { ...h.host, alive: () => true }
   await startJob(host, { home: '/h', root: '/plug', kind: 'worktrees' })
@@ -186,7 +186,7 @@ test('lean_doctor job: no name lists the newest jobs, a name shows one with prog
   expect(await readPointer(host, '/h')).toMatchObject({ id: 'j1' })
 })
 
-test('the worktree step of the job reports progress per worktree and keeps the doctor rows; worktreesStep', async () => {
+test('the worktree step of the job reports progress per worktree and keeps the doctor rows', async () => {
   const h = world()
   const seen: string[] = []
   const r = await worktreesWork(h.host, { progress: async (d, t) => void seen.push(`${d}/${t}`), partial: async () => undefined }, { forge: false })
@@ -194,7 +194,7 @@ test('the worktree step of the job reports progress per worktree and keeps the d
   expect(Array.isArray(r.checkRows)).toBe(true)
 })
 
-test('every job kind runs its work and returns a headline and a text (prune, cleanup dry / auto, selftest', async () => {
+test('every job kind runs its work and returns a headline and a text (prune, cleanup dry / auto', async () => {
   const h = world()
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { threadProbe: false } }))
   h.files.set('/plug/opener/open-desk.sh', 'x')
@@ -217,7 +217,7 @@ test('every job kind runs its work and returns a headline and a text (prune, cle
   expect([typeof f.headline, Array.isArray(f.rows), typeof f.text]).toEqual(['string', true, 'string'])
 })
 
-test('review fixes: a typed order is not spent while a job runs; a timer does not restart a kind that just failed; a prune', async () => {
+test('review fixes: a typed order is not spent while a job runs; a timer does not restart a kind that', async () => {
   const h = world()
   // busy: the message says the order is NOT used
   expect(await busyText(h.host)).toBeNull()

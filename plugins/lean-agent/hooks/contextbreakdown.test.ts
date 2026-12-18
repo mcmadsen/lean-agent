@@ -25,7 +25,7 @@ const transcript = () => [
   { type: 'assistant', isSidechain: true, message: { content: [{ type: 'tool_use', id: 'side', name: 'Read', input: { p: 'S'.repeat(40_000) } }] } },
 ]
 
-test('threadBreakdown: results by tool, own tool inputs with the Agent briefs, worker answers, first prompt, the biggest', () => {
+test('threadBreakdown: results by tool, own tool inputs with the Agent briefs, worker answers, first', () => {
   const b = threadBreakdown(transcript())
   expect(b.results.Bash).toBe(18_000)
   expect(b.results.lean_run).toBe(12_000)
@@ -61,7 +61,7 @@ test('the one fix by the largest source: Bash / Read, lean_run, briefs, workers'
   expect(largestFix(base)).toBe('')
 })
 
-test('sessionBreakdown reads the session transcript; lean_doctor context tN carries the same line; no transcript = nothing', async () => {
+test('sessionBreakdown reads the session transcript; lean_doctor context tN carries the same line; no', async () => {
   const h = fakeHost(null)
   h.exec.handler = () => ({ exitCode: 0, stdout: `${FILE}\n` })
   h.files.set(FILE, transcript().map(r => JSON.stringify(r)).join('\n') + '\n')

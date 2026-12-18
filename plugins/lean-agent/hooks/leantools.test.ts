@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { DESK_TOOLS } from './guard'
 import { BUILTIN_TOOLS, THREAD_NEVER, deskSettings, leanDeskSettings, leanThreadSettings, mergeSettings, threadSettings } from './leantools'
 
-test('desk: every built-in tool strict mode cannot allow is denied, the ones it can allow are not; connectors', () => {
+test('desk: every built-in tool strict mode cannot allow is denied, the ones it can allow are not', () => {
   const s = deskSettings()
   for (const t of DESK_TOOLS) expect([t, s.permissions.deny.includes(t)]).toEqual([t, false])
   for (const t of ['Agent', 'Task', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Monitor', 'CronCreate', 'EnterWorktree', 'Workflow']) expect([t, s.permissions.deny.includes(t)]).toEqual([t, true]) // (1.0.39: the plan tools are the app's and allowed: guard.ts DESK_FREE)
@@ -26,7 +26,7 @@ test('thread: only what lean-agent threads never call; Agent, Skill, the file to
   expect(leanThreadSettings).toBe(threadSettings)
 })
 
-test('merge: deny lists are united without duplicates, the existing env value wins, nothing else is touched, a damaged file', () => {
+test('merge: deny lists are united without duplicates, the existing env value wins, nothing else is', () => {
   const base = { model: 'sonnet', permissions: { allow: ['Bash'], deny: ['Read(./secret)', 'Edit'] }, env: { CLAUDE_CODE_DISABLE_CRON: '0', A: '1' } }
   const m = mergeSettings(base, deskSettings())
   expect(m.model).toBe('sonnet')

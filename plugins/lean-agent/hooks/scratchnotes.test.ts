@@ -26,7 +26,7 @@ function setup() {
   return h
 }
 
-test('the warn line: at the warn level ONE line per session, with the numbers and the file; under the level or', () => {
+test('the warn line: at the warn level ONE line per session, with the numbers and the file; under the', () => {
   warnReset()
   expect(takeWarn('s1', 100_000, LIM)).toBeNull() // at the level is not over it
   expect(takeWarn('s1', 101_000, LIM)).toBe('ctx 101k of 120k (soft limit 100k): at your next natural boundary (a finished step, before a new area) write what you learned to scratch/notes.md, then call lean_run checkpoint {next: <the next step>}: the mod restarts you at once and you continue with it. Never end your turn asking the desk or the user for a restart') // 1.0.29: the line names the checkpoint call; 1.0.31: and the soft limit and the natural boundary
@@ -42,7 +42,7 @@ test('the warn line: at the warn level ONE line per session, with the numbers an
   expect(takeWarn('s3', null, LIM)).toBeNull()
 })
 
-test('the scratch folder: files only, notes.md first, size and first non-empty line; the handover rule says not to re-read', async () => {
+test('the scratch folder: files only, notes.md first, size and first non-empty line; the handover', async () => {
   const h = setup()
   const list = await scratchList(h.host, T1)
   expect(list.map(f => f.name)).toEqual(['notes.md', 'lookup-a1b2c3.md'])
@@ -54,7 +54,7 @@ test('the scratch folder: files only, notes.md first, size and first non-empty l
   expect(HANDOVER_RULE).toContain('do NOT re-read the sources they cover')
 })
 
-test('the state snapshot lists the scratch files and the handover carries scratch/notes.md plus the list, with', async () => {
+test('the state snapshot lists the scratch files and the handover carries scratch/notes.md plus the', async () => {
   const h = setup()
   const snap = await buildSnapshot(h.host, '/h', 't1', { sid: 's1', tokens: 98_000 })
   expect(snap.scratch?.map(f => f.name)).toEqual(['notes.md', 'lookup-a1b2c3.md'])
@@ -114,7 +114,7 @@ test('through the engine: a tool result of a thread at the warn level carries th
   expect(await ctx()).not.toContain('scratch/notes.md')
 })
 
-test('1.0.28: one result that jumps over the warn level inside a turn (two reviewer passes, a diff) carries', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.28: one result that jumps over the warn level inside a turn (two reviewer passes, a diff)', { timeoutMs: 20_000 }, async ($, on) => {
   warnReset()
   resetLocks()
   const h = fakeHost(on, { orchestrate: true })
@@ -139,7 +139,7 @@ test('1.0.28: one result that jumps over the warn level inside a turn (two revie
   expect(await ctx()).not.toContain('scratch/notes.md') // the line was said once; both levels were part of it (one line when both are passed at once)
 })
 
-test('1.0.28: a jump nobody saw (the last call of a turn, the engine figure alone) is said by the next turn\'s first result', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.28: a jump nobody saw (the last call of a turn, the engine figure alone) is said by the', { timeoutMs: 20_000 }, async ($, on) => {
   warnReset()
   resetLocks()
   const h = fakeHost(on, { orchestrate: true })

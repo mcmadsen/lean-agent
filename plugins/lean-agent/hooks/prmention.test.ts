@@ -14,7 +14,7 @@ test('host by remote url; the mention syntax follows the host', () => {
   expect(mentionOf('github', 12)).toBe(`${AB}12`)
 })
 
-test('parser: both forms on Azure DevOps, only the prefixed form on GitHub; code, links, entities and !id are not mentions', () => {
+test('parser: both forms on Azure DevOps, only the prefixed form on GitHub; code, links, entities and', () => {
   const t = `see ${AB}12 and #34, \`#56\`, https://x.test/a#78, &#90; !11, a#13`
   expect(mentionsIn(t, 'ado').map(m => m.token)).toEqual([`${AB}12`, '#34'])
   expect(mentionsIn(t, 'github').map(m => m.token)).toEqual([`${AB}12`])
@@ -45,7 +45,7 @@ test('a parent story is flagged and dropped, with the label it stood in', () => 
   expect(checkMentions('Relates to #12 (#34)', ctx).text).toBe('Relates to #12')
 })
 
-test('a story/feature by type and an unrelated item are flagged and dropped; the own item and a Task child', () => {
+test('a story/feature by type and an unrelated item are flagged and dropped; the own item and a Task', () => {
   const r = checkMentions('Also #78 and #56 and #12', ctx)
   expect(r.findings.map(f => [f.code, f.token])).toEqual([['story', '#78'], ['foreign', '#56']])
   expect(r.text).toBe('Also and and #12')
@@ -63,7 +63,7 @@ test('title and description together; findings are not repeated', () => {
   expect(r.findings.map(f => f.code).sort()).toEqual(['ab-on-ado', 'parent'])
 })
 
-test('required text: expanded with the work item and the source, included in a draft, checked, appended when', () => {
+test('required text: expanded with the work item and the source, included in a draft, checked', () => {
   const tpls = ['Work item: {workItem}', 'Source: {source}', 'Reviewed by the team']
   const rc = { host: 'ado' as const, own: 12, source: 'https://dev.azure.com/org-a/proj-a/_workitems/edit/34' }
   expect(expandRequired(tpls[0]!, rc)).toBe('Work item: #12')
@@ -76,7 +76,7 @@ test('required text: expanded with the work item and the source, included in a d
   expect(checkPrMentions({ title: 't', body: r.body }, ctx, { tpls, ctx: rc }).findings).toEqual([])
 })
 
-test('state: only one the type has; never Reviewing for a type without it; unknown states offer no move', () => {
+test('state: only one the type has; never Reviewing for a type without it; unknown states offer no', () => {
   expect(pickState('Reviewing', ['New', 'Active', 'Resolved', 'Closed'])).toHaveProperty('why')
   expect(pickState('Reviewing', ['New', 'In Review'])).toEqual({ state: 'In Review' })
   expect(pickState('reviewing', ['To Do', 'Reviewing', 'Done'])).toEqual({ state: 'Reviewing' })
@@ -84,7 +84,7 @@ test('state: only one the type has; never Reviewing for a type without it; unkno
   expect(pickState('Reviewing', null)).toHaveProperty('why')
 })
 
-test('corrections stay sane: a leading comma goes, an only-mention title is kept, other lines are untouched', () => {
+test('corrections stay sane: a leading comma goes, an only-mention title is kept, other lines are', () => {
   expect(checkMentions('#34, #12 fix', ctx).text).toBe('#12 fix')
   expect(checkMentions('#12, #34 fix', ctx).text).toBe('#12 fix')
   expect(checkPrMentions({ title: '#34', body: 'x' }, ctx, null).title).toBe('#34')

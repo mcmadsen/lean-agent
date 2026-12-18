@@ -92,7 +92,7 @@ test('1.0.26: the allow-list passes every read form, in the word check and the w
   expect(ruleOf(forgeReadRefusal())).toBe('forge-read')
 })
 
-test('1.0.26: a thread runs the read forms itself; a curl outside the list says the forge-read text, a write', () => {
+test('1.0.26: a thread runs the read forms itself; a curl outside the list says the forge-read text', () => {
   const c = orchConfig({})
   for (const cmd of READS) expect([cmd, orchDecide(c, th, { tool: 'Bash', command: cmd })]).toEqual([cmd, null])
   const own = `curl -sS -o /h/.lean-agent/threads/t1/scratch/t.json ${Q}`
@@ -105,7 +105,7 @@ test('1.0.26: a thread runs the read forms itself; a curl outside the list says 
   expect(ruleOf(w)).toBe('forge-write')
 })
 
-test('1.0.26: a reader, a worker and the reviewer run the read forms; every write form is still refused with the write text', { timeoutMs: 20_000 }, async () => {
+test('1.0.26: a reader, a worker and the reviewer run the read forms; every write form is still', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   let n = 0 // (a fresh subagent id per call: a worker's step budget is per id)

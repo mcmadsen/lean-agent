@@ -144,7 +144,7 @@ test('a tool strict mode allows is never trimmed from the desk pool', async () =
   expect(kept).not.toContain('mcp__x__y')
 })
 
-test('the desk keeps only lean-agent skills in the skill listing; other roles and odd formats are untouched', async () => {
+test('the desk keeps only lean-agent skills in the skill listing; other roles and odd formats are', async () => {
   const text = ['Skills:', '- lean-agent:thread: route work', '- other:big: a long', '  wrapped line', '- lean-agent:pr: prs'].join('\n')
   expect(leanSkillsOnly(text)).toBe(['Skills:', '- lean-agent:thread: route work', '- lean-agent:pr: prs'].join('\n'))
   expect(leanSkillsOnly('- other:big: x')).toBeNull()
@@ -173,7 +173,7 @@ test('a second session.start in the same process registers by name again, never 
 
 // the AgentInfo the engine really returned for a lean-agent:explorer spawn (live run, claude 2.1.327): `type` carries the
 const LIVE_INFO = { id: 'a245c6a231f79a1d8', description: 'git ls-files', type: 'lean-agent:explorer', status: 'running', kind: 'local_agent', taskStatus: 'running', label: 'x', startTime: 1, cwd: '/c', model: 'haiku', contextWindowSize: 1, effort: 'low', tokenCount: 0, tokenSamples: [], cost: 0, hasRow: true }
-test('the live AgentInfo shape resolves to the prefixed type; an unreadable one is unresolved (fail closed)', () => {
+test('the live AgentInfo shape resolves to the prefixed type; an unreadable one is unresolved (fail', () => {
   expect(typeOfAgent([LIVE_INFO], 'a245c6a231f79a1d8')).toBe('lean-agent:explorer')
   expect(typeOfAgent([{ id: 'a1', agentType: 'lean-agent:reviewer' }], 'a1')).toBe('lean-agent:reviewer')
   expect(typeOfAgent([], 'a1', { agent_type: 'lean-agent:reader-haiku' })).toBe('lean-agent:reader-haiku')
@@ -192,7 +192,7 @@ const callRules = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_rules',
 const callReport = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_report', text: 'hi' } as any)
 const refused = (r: any) => JSON.stringify(r).includes('needs a thread session')
 
-test('a thread session that cd\'s into the repo is still a thread (lean_rules and lean_report work), and cd back too', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread session that cd\'s into the repo is still a thread (lean_rules and lean_report work)', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/.lean-agent/threads/t1')
   expect(refused(await callRules($))).toBe(false)
   await s.move('/h/code/proj')
@@ -242,7 +242,7 @@ test('a sid match ignores closed records, and two records with one sid match nob
   expect(refused(await callRules($))).toBe(true)
 })
 
-test('a session first resolved as a thread records its id in thread.json sids (sid stays); a later start from', { timeoutMs: 20_000 }, async ($, on) => {
+test('a session first resolved as a thread records its id in thread.json sids (sid stays); a later', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/.lean-agent/threads/t1')
   const rec = JSON.parse(String(s.h.files.get('/h/.lean-agent/threads/t1/thread.json')))
   expect(rec.sids).toEqual(['sess-x'])

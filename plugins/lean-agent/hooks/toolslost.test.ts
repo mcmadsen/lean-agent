@@ -14,7 +14,7 @@ test('only the engine\'s "removed from this session" sentence for lean-agent cou
   expect(isToolsLost('MCP server "lean-agent" is not connected')).toBe(false)
 })
 
-test('recorded with time, session and how it was seen; once per session (a second sighting only counts)', async () => {
+test('recorded with time, session and how it was seen; once per session (a second sighting only', async () => {
   const h = fakeHost(null)
   at(h, '2026-11-18T13:32:05Z')
   expect(await noteToolsLost(h.host, { text: SAYS, session: 's-A', how: 'PostToolUseFailure' })).toBe(true)
@@ -25,7 +25,7 @@ test('recorded with time, session and how it was seen; once per session (a secon
   expect(await noteToolsLost(h.host, { text: 'some other failure', session: 's-A', how: 'x' })).toBe(false)
 })
 
-test('the next session\'s start notice names the time and what to do, once; the session that lost the tools is not told', async () => {
+test('the next session\'s start notice names the time and what to do, once; the session that lost the', async () => {
   const h = fakeHost(null)
   at(h, '2026-11-18T13:32:05Z')
   await noteToolsLost(h.host, { text: SAYS, session: 's-A', how: 'PostToolUseFailure' })
@@ -49,7 +49,7 @@ const L = '/h/.lean-agent'
 const thread = (h: any, id: string, o: Record<string, unknown> = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: 'x', project: 'acme', state: 'open', sid: `sid-${id}`, created: 1, lastWake: 0, delivered: 0, ...o }))
 const checkpoint = (h: any, id: string, ts: number, sid = `sid-${id}`) => h.files.set(`${L}/threads/${id}/checkpoint.json`, JSON.stringify({ reason: 'checkpoint', ts, sid, tokens: 150_000, next: 'run the specs', source: 'call', notes: true }))
 
-test('the notice also says what the lost desk left undone: a thread that checkpointed and was never restarted, a held reply', async () => {
+test('the notice also says what the lost desk left undone: a thread that checkpointed and was never', async () => {
   const h = fakeHost(null)
   at(h, '2026-11-30T13:32:05Z')
   const now = h.clock.t
@@ -71,7 +71,7 @@ test('the notice also says what the lost desk left undone: a thread that checkpo
   expect(t).toContain('1 held reply was never released')
 })
 
-test('the mod died with the app\'s teardown and recorded nothing: the previous desk\'s silent heartbeat plus a', async () => {
+test('the mod died with the app\'s teardown and recorded nothing: the previous desk\'s silent', async () => {
   const h = fakeHost(null)
   at(h, '2026-11-30T13:41:00Z')
   const now = h.clock.t

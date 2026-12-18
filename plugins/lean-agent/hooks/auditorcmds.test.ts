@@ -80,7 +80,7 @@ test(`auditor: ${TABLE.length} commands, the harmless read-only forms pass and e
   expect(bad).toEqual([])
 })
 
-test('the readers, the explorer and the reviewer (any shell command that writes nothing) are unchanged; a', async () => {
+test('the readers, the explorer and the reviewer (any shell command that writes nothing) are', async () => {
   const h = setup()
   for (const t of ['lean-agent:reader-haiku', 'lean-agent:reader-sonnet', 'lean-agent:reviewer', 'lean-agent:explorer']) {
     expect(await ask(h, t, 'cat -n /r/app/a.ts 2>&1 | head -40'), t).toBeNull()
@@ -92,7 +92,7 @@ test('the readers, the explorer and the reviewer (any shell command that writes 
   expect(await ask(h, 'lean-agent:auditor', 'cat /r/app/a.ts > x')).toContain('a pipe between allowed commands')
 })
 
-test('plainPipeline: 2>&1 and ~/ only when asked for; the plain scanner is unchanged without the options', () => {
+test('plainPipeline: 2>&1 and ~/ only when asked for; the plain scanner is unchanged without the', () => {
   expect(plainPipeline('cat a 2>&1')).toBeNull()
   expect(plainPipeline('cat ~/a')).toBeNull()
   expect(plainPipeline('cat a 2>&1 | head', { devnull: true })).toEqual([['cat', 'a'], ['head']])

@@ -23,7 +23,7 @@ const azReader = (n: number): Reader => ({
 
 // ---- the plan
 // the three stops the 1.0.49 sequence met, each its own question: cost (spendStop), "wrong range" (forgeCountStop; no confirm covered it), the session cap (never said)
-test('the stops of one big review (cost, wrong range) still exist as limits; the plan states them once with areas, passes', async () => {
+test('the stops of one big review (cost, wrong range) still exist as limits; the plan states them', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'shop', pr: { host: 'azure', org: 'acme', project: 'Shop', repo: 'shop-api', id: 42 } }))
   const q1 = (await spendStop(h.host, 'shop', 4_200_000, '24 areas x 2 passes ~ 4.2M usage tokens', false))!
@@ -80,7 +80,7 @@ function bigPr(n: number) {
 }
 const prep = (h: any, extra: Record<string, unknown> = {}) => threadTool(h.host, 't1', 'lean_review', { action: 'prepare', ref: '7', level: 'full', ...extra })
 
-test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE question; the one yes starts it', { timeoutMs: 20_000 }, async () => {
+test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE question; the one yes', { timeoutMs: 20_000 }, async () => {
   const h = bigPr(400)
   const first = await prep(h)
   expect(first.ok).toBe(false)
@@ -97,7 +97,7 @@ test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE qu
 
 // the forge's file-count stop: a bare confirm on a first prepare and a scope argument never lift it; only a yes to a plan that listed it for the same range does, and then its area passes go
 const forgeLimit = 'prepare: prepared 400 files, the forge lists 40: wrong range; not starting reviewers (PR 7)'
-test('planStop: a bare confirm with no stored plan does not lift the forge file-count stop; the plan that listed it', async () => {
+test('planStop: a bare confirm with no stored plan does not lift the forge file-count stop; the plan', async () => {
   const h = fakeHost(null)
   const plan = { project: 'shop', mb: 'a'.repeat(40), head: 'b'.repeat(40), files: 400, lines: 9000, areas: 1, passes: 2, tokens: 900_000, limits: [forgeLimit], forge: true }
   const first = (await planStop(h.host, 't1', plan, true))!
@@ -116,7 +116,7 @@ test('planStop: a bare confirm with no stored plan does not lift the forge file-
   expect((await planStop(s.host, 't1', { ...scoped, mb: 'd'.repeat(40) }, false))!).toContain('wrong range') // another range: not covered
 })
 
-test('prepare: a first confirm: true with a forge mismatch is refused; the asked plan then confirmed starts', { timeoutMs: 30_000 }, async () => {
+test('prepare: a first confirm: true with a forge mismatch is refused; the asked plan then confirmed', { timeoutMs: 30_000 }, async () => {
   const mk = () => {
     const h = bigPr(400)
     h.gh.handler = (a: string[]) => {
@@ -162,7 +162,7 @@ async function gate(links: Link[], opts: { ancestors?: [string, string][]; mbNow
   return pushReview(h.host, 'app', push, opts.dir === null ? undefined : opts.dir ?? '/r/app')
 }
 
-test('chain: a whole-range green at A and a green delta A..B open the gate for B, and say which shas are covered', async () => {
+test('chain: a whole-range green at A and a green delta A..B open the gate for B, and say which shas', async () => {
   const r = await gate([{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }])
   expect(r).toMatchObject({ ok: true })
   expect((r as { covers: string }).covers).toBe(`whole range ${MB!.slice(0, 8)}..${A!.slice(0, 8)}, delta ${A!.slice(0, 8)}..${B!.slice(0, 8)}`)
@@ -171,7 +171,7 @@ test('chain: a whole-range green at A and a green delta A..B open the gate for B
   expect(await gate([{ sha: A!, mb: MB }], {}, A)).toMatchObject({ ok: true }) // a plain whole-range record: as before (no covers)
 })
 
-test('chain: a gap is refused (the delta starts at a sha with no green record), a delta alone is refused, an unreviewed', async () => {
+test('chain: a gap is refused (the delta starts at a sha with no green record), a delta alone is', async () => {
   const gap = await gate([{ sha: A!, mb: MB }, { sha: C!, mb: MB, from: B }], {}, C) // B was never reviewed: A..B is a gap
   expect(gap).toMatchObject({ ok: false })
   expect((gap as { text: string }).text).toContain('has no usable green review')
@@ -183,7 +183,7 @@ test('chain: a gap is refused (the delta starts at a sha with no green record), 
   expect((noDir as { text: string }).text).toContain('no checkout was given')
 })
 
-test('chain: a rebased A (not an ancestor of B), another merge base, a start that is another range and a', async () => {
+test('chain: a rebased A (not an ancestor of B), another merge base, a start that is another range', async () => {
   const links = [{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }]
   const rebased = await gate(links, { ancestors: [[MB!, A!], [MB!, B!]] }) // A is no longer in B's history
   expect((rebased as { text: string }).text).toContain('is not an ancestor')
@@ -209,7 +209,7 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   expect(self).toMatchObject({ ok: false })
 })
 
-test('chain: a record whose own sha field was edited to another commit is no link (the signature covers the', async () => {
+test('chain: a record whose own sha field was edited to another commit is no link (the signature', async () => {
   const h = fakeHost(null)
   h.git.handler = (a: string[]) => {
     const s = a.join(' ')
@@ -236,7 +236,7 @@ test('chain: a record whose own sha field was edited to another commit is no lin
   expect((r2 as { text: string }).text).toContain('no usable green review')
 })
 
-test('a confirm made before any plan was asked keeps its 1.0.49 meaning (the call is the user\'s word); a plan', async () => {
+test('a confirm made before any plan was asked keeps its 1.0.49 meaning (the call is the user\'s', async () => {
   const h = fakeHost(null)
   const plan = { project: 'shop', mb: 'a'.repeat(40), head: 'b'.repeat(40), files: 400, lines: 9000, areas: 6, passes: 6, tokens: 4_200_000, limits: ['prepare: NOT started: above review.askAboveTokens 2M. Ask the user now: lean_ask x'] }
   expect(await planStop(h.host, 't1', plan, true)).toBeNull()

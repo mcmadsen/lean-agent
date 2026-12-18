@@ -21,7 +21,7 @@ test('the job is named by the first non-blank line of the brief; anything else i
   expect(jobOf(undefined)).toBeNull()
 })
 
-test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job; workers.steps (24) is', () => {
+test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job; workers.steps', () => {
   expect(STEPS_BY_JOB).toEqual({ lookup: 12, edit: 20, run: 6, check: 12 })
   expect(orchConfig({}).steps).toBe(24)
   expect(stepBudget('lookup', 24)).toBe(12)
@@ -39,7 +39,7 @@ test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config p
   expect(orchConfig({ workers: { requireJob: true } }).requireJob).toBe(true)
 })
 
-test('guard: a worker is refused at its job budget with the schema line; a job-less worker keeps workers.steps', () => {
+test('guard: a worker is refused at its job budget with the schema line; a job-less worker keeps', () => {
   orchReset()
   const c = orchConfig({})
   for (let i = 0; i < 6; i++) expect(orchDecide(c, worker('run', 'r1'), { tool: 'Bash' })).toBeNull()
@@ -60,7 +60,7 @@ test('guard: a worker is refused at its job budget with the schema line; a job-l
   expect(orchDecide(low, worker('edit', 'e2'), { tool: 'Read' })).toContain('split')
 })
 
-test('at 75% of the budget the worker\'s next tool result carries "N tool calls left: finish and answer"; the', () => {
+test('at 75% of the budget the worker\'s next tool result carries "N tool calls left: finish and', () => {
   orchReset()
   const c = orchConfig({})
   const lines: (string | null)[] = []
@@ -82,7 +82,7 @@ test('at 75% of the budget the worker\'s next tool result carries "N tool calls 
   expect(stepNote(1, 1)).toBeNull()
 })
 
-test('the job type of the brief reaches the worker through its grant record (parseGrants, recordGrant)', async () => {
+test('the job type of the brief reaches the worker through its grant record (parseGrants', async () => {
   expect(parseGrants('job: edit\nallow-edit: /a').job).toBe('edit')
   expect(parseGrants('find x').job).toBeUndefined()
   const h = fakeHost(null, { orchestrate: true })
@@ -94,7 +94,7 @@ test('the job type of the brief reaches the worker through its grant record (par
   expect(await decide(h.host, ctx, { tool: 'Bash', command: 'ls /r/app' })).toContain('run job')
 })
 
-test('retries: counted only when a worker ran (retryRan): the second identical brief needs why-sonnet, the third is refused', () => {
+test('retries: counted only when a worker ran (retryRan): the second identical brief needs', () => {
   retryReset()
   const brief = 'job: lookup\nwhere is X defined'
   expect(retryDenial('t1', brief)).toBeNull()
@@ -112,7 +112,7 @@ test('retries: counted only when a worker ran (retryRan): the second identical b
   expect(jobHash('a b')).not.toBe(jobHash('a c'))
 })
 
-test('Agent calls through the guard: a call that never ran takes no try and (once ended) no slot; requireJob', () => {
+test('Agent calls through the guard: a call that never ran takes no try and (once ended) no slot', () => {
   orchReset()
   const c = orchConfig({ threads: { workers: 1 } })
   const sub = (s: string) => ({ tool: 'Agent', subagent_type: s })
@@ -133,7 +133,7 @@ test('Agent calls through the guard: a call that never ran takes no try and (onc
   expect(ag('job: check\nrun x', 'lean-agent:reader-haiku', strict)).toBeNull()
 })
 
-test('lookup schema: answer (<= 20 lines) + refs; a conforming result is untouched, the rest is trimmed and marked', () => {
+test('lookup schema: answer (<= 20 lines) + refs; a conforming result is untouched, the rest is', () => {
   const ok = `answer:\nX is defined in a.ts\nrefs: a.ts:10, b.ts:3\n${FB}`
   expect(trimJobResult('lookup', ok)).toEqual({ text: ok, trimmed: false })
   const long = Array.from({ length: 40 }, (_, i) => `line ${i + 1} see c.ts:${i + 1}`).join('\n')
@@ -160,7 +160,7 @@ test('edit schema: files, diffstat, pass|fail, one-line note', () => {
   expect(trimJobResult('edit', `could not\n${FB.replace('done', 'failed')}`).text).toContain('result: fail')
 })
 
-test('edit schema carries the worker\'s own commit: sha + diffstat, no sha line when it did not commit', () => {
+test('edit schema carries the worker\'s own commit: sha + diffstat, no sha line when it did not', () => {
   const sha = 'files: a.ts, b.ts\ndiffstat: 2 files changed, 5 insertions(+), 1 deletion(-)\nsha: 3f9c2ab\nresult: pass\nnote: committed'
   expect(trimJobResult('edit', sha).trimmed).toBe(false) // already in the schema
   const t = trimJobResult('edit', `Done.\nfiles: a.ts\n 1 file changed, 2 insertions(+)\nsha: 3F9C2AB1 (branch fix-x)\nresult: pass\nnote: ok\nextra chatter\nmore`)
@@ -183,7 +183,7 @@ test('run and check schema: pass|fail and at most 20 lines', () => {
   expect(trimJobResult('run', 'ok, everything passed').text.startsWith('result: pass')).toBe(true)
 })
 
-test('jobResult trims the first text block of an Agent result, keeps its shape, and leaves errors, denials and', () => {
+test('jobResult trims the first text block of an Agent result, keeps its shape, and leaves errors', () => {
   const verbose = Array.from({ length: 30 }, (_, i) => `row ${i}`).join('\n')
   const r = { result: { content: [{ type: 'text', text: verbose }, { type: 'text', text: 'agentId: a1' }] } }
   const out = jobResult(r, 'run')

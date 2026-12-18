@@ -11,7 +11,7 @@ const REV = 'lean-agent:reviewer'
 
 // (agents/reviewer.md maxTurns = REVIEWER_STEPS + 6 and its Budget line: skills-contract.mjs, run by skills-contract.test.sh)
 
-test('the first long answer of a reviewer that used its budget is let through (counted), without the budget it', () => {
+test('the first long answer of a reviewer that used its budget is let through (counted), without the', () => {
   answersReset()
   noteAgentCall(DIR, REV, null)
   startAgent(DIR, 'rvaaaa', REV)
@@ -24,7 +24,7 @@ test('the first long answer of a reviewer that used its budget is let through (c
   expect(stopAnswer(DIR, 'rvcccc', REV, 'short', 1200, true)).toBeNull() // a short answer says nothing
 })
 
-test('hasReport: a verdict line, a review json block or the review file path is a report; silence and the', () => {
+test('hasReport: a verdict line, a review json block or the review file path is a report; silence and', () => {
   expect(hasReport(`${DIR}/scratch/review-ab12cd.md\nverdict: approve`)).toBe(true)
   expect(hasReport('```json\n{"verdict":"approve","findings":[]}\n```')).toBe(true)
   expect(hasReport(`${DIR}/scratch/review-ab12cd.md`)).toBe(true)
@@ -35,7 +35,7 @@ test('hasReport: a verdict line, a review json block or the review file path is 
   expect(hasReport('{"unrelated": 1}')).toBe(false)
 })
 
-test('a reviewer that ended with no report: one synthesised line with the calls, the budget and its last words; a delivered', () => {
+test('a reviewer that ended with no report: one synthesised line with the calls, the budget and its', () => {
   reviewDeliveryReset()
   noteReviewerEnd('t1', { calls: 17, budget: 16, hit: true, last: 'I will now check the callers of\nfoo()' })
   const line = notDeliveredLine('t1', '')!
@@ -65,7 +65,7 @@ async function session($: any, on: any, result: unknown) {
   return h
 }
 
-test('through the engine: a reviewer that used its budget and handed back nothing: the Agent result carries the synthesised', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: a reviewer that used its budget and handed back nothing: the Agent result', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on, '')
   await $.tool.call({ tool: 'Agent', subagent_type: REV, prompt: 'review it', toolUseId: 'u1' } as any)
   await $.classic.SubagentStart({ agent_id: 'agentrv1', agent_type: REV } as any)

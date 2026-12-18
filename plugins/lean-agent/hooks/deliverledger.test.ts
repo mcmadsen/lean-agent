@@ -37,7 +37,7 @@ test('a first delivery is recorded: path, sha256 (64 hex), size, time, source', 
   expect(JSON.parse(s.h.files.get(`${L}/threads/t5/deliveries.json`)!).items).toHaveLength(1)
 })
 
-test('(a) the same file at the target: "already delivered, identical", no question, no copy, even without the user\'s words', async () => {
+test('(a) the same file at the target: "already delivered, identical", no question, no copy, even', async () => {
   const s = setup()
   await s.say('save the deck in Downloads')
   await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -59,7 +59,7 @@ test('(a) the same file at the target: "already delivered, identical", no questi
   expect(await t.ledger()).toHaveLength(1)
 })
 
-test('(b) a different file: the answer says own / edited / foreign; the typed word "overwrite" replaces it', async () => {
+test('(b) a different file: the answer says own / edited / foreign; the typed word "overwrite"', async () => {
   const s = setup()
   await s.say('save the deck in Downloads')
   await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -100,7 +100,7 @@ test('(b) a different file: the answer says own / edited / foreign; the typed wo
   expect(asked.data.ask.question).toContain('Overwrite deck.pptx')
 })
 
-test('(b) the label Overwrite and a typed answer to the question both allow ONE overwrite; Save as a new copy gives -2; a', async () => {
+test('(b) the label Overwrite and a typed answer to the question both allow ONE overwrite; Save as a', async () => {
   const s = setup()
   await s.say('save the deck in Downloads')
   await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -134,7 +134,7 @@ test('(b) the label Overwrite and a typed answer to the question both allow ONE 
   expect((await deliver(t.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(true)
 })
 
-test('deliver.keepBackup false: the overwrite keeps no .bak; a backup that cannot be written changes nothing', async () => {
+test('deliver.keepBackup false: the overwrite keeps no .bak; a backup that cannot be written changes', async () => {
   const s = setup({ deliver: { keepBackup: false } })
   await s.say('save the deck in Downloads')
   await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -159,7 +159,7 @@ test('deliver.keepBackup false: the overwrite keeps no .bak; a backup that canno
   expect(t.h.files.get('/h/Downloads/deck.pptx')).toBe('deck v1')
 })
 
-test('(c) the handover carries "already delivered, do not redo: <path> sha <8> at HH:MM", the saved drafts, the last pushed', async () => {
+test('(c) the handover carries "already delivered, do not redo: <path> sha <8> at HH:MM", the saved', async () => {
   const s = setup()
   s.h.files.set(`${L}/config.json`, JSON.stringify({ handover: { mode: 'core' } }))
   s.h.files.set(`${L}/threads/t5/brief.md`, '# Build the deck\n')

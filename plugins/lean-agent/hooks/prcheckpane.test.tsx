@@ -61,7 +61,7 @@ test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snaps
   }
 })
 
-test('the render never reads the forge: no process of any kind is started for the PR rows, one file read per', { timeoutMs: 20_000 }, async ($, on) => {
+test('the render never reads the forge: no process of any kind is started for the PR rows, one file', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)
@@ -79,7 +79,7 @@ test('the render never reads the forge: no process of any kind is started for th
   await ui.unmount()
 })
 
-test('the view row of a thread with a PR: the link, the label and the snapshot; at most ONE file read and no process; a', async () => {
+test('the view row of a thread with a PR: the link, the label and the snapshot; at most ONE file read', async () => {
   const h = setup()
   const c = counting(h.host)
   const row = await prRowOf(c.host, 't1', GH)
@@ -98,7 +98,7 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
 
 // 1.0.60: My open PRs: the user's own PRs of their threads (the last check says the signed-in user created it, or the thread's push opened it), never a review
 // thread's or someone else's; a completed one shows for a day; the LAST KNOWN state with its age; "Check PRs" starts ONE job, "Check" the PR check of that row
-test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age; Check PRs is one job', { timeoutMs: 20_000 }, async ($, on) => {
+test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age; Check', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   const f = (id: string, pr: { id?: number; how?: string }, snap?: object) => {
     h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: 'app', state: id === 't6' ? 'closed' : 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...GH, ...pr } }))

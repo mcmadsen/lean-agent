@@ -43,7 +43,7 @@ test('the desk tick stops an idle thread that reported done, marks it finished a
   expect(h.claudeCalls().filter(a => a[0] === 'stop').length).toBe(1)
 })
 
-test('the desk tick leaves a thread that reported done but still works, and finishes it once it is idle', async () => {
+test('the desk tick leaves a thread that reported done but still works, and finishes it once it is', async () => {
   const rows = [{ sessionId: SID, name: 't1 · fix login', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'abcd1234' }]
   const { h, notices, $ } = desk(rows)
   await deskSweep($, h.host)

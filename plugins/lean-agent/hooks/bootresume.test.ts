@@ -39,7 +39,7 @@ async function failed(x: ReturnType<typeof setup>, row: any = {}) {
 }
 const resumes = (x: ReturnType<typeof setup>) => x.h.claudeCalls().filter(a => a[0] === '--bg' && a.includes('--resume'))
 
-test('failed, no pid, last sign of life before the boot: resumed once with the standard message and no other flag', async () => {
+test('failed, no pid, last sign of life before the boot: resumed once with the standard message and', async () => {
   const x = setup()
   await failed(x)
   const n = await x.tick()
@@ -63,7 +63,7 @@ test('a failed thread with a final report, a question, or its own error after th
   }
 })
 
-test('a session a shutdown left `stopped` (nobody marked it before the boot) is resumed like a failed one', async () => {
+test('a session a shutdown left `stopped` (nobody marked it before the boot) is resumed like a failed', async () => {
   const x = setup()
   await failed(x, { state: 'stopped' })
   await x.tick()
@@ -134,7 +134,7 @@ test('no "backgrounded" line: not confirmed, still counted as a try', async () =
   expect((await readMark(x.h.host, 't1')).tries).toHaveLength(1)
 })
 
-test('the standalone script decides the same: a dry run resumes nothing and says why, a live run uses the recipe', () => {
+test('the standalone script decides the same: a dry run resumes nothing and says why, a live run uses', () => {
   const files: Record<string, unknown> = {
     '/h/.lean-agent/threads/t1/thread.json': { state: 'open', sid: SID, title: 'fix-x', lastWake: BOOT - 60_000 },
     '/h/.lean-agent/threads/t1/activity.json': { at: BOOT - 60_000 },
@@ -157,7 +157,7 @@ test('the standalone script decides the same: a dry run resumes nothing and says
   expect(calls).toEqual([['--bg', '--resume', SID, '--', BOOT_PROMPT]])
 })
 
-test('a failed row whose process lingers but still shows busy is not stopped or resumed, and costs no try; the', async () => {
+test('a failed row whose process lingers but still shows busy is not stopped or resumed, and costs no', async () => {
   const x = setup()
   await failed(x, { pid: 42, status: 'busy' })
   await x.tick()

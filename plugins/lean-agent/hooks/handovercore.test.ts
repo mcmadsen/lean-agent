@@ -39,7 +39,7 @@ test('core is the default; handover.mode "full" is the bounded prompt', async ()
   setPreflight(null)
 })
 
-test('core prompt with 25 reports and a big snapshot: <= 1500 tokens, every behaviour-critical item inside, no reports /', async () => {
+test('core prompt with 25 reports and a big snapshot: <= 1500 tokens, every behaviour-critical item', async () => {
   const h = world()
   const ho = await buildHandover(h.host, '/h', THREAD as any, 'The session was restarted.', [])
   setPreflight(null)

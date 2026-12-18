@@ -6,7 +6,7 @@ import { allTimeUsage, rawOfAgg, usageTokens } from './usage'
 
 const U = { input_tokens: 1_000_000, output_tokens: 1_000_000, cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 1_000_000 }
 
-test('prices by model family from the four token counts (the estimate behind the optional stats.showUsd line)', () => {
+test('prices by model family from the four token counts (the estimate behind the optional', () => {
   expect(costUsd('claude-haiku-5-5', U)).toBe(7.35)
   expect(costUsd('claude-sonnet-5-5', U)).toBe(22.05)
   expect(costUsd('claude-opus-5-5', U)).toBe(36.75)
@@ -14,7 +14,7 @@ test('prices by model family from the four token counts (the estimate behind the
   expect(costUsd('x', null)).toBe(0)
 })
 
-test('record appends a ledger row with the four token counts (and the usd estimate); a null usage appends', async () => {
+test('record appends a ledger row with the four token counts (and the usd estimate); a null usage', async () => {
   const h = fakeHost(null)
   await record(h.host, { role: 'thread', tN: 't1', agentId: 'a1', agent: 'worker-haiku' }, 'haiku', { input_tokens: 1_000_000 })
   await record(h.host, { role: 'desk' }, 'sonnet', { input_tokens: 1_000_000 })
@@ -28,7 +28,7 @@ test('record appends a ledger row with the four token counts (and the usd estima
   expect(await h.host.store.get('ledger-today')).toBeUndefined() // the daily USD cache of 1.0.33 is gone
 })
 
-test('the rollup keeps the tokens per day: weighted = input + 1.25 cache write + 0.1 cache read + 5 output', async () => {
+test('the rollup keeps the tokens per day: weighted = input + 1.25 cache write + 0.1 cache read + 5', async () => {
   const h = fakeHost(null)
   await record(h.host, { role: 'desk' }, 'sonnet', { input_tokens: 1000, cache_creation_input_tokens: 1000, cache_read_input_tokens: 10_000, output_tokens: 100 })
   const day = (await syncRollup(h.host)).days[dayOf(h.clock.t)]!

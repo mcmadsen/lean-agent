@@ -45,7 +45,7 @@ test('remoteControlArgv: only the exact value on; flat spelling, junk and a miss
   for (const c of [{}, { threads: { remoteControl: 'auto' } }, { threads: { remoteControl: 'yes' } }, { threads: { remoteControl: true } }]) expect(await remoteControlArgv(host(c), 'n')).toEqual([])
 })
 
-test('a start the CLI refuses with the flag on says which setting passed it; with auto the text is the plain failure', async () => {
+test('a start the CLI refuses with the flag on says which setting passed it; with auto the text is', async () => {
   const on = setup({ threads: { remoteControl: 'on' } }, { exitCode: 2, stdout: '', stderr: 'error: unknown option' })
   const r = await leanThread(on.host, ROOT, { action: 'new', title: 'typo', text: 'fix the typo in a.md' })
   expect(r.ok).toBe(false)

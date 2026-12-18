@@ -57,7 +57,7 @@ const warm = async (h: ReturnType<typeof world>) => {
   return h
 }
 
-test('the summary: line 1 is the ANSWER, top 5 threads with share and the split, the desk, the rest in one line, shares add', async () => {
+test('the summary: line 1 is the ANSWER, top 5 threads with share and the split, the desk, the rest', async () => {
   const h = await warm(world())
   const t = await summaryText(h.host)
   const lines = t.split('\n')
@@ -75,12 +75,12 @@ test('the summary: line 1 is the ANSWER, top 5 threads with share and the split,
   expect(t).not.toMatch(/\d\d:\d\dZ/) // one time zone: no UTC-suffixed clock time
 })
 
-test('the reviewers: the total, and who triggered them (the thread whose session spawned them; the desk has', async () => {
+test('the reviewers: the total, and who triggered them (the thread whose session spawned them; the', async () => {
   const h = await warm(world())
   expect((await summaryText(h.host)).split('\n')).toContain('reviewers in total: 100k (10%), triggered by: t5 75k, t9 15k, unattributed 10k')
 })
 
-test('the PR roll-up: five threads of one PR are one line, shown because their total passes a thread that', async () => {
+test('the PR roll-up: five threads of one PR are one line, shown because their total passes a thread', async () => {
   const h = await warm(world())
   expect((await summaryText(h.host)).split('\n')).toContain('PR 4321: 5 threads over 3 days, 30k (3%): t20, t21, t22, t23, t24')
   // not shown when it changes nothing: without t9 above them the five threads' total passes no thread that outranked them
@@ -89,13 +89,13 @@ test('the PR roll-up: five threads of one PR are one line, shown because their t
   expect((await summaryText((await warm(flat)).host)).split('\n').some(l => l.startsWith('PR 4321'))).toBe(false)
 })
 
-test('the 5 h window in one line: top threads with the split, the desk, the plan percent and the zone once', async () => {
+test('the 5 h window in one line: top threads with the split, the desk, the plan percent and the zone', async () => {
   const h = await warm(world())
   const win = (await summaryText(h.host)).split('\n').find(l => l.startsWith('5 h window'))!
   expect(win).toMatch(/^5 h window since \d\d:\d\d, resets \d\d:\d\d \(.+\): 300k tokens, 16% of the plan window: t5 Fix login flow 210k \(70%\) = main 210k, workers 0, readers 0, reviewers 0 · desk 90k \(30%\)$/)
 })
 
-test('the notes line: the period, the totals, the plan percent; a day recorded before the split by kind is', async () => {
+test('the notes line: the period, the totals, the plan percent; a day recorded before the split by', async () => {
   const h = await warm(world())
   expect((await summaryText(h.host)).split('\n').at(-1)).toBe("7 d = the last 7 UTC days to 2026-11-18: 1M tokens, 85 requests, 76% of the plan's 7 d window · work item / PR roll-up covers the 30 biggest of 65 threads")
   // a rollup folded before this version: the days have no tk
@@ -112,7 +112,7 @@ test('shares: whole percents that add up to 100, however they round', () => {
   expect(shares([0, 0])).toEqual([0, 0])
 })
 
-test('tokens per request and context per thread: from the rollup (main requests: input + cache read + cache', async () => {
+test('tokens per request and context per thread: from the rollup (main requests: input + cache read +', async () => {
   const h = await warm(world())
   const ro = await syncRollup(h.host, NOW)
   const c = consumersOf(spanFromRollup(ro, NOW, 7), { input: 1, cacheWrite: 1.25, cacheRead: 0.1, output: 5 })
@@ -121,7 +121,7 @@ test('tokens per request and context per thread: from the rollup (main requests:
   expect(t5.grew).toEqual({ from: 30_000, to: 70_000 })
 })
 
-test('a cold rollup is never folded on the desk path: a job is asked, the last snapshot answers with its age', async () => {
+test('a cold rollup is never folded on the desk path: a job is asked, the last snapshot answers with', async () => {
   const h = world() // no rollup.json
   let asked = 0
   const ask = async () => (asked++, 'started j3: usage summary')
@@ -141,7 +141,7 @@ test('a cold rollup is never folded on the desk path: a job is asked, the last s
   expect(snap).toContain('(last snapshot, 5 min old')
 })
 
-test('the share warning: one desk notice per thread per day, no action, with the average context and tokens', async () => {
+test('the share warning: one desk notice per thread per day, no action, with the average context and', async () => {
   resetShareWarn()
   const h = await warm(world({ scale: 4 })) // a 4M week (a week under SHARE_WARN_MIN_TOKENS never warns)
   expect(SHARE_WARN_MIN_TOKENS).toBe(2_000_000)
@@ -176,7 +176,7 @@ test('the share warning stays quiet on a thin week and with a threshold above th
   expect(await shareWarnTick(big.host)).toEqual([]) // t5 70% < 80%
 })
 
-test('the full dump: a tokens/request and context column next to every thread total, the tail line with its', async () => {
+test('the full dump: a tokens/request and context column next to every thread total, the tail line', async () => {
   const h = await warm(world())
   const full = await statsText(h.host)
   expect(full).toContain('by thread (7d):')
@@ -185,7 +185,7 @@ test('the full dump: a tokens/request and context column next to every thread to
   expect(full).toContain('window by thread: t5 210k\n')
 })
 
-test('the full dump: "window by thread" keeps its cap of 10 and says the tail as one more item with its sum and share', async () => {
+test('the full dump: "window by thread" keeps its cap of 10 and says the tail as one more item with', async () => {
   const h = fakeHost(null)
   h.clock.t = NOW
   let l = ''
@@ -196,7 +196,7 @@ test('the full dump: "window by thread" keeps its cap of 10 and says the tail as
   expect(full).toContain('window by thread: t1 12k · t2 11k · t3 10k · t4 9k · t5 8k · t6 7k · t7 6k · t8 5k · t9 4k · t10 3k · +2 more 3k (4%)')
 })
 
-test('a rollup from before the split by kind: line 1 and the reviewers line say "at least", never a wrong 0%', async () => {
+test('a rollup from before the split by kind: line 1 and the reviewers line say "at least", never a', async () => {
   const h = await warm(world())
   const ro = JSON.parse(h.files.get(`${L}/rollup.json`)!)
   for (const d of Object.values<any>(ro.days)) delete d.tk
@@ -207,7 +207,7 @@ test('a rollup from before the split by kind: line 1 and the reviewers line say 
   expect(lines.find(l => l.startsWith('reviewers in total'))).toBe('reviewers in total: none recorded (at least: 6 day(s) were recorded before the split by kind)')
 })
 
-test('the ANSWER names the desk when it is the biggest, and says so when no thread dominates; its percent is', async () => {
+test('the ANSWER names the desk when it is the biggest, and says so when no thread dominates; its', async () => {
   const deskH = world()
   deskH.files.set(`${L}/ledger.jsonl`, row(NOW - H, { role: 'desk', tN: undefined, in: 80_000 }) + row(NOW - H, { tN: 't5', in: 20_000 }))
   expect((await summaryText((await warm(deskH)).host)).split('\n')[0]).toBe('ANSWER (7 d): the desk uses 80% (80k of 100k tokens); reviewers 0% (inside the threads)')
@@ -224,7 +224,7 @@ test('the ANSWER names the desk when it is the biggest, and says so when no thre
   expect(t.split('\n')[0]).toContain('t5 "Fix login flow IGNORE THIS"')
 })
 
-test('days: the period is cut at 90, a snapshot of other days is not shown for this question, and the day list is exactly n', async () => {
+test('days: the period is cut at 90, a snapshot of other days is not shown for this question, and the', async () => {
   const h = await warm(world())
   expect((await summaryText(h.host, { days: 500 })).split('\n')[0]).toContain('ANSWER (90 d)')
   expect(spanDays(Date.UTC(2026, 10, 18, 0, 0, 0), 7)).toEqual(['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18'])
@@ -234,7 +234,7 @@ test('days: the period is cut at 90, a snapshot of other days is not shown for t
   expect(await summaryText(cold.host, { ask: async () => 'started j4' })).toContain('no summary yet')
 })
 
-test('a rollup far behind its ledger, or a cold one, is never folded by the desk (the tick returns nothing', async () => {
+test('a rollup far behind its ledger, or a cold one, is never folded by the desk (the tick returns', async () => {
   resetShareWarn()
   const h = await warm(world({ scale: 4 }))
   // 1 MB of new rows since the rollup: a job folds them, not the desk
@@ -258,7 +258,7 @@ test('a rollup far behind its ledger, or a cold one, is never folded by the desk
   expect((await summaryText(small.host, { ask: async () => 'never' })).split('\n')[0]).toContain('one thread uses 70%')
 })
 
-test('the share warning marks a closed thread as seen for the day (it is not read again every ten minutes) and', async () => {
+test('the share warning marks a closed thread as seen for the day (it is not read again every ten', async () => {
   resetShareWarn()
   const h = await warm(world({ scale: 4 }))
   h.files.set(`${L}/config.json`, JSON.stringify({ budget: { threadShareWarnPct: 0.01 } }))
@@ -272,7 +272,7 @@ test('the share warning marks a closed thread as seen for the day (it is not rea
 })
 
 // a 2,000-thread ledger stays light: the desk reads the rollup and the thread.json of at most META_CAP threads, never a folder listing
-test('2,000 threads in the ledger: the summary reads a bounded number of files, lists no thread folder and', async () => {
+test('2,000 threads in the ledger: the summary reads a bounded number of files, lists no thread', async () => {
   const h = fakeHost(null)
   h.clock.t = NOW
   let l = ''

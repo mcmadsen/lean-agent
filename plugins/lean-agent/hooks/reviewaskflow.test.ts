@@ -43,7 +43,7 @@ const meta = (r: { text: string }) => JSON.parse(r.text.split('\n')[0]!.replace(
 const FULL = { action: 'prepare', base: 'main', level: 'full' }
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 
-test('an asked model and effort (the model input "fable:xhigh") run exactly that: the line says it, the effort is passed on', async () => {
+test('an asked model and effort (the model input "fable:xhigh") run exactly that: the line says it', async () => {
   const h = setup()
   await grantModelApproval(h.host, { scope: 't1', model: 'fable', reason: 'the user asked' })
   const r = await tool(h, { ...FULL, model: 'fable:xhigh' })
@@ -59,7 +59,7 @@ test('an asked model and effort (the model input "fable:xhigh") run exactly that
   expect(await pushReview(h.host, 'app', H2)).toEqual({ ok: true })
 })
 
-test('rule 1: the ask beats review.model and review.effort for that one review; the next prepare without an', async () => {
+test('rule 1: the ask beats review.model and review.effort for that one review; the next prepare', async () => {
   const h = setup({ review: { model: 'opus', effort: 'low' } })
   const a = await tool(h, { ...FULL, model: 'sonnet:high' })
   expect(meta(a)).toMatchObject({ model: 'sonnet' })
@@ -82,7 +82,7 @@ test('an effort alone: "xhigh" keeps the model the config or the risk rules choo
   expect(r.text).toContain('above the default (sonnet, high)')
 })
 
-test('a fable review that the user did not approve for this thread is NOT run on sonnet: the request waits in the pane and', async () => {
+test('a fable review that the user did not approve for this thread is NOT run on sonnet: the request', async () => {
   const h = setup()
   const r = await tool(h, { ...FULL, model: 'fable:xhigh' })
   expect(r.ok).toBe(false)
@@ -96,7 +96,7 @@ test('a fable review that the user did not approve for this thread is NOT run on
   expect((await tool(h, { ...FULL, model: 'fable:xhigh' })).ok).toBe(true)
 })
 
-test('rule 4: a runner ceiling still applies: fable above readers.model sonnet and xhigh above readers.effort high are', async () => {
+test('rule 4: a runner ceiling still applies: fable above readers.model sonnet and xhigh above', async () => {
   const h = setup({ readers: { model: 'sonnet', effort: 'high' } })
   await grantModelApproval(h.host, { scope: 't1', model: 'fable', reason: 'ok' })
   const m = await tool(h, { ...FULL, model: 'fable' })
@@ -113,7 +113,7 @@ test('rule 4: a runner ceiling still applies: fable above readers.model sonnet a
   expect((await tool(j, { ...FULL, model: 'sonnet:high' })).text).toContain('high is above your readers.effort ceiling (medium)')
 })
 
-test('an ask below high says it does not open the push gate and the record carries it; the gate refuses it; a bad effort in', async () => {
+test('an ask below high says it does not open the push gate and the record carries it; the gate', async () => {
   const h = setup()
   const r = await tool(h, { ...FULL, model: 'sonnet:medium' })
   expect(r.ok).toBe(true)
@@ -126,7 +126,7 @@ test('an ask below high says it does not open the push gate and the record carri
   expect(bad.text).toContain('effort "turbo" is not one of low, medium, high, xhigh, max')
 })
 
-test('config review.effort xhigh / max applies without an ask and a push-bound review is never lowered below it', async () => {
+test('config review.effort xhigh / max applies without an ask and a push-bound review is never', async () => {
   const h = setup({ review: { effort: 'xhigh' } })
   const r = await tool(h, FULL)
   expect(meta(r)).toMatchObject({ effort: 'xhigh' })
@@ -135,7 +135,7 @@ test('config review.effort xhigh / max applies without an ask and a push-bound r
   expect(meta(await tool(low, FULL)).effort).toBeUndefined()
 })
 
-test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker, says what will', async () => {
+test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker, says', async () => {
   const h = fakeHost(null)
   h.files.set('/root/templates/review-brief.md', 'Review {{label}} of {{project}}')
   let seen: any
@@ -156,7 +156,7 @@ test('a review thread started with "on fable at xhigh" in its text keeps the ask
   expect(plain.text).not.toContain('reviews on')
 })
 
-test('the marker\'s ask reaches prepare when the call names no model; a bad ask or a ceiling refuses the', async () => {
+test('the marker\'s ask reaches prepare when the call names no model; a bad ask or a ceiling refuses', async () => {
   const h = setup()
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'app' }))
   await h.host.store.set('review.marker.t1', { kind: 'review', project: 'app', ref: '12', ts: 1, ask: { model: 'opus', effort: 'high' } })
@@ -178,13 +178,13 @@ test('the marker\'s ask reaches prepare when the call names no model; a bad ask 
   expect(created).toBe(false)
 })
 
-test('rule 3: the plan question names the asked reviewer when it is above the default, and says nothing for the default', async () => {
+test('rule 3: the plan question names the asked reviewer when it is above the default, and says', async () => {
   const p = { project: 'app', mb: MB, head: H2, files: 3, lines: 90, areas: 1, passes: 1, tokens: 1_200_000, limits: ['prepare: cost'] }
   expect(planText({ ...p, reviewer: 'fable at xhigh effort' }, false)).toContain('1 reviewer pass on fable at xhigh effort (asked by the user, above the default sonnet / high: it costs more than the estimate)')
   expect(planText(p, false)).not.toContain('asked by the user')
 })
 
-test('an asked review is never skipped as "already reviewed": not by the model input, not by the ask a review thread keeps', async () => {
+test('an asked review is never skipped as "already reviewed": not by the model input, not by the ask', async () => {
   const h = setup()
   await noteReviewerCall(h.host, 't1', { prompt: (await tool(h, FULL)).text })
   await tool(h, { sha: H2, base: 'main', green: true, review: green })

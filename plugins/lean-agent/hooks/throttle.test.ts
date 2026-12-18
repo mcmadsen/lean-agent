@@ -31,7 +31,7 @@ test('levelFor: above 70 throttled, above 92 blocked, the cap holds AT it; nothi
   expect(levelFor(59, 70, 92, 60)).toBe('ok')
 })
 
-test('windowState: defaults, config keys (nested or flat), a window that reset counts as nothing measured', async () => {
+test('windowState: defaults, config keys (nested or flat), a window that reset counts as nothing', async () => {
   const h = fakeHost(null)
   expect((await windowState(h.host)).level).toBe('ok') // no windows.json
   win(h, 74)
@@ -45,7 +45,7 @@ test('windowState: defaults, config keys (nested or flat), a window that reset c
   expect(await windowState(h.host)).toMatchObject({ pct: null, level: 'ok' })
 })
 
-test('guard at 74%: a sonnet Agent call is refused with the exact words, haiku (type or override) goes through; urgent does', async () => {
+test('guard at 74%: a sonnet Agent call is refused with the exact words, haiku (type or override)', async () => {
   const { h, run } = guarded()
   expect(await run(agent({ subagent_type: 'lean-agent:worker-sonnet' }))).toBeNull() // under the line
   win(h, 74)
@@ -62,7 +62,7 @@ test('guard at 74%: a sonnet Agent call is refused with the exact words, haiku (
   expect(await run(agent({ subagent_type: 'lean-agent:worker-sonnet' }))).toBeNull()
 })
 
-test('guard at 93%: no new fan-out at all except priority urgent; at the user cap all of it is held, urgent too', async () => {
+test('guard at 93%: no new fan-out at all except priority urgent; at the user cap all of it is held', async () => {
   const { h, run } = guarded()
   win(h, 93)
   const blocked = (await run(agent({ subagent_type: 'lean-agent:worker-haiku' })))!
@@ -75,7 +75,7 @@ test('guard at 93%: no new fan-out at all except priority urgent; at the user ca
   expect(await run(agent({ subagent_type: 'lean-agent:worker-haiku' }))).toContain('your cap of 90%')
 })
 
-test('desk new / start: low priority refused above the throttle line, others warned, 93% blocks all but', async () => {
+test('desk new / start: low priority refused above the throttle line, others warned, 93% blocks all', async () => {
   const h = fakeHost(null)
   expect(await newWorkGate(h.host, 'low')).toEqual({})
   win(h, 74)
@@ -107,7 +107,7 @@ test('lean_thread list and the throttle line carry the 5h percent and "throttled
   expect(await throttleLine(h.host)).toBe('5h window 40%: under the throttle line 70%')
 })
 
-test('windowParkTick: low priority open threads are parked by script above the line, resumed when the window', async () => {
+test('windowParkTick: low priority open threads are parked by script above the line, resumed when the', async () => {
   const h = fakeHost(null)
   const th = (id: string, o: Record<string, unknown>) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: 'shop', sid: 's', ...o }))
   th('t1', { state: 'open', priority: 'low' })
@@ -139,7 +139,7 @@ test('windowParkTick: low priority open threads are parked by script above the l
   expect(await windowParkTick(h.host, deps)).toEqual([])
 })
 
-test('lean_review prepare in a hot window: throttled says haiku only, blocked and capped start no reviewer', async () => {
+test('lean_review prepare in a hot window: throttled says haiku only, blocked and capped start no', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'shop' }))
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', project: 'shop', priority: 'urgent' }))

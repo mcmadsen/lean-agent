@@ -28,7 +28,7 @@ const add = async (h: any, text: string, scope: string, extra: Record<string, un
   return r.id!
 }
 
-test('the index ranks thread > task > project > global, lists rules only, and never shows another thread\'s or project\'s', async () => {
+test('the index ranks thread > task > project > global, lists rules only, and never shows another', async () => {
   const h = world()
   await add(h, 'answer in short sentences', 'global')
   await add(h, 'the changelog stays short', 'project:form-finder')
@@ -53,7 +53,7 @@ test('the index ranks thread > task > project > global, lists rules only, and ne
   expect(d.text).not.toContain('lean_memory find') // nothing cut, no facts of its own: no footer
 })
 
-test('the token budget cuts the lowest-ranked lines and the last line says "+N more: lean_memory find"', async () => {
+test('the token budget cuts the lowest-ranked lines and the last line says "+N more: lean_memory', async () => {
   const h = world()
   for (let n = 0; n < 24; n++) await add(h, Array.from({ length: 20 }, (_, k) => `qz${n}x${k}`).join(' '), n < 3 ? 'desk' : 'global', { kind: 'rule' }) // 24 orders of about 140 characters, no word in common
   const full = await memoryIndex(h.host, '/h', DESK, { budget: 10_000 })

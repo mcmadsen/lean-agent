@@ -62,7 +62,7 @@ const after = <T>(f: () => T) => {
 }
 
 // ---- 1. delivery state
-test('send to a working thread without a direct route: "m1: queued, not read yet" and what will happen', { timeoutMs: 20_000 }, async () => {
+test('send to a working thread without a direct route: "m1: queued, not read yet" and what will', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   const r = await send(h, 'use sqlite')
   expect(r.ok).toBe(true)
@@ -82,7 +82,7 @@ test('send with a direct route: "delivered", not "queued"', { timeoutMs: 20_000 
   after(() => 0)
 })
 
-test('the thread-side mod reads the inbox at its next tool call: the message becomes consumed, with readAt', { timeoutMs: 20_000 }, async () => {
+test('the thread-side mod reads the inbox at its next tool call: the message becomes consumed, with', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   await send(h, 'use sqlite')
   expect((await messages(h)).text).toContain('m1 queued')
@@ -123,7 +123,7 @@ test('messages without tN, or for a thread with no messages, says so', { timeout
 const recOf = (h: any) => json(h, `${T1}/delivery.json`)
 const woken = (h: any) => h.files.set(`${T1}/thread.json`, JSON.stringify({ ...json(h, `${T1}/thread.json`), lastWake: T0 - 1_000 }))
 
-test('REGRESSION (field report): a send to a stuck thread is queued, unread after 45 s the mod restarts it WITH the text', { timeoutMs: 20_000 }, async () => {
+test('REGRESSION (field report): a send to a stuck thread is queued, unread after 45 s the mod', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup()
   activity(h, T0 - 15 * 60_000) // working, but no tool call for 15 min: stuck (threads.stallMinutes 10)
   const r = await send(h, 'use sqlite, not postgres')
@@ -156,7 +156,7 @@ test('REGRESSION (field report): a send to a stuck thread is queued, unread afte
   after(() => 0)
 })
 
-test('a working thread that still makes tool calls is NOT restarted: it reads the message at its next tool call', { timeoutMs: 20_000 }, async () => {
+test('a working thread that still makes tool calls is NOT restarted: it reads the message at its next', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup()
   activity(h, T0 - 5_000)
   await send(h, 'use sqlite')
@@ -168,7 +168,7 @@ test('a working thread that still makes tool calls is NOT restarted: it reads th
   after(() => 0)
 })
 
-test('a working thread with little activity (less than the stall minutes) keeps being re-checked, not restarted', { timeoutMs: 20_000 }, async () => {
+test('a working thread with little activity (less than the stall minutes) keeps being re-checked, not', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup()
   activity(h, T0 - 3 * 60_000)
   await send(h, 'use sqlite')
@@ -203,7 +203,7 @@ test('the thread read it before the 45 s: no restart, the message is consumed', 
   after(() => 0)
 })
 
-test('an identical text after the thread read the first one, or past 10 minutes, is a new message; an FYI is never deduped', { timeoutMs: 20_000 }, async () => {
+test('an identical text after the thread read the first one, or past 10 minutes, is a new message; an', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   await send(h, 'use sqlite')
   await takeBatch(h.host, 't1')
@@ -221,7 +221,7 @@ const waits = (h: any, since: number) => h.files.set(`${T1}/waiting.json`, JSON.
 const deskInbox = (h: any, ...recs: object[]) => h.files.set(`${L}/desk/inbox.jsonl`, recs.map(r => JSON.stringify(r)).join('\n') + '\n')
 const listText = async (h: any) => (await leanThread(h.host, ROOT, { action: 'list' })).text
 
-test('queuing an answer to a waiting thread clears its waiting state: the list says "answer queued, not read', { timeoutMs: 20_000 }, async () => {
+test('queuing an answer to a waiting thread clears its waiting state: the list says "answer queued', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -239,14 +239,14 @@ test('queuing an answer to a waiting thread clears its waiting state: the list s
   after(() => 0)
 })
 
-test('a plain instruction to a thread that waits for nothing is not an answer: no "answer queued" text', { timeoutMs: 20_000 }, async () => {
+test('a plain instruction to a thread that waits for nothing is not an answer: no "answer queued"', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   await send(h, 'also run the linter')
   expect(await listText(h)).not.toContain('answer queued')
   after(() => 0)
 })
 
-test('the pane row: the question card is answered (not asking) once an answer is queued, and the row text says', { timeoutMs: 20_000 }, async () => {
+test('the pane row: the question card is answered (not asking) once an answer is queued, and the row', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -265,7 +265,7 @@ test('the pane row: the question card is answered (not asking) once an answer is
   after(() => 0)
 })
 
-test('a desk inbox row whose question was already answered is marked answered and is not relayed again', { timeoutMs: 20_000 }, async () => {
+test('a desk inbox row whose question was already answered is marked answered and is not relayed', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -285,7 +285,7 @@ test('a desk inbox row whose question was already answered is marked answered an
 const idleRow = { status: 'idle', state: 'idle' }
 const report = (h: any, rec: object) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify(rec) + '\n')
 
-test('a thread idle for 12 min with no report raises ONE notice by script (not before idleAlertMinutes, never twice for the', { timeoutMs: 20_000 }, async () => {
+test('a thread idle for 12 min with no report raises ONE notice by script (not before', { timeoutMs: 20_000 }, async () => {
   const { h, deps } = setup({ row: idleRow })
   const sd = { agents: deps.agents, restart: deps.restart as any }
   activity(h, T0 - 5 * 60_000)
@@ -307,7 +307,7 @@ test('a thread idle for 12 min with no report raises ONE notice by script (not b
   after(() => 0)
 })
 
-test('idle but it reported done or blocked, or it is a keep-going thread, or the alert is off (threads.idleAlertMinutes 0)', { timeoutMs: 20_000 }, async () => {
+test('idle but it reported done or blocked, or it is a keep-going thread, or the alert is off', { timeoutMs: 20_000 }, async () => {
   const a = setup({ row: idleRow })
   activity(a.h, T0 - 12 * 60_000)
   report(a.h, { ts: T0 - 12 * 60_000, from: 't1', kind: 'report', state: 'done', text: 'finished' })
@@ -332,7 +332,7 @@ test('idle but it reported done or blocked, or it is a keep-going thread, or the
   after(() => 0)
 })
 
-test('a thread that really waits (ready to push, no push yet) raises no idle alert; the same thread without that wait does', { timeoutMs: 20_000 }, async () => {
+test('a thread that really waits (ready to push, no push yet) raises no idle alert; the same thread', { timeoutMs: 20_000 }, async () => {
   const ready = { ts: T0 - 12 * 60_000, from: 't1', kind: 'report', state: 'working', text: 'ready to push 1a2b3c4 (feature/x, Fix the thing)' }
   const a = setup({ row: idleRow })
   activity(a.h, T0 - 12 * 60_000)
@@ -345,7 +345,7 @@ test('a thread that really waits (ready to push, no push yet) raises no idle ale
   after(() => 0)
 })
 
-test('idleAlertMinutes is configurable; `lean_thread list` flags the idle thread with no report, the stall', { timeoutMs: 20_000 }, async () => {
+test('idleAlertMinutes is configurable; `lean_thread list` flags the idle thread with no report, the', { timeoutMs: 20_000 }, async () => {
   const { h, deps } = setup({ row: idleRow, config: { threads: { idleAlertMinutes: 3 } } })
   activity(h, T0 - 4 * 60_000)
   expect(await listText(h)).toContain('idle 4 min, no report')
@@ -363,7 +363,7 @@ const lastPrompt = (h: any): string => {
   return String(a[a.length - 1] ?? '')
 }
 
-test('a restart carries the user corrections no report answered into the NEW session\'s first prompt (queued', { timeoutMs: 20_000 }, async () => {
+test('a restart carries the user corrections no report answered into the NEW session\'s first prompt', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 15 * 60_000)
   report(h, { ts: T0 - 10 * 60_000, from: 't1', kind: 'report', state: 'working', text: 'parser done, now the writer' })
@@ -396,7 +396,7 @@ test('a correction a later report answered is not carried; an FYI is not a corre
   after(() => 0)
 })
 
-test('the old session\'s findings are marked "unverified (session replaced at <time>)" until the new session', { timeoutMs: 20_000 }, async () => {
+test('the old session\'s findings are marked "unverified (session replaced at <time>)" until the new', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 15 * 60_000)
   report(h, { ts: T0 - 10 * 60_000, from: 't1', kind: 'report', state: 'working', text: 'found two issues in the parser' })

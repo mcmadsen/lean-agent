@@ -12,7 +12,7 @@ const OUT = `${L}/output` // the one output folder (the Bash line squeeze saves 
 const big = (n: number, line = 'line of output number') => Array.from({ length: Math.ceil(n / 1000) }, (_, i) => `${line} ${i} `.padEnd(999, '.')).join('\n').slice(0, n)
 const outFiles = (h: any) => [...h.files.keys()].filter((k: string) => k.startsWith(OUT + '/'))
 
-test('a Bash result over the cap keeps head and tail, the full text is a file in the thread folder, one', async () => {
+test('a Bash result over the cap keeps head and tail, the full text is a file in the thread folder', async () => {
   const h = fakeHost(null)
   h.clock.t = 1_000_000
   const stdout = big(50_000)
@@ -116,7 +116,7 @@ test('a result that cannot be saved in full is never cut', async () => {
   h.host.fs.write = w
 })
 
-test('the cap and the Bash line squeeze save into the same folder; old files are pruned by their name\'s time, then all but', async () => {
+test('the cap and the Bash line squeeze save into the same folder; old files are pruned by their', async () => {
   const h = fakeHost(null)
   const DAY = 86_400_000
   h.clock.t = 100 * DAY
@@ -142,7 +142,7 @@ test('the cap and the Bash line squeeze save into the same folder; old files are
   expect(left.some((k: string) => k.includes(`${100 * DAY - 3 * DAY + extra - 1}-a`))).toBe(true)
 })
 
-test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default 8000); a worker\'s MCP result keeps 20000', async () => {
+test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default 8000); a worker\'s', async () => {
   const h = fakeHost(null)
   expect(await threadCapChars(h.host)).toBe(DEFAULT_THREAD_CAP)
   expect(DEFAULT_THREAD_CAP).toBe(8000)
@@ -162,7 +162,7 @@ test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default
   expect(await threadCapChars(h.host)).toBe(0)
 })
 
-test('1.0.27: the cut text names the command; a git diff / show / log -p result gets the hint line with the line count', async () => {
+test('1.0.27: the cut text names the command; a git diff / show / log -p result gets the hint line', async () => {
   const h = fakeHost(null)
   const diff = big(30_000, '+added line of a diff')
   const out: any = await capResult(h.host, 't1', 'Bash', { result: { stdout: diff, stderr: '' } }, { command: 'git -C /r diff HEAD~3' })
@@ -233,7 +233,7 @@ test('in a plain session nothing is cut', { timeoutMs: 20_000 }, async ($, on) =
   expect(outFiles(h).length).toBe(0)
 })
 
-test('1.0.28: a thread\'s own lean-agent tool results (lean_review, lean_run ...) are capped at 8000 with the full text in', async () => {
+test('1.0.28: a thread\'s own lean-agent tool results (lean_review, lean_run ...) are capped at 8000', async () => {
   const h = fakeHost(null)
   const res = { result: { content: [{ type: 'text', text: big(30_000) }], isError: false } }
   const cut: any = await capResult(h.host, 't1', 'mcp__lean-agent__lean_review', res)

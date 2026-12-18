@@ -45,7 +45,7 @@ function setup(state = 'parked') {
 }
 const json = (h: any, f: string) => JSON.parse(h.files.get(f) ?? 'null')
 
-test('park clears the restart marker, continue-pending, the delivery watch and the usage-limit record; queued messages stay', async () => {
+test('park clears the restart marker, continue-pending, the delivery watch and the usage-limit', async () => {
   const { h } = setup('open')
   h.files.set(`${T1}/autorestart.json`, JSON.stringify({ pending: { ts: T0, sid: S1, tokens: 130_000, limit: 120_000 }, last: { at: 5, oldSid: 'x' } }))
   h.files.set(`${T1}/continue-pending.json`, JSON.stringify({ at: T0, sid: S1, kind: 'next', text: 'go' }))
@@ -81,7 +81,7 @@ test('stall restart (also at 80% of the context limit): a parked thread is not r
   expect(restarts).toEqual([])
 })
 
-test('escalation (answer-restart): a parked thread with a delivery watch is not restarted, the watch is dropped', async () => {
+test('escalation (answer-restart): a parked thread with a delivery watch is not restarted, the watch', async () => {
   const { h, row } = setup()
   h.files.set(`${T1}/delivery.json`, JSON.stringify({ at: T0 - 2 * MIN, sid: S1, from: 0, upTo: 1, kind: 'instruction' }))
   const restarts: string[] = []
@@ -117,7 +117,7 @@ test('continue-by-script: a parked thread with the record present is not continu
   expect(json(h, `${T1}/continue-pending.json`)).toEqual({})
 })
 
-test('deliver-to-thread, approval-result messages, the chaser and scheduled sends all end in `send`: a parked thread is not', async () => {
+test('deliver-to-thread, approval-result messages, the chaser and scheduled sends all end in `send`', async () => {
   const { h, started } = setup()
   const direct: string[] = []
   setThreadSender(async (sid, text) => void direct.push(`${sid}|${text}`))
@@ -131,7 +131,7 @@ test('deliver-to-thread, approval-result messages, the chaser and scheduled send
   expect(w.text).toBe('t1 is parked: message queued, no wake')
 })
 
-test('the restart actions of the timers refuse a parked thread inside the lock (the moment they act), and start nothing', async () => {
+test('the restart actions of the timers refuse a parked thread inside the lock (the moment they act)', async () => {
   const { h, started } = setup()
   for (const action of ['auto-restart', 'stall-restart', 'answer-restart', 'limit-resume']) {
     const r = await leanThread(h.host, ROOT, { action, tN: 't1', rewind: 0, force: true })

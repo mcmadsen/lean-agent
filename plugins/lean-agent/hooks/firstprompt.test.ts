@@ -10,7 +10,7 @@ export const THREAD_TOOLS_CEILING = 3250
 type Spec = { name: string; description?: string; inputSchema?: unknown; isDeferred?: boolean }
 const size = (s: Spec): number => JSON.stringify({ name: s.name, description: s.description ?? '', input_schema: s.inputSchema ?? {} }).length
 
-test('a thread session registers at most 3250 tokens of lean-agent tool schemas (the first-request ceiling)', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread session registers at most 3250 tokens of lean-agent tool schemas (the first-request', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   const h = fakeHost(on)
   const specs: Spec[] = []

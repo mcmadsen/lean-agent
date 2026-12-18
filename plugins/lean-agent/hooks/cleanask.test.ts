@@ -50,7 +50,7 @@ test('the counts per group and the total; memory words name the four sub-groups'
 })
 
 // ---- config
-test('config: on by default, every day; cleanup.ask false / off turns it off; askDays 1 to 30; flat and nested spellings', async () => {
+test('config: on by default, every day; cleanup.ask false / off turns it off; askDays 1 to 30; flat', async () => {
   const h = fresh()
   expect(await askConfig(h.host, '/h')).toEqual({ on: true, days: 1 })
   for (const v of [false, 'false', 'off']) { cfg(h, { 'cleanup.ask': v }); expect((await askConfig(h.host, '/h')).on).toBe(false) }
@@ -78,7 +78,7 @@ test('the gate: due on a fresh day; ONE offer a day; due again tomorrow', async 
   h.clock.t = NOON + DAY // tomorrow (the unanswered offer ended with the day)
   expect((await gate(h.host)).due).toBe(true)
 })
-test('nothing to clean: no offer; the day is marked checked so nothing is scanned again before tomorrow', async () => {
+test('nothing to clean: no offer; the day is marked checked so nothing is scanned again before', async () => {
   const h = fresh()
   expect(await offerDaily(h.host, emptyScan(NOON))).toBeNull()
   expect((await gate(h.host)).due).toBe(true) // (no offer opened: the gate itself only knows what was written)
@@ -139,7 +139,7 @@ test('the state is signed: an edited record (snoozed, or asked today) is ignored
 })
 
 // ---- the question
-test('ONE question call: one question per non-empty group (at most four), three options each, the id and check', async () => {
+test('ONE question call: one question per non-empty group (at most four), three options each, the id', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, full()))!
   const qs = questionsOf(o)
@@ -169,7 +169,7 @@ test('a second offer while one waits is the same question (ONE question)', async
 })
 
 // ---- the answer
-test('a yes per group runs that group only: memory and threads in the mod (offered AND still found), worktrees', async () => {
+test('a yes per group runs that group only: memory and threads in the mod (offered AND still found)', async () => {
   const h = fresh()
   // real memory items so "still found by the same rules" can be checked
   for (const t of ['always run the contract tests before pushing', 'prefer squash merges for release branches']) await addItem(h.host, '/h', { text: t, scope: 'thread:t1', source: 'desk' } as any, { role: 'desk', projects: [] })
@@ -196,7 +196,7 @@ test('Keep everywhere: nothing runs, and it says so', async () => {
   expect(notes).toEqual(['cleanup: nothing was removed (every group kept)'])
   expect([c.retired, c.closed, c.jobs]).toEqual([[], [], []])
 })
-test('single use: the same answer a second time does nothing; a dialog closed without answers keeps the question', async () => {
+test('single use: the same answer a second time does nothing; a dialog closed without answers keeps', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, scan({ branches: [{ repo: '/r', branch: 'b' }] })))!
   const { c, deps } = calls()
@@ -207,7 +207,7 @@ test('single use: the same answer a second time does nothing; a dialog closed wi
   expect(await bindCleanAnswers(h.host, questionsOf(o), a, deps)).toEqual([])
   expect(c.jobs.length).toBe(1)
 })
-test('a question the mod did not write (another id or code, other text or options), or an expired offer, is not an answer', async () => {
+test('a question the mod did not write (another id or code, other text or options), or an expired', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, full()))!
   const { c, deps } = calls()
@@ -223,7 +223,7 @@ test('a question the mod did not write (another id or code, other text or option
   expect(await bindCleanAnswers(h.host, qs, press(qs, YES), deps)).toEqual([])
   expect([c.retired, c.closed, c.jobs]).toEqual([[], [], []])
 })
-test('a model-filled answer can not reach here: answers only arrive as the tool RESULT (the hook refuses an input with', async () => {
+test('a model-filled answer can not reach here: answers only arrive as the tool RESULT (the hook', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, scan({ branches: [{ repo: '/r', branch: 'b' }] })))!
   const { c, deps } = calls()
@@ -233,7 +233,7 @@ test('a model-filled answer can not reach here: answers only arrive as the tool 
 })
 
 // ---- memory-only offers: a full scope, a closed thread
-test('a scope that is full: the candidates of THAT scope are offered in the same question, the day is not used', async () => {
+test('a scope that is full: the candidates of THAT scope are offered in the same question, the day is', async () => {
   const h = fresh()
   await addItem(h.host, '/h', { text: 'use the mirror until 2026-11-01', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
   await addItem(h.host, '/h', { text: 'prefer small commits on forms', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
@@ -253,7 +253,7 @@ test('a scope that is full: the candidates of THAT scope are offered in the same
 })
 
 // ---- the desk's timer step
-test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it returns the', async () => {
+test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it', async () => {
   const h = fresh()
   let started = 0
   let scanned: { finished: number; data: unknown } | undefined
@@ -271,7 +271,7 @@ test('the tick: not while the desk is busy; first it starts the scan job; with t
   expect(await cleanAskTick(h.host, deps(true))).toBeNull() // once
   expect(started).toBe(2)
 })
-test('the tick: an empty scan asks nothing and uses up the day; off asks and scans nothing; a hostile job file is coerced', async () => {
+test('the tick: an empty scan asks nothing and uses up the day; off asks and scans nothing; a hostile', async () => {
   const h = fresh()
   let started = 0
   const d = (data: unknown) => ({ idle: true, lastScan: async () => ({ finished: NOON - 10, data }), start: async () => { started++ } })
@@ -299,7 +299,7 @@ test('the off switch and "Not today" hold for the scope-full and thread-closed o
   sn.clock.t = nextMidnight(NOON) + 1000
   expect(await offerForThread(sn.host, 't1')).not.toBeNull()
 })
-test('a yes whose job cannot start (another job holds the lock) is kept and started by the tick, not lost', async () => {
+test('a yes whose job cannot start (another job holds the lock) is kept and started by the tick, not', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, scan({ branches: [{ repo: '/r', branch: 'b' }] })))!
   const notes = await bindCleanAnswers(h.host, questionsOf(o), press(questionsOf(o), YES), { retire: async () => ({ ok: true, text: '' }), close: async () => ({ ok: true, text: '' }), job: async () => ({ text: 'busy', started: false }) })
@@ -349,7 +349,7 @@ test('nit 2: the scan carries one short line per candidate (a real memory scan)'
   expect(line.length).toBeLessThan(80)
   expect(questionsOf(o)[0]!.question).toContain(line)
 })
-test('nit 3: a reworded question that keeps the offer tag still answers the day\'s offer; a lost tag or other', async () => {
+test('nit 3: a reworded question that keeps the offer tag still answers the day\'s offer; a lost tag', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, full()))!
   const { c, deps } = calls()
@@ -360,7 +360,7 @@ test('nit 3: a reworded question that keeps the offer tag still answers the day\
   expect(await bindCleanAnswers(h.host, reworded, press(reworded, YES), deps)).toEqual([]) // single use, the day's offer is consumed
   expect((await readState(h.host)).offer).toBeUndefined()
 })
-test('nit 3: a question with the tag but without the group\'s real summary, or with another header, does not bind', async () => {
+test('nit 3: a question with the tag but without the group\'s real summary, or with another header', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, full()))!
   const { c, deps } = calls()

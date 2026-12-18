@@ -45,7 +45,7 @@ const approved = async (s: S, kind: string, params: Record<string, unknown>) => 
 }
 const stdinOf = (s: S, i: number) => String(s.h.calls.filter(c => c.argv[0] === 'curl')[i]?.stdin ?? '')
 
-test('ado-pr-workitem-link renders the PATCH with placeholders; the send reads the two ids and writes the vstfs link (token', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-workitem-link renders the PATCH with placeholders; the send reads the two ids and writes', { timeoutMs: 20_000 }, async () => {
   const c = checkAction({ kind: 'ado-pr-workitem-link', params: LINK })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -79,7 +79,7 @@ test('a link whose project or repository id cannot be read writes nothing and sa
   expect(s2.writes()).toHaveLength(0)
 })
 
-test('ado-workitem-create renders the JSON patch (fields, parent) and returns the new id; the type is one of four', { timeoutMs: 20_000 }, async () => {
+test('ado-workitem-create renders the JSON patch (fields, parent) and returns the new id; the type is', { timeoutMs: 20_000 }, async () => {
   const c = checkAction({ kind: 'ado-workitem-create', params: { ...CREATE, area: 'Shop App\\Web', iteration: 'Shop App\\Sprint 4', assignedTo: 'dev@example.test', parent: 77 } })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -103,7 +103,7 @@ test('ado-workitem-create renders the JSON patch (fields, parent) and returns th
   expect(s.writes()).toHaveLength(1)
 })
 
-test('create with links: the new id is read from the create answer and the PR is linked to it, in the same', { timeoutMs: 20_000 }, async () => {
+test('create with links: the new id is read from the create answer and the PR is linked to it, in the', { timeoutMs: 20_000 }, async () => {
   expect(checkAction({ kind: 'ado-workitem-create', params: { ...CREATE, links: [{ pr: 42 }] } }).ok).toBe(false) // no repo
   expect(checkAction({ kind: 'ado-workitem-create', params: { ...CREATE, repo: 'shop-api' } }).ok).toBe(false) // repo without links
   expect(checkAction({ kind: 'ado-workitem-create', params: { ...CREATE, repo: 'shop-api', links: [{ pr: 42, x: 1 }] } }).ok).toBe(false)
@@ -124,7 +124,7 @@ test('a batch can hold a link next to replies of the same PR; a create is its ow
   expect(checkAction({ kind: 'batch', items: [reply, { kind: 'ado-workitem-create', params: CREATE }] }).ok).toBe(false)
 })
 
-test('a work item create is always asked unless the user asked for one in words (allow-writes target {workitem: "new"}) ', { timeoutMs: 20_000 }, async () => {
+test('a work item create is always asked unless the user asked for one in words (allow-writes target', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const made = await addActionRequest(s.host, 't5', { kind: 'ado-workitem-create', params: CREATE, why: 'x' })
   expect(made.ok).toBe(true)

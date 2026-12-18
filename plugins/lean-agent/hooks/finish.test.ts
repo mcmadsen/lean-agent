@@ -44,7 +44,7 @@ function setup(o: { thread?: Record<string, unknown>; inbox?: string | null; row
   return { h, st, run: (i: any) => leanThread(h.host, ROOT, i), thread, starts, stops }
 }
 
-test('finish: a done report and an idle session: the process is stopped and the thread is marked finished', async () => {
+test('finish: a done report and an idle session: the process is stopped and the thread is marked', async () => {
   const { run, thread, stops, starts } = setup()
   const r = await run({ action: 'finish', tN: 't1' })
   expect(r.ok).toBe(true)
@@ -59,7 +59,7 @@ test('finish: a done report and an idle session: the process is stopped and the 
   expect(stops().length).toBe(1)
 })
 
-test('finish: a thread that reported done but is still working is left alone, and stopped once it is idle', async () => {
+test('finish: a thread that reported done but is still working is left alone, and stopped once it is', async () => {
   for (const row of [{ status: 'busy' }, { status: 'idle', state: 'working' }]) {
     const { st, run, thread, stops } = setup({ row })
     const a = await run({ action: 'finish', tN: 't1' })
@@ -95,7 +95,7 @@ test('finish: only a LAST report of done, written since the session was started 
   expect((await ok.run({ action: 'finish', tN: 't1' })).data).toEqual({ finished: true })
 })
 
-test('finish: never a session outside the thread folder; a failing stop marks nothing; parked threads are not finished', async () => {
+test('finish: never a session outside the thread folder; a failing stop marks nothing; parked threads', async () => {
   const away = setup({ row: { cwd: '/somewhere/else' } })
   const a = await away.run({ action: 'finish', tN: 't1' })
   expect(a.ok).toBe(false)
@@ -135,7 +135,7 @@ test('sweepFinished runs only the candidates and returns the ids that finished',
   expect(await doneSession(h.host, '/h', JSON.parse(h.files.get(`${L}/threads/t5/thread.json`)!))).toBe(false)
 })
 
-test('a finish that fails is tried again after 5 minutes and given up after 5 tries, with a notice; a usage-limit resume', async () => {
+test('a finish that fails is tried again after 5 minutes and given up after 5 tries, with a notice; a', async () => {
   const { h, run, stops } = setup({ stopFails: true })
   const go = () => sweepFinished(h.host, id => run({ action: 'finish', tN: id }))
   await go()
@@ -176,7 +176,7 @@ test('after finish a send starts a NEW session with the handover, never a resume
   expect(stops().length).toBe(1) // (only the finish stop: the process was gone)
 })
 
-test('wake, resume and start of a finished thread also start a new session; with nothing queued wake stays quiet', async () => {
+test('wake, resume and start of a finished thread also start a new session; with nothing queued wake', async () => {
   const quiet = setup({ thread: { finished: 1 } })
   expect((await quiet.run({ action: 'wake', tN: 't1' })).text).toContain('nothing queued')
   expect(quiet.starts().length).toBe(0)
@@ -197,7 +197,7 @@ test('wake, resume and start of a finished thread also start a new session; with
   expect(s.h.claudeCalls().some(a => a.includes('--resume'))).toBe(false)
 })
 
-test('a thread that reported done and is idle but not yet marked (the tick has not run) also gets a new session on send', async () => {
+test('a thread that reported done and is idle but not yet marked (the tick has not run) also gets a', async () => {
   const { run, starts, h, thread } = setup()
   expect((await run({ action: 'send', tN: 't1', text: 'quick follow-up' })).ok).toBe(true)
   expect(starts().length).toBe(1)
@@ -205,7 +205,7 @@ test('a thread that reported done and is idle but not yet marked (the tick has n
   expect(thread().sid).toBe(NEW)
 })
 
-test('a done thread that is still working just queues the message; a thread that did not report done is resumed as before', async () => {
+test('a done thread that is still working just queues the message; a thread that did not report done', async () => {
   const busy = setup({ row: { status: 'busy' } })
   const a = await busy.run({ action: 'send', tN: 't1', text: 'hello' })
   expect(a.text).toContain('is running')
@@ -269,7 +269,7 @@ test('restart: a WORKING session is stopped too (its current step is lost)', asy
   expect(st.rows[0].pid).toBe(0) // it was gone before the new session started
 })
 
-test('restart: a closed thread, a session outside the thread folder and a failing stop start nothing (a parked thread is', async () => {
+test('restart: a closed thread, a session outside the thread folder and a failing stop start nothing', async () => {
   const closed = setup({ thread: { state: 'closed' } })
   const c = await closed.run({ action: 'restart', tN: 't1' })
   expect([c.ok, c.text.includes('reopen it first')]).toEqual([false, true])

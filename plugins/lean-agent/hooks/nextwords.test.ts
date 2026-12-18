@@ -27,7 +27,7 @@ const POSITIVE: [string, string][] = [
   ['All checks pass.\n\nTests are done and committed. Moving on to the docs update. That one is quick.', 'the docs update'], // the last paragraph announces it
   ["I'll proceed with the docs.", 'the docs'],
 ]
-test('15+ real-world phrasings announce a next action (also a sentence that is not the last of the last paragraph)', () => {
+test('15+ real-world phrasings announce a next action (also a sentence that is not the last of the', () => {
   for (const [text, want] of POSITIVE) {
     const got = announcedNext(text)
     expect(got, text).not.toBeNull()
@@ -54,7 +54,7 @@ const NEGATIVE = [
   'The release goes out next week; I will do that next week.',
   'Earlier paragraph: moving on to the docs.\n\nEverything is finished and reported.',
 ]
-test('15 finished reports, questions, waits and past-tense or negated sentences do NOT announce anything', () => {
+test('15 finished reports, questions, waits and past-tense or negated sentences do NOT announce', () => {
   for (const text of NEGATIVE) expect(announcedNext(text), text).toBeNull()
 })
 

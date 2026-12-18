@@ -43,7 +43,7 @@ const ask = async (s: S, params: Record<string, unknown>, kind = 'ado-pr-reply')
 }
 const tick = (s: S) => holdsTick(s.h.host, { run: s.run, tell: s.tell })
 
-test('a recorded prompt newer than the last delivery (within 30 min) holds the covered request: not sent', { timeoutMs: 20_000 }, async () => {
+test('a recorded prompt newer than the last delivery (within 30 min) holds the covered request: not', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   s.h.clock.t += 5_000
   await s.say('wait, do not promise the refactor in the reply, only fix the typo')
@@ -64,7 +64,7 @@ test('a recorded prompt newer than the last delivery (within 30 min) holds the c
   expect(((await long.run(await ask(long, REPLY)))?.line ?? '').endsWith(`${'x'.repeat(79)}…`)).toBe(true)
 })
 
-test('a prompt that was delivered, one older than 30 minutes, or none: no hold by the newer-instruction rule', { timeoutMs: 20_000 }, async () => {
+test('a prompt that was delivered, one older than 30 minutes, or none: no hold by the', { timeoutMs: 20_000 }, async () => {
   const s = await setup({ actions: { holdSeconds: 0 } })
   s.h.clock.t += 5_000
   await s.say('also mention the test')
@@ -79,7 +79,7 @@ test('a prompt that was delivered, one older than 30 minutes, or none: no hold b
   expect(old.writers()).toHaveLength(1)
 })
 
-test('hold window: a covered reply waits actions.holdSeconds (default 30), its exact text is shown, and it is', { timeoutMs: 20_000 }, async () => {
+test('hold window: a covered reply waits actions.holdSeconds (default 30), its exact text is shown', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   const r = await s.run(id)
@@ -113,7 +113,7 @@ test('status-only kinds and actions.holdSeconds 0 are not held', { timeoutMs: 20
   expect((await c.run(await ask(c, REPLY)))?.line).toContain('held 5 s')
 })
 
-test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the thread is told, the request stays', { timeoutMs: 20_000 }, async () => {
+test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the thread is told, the', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   await s.run(id)
@@ -136,7 +136,7 @@ test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the threa
   expect((await leanThread(s.h.host, '/p', { action: 'action-cancel', id: 'a1-1' })).ok).toBe(false)
 })
 
-test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the user; the desk can extend one hold once', { timeoutMs: 20_000 }, async () => {
+test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the user; the desk can', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const a = await ask(s, REPLY)
   await s.run(a)
@@ -208,7 +208,7 @@ test('Send now ends the window at once: the desk timer sends it without waiting'
   expect(await sendHeldNow(s.h.host, id)).toBe(false)
 })
 
-test('during the window: a newer prompt stops the send and asks; a thread that was parked meanwhile is not sent to', { timeoutMs: 20_000 }, async () => {
+test('during the window: a newer prompt stops the send and asks; a thread that was parked meanwhile', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   await s.run(id)
@@ -232,7 +232,7 @@ test('during the window: a newer prompt stops the send and asks; a thread that w
 })
 
 // 1.0.50: an unreadable used-mark store is not "sent": the hold stays, is retried and reported once; a stored mark still means sent
-test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once readable: a mark drops it', { timeoutMs: 20_000 }, async () => {
+test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once readable', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   expect((await s.run(id))?.sent).toBe(true) // held
@@ -266,7 +266,7 @@ test('a failed read of the used mark keeps the hold (retried, said once, nothing
   expect(await holdsView(m.h.host)).toEqual([])
 })
 
-test('usedStrict throws on an unreadable store where usedOf says used (the old safe answer for the executors)', async () => {
+test('usedStrict throws on an unreadable store where usedOf says used (the old safe answer for the', async () => {
   const s = await setup()
   const bad = { ...s.h.host, store: { get: async () => { throw new Error('nope') }, set: async () => undefined } } as any
   await expect(usedStrict(bad, 'a1')).rejects.toThrow()
@@ -274,7 +274,7 @@ test('usedStrict throws on an unreadable store where usedOf says used (the old s
 })
 
 // 1.0.50: the user's Approve (approve-action) sent the request while its hold waited; the thread then closed: the timer must not say "not sent", nor tell the thread so
-test('a held request that was already sent (approve-action) and whose thread closed is dropped silently: never "not sent"', { timeoutMs: 20_000 }, async () => {
+test('a held request that was already sent (approve-action) and whose thread closed is dropped', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   expect((await s.run(id))?.sent).toBe(true) // held

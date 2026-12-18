@@ -9,7 +9,7 @@ const L = '/h/.lean-agent'
 const INBOX = `${L}/desk/inbox.jsonl`
 const inbox = (h: any) => (h.files.get(INBOX) ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
 
-test('outputClaims: absolute or ~/ paths with an extension after saved/written/at/in or in backticks; URLs and', () => {
+test('outputClaims: absolute or ~/ paths with an extension after saved/written/at/in or in backticks', () => {
   const c = (t: string) => outputClaims(t, '/h')
   expect(c('done, draft saved at ~/Downloads/draft.md')).toEqual(['/h/Downloads/draft.md'])
   expect(c('written to /tmp/out/summary.csv.')).toEqual(['/tmp/out/summary.csv'])
@@ -23,7 +23,7 @@ test('outputClaims: absolute or ~/ paths with an extension after saved/written/a
   expect(c('saved at ~/a.md, ~/a.md and ~/b.md')).toEqual(['/h/a.md', '/h/b.md'])
 })
 
-test('missingOutputs: an existing file (also under the lean home or a worktree) passes; a missing one is named; a file git', async () => {
+test('missingOutputs: an existing file (also under the lean home or a worktree) passes; a missing one', async () => {
   const h = fakeHost(null)
   h.files.set('/h/Downloads/draft.md', '# draft')
   h.files.set(`${L}/worktrees/app/docs/guide.md`, 'x')
@@ -39,7 +39,7 @@ test('missingOutputs: an existing file (also under the lean home or a worktree) 
   expect(await missingOutputs(h.host, 'cleanup in `/h/repo/src/old.ts`')).toEqual(['/h/repo/src/old.ts'])
 })
 
-test('lean_report done with a missing output: refused with the exact line, recorded in the refusal record, nothing reaches', async () => {
+test('lean_report done with a missing output: refused with the exact line, recorded in the refusal', async () => {
   resetFinish()
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: 'sid1', created: 1, lastWake: 1, delivered: 0 }))

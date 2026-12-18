@@ -63,7 +63,7 @@ test('create with a stored work item is REFUSED: link it instead; only the user\
   expect(again.request!.why).toContain('t5 has WI 4210; the user asked for a new work item')
 })
 
-test('create with no stored work item: the store\'s matches (same PR, same title) and the user\'s active assigned items', async () => {
+test('create with no stored work item: the store\'s matches (same PR, same title) and the user\'s', async () => {
   // (b) another thread holds the same PR and has a work item
   const w = world({ pr: { number: 4271 } })
   w.h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', title: 'frontend fix', project: 'app', state: 'closed', workItem: { id: 4210 }, pr: { number: 4271 } }))
@@ -114,7 +114,7 @@ test('after a PR is opened: ONE request (link + Reviewing), once, only for the u
   expect((await listActions(c.h.host))[0]!.text).toContain('In Review')
 })
 
-test('after a PR is opened: config workitems.afterPr off, no stored work item, a work item that is not yours: nothing is', async () => {
+test('after a PR is opened: config workitems.afterPr off, no stored work item, a work item that is', async () => {
   const off = world({ workItem: { id: 4210 } }, { workitems: { afterPr: 'off' } })
   await recordPushPr(off.h.host, 't5', PRURL)
   expect(await listActions(off.h.host)).toHaveLength(0)
@@ -138,7 +138,7 @@ test('after a PR is opened: config workitems.afterPr off, no stored work item, a
   expect(await listActions(said.h.host)).toHaveLength(1)
 })
 
-test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Task or Bug only to a state its type has', async () => {
+test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Task or Bug only to a', async () => {
   const story = world({ workItem: { id: 4210, project: 'Shop App', type: 'User Story' } })
   await recordPushPr(story.h.host, 't5', PRURL)
   expect(await listActions(story.h.host)).toHaveLength(0)
@@ -165,7 +165,7 @@ test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Ta
   expect(await readNotices(unknown.h.host)).toContainEqual(expect.stringContaining('the states of its type are not known, so no state move is offered'))
 })
 
-test('after a PR is opened: a type that could not be read is asked again on the next call (the once-per-PR', async () => {
+test('after a PR is opened: a type that could not be read is asked again on the next call (the', async () => {
   const w = world({ workItem: { id: 4210, project: 'Shop App' } })
   const pr = { org: 'acme', project: 'Shop App', repo: 'shop-api', number: 4271 }
   const first = await afterPrOpened(w.h.host, 't5', pr, { item: async () => null })
@@ -183,7 +183,7 @@ const DEF = { workitems: { defaults: { 'proj-a': { area: 'proj-a\\Team-A', assig
 const mk = (p: object) => ({ kind: 'ado-workitem-create', params: { org: 'org-a', project: 'proj-a', title: 'user-a cannot save', ...p } })
 const M = '(from config workitems.defaults):'
 
-test('1.0.60 defaults: added to a create, marked before the value; own fields win; later rules win; a batch', async () => {
+test('1.0.60 defaults: added to a create, marked before the value; own fields win; later rules win; a', async () => {
   const w = world({ source: { id: 77 } }, DEF)
   const r = await w.ask(mk({ type: 'Bug', tags: 'ui', priority: 1, defaulted: ['title'] }))
   expect(r.ok, r.text).toBe(true)
@@ -208,7 +208,7 @@ test('1.0.60 defaults: added to a create, marked before the value; own fields wi
   expect(ok.request!.text).not.toContain(`title ${M}`)
 })
 
-test('1.0.60 the write\'s answer: a create left at the root area or unassigned is named in the result, the', async () => {
+test('1.0.60 the write\'s answer: a create left at the root area or unassigned is named in the', async () => {
   const w = world({}, null as any)
   const base = w.h.exec.handler
   w.h.exec.handler = (a: string[], c: any) => (a[0] === 'curl' && /workitems\/\$Task/.test(a.at(-1)!) ? { exitCode: 0, stdout: JSON.stringify({ id: 1, url: 'u1', fields: { 'System.AreaPath': 'proj-a', 'System.IterationPath': 'proj-a\\S1' } }) } : base!(a, c))
@@ -233,7 +233,7 @@ test('1.0.60 the write\'s answer: a create left at the root area or unassigned i
 const ROW = { workItem: { id: 4210, org: 'org-a', project: 'proj-a' }, pr: { host: 'azure', org: 'org-a', project: 'proj-a', repo: 'r', id: 12 } }
 const Y = { mine: true }
 const row = (w: any) => JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!)
-test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differs or is still the root, once', async () => {
+test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differs or is still the', async () => {
   const w = world(ROW, DEF, { type: 'Bug' })
   const [out, dup] = await Promise.all([afterPrMerged(w.h.host, 't5', 12, Y), afterPrMerged(w.h.host, 't5', 12, Y)])
   expect(out).toContain('the desk asks you to approve moving WI 4210 to Resolved')

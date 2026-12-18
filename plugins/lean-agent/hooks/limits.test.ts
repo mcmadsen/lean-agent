@@ -45,7 +45,7 @@ test('reset text it does not understand is no answer, never a guess', () => {
     expect([s, parseResetText(s, NOW)]).toEqual([s, null])
 })
 
-test('the limit line in `claude logs` output: ANSI and boxes stripped, the last one wins, other text ignored', () => {
+test('the limit line in `claude logs` output: ANSI and boxes stripped, the last one wins, other text', () => {
   const out = ['working...', "\x1b[31mYou've hit your session limit · resets 2pm (UTC)\x1b[0m", 'more output', "│ You've hit your weekly limit · resets Nov 20, 4pm (UTC) │", 'tail'].join('\n')
   expect(findLimitLine(out)).toEqual({ line: "You've hit your weekly limit · resets Nov 20, 4pm (UTC)", resets: 'Nov 20, 4pm (UTC)', count: 2 })
   expect(findLimitLine("Claude usage limit reached. Your limit will reset at 16:00 (UTC)")?.resets).toBe('16:00 (UTC)')
@@ -62,7 +62,7 @@ test('hostile log text is cheap to scan: long lines, endless repeats and untermi
   expect(Date.now() - t0).toBeLessThan(2000)
 })
 
-test('the exhausted rate-limit windows give the reset: the later one, nothing when none is spent or the time is absurd', () => {
+test('the exhausted rate-limit windows give the reset: the later one, nothing when none is spent or', () => {
   const w = (percentUsed: number, at: number | string) => ({ kind: 'five_hour', percentUsed, resetsAt: typeof at === 'number' ? new Date(at).toISOString() : at })
   expect(limitFromUsage({ rateLimits: [w(100, NOW + 3_600_000), w(100, NOW + 86_400_000), w(40, NOW + 9_000_000)] }, NOW)).toBe(NOW + 86_400_000)
   expect(limitFromUsage({ rateLimits: [w(99.9, NOW + 3_600_000)] }, NOW)).toBeNull()
@@ -122,7 +122,7 @@ async function blocked(x: ReturnType<typeof setup>, row: any = {}) {
 }
 const resumes = (x: ReturnType<typeof setup>) => x.h.claudeCalls().filter(a => a[0] === '--bg' && a.includes('--resume'))
 
-test('a thread blocked by the limit: seen, held until the reset + 2 min, then stopped and resumed once with the one prompt', async () => {
+test('a thread blocked by the limit: seen, held until the reset + 2 min, then stopped and resumed', async () => {
   const x = setup()
   await blocked(x)
   expect(await x.tick()).toEqual([`t1: usage limit until 2026-11-18T16:00:00.000Z`])
@@ -198,7 +198,7 @@ test('a parked or closed thread is never resumed, and a later reopen does not re
   }
 })
 
-test('a session waiting on a permission prompt, a working one and one with no limit line are left alone', async () => {
+test('a session waiting on a permission prompt, a working one and one with no limit line are left', async () => {
   const x = setup()
   await blocked(x, { waitingFor: 'permission' })
   expect(await x.tick()).toEqual([])
@@ -228,7 +228,7 @@ test('a limit line whose time is not understood resumes nothing and says so', as
   expect(x.h.files.has('/h/.lean-agent/threads/t1/limit.json')).toBe(false)
 })
 
-test('desk.autoResume: false switches it off; the thread mod\'s own record is used without reading the log', async () => {
+test('desk.autoResume: false switches it off; the thread mod\'s own record is used without reading', async () => {
   const x = setup()
   await blocked(x)
   x.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { autoResume: false } }))
@@ -274,7 +274,7 @@ test('a resume that does not start gives the mark back and counts a try; after t
   expect(resumes(x)).toHaveLength(MAX_TRIES)
 })
 
-test('a usage-limit resume of a session recorded on an unapproved opus starts a NEW sonnet session (a resume', async () => {
+test('a usage-limit resume of a session recorded on an unapproved opus starts a NEW sonnet session (a', async () => {
   const x = setup()
   await blocked(x)
   const f = '/h/.lean-agent/threads/t1/thread.json'
@@ -336,7 +336,7 @@ test('two resume calls for one mark (overlapping ticks, a second desk) start one
   expect(resumes(x)).toHaveLength(1)
 })
 
-test('a reset time that moves by seconds between readings is the same reset; a session id that changed keeps its mark', async () => {
+test('a reset time that moves by seconds between readings is the same reset; a session id that', async () => {
   const x = setup()
   await blocked(x)
   await x.tick()

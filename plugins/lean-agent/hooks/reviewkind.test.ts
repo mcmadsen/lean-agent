@@ -46,7 +46,7 @@ test('reviewOf: exactly one of pr, branch, sha; plain words only', () => {
   expect(typeof reviewOf({ review: 'x' })).toBe('string')
 })
 
-test('new with review: the brief comes from the template and names the skill; haiku is raised to sonnet; a', async () => {
+test('new with review: the brief comes from the template and names the skill; haiku is raised to', async () => {
   const h = fakeHost(null)
   h.files.set('/root/templates/review-brief.md', 'Review {{label}} of {{project}} via lean-agent:review ({{ref}}{{baseArg}})')
   let seen: any
@@ -64,7 +64,7 @@ test('new with review: the brief comes from the template and names the skill; ha
   expect((await newOrReview(h.host, '/root', { action: 'new', project: 'app', review: {} }, create)).ok).toBe(false)
 })
 
-test('external prepare reads a PR into a scratch repo (never the project tree) and the record is never green', async () => {
+test('external prepare reads a PR into a scratch repo (never the project tree) and the record is', async () => {
   const h = setup()
   const p = await tool(h, { action: 'prepare', ref: '12', base: 'main', level: 'full' })
   expect(p.ok).toBe(true)
@@ -87,7 +87,7 @@ test('external prepare reads a PR into a scratch repo (never the project tree) a
   expect(lost.text).toContain('needs lean_review prepare with ref')
 })
 
-test('prepare warns about a large PR (over 400 changed lines or 15 files), refuses nothing, and the switch', async () => {
+test('prepare warns about a large PR (over 400 changed lines or 15 files), refuses nothing, and the', async () => {
   const big = `diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,451 @@\n-x\n${'+y\n'.repeat(450)}`
   const h = setup()
   const old = h.git.handler
@@ -118,7 +118,7 @@ test('external: an unreadable ref or a URL of another repo is refused before any
   expect(typeof parseExt('a..b')).toBe('string')
 })
 
-test('report gate: a review thread cannot report done without a record for the reviewed sha; the evidence is', async () => {
+test('report gate: a review thread cannot report done without a record for the reviewed sha; the', async () => {
   const h = setup()
   expect((await reviewReport(h.host, 't1', 'working', 'halfway')).text).toBe('halfway')
   const none = await reviewReport(h.host, 't1', 'done', 'looks fine')
@@ -146,7 +146,7 @@ test('report gate: a review thread cannot report done without a record for the r
   expect(done.text).toContain('1 minor')
 })
 
-test('report gate: a light record is not enough, and a thread that is not a review thread is never gated', async () => {
+test('report gate: a light record is not enough, and a thread that is not a review thread is never', async () => {
   const h = setup()
   await tool(h, { action: 'prepare', ref: '12', base: 'main', level: 'light' })
   await tool(h, { sha: HEAD, mode: 'external', level: 'light', base: 'main', review: approve })

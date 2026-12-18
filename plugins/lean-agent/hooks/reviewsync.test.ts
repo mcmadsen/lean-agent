@@ -22,7 +22,7 @@ function gitOf(o: { list?: string; remote?: Record<string, string>; trees?: Reco
   return { git, calls }
 }
 
-test('syncOf: a first-parent line of merges of published code is a sync (the head\'s auto-merge tree); a', async () => {
+test('syncOf: a first-parent line of merges of published code is a sync (the head\'s auto-merge', async () => {
   const s = await syncOf(gitOf().git, MB, M2, 'develop')
   expect(typeof s === 'object' && s).toEqual({ merges: [M2], auto: AUTO, from: ['origin/main'] })
   expect(syncText(s as any, 0)).toContain('MERGE-ONLY SYNC: the range is 1 merge commit of code already on origin/main')
@@ -33,7 +33,7 @@ test('syncOf: a first-parent line of merges of published code is a sync (the hea
   expect(await syncOf(gitOf({ list: '' }).git, MB, M2, 'develop')).toBe(null)
 })
 
-test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and an old git are reviewed whole', async () => {
+test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and an old git are', async () => {
   expect(await syncOf(gitOf({ remote: {} }).git, MB, M2, 'develop')).toContain('which is on no remote integration branch')
   // the branch's own remote ref does not count as published elsewhere
   expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/develop' } }).git, MB, M2, 'develop')).toContain('on no remote integration branch')
@@ -48,7 +48,7 @@ test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and a
   expect(typeof conflicted === 'object' && conflicted?.auto).toBe(AUTO)
 })
 
-test('syncOf: no branch is no sync; a parent only on a pushed topic branch is unreviewed code; the base and', async () => {
+test('syncOf: no branch is no sync; a parent only on a pushed topic branch is unreviewed code; the', async () => {
   expect(await syncOf(gitOf().git, MB, M2)).toBe(null)
   expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/wip-x\norigin/feature/y' } }).git, MB, M2, 'develop')).toContain('on no remote integration branch (main, master)')
   const rel = await syncOf(gitOf({ remote: { [MAIN2]: 'origin/release-2' } }).git, MB, M2, 'topic', 'origin/release-2')
@@ -57,7 +57,7 @@ test('syncOf: no branch is no sync; a parent only on a pushed topic branch is un
   expect(await syncOf(gitOf({ remote: { [MAIN2]: 'origin/develop' } }).git, MB, M2, 'develop', 'develop')).toContain('on no remote integration branch')
 })
 
-test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines stay findings; lines outside', () => {
+test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines stay findings; lines', () => {
   const hand = { changed: ['src/a.ts'], hunks: { 'src/a.ts': [[10, 12]] as [number, number][] } }
   const full = { changed: ['src/a.ts', 'src/b.ts'], hunks: { 'src/a.ts': [[1, 40]] as [number, number][], 'src/b.ts': [[5, 9]] as [number, number][] } }
   const f = [{ path: 'src/a.ts', line: 11 }, { path: 'src/a.ts', line: 30 }, { path: 'src/b.ts', line: 6 }, { path: 'src/c.ts', line: 1 }, { path: 'src/b.ts', line: 50 }]
@@ -95,7 +95,7 @@ function flow(hand: string[]) {
 const tool = (h: any, i: Record<string, unknown>) => threadTool(h.host, 't1', 'lean_review', { project: 'app', base: 'develop', branch: 'develop', ...i })
 const fin = (n: number, path: string, line: number, severity = 'major') => ({ n, severity, category: 'correctness', path, line, text: `problem ${n} in the code`, fix: 'fix it' })
 
-test('a merge-only sync: prepare lists only the hand-resolved hunks; record keeps a finding on them open and lists', { timeoutMs: 20_000 }, async () => {
+test('a merge-only sync: prepare lists only the hand-resolved hunks; record keeps a finding on them', { timeoutMs: 20_000 }, async () => {
   const h = flow(['src/a.ts'])
   const p = await tool(h, { action: 'prepare', level: 'full' })
   expect(p.text).toContain('MERGE-ONLY SYNC: the range is 1 merge commit of code already on origin/main')
@@ -113,7 +113,7 @@ test('a merge-only sync: prepare lists only the hand-resolved hunks; record keep
   expect(rec.findings.length).toBe(1)
 })
 
-test('a merge-only sync with nothing resolved by hand: prepare says to start no reviewer, and the empty block records green', { timeoutMs: 20_000 }, async () => {
+test('a merge-only sync with nothing resolved by hand: prepare says to start no reviewer, and the', { timeoutMs: 20_000 }, async () => {
   const h = flow([])
   const p = await tool(h, { action: 'prepare', level: 'full' })
   expect(p.text).toContain('start NO reviewer')
@@ -126,7 +126,7 @@ test('a merge-only sync with nothing resolved by hand: prepare says to start no 
 const briefOf = (text: string) => text.slice(text.indexOf("Put everything below this line in the reviewer's prompt."))
 const plain = { verdict: 'approve', goal: 'g', findings: [], reuse: [], coverage: [] }
 
-test('a sync with nothing resolved by hand: no type check named or required, no brief note, green with passes', { timeoutMs: 20_000 }, async () => {
+test('a sync with nothing resolved by hand: no type check named or required, no brief note, green', { timeoutMs: 20_000 }, async () => {
   const h = flow([])
   h.files.set('/r/app/tsconfig.json', '{}') // a typed project: an ordinary review would need the type check
   const p = await tool(h, { action: 'prepare', level: 'full' })
@@ -141,7 +141,7 @@ test('a sync with nothing resolved by hand: no type check named or required, no 
   expect(await degradedOf(h.host, 'app', HEAD)).toBeNull()
 })
 
-test('a sync with nothing resolved by hand: a stray reviewer with a cut brief and follow-up findings neither refuses nor', { timeoutMs: 20_000 }, async () => {
+test('a sync with nothing resolved by hand: a stray reviewer with a cut brief and follow-up findings', { timeoutMs: 20_000 }, async () => {
   const h = flow([])
   await tool(h, { action: 'prepare', level: 'full' })
   await noteReviewerCall(h.host, 't1', { prompt: 'review the merge', model: 'haiku', effort: 'low' })
@@ -154,7 +154,7 @@ test('a sync with nothing resolved by hand: a stray reviewer with a cut brief an
   expect(await degradedOf(h.host, 'app', HEAD)).toBeNull()
 })
 
-test('a sync WITH hand-resolved hunks gets the normal gates for them: the type check, the whole brief, degraded without a', { timeoutMs: 20_000 }, async () => {
+test('a sync WITH hand-resolved hunks gets the normal gates for them: the type check, the whole', { timeoutMs: 20_000 }, async () => {
   const h = flow(['src/a.ts'])
   h.files.set('/r/app/tsconfig.json', '{}')
   const p = await tool(h, { action: 'prepare', level: 'full' })

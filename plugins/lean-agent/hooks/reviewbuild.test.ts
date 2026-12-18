@@ -27,7 +27,7 @@ test('buildChecks: the nearest check above each changed code file, by script; do
   expect(await buildChecks(h.host, R, ['docs/a.md', 'README.md'])).toEqual([])
 })
 
-test('buildText: the prepare line names each lean_run, or says none was found, or that config turned it off', () => {
+test('buildText: the prepare line names each lean_run, or says none was found, or that config turned', () => {
   const t = buildText([{ dir: `${R}/pkg`, cmd: 'npm run typecheck', why: 'package.json script typecheck' }], H2, true)
   expect(t).toContain(`lean_run {command: "npm run typecheck", cwd: "${R}/pkg"}`)
   expect(t).toContain(`must pass on ${H2.slice(0, 12)} with a clean tree`)
@@ -71,7 +71,7 @@ const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1'
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 const CHECK = { dir: R, cmd: 'npm run typecheck', why: 'x' }
 
-test('buildProof: only a passing lean_run of the same command in the same folder on that sha with a clean tree', async () => {
+test('buildProof: only a passing lean_run of the same command in the same folder on that sha with a', async () => {
   const { h, st } = world()
   expect((await buildProof(h.host, 't1', H2, [CHECK])).reasons[0]).toContain(`run lean_run {command: "npm run typecheck", cwd: "${R}"}`)
   await noteRun(h.host, 't1', R, 2, 'error TS2345', 'npm run typecheck')
@@ -99,7 +99,7 @@ test('buildProof: only a passing lean_run of the same command in the same folder
   expect((await buildProof(g.h.host, 't1', H2, [CHECK])).reasons).toEqual([])
 })
 
-test('run notes: the tree state before the run counts (a build that rewrites tracked files is no dirty run); a pass is kept', async () => {
+test('run notes: the tree state before the run counts (a build that rewrites tracked files is no', async () => {
   const { h, st } = world()
   st.status = ' M dist/out.js\n' // what the build itself rewrote
   await noteRun(h.host, 't1', R, 0, 'ok', 'npm run typecheck', { before: { sha: H2, dirty: false } })
@@ -117,7 +117,7 @@ test('buildText names every check past the sixth: record needs them all', () => 
   expect(t).toContain('(+2 more, all needed: npx tsc --noEmit in /r/p6; npx tsc --noEmit in /r/p7)')
 })
 
-test('lean_review: prepare names the type check; record refuses green until it passed on the sha; config off', async () => {
+test('lean_review: prepare names the type check; record refuses green until it passed on the sha', async () => {
   const { h } = world()
   const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(p.text).toContain(`type check / build (tests transpile without it): before record run lean_run {command: "npm run typecheck", cwd: "${R}"}`)

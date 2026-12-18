@@ -34,7 +34,7 @@ function setup(o: { config?: unknown; activityMinAgo?: number | null; unread?: n
 const stalls = (h: any) => JSON.parse(h.files.get(`${L}/desk/stalls.json`) ?? '{}')
 const deps = (state: { rows: any[]; restarts: string[]; result?: any }) => ({ agents: async () => state.rows, restart: async (id: string, why: string) => (state.restarts.push(`${id}|${why}`), state.result ?? { ok: true, text: `${id} started`, data: { fresh: true } }) })
 
-test('truthOf: working + no activity for stallMinutes (or an old unread message) is stalled; a worker\'s activity, a prompt', () => {
+test('truthOf: working + no activity for stallMinutes (or an old unread message) is stalled; a', () => {
   const base = { threadState: 'open', queued: [] as { ts: number }[], now: T0 }
   expect(STALL_MINUTES).toBe(10)
   const s = truthOf({ ...base, row: row(), activityAt: T0 - 25 * MIN })
@@ -72,7 +72,7 @@ test('touchActivity writes the thread\'s own file, at most every 5 s (a report a
   expect(at()).toEqual({ at: T0 + 8_000, kind: 'worker' })
 })
 
-test('tick: ONE notice per stall (naming minutes and unread), the desk reminder while it lasts, cleared when it works again', async () => {
+test('tick: ONE notice per stall (naming minutes and unread), the desk reminder while it lasts', async () => {
   const h = setup({ unread: [24, 23, 22] })
   const st = { rows: [row()], restarts: [] as string[] }
   const d = deps(st)
@@ -93,7 +93,7 @@ test('tick: ONE notice per stall (naming minutes and unread), the desk reminder 
   expect((await stallTick(h.host, d)).map(n => n.text)).toEqual(['t1 has done nothing for 21 min: wake or restart it'])
 })
 
-test('tick: a thread that waits for the user, an idle one, a parked one and an unreadable listing are never flagged', async () => {
+test('tick: a thread that waits for the user, an idle one, a parked one and an unreadable listing are', async () => {
   const h = setup()
   const st = { rows: [row({ waitingFor: 'permission' })], restarts: [] as string[] }
   expect(await stallTick(h.host, deps(st))).toEqual([])
@@ -107,7 +107,7 @@ test('tick: a thread that waits for the user, an idle one, a parked one and an u
   expect(stalls(h)).toEqual({})
 })
 
-test('tick with threads.stallRestart: the mod restarts the stalled thread itself and says so; a failing restart is retried', async () => {
+test('tick with threads.stallRestart: the mod restarts the stalled thread itself and says so; a', async () => {
   const h = setup({ config: { threads: { stallRestart: true } } })
   const st = { rows: [row()], restarts: [] as string[] }
   const a = await stallTick(h.host, deps(st))
@@ -128,7 +128,7 @@ test('tick with threads.stallRestart: the mod restarts the stalled thread itself
   expect(bad.restarts).toHaveLength(3)
 })
 
-test('stall-restart through leanThread: the working session is stopped and a fresh one started (same path as', async () => {
+test('stall-restart through leanThread: the working session is stopped and a fresh one started (same', async () => {
   const h = setup({ config: { threads: { stallRestart: true } } })
   const live = [{ sessionId: S1, name: 't1 · fix login', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'abcd1234' }] as any[]
   h.claude.handler = (a: string[]) => {
@@ -148,7 +148,7 @@ test('stall-restart through leanThread: the working session is stopped and a fre
   expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).sid).toBe(NEW)
 })
 
-test('lean_thread list names a stalled thread and the time of its last activity; a busy one with fresh activity is running', async () => {
+test('lean_thread list names a stalled thread and the time of its last activity; a busy one with', async () => {
   const h = setup({ unread: [] })
   h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 0, stdout: JSON.stringify([{ sessionId: S1, name: '', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'abcd1234' }]) } : { exitCode: 0, stdout: '' })
   const r = await leanThread(h.host, '/p', { action: 'list', verbose: true })

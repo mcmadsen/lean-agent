@@ -7,7 +7,7 @@ const HAIKU = 'lean-agent:worker-haiku'
 const REAL = (cat: string, more = '') => `Permission for this action was denied by the Claude Code auto mode classifier. Reason: [${cat}]. ${more}If you believe this is wrong, ask the user.`
 const WT = '/h/.lean-agent/worktrees/proj/t1-fix'
 
-test('the matcher takes the classifier\'s real text for any reason category, whatever the reason says, and', () => {
+test('the matcher takes the classifier\'s real text for any reason category, whatever the reason', () => {
   expect(classifierDenial(REAL('Destructive or Unwanted Actions'))).toEqual({ category: 'Destructive or Unwanted Actions' })
   expect(classifierDenial(REAL('Undermining Oversight'))).toEqual({ category: 'Undermining Oversight' })
   expect(classifierDenial(REAL('Some New Category'))).toEqual({ category: 'Some New Category' })
@@ -21,7 +21,7 @@ test('the matcher takes the classifier\'s real text for any reason category, wha
   expect(classifierDenial('')).toBeNull()
 })
 
-test('a script check of the denied brief: more than 3 files / folders, "all", "every", "remove ... across" say it is broad', () => {
+test('a script check of the denied brief: more than 3 files / folders, "all", "every", "remove ...', () => {
   expect(broadBrief('edit /w/src/a.ts and its spec /w/src/a.test.ts; run npm test')).toBe('')
   const b = broadBrief('Remove all legacy code across packages/a packages/b packages/c docs/x.md docs/y.md')
   expect(b).toContain('this brief is broad: split it')
@@ -55,7 +55,7 @@ const refusalRows = (h: any) => (h.files.get('/h/.lean-agent/refusals.jsonl') ??
 const agent = (type = HAIKU, prompt = 'job: edit\nin the worktree, remove the old flag from the settings module and update its spec') => ({ tool: 'Agent', subagent_type: type, prompt, toolUseId: 'u1' }) as any
 const denyResult = (cat: string) => ({ isError: true, content: [{ type: 'text', text: REAL(cat, 'It touches ~/.lean-agent/worktrees (lean-agent state). ') }] })
 
-test('through the engine: the classifier\'s denial arrives as the Agent call\'s result, the brief names no path: the thread', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: the classifier\'s denial arrives as the Agent call\'s result, the brief', { timeoutMs: 20_000 }, async ($, on) => {
   let deny = false
   const h = await session($, on, e => (e.tool === 'Agent' && deny ? denyResult('Undermining Oversight') : 'ok'))
   const own = { tool: 'Edit', file_path: `${WT}/src/a.ts` } as any
@@ -80,7 +80,7 @@ test('through the engine: the classifier\'s denial arrives as the Agent call\'s 
   expect(row[0].text).toContain('reason Undermining Oversight')
 })
 
-test('through the engine: every lean-agent type counts, the PermissionDenied event and a failed Agent result with the real', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: every lean-agent type counts, the PermissionDenied event and a failed Agent', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, () => 'ok')
   const own = { tool: 'Edit', file_path: `${WT}/src/a.ts` } as any
   await $.classic.PostToolUseFailure({ tool_name: 'Agent', tool_use_id: 'r1', tool_input: { subagent_type: 'lean-agent:reader-haiku', prompt: 'job: lookup\nwhere is X' }, error: REAL('Destructive or Unwanted Actions'), session_id: 's', transcript_path: '', cwd: '/h/.lean-agent/threads/t1' } as any)
@@ -92,7 +92,7 @@ test('through the engine: every lean-agent type counts, the PermissionDenied eve
   expect(refusalRows(h).filter((x: any) => x.rule === 'delegation-denied').length).toBe(2)
 })
 
-test('through the engine: the denied brief is checked by script and its counts are said; a fresh session starts clean', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: the denied brief is checked by script and its counts are said; a fresh', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, () => 'ok')
   const wide = 'job: edit\nRemove all legacy code across /w/a/x.ts /w/b/y.ts /w/c/z.ts /w/d/q.ts'
   await $.classic.PermissionDenied({ tool_name: 'Agent', tool_use_id: 'w1', reason: REAL('Destructive or Unwanted Actions'), tool_input: { subagent_type: HAIKU, prompt: wide }, session_id: 's', transcript_path: '', cwd: '/h/.lean-agent/threads/t1' } as any)
@@ -103,7 +103,7 @@ test('through the engine: the denied brief is checked by script and its counts a
   expect(((await $.tool.call({ tool: 'Edit', file_path: `${WT}/a.ts` } as any)) as any).deny).toContain('one step for a small worker')
 })
 
-test('a blocked report with no prompt behind it says so, drops the approval, offers the real options and cuts', async () => {
+test('a blocked report with no prompt behind it says so, drops the approval, offers the real options', async () => {
   const h = fakeHost(null)
   h.store.set('denial.rec.t9', { ts: 1_000_000, category: 'Undermining Oversight', kind: 'worker', agent: HAIKU, roots: [] })
   const t = await blockedTruth(h.host, 't9', 'worker denied three times. Press Open t9 in the pane and answer there.', 'edit the settings module')

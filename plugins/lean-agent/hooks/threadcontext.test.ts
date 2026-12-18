@@ -52,7 +52,7 @@ function setup(o: Opts = {}) {
 }
 
 // ---- config ----
-test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the effective limit and', () => {
+test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the effective', () => {
   expect(DEFAULT_LIMIT).toBe(200_000)
   expect(limitsOf({})).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf(null)).toEqual({ limit: 200_000, warn: 160_000 })
@@ -67,7 +67,7 @@ test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 8
   expect(limitsOf({ threadTokens: 100_000, threads: { softCheckpointTokens: 99_000 } })).toEqual({ limit: 100_000, warn: 83_000 }) // an explicit soft line never sits above 83%
 })
 
-test('config (1.0.35): the effective limit is never more than 90% of the real window once the session reported it (200k', () => {
+test('config (1.0.35): the effective limit is never more than 90% of the real window once the session', () => {
   expect(limitsOf({}, null, 200_000)).toEqual({ limit: 180_000, warn: 144_000 })
   expect(limitsOf({}, null, 1_000_000)).toEqual({ limit: 200_000, warn: 160_000 }) // a big window caps nothing
   expect(limitsOf({}, null, 0)).toEqual({ limit: 200_000, warn: 160_000 }) // unknown: nothing is capped on a guess
@@ -80,7 +80,7 @@ test('config (1.0.35): the effective limit is never more than 90% of the real wi
   expect(limitsOf({ threads: { softCheckpointTokens: 80_000 } }, null, 200_000)).toEqual({ limit: 180_000, warn: 80_000 }) // a value the user set stays as written, whatever the window
 })
 
-test('config: a value that is not a number (or too small, negative, NaN) is ignored: the default applies', () => {
+test('config: a value that is not a number (or too small, negative, NaN) is ignored: the default', () => {
   for (const bad of ['150000', '', null, undefined, {}, [], true, NaN, Infinity, -1, 0, 9_999]) {
     expect(limitsOf({ threadTokens: bad, threadWarnTokens: bad, threads: { softCheckpointTokens: bad } })).toEqual({ limit: 200_000, warn: 160_000 })
   }
@@ -98,7 +98,7 @@ test('config: threadLimits reads config.json; a damaged file gives the defaults'
   expect(await threadLimits(a.host)).toEqual({ limit: 200_000, warn: 160_000 })
 })
 
-test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a 200k window; a', async () => {
+test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a 200k', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0 }))
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 200_000, warn: 160_000 })
@@ -129,7 +129,7 @@ test('level: under the warn level, above it, at the limit (still fine), over it,
   expect(levelOf(undefined, l)).toBe('unknown')
 })
 
-test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a size; the view carries the level', () => {
+test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a size; the view carries', () => {
   const l = { limit: 120_000, warn: 100_000 }
   expect(ctxText(108_000, l)).toBe('ctx 108k/120k')
   expect(ctxText(null, l)).toBe('ctx unknown')
@@ -145,7 +145,7 @@ test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a siz
   expect(overText(142_000, 120_000)).toBe('context was 142k (limit 120k): started a new session with the handover (old conversation kept read-only, not resumed)')
 })
 
-test('usage wording: the resume phrase says which rule applied and counts the cached re-read in usage tokens', () => {
+test('usage wording: the resume phrase says which rule applied and counts the cached re-read in usage', () => {
   expect(resumedText('keep', 85_000, 'opus')).toBe('resumed (keep mode): context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1
   expect(resumedText('', 85_000, 'sonnet')).toBe('resumed: context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1 (any model)
   expect(resumedText('keep', null, 'opus')).toBe('resumed (keep mode): context size unknown')
@@ -217,7 +217,7 @@ test('idle session under the limit: a send resumes it and says what the cached r
   expect(r.text).toContain('resumed: context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1
 })
 
-test('idle session AT the limit is still resumed; one token over starts a new session with the handover', async () => {
+test('idle session AT the limit is still resumed; one token over starts a new session with the', async () => {
   const at = setup({ ctx: 120_000 })
   expect((await at.run({ action: 'wake', tN: 't1' })).text).toContain('resumed: context 120k')
   expect(at.starts().length).toBe(0)
@@ -229,7 +229,7 @@ test('idle session AT the limit is still resumed; one token over starts a new se
   expect(r.text).toContain("the old session's conversation is not resumed") // the cost phrase of the start
 })
 
-test('over the limit: the reply names the size, the limit and the handover cost; the queued message and brief', async () => {
+test('over the limit: the reply names the size, the limit and the handover cost; the queued message', async () => {
   const s = setup({ ctx: 142_000 })
   const r = await s.run({ action: 'send', tN: 't1', text: 'and the footer' })
   expect(r.ok).toBe(true)
@@ -262,7 +262,7 @@ test('a working session is never touched, however large its recorded context: th
   expect(wake.starts().length + wake.resumes().length).toBe(0)
 })
 
-test('unknown size (no record, a record of another session, a damaged one) is treated as under the limit', async () => {
+test('unknown size (no record, a record of another session, a damaged one) is treated as under the', async () => {
   const none = setup({})
   const a = await none.run({ action: 'send', tN: 't1', text: 'x' })
   expect(none.resumes().length).toBe(1)
@@ -307,7 +307,7 @@ test('done + no keep: the next message starts a NEW session and says it is not i
   expect(r.text).toContain('new session (not in keep mode)')
 })
 
-test('over the limit + done + keep: a NEW session (the turn-end restart beats keep mode), the reply says the', async () => {
+test('over the limit + done + keep: a NEW session (the turn-end restart beats keep mode), the reply', async () => {
   const s = setup({ done: true, ctx: 131_000, thread: { keep: true } })
   const r = await s.run({ action: 'send', tN: 't1', text: 'follow-up' })
   expect(s.starts().length).toBe(1)
@@ -325,7 +325,7 @@ test('the limit follows config.json threadTokens; a bad value falls back to 1200
   expect(bad.starts().length).toBe(0)
 })
 
-test('a record under another id of the same session (a resume or reload, kept in sids) counts only when', async () => {
+test('a record under another id of the same session (a resume or reload, kept in sids) counts only', async () => {
   const MOD = 'aaaaaaaa-2222-3333-4444-555555555555'
   const h = fakeHost(null)
   h.files.set(CTX, JSON.stringify({ tokens: 130_000, at: 9_000_000, sid: MOD }))
@@ -337,7 +337,7 @@ test('a record under another id of the same session (a resume or reload, kept in
   expect((await s.run({ action: 'send', tN: 't1', text: 'x' })).text).toContain('context was 130k (limit 120k)')
 })
 
-test('over the limit inside the 30 s wake gap the message still queues; a usage-limit resume skips the size check', async () => {
+test('over the limit inside the 30 s wake gap the message still queues; a usage-limit resume skips', async () => {
   const gap = setup({ ctx: 500_000, thread: { lastWake: 10_000_000 - 5_000 } })
   const r = await gap.run({ action: 'send', tN: 't1', text: 'x' })
   expect(r.text).toContain('was woken')
@@ -351,7 +351,7 @@ test('over the limit inside the 30 s wake gap the message still queues; a usage-
   expect(lim.starts().length).toBe(0)
 })
 
-test('over the limit on a recorded opus that is not approved: no opus session is started (the replacement is', async () => {
+test('over the limit on a recorded opus that is not approved: no opus session is started (the', async () => {
   const s = setup({ ctx: 150_000, thread: { model: 'opus' } })
   const r = await s.run({ action: 'send', tN: 't1', text: 'x' })
   expect(r.ok).toBe(true)

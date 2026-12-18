@@ -11,7 +11,7 @@ import { resetLocks } from './threads'
 const L = '/h/.lean-agent'
 const ENOENT = "spawn failed: posix_spawn 'mkdir' ENOENT"
 
-test('safeRun: no cwd means the home folder; a spawn with a given cwd that is refused with ENOENT and whose folder is gone', async () => {
+test('safeRun: no cwd means the home folder; a spawn with a given cwd that is refused with ENOENT and', async () => {
   const seen: any[] = []
   const dirs = new Set(['/repo', '/h'])
   const run = async (argv: readonly string[], init?: any) => {
@@ -39,7 +39,7 @@ test('safeRun: no cwd means the home folder; a spawn with a given cwd that is re
   expect(seen).toEqual([['ls', undefined, undefined]])
 })
 
-test('the fake host reproduces the field bug: with the session folder gone a plain spawn rejects naming the command', async () => {
+test('the fake host reproduces the field bug: with the session folder gone a plain spawn rejects', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/x`, '1')
   h.strict.on = true
@@ -94,7 +94,7 @@ test('lean_report: a failed write is tried once more with the home folder as cwd
   expect(await reportFailures(h.host)).toEqual([])
 })
 
-test('lean_report: an error that is not a refused spawn is not retried (the line may have been written)', async () => {
+test('lean_report: an error that is not a refused spawn is not retried (the line may have been', async () => {
   const h = fakeHost(null)
   let tries = 0
   h.host.process.run = async (argv: string[], init?: any) => {
@@ -109,7 +109,7 @@ test('lean_report: an error that is not a refused spawn is not retried (the line
   expect(r.text).toContain('tee timed out')
 })
 
-test('lean_report never loses a report: when the write fails twice the thread gets the text and the exact error, and the', async () => {
+test('lean_report never loses a report: when the write fails twice the thread gets the text and the', async () => {
   const h = fakeHost(null)
   h.clock.t = 5_000_000
   failing(h, () => true)
@@ -146,7 +146,7 @@ test('a report of another thread does not clear the record of a failed one', asy
   expect((await reportFailures(g.host)).map(f => f.thread)).toEqual(['t7'])
 })
 
-test('one record per thread: two failed threads are both shown, one clearing leaves the other, and a record is', async () => {
+test('one record per thread: two failed threads are both shown, one clearing leaves the other, and a', async () => {
   const h = fakeHost(null)
   h.clock.t = 5_000_000
   failing(h, () => true)

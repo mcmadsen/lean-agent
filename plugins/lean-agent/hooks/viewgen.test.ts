@@ -31,7 +31,7 @@ test('a slow timer build that ends after a press and a fresh build writes neithe
   expect(closedTitle(await loadViewCached(w.h.host, false))).toBe('fresh title')
 })
 
-test('a write through a render host to a SLOW file drops the kept copy: the next build reads the new value', async () => {
+test('a write through a render host to a SLOW file drops the kept copy: the next build reads the new', async () => {
   resetRenderMemo()
   const w = await bigWorld(fakeHost, 3)
   const path = `${L}/threads/t1/notes.md`

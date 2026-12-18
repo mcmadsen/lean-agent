@@ -31,7 +31,7 @@ function setup(o: { git?: boolean; config?: unknown } = {}) {
 }
 const rec = (o: Record<string, unknown>) => JSON.stringify(o) + '\n'
 
-test('snapshot: branch, HEAD, status, diff stat, edited files, tasks, last report, open questions, context', async () => {
+test('snapshot: branch, HEAD, status, diff stat, edited files, tasks, last report, open questions', async () => {
   const h = setup()
   h.files.set(`${L}/desk/inbox.jsonl`, rec({ ts: 10, from: 't1', kind: 'report', state: 'working', text: 'login form done' }) + rec({ ts: 20, from: 't1', kind: 'ask', text: 'which db?' }) + rec({ ts: 30, from: 't2', kind: 'ask', text: 'other thread' }))
   const s = await buildSnapshot(h.host, '/h', 't1', { sid: 's1', tokens: 98_765.4, edited: ['/w/app/src/a.ts'], tasks: [{ content: 'write the spec', status: 'in_progress' }, 'ship it'] })
@@ -51,7 +51,7 @@ test('snapshot: branch, HEAD, status, diff stat, edited files, tasks, last repor
   expect(JSON.parse(h.files.get(`${T1}/state.json`)!).branch).toBe('fix-x')
 })
 
-test('snapshot: a failing git leaves empty fields, never an error; a mod record is not the last report', async () => {
+test('snapshot: a failing git leaves empty fields, never an error; a mod record is not the last', async () => {
   const h = setup({ git: false })
   h.files.set(`${L}/desk/inbox.jsonl`, rec({ ts: 10, from: 't1', kind: 'report', state: 'working', text: 'real' }) + rec({ ts: 20, from: 't1', kind: 'report', state: 'checkpoint', mod: true, text: 'context over the limit' }))
   const s = await buildSnapshot(h.host, '/h', 't1', {})
@@ -138,7 +138,7 @@ test('handover: fitParts drops the oldest report lines first and names the inbox
   expect(parts[1]!.body).toContain('- one') // the input is untouched
 })
 
-test('1.0.27: 25 reports -> the last 3 as digests and a count; the whole prompt (snapshot 1500, preflight 800, no CLAUDE.md', async () => {
+test('1.0.27: 25 reports -> the last 3 as digests and a count; the whole prompt (snapshot 1500', async () => {
   const h = setup()
   const long = (n: number) => `report ${n}: ` + 'detail '.repeat(300)
   h.files.set(`${L}/desk/inbox.jsonl`, Array.from({ length: 25 }, (_, i) => rec({ ts: 100 + i, from: 't1', kind: 'report', state: i === 24 ? 'done' : 'working', text: long(i) })).join(''))
@@ -160,7 +160,7 @@ test('1.0.27: 25 reports -> the last 3 as digests and a count; the whole prompt 
   expect(Math.ceil(prompt.length / 4)).toBeLessThanOrEqual(6000)
 })
 
-test('1.0.27: `lean_doctor handover` never hides an overrun: "over budget by N tokens" and the largest section', async () => {
+test('1.0.27: `lean_doctor handover` never hides an overrun: "over budget by N tokens" and the', async () => {
   const h = setup({ config: { handoverTokens: 500 } })
   h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'a goal that is far too long ' + 'g'.repeat(9000), ts: 1 } })) // a fixed line: never cut
   const text = await handoverReport(h.host, '/h', 't1')

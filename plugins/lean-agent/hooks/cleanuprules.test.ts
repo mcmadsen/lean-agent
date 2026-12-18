@@ -4,14 +4,14 @@ import { REGISTRY } from './configkeys'
 import { DAY, L, NOW, world } from './cleanworld'
 
 // ---- config
-test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch 30, runs 14', async () => {
+test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch 30', async () => {
   const w = world()
   const c = await cleanupConfig(w.h.host, '/h')
   expect(c).toEqual({ auto: 'on', worktreeDays: 7, depsDays: 14, logDays: 30, logMaxMB: 20, scratchDays: 30, workDays: 30, benchDays: 30, runsDays: 14, toolsDays: 60, outputDays: 7, backupDays: 14, ledgerArchiveDays: 30, mapsDays: 30, threadsClosedDays: 60 })
   expect(c).toEqual(CLEAN_DEFAULTS)
 })
 
-test('flat and nested spellings; 0 is never; a bad number keeps the default; auto: true, ask, false (boolean or text)', async () => {
+test('flat and nested spellings; 0 is never; a bad number keeps the default; auto: true, ask, false', async () => {
   const w = world({ config: { 'cleanup.worktreeDays': 3, cleanup: { logDays: 0, depsDays: -4, runsDays: 'x', outputDays: 2.9 } } })
   const c = await cleanupConfig(w.h.host, '/h')
   expect([c.worktreeDays, c.logDays, c.depsDays, c.runsDays, c.outputDays]).toEqual([3, 0, 14, 14, 2])
@@ -23,14 +23,14 @@ test('flat and nested spellings; 0 is never; a bad number keeps the default; aut
   expect((await cleanupConfig(n.h.host, '/h')).auto).toBe('off')
 })
 
-test('every cleanup key is registered with the default the code uses (and cleanup.auto is one of true / ask / false)', () => {
+test('every cleanup key is registered with the default the code uses (and cleanup.auto is one of true', () => {
   const reg = new Map(REGISTRY.map(e => [e.key, e]))
   for (const k of CLEAN_KEYS) expect([k, reg.get(`cleanup.${k}`)?.default]).toEqual([k, CLEAN_DEFAULTS[k]])
   expect(reg.get('cleanup.auto')).toMatchObject({ default: 'true', values: ['true', 'ask', 'false'] })
 })
 
 // ---- the path guard
-test('guard: a plain path inside a folder the cleanup may touch is accepted; everything else is refused with its reason', async () => {
+test('guard: a plain path inside a folder the cleanup may touch is accepted; everything else is', async () => {
   const w = world()
   const { h, put } = w
   put(`${L}/work/r1/a.txt`, 40)
@@ -53,7 +53,7 @@ test('guard: a plain path inside a folder the cleanup may touch is accepted; eve
   expect(await why(`${L}/work/gone`)).toBe('it is gone already')
 })
 
-test('guard: a symbolic link, a link inside the path, another device and an unknown device are refused', async () => {
+test('guard: a symbolic link, a link inside the path, another device and an unknown device are', async () => {
   const w = world()
   const { h, put } = w
   put(`${L}/work/r1/a.txt`, 40)
@@ -73,7 +73,7 @@ test('guard: a symbolic link, a link inside the path, another device and an unkn
 })
 
 // ---- nothing modified lately
-test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown mtime counts', async () => {
+test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown mtime', async () => {
   const w = world()
   const { h, put, age } = w
   put(`${L}/work/old/a.txt`, 40)
@@ -97,7 +97,7 @@ test('touched: a file by its mtime, a folder by its own mtime and by what is ins
 })
 
 // ---- what an open thread names
-test('an open, parked, closing or unreadable thread protects the paths its files name; a closed thread does not', async () => {
+test('an open, parked, closing or unreadable thread protects the paths its files name; a closed', async () => {
   const w = world({ threads: { t1: { state: 'open', text: `see ${L}/work/r1 and the ~/.lean-agent/bench/b2 folder` }, t2: { state: 'closed', closedAt: NOW - 90 * DAY, text: `${L}/work/r9` }, t3: 'parked', t4: 'closing' } })
   w.h.files.set(`${L}/threads/t5/thread.json`, '{ not json')
   w.h.files.set(`${L}/threads/t5/notes.md`, `the handover keeps ${L}/maps/m5`)
@@ -112,7 +112,7 @@ test('an open, parked, closing or unreadable thread protects the paths its files
 })
 
 // ---- the typed order
-test('asksCleanup: an order is "cleanup now" and its plain variants; a question, a negation, a "later" or', () => {
+test('asksCleanup: an order is "cleanup now" and its plain variants; a question, a negation, a', () => {
   for (const t of ['cleanup now', 'Cleanup now.', "'cleanup now'", 'please clean up now', 'run the cleanup', 'Run the cleanup now', 'do the lean-agent cleanup', 'ok, go ahead and cleanup now', 'can you run the cleanup?', 'lean_doctor cleanup-run', 'please run lean_doctor cleanup-run']) expect([t, asksCleanup(t)]).toEqual([t, true])
   for (const t of ['what would the cleanup now free?', "don't cleanup now", 'do not run the cleanup', 'cleanup later', 'not now, cleanup', 'show me what the cleanup would remove', 'is the cleanup now running?', 'the cleanup now is on', 'prune the worktrees', 'never lean_doctor cleanup-run', 'cleanup', 'what does lean_doctor cleanup-run do?', 'first show what lean_doctor cleanup-run would remove', 'is lean_doctor cleanup-run safe?', 'how does lean_doctor cleanup-run decide']) expect([t, asksCleanup(t)]).toEqual([t, false])
 })

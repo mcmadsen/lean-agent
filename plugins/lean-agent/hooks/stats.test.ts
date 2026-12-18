@@ -52,7 +52,7 @@ test('the rollup reads only new bytes, never twice, and survives a torn last lin
   expect((await syncRollup(h.host)).rows).toBe(4) // nothing new: nothing folded
 })
 
-test('a day change starts a new day; the all-time usage tokens come from the rollup, not by reading the ledger', async () => {
+test('a day change starts a new day; the all-time usage tokens come from the rollup, not by reading', async () => {
   const h = setup()
   await record(h.host, { role: 'desk' }, 'sonnet', { input_tokens: 1_000_000 })
   expect((await allTimeUsage(h.host)).total.tokens).toBe(1_000_000)
@@ -82,7 +82,7 @@ test('a shrunk ledger or a damaged rollup is rebuilt from the files', async () =
   expect((await syncRollup(h.host)).rows).toBe(1)
 })
 
-test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl once; nothing is counted twice', async () => {
+test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl once; nothing is', async () => {
   const h = setup()
   const mixed = old('2026-11-10T08:00:00') + old('2026-11-11T08:00:00') + row(NOON) + row(NOON, { usd: 2 })
   h.files.set(`${L}/ledger.jsonl`, mixed)
@@ -110,7 +110,7 @@ test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl 
   expect(h.files.has(`${L}/ledger-legacy-2.jsonl`)).toBe(true)
 })
 
-test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gives them back to ledger.jsonl', async () => {
+test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gives them back to', async () => {
   const h = setup()
   h.files.set(`${L}/ledger-legacy.jsonl`, old('2026-11-10T08:00:00') + old('2026-11-11T08:00:00') + row(NOON - 5000, { usd: 5 }) + row(NOON - 4000, { usd: 6 }))
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 7 })) // what the desk wrote after the 1.0.5 rotation
@@ -140,7 +140,7 @@ test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gi
   expect(await g.store.get('ledger-repair.v')).toBe(1)
 })
 
-test('a split sends the 1.0 rows of a past month to their own file: ledger.jsonl never starts in a past month, so the next', async () => {
+test('a split sends the 1.0 rows of a past month to their own file: ledger.jsonl never starts in a', async () => {
   const h = setup()
   const sep = Date.UTC(2026, 8, 20)
   h.files.set(`${L}/ledger.jsonl`, old('2026-09-01T08:00:00') + row(sep, { usd: 4 }) + row(NOON))
@@ -160,7 +160,7 @@ test('a split sends the 1.0 rows of a past month to their own file: ledger.jsonl
   expect(h.files.get(`${L}/ledger-2026-09.jsonl`)).toBe(row(sep, { usd: 4 }))
 })
 
-test('a split keeps byte-identical rows (two equal turns in one second) in ledger.jsonl and in a month file; a retry adds', async () => {
+test('a split keeps byte-identical rows (two equal turns in one second) in ledger.jsonl and in a', async () => {
   const h = setup()
   const sep = Date.UTC(2026, 8, 20)
   h.files.set(`${L}/ledger.jsonl`, old('2026-09-01T08:00:00') + row(NOON) + row(NOON) + row(NOON) + row(sep, { usd: 4 }) + row(sep, { usd: 4 }))
@@ -179,7 +179,7 @@ test('a split keeps byte-identical rows (two equal turns in one second) in ledge
   expect(again.join('\n')).toContain('ledger repaired: 3 1.0 row(s) moved from ledger-legacy.jsonl back to ledger.jsonl, 2 to ledger-YYYY-MM.jsonl files (a past month), 1 0.45 row(s) stay')
 })
 
-test('a split into an existing past-month file that ends in a torn line does not glue a row to it; a row whose', async () => {
+test('a split into an existing past-month file that ends in a torn line does not glue a row to it; a', async () => {
   const h = setup()
   const sep = Date.UTC(2026, 8, 20)
   h.files.set(`${L}/ledger-2026-09.jsonl`, row(sep - 1000, { usd: 2 }) + '{"ts":1') // torn, no newline
@@ -214,7 +214,7 @@ test('a rule-load log over 4 MiB is read from its tail, not reported as absent',
   expect((await rulesStats(g.host, 'p')).events).toBe(0)
 })
 
-test('an interrupted split is retried without a duplicate: rows already in ledger.jsonl are not appended twice', async () => {
+test('an interrupted split is retried without a duplicate: rows already in ledger.jsonl are not', async () => {
   const h = setup()
   // a crash after the 1.0 row was appended to ledger.jsonl and before the legacy file was rewritten
   h.files.set(`${L}/ledger-legacy.jsonl`, old('2026-11-10T08:00:00') + row(NOON - 5000, { usd: 5 }))
@@ -227,7 +227,7 @@ test('an interrupted split is retried without a duplicate: rows already in ledge
   expect(ro.days[dayOf(NOON)]!.t[0]).toBe(12)
 })
 
-test('a ledger over 4 MiB: fs.read rejects, the whole text still comes from tail -c +1 (a rebuilt rollup is not empty)', async () => {
+test('a ledger over 4 MiB: fs.read rejects, the whole text still comes from tail -c +1 (a rebuilt', async () => {
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, row(NOON) + row(NOON, { usd: 2 }))
   const read = h.host.fs.read
@@ -237,7 +237,7 @@ test('a ledger over 4 MiB: fs.read rejects, the whole text still comes from tail
   expect(ro.days[dayOf(NOON)]!.t[0]).toBe(3)
 })
 
-test('rotation: a file that starts in a past month moves to ledger-YYYY-MM.jsonl; the current month stays', async () => {
+test('rotation: a file that starts in a past month moves to ledger-YYYY-MM.jsonl; the current month', async () => {
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, row(Date.UTC(2026, 9, 30)) + row(NOON))
   expect((await rotateLedger(h.host))[0]).toContain('ledger-2026-10.jsonl')
@@ -248,7 +248,7 @@ test('rotation: a file that starts in a past month moves to ledger-YYYY-MM.jsonl
   expect((await syncRollup(h.host)).rows).toBe(3)
 })
 
-test('stats text: usage tokens today and 7 days, caps, tables by model / role x model / role / agent / thread with top 10 +', async () => {
+test('stats text: usage tokens today and 7 days, caps, tables by model / role x model / role / agent', async () => {
   const h = setup()
   const tk = (n: number) => ({ in: n, out: 0, cache_read: 0, cache_write: 0 }) // usage tokens = input tokens
   let ledger = ''
@@ -286,7 +286,7 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   expect((await statsText(h.host)).split('\n').filter(l => l.includes('$'))).toEqual(['estimated cost (API list prices, not what a plan charges): today $13.00 · 7d $14.50'])
 })
 
-test('stats shows rule loads per project (_project.md counted), worker feedback and gaps from the 1.0 files', async () => {
+test('stats shows rule loads per project (_project.md counted), worker feedback and gaps from the 1.0', async () => {
   const h = setup()
   h.files.set(`${L}/projects.json`, JSON.stringify({ proj: { path: '/repo' } }))
   h.files.set(`${L}/proj/rules/billing.md`, '# b\n- x\n')
@@ -306,7 +306,7 @@ test('stats shows rule loads per project (_project.md counted), worker feedback 
   expect(await statsText(h.host, { project: 'proj' })).toContain('rules proj:')
 })
 
-test('rule loads: the shell hook and the mod handler log the same event once; both count; _project.md is listed', async () => {
+test('rule loads: the shell hook and the mod handler log the same event once; both count; _project.md', async () => {
   const h = setup()
   h.files.set(`${L}/proj/rules/billing.md`, '# b\n')
   h.files.set(`${L}/proj/rules/_project.md`, '# p\n')
@@ -368,7 +368,7 @@ test('an expensive session on a model lean-agent did not configure is named (led
   expect(await modelMismatches(ok.host)).toEqual([])
 })
 
-test('the desk spend on another model counts only what was spent AFTER the pin: earlier spend today is a note', async () => {
+test('the desk spend on another model counts only what was spent AFTER the pin: earlier spend today', async () => {
   const h = setup()
   const PIN = NOON - 2 * 3_600_000 // 10:00 UTC
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } }))
@@ -420,7 +420,7 @@ test('a recorded row leaves out zero token counts and is still read', async () =
   expect((await syncRollup(h.host)).days[dayOf(NOON)]!.t.slice(0, 3)).toEqual([0.015, 0, 1000])
 })
 
-test('a thread\'s window usage line: reviewer passes and the first request of each restarted session are split out of the', async () => {
+test('a thread\'s window usage line: reviewer passes and the first request of each restarted session', async () => {
   const h = setup()
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'p', state: 'open', sid: '', created: NOON - 3 * 3_600_000, lastWake: 0, delivered: 0 }))
   const r = (ts: number, tokens: number, o: Record<string, unknown> = {}) => row(ts, { in: tokens, out: 0, cache_read: 0, cache_write: 0, ...o })
@@ -447,7 +447,7 @@ test('a thread\'s window usage line: reviewer passes and the first request of ea
   expect(costLine({ tokens: 25_000, over: true, reviews: 1000 })).toBe('window 25k tokens! (reviews 1k)')
 })
 
-test('lean_doctor budget-reset: the all-time usage tokens start again from now (config budget.since), the rows', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_doctor budget-reset: the all-time usage tokens start again from now (config budget.since)', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetLocks()
   h.clock.t = NOON
