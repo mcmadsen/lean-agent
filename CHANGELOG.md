@@ -7,7 +7,7 @@
 - **After the thread's PR merged: one update of its own Task or Bug** (config `workitems.afterMerge` ask | off, `workitems.mergedState` a state or `{"<type>": "<state>", "*": ...}`; default the first of Merged, Done, Closed, Resolved the type has). Detected when the PR check (card button or `lean_thread pr-check tN`) reads the PR completed; the normal request asked at the desk with your Approve, carrying the area, iteration and assignee of the defaults. Once per PR (`thread.json` `afterMerge`), asked again when the type or states could not be read; never for a User Story, Feature or Epic.
 
 ### Fixed
-- Work items written by a thread could stay at the project's root area and iteration, or unassigned, without anybody noticing. After a create or update the mod reads the work item back (else uses the create's own fields) and names it in the result, the thread's message and its done report: `work item N has the generic area "proj-a" / no assignee`.
+- Work items written by a thread could stay at the project's root area and iteration, or unassigned, without anybody noticing. After a create or update the mod checks the work item as Azure DevOps answered the write (else the create's own fields) and names it in the result, the thread's message and its done report: `work item N has the generic area "proj-a" / no assignee`.
 - Size: spec titles over 120 characters are shortened at a word boundary (capability names kept; 32 KB under the type-check limit of `claude plugin validate`).
 
 ## 1.0.59

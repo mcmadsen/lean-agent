@@ -199,16 +199,16 @@ test('1.0.60 defaults: added to a create, marked in the exact text; the request\
   expect(none.request!.text).not.toContain('from config')
 })
 
-test('1.0.60 read-back: a work item left with the root area / iteration or no assignee is named in the result, the thread\'s message and thread.json', async () => {
+test('1.0.60 the write\'s answer: a work item left with the root area / iteration or no assignee is named in the result, the thread\'s message and thread.json', async () => {
   const w = world({}, null as any)
   const base = w.h.exec.handler
-  w.h.exec.handler = (a: string[], c: any) => (a[0] === 'curl' && /workitems\/1\?fields=/.test(a.at(-1)!) ? { exitCode: 0, stdout: JSON.stringify({ fields: { 'System.AreaPath': 'proj-a', 'System.IterationPath': 'proj-a\\S1' } }) } : base!(a, c))
+  w.h.exec.handler = (a: string[], c: any) => (a[0] === 'curl' && /workitems\/\$Task/.test(a.at(-1)!) ? { exitCode: 0, stdout: JSON.stringify({ id: 1, url: 'u1', fields: { 'System.AreaPath': 'proj-a', 'System.IterationPath': 'proj-a\\S1' } }) } : base!(a, c))
   const told: string[] = []
   const r = await w.ask(mk({ type: 'Task' }))
   await answerAction(w.h.host, r.request!.id, 'approve', 'pane')
   const s = await approveAction(w.h.host, r.request!.id, async (_t, x) => void told.push(x))
   expect(s.text).toContain('work item 1 has the generic area "proj-a" / no assignee')
-  expect(told.join()).toMatch(/created WI 1 \S+; work item 1 has the generic area/)
+  expect(told.join()).toContain('created WI 1 u1; work item 1 has the generic area')
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).wiWarn).toEqual({ 1: 'work item 1 has the generic area "proj-a" / no assignee' })
 })
 

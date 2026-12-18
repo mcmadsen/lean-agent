@@ -1475,7 +1475,7 @@ export async function dropGrants(h: Host, thread: string): Promise<void> {
 
 // ---- the desk sends
 const UNKNOWN_EXIT = new Set([28, 52, 55, 56])
-type Sent = { ok: boolean; text: string; unknown?: boolean; id?: string; refused?: boolean /* an anchor that does not stand: nothing was written */; http?: { status: number; short: string } /* the server answered with an error status: "HTTP 400" and its message, cut */ }
+type Sent = { ok: boolean; text: string; unknown?: boolean; id?: string; wf?: WF; refused?: boolean /* an anchor that does not stand: nothing was written */; http?: { status: number; short: string } /* the server answered with an error status: "HTTP 400" and its message, cut */ }
 // An HTTP failure of a send (1.0.33; field: ado-workitem-create "fails with HTTP 400 on every send" and the text said only that: curl's stderr line hid the response body). The status is read from
 export function httpFailure(stderr: string, stdout: string): { status: number; short: string } | null {
   const m = /returned error:\s*(\d{3})\b/.exec(stderr) ?? /\bHTTP\s*(\d{3})\b/i.exec(`${stderr}\n${stdout}`)
@@ -1638,7 +1638,12 @@ async function send(h: Host, plan: Plan): Promise<Sent> {
   }
   const run = runResult(plan.url, r.stdout)
   if (run) return { ok: true, text: scrub(run.text), ...(run.id ? { id: run.id } : {}) }
-  return { ok: true, text: scrub(resultOf(r.stdout, 'url')), id: idIn(r.stdout) }
+  let wf: WF | undefined
+  try {
+    const o = JSON.parse(r.stdout) as { id?: unknown; fields?: Record<string, unknown> }
+    if (/\/_apis\/wit\/workitems\//i.test(url) && o.fields && Number(o.id) > 0) wf = { id: Number(o.id), f: o.fields }
+  } catch {}
+  return { ok: true, text: scrub(resultOf(r.stdout, 'url')), id: idIn(r.stdout), ...(wf ? { wf } : {}) }
 }
 // a READ of Azure DevOps (a GET, the token on curl's stdin like every write): the JSON object it answered, or null (no token, no network, an error status)
 export async function azureGet(h: Host, url: string): Promise<Record<string, unknown> | null> {
@@ -1738,7 +1743,8 @@ const noHead = (s: Plan): boolean => {
 
 // a batch or a reply with a status: the writes in order, each reported (done / failed with the reason / not run). Stopped at the first failure, unless the plan says
 type Made = { id: number; org: string; project: string; type?: string; parent?: number }
-type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[]; lost: { where: string; text: string; why: string }[] /* 1.0.58: anchored comments that did not go out */; posted: string[] /* and the texts that did */ }
+type WF = { id: number; f: Record<string, unknown> } // a work item as the write answered it (1.0.60)
+type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[]; wfs: WF[]; lost: { where: string; text: string; why: string }[] /* 1.0.58: anchored comments that did not go out */; posted: string[] /* and the texts that did */ }
 async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   const steps = plan.steps!
   const parts: string[] = []
@@ -1750,6 +1756,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   let firstHttp: { status: number; short: string } | undefined
   let made: string | undefined
   const created: Made[] = []
+  const wfs: WF[] = []
   const lost: Ran['lost'] = []
   const posted: string[] = []
   const anchored = steps.filter(s => s.anchor)
@@ -1778,6 +1785,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
       one = refusal ? { ok: false, text: refusal === CANNOT_VERIFY ? CANNOT_VERIFY + (await azSuffix(h)) : refusal, refused: refusal !== CANNOT_VERIFY } : noHead(s) ? { ok: false, text: CANNOT_VERIFY + (await azSuffix(h)) } : s.url.includes(PH_NEW) ? { ok: false, text: 'the work item it should link has no id (the create step reported none)' } : await send(h, s)
       if (one.ok && /(^|\s)create$/.test(s0.tag ?? '')) made = one.id
       if (one.ok && s0.create && one.id && /^\d{1,9}$/.test(one.id)) created.push({ id: Number(one.id), ...s0.create })
+      if (one.wf) wfs.push(one.wf)
     } catch (e) {
       one = { ok: false, unknown: true, text: `sending failed after it may have started: ${oneLine(String((e as Error)?.message ?? e), 200)}` }
     }
@@ -1799,7 +1807,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
       parts.push(`${tag}${fd ? ` (${fd.where} "${excerpt(fd.body, 60)}")` : ''}: ${one.unknown ? 'outcome unknown' : 'failed'} (${one.text})`)
     }
   }
-  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, created, lost, posted, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
+  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, created, wfs, lost, posted, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
 }
 // ONE inline comment: its anchor is checked against the PR diff right before it goes out; an anchor that does not stand writes nothing
 async function sendAnchored(h: Host, thread: string, plan: Plan): Promise<Sent> {
@@ -1874,6 +1882,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   let sent: Sent
   let progress = false
   let created: Made[] = []
+  let wfs: WF[] = []
   try {
     // the used mark is written BEFORE the send (a crash mid-send never allows a second one); only a definite failure clears it again
     await h.store.set(usedKey(id), await h.clock.now())
@@ -1893,6 +1902,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
       sent = ran.sent
       progress = ran.progress
       created = ran.created
+      wfs = ran.wfs
       if (ran.refused) sent.refused = true
     } else {
       sent = plan.setup ? await approvedSetup(h, plan.setup, undefined, to) : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
@@ -1902,6 +1912,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
         await noteUnposted(h, r.thread, [{ where: fd.where, text: fd.body, why: whyUnposted(sent.text, fd.file) }]).catch(() => undefined)
       }
       if (sent.ok && plan.create && sent.id && /^\d{1,9}$/.test(sent.id)) created = [{ id: Number(sent.id), ...plan.create }]
+      if (sent.wf) wfs = [sent.wf]
     }
   } catch (e) {
     sent = { ok: false, unknown: true, text: `sending failed after it may have started: ${oneLine(String((e as Error)?.message ?? e), 200)}` }
@@ -1919,7 +1930,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   const exited = exit ? await exclusive(() => markExit(h, id, exit)).catch(() => null) : null
   if (exited) await announceExit(h, exited, tell, exit!.kind === 'executed')
   if (created.length) await noteOwnItems(h, r, created).catch(() => undefined)
-  const gen = sent.ok || progress ? await genericCheck(h, r, created).catch(() => '') : ''
+  const gen = sent.ok || progress ? await genericCheck(h, r, created, wfs).catch(() => '') : ''
   const lim0 = await limitNote(h, r.thread, r.kind, r.params).catch(() => '')
   const lim = lim0 ? ` (${lim0})` : ''
   const fb = !sent.ok && !sent.unknown && !progress && !sent.refused ? await fallbackOf(h, r).catch(() => null) : null
@@ -1984,18 +1995,18 @@ async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<vo
   for (const id of ids.slice(-3)) await setNotice(h, `ownpr:${r.thread}:wi${id}`, `${r.thread} owns work item ${id} (it created the work item): moving it to Reviewing goes out without a question when ${r.thread} owns a PR (revoke: Revoke button or 'stop writes'); other changes still ask`).catch(() => undefined)
 }
 
-// 1.0.60 (widefaults.ts): the work items a create / update wrote, read back (else the create's own fields): the root area or iteration, or no assignee, is one line that the
-// result, the thread's message and its done report (thread.json wiWarn) carry
-async function genericCheck(h: Host, r: ActionRequest, made: Made[]): Promise<string> {
+// 1.0.60 (widefaults.ts): the work items a create / update wrote, as the write answered them (else the create's own fields): the root area or iteration, or no assignee, is one
+// line that the result, the thread's message and its done report (thread.json wiWarn) carry
+async function genericCheck(h: Host, r: ActionRequest, made: Made[], wfs: WF[]): Promise<string> {
   const its = (r.kind === 'batch' ? ((r.params.items ?? []) as { kind: string; params: Params }[]) : [{ kind: r.kind, params: r.params }]).filter(x => /^ado-workitem-(create|update)$/.test(x.kind))
   const creates = its.filter(x => x.kind === 'ado-workitem-create').map(x => x.params)
-  const all = [...made.map((m, i) => ({ id: m.id, org: m.org, project: m.project, p: creates[i] })), ...its.filter(x => x.kind === 'ado-workitem-update').map(x => ({ id: Number(x.params.id), org: String(x.params.org), project: String(x.params.project), p: undefined }))]
+  const proj = new Map<number, string>([...its.filter(x => x.kind === 'ado-workitem-update').map(x => [Number(x.params.id), String(x.params.project)] as [number, string]), ...made.map(m => [m.id, m.project] as [number, string])])
   const out: Record<string, string> = {}
-  for (const w of all) {
-    const got = (await readerOf(h).az('GET', `https://dev.azure.com/${enc(w.org)}/${enc(w.project)}/_apis/wit/workitems/${w.id}?fields=System.AreaPath,System.IterationPath,System.AssignedTo&api-version=7.1`)) as { fields?: Record<string, unknown> } | null
-    const f = got?.fields ?? (w.p ? { 'System.AreaPath': w.p.area ?? w.project, 'System.IterationPath': w.p.iteration ?? w.project, 'System.AssignedTo': w.p.assignedTo } : null)
-    if (f) out[w.id] = genericOf(w.id, w.project, f)
-  }
+  made.forEach((m, i) => {
+    const p = creates[i]
+    if (p && !wfs.some(w => w.id === m.id)) out[m.id] = genericOf(m.id, m.project, { 'System.AreaPath': p.area ?? m.project, 'System.IterationPath': p.iteration ?? m.project, 'System.AssignedTo': p.assignedTo })
+  })
+  for (const w of wfs) if (proj.has(w.id)) out[w.id] = genericOf(w.id, String(w.f['System.TeamProject'] ?? proj.get(w.id)), w.f)
   if (!Object.keys(out).length) return ''
   const path = `${threadsDir(await homeDir(h))}/${r.thread}/thread.json`
   const t = await readJson<Record<string, any> | null>(h, path, null)
