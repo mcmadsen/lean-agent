@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.60
+
+### Added
+- **Config `workitems.defaults` (per Azure DevOps project, like `hooks.worktreeCreated`).** The mod adds area, iteration, assignee (`me` = the signed-in identity), priority, severity, tags and a parent (`source` = the work item the thread started from) to every `ado-workitem-create` a thread asks for, also inside a batch. The request's own fields win. `rules` (an ordered list matching on `type`, `tag`, `title`; every matching rule applies, a later one wins per field) set fields by work item type. Each added field is marked in the exact text of the card and the question: `area: proj-a\Team-A (from config workitems.defaults)`. Plain paths only (`@CurrentIteration` is a query macro, not a field value). No new thread params.
+- **After the thread's PR merged: one update of its own Task or Bug** (config `workitems.afterMerge` ask | off, `workitems.mergedState` a state or `{"<type>": "<state>", "*": ...}`; default the first of Merged, Done, Closed, Resolved the type has). Detected when the PR check (card button or `lean_thread pr-check tN`) reads the PR completed; the normal request asked at the desk with your Approve, carrying the area, iteration and assignee of the defaults. Once per PR (`thread.json` `afterMerge`), asked again when the type or states could not be read; never for a User Story, Feature or Epic.
+
+### Fixed
+- Work items written by a thread could stay at the project's root area and iteration, or unassigned, without anybody noticing. After a create or update the mod reads the work item back (else uses the create's own fields) and names it in the result, the thread's message and its done report: `work item N has the generic area "proj-a" / no assignee`.
+- Size: spec titles over 120 characters are shortened at a word boundary (capability names kept; 32 KB under the type-check limit of `claude plugin validate`).
+
 ## 1.0.59
 
 ### Added

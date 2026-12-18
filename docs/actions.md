@@ -191,6 +191,26 @@ a program.
 
 Not tested live: the real desktop dialog (what the engine returns in `answers`) and the pane's buttons.
 
+### Work item defaults and the state after the merge (1.0.60)
+
+Work items a thread created came out with the project's root area and iteration, no assignee and state New, and stayed Reviewing after the PR merged. Three script steps (`hooks/widefaults.ts`), no new thread params:
+
+- **Defaults per project** (config `workitems.defaults`, keyed by the Azure DevOps project name, any case). The mod adds them to every `ado-workitem-create` a thread asks for (also inside a batch): `area`, `iteration`, `assignedTo` (`me` = the signed-in Azure DevOps identity, resolved like a thread's own `me`), `priority`, `severity`, `tags` and `parent` (a work item id, or `source` = the work item the thread started from, `thread.json` `source`, else its stored work item unless that is a Task or Bug). A field the request names itself always wins (`tags` too: no merge). Every added field is marked in the exact text of the card and the question, e.g. `area: proj-a\Team-A (from config workitems.defaults)`, so you see what the mod added beyond the thread's own fields. A default the field check refuses (an area that does not start with the project name) refuses the request and says the field may come from the config.
+- **Rules.** `rules` is an ordered list; a rule matches on `type` (`"Bug|Task"`, any case), `tag` (one of the request's tags) and `title` (a part of the title, any case), each optional. The project's own fields apply first, then EVERY matching rule in order, and a later rule wins per field. Paths are plain paths that start with the project name: `@CurrentIteration` is a query macro (WIQL), not a field value Azure DevOps accepts on a write, so it is refused like any path that does not start with the project.
+
+```json
+{ "workitems": { "defaults": { "proj-a": {
+  "area": "proj-a\\Team-A", "assignedTo": "me", "priority": 2,
+  "rules": [ { "type": "Bug|Task", "iteration": "proj-a\\Current" },
+             { "type": "Bug", "tag": "ui", "area": "proj-a\\Team-B", "parent": "source" } ] } },
+  "mergedState": { "Bug": "Resolved", "*": "Done" } } }
+```
+
+- **After the merge** (config `workitems.afterMerge` ask | off, default ask). When the PR check of a thread's own Azure DevOps PR (the card's "Check PR" or `lean_thread pr-check tN`; no timer polls a forge) reads the PR as completed, the mod makes ONE `ado-workitem-update` of the thread's own Task or Bug (never a User Story, Feature or Epic, as after a PR is opened): the state from `workitems.mergedState` (a state name, or `{"<type>": "<state>", "*": "<state>"}`) when the type has it, else the first of Merged, Done, Closed, Resolved the type has; plus `area`, `iteration` and `assignedTo` of the matching defaults, so a state rule of the process does not move them. It is the normal request, asked at the desk with the question and your Approve (no new approval path; the mod never sends it by itself). Once per PR (`thread.json` `afterMerge`); a type or states that could not be read take the mark back, so the next PR check asks again.
+- **Generic fields are named.** After a create or update went out, the mod reads the written work item back (one GET each); when that read fails, a create's own fields count (no area or iteration = the project root). The root area or iteration, or no assignee, is one line in the result, in the thread's message and in its done report: `work item 4210 has the generic area "proj-a" / no assignee` (`thread.json` `wiWarn`; a later write that reads back fine clears it).
+
+Not tested live: the read-back field shapes (`System.AssignedTo` as an identity object) and the states of real process templates (canned JSON in the specs).
+
 ### Replying to and resolving PR threads without a block
 
 A thread **owns** a pull request only by an explicit signal: the desk started it FOR the PR (`new` with `pr`, a number or URL; a review thread's PR counts), it opened the PR with its own push, or your words named the PR for `/lean-agent:allow`. A PR number merely mentioned in a brief owns nothing (the `new` reply says "brief mentions PR <n>: it is not owned; pass pr to let <tN> reply without a question"). A work item is owned only when the thread created it, when the brief says `AB#N` / "work item N" and the branch name contains N as a whole token, or when your allow-writes named it; a number in a branch name alone is nothing. For its owned PR the thread replies, comments, links the PR to a work item and moves its own work item to Reviewing without asking you; the desk says so once and how ("<tN> owns PR <n> (you passed pr): ..."). What still asks you: resolving a thread (fixed / closed), votes, merges, pushes, deletes, creating a work item, anything on a PR or work item the thread does not own. Every send shows in the pane as a line with its exact text and a **Revoke** button; typing `stop writes` takes the default back, `actions.ownPrDefault: false` in `config.json` switches it off. Config: `actions.ownPrMaxPerDay` (default 20 writes per PR per day), `actions.ownWorkItemStates` (default Reviewing, Active, In Progress, Resolved).
