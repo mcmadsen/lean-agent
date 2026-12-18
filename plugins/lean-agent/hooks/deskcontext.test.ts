@@ -22,7 +22,7 @@ const RECS = [
   say('done', { input_tokens: 5, cache_read_input_tokens: 30_000, cache_creation_input_tokens: 0 }),
 ]
 
-test('desk context: tokens by source, lean_thread replies by action, lean_doctor replies, other tool', () => {
+test('desk context: tokens by source, lean_thread replies by action, lean_doctor replies, other', () => {
   const s = deskStat(RECS)
   expect(s.by[SRC_USER]!.tokens).toBe(1000)
   expect(s.by[SRC_REPORTS]).toEqual({ items: 1, tokens: 1000 })

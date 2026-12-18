@@ -40,7 +40,7 @@ const ask = async (s: S, kind: string, params: Record<string, unknown>) => {
 }
 const NEXT = SECTIONS('ran the suite\nran it twice') + ', #200'
 
-test('a PR update is asked with a header, only the changed sections, and the path of the full text', { timeoutMs: 20_000 }, async () => {
+test('a PR update is asked with a header, only the changed sections, and the path of the full', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, title: 'Add cache layer', description: NEXT, draft: true })
   const q = questionOf(v).question
@@ -80,7 +80,7 @@ test('the signed text equals the sent text, whatever the display shows (partial,
   }
 })
 
-test('actions.approvalFullText shows the whole text of an update; an unreadable PR does too, and says', { timeoutMs: 20_000 }, async () => {
+test('actions.approvalFullText shows the whole text of an update; an unreadable PR does too, and', { timeoutMs: 20_000 }, async () => {
   const full = questionOf(await ask(setup({ approvalFullText: true }), 'ado-pr-update', { ...BASE, description: NEXT })).question
   expect(full).toContain('## Change\nadds the cache')
   expect(full).toContain('The exact text that will be sent')
@@ -100,7 +100,7 @@ test('the size line and the text check warning are kept; an unchanged descriptio
   expect(same).not.toContain('## Change')
 })
 
-test('a target change keeps its "from -> to" and the PR as read; the file of a long comment is named', { timeoutMs: 20_000 }, async () => {
+test('a target change keeps its "from -> to" and the PR as read; the file of a long comment is', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const q = questionOf(await ask(s, 'ado-pr-update', { ...BASE, target: 'develop2' })).question
   expect(q).toContain('target: develop -> develop2')
@@ -113,7 +113,7 @@ test('a target change keeps its "from -> to" and the PR as read; the file of a l
   expect(questionOf(short).question).not.toContain('Full exact text')
 })
 
-test('the options are short and keep their labels; nothing is sent by asking; files of requests no', { timeoutMs: 20_000 }, async () => {
+test('the options are short and keep their labels; nothing is sent by asking; files of requests', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
   expect(questionOf(v).options.map(o => o.label)).toEqual(['Approve', 'Deny', 'Edit first'])

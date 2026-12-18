@@ -25,7 +25,7 @@ test('recorded with time, session and how it was seen; once per session (a secon
   expect(await noteToolsLost(h.host, { text: 'some other failure', session: 's-A', how: 'x' })).toBe(false)
 })
 
-test('the next session\'s start notice names the time and what to do, once; the session that lost the', async () => {
+test('the next session\'s start notice names the time and what to do, once; the session that', async () => {
   const h = fakeHost(null)
   at(h, '2026-11-18T13:32:05Z')
   await noteToolsLost(h.host, { text: SAYS, session: 's-A', how: 'PostToolUseFailure' })
@@ -49,7 +49,7 @@ const L = '/h/.lean-agent'
 const thread = (h: any, id: string, o: Record<string, unknown> = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: 'x', project: 'acme', state: 'open', sid: `sid-${id}`, created: 1, lastWake: 0, delivered: 0, ...o }))
 const checkpoint = (h: any, id: string, ts: number, sid = `sid-${id}`) => h.files.set(`${L}/threads/${id}/checkpoint.json`, JSON.stringify({ reason: 'checkpoint', ts, sid, tokens: 150_000, next: 'run the specs', source: 'call', notes: true }))
 
-test('the notice also says what the lost desk left undone: a thread that checkpointed and was never', async () => {
+test('the notice also says what the lost desk left undone: a thread that checkpointed and was', async () => {
   const h = fakeHost(null)
   at(h, '2026-11-30T13:32:05Z')
   const now = h.clock.t

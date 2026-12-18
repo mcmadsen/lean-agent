@@ -78,7 +78,7 @@ const ok = async (w: W, a: Record<string, unknown>) => {
 }
 const body = (w: W, i: number) => w.hits[i]!.body as { op: string; path: string; value: unknown }[]
 
-test('update takes every field of the table in ONE patch: HTML for text, the project first in a path', { timeoutMs: 20_000 }, async () => {
+test('update takes every field of the table in ONE patch: HTML for text, the project first in a', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, upd(4210, { title: 'A better title', description: 'Line one\n\nPara <b> & two\nsecond line', acceptanceCriteria: 'Given x\nThen y', area: 'Shop App\\Web', iteration: '/Shop App/Sprint 3/', assignedTo: 'me', state: 'Active', tags: 'a; b', priority: 2, severity: 'high', 'Microsoft.VSTS.Scheduling.StoryPoints': 5 }))
   // the card shows every field, the HTML as it is sent
@@ -108,7 +108,7 @@ test('update takes every field of the table in ONE patch: HTML for text, the pro
   expect(flat.ok && flat.params.fields).toEqual({ iteration: 'Shop App\\Sprint 4', state: 'Closed' })
 })
 
-test('a create has the same fields: the acceptance criteria are their OWN field, never folded into', { timeoutMs: 20_000 }, async () => {
+test('a create has the same fields: the acceptance criteria are their OWN field, never folded', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, task('Add the filter', { description: 'The shop needs a filter.', acceptanceCriteria: '- it filters\n- it is fast', iteration: 'Shop App\\Sprint 3', area: 'Shop App', priority: 1, assignedTo: 'me', parent: 4200, fields: { 'Microsoft.VSTS.Scheduling.OriginalEstimate': 3 } }))
   await go(w, r.id)
@@ -121,7 +121,7 @@ test('a create has the same fields: the acceptance criteria are their OWN field,
   expect(ops.some(o => o.path === '/relations/-')).toBe(true)
 })
 
-test('what is not allowed is refused with the list: an unknown field, a path of another project, an', () => {
+test('what is not allowed is refused with the list: an unknown field, a path of another project', () => {
   const upd1 = (fields: Record<string, unknown>) => checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields } })
   const bad = (fields: Record<string, unknown>): string => {
     const c = upd1(fields)
@@ -149,7 +149,7 @@ test('what is not allowed is refused with the list: an unknown field, a path of 
   expect(htmlOf('a < b & c')).toEqual({ html: '<div>a &lt; b &amp; c</div>', converted: true })
 })
 
-test('the Azure DevOps text rules run on description and acceptance criteria too (a "#123" is a work', { timeoutMs: 20_000 }, async () => {
+test('the Azure DevOps text rules run on description and acceptance criteria too (a "#123" is a', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, upd(4210, { description: 'See #123 for the background.' }))
   expect(r.notes?.join(' ')).toContain('#123')
@@ -157,7 +157,7 @@ test('the Azure DevOps text rules run on description and acceptance criteria too
   expect(c.notes?.join(' ')).toContain('#456')
 })
 
-test('the failing sequence of the field report: create, assign, state: the thread\'s own created item', { timeoutMs: 20_000 }, async () => {
+test('the failing sequence of the field report: create, assign, state: the thread\'s own created', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const created = await ok(w, task('The task'))
   expect((await go(w, created.id)).ok).toBe(true)
@@ -179,7 +179,7 @@ test('the failing sequence of the field report: create, assign, state: the threa
   expect((await w.ask(cmt(4999))).ok).toBe(true)
 })
 
-test('assignee and state in ONE write: the item counts as the user\'s because that very write assigns', { timeoutMs: 20_000 }, async () => {
+test('assignee and state in ONE write: the item counts as the user\'s because that very write', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, upd(4210, { assignedTo: 'me', state: 'Active' }))
   const done = await go(w, r.id)
@@ -258,7 +258,7 @@ test('at most actions.maxPending requests wait (default 10); the refusal says ho
   expect((await out.ask(cmt(11))).ok).toBe(false)
 })
 
-test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read once per session)', { timeoutMs: 20_000 }, async () => {
+test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read once per', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const a = await ok(w, upd(4210, { assignedTo: 'me' }))
   expect(a.notes).toContain("assignedTo 'me' is joe@example.test, the signed-in Azure DevOps identity")
@@ -309,7 +309,7 @@ test('every Azure DevOps write reply and the action list say what counts against
   expect(gh.text).not.toContain('create budget')
 })
 
-test('review fixes: text rules run on a batch; every spelling of assignedTo is resolved or refused', { timeoutMs: 20_000 }, async () => {
+test('review fixes: text rules run on a batch; every spelling of assignedTo is resolved or', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const b = await ok(w, { kind: 'batch', items: [task('T', { description: 'See #123 for the background.' }), upd(4210, { acceptanceCriteria: 'Fixes #456' })] })
   expect(b.notes?.join(' ')).toContain('#123')

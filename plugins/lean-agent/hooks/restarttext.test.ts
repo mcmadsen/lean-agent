@@ -33,7 +33,7 @@ function world() {
 }
 const NEW = 'The user says: use the staging database from now on; the cache bug was fixed by t7 an hour ago. Skip the retry work.'
 
-test('restart with text: the new session\'s prompt ENDS with it, under the heading, the first line', async () => {
+test('restart with text: the new session\'s prompt ENDS with it, under the heading, the first', async () => {
   const w = world()
   w.thread()
   w.running()
@@ -65,7 +65,7 @@ test('restart with text: the new session\'s prompt ENDS with it, under the headi
   expect(n.prompt()).not.toContain(INSTR_LEAD)
 })
 
-test('a start that is held (an expensive model needs the user\'s Approve) says "text not delivered"', async () => {
+test('a start that is held (an expensive model needs the user\'s Approve) says "text not', async () => {
   const w = world()
   w.thread()
   w.running()
@@ -90,7 +90,7 @@ test('a start that is held (an expensive model needs the user\'s Approve) says "
   expect(c.prompt().endsWith(`${INSTR_HEAD}\nwake text`)).toBe(true)
 })
 
-test('lean_thread refuses a field the action does not use, naming it and where it belongs; the text', () => {
+test('lean_thread refuses a field the action does not use, naming it and where it belongs; the', () => {
   const u = (e: Record<string, unknown>) => unusedField({ tool: 'mcp__lean-agent__lean_thread', ...e })
   expect(u({ action: 'close', tN: 't1', text: 'hello' })).toContain('close does not use the field "text"')
   expect(u({ action: 'close', tN: 't1', text: 'hello' })).toContain('use send')

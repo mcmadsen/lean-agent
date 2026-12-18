@@ -13,7 +13,7 @@ const L = `${H}/.lean-agent`
 const SID = '11111111-2222-3333-4444-555555555555'
 const SHOT = "rg -n -A14 -M 300 '^#+ .*(Still open|Before the PR|PR )|\\b6\\.1\\b' /h/.lean-agent/threads/t1/scratch/plan.md"
 
-test('commandOf: Bash\'s command on one line, cut to 200 characters; a file tool\'s path; an MCP tool', () => {
+test('commandOf: Bash\'s command on one line, cut to 200 characters; a file tool\'s path; an MCP', () => {
   expect(commandOf({ tool_name: 'Bash', tool_input: { command: SHOT } })).toEqual({ tool: 'Bash', command: SHOT })
   const long = commandOf({ tool_name: 'Bash', tool_input: { command: `echo ${'x'.repeat(500)}\nsecond line` } })
   expect(long.command).toHaveLength(PERM_COMMAND_CHARS)
@@ -24,7 +24,7 @@ test('commandOf: Bash\'s command on one line, cut to 200 characters; a file tool
   expect(commandOf(null)).toEqual({ tool: '', command: '' })
 })
 
-test('the thread\'s mod records the ask, a completed tool call ends it, a record older than a day is', async () => {
+test('the thread\'s mod records the ask, a completed tool call ends it, a record older than a', async () => {
   resetPermWait()
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/threads/t1/thread.json', '{}')
@@ -51,7 +51,7 @@ test('the thread\'s mod records the ask, a completed tool call ends it, a record
   expect(JSON.parse(h.files.get(permFile(H, 't1'))!).ts).toBeLessThan(now) // (no tool: nothing new written)
 })
 
-test('classesOf: the classes of the allow table that cover EVERY part of a command; one part outside', () => {
+test('classesOf: the classes of the allow table that cover EVERY part of a command; one part', () => {
   expect(classesOf(SHOT)).toEqual(['search'])
   expect(classesOf(`${SHOT} | sort | uniq -c`)).toEqual(['search', 'filter'])
   expect(classesOf('git -C /h/.lean-agent/worktrees/acme-1 log --oneline')).toEqual(['git-read'])
@@ -64,7 +64,7 @@ test('classesOf: the classes of the allow table that cover EVERY part of a comma
   expect(classesOf('')).toEqual([])
 })
 
-test('the card text: names the command, how to answer, and the one typed step for a read-only class', () => {
+test('the card text: names the command, how to answer, and the one typed step for a read-only', () => {
   const t = permissionText('t85', { ts: 1, tool: 'Bash', command: SHOT })
   expect(t).toBe(`t85 waits for your permission: ${SHOT} (answered at the desk: ask it what it can do; to stop it asking for this kind of read: lean_thread allow-rule t85 search (a read-only class, then it needs no yes))`)
   expect(permissionText('t85', { ts: 1, tool: 'Bash', command: 'git push origin main' })).toBe('t85 waits for your permission: git push origin main (answered at the desk: ask it what it can do)')

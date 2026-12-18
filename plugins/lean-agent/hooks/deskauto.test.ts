@@ -37,7 +37,7 @@ function world() {
 const startRec = (h: any) => JSON.parse(h.files.get(`${L}/desk/auto-started.json`) ?? '{}')
 const modelState = (session: string, tries: number) => JSON.stringify({ running: 'claude-opus-x', pin: { model: 'sonnet', effort: 'high' }, at: 1, why: 'no Model row', session, tries })
 
-test('the opener on macOS opens the link without the focus (open -g); the other systems keep their', async () => {
+test('the opener on macOS opens the link without the focus (open -g); the other systems keep', async () => {
   expect(openerArgv('mac', LINK, true)).toEqual(['open', '-g', LINK])
   expect(openerArgv('mac', LINK)).toEqual(['open', LINK])
   expect(openerArgv('linux', LINK, true)).toEqual(['xdg-open', LINK])
@@ -49,7 +49,7 @@ test('the opener on macOS opens the link without the focus (open -g); the other 
   expect(h.calls.filter(c => c.argv[0] === 'open').pop()!.argv).toEqual(['open', LINK])
 })
 
-test('reason: the context at 95% of its limit or over (default 100k); below it nothing; the toast', async () => {
+test('reason: the context at 95% of its limit or over (default 100k); below it nothing; the', async () => {
   const { run, seen } = world()
   expect(await run({ tokens: 94_999 })).toBe('none')
   expect(await run({ tokens: 95_000 })).toBe('restarted')
@@ -69,7 +69,7 @@ test('reason: lean-agent was updated and this desk runs the older code; the same
   expect(await run({ skew: SKEW.replace('1.0.28', '1.0.29') })).toBe('restarted') // a newer install is a new reason
 })
 
-test('reason: the model pin failed twice in this session (not once, not another session, not again', async () => {
+test('reason: the model pin failed twice in this session (not once, not another session, not', async () => {
   const { h, run, seen } = world()
   h.files.set(`${L}/desk/model.json`, modelState('desk-a', 1))
   expect(await run()).toBe('none')
@@ -90,7 +90,7 @@ test('reason: the desk lost its tools (the mod\'s send was refused: no SendMessa
   expect(seen.toasts[0]).toMatch(/^desk restarted automatically: the desk lost its tools \(this session has no SendMessage tool/)
 })
 
-test('blocked: config off, a turn running, the desk not in the app, a thread question open (not over', async () => {
+test('blocked: config off, a turn running, the desk not in the app, a thread question open (not', async () => {
   const { h, run, seen } = world()
   const over = { tokens: 110_000 }
   expect(await run({ ...over, busy: true })).toBe('busy')
@@ -111,7 +111,7 @@ test('blocked: config off, a turn running, the desk not in the app, a thread que
   expect(seen.restarts).toBe(1)
 })
 
-test('the loop guard: 30 minutes between automatic restarts and fewer than desk.autoRestartPerDay', async () => {
+test('the loop guard: 30 minutes between automatic restarts and fewer than', async () => {
   const { h, run, seen } = world()
   const over = { tokens: 100_000 }
   expect(await run(over)).toBe('restarted')
@@ -144,7 +144,7 @@ test('the loop guard: 30 minutes between automatic restarts and fewer than desk.
   expect(await run(over)).toBe('restarted') // a day later the count is down
 })
 
-test('desk.autoRestartPerDay sets the daily cap (the 30-minute gap stays); a bad value falls back to', async () => {
+test('desk.autoRestartPerDay sets the daily cap (the 30-minute gap stays); a bad value falls', async () => {
   const { h, run, seen } = world()
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true, autoRestartPerDay: 2 } }))
   const over = { tokens: 100_000 }
@@ -161,7 +161,7 @@ test('desk.autoRestartPerDay sets the daily cap (the 30-minute gap stays); a bad
   expect(await run(over)).toBe('restarted') // the default 12 applies again
 })
 
-test('a restart that fails (the opener) is a notice, writes no record for the new desk and is not', async () => {
+test('a restart that fails (the opener) is a notice, writes no record for the new desk and is', async () => {
   const { h, run, seen } = world()
   expect(await run({ tokens: 120_000, restart: async () => ({ ok: false, text: 'the Claude app is not running' }) })).toBe('failed')
   expect(h.files.get(`${L}/notices/desk-autorestart.txt`)).toMatch(/could not open a new one by itself: the Claude app is not running/)
@@ -189,7 +189,7 @@ async function newDeskStart(h: any, sid: string) {
   return deskStartLines(h.host, sid, { served, body: servedBody(), oldDesk: old })
 }
 
-test('the script restart writes the handover, opens the link with open -g, records the old desk; the', async () => {
+test('the script restart writes the handover, opens the link with open -g, records the old desk', async () => {
   const { h } = world()
   h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
@@ -210,7 +210,7 @@ test('the script restart writes the handover, opens the link with open -g, recor
   expect((await newDeskStart(h, 'desk-b')).some(l => /started automatically/.test(l))).toBe(false)
 })
 
-test('a desk started by the button and one started by the script behave the same at start (the script', async () => {
+test('a desk started by the button and one started by the script behave the same at start (the', async () => {
   const a = world()
   a.h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
   a.h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
@@ -227,7 +227,7 @@ test('a desk started by the button and one started by the script behave the same
   expect(handoverDigest('# x\n\n## Unanswered thread questions\nnone\n\n## Open threads (x)\n| id |\n|---|\n| t1 | a | b | open | c | d |\n')).toBe('the handover lists 1 open thread(s)')
 })
 
-test('the old desk retires itself: desk.json names another session; its prompt line, timers\' check', async () => {
+test('the old desk retires itself: desk.json names another session; its prompt line, timers\'', async () => {
   const { h } = world()
   resetViewCache()
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === 'agents' ? '[]' : '' })

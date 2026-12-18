@@ -58,7 +58,7 @@ test('a key held by a worktree that is gone, or not a worktree any more, is repl
   expect(bad.reg()['app/feat'].path).toBe('/w/feat')
 })
 
-test('a key held by a LIVE worktree gets a suffixed key; the live entry is untouched; it never fails', async () => {
+test('a key held by a LIVE worktree gets a suffixed key; the live entry is untouched; it never', async () => {
   const s = setup({ registry: { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't2' } } })
   s.live('/w/a')
   const r = await registerWorktree(s.h.host, input('/w/b'))
@@ -105,7 +105,7 @@ test('the same worktree of another thread is refused with the reason, unless it 
   expect(Object.keys(moved.reg())).toEqual(['app/old-name'])
 })
 
-test('a worktree registered to a CLOSED (or vanished) thread is taken over by register: the entry', async () => {
+test('a worktree registered to a CLOSED (or vanished) thread is taken over by register: the', async () => {
   const s = setup({ registry: { 'app/feat': { path: '/w/a', repo: '/r/app', branch: 'feat', thread: 't2' } }, threads: { t2: 'closed' }, branch: { '/w/a': 'feat' } })
   s.live('/w/a')
   const r = await registerWorktree(s.h.host, input('/w/a'))
@@ -139,7 +139,7 @@ test('a worktree registered to a CLOSED (or vanished) thread is taken over by re
   expect(d.h.files.get(FILE)).toBe('{ not json')
 })
 
-test('takeoverCandidate: only a live linked worktree at the sha whose owners are all closed; an open', async () => {
+test('takeoverCandidate: only a live linked worktree at the sha whose owners are all closed; an', async () => {
   const list = `worktree /r/app\nHEAD ${'1'.repeat(40)}\nbranch refs/heads/main\n\nworktree /w/a\nHEAD ${SHA}\nbranch refs/heads/feat\n`
   const reg = { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't2' } }
   const s = setup({ list, registry: reg, threads: { t2: 'closed' } })
@@ -167,7 +167,7 @@ test('takeoverCandidate: only a live linked worktree at the sha whose owners are
   expect(await takeoverCandidate(setup({ list, registry: '{ nope' }).h.host, '/h', '/r/app', SHA, 't1')).toEqual({})
 })
 
-test('doctor row: live worktrees of closed threads are listed (thread, path), an info row; stale or', async () => {
+test('doctor row: live worktrees of closed threads are listed (thread, path), an info row; stale', async () => {
   const s = setup({ registry: { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't2' }, 'app/mine': { path: '/w/m', branch: 'mine', thread: 't1' }, 'app/gone': { path: '/w/gone', branch: 'gone', thread: 't2' }, 'app/open': { path: '/w/p', branch: 'p', thread: 't3' }, 'app/sh': { path: '/w/s', branch: 's', thread: 't2', shared: true } }, threads: { t2: 'closed', t3: 'open' } })
   for (const p of ['/w/a', '/w/m', '/w/p', '/w/s']) s.live(p)
   const rows = await closedOwnerRows(s.h.host)
@@ -251,7 +251,7 @@ test('stale entries are listed and pruned; the others stay', async () => {
   expect(d.h.files.get(FILE)).toBe('oops')
 })
 
-test('a git that does not answer never makes an entry stale: nothing is replaced or pruned on a guess', async () => {
+test('a git that does not answer never makes an entry stale: nothing is replaced or pruned on a', async () => {
   const s = setup({ registry: { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't2' } } })
   s.live('/w/a')
   s.h.git.handler = () => ({ exitCode: 128, stdout: '', stderr: 'fatal: detected dubious ownership' })
@@ -268,7 +268,7 @@ test('a git that does not answer never makes an entry stale: nothing is replaced
   expect(await staleEntries(s.h.host)).toEqual([])
 })
 
-test('registerOwn: a thread registers its worktree (made by plain git worktree add) only when it is a', async () => {
+test('registerOwn: a thread registers its worktree (made by plain git worktree add) only when it', async () => {
   const ok = setup({ branch: { '/w/feat': 'feat' } })
   ok.live('/w/feat')
   const r = await registerOwn(ok.h.host, '/h', { project: 'app', path: '/w/feat', thread: 't1' })
@@ -297,7 +297,7 @@ test('registerOwn: a thread registers its worktree (made by plain git worktree a
   }
 })
 
-test('linkedWorktrees leaves out the main checkout, bare and prunable entries; unregisteredAt names', async () => {
+test('linkedWorktrees leaves out the main checkout, bare and prunable entries; unregisteredAt', async () => {
   const list = `worktree /r/app\nHEAD ${'1'.repeat(40)}\nbranch refs/heads/main\n\nworktree /w/a\nHEAD ${SHA}\nbranch refs/heads/feat\n\nworktree /w/b\nHEAD ${SHA}\ndetached\n\nworktree /w/c\nHEAD ${SHA}\nbranch refs/heads/old\nprunable gitdir file points to non-existent location\n`
   const s = setup({ list, registry: {} })
   expect(await linkedWorktrees(s.h.host, '/r/app')).toEqual([{ path: '/w/a', head: SHA, branch: 'feat' }, { path: '/w/b', head: SHA, branch: '' }])

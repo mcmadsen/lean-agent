@@ -27,7 +27,7 @@ function setup() {
 }
 
 // ---- parsing (pure) ----
-test('goal derived from a goal line, else the title, else the first sentence of the brief; done when', () => {
+test('goal derived from a goal line, else the title, else the first sentence of the brief; done', () => {
   expect(parseBrief('Some context.\ngoal: ship the login fix\nmore', 'fix login').goal).toBe('ship the login fix')
   expect(parseBrief('fix the login bug. Then tidy.', 'fix login').goal).toBe('fix login')
   expect(parseBrief('Fix the login bug. Then tidy up the tests.', '').goal).toBe('Fix the login bug.')
@@ -37,7 +37,7 @@ test('goal derived from a goal line, else the title, else the first sentence of 
   expect(parseBrief('do it', 't').doneWhen).toBeUndefined()
 })
 
-test('the verdict line: reached, partly, not reached; the last one wins; markdown is ignored; no line', () => {
+test('the verdict line: reached, partly, not reached; the last one wins; markdown is ignored; no', () => {
   expect(parseVerdict('merged\ngoal: reached - 12 tests pass')).toEqual({ verdict: 'reached', evidence: '12 tests pass' })
   expect(parseVerdict('x\n**goal: partly** - docs missing')).toEqual({ verdict: 'partly', evidence: 'docs missing' })
   expect(parseVerdict('goal: not reached: the API refuses us\n')).toEqual({ verdict: 'not reached', evidence: 'the API refuses us' })
@@ -52,7 +52,7 @@ test('the verdict line: reached, partly, not reached; the last one wins; markdow
   expect(parseVerdict('goal: unverified')).toBeNull() // the mod's own word, never a thread's claim
 })
 
-test('goalState: no verdict is open; a reminder that was not answered is unverified once the session', () => {
+test('goalState: no verdict is open; a reminder that was not answered is unverified once the', () => {
   expect(goalState(undefined)).toBe('open')
   expect(goalState({ text: 'a', ts: 1 })).toBe('open')
   expect(goalState({ text: 'a', ts: 1, reminded: 5 })).toBe('open')
@@ -62,7 +62,7 @@ test('goalState: no verdict is open; a reminder that was not answered is unverif
 })
 
 // ---- creation, own goal ----
-test('a new thread gets a derived goal (flagged) and its done-when; goals.json keeps its old shape', async () => {
+test('a new thread gets a derived goal (flagged) and its done-when; goals.json keeps its old', async () => {
   const { h, call, goals } = setup()
   h.files.set(GOALS, JSON.stringify({ t9: { text: 'other', ts: 5 } }))
   expect((await call({ action: 'new', title: 'fix login', text: 'fix it\ngoal: users can log in again\ndone when: the e2e login spec passes' })).ok).toBe(true)
@@ -73,7 +73,7 @@ test('a new thread gets a derived goal (flagged) and its done-when; goals.json k
   expect(goals().t2.derived).toBe(true)
 })
 
-test('a thread that sets its own goal (lean_goal) or the desk (goal-set) replaces the derived one and', async () => {
+test('a thread that sets its own goal (lean_goal) or the desk (goal-set) replaces the derived', async () => {
   const { h, call, goals } = setup()
   await call({ action: 'new', title: 'a', text: 'brief\ndone when: green' })
   expect((await threadTool(h.host, 't1', 'lean_goal', { update: 'my own goal' })).ok).toBe(true)
@@ -89,7 +89,7 @@ test('a thread that sets its own goal (lean_goal) or the desk (goal-set) replace
 // ---- the verdict at the end ----
 const report = (h: any, text: string, state = 'done') => threadTool(h.host, 't1', 'lean_report', { text, state })
 
-test('a done report with a verdict line is recorded; reached clears the chase and the chaser leaves', async () => {
+test('a done report with a verdict line is recorded; reached clears the chase and the chaser', async () => {
   const { h, call, goals } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   const g = goals()
@@ -127,7 +127,7 @@ test('a done report without the line gets ONE reminder; the second without it re
   expect(goals().t1.verdict).toBe('not reached')
 })
 
-test('a thread without an entry (older than this feature) gets one derived from its brief at the done', async () => {
+test('a thread without an entry (older than this feature) gets one derived from its brief at the', async () => {
   const { h, call, goals } = setup()
   await call({ action: 'new', title: 'old one', text: 'brief' })
   h.files.set(GOALS, '{}')
@@ -160,7 +160,7 @@ test('closing a thread names the goal state', async () => {
 })
 
 // ---- the desk's attention list and the pane row ----
-test('a done thread with goal partly / not reached / unverified is in the attention list with the', () => {
+test('a done thread with goal partly / not reached / unverified is in the attention list with', () => {
   const row = (id: string, goalState: string, goalLine: string) => ({ id, title: id, goalState, goalLine, goalText: 'users can log in again', recTs: 7, lastReport: 'x' }) as any
   const needs = needsOf({ threads: [row('t1', 'partly', 'goal partly - docs missing'), row('t2', 'reached', 'goal reached'), row('t3', 'open', 'goal open'), row('t4', 'unverified', 'goal unverified')], openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: {} as any })
   const goal = needs.filter(n => n.kind === 'goal')
@@ -178,7 +178,7 @@ test('the pane row carries the goal state per thread, from goals.json', async ()
   expect(v.goals.find(g => g.id === 't1')).toMatchObject({ state: 'partly' })
 })
 
-test('the chaser leaves a derived goal alone and still chases a goal the thread or desk set itself', async () => {
+test('the chaser leaves a derived goal alone and still chases a goal the thread or desk set', async () => {
   const { h, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', state: 'open', sid: 's' }))
@@ -189,7 +189,7 @@ test('the chaser leaves a derived goal alone and still chases a goal the thread 
   expect(await chase(h.host, async () => undefined)).toEqual(['t1'])
 })
 
-test('a new session on a finished thread clears the verdict: the goal is open again and has no card', async () => {
+test('a new session on a finished thread clears the verdict: the goal is open again and has no', async () => {
   const { h, call, goals } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   await report(h, 'half\ngoal: partly - x')

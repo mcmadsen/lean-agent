@@ -103,7 +103,7 @@ test('ask: a failing small session is a clear error; unknown thread and empty qu
   expect((await leanThread(h.host, ROOT, { action: 'ask', text: 'q' })).text).toBe('ask needs tN (like t3)')
 })
 
-test('report: a script summary (state, sha, verdict, open questions, counts, path of the full text)', async () => {
+test('report: a script summary (state, sha, verdict, open questions, counts, path of the full', async () => {
   const h = setup()
   h.files.set(`${L}/threads/t1/state.json`, JSON.stringify({ v: 1, id: 't1', at: 9_000_000, sid: 's1', dir: '/w/app', branch: 'fix-login-redirect', head: 'abc1234567890def', status: [' M a.ts'], diffStat: '', edited: [], tasks: [], lastReport: null, questions: [], tokens: 98_000 }))
   h.files.set(`${L}/threads/t1/context.json`, JSON.stringify({ tokens: 98_000, at: 9_000_000, sid: 's1' }))

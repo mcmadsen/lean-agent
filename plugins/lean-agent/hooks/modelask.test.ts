@@ -20,7 +20,7 @@ const ask = (r: ModelRequest, label: string, over: Partial<ReturnType<typeof mod
   return { questions: [{ question: q.question, options: q.options, multiSelect: false }], answers: { [q.question]: label } }
 }
 
-test('the canonical question names the model, effort, expected usage, thread and has Approve / Deny /', async () => {
+test('the canonical question names the model, effort, expected usage, thread and has Approve /', async () => {
   const h = fakeHost(null)
   const r = await mk(h, { effort: 'xhigh', usage: 'about 400k usage tokens', runs: 'You asked for 6 runs' })
   const q = modelQuestion(r)
@@ -41,7 +41,7 @@ test('Approve records the approval by script and tells the review thread; the pa
   expect((h.files.get(`${L}/threads/t1/history.jsonl`) ?? '')).toContain('user, asked by the desk')
 })
 
-test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it with a note; Use', async () => {
+test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it with a note', async () => {
   const h = fakeHost(null)
   const r = await mk(h, { action: 'new', origin: 'tool' })
   const x = deps()
@@ -98,7 +98,7 @@ test('a question that is not the canonical one, a free-text answer, a multi-sele
   expect((await bindModelAnswers(h.host, gone.questions, gone.answers, x.d)).join(' ')).toContain('no such request')
 })
 
-test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (limit per review, 6 per', () => {
+test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (limit per review, 6', () => {
   expect(parseRuns('backend review give it 1 opus and 5 sonnet runs')).toEqual([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 5 }])
   expect(parseRuns('one opus pass and two sonnet')).toEqual([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 2 }])
   expect(parseRuns('review on opus')).toEqual([])
@@ -111,7 +111,7 @@ test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (lim
   expect(runPlan([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 2 }]).text).toContain('all 3 run')
 })
 
-test('lean_thread new for a review with an opus ask: the reply has the canonical question, the run', async () => {
+test('lean_thread new for a review with an opus ask: the reply has the canonical question, the', async () => {
   const h = fakeHost(null)
   const created: unknown[] = []
   const create = async (i: any) => (created.push(i), { ok: true, text: 't1 created', data: { id: 't1' } })
@@ -153,7 +153,7 @@ test('an approval open for 2 minutes is named to the desk once; the minutes come
   expect(askNotice({ id: 'a1-1', thread: 't2', what: 'a reply', since: 0 }, 180_000)).toContain('waited 3 min')
 })
 
-test('an approval notice is cleared once its ask is no longer open; the toast key is the request id', async () => {
+test('an approval notice is cleared once its ask is no longer open; the toast key is the request', async () => {
   const h = fakeHost(null)
   const r = await mk(h)
   h.clock.t += 121_000

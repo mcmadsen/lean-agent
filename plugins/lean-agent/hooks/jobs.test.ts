@@ -21,7 +21,7 @@ test('the job is named by the first non-blank line of the brief; anything else i
   expect(jobOf(undefined)).toBeNull()
 })
 
-test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job; workers.steps', () => {
+test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job', () => {
   expect(STEPS_BY_JOB).toEqual({ lookup: 12, edit: 20, run: 6, check: 12 })
   expect(orchConfig({}).steps).toBe(24)
   expect(stepBudget('lookup', 24)).toBe(12)
@@ -183,7 +183,7 @@ test('run and check schema: pass|fail and at most 20 lines', () => {
   expect(trimJobResult('run', 'ok, everything passed').text.startsWith('result: pass')).toBe(true)
 })
 
-test('jobResult trims the first text block of an Agent result, keeps its shape, and leaves errors', () => {
+test('jobResult trims the first text block of an Agent result, keeps its shape, and leaves', () => {
   const verbose = Array.from({ length: 30 }, (_, i) => `row ${i}`).join('\n')
   const r = { result: { content: [{ type: 'text', text: verbose }, { type: 'text', text: 'agentId: a1' }] } }
   const out = jobResult(r, 'run')

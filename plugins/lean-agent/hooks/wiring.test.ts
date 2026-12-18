@@ -22,7 +22,7 @@ test('a worker reply with LEAN-FEEDBACK files its missing context and memory', {
   expect(h.files.get('/h/.lean-agent/memory/items.json')).toContain('use pnpm') // the one memory store (memory.ts)
 })
 
-test('turn.step writes a ledger row with its token counts; a request is never refused for a budget (a', { timeoutMs: 20_000 }, async ($, on) => {
+test('turn.step writes a ledger row with its token counts; a request is never refused for a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on, () =>
     on('turn.step', async function* (_: any, e: any) {
       return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: { model: 'haiku', input_tokens: 1_000_000, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } as any
@@ -45,7 +45,7 @@ test('turn.step writes a ledger row with its token counts; a request is never re
   expect(h.files.get('/h/.lean-agent/ledger.jsonl')!.trim().split('\n')).toHaveLength(2)
 })
 
-test('an Agent call records the thread\'s job and mcp grants while it runs and removes them after', { timeoutMs: 20_000 }, async ($, on) => {
+test('an Agent call records the thread\'s job and mcp grants while it runs and removes them', { timeoutMs: 20_000 }, async ($, on) => {
   let during = ''
   let h: any
   h = await threadSession($, on, () =>
@@ -100,7 +100,7 @@ test('the first session.start of any local session unloads a leftover 0.45 launc
   expect(h.files.has('/h/Library/LaunchAgents/com.lean-agent.up.plist')).toBe(false)
 })
 
-test('the desk records its session id; a thread report goes out through $.session.send and the desk', { timeoutMs: 20_000 }, async ($, on) => {
+test('the desk records its session id; a thread report goes out through $.session.send and the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetLocks()
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
@@ -119,7 +119,7 @@ test('the desk records its session id; a thread report goes out through $.sessio
   expect(h.files.get('/h/.lean-agent/desk/inbox-delivered.json')).not.toContain('78:t1')
 })
 
-test('a thread\'s tool call, a worker\'s tool call and a report write the stall watchdog\'s activity', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread\'s tool call, a worker\'s tool call and a report write the stall watchdog\'s', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on, () => on('tool.call', () => ({ result: 'ok' }) as any))
   const at = () => JSON.parse(h.files.get('/h/.lean-agent/threads/t1/activity.json') ?? 'null')
   await $.tool.call({ tool: 'Read', path: '/x' } as any)

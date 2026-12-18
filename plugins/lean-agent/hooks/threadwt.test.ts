@@ -41,7 +41,7 @@ function setup(cwd?: 'worktree' | 'folder') {
 }
 const NEW = { action: 'new', title: 'fix login', text: 'fix the login bug', project: 'app' }
 
-test('threads.cwd unset: the start is exactly as before (cwd = thread folder, no setting-sources, the', async () => {
+test('threads.cwd unset: the start is exactly as before (cwd = thread folder, no', async () => {
   const s = setup()
   expect((await s.call(NEW)).ok).toBe(true)
   const c = s.start()
@@ -61,7 +61,7 @@ test('threads.cwd folder (explicit) is the same start', async () => {
   expect(s.start().argv).not.toContain('--setting-sources')
 })
 
-test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settings into the thread', async () => {
+test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settings into the', async () => {
   const s = setup('worktree')
   const r = await s.call(NEW)
   expect(r.ok).toBe(true)
@@ -106,7 +106,7 @@ test('worktree mode without a usable project starts in the thread folder and say
   expect(r.text).toContain('started in the thread folder')
 })
 
-test('role: a session in the thread\'s registered worktree is that thread; any other folder stays', async () => {
+test('role: a session in the thread\'s registered worktree is that thread; any other folder', async () => {
   const s = setup('worktree')
   await s.call(NEW)
   const role = (cwd: string, sid = 'unknown-sid') => resolveRole(s.h.host, { cwd, sid })
@@ -144,7 +144,7 @@ test('a resume of a worktree thread is the full session id and no other flag', a
   expect(r.filter(x => x.startsWith('-') && x !== '--resume' && x !== '--bg' && x !== '--')).toEqual([])
 })
 
-test('a restart whose worktree is no longer registered to the thread starts in the thread folder and', async () => {
+test('a restart whose worktree is no longer registered to the thread starts in the thread folder', async () => {
   const s = setup('worktree')
   await s.call(NEW)
   s.h.files.set('/h/.lean-agent/worktrees.json', '{}')
@@ -225,7 +225,7 @@ test('worktree mode: a server only the project folder defines (local scope, .mcp
   expect(r.text).toContain('/r/elsewhere')
 })
 
-test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\'s .claude/worktrees', async () => {
+test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\'s', async () => {
   const s = setup('worktree')
   s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ handover: { mcp: 0 }, threads: { cwd: 'worktree', worktreeBase: 'repo' } }))
   await s.call(NEW)
@@ -242,7 +242,7 @@ test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\
   expect(await role(RWT)).toEqual({ kind: 'plain' })
 })
 
-test('1.0.61 Fix (onBranch): the worktree on the PR\'s source branch: fetched by refspec; a local branch behind is fast-forwarded, a diverged one refused', async () => {
+test('1.0.61 Fix (onBranch): the worktree on the PR\'s source branch: fetched by refspec; a', async () => {
   for (const [local, behind, ahead] of [[false, false, false], [true, true, false], [true, false, false]]) {
     const s = setup('worktree')
     const base = s.h.git.handler

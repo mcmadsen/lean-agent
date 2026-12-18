@@ -44,7 +44,7 @@ test('config: per project, default timeout 10 min, only the user-set variables',
   expect(readCfg({ 'hooks.worktreeCreated': { '*': 'any' }, 'hooks.worktreeCreatedTimeoutMin': 3, 'hooks.worktreeCreatedEnv': { PATH: 'x', HOME: '/y', 'bad name': '1', OK_1: '2' } }, 'proj-z')).toEqual({ script: 'any', timeoutMs: 180_000, env: { PATH: 'x', OK_1: '2' } })
 })
 
-test('verdict: only exit 0 with a last line SUMMARY: OK is ok; FAILED, other text, non-zero and a', () => {
+test('verdict: only exit 0 with a last line SUMMARY: OK is ok; FAILED, other text, non-zero and', () => {
   expect(verdictOf({ exit: 0, stdout: 'x\nSUMMARY: OK\n\n' }).state).toBe('ok')
   expect(verdictOf({ exit: 0, stdout: 'SUMMARY: FAILED\n' })).toEqual({ state: 'failed', why: 'the script said SUMMARY: FAILED' })
   expect(verdictOf({ exit: 0, stdout: 'SUMMARY: OK\ndone\n' }).state).toBe('failed')
@@ -53,7 +53,7 @@ test('verdict: only exit 0 with a last line SUMMARY: OK is ok; FAILED, other tex
   expect(verdictOf({ exit: 0, stdout: 'SUMMARY: OK\n', timedOut: true })).toEqual({ state: 'failed', why: 'timed out' })
 })
 
-test('minimal environment: env -i with PATH, HOME, LANG, TZ and the config variables; a secret of the', async () => {
+test('minimal environment: env -i with PATH, HOME, LANG, TZ and the config variables; a secret', async () => {
   const w = world()
   const argv = await envArgv(w.h, { API_BASE: 'http://x' })
   expect(argv).toEqual(['env', '-i', `PATH=${DEFAULT_PATH}`, 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
@@ -100,7 +100,7 @@ test('first run of an adopted version asks the desk once and is pending; nothing
   expect(w.saved[0]!.state).toBe('pending')
 })
 
-test('approved: runs once in the worktree with --worktree <dir>, the minimal env and the timeout; OK', async () => {
+test('approved: runs once in the worktree with --worktree <dir>, the minimal env and the', async () => {
   const w = world()
   await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
   expect(await isApproved(w.h, 'proj-a', 'wt-setup', SHA)).toBe(true)
@@ -142,7 +142,7 @@ test('FAILED (last line, exit code or timeout): the thread gets the tail and the
   }
 })
 
-test('only an adopted script: a name that is not adopted is refused, naming how to adopt it; nothing', async () => {
+test('only an adopted script: a name that is not adopted is refused, naming how to adopt it', async () => {
   const w = world({ found: { ok: false, why: 'wt-setup is not an adopted script of proj-a: only an adopted script can be the worktree hook (lean_script list; propose, audit, then the desk\'s decide adopt)' } })
   const r = await go(w)
   expect(r.state).toBe('failed')
@@ -190,7 +190,7 @@ test('registerOwn runs the setup through the registered lookup and returns its l
   }
 })
 
-test('setupAfter / lineForStart: a worktree just made is told once at the start; a reopen runs the', async () => {
+test('setupAfter / lineForStart: a worktree just made is told once at the start; a reopen runs', async () => {
   const w = world()
   await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
   const line = await setupAfter(w.h, { project: 'proj-a', path: WT, thread: 't1', event: 'create' }, w.deps)
@@ -201,7 +201,7 @@ test('setupAfter / lineForStart: a worktree just made is told once at the start;
   expect(w.runs.length).toBe(2)
 })
 
-test('the desk is asked again when the ask failed, or its request is no longer open (denied, expired', async () => {
+test('the desk is asked again when the ask failed, or its request is no longer open (denied', async () => {
   const w = world()
   let fail = true
   const open = new Set<string>()
@@ -220,7 +220,7 @@ test('the desk is asked again when the ask failed, or its request is no longer o
   expect(w.asked.length).toBe(2)
 })
 
-test('no key to sign the yes: nothing is recorded, approvedSetup does not report approved and runs', async () => {
+test('no key to sign the yes: nothing is recorded, approvedSetup does not report approved and', async () => {
   const w = world()
   const set = w.h.store.set
   w.h.store.set = async (k: string, v: unknown) => { if (/^wtsetup\.ok:|key/i.test(k)) throw new Error('no store'); return set(k, v) }
@@ -231,7 +231,7 @@ test('no key to sign the yes: nothing is recorded, approvedSetup does not report
   expect(w.runs.length).toBe(0)
 })
 
-test('after the desk\'s yes each waiting worktree runs and its thread is told the line; without a', async () => {
+test('after the desk\'s yes each waiting worktree runs and its thread is told the line; without', async () => {
   for (const withTell of [true, false]) {
     const w = world()
     w.f.files.set('/h/.lean-agent/projects.json', JSON.stringify({ 'proj-a': { path: '/r/app' } }))
@@ -249,7 +249,7 @@ test('after the desk\'s yes each waiting worktree runs and its thread is told th
   }
 })
 
-test('a start runs the script again only when the last result was not OK or the version changed, and', async () => {
+test('a start runs the script again only when the last result was not OK or the version changed', async () => {
   const w = world()
   await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
   let last: SetupRec | null = { state: 'ok', script: 'wt-setup', sha: SHA, ts: 1, event: 'create' }

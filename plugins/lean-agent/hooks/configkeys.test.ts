@@ -5,7 +5,7 @@ import { FEEDBACK_DESTS } from './feedbackdest'
 
 // (the source scan and the README comparison need files: scripts/config-table.mjs --check, run by hooks/skills-contract.test.sh)
 
-test('registry: every key has a one-line description, a valid group and applies, and a default that', async () => {
+test('registry: every key has a one-line description, a valid group and applies, and a default', async () => {
   const seen = new Set<string>()
   for (const e of REGISTRY) {
     expect(seen.has(e.key)).toBe(false)
@@ -79,7 +79,7 @@ test('values: each type parses text and rejects what the readers would ignore', 
   expect(parseValue(findEntry('pane.sort')!, 'dollars').ok).toBe(false)
 })
 
-test('lookup: nested and flat spellings are read the same; an unknown key gets its nearest known key', async () => {
+test('lookup: nested and flat spellings are read the same; an unknown key gets its nearest known', async () => {
   const e = findEntry('feedback.destination')!
   expect(currentOf({ feedback: { destination: 'folder' } }, e)).toMatchObject({ value: 'folder', style: 'nested' })
   expect(currentOf({ 'feedback.destination': 'github' }, e)).toMatchObject({ value: 'github', style: 'flat' })

@@ -25,7 +25,7 @@ test('a symbol in a test file is never new; a removed export is removed, a moved
   expect(p.exports.map(e => `${e.name}:${e.kind}`).sort()).toEqual(['gone:removed', 'moved:moved'])
 })
 
-test('Python: new def and class, private names left out, a default that was already there is not new', async () => {
+test('Python: new def and class, private names left out, a default that was already there is not', async () => {
   const d = file('app/svc.py', '@@ -4,2 +4,4 @@', '-def run(a, b=1):', '+def run(a, b=1, retries: int = 3):', '+def helper(x):', '+def _private(x):', '+class Worker:', '+registry = {}', '+counter = 0')
   const p = await analyzeDiff(d, reader({ 'app/svc.py': 'def run(a, b=1):\n    pass\n' }))
   expect(names(p.symbols)).toEqual(['Worker', 'helper'])
@@ -70,7 +70,7 @@ test('Go and Rust symbols, TS arrow and method shorthand defaults', async () => 
   expect(p.params.map(x => x.name).sort()).toEqual(['a', 'n'])
 })
 
-test('tests: a flipped assertion maps to its test, a deleted test, a skipped one, a pure rename needs', async () => {
+test('tests: a flipped assertion maps to its test, a deleted test, a skipped one, a pure rename', async () => {
   const base = ["describe('x', () => {", "  it('adds', () => {", '    expect(add(1,2)).toBe(3)', '  })', "  it('keeps old', () => {", '    expect(keep()).toBe(true)', '  })', '})'].join('\n')
   const d = file('src/a.test.ts', '@@ -3 +3 @@', '-    expect(add(1,2)).toBe(3)', '+    expect(add(1,2)).toBe(4)', '@@ -5,3 +4,0 @@', "-  it('keeps old', () => {", '-    expect(keep()).toBe(true)', '-  })') +
     file('src/b.test.ts', '@@ -2 +2 @@', "-  it('parses the header', () => {", "+  it('parses the header line', () => {", '@@ -9 +9 @@', "+  it.skip('later', () => {")
@@ -96,7 +96,7 @@ test('Python, Go, Java and Kotlin test titles; XCTest and C# attributes', () => 
   expect(testTitle('const x = 1')).toBeNull()
 })
 
-test('a deletion-only hunk marks its spot, context lines advance the line numbers, focused tests are', async () => {
+test('a deletion-only hunk marks its spot, context lines advance the line numbers, focused tests', async () => {
   const d = file('src/a.ts', '@@ -5,2 +4,0 @@', '-  if (!x) return', '-  y()') +
     file('src/b.ts', '@@ -3,3 +3,3 @@', ' keep', '-old', '+export function after() {}', ' tail') +
     file('src/c.test.ts', '@@ -1 +1 @@', "+  it.only('just this', () => {")
@@ -106,7 +106,7 @@ test('a deletion-only hunk marks its spot, context lines advance the line number
   expect(p.tests).toEqual([{ path: 'src/c.test.ts', test: 'just this', why: 'focused' }])
 })
 
-test('Latest.kt is not a test but LatestTest.kt is; config files hold no module state; using( is not', async () => {
+test('Latest.kt is not a test but LatestTest.kt is; config files hold no module state; using( is', async () => {
   const d = added('app/Latest.kt', 'fun fresh() {}') + added('app/LatestTest.kt', 'fun fresh2() {}') + added('conf/a.toml', 'items = [') +
     added('src/Util.cs', 'public class Util {', '  public void Run() {', '    using (var s = Open(a = 1)) {', '  }', '}')
   const p = await analyzeDiff(d, reader({}), new Set(['app/Latest.kt', 'app/LatestTest.kt', 'conf/a.toml', 'src/Util.cs']))

@@ -49,7 +49,7 @@ const go = async (s: S, kind: string, params: Record<string, unknown>, thread = 
   return r
 }
 
-test('a plain reply on the PR the thread owns is sent without a question: the exact text is a line in', { timeoutMs: 20_000 }, async () => {
+test('a plain reply on the PR the thread owns is sent without a question: the exact text is a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await go(s, 'ado-pr-reply', REPLY)
   expect(r?.sent).toBe(true)
@@ -65,7 +65,7 @@ test('a plain reply on the PR the thread owns is sent without a question: the ex
   expect((await go(gh, 'gh-pr-comment', { repo: 'acme/shop-api', pr: 42, body: 'Thanks, updated.' }))?.sent).toBe(true)
 })
 
-test('a reply WITH a status, a thread status change and a reply to another pull request are asked', { timeoutMs: 20_000 }, async () => {
+test('a reply WITH a status, a thread status change and a reply to another pull request are', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect(await go(s, 'ado-pr-reply', { ...REPLY, status: 'fixed' })).toBeNull()
   expect(await go(s, 'ado-pr-thread-status', { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 4321, thread: 7, status: 'fixed' })).toBeNull()
@@ -89,7 +89,7 @@ test('a thread that owns nothing, another thread, or a closed thread gets no def
   expect(s.writes()).toHaveLength(0)
 })
 
-test('the thread\'s own work item moves to Reviewing | Active | In Progress | Resolved; any other', { timeoutMs: 20_000 }, async () => {
+test('the thread\'s own work item moves to Reviewing | Active | In Progress | Resolved; any', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   for (const st of ['Reviewing', 'active', 'In Progress', 'Resolved']) expect([st, (await go(s, 'ado-workitem-update', WI(st)))?.sent]).toEqual([st, true])
   expect(await go(s, 'ado-workitem-update', WI('Closed'))).toBeNull()
@@ -110,7 +110,7 @@ test('the thread\'s own work item moves to Reviewing | Active | In Progress | Re
   expect(await go(s, 'batch', { items: [...round, { kind: 'ado-pr-thread-status', params: { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 4321, thread: 7, status: 'fixed' } }] })).toBeNull() // one status in it: the whole batch is asked
 })
 
-test('the new top-level PR comment is covered for the owned PR (same lint, same cap), not for another', { timeoutMs: 20_000 }, async () => {
+test('the new top-level PR comment is covered for the owned PR (same lint, same cap), not for', { timeoutMs: 20_000 }, async () => {
   const s = setup({ config: { actions: { ownPrMaxPerDay: 2 } } })
   const c = (body: string, pr = 4321) => ({ org: 'acme', project: 'Shop App', repo: 'shop-api', pr, body })
   expect((await go(s, 'ado-pr-comment', c('Build 9981 is green.')))?.sent).toBe(true)
@@ -120,7 +120,7 @@ test('the new top-level PR comment is covered for the owned PR (same lint, same 
   expect(await go(s, 'ado-pr-comment', c('Over the cap.'))).toMatchObject({ sent: false }) // the cap of 2
 })
 
-test('a work item is owned only by creation, by the brief\'s AB#N / "work item N" together with a', { timeoutMs: 20_000 }, async () => {
+test('a work item is owned only by creation, by the brief\'s AB#N / "work item N" together with', { timeoutMs: 20_000 }, async () => {
   const s = setup({ thread: { workItems: undefined } })
   expect(await go(s, 'ado-workitem-update', WI('Active'))).toBeNull() // owns none
   s.h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { thread: 't5', branch: 'feature/1234-digest-flake', path: '/w/a' } }))
@@ -152,7 +152,7 @@ test('a work item is owned only by creation, by the brief\'s AB#N / "work item N
   expect((await go(s, 'ado-workitem-update', WI('Resolved', 77)))?.sent).toBe(true)
 })
 
-test('at most 20 writes per owned PR per day (config actions.ownPrMaxPerDay), counted per write of a', { timeoutMs: 20_000 }, async () => {
+test('at most 20 writes per owned PR per day (config actions.ownPrMaxPerDay), counted per write', { timeoutMs: 20_000 }, async () => {
   const s = setup({ config: { actions: { ownPrMaxPerDay: 3 } } })
   expect((await ownConfig(s.host)).max).toBe(3)
   for (let i = 0; i < 3; i++) expect((await go(s, 'ado-pr-reply', { ...REPLY, body: `reply ${i}` }))?.sent).toBe(true)
@@ -166,7 +166,7 @@ test('at most 20 writes per owned PR per day (config actions.ownPrMaxPerDay), co
   expect((await ownConfig(d.host)).max).toBe(20)
 })
 
-test('the reply text is linted by script: an absolute path, an email address, a token-like string and', { timeoutMs: 20_000 }, async () => {
+test('the reply text is linted by script: an absolute path, an email address, a token-like', { timeoutMs: 20_000 }, async () => {
   expect(lintText(REPLY.body)).toBeNull() // a build link is fine
   expect(lintText('see https://dev.azure.com/acme/Shop%20App/_git/shop-api/pullrequest/4321?_a=files for the diff')).toBeNull()
   expect(lintText('look at /home/dev/work/app/src/a.ts')).toContain('absolute path')
@@ -187,7 +187,7 @@ test('the reply text is linted by script: an absolute path, an email address, a 
   expect(history(s)).toContain('own-pr-asked')
 })
 
-test('Revoke (the pane\'s button, "stop writes", "stop writes t5") takes the default back; owning a', { timeoutMs: 20_000 }, async () => {
+test('Revoke (the pane\'s button, "stop writes", "stop writes t5") takes the default back', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect((await go(s, 'ado-pr-reply', { ...REPLY, body: 'one' }))?.sent).toBe(true)
   expect((await writesView(s.host)).sent[0]!.grant).toBe('own:t5')
@@ -217,7 +217,7 @@ test('Revoke (the pane\'s button, "stop writes", "stop writes t5") takes the def
   expect(off.writes()).toHaveLength(0)
 })
 
-test('a PR is owned only by an explicit signal: the push that opened it, the pr param (number or URL', { timeoutMs: 20_000 }, async () => {
+test('a PR is owned only by an explicit signal: the push that opened it, the pr param (number or', { timeoutMs: 20_000 }, async () => {
   const s = setup({ thread: { pr: undefined, workItems: undefined } })
   const line = await recordPushPr(s.host, 't5', PR.url)
   expect(line).toBe("t5 owns PR 4321 (it opened the PR): its replies and moving its own work item to Reviewing go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges still ask")
@@ -250,7 +250,7 @@ test('a PR is owned only by an explicit signal: the push that opened it, the pr 
   expect(JSON.parse(gh.h.files.get(`${L}/threads/t5/thread.json`)!).pr).toMatchObject({ host: 'github', org: 'acme', repo: 'shop-api', id: 42, how: 'you passed pr' })
 })
 
-test('through lean_thread: new with pr owns it and says how; a brief that mentions a PR says it is', { timeoutMs: 20_000 }, async () => {
+test('through lean_thread: new with pr owns it and says how; a brief that mentions a PR says it', { timeoutMs: 20_000 }, async () => {
   const SID = '11111111-2222-3333-4444-555555555555'
   const h = fakeHost(null)
   resetLocks()
@@ -282,7 +282,7 @@ test('through lean_thread: new with pr owns it and says how; a brief that mentio
 })
 
 // 1.0.50: the own-PR default honours the hold window like every other covered send: held and said so (no question), then sent by the desk's timer; no "FAILED", no card
-test('an own-PR reply in its hold window is reported as held (sent: true), no question is made, and', { timeoutMs: 20_000 }, async () => {
+test('an own-PR reply in its hold window is reported as held (sent: true), no question is made', { timeoutMs: 20_000 }, async () => {
   const s = setup({ config: { actions: { holdSeconds: 30 } } })
   const made = await addActionRequest(s.host, 't5', { kind: 'ado-pr-reply', params: REPLY, why: 'the PR round' })
   expect(made.ok, made.text).toBe(true)

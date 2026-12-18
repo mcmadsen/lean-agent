@@ -61,7 +61,7 @@ const human = (s: S, v: Parameters<typeof questionOf>[0], label: string) => {
 }
 
 // ---- the table
-test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the work item relation', () => {
+test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the work item', () => {
   expect(Object.keys(ACTION_KINDS).sort()).toEqual(['ado-pipeline-run', 'ado-pr-comment', 'ado-pr-label', 'ado-pr-policy-queue', 'ado-pr-reply', 'ado-pr-reviewer', 'ado-pr-thread-status', 'ado-pr-update', 'ado-pr-vote', 'ado-pr-workitem-link', 'ado-pr-workitem-unlink', 'ado-workitem-comment', 'ado-workitem-create', 'ado-workitem-relation', 'ado-workitem-update', 'batch', 'gh-issue-create', 'gh-pr-comment', 'gh-pr-review', 'gh-pr-review-comment', 'gh-pr-thread-resolve', 'gh-workflow-run', 'git-branch-at', 'schedule-confirm', 'worktree-setup'])
   const want: Record<string, [string, string, string]> = {
     'ado-pr-reply': ['POST', 'https://dev.azure.com/acme/Shop%20App/_apis/git/repositories/shop-api/pullRequests/42/threads/7/comments?api-version=7.1', 'application/json'],
@@ -93,7 +93,7 @@ test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the
   if (gh.ok) expect(JSON.parse(gh.plan.body)).toEqual({ body: 'Thanks, updated.' })
 })
 
-test('anything outside the table is refused with the list: other kinds, other params, other fields', () => {
+test('anything outside the table is refused with the list: other kinds, other params, other', () => {
   const kinds = Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm' && k !== 'worktree-setup')
   for (const kind of ['push', 'git-push', 'merge', 'delete', 'gh-pr-merge', 'az-run', 'bash', 'settings', 'toString', '__proto__', 'constructor', '']) {
     const c = checkAction({ kind, params: PARAMS['gh-pr-comment'] })
@@ -136,7 +136,7 @@ test('anything outside the table is refused with the list: other kinds, other pa
 })
 
 // ---- a thread asks
-test('lean_report with an action stores a signed request, shows it in the inbox and tells the desk', async () => {
+test('lean_report with an action stores a signed request, shows it in the inbox and tells the', async () => {
   const s = setup()
   s.h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-sid-1' }))
   const sent: string[] = []
@@ -178,7 +178,7 @@ test('lean_report with an action stores a signed request, shows it in the inbox 
   expect(THREAD_TOOLS.find(t => t.name === 'lean_report')!.inputSchema).toMatchObject({ properties: { action: { properties: { kind: { enum: Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create' && k !== 'schedule-confirm' && k !== 'worktree-setup') } } } } })
 })
 
-test('a report with an action (working: it does not block) carries the hint; a thread cannot ask for', async () => {
+test('a report with an action (working: it does not block) carries the hint; a thread cannot ask', async () => {
   expect(actionHint({ kind: 'report', state: 'working', from: 't5', action: { id: 'a1-1', kind: 'gh-pr-comment', headline: 'comment' } })).toContain('approve-action a1-1')
   expect(actionHint({ kind: 'report', state: 'blocked', from: 't5', action: { id: 'a1-1', kind: 'gh-pr-comment', headline: 'comment' } })).toContain('approve-action a1-1')
   expect(actionHint({ kind: 'report', state: 'blocked', from: 't5', action: { id: 'x; rm', kind: 'k', headline: 'h' } })).toBe('')
@@ -192,7 +192,7 @@ test('a report with an action (working: it does not block) carries the hint; a t
 })
 
 // ---- the human's answer, and approve-action
-test('the human answer binds to the request: Approve from the question result, then approve-action', async () => {
+test('the human answer binds to the request: Approve from the question result, then', async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-reply')
   expect(await approveAction(s.h.host, v.id, s.tell)).toMatchObject({ ok: false }) // no human answer yet
@@ -261,7 +261,7 @@ test('every kind is sent with canned az / curl / gh output', async () => {
   }
 })
 
-test('the question names the request id, the check code and the exact text; Deny tells the thread', async () => {
+test('the question names the request id, the check code and the exact text; Deny tells the', async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update')
   const q = questionOf(v)
@@ -295,7 +295,7 @@ test('the question names the request id, the check code and the exact text; Deny
 })
 
 // ---- forgeries
-test('a model-made approval is refused: no answer, a forged answer, a forged request, a free-text', async () => {
+test('a model-made approval is refused: no answer, a forged answer, a forged request, a', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   // the model calls approve-action through the tool: nothing is on record
@@ -325,7 +325,7 @@ test('a model-made approval is refused: no answer, a forged answer, a forged req
   expect(s2.writers()).toHaveLength(0)
 })
 
-test('an answer is recorded only when the question the user saw named that request, its check code', async () => {
+test('an answer is recorded only when the question the user saw named that request, its check', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   const other = await ask(s, 'gh-pr-comment', 't6', { body: 'a second request' })
@@ -418,7 +418,7 @@ test('a changed text is refused: the stored parameters no longer match the signe
   expect((await answerAction(s.h.host, v.id, 'approve', 'pane')).ok).toBe(false)
 })
 
-test('a request expires after 24 h (actions.pendingHours): no late answer, no send, the thread is', async () => {
+test('a request expires after 24 h (actions.pendingHours): no late answer, no send, the thread', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   await human(s, v, 'Approve')
@@ -441,7 +441,7 @@ test('a request expires after 24 h (actions.pendingHours): no late answer, no se
 })
 
 // ---- the executor fails
-test('a failing executor (a server error: transient) leaves the request approved and unused, says', async () => {
+test('a failing executor (a server error: transient) leaves the request approved and unused', async () => {
   const s = setup({ curl: { exitCode: 22, stdout: '', stderr: `curl: (22) The requested URL returned error: 503 Service Unavailable (token ${TOKEN})` } })
   const v = await ask(s, 'ado-pr-reply')
   await human(s, v, 'Approve')
@@ -483,7 +483,7 @@ test('a failing executor (a server error: transient) leaves the request approved
   expect((await listActions(s3.h.host))[0]!.state).toBe('approved')
 })
 
-test('a connection that broke mid-request is marked used (never sent twice) and the thread is told', async () => {
+test('a connection that broke mid-request is marked used (never sent twice) and the thread is', async () => {
   const s = setup({ curl: { exitCode: 28, stdout: '', stderr: 'curl: (28) Operation timed out' } })
   const v = await ask(s, 'ado-pr-reply')
   await human(s, v, 'Approve')
@@ -540,7 +540,7 @@ test('the used mark is written BEFORE the send (a crash mid-send never allows a 
   expect((await listActions(s2.h.host))[0]!.state).toBe('approved')
 })
 
-test('a zero-width or bidi character in the text of a request is refused (what the user reads is what', () => {
+test('a zero-width or bidi character in the text of a request is refused (what the user reads is', () => {
   for (const ch of ['‮', '​', '⁦', '﻿']) {
     const r = checkAction({ kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: `fine${ch}text` } })
     expect(r.ok).toBe(false)

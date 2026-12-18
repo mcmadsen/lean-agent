@@ -76,7 +76,7 @@ test('the PR link: GitHub and Azure DevOps from the recorded PR, the stored URL 
   expect(prLabelOf({})).toBe('')
 })
 
-test('check, GitHub: new comments and a failed pipeline (failing job and its first error line, at', async () => {
+test('check, GitHub: new comments and a failed pipeline (failing job and its first error line', async () => {
   const { h } = world(GH_PR)
   const f = github({ comments: 2, checks: FAILED })
   const r = await runPrCheck(h.host, 't5', { get: f.get })
@@ -113,7 +113,7 @@ test('check: at most 5 failed jobs are named', async () => {
   expect(r.text.split('\n').length).toBeLessThanOrEqual(10)
 })
 
-test('check: a completed PR and an abandoned one show their state and read no pipeline; a conflict', async () => {
+test('check: a completed PR and an abandoned one show their state and read no pipeline; a', async () => {
   const done = world(GH_PR)
   const merged = github({ state: 'closed', merged: true })
   expect((await runPrCheck(done.h.host, 't5', { get: merged.get })).snap!.lines).toEqual(['first check', 'PR 4321: completed', 'comments: 0'])
@@ -128,7 +128,7 @@ test('check: a completed PR and an abandoned one show their state and read no pi
   expect(g.snap!.news).toBeUndefined()
 })
 
-test('new since the last check: the hash tells; the same PR says "no change", a new comment and a new', async () => {
+test('new since the last check: the hash tells; the same PR says "no change", a new comment and', async () => {
   const { h } = world(GH_PR)
   const first = await runPrCheck(h.host, 't5', { get: github({ comments: 3 }).get })
   h.clock.t += 60_000
@@ -146,7 +146,7 @@ test('new since the last check: the hash tells; the same PR says "no change", a 
   expect(again.snap!.lines[0]).toBe('no change since the last check') // the failure is not news twice
 })
 
-test('a forge call that fails is ONE line by kind, never a throw, no token in it; the last good check', async () => {
+test('a forge call that fails is ONE line by kind, never a throw, no token in it; the last good', async () => {
   const kinds: [string, number, string, RegExp][] = [
     ['GitHub', 4, 'gh: To get started with GitHub CLI, please run: gh auth login', /^not logged in to GitHub \(gh auth login\)$/],
     ['GitHub', 1, 'error connecting to api.github.com: could not resolve host', /^no network/],
@@ -290,13 +290,13 @@ test('check, GitHub: a failing run on page 2 is found (gh api --paginate), the p
   expect(lines).toContain('  deploy: failure')
 })
 
-test('check, GitHub: startup_failure, action_required and cancelled are failing (cancelled decided', async () => {
+test('check, GitHub: startup_failure, action_required and cancelled are failing (cancelled', async () => {
   const lines = await ghLines(page([runOf('build', 'success'), runOf('a', 'startup_failure'), runOf('b', 'action_required'), runOf('c', 'cancelled')]))
   expect(lines).toContain('pipeline: failed (3 jobs)')
   expect(lines).toEqual(expect.arrayContaining(['  a: startup_failure', '  b: action_required', '  c: cancelled']))
 })
 
-test('check, GitHub: a failed legacy commit status fails the pipeline; a pending one is running; a', async () => {
+test('check, GitHub: a failed legacy commit status fails the pipeline; a pending one is running', async () => {
   const green = page([runOf('build', 'success')])
   expect(await ghLines(green, { state: 'failure', statuses: [{ context: 'ci/legacy', state: 'failure', description: 'build broke' }] })).toEqual(expect.arrayContaining(['pipeline: failed (1 job)', '  ci/legacy: build broke']))
   expect(await ghLines(green, { state: 'pending', statuses: [{ context: 'ci/legacy', state: 'pending' }] })).toContain('pipeline: running')

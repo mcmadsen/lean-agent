@@ -54,7 +54,7 @@ test('emails, URLs (only the lean-agent repo stays), azure organisations', async
   expect(a.anonymise('acme.visualstudio.com/widgets')).toBe('<org>.visualstudio.com/widgets')
 })
 
-test('project names become project-A, B ... through a stable local map that is never exported; a name', async () => {
+test('project names become project-A, B ... through a stable local map that is never exported; a', async () => {
   const h = setup()
   const a = await makeAnonymiser(h.host)
   expect(a.anonymise('alpha failed, beta ok, alpha-api and alpha/src, Alpha again, alphabet')).toBe('project-A failed, project-B ok, project-A-api and project-A/src, project-A again, alphabet')
@@ -92,7 +92,7 @@ test('review round: env-style credentials, scp remotes, IPs and hosts, a registe
   expect(s.missed('kimbos and kimboard')).toEqual([])
 })
 
-test('second review round: github paths, file names that look like hosts, build numbers, placeholder', async () => {
+test('second review round: github paths, file names that look like hosts, build numbers', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ alpha: { path: '/work/repo' }, gamma: { path: '/work/lean-agent' }, kappa: { path: '/work/kappa-tools' } }))
   const a = await makeAnonymiser(h.host)
@@ -119,7 +119,7 @@ test('thread ids stay; hashes, ticket and PR numbers, tokens and keys are replac
   expect(a.anonymise('-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----')).toBe('<secret>')
 })
 
-test('ids after work item, PR, thread, --id and in quoted commands are masked; counts with units and', async () => {
+test('ids after work item, PR, thread, --id and in quoted commands are masked; counts with units', async () => {
   const a = await makeAnonymiser(setup().host)
   const m = (s: string) => a.anonymise(s)
   expect(m('Work item 4821 and work-item 4821 and work items 12 and Work Item #77')).toBe('Work item <id> and work-item <id> and work items <id> and Work Item #<id>')
@@ -171,7 +171,7 @@ test('the OS user name becomes <user> (as a word); running the anonymiser twice 
 // ---- branch names, first names, the OS build
 const withRegistry = (h: any) => h.files.set(lean(h, 'worktrees.json'), JSON.stringify({ 'alpha/feature/alpha-beta': { path: '/w/x', branch: 'feature/alpha-beta', thread: 't1' }, 'beta/infra/quebec-romeo~2': { path: '/w/y', branch: 'infra/quebec-romeo', thread: 't2' }, 'alpha/main': { path: '/w/z', branch: 'main' } }))
 
-test('branch names after the word branch keep a type prefix and mask the rest; plain words after it', async () => {
+test('branch names after the word branch keep a type prefix and mask the rest; plain words after', async () => {
   const a = await makeAnonymiser(setup().host)
   expect(a.anonymise('Branch infra/zulu-yankee-xray is blocked')).toBe('Branch infra/<branch> is blocked')
   expect(a.anonymise('on branch `bugfix/zulu-1` now')).toBe('on branch `bugfix/<branch>` now')
@@ -189,7 +189,7 @@ test('branch names after the word branch keep a type prefix and mask the rest; p
   expect(a.missed('branches: infra/<branch>, <branch>')).toEqual([])
 })
 
-test('worktree folders and registry keys: the branch is masked, the type prefix and the project label', async () => {
+test('worktree folders and registry keys: the branch is masked, the type prefix and the project', async () => {
   const h = setup()
   const a = await makeAnonymiser(h.host)
   expect(a.anonymise('/h/.lean-agent/worktrees/zebra/feature-zulu-yankee is dirty')).toBe('~/.lean-agent/worktrees/zebra/feature-<branch> is dirty')
@@ -207,7 +207,7 @@ test('worktree folders and registry keys: the branch is masked, the type prefix 
   expect(a.anonymise(once)).toBe(once)
 })
 
-test('the branches the worktree registry knows are masked everywhere, even inside a name that holds a', async () => {
+test('the branches the worktree registry knows are masked everywhere, even inside a name that', async () => {
   const h = setup()
   withRegistry(h)
   const a = await makeAnonymiser(h.host)
@@ -227,7 +227,7 @@ test('the branches the worktree registry knows are masked everywhere, even insid
   expect(a.missed('the branch is ready, branch main')).toEqual([])
 })
 
-test('the export refuses when a branch name survives; the blocked-thread lines keep the type prefix', async () => {
+test('the export refuses when a branch name survives; the blocked-thread lines keep the type', async () => {
   const h = setup()
   withRegistry(h)
   h.files.set(lean(h, 'desk/inbox.jsonl'), jl([{ ts: T0 - 1000, from: 't1', kind: 'report', state: 'blocked', text: 'Branch infra/quebec-romeo: did not post the reply to Zed (asked by Zed)' }]))
@@ -257,7 +257,7 @@ test('the export refuses when a branch name survives; the blocked-thread lines k
   expect(['generic branch', bad3.ok, bad3.text]).toEqual(['generic branch', false, expect.stringContaining('branch name')])
 })
 
-test('a first name after "reply to", "asked by", "from" or "to" is masked unless it is a product or', async () => {
+test('a first name after "reply to", "asked by", "from" or "to" is masked unless it is a product', async () => {
   const a = await makeAnonymiser(setup().host)
   expect(a.anonymise('did not post the reply to Zed')).toBe('did not post the reply to <name>')
   expect(a.anonymise('Reply to Zed and replied to Yara')).toBe('Reply to <name> and replied to <name>')
@@ -289,7 +289,7 @@ test('the OS build goes, the OS family stays', async () => {
 })
 
 // ---- the survival check
-test('a private string the rules cannot catch makes the export refuse: nothing is written, no state', async () => {
+test('a private string the rules cannot catch makes the export refuse: nothing is written, no', async () => {
   const h = setup('/q/zeldaquux')
   h.files.set('/q/zeldaquux/.lean-agent/feedback-drafts/2026-11-18-bug.md', '# bug\nthe laptop is called zeldaquuxbox and it hangs\n')
   const a = await makeAnonymiser(h.host)
@@ -322,7 +322,7 @@ test('the check names each kind of miss', async () => {
 })
 
 // ---- the export
-test('the file has the environment, doctor problems and notes first; the path is returned; nothing is', async () => {
+test('the file has the environment, doctor problems and notes first; the path is returned', async () => {
   const h = setup()
   h.files.set(`${ROOT}/.claude-plugin/plugin.json`, JSON.stringify({ version: '1.0.5' })) // installed newer than running
   const r = await run(h, { notes: `the desk froze in alpha, mail ${EMAIL}` })
@@ -345,7 +345,7 @@ test('the file has the environment, doctor problems and notes first; the path is
   expect(read(h, await run(h))).not.toContain('SKEW')
 })
 
-test('LEAN-FEEDBACK since the last export: counts by status, texts grouped and de-duplicated with', async () => {
+test('LEAN-FEEDBACK since the last export: counts by status, texts grouped and de-duplicated', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback.jsonl'), jl([
     { ts: 1, status: 'done' }, { ts: 2, status: 'done' }, { ts: 3, status: 'done', refused: 'git push was refused for t4' }, { ts: 4, status: 'partial', unverified: 'did not run the tests', unreached: 'the staging box' },
@@ -367,7 +367,7 @@ test('LEAN-FEEDBACK since the last export: counts by status, texts grouped and d
   expect(t).toContain('### unreached\n\n- the staging box')
 })
 
-test('the rows feedback.ts really writes (counts, claims, folders, worker refusals) reach the export', async () => {
+test('the rows feedback.ts really writes (counts, claims, folders, worker refusals) reach the', async () => {
   const h = setup()
   const fb = { status: 'partial', used: [], unneeded: [], missing: '', remember: [], refused: [{ command: 'rg -n foo src', text: 'lean-agent: rg is not allowed here' }], unverified: ['the cache is rebuilt nightly'], unreached: ['vendor/'] }
   await applyFeedback(h.host, { thread: 't1', agent: 'lean-agent:explorer', version: '1.0.4' }, fb as any)
@@ -402,7 +402,7 @@ test('guard refusals: grouped by text and agent type with counts', async () => {
   expect(t).toContain('- (x1) [session] guard: strict mode: route this to a thread')
 })
 
-test('drafts, core candidates and blocked reports go in once; the next export has only what is new', async () => {
+test('drafts, core candidates and blocked reports go in once; the next export has only what is', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback-drafts/2026-11-18-a.md'), '# draft a\nsteps in alpha\n')
   h.files.set(lean(h, 'scripts/candidates/ledger-total/meta.json'), JSON.stringify({ name: 'ledger-total', status: 'candidate', core: true, purpose: 'Total the cost ledger', run: 'python3 {script} <ledger.jsonl>', inputs: ['ledger.jsonl'], outputs: ['stdout'], sha256: 'x', file: 'a.py' }))
@@ -444,7 +444,7 @@ test('drafts, core candidates and blocked reports go in once; the next export ha
   expect(third).not.toContain('draft b')
 })
 
-test('a size cap of 40 KB: the oldest and least repeated items are summarised, long drafts are cut', async () => {
+test('a size cap of 40 KB: the oldest and least repeated items are summarised, long drafts are', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback-drafts/2026-11-18-long.md'), `# long\n${'a long draft line about nothing in particular\n'.repeat(5000)}`)
   h.files.set(lean(h, 'gaps.jsonl'), jl(Array.from({ length: 800 }, (_, i) => ({ ts: 100 + i, text: `gap number ${i} with a fairly long description of the missing context ${'x'.repeat(60)}` }))))
@@ -459,7 +459,7 @@ test('a size cap of 40 KB: the oldest and least repeated items are summarised, l
   expect(t).not.toContain('gap number 0 ') // an old single one does not
 })
 
-test('no network and no posting: the only processes are claude --version, uname and the file helpers', async () => {
+test('no network and no posting: the only processes are claude --version, uname and the file', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback-drafts/a.md'), '# x\n')
   await run(h, { notes: 'hello' })
@@ -471,7 +471,7 @@ test('no network and no posting: the only processes are claude --version, uname 
 })
 
 // ---- what the first real export showed (1.0.5)
-test('a draft is titled by its first heading; a long date-slug file name is never taken for a secret', async () => {
+test('a draft is titled by its first heading; a long date-slug file name is never taken for a', async () => {
   const h = setup()
   const slug = '2026-11-18-the-desk-did-not-open-the-export-file-from-the-app'
   expect(slug.length).toBeGreaterThan(40) // long enough for the secret rule
@@ -487,7 +487,7 @@ test('a draft is titled by its first heading; a long date-slug file name is neve
   expect(JSON.parse(h.files.get(`${EXP}/state.json`)!).drafts).toContain(`${slug}.md`) // the raw name is remembered, so it is exported once
 })
 
-test('a draft whose heading is not its first line keeps every other line; a long title is anonymised', async () => {
+test('a draft whose heading is not its first line keeps every other line; a long title is', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback-drafts/a.md'), 'Steps in alpha\n## The real title\nmore\n')
   h.files.set(lean(h, 'feedback-drafts/b.md'), `# ${'word '.repeat(22)}mail ${EMAIL}\nbody\n`) // the address would straddle a cut at 120 characters
@@ -508,14 +508,14 @@ test('a first line that is not a heading keeps its # so the id rule still masks 
   expect(t).not.toContain('4821')
 })
 
-test('the same report in the old and the new feedback file counts once, whatever the key order or the', async () => {
+test('the same report in the old and the new feedback file counts once, whatever the key order', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback/feedback.jsonl'), jl([{ ts: 1_700_000_000, status: 'done', thread: 't1' }, { ts: 1_700_000_100, status: 'done', thread: 't2' }, { ts: 1_700_000_100, status: 'done', thread: 't2' }]))
   h.files.set(lean(h, 'feedback.jsonl'), jl([{ thread: 't1', status: 'done', ts: 1_700_000_000_000 }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }]))
   expect(read(h, await run(h))).toContain('Reports: 4 (done 4)') // t1 once; t2 three times (the larger count of the two files)
 })
 
-test('the name rules mask a project, the user and a home path in a file name and never the secret or', async () => {
+test('the name rules mask a project, the user and a home path in a file name and never the', async () => {
   const h = setup('/q/zeldaquux')
   const a = await makeAnonymiser(h.host)
   const long = 'zeldaquux-alpha-deadbeefcafe-and-a-name-longer-than-thirty-two-characters'
@@ -524,7 +524,7 @@ test('the name rules mask a project, the user and a home path in a file name and
   expect(a.name(`/q/zeldaquux/code/${long}`)).toMatch(/^~\/code\//)
 })
 
-test('every section is printed, "none" when empty, and the old feedback/feedback.jsonl is read with', async () => {
+test('every section is printed, "none" when empty, and the old feedback/feedback.jsonl is read', async () => {
   const empty = setup()
   const e = read(empty, await run(empty))
   for (const s of ['## Notes\n\nnone', '## Drafts not exported before\n\nnone', 'Reports: none', 'Reports naming missing context: none', '### missing\n\nnone', '### refused\n\nnone', '### unverified\n\nnone', '### unreached\n\nnone', '## Guard refusals since the last export\n\nnone', '## Mod errors since the last export\n\nnone', '## Script candidates for lean-agent core\n\nnone', '## Threads blocked since the last export\n\nnone'])
@@ -592,7 +592,7 @@ async function session($: any, on: any, cwd: string) {
   return h
 }
 
-test('/lean-agent-feedback works in any session: writes the file, prints its path, takes the notes as', { timeoutMs: 20_000 }, async ($, on) => {
+test('/lean-agent-feedback works in any session: writes the file, prints its path, takes the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, '/h/.claude/spares/spare-abc') // a plain session
   const started: any = await $.command.run({ command: 'lean-agent-feedback', args: 'the opener failed in alpha' } as any)
   // 1.0.41: building the file reads ledgers and transcripts, so it is a background job: the command answers at once and starts the detached script
@@ -630,7 +630,7 @@ test('a refused guard decision is logged for the export', { timeoutMs: 20_000 },
   expect(rows[0].text).toContain('strict mode')
 })
 
-test('the mod\'s own errors since the last export: a count per event and the three latest messages', async () => {
+test('the mod\'s own errors since the last export: a count per event and the three latest', async () => {
   const h = setup()
   const row = (ts: number, event: string, message: string, kind = 'error') => ({ ts, kind, sid: 's1', event, message, version: '1.0.39' })
   h.files.set(lean(h, 'logs/mod-errors.jsonl'), jl([

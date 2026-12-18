@@ -23,7 +23,7 @@ function setup() {
   return h
 }
 
-test('over the limit: ONE record per session, the snapshot, and never a second record for the same', async () => {
+test('over the limit: ONE record per session, the snapshot, and never a second record for the', async () => {
   const h = setup()
   expect(await hardStop(h.host, 't1', { sid: S1, tokens: 123_000, limit: 120_000, since: 0 })).toBe('checkpoint') // the tool.call check, mid-turn
   expect((await threadTurnEnd(h.host, 't1', { sid: S1, tokens: 130_000, since: 0 })).action).toBe('none') // the turn end after it
@@ -54,7 +54,7 @@ test('the gate: every tool but lean_report is refused with the one line; a check
   expect(isNotice('fixed the login redirect; tests pass', 'working')).toBe(false)
 })
 
-test('exempt: a session whose last report is a question or blocked may still ask and report a notice', async () => {
+test('exempt: a session whose last report is a question or blocked may still ask and report a', async () => {
   for (const last of [{ kind: 'ask' }, { kind: 'report', state: 'blocked' }]) {
     const h = setup()
     h.files.set(INBOX, rec({ ts: 500, from: 't1', text: 'which db?', ...last }))
@@ -103,7 +103,7 @@ function modSession($: any, on: any, usage: { tokens: number }) {
 }
 const refused = async (h: any) => (h.files.get(`${L}/refusals.jsonl`) ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l)).filter((r: any) => r.rule === 'context-limit')
 
-test('mod (1.0.35): with the default limit (200k) a session on a 200k window stops at the effective', { timeoutMs: 20_000 }, async ($, on) => {
+test('mod (1.0.35): with the default limit (200k) a session on a 200k window stops at the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = modSession($, on, { tokens: 175_000 })
   h.files.set(`${L}/config.json`, JSON.stringify({})) // the defaults
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
@@ -116,7 +116,7 @@ test('mod (1.0.35): with the default limit (200k) a session on a 200k window sto
   expect(JSON.stringify(await $.tool.call({ tool: 'Bash', command: 'ls' } as any))).toContain('context limit reached (183k of 180k)')
 })
 
-test('mod: a turn end over the limit stops the thread: one record, Bash and Agent refused (refusal', { timeoutMs: 20_000 }, async ($, on) => {
+test('mod: a turn end over the limit stops the thread: one record, Bash and Agent refused', { timeoutMs: 20_000 }, async ($, on) => {
   const h = modSession($, on, { tokens: 123_000 })
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   await $.session.measure({ context: { tokens: 123_000, window: 200_000, percent: 61 }, rateLimits: [], changed: ['context'] } as any)
@@ -130,7 +130,7 @@ test('mod: a turn end over the limit stops the thread: one record, Bash and Agen
   expect(inbox(h).filter((x: any) => x.mod)).toHaveLength(1)
 })
 
-test('mod: a long turn is checked every 10 tool calls through session.usage(), and the stop applies', { timeoutMs: 20_000 }, async ($, on) => {
+test('mod: a long turn is checked every 10 tool calls through session.usage(), and the stop', { timeoutMs: 20_000 }, async ($, on) => {
   const usage = { tokens: 90_000 }
   const h = modSession($, on, usage)
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
@@ -142,7 +142,7 @@ test('mod: a long turn is checked every 10 tool calls through session.usage(), a
   expect(inbox(h)[0].text).toBe('context 121k over the limit 120k: state saved, restart me')
 })
 
-test('hard stop: the 2nd, 3rd... turn end over the limit writes no further record, and every tool', async () => {
+test('hard stop: the 2nd, 3rd... turn end over the limit writes no further record, and every', async () => {
   for (const sid of [S1, '']) {
     const h = setup()
     let action = ''

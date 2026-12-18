@@ -62,7 +62,7 @@ test('1.0.22: a refusal text ending in [tried: ...] is recorded with `what` and 
   expect(triedOf('x [tried: git checkout] (lean-agent 1.0.22)')).toBe('git checkout')
 })
 
-test('lean_doctor refusals groups the guard rows by pattern with counts, most frequent first; worker', async () => {
+test('lean_doctor refusals groups the guard rows by pattern with counts, most frequent first', async () => {
   const h = fakeHost(null)
   await rows(h, [[REFUSED('cd', 'redirect, ;, &&, ||, substitution, glob, & or another shell form is not allowed'), 'lean-agent:reviewer']], 4)
   await rows(h, [[REFUSED('cd', 'redirect, ;, &&, ||, substitution, glob, & or another shell form is not allowed', 'lean-agent:reader-sonnet'), 'lean-agent:reader-sonnet']], 2)
@@ -85,7 +85,7 @@ test('lean_doctor refusals groups the guard rows by pattern with counts, most fr
   expect((await groupRefusals(h.host, 60)).total).toBe(9)
 })
 
-test('the doctor says "top refusals" only when a pattern repeats (config refusals.repeat, default 3)', async () => {
+test('the doctor says "top refusals" only when a pattern repeats (config refusals.repeat', async () => {
   const h = fakeHost(null)
   await rows(h, [[REFUSED('rg', 'a flag that writes or runs a program'), 'lean-agent:reviewer']], 2)
   expect(await topRefusalsRow(h.host)).toBeNull()
@@ -116,7 +116,7 @@ function setup() {
   return h
 }
 
-test('lean_thread new accepts allowEdit and allowCmd and ignores them: the brief is exactly what it', async () => {
+test('lean_thread new accepts allowEdit and allowCmd and ignores them: the brief is exactly what', async () => {
   const h = setup()
   const r = await leanThread(h.host, '/p', { action: 'new', title: 'skills change', text: 'update the skill file', allowEdit: ['/r/app/.claude/skills/x/SKILL.md', 'rel/path'], allowCmd: ['git -C /h/wt/app-t1 log --stat'] } as any)
   expect(r.ok, r.text).toBe(true)

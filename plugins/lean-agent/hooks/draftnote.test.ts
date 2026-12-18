@@ -10,7 +10,7 @@ import { resetLocks } from './threads'
 const CHECK = 'this may be fixed already, check README/CHANGELOG or the current skill before relying on it'
 const LOG = parseChangelog(['# Changelog', '', '## 1.0.34', '- tool results are cut', '', '## 1.0.33', '- review-learn reads the host from the origin URL, so Azure DevOps pull requests are read too', '', '## 1.0.32', '- a closed thread is reopened', '', '## 1.0.31', '- x', '', '## 1.0.30', '- y', '', '## 1.0.29', '- z'].join('\n'))
 
-test('version parse: the draft\'s own text (a Plugin version line, an export environment line) or', () => {
+test('version parse: the draft\'s own text (a Plugin version line, an export environment line)', () => {
   expect(parseVer('lean-agent 1.0.34')).toEqual([1, 0, 34])
   expect(parseVer('none')).toBeNull()
   expect(draftVersion('# t\n\nPlugin version: lean-agent 1.0.20\nSteps')).toEqual([1, 0, 20])
@@ -22,7 +22,7 @@ test('version parse: the draft\'s own text (a Plugin version line, an export env
   expect(VERSION_LINE.test('x\nPlugin version: lean-agent 1.0.1')).toBe(true)
 })
 
-test('a banner when the versions differ, none when they are equal, "unknown" when the text names none', () => {
+test('a banner when the versions differ, none when they are equal, "unknown" when the text names', () => {
   const text = '# Menu hides the setting\n\nPlugin version: lean-agent 1.0.33\nsteps'
   expect(draftBanner({ text, title: 'Menu hides the setting', installed: '1.0.34' })).toBe(`written against 1.0.33, installed 1.0.34: ${CHECK}`)
   expect(draftBanner({ text, title: 'Menu hides the setting', installed: '1.0.33' })).toBe('')
@@ -30,7 +30,7 @@ test('a banner when the versions differ, none when they are equal, "unknown" whe
   expect(draftBanner({ text, title: 'x', installed: 'unknown' })).toBe('') // an unknown installed version compares with nothing
 })
 
-test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG headings, else by', () => {
+test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG headings, else', () => {
   const t = (v: string) => `# a\nPlugin version: lean-agent ${v}`
   expect(draftBanner({ text: t('1.0.31'), title: 'a', installed: '1.0.34', log: LOG })).toMatch(/^written against 1\.0\.31/) // 3 releases: not old yet
   expect(draftBanner({ text: t('1.0.30'), title: 'a', installed: '1.0.34', log: LOG })).toMatch(/^OLD: written against 1\.0\.30, installed 1\.0\.34/)
@@ -40,7 +40,7 @@ test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG
   expect(draftBanner({ text: t('1.0.20'), title: 'a', installed: '1.0.34' })).toMatch(/^OLD: /)
 })
 
-test('possibly fixed in 1.0.N: a CHANGELOG section newer than the draft with at least 2 words of its', () => {
+test('possibly fixed in 1.0.N: a CHANGELOG section newer than the draft with at least 2 words of', () => {
   const text = '# review-learn only handles GitHub pull requests\nPlugin version: lean-agent 1.0.20'
   const b = draftBanner({ text, title: 'review-learn only handles GitHub pull requests', installed: '1.0.34', log: LOG })
   expect(b).toContain('OLD: written against 1.0.20, installed 1.0.34')
@@ -68,7 +68,7 @@ function world(version = '1.0.34', changelog = true) {
   return h
 }
 
-test('the export lists each draft with its version line and banner; an equal version has no banner; a', { timeoutMs: 20_000 }, async () => {
+test('the export lists each draft with its version line and banner; an equal version has no', { timeoutMs: 20_000 }, async () => {
   const h = world()
   h.files.set('/h/.lean-agent/feedback-drafts/2026-11-20-review-learn.md', '# review-learn only handles GitHub pull requests\n\nPlugin version: lean-agent 1.0.20\n\nSteps: run it on an Azure repo.\n')
   h.files.set('/h/.lean-agent/feedback-drafts/2026-11-24-current.md', '# the pane is blank on start\n\nPlugin version: lean-agent 1.0.34\n\nSteps: open it.\n')

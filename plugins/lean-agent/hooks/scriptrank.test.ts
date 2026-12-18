@@ -41,14 +41,14 @@ test('rankNames: pinned first in their order, then uses, then the most recent us
   expect(rankNames(['a', 'b', 'c', 'd', 'e'], st, ['e', 'd'])).toEqual(['e', 'd', 'c', 'b', 'a'])
 })
 
-test('scriptCap: default 500 and 3 lines; a valid scripts.ruleChars (nested or flat) is taken, a bad', async () => {
+test('scriptCap: default 500 and 3 lines; a valid scripts.ruleChars (nested or flat) is taken, a', async () => {
   expect(await scriptCap(setup().host)).toEqual({ chars: RESERVE_CHARS, lines: 3, pinned: [] })
   expect(await scriptCap(setup({ scripts: { ruleChars: 1200, pinned: ['script-a', '../x'] } }).host)).toEqual({ chars: 1200, lines: 7, pinned: ['script-a'] })
   expect((await scriptCap(setup({ 'scripts.ruleChars': 0 }).host)).chars).toBe(0)
   for (const bad of [-1, 1201, 2.5, 'lots']) expect((await scriptCap(setup({ scripts: { ruleChars: bad } }).host)).chars).toBe(RESERVE_CHARS)
 })
 
-test('the cap keeps the MOST USED lines, not the first ones; a drop names the cap, its key, the sizes', async () => {
+test('the cap keeps the MOST USED lines, not the first ones; a drop names the cap, its key, the', async () => {
   const h = setup()
   await rebuildScriptRules(h.host, 'proj-a')
   const kept = keptIn(h)
@@ -82,7 +82,7 @@ test('a retire candidate is a dropped script adopted 30+ days ago', async () => 
   expect((await readDropInfo(h.host, 'proj-a')).info!.retire!.map(r => r.name)).toEqual(['script-a', 'script-c'])
 })
 
-test('a pinned script is kept first whatever its uses; a larger scripts.ruleChars keeps more lines', async () => {
+test('a pinned script is kept first whatever its uses; a larger scripts.ruleChars keeps more', async () => {
   const h = setup({ scripts: { pinned: ['script-a'] } })
   await rebuildScriptRules(h.host, 'proj-a')
   expect(keptIn(h)).toContain('script-a')

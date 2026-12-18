@@ -63,7 +63,7 @@ function world(o: { rows?: Row[]; thread?: Row; inbox?: string; config?: unknown
 }
 
 // ---- 1. the truth about "running"
-test('liveOf: state working, blocked or idle decides (a status that still says busy does not make an', () => {
+test('liveOf: state working, blocked or idle decides (a status that still says busy does not', () => {
   expect(liveOf(agent({ state: 'idle', status: 'busy', pid: 42 }))).toBe('idle')
   expect(liveOf(agent({ state: 'working', status: 'idle' }))).toBe('working')
   expect(liveOf(agent({ state: 'blocked', status: 'idle' }))).toBe('idle') // 1.0.27c: blocked + idle + no waitingFor = an idle session that waits for its next message (seen live after lean_ask)
@@ -76,7 +76,7 @@ test('liveOf: state working, blocked or idle decides (a status that still says b
   expect(liveOf(undefined)).toBe('gone')
 })
 
-test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | done | parked; a session', () => {
+test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | done | parked; a', () => {
   const q = (...ago: number[]) => ago.map(m => ({ ts: NOW - m * MIN }))
   const t = (o: Record<string, unknown>) => truthOf({ threadState: 'open', now: NOW, queued: [], row: undefined, stallMinutes: 20, ...o } as any)
   const working = agent({ state: 'working', status: 'busy', pid: 42 })
@@ -95,7 +95,7 @@ test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | don
   expect(t({ threadState: 'parked', row: working }).word).toBe('parked')
 })
 
-test('a [working] report is stale unless the session is running; a start that made at most one tool', () => {
+test('a [working] report is stale unless the session is running; a start that made at most one', () => {
   expect(staleWorking('working', 'idle')).toBe(true)
   expect(staleWorking(undefined, 'done')).toBe(true)
   expect(staleWorking('working', 'stuck')).toBe(true)
@@ -120,7 +120,7 @@ test('threads config: stuckMinutes defaults to 10, removeOld to true; junk falls
   expect(await threadsConfig(c.h.host, '/h')).toEqual({ stuckMinutes: 10, removeOld: true })
 })
 
-test('send to an idle session whose listed status still says busy wakes it (stop, then resume): never', async () => {
+test('send to an idle session whose listed status still says busy wakes it (stop, then resume)', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'idle', pid: 42 })] })
   const r = await w.run({ action: 'send', tN: 't1', text: 'one' })
   expect(r.text).toContain('woken with 1 message(s)')
@@ -136,7 +136,7 @@ test('send to an idle session whose listed status still says busy wakes it (stop
   expect(w.resumes()).toHaveLength(1)
 })
 
-test('a stuck session that still WORKS is never stopped by send, wake or resume (one long tool call', async () => {
+test('a stuck session that still WORKS is never stopped by send, wake or resume (one long tool', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(12, 'old question') })
   for (const action of ['send', 'wake', 'resume']) {
     const r = await w.run({ action, tN: 't1', text: 'new question' })
@@ -180,7 +180,7 @@ test('send to a stuck session whose turn ended queues and says so; wake replaces
   expect(w.thread().sids).toContain(OLD)
 })
 
-test('wake never touches a session that is genuinely working (a fresh message, or nothing queued)', async () => {
+test('wake never touches a session that is genuinely working (a fresh message, or nothing', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(3) })
   for (const action of ['send', 'wake', 'resume']) {
     const r = await w.run({ action, tN: 't1', text: 'x' })
@@ -195,7 +195,7 @@ test('wake never touches a session that is genuinely working (a fresh message, o
   expect(quiet.resumes()).toHaveLength(0)
 })
 
-test('wake of an idle session with nothing queued resumes it with the task (the field case: it sat', async () => {
+test('wake of an idle session with nothing queued resumes it with the task (the field case: it', async () => {
   const w = world({ rows: [row({ state: 'idle', status: 'idle' })] })
   const r = await w.run({ action: 'wake', tN: 't1' })
   expect(r.text).toContain('woken')
@@ -214,7 +214,7 @@ test('a wake of a parked or finished-without-listing thread stays what it was: q
 })
 
 // ---- list: idle with unread, stuck, stale working report, ended at once
-test('list says running | idle with the unread count | stuck | done, and marks a [working] report of', async () => {
+test('list says running | idle with the unread count | stuck | done, and marks a [working]', async () => {
   const report = JSON.stringify({ ts: NOW - 5 * MIN, from: 't1', kind: 'report', state: 'working', text: 'milestone 1 under way' }) + '\n'
   const idle = world({ rows: [row()], inbox: msg(1) + msg(2) })
   idle.h.files.set(`${L}/desk/inbox.jsonl`, report)
@@ -236,7 +236,7 @@ test('list says running | idle with the unread count | stuck | done, and marks a
   expect((await gone.run({ action: 'list' })).text).toContain('[open, done]')
 })
 
-test('list reports a session that ended its turn at once (the ledger shows no work since its start)', async () => {
+test('list reports a session that ended its turn at once (the ledger shows no work since its', async () => {
   const ledger = (n: number) => Array.from({ length: n }, (_, i) => JSON.stringify({ ts: NOW - 1000 * (i + 1), role: 'thread', tN: 't1', model: 'sonnet', usd: 0.01 })).join('\n') + '\n'
   const quiet = world({ rows: [row()], thread: { req0: 5, lastWake: NOW - 30_000 } })
   quiet.h.files.set(`${L}/ledger.jsonl`, ledger(6)) // one request since the start: no tool call
@@ -246,7 +246,7 @@ test('list reports a session that ended its turn at once (the ledger shows no wo
   expect((await busy.run({ action: 'list' })).text).not.toContain('ended its turn at once')
 })
 
-test('a status ping answered with one report, then idle, is not "ended at once"; the start count is', async () => {
+test('a status ping answered with one report, then idle, is not "ended at once"; the start count', async () => {
   const ledger = (n: number) => Array.from({ length: n }, (_, i) => JSON.stringify({ ts: NOW - 1000 * (i + 1), role: 'thread', tN: 't1', model: 'sonnet', usd: 0.01 })).join('\n') + '\n'
   const w = world({ rows: [row()], thread: { req0: 5, lastWake: NOW - 30_000 } })
   w.h.files.set(`${L}/ledger.jsonl`, ledger(7))
@@ -259,7 +259,7 @@ test('a status ping answered with one report, then idle, is not "ended at once";
   expect(idle.thread().req0).toBe(5)
 })
 
-test('a start of a thread that had a session (the start action) says what it costs and closes the old', async () => {
+test('a start of a thread that had a session (the start action) says what it costs and closes', async () => {
   const w = world({ rows: [stopped(OLD)] })
   const r = await w.run({ action: 'start', tN: 't1' })
   expect(r.text).toContain('new session: handover about')
@@ -273,7 +273,7 @@ test('a start of a thread that had a session (the start action) says what it cos
   expect(lost.starts().map(a => a[a.indexOf('-n') + 1])).toEqual(['t1 · fix login (2)', 't1 · fix login (3)'])
 })
 
-test('the pane row and the thread pane carry the truth: stuck is a word of its own, idle names the', async () => {
+test('the pane row and the thread pane carry the truth: stuck is a word of its own, idle names', async () => {
   const report = JSON.stringify({ ts: NOW - 5 * MIN, from: 't1', kind: 'report', state: 'working', text: 'milestone 1 under way' }) + '\n'
   const stuck = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(15) })
   const v = await loadView(stuck.h.host)
@@ -316,7 +316,7 @@ test('a start or restart whose session is idle at once says so loudly in the rep
 })
 
 // ---- 2. the prompt: the task first
-test('restart, wake and the handover start with the task, and say a status request is answered with a', async () => {
+test('restart, wake and the handover start with the task, and say a status request is answered', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(1, 'continue from milestone 1 and tell me the status') })
   w.h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'ship the login fix', ts: 1 } }))
   await w.run({ action: 'restart', tN: 't1' })
@@ -349,7 +349,7 @@ test('every fresh start and restart passes -n with the generation: "tN · title"
   expect(sessionName('t4', 'digest', 2)).toBe('t4 · digest (2)')
 })
 
-test('the name is read back from the agents listing; a mismatch is said and left, and no rename is', async () => {
+test('the name is read back from the agents listing; a mismatch is said and left, and no rename', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   w.st.newName = 'demo app revisit'
   const r = await w.run({ action: 'restart', tN: 't1' })
@@ -372,7 +372,7 @@ test('the name is read back from the agents listing; a mismatch is said and left
 })
 
 // ---- 4. close superseded sessions (claude rm)
-test('after a fresh session replaces an old one, the old one is removed with a flag-less claude rm', async () => {
+test('after a fresh session replaces an old one, the old one is removed with a flag-less claude', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   const r = await w.run({ action: 'restart', tN: 't1' })
   expect(r.text).toContain("the old session was removed from the app's list (its conversation is kept)")
@@ -382,7 +382,7 @@ test('after a fresh session replaces an old one, the old one is removed with a f
   expect(w.h.files.get(`${T1}/history.jsonl`)).toContain('"kind":"rm-old"')
 })
 
-test('a "not safe" refusal of claude rm is logged and left: said in the reply, never retried, never', async () => {
+test('a "not safe" refusal of claude rm is logged and left: said in the reply, never retried', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   w.st.rm = { exitCode: 1, stdout: '', stderr: 'cannot remove: not safe, the worktree has unpushed commits' }
   const r = await w.run({ action: 'restart', tN: 't1' })
@@ -404,7 +404,7 @@ test('config threads.removeOld false keeps the old session', async () => {
   expect(r.text).not.toContain('stays in the app')
 })
 
-test('removeSession never removes a working or live process, the current session, one outside the', async () => {
+test('removeSession never removes a working or live process, the current session, one outside', async () => {
   const w = world()
   const rm = (r: Row | undefined, o: Record<string, unknown> = {}) => removeSession(w.h.host, '/h', { id: 't1', sid: OLD, current: NEW, row: r ? parseAgents(JSON.stringify([r]))[0] : undefined, ...o })
   expect(await rm(row({ state: 'working', status: 'busy', pid: 42 }))).toMatchObject({ removed: false, skipped: 'its process is still alive' })
@@ -423,7 +423,7 @@ test('removeSession never removes a working or live process, the current session
 const stopped = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'stopped', status: 'stopped', pid: 0, ...o })
 const worker = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'working', status: 'busy', pid: 9, name: 't1 · fix login (2)', ...o })
 
-test('doctor: "stale thread sessions" lists stopped sessions of threads that have a newer one; fix', async () => {
+test('doctor: "stale thread sessions" lists stopped sessions of threads that have a newer one', async () => {
   const w = world({ rows: [stopped(OLD), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
   const rows = await threadSessionRows(w.h.host)
   expect(rows[0]).toContain('FIX  stale thread sessions: 1 stopped session(s) of threads that have a newer session')
@@ -463,7 +463,7 @@ test('doctor fix: a refusal is left (never forced); a session with a live proces
   expect(await removeStaleSessions(failing.h.host)).toEqual([])
 })
 
-test('doctor: a session the app lists under another name than the thread\'s is a note that says no', async () => {
+test('doctor: a session the app lists under another name than the thread\'s is a note that says', async () => {
   const w = world({ rows: [worker(NEW, { name: 'digest-compare spec diagnostics' })], thread: { sid: NEW, sids: [NEW], gen: 2 } })
   const rows = await threadSessionRows(w.h.host)
   expect(rows).toHaveLength(2)
@@ -473,7 +473,7 @@ test('doctor: a session the app lists under another name than the thread\'s is a
 })
 
 // ---- 5. the thread's CLAUDE.md
-test('a fresh start regenerates the guide from thread.json: no stale model line after a model change', async () => {
+test('a fresh start regenerates the guide from thread.json: no stale model line after a model', async () => {
   // the guide says opus; the thread's recorded opus is not approved, so the session starts on sonnet and the line follows
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], thread: { model: 'opus', effort: 'high' } })
   w.h.files.set(`${T1}/CLAUDE.md`, '<!-- generated by lean-agent for thread t1 -->\nmodel: opus, effort: high\n# t1 fix login')
@@ -493,7 +493,7 @@ test('a fresh start regenerates the guide from thread.json: no stale model line 
 })
 
 // ---- 6. restart cost
-test('the reply of a restart or fresh start says what the handover uses, as an estimate, and that the', async () => {
+test('the reply of a restart or fresh start says what the handover uses, as an estimate, and', async () => {
   expect(restartCost('x'.repeat(40_000), 'sonnet')).toBe("new session: handover about 10.0k usage tokens (first turn, estimate); the old session's conversation is not resumed")
   expect(restartCost('x'.repeat(40_000), 'claude-haiku-5-5')).toContain('handover about 10.0k usage tokens (first turn') // the same on every model
   expect(restartCost('x'.repeat(40_000), 'opus')).toBe(restartCost('x'.repeat(40_000), 'sonnet'))
@@ -509,7 +509,7 @@ test('the reply of a restart or fresh start says what the handover uses, as an e
   expect(n.text).not.toContain('new session: handover')
 })
 
-test('a thread that reported done while a background worker\'s notification is pending says "done', async () => {
+test('a thread that reported done while a background worker\'s notification is pending says', async () => {
   const done = JSON.stringify({ ts: NOW - 2 * MIN, from: 't1', kind: 'report', state: 'done', text: 'finished the change' }) + '\n'
   const pending = world({ rows: [row({ status: 'idle', state: 'working', pid: 42 })] })
   pending.h.files.set(`${L}/desk/inbox.jsonl`, done)

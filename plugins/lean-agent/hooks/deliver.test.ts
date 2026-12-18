@@ -33,7 +33,7 @@ function setup(opts: { fail?: string } = {}) {
 }
 const copies = (s: ReturnType<typeof setup>) => s.h.calls.filter(c => c.argv[0] === 'cp').map(c => c.argv)
 
-test('allowed when a recorded human prompt names the folder: the file is copied by argv (no shell)', async () => {
+test('allowed when a recorded human prompt names the folder: the file is copied by argv (no', async () => {
   const s = setup()
   await s.say('please put the report in Downloads when it is ready')
   const r = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -53,7 +53,7 @@ test('allowed when a recorded human prompt names the folder: the file is copied 
   expect((await deliver(t.host, { tN: 't5', file: `${L}/desk/reports/r1.md`, to: '~/Projects/out' })).ok).toBe(true)
 })
 
-test('without the user\'s words (none, too old, another folder, a relayed text) the desk is told to', async () => {
+test('without the user\'s words (none, too old, another folder, a relayed text) the desk is told', async () => {
   const s = setup()
   const a = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(a.ok).toBe(false)
@@ -76,7 +76,7 @@ test('without the user\'s words (none, too old, another folder, a relayed text) 
   expect((await deliver(v.host, { tN: 't5', file: FILE, to: 'Desktop' })).ok).toBe(false) // another folder's word does not cover Desktop
 })
 
-test('the human\'s answer to the canonical question allows that one copy; a bent question or another', async () => {
+test('the human\'s answer to the canonical question allows that one copy; a bent question or', async () => {
   const s = setup()
   const a: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   const q = a.data.ask

@@ -10,7 +10,7 @@ const NOW = Date.UTC(2026, 10, 18, 15, 0, 0)
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString())
 const DUE = NOW + 3_600_000 + RESUME_DELAY_MS
 
-test('reset text: clock times with a zone, dates, relative; the next occurrence after the seen moment', () => {
+test('reset text: clock times with a zone, dates, relative; the next occurrence after the seen', () => {
   const p = (s: string, seen = NOW) => iso(parseResetText(s, seen))
   expect(p('4pm (UTC)')).toBe('2026-11-18T16:00:00.000Z')
   expect(p('4:30pm (UTC)')).toBe('2026-11-18T16:30:00.000Z')
@@ -45,7 +45,7 @@ test('reset text it does not understand is no answer, never a guess', () => {
     expect([s, parseResetText(s, NOW)]).toEqual([s, null])
 })
 
-test('the limit line in `claude logs` output: ANSI and boxes stripped, the last one wins, other text', () => {
+test('the limit line in `claude logs` output: ANSI and boxes stripped, the last one wins, other', () => {
   const out = ['working...', "\x1b[31mYou've hit your session limit · resets 2pm (UTC)\x1b[0m", 'more output', "│ You've hit your weekly limit · resets Nov 20, 4pm (UTC) │", 'tail'].join('\n')
   expect(findLimitLine(out)).toEqual({ line: "You've hit your weekly limit · resets Nov 20, 4pm (UTC)", resets: 'Nov 20, 4pm (UTC)', count: 2 })
   expect(findLimitLine("Claude usage limit reached. Your limit will reset at 16:00 (UTC)")?.resets).toBe('16:00 (UTC)')
@@ -62,7 +62,7 @@ test('hostile log text is cheap to scan: long lines, endless repeats and untermi
   expect(Date.now() - t0).toBeLessThan(2000)
 })
 
-test('the exhausted rate-limit windows give the reset: the later one, nothing when none is spent or', () => {
+test('the exhausted rate-limit windows give the reset: the later one, nothing when none is spent', () => {
   const w = (percentUsed: number, at: number | string) => ({ kind: 'five_hour', percentUsed, resetsAt: typeof at === 'number' ? new Date(at).toISOString() : at })
   expect(limitFromUsage({ rateLimits: [w(100, NOW + 3_600_000), w(100, NOW + 86_400_000), w(40, NOW + 9_000_000)] }, NOW)).toBe(NOW + 86_400_000)
   expect(limitFromUsage({ rateLimits: [w(99.9, NOW + 3_600_000)] }, NOW)).toBeNull()
@@ -122,7 +122,7 @@ async function blocked(x: ReturnType<typeof setup>, row: any = {}) {
 }
 const resumes = (x: ReturnType<typeof setup>) => x.h.claudeCalls().filter(a => a[0] === '--bg' && a.includes('--resume'))
 
-test('a thread blocked by the limit: seen, held until the reset + 2 min, then stopped and resumed', async () => {
+test('a thread blocked by the limit: seen, held until the reset + 2 min, then stopped and', async () => {
   const x = setup()
   await blocked(x)
   expect(await x.tick()).toEqual([`t1: usage limit until 2026-11-18T16:00:00.000Z`])
@@ -143,7 +143,7 @@ test('a thread blocked by the limit: seen, held until the reset + 2 min, then st
   expect((await readLimit(x.h.host, '/h', 't1'))!.resumedFor).toBe(NOW + 3_600_000)
 })
 
-test('never twice for one reset: the old line still in the log and a still-blocked row resume nothing', async () => {
+test('never twice for one reset: the old line still in the log and a still-blocked row resume', async () => {
   const x = setup()
   await blocked(x)
   await x.tick()
@@ -177,7 +177,7 @@ test('a new limit (another reset) is handled again, once', async () => {
   expect(resumes(x)).toHaveLength(2)
 })
 
-test('a parked or closed thread is never resumed, and a later reopen does not revive the old pause', async () => {
+test('a parked or closed thread is never resumed, and a later reopen does not revive the old', async () => {
   for (const state of ['parked', 'closed', 'closing']) {
     const x = setup()
     await blocked(x)
@@ -198,7 +198,7 @@ test('a parked or closed thread is never resumed, and a later reopen does not re
   }
 })
 
-test('a session waiting on a permission prompt, a working one and one with no limit line are left', async () => {
+test('a session waiting on a permission prompt, a working one and one with no limit line are', async () => {
   const x = setup()
   await blocked(x, { waitingFor: 'permission' })
   expect(await x.tick()).toEqual([])
@@ -228,7 +228,7 @@ test('a limit line whose time is not understood resumes nothing and says so', as
   expect(x.h.files.has('/h/.lean-agent/threads/t1/limit.json')).toBe(false)
 })
 
-test('desk.autoResume: false switches it off; the thread mod\'s own record is used without reading', async () => {
+test('desk.autoResume: false switches it off; the thread mod\'s own record is used without', async () => {
   const x = setup()
   await blocked(x)
   x.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { autoResume: false } }))
@@ -274,7 +274,7 @@ test('a resume that does not start gives the mark back and counts a try; after t
   expect(resumes(x)).toHaveLength(MAX_TRIES)
 })
 
-test('a usage-limit resume of a session recorded on an unapproved opus starts a NEW sonnet session (a', async () => {
+test('a usage-limit resume of a session recorded on an unapproved opus starts a NEW sonnet', async () => {
   const x = setup()
   await blocked(x)
   const f = '/h/.lean-agent/threads/t1/thread.json'

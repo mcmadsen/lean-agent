@@ -95,7 +95,7 @@ test('ado-pr-vote: every vote is the REST value of az repos pr set-vote, rendere
   if (a.ok && b.ok) expect(renderingOf(a.plan)).not.toBe(renderingOf(b.plan)) // the hash differs: an approval never carries over to another vote
 })
 
-test('ado-pr-vote: only an approved request is sent; "me" is read by a GET of connectionData at send', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-vote: only an approved request is sent; "me" is read by a GET of connectionData at', { timeoutMs: 20_000 }, async () => {
   const s = setup({ owns: false }) // (1.0.31: a thread never approves the PR it opened)
   const v = await ask(s, 'ado-pr-vote', { ...BASE, vote: 'approve-with-suggestions' })
   expect(v.text).toContain('vote "approve-with-suggestions" (5)')
@@ -120,7 +120,7 @@ test('ado-pr-vote: only an approved request is sent; "me" is read by a GET of co
   expect(s.sends()).toHaveLength(1)
 })
 
-test('ado-pr-vote: when the identity cannot be read, nothing is written and the request stays unused', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-vote: when the identity cannot be read, nothing is written and the request stays', { timeoutMs: 20_000 }, async () => {
   for (const bad of [{ exitCode: 22, stdout: '', stderr: `HTTP 401 with ${TOKEN}` }, { exitCode: 0, stdout: JSON.stringify({ authenticatedUser: { id: 'not-a-guid' } }) }, { exitCode: 0, stdout: 'not json' }]) {
     const s = setup({ reads: url => (url.includes('connectionData') ? bad : null) })
     const v = await ask(s, 'ado-pr-vote', { ...BASE, vote: 'reject' })
@@ -161,7 +161,7 @@ test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; appro
 })
 
 // ---- 2 ado-pr-update
-test('ado-pr-update: title, description, draft and status active | abandoned are one PATCH, rendered', () => {
+test('ado-pr-update: title, description, draft and status active | abandoned are one PATCH', () => {
   const c = checkAction({ kind: 'ado-pr-update', params: { ...BASE, title: 'Digest: retry on 429', description: 'Line one.\nLine two with "quotes".', draft: true, status: 'abandoned' } })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -204,7 +204,7 @@ test('ado-pr-update: completing, auto-complete, squash / merge options, bypass-p
   if (!batch.ok) expect(batch.text).toContain('the user does this by hand')
 })
 
-test('ado-pr-update: sent only after the user\'s Approve, with the exact PATCH; the own-PR default', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-update: sent only after the user\'s Approve, with the exact PATCH; the own-PR', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, title: 'Digest: retry on 429', draft: false })
   expect((await approveAction(s.host, v.id, s.tell)).ok).toBe(false)
@@ -223,7 +223,7 @@ test('ado-pr-update: sent only after the user\'s Approve, with the exact PATCH; 
 })
 
 // ---- 3 ado-pr-reviewer
-test('ado-pr-reviewer: add is a PUT of the reviewer (required or not), remove a DELETE; the reviewer', () => {
+test('ado-pr-reviewer: add is a PUT of the reviewer (required or not), remove a DELETE; the', () => {
   const R = 'dev.reviewer@example.test'
   const add = checkAction({ kind: 'ado-pr-reviewer', params: { ...BASE, op: 'add', reviewer: R, required: true } })
   expect(add.ok).toBe(true)
@@ -247,7 +247,7 @@ test('ado-pr-reviewer: add is a PUT of the reviewer (required or not), remove a 
   if (slash.ok) expect(slash.plan.url).toContain('/reviewers/a%2F..%2Fb?') // never a second path segment
 })
 
-test('ado-pr-reviewer: sent after Approve (PUT with the body, DELETE with no body), token on stdin', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-reviewer: sent after Approve (PUT with the body, DELETE with no body), token on', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const id = 'bbbbbbbb-1111-2222-3333-444444444444'
   const add = await ask(s, 'ado-pr-reviewer', { ...BASE, op: 'add', reviewer: id, required: true })
@@ -304,7 +304,7 @@ const relations = (...rels: { rel: string; url: string }[]) => (url: string): Re
 const OTHER = { rel: 'ArtifactLink', url: `vstfs:///Git/PullRequestId/${PROJECT_ID}%2F${REPO_ID}%2F9999` }
 const PARENT = { rel: 'System.LinkTypes.Hierarchy-Reverse', url: 'https://dev.azure.com/acme/_apis/wit/workItems/1200' }
 
-test('ado-pr-workitem-unlink: a PATCH of the work item that removes the PR\'s link by position (a', () => {
+test('ado-pr-workitem-unlink: a PATCH of the work item that removes the PR\'s link by position', () => {
   const c = checkAction({ kind: 'ado-pr-workitem-unlink', params: { ...BASE, workitem: 1234 } })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -319,7 +319,7 @@ test('ado-pr-workitem-unlink: a PATCH of the work item that removes the PR\'s li
     expect([JSON.stringify(params), checkAction({ kind: 'ado-pr-workitem-unlink', params: { ...BASE, ...params } }).ok]).toEqual([JSON.stringify(params), false])
 })
 
-test('ado-pr-workitem-unlink: the work item is read, the link found by its url (any case or encoding)', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-workitem-unlink: the work item is read, the link found by its url (any case or', { timeoutMs: 20_000 }, async () => {
   const s = setup({ reads: relations(PARENT, OTHER, { rel: 'ArtifactLink', url: LINK_URL.replace(/%2F/g, '/').toLowerCase() }) })
   const v = await ask(s, 'ado-pr-workitem-unlink', { ...BASE, workitem: 1234 })
   expect((await approveAction(s.host, v.id, s.tell)).ok).toBe(false)
@@ -336,7 +336,7 @@ test('ado-pr-workitem-unlink: the work item is read, the link found by its url (
   noToken(s)
 })
 
-test('ado-pr-workitem-unlink: no link to that PR, or an unreadable work item: nothing is written, and', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-workitem-unlink: no link to that PR, or an unreadable work item: nothing is', { timeoutMs: 20_000 }, async () => {
   for (const reads of [relations(PARENT, OTHER), relations(), (url: string) => (url.includes('/wit/workitems/') ? { exitCode: 22, stdout: '', stderr: `HTTP 404 ${TOKEN}` } : null), (url: string) => (url.includes('/wit/workitems/') ? { exitCode: 0, stdout: 'nope' } : null)]) {
     const s = setup({ reads })
     const v = await ask(s, 'ado-pr-workitem-unlink', { ...BASE, workitem: 1234 })
@@ -348,7 +348,7 @@ test('ado-pr-workitem-unlink: no link to that PR, or an unreadable work item: no
   }
 })
 
-test('ado-pr-workitem-unlink: the own-PR default covers it only for the owned PR AND an owned work', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-workitem-unlink: the own-PR default covers it only for the owned PR AND an owned', { timeoutMs: 20_000 }, async () => {
   const s = setup({ reads: relations(OTHER, { rel: 'ArtifactLink', url: LINK_URL }) })
   const r = await own(s, 'ado-pr-workitem-unlink', { ...BASE, workitem: 1234 })
   expect(r?.sent).toBe(true)
@@ -392,7 +392,7 @@ test('ado-pr-label: sent after Approve (POST with the name, DELETE with no body)
   noToken(s)
 })
 
-test('ado-pr-label: the own-PR default covers a label on the owned PR, not on another PR and not for', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-label: the own-PR default covers a label on the owned PR, not on another PR and not', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await own(s, 'ado-pr-label', { ...BASE, op: 'add', label: 'ready' })
   expect(r?.sent).toBe(true)
@@ -405,7 +405,7 @@ test('ado-pr-label: the own-PR default covers a label on the owned PR, not on an
 })
 
 // ---- the table as a whole
-test('the six review writes: all asked (approval bound to the request id), batched like any kind, and', { timeoutMs: 20_000 }, async () => {
+test('the six review writes: all asked (approval bound to the request id), batched like any', { timeoutMs: 20_000 }, async () => {
   for (const kind of ['ado-pr-vote', 'ado-pr-update', 'ado-pr-reviewer', 'ado-pr-policy-queue', 'ado-pr-workitem-unlink', 'ado-pr-label']) expect(Object.keys(ACTION_KINDS)).toContain(kind)
   const items = [
     { kind: 'ado-pr-label', params: { ...BASE, op: 'add', label: 'ready' } },

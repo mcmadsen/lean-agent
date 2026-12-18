@@ -39,7 +39,7 @@ test('CODEOWNERS: the handles, the default reviewers are the * rule; comments ar
   expect(parseOwners('# owners\n* @acme/core dev@acme.test\n/ui/ @acme/ui # the ui\nplain words\n')).toEqual({ owners: ['@acme/core', 'dev@acme.test', '@acme/ui'], reviewers: ['@acme/core', 'dev@acme.test'] })
 })
 
-test('titles: "Merged PR 12: x" and "x (#12)" are titles, a plain merge commit names none; the style', () => {
+test('titles: "Merged PR 12: x" and "x (#12)" are titles, a plain merge commit names none; the', () => {
   expect(prTitleOf('Merged PR 12: AB#7 add it')).toBe('AB#7 add it')
   expect(prTitleOf('fix: the thing (#42)')).toBe('fix: the thing')
   expect(prTitleOf('Merge pull request #3 from o/feat')).toBeNull()
@@ -50,7 +50,7 @@ test('titles: "Merged PR 12: x" and "x (#12)" are titles, a plain merge commit n
   expect(titleStyle(['a thing', 'another thing', 'one more', 'again', 'and so on', 'feat: one']).kind).toBe('none')
 })
 
-test('guideOf reads the Azure DevOps and GitHub places, CONTRIBUTING and CODEOWNERS; cached under the', async () => {
+test('guideOf reads the Azure DevOps and GitHub places, CONTRIBUTING and CODEOWNERS; cached', async () => {
   const { h, world } = repo({ '.azuredevops/pull_request_template.md': TEMPLATE, 'CONTRIBUTING.md': 'be kind', '.github/CODEOWNERS': '* @acme/core\n' }, { bodies: CONV.map((_, i) => (i < 3 ? 'Related work items: #12' : '')) })
   const a = await guideOf(h.host, 'app', '/r')
   expect(a.cached).toBe(false)
@@ -79,7 +79,7 @@ test('a repo with a .github template folder, a docs template and a size cap: the
   expect((await guideOf(n.host, 'app', '/r')).guide).toMatchObject({ headings: [], sources: [], owners: [] })
 })
 
-test('lintPr names the exact missing parts: the title pattern, every empty required section, the work', () => {
+test('lintPr names the exact missing parts: the title pattern, every empty required section, the', () => {
   const g = { sources: [], headings: ['Summary', 'Test plan'], required: ['Summary', 'Test plan'], title: titleStyle(CONV), workitems: true, owners: [], reviewers: [], contributing: [], hash: 'x' }
   const body = '## Summary\nAdds the export endpoint.\n\n## Test plan\n<!-- how -->\n'
   const missing = lintPr(g, { title: 'Add export', body }, { evidence: '412 passed' })
@@ -120,7 +120,7 @@ test('secrets: private keys, tokens, connection strings and passwords in URLs ar
 const IN = { dir: '/r', project: 'app', thread: 't1', sha: SHA, remote: 'origin', base: 'main', title: 'feat(api): add the export endpoint', body: '## Summary\nx\n\n## Test plan\nTested.\n', draft: undefined as boolean | undefined }
 const TEMPLATE_FILES = { '.github/pull_request_template.md': TEMPLATE }
 
-test('createChecks: a PR text that does not follow the guidelines is refused with the exact parts', async () => {
+test('createChecks: a PR text that does not follow the guidelines is refused with the exact', async () => {
   const { h, world } = repo(TEMPLATE_FILES)
   const bad = await createChecks(h.host, { ...IN, title: 'Add export', body: '## Summary\nx\n' })
   expect(bad.ok).toBe(false)
@@ -169,7 +169,7 @@ test('createChecks: a green run is asked for as evidence when the description sa
   expect(off.ok && off.notes).toEqual([])
 })
 
-test('lean_run pr-guide: the guideline record, the lint of a given text, and the last green run; a', async () => {
+test('lean_run pr-guide: the guideline record, the lint of a given text, and the last green run', async () => {
   const { h } = repo(TEMPLATE_FILES)
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', project: 'app' }))
   h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify({ 'app/feat': { path: '/r', thread: 't1' } }))

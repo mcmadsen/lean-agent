@@ -25,7 +25,7 @@ function setup(o: { thread?: Record<string, unknown>; config?: unknown } = {}) {
 const end = (h: any, lastText: string | null, since = T0 - 60_000) => noteTurnEnd(h.host, 't1', { sid: S1, since, lastText })
 const tick = (h: any, sent: string[], rows: any[] = [row()], ok = true) => continueTick(h.host, { agents: async () => rows, send: async (id: string, text: string) => (sent.push(`${id}|${text}`), { ok, text: 'sent' }) })
 
-test('announcedNext: the last line or sentence announces a next action; questions and earlier lines', () => {
+test('announcedNext: the last line or sentence announces a next action; questions and earlier', () => {
   expect(announcedNext('Report written.\nNext: run the full suite')).toBe('run the full suite')
   expect(announcedNext('All green.\n**Next step:** open the draft PR.')).toBe('open the draft PR')
   expect(announcedNext('Fixed the parser. I will now run the build.')).toBe('run the build')
@@ -40,7 +40,7 @@ test('announcedNext: the last line or sentence announces a next action; question
   expect((announcedNext(`next: ${'x'.repeat(500)}`) ?? '').length).toBe(200)
 })
 
-test('a turn end that announces a next action records continue-pending; every other turn end clears', async () => {
+test('a turn end that announces a next action records continue-pending; every other turn end', async () => {
   const h = setup()
   expect(await end(h, 'Report.\nNext: wire the timer')).toBe('next')
   expect(pend(h)).toEqual({ at: T0, sid: S1, kind: 'next', text: 'wire the timer' })
@@ -68,7 +68,7 @@ test('no record for a done, blocked or asking thread, a hard stop, an open quest
   expect(await end(setup({ config: { threads: { autoContinue: false, keepGoing: false } } }), text)).toBe('none')
 })
 
-test('the desk timer delivers the continue after threads.continueSeconds, and only if nothing newer', async () => {
+test('the desk timer delivers the continue after threads.continueSeconds, and only if nothing', async () => {
   const h = setup()
   await end(h, 'Next: wire the timer')
   const sent: string[] = []
@@ -101,7 +101,7 @@ test('the desk timer delivers the continue after threads.continueSeconds, and on
   expect(s3).toHaveLength(1)
 })
 
-test('at most 2 continues in a row without a tool call (the one shared nudge counter, 1.0.33): then', async () => {
+test('at most 2 continues in a row without a tool call (the one shared nudge counter, 1.0.33)', async () => {
   const h = setup()
   const sent: string[] = []
   const notes: string[] = []
@@ -123,7 +123,7 @@ test('at most 2 continues in a row without a tool call (the one shared nudge cou
   expect(cstate(h).consec).toBe(0)
 })
 
-test('keep-going: every plain turn end is continued ("Continue with the next step of your task."), a', async () => {
+test('keep-going: every plain turn end is continued ("Continue with the next step of your', async () => {
   const h = setup({ thread: { keepGoing: true } })
   expect(await end(h, 'Finished the module.')).toBe('keep')
   expect(await end(h, 'Which branch do you want?')).toBe('none')
@@ -157,7 +157,7 @@ test('keep-going: every plain turn end is continued ("Continue with the next ste
   expect(s2).toEqual([])
 })
 
-test('the timer re-checks when it acts: parked, closed, another session, working, a prompt open, no', async () => {
+test('the timer re-checks when it acts: parked, closed, another session, working, a prompt open', async () => {
   const mk = async (thread: Record<string, unknown> = {}) => {
     const h = setup()
     await end(h, 'Next: go on')

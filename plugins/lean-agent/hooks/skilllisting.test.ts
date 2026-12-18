@@ -15,7 +15,7 @@ const LIST = [
   '* other:two: star bullet',
 ].join('\n')
 
-test('trimListing handles the plain, backticked and star-bullet shapes and says why it did not trim', () => {
+test('trimListing handles the plain, backticked and star-bullet shapes and says why it did not', () => {
   expect(trimListing(LIST).text).toBe(['The following skills are available for use with the Skill tool:', '', '- lean-agent:thread: Start, message, wake', '- lean-agent:pr: Open, inspect and update pull requests'].join('\n'))
   expect(trimListing(LIST).reason).toBe('trimmed 5 -> 2')
   expect(trimListing('nothing like a list')).toEqual({ text: null, reason: 'format not recognised (no skill lines)' })
@@ -53,7 +53,7 @@ test('the desk trims a skill_listing attachment, records it, and shows it in the
   expect(out).not.toContain('PDF') // names and counts only
 })
 
-test('a renamed listing type that holds "skill" is trimmed too; an unknown format is left untouched', { timeoutMs: 20_000 }, async ($, on) => {
+test('a renamed listing type that holds "skill" is trimmed too; an unknown format is left', { timeoutMs: 20_000 }, async ($, on) => {
   const { start } = desk(on)
   await start($)
   const a: any = await $.prompt.attachment({ type: 'available_skills', text: LIST, origin: ORIGIN } as any)
@@ -95,7 +95,7 @@ test('a desk role asks the engine for the cached listing, sections and descripti
   for (const ev of ['tool.list', 'prompt.attachment', 'prompt.section', 'tool.describe']) expect(all).toContain(ev)
 })
 
-test('only the contiguous listing is filtered: usage bullets around it stay, prose bullets are not', () => {
+test('only the contiguous listing is filtered: usage bullets around it stay, prose bullets are', () => {
   const text = ['- NEVER mention the plan', '', 'Skills:', '- lean-agent:thread: route', '- other:big: x', '', '- Use the Skill tool when asked', '- other:late: kept, after the block'].join('\n')
   const t = trimListing(text)
   expect(t.text).toBe(['- NEVER mention the plan', '', 'Skills:', '- lean-agent:thread: route', '', '- Use the Skill tool when asked', '- other:late: kept, after the block'].join('\n'))

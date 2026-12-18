@@ -115,7 +115,7 @@ test('inbox: a cut row names the report file the mod wrote, when there is one', 
   expect((await leanThread(h.host, ROOT, { action: 'inbox', text: '#1' })).text).toContain(`the whole text is in ${L}/desk/reports/5-t1-report.md: Read it`)
 })
 
-test('inbox takes text and tN only (a typed step the desk schema carries), and is an instant read of', async () => {
+test('inbox takes text and tN only (a typed step the desk schema carries), and is an instant', async () => {
   expect(unusedField({ action: 'inbox', text: 'unread', tN: 't3' })).toBeNull()
   expect(unusedField({ action: 'inbox', message: '4' })).toBeNull()
   expect(unusedField({ action: 'inbox', full: true })).toContain('does not use the field "full"')
@@ -174,7 +174,7 @@ test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash a
   expect((await check(h.host, '/p')).some(r => r.includes('desk can open files in ~/.lean-agent'))).toBe(true)
 })
 
-test('selftest desk-no-read-prompt: passes with the directory and a working inbox step, fails without', async () => {
+test('selftest desk-no-read-prompt: passes with the directory and a working inbox step, fails', async () => {
   const h = bigInbox()
   expect((await readPromptCheck(h.host)).status).toBe('SKIP') // no desk settings yet
   await fix(h.host, '/p')

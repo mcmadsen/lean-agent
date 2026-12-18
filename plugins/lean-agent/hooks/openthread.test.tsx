@@ -45,7 +45,7 @@ function world(rows: any[], on: any = null, last: Record<string, unknown> = { st
   return { h, order, state, open }
 }
 
-test('lean_report: `approval` is kept only on a blocked report (trimmed, one line, cut); the desk', async () => {
+test('lean_report: `approval` is kept only on a blocked report (trimmed, one line, cut); the', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'desk-sid' }))
   const sent: string[] = []
@@ -71,7 +71,7 @@ test('lean_report: `approval` is kept only on a blocked report (trimmed, one lin
   expect(approvalHint({ ts: 1, from: 't9', kind: 'report', state: 'done', text: 'x', approval: 'y' })).toBe('') // only blocked
 })
 
-test('the pane view: a blocked report with an approval is the thread\'s approval while a prompt is', async () => {
+test('the pane view: a blocked report with an approval is the thread\'s approval while a prompt', async () => {
   const w = world([row({ waitingFor: 'a permission prompt' })])
   expect((await loadView(w.h.host)).threads.find(t => t.id === 't1')?.approval).toBe(ACTION)
   w.h.files.set('/h/.lean-agent/desk/inbox.jsonl', (w.h.files.get('/h/.lean-agent/desk/inbox.jsonl') ?? '') + JSON.stringify({ ts: 9, from: 't1', kind: 'report', state: 'working', text: 'went on' }) + '\n')
@@ -86,7 +86,7 @@ test('the resume link carries the session id, encoded', () => {
   expect(resumeLink('a b&c')).toBe('claude://resume?session=a%20b%26c')
 })
 
-test('Open tN: the idle process is stopped and gone first, then the resume link goes to `open` as', async () => {
+test('Open tN: the idle process is stopped and gone first, then the resume link goes to `open`', async () => {
   const w = world([row()])
   const r = await w.open()
   expect(r.ok).toBe(true)
@@ -96,7 +96,7 @@ test('Open tN: the idle process is stopped and gone first, then the resume link 
   expect(w.h.claudeCalls()).toContainEqual(['stop', SID.slice(0, 8)])
 })
 
-test('Open tN: the reply cannot claim the right session opened: it says what to do if a new desk did', async () => {
+test('Open tN: the reply cannot claim the right session opened: it says what to do if a new desk', async () => {
   const w = world([row()])
   const r = await w.open()
   expect(r.text).toContain('if a new desk opened instead, close it')
@@ -117,7 +117,7 @@ test('Open tN: a session that already stopped is not stopped again; Linux uses x
   expect(w.h.calls.some((c: any) => c.argv[0] === 'rundll32' && c.argv[2] === LINK)).toBe(true)
 })
 
-test('Open tN refuses, and stops and opens nothing: a working session, a session outside the thread', async () => {
+test('Open tN refuses, and stops and opens nothing: a working session, a session outside the', async () => {
   for (const [name, rows, text] of [
     ['busy', [row({ status: 'busy' })], /t1 is working: not opened/],
     ['reported working', [row({ state: 'working' })], /t1 is working: not opened/],
@@ -167,7 +167,7 @@ test('Open tN: the opener fails -> its first line and the way by hand; the app i
 
 const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 
-test('the pane row "tN needs your yes in its own session: <action>" and its Open tN button exist only', { timeoutMs: 20_000 }, async ($, on) => {
+test('the pane row "tN needs your yes in its own session: <action>" and its Open tN button exist', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world([row({ state: 'idle', waitingFor: 'a permission prompt' })], on)
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await inDesk($)
@@ -186,7 +186,7 @@ test('the pane row "tN needs your yes in its own session: <action>" and its Open
   await ui.unmount()
 })
 
-test('no prompt is open (an idle session, a classifier denial): the card says so, offers the real', { timeoutMs: 20_000 }, async ($, on) => {
+test('no prompt is open (an idle session, a classifier denial): the card says so, offers the', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world([row()], on)
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await inDesk($)

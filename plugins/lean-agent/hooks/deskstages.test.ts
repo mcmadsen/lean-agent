@@ -39,7 +39,7 @@ function world() {
   return h
 }
 
-test('from 80% of the limit the handover is written once (naming the desk session) and nothing is', async () => {
+test('from 80% of the limit the handover is written once (naming the desk session) and nothing', async () => {
   const h = world()
   expect(soonAt(100_000)).toBe(80_000)
   expect(await deskTick(h.host, deps(70_000).d)).toBe('quiet')
@@ -67,7 +67,7 @@ test('the pane line: amber text from 80% ("desk context N k of L k: restart the 
   expect(soonText(5, 0)).toBe('')
 })
 
-test("at the limit the handover is written and the desk's next reply starts with one line saying so", async () => {
+test("at the limit the handover is written and the desk's next reply starts with one line saying", async () => {
   const h = world()
   const a = deps(104_000, { compact: headless })
   expect(await deskTick(h.host, a.d)).toBe('fallback') // the app cannot compact the desk
@@ -84,7 +84,7 @@ test("at the limit the handover is written and the desk's next reply starts with
   expect(limitLineOnce()).toContain('110k of 100k')
 })
 
-test('desk.autoRestart: opt-in (1.0.33: off by default, see deskwarn.test.ts); over the limit and', async () => {
+test('desk.autoRestart: opt-in (1.0.33: off by default, see deskwarn.test.ts); over the limit', async () => {
   const h = world()
   let opened = 0
   const restart = async () => ({ ok: true, text: `opened ${++opened}` })
@@ -110,7 +110,7 @@ test('desk.autoRestart: opt-in (1.0.33: off by default, see deskwarn.test.ts); o
   expect([...h.files.entries()].some(([k]) => /desk-autorestart/.test(k))).toBe(false) // the notice is gone
 })
 
-test('the desk handover carries open questions, pending requests, grants and what each open thread is', async () => {
+test('the desk handover carries open questions, pending requests, grants and what each open', async () => {
   const h = world()
   h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
   h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'make the parser accept the new header form', ts: 1 } }))

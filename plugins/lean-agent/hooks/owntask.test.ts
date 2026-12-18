@@ -49,7 +49,7 @@ export function world(cfg?: object, f: Partial<Forge> = {}) {
 }
 const target = { workItem: { org: 'acme', project: 'Shop App', id: 4210 }, pr: { ...T, number: 4271 } }
 
-test('ownTask: ok only when the work item is assigned to the user AND the PR was created by the user', async () => {
+test('ownTask: ok only when the work item is assigned to the user AND the PR was created by the', async () => {
   const { h, reads } = world()
   expect(await ownTask(h.host, target)).toEqual({ ok: true, why: '' })
   const { h: h2 } = world(undefined, { assignee: { uniqueName: 'JOE@example.test', displayName: 'Joe' }, creator: { uniqueName: 'Joe@Example.test' } })
@@ -90,7 +90,7 @@ test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer wit
   expect(once.reads.filter(x => x === 'me')).toHaveLength(1)
 })
 
-test('request time: a link or a state change of a work item that is not yours is refused with exactly', async () => {
+test('request time: a link or a state change of a work item that is not yours is refused with', async () => {
   const w = world(undefined, { assignee: ANN })
   const r = await w.ask(LINK)
   // 1.0.34: a LINK request says what a link does ("not linking it", and how to allow it once); a state change keeps the "not moving it" wording
@@ -114,7 +114,7 @@ test('request time: a link or a state change of a work item that is not yours is
   expect((await down.ask(STATE)).text).toBe('could not verify the owner/assignee: not moving it')
 })
 
-test('send time: the assignee changed after the request: the approved request is NOT sent, nothing is', async () => {
+test('send time: the assignee changed after the request: the approved request is NOT sent', async () => {
   const w = world()
   const made = await w.ask(LINK)
   expect(made.ok).toBe(true)

@@ -26,7 +26,7 @@ test('parseWindows is tolerant: the two kinds, ISO or ms reset times, clamps, ju
   expect(w).toEqual([{ kind: 'five_hour', percentUsed: 100, resetsAt: 5 }, { kind: 'seven_day', percentUsed: 41, resetsAt: 0 }])
 })
 
-test('recordWindows snapshots to desk/windows.json; unchanged readings are not rewritten within 2', async () => {
+test('recordWindows snapshots to desk/windows.json; unchanged readings are not rewritten within', async () => {
   const h = fresh()
   expect(await recordWindows(h.host, { context: {} })).toBe(false) // no windows: nothing
   expect(h.files.has(FILE)).toBe(false)

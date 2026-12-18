@@ -48,7 +48,7 @@ const record = async (s: S, id: string) => ((await s.host.store.get('action.requ
 const notice = (s: S, id: string) => s.h.files.get(`${L}/notices/request-exit.${id}.txt`)
 const stateOfId = async (s: S, id: string) => (await listActions(s.host, true)).find(x => x.id === id)?.state
 
-test('1: a plain Approve is executed once and never makes a standing approval (status change, work', { timeoutMs: 20_000 }, async () => {
+test('1: a plain Approve is executed once and never makes a standing approval (status change', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   for (const [kind, params] of [['ado-pr-thread-status', STATUS], ['ado-workitem-update', WI('Active')], ['ado-pr-workitem-link', LINK]] as const) {
     const v = await ask(s, kind, params)
@@ -63,7 +63,7 @@ test('1: a plain Approve is executed once and never makes a standing approval (s
   expect((await writesView(s.host)).grants).toEqual([])
 })
 
-test('1: the standing option counts only by its EXACT label, and the record says it was the dialog', { timeoutMs: 20_000 }, async () => {
+test('1: the standing option counts only by its EXACT label, and the record says it was the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update', WI('Active'))
   const notes = await press(s, v, STANDING_LABEL_WI)
@@ -86,7 +86,7 @@ test('1: an answer that merely starts with Approve, or differs in case or length
   expect((await writesView(s.host)).grants).toEqual([])
 })
 
-test('1: the standing label of the OTHER kind (work item label on a PR request) is not one of the', { timeoutMs: 20_000 }, async () => {
+test('1: the standing label of the OTHER kind (work item label on a PR request) is not one of', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-thread-status', STATUS)
   const notes = await press(s, v, STANDING_LABEL_WI)
@@ -95,7 +95,7 @@ test('1: the standing label of the OTHER kind (work item label on a PR request) 
   expect((await standingView(s.host)).grants).toEqual([])
 })
 
-test('1: typed words that clearly say "always" are the standing choice (1.0.28) and the record says', { timeoutMs: 20_000 }, async () => {
+test('1: typed words that clearly say "always" are the standing choice (1.0.28) and the record', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update', WI('Active'))
   await press(s, v, 'always approve')
@@ -116,7 +116,7 @@ test('2: the pane button records where it came from, executes the request, and t
   expect((await record(s, v.id))!.exit).toMatchObject({ kind: 'executed' })
 })
 
-test('2: a standing record with no matching press is flagged "recorded without your choice", revoked', { timeoutMs: 20_000 }, async () => {
+test('2: a standing record with no matching press is flagged "recorded without your choice"', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const a = await ask(s, 'ado-workitem-update', WI('Active'))
   await answerAction(s.host, a.id, 'approve', 'pane', s.tell, true)
@@ -148,7 +148,7 @@ test('2: a grant that says "pane" but whose answer came from the dialog is flagg
   await revokeWrites(s.host, { id: g.id })
 })
 
-test('3: every refusal names its reason: no such request, resolved (executed / denied / expired /', { timeoutMs: 20_000 }, async () => {
+test('3: every refusal names its reason: no such request, resolved (executed / denied / expired', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-thread-status', STATUS)
   const q = questionOf(v).question
@@ -230,7 +230,7 @@ test('5: the report: a plain Approve with a pasted question that does not match 
   expect(s.writers().length).toBe(1)
 })
 
-test('4: expiry (default 24 h, config actions.pendingHours): unsent, on the record with the reason', { timeoutMs: 20_000 }, async () => {
+test('4: expiry (default 24 h, config actions.pendingHours): unsent, on the record with the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-thread-status', STATUS)
   expect(v.exp - v.ts).toBe(24 * HOUR)
@@ -253,7 +253,7 @@ test('4: expiry (default 24 h, config actions.pendingHours): unsent, on the reco
   expect((await ask(s3, 'ado-pr-thread-status', STATUS)).exp - (await s3.host.clock.now())).toBe(24 * HOUR)
 })
 
-test('4: withdraw needs a reason, ends the request unsent, tells the thread and the desk, and a later', { timeoutMs: 20_000 }, async () => {
+test('4: withdraw needs a reason, ends the request unsent, tells the thread and the desk, and a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update', WI('Active'))
   const none = await withdrawAction(s.host, v.id, '  ', s.tell)
@@ -298,7 +298,7 @@ test('4: a request withdrawn because a later one of the thread was approved and 
   expect(notice(s, lone.id)).toContain('withdrawn unsent: Superseded by') // a pending (not sent) or other-thread successor: still a real error
 })
 
-test('4: typed words "withdraw <id>" (a recorded human prompt) withdraw that request; other words do', { timeoutMs: 20_000 }, async () => {
+test('4: typed words "withdraw <id>" (a recorded human prompt) withdraw that request; other', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-workitem-update', WI('Active'))
   expect(await withdrawByWords(s.host, `please do not send ${v.id}`, s.tell)).toBe(0)
@@ -309,7 +309,7 @@ test('4: typed words "withdraw <id>" (a recorded human prompt) withdraw that req
   expect(s.told.join('\n')).toContain('withdrawn unsent: you said so')
 })
 
-test('4: a Deny and a closed thread are exits with a reason on the record; a failed send that sent', { timeoutMs: 20_000 }, async () => {
+test('4: a Deny and a closed thread are exits with a reason on the record; a failed send that', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const d = await ask(s, 'ado-workitem-update', WI('Active'))
   await answerAction(s.host, d.id, 'deny', 'pane', s.tell)

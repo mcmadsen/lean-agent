@@ -38,7 +38,7 @@ const meta = (h: any) => JSON.parse(h.files.get(`${DIR}/meta.json`))
 const EDIT = [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if _.strip())' }]
 
 // ---- a: lean_run counts
-test('lean_run of an adopted script counts one use; a non-zero exit is a failure and the second marks', async () => {
+test('lean_run of an adopted script counts one use; a non-zero exit is a failure and the second', async () => {
   const h = setup()
   await prop(h)
   expect(await aud(h, line())).toContain('adopted')
@@ -106,7 +106,7 @@ test('a learned _project rule of 8 lines / 626+ characters still gets the prefer
   expect(s.dropped).toBeUndefined()
 })
 
-test('the script line is cut to the width cap: purpose first, then the explanation; a short one stays', async () => {
+test('the script line is cut to the width cap: purpose first, then the explanation; a short one', async () => {
   const h = setup()
   await prop(h, { purpose: LONG, run: 'python3 {script} /srv/exports/customer-month-totals/2026/<file> --by customer --by month' })
   expect(await aud(h, line())).toContain('adopted')
@@ -120,7 +120,7 @@ test('the script line is cut to the width cap: purpose first, then the explanati
   expect(h2.files.get(`${PDIR}/rules/_project.md`)).toContain(`- Count the lines of a file: run \`python3 ${DIR}/run <file>\` (script, do not compute this by reading files)`)
 })
 
-test('when a script line still cannot fit it is dropped LOUDLY: the sync answer, lean_rules check', async () => {
+test('when a script line still cannot fit it is dropped LOUDLY: the sync answer, lean_rules', async () => {
   const h = setup()
   const full = ['# project', ...Array.from({ length: 12 }, (_, i) => `- learned line ${i + 1}: ${'y'.repeat(150)}`)].join('\n') + '\n' // over the hard cap: no reserve helps
   h.files.set(`${PDIR}/rules/_project.md`, full)
@@ -144,7 +144,7 @@ test('when a script line still cannot fit it is dropped LOUDLY: the sync answer,
 })
 
 // ---- c: a thread hears of the adopted scripts once
-test('a thread gets ONE line naming the adopted scripts of its project (at most 6), once per session', async () => {
+test('a thread gets ONE line naming the adopted scripts of its project (at most 6), once per', async () => {
   const h = setup()
   expect(await scriptsLine(h.host, 't1')).toBeNull()
   resetScripts()
@@ -224,7 +224,7 @@ test('adapt with a NEW reason (a delete the user never accepted) keeps the old f
   expect(meta(h).current).toBe('v1')
 })
 
-test('a first adopt of a candidate with only "network" and no change is not a refresh (nothing was', async () => {
+test('a first adopt of a candidate with only "network" and no change is not a refresh (nothing', async () => {
   const h = setup()
   await prop(h)
   expect(await aud(h, line({ verdict: 'adapt', network: true }))).toContain('needs the concrete changes')
@@ -264,7 +264,7 @@ test('worker Bash run of an adopted script still counts once (the Bash path is u
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
 })
 
-test('a stale scripts-dropped record is reset when nothing is left (no scripts, no rule files) and', async () => {
+test('a stale scripts-dropped record is reset when nothing is left (no scripts, no rule files)', async () => {
   const h = setup()
   h.files.set(`${PDIR}/scripts-dropped.json`, JSON.stringify(['gone-script']))
   expect(await readDropped(h.host, 'proj')).toEqual([]) // not in the store
@@ -290,7 +290,7 @@ test('a long line keeps a short "(script)" tail and the purpose is cut first', a
   expect(l.endsWith(' (script)')).toBe(true)
 })
 
-test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: one fits under the soft', async () => {
+test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: one fits under the', async () => {
   const h = setup()
   const base = ['# project', ...Array.from({ length: 6 }, (_, i) => `- learned line ${i + 1} ${'x'.repeat(17)}`)].join('\n') + '\n'
   h.files.set(`${PDIR}/rules/_project.md`, base)
@@ -310,7 +310,7 @@ test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: on
   expect(h.files.has(`${PDIR}/scripts-dropped.json`)).toBe(false)
 })
 
-test('scriptsLine remembers "nothing to say" per thread and session: no re-listing; a script adopted', async () => {
+test('scriptsLine remembers "nothing to say" per thread and session: no re-listing; a script', async () => {
   const h = setup()
   expect(await scriptsLine(h.host, 't1')).toBeNull()
   await prop(h)
@@ -320,7 +320,7 @@ test('scriptsLine remembers "nothing to say" per thread and session: no re-listi
   expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // a new session asks again
 })
 
-test('scriptsLine caches "nothing to say" only after a complete look: an unreadable meta leaves it', async () => {
+test('scriptsLine caches "nothing to say" only after a complete look: an unreadable meta leaves', async () => {
   const h = setup()
   h.files.set(`${PDIR}/scripts/broken/meta.json`, '{not json')
   expect(await scriptsLine(h.host, 't1')).toBeNull()
@@ -331,7 +331,7 @@ test('scriptsLine caches "nothing to say" only after a complete look: an unreada
 })
 
 // ---- through the registered tool.call hook of lean_run
-test('through the engine: lean_run of an adopted script counts in uses.jsonl and a failing run adds', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: lean_run of an adopted script counts in uses.jsonl and a failing run', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetScripts()
   resetLocks()

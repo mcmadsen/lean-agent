@@ -46,7 +46,7 @@ test('second parent without replace is refused naming the current parent', async
   expect(r.error).toContain("#40 'Old story'")
   expect(r.error).toContain('replace: true')
 })
-test('parent replace: test + remove at the right index + add, in one patch; text names old and new', async () => {
+test('parent replace: test + remove at the right index + add, in one patch; text names old and', async () => {
   const r: any = await run({ 12: { type: 'Task', title: 'T', rev: 3, rels: [[REL, 34], [REV, 40]] }, 40: { type: 'User Story', title: 'Old' }, 56: { type: 'User Story', title: 'New' } }, { id: 12, type: 'parent', target: 56, replace: true })
   // (index 0 is the ArtifactLink, 1 the Related, 2 the old parent)
   expect(r.part.ops).toEqual([{ op: 'test', path: '/rev', value: 3 }, { op: 'remove', path: '/relations/2' }, { op: 'add', path: '/relations/-', value: { rel: REV, url: 'https://dev.azure.com/org-a/_apis/wit/workItems/56' } }])
@@ -65,7 +65,7 @@ test('a loop is refused (parent of an ancestor, child above its parent) and a ba
   expect(((await run(items, { id: 12, type: 'child', target: 56 })) as any).error).toContain('loop')
   expect(((await run({ 12: { type: 'Epic' }, 56: { type: 'Task' } }, { id: 12, type: 'parent', target: 56 })) as any).error).toContain('cannot be the parent')
 })
-test('child add: Hierarchy-Forward; a target that has a parent is refused naming it; already a child', async () => {
+test('child add: Hierarchy-Forward; a target that has a parent is refused naming it; already a', async () => {
   const r: any = await run({ 12: { type: 'User Story', title: 'S' }, 34: { type: 'Task', title: 'T' } }, { id: 12, type: 'child', target: 34 })
   expect(r.part.ops).toEqual([{ op: 'add', path: '/relations/-', value: { rel: FWD, url: 'https://dev.azure.com/org-a/_apis/wit/workItems/34' } }])
   expect(r.part.text).toBe("Add child: #34 'T' (Task) under #12 'S' (User Story)")

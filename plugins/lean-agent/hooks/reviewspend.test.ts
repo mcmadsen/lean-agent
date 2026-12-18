@@ -8,7 +8,7 @@ import { spendStop } from './reviewspend'
 const L = '/h/.lean-agent'
 const row = (o: Record<string, unknown>) => JSON.stringify({ ts: 1, role: 'thread', tN: 't1', agent: 'lean-agent:reviewer', model: 'sonnet', usd: 0.5, ...o })
 
-test('the fan-out line: areas x passes x the median usage tokens of the earlier passes, or the stated', async () => {
+test('the fan-out line: areas x passes x the median usage tokens of the earlier passes, or the', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'shop' }))
   const none = await expectedReviewCost(h.host, 'shop', 1)
@@ -23,7 +23,7 @@ test('the fan-out line: areas x passes x the median usage tokens of the earlier 
   expect(fanOutText({ ...some, samples: 1, passes: 1, tokens: 1_000_000 }, 1)).toBe('1 area x 1 pass ~ 1M usage tokens (from your last 1 review run)')
 })
 
-test('a pass is counted in WEIGHTED usage tokens: output x 5, cache write x 1.25, cache read x 0.1', async () => {
+test('a pass is counted in WEIGHTED usage tokens: output x 5, cache write x 1.25, cache read x', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'shop' }))
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', project: 'other' }))
@@ -46,7 +46,7 @@ test('the line every prepare ends with: review usage for a sha, in tokens', asyn
   expect(await reviewCostLine(h.host, 'shop', 't1', '3f9c2ab41d02e7')).toBe('review usage for 3f9c2ab41d02: 410k tokens over 2 passes, 2 requests')
 })
 
-test('above review.askAboveTokens (2M) it does not start and the thread is told to lean_ask; confirm', async () => {
+test('above review.askAboveTokens (2M) it does not start and the thread is told to lean_ask', async () => {
   const h = fakeHost(null)
   expect(await spendStop(h.host, 'shop', 1_999_000, 'x', false)).toBeNull()
   const t = (await spendStop(h.host, 'shop', 2_600_000, '2 areas x 1 pass ~ 2.6M usage tokens (from your last 5 review runs)', false))!
@@ -59,7 +59,7 @@ test('above review.askAboveTokens (2M) it does not start and the thread is told 
   expect(await spendStop(h.host, 'shop', 2_600_000, 'x', true)).toBeNull()
 })
 
-test('above review.maxTokens (10M) it refuses outright unless confirm; both keys move; 0 turns a key', async () => {
+test('above review.maxTokens (10M) it refuses outright unless confirm; both keys move; 0 turns a', async () => {
   const h = fakeHost(null)
   const big = (await spendStop(h.host, 'shop', 12_000_000, '9 areas x 1 pass ~ 12M usage tokens (from your last 4 review runs)', false))!
   expect(big).toContain('above review.maxTokens 10M')

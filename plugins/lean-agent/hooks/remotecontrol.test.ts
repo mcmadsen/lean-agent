@@ -24,7 +24,7 @@ test('the key is registered: enum auto | on, default auto', () => {
   expect(e.values).toEqual(['auto', 'on'])
 })
 
-test('auto (the default): no --remote-control argument; on: --remote-control with the session name', async () => {
+test('auto (the default): no --remote-control argument; on: --remote-control with the session', async () => {
   const off = setup()
   expect((await leanThread(off.host, ROOT, { action: 'new', title: 'typo', text: 'fix the typo in a.md' })).ok).toBe(true)
   expect(started(off)).not.toContain('--remote-control')
@@ -38,14 +38,14 @@ test('auto (the default): no --remote-control argument; on: --remote-control wit
   expect(a.indexOf('--')).toBeGreaterThan(at) // the prompt still follows the bare --
 })
 
-test('remoteControlArgv: only the exact value on; flat spelling, junk and a missing key pass nothing', async () => {
+test('remoteControlArgv: only the exact value on; flat spelling, junk and a missing key pass', async () => {
   const host = (c: unknown) => setup(c).host
   expect(await remoteControlArgv(host({ threads: { remoteControl: 'on' } }), 't1 · x')).toEqual(['--remote-control', 't1 · x'])
   expect(await remoteControlArgv(host({ 'threads.remoteControl': 'on' }), 'n')).toEqual(['--remote-control', 'n'])
   for (const c of [{}, { threads: { remoteControl: 'auto' } }, { threads: { remoteControl: 'yes' } }, { threads: { remoteControl: true } }]) expect(await remoteControlArgv(host(c), 'n')).toEqual([])
 })
 
-test('a start the CLI refuses with the flag on says which setting passed it; with auto the text is', async () => {
+test('a start the CLI refuses with the flag on says which setting passed it; with auto the text', async () => {
   const on = setup({ threads: { remoteControl: 'on' } }, { exitCode: 2, stdout: '', stderr: 'error: unknown option' })
   const r = await leanThread(on.host, ROOT, { action: 'new', title: 'typo', text: 'fix the typo in a.md' })
   expect(r.ok).toBe(false)

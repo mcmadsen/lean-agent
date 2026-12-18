@@ -50,7 +50,7 @@ test('the feedback log names an agent without the plugin prefix', async () => {
   expect(h.files.get('/h/.lean-agent/feedback.jsonl')).toContain('"agent":"worker-haiku"')
 })
 
-test('refused, unverified and unreached parse (strings or objects), are capped, and are filed with', async () => {
+test('refused, unverified and unreached parse (strings or objects), are capped, and are filed', async () => {
   const fb = parseFeedback(line({ status: 'partial', refused: [{ command: 'rg -n x f', text: 'only git is allowed (lean-agent 1.0.3)' }, 'ls -la', 5, { text: 'no command' }], unverified: ['retries are 3', 7], unreached: ['services/old', 'tools'], remember: [] }))!
   expect(fb.refused).toEqual([{ command: 'rg -n x f', text: 'only git is allowed (lean-agent 1.0.3)' }, { command: 'ls -la', text: '' }])
   expect(fb.unverified).toEqual(['retries are 3'])

@@ -43,7 +43,7 @@ test('a clean script the auditor adopts is adopted by itself; the mod proves it 
   expect(await waitingScripts(h.host)).toEqual([])
 })
 
-test('the auditor said adopt but the mod\'s proof fails: the script is "audited" and waits for the', async () => {
+test('the auditor said adopt but the mod\'s proof fails: the script is "audited" and waits for', async () => {
   const h = setup()
   h.files.set(SRC, WRITES) // declares only stdout, opens a file for writing
   await prop(h)
@@ -68,7 +68,7 @@ test('the auditor said adopt but the mod\'s proof fails: the script is "audited"
   expect(await waitingScripts(h.host)).toEqual([])
 })
 
-test('the desk decides a waiting script: adopt needs confirm (it overrides the mod), is logged, and', async () => {
+test('the desk decides a waiting script: adopt needs confirm (it overrides the mod), is logged', async () => {
   const h = setup()
   h.files.set(SRC, WRITES)
   await prop(h)
@@ -96,7 +96,7 @@ test('reject from the desk ends a waiting script', async () => {
   expect(await waitingScripts(h.host)).toEqual([])
 })
 
-test('a privacy finding or a secret never waits: it goes back as adapt, and the user cannot adopt it', async () => {
+test('a privacy finding or a secret never waits: it goes back as adapt, and the user cannot', async () => {
   const h = setup()
   h.files.set(SRC, `print(open('/${'home'}/someone/data').read())\n`)
   await prop(h)
@@ -106,7 +106,7 @@ test('a privacy finding or a secret never waits: it goes back as adapt, and the 
   expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'x', confirm: true })).ok).toBe(false)
 })
 
-test('an update the auditor adopts but whose purpose changed waits for the desk; deciding switches', async () => {
+test('an update the auditor adopts but whose purpose changed waits for the desk; deciding', async () => {
   const h = setup()
   await prop(h)
   await audit(h)
@@ -122,7 +122,7 @@ test('an update the auditor adopts but whose purpose changed waits for the desk;
   expect(await waitingScripts(h.host)).toEqual([])
 })
 
-test('the auditor prompt must be the generated brief, byte for byte (trailing whitespace aside): the', async () => {
+test('the auditor prompt must be the generated brief, byte for byte (trailing whitespace aside)', async () => {
   const h = setup()
   await prop(h)
   const b = await brief(h)
@@ -139,7 +139,7 @@ test('the auditor prompt must be the generated brief, byte for byte (trailing wh
   expect(await audit(h, line(), b)).toContain('audit refused')
 })
 
-test('the briefs of an update: the guard accepts the update brief while it waits, never the candidate', async () => {
+test('the briefs of an update: the guard accepts the update brief while it waits, never the', async () => {
   const h = setup()
   await prop(h)
   const first = await brief(h)
@@ -149,7 +149,7 @@ test('the briefs of an update: the guard accepts the update brief while it waits
   expect(await auditorPromptProblem(h.host, await brief(h))).toBeNull()
 })
 
-test('a thread sees its own project\'s scripts and the global ones in list, show, diff and audit; the', async () => {
+test('a thread sees its own project\'s scripts and the global ones in list, show, diff and', async () => {
   const h = setup()
   await prop(h)
   h.files.set('/tmp/w/g.py', 'print(7)\n')
@@ -165,7 +165,7 @@ test('a thread sees its own project\'s scripts and the global ones in list, show
   expect((await scriptTool(h.host, D, { action: 'list' })).text).toContain('count-lines')
 })
 
-test('what the mod cannot see waits for the desk: a program it starts, built code, a shell redirect', async () => {
+test('what the mod cannot see waits for the desk: a program it starts, built code, a shell', async () => {
   const cases: [string, string, string?][] = [
     ['subprocess', 'import subprocess, sys\nsubprocess.run(["curl", sys.argv[1]])\n'],
     ['os.system', 'import os\nos.system("nc host 9")\n'],
@@ -208,7 +208,7 @@ test('a thread cannot replace another project\'s waiting script by reusing its n
   expect(h.files.get(`${CAND}/count.py`)).toBe(WRITES)
 })
 
-test('decide is bound to the text that was looked at: a sha that is no longer the script\'s refuses', async () => {
+test('decide is bound to the text that was looked at: a sha that is no longer the script\'s', async () => {
   const h = setup()
   h.files.set(SRC, WRITES)
   await prop(h)
@@ -223,7 +223,7 @@ test('decide is bound to the text that was looked at: a sha that is no longer th
   expect(meta(h, DIR).status).toBe('adopted')
 })
 
-test('the text scan: a stdout-only declaration with a file write is flagged, a declared output or a', () => {
+test('the text scan: a stdout-only declaration with a file write is flagged, a declared output', () => {
   expect(strayWriteText("open('o.txt', 'w')", ['stdout'])).toHaveLength(1)
   expect(strayWriteText("open('o.txt', mode='a')", ['stdout', 'stderr'])).toHaveLength(1)
   expect(strayWriteText("Path('o').write_text('x')", ['stdout'])).toHaveLength(1)
@@ -234,7 +234,7 @@ test('the text scan: a stdout-only declaration with a file write is flagged, a d
 })
 
 // ---- small fixes of the second review
-test('the handover prompt is cut by bytes as well as characters (3-byte characters would pass E2BIG)', () => {
+test('the handover prompt is cut by bytes as well as characters (3-byte characters would pass', () => {
   const small = 'abc'.repeat(100)
   expect(cutPrompt(small)).toBe(small)
   const cjk = '日本語'.repeat(30_000) // 90,000 characters, 270,000 bytes
@@ -245,7 +245,7 @@ test('the handover prompt is cut by bytes as well as characters (3-byte characte
   expect(ascii.length).toBeLessThan(PROMPT_MAX + 200)
 })
 
-test('a submodule or separate-gitdir checkout (a .git file that is not a worktree) is not a linked', async () => {
+test('a submodule or separate-gitdir checkout (a .git file that is not a worktree) is not a', async () => {
   const h = setup()
   h.files.set('/r/sub/.git', 'gitdir: ../.git/modules/sub\n')
   h.files.set('/r/wt/.git', 'gitdir: /r/main/.git/worktrees/wt\n')
@@ -254,7 +254,7 @@ test('a submodule or separate-gitdir checkout (a .git file that is not a worktre
 })
 
 // ---- rules: stats per project, and the lock between the rebuild and a learn record
-test('rulesStats counts only the loads from the project\'s own checkouts: another project\'s api.md', async () => {
+test('rulesStats counts only the loads from the project\'s own checkouts: another project\'s', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ a: { path: '/r/a' }, b: { path: '/r/b' } }))
   h.files.set('/h/.lean-agent/a/rules/api.md', '# api\n')

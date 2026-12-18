@@ -44,7 +44,7 @@ test('lean_doctor stats starts with the short line', async () => {
   expect(t.split('\n')[1]).toContain('5h window: 94% used')
 })
 
-test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewer or thread starts', async () => {
+test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewer or thread', async () => {
   const h = fakeHost(null)
   win(h, 20, 97)
   expect(await weeklyHeld(h.host)).toBeNull() // no cap set
@@ -108,7 +108,7 @@ test('the weekly tick: the desk is told ONCE per window, each working non-urgent
   expect(await weeklyTick(h.host, deps)).toEqual([])
 })
 
-test('budget tN weekly 97: stored on the thread, told once at the percent, parked after its report', async () => {
+test('budget tN weekly 97: stored on the thread, told once at the percent, parked after its', async () => {
   const h = fakeHost(null)
   th(h, 't1')
   th(h, 't2', { state: 'closed', weeklyUntil: 50 })

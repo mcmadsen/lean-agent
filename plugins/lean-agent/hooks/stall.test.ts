@@ -93,7 +93,7 @@ test('tick: ONE notice per stall (naming minutes and unread), the desk reminder 
   expect((await stallTick(h.host, d)).map(n => n.text)).toEqual(['t1 has done nothing for 21 min: wake or restart it'])
 })
 
-test('tick: a thread that waits for the user, an idle one, a parked one and an unreadable listing are', async () => {
+test('tick: a thread that waits for the user, an idle one, a parked one and an unreadable', async () => {
   const h = setup()
   const st = { rows: [row({ waitingFor: 'permission' })], restarts: [] as string[] }
   expect(await stallTick(h.host, deps(st))).toEqual([])
@@ -128,7 +128,7 @@ test('tick with threads.stallRestart: the mod restarts the stalled thread itself
   expect(bad.restarts).toHaveLength(3)
 })
 
-test('stall-restart through leanThread: the working session is stopped and a fresh one started (same', async () => {
+test('stall-restart through leanThread: the working session is stopped and a fresh one started', async () => {
   const h = setup({ config: { threads: { stallRestart: true } } })
   const live = [{ sessionId: S1, name: 't1 · fix login', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'abcd1234' }] as any[]
   h.claude.handler = (a: string[]) => {

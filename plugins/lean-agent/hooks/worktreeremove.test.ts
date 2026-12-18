@@ -54,7 +54,7 @@ function mk(o: Opt = {}) {
 }
 const exists = (w: ReturnType<typeof mk>, p: string) => [...w.h.files.keys()].some(k => k === p || k.startsWith(p + '/'))
 
-test('the steps in order; the long step has its own long limit, never 30 s; the worktree is gone from', async () => {
+test('the steps in order; the long step has its own long limit, never 30 s; the worktree is gone', async () => {
   const w = mk()
   const r = await removeWorktree(w.h.host, REPO, WT)
   expect(r).toMatchObject({ ok: true, state: 'removed', path: WT })
@@ -86,7 +86,7 @@ test('uncommitted work or a check that cannot answer: kept, nothing moved, never
   expect(s.log.some(l => /worktree (move|remove)/.test(l))).toBe(false)
 })
 
-test('the main checkout, a locked worktree and a folder git does not list are refused before anything', async () => {
+test('the main checkout, a locked worktree and a folder git does not list are refused before', async () => {
   const w = mk({ locked: true })
   expect((await removeWorktree(w.h.host, REPO, WT)).state).toBe('kept')
   expect((await removeWorktree(w.h.host, REPO, REPO)).state).toBe('kept')
@@ -104,7 +104,7 @@ test('a failing move leaves the worktree exactly where it was', async () => {
   expect(w.emptyCalls).toEqual([])
 })
 
-test('emptying that runs out of time is reported as UNFINISHED, the worktree is not in its place any', async () => {
+test('emptying that runs out of time is reported as UNFINISHED, the worktree is not in its place', async () => {
   const w = mk({ emptyTimesOut: true })
   const r = await removeWorktree(w.h.host, REPO, WT)
   expect(r).toMatchObject({ ok: false, state: 'unfinished' })
@@ -128,7 +128,7 @@ test('a removal that git refuses at the end is not ok, and verify says what is l
   expect(r.text).toContain('nothing is forced')
 })
 
-test('resume touches only worktrees git lists whose name carries the marker; a lookalike folder git', async () => {
+test('resume touches only worktrees git lists whose name carries the marker; a lookalike folder', async () => {
   const keep = '/h/.lean-agent/worktrees/acme/real-work'
   const w = mk({ other: [keep] })
   w.h.files.set(`/h/.lean-agent/worktrees/acme/${TRASH}ghost-1/.git`, 'x') // marker name, but git does not list it
@@ -140,7 +140,7 @@ test('resume touches only worktrees git lists whose name carries the marker; a l
   expect(w.h.files.has(`/h/.lean-agent/worktrees/acme/${TRASH}ghost-1/src/a.ts`)).toBe(true)
 })
 
-test('removeWorktrees: one worktree that fails does not stop the others; the answer counts each state', async () => {
+test('removeWorktrees: one worktree that fails does not stop the others; the answer counts each', async () => {
   const second = '/h/.lean-agent/worktrees/acme/feat-y'
   const w = mk({ other: [second], dirty: ' M a\n' }) // WT and second: dirty applies to WT only
   const r = await removeWorktrees(w.h.host, [{ repo: REPO, path: WT }, { repo: REPO, path: second }])

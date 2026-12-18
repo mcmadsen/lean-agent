@@ -24,7 +24,7 @@ test('a row\'s effort and the thread\'s own model are read; rows without them st
   expect(old.tmodel).toBeUndefined()
 })
 
-test('stats: threads by model/effort, the share from before effort was recorded, and the default\'s', async () => {
+test('stats: threads by model/effort, the share from before effort was recorded, and the', async () => {
   const h = setup(
     row('t1', 1, { effort: 'high', tmodel: 'sonnet' }) +
       row('t1', 1, { effort: 'high', tmodel: 'sonnet', agent: 'lean-agent:worker-haiku', model: 'claude-haiku-5-5' }) + // a worker's row counts for its thread's choice

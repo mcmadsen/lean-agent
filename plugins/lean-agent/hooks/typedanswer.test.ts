@@ -31,7 +31,7 @@ const type = async (s: S, kind: string, params: Record<string, unknown>, text: s
   return { id: made.request!.id, notes, state: (await listActions(s.host, true)).find(r => r.id === made.request!.id)?.state }
 }
 
-test('the script table: clear approvals count, any negation or wish to change refuses the whole text', () => {
+test('the script table: clear approvals count, any negation or wish to change refuses the whole', () => {
   for (const t of ['approve', 'Approved', 'yes', 'OK', 'okay', 'go ahead', 'do it', 'always approve', 'allow', 'fine', 'Yes, go ahead', 'ALWAYS APPROVE THIS!', 'Always approve actions like this', 'ok, fine.']) expect([t, typedApproval(t).approve]).toEqual([t, true])
   for (const t of ['always approve', 'ALWAYS APPROVE THIS!', 'Always approve actions like this', 'allow', 'yes, allow it']) expect([t, typedApproval(t).always]).toEqual([t, true])
   for (const t of ['approve', 'yes', 'ok', 'go ahead', 'do it', 'fine']) expect([t, typedApproval(t).always]).toEqual([t, false])
@@ -39,7 +39,7 @@ test('the script table: clear approvals count, any negation or wish to change re
   for (const t of ['', '   ', 'tell me more', 'sounds interesting', 'disapprove', 'okayish', 'x'.repeat(130) + ' yes']) expect([t, typedApproval(t).approve]).toEqual([t, false])
 })
 
-test('a typed approval is the Approve press for exactly that request: it is sent by approve-action', { timeoutMs: 20_000 }, async () => {
+test('a typed approval is the Approve press for exactly that request: it is sent by', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await type(s, 'ado-pr-reply', REPLY, 'yes, go ahead')
   expect(r.notes.join(' ')).toContain(`the user approved ${r.id}`)
@@ -67,7 +67,7 @@ test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth 
   expect((await writesView(s.host)).grants).toEqual([])
 })
 
-test('a negation or any other free text is no approval and is said, with the first 80 characters and', { timeoutMs: 20_000 }, async () => {
+test('a negation or any other free text is no approval and is said, with the first 80 characters', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const a = await type(s, 'ado-pr-reply', REPLY, 'no, do not send that')
   expect(a.state).toBe('pending')
@@ -80,7 +80,7 @@ test('a negation or any other free text is no approval and is said, with the fir
   expect(s.writers()).toHaveLength(0)
 })
 
-test('a typed answer to a question that is not the canonical one records nothing (the same check as a', { timeoutMs: 20_000 }, async () => {
+test('a typed answer to a question that is not the canonical one records nothing (the same check', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await type(s, 'ado-pr-reply', REPLY, 'yes', q => {
     q.question = q.question.replace('Fixed in the next commit.', 'Something else.')

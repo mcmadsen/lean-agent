@@ -31,7 +31,7 @@ test('a direct call is recognised, also in the expanded form and under the old n
   expect(directUse('please /lean-agent:review')).toBeNull()
 })
 
-test('the tip: one line, once per command per day, never after a direct use for 7 days, one per turn', async () => {
+test('the tip: one line, once per command per day, never after a direct use for 7 days, one per', async () => {
   const f = fakeHost(null)
   const h = f.host
   const t1 = await takeTip(h, 'review PR 7 please')

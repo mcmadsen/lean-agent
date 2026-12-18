@@ -61,7 +61,7 @@ test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snaps
   }
 })
 
-test('the render never reads the forge: no process of any kind is started for the PR rows, one file', { timeoutMs: 20_000 }, async ($, on) => {
+test('the render never reads the forge: no process of any kind is started for the PR rows, one', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)
@@ -79,7 +79,7 @@ test('the render never reads the forge: no process of any kind is started for th
   await ui.unmount()
 })
 
-test('the view row of a thread with a PR: the link, the label and the snapshot; at most ONE file read', async () => {
+test('the view row of a thread with a PR: the link, the label and the snapshot; at most ONE file', async () => {
   const h = setup()
   const c = counting(h.host)
   const row = await prRowOf(c.host, 't1', GH)
@@ -98,7 +98,7 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
 
 // 1.0.60: My open PRs: the user's own PRs of their threads (the last check says the signed-in user created it, or the thread's push opened it), never a review
 // thread's or someone else's; a completed one shows for a day; the LAST KNOWN state with its age; "Check PRs" starts ONE job, "Check" the PR check of that row
-test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age; Check', { timeoutMs: 20_000 }, async ($, on) => {
+test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } })) // (1.0.61: the threads' own PRs, as before the forge list)
   const f = (id: string, pr: { id?: number; how?: string }, snap?: object) => {
@@ -131,7 +131,7 @@ test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, 
 })
 
 // 1.0.61: the forge's list (my-prs.json): every own open PR with its thread or "no thread", Fix only where there is something to fix, Check PRs reads the list again (one job)
-test('My open PRs from the forge list: thread or no thread, Fix on comments / conflicts / failed checks only; Fix starts a thread', { timeoutMs: 20_000 }, async ($, on) => {
+test('My open PRs from the forge list: thread or no thread, Fix on comments / conflicts / failed', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   const row = (n: number, o: object) => ({ key: `app-${n}`, n, title: `T${n}`, draft: false, url: `https://github.com/acme/app/pull/${n}`, src: `f${n}`, tgt: 'main', project: 'app', host: 'github', mine: true, merge: 'no', active: null, comments: 1, checks: 'passed', ...o })
   h.files.set('/h/.lean-agent/my-prs.json', JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 1, notes: [], prs: [row(4321, {}), row(9, { merge: 'yes' })] }))

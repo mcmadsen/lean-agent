@@ -27,7 +27,7 @@ function project() {
   return h
 }
 
-test('the paths a brief names: files and folders, relative or absolute, never a URL; existing files', async () => {
+test('the paths a brief names: files and folders, relative or absolute, never a URL; existing', async () => {
   const text = 'read docs/living.md, ./docs/history.md and the folder reports/ plus https://example.org/docs/living.md and /w/app/src/a.ts, not nothere/ghost.md'
   expect(pathWords(text)).toEqual(['docs/living.md', './docs/history.md', 'reports/', '/w/app/src/a.ts', 'nothere/ghost.md'])
   const h = project()
@@ -37,7 +37,7 @@ test('the paths a brief names: files and folders, relative or absolute, never a 
   expect(fanWords('all of it, every report, the full doc, each of them, overall')).toEqual(['all', 'every', 'full', 'each of'])
 })
 
-test('free context = the limit minus the FIXED base (unknown: 40k); the lint fires over half of it', async () => {
+test('free context = the limit minus the FIXED base (unknown: 40k); the lint fires over half of', async () => {
   const h = project()
   expect(freeOf(LIM, 28_200)).toBe(91_800)
   expect(freeOf(LIM, null)).toBe(120_000 - DEFAULT_BASE)
@@ -69,7 +69,7 @@ test('no hint when the brief names no source that exists, or the estimate is und
   expect((await at('read docs/hist/'))?.tokens).toBe(60_000)
 })
 
-test('a glob counts the files it matches (not node_modules, not binaries), once each; a glob that', async () => {
+test('a glob counts the files it matches (not node_modules, not binaries), once each; a glob', async () => {
   const h = project()
   h.files.set(`${APP}/ext/src/a.ts`, 'a'.repeat(40_000))
   h.files.set(`${APP}/ext/src/deep/b.ts`, 'b'.repeat(40_000))
@@ -117,7 +117,7 @@ function removalProject() {
 }
 const SRC36 = Array.from({ length: 36 }, (_, i) => `src/f${i + 1}.ts`).join(' ')
 
-test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders are not counted; a', async () => {
+test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders are not counted', async () => {
   const h = removalProject()
   const s = await sourceBytes(h.host, pathWords(`${SRC36} ./.yarn-integrity node_modules/.yarn-integrity setup/setup-1.log setup/setup-2.log setup/setup-3.log setup/setup-4.log`), [wt], '/h')
   expect(s).toMatchObject({ files: 36, found: 42, skipped: 6 }) // the 36 sources only: 2 integrity files and 4 logs are not counted
@@ -161,7 +161,7 @@ test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives
   expect(real).not.toBeNull()
 })
 
-test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contributors with their', async () => {
+test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contributors with', async () => {
   const h = fakeHost(null)
   for (let i = 1; i <= 40; i++) h.files.set(`${APP}/mod/m${i}.ts`, 'm'.repeat(i <= 3 ? 400_000 : 20_000 + i)) // three big modules (capped at 64 KB), 37 of ~20 KB
   const names = Array.from({ length: 40 }, (_, i) => `mod/m${i + 1}.ts`).join(' ')
@@ -174,7 +174,7 @@ test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contri
   expect(IGNORE_TEXT.split('. ').length).toBe(1) // one sentence
 })
 
-test('the count rule: five sources named, or two fan-out words with two sources, fire it (with the', async () => {
+test('the count rule: five sources named, or two fan-out words with two sources, fire it (with', async () => {
   const h = project()
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   const five = await briefLint(h.host, 'compare a/1.md a/2.md a/3.md a/4.md a/5.md', [APP], { limit: LIM, fixed: 28_200 })
@@ -185,7 +185,7 @@ test('the count rule: five sources named, or two fan-out words with two sources,
   expect(await briefLint(h.host, 'fix all failing tests in src/a.ts', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // one fan word, one source
 })
 
-test('the roots: the project path and the thread\'s worktree; the start reply states the free context', async () => {
+test('the roots: the project path and the thread\'s worktree; the start reply states the free', async () => {
   const h = project()
   h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { path: '/w/wt', branch: 'b', thread: 't1' }, b: { path: '/w/other', thread: 't2' } }))
   expect(await lintRoots(h.host, 'app', 't1')).toEqual(['/w/wt', APP])
@@ -216,7 +216,7 @@ function threads() {
   return h
 }
 
-test('lean_thread send: an oversized brief gets the line in the reply and in the message the thread', async () => {
+test('lean_thread send: an oversized brief gets the line in the reply and in the message the', async () => {
   const h = threads()
   const small = await leanThread(h.host, '/p', { action: 'send', tN: 't1', text: 'check docs/living.md' })
   expect(small.text).not.toContain('split it')
@@ -225,7 +225,7 @@ test('lean_thread send: an oversized brief gets the line in the reply and in the
   expect(h.files.get(`${L}/threads/t1/inbox.jsonl`)).toContain('a READING thread that writes a summary file')
 })
 
-test('1.0.27: a worker brief over 1500 characters while the thread has scratch / notes files gets one', async () => {
+test('1.0.27: a worker brief over 1500 characters while the thread has scratch / notes files', async () => {
   const h = fakeHost(null)
   const T = `${L}/threads/t1`
   const long = 'restate the context '.repeat(100) // 2000 characters

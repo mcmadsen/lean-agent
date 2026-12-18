@@ -17,14 +17,14 @@ function host(cfg?: unknown) {
   return h
 }
 
-test('config: lean plugins and skills by default, MCP all; nested or dotted keys; bad values fall', () => {
+test('config: lean plugins and skills by default, MCP all; nested or dotted keys; bad values', () => {
   expect(leanThreadCfg({})).toEqual({ plugins: [], skills: 'lean', mcp: 'all' })
   expect(leanThreadCfg({ threads: { plugins: ['figma', 'bad name!', 'figma'], skills: 'all', mcp: 'none' } })).toEqual({ plugins: ['figma'], skills: 'all', mcp: 'none' })
   expect(leanThreadCfg({ 'threads.plugins': 'all', 'threads.mcp': 'project' })).toEqual({ plugins: 'all', skills: 'lean', mcp: 'project' })
   expect(leanThreadCfg({ threads: { mcp: 'everything', plugins: 7 } })).toEqual({ plugins: [], skills: 'lean', mcp: 'all' })
 })
 
-test('a thread without a profile loads lean-agent only: plugins [] (restricted), MCP untouched, and', async () => {
+test('a thread without a profile loads lean-agent only: plugins [] (restricted), MCP untouched', async () => {
   const h = host()
   const l = await resolveLoaded(h.host, '/h', 'bare', ['azure'])
   expect(l.mcp).toBeNull()
@@ -43,7 +43,7 @@ test('threads.plugins adds plugins, "all" is the old behaviour (nothing restrict
   expect(all).toEqual({ mcp: null, plugins: null, needs: [] })
 })
 
-test('every installed plugin outside the list is switched off, except lean-agent, one with an MCP', async () => {
+test('every installed plugin outside the list is switched off, except lean-agent, one with an', async () => {
   const h = host()
   expect(await disabledPlugins(h.host, [])).toEqual({ 'hooked@mk': false, 'plain@mk': false })
   expect(await disabledPlugins(h.host, ['plain'])).toEqual({ 'hooked@mk': false })
@@ -61,7 +61,7 @@ test('threads.mcp: all = as before; project = the project\'s own list (projects.
   expect(leanNote({ plugins: [], skills: 'lean', mcp: 'project' })).toContain("MCP the project's")
 })
 
-test('the thread skills listing is trimmed to lean-agent\'s unless threads.skills is "all"; the desk', async () => {
+test('the thread skills listing is trimmed to lean-agent\'s unless threads.skills is "all"; the', async () => {
   expect(await threadSkillsLean(host().host, 'thread')).toBe(true)
   expect(await threadSkillsLean(host({ threads: { skills: 'all' } }).host, 'thread')).toBe(false)
   expect(await threadSkillsLean(host().host, 'desk')).toBe(false)

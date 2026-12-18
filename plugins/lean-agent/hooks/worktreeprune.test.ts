@@ -102,7 +102,7 @@ function world(wts: W[], o: O = {}) {
 const entry = (path: string, branch: string, thread?: string, extra: Record<string, unknown> = {}) => ({ path, repo: '/r/acme', branch, ...(thread ? { thread } : {}), ...extra })
 const row = (a: { rows: { path: string }[] }, path: string) => (a.rows as any[]).find(r => r.path === path)
 
-test('a worktree of a closed owner, clean, merged and idle is SAFE; the totals count its disk space', async () => {
+test('a worktree of a closed owner, clean, merged and idle is SAFE; the totals count its disk', async () => {
   const w = world([{ path: '/w/a', branch: 'feat-a' }], { registry: { 'acme/feat-a': entry('/w/a', 'feat-a', 't5') }, threads: { t5: 'closed' }, du: { '/w/a': 1_572_864 } })
   const a = await analyseWorktrees(w.h.host)
   expect(row(a, '/w/a')).toMatchObject({ verdict: 'safe', why: 'merged into origin/main', kb: 1_572_864, keys: ['acme/feat-a'] })
@@ -113,7 +113,7 @@ test('a worktree of a closed owner, clean, merged and idle is SAFE; the totals c
   expect(gbText(100)).toBe('<0.1')
 })
 
-test('each KEEP reason is named: dirty, unpushed, not merged, owner open / parked / closing, shared', async () => {
+test('each KEEP reason is named: dirty, unpushed, not merged, owner open / parked / closing', async () => {
   const wts: W[] = [
     { path: '/w/dirty', branch: 'dirty', dirty: 3 },
     { path: '/w/unp', branch: 'unp', unpushed: 2, merged: false, track: '[gone]' },
@@ -148,7 +148,7 @@ test('each KEEP reason is named: dirty, unpushed, not merged, owner open / parke
   expect(a.text.split('\n').pop()).toBe('0 safe to prune (0 KB), 10 kept, 0 to review')
 })
 
-test('SAFE through each way a branch is done: merged, remote branch gone, remote merged, PR merged', async () => {
+test('SAFE through each way a branch is done: merged, remote branch gone, remote merged, PR', async () => {
   const wts: W[] = [
     { path: '/w/m', branch: 'm' },
     { path: '/w/g', branch: 'g', merged: false, track: '[gone]' },
@@ -229,7 +229,7 @@ test('REVIEW, never a guess, when git or the forge did not answer; a definite KE
   expect(dm.removed).toEqual([])
 })
 
-test('a forge that is not GitHub or Azure has no pull requests to ask: an unmerged branch is KEEP', async () => {
+test('a forge that is not GitHub or Azure has no pull requests to ask: an unmerged branch is', async () => {
   const w = world([{ path: '/w/a', branch: 'a', merged: false }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' }, origin: 'git@git.example.org:acme/app.git' })
   expect(row(await analyseWorktrees(w.h.host), '/w/a')).toMatchObject({ verdict: 'keep' })
   const noForge = world([{ path: '/w/a', branch: 'a', merged: false }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' }, prs: { a: 'fail' } })
@@ -244,7 +244,7 @@ test('a forge that is not GitHub or Azure has no pull requests to ask: an unmerg
   expect(prFrom('{"value":[{"status":"wat"}]}').state).toBe('error')
 })
 
-test('never the main checkout, never a project\'s own folder, never the current session\'s folder', async () => {
+test('never the main checkout, never a project\'s own folder, never the current session\'s', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }, { path: '/w/proj', branch: 'proj' }, { path: '/w/me', branch: 'me' }], {
     registry: { 'acme/main': entry('/r/acme', 'main', 't9'), 'acme/a': entry('/w/a', 'a', 't9'), 'acme/proj': entry('/w/proj', 'proj', 't9'), 'acme/me': entry('/w/me', 'me', 't9') },
     threads: { t9: 'closed' },
@@ -259,7 +259,7 @@ test('never the main checkout, never a project\'s own folder, never the current 
   expect(w.removed.map(r => r[r.length - 1])).toEqual(['/w/a'])
 })
 
-test('worktrees.pruneUnregistered: the other linked worktrees git lists are looked at only when it is', async () => {
+test('worktrees.pruneUnregistered: the other linked worktrees git lists are looked at only when', async () => {
   const wts: W[] = [{ path: '/w/reg', branch: 'reg' }, { path: '/w/plain', branch: 'plain' }]
   const registry = { 'acme/reg': entry('/w/reg', 'reg', 't9') }
   const off = world(wts, { registry, threads: { t9: 'closed' } })
@@ -274,7 +274,7 @@ test('worktrees.pruneUnregistered: the other linked worktrees git lists are look
   expect(on.reg()).toEqual({}) // the registered one's entry is dropped, the other had none
 })
 
-test('dry run removes nothing and changes nothing; confirm removes exactly the SAFE ones, never with', async () => {
+test('dry run removes nothing and changes nothing; confirm removes exactly the SAFE ones, never', async () => {
   const wts: W[] = [{ path: '/w/s1', branch: 'feat/s1' }, { path: '/w/s2', branch: 's2', track: '[gone]', merged: false }, { path: '/w/k1', branch: 'k1', dirty: 1 }, { path: '/w/k2', branch: 'k2' }, { path: '/w/r1', branch: 'r1', fail: ['status'] }]
   const registry = { 'acme/feat/s1': entry('/w/s1', 'feat/s1', 't9'), 'acme/s2': entry('/w/s2', 's2', 't9'), 'acme/k1': entry('/w/k1', 'k1', 't9'), 'acme/k2': entry('/w/k2', 'k2', 't1'), 'acme/r1': entry('/w/r1', 'r1', 't9') }
   const w = world(wts, { registry, threads: { t9: 'closed', t1: 'open' }, du: { '/w/s1': 1024, '/w/s2': 3072 } })
@@ -316,14 +316,14 @@ test('git refusing a removal is reported, nothing is forced and the entry stays'
   expect(Object.keys(w.reg())).toEqual(['acme/a'])
 })
 
-test('a pruned worktree whose entries sit under several keys loses all of them; the shared marker', async () => {
+test('a pruned worktree whose entries sit under several keys loses all of them; the shared', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }, { path: '/w/s', branch: 's' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/a~2': entry('/w/a', 'a', 't8'), 'acme/s': entry('/w/s', 's', 't9', { shared: true }) }, threads: { t9: 'closed', t8: 'closed' } })
   await pruneConfirm(w.h.host)
   expect(Object.keys(w.reg())).toEqual(['acme/s'])
   expect(w.removed).toEqual([['worktree', 'remove', '/w/a']])
 })
 
-test('the doctor fix needs the user\'s own typed words; a tool, an old message, a negation or another', async () => {
+test('the doctor fix needs the user\'s own typed words; a tool, an old message, a negation or', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' } })
   const say = (text: string, origin = 'composer') => recordHumanPrompt(w.h.host, { text, wait: false, origin: { kind: origin } })
   // nothing typed
@@ -359,7 +359,7 @@ test('the doctor fix needs the user\'s own typed words; a tool, an old message, 
   expect(w.removed).toEqual([['worktree', 'remove', '/w/a']])
 })
 
-test('the doctor step "worktrees" is read-only: one summary line "N safe to prune (X GB)", then the', async () => {
+test('the doctor step "worktrees" is read-only: one summary line "N safe to prune (X GB)", then', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }, { path: '/w/b', branch: 'b', dirty: 2 }], { registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/b': entry('/w/b', 'b', 't9') }, threads: { t9: 'closed' }, du: { '/w/a': 2_097_152 } })
   const t = await worktreesStep(w.h.host)
   expect(t.split('\n')[0]).toBe('1 safe to prune (2.0 GB)')
@@ -368,7 +368,7 @@ test('the doctor step "worktrees" is read-only: one summary line "N safe to prun
   expect(w.h.writes.filter(p => !p.includes('/space.json.tmp-'))).toEqual([]) // (the size cache, space.json, is the one file the step may write)
 })
 
-test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor prune-worktrees"', async () => {
+test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }, { path: '/w/b', branch: 'b', dirty: 2 }, { path: '/w/c', branch: 'c' }], {
     registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/b': entry('/w/b', 'b', 't9'), 'acme/c': entry('/w/c', 'c', 't9') },
     threads: { t9: 'closed' },
@@ -405,7 +405,7 @@ test('check carries the row as a note (grey info line), never a FIX', async () =
   expect(rows.some(r => /registered to a closed thread/.test(r))).toBe(false)
 })
 
-test('lean_worktree prune is a dry run of the thread\'s project, prune-confirm removes the safe ones', async () => {
+test('lean_worktree prune is a dry run of the thread\'s project, prune-confirm removes the safe', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }, { path: '/w/b', branch: 'b', dirty: 1 }], { registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/b': entry('/w/b', 'b', 't9') }, threads: { t9: 'closed', t1: 'open' } })
   w.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'acme', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   const d = await threadTool(w.h.host, 't1', 'lean_worktree', { action: 'prune' })

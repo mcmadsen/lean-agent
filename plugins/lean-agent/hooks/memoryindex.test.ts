@@ -28,7 +28,7 @@ const add = async (h: any, text: string, scope: string, extra: Record<string, un
   return r.id!
 }
 
-test('the index ranks thread > task > project > global, lists rules only, and never shows another', async () => {
+test('the index ranks thread > task > project > global, lists rules only, and never shows', async () => {
   const h = world()
   await add(h, 'answer in short sentences', 'global')
   await add(h, 'the changelog stays short', 'project:form-finder')
@@ -87,7 +87,7 @@ test('measured: the index of 12 typical standing orders in tokens', async () => 
   expect(ix.more).toBe(0)
 })
 
-test('relevant reminders: a match not in the index, at most 3, once per session, nothing otherwise', async () => {
+test('relevant reminders: a match not in the index, at most 3, once per session, nothing', async () => {
   const h = world()
   await add(h, 'always run the linter first', 'global') // in the index
   await add(h, 'the staging database resets every night at two', 'project:form-finder', { kind: 'fact' })

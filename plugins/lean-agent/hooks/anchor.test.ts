@@ -6,7 +6,7 @@ import type { Anchor, PrFile, Reader } from './anchor'
 
 const PATCH = ['@@ -10,4 +10,5 @@ fn a()', ' c1', '-old', '+new1', '+new2', ' c2', ' c3', '@@ -40,2 +41,3 @@', ' ctx', '+added', ' ctx', '\\ No newline at end of file'].join('\n')
 
-test('parsePatch: added / changed lines are the right ranges, removed lines the left ones, hunks end', () => {
+test('parsePatch: added / changed lines are the right ranges, removed lines the left ones, hunks', () => {
   expect(parsePatch(PATCH)).toEqual({ right: [[11, 12], [42, 42]], left: [[11, 11]] })
   // a removed line that reads "-- x" and an added "++ y" are lines, not headers
   expect(parsePatch('@@ -5,1 +5,1 @@\n--- x\n+++ y')).toEqual({ right: [[5, 5]], left: [[5, 5]] })
@@ -33,7 +33,7 @@ test('fileFromGithub: added, modified, renamed, deleted, binary and a patch GitH
   expect(fileFromGithub({ status: 'added' })).toBeNull()
 })
 
-test('checkAnchor: an added or changed line stands, anything else is refused with the exact words', () => {
+test('checkAnchor: an added or changed line stands, anything else is refused with the exact', () => {
   const f = files(gh({ filename: 'src/a.ts', status: 'modified', patch: '@@ -39,2 +40,14 @@\n x\n' + '+a\n'.repeat(12) + ' y', changes: 12 }))
   expect(checkAnchor('t7', f, { file: 'src/a.ts', line: 41, side: 'right' })).toBeNull()
   expect(checkAnchor('t7', f, { file: 'src/a.ts', line: 41, endLine: 52, side: 'right' })).toBeNull()
@@ -49,7 +49,7 @@ test('checkAnchor: an added or changed line stands, anything else is refused wit
   expect(checkAnchor('t1', g, { file: 'src/g.ts', line: 3, side: 'left' })).toBe('t1 asked for src/g.ts:3: the PR does not remove that line (removed ranges: 2)')
 })
 
-test('checkAnchor: a deleted file allows only side left; a binary file and an unreadable patch allow', () => {
+test('checkAnchor: a deleted file allows only side left; a binary file and an unreadable patch', () => {
   const f = files(gh({ filename: 'src/gone.ts', status: 'removed', patch: '@@ -1,3 +0,0 @@\n-a\n-b\n-c', changes: 3 }), gh({ filename: 'logo.png', status: 'modified', changes: 0 }), gh({ filename: 'big.sql', status: 'modified', changes: 9000 }), gh({ filename: 'src/n.ts', status: 'added', patch: '@@ -0,0 +1,2 @@\n+a\n+b', changes: 2 }))
   expect(checkAnchor('t5', f, { file: 'src/gone.ts', line: 2, side: 'left' })).toBeNull()
   expect(checkAnchor('t5', f, { file: 'src/gone.ts', line: 2, side: 'right' })).toContain('the PR deletes that file')
@@ -72,7 +72,7 @@ function ghReader(over: Record<string, unknown> = {}): { r: Reader; calls: strin
   return { calls, r: { gh: async p => (calls.push(p), canned[p] ?? null), az: async () => null } }
 }
 
-test('verifyAnchors (GitHub): reads files and the head once per PR, refuses by anchor, returns the', async () => {
+test('verifyAnchors (GitHub): reads files and the head once per PR, refuses by anchor, returns', async () => {
   const { r, calls } = ghReader()
   const out = await verifyAnchors(r, 't7', [A({ line: 45 }), A({ line: 120 }), A({ file: 'src/other.ts', line: 1 })])
   expect(out.refusals[0]).toBeNull()
@@ -109,7 +109,7 @@ function azReader(diff: unknown, entries: unknown[] = [{ changeType: 'edit', ite
 }
 const BLOCKS = { value: [{ path: '/src/a.ts', lineDiffBlocks: [{ changeType: 'none', modifiedLineNumberStart: 1, modifiedLinesCount: 39, originalLineNumberStart: 1, originalLinesCount: 39 }, { changeType: 'edit', modifiedLineNumberStart: 40, modifiedLinesCount: 13, originalLineNumberStart: 40, originalLinesCount: 2 }, { changeType: 'add', modifiedLineNumberStart: 98, modifiedLinesCount: 13, originalLineNumberStart: 0, originalLinesCount: 0 }, { changeType: 'delete', modifiedLineNumberStart: 0, modifiedLinesCount: 0, originalLineNumberStart: 70, originalLinesCount: 3 }] }] }
 
-test('verifyAnchors (Azure DevOps): the last iteration, its changes and the file diff; changed ranges', async () => {
+test('verifyAnchors (Azure DevOps): the last iteration, its changes and the file diff; changed', async () => {
   const { r, calls } = azReader(BLOCKS)
   const out = await verifyAnchors(r, 't7', [AZA({ line: 45 }), AZA({ line: 120 }), AZA({ line: 71, side: 'left' }), AZA({ line: 100, endLine: 104 })])
   expect(out.refusals).toEqual([null, 't7 asked for src/a.ts:120: the PR does not change that line (changed ranges: 40-52, 98-110)', null, null])
@@ -120,7 +120,7 @@ test('verifyAnchors (Azure DevOps): the last iteration, its changes and the file
   expect(d[0]!.body).toEqual({ fileDiffParams: [{ path: '/src/a.ts', originalPath: '/src/a.ts' }], baseVersionCommit: 'cCommit', targetVersionCommit: 'sCommit' })
 })
 
-test('verifyAnchors (Azure DevOps): not in the PR, deleted file, renamed file, numeric block types', async () => {
+test('verifyAnchors (Azure DevOps): not in the PR, deleted file, renamed file, numeric block', async () => {
   const del = { value: [{ lineDiffBlocks: [{ changeType: 2, originalLineNumberStart: 1, originalLinesCount: 5 }] }] }
   const a = azReader(del)
   expect((await verifyAnchors(a.r, 't7', [AZA({ file: 'src/none.ts', line: 1 })])).refusals[0]).toBe('t7 asked for src/none.ts:1: the PR does not change that file')
@@ -137,7 +137,7 @@ test('verifyAnchors (Azure DevOps): not in the PR, deleted file, renamed file, n
   expect((await verifyAnchors(nothing, 't7', [AZA({ line: 45 })])).refusals).toEqual([CANNOT_VERIFY])
 })
 
-test('lintReviewText: a pure disclaimer or a lone LGTM is refused with the reason; a real finding', () => {
+test('lintReviewText: a pure disclaimer or a lone LGTM is refused with the reason; a real', () => {
   for (const t of ['LGTM', 'lgtm!', 'Looks good to me.', 'Partial coverage.', 'No tests were run.', 'I could not verify this.', 'Not reviewed.', 'This review is partial. I did not run the tests.', '**Note:** partial coverage; no tests run'])
     expect([t, lintReviewText(t) !== null]).toEqual([t, true])
   expect(lintReviewText('LGTM')).toContain('approval phrase')

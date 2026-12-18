@@ -19,7 +19,7 @@ const azReader = (n: number): Reader => ({
 })
 const thread = (h: ReturnType<typeof fakeHost>, pr: unknown) => h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ project: 'shop', pr }))
 
-test('mismatch: prepared above max(20, 3 x forge) stops with the exact words; at the line it goes on', () => {
+test('mismatch: prepared above max(20, 3 x forge) stops with the exact words; at the line it', () => {
   expect(mismatch(380, 12, 20, 3)).toBe('prepared 380 files, the forge lists 12: wrong range; not starting reviewers')
   expect(mismatch(36, 12, 20, 3)).toBeNull()
   expect(mismatch(37, 12, 20, 3)).toContain('prepared 37 files')
@@ -42,7 +42,7 @@ test('Azure DevOps: the iteration changes reader counts the files', async () => 
   expect(await forgeCountStop(h.host, 'shop', 't1', '', 25, azReader(9))).toBeNull()
 })
 
-test('no PR, an unreadable forge and the off switch never stop a review; config keys move the line', async () => {
+test('no PR, an unreadable forge and the off switch never stop a review; config keys move the', async () => {
   const h = fakeHost(null)
   expect(await forgeCountStop(h.host, 'shop', 't1', '', 500, ghReader(1))).toBeNull() // no PR known (a plain branch)
   thread(h, { host: 'github', org: 'acme', project: '', repo: 'shop', id: 7 })

@@ -36,7 +36,7 @@ function world(on: any) {
   return { h, kv, host, ask, curls }
 }
 
-test('a request is a Needs-you card with the exact text; Approve and Deny press twice; Approve sends', { timeoutMs: 20_000 }, async ($, on) => {
+test('a request is a Needs-you card with the exact text; Approve and Deny press twice; Approve', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const v = await w.ask()
   await inDesk($)
@@ -63,7 +63,7 @@ test('a request is a Needs-you card with the exact text; Approve and Deny press 
   await ui.unmount()
 })
 
-test('Deny on the card tells the thread and sends nothing; the thread\'s own blocked row is not shown', { timeoutMs: 20_000 }, async ($, on) => {
+test('Deny on the card tells the thread and sends nothing; the thread\'s own blocked row is not', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const v = await w.ask()
   await inDesk($)
@@ -157,7 +157,7 @@ test('a thread\'s own AskUserQuestion is never an answer: the guard refuses it a
   expect((await listActions(w.host))[0]!.state).toBe('pending')
 })
 
-test('a text the card cannot show in full has no Approve in the pane (the desk question shows all of', { timeoutMs: 20_000 }, async ($, on) => {
+test('a text the card cannot show in full has no Approve in the pane (the desk question shows', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const long = await addActionRequest(w.host, 't5', { ...REPLY, params: { ...REPLY.params, body: `${BODY} ${'more words '.repeat(60)}` } })
   expect(long.ok, long.text).toBe(true)
@@ -183,7 +183,7 @@ test('a text the card cannot show in full has no Approve in the pane (the desk q
   await ui.unmount()
 })
 
-test('a review batch is numbered one-liners grouped by file (anchor + the first 120 characters); the', { timeoutMs: 20_000 }, async ($, on) => {
+test('a review batch is numbered one-liners grouped by file (anchor + the first 120 characters)', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const PR = { org: 'acme', project: 'Shop', repo: 'shop-api', pr: 42 }
   const items = Array.from({ length: 12 }, (_, i) => ({ kind: 'ado-pr-comment', params: { ...PR, body: i === 3 ? `Point 4: ${'y'.repeat(200)} the-end` : `Point ${i + 1} is wrong.` } }))

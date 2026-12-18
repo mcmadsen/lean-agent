@@ -80,7 +80,7 @@ async function allKinds(s: S) {
   expect((await deliverRules(s.host, '/h')).length).toBe(1)
 }
 
-test('the order gate: an imperative the user typed; no question, no negation, no tool or thread text', { timeoutMs: 20_000 }, async () => {
+test('the order gate: an imperative the user typed; no question, no negation, no tool or thread', { timeoutMs: 20_000 }, async () => {
   for (const ok of ['revoke all approvals', 'Revoke all standing approvals', 'please revoke all approvals', 'stop all writes', 'cancel every grant', 'revoke all approvals of t5', 'revoke all approvals for work items', '/lean-agent:revoke all', 'can you revoke all approvals?', 'lean_thread revoke-all']) expect(asksRevokeAll(ok), ok).toBe(true)
   for (const no of ['what would revoke all approvals do?', "don't revoke all approvals", 'should I revoke all approvals?', 'show all approvals', 'never revoke all approvals', 'revoke the approval of t5', 'stop writes', 'list all approvals', 'revoke all approvals later', 'when I revoke all approvals what happens', 'revoke all approvals except t5', 'revoke all approvals but keep t5', 'revoke all approvals, keep PRs', '/lean-agent:revoke all but t5', 'stop all writes apart from t6']) expect(asksRevokeAll(no), no).toBe(false)
   expect(scopeOfOrder('revoke all approvals of t5')).toMatchObject({ thread: 't5', label: 'of t5' })
@@ -133,7 +133,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   expect(al.text).toContain('delivery rule (1):')
 })
 
-test('revoke-all needs the user\'s own typed order: a tool\'s or a thread\'s text, a question or a', { timeoutMs: 20_000 }, async () => {
+test('revoke-all needs the user\'s own typed order: a tool\'s or a thread\'s text, a question or', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allKinds(s)
   const n = (await approvalEntries(s.host)).length
@@ -155,7 +155,7 @@ test('revoke-all needs the user\'s own typed order: a tool\'s or a thread\'s tex
   expect((await revokeAllOrdered(s.host, s.tell)).ok).toBe(false)
 })
 
-test('revoke-all removes each kind in one call, says the counts and what was left, sends nothing, and', { timeoutMs: 20_000 }, async () => {
+test('revoke-all removes each kind in one call, says the counts and what was left, sends', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allKinds(s)
   const writes0 = s.writers().length
@@ -232,7 +232,7 @@ test('the pane press is the user\'s own click: no typed order needed; a pending 
   expect((await listActions(s.host))[0]!.state).toBe('pending')
 })
 
-test('a request a standing approval had approved but not sent (a 503) goes back to waiting; a closed', { timeoutMs: 20_000 }, async () => {
+test('a request a standing approval had approved but not sent (a 503) goes back to waiting; a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect(await s.say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(s.host, 't5', { pr: 42 })).ok).toBe(true)
@@ -309,7 +309,7 @@ async function screenshotDesk(s: S): Promise<Canned> {
   return { keys }
 }
 
-test('the desk of the screenshot: every own-PR, own-work-item and review LINE is counted, so "Revoke', { timeoutMs: 20_000 }, async () => {
+test('the desk of the screenshot: every own-PR, own-work-item and review LINE is counted, so', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const base = (await approvalEntries(s.host)).filter(e => e.revocable).length // (t7's own-PR default of the setup, no line)
   const c = await screenshotDesk(s)
@@ -389,7 +389,7 @@ test('"Revoke all approvals" takes back what every line promises: the press, the
   expect(left.some(k => k.startsWith('ownpr_t22_'))).toBe(true)
 })
 
-test('the view fills the count from the lines it read; when the count step fails, the error (name and', { timeoutMs: 20_000 }, async () => {
+test('the view fills the count from the lines it read; when the count step fails, the error', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   resetApprovalsLog()
   resetViewCache()

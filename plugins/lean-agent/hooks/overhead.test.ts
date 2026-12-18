@@ -16,7 +16,7 @@ function plugin() {
 }
 const tools = { desk: [{ name: 'lean_thread', description: 'x'.repeat(200), inputSchema: { type: 'object' } }], thread: [{ name: 'lean_report', description: 'y'.repeat(100), inputSchema: { type: 'object' } }] }
 
-test('the table has the eight roles; template, agent, skills and lean tools are counted as chars / 4', async () => {
+test('the table has the eight roles; template, agent, skills and lean tools are counted as chars', async () => {
   const h = plugin()
   const rows = await measure(h.host, ROOT, tools)
   expect(rows.map(r => r.role)).toEqual([...ROLES])
@@ -34,7 +34,7 @@ test('the table has the eight roles; template, agent, skills and lean tools are 
   expect(txt).toContain('auditor')
 })
 
-test('the skills listing is name and description only, per role (a skill with roles: lists only for', async () => {
+test('the skills listing is name and description only, per role (a skill with roles: lists only', async () => {
   const h = plugin()
   expect(await skillsListing(h.host, ROOT, 'desk')).toBe('- both: for both roles\n- deskonly: only the desk')
   expect(await skillsListing(h.host, ROOT, 'thread')).toBe('- both: for both roles\n- threadonly: only a thread')
@@ -62,7 +62,7 @@ test('transcript: first request tokens, MCP servers and tool names, MCP instruct
   expect(transcriptShare([]).first).toBe(0)
 })
 
-test('report: table, the note about what no file holds, and the transcript share when records are', async () => {
+test('report: table, the note about what no file holds, and the transcript share when records', async () => {
   const h = plugin()
   const none = await overheadReport(h.host, ROOT, { tools })
   expect(none).toContain('fixed overhead per role')

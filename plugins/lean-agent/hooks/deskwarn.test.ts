@@ -34,7 +34,7 @@ function world(cfg?: unknown) {
   return { h, seen, deps, auto }
 }
 
-test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops the desk: no restart', async () => {
+test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops the desk: no', async () => {
   const w = world()
   expect(await deskAutoOn(w.h.host)).toBe(false)
   for (const mult of [1, 2, 5]) {
@@ -54,7 +54,7 @@ test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops th
   expect(w.seen.restarts).toBe(0)
 })
 
-test('default: ONE toast when the context first crosses the limit, not at every tick; below the limit', async () => {
+test('default: ONE toast when the context first crosses the limit, not at every tick; below the', async () => {
   const w = world()
   await deskTick(w.h.host, w.deps(85_000)) // 80 %: the handover is ready, nothing is said
   expect(w.seen.toasts).toEqual([])
@@ -70,7 +70,7 @@ test('default: ONE toast when the context first crosses the limit, not at every 
   expect(w.seen.toasts).toHaveLength(2)
 })
 
-test('desk.autoRestart true restores the old automatic path: compaction at the limit and the restart', async () => {
+test('desk.autoRestart true restores the old automatic path: compaction at the limit and the', async () => {
   const w = world({ desk: { contextLimit: LIMIT, autoRestart: true } })
   expect(await deskAutoOn(w.h.host)).toBe(true)
   expect(await deskTick(w.h.host, w.deps(104_000))).toBe('compacted')

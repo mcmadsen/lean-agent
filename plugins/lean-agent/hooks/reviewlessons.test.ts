@@ -34,7 +34,7 @@ test('pathsIn and topicOf: file paths and folders a line names, the topic from w
   expect(topicOf('keep it short')).toBe('other')
 })
 
-test('selection on a 500-line store: path and symbol matches first, capped, grouped, the general rule', async () => {
+test('selection on a 500-line store: path and symbol matches first, capped, grouped, the general', async () => {
   const h = bigStore()
   const diff = ['diff --git a/src/billing/invoice.ts b/src/billing/invoice.ts', '@@ -1,2 +1,4 @@', '+import { x } from "./helpers/util0"', '+export function parseInvoiceDate(s: string) { return helperFn8(s) }'].join('\n')
   const a = await reviewLessons(h.host, 'proj', ['src/billing/invoice.ts'], diff)
@@ -61,7 +61,7 @@ test('selection on a 500-line store: path and symbol matches first, capped, grou
   expect(log[0].project).toBe('proj')
 })
 
-test('selection: a small budget caps the block, a topic never takes more than its share, keywords of', async () => {
+test('selection: a small budget caps the block, a topic never takes more than its share', async () => {
   const h = bigStore()
   const small = await reviewLessons(h.host, 'proj', ['src/orders/a.ts'], '', { budget: 300, log: false })
   expect(small.tokens).toBeLessThanOrEqual(300)
@@ -95,7 +95,7 @@ test('selection: globs in a lesson match changed paths; a dropped line is never 
   expect((await reviewLessons(h.host, 'proj', ['src/other/csv.ts'], '', { log: false, fallback: 0 })).picked).toEqual([])
 })
 
-test('selection: a path hit and a keyword hit lead; lines with neither join as a "(general)" slice', async () => {
+test('selection: a path hit and a keyword hit lead; lines with neither join as a "(general)"', async () => {
   const h = fakeHost(null)
   const rows = [
     makeLesson(1, 'review-checklist', 'When changing the exporter schema, bump the schema version', { source: 't', added: '2026-01-01' }),
@@ -128,7 +128,7 @@ test('selection: a path hit and a keyword hit lead; lines with neither join as a
   expect(tiny.tokens).toBeLessThanOrEqual(150)
 })
 
-test('learn: near-duplicates are skipped, a helper of a known name updates its line, replace corrects', async () => {
+test('learn: near-duplicates are skipped, a helper of a known name updates its line, replace', async () => {
   const h = fakeHost(null)
   h.clock.t = 1_780_000_000_000
   let r = await learnLessons(h.host, 'proj', { checklist: ['Before adding a date parser, check src/lib/dates.ts', 'Before adding a date parser check src/lib/dates.ts please'], helpers: [{ name: 'parseDate', where: 'src/lib/dates.ts', what: 'parses ISO dates' }] })
@@ -159,7 +159,7 @@ test('learn: near-duplicates are skipped, a helper of a known name updates its l
   expect((await learnLessons(big.host, 'proj', { checklist: lines })).added.length).toBe(60) // more than 25
 })
 
-test('learn: two helpers of one name in different files are two lines; a line the user removed is not', async () => {
+test('learn: two helpers of one name in different files are two lines; a line the user removed', async () => {
   const h = fakeHost(null)
   const r = await learnLessons(h.host, 'proj', { helpers: [{ name: 'parse', where: 'src/a/parse.ts', what: 'parses A input' }, { name: 'parse', where: 'src/b/parse.ts', what: 'parses B input' }] })
   expect(r.added.length).toBe(2)
@@ -174,7 +174,7 @@ test('learn: two helpers of one name in different files are two lines; a line th
   expect(rep.updated).toEqual([]) // too far from every line: nothing is overwritten
 })
 
-test('remove by number or unique text is soft (undo brings it back); a missing or ambiguous target is', async () => {
+test('remove by number or unique text is soft (undo brings it back); a missing or ambiguous', async () => {
   const h = fakeHost(null)
   await learnLessons(h.host, 'proj', { checklist: ['alpha first lesson about queues', 'bravo second lesson about queues'] })
   expect((await removeLesson(h.host, 'proj', 'queues')).ok).toBe(false) // two lines
@@ -187,7 +187,7 @@ test('remove by number or unique text is soft (undo brings it back); a missing o
   expect(await listLessons(h.host, 'proj')).toContain('alpha')
 })
 
-test('verify flags helper lines whose path and symbol cannot be found; apply drops them (and undo', async () => {
+test('verify flags helper lines whose path and symbol cannot be found; apply drops them (and', async () => {
   const h = fakeHost(null)
   await learnLessons(h.host, 'proj', { helpers: [{ name: 'parseDate', where: 'src/lib/dates.ts', what: 'parses dates' }, { name: 'ghostHelper', where: 'src/gone/ghost.ts', what: 'was removed' }] })
   h.git.handler = a => {
@@ -234,7 +234,7 @@ function legacy045() {
   return h
 }
 
-test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live lines imported with', async () => {
+test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live lines imported', async () => {
   const h = legacy045()
   expect(await pendingLegacy(h.host, 'proj')).toBe(5) // 4 registry lines + the card-only helper; the removed one and the archived card are not live
   const r = await importLegacyLessons(h.host)
@@ -273,7 +273,7 @@ test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live 
   expect((await lessonLines(h.host, 'proj')).join('\n')).toContain('4 live (review-checklist 2, shared-helpers 2), 2 dropped')
 })
 
-test('an install already migrated (marker present) gets the import through the versioned tidy step', async () => {
+test('an install already migrated (marker present) gets the import through the versioned tidy', async () => {
   const h = legacy045()
   await h.store.set('tidy.v', 4) // the version before this one
   const lines = (await tidyLegacy(h.host)).join('\n')
@@ -290,7 +290,7 @@ test('an install already migrated (marker present) gets the import through the v
   expect((await tidyLegacy(h.host, true)).join('\n')).toContain('review lessons of proj: 1 imported')
 })
 
-test('migrate on a fresh 0.45 home imports the lessons too; check warns while legacy lessons are not', async () => {
+test('migrate on a fresh 0.45 home imports the lessons too; check warns while legacy lessons are', async () => {
   const h = legacy045()
   h.files.delete(`${L}/migrated-1.0.json`)
   h.files.set('/plug/opener/open-desk.sh', '#!/bin/sh\n')
@@ -357,7 +357,7 @@ function learnRig() {
   return { h, learn: (i: any) => threadTool(h.host, 't1', 'lean_review', { action: 'learn', project: 'proj', ...i }) }
 }
 
-test('learn: a line with an area is routed to that area\'s rule (not stored), a line without one goes', async () => {
+test('learn: a line with an area is routed to that area\'s rule (not stored), a line without one', async () => {
   const { h, learn } = learnRig()
   const r = await learn({ checklist: ['Before adding a date parser, search src/lib for an existing one', { text: 'Run pnpm test:api before touching handlers', area: 'services/api' }, { text: 'Generated clients live under apps/web/src/api/gen: never edit them', area: 'apps/web/' }, { text: 'Another API command line', area: 'services/api' }, { text: 'bad area line', area: '../etc' }, { text: 'plain object, no area' }] })
   expect(r.ok).toBe(true)
@@ -373,7 +373,7 @@ test('learn: a line with an area is routed to that area\'s rule (not stored), a 
   expect(stored.join('\n')).not.toContain('pnpm test:api')
 })
 
-test('learn: a helper whose path and symbol are not in the code is refused by name, the others are', async () => {
+test('learn: a helper whose path and symbol are not in the code is refused by name, the others', async () => {
   const { h, learn } = learnRig()
   const r = await learn({ helpers: [{ name: 'parseDate', where: 'src/lib/dates.ts', what: 'parses dates' }, { name: 'ghostHelper', where: 'src/gone/ghost.ts', what: 'was removed long ago' }, { name: 'fetchJson', where: 'src/api/http.ts', what: 'GET with retries' }] })
   expect(r.ok).toBe(true)
@@ -393,7 +393,7 @@ test('learn: a helper whose path and symbol are not in the code is refused by na
   expect((await learn({ helpers: [{ name: 'otherHelper', where: 'src/y.ts', what: 'does y' }] })).text).toContain('the repo has no commit')
 })
 
-test('learn reports what the last PR fetch dropped (owner, system, deleted, approvals, typos) next to', async () => {
+test('learn reports what the last PR fetch dropped (owner, system, deleted, approvals, typos)', async () => {
   const { h, learn } = learnRig()
   expect((await learn({ checklist: ['Check the retry limit of every new client call'] })).text).not.toContain('comments seen')
   h.files.set(`${L}/proj/pr-fetch.json`, JSON.stringify({ at: h.clock.t - 60_000, host: 'azure', prs: [11, 12], counts: { seen: 40, owner: 6, system: 20, deleted: 2, approvals: 5, typos: 3, kept: 4 } }))

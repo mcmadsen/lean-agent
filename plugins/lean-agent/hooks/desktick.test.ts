@@ -43,7 +43,7 @@ test('the desk tick stops an idle thread that reported done, marks it finished a
   expect(h.claudeCalls().filter(a => a[0] === 'stop').length).toBe(1)
 })
 
-test('the desk tick leaves a thread that reported done but still works, and finishes it once it is', async () => {
+test('the desk tick leaves a thread that reported done but still works, and finishes it once it', async () => {
   const rows = [{ sessionId: SID, name: 't1 · fix login', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'abcd1234' }]
   const { h, notices, $ } = desk(rows)
   await deskSweep($, h.host)
@@ -56,7 +56,7 @@ test('the desk tick leaves a thread that reported done but still works, and fini
   expect(state(h).finished).toBeGreaterThan(0)
 })
 
-test('a queued message for a finished thread starts a new session from the same tick, never a resume', async () => {
+test('a queued message for a finished thread starts a new session from the same tick, never a', async () => {
   const { h, $ } = desk([{ sessionId: SID, name: 't1 · fix login', cwd: T1, status: 'idle', startedAt: 1, pid: 42, id: 'abcd1234' }])
   h.files.set(`${T1}/inbox.jsonl`, JSON.stringify({ ts: 1, text: 'one more thing' }) + '\n')
   await deskSweep($, h.host)

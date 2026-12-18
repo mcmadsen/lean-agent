@@ -27,7 +27,7 @@ test('buildChecks: the nearest check above each changed code file, by script; do
   expect(await buildChecks(h.host, R, ['docs/a.md', 'README.md'])).toEqual([])
 })
 
-test('buildText: the prepare line names each lean_run, or says none was found, or that config turned', () => {
+test('buildText: the prepare line names each lean_run, or says none was found, or that config', () => {
   const t = buildText([{ dir: `${R}/pkg`, cmd: 'npm run typecheck', why: 'package.json script typecheck' }], H2, true)
   expect(t).toContain(`lean_run {command: "npm run typecheck", cwd: "${R}/pkg"}`)
   expect(t).toContain(`must pass on ${H2.slice(0, 12)} with a clean tree`)
@@ -35,7 +35,7 @@ test('buildText: the prepare line names each lean_run, or says none was found, o
   expect(buildText([], H2, false)).toContain('not required (config review.typeCheck)')
 })
 
-test('config review.typeCheck turns the requirement off per project, or for every project with "*"', async () => {
+test('config review.typeCheck turns the requirement off per project, or for every project with', async () => {
   const h = fakeHost(null)
   expect(await typeCheckOn(h.host, 'app')).toBe(true)
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { typeCheck: { app: false } } }))
@@ -71,7 +71,7 @@ const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1'
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 const CHECK = { dir: R, cmd: 'npm run typecheck', why: 'x' }
 
-test('buildProof: only a passing lean_run of the same command in the same folder on that sha with a', async () => {
+test('buildProof: only a passing lean_run of the same command in the same folder on that sha', async () => {
   const { h, st } = world()
   expect((await buildProof(h.host, 't1', H2, [CHECK])).reasons[0]).toContain(`run lean_run {command: "npm run typecheck", cwd: "${R}"}`)
   await noteRun(h.host, 't1', R, 2, 'error TS2345', 'npm run typecheck')

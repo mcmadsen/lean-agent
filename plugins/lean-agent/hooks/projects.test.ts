@@ -48,7 +48,7 @@ test('private projects are left out while the private switch is off, unless all:
   expect(v.projects.map(p => p.name)).toEqual(['app']) // the pane never shows hidden ones
 })
 
-test('project-add resolves an existing folder, refuses a missing one, a duplicate path and another', async () => {
+test('project-add resolves an existing folder, refuses a missing one, a duplicate path and', async () => {
   const { h, call, projects } = setup()
   h.files.set('/w/new/README', 'x')
   expect((await call({ action: 'project-add', project: 'new', path: '/w/new' })).ok).toBe(true)
@@ -140,7 +140,7 @@ test('a hidden private project is neither named nor reachable without all: true'
   expect(projects().secret.private).toBe(true)
 })
 
-test('project-add refuses a git worktree or branch folder (the project is the main checkout); doctor', async () => {
+test('project-add refuses a git worktree or branch folder (the project is the main checkout)', async () => {
   const { h, call, projects } = setup()
   // a linked worktree of the registered app: its .git is a file pointing into the main checkout
   h.files.set('/w/bugfix-login-ab12cd/.git', 'gitdir: /w/app/.git/worktrees/bugfix-login-ab12cd\n')

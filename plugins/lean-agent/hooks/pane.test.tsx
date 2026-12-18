@@ -147,7 +147,7 @@ test('view: the pane ack never moves the desk marker, and one row acks only itse
   expect(h.files.has('/h/.lean-agent/desk/inbox-read.json')).toBe(false)
 })
 
-test('view: the usage header sums the window\'s usage tokens from ledger rows: with the engine\'s', async () => {
+test('view: the usage header sums the window\'s usage tokens from ledger rows: with the', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/ledger.jsonl', JSON.stringify({ ts: h.clock.t, role: 'desk', model: 'x', in: 1000, out: 100, cache_read: 0, cache_write: 0, usd: 1.5 }) + '\n')
   expect((await loadView(h.host)).budget).toBe('last 5h 1.5k tokens')
@@ -175,7 +175,7 @@ test('view and pane: an open question shows until an answer row closes it', { ti
   await ui.unmount()
 })
 
-test('1.0.35 no More card: projects and scripts (and goals) are not drawn in the pane any more; the', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 no More card: projects and scripts (and goals) are not drawn in the pane any more', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ p: { path: '/w/p' }, secret: { path: '/w/s', private: true } }))
   h.files.set('/h/.lean-agent/p/learn.json', JSON.stringify({ sha: 'a', areas: { ui: { globs: ['ui/**'], sha: 'a', lines: 5, stale: 'x' } } }))
@@ -237,7 +237,7 @@ test('1.0.32 the pane is ONE list of sessions (open and closed) with Health and 
   await ui.unmount()
 })
 
-test('1.0.31 inbox on the card: folded by default with a "N new" chip, one press unfolds the rows', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.31 inbox on the card: folded by default with a "N new" chip, one press unfolds the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   const long = 'x'.repeat(260) + ' THE-END' // longer than a card's last-report line (200) and an inbox row's (70)
   const rows = Array.from({ length: 12 }, (_, n) => ({ ts: h.clock.t - (12 - n) * 1000, from: n % 2 ? 't1' : 't2', kind: 'report', text: n === 11 ? long : `report ${n}`, state: 'working' }))
@@ -294,7 +294,7 @@ test('1.0.32 a chip "N new" on a collapsed card unfolds the card and its message
   await ui.unmount()
 })
 
-test('1.0.32 messages: a thread with nothing unread has no chip; its read rows are behind the toggle', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32 messages: a thread with nothing unread has no chip; its read rows are behind the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', [{ ts: h.clock.t - 3000, from: 't1', kind: 'report', text: 'already seen', state: 'working' }, { ts: h.clock.t - 2000, from: 'desk', kind: 'report', text: 'system notice a', state: 'working' }, { ts: h.clock.t - 1000, from: 't3', kind: 'report', text: 'from a closed thread', state: 'working' }, { ts: h.clock.t - 500, from: 't99', kind: 'report', text: 'from an unknown id', state: 'working' }].map(rec).join(''))
   h.files.set('/h/.lean-agent/desk/pane-ack.json', JSON.stringify({ upTo: 1, ns: [] }))
@@ -368,7 +368,7 @@ test('1.0.32 a card with a need wears an amber border; the need (here a question
   await ui.unmount()
 })
 
-test('inbox: at most the last 5 read rows per thread, "show all" expands; read rows older than 7 days', { timeoutMs: 20_000 }, async ($, on) => {
+test('inbox: at most the last 5 read rows per thread, "show all" expands; read rows older than 7', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   const day = 86_400_000
   // t2: 9 read rows from the last days; t1: 2 read rows 8 days old, 1 unread row
@@ -407,7 +407,7 @@ test('inbox: at most the last 5 read rows per thread, "show all" expands; read r
   await ui.unmount()
 })
 
-test('a script waiting for the desk shows Adopt / Reject; each is two-step, Reject drops it, Adopt', { timeoutMs: 20_000 }, async ($, on) => {
+test('a script waiting for the desk shows Adopt / Reject; each is two-step, Reject drops it', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   const text = 'print(1)\n'
   const sha = hashText(text)
@@ -443,7 +443,7 @@ test('a script waiting for the desk shows Adopt / Reject; each is two-step, Reje
   await ui.unmount()
 })
 
-test('a carried refresh waits with its scope next to what was accepted, says "refresh: confirm the', { timeoutMs: 20_000 }, async ($, on) => {
+test('a carried refresh waits with its scope next to what was accepted, says "refresh: confirm', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   const t1 = 'print(1)\n'
   const t2 = 'print(2)\n'
@@ -468,7 +468,7 @@ test('a carried refresh waits with its scope next to what was accepted, says "re
   await ui.unmount()
 })
 
-test('Close is two-step (arm, confirm within 10 s); it closes through lean_thread close, clears the', { timeoutMs: 20_000 }, async ($, on) => {
+test('Close is two-step (arm, confirm within 10 s); it closes through lean_thread close, clears', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -496,7 +496,7 @@ test('Close is two-step (arm, confirm within 10 s); it closes through lean_threa
   await ui2.unmount()
 })
 
-test('a working thread has no Close (a busy label); needs-you shows for a session waiting on a prompt', { timeoutMs: 20_000 }, async ($, on) => {
+test('a working thread has no Close (a busy label); needs-you shows for a session waiting on a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [{ sessionId: SID, name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1, waitingFor: 'permission prompt' }])
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -511,7 +511,7 @@ test('a working thread has no Close (a busy label); needs-you shows for a sessio
   await ui.unmount()
 })
 
-test('a session waiting on a prompt gets no Close; arming one Close then pressing another re-arms', { timeoutMs: 20_000 }, async ($, on) => {
+test('a session waiting on a prompt gets no Close; arming one Close then pressing another', { timeoutMs: 20_000 }, async ($, on) => {
   const rows: any[] = [{ sessionId: SID, name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1, waitingFor: 'permission prompt' }]
   const h = setup(on, rows)
   thr(h, 't4', { sid: SID_OF(4) })
@@ -536,7 +536,7 @@ test('a session waiting on a prompt gets no Close; arming one Close then pressin
   await ui.unmount()
 })
 
-test('Close all done: 2+ done threads, two-step, closes only done ones that are not working; blocked', { timeoutMs: 20_000 }, async ($, on) => {
+test('Close all done: 2+ done threads, two-step, closes only done ones that are not working', { timeoutMs: 20_000 }, async ($, on) => {
   const rows = [{ sessionId: SID_OF(4), name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1 }]
   const h = setup(on, rows)
   for (const [id, n] of [['t4', 4], ['t5', 5], ['t6', 6], ['t7', 7], ['t8', 8]] as const) thr(h, id, { sid: SID_OF(n) })
@@ -580,7 +580,7 @@ function restartable(h: any, rows: any[]) {
   }
 }
 
-test('every open thread has Restart; it is two-step; the confirmed press stops the session and starts', { timeoutMs: 20_000 }, async ($, on) => {
+test('every open thread has Restart; it is two-step; the confirmed press stops the session and', { timeoutMs: 20_000 }, async ($, on) => {
   const rows = [{ sessionId: SID, name: 'x', cwd: T1_DIR, status: 'idle', state: 'done', startedAt: 1, pid: 42, id: 'abcd1234' }]
   const h = setup(on, rows)
   restartable(h, rows)
@@ -606,7 +606,7 @@ test('every open thread has Restart; it is two-step; the confirmed press stops t
   await ui.unmount()
 })
 
-test('Restart of a working thread warns that the current step is lost, and still restarts it on the', { timeoutMs: 20_000 }, async ($, on) => {
+test('Restart of a working thread warns that the current step is lost, and still restarts it on', { timeoutMs: 20_000 }, async ($, on) => {
   const rows = [{ sessionId: SID, name: 'x', cwd: T1_DIR, status: 'busy', state: 'working', startedAt: 1, pid: 42, id: 'abcd1234' }]
   const h = setup(on, rows)
   restartable(h, rows)
@@ -623,7 +623,7 @@ test('Restart of a working thread warns that the current step is lost, and still
   await ui.unmount()
 })
 
-test('a finished thread is ONE row (chip done, Open); the "next message starts a new session" line is', { timeoutMs: 20_000 }, async ($, on) => {
+test('a finished thread is ONE row (chip done, Open); the "next message starts a new session"', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   thr(h, 't6', { finished: 5 })
   await inDesk($)
@@ -652,7 +652,7 @@ function deskFeed(on: any) {
   }
 }
 
-test('Restart desk (1.0.33): one tap, no second confirm; the handover is written, then the new desk', { timeoutMs: 20_000 }, async ($, on) => {
+test('Restart desk (1.0.33): one tap, no second confirm; the handover is written, then the new', { timeoutMs: 20_000 }, async ($, on) => {
   const feed = deskFeed(on)
   const h = setup(on, [])
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { contextLimit: 100_000 }, handover: { mode: 'full' } }))
@@ -692,7 +692,7 @@ test('Restart desk (1.0.33): one tap, no second confirm; the handover is written
 })
 
 // (deskcompact.test.ts covers the compaction states; here the desk's context size comes from a request, as in a real session)
-test('header card: the Restart desk button is always on its line (under the limit too), folded and', { timeoutMs: 20_000 }, async ($, on) => {
+test('header card: the Restart desk button is always on its line (under the limit too), folded', { timeoutMs: 20_000 }, async ($, on) => {
   const feed = deskFeed(on)
   const h = setup(on, [])
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { contextLimit: 100_000 } }))
@@ -768,7 +768,7 @@ test('desk.autoRestart true brings the old pane rows back: over the limit the ON
   await ui.unmount()
 })
 
-test('a USER restart ignores the automatic guards (the 30 min gap, the per-day count) and keeps one', { timeoutMs: 20_000 }, async ($, on) => {
+test('a USER restart ignores the automatic guards (the 30 min gap, the per-day count) and keeps', { timeoutMs: 20_000 }, async ($, on) => {
   const feed = deskFeed(on)
   const h = setup(on, [])
   on('command.run', () => ({}))
@@ -814,7 +814,7 @@ test('the /lean-agent-restart-desk command does the same in the desk, and refuse
   expect(h.claudeCalls().some((a: string[]) => a[0] === '--desktop')).toBe(false)
 })
 
-test('a new desk session start serves the handover: it is renamed, so a later desk does not find a', { timeoutMs: 20_000 }, async ($, on) => {
+test('a new desk session start serves the handover: it is renamed, so a later desk does not find', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   h.files.set('/h/lean-agent-desk/CLAUDE.md', 'desk')
   h.files.set('/h/.lean-agent/desk/handover.md', '# Desk handover (written earlier)')
@@ -835,7 +835,7 @@ test('a desk session start whose own id is not known leaves a handover that name
   expect([...h.files.keys()].some(k => k.includes('handover-read-'))).toBe(false)
 })
 
-test('through the real session start: the writer\'s own start (same id) leaves the handover, another', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the real session start: the writer\'s own start (same id) leaves the handover', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   let sid = 'sess-A'
   on('session.id', () => ({ value: sid }))
@@ -860,7 +860,7 @@ test('the restart command writes the handover with the id of the session that ra
   expect(String(h.files.get('/h/.lean-agent/desk/handover.md')).trimEnd().endsWith('<!-- lean-agent: written-by-session sess-A -->')).toBe(true)
 })
 
-test('the desk guide tells a new desk session to read desk/handover.md (the restart path relies on', async () => {
+test('the desk guide tells a new desk session to read desk/handover.md (the restart path relies', async () => {
   const h = fakeHost(null)
   // the template's own line, as templates/front-desk.md has it
   h.files.set('/p/templates/front-desk.md', 'At the start of a session read `{{lean}}/desk/handover.md` if it exists and is newer than your session')

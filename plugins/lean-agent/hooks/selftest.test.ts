@@ -74,7 +74,7 @@ test('the ids: unique, and the ones a terminal run SKIPs are all real ids (selft
 })
 
 // ---- (a) login, (b) plugin
-test('(a) login: PASS when claude auth status says logged in, FAIL when it does not, FAIL when claude', async () => {
+test('(a) login: PASS when claude auth status says logged in, FAIL when it does not, FAIL when', async () => {
   const h = setup()
   h.claude.handler = a => (a[0] === 'auth' ? { exitCode: 0, stdout: '{"loggedIn":true,"authMethod":"oauth_token"}' } : { exitCode: 0, stdout: '' })
   expect(await loginCheck(ctx(h))).toMatchObject({ status: 'PASS', reason: 'logged in (oauth_token)' })
@@ -86,7 +86,7 @@ test('(a) login: PASS when claude auth status says logged in, FAIL when it does 
   expect(gone).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('not installed') })
 })
 
-test('(b) plugin: PASS when installed, enabled and equal to the running version; FAIL when older /', async () => {
+test('(b) plugin: PASS when installed, enabled and equal to the running version; FAIL when older', async () => {
   const h = setup()
   expect((await pluginCheck(ctx(h))).status).toBe('SKIP')
   registry(h, [{ version: '1.0.40' }])
@@ -101,7 +101,7 @@ test('(b) plugin: PASS when installed, enabled and equal to the running version;
 })
 
 // ---- (c) heartbeat, (d) desk tools, (e) baseline, (f) pane
-test('(c) heartbeat: PASS when this session beat lately, FAIL when stale or missing, SKIP without a', async () => {
+test('(c) heartbeat: PASS when this session beat lately, FAIL when stale or missing, SKIP', async () => {
   const h = setup()
   expect((await heartbeatCheck(h.host, env({ sid: '' }))).status).toBe('SKIP')
   expect(await heartbeatCheck(h.host, env())).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('no heartbeat') })
@@ -111,7 +111,7 @@ test('(c) heartbeat: PASS when this session beat lately, FAIL when stale or miss
   expect(await heartbeatCheck(h.host, env())).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('10 min old') })
 })
 
-test('(d) desk tools: PASS when every expected tool was registered, FAIL naming the missing one, SKIP', () => {
+test('(d) desk tools: PASS when every expected tool was registered, FAIL naming the missing one', () => {
   expect(deskToolsCheck(env()).status).toBe('PASS')
   expect(deskToolsCheck(env({ deskTools: ['lean_thread'] }))).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('lean_doctor') })
   expect(deskToolsCheck(env({ deskTools: undefined })).status).toBe('SKIP')
@@ -131,7 +131,7 @@ test('(f) pane: PASS when registered or opened, FAIL when not, SKIP when unknown
 })
 
 // ---- (g) the env a thread receives
-test('(g) thread env: PASS (the start carries connectors false for a thread that asks for none, true', async () => {
+test('(g) thread env: PASS (the start carries connectors false for a thread that asks for none', async () => {
   const h = setup()
   const ok = await threadEnvCheck(h.host, env())
   expect(ok).toMatchObject({ status: 'PASS' })
@@ -155,7 +155,7 @@ test('(g) thread env: PASS (the start carries connectors false for a thread that
 })
 
 // 1.0.43: the connectors switch of a start against what it SHOULD carry: false when no connector is requested, true when one is (config threads.connectors on / off change the expectation)
-test('(g) thread env, per thread: the start of a thread that asks for no connector must carry false', async () => {
+test('(g) thread env, per thread: the start of a thread that asks for no connector must carry', async () => {
   const C = 'ENABLE_CLAUDEAI_MCP_SERVERS'
   expect(envMismatch({ [C]: 'false' }, false, false)).toBeNull()
   expect(envMismatch({ [C]: 'true' }, true, false)).toBeNull()
@@ -180,7 +180,7 @@ test('(g) thread env, per thread: the start of a thread that asks for no connect
 })
 
 // ---- (i) deliver, (j) worktrees, (k) memory, (l) config
-test('(i) deliver: asks, copies, records, an identical second deliver is "already delivered"; the', async () => {
+test('(i) deliver: asks, copies, records, an identical second deliver is "already delivered"', async () => {
   const h = setup()
   h.files.set(`${H}/Downloads/.keep`, '')
   const r = await deliverCheck(h.host)
@@ -190,7 +190,7 @@ test('(i) deliver: asks, copies, records, an identical second deliver is "alread
   expect([...h.files.keys()].filter(k => k.startsWith(`${L}/threads/`))).toEqual([])
 })
 
-test('on the mod\'s real Host (env.get answers HOME for every name): no variable is mistaken for a', async () => {
+test('on the mod\'s real Host (env.get answers HOME for every name): no variable is mistaken for', async () => {
   const h = setup()
   const real = onlyHome(h)
   expect((await threadEnvCheck(real, env())).status).toBe('PASS')
@@ -215,7 +215,7 @@ test('(j) worktree registry: PASS when readable (and the analysis answers), FAIL
   expect(await worktreeCheck(h.host)).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('damaged') })
 })
 
-test('(k) memory: an item of scope desk is written, read back and retired; nothing selftest stays', async () => {
+test('(k) memory: an item of scope desk is written, read back and retired; nothing selftest', async () => {
   const h = setup()
   const r = await memoryCheck(h.host)
   expect(r, r.reason).toMatchObject({ status: 'PASS' })
@@ -234,7 +234,7 @@ test('(l) config: PASS with defaults, FAIL (labelled) with an invalid value', as
 })
 
 // ---- (m) forge, (o) disk, (p) diagnose
-test('(m) forge: SKIP without a GitHub / Azure DevOps origin; gh and az are asked only for the forge', async () => {
+test('(m) forge: SKIP without a GitHub / Azure DevOps origin; gh and az are asked only for the', async () => {
   const h = setup()
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/src/app' }, infra: { path: '/src/infra' } }))
   h.git.handler = a => ({ exitCode: 0, stdout: a.includes('/src/app') ? 'https://github.com/acme/app.git\n' : 'https://dev.azure.com/acme/p/_git/infra\n' })
@@ -249,7 +249,7 @@ test('(m) forge: SKIP without a GitHub / Azure DevOps origin; gh and az are aske
   expect(h.calls.filter(c => c.argv[0] === 'az' && c.argv.includes('--query')).length).toBe(1)
 })
 
-test('(o) disk: PASS under worktrees.warnGB, FAIL over it (labelled), SKIP when space.json is not', async () => {
+test('(o) disk: PASS under worktrees.warnGB, FAIL over it (labelled), SKIP when space.json is', async () => {
   const h = setup()
   expect((await diskCheck(ctx(h))).status).toBe('SKIP')
   h.files.set(`${L}/space.json`, JSON.stringify({ at: h.clock.t, worktreesKb: 5 * 1024 * 1024, worktrees: 3, orphans: 0, dailyAt: h.clock.t, folders: [{ name: 'logs', kb: 1024 * 1024 }], ledgers: [] }))
@@ -261,7 +261,7 @@ test('(o) disk: PASS under worktrees.warnGB, FAIL over it (labelled), SKIP when 
   expect(h.calls.some(c => c.argv[0] === 'du')).toBe(false)
 })
 
-test('(q) node-version: PASS from 22.6 (22.18 and newer need no flag), FAIL below with the install', async () => {
+test('(q) node-version: PASS from 22.6 (22.18 and newer need no flag), FAIL below with the', async () => {
   const h = setup()
   const NEXT = 'install Node 22.18 or newer: background jobs (worktrees, cleanup, selftest) need it'
   const say = (stdout: string, exitCode = 0) => (h.exec.handler = a => (a[0] === 'node' ? { exitCode, stdout, stderr: '' } : { exitCode: 127, stdout: '' }))
@@ -288,7 +288,7 @@ test('(q) node-version: PASS from 22.6 (22.18 and newer need no flag), FAIL belo
   expect(IDS).toContain('node-version')
 })
 
-test('(p) diagnose: NO-CAUSE-FOUND passes, any other verdict fails with it, MOD-BUSY is a SKIP, no', async () => {
+test('(p) diagnose: NO-CAUSE-FOUND passes, any other verdict fails with it, MOD-BUSY is a SKIP', async () => {
   const h = setup()
   const script = '/plugin/scripts/diagnose.mjs'
   expect((await diagnoseCheck(ctx(h))).status).toBe('SKIP')
@@ -358,7 +358,7 @@ test('(h) the brief names every server, the env and the report line; the servers
   expect(b).toContain('lean_report')
 })
 
-test('(h) judged from a canned report: a server with tools of its own passes; one without fails with', async () => {
+test('(h) judged from a canned report: a server with tools of its own passes; one without fails', async () => {
   const h = setup()
   const { io } = canned(h)
   const items = await judgeProbe(h.host, io, REPORT({ acme: ['mcp__acme__list'], Dd: [], fake: ['mcp__other__x'] }, 'false'), ['acme', 'Dd', 'fake'], { userOff: false, connectors: ['Dd'], hints: async n => (n === 'Dd' ? 'scope: user (only the desk folder)' : '') })
@@ -378,7 +378,7 @@ test('(h) judged from a canned report: a server with tools of its own passes; on
   expect(timeout[0]!.reason).toContain('5 minutes')
 })
 
-test('a full run on the fake host: every check answers with its id, the probe thread is started once', async () => {
+test('a full run on the fake host: every check answers with its id, the probe thread is started', async () => {
   const h = setup()
   h.claude.handler = a => (a[0] === 'auth' ? { exitCode: 0, stdout: '{"loggedIn":true}' } : { exitCode: 0, stdout: '' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['acme'] } }))
@@ -403,7 +403,7 @@ test('a full run on the fake host: every check answers with its id, the probe th
   expect([...h.files.keys()].filter(k => k.startsWith('/tmp/lean-selftest-'))).toEqual([])
 })
 
-test('the probe answer is read later: not yet = still running; the report finishes it (rows replaced', async () => {
+test('the probe answer is read later: not yet = still running; the report finishes it (rows', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['Dd'] } }))
@@ -452,7 +452,7 @@ test('(n) message state: queued -> delivered -> consumed is PASS (delivered coun
   expect(c2.log.closed).toEqual(['t7'])
 })
 
-test('once per version: a run by itself never probes again; the user\'s run probes again only when', async () => {
+test('once per version: a run by itself never probes again; the user\'s run probes again only', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   const { io, log } = canned(h)
@@ -480,7 +480,7 @@ test('once per version: a run by itself never probes again; the user\'s run prob
   expect(byId(b.result!.items, 'thread-probe')).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('could not be started') })
 })
 
-test('a run by itself returns the ONE notice only when something failed and no probe is pending; a', async () => {
+test('a run by itself returns the ONE notice only when something failed and no probe is pending', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 1, stdout: '{"loggedIn":false}' })
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { threadProbe: false } }))
@@ -496,7 +496,7 @@ test('a run by itself returns the ONE notice only when something failed and no p
 })
 
 // ---- the doctor row and when it runs by itself
-test('the doctor row reads selftest.json: a note until it ran for this version, ok when it passed', async () => {
+test('the doctor row reads selftest.json: a note until it ran for this version, ok when it', async () => {
   const h = setup()
   expect(await selftestRow(h.host, '1.0.40')).toBe('note selftest not run for 1.0.40: type "run the selftest"')
   h.files.set(`${L}/selftest.json`, JSON.stringify({ version: '1.0.39', ts: 1, items: [], summary: 'selftest: 3 ok' }))
@@ -507,7 +507,7 @@ test('the doctor row reads selftest.json: a note until it ran for this version, 
   expect(await selftestRow(h.host, '1.0.40')).toMatch(/^FIX {2}selftest: 0 ok, 1 fail \(x\)/)
 })
 
-test('it runs by itself once per version: not before 2 minutes, not in a turn, not when selftest.auto', async () => {
+test('it runs by itself once per version: not before 2 minutes, not in a turn, not when', async () => {
   const h = setup()
   const o = { version: '1.0.40', sinceStartMs: 3 * 60_000, idle: true }
   expect(await autoDue(h.host, { ...o, sinceStartMs: 60_000 })).toBe(false)
@@ -524,7 +524,7 @@ test('it runs by itself once per version: not before 2 minutes, not in a turn, n
   expect(await autoDue(h.host, o)).toBe(false)
 })
 
-test('a probe thread that is blocked (usage limit, a question) is a SKIP; a thread that cannot be', async () => {
+test('a probe thread that is blocked (usage limit, a question) is a SKIP; a thread that cannot', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   const c = canned(h)
@@ -558,7 +558,7 @@ test('1.0.42: the probe brief is a lite brief (one paragraph, no numbered step, 
   expect(b).toContain('"bash":"ok"')
 })
 
-test('1.0.42 / 1.0.43: the call limits of the brief never contradict each other: at most 4 servers, 2', async () => {
+test('1.0.42 / 1.0.43: the call limits of the brief never contradict each other: at most 4', async () => {
   const h = setup()
   h.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'] } }))
   const names = await probeServers(h.host)
@@ -566,7 +566,7 @@ test('1.0.42 / 1.0.43: the call limits of the brief never contradict each other:
   expect(names.length * PROBE_PER_SERVER + 3).toBeLessThanOrEqual(PROBE_MAX_CALLS)
 })
 
-test('1.0.42: judged rows say what was proven: the count and first tool only, "found after the second', async () => {
+test('1.0.42: judged rows say what was proven: the count and first tool only, "found after the', async () => {
   const h = setup()
   const { io } = canned(h)
   const o = { userOff: false, connectors: [] as string[], hints: async (n: string) => (n === 'Dd' ? 'Dd: scope user (only the desk folder)' : '') }
@@ -746,7 +746,7 @@ test('1.0.43: the env the probe thread SAW is compared with what its start carri
   expect(await row('', [], false)).toMatchObject({ status: 'PASS' })
 })
 
-test('1.0.42: the cap is a config (selftest.probeMaxTokens, default 40000): under it the probe keeps', async () => {
+test('1.0.42: the cap is a config (selftest.probeMaxTokens, default 40000): under it the probe', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   expect(await probeCap(h.host, H)).toBe(40000)
@@ -791,7 +791,7 @@ test('1.0.42: a probe that reported but used more than the cap is FAIL-COST too,
   expect((await readResult(g.host))!.probeSession).toBeUndefined()
 })
 
-test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; the thread is closed', async () => {
+test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; the thread is', async () => {
   const h = setup()
   h.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   const c = canned(h)
@@ -807,7 +807,7 @@ test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; 
 })
 
 // 1.0.51: the live case, 101284 usage tokens over 80000 with a connector probed: the first request was recorded before the connector loaded its tools, the last one holds them. The row is a WARN naming
-test('1.0.51: a connector that loaded after the first request is still the environment: the probe row', async () => {
+test('1.0.51: a connector that loaded after the first request is still the environment: the', async () => {
   const k = setup()
   k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   k.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Dd'] } }))

@@ -49,7 +49,7 @@ test('keep-going tN on|off (desk): stored in thread.json, said back, shown in th
   expect((await leanThread(h.host, '/p', { action: 'list' })).text).not.toContain('keep-going')
 })
 
-test('keepGoing is a field of new and start, keep-going takes on, action-cancel takes id (the tool', () => {
+test('keepGoing is a field of new and start, keep-going takes on, action-cancel takes id (the', () => {
   expect(unusedField({ action: 'new', title: 'x', text: 'y', keepGoing: true })).toBeNull()
   expect(unusedField({ action: 'start', tN: 't1', keepGoing: true })).toBeNull()
   expect(unusedField({ action: 'keep-going', tN: 't1', on: true })).toBeNull()
@@ -72,7 +72,7 @@ test('stall defaults: 10 minutes; a keep-going thread is flagged after 5', async
   expect((await stallTick(late.host, deps({ restarts: [] }))).map(n => n.text)).toEqual(['t1 has done nothing for 11 min: wake or restart it'])
 })
 
-test('a stalled thread at 80% of the context limit is restarted at once by script; below it only the', async () => {
+test('a stalled thread at 80% of the context limit is restarted at once by script; below it only', async () => {
   const near = setup({ activityMinAgo: 12, tokens: 112_000 })
   const st = { restarts: [] as string[] }
   const notes = await stallTick(near.host, deps(st))
@@ -93,7 +93,7 @@ test('a stalled thread at 80% of the context limit is restarted at once by scrip
   expect(st4.restarts).toEqual([])
 })
 
-test('a thread that keeps stopping after "next:" (halted by continuepending) is in the stall state', async () => {
+test('a thread that keeps stopping after "next:" (halted by continuepending) is in the stall', async () => {
   const h = setup({ activityMinAgo: 1 })
   h.files.set(`${T1}/continue-state.json`, JSON.stringify({ consec: 3, sentAt: T0 - 2 * MIN, halted: T0 - 5 * MIN }))
   const notes = await stallTick(h.host, deps({ restarts: [], rows: [row({ status: 'idle', state: 'idle' })] }))

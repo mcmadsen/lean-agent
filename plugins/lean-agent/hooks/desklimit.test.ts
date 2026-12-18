@@ -55,7 +55,7 @@ test('the effective limit is min(configured, 90 % of the real window): a 200k se
   expect(windowTokens()).toBe(0)
 })
 
-test('the doctor row says the limit and what the window makes of it: "desk limit 200k (window 200k', async () => {
+test('the doctor row says the limit and what the window makes of it: "desk limit 200k (window', async () => {
   const { h } = setup()
   expect(await deskLimitText(h.host)).toBe('desk limit 200k') // no window known yet
   expect((await check(h.host, '/plug')).join('\n')).toMatch(/ok {3}desk limit 200k$/m)
@@ -84,7 +84,7 @@ test('a USER restart writes the handover and opens the new desk in one call; it 
   expect(restartingNow()).toBe(false)
 })
 
-test('the floor: no desk restart of any kind within 60 s of the last one, a countdown in the answer', async () => {
+test('the floor: no desk restart of any kind within 60 s of the last one, a countdown in the', async () => {
   const { h } = setup()
   expect(RESTART_FLOOR_MS).toBe(60_000)
   expect(await restartWaitMs(h.host)).toBe(0) // nothing ran yet
@@ -110,7 +110,7 @@ test('the floor: no desk restart of any kind within 60 s of the last one, a coun
   expect(opened).toHaveLength(3)
 })
 
-test('a restart that is in progress blocks a second one ("restarting…" in the pane); a failed open', async () => {
+test('a restart that is in progress blocks a second one ("restarting…" in the pane); a failed', async () => {
   const { h } = setup()
   let release: (v: { ok: boolean; text: string }) => void = () => undefined
   let reached = false

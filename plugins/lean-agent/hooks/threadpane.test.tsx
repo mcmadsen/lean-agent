@@ -110,7 +110,7 @@ test('data, full: brief, goal, worktree, diff stat against the base, the signed 
   expect(d.run).toBe('idle')
 })
 
-test('data: a review whose signature does not check is "unverified", never green; a missing one is', async () => {
+test('data: a review whose signature does not check is "unverified", never green; a missing one', async () => {
   const h = world()
   h.files.set(`/h/.lean-agent/app/reviews/${HEAD}.json`, JSON.stringify({ green: true, sha: HEAD, project: 'app', sig: 'forged', base: 'gone-branch' }))
   const d = (await loadThreadDetail(h.host, 't1'))!
@@ -121,7 +121,7 @@ test('data: a review whose signature does not check is "unverified", never green
   expect((await loadThreadDetail(h.host, 't1'))!.review?.verdict).toBe('none')
 })
 
-test('data: a hostile base in the review record (an option, a range) never reaches git; the default', async () => {
+test('data: a hostile base in the review record (an option, a range) never reaches git; the', async () => {
   const h = world()
   for (const base of ['--output=/h/pwned', 'a..b', '-x', 'main --stat']) {
     resetThreadCache()
@@ -185,7 +185,7 @@ const openAll = async (ui: any) => {
 }
 const click = (ui: any, key: string) => ui.press({ key })
 
-test('draw, full: every card has its content, and only the 10 newest reports (older ones are counted)', { timeoutMs: 20_000 }, async ($, on) => {
+test('draw, full: every card has its content, and only the 10 newest reports (older ones are', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -214,7 +214,7 @@ test('draw, full: every card has its content, and only the 10 newest reports (ol
   await ui.unmount()
 })
 
-test('draw: a report row and the brief expand and fold; the review shows green with its open findings', { timeoutMs: 20_000 }, async ($, on) => {
+test('draw: a report row and the brief expand and fold; the review shows green with its open', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await writeReview(h.host, { project: 'app', sha: HEAD, green: true, effort: 'high', passes: 3, findings: ['1. [minor] src/widget.ts:3 name the option'], base: 'main' })
   await inDesk($)
@@ -249,7 +249,7 @@ test('draw, empty: a thread with nothing to show draws every card as a short lin
   await ui.unmount()
 })
 
-test('draw: a closed thread and a missing thread each show one short message and no action buttons', { timeoutMs: 20_000 }, async ($, on) => {
+test('draw: a closed thread and a missing thread each show one short message and no action', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const closed = await $.ui.mount(pane('t3'))
@@ -271,7 +271,7 @@ test('draw: outside the desk the pane says so (the buttons belong to the desk)',
   await ui.unmount()
 })
 
-test('Restart and Close need two presses; Refresh drops the notice; the first press changes nothing', { timeoutMs: 20_000 }, async ($, on) => {
+test('Restart and Close need two presses; Refresh drops the notice; the first press changes', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, { rows: [idleRow({ pid: undefined, status: undefined, state: 'stopped' })] })
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -294,7 +294,7 @@ test('Restart and Close need two presses; Refresh drops the notice; the first pr
   await ui.unmount()
 })
 
-test('Close: armed while the thread was idle, then it starts working: the second press looks again', { timeoutMs: 20_000 }, async ($, on) => {
+test('Close: armed while the thread was idle, then it starts working: the second press looks', { timeoutMs: 20_000 }, async ($, on) => {
   const rows: any[] = [idleRow({ pid: undefined, status: undefined, state: 'stopped' })]
   const h = world(on, { rows })
   await inDesk($)

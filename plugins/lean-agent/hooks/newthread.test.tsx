@@ -43,7 +43,7 @@ const fill = async (ui: any, title: string, brief: string) => {
   await ui.input({ key: 'brief', text: brief, kind: 'change' })
 }
 
-test('validate: empty or blank title and brief, a title or brief too long, an unknown model or effort', () => {
+test('validate: empty or blank title and brief, a title or brief too long, an unknown model or', () => {
   expect(validate({ title: '', brief: '', model: 'sonnet', effort: 'high' })).toEqual(['Title is empty: give the thread a short title.', 'Brief is empty: say what the thread should do.'])
   expect(validate({ title: '   ', brief: ' \n ', model: 'sonnet', effort: 'high' })).toHaveLength(2)
   expect(validate({ title: 'x'.repeat(81), brief: 'y', model: 'sonnet', effort: 'high' })[0]).toContain('too long')
@@ -103,7 +103,7 @@ test('Start with an empty title and brief says both inline and creates nothing',
   await ui.unmount()
 })
 
-test('a project that was unregistered after the form drew is refused inline, before any folder exists', { timeoutMs: 20_000 }, async ($, on) => {
+test('a project that was unregistered after the form drew is refused inline, before any folder', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -116,7 +116,7 @@ test('a project that was unregistered after the form drew is refused inline, bef
   await ui.unmount()
 })
 
-test('Start: the lean_thread `new` path with the chosen project, model, effort and brief; then the', { timeoutMs: 20_000 }, async ($, on) => {
+test('Start: the lean_thread `new` path with the chosen project, model, effort and brief; then', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -156,7 +156,7 @@ test('Start on "default" leaves model and effort out: config.json threads.model 
   await ui.unmount()
 })
 
-test('two presses of Start at once make one thread; a project that is no longer listed becomes "none"', { timeoutMs: 20_000 }, async ($, on) => {
+test('two presses of Start at once make one thread; a project that is no longer listed becomes', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -215,7 +215,7 @@ test('picking opus shows that it needs the Approve press and asks for a reason; 
   await ui.unmount()
 })
 
-test('openNewThread opens lean-agent-new-thread (the thin host answers ui.open as the engine $ does)', { timeoutMs: 20_000 }, async ($, on) => {
+test('openNewThread opens lean-agent-new-thread (the thin host answers ui.open as the engine $', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const seen: any[] = []
   const thin = { ...w.host, ui: { open: async (p: any) => { seen.push(p); return { isPlaced: true } } } } // what hostOf($) is

@@ -16,7 +16,7 @@ const NEVER_MISSING = [
   'diagnose-script', 'desk-heartbeat', 'cleanup-auto', 'plugin-update-path', 'thread-handover',
 ]
 
-test('capabilities: at least 40 entries, never fewer than the committed floor, and every area has', () => {
+test('capabilities: at least 40 entries, never fewer than the committed floor, and every area', () => {
   expect(CAPABILITIES.length).toBeGreaterThanOrEqual(40)
   expect(CAPABILITIES.length).toBeGreaterThanOrEqual(FLOOR) // lowering capabilities.floor.json is the deliberate edit; the CHANGELOG then names "Removed capability: <id>"
   for (const a of AREAS) expect([a, CAPABILITIES.some(c => c.area === a)]).toEqual([a, true])
@@ -25,7 +25,7 @@ test('capabilities: at least 40 entries, never fewer than the committed floor, a
   for (const id of NEVER_MISSING) expect([id, ids.includes(id)]).toEqual([id, true])
 })
 
-test('capabilities: every entry is well formed and has at least one check; a "must" one has a spec or', () => {
+test('capabilities: every entry is well formed and has at least one check; a "must" one has a', () => {
   for (const c of CAPABILITIES) {
     expect([c.id, /^[a-z][a-z0-9-]*$/.test(c.id)]).toEqual([c.id, true])
     expect([c.id, AREAS.includes(c.area)]).toEqual([c.id, true])
@@ -44,7 +44,7 @@ test('capabilities: every entry is well formed and has at least one check; a "mu
   }
 })
 
-test('capabilities: the desk, thread and connector regressions of 1.0.15-1.0.39 each have a selftest', () => {
+test('capabilities: the desk, thread and connector regressions of 1.0.15-1.0.39 each have a', () => {
   const checksOf = (id: string) => CAPABILITIES.find(c => c.id === id)!.checks
   // a thread that requests a connector or a server can reach it: a spec on the spawn AND the runtime selftest (specs run against fake hosts)
   for (const id of ['mcp-thread-connector', 'mcp-thread-server']) {

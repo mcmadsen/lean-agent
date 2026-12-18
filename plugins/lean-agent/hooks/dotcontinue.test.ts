@@ -27,7 +27,7 @@ test('"." is trimmed; only exactly "." counts', async () => {
   }
 })
 
-test('"." without a handover is passed through unchanged (no handover served, or none armed at all)', async () => {
+test('"." without a handover is passed through unchanged (no handover served, or none armed at', async () => {
   const h = fakeHost(null)
   expect(await dotStep(h.host, typed('.'), 'S1')).toBeNull() // nothing armed
   await armDot(h.host, 'S1', null) // a desk start with no handover to serve
@@ -41,7 +41,7 @@ test('another text is unchanged and also consumes the marker', async () => {
   expect(await dotStep(h.host, typed('.'), 'S1')).toBeNull() // the first message was the other text
 })
 
-test('the marker belongs to its session; an injected prompt (a relayed report, a wake) and a subagent', async () => {
+test('the marker belongs to its session; an injected prompt (a relayed report, a wake) and a', async () => {
   const h = fakeHost(null)
   await armDot(h.host, 'S1', 'served')
   expect(await dotStep(h.host, typed('.'), 'S2')).toBeNull() // another desk session
@@ -66,7 +66,7 @@ test('desk.dotContinue false: "." goes through unchanged (and the marker is cons
   expect(await dotEnabled(h.host)).toBe(true) // the default
 })
 
-test('the notices say "type . to continue": the handover first line (full and core) and the restart', { timeoutMs: 20_000 }, async () => {
+test('the notices say "type . to continue": the handover first line (full and core) and the', { timeoutMs: 20_000 }, async () => {
   resetDeskCompact()
   const h = fakeHost(null)
   h.clock.t = 10_000_000
@@ -101,7 +101,7 @@ async function liveDesk($: any, on: any, handover: string | null, sid = 'S2') {
 }
 const HANDOVER = '# Desk handover (written 2026-11-01T10:00:00.000Z, context 250k, core) - type . to continue\n\nbody\n\n<!-- lean-agent: written-by-session S1 -->\n'
 
-test('through the hooks: the first "." of a fresh desk that served a handover reaches the model as', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the hooks: the first "." of a fresh desk that served a handover reaches the model', { timeoutMs: 20_000 }, async ($, on) => {
   const { seen } = await liveDesk($, on, HANDOVER)
   await $.prompt.submit({ text: '.', origin: { kind: 'composer' } } as any)
   expect(seen.at(-1).text).toBe(DOT_PROMPT)

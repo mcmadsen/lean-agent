@@ -42,7 +42,7 @@ test('a finished Azure DevOps run: one compact result, argv only, no wait', asyn
   expect(s.slept()).toBe(0)
 })
 
-test('a failed run names the failed stage / job / test when the JSON has them, and is an error result', async () => {
+test('a failed run names the failed stage / job / test when the JSON has them, and is an error', async () => {
   const s = setup({ 'runs show --id 102': [ok(run(102, 'completed', 'failed', { stages: [{ name: 'Build', result: 'succeeded' }, { name: 'Test', result: 'failed' }], jobs: [{ name: 'unit', result: 'failed' }], tests: [{ name: 'digest flakes', outcome: 'Failed' }] }))] })
   const r = await runCi(s.host, { ...ADO, id: 102 })
   expect(r.failed).toBe(true)
@@ -103,7 +103,7 @@ test('the wait is over: "still running after N min", no error, the run named', a
   expect(nr.text).toContain('build 104 still inProgress')
 })
 
-test('the wait is a sleep process with a timeout above the sleep; one call waits at most 9 minutes', async () => {
+test('the wait is a sleep process with a timeout above the sleep; one call waits at most 9', async () => {
   const s = setup({ 'runs show --id 8123': [ok(run(8123, 'inProgress'))] })
   const r = await runCi(s.host, { ...ADO, id: 8123, waitMinutes: 30 })
   expect(r.timedOut).toBe(true)
@@ -126,7 +126,7 @@ test('the wait is a sleep process with a timeout above the sleep; one call waits
   expect(fr.text).toContain('build 8 still inProgress')
 })
 
-test('the build a run action named: ci {build: 8123} is the same as id, never together with id or ids', async () => {
+test('the build a run action named: ci {build: 8123} is the same as id, never together with id', async () => {
   const s = setup({ 'runs show --id 8123': [ok(run(8123, 'completed', 'succeeded'))] })
   const r = await runCi(s.host, { ...ADO, build: 8123 })
   expect(s.calls()).toEqual([['az', 'pipelines', 'runs', 'show', '--id', '8123', ...WHERE]])
@@ -160,7 +160,7 @@ test('Azure DevOps by branch (no id) lists the latest runs; GitHub by pr and by 
   expect(br.text).toContain('31: completed / success')
 })
 
-test('a command that fails or answers nothing readable is reported per run, after three tries, never', async () => {
+test('a command that fails or answers nothing readable is reported per run, after three tries', async () => {
   const s = setup({ 'runs show --id 105': [{ exitCode: 1, stdout: '', stderr: 'ERROR: Please run az login' }] })
   const r = await runCi(s.host, { ...ADO, id: 105, waitMinutes: 10 })
   expect(s.calls()).toHaveLength(3)
@@ -211,7 +211,7 @@ test('a bad request runs nothing: write-ish or unknown fields, a bad host, id, o
 })
 
 // ---- through the tool: a thread (and its workers) call lean_run {ci}; a bad one is a recorded refusal
-test('lean_run {ci} through the engine: a result, an error on a failed run, a refusal for a write', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_run {ci} through the engine: a result, an error on a failed run, a refusal for a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()
   h.clock.t = 1_000_000
@@ -247,7 +247,7 @@ test('lean_run {ci} through the engine: a result, an error on a failed run, a re
 
 // ---- the engine counts a tool hook's own time (10 s per dispatch) and a $.clock.sleep is that time: a wait through the clock fails the
 // hook ("the hook outran its budget"), a wait through $.process.run costs it nothing (1.0.40: lean_run {ci, waitMinutes: 10} failed) ------
-test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would fail', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()
   h.sleeper.on = true

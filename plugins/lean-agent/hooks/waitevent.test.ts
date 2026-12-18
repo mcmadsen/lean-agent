@@ -92,7 +92,7 @@ test('W1 waitingOn: an action request (pending or approved, not sent), an open q
   expect(waitText('ci')).toBe('waiting for CI')
 })
 
-test('W1 the open-TODO rule and keep-going never fire for a thread that waits by record; the user\'s', async () => {
+test('W1 the open-TODO rule and keep-going never fire for a thread that waits by record; the', async () => {
   const h = setup({ config: { threads: { keepGoing: true } } })
   inbox(h, READY)
   expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still: it waits for the push
@@ -127,7 +127,7 @@ const CONDITIONAL = [
   "Pending the reviewer's answer, nothing else changes.",
   'If you approve, I send the reply.',
 ]
-test('W2 a last paragraph that is conditional on an external event is not a stall announcement (the', () => {
+test('W2 a last paragraph that is conditional on an external event is not a stall announcement', () => {
   for (const text of CONDITIONAL) {
     expect(isConditional(text), text).toBe(true)
     expect(announcedNext(text), text).toBeNull()
@@ -138,7 +138,7 @@ test('W2 a last paragraph that is conditional on an external event is not a stal
   expect(announcedNext('Waiting for CI.\n\nNext: run the suite')).toBe('run the suite')
 })
 
-test('W3 a conditional last text with nothing that wakes the thread: ONE reminder after the grace', async () => {
+test('W3 a conditional last text with nothing that wakes the thread: ONE reminder after the', async () => {
   const h = setup()
   const sent: string[] = []
   const notes: string[] = []
@@ -159,7 +159,7 @@ test('W3 a conditional last text with nothing that wakes the thread: ONE reminde
   expect(await end(setup({ config: { threads: { keepGoing: false, autoContinue: false } } }), WAIT_TEXT)).toBe('none')
 })
 
-test('W4 the awaited event reaches a thread that ended its turn: the desk\'s push result is a queued', async () => {
+test('W4 the awaited event reaches a thread that ended its turn: the desk\'s push result is a', async () => {
   const h = setup()
   const woke: string[] = []
   expect(await sweep(h.host, async id => void woke.push(id))).toEqual([])

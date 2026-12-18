@@ -50,7 +50,7 @@ async function measure(row: (typeof ROWS)[number], folders: number): Promise<{ o
   return { ops: { ...m.ops, runs: [...m.ops.runs], timeouts: [...m.ops.timeouts], scanned: [...m.ops.scanned] }, maxRead, ms: Date.now() - t0 }
 }
 
-test('every timer stays inside its declared cost class in a big desk, and costs the same with 2000', { timeoutMs: 240_000 }, async () => {
+test('every timer stays inside its declared cost class in a big desk, and costs the same with', { timeoutMs: 240_000 }, async () => {
   const lines: string[] = []
   const fails: string[] = []
   for (const row of ROWS.filter(r => !r.unmeasured)) {
@@ -67,7 +67,7 @@ test('every timer stays inside its declared cost class in a big desk, and costs 
   expect(fails).toEqual([])
 })
 
-test('the table lists every timer the desk registers, in order, with its period (a new timer needs a', { timeoutMs: 20_000 }, async ($, on) => {
+test('the table lists every timer the desk registers, in order, with its period (a new timer', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   const h = fakeHost(on)
   const every: number[] = []
@@ -229,7 +229,7 @@ test('the approvals count with 33 own-PR / work item / review lines costs the sa
   expect(fsOps(big.ops)).toBeLessThanOrEqual(150) // (the row "pane approvals count" of desknever.ts)
 })
 
-test('a job-class timer that is DUE starts exactly one detached sh and nothing else; the guard itself', { timeoutMs: 60_000 }, async () => {
+test('a job-class timer that is DUE starts exactly one detached sh and nothing else; the guard', { timeoutMs: 60_000 }, async () => {
   for (const row of ROWS.filter(r => (r as any).startsJob)) {
     resetLocks()
     resetAgentsMemo()

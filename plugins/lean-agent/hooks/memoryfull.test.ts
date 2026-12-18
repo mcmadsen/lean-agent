@@ -38,7 +38,7 @@ const press = async (h: any, label: string) => {
 }
 const active = async (h: any) => (await readItems(h.host, '/h')).filter(i => i.status === 'active')
 
-test('defaults: 40 per desk / always / project scope, 12 per thread or task, an index of 800 tokens', async () => {
+test('defaults: 40 per desk / always / project scope, 12 per thread or task, an index of 800', async () => {
   const h = fresh()
   const c = await memConfig(h.host, '/h')
   expect([MAX_PER_SCOPE, MAX_PER_THREAD, INDEX_TOKENS]).toEqual([40, 12, 800])
@@ -132,7 +132,7 @@ test('answer "Retire <id> and save": the candidate is retired, the add is saved'
   expect(await readPending(h.host)).toBe(null)
 })
 
-test('answer "Raise the limit to N": the config is written (memory.maxPerScope) and the add is saved', async () => {
+test('answer "Raise the limit to N": the config is written (memory.maxPerScope) and the add is', async () => {
   const h = fresh(3)
   await fill(h, 'project:acme', 3)
   await memoryTool(h.host, '/h', { action: 'add', text: 'a brand new standing order lima', scope: 'project:acme', kind: 'rule' })
@@ -155,7 +155,7 @@ test('answer "Do not save": nothing is retired, raised or saved', async () => {
   expect(await readPending(h.host)).toBe(null)
 })
 
-test('only the dialog answers: a changed question, an answer outside the options, a replay and an', async () => {
+test('only the dialog answers: a changed question, an answer outside the options, a replay and', async () => {
   const h = fresh(3)
   await fill(h, 'desk', 3)
   await memoryTool(h.host, '/h', { action: 'add', text: 'a brand new standing order lima', scope: 'desk', kind: 'rule' })
@@ -175,7 +175,7 @@ test('only the dialog answers: a changed question, an answer outside the options
   expect(await readPending(h.host)).toBe(null)
 })
 
-test('a thread add into a full scope names the candidates and the key; it cannot ask (only the desk', async () => {
+test('a thread add into a full scope names the candidates and the key; it cannot ask (only the', async () => {
   const h = fresh(2)
   await fill(h, 'thread:t1', 2)
   const r = await rememberTool(h.host, '/h', 't1', { text: 'a third standing order nine' })
@@ -186,7 +186,7 @@ test('a thread add into a full scope names the candidates and the key; it cannot
   expect(await readPending(h.host)).toBe(null)
 })
 
-test('doctor: one line with the items per scope against the cap and the index budget used; a warning', async () => {
+test('doctor: one line with the items per scope against the cap and the index budget used; a', async () => {
   const h = fresh()
   await fill(h, 'desk', 5)
   let f = await memoryFill(h.host, '/h')

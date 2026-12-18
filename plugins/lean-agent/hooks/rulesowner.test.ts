@@ -71,7 +71,7 @@ const plan = async (h: ReturnType<typeof setup>, o: any = {}) => {
   return r.plan
 }
 
-test('a learned rule for area/** extends area/.claude/rules/x.md: no root rule file, lines said there', async () => {
+test('a learned rule for area/** extends area/.claude/rules/x.md: no root rule file, lines said', async () => {
   const p = await plan(setup())
   expect(p.upstream).toHaveLength(1)
   const u = p.upstream[0]!
@@ -100,7 +100,7 @@ test('A: the map lists every setup file with its scope, and the docs they link',
   expect(renderPlan(await plan(h))).toContain('## Map of the repo')
 })
 
-test('B: owners in order: a rule file that covers the paths, then the nearest nested CLAUDE.md, then', () => {
+test('B: owners in order: a rule file that covers the paths, then the nearest nested CLAUDE.md', () => {
   const e = (path: string, kind: any, paths: string[] = [], links: string[] = []) => ({ path, kind, paths, tokens: 10, tracked: true, links, via: '' })
   const map = [e('CLAUDE.md', 'claude'), e('svc/.claude/rules/a.md', 'rule', ['svc/**']), e('svc/api/CLAUDE.md', 'claude', ['svc/api/**']), e('tools/docs/guide.md', 'doc'), e('CLAUDE.md', 'claude', [], ['tools/docs/guide.md'])]
   const texts = new Map<string, string>()
@@ -121,7 +121,7 @@ test('B: owners in order: a rule file that covers the paths, then the nearest ne
   expect(linksOf('a/c.md', '[d](./d.md) and\n@docs/f.md\n')).toEqual(['a/d.md', 'a/docs/f.md'])
 })
 
-test('B: a repo with no rule folder near the area gets its new file where the repo keeps rules, and', async () => {
+test('B: a repo with no rule folder near the area gets its new file where the repo keeps rules', async () => {
   const h = setup({ learned: LEARNED.replace(/area\/\*\*/, 'lib/**'), tracked: [] })
   const u = (await plan(h)).upstream[0]!
   expect(u).toMatchObject({ target: 'lib/.claude/rules/area.md', merge: false })
@@ -129,7 +129,7 @@ test('B: a repo with no rule folder near the area gets its new file where the re
   expect(u.owner.kind).toBe('new')
 })
 
-test('D, E, F: the gate drops restated commands, versions, file lists, code descriptions and session', async () => {
+test('D, E, F: the gate drops restated commands, versions, file lists, code descriptions and', async () => {
   const p = await plan(setup())
   const row = (s: string) => p.lines.find(l => l.text.startsWith(s))!
   expect(row('Run `pnpm test`')).toMatchObject({ decision: 'drop' })
@@ -164,14 +164,14 @@ test('C: a near line is flagged for the writer to read, not dropped on words alo
   expect(l.near).toContain('area/.claude/rules/x.md:')
 })
 
-test('I: generated and ignored paths are unknown, a relative path is resolved beside the file and', async () => {
+test('I: generated and ignored paths are unknown, a relative path is resolved beside the file', async () => {
   const h = setup({ tracked: ['area/CLAUDE.md', 'area/src/deep/file.ts', 'scripts/run.sh'], files: { 'area/CLAUDE.md': '# area\n\n- Output goes to `dist/out.js` and `coverage/lcov.info` after a build of the area.\n- Start with `src/deep/file.ts` and `scripts/run.sh` before changing the area code.\n- Old helpers are in `src/gone/old.ts` and `src/gone/older.ts` of the area code.\n' } })
   const s = (await plan(h)).stale.filter(x => x.file === 'area/CLAUDE.md')
   expect(s.map(x => x.line)).toEqual([5]) // the first line: generated; the second: found by walking up; only the third has names that are gone
   expect(s[0]!.missing).toEqual(['src/gone/old.ts', 'src/gone/older.ts'])
 })
 
-test('J: every plan run keeps its files; the line trace names the learned rule and the owner of every', async () => {
+test('J: every plan run keeps its files; the line trace names the learned rule and the owner of', async () => {
   const h = setup()
   const a = await threadTool(h.host, 't1', 'lean_rules', { action: 'pr-plan' })
   const b = await threadTool(h.host, 't1', 'lean_rules', { action: 'pr-plan' })

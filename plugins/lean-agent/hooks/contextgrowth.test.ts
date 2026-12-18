@@ -7,7 +7,7 @@ import { contextStat, sourcesText, topSources } from './contextstat'
 const L = limitsOf(null)
 const T1 = { id: 't1', sid: 'sess-x' }
 
-test('growth per turn: the mean of the steps up over the kept turn-end samples; a compaction drop is', () => {
+test('growth per turn: the mean of the steps up over the kept turn-end samples; a compaction', () => {
   const h = (...t: number[]) => t.map((tokens, i) => ({ at: i, tokens }))
   expect(growthPerTurn(h(80_000, 84_000, 88_000, 92_000, 96_000))).toBe(4_000)
   expect(growthPerTurn(h(80_000, 84_000, 30_000, 36_000))).toBe(5_000)
@@ -18,7 +18,7 @@ test('growth per turn: the mean of the steps up over the kept turn-end samples; 
   expect(ctxView({ tokens: 96_000, at: 1, sid: 's' }, L).text).toBe('ctx 96k/200k')
 })
 
-test('context.json keeps the last 20 turn-end samples of the session; a mid-turn write keeps them', async () => {
+test('context.json keeps the last 20 turn-end samples of the session; a mid-turn write keeps', async () => {
   const h = fakeHost(null)
   h.clock.t = 1_000
   for (let i = 0; i < 25; i++) {

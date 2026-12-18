@@ -61,7 +61,7 @@ test('effort: a runner above workers.effort is refused; the call with the lower 
   expect(await run(call({ subagent_type: 'lean-agent:worker-haiku', prompt: 'job: edit\nrename a' }))).toBeNull()
 })
 
-test('effort ceiling: xhigh and max rank above high; an effort named nowhere (call and agent file) is', async () => {
+test('effort ceiling: xhigh and max rank above high; an effort named nowhere (call and agent', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'sonnet', effort: 'high' } })
   for (const ef of ['xhigh', 'max', 'MAX']) expect([ef, ((await run(call({ ...WS, effort: ef, prompt: 'job: edit\nwhy-sonnet: x' }))) ?? '').includes(`effort ${ef.toLowerCase()} is above your preference high`)]).toEqual([ef, true])
@@ -117,7 +117,7 @@ test('per job type: the job key wins over the kind key; no job line = the kind k
   expect((await run(call({ subagent_type: 'lean-agent:reader-sonnet', model: 'sonnet', prompt: 'job: run\nx' })))!).toContain('above your preference haiku')
 })
 
-test('the 5h throttle still wins above the window; worker-opus is never produced by a preference and', async () => {
+test('the 5h throttle still wins above the window; worker-opus is never produced by a preference', async () => {
   const { h, run } = guarded()
   h.files.set(`${L}/desk/windows.json`, JSON.stringify({ v: 1, at: h.clock.t, windows: [{ kind: 'five_hour', percentUsed: 74, resetsAt: h.clock.t + 2 * HOUR }, { kind: 'seven_day', percentUsed: 40, resetsAt: h.clock.t + 3 * 86_400_000 }] }))
   cfg(h, { workers: { model: 'sonnet' } })

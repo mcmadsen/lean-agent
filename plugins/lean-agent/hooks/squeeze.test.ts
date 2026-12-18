@@ -19,7 +19,7 @@ test('long output keeps head, tail and the error line', () => {
 })
 
 // Bash's result is the record { stdout, stderr, interrupted, ... }; the engine validates a hook's answer against that schema
-test('squeezeResult squeezes stdout of the Bash record, keeps its shape and every other field, and', async () => {
+test('squeezeResult squeezes stdout of the Bash record, keeps its shape and every other field', async () => {
   const h = fakeHost(null)
   const full = long(300)
   const rec = { stdout: full, stderr: '', interrupted: false, backgroundTaskId: undefined, rawOutputPath: '/x' }

@@ -7,7 +7,7 @@ import { deskChoice, mergeModelSettings, readModelSettings, threadChoice } from 
 
 const DESK = '/h/lean-agent-desk/.claude/settings.json'
 
-test('setup pins the desk to sonnet / medium (the 1.0.10 opus pin is reverted) and keeps every other', async () => {
+test('setup pins the desk to sonnet / medium (the 1.0.10 opus pin is reverted) and keeps every', async () => {
   const h = fakeHost(null)
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   h.files.set(DESK, JSON.stringify({ theme: 'dark', permissions: { allow: ['Read'] } }))
@@ -18,7 +18,7 @@ test('setup pins the desk to sonnet / medium (the 1.0.10 opus pin is reverted) a
   expect(ok.startsWith('ok')).toBe(true)
 })
 
-test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix and the row says so', async () => {
+test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix and the row', async () => {
   const h = fakeHost(null)
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   h.files.set(DESK, JSON.stringify({ model: 'opus', effortLevel: 'high', theme: 'dark' }))
@@ -114,7 +114,7 @@ test('doctor check reports a missing or different desk model', async () => {
   expect(l).toContain('want sonnet / medium')
 })
 
-test('desk.effort: unset config is medium; an explicit high stays high (never replaced by the new', async () => {
+test('desk.effort: unset config is medium; an explicit high stays high (never replaced by the', async () => {
   const u = fakeHost(null)
   u.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   expect(await deskChoice(u.host, '/h')).toEqual({ model: 'sonnet', effort: 'medium' })
@@ -138,7 +138,7 @@ test('desk.effort: unset config is medium; an explicit high stays high (never re
   expect(await readModelSettings(k.host, DESK)).toEqual({ model: 'sonnet', effort: 'high' })
 })
 
-test('config.json desk.model / desk.effort override the desk default (the user\'s own opus choice for', async () => {
+test('config.json desk.model / desk.effort override the desk default (the user\'s own opus', async () => {
   const h = fakeHost(null)
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { model: 'opus', effort: 'bogus' } }))
@@ -153,7 +153,7 @@ test('a settings file that does not parse is never overwritten', async () => {
   expect(h.files.get(DESK)).toBe('{ broken')
 })
 
-test('threads.effort from config.json applies; the thread\'s recorded choice beats config; a bad call', async () => {
+test('threads.effort from config.json applies; the thread\'s recorded choice beats config; a bad', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { effort: 'low' } }))
   expect(await threadChoice(h.host, '/h', {})).toEqual({ model: 'sonnet', effort: 'low' })

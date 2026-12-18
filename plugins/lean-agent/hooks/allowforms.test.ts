@@ -37,7 +37,7 @@ function setup(remote: 'azure' | 'github' = 'azure', reads: Reads = {}) {
 }
 const scopes = async (s: ReturnType<typeof setup>) => (await writesView(s.host)).grants.map(g => g.scope)
 
-test('a pasted Azure DevOps PR URL with GUIDs (the number at its end is the target) is accepted with', { timeoutMs: 20_000 }, async () => {
+test('a pasted Azure DevOps PR URL with GUIDs (the number at its end is the target) is accepted', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await s.say(`please lets get this done ${GUID_URL}`)
   const o = await allowWrites(s.host, 't5', { pr: GUID_URL })
@@ -46,7 +46,7 @@ test('a pasted Azure DevOps PR URL with GUIDs (the number at its end is the targ
   for (const c of s.h.calls.filter(c => c.argv[0] === 'curl')) expect(c.argv.join(' ')).not.toContain(TOKEN) // the reads send the token on stdin
 })
 
-test('a URL whose project (by GUID or by name), org or forge is not the thread\'s is refused: "this', { timeoutMs: 20_000 }, async () => {
+test('a URL whose project (by GUID or by name), org or forge is not the thread\'s is refused', { timeoutMs: 20_000 }, async () => {
   const s = setup('azure', { project: 'Other Project' })
   await s.say(`please handle ${GUID_URL}`)
   const o = await allowWrites(s.host, 't5', { pr: GUID_URL })
@@ -66,7 +66,7 @@ test('a URL whose project (by GUID or by name), org or forge is not the thread\'
   expect(await scopes(org)).toEqual([])
 })
 
-test('GUIDs that cannot be read are taken as the thread\'s own project and repository, and the answer', { timeoutMs: 20_000 }, async () => {
+test('GUIDs that cannot be read are taken as the thread\'s own project and repository, and the', { timeoutMs: 20_000 }, async () => {
   const s = setup('azure', { fail: true })
   await s.say(`please handle ${GUID_URL}`)
   const o = await allowWrites(s.host, 't5', { pr: GUID_URL })
@@ -88,7 +88,7 @@ test('a work item URL and a GitHub PR URL name their targets (GitHub only for a 
   expect(await scopes(g)).toEqual(['GitHub PR acme/shop-api#42'])
 })
 
-test('a URL alone, or "please" without it, is no instruction; the soft words count only with a PR or', () => {
+test('a URL alone, or "please" without it, is no instruction; the soft words count only with a', () => {
   expect(instructionIn(GUID_URL)).toBeNull()
   expect(instructionIn('please lets get this done')).toBeNull()
   expect(instructionIn(`please lets get this done ${GUID_URL}`)).toBeTruthy()
@@ -109,7 +109,7 @@ test('the command counts with the slash, as lean-agent:allow and as allow', { ti
   expect(instructionIn('allow t8 4321')).toBeTruthy()
 })
 
-test('a refusal lists the forms that count and quotes the near miss: the last message that did not', { timeoutMs: 20_000 }, async () => {
+test('a refusal lists the forms that count and quotes the near miss: the last message that did', { timeoutMs: 20_000 }, async () => {
   const none = setup()
   const a = await allowWrites(none.host, 't5', { pr: 4321 })
   expect(a.ok).toBe(false)

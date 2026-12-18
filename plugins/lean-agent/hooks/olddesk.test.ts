@@ -54,7 +54,7 @@ test('Restart desk records the old desk (id and title from the listing) BEFORE t
   expect(w.rms()).toEqual([]) // restarting never removes anything by itself
 })
 
-test('Restart desk: an unknown session id records nothing (no reminder follows); a failed open leaves', async () => {
+test('Restart desk: an unknown session id records nothing (no reminder follows); a failed open', async () => {
   const a = world([row()])
   const r = await a.restart('')
   expect(r.text).toContain('no reminder follows')
@@ -66,7 +66,7 @@ test('Restart desk: an unknown session id records nothing (no reminder follows);
   expect(b.h.files.has(NOTICE)).toBe(false)
 })
 
-test('the new desk\'s first notice names the old session and says to archive it; the old desk itself', async () => {
+test('the new desk\'s first notice names the old session and says to archive it; the old desk', async () => {
   const w = world([row()])
   await w.restart()
   expect(await oldDeskStep(w.h.host, OLD, 'start')).toBeNull() // the old desk reloading
@@ -78,7 +78,7 @@ test('the new desk\'s first notice names the old session and says to archive it;
   expect((await readOldDesk(w.h.host))?.newSid).toBe(NEW)
 })
 
-test('the reminder comes once per new desk turn (not again for the first turn after the start) until', async () => {
+test('the reminder comes once per new desk turn (not again for the first turn after the start)', async () => {
   const w = world([row()])
   await w.restart()
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toContain('still open in the Claude app')
@@ -103,7 +103,7 @@ test('the reminder comes once per new desk turn (not again for the first turn af
   expect((await readOldDesk(g.h.host))?.done).toBeTruthy()
 })
 
-test('a desk session the listing never shows: said plainly, once per turn, and it stops 24 h after', async () => {
+test('a desk session the listing never shows: said plainly, once per turn, and it stops 24 h', async () => {
   const w = world([])
   await w.restart()
   const said = await oldDeskStep(w.h.host, NEW, 'start')
@@ -147,7 +147,7 @@ test('a desk the listing keeps showing as active is reminded about for 7 days at
   expect(w.h.files.has(NOTICE)).toBe(false)
 })
 
-test('the listing, claude stop and claude rm run with a timeout, so a hung service cannot hang a desk', { timeoutMs: 20_000 }, async () => {
+test('the listing, claude stop and claude rm run with a timeout, so a hung service cannot hang a', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()], 0, 'remove')
   await w.restart()
   await oldDeskStep(w.h.host, NEW, 'start')
@@ -171,7 +171,7 @@ test('a failing listing concludes nothing, and a never-seen old desk still ends 
 // ---- desk.closeOld: claude stop / claude rm
 const QUIET = 'stopped; archive it in the app when you like'
 
-test('desk.closeOld stop (the default): a background old desk is stopped by id at the new desk\'s', { timeoutMs: 20_000 }, async () => {
+test('desk.closeOld stop (the default): a background old desk is stopped by id at the new', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()])
   await w.restart()
   const said = await oldDeskStep(w.h.host, NEW, 'start')
@@ -199,7 +199,7 @@ test('desk.closeOld stop (the default): a background old desk is stopped by id a
   expect(doc.every(l => !l.startsWith('FIX'))).toBe(true)
 })
 
-test('a stopped old desk that the listing no longer shows is not mentioned at all: no text, no notice', { timeoutMs: 20_000 }, async () => {
+test('a stopped old desk that the listing no longer shows is not mentioned at all: no text, no', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()])
   w.state.dropOnStop = true
   await w.restart()
@@ -212,7 +212,7 @@ test('a stopped old desk that the listing no longer shows is not mentioned at al
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull()
 })
 
-test('desk.closeOld remove: stop first, then claude rm by id once the row shows no pid; nothing is', { timeoutMs: 20_000 }, async () => {
+test('desk.closeOld remove: stop first, then claude rm by id once the row shows no pid; nothing', { timeoutMs: 20_000 }, async () => {
   for (const kind of ['background', 'bg']) {
     const w = world([bg({ kind })], 0, 'remove')
     await w.restart()
@@ -253,7 +253,7 @@ test('a claude rm that fails after the stop is logged, tried once, and the old d
   expect(rows).toContain('claude rm of the old desk')
 })
 
-test('desk.closeOld off: nothing is stopped or removed, the reminder is today\'s; an unknown value is', { timeoutMs: 20_000 }, async () => {
+test('desk.closeOld off: nothing is stopped or removed, the reminder is today\'s; an unknown', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()], 0, 'off')
   await w.restart()
   const said = await oldDeskStep(w.h.host, NEW, 'start')
@@ -270,7 +270,7 @@ test('desk.closeOld off: nothing is stopped or removed, the reminder is today\'s
   expect(u.stops()).toHaveLength(1)
 })
 
-test('a working old desk is never stopped: it is tried again on the next desk turns, 3 tries in all', { timeoutMs: 20_000 }, async () => {
+test('a working old desk is never stopped: it is tried again on the next desk turns, 3 tries in', { timeoutMs: 20_000 }, async () => {
   const w = world([bg({ state: 'working', status: 'busy' })])
   await w.restart()
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toContain('still open in the Claude app') // try 1: working
@@ -359,7 +359,7 @@ test('only the recorded old desk id is ever stopped or removed: not another row,
   }
 })
 
-test('nothing is stopped before the handover is saved and the new desk runs: a record without the', { timeoutMs: 20_000 }, async () => {
+test('nothing is stopped before the handover is saved and the new desk runs: a record without', { timeoutMs: 20_000 }, async () => {
   // a record the restart did not write (no handover mark)
   const w = world([bg()])
   w.h.files.set(`${L}/desk/old-desk.json`, JSON.stringify({ sid: OLD, title: '', restartedAt: 50_000_000 }))
@@ -390,7 +390,7 @@ test('nothing is stopped before the handover is saved and the new desk runs: a r
   expect(d.stops()).toEqual([])
 })
 
-test('a failed claude stop never throws: it is logged, the reminder stays, and it is tried on the', { timeoutMs: 20_000 }, async () => {
+test('a failed claude stop never throws: it is logged, the reminder stays, and it is tried on', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()], 0, 'remove')
   w.state.stopExit = 1
   await w.restart()
@@ -445,7 +445,7 @@ test('the close is recorded once: a later session start or turn never stops or r
   expect(q.stops()).toHaveLength(1)
 })
 
-test('a desktop desk the mod cannot see or close keeps today\'s reminder unchanged (and the doctor', { timeoutMs: 20_000 }, async () => {
+test('a desktop desk the mod cannot see or close keeps today\'s reminder unchanged (and the', { timeoutMs: 20_000 }, async () => {
   for (const rows of [[], [row()]]) {
     const w = world(rows)
     await w.restart()
@@ -469,7 +469,7 @@ test('a desktop desk the mod cannot see or close keeps today\'s reminder unchang
   expect(doc).toContain('note old desk: desktop session, archive it in the app')
 })
 
-test('the mod never kills the app or restarts a service for the old desk, and never uses a flag with', { timeoutMs: 20_000 }, async () => {
+test('the mod never kills the app or restarts a service for the old desk, and never uses a flag', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()], 0, 'remove')
   await w.restart()
   await oldDeskStep(w.h.host, NEW, 'start')

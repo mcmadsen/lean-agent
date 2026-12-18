@@ -29,7 +29,7 @@ function world(rows: any[] | null) {
 }
 
 // ---- the rule
-test('approvalLive: the card needs a text, a session that is not working, and no tool call since the', () => {
+test('approvalLive: the card needs a text, a session that is not working, and no tool call since', () => {
   expect(approvalLive(ACTION, 5, { working: false, resumedAt: 0 })).toBe(ACTION)
   expect(approvalLive(ACTION, 5, { working: true, resumedAt: 0 })).toBe('') // it carried on: the old row said "(it is working: wait)"
   expect(approvalLive(ACTION, 5, { working: false, resumedAt: 9 })).toBe('') // a tool call after the report
@@ -38,7 +38,7 @@ test('approvalLive: the card needs a text, a session that is not working, and no
   expect(approvalLive('', 5, { working: false, resumedAt: 0 })).toBe('')
 })
 
-test('noteCall: the first tool call after a blocked report ends the card; a reply to the desk does', async () => {
+test('noteCall: the first tool call after a blocked report ends the card; a reply to the desk', async () => {
   const { h } = world([row()])
   expect(await noteCall(h.host, 't1', 'Bash')).toBe(false) // nothing pending
   await notePending(h.host, 't1', 5)
@@ -62,7 +62,7 @@ test('noteCall: the first tool call after a blocked report ends the card; a repl
   expect(reads).toBe(1)
 })
 
-test('noteCall: another thread, a bad id and a new session (the user opened it) are handled; a later', async () => {
+test('noteCall: another thread, a bad id and a new session (the user opened it) are handled; a', async () => {
   const { h } = world([row()])
   await notePending(h.host, 't1', 5)
   expect(await noteCall(h.host, 't2', 'Bash')).toBe(false) // t2 has nothing pending, and t1's stays
@@ -82,7 +82,7 @@ test('noteCall: another thread, a bad id and a new session (the user opened it) 
 
 // ---- the pane and the detail
 const PROMPT = { waitingFor: 'a permission prompt' } // a real prompt is open in the session (`claude agents --json`)
-test('no prompt open (the session is idle and waits for nothing): there is no Open card, the pane', async () => {
+test('no prompt open (the session is idle and waits for nothing): there is no Open card, the', async () => {
   const w = world([row()])
   expect(await w.approval()).toBeUndefined()
   const needs = needsOf(await loadView(w.h.host))
@@ -94,7 +94,7 @@ test('no prompt open (the session is idle and waits for nothing): there is no Op
   expect((await loadThreadDetail(w.h.host, 't1'))!.approval).toBe('')
 })
 
-test('the pane: an idle blocked thread has the card; working, or a tool call since the report, ends', async () => {
+test('the pane: an idle blocked thread has the card; working, or a tool call since the report', async () => {
   const w = world([row(PROMPT)])
   expect(await w.approval()).toBe(ACTION)
   expect(needsOf(await loadView(w.h.host)).filter(n => n.kind === 'approval')).toHaveLength(1)
@@ -131,7 +131,7 @@ test('the thread detail follows the same rule', async () => {
 })
 
 // ---- the report
-test('lean_report: a blocked report with an approval notes it as pending; a working or approval-less', async () => {
+test('lean_report: a blocked report with an approval notes it as pending; a working or', async () => {
   const w = world([row()])
   w.h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'desk-sid' }))
   const send = async () => ({ isDelivered: true })

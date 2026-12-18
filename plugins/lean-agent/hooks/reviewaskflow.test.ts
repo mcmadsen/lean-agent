@@ -43,7 +43,7 @@ const meta = (r: { text: string }) => JSON.parse(r.text.split('\n')[0]!.replace(
 const FULL = { action: 'prepare', base: 'main', level: 'full' }
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 
-test('an asked model and effort (the model input "fable:xhigh") run exactly that: the line says it', async () => {
+test('an asked model and effort (the model input "fable:xhigh") run exactly that: the line says', async () => {
   const h = setup()
   await grantModelApproval(h.host, { scope: 't1', model: 'fable', reason: 'the user asked' })
   const r = await tool(h, { ...FULL, model: 'fable:xhigh' })
@@ -82,7 +82,7 @@ test('an effort alone: "xhigh" keeps the model the config or the risk rules choo
   expect(r.text).toContain('above the default (sonnet, high)')
 })
 
-test('a fable review that the user did not approve for this thread is NOT run on sonnet: the request', async () => {
+test('a fable review that the user did not approve for this thread is NOT run on sonnet: the', async () => {
   const h = setup()
   const r = await tool(h, { ...FULL, model: 'fable:xhigh' })
   expect(r.ok).toBe(false)
@@ -135,7 +135,7 @@ test('config review.effort xhigh / max applies without an ask and a push-bound r
   expect(meta(await tool(low, FULL)).effort).toBeUndefined()
 })
 
-test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker, says', async () => {
+test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker', async () => {
   const h = fakeHost(null)
   h.files.set('/root/templates/review-brief.md', 'Review {{label}} of {{project}}')
   let seen: any
@@ -156,7 +156,7 @@ test('a review thread started with "on fable at xhigh" in its text keeps the ask
   expect(plain.text).not.toContain('reviews on')
 })
 
-test('the marker\'s ask reaches prepare when the call names no model; a bad ask or a ceiling refuses', async () => {
+test('the marker\'s ask reaches prepare when the call names no model; a bad ask or a ceiling', async () => {
   const h = setup()
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'app' }))
   await h.host.store.set('review.marker.t1', { kind: 'review', project: 'app', ref: '12', ts: 1, ask: { model: 'opus', effort: 'high' } })
@@ -184,7 +184,7 @@ test('rule 3: the plan question names the asked reviewer when it is above the de
   expect(planText(p, false)).not.toContain('asked by the user')
 })
 
-test('an asked review is never skipped as "already reviewed": not by the model input, not by the ask', async () => {
+test('an asked review is never skipped as "already reviewed": not by the model input, not by the', async () => {
   const h = setup()
   await noteReviewerCall(h.host, 't1', { prompt: (await tool(h, FULL)).text })
   await tool(h, { sha: H2, base: 'main', green: true, review: green })

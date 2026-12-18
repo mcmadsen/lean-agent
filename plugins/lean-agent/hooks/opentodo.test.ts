@@ -36,7 +36,7 @@ const end = (h: any, lastText: string | null, tasks: unknown = TASKS, since = T0
 const tick = (h: any, sent: string[], rows: any[] = [row()]) => continueTick(h.host, { agents: async () => rows, send: async (id: string, text: string) => (sent.push(`${id}|${text}`), { ok: true, text: 'sent' }) })
 const inbox = (h: any, r: Record<string, unknown>) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: T0 - 1000, from: 't1', kind: 'report', text: 'x', ...r }) + '\n')
 
-test('the user\'s text: a turn that ends "I\'m continuing with TODO 2 in the next step" with TODO 2', async () => {
+test('the user\'s text: a turn that ends "I\'m continuing with TODO 2 in the next step" with', async () => {
   const h = setup()
   expect(await end(h, USER_TEXT)).toBe('todo')
   expect(pend(h)).toMatchObject({ at: T0, sid: S1, kind: 'todo', text: 'TODO 2' })
@@ -63,7 +63,7 @@ test('no phrase is needed: any last text, or no text at all, with an open item (
   expect(pend(h).text).toBe('two')
 })
 
-test('the open items come from the snapshot (state.json) when the turn end passes none; a snapshot of', async () => {
+test('the open items come from the snapshot (state.json) when the turn end passes none; a', async () => {
   const snap = (o: Record<string, unknown>) => JSON.stringify({ v: 1, id: 't1', at: T0 - 1000, sid: S1, dir: T1, branch: '', head: '', status: [], diffStat: '', edited: [], tasks: [{ text: 'TODO 2', status: 'pending' }], lastReport: null, questions: [], tokens: null, ...o })
   const h = setup()
   h.files.set(`${T1}/state.json`, snap({}))
@@ -104,7 +104,7 @@ test('done, blocked, a question, a request for the user, waiting, a hard stop, p
   expect(await end(setup({ config: { threads: { keepGoing: false, autoContinue: false } } }), 'Going on.')).toBe('none')
 })
 
-test('a pending request for the user (a remote write waits for Approve) is not a turn that forgot its', { timeoutMs: 20_000 }, async () => {
+test('a pending request for the user (a remote write waits for Approve) is not a turn that', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-sid-1' }))
   const reply = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, thread: 7, body: 'Fixed in the next commit.' }
@@ -113,7 +113,7 @@ test('a pending request for the user (a remote write waits for Approve) is not a
   expect(await end(h, 'Waiting for that, then TODO 2.')).toBe('none')
 })
 
-test('never while a tool runs, never after the user\'s own message arrived meanwhile, never for a', async () => {
+test('never while a tool runs, never after the user\'s own message arrived meanwhile, never for', async () => {
   const running = setup()
   await end(running, USER_TEXT)
   const sent: string[] = []
@@ -142,7 +142,7 @@ test('never while a tool runs, never after the user\'s own message arrived meanw
   }
 })
 
-test('the loop guard: 6 continues in a row without a tool call or a changed task list, then ONE desk', async () => {
+test('the loop guard: 6 continues in a row without a tool call or a changed task list, then ONE', async () => {
   const h = setup()
   const sent: string[] = []
   const notes: string[] = []

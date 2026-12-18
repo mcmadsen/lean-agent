@@ -48,7 +48,7 @@ const exported = async (h: any) => {
 }
 const brief = (n: number, extra = '') => `job: lookup\nwhere is thing ${n} defined?${extra}`
 
-test('thread orchestrate, why-sonnet, brief too long and the retry limit are recorded with role, rule', { timeoutMs: 20_000 }, async ($, on) => {
+test('thread orchestrate, why-sonnet, brief too long and the retry limit are recorded with role', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, `${L}/threads/t1`)
   await $.tool.call({ tool: 'Edit', file_path: '/r/app/src/a.ts', old_string: 'a', new_string: 'b' } as any)
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:worker-sonnet', prompt: brief(1) } as any)
@@ -65,7 +65,7 @@ test('thread orchestrate, why-sonnet, brief too long and the retry limit are rec
   for (const id of ['thread-orchestrate:', 'why-sonnet-missing:', 'brief-too-long:', 'retry-limit:']) expect(t).toContain(id)
 })
 
-test('a worker over its step budget and an MCP call without a grant are recorded with the worker role', { timeoutMs: 20_000 }, async ($, on) => {
+test('a worker over its step budget and an MCP call without a grant are recorded with the worker', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, `${L}/threads/t1`)
   for (let i = 0; i < 25; i++) await $.tool.call({ tool: 'Read', file_path: '/r/app/a.ts', agentId: 'agent-1' } as any) // (no job line: the ceiling, 24)
   await $.tool.call({ tool: 'mcp__datadog__query', agentId: 'agent-1' } as any)
@@ -76,7 +76,7 @@ test('a worker over its step budget and an MCP call without a grant are recorded
   expect(t).toContain('worker-step-budget:')
 })
 
-test('a step-budget refusal records the job, the run\'s calls, its budget and the brief size; the', { timeoutMs: 20_000 }, async ($, on) => {
+test('a step-budget refusal records the job, the run\'s calls, its budget and the brief size', { timeoutMs: 20_000 }, async ($, on) => {
   const answer = (e: any) => (e.tool === 'Agent' ? { result: 'Async agent launched successfully.\nagentId: agent-1 (use SendMessage)' } : { result: 'ok' }) // a background worker: its grant binds to its id
   const h = await session($, on, `${L}/threads/t1`, answer)
   const prompt = `job: edit\nchange thing${'x'.repeat(980)}` // 1000+ characters, within the brief cap
@@ -121,7 +121,7 @@ test('lean_run refusals and a refused action kind are recorded', { timeoutMs: 20
   expect(t).toContain('action-unknown-kind:')
 })
 
-test('a review thread that reports done without a record is recorded; a refused external review is', { timeoutMs: 20_000 }, async ($, on) => {
+test('a review thread that reports done without a record is recorded; a refused external review', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, `${L}/threads/t1`)
   mstore.set('review.marker.t1', { kind: 'review', project: 'app', ref: '12', ts: 1 }) // the mod's store: a review thread's marker
   const rep: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_report', state: 'done', text: 'looks fine' } as any)
@@ -146,7 +146,7 @@ test('a worker result trimmed to its schema is counted', { timeoutMs: 20_000 }, 
   expect(await exported(h)).toMatch(/\(x2\) \[reader-haiku\] result-trimmed:/)
 })
 
-test('a tool that is not available, and a worker\'s split / missing / refused lines, are recorded as', { timeoutMs: 20_000 }, async ($, on) => {
+test('a tool that is not available, and a worker\'s split / missing / refused lines, are', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, `${L}/threads/t1`, e =>
     e.tool === 'mcp__datadog__query' || e.tool === 'WebFetch'
       ? { result: `Error: No such tool available: ${e.tool}`, isError: true }
@@ -200,7 +200,7 @@ test('the export masks MCP server names that are not well-known public ones', ()
   expect(maskMcp('mcp datadog and mcp server notes')).toBe('mcp datadog and mcp server notes')
 })
 
-test('the external review scratch repository runs git with its own hooks, fsmonitor and ssh command', async () => {
+test('the external review scratch repository runs git with its own hooks, fsmonitor and ssh', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
   h.git.handler = (argv: string[]) => ({ exitCode: argv.includes('get-url') ? 0 : 1, stdout: argv.includes('get-url') ? 'https://github.com/acme/app.git\n' : '' })

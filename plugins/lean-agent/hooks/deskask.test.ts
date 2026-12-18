@@ -19,7 +19,7 @@ const clean = (what: string, text: string) => expect(scrub(text), what).not.toMa
 
 const GOOD = { dir: '/h/.lean-agent/worktrees/app/t5-x', branch: 'fix/probe', at: '0123456789abcdef0123456789abcdef01234567' }
 
-test('the hint for a blocked `approval` report never sends the user to a terminal or into the thread', () => {
+test('the hint for a blocked `approval` report never sends the user to a terminal or into the', () => {
   const cmds = [
     `git -C ${GOOD.dir} switch -c ${GOOD.branch} ${GOOD.at}`,
     `git checkout -b ${GOOD.branch} ${GOOD.at}`,
@@ -49,7 +49,7 @@ test('a covered command goes through git-branch-at; everything else is "not supp
   expect(approvalGuidance('t5', `git switch -c ${GOOD.branch} ${GOOD.at}`)).toMatch(/A yes given at the desk is enough/)
 })
 
-test('the ask text of the typed action, the failed-twice fallback, the waiting-prompt card and the', async () => {
+test('the ask text of the typed action, the failed-twice fallback, the waiting-prompt card and', async () => {
   const h = fakeHost(null)
   resetLocks()
   resetActions()

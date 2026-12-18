@@ -6,7 +6,7 @@ import { threadTool } from './delivery'
 // 1.0.57: the built-in security pass is chosen by script from the changed paths and the added lines (no model)
 const add = (file: string, ...lines: string[]) => `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,0 +1,${lines.length} @@\n${lines.map(l => `+${l}`).join('\n')}\n`
 
-test('securityHits: auth, routes, permissions, crypto and gateway paths; route, auth-rule, crypto', () => {
+test('securityHits: auth, routes, permissions, crypto and gateway paths; route, auth-rule', () => {
   const hits = securityHits(['src/auth/login.ts', 'src/api/routes/orders.ts', 'src/policies/rbac.ts', 'lib/crypto/hmac.ts', 'deploy/gateway/ingress.yaml'], '')
   expect(hits.join('\n')).toContain('auth (src/auth/login.ts)')
   expect(hits.join('\n')).toContain('routes (src/api/routes/orders.ts)')
@@ -24,7 +24,7 @@ test('securityHits: auth, routes, permissions, crypto and gateway paths; route, 
   expect(securityHits(['src/a.ts'], `diff --git a/src/a.ts b/src/a.ts\n+++ b/src/a.ts\n+++count; const k = createHmac('sha256', s)\n`)).toEqual(['crypto call (src/a.ts)'])
 })
 
-test('securityMode and securityBlock: auto only when detected, on always, off never; the checklist', async () => {
+test('securityMode and securityBlock: auto only when detected, on always, off never; the', async () => {
   expect([securityMode(undefined), securityMode('on'), securityMode(true), securityMode('off'), securityMode(false), securityMode('weird')]).toEqual(['auto', 'on', 'on', 'off', 'off', 'auto'])
   const h = fakeHost(null)
   h.files.set('/plug/templates/security-checklist.md', '<!-- a comment -->\n- Authn/authz on every route.\n- Token revocation.\n')
@@ -63,7 +63,7 @@ function rig(file: string) {
   }
   return h
 }
-test('prepare adds the security pass for an auth change (auto), not for a plain one, and not when', { timeoutMs: 20_000 }, async () => {
+test('prepare adds the security pass for an auth change (auto), not for a plain one, and not', { timeoutMs: 20_000 }, async () => {
   const prep = (h: any) => threadTool(h.host, 't1', 'lean_review', { project: 'app', action: 'prepare', base: 'main', level: 'full' })
   const auth = rig('src/auth/login.ts')
   const p = await prep(auth)

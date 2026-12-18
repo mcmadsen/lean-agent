@@ -59,7 +59,7 @@ const TREE: Record<number, Wi | null> = {
   900: { type: 'Widget', parents: [] }, // (a type the desk does not know)
 }
 
-test('a re-parent is read first, shown as "parent: old -> new" with the other fields, and sent as ONE', { timeoutMs: 20_000 }, async () => {
+test('a re-parent is read first, shown as "parent: old -> new" with the other fields, and sent', { timeoutMs: 20_000 }, async () => {
   const w = world(TREE)
   const r = await w.ask({ id: 100, parent: 400, area: 'Shop App\\Web', state: 'Active' })
   expect(r.ok, r.text).toBe(true)
@@ -80,7 +80,7 @@ test('a re-parent is read first, shown as "parent: old -> new" with the other fi
   ])
 })
 
-test('parent alone is enough; an item with no parent shows "none -> new"; several old parent links', { timeoutMs: 20_000 }, async () => {
+test('parent alone is enough; an item with no parent shows "none -> new"; several old parent', { timeoutMs: 20_000 }, async () => {
   const w = world({ ...TREE, 101: { type: 'Task', parents: [] }, 102: { type: 'Task', parents: [200, 400], rev: 3 } })
   const a = await w.ask({ id: 101, parent: 200 })
   expect(a.request!.text).toBe('parent: none -> 200')
@@ -92,7 +92,7 @@ test('parent alone is enough; an item with no parent shows "none -> new"; severa
   expect((w.hits[1]!.body as { op: string; path: string }[]).map(o => `${o.op} ${o.path}`)).toEqual(['test /rev', 'remove /relations/2', 'remove /relations/1', 'add /relations/-'])
 })
 
-test('a thread cannot supply what the desk reads: parentFrom / parentAt / parentRev are overwritten', { timeoutMs: 20_000 }, async () => {
+test('a thread cannot supply what the desk reads: parentFrom / parentAt / parentRev are', { timeoutMs: 20_000 }, async () => {
   const w = world(TREE)
   const r = await w.ask({ id: 100, parent: 400, parentFrom: 999, parentAt: [0], parentRev: 1 })
   expect(r.request!.text).toBe('parent: 200 -> 400')
@@ -102,7 +102,7 @@ test('a thread cannot supply what the desk reads: parentFrom / parentAt / parent
   expect(checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 100, parent: 400 } }).ok).toBe(false) // never read: not signed
 })
 
-test('the same parent is a no-op message; a missing item, a missing parent and an unreadable item are', { timeoutMs: 20_000 }, async () => {
+test('the same parent is a no-op message; a missing item, a missing parent and an unreadable', { timeoutMs: 20_000 }, async () => {
   const w = world({ ...TREE, 500: null })
   const same = await w.ask({ id: 100, parent: 200 })
   expect(same.ok).toBe(false)
@@ -171,7 +171,7 @@ test('a thread learns the fields of every kind in one step: kind "help" answers 
   }
 })
 
-test('a pair of old-link positions that repeats is refused (it would remove whatever moved into the', () => {
+test('a pair of old-link positions that repeats is refused (it would remove whatever moved into', () => {
   const c = checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 100, parent: 400, parentFrom: [200, 300], parentAt: [3, 3], parentRev: 7 } })
   expect(c.ok).toBe(false)
 })

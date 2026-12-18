@@ -21,7 +21,7 @@ test('an injected prompt is never recorded: a plugin\'s relay, a schedule, a pee
   expect(await recentPrompts(h.host)).toEqual([])
 })
 
-test('an event without origin is never typed; the SDK host turn counts only in an app session; a long', { timeoutMs: 20_000 }, async () => {
+test('an event without origin is never typed; the SDK host turn counts only in an app session; a', { timeoutMs: 20_000 }, async () => {
   expect(isHumanPrompt({ text: 'fix PR 42 comments' })).toBe(false)
   expect(isHumanPrompt({ text: 'fix PR 42 comments' }, true)).toBe(false)
   expect(isHumanPrompt({ text: 'fix PR 42 comments', origin: { kind: 'sdk' } })).toBe(false) // claude -p from a shell

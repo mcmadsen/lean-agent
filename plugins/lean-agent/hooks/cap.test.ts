@@ -12,7 +12,7 @@ const OUT = `${L}/output` // the one output folder (the Bash line squeeze saves 
 const big = (n: number, line = 'line of output number') => Array.from({ length: Math.ceil(n / 1000) }, (_, i) => `${line} ${i} `.padEnd(999, '.')).join('\n').slice(0, n)
 const outFiles = (h: any) => [...h.files.keys()].filter((k: string) => k.startsWith(OUT + '/'))
 
-test('a Bash result over the cap keeps head and tail, the full text is a file in the thread folder', async () => {
+test('a Bash result over the cap keeps head and tail, the full text is a file in the thread', async () => {
   const h = fakeHost(null)
   h.clock.t = 1_000_000
   const stdout = big(50_000)
@@ -46,7 +46,7 @@ test('stderr over the cap is cut the same way; the file holds both', async () =>
   expect(f.endsWith(err)).toBe(true)
 })
 
-test('MCP text blocks, a plain string and an array of blocks are cut the same way; other blocks stay', async () => {
+test('MCP text blocks, a plain string and an array of blocks are cut the same way; other blocks', async () => {
   const h = fakeHost(null)
   const text = big(40_000)
   const image = { type: 'image', data: 'AAAA', mimeType: 'image/png' }
@@ -66,7 +66,7 @@ test('MCP text blocks, a plain string and an array of blocks are cut the same wa
   expect(outFiles(h).length).toBe(3)
 })
 
-test('under the cap, or not a result to touch: returned unchanged (the same object), nothing saved', async () => {
+test('under the cap, or not a result to touch: returned unchanged (the same object), nothing', async () => {
   const h = fakeHost(null)
   const huge = big(50_000)
   const same = async (tool: string, r: any, thread = 't1') => {
@@ -142,7 +142,7 @@ test('the cap and the Bash line squeeze save into the same folder; old files are
   expect(left.some((k: string) => k.includes(`${100 * DAY - 3 * DAY + extra - 1}-a`))).toBe(true)
 })
 
-test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default 8000); a worker\'s', async () => {
+test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default 8000); a', async () => {
   const h = fakeHost(null)
   expect(await threadCapChars(h.host)).toBe(DEFAULT_THREAD_CAP)
   expect(DEFAULT_THREAD_CAP).toBe(8000)
@@ -162,7 +162,7 @@ test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default
   expect(await threadCapChars(h.host)).toBe(0)
 })
 
-test('1.0.27: the cut text names the command; a git diff / show / log -p result gets the hint line', async () => {
+test('1.0.27: the cut text names the command; a git diff / show / log -p result gets the hint', async () => {
   const h = fakeHost(null)
   const diff = big(30_000, '+added line of a diff')
   const out: any = await capResult(h.host, 't1', 'Bash', { result: { stdout: diff, stderr: '' } }, { command: 'git -C /r diff HEAD~3' })
@@ -185,7 +185,7 @@ test('cutText keeps the head and the tail on line ends', () => {
   expect(out.length).toBeLessThan(4400)
 })
 
-test('stats count what was saved: "saved 140.0k chars in 12 results"; nothing when nothing was cut', async () => {
+test('stats count what was saved: "saved 140.0k chars in 12 results"; nothing when nothing was', async () => {
   const h = fakeHost(null)
   h.clock.t = 50 * 86_400_000
   expect(await statsText(h.host)).not.toContain('output cap')
@@ -233,7 +233,7 @@ test('in a plain session nothing is cut', { timeoutMs: 20_000 }, async ($, on) =
   expect(outFiles(h).length).toBe(0)
 })
 
-test('1.0.28: a thread\'s own lean-agent tool results (lean_review, lean_run ...) are capped at 8000', async () => {
+test('1.0.28: a thread\'s own lean-agent tool results (lean_review, lean_run ...) are capped at', async () => {
   const h = fakeHost(null)
   const res = { result: { content: [{ type: 'text', text: big(30_000) }], isError: false } }
   const cut: any = await capResult(h.host, 't1', 'mcp__lean-agent__lean_review', res)

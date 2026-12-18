@@ -20,7 +20,7 @@ function setup() {
   return { h, seen }
 }
 
-test('scrub, shortName and redactor keep folders out: whole path words only, every other absolute', () => {
+test('scrub, shortName and redactor keep folders out: whole path words only, every other', () => {
   expect(scrub('could not read /home/someone/work/acme/CLAUDE.md (denied)')).toBe('could not read …/CLAUDE.md (denied)')
   expect(scrub('timed out in /h/.lean-agent/threads/t9/x')).toBe('timed out in …/x')
   expect(scrub('no path here, 12/3 ratio')).toBe('no path here, 12/3 ratio')
@@ -34,7 +34,7 @@ test('scrub, shortName and redactor keep folders out: whole path words only, eve
   expect(r('/home/u/app/x and /home/u/app-secret/y and /home/u/.claude')).toBe('<project>/x and ~/app-secret/y and ~/.claude')
 })
 
-test('the saved report and history never carry a path: memory files above the project, in the home', async () => {
+test('the saved report and history never carry a path: memory files above the project, in the', async () => {
   const { h, seen } = setup()
   h.files.set('/repo/CLAUDE.md', 'SECRET-CONTENT')
   h.claude.handler = (a: string[], call: any) => {
@@ -53,7 +53,7 @@ test('the saved report and history never carry a path: memory files above the pr
   expect(h.files.get(`${L}/compare/history.jsonl`)).not.toMatch(/\/work|\/repo|\/home/)
 })
 
-test('the temp thread folder is named so that no real thread number can collide, is removed, and a', async () => {
+test('the temp thread folder is named so that no real thread number can collide, is removed, and', async () => {
   const { h, seen } = setup()
   const stale = `${L}/threads/t9${Date.UTC(2026, 10, 18, 9)}123`
   const fresh = `${L}/threads/t9${Date.UTC(2026, 10, 18, 11, 59)}456`
@@ -87,7 +87,7 @@ function taskSetup(handler?: (a: string[], call: any) => any, help = HELP) {
   return { h, seen }
 }
 
-test('task mode is only read-only when claude has --tools: without it the mode refuses and nothing', async () => {
+test('task mode is only read-only when claude has --tools: without it the mode refuses and', async () => {
   const { h, seen } = taskSetup(undefined, '  --max-budget-usd <x>\n  --allowedTools <t>\n')
   const r = await taskMode(h.host, ROOT, 'proj', 'who owns retries?')
   expect(r.ok).toBe(false)
@@ -95,7 +95,7 @@ test('task mode is only read-only when claude has --tools: without it the mode r
   expect(seen.length).toBe(0)
 })
 
-test('a run that stopped at its turn limit or answered nothing is no answer: no judge, no verdict', async () => {
+test('a run that stopped at its turn limit or answered nothing is no answer: no judge, no', async () => {
   const stopped = taskSetup((a, call) => (call.cwd === '/repo' ? { exitCode: 0, stdout: runJson(1000, { is_error: true, subtype: 'error_max_turns', result: '', total_cost_usd: 0.2 }) } : { exitCode: 0, stdout: runJson(1000, { result: 'an answer', total_cost_usd: 0.2 }) }))
   const r = await taskMode(stopped.h.host, ROOT, 'proj', 'who owns retries?')
   expect(r.ok).toBe(false)
@@ -118,7 +118,7 @@ test('a run killed by its timeout counts at its full budget, and then no second 
   expect(h.files.has(`${L}/compare/history.jsonl`)).toBe(false)
 })
 
-test('the thread run keeps its own full budget when the clean run was cheap; a failed thread run is', async () => {
+test('the thread run keeps its own full budget when the clean run was cheap; a failed thread run', async () => {
   const { h, seen } = taskSetup((a, call) => (call.cwd === '/repo' ? { exitCode: 0, stdout: runJson(1000, { result: 'fine', total_cost_usd: 0.1 }) } : { exitCode: 0, stdout: runJson(1000, { subtype: 'error_max_budget_usd', is_error: false, result: 'partial', total_cost_usd: 1 }) }))
   const r = await taskMode(h.host, ROOT, 'proj', 'x', { maxUsd: 1 })
   const th = seen.find(s => s.cwd?.includes('/threads/t9'))!
@@ -128,7 +128,7 @@ test('the thread run keeps its own full budget when the clean run was cheap; a f
   expect(r.text).toContain('cost so far $1.100')
 })
 
-test('a path in a failed run\'s error text never reaches the report: the project and home go first', async () => {
+test('a path in a failed run\'s error text never reaches the report: the project and home go', async () => {
   const { h } = setup()
   h.claude.handler = (a: string[], call: any) => {
     if (a[0] === '--help') return { exitCode: 0, stdout: HELP }
@@ -142,7 +142,7 @@ test('a path in a failed run\'s error text never reaches the report: the project
   for (const bad of ['/repo', '/h/', '/work', 'acme', 'sub']) expect(md).not.toContain(bad)
 })
 
-test('the judge runs in a folder that exists (made before it), on haiku with no tools and its own', async () => {
+test('the judge runs in a folder that exists (made before it), on haiku with no tools and its', async () => {
   const { h, seen } = taskSetup()
   const r = await taskMode(h.host, ROOT, 'proj', 'who owns retries?')
   expect(r.ok).toBe(true)

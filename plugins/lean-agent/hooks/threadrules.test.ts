@@ -63,7 +63,7 @@ test('a rule that is a secret, too long or too many is refused BEFORE the thread
   expect(await readItems(h.host, '/h')).toHaveLength(0)
 })
 
-test('rule tN <text>: adds with a trigger and an output path; on: false takes one or all off; the', async () => {
+test('rule tN <text>: adds with a trigger and an output path; on: false takes one or all off', async () => {
   const { h, call } = world()
   await call({ action: 'new', title: 'form finder', text: 'build it' })
   const a = await call({ action: 'rule', tN: 't1', text: 'keep the living plan doc up to date', trigger: 'after-commit', output: '/h/Downloads/plan.md' })
@@ -87,7 +87,7 @@ test('rule tN <text>: adds with a trigger and an output path; on: false takes on
   expect(unusedField({ action: 'new', title: 't', rules: ['a'], inherit: 't1' })).toBeNull()
 })
 
-test('a rule is editable and removable with lean_memory; it survives a restart (the handover carries', async () => {
+test('a rule is editable and removable with lean_memory; it survives a restart (the handover', async () => {
   const { h, bg, rows, call } = world()
   await call({ action: 'new', title: 'form finder', text: 'build it', rules: ['keep the living plan doc up to date'] })
   expect((await memoryTool(h.host, '/h', { action: 'edit', id: 'm1', text: 'keep the living plan doc up to date in ~/Downloads' })).ok).toBe(true)
@@ -126,7 +126,7 @@ test('a follow-on thread inherits the rules ONLY when the user said so', async (
   expect((await call({ action: 'new', title: 'x', text: 'y', inherit: true })).text).toContain('inherit names the thread')
 })
 
-test('lean_doctor memory: per scope items and tokens, what the last session got, over budget flagged', async () => {
+test('lean_doctor memory: per scope items and tokens, what the last session got, over budget', async () => {
   const { h, call } = world()
   expect(await memoryDoctor(h.host, '/h')).toContain('nothing remembered yet')
   expect(await memoryRow(h.host, '/h')).toBeNull()

@@ -31,7 +31,7 @@ function fresh(on: any, cwd: string) {
 const mkdirs = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'mkdir').length
 const fixes = (h: any) => h.writes.filter((w: string) => w.endsWith('/bin/open-desk.sh') || w.includes('open-desk.sh.tmp')).length
 
-test('a plain session on a fresh home shows Set up; pressing it runs fix once, then "not the desk"', { timeoutMs: 20_000 }, async ($, on) => {
+test('a plain session on a fresh home shows Set up; pressing it runs fix once, then "not the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   await start($)
   const ui = await $.ui.mount(PANE as any)
@@ -53,7 +53,7 @@ test('a plain session on a fresh home shows Set up; pressing it runs fix once, t
 const opens = (h: any) => h.calls.filter((c: any) => ['open', 'xdg-open', 'rundll32'].includes(c.argv[0]))
 const desktopCalls = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'claude' && c.argv[1] === '--desktop')
 
-test('Open desk opens the new-session deep link for the desk folder with the system opener, never', { timeoutMs: 20_000 }, async ($, on) => {
+test('Open desk opens the new-session deep link for the desk folder with the system opener', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   await start($)
   const ui = await $.ui.mount(PANE as any)
@@ -69,7 +69,7 @@ test('Open desk opens the new-session deep link for the desk folder with the sys
   await ui.unmount()
 })
 
-test('the opener per platform, as argv without a shell; the folder is the real path, percent-encoded', { timeoutMs: 20_000 }, async ($, on) => {
+test('the opener per platform, as argv without a shell; the folder is the real path', { timeoutMs: 20_000 }, async ($, on) => {
   expect(newSessionLink('/Users/a b/lean-agent-desk')).toBe('claude://code/new?folder=%2FUsers%2Fa%20b%2Flean-agent-desk')
   expect(newSessionLink('/h/ü&x=1/d')).toBe('claude://code/new?folder=%2Fh%2F%C3%BC%26x%3D1%2Fd')
   const url = 'claude://code/new?folder=%2Fh%2Fd'
@@ -96,7 +96,7 @@ test('the opener per platform, as argv without a shell; the folder is the real p
   expect(desktopCalls(h)).toHaveLength(0)
 })
 
-test('/lean-agent-setup prints the fix lines in a session that is not the desk, and is repeatable', { timeoutMs: 20_000 }, async ($, on) => {
+test('/lean-agent-setup prints the fix lines in a session that is not the desk, and is', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   await start($)
   const r: any = await $.command.run({ command: 'lean-agent-setup' } as any)
@@ -147,7 +147,7 @@ test('two setup runs that overlap share one fix', { timeoutMs: 20_000 }, async (
   expect(h.calls.filter((c: any) => c.argv[0] === 'mkdir' && c.argv.includes('/h/lean-agent-desk')).length).toBe(1)
 })
 
-test('an opener that fails says what to do instead (its first line, then the by-hand advice); claude', { timeoutMs: 20_000 }, async ($, on) => {
+test('an opener that fails says what to do instead (its first line, then the by-hand advice)', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   h.opener.handler = () => ({ exitCode: 1, stdout: '', stderr: '\nThe application cannot be opened\nsecond line' })
   await start($)
@@ -164,7 +164,7 @@ test('an opener that fails says what to do instead (its first line, then the by-
   await ui.unmount()
 })
 
-test('an opener that cannot be started falls back to claude --desktop, and says both when both fail', { timeoutMs: 20_000 }, async ($, on) => {
+test('an opener that cannot be started falls back to claude --desktop, and says both when both', { timeoutMs: 20_000 }, async ($, on) => {
   const { h } = fresh(on, '/h/lean-agent-desk')
   h.files.set('/h/lean-agent-desk/CLAUDE.md', 'desk')
   h.os.name = 'Linux'
@@ -198,7 +198,7 @@ test('Open desk from a pane on the desktop surface skips pgrep (the app is runni
   await ui.unmount()
 })
 
-test('Open desk elsewhere: second pgrep form finds the app; a pgrep that errors still opens the link', { timeoutMs: 20_000 }, async ($, on) => {
+test('Open desk elsewhere: second pgrep form finds the app; a pgrep that errors still opens the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   await start($)
   const ui = await $.ui.mount(PANE as any)
@@ -215,7 +215,7 @@ test('Open desk elsewhere: second pgrep form finds the app; a pgrep that errors 
   await ui.unmount()
 })
 
-test('a pgrep that fails with a code other than 1 is not "app not running": the link is still opened', { timeoutMs: 20_000 }, async ($, on) => {
+test('a pgrep that fails with a code other than 1 is not "app not running": the link is still', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/.claude/spares/spare-abc')
   await start($)
   const ui = await $.ui.mount(PANE as any)
@@ -234,7 +234,7 @@ function withUnsetServer(h: any) {
   h.files.set(`${b}/16a0~g2/.dd_mcp.json`, JSON.stringify({ mcpServers: { mcp: { type: 'http', url: 'https://${DD_MCP_DOMAIN:-not-setup}/v1/mcp' } } }))
 }
 
-test('the desk pane names an MCP server that needs a variable (no text field: the desk asks), and it', { timeoutMs: 20_000 }, async ($, on) => {
+test('the desk pane names an MCP server that needs a variable (no text field: the desk asks)', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/lean-agent-desk')
   withUnsetServer(h)
   await start($)
@@ -251,7 +251,7 @@ test('the desk pane names an MCP server that needs a variable (no text field: th
   await ui.unmount()
 })
 
-test('/lean-agent-setup lists the MCP servers that need a value and still says lean-agent is set up', { timeoutMs: 20_000 }, async ($, on) => {
+test('/lean-agent-setup lists the MCP servers that need a value and still says lean-agent is set', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/lean-agent-desk')
   await start($)
   await $.command.run({ command: 'lean-agent-setup' } as any) // everything else set up first

@@ -41,7 +41,7 @@ test('a working report with a request in its prose makes a desk question and a w
   expect(sent.some(t => t.includes('asking'))).toBe(true) // the desk is told directly, like a lean_ask
 })
 
-test('no item for an action, a lean_ask already open, a done report, a negation or a blocked report', async () => {
+test('no item for an action, a lean_ask already open, a done report, a negation or a blocked', async () => {
   const h = fakeHost(null)
   const q = async () => (await readJsonl(h.host, `${HOME}/questions.jsonl`)).length
   const text = 'Comments for approval.'

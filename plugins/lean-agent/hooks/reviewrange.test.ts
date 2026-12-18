@@ -69,7 +69,7 @@ function bigPr(n: number) {
 }
 const prep = (h: any, extra: Record<string, unknown> = {}) => threadTool(h.host, 't1', 'lean_review', { action: 'prepare', ref: '7', level: 'full', ...extra })
 
-test('a range far larger than the PR is refused until the user confirms; the forge list wins over the', { timeoutMs: 20_000 }, async () => {
+test('a range far larger than the PR is refused until the user confirms; the forge list wins', { timeoutMs: 20_000 }, async () => {
   const h = bigPr(200)
   const refused = await prep(h)
   expect(refused.ok).toBe(false)
@@ -92,7 +92,7 @@ test('a range far larger than the PR is refused until the user confirms; the for
   expect(small.ok, small.text).toBe(true)
 })
 
-test('base accepts parent1, merge-base and a commit sha of the scratch repository; a sha it cannot', { timeoutMs: 20_000 }, async () => {
+test('base accepts parent1, merge-base and a commit sha of the scratch repository; a sha it', { timeoutMs: 20_000 }, async () => {
   const ok = (v: Awaited<ReturnType<typeof fetchExternal>>) => v as Exclude<typeof v, string>
   expect(ok(await fetchExternal(origin(true).host, 'app', '7', 'parent1')).base).toBe(P1!)
   expect(ok(await fetchExternal(origin(true).host, 'app', '7', 'merge-base')).base).toBe(T!)

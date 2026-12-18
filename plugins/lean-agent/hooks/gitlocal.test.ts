@@ -85,7 +85,7 @@ test('refused params: branch charset, sha shape, dir shape, push-like fields', (
   expect(checkAction({ kind: 'batch', params: { items: [{ kind: 'git-branch-at', params: GOOD }] } }).ok).toBe(false)
 })
 
-test('a valid request is asked once at the desk: the text says a yes here is enough, pushes nothing', async () => {
+test('a valid request is asked once at the desk: the text says a yes here is enough, pushes', async () => {
   const s = setup()
   const r = await make(s, GOOD)
   expect(r.ok, r.text).toBe(true)
@@ -127,7 +127,7 @@ test('Deny runs nothing', async () => {
   expect(s.mutating()).toEqual([])
 })
 
-test('refused before anything is shown: not a registered folder, another thread\'s worktree, not a', async () => {
+test('refused before anything is shown: not a registered folder, another thread\'s worktree, not', async () => {
   const elsewhere = await make(setup(), { ...GOOD, dir: '/h/some/other/folder' })
   expect(elsewhere.ok).toBe(false)
   expect(elsewhere.text).toMatch(/not a worktree registered to t5/)

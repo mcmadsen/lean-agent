@@ -79,7 +79,7 @@ test('a session moved from a spare folder into a thread folder gets the thread t
   expect(s.reg.length).toBe(n)
 })
 
-test('a desk session that moves elsewhere stays the desk: its tools work and strict mode stays on', { timeoutMs: 20_000 }, async ($, on) => {
+test('a desk session that moves elsewhere stays the desk: its tools work and strict mode stays', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/lean-agent-desk')
   await s.move('/h/code/proj')
   const r: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'list' } as any)
@@ -117,7 +117,7 @@ const POOL = [
 
 const NAMES = async (h: any, kind: 'desk' | 'thread' | 'plain') => (await poolFor(h.host, POOL, kind)).map(t => t.name).sort()
 
-test('the desk tool pool is cut to what strict mode can allow; thread and plain pools are untouched', async () => {
+test('the desk tool pool is cut to what strict mode can allow; thread and plain pools are', async () => {
   const h = fakeHost(null)
   expect(await NAMES(h, 'desk')).toEqual(
     ['AskUserQuestion', 'Bash', 'Glob', 'Grep', 'Read', 'Skill', 'TodoWrite', 'ToolSearch', 'mcp__lean-agent__lean_doctor', 'mcp__lean-agent__lean_thread'].sort(),
@@ -144,7 +144,7 @@ test('a tool strict mode allows is never trimmed from the desk pool', async () =
   expect(kept).not.toContain('mcp__x__y')
 })
 
-test('the desk keeps only lean-agent skills in the skill listing; other roles and odd formats are', async () => {
+test('the desk keeps only lean-agent skills in the skill listing; other roles and odd formats', async () => {
   const text = ['Skills:', '- lean-agent:thread: route work', '- other:big: a long', '  wrapped line', '- lean-agent:pr: prs'].join('\n')
   expect(leanSkillsOnly(text)).toBe(['Skills:', '- lean-agent:thread: route work', '- lean-agent:pr: prs'].join('\n'))
   expect(leanSkillsOnly('- other:big: x')).toBeNull()
@@ -163,7 +163,7 @@ test('a hung step is given up after its timeout and the rest of the setup still 
   expect(deskTools(reg)).toEqual(['lean_doctor', 'lean_thread'])
 })
 
-test('a second session.start in the same process registers by name again, never twice under one name', { timeoutMs: 20_000 }, async ($, on) => {
+test('a second session.start in the same process registers by name again, never twice under one', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/lean-agent-desk')
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   // the engine replaces a tool registered under the same name: two registrations of a name are one tool
@@ -173,7 +173,7 @@ test('a second session.start in the same process registers by name again, never 
 
 // the AgentInfo the engine really returned for a lean-agent:explorer spawn (live run, claude 2.1.327): `type` carries the
 const LIVE_INFO = { id: 'a245c6a231f79a1d8', description: 'git ls-files', type: 'lean-agent:explorer', status: 'running', kind: 'local_agent', taskStatus: 'running', label: 'x', startTime: 1, cwd: '/c', model: 'haiku', contextWindowSize: 1, effort: 'low', tokenCount: 0, tokenSamples: [], cost: 0, hasRow: true }
-test('the live AgentInfo shape resolves to the prefixed type; an unreadable one is unresolved (fail', () => {
+test('the live AgentInfo shape resolves to the prefixed type; an unreadable one is unresolved', () => {
   expect(typeOfAgent([LIVE_INFO], 'a245c6a231f79a1d8')).toBe('lean-agent:explorer')
   expect(typeOfAgent([{ id: 'a1', agentType: 'lean-agent:reviewer' }], 'a1')).toBe('lean-agent:reviewer')
   expect(typeOfAgent([], 'a1', { agent_type: 'lean-agent:reader-haiku' })).toBe('lean-agent:reader-haiku')
@@ -192,7 +192,7 @@ const callRules = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_rules',
 const callReport = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_report', text: 'hi' } as any)
 const refused = (r: any) => JSON.stringify(r).includes('needs a thread session')
 
-test('a thread session that cd\'s into the repo is still a thread (lean_rules and lean_report work)', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread session that cd\'s into the repo is still a thread (lean_rules and lean_report', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/.lean-agent/threads/t1')
   expect(refused(await callRules($))).toBe(false)
   await s.move('/h/code/proj')
@@ -206,7 +206,7 @@ test('a thread session that cd\'s into the repo is still a thread (lean_rules an
   expect(refused(await callRules($))).toBe(false)
 })
 
-test('a plain session that moves into a thread folder is promoted, then keeps the role when it leaves', { timeoutMs: 20_000 }, async ($, on) => {
+test('a plain session that moves into a thread folder is promoted, then keeps the role when it', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/code/proj')
   expect(refused(await callRules($))).toBe(true)
   await s.move('/h/.lean-agent/threads/t1')
@@ -242,7 +242,7 @@ test('a sid match ignores closed records, and two records with one sid match nob
   expect(refused(await callRules($))).toBe(true)
 })
 
-test('a session first resolved as a thread records its id in thread.json sids (sid stays); a later', { timeoutMs: 20_000 }, async ($, on) => {
+test('a session first resolved as a thread records its id in thread.json sids (sid stays); a', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/.lean-agent/threads/t1')
   const rec = JSON.parse(String(s.h.files.get('/h/.lean-agent/threads/t1/thread.json')))
   expect(rec.sids).toEqual(['sess-x'])

@@ -17,7 +17,7 @@ async function created(cfg: unknown, input: Record<string, unknown> = {}) {
   return seen
 }
 
-test('a review thread defaults to sonnet / medium; an explicit effort and config threads.effort still', async () => {
+test('a review thread defaults to sonnet / medium; an explicit effort and config threads.effort', async () => {
   expect(await created(undefined)).toMatchObject({ model: 'sonnet', effort: 'medium' })
   expect(await created({})).toMatchObject({ model: 'sonnet', effort: 'medium' })
   expect(await created({}, { effort: 'high' })).toMatchObject({ effort: 'high' }) // the call names it
@@ -36,7 +36,7 @@ async function gate(reviewerEffort: 'high' | 'medium') {
   return pushReview(h.host, 'app', SHA)
 }
 
-test('the push gate reads the reviewer\'s effort, not the review thread\'s: a thread at medium whose', async () => {
+test('the push gate reads the reviewer\'s effort, not the review thread\'s: a thread at medium', async () => {
   expect(await gate('high')).toEqual({ ok: true })
   const r = await gate('medium')
   expect(r).toMatchObject({ ok: false })

@@ -34,7 +34,7 @@ function setup(diff: string, lessons: { text: string; paths: string[] }[] = []) 
 const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1', 'lean_review', input)
 const block = { verdict: 'changes-requested', goal: 'g', findings: [{ n: 1, severity: 'minor', category: 'correctness', path: 'src/a.ts', line: 11, text: 'problem in the code', fix: 'fix it' }], reuse: [], coverage: [] }
 
-test('prepare puts the lessons of the changed files into the brief; the record and merge name the', { timeoutMs: 20_000 }, async () => {
+test('prepare puts the lessons of the changed files into the brief; the record and merge name', { timeoutMs: 20_000 }, async () => {
   const h = setup(MOD, [{ text: 'Before changing the retry path check the backoff', paths: ['src/a.ts'] }, { text: 'Billing exports need the schema version bumped', paths: ['src/billing/**'] }])
   const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(p.ok).toBe(true)
@@ -52,7 +52,7 @@ test('prepare puts the lessons of the changed files into the brief; the record a
   expect((await readReview(h.host, 'app', H2))?.lessons).toBe('lessons offered: #1 (1 of 2)')
 })
 
-test('an empty or missing store, or a failing selector: the brief says "none offered" and why, never', { timeoutMs: 20_000 }, async () => {
+test('an empty or missing store, or a failing selector: the brief says "none offered" and why', { timeoutMs: 20_000 }, async () => {
   const h = setup(MOD)
   const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(p.text).toContain('lessons: none offered (no learned lessons for this project yet)')
@@ -66,7 +66,7 @@ test('an empty or missing store, or a failing selector: the brief says "none off
   expect((await tool(none, { action: 'prepare', base: 'main', level: 'full' })).text).toContain('lessons: none offered (none of the 1 learned lessons fit these 1 changed file(s))')
 })
 
-test('record and merge of a head whose prepare brief was never made say "lessons: not offered" as a', { timeoutMs: 20_000 }, async () => {
+test('record and merge of a head whose prepare brief was never made say "lessons: not offered"', { timeoutMs: 20_000 }, async () => {
   const h = setup(MOD, [{ text: 'Before changing the retry path check the backoff', paths: ['src/a.ts'] }])
   const r = await tool(h, { sha: H2, base: 'main', level: 'full', review: block })
   expect(r.ok).toBe(true)
@@ -77,7 +77,7 @@ test('record and merge of a head whose prepare brief was never made say "lessons
   expect(m.text).toContain('WARNING lessons: not offered')
 })
 
-test('a PR reviewed by area: each area pass gets the lessons of ITS files, and the record keeps the', { timeoutMs: 20_000 }, async () => {
+test('a PR reviewed by area: each area pass gets the lessons of ITS files, and the record keeps', { timeoutMs: 20_000 }, async () => {
   const combos = ['api', 'web', 'db', 'docs', 'tools'].flatMap(d => [0, 1, 2, 3, 4, 5, 6].map(k => `${d}/mod${k}`))
   const h = setup(bigDiff(320), combos.map(c => ({ text: `Check the ${c.replace('/', ' ')} contract before changing it`, paths: [`${c}/**`] })))
   const a1 = await tool(h, { action: 'prepare', base: 'main', level: 'full', scope: 'area-1' })

@@ -17,7 +17,7 @@ const T1 = `${L}/threads/t1`
 const HOUR = 3_600_000
 
 // ---- the models
-test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown family and a name', () => {
+test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown family and a', () => {
   for (const m of ['haiku', 'sonnet', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'Sonnet', 'sonnet[1m]', 'claude-3-5-sonnet-20241022', 'claude-3-haiku-20240307', 'us.anthropic.claude-sonnet-4-5-v1:0', 'anthropic.claude-haiku-4-5']) expect([m, isExpensiveModel(m)]).toEqual([m, false])
   for (const m of ['opus', 'Opus', 'claude-opus-5-5', 'claude-3-opus-20240229', 'opusplan', 'opus[1m]', 'fable', 'claude-fable-5-2', 'gpt-5', 'mystery-model-9', 'default', '$MODEL', '`echo opus`', 'sonnet-opus', 'haiku-fable', 'us.anthropic.claude-opus-4-1']) expect([m, isExpensiveModel(m)]).toEqual([m, true])
   expect(isExpensiveModel('')).toBe(false) // nothing was named
@@ -26,7 +26,7 @@ test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown 
   expect([DESK_DEFAULT, THREAD_DEFAULT]).toEqual([{ model: 'sonnet', effort: 'medium' }, { model: 'sonnet', effort: 'high' }])
 })
 
-test('a claude command line: --model, --model=, -m, an env variable, quotes and wrappers; a flag of', () => {
+test('a claude command line: --model, --model=, -m, an env variable, quotes and wrappers; a flag', () => {
   expect(claudeModelIn('claude -p hi --model opus')).toBe('opus')
   expect(claudeModelIn('claude --model=claude-opus-5-5 -p hi')).toBe('claude-opus-5-5')
   expect(claudeModelIn('claude -p hi -m opus')).toBe('opus')
@@ -44,7 +44,7 @@ test('a claude command line: --model, --model=, -m, an env variable, quotes and 
 })
 
 // ---- approvals
-test('an approval is for ONE scope and ONE family, signed, at most 24 h, logged with the time and', async () => {
+test('an approval is for ONE scope and ONE family, signed, at most 24 h, logged with the time', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1' }))
   expect(await modelAllowed(h.host, 't1', 'sonnet')).toBe(true)
@@ -105,7 +105,7 @@ test('a forged, edited or copied approval does not count; closing the thread rev
   expect(await modelAllowed(broken as any, 't1', 'opus')).toBe(false)
 })
 
-test('requests: one per thread, family and origin; the same ask is the same row; a denied one stays', async () => {
+test('requests: one per thread, family and origin; the same ask is the same row; a denied one', async () => {
   const h = fakeHost(null)
   const ask = { thread: 't1', model: 'opus', effort: 'high', reason: 'one', action: 'new', origin: 'tool' as const, asked: true }
   const r1 = await addRequest(h.host, ask)
@@ -171,7 +171,7 @@ test('new with opus: a reason is required (nothing is created without one); with
   expect((await call({ action: 'new', title: 'cheap', text: 'x', model: 'haiku' })).text).toContain('t3 started')
 })
 
-test('start on sonnet instead works at once and drops the request; start on opus waits, then runs', async () => {
+test('start on sonnet instead works at once and drops the request; start on opus waits, then', async () => {
   const { h, call, bg } = world()
   await call({ action: 'new', title: 'hard', text: 'x', model: 'opus', reason: 'r' })
   expect((await call({ action: 'start', tN: 't1', model: 'opus', reason: 'r' })).text).toContain('NOT started on opus')
@@ -196,7 +196,7 @@ test('start on sonnet instead works at once and drops the request; start on opus
   expect(await listRequests(w.h.host)).toEqual([])
 })
 
-test('an approval that expired, belongs to another thread or ended with a close does not start opus', async () => {
+test('an approval that expired, belongs to another thread or ended with a close does not start', async () => {
   const { h, call, bg, thread } = world()
   thread({ sid: '', model: undefined })
   await grantModelApproval(h.host, { scope: 't1', model: 'opus', reason: 'x', ttlMs: 2 * HOUR })
@@ -211,7 +211,7 @@ test('an approval that expired, belongs to another thread or ended with a close 
   expect(bg()).toHaveLength(0)
 })
 
-test('restart of a thread recorded on opus (not approved) starts a sonnet/high session and says so', async () => {
+test('restart of a thread recorded on opus (not approved) starts a sonnet/high session and says', async () => {
   const { h, call, bg, thread, running } = world()
   thread()
   running()
@@ -249,7 +249,7 @@ test('restart of a thread recorded on opus (not approved) starts a sonnet/high s
   expect(w.bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
 })
 
-test('restart of a PARKED thread reopens it in the same step (no separate reopen); a closed one is', async () => {
+test('restart of a PARKED thread reopens it in the same step (no separate reopen); a closed one', async () => {
   const { h, call, bg, thread } = world()
   thread({ state: 'parked' })
   const r = await call({ action: 'restart', tN: 't1' })
@@ -279,7 +279,7 @@ test('a restart that names a model that does not exist refuses before anything i
   expect(bg()).toHaveLength(0)
 })
 
-test('resume, wake and send of a session recorded on opus (not approved) start a NEW sonnet session', async () => {
+test('resume, wake and send of a session recorded on opus (not approved) start a NEW sonnet', async () => {
   const { h, call, bg, thread, state } = world()
   thread()
   state.rows = [{ sessionId: SID, name: 't1 · a', cwd: T1, status: 'idle', state: 'done', startedAt: 1 }]
@@ -314,7 +314,7 @@ test('resume, wake and send of a session recorded on opus (not approved) start a
   expect(a.h.claudeCalls().some(c => c.includes('--resume'))).toBe(true)
 })
 
-test('start and reopen of a thread recorded on opus (not approved) start on sonnet; a named model', async () => {
+test('start and reopen of a thread recorded on opus (not approved) start on sonnet; a named', async () => {
   const { h, call, bg, thread } = world()
   thread({ sid: '' })
   const s = await call({ action: 'start', tN: 't1' })
@@ -329,7 +329,7 @@ test('start and reopen of a thread recorded on opus (not approved) start on sonn
   expect(w.bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
 })
 
-test('a configured threads.model of opus is no approval: a thread started without a model still waits', async () => {
+test('a configured threads.model of opus is no approval: a thread started without a model still', async () => {
   const { h, call, bg } = world()
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { model: 'opus' }, desk: { model: 'opus' }, approvals: { t1: ['opus'] } }))
   const r = await call({ action: 'new', title: 'cfg', text: 'x' })
@@ -374,7 +374,7 @@ function guarded() {
 const agent = (o: Record<string, unknown>): Record<string, any> & { tool: string } => ({ tool: 'Agent', prompt: 'do it', description: 'a hard thing', ...o })
 const REFUSAL = "opus needs the user's approval: report it and stop"
 
-test('guard: a thread\'s Agent call to worker-opus, to an agent whose model resolves to opus (or any', async () => {
+test('guard: a thread\'s Agent call to worker-opus, to an agent whose model resolves to opus (or', async () => {
   const { h, run } = guarded()
   expect(await run(agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain(REFUSAL)
   expect(await run({ ...agent({ subagent_type: 'lean-agent:worker-opus' }), tool: 'Task' })).toContain(REFUSAL)
@@ -396,7 +396,7 @@ test('guard: a thread\'s Agent call to worker-opus, to an agent whose model reso
   expect(await decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', root: ROOT, version: '1.0.12' }, agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain('(lean-agent 1.0.12)')
 })
 
-test('guard: a claude command that names an expensive model (--model, --model=, -m, an env variable', async () => {
+test('guard: a claude command that names an expensive model (--model, --model=, -m, an env', async () => {
   const { h, run, thread } = guarded()
   const bad = ['claude -p hi --model opus', 'claude --model=claude-opus-5-5 -p hi', 'claude -p hi -m opus', 'claude --bg -n x --model opus -- hi', '~/.local/bin/claude --model fable -p hi', 'bash -c "claude --model opus -p hi"', 'ANTHROPIC_MODEL=opus claude -p hi', 'claude --model $M -p hi']
   for (const command of bad) expect([command, String(await run({ tool: 'Bash', command })).includes('needs the user\'s approval: report it and stop')]).toEqual([command, true])
@@ -443,7 +443,7 @@ test('agentModel reads the frontmatter of the plugin\'s, the project\'s and the 
 })
 
 // ---- compare, stats, doctor
-test('compare: a model that is not haiku or sonnet needs the thread\'s approval; the default and a', async () => {
+test('compare: a model that is not haiku or sonnet needs the thread\'s approval; the default and', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
   const r = await compare(h.host, ROOT, { project: 'app', mode: 'task', task: 'read it', model: 'opus' }, 'thread', 't1')
@@ -463,7 +463,7 @@ test('compare: a model that is not haiku or sonnet needs the thread\'s approval;
 const row = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'thread', tN: 't1', model: 'claude-sonnet-5-5', in: 1000, out: 100, cache_read: 5000, cache_write: 200, usd: 1, ...(typeof o.usd === 'number' ? { in: o.usd * 1000, out: 0, cache_read: 0, cache_write: 0 } : {}), ...o }) + '\n'
 const NOON = Date.UTC(2026, 10, 18, 12)
 
-test('stats: the cost by model with the opus share and the threads on opus; doctor says so as a FIX', async () => {
+test('stats: the cost by model with the opus share and the threads on opus; doctor says so as a', async () => {
   const h = fakeHost(null)
   h.clock.t = NOON
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', state: 'open', model: 'opus', effort: 'high' }))

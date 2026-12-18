@@ -29,7 +29,7 @@ test('removals: every entry is well formed, ids are unique, the capability it co
   }
 })
 
-test('removals: every key of DESK_ENV and THREAD_ENV is declared for its session, and an entry names', () => {
+test('removals: every key of DESK_ENV and THREAD_ENV is declared for its session, and an entry', () => {
   expect(missing(Object.keys(DESK_ENV), keysFor('desk', 'env'))).toEqual([])
   expect(missing(Object.keys(THREAD_ENV), keysFor('thread', 'env'))).toEqual([])
   expect(stale(keysFor('desk', 'env'), Object.keys(DESK_ENV))).toEqual([])

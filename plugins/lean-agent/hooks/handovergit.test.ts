@@ -32,7 +32,7 @@ function world() {
 }
 const ran = (st: { calls: string[] }, cmd: string) => st.calls.filter(c => c === cmd).length
 
-test('a stale snapshot is recomputed once, written back, and the handover prints one number for the', async () => {
+test('a stale snapshot is recomputed once, written back, and the handover prints one number for', async () => {
   const { h, st } = world()
   await writeSnapshot(h.host, '/h', await buildSnapshot(h.host, '/h', 't1', { sid: 's1', tasks: ['ship it'] })) // taken at t = 1_000_000: ' src/a.ts | 2 +-'
   h.clock.t = 1_000_000 + 120_000
@@ -76,7 +76,7 @@ test('a fresh snapshot (under 60 s) is reused as it is: no git call, "as of" its
   }
 })
 
-test('no snapshot: computed once and nothing written; a clean tree is said to be clean; an unreadable', async () => {
+test('no snapshot: computed once and nothing written; a clean tree is said to be clean; an', async () => {
   const { h, st } = world()
   st.status = ''
   st.stat = ''

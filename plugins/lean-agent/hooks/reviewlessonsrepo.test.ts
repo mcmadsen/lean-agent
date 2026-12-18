@@ -28,7 +28,7 @@ function rig(o: { files?: Record<string, string>; tree?: string[] } = {}) {
   return { h, shown }
 }
 
-test('parseLessonFile: paths frontmatter, topic, family, broad; one lesson per bullet; comments are', () => {
+test('parseLessonFile: paths frontmatter, topic, family, broad; one lesson per bullet; comments', () => {
   const ls = parseLessonFile('security-src-auth.md', FILE, REPO_ID + 1)
   expect(ls.map(l => [l.id, l.paths, l.topic, l.family, l.source])).toEqual([
     [REPO_ID + 1, ['src/auth/**'], 'security', 'review-checklist', 'repo:.lean-agent/lessons/security-src-auth.md'],
@@ -73,7 +73,7 @@ test('dead path patterns: a local or repo lesson whose glob matches no file is w
   expect(await deadPathLine(ok.h.host, 'proj', '/repo', 'HEAD')).toBe('')
 })
 
-test('export: the local lines go into .lean-agent/lessons files grouped by topic and paths, lines', { timeoutMs: 20_000 }, async () => {
+test('export: the local lines go into .lean-agent/lessons files grouped by topic and paths', { timeoutMs: 20_000 }, async () => {
   const { h } = rig()
   h.files.set(`${L}/proj/review-lessons.jsonl`, [
     local(1, 'A one-time code is consumed atomically and refused on replay.', ['src/auth/**']),

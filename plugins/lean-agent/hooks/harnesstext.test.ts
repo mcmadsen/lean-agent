@@ -55,7 +55,7 @@ test('typedText: the exact shapes', () => {
   expect(typedText('<System-Reminder>x</System-Reminder>ok').text).toBe('ok')
 })
 
-test('an item with a tag fragment or app text is refused for an automatic capture; a tag is refused', async () => {
+test('an item with a tag fragment or app text is refused for an automatic capture; a tag is', async () => {
   const h = fresh()
   const ctx = { role: 'desk' } as const
   const a = await addItem(h.host, '/h', { text: 'Run it </bash-stdout>', source: 'user-typed', auto: true, scope: 'global' }, ctx)

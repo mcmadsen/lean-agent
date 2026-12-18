@@ -56,7 +56,7 @@ test('1.0.26: get with select keeps only the named fields; an Azure path and a G
   expect(g.seen()[0]!.argv).toEqual(['gh', 'api', 'repos/o/r/pulls/3/comments?per_page=50', '-H', 'Accept: application/vnd.github+json'])
 })
 
-test('1.0.26: get is GET only, forge hosts only, no ".."; nothing is run for a refused request; an', { timeoutMs: 20_000 }, async () => {
+test('1.0.26: get is GET only, forge hosts only, no ".."; nothing is run for a refused request', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const bad: [Record<string, unknown>, RegExp][] = [
     [{ ...ADO, path: 'git/repositories', method: 'POST' }, /GET only/],

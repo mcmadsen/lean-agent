@@ -27,7 +27,7 @@ test('add stores an item with id, scope, kind, source and counters in the privat
   expect((await add(h, 'the staging branch is called next', { scope: 'project:form-finder' })).id).toBe('m2')
 })
 
-test('the kind is guessed: an order is a rule (so it reaches the index), a declarative sentence a', () => {
+test('the kind is guessed: an order is a rule (so it reaches the index), a declarative sentence', () => {
   for (const t of ['answer in short sentences', 'use tabs in the form code', 'the changelog stays short', 'always run the linter', 'keep the plan doc current']) expect([t, guessKind(t)]).toEqual([t, 'rule'])
   for (const t of ['the staging database resets at night', 'the work item is a bug fix', 'our build runs on the large agents']) expect([t, guessKind(t)]).toEqual([t, 'fact'])
   expect(guessKind('we decided to use tabs because the formatter does')).toBe('decision')
@@ -97,7 +97,7 @@ test('a secret, an email and a home-folder path are refused; ~/ is fine', async 
   expect(r.item!.output).toBe('~/Downloads/plan.md')
 })
 
-test('the scope is guessed by script: thread inside a thread, global for a habit on the desk, asked', async () => {
+test('the scope is guessed by script: thread inside a thread, global for a habit on the desk', async () => {
   expect(guessScope('use tabs', T1)).toEqual({ scope: 'thread:t1' })
   expect(guessScope('after a PR is opened, link the work item and set it to Reviewing', DESK)).toEqual({ scope: 'global' })
   expect(guessScope('in the billing-api keep the changelog short', DESK)).toEqual({ scope: 'project:billing-api' })
@@ -113,7 +113,7 @@ test('the scope is guessed by script: thread inside a thread, global for a habit
   expect((await add(h, 'use tabs in the form code', {}, T1)).item!.scope).toBe('thread:t1')
 })
 
-test('a thread remembers only for itself, its project or a task: never global, never another thread', async () => {
+test('a thread remembers only for itself, its project or a task: never global, never another', async () => {
   const h = fresh()
   expect((await add(h, 'run the linter first', { scope: 'global' }, T1)).text).toContain('ask the desk')
   expect((await add(h, 'run the linter first', { scope: 'thread:t2' }, T1)).ok).toBe(false)

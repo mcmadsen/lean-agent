@@ -70,7 +70,7 @@ const approve = async (s: S, a: { kind: string; params: Record<string, unknown> 
   return { made, out: await approveAction(s.host, made.request!.id, withTell ? s.tell : undefined) }
 }
 
-test('a grant that sends a create at once: the reply carries the id and url of the new work item, and', { timeoutMs: 20_000 }, async () => {
+test('a grant that sends a create at once: the reply carries the id and url of the new work', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   setOutcomeTeller(s.tell)
   await grantNew(s)
@@ -91,7 +91,7 @@ test('a grant that sends a create at once: the reply carries the id and url of t
   expect(s.h.files.get(`${T5}/history.jsonl`)).toContain('id 4210 https://')
 })
 
-test('an Approve later: the message carries the outcome (id, url), once, and the thread\'s message', { timeoutMs: 20_000 }, async () => {
+test('an Approve later: the message carries the outcome (id, url), once, and the thread\'s', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const { made, out } = await approve(s, create('Fix the flaky login test'))
   expect(out!.ok, out!.text).toBe(true)
@@ -104,7 +104,7 @@ test('an Approve later: the message carries the outcome (id, url), once, and the
   expect(s.told).toHaveLength(1)
 })
 
-test('a failed send: the thread is told the status and the first 200 chars of the service\'s message', { timeoutMs: 20_000 }, async () => {
+test('a failed send: the thread is told the status and the first 200 chars of the service\'s', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const why = `TF401320: Rule Error for field Acceptance Criteria. Error code: Required. ${'x'.repeat(260)}`
   s.canned.write = { exitCode: 22, stdout: JSON.stringify({ message: why }), stderr: 'curl: (22) The requested URL returned error: 400' }
@@ -152,7 +152,7 @@ test('a thread that closed is told in its inbox and never reopened', { timeoutMs
   expect(JSON.parse(s.h.files.get(`${T5}/thread.json`)!).state).toBe('closed')
 })
 
-test('a hold that ends: the grant sends it and the thread is told the outcome by message; a cancelled', { timeoutMs: 20_000 }, async () => {
+test('a hold that ends: the grant sends it and the thread is told the outcome by message; a', { timeoutMs: 20_000 }, async () => {
   const s = setup({ hold: 30 })
   setOutcomeTeller(s.tell)
   await grantPr(s)
@@ -181,7 +181,7 @@ test('a hold that ends: the grant sends it and the thread is told the outcome by
   expect(s.writers()).toHaveLength(1)
 })
 
-test('duplicate guard: the same title this thread created in the last 24 h is refused with the id', { timeoutMs: 20_000 }, async () => {
+test('duplicate guard: the same title this thread created in the last 24 h is refused with the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const first = await approve(s, create('Fix the flaky login test'))
   expect(first.out!.ok, first.out!.text).toBe(true)
@@ -214,7 +214,7 @@ test('duplicate guard: the same title this thread created in the last 24 h is re
   expect((await addActionRequest(s.host, 't5', { ...create('Fix the flaky login test'), why: 'x' })).ok).toBe(true)
 })
 
-test('dupCreate: only the two create kinds, only an executed request with a result, only the same', { timeoutMs: 20_000 }, async () => {
+test('dupCreate: only the two create kinds, only an executed request with a result, only the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const now = await s.host.clock.now()
   const row = (over: Record<string, unknown> = {}) => ({ id: 'a1-1', thread: 't5', kind: 'ado-workitem-create', params: { title: 'Same' }, exit: { kind: 'executed', ts: now - 1000, result: 'created WI 7 https://x/7' }, ...over })
@@ -226,7 +226,7 @@ test('dupCreate: only the two create kinds, only an executed request with a resu
   expect((await dupCreate(s.host, 't5', 'gh-issue-create', { title: 'same' }, [row({ kind: 'gh-issue-create', exit: { kind: 'executed', ts: now - 1000, result: 'created issue https://github.com/acme/x/issues/5' } })], now)).refuse).toContain('already created issue (same title) https://github.com/acme/x/issues/5')
 })
 
-test('a send that did not go out is told ONCE per request, however many times it is tried; a typed', { timeoutMs: 20_000 }, async () => {
+test('a send that did not go out is told ONCE per request, however many times it is tried; a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   s.canned.write = { exitCode: 22, stdout: '', stderr: 'curl: (22) The requested URL returned error: 503 Service Unavailable' }
   const made = await addActionRequest(s.host, 't5', { ...create('Flaky one'), why: 'x' })

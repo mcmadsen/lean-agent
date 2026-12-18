@@ -50,7 +50,7 @@ async function refusalsOf(h: ReturnType<typeof fakeHost>, text: string, servers:
   return out
 }
 
-test('1.0.42: the old probe step (a plain Bash `echo $VAR`) IS refused by the thread guard; the same', async () => {
+test('1.0.42: the old probe step (a plain Bash `echo $VAR`) IS refused by the thread guard; the', async () => {
   const h = fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread; the fake host has it off unless a spec opts in)
   const old = await decide(h.host, ctx, { tool: 'Bash', command: 'echo $ENABLE_CLAUDEAI_MCP_SERVERS' })
   expect(old).toContain('run tests and builds with lean_run, or give the step to lean-agent:worker-haiku / lean-agent:reader-haiku')

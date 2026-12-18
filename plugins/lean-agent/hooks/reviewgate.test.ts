@@ -60,7 +60,7 @@ test('duplication, scope and platform findings are at least major', () => {
   }
 })
 
-test('a duplicate verdict outside the change becomes a major duplication finding; inside the change', () => {
+test('a duplicate verdict outside the change becomes a major duplication finding; inside the', () => {
   const c = ctx({ symbols: [sym('retryFetch')], hunks: { 'src/new.ts': [[1, 40]] } })
   const dup = run({ reuse: [{ symbol: 'retryFetch', candidate: 'src/net.ts:12 withRetry', verdict: 'duplicate', why: 'same loop' }] }, c)
   expect(dup.open.map(f => `${f.severity}/${f.category}`)).toEqual(['major/duplication'])
@@ -75,7 +75,7 @@ test('unverified goes to checks, optional is minor', () => {
   expect(v.open[0]!.severity).toBe('minor')
 })
 
-test('siblings, unintended changes, removed side effects and goal-blocking gaps are major findings', () => {
+test('siblings, unintended changes, removed side effects and goal-blocking gaps are major', () => {
   const v = run({
     siblings: [{ checked: 'LoginDialog has the same reset bug', needs_fix: true }],
     user_facing: [{ what: 'error text', where: 'src/m.ts:9', before: 'a', after: 'b', intended: false }],
@@ -88,7 +88,7 @@ test('siblings, unintended changes, removed side effects and goal-blocking gaps 
   expect(ok.green).toBe(true)
 })
 
-test('a needs-checks verdict, changes-requested without findings, and a missing verdict refuse green', () => {
+test('a needs-checks verdict, changes-requested without findings, and a missing verdict refuse', () => {
   expect(run({ verdict: 'needs-checks', checks: [{ what: 'run the migration on a copy', why: 'x' }] }).green).toBe(false)
   expect(run({ verdict: 'changes-requested' }).green).toBe(false)
   expect(enforce(normalize({}), ctx()).green).toBe(false)
@@ -120,7 +120,7 @@ test('declines drop a matching finding last and never flip a verdict by themselv
   expect(isDeclined(normalize({ findings: [{ severity: 'minor', category: 'style', path: 'a/b.ts', text: 'the label formatter repeats a pattern' }] }).findings[0]!, [{ path: 'x/b.ts', text: 'the label formatter repeats a pattern', why: 'ok' }])).toBe(true)
 })
 
-test('re-review: a new major about code unchanged since the last review is minor; an earlier open one', () => {
+test('re-review: a new major about code unchanged since the last review is minor; an earlier', () => {
   const delta = prep({ hunks: { 'src/a.ts': [[10, 20]] } })
   const earlier = { open: [normalize({ findings: [finding({ text: 'empty input crashes the parser' })] }).findings[0]!], reuse: [], coverage: [] }
   const c = ctx({}, { delta, earlier })
@@ -183,7 +183,7 @@ function setup(diffs: Record<string, string>, added: Record<string, string> = {}
 const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1', 'lean_review', input)
 const rec = (h: any, sha: string) => JSON.parse(h.files.get(`${L}/app/reviews/${sha}.json`)!)
 
-test('lean_review record: green without the reviewer\'s JSON is refused and recorded not green; a', async () => {
+test('lean_review record: green without the reviewer\'s JSON is refused and recorded not green', async () => {
   const h = setup({})
   const r = await tool(h, { sha: H1, green: true, passes: 2 })
   expect(r.ok).toBe(false)
@@ -194,7 +194,7 @@ test('lean_review record: green without the reviewer\'s JSON is refused and reco
   expect(await greenReview(h.host, 'app', H1)).toBe(false)
 })
 
-test('lean_review record: a new symbol without a reuse entry refuses green, with one it is signed and', async () => {
+test('lean_review record: a new symbol without a reuse entry refuses green, with one it is', async () => {
   const d = newFileDiff('src/cache.ts', 'export class Cache {}')
   const h = setup({ '*': d }, { '*': 'A\tsrc/cache.ts\n' })
   const bad = await tool(h, { sha: H2, base: 'main', green: true, review: { ...base } })
@@ -219,7 +219,7 @@ test('lean_review record: an unknown project or an unresolvable base is never gr
   expect(u.ok).toBe(false)
 })
 
-test('lean_review prepare: lists from the diff, the model with its reason, the second opinion advice', async () => {
+test('lean_review prepare: lists from the diff, the model with its reason, the second opinion', async () => {
   const body = ['export function alpha1() {}', 'export function beta2() {}', 'export function gamma3() {}', 'const token = secret']
   const h = setup({ '*': newFileDiff('src/auth.ts', ...body) }, { '*': 'A\tsrc/auth.ts\n' })
   await tool(h, { action: 'decline', branch: 'feat', kind: 'duplication', symbol: 'alpha1', why: 'separate ticket' })
@@ -275,7 +275,7 @@ test('lean_review re-review: the second round gets the open findings and the del
   expect((await tool(h, { action: 'prepare', base: 'main', since: H2, level: 'full' })).text).not.toContain('RE-REVIEW')
 })
 
-test('lean_review record: a failed or empty diff, a narrowed base and a silent re-review never give', async () => {
+test('lean_review record: a failed or empty diff, a narrowed base and a silent re-review never', async () => {
   const ok = { ...base }
   const d = newFileDiff('src/cache.ts', 'export class Cache {}')
   const reuse = [{ symbol: 'Cache', candidate: '', verdict: 'justified-new', why: 'there is no other cache in this module at all' }]
@@ -299,7 +299,7 @@ test('lean_review record: a failed or empty diff, a narrowed base and a silent r
   expect((await tool(h, { sha: 'abcdef1', base: 'main', green: true, review: { ...ok, reuse } })).ok).toBe(false)
 })
 
-test('a new code file with no symbol found needs a reuse entry named by its file; data files do not', () => {
+test('a new code file with no symbol found needs a reuse entry named by its file; data files do', () => {
   const c = ctx({ files: ['src/helpers.ts', 'data/list.json', 'src/cache.ts'], symbols: [sym('Cache', 'src/cache.ts')] })
   const v = run({ reuse: [{ symbol: 'Cache', candidate: '', verdict: 'justified-new', why: 'nothing else caches this at all, checked' }] }, c)
   expect(v.green).toBe(false)
@@ -355,7 +355,7 @@ test('mergeRuns: a finding both runs raised is [2/2], the others [1/2]; the unio
   expect(sameBlocks({ x: 1 }, { x: 2 })).toBe(false)
 })
 
-test('lean_review prepare: an expensive reviewer model that config or the brief wants needs the pane', async () => {
+test('lean_review prepare: an expensive reviewer model that config or the brief wants needs the', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { model: 'opus' } }))
   const r = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
@@ -393,7 +393,7 @@ test('lean_review prepare: an expensive reviewer model that config or the brief 
   expect(reqs.every(q => q.thread === 't1' && q.origin === 'review')).toBe(true)
 })
 
-test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is never green; reviews', async () => {
+test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is never green', async () => {
   const h = riskSetup()
   const one = await tool(h, { sha: H2, base: 'main', green: true, review: runA })
   expect(one.ok).toBe(false)
@@ -449,7 +449,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
 })
 
 // ---- light and full reviews, the expected cost, generated files, the thread's worktree
-test('lean_review prepare: light is the default (one pass, no second opinion, never green); full is', async () => {
+test('lean_review prepare: light is the default (one pass, no second opinion, never green); full', async () => {
   const h = riskSetup() // a high-risk diff: security words, three new symbols
   const light = await tool(h, { action: 'prepare', base: 'main' })
   expect(prepMeta(light)).toMatchObject({ level: 'light', model: 'sonnet', runs: 1, secondOpinion: false })
@@ -472,7 +472,7 @@ test('lean_review prepare: light is the default (one pass, no second opinion, ne
   expect(await listRequests(h.host)).toHaveLength(0)
 })
 
-test('lean_review record: a light pass never records green, however the call is made; the push gate', async () => {
+test('lean_review record: a light pass never records green, however the call is made; the push', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const ok = { ...base, reuse: reuseOf('plain1'), searches: [{ for: 'plain', found: 'none' }] }
   // after a light prepare of this sha: green is refused (the level is the mod's memory of the prepare, not the call's word)
@@ -501,7 +501,7 @@ test('lean_review record: a light pass never records green, however the call is 
   expect((await tool(solo, { sha: H2, base: 'main', green: true, review: ok })).ok).toBe(true)
 })
 
-test('lean_review: a light pass is the "last reviewed sha" of the next light pass only; a full review', async () => {
+test('lean_review: a light pass is the "last reviewed sha" of the next light pass only; a full', async () => {
   const first = newFileDiff('src/cache.ts', 'export class Cache {}')
   const delta = ['diff --git a/src/cache.ts b/src/cache.ts', '--- a/src/cache.ts', '+++ b/src/cache.ts', '@@ -1 +1,2 @@', ' export class Cache {}', '+// fixed'].join('\n') + '\n'
   const h = setup({ '*': first, [H1]: delta }, { '*': 'A\tsrc/cache.ts\n', [H1]: '' })
@@ -518,7 +518,7 @@ test('lean_review: a light pass is the "last reviewed sha" of the next light pas
   expect(prepMeta(full)).toMatchObject({ rereview: false, since: '' })
 })
 
-test('lean_review prepare says the expected usage: the median of the earlier reviewer passes of this', async () => {
+test('lean_review prepare says the expected usage: the median of the earlier reviewer passes of', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const none = await tool(h, { action: 'prepare', base: 'main' })
   expect(none.text).toContain('expected review usage ~500k tokens (1 pass, sonnet; default 500k tokens a pass, no earlier reviewer pass on this project in the ledger)')
@@ -544,7 +544,7 @@ test('lean_review prepare says the expected usage: the median of the earlier rev
   expect(two.text).toContain('expected review usage ~240k tokens (2 passes, sonnet; median of 3 earlier reviewer passes on this project)')
 })
 
-test('lean_review prepare: the reviewer gets per-file stats and a reading plan (10 tool calls, each', async () => {
+test('lean_review prepare: the reviewer gets per-file stats and a reading plan (10 tool calls', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const p = await tool(h, { action: 'prepare', base: 'main' })
   expect(p.text).toMatch(/Changed files \(1, added\/removed lines, from the script\): src\/plain\.ts \+\d+\/-0/)
@@ -576,7 +576,7 @@ test('lean_review prepare: the expected usage of a light pass is the median of t
   expect((await tool(h, { action: 'prepare', base: 'main' })).text).toContain('median of 2 earlier reviewer passes on this project')
 })
 
-test('lean_review prepare: generated files are left out of the lists, the line count, the risk and', async () => {
+test('lean_review prepare: generated files are left out of the lists, the line count, the risk', async () => {
   const golden = Array.from({ length: 900 }, (_, i) => `"token${i}": "secret${i}"`)
   const diff = newFileDiff('src/a.ts', 'export function aa1() {}') + newFileDiff('test/golden/out.json', ...golden) + newFileDiff('web/app.min.js', 'var a=1') + newFileDiff('pnpm-lock.yaml', 'a: 1', 'b: 2') + newFileDiff('src/gen.ts', 'export function genned() {}') + newFileDiff('docs/x.txt', 'cfg')
   const added = 'A\tsrc/a.ts\nA\ttest/golden/out.json\nA\tweb/app.min.js\nA\tpnpm-lock.yaml\nA\tsrc/gen.ts\nA\tdocs/x.txt\n'
@@ -619,7 +619,7 @@ test('lean_review prepare: generated files are left out of the lists, the line c
   expect(s.text).toContain('say so in "missing"')
 })
 
-test('reviewexclude: a .gitattributes changed anywhere in the range (not only in the re-review delta)', async () => {
+test('reviewexclude: a .gitattributes changed anywhere in the range (not only in the re-review', async () => {
   const f = fakeHost(null)
   f.git.handler = a => (a.includes('check-attr') ? { exitCode: 0, stdout: 'src/gen.ts: linguist-generated: set\n' } : { exitCode: 1, stdout: '' })
   const asked = await generatedFiles(f.host, '/r', ['src/gen.ts', 'src/a.ts'], [])
@@ -647,7 +647,7 @@ test('reviewexclude: the built-in rules and the config globs', () => {
   expect(globRe('/dist/**').test('x/dist/a.js')).toBe(false)
 })
 
-test('lean_review prepare: the reviewer prompt carries the thread\'s own worktree and the allow-cmd', async () => {
+test('lean_review prepare: the reviewer prompt carries the thread\'s own worktree and the', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const git = h.git.handler
   h.git.handler = (a: string[], c: Parameters<typeof git>[1]) => (a.includes('--show-toplevel') ? { exitCode: 0, stdout: `${a[1]}\n` } : git(a, c))
@@ -685,7 +685,7 @@ test('lean_review prepare names the level, the passes and the expected usage in 
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', level: 'full' })).summary).toMatch(/^FULL review, 1 pass \(sonnet\), expected ~/)
 })
 
-test('lean_review prepare, light: a head that already has a record, or under review.minLines changed', async () => {
+test('lean_review prepare, light: a head that already has a record, or under review.minLines', async () => {
   const first = newFileDiff('src/cache.ts', 'export class Cache {}')
   const delta = ['diff --git a/src/cache.ts b/src/cache.ts', '--- a/src/cache.ts', '+++ b/src/cache.ts', '@@ -1 +1,2 @@', ' export class Cache {}', '+// fixed'].join('\n') + '\n'
   const h = setup({ '*': first, [H1]: delta }, { '*': 'A\tsrc/cache.ts\n', [H1]: '' })
@@ -710,7 +710,7 @@ test('lean_review prepare, light: a head that already has a record, or under rev
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', branch: 'feat' })).skip).toBeUndefined()
 })
 
-test('lean_review prepare, full: a second prepare for a head with a full record answers with that', async () => {
+test('lean_review prepare, full: a second prepare for a head with a full record answers with', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const ok = { ...base, reuse: reuseOf('plain1'), searches: [{ for: 'plain', found: 'none' }] }
   const p1 = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
@@ -784,7 +784,7 @@ test('lean_review prepare: auto is the default; a small light checkpoint runs me
   expect(k.text).not.toContain('reviewer effort')
 })
 
-test('the push gate reads the effort the mod noted at prepare: a green record without a prepare of', async () => {
+test('the push gate reads the effort the mod noted at prepare: a green record without a prepare', async () => {
   const d = newFileDiff('src/cache.ts', 'export class Cache {}')
   const h = setup({ '*': d }, { '*': 'A\tsrc/cache.ts\n' })
   const ok = { ...base, reuse: reuseOf('Cache'), searches: [{ for: 'caches', found: 'none' }] }

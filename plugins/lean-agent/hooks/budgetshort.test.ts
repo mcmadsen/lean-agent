@@ -30,7 +30,7 @@ function world(opts: { windows?: boolean; age7?: number; pct7?: number } = {}) {
   return h
 }
 
-test('the short view: at most 12 lines, both windows with used / limit / percent / reset, ONE time', async () => {
+test('the short view: at most 12 lines, both windows with used / limit / percent / reset, ONE', async () => {
   const h = world()
   const t = await budgetShort(h.host)
   const lines = t.split('\n')
@@ -61,7 +61,7 @@ test('the pace: now 60%, at this pace 88% at the reset; too little data is said,
   expect(paceText({ kind: 'seven_day', pct: 50, resetsAt: NOW - 1, stale: true }, NOW)).toBe('pace 7 d: no 7 d reading from the engine yet (no estimate)')
 })
 
-test('no engine reading and an empty ledger: the view still fits and says what is unknown; a young 7', async () => {
+test('no engine reading and an empty ledger: the view still fits and says what is unknown; a', async () => {
   const bare = fakeHost(null)
   bare.clock.t = NOW
   const t = await budgetShort(bare.host)
@@ -75,7 +75,7 @@ test('no engine reading and an empty ledger: the view still fits and says what i
   expect(young).toContain('pace 7 d: too little data for an estimate (window opened 3h 0m ago, 1% used')
 })
 
-test('the full dump (stats) names the desk "desk", not "-", and its window line is in the same zone', async () => {
+test('the full dump (stats) names the desk "desk", not "-", and its window line is in the same', async () => {
   const h = world()
   const full = await statsText(h.host)
   expect(full).toContain('by thread (7d):')

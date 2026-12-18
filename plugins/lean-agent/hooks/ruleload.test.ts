@@ -45,7 +45,7 @@ test('a Read of a file in the project from a session rooted elsewhere gets the m
   expect(await ruleContext(h.host, who, 'Read', { file_path: 'services/billing/a.ts' })).toBeNull()
 })
 
-test('a subagent has its own context: it gets the rules again (once), and its first tool call carries', async () => {
+test('a subagent has its own context: it gets the rules again (once), and its first tool call', async () => {
   const h = setup()
   await ruleContext(h.host, who, 'Read', { file_path: '/repo/services/billing/a.ts' }, { threadProject: 'proj' })
   const sub = { ...who, agent: 'ag1' }
@@ -59,7 +59,7 @@ test('a subagent has its own context: it gets the rules again (once), and its fi
   expect(logRows(h).filter(x => x.agent === 'ag1').map(x => x.rule)).toEqual(['_project.md', 'billing.md'])
 })
 
-test('built-in read-only shell commands and Grep/Glob of a folder inside a rule\'s area load it; a', async () => {
+test('built-in read-only shell commands and Grep/Glob of a folder inside a rule\'s area load it', async () => {
   const h = setup()
   expect(await ruleContext(h.host, who, 'Bash', { command: 'cat /repo/services/billing/a.ts | head -20' })).toContain('billing.md')
   expect(await ruleContext(h.host, who, 'Bash', { command: 'rg "LedgerRow" /repo/apps/web' })).toContain('web.md') // a folder inside the area
@@ -91,7 +91,7 @@ test('files of a worktree of the project (a plain git worktree add one too) get 
   expect(await ruleContext(e.host, who, 'Read', { file_path: '/wt/feat/services/billing/a.ts' }, { engineRoot: '/repo' })).toContain('billing.md') // another checkout is not beneath the root
 })
 
-test('a rule changed in the store is given again (the key is rule + sha); a rule over the size cap is', async () => {
+test('a rule changed in the store is given again (the key is rule + sha); a rule over the size', async () => {
   const h = setup()
   h.files.set(`${L}/proj/rules/always.md`, rule([], '# always\n- no paths here'))
   const a = await ruleContext(h.host, who, 'Read', { file_path: '/repo/docs/readme.md' })
@@ -137,7 +137,7 @@ test('rules the size budget cuts are not marked given: a later call in the area 
   expect((b!.match(/rule proj\/(big\d)/g) ?? []).length + first).toBeGreaterThanOrEqual(3)
 })
 
-test('globs are compiled once per rule file and bounded; a pattern over the caps never matches (and', async () => {
+test('globs are compiled once per rule file and bounded; a pattern over the caps never matches', async () => {
   const h = setup()
   const real = globalThis.RegExp
   let made = 0
@@ -209,7 +209,7 @@ async function thread($: any, on: any, tool: (e: any) => any, more: (h: ReturnTy
   return { h, sections, firstPrompt }
 }
 
-test('a thread session: _project.md is in its first context, a Read of a project file returns the', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread session: _project.md is in its first context, a Read of a project file returns', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await thread($, on, () => ({ result: 'file text' }))
   expect(await s.sections()).toContain('build with pnpm') // _project.md: a session section from the start
   await s.firstPrompt() // (1.0.43: the sync into the checkout and its worktrees runs after the start hook answered: the first prompt waits for it)
@@ -236,7 +236,7 @@ test('a thread session: a rule over the cap is named in the first context line a
 })
 
 // ---- read-only git commands: repo-relative paths
-test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` paths and bare file', () => {
+test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` paths and bare', () => {
   const g = (c: string, cwd?: string) => gitReads(c, cwd)
   expect(g('git -C /repo show abc123:services/billing/a.ts')).toEqual({ paths: ['/repo/services/billing/a.ts'], repos: ['/repo'] })
   expect(g('git -C /repo --no-pager grep -n LedgerRow -- services/billing apps/web').paths).toEqual(['/repo/services/billing', '/repo/apps/web'])
@@ -261,7 +261,7 @@ test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` pa
   expect(pathsOfCall('Bash', { command: 'echo /repo/a' })).toEqual({ paths: [], loose: true, repos: [] })
 })
 
-test('a git show / grep / diff / log -p of a project file loads the rules of its area once, a plain', async () => {
+test('a git show / grep / diff / log -p of a project file loads the rules of its area once, a', async () => {
   const h = setup()
   const a = await ruleContext(h.host, who, 'Bash', { command: 'git -C /repo show abc123:services/billing/a.ts' })
   expect(a).toContain('rule proj/billing.md')
@@ -283,7 +283,7 @@ test('a git show / grep / diff / log -p of a project file loads the rules of its
   expect(await ruleContext(setup().host, who, 'Bash', { command: 'git show abc123:services/billing/a.ts' })).toBeNull() // no cwd, no -C
 })
 
-test('gitReads is quote aware: a message that mentions a git read is no read, a quoted | keeps the', () => {
+test('gitReads is quote aware: a message that mentions a git read is no read, a quoted | keeps', () => {
   expect(gitReads('git -C /repo commit -m "x; git show HEAD:a/b.ts"').paths).toEqual([])
   expect(gitReads('git -C /repo commit -m "fix\ngit show HEAD:a/b.ts\nmore"').paths).toEqual([])
   expect(gitReads("git -C /repo grep -e 'a|b' -- src/x.ts").paths).toEqual(['/repo/src/x.ts'])

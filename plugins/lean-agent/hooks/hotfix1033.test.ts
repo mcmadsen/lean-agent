@@ -57,7 +57,7 @@ test('isAuthError: the engine\'s authentication words and the texts of a missing
   for (const e of ['rate_limit', 'overloaded: 529', 'invalid_request: 400 prompt is too long', 'server_error', 'billing_error', 'max_output_tokens', undefined, '', 'the mod refused the request: the daily $1.00 budget for thread sessions is used']) expect([e, isAuthError(e)]).toEqual([e, false])
 })
 
-test('the reason line says "not logged in (run claude auth login)" for the engine\'s authentication', async () => {
+test('the reason line says "not logged in (run claude auth login)" for the engine\'s', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, '{}')
   const base = { ...emptyFacts(), reason: 'error', ms: 2000 }
@@ -96,7 +96,7 @@ test('a thread whose turn ended on a login failure is NOT nudged: 10 turn ends i
   expect(json(h, `${T1}/ended-noreport.json`)).toEqual({}) // not "ended without a report": the login is the reason
 })
 
-test('1.0.50 a thread stopped by a safeguard flag is NOT nudged (a nudge is a reword to get past it)', { timeoutMs: 20_000 }, async () => {
+test('1.0.50 a thread stopped by a safeguard flag is NOT nudged (a nudge is a reword to get past', { timeoutMs: 20_000 }, async () => {
   const h = loopWorld()
   const sent: string[] = []
   for (let k = 0; k < 4; k++) {
@@ -124,7 +124,7 @@ function authWorld() {
   return { h, mk, restarted, deps }
 }
 
-test('threads that cannot run (not logged in): ONE desk alert for all of them, later ones only join', { timeoutMs: 20_000 }, async () => {
+test('threads that cannot run (not logged in): ONE desk alert for all of them, later ones only', { timeoutMs: 20_000 }, async () => {
   const w = authWorld()
   w.mk('t1', { auth: 'yes' })
   w.mk('t2', { auth: 'yes' })
@@ -146,7 +146,7 @@ test('threads that cannot run (not logged in): ONE desk alert for all of them, l
   expect(w.restarted).toEqual([]) // nothing is restarted while the login fails
 })
 
-test('when a later turn of any thread has model usage the alert clears and the waiting threads are', { timeoutMs: 20_000 }, async () => {
+test('when a later turn of any thread has model usage the alert clears and the waiting threads', { timeoutMs: 20_000 }, async () => {
   const w = authWorld()
   w.mk('t1', { auth: 'yes' })
   w.mk('t2', { auth: 'yes' })
@@ -206,7 +206,7 @@ const stepOf = ($: any, i: number) => {
   })()
 }
 
-test('a thread turn that ends with reason "error" and no model request records "no model call, error', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread turn that ends with reason "error" and no model request records "no model call', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on)
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   await $.turn.start({ turnId: 'u1', text: 'go' } as any)
@@ -225,7 +225,7 @@ test('a thread turn that ends with reason "error" and no model request records "
   expect(json(h, `${T1}/turn-reason.json`).line).toBe('no model call, check claude auth login / network, 0 tool calls, 1 s')
 })
 
-test('a thread turn the engine ends with authentication_failed records "not logged in (run claude', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread turn the engine ends with authentication_failed records "not logged in (run', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on)
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   await $.turn.start({ turnId: 'u1', text: 'go' } as any)
@@ -237,7 +237,7 @@ test('a thread turn the engine ends with authentication_failed records "not logg
   expect(rec.line).toContain('authentication_failed: No session')
 })
 
-test('a thread turn that made a model request and a tool call records them and restarts the count', { timeoutMs: 20_000 }, async ($, on) => {
+test('a thread turn that made a model request and a tool call records them and restarts the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on)
   on('turn.step', async function* (_: any, e: any) {
     return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: { model: 'sonnet', input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } as any
@@ -254,7 +254,7 @@ test('a thread turn that made a model request and a tool call records them and r
 })
 
 // ---- D. consumed: only once the model answered
-test('a direct message / wake prompt is "consumed" when the model answered the turn that carried it', { timeoutMs: 20_000 }, async ($, on) => {
+test('a direct message / wake prompt is "consumed" when the model answered the turn that carried', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on)
   let usage: unknown = undefined
   on('turn.step', async function* (_: any, e: any) {
@@ -298,7 +298,7 @@ function loopWorld(o: { config?: unknown } = {}) {
 }
 const row = () => ({ sid: S1, name: '', cwd: T1, status: 'idle', state: 'idle', startedAt: 1, pid: 42, id: 'abcd1234', waitingFor: '' }) as any
 
-test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nudges and ONE desk', { timeoutMs: 20_000 }, async () => {
+test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nudges and ONE', { timeoutMs: 20_000 }, async () => {
   const h = loopWorld() // the defaults: keep-going on, the end-nudge on
   const sent: string[] = []
   const notices: string[] = []
@@ -326,7 +326,7 @@ test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nu
   expect((await leanThread(h.host, '/p', { action: 'list', verbose: true })).text).toContain('why: 1 model request, answered, no report')
 })
 
-test('a tool call (or a report) between turn ends lifts the count: the thread is nudged again, and a', { timeoutMs: 20_000 }, async () => {
+test('a tool call (or a report) between turn ends lifts the count: the thread is nudged again', { timeoutMs: 20_000 }, async () => {
   const h = loopWorld()
   const sent: string[] = []
   const t = async () => (await continueTick(h.host, { agents: async () => [row()], send: async (id: string, text: string) => (sent.push(text), { ok: true, text: 'sent' }) })).map(n => n.text)
@@ -389,7 +389,7 @@ test('ado-workitem-create builds POST .../_apis/wit/workitems/$Bug?api-version=7
   expect(story.ok && story.plan.url).toBe('https://dev.azure.com/acme/Shop%20App/_apis/wit/workitems/$User%20Story?api-version=7.1')
 })
 
-test('the create goes out on the wire as built (curl config on stdin: the body unchanged, the content', async () => {
+test('the create goes out on the wire as built (curl config on stdin: the body unchanged, the', async () => {
   const s = azWorld(() => ({ exitCode: 22, stdout: '{"$id":"1","message":"TF401320: Rule Error for field Area Path. Error code: Required, InvalidTreeName.","typeKey":"RuleValidationException"}', stderr: 'curl: (22) The requested URL returned error: 400' }))
   const r = await addActionRequest(s.h.host, 't5', { ...CREATE, why: 'track it' } as any)
   expect(r.ok, r.text).toBe(true)
@@ -432,7 +432,7 @@ test('a request an older version left "approved" after an HTTP failure (its hist
 })
 
 // ---- G. the open-only list
-test('lean_thread list shows the OPEN threads and ends with "N closed (list closed)"; text closed /', async () => {
+test('lean_thread list shows the OPEN threads and ends with "N closed (list closed)"; text', async () => {
   const h = loopWorld()
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', title: 'old one', project: 'acme', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', title: 'older one', project: 'acme', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
@@ -455,7 +455,7 @@ test('lean_thread list shows the OPEN threads and ends with "N closed (list clos
 })
 
 // ---- H. config validate
-test('config validate: keys nothing reads are "not read by any 1.0.x version" and offer lean_config', async () => {
+test('config validate: keys nothing reads are "not read by any 1.0.x version" and offer', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/config.json`, JSON.stringify({ max_thread_sessions: 4, update_channel: 'stable', desk: { contextLimit: 70000 }, threads: {} }, null, 2))
   const r = await configTool(h.host, { action: 'validate' })

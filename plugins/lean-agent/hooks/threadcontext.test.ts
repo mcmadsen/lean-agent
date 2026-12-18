@@ -52,7 +52,7 @@ function setup(o: Opts = {}) {
 }
 
 // ---- config ----
-test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the effective', () => {
+test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the', () => {
   expect(DEFAULT_LIMIT).toBe(200_000)
   expect(limitsOf({})).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf(null)).toEqual({ limit: 200_000, warn: 160_000 })
@@ -67,7 +67,7 @@ test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 8
   expect(limitsOf({ threadTokens: 100_000, threads: { softCheckpointTokens: 99_000 } })).toEqual({ limit: 100_000, warn: 83_000 }) // an explicit soft line never sits above 83%
 })
 
-test('config (1.0.35): the effective limit is never more than 90% of the real window once the session', () => {
+test('config (1.0.35): the effective limit is never more than 90% of the real window once the', () => {
   expect(limitsOf({}, null, 200_000)).toEqual({ limit: 180_000, warn: 144_000 })
   expect(limitsOf({}, null, 1_000_000)).toEqual({ limit: 200_000, warn: 160_000 }) // a big window caps nothing
   expect(limitsOf({}, null, 0)).toEqual({ limit: 200_000, warn: 160_000 }) // unknown: nothing is capped on a guess
@@ -98,7 +98,7 @@ test('config: threadLimits reads config.json; a damaged file gives the defaults'
   expect(await threadLimits(a.host)).toEqual({ limit: 200_000, warn: 160_000 })
 })
 
-test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a 200k', async () => {
+test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0 }))
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 200_000, warn: 160_000 })
@@ -129,7 +129,7 @@ test('level: under the warn level, above it, at the limit (still fine), over it,
   expect(levelOf(undefined, l)).toBe('unknown')
 })
 
-test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a size; the view carries', () => {
+test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a size; the view', () => {
   const l = { limit: 120_000, warn: 100_000 }
   expect(ctxText(108_000, l)).toBe('ctx 108k/120k')
   expect(ctxText(null, l)).toBe('ctx unknown')
@@ -145,7 +145,7 @@ test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a siz
   expect(overText(142_000, 120_000)).toBe('context was 142k (limit 120k): started a new session with the handover (old conversation kept read-only, not resumed)')
 })
 
-test('usage wording: the resume phrase says which rule applied and counts the cached re-read in usage', () => {
+test('usage wording: the resume phrase says which rule applied and counts the cached re-read in', () => {
   expect(resumedText('keep', 85_000, 'opus')).toBe('resumed (keep mode): context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1
   expect(resumedText('', 85_000, 'sonnet')).toBe('resumed: context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1 (any model)
   expect(resumedText('keep', null, 'opus')).toBe('resumed (keep mode): context size unknown')
@@ -169,7 +169,7 @@ test('decide: over / at / under the limit, done, keep and an unknown size', () =
 })
 
 // ---- the record ----
-test('record: written atomically (a temp file and a move), read back; bad sizes and ids write nothing', async () => {
+test('record: written atomically (a temp file and a move), read back; bad sizes and ids write', async () => {
   const h = fakeHost(null)
   h.clock.t = 7_000_000
   expect(await recordContext(h.host, 't1', SID, 142_345.4)).toBe(true)
@@ -193,7 +193,7 @@ test('record: a failed move leaves the old record and no temp file, and says fal
   expect([...h.files.keys()].filter(k => k.includes('.tmp-'))).toEqual([])
 })
 
-test('record: a size from an old session id, a damaged file and a missing file are ignored (unknown)', async () => {
+test('record: a size from an old session id, a damaged file and a missing file are ignored', async () => {
   const h = fakeHost(null)
   h.files.set(CTX, JSON.stringify({ tokens: 500_000, at: 1, sid: OLD }))
   expect(await readContext(h.host, '/h', { id: 't1', sid: SID })).toBeNull() // another session's record
@@ -229,7 +229,7 @@ test('idle session AT the limit is still resumed; one token over starts a new se
   expect(r.text).toContain("the old session's conversation is not resumed") // the cost phrase of the start
 })
 
-test('over the limit: the reply names the size, the limit and the handover cost; the queued message', async () => {
+test('over the limit: the reply names the size, the limit and the handover cost; the queued', async () => {
   const s = setup({ ctx: 142_000 })
   const r = await s.run({ action: 'send', tN: 't1', text: 'and the footer' })
   expect(r.ok).toBe(true)
@@ -246,7 +246,7 @@ test('over the limit: the reply names the size, the limit and the handover cost;
   expect(s.h.claudeCalls().filter(a => a[0] === 'stop')).toEqual([['stop', 'abcd1234']]) // the idle process was stopped first
 })
 
-test('a working session is never touched, however large its recorded context: the message only queues', async () => {
+test('a working session is never touched, however large its recorded context: the message only', async () => {
   for (const row of [{ status: 'busy' }, { status: 'idle', state: 'working' }]) {
     const s = setup({ ctx: 500_000, row })
     const r = await s.run({ action: 'send', tN: 't1', text: 'next' })
@@ -262,7 +262,7 @@ test('a working session is never touched, however large its recorded context: th
   expect(wake.starts().length + wake.resumes().length).toBe(0)
 })
 
-test('unknown size (no record, a record of another session, a damaged one) is treated as under the', async () => {
+test('unknown size (no record, a record of another session, a damaged one) is treated as under', async () => {
   const none = setup({})
   const a = await none.run({ action: 'send', tN: 't1', text: 'x' })
   expect(none.resumes().length).toBe(1)
@@ -278,7 +278,7 @@ test('unknown size (no record, a record of another session, a damaged one) is tr
   expect(bad.resumes().length).toBe(1)
 })
 
-test('done + keep: the next message RESUMES the session (keep mode), and a finished marker is cleared', async () => {
+test('done + keep: the next message RESUMES the session (keep mode), and a finished marker is', async () => {
   const s = setup({ done: true, ctx: 85_000, thread: { keep: true } })
   const r = await s.run({ action: 'send', tN: 't1', text: 'follow-up' })
   expect(s.resumes().length).toBe(1)
@@ -307,7 +307,7 @@ test('done + no keep: the next message starts a NEW session and says it is not i
   expect(r.text).toContain('new session (not in keep mode)')
 })
 
-test('over the limit + done + keep: a NEW session (the turn-end restart beats keep mode), the reply', async () => {
+test('over the limit + done + keep: a NEW session (the turn-end restart beats keep mode), the', async () => {
   const s = setup({ done: true, ctx: 131_000, thread: { keep: true } })
   const r = await s.run({ action: 'send', tN: 't1', text: 'follow-up' })
   expect(s.starts().length).toBe(1)
@@ -325,7 +325,7 @@ test('the limit follows config.json threadTokens; a bad value falls back to 1200
   expect(bad.starts().length).toBe(0)
 })
 
-test('a record under another id of the same session (a resume or reload, kept in sids) counts only', async () => {
+test('a record under another id of the same session (a resume or reload, kept in sids) counts', async () => {
   const MOD = 'aaaaaaaa-2222-3333-4444-555555555555'
   const h = fakeHost(null)
   h.files.set(CTX, JSON.stringify({ tokens: 130_000, at: 9_000_000, sid: MOD }))
@@ -337,7 +337,7 @@ test('a record under another id of the same session (a resume or reload, kept in
   expect((await s.run({ action: 'send', tN: 't1', text: 'x' })).text).toContain('context was 130k (limit 120k)')
 })
 
-test('over the limit inside the 30 s wake gap the message still queues; a usage-limit resume skips', async () => {
+test('over the limit inside the 30 s wake gap the message still queues; a usage-limit resume', async () => {
   const gap = setup({ ctx: 500_000, thread: { lastWake: 10_000_000 - 5_000 } })
   const r = await gap.run({ action: 'send', tN: 't1', text: 'x' })
   expect(r.text).toContain('was woken')
@@ -361,7 +361,7 @@ test('over the limit on a recorded opus that is not approved: no opus session is
   for (const a of bg) expect(a).not.toContain('opus')
 })
 
-test('keep on a parked thread is stored; a closed thread refuses the new session but keeps the flag', async () => {
+test('keep on a parked thread is stored; a closed thread refuses the new session but keeps the', async () => {
   const p = setup({ queued: false, thread: { state: 'parked' } })
   expect((await p.run({ action: 'keep', tN: 't1', on: true })).ok).toBe(true)
   expect(p.thread().keep).toBe(true)

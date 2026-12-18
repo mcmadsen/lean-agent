@@ -13,7 +13,7 @@ const run = async (w: ReturnType<typeof world>, mode: 'auto' | 'now' = 'auto') =
 }
 
 // ---- the age rules
-test('work, bench, tools, maps, runs, output, backups: an entry older than its rule goes, a younger', async () => {
+test('work, bench, tools, maps, runs, output, backups: an entry older than its rule goes, a', async () => {
   const w = world()
   const { put, age } = w
   put(`${L}/work/r1/gaps.json`, 40); age(`${L}/work/r1`, 40)
@@ -46,7 +46,7 @@ test('work, bench, tools, maps, runs, output, backups: an entry older than its r
   expect(c.undo).toBe('gone')
 })
 
-test('0 is never, and nothing modified in the last 24 hours is touched whatever the rule says (1 day', async () => {
+test('0 is never, and nothing modified in the last 24 hours is touched whatever the rule says (1', async () => {
   const w = world({ config: { cleanup: { workDays: 0, runsDays: 1 } } })
   w.put(`${L}/work/r1/x`, 400); w.age(`${L}/work/r1`, 400)
   w.put(`${L}/runs/a.log`, 0.6)
@@ -58,7 +58,7 @@ test('0 is never, and nothing modified in the last 24 hours is touched whatever 
   expect(plan.recent.runs).toBe(1)
 })
 
-test('protected, with the reason: a symbolic link, a folder an open thread names, a folder with a', async () => {
+test('protected, with the reason: a symbolic link, a folder an open thread names, a folder with', async () => {
   const w = world({ threads: { t1: { state: 'open', text: `keep ${L}/work/named` } }, sessions: [{ cwd: `${L}/work/busy/sub`, pid: 4, name: 't9' }] })
   const { put, age, h } = w
   for (const n of ['named', 'busy', 'plain', 'moved']) { put(`${L}/work/${n}/x`, 50); age(`${L}/work/${n}`, 50) }
@@ -71,7 +71,7 @@ test('protected, with the reason: a symbolic link, a folder an open thread names
 })
 
 // ---- logs
-test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never goes by age, a big', async () => {
+test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never goes by age, a', async () => {
   const w = world()
   const { put, h } = w
   const line = 'abcdefghi\n' // 10 bytes
@@ -107,7 +107,7 @@ test('a log that is written while it is being cut is left as it is', async () =>
 })
 
 // ---- scratch and the temporary files of closed threads
-test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, unreadable, recently', async () => {
+test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, unreadable', async () => {
   const w = world({
     threads: {
       t1: { state: 'open', text: `look at ${L}/threads/t6/scratch/findings.md` },
@@ -135,7 +135,7 @@ test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, 
   expect(plan.cands.find(c => c.label.endsWith('ext-acme'))!.undo).toBe('the next external review fetches it again')
 })
 
-test('temporary files of a thread closed 60+ days ago go; thread.json, the inbox, history, notes and', async () => {
+test('temporary files of a thread closed 60+ days ago go; thread.json, the inbox, history, notes', async () => {
   const w = world({ threads: { t7: { state: 'closed', closedAt: NOW - 70 * DAY }, t8: { state: 'closed', closedAt: NOW - 40 * DAY } } })
   const { put, age, h } = w
   for (const t of ['t7', 't8']) {
@@ -153,7 +153,7 @@ test('temporary files of a thread closed 60+ days ago go; thread.json, the inbox
 })
 
 // ---- the ledger
-test('ledger files are compressed, never deleted: only an old one that rollup.json has fully counted', async () => {
+test('ledger files are compressed, never deleted: only an old one that rollup.json has fully', async () => {
   const w = world()
   const { put, h } = w
   const rows = 'row\n'.repeat(100)
@@ -183,7 +183,7 @@ test('ledger files are compressed, never deleted: only an old one that rollup.js
 })
 
 // ---- the limits of one pass
-test('one pass removes at most 20 other folders and 200 files, 10 worktrees; the rest is counted as', async () => {
+test('one pass removes at most 20 other folders and 200 files, 10 worktrees; the rest is counted', async () => {
   const w = world({ wts: Array.from({ length: 12 }, (_, i) => ({ name: `w${i}`, thread: 't9' })), threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
   for (let i = 0; i < 25; i++) { put(`${L}/work/r${String(i).padStart(2, '0')}/x`, 50); age(`${L}/work/r${String(i).padStart(2, '0')}`, 50) }
@@ -215,7 +215,7 @@ test('time: no operation starts after the deadline; the one that started is fini
 })
 
 // ---- worktrees
-test('worktrees: only the SAFE ones go, by `git worktree remove` without --force; the branch, a dirty', async () => {
+test('worktrees: only the SAFE ones go, by `git worktree remove` without --force; the branch, a', async () => {
   const w = world({
     wts: [
       { name: 'safe', thread: 't9' },
@@ -279,7 +279,7 @@ test('orphan folders: a SAFE-ORPHAN of the fix801 analysis goes, a recently touc
 })
 
 // ---- every deletion is logged
-test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo and the time; a log', async () => {
+test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo and the time; a', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
   put(`${L}/work/r1/x`, 40); age(`${L}/work/r1`, 40)
@@ -305,7 +305,7 @@ test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo an
 })
 
 // ---- the kill switch
-test('cleanup.auto false takes effect at the next check, also in the middle of a pass; the user\'s', async () => {
+test('cleanup.auto false takes effect at the next check, also in the middle of a pass; the', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }, { name: 'b', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const plan = await buildPlan(w.h.host)
   w.hooks.onRemove = () => void w.h.files.set(`${L}/config.json`, JSON.stringify({ cleanup: { auto: false } })) // the user flips it while the first one is removed
@@ -321,7 +321,7 @@ test('cleanup.auto false takes effect at the next check, also in the middle of a
 })
 
 // ---- never
-test('whatever is old, the current ledger, rollup, config, the registry, memory, desk, scripts and a', async () => {
+test('whatever is old, the current ledger, rollup, config, the registry, memory, desk, scripts', async () => {
   const w = world({ threads: { t7: { state: 'closed', closedAt: NOW - 300 * DAY } } })
   const { put, age, h } = w
   const never = [`${L}/ledger.jsonl`, `${L}/rollup.json`, `${L}/config.json`, `${L}/worktrees.json`, `${L}/projects.json`, `${L}/threads.json`, `${L}/memory/notes.jsonl`, `${L}/desk/handover.md`, `${L}/scripts/a/script.sh`, `${L}/bin/open-desk.sh`, `${L}/legacy-0.45/index.md`, `${L}/notices/a.txt`, `${L}/threads/t7/thread.json`, `${L}/threads/t7/inbox.jsonl`, `${L}/githooks/pre-push`, '/h/other/precious.txt', '/h/.claude/settings.json']
@@ -371,7 +371,7 @@ test('a first pass with nothing to free still counts as the first: the next day 
   expect((await cleanupTick(w.h.host))[0]).toContain('cleaned')
 })
 
-test('cleanup.auto ask: a list every day, never a removal until the typed order; false: nothing at', async () => {
+test('cleanup.auto ask: a list every day, never a removal until the typed order; false: nothing', async () => {
   const w = world({ config: { 'cleanup.auto': 'ask' } })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   const a = await cleanupTick(w.h.host)
@@ -388,7 +388,7 @@ test('cleanup.auto ask: a list every day, never a removal until the typed order;
   expect(await cleanupRows(w.h.host)).toEqual([expect.stringMatching(/^note automatic cleanup is off \(cleanup\.auto false\); last pass /)])
 })
 
-test('when the running sessions are unknown nothing is removed and the pass is tried again after an', async () => {
+test('when the running sessions are unknown nothing is removed and the pass is tried again after', async () => {
   const w = world({ sessions: 'fail' })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   expect(await cleanupTick(w.h.host)).toEqual([])
@@ -409,7 +409,7 @@ test('when the running sessions are unknown nothing is removed and the pass is t
 })
 
 // ---- the dry run and the typed order
-test('lean_doctor cleanup is read-only: per category what would go (size, rule, undo) and what is', async () => {
+test('lean_doctor cleanup is read-only: per category what would go (size, rule, undo) and what', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }, { name: 'd', thread: 't9', dirty: 1 }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
   put(`${L}/work/r1/x`, 40); age(`${L}/work/r1`, 40)
@@ -430,7 +430,7 @@ test('lean_doctor cleanup is read-only: per category what would go (size, rule, 
   expect(h.files.has(`${L}/cleanup.json`)).toBe(false)
 })
 
-test('lean_doctor cleanup-run: only on a message the user typed ("cleanup now"); one order is one', async () => {
+test('lean_doctor cleanup-run: only on a message the user typed ("cleanup now"); one order is', async () => {
   const w = world({ config: { 'cleanup.auto': 'false' } })
   const { put, age, h } = w
   put(`${L}/work/r1/x`, 40); age(`${L}/work/r1`, 40)
@@ -456,7 +456,7 @@ test('lean_doctor cleanup-run: only on a message the user typed ("cleanup now");
   expect(h.files.has(`${L}/work/r5/x`)).toBe(true)
 })
 
-test('a typed order is not spent while the running sessions are unknown: nothing is removed, the same', async () => {
+test('a typed order is not spent while the running sessions are unknown: nothing is removed, the', async () => {
   const w = world({ sessions: 'fail' })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   await say(w, 'cleanup now')
@@ -471,7 +471,7 @@ test('a typed order is not spent while the running sessions are unknown: nothing
   expect(w.h.files.has(`${L}/work/r1/x`)).toBe(false)
 })
 
-test('what the open threads name must be readable whole: a file that cannot be read, or more than', { timeoutMs: 20_000 }, async () => {
+test('what the open threads name must be readable whole: a file that cannot be read, or more', { timeoutMs: 20_000 }, async () => {
   const w = world({ threads: { t1: { state: 'open', text: 'x' } } })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   const real = w.h.host.fs.read
@@ -485,7 +485,7 @@ test('what the open threads name must be readable whole: a file that cannot be r
   expect((await buildPlan(w.h.host)).blocked).toContain('3002 thread folders (more than 3000)')
 })
 
-test('the day is spent before anything is removed: when cleanup.json cannot be written no pass runs', async () => {
+test('the day is spent before anything is removed: when cleanup.json cannot be written no pass', async () => {
   const w = world()
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   w.h.files.set(`${L}/cleanup.json`, JSON.stringify({ v: 1, firstAt: NOW - 5 * DAY, lastRun: NOW - 2 * DAY }))
@@ -502,7 +502,7 @@ test('the day is spent before anything is removed: when cleanup.json cannot be w
   expect(w.h.files.has(`${L}/work/r1/x`)).toBe(false)
 })
 
-test('the path guard fails closed: a file system that gives no real path for an entry removes nothing', async () => {
+test('the path guard fails closed: a file system that gives no real path for an entry removes', async () => {
   const w = world()
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   const real = w.h.host.fs.stat
@@ -512,7 +512,7 @@ test('the path guard fails closed: a file system that gives no real path for an 
   expect(prot(plan, 'work')).toEqual(['work/r1: the file system gave no real path for it'])
 })
 
-test('a big log is cut only when tail gives the whole newest half; cleanup.jsonl, the audit trail, is', async () => {
+test('a big log is cut only when tail gives the whole newest half; cleanup.jsonl, the audit', async () => {
   const w = world()
   w.put(`${L}/logs/big.jsonl`, 3, 'abcdefghi\n'.repeat(2_700_000))
   w.put(`${L}/logs/cleanup.jsonl`, 3, 'abcdefghi\n'.repeat(2_700_000))

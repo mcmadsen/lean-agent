@@ -86,7 +86,7 @@ const noToken = (s: S) => {
 }
 
 // ---- 1 the batch: comments, then ONE vote item
-test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a second vote item, or', () => {
+test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a second vote', () => {
   const comments = (n: number) => Array.from({ length: n }, (_, i) => adoC(i + 1))
   const ok = checkAction(batch([...comments(COMMENT_BATCH_MAX), adoV()]))
   expect(ok.ok).toBe(true)
@@ -103,7 +103,7 @@ test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a
   expect(checkAction(batch([ghC(1), { ...ghV(), params: { ...ghV().params, pr: 8 } }])).ok).toBe(false)
 })
 
-test('the card and the question list the vote last ("then: set the PR to Waiting for author"); the', async () => {
+test('the card and the question list the vote last ("then: set the PR to Waiting for author")', async () => {
   const s = setup()
   const v = await ask(s, batch([adoC(1), adoC(2), adoV()]))
   expect(v.headline).toContain('post 2 review comments, then set the PR to Waiting for author')
@@ -119,7 +119,7 @@ test('the card and the question list the vote last ("then: set the PR to Waiting
   expect(new Set(hashes).size).toBe(3)
 })
 
-test('Azure DevOps: one Approve sends the comments first, then the vote -5 as the identity the login', { timeoutMs: 20_000 }, async () => {
+test('Azure DevOps: one Approve sends the comments first, then the vote -5 as the identity the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, batch([adoC(1), adoC(2), adoV()]))
   const r = await approve(s, v)
@@ -139,7 +139,7 @@ test('when every comment fails, the vote is NOT sent (and the request may be rep
   expect(r.text).toContain('3: not run (no comment of this request was posted, so the vote was not sent)')
 })
 
-test('the own-PR default and standing approvals never cover a vote: a comments + vote batch on the', { timeoutMs: 20_000 }, async () => {
+test('the own-PR default and standing approvals never cover a vote: a comments + vote batch on', { timeoutMs: 20_000 }, async () => {
   const s = setup(undefined, true)
   const made = await addActionRequest(s.h.host, 't5', { ...batch([adoC(1), adoV()]), why: 'the review round' })
   expect(made.ok, made.text).toBe(true)
@@ -152,7 +152,7 @@ test('the own-PR default and standing approvals never cover a vote: a comments +
 })
 
 // ---- 2 GitHub gh-pr-review
-test('gh-pr-review: pulls/<n>/reviews with the event and the head placeholder; request-changes and', () => {
+test('gh-pr-review: pulls/<n>/reviews with the event and the head placeholder; request-changes', () => {
   const c = checkAction(ghV())
   expect(c.ok && c.plan.url).toBe('https://api.github.com/repos/acme/shop/pulls/7/reviews')
   expect(c.ok && JSON.parse(c.plan.body)).toEqual({ event: 'REQUEST_CHANGES', commit_id: '<PR head commit>', body: '2 comments: 1 blocking' })
@@ -178,7 +178,7 @@ test('gh-pr-review: sent through gh api (argv, the body on stdin) with the head 
   noToken(s)
 })
 
-test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing written); another author\'s', { timeoutMs: 20_000 }, async () => {
+test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing written); another', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const mine = await ask(s, ghV('approve', null)) // (1.0.41: the request itself is refused when the PR is the user's: reviewvote.test.ts; the send re-checks, here after the PR changed hands)
   s.w.author = 'the-user'
@@ -234,7 +234,7 @@ test('severity: the word of the finding starts the comment text (added when miss
 })
 
 // ---- 4f the thread's own PR is never approved
-test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub, alone', async () => {
+test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub', async () => {
   const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321 (1.0.41: the record decides nothing, the creator read from the forge does: reviewvote.test.ts)
   s.h.files.set(`${L}/threads/t6/thread.json`, JSON.stringify({ id: 't6', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { host: 'github', org: 'acme', project: 'acme', repo: 'shop', id: 7, url: 'https://github.com/acme/shop/pull/7', since: 500_000 } }))
   const never = 'created by you (the-user): the mod never approves your own PR'

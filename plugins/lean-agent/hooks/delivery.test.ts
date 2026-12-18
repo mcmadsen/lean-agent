@@ -38,7 +38,7 @@ test('a queued message is delivered exactly once to a busy thread', async () => 
   expect(second).not.toContain('also b')
 })
 
-test('a wake prompt carries its inbox mark: the prompt hook consumes it, the tool hook adds nothing', async () => {
+test('a wake prompt carries its inbox mark: the prompt hook consumes it, the tool hook adds', async () => {
   const { h, state, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   state.rows = [{ sessionId: SID, name: 't1 · a', cwd: T, status: 'idle', startedAt: 1 }]
@@ -98,7 +98,7 @@ test('a delivered done report carries the close hint; progress, blocked and ques
   expect(t.match(/close t\d when nothing is left/g)).toHaveLength(1)
 })
 
-test('relay: one desk turn for a question or a done/blocked report; never for progress, never while', async () => {
+test('relay: one desk turn for a question or a done/blocked report; never for progress, never', async () => {
   const { h } = setup()
   const sent: string[] = []
   const submit = async (t: string) => void sent.push(t)
@@ -140,7 +140,7 @@ test('relay: one desk turn for a question or a done/blocked report; never for pr
   expect(await takeReports(h.host)).toBeNull()
 })
 
-test('a done report without handover fields gets a one-line reminder; a complete one and progress', async () => {
+test('a done report without handover fields gets a one-line reminder; a complete one and', async () => {
   const { h } = setup()
   const bare = await threadTool(h.host, 't1', 'lean_report', { text: 'all done, tests pass', state: 'done' })
   expect(bare.text).toContain('Reminder')
@@ -152,7 +152,7 @@ test('a done report without handover fields gets a one-line reminder; a complete
   expect((await unreadReports(h.host)).recs).toHaveLength(3) // the report is written either way
 })
 
-test('direct send to the desk: done / blocked / questions (and important progress) go out with a row', async () => {
+test('direct send to the desk: done / blocked / questions (and important progress) go out with a', async () => {
   const { h } = setup()
   const sent: { sid: string; text: string }[] = []
   const send = async (sid: string, text: string) => void sent.push({ sid, text })
@@ -237,7 +237,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
   expect(JSON.parse(h.files.get('/h/.lean-agent/desk.json')!).sid).toBe(NEW)
 })
 
-test('a direct message that arrived marks its inbox row delivered: the next prompt and the relay do', async () => {
+test('a direct message that arrived marks its inbox row delivered: the next prompt and the relay', async () => {
   const { h } = setup()
   let line = ''
   await recordDeskSid(h.host, 'd')
@@ -255,7 +255,7 @@ test('a direct message that arrived marks its inbox row delivered: the next prom
   expect(await relayReports(h.host, { busy: false, last: 0, submit: async t => void sub.push(t) })).toBe(false) // only progress is left
 })
 
-test('a long report is sent cut WITH its row key: it arrives once, the full text stays in the pane', async () => {
+test('a long report is sent cut WITH its row key: it arrives once, the full text stays in the', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
@@ -308,7 +308,7 @@ test('a refused send removes the full-text file that very call wrote (nothing po
   expect(h.files.has(`${dir}/${h.clock.t}-t3-report.md`)).toBe(true)
 })
 
-test('desk/reports/ is pruned when a file is written: over 30 days old, then past the newest 500; at', async () => {
+test('desk/reports/ is pruned when a file is written: over 30 days old, then past the newest', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const long = 'handover '.repeat(300)
@@ -348,7 +348,7 @@ test('desk/reports/ is pruned when a file is written: over 30 days old, then pas
   expect(r.text).toContain('not handed over again')
 })
 
-test('a long question is never cut and keeps its options; a cut never splits a surrogate pair; a long', async () => {
+test('a long question is never cut and keeps its options; a cut never splits a surrogate pair; a', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
@@ -409,7 +409,7 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   expect((await unreadReports(h.host)).recs.map(x => x.from)).toContain('odd name')
 })
 
-test('direct send: a forged key in text cannot hide another row; a failed send unmarks; a refused', async () => {
+test('direct send: a forged key in text cannot hide another row; a failed send unmarks; a', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
@@ -446,14 +446,14 @@ test('lean_report superseded: true is kept, shown to the desk text and the pane 
   expect(renderReports(recs)).toContain('[brief superseded by a later user message]: user changed')
 })
 
-test('the registered lean_review tool accepts level (light | full) and worktree, so a thread can ask', () => {
+test('the registered lean_review tool accepts level (light | full) and worktree, so a thread can', () => {
   const rev: any = THREAD_TOOLS.find(t => t.name === 'lean_review')
   expect(rev.inputSchema.properties.level.enum).toEqual(['light', 'full'])
   expect(rev.inputSchema.properties.worktree.type).toBe('string')
   expect(rev.inputSchema.properties.action.enum).toContain('prepare')
 })
 
-test('lean_report has no checkpoint state; a done report says the session is over once the turn ends', async () => {
+test('lean_report has no checkpoint state; a done report says the session is over once the turn', async () => {
   const rep: any = THREAD_TOOLS.find(t => t.name === 'lean_report')
   expect(rep.inputSchema.properties.state.enum).toEqual(['working', 'blocked', 'done', 'waiting']) // (waiting: only after a restart while the desk holds its open item, waitrestart.ts)
   expect(rep.description).not.toMatch(/state: checkpoint|checkpoint \(/i)

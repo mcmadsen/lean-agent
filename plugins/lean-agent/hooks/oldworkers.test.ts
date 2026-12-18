@@ -25,12 +25,12 @@ function setup(files: Record<string, string> = {}) {
   return h
 }
 
-test('waitsForWorker: waiting for a worker, agent, background job or monitor; a plain step is not', () => {
+test('waitsForWorker: waiting for a worker, agent, background job or monitor; a plain step is', () => {
   for (const t of [WAIT, 'wait for the background job to finish', 'waiting on the monitor', 'until the subagent returns, do nothing', 'the worker finishes, then merge', 'Await the agent result']) expect([t, waitsForWorker(t)]).toEqual([t, true])
   for (const t of ['poll until the pipeline run completes', 'wait for the build to finish, then merge', 'hold off until the job is done', 'run the parser specs for step 4, then open the draft PR', 'wait, no: rename the file first', 'start a worker for the docs', 'read notes.md', '', undefined]) expect([t, waitsForWorker(t)]).toEqual([t, false])
 })
 
-test('the note names the worker, says it cannot report, and gives the two ways out: its result file', () => {
+test('the note names the worker, says it cannot report, and gives the two ways out: its result', () => {
   const dir = '/h/.lean-agent/threads/t1'
   const n = oldWorkersNote([W], dir)
   expect(n).toBe(`worker a7f3c91d02b4e5f60 (worker-haiku) belonged to the previous session and cannot report to you: read its result file if it left one (${dir}/scratch/*-4e5f60.md) or redo that step with a new worker; never wait for it.`)
@@ -51,7 +51,7 @@ test('the continue text: plain when nothing is running or waited for; with the n
   expect(continueText('run the specs', [W], dir)).toContain('belonged to the previous session') // a running worker the step does not mention
 })
 
-test('liveWorkers: a background launch holds a slot with its type until the subagent ends; another', () => {
+test('liveWorkers: a background launch holds a slot with its type until the subagent ends', () => {
   orchReset()
   orchEnd({ kind: 'thread', home: '/h', threadDir: T1, cwd: '/r' }, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku' }, { async: true, agentId: 'agent-1' })
   orchEnd({ kind: 'thread', home: '/h', threadDir: `${L}/threads/t2`, cwd: '/r' }, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku' }, { async: true, agentId: 'agent-2' })
@@ -70,7 +70,7 @@ test('workers.json is believed only for the session that wrote it', async () => 
   expect(await readWorkers(h.host, '/h', 't1', S1)).toEqual([])
 })
 
-test('a checkpoint made while a worker of the old session ran: the restart text tells the new session', async () => {
+test('a checkpoint made while a worker of the old session ran: the restart text tells the new', async () => {
   const h = setup({ [`${T1}/scratch/notes.md`]: '## a\nx' })
   await writeWorkers(h.host, 't1', S1, [W])
   const r = await requestCheckpoint(h.host, 't1', { sid: S1, next: WAIT, source: 'call', tokens: 85_000 })
@@ -103,7 +103,7 @@ test('a checkpoint whose step waits for a worker nobody recorded gets the generi
   expect(c2[0]![3]).toBe('Continue now with: run the parser specs')
 })
 
-test('a handover of a thread whose session had a running worker (the limit restart, a stall restart', async () => {
+test('a handover of a thread whose session had a running worker (the limit restart, a stall', async () => {
   const h = setup()
   await writeWorkers(h.host, 't1', S1, [W])
   const t = JSON.parse(h.files.get(`${T1}/thread.json`)!)

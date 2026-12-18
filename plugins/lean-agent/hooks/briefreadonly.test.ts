@@ -37,6 +37,6 @@ test('a read-only brief does not trip the forge-write brief check', () => {
 test('a brief that really asks for a forge write by script still does', () => {
   for (const b of WRITES) expect(briefForgeWrite(b), b).not.toBeNull()
 })
-test('the brief check never lets through what the strict scan finds in a command-shaped text with a', () => {
+test('the brief check never lets through what the strict scan finds in a command-shaped text', () => {
   for (const b of WRITES) expect(isForgeWrite(b), b).toBe(true) // (the strict scan is still the one of guards and memory)
 })

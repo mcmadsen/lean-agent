@@ -81,7 +81,7 @@ test('a rule that loosens a safety rule is never auto-captured: a candidate and 
   expect((await readItems(h.host, '/h')).find(i => i.id === 'm2')).toMatchObject({ status: 'active', scope: 'global' })
 })
 
-test('only the user\'s typed words count: other origins, meta prompts and no origin store nothing', async () => {
+test('only the user\'s typed words count: other origins, meta prompts and no origin store', async () => {
   const h = fresh()
   for (const e of [typed('always use tabs', 'plugin'), typed('always use tabs', 'scheduled-trigger'), typed('always use tabs', 'peer'), { text: 'always use tabs' }, { text: 'always use tabs', origin: { kind: 'composer' }, isMeta: true }]) expect(await captureTyped(h.host, '/h', e, DESK)).toEqual([])
   expect(await captureTyped(h.host, '/h', typed('always use tabs', 'sdk'), DESK)).toEqual([]) // an sdk turn counts only inside an app
@@ -100,7 +100,7 @@ test('questions, narration and other slash commands are not captured', () => {
   expect(classify('/remember use tabs').command).toBe('use tabs')
 })
 
-test('a secret, a text over 200 characters and a duplicate are said in one line, nothing unsafe is', async () => {
+test('a secret, a text over 200 characters and a duplicate are said in one line, nothing unsafe', async () => {
   const h = fresh()
   const secret = await captureTyped(h.host, '/h', typed('remember the key is sk-abcdefghijklmnop1234567890'), DESK)
   expect(secret[0]).toContain('looks like a secret')
@@ -118,7 +118,7 @@ test('config memory.autoCapture: false turns the capture off', async () => {
   expect(await captureTyped(h.host, '/h', typed('always use tabs'), DESK)).toEqual([])
 })
 
-test('the desk tool: add asks for the scope when it cannot tell, edit and retire work; a thread tool', async () => {
+test('the desk tool: add asks for the scope when it cannot tell, edit and retire work; a thread', async () => {
   const h = fresh()
   const ask = await memoryTool(h.host, '/h', { action: 'add', text: 'the staging database resets at night' })
   expect(ask.ok).toBe(false)

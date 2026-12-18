@@ -5,7 +5,7 @@ import { fakeHost } from './fake'
 import { checkReply } from './doctor'
 import { LIST_LINE_MAX, REPLY_LINES, REPLY_TAIL_MAX, leanThread, listLine, threeLines } from './threads'
 
-test('listLine: id, state word, ctx, window usage, the first 80 characters of the last report; never', () => {
+test('listLine: id, state word, ctx, window usage, the first 80 characters of the last report', () => {
   const l = listLine({ id: 't3', title: 'parser work', state: 'open', live: 'running', ctx: 'ctx 108k/120k', usage: 'window 42k tokens (reviews 10k)', lastText: `${'word '.repeat(60)}` })
   expect(l.startsWith('t3 running · ctx 108k/120k · window 42k tokens · "word word')).toBe(true)
   expect(l).not.toContain('reviews')

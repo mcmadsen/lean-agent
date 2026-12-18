@@ -37,7 +37,7 @@ test('the reason category is the one the engine printed: the [bracket], else its
   expect(readerCategory(undefined)).toBe('no reason given')
 })
 
-test('through the engine: a denied reader gives the category and the narrower-retry hint once, on the', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: a denied reader gives the category and the narrower-retry hint once', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on)
   const r: any = await $.classic.PermissionDenied(denied('u1', READER, 'job: lookup\nwhere is x'))
   expect(r?.retry).toBeUndefined()
@@ -59,7 +59,7 @@ test('through the engine: a lookup job given to a worker type counts as a reader
   expect(ctx(a)).toContain('the reader was denied (Excessive Resource Use)')
 })
 
-test('through the engine: the fallback reads are slices of <= 200 lines, counted; no cap per turn', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: the fallback reads are slices of <= 200 lines, counted; no cap per', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on)
   for (let i = 0; i < 3; i++) expect(((await $.tool.call(read(i))) as any).deny).toBeUndefined()
   expect(((await $.tool.call(read(3))) as any).deny).toContain('direct reads per turn used') // before a denial: the cap holds
@@ -76,7 +76,7 @@ test('through the engine: the fallback reads are slices of <= 200 lines, counted
   expect(((await $.tool.call({ tool: 'Edit', file_path: '/real/w/a.ts' } as any)) as any).deny).toContain('one step for a small worker') // a denied reader opens no edit
 })
 
-test('through the engine: a denied EDIT worker keeps its own hint ("do the step yourself") and no', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: a denied EDIT worker keeps its own hint ("do the step yourself") and', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on)
   await $.classic.PermissionDenied(denied('u4', WORKER, 'job: edit\nedit /real/w/c.ts please'))
   const a: any = await $.tool.call({ tool: 'Edit', file_path: '/real/w/c.ts' } as any)

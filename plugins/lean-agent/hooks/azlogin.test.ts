@@ -31,7 +31,7 @@ test('azExpired: the token errors that name the login, and not the ones that do 
     expect([t, azExpired(t)]).toEqual([t, false])
 })
 
-test('a token request that fails with an expired login starts ONE episode: the desk gets ONE alert', async () => {
+test('a token request that fails with an expired login starts ONE episode: the desk gets ONE', async () => {
   const w = world()
   w.th('t3'); w.th('t7'); w.th('t8', { state: 'closed' })
   expect(await azHealth(w.h.host)).toBeNull()
@@ -75,7 +75,7 @@ test('a token request that fails with an expired login starts ONE episode: the d
   expect(await azSuffix(w.h.host)).toContain('Azure DevOps login expired')
 })
 
-test('it clears itself when a token works: the notice goes, each OPEN thread that waited is woken', async () => {
+test('it clears itself when a token works: the notice goes, each OPEN thread that waited is', async () => {
   const w = world()
   w.th('t3'); w.th('t4', { state: 'parked' }); w.th('t5', { state: 'closed' }); w.th('t6', { finished: true }); w.th('t7')
   await azureToken(w.h.host)
@@ -108,7 +108,7 @@ test('it clears itself when a token works: the notice goes, each OPEN thread tha
   expect(w.sent.filter(s => s.id === 't3')).toHaveLength(2)
 })
 
-test('an episode that ends before the alert is quiet; a failure nobody waits on still alerts once', async () => {
+test('an episode that ends before the alert is quiet; a failure nobody waits on still alerts', async () => {
   const w = world()
   await azureToken(w.h.host) // expired
   w.az.mode = 'ok'

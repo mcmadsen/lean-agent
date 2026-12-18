@@ -46,7 +46,7 @@ function setup(o: { config?: unknown; row?: Record<string, unknown> } = {}) {
 }
 const end = (h: any, o: Partial<{ sid: string; tokens: number | null; since: number }> = {}) => threadTurnEnd(h.host, 't1', { sid: S1, tokens: 205_000, since: 0, ...o })
 
-test('turn end over the limit with work left: snapshot, a mod-authored inbox record, a pending marker', async () => {
+test('turn end over the limit with work left: snapshot, a mod-authored inbox record, a pending', async () => {
   const { h } = setup()
   const out = await end(h)
   expect(out).toEqual({ snapshot: true, action: 'checkpoint', stop: { tokens: 205_000, limit: 200_000 } }) // (the default limit, 1.0.35)
@@ -62,7 +62,7 @@ test('turn end over the limit with work left: snapshot, a mod-authored inbox rec
   expect(inbox(h)).toHaveLength(1)
 })
 
-test('turn end: under the limit, or after done / blocked / a question, only the snapshot is written', async () => {
+test('turn end: under the limit, or after done / blocked / a question, only the snapshot is', async () => {
   const under = setup().h
   expect(await end(under, { tokens: 50_000 })).toEqual({ snapshot: true, action: 'none', stop: null })
   expect(inbox(under)).toHaveLength(0)
@@ -79,7 +79,7 @@ test('turn end: under the limit, or after done / blocked / a question, only the 
   expect(workLeft([], 't1', 0)).toBe(true)
 })
 
-test('config threads.autoRestart false: the stop and its record stay, but nothing is marked for a', async () => {
+test('config threads.autoRestart false: the stop and its record stay, but nothing is marked for', async () => {
   const { h } = setup({ config: { threads: { autoRestart: false } } })
   expect((await end(h)).action).toBe('checkpoint')
   expect(inbox(h)).toHaveLength(1)
@@ -112,7 +112,7 @@ test('a fresh session that starts over the limit stops and asks the user, once',
 const rows = (state = 'idle') => async () => [{ sid: S1, name: '', cwd: T1, status: state, state, startedAt: 1, pid: 42, id: 'a', waitingFor: '' }] as any
 const ok = { ok: true, text: 't1 started (x) · sonnet/medium · new session: handover about 3.2k usage tokens (first turn, estimate); the old session\'s conversation is not resumed', data: { fresh: true } }
 
-test('desk tick: restarts after 20 s idle with a notice naming size and cost; never earlier; once', async () => {
+test('desk tick: restarts after 20 s idle with a notice naming size and cost; never earlier', async () => {
   const { h } = setup()
   await end(h)
   const calls: string[] = []
@@ -133,7 +133,7 @@ test('desk tick: restarts after 20 s idle with a notice naming size and cost; ne
   expect(calls).toHaveLength(1)
 })
 
-test('desk tick: a hard-stopped session the engine labels blocked (no open prompt) is restarted after', async () => {
+test('desk tick: a hard-stopped session the engine labels blocked (no open prompt) is restarted', async () => {
   const { h } = setup()
   await end(h)
   const calls: string[] = []
@@ -205,7 +205,7 @@ test('desk tick: never mid-turn, one per 10 minutes, stale checkpoints are dropp
   expect(tries).toBe(5)
 })
 
-test('leanThread auto-restart: a new session with the handover (the old one stopped), never over a', async () => {
+test('leanThread auto-restart: a new session with the handover (the old one stopped), never over', async () => {
   const { h, st } = setup()
   await end(h)
   const r = await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'Its context was 205000 tokens (limit 120000): checkpointed.' })
@@ -230,7 +230,7 @@ test('leanThread auto-restart: a new session with the handover (the old one stop
   expect((await leanThread(p.h.host, ROOT, { action: 'auto-restart', tN: 't1' })).ok).toBe(false)
 })
 
-test('over-limit thread whose session still shows working: after the grace minutes the timer stops it', async () => {
+test('over-limit thread whose session still shows working: after the grace minutes the timer', async () => {
   const { h, st } = setup({ row: { status: 'busy', state: 'working' } })
   await end(h)
   const deps = { agents: async () => st.rows.map(r => ({ sid: r.sessionId, name: '', cwd: r.cwd, status: r.status, state: r.state, startedAt: 1, pid: r.pid, id: r.id, waitingFor: '' })) as any, restart: (id: string, why: string, force: boolean) => leanThread(h.host, ROOT, { action: 'auto-restart', tN: id, reason: why, force }) }
@@ -249,7 +249,7 @@ test('over-limit thread whose session still shows working: after the grace minut
   expect((await leanThread(w.h.host, ROOT, { action: 'auto-restart', tN: 't1' })).text).toContain('is running: no new session started')
 })
 
-test('desk tick: two overlapping ticks restart once (a restart can outlast the timer), and a finished', async () => {
+test('desk tick: two overlapping ticks restart once (a restart can outlast the timer), and a', async () => {
   const { h } = setup()
   await end(h)
   h.clock.t = 1_000_000 + IDLE_MS
@@ -274,7 +274,7 @@ test('desk tick: two overlapping ticks restart once (a restart can outlast the t
   expect(m).toBe(0)
 })
 
-test('desk tick: a session that still shows as working is restarted threads.stopGraceMinutes (default', async () => {
+test('desk tick: a session that still shows as working is restarted threads.stopGraceMinutes', async () => {
   const a = setup().h
   await end(a)
   let n = 0
@@ -295,7 +295,7 @@ test('desk tick: a session that still shows as working is restarted threads.stop
   expect(await autoRestartTick(b.host, dep('working'))).toHaveLength(1)
 })
 
-test('desk tick: a session that keeps taking turns over the limit is still restarted (a later turn', async () => {
+test('desk tick: a session that keeps taking turns over the limit is still restarted (a later', async () => {
   const { h } = setup()
   await end(h, { tokens: 203_000 })
   h.files.set(`${T1}/context.json`, JSON.stringify({ tokens: 210_000, at: 1_100_000, sid: S1 }))
@@ -310,7 +310,7 @@ const promptOf = (h: any) => {
   return s.length ? (s[s.length - 1]![s[s.length - 1]!.length - 1] as string) : ''
 }
 
-test('stopped while waiting (last report blocked / a question): marker, restart by the tick, a prompt', async () => {
+test('stopped while waiting (last report blocked / a question): marker, restart by the tick, a', async () => {
   for (const last of [{ kind: 'ask', text: QUESTION, options: ['postgres', 'sqlite'] }, { kind: 'report', state: 'blocked', text: QUESTION }]) {
     const { h } = setup()
     h.files.set(INBOX, rec({ ts: 500, from: 't1', ...last }))
@@ -343,7 +343,7 @@ test('stopped after done: no restart marker (its next message starts a fresh ses
   expect(await autoRestartTick(h.host, { agents: rows(), restart: async () => ok })).toEqual([])
 })
 
-test('send to a hard-stopped session that still shows working: a fresh session with the message at', async () => {
+test('send to a hard-stopped session that still shows working: a fresh session with the message', async () => {
   const { h, st } = setup({ row: { status: 'busy', state: 'working' } })
   await end(h)
   const r = await leanThread(h.host, ROOT, { action: 'send', tN: 't1', text: 'sqlite, please' })
@@ -356,7 +356,7 @@ test('send to a hard-stopped session that still shows working: a fresh session w
   expect(st.rows[0]!.pid).toBe(0)
 })
 
-test('an approval result (a send from the desk) to a thread stopped while waiting: fresh session with', async () => {
+test('an approval result (a send from the desk) to a thread stopped while waiting: fresh session', async () => {
   const { h } = setup({ row: { status: 'busy', state: 'blocked' } })
   h.files.set(INBOX, rec({ ts: 500, from: 't1', kind: 'report', state: 'blocked', text: QUESTION, approval: 'git push origin fix-1' }))
   await end(h, { since: 400 })

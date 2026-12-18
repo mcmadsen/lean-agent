@@ -87,7 +87,7 @@ const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1'
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 const briefOf = (text: string) => text.slice(text.indexOf("Put everything below this line in the reviewer's prompt."))
 
-test('lean_review record: a reviewer given a cut prepare text is refused green; the full text records', async () => {
+test('lean_review record: a reviewer given a cut prepare text is refused green; the full text', async () => {
   const h = world()
   const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   const brief = briefOf(p.text)
@@ -124,7 +124,7 @@ test('lean_review record: a weaker pass records green but DEGRADED (the store sa
   expect(await degradedOf(h.host, 'app', H2)).toBeNull()
 })
 
-test('lean_review record: the SECURITY PASS block is a stored brief part: a reviewer prompt without', async () => {
+test('lean_review record: the SECURITY PASS block is a stored brief part: a reviewer prompt', async () => {
   const h = world()
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { security: 'on' } }))
   const brief = briefOf((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text)
@@ -139,7 +139,7 @@ test('lean_review record: the SECURITY PASS block is a stored brief part: a revi
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
 })
 
-test('two passes, one cut: re-running only the cut pass is enough; calls of an older prepare of the', async () => {
+test('two passes, one cut: re-running only the cut pass is enough; calls of an older prepare of', async () => {
   const h = host()
   await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
   await noteReviewerCall(h.host, 't1', { prompt: full })
@@ -161,7 +161,7 @@ test('two reviewer calls that end together are both noted (one writer at a time)
   expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
 })
 
-test('a later prepare of another head, level or area keeps this note: a call is matched by the head', async () => {
+test('a later prepare of another head, level or area keeps this note: a call is matched by the', async () => {
   const h = host()
   const head = (sha: string) => [{ k: 'the instructions', t: `Range: merge base ${MB}, head ${sha}. The whole change` }, ...parts.slice(1)]
   await noteBrief(h.host, 't1', plan(), head(H2))

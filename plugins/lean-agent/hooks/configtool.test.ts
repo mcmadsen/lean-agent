@@ -17,7 +17,7 @@ const call = (h: any, a: Record<string, unknown>) => configTool(h.host, a)
 const file = (h: any) => JSON.parse(String(h.files.get(FILE) ?? 'null'))
 const typed = (h: any, text: string) => recordHumanPrompt(h.host, { text, origin: { kind: 'composer' } })
 
-test('list and get: grouped, current against the default, non-defaults marked, the way to apply said', async () => {
+test('list and get: grouped, current against the default, non-defaults marked, the way to apply', async () => {
   const h = setup({ desk: { model: 'opus' }, threadTokens: 150000 })
   const all = await call(h, { action: 'list' })
   expect(all.ok).toBe(true)
@@ -83,7 +83,7 @@ test('set: a path key must name an existing folder; ~ is kept in the file and ex
   expect(file(h).feedback).toEqual({ folder: '~/Downloads', destination: 'folder' })
 })
 
-test('nested vs flat: the file keeps its style; unknown keys, the indent and the final newline are', async () => {
+test('nested vs flat: the file keeps its style; unknown keys, the indent and the final newline', async () => {
   const flat = setup({ 'feedback.destination': 'folder', other: { keep: [1, 2] } })
   await call(flat, { action: 'set', key: 'feedback.destination', value: 'github' })
   expect(file(flat)).toEqual({ 'feedback.destination': 'github', other: { keep: [1, 2] } })
@@ -142,7 +142,7 @@ test('validate: unknown keys get their nearest key, bad values and ignored spell
   expect(ok.text).toContain('1 setting, 1 differ from the defaults, 0 problems')
 })
 
-test('deprecated USD keys: validate says "no longer used: replaced by budget.windowTokens ..." (not', async () => {
+test('deprecated USD keys: validate says "no longer used: replaced by budget.windowTokens ..."', async () => {
   const conf = { dailyCapUsd: { desk: 5, thread: 20 }, workerCapUsd: 2, workerCaps: { 'worker-opus': 4 }, budget: { daily: 25, threadDaily: 'off', windowTokens: 5_000_000 }, threads: { softUsd: 8, hardUsd: 20, softTokens: 1_000_000 }, 'review.maxUsd': 25, review: { askAboveUsd: 5 }, tips: false }
   const h = setup(conf)
   const v = await call(h, { action: 'validate' })
@@ -183,7 +183,7 @@ test('deprecated USD keys: validate says "no longer used: replaced by budget.win
   expect(file(o)).toEqual({})
 })
 
-test('budget.since: "today" starts the all-time usage again from this moment; a day or a moment is', async () => {
+test('budget.since: "today" starts the all-time usage again from this moment; a day or a moment', async () => {
   const h = setup({})
   const a = await call(h, { action: 'set', key: 'budget.since', value: 'today' })
   expect(a.ok).toBe(true)
@@ -262,7 +262,7 @@ test('sensitive: the user\'s Approve on the mod\'s own question changes it, boun
   expect(file(h).actions.holdSeconds).toBeUndefined()
 })
 
-test('doctor row: nothing for a default install, the differing keys and the invalid count otherwise', async () => {
+test('doctor row: nothing for a default install, the differing keys and the invalid count', async () => {
   expect(await configRow(setup().host)).toBeNull()
   const ok = (await configRow(setup({ desk: { model: 'opus' }, threadTokens: 150000 }).host))!
   expect(ok).toMatchObject({ ok: true, text: 'config: 2 settings differ from the defaults (desk.model, threadTokens), 0 invalid' })
@@ -272,7 +272,7 @@ test('doctor row: nothing for a default install, the differing keys and the inva
   expect((await configRow(setup(undefined, '{ nope').host))!.ok).toBe(false)
 })
 
-test('lean_doctor check: the config row, a FIX naming lean_config validate only when something is', async () => {
+test('lean_doctor check: the config row, a FIX naming lean_config validate only when something', async () => {
   const doc = (conf?: unknown) => {
     const h = setup(conf)
     h.files.set('/p/.claude-plugin/plugin.json', JSON.stringify({ version: '1.0.4' }))
@@ -320,7 +320,7 @@ test('lean_config is a desk tool: registered on the desk with a short spec, and 
   expect(JSON.parse(String(desk.h.files.get(FILE)))).toMatchObject({ desk: { model: 'opus' } }) // (the fake host's own file holds lean.orchestrate false)
 })
 
-test('lean_config is not registered in a thread session (a worker runs inside one) and is refused', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_config is not registered in a thread session (a worker runs inside one) and is', { timeoutMs: 20_000 }, async ($, on) => {
   const thread = await start($, on, '/h/.lean-agent/threads/t1')
   expect(thread.reg.map(x => x.name)).not.toContain('lean_config')
   const r: any = await $.tool.call(CALL)

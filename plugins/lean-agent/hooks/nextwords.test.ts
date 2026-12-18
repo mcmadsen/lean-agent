@@ -27,7 +27,7 @@ const POSITIVE: [string, string][] = [
   ['All checks pass.\n\nTests are done and committed. Moving on to the docs update. That one is quick.', 'the docs update'], // the last paragraph announces it
   ["I'll proceed with the docs.", 'the docs'],
 ]
-test('15+ real-world phrasings announce a next action (also a sentence that is not the last of the', () => {
+test('15+ real-world phrasings announce a next action (also a sentence that is not the last of', () => {
   for (const [text, want] of POSITIVE) {
     const got = announcedNext(text)
     expect(got, text).not.toBeNull()

@@ -28,7 +28,7 @@ test('the card line: only when the last restart differs from the first start or 
   expect(lastRestartLine({ model: 'sonnet', effort: 'high', restarts: [R('sonnet', 'high'), R('haiku', 'low', 2), R('sonnet', 'high', 3)] })).toBe('') // back on the first
 })
 
-test('a start and a restart record their model and effort in thread.json; the detail carries the line', async () => {
+test('a start and a restart record their model and effort in thread.json; the detail carries the', async () => {
   resetLocks()
   const h = fakeHost(null)
   const T = '/h/.lean-agent/threads/t1'

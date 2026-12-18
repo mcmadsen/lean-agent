@@ -55,7 +55,7 @@ test('(i) the canned desk: open t5 working, t6 done and delivered (verified), t7
   expect(b.stats).toBe(3)
 })
 
-test('(ii) the show-rule: news = a block, no news = no block, the list asked = a block; a waiting', async () => {
+test('(ii) the show-rule: news = a block, no news = no block, the list asked = a block; a', async () => {
   const h = await canned()
   const first = await tableBlock(h.host)
   expect(first).toContain('[lean-agent] table:')
@@ -88,7 +88,7 @@ test('(ii) the show-rule: news = a block, no news = no block, the list asked = a
   expect(await tableBlock(h.host)).toBeNull()
 })
 
-test('(ii) a quiet desk (open threads, nothing finished, nothing waiting) adds no table; an empty one', async () => {
+test('(ii) a quiet desk (open threads, nothing finished, nothing waiting) adds no table; an', async () => {
   resetLocks()
   const h = fakeHost(null)
   h.clock.t = T
@@ -100,7 +100,7 @@ test('(ii) a quiet desk (open threads, nothing finished, nothing waiting) adds n
   expect(await tableBlock(h.host, { asked: true })).toContain('no open or recent threads')
 })
 
-test('a new desk session or a compaction forgets the table it was handed: the next news (a delivery', async () => {
+test('a new desk session or a compaction forgets the table it was handed: the next news (a', async () => {
   const h = await canned()
   expect(await tableBlock(h.host, { sid: 'S1' })).toContain('[lean-agent] table:')
   expect(await tableBlock(h.host, { sid: 'S1' })).toBeNull()
@@ -110,7 +110,7 @@ test('a new desk session or a compaction forgets the table it was handed: the ne
   expect(await tableBlock(h.host, { sid: 'S2' })).toContain('~/Downloads/dash.json')
 })
 
-test('"+N more" counts only the threads the 8-row cap left out, not the closed ones the setting keeps', async () => {
+test('"+N more" counts only the threads the 8-row cap left out, not the closed ones the setting', async () => {
   const h = await canned()
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { recentTable: 0 } }))
   expect((await buildTable(h.host)).text).not.toContain('more')
@@ -130,7 +130,7 @@ test('a path is never cut (it has to open); a pipe is escaped; long names stay w
   expect(b.text).toContain(`~/Downloads/${'d'.repeat(150)}/a\\|b.json verified: exists, 1 B`)
 })
 
-test('the pending deliver is named only for a report that asks for one: "nothing to deliver" and an', async () => {
+test('the pending deliver is named only for a report that asks for one: "nothing to deliver" and', async () => {
   const l = (path: string, at: number): any => ({ path, at, sha256: 'a'.repeat(64), size: 1, source: '/h/.lean-agent/threads/t6/scratch/dash.json' })
   expect(pendingDeliver('done: wrote scratch/dash.json; deliver it to Downloads', 100, [])).toBe(true)
   expect(pendingDeliver('done: notes in scratch/notes.md, nothing to deliver', 100, [])).toBe(false)
@@ -152,7 +152,7 @@ test('a pending deliver is named; a thread that has delivered is not "not delive
   expect(b.text).toMatch(/\| t6 job t6 \| done \| not delivered yet \| deliver t6 \|/)
 })
 
-test('(v) a path under the home folder is shown with ~; a path outside it shows only the file name', async () => {
+test('(v) a path under the home folder is shown with ~; a path outside it shows only the file', async () => {
   expect(shortPath('/h/Downloads/dash.json', '/h')).toBe('~/Downloads/dash.json')
   expect(shortPath('/Users/jdoe/Downloads/x.json', '/h')).toBe('…/x.json')
   expect(shortPath('/hx/Downloads/x.json', '/h')).toBe('…/x.json') // a sibling folder that merely starts with the same letters
@@ -164,7 +164,7 @@ test('(v) a path under the home folder is shown with ~; a path outside it shows 
   expect(b.text).not.toContain('/Users/jdoe')
 })
 
-test('at most 8 rows and 8 stat calls, whatever the number of threads; the rest is counted in one', async () => {
+test('at most 8 rows and 8 stat calls, whatever the number of threads; the rest is counted in', async () => {
   resetLocks()
   const h = fakeHost(null)
   h.clock.t = T
@@ -214,7 +214,7 @@ test('through the hooks: the desk\'s prompt carries the table when there is news
   expect(ctx()).toContain('| t5 job t5 | working |')
 })
 
-test('(iii) a desk with 2,000 thread folders builds the block from the live index: a bounded count of', { timeoutMs: 60_000 }, async () => {
+test('(iii) a desk with 2,000 thread folders builds the block from the live index: a bounded', { timeoutMs: 60_000 }, async () => {
   resetLocks()
   const w = await bigWorld(fakeHost, 2000)
   // the newest closed threads finished a deliver a while ago

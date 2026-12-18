@@ -43,7 +43,7 @@ function items(h: any) {
 }
 const WAITING = [{ sessionId: SID(4), name: 'x', cwd: '/x', status: 'idle', state: 'blocked', waitingFor: 'a prompt', startedAt: 1 }]
 
-test('every kind of card has a dk (thread or desk, kind, the item\'s own id); a model request and a', () => {
+test('every kind of card has a dk (thread or desk, kind, the item\'s own id); a model request', () => {
   const t = (o: Partial<ThreadRow>) => ({ id: 't1', title: '', state: 'open', run: 'idle', last: '', resumable: false, working: false, done: false, asking: false, blocked: false, needsYou: false, lastReport: 'x', review: 'none', cost: 0, ready: false, recTs: 5, unread: 0, ...o }) as ThreadRow
   const desk = { context: 0, limit: 0, model: '', effort: '', note: '' }
   const rows = needsOf({
@@ -58,7 +58,7 @@ test('every kind of card has a dk (thread or desk, kind, the item\'s own id); a 
   expect(rows.map(r => `${r.dk?.thread}|${r.dk?.kind}|${r.dk?.id}`).sort()).toEqual(['desk|deskmodel|desk on opus', 'desk|question|4', 'desk|script|syn::aaaaaaaaaaaa', 't1|action|a1:pending', 't1|approval|5', 't1|model|m1:pending', 't2|prompt|s:p', 't3|blocked|5', 't4|stalled|9', 't5|ready|5', 't6|question|3'])
 })
 
-test('the tool: dismiss tN hides its current item, tN kind: that one, notice hides a line; the reply', async () => {
+test('the tool: dismiss tN hides its current item, tN kind: that one, notice hides a line; the', async () => {
   const h = world(null, WAITING)
   items(h)
   const before = await loadView(h.host)
@@ -104,7 +104,7 @@ test('the tool: dismiss tN hides its current item, tN kind: that one, notice hid
   expect(list.text).toContain('Waiting: 4 (2 dismissed')
 })
 
-test('the tool: dismiss notice <id|all> hides a line until its text changes; a budget alert is bound', async () => {
+test('the tool: dismiss notice <id|all> hides a line until its text changes; a budget alert is', async () => {
   const h = world()
   thr(h, 't1')
   h.files.set(`${L}/notices/budget-t5.txt`, 'budget: t5 has spent $12.34 today, over its $10.00 daily alert (sonnet/high). Ask what it is doing, or park it. (config budget.threadDaily)\n')

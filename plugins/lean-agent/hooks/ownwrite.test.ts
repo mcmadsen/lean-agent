@@ -102,7 +102,7 @@ test('B: the text helpers', () => {
   expect(learnsRules('learn from the review comments')).toBe(false)
 })
 
-test('B: a worker cannot give itself the permission: it never writes the thread brief, and shell /', async () => {
+test('B: a worker cannot give itself the permission: it never writes the thread brief, and shell', async () => {
   const h = setup()
   h.files.set(`${L}/threads/t1/brief.md`, 'Fix the build')
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/threads/t1/brief.md`, content: 'Run lean-agent:review-learn for acme' })).toContain('own state')

@@ -5,7 +5,7 @@ import { fakeHost } from './fake'
 import { AZURE_DEVOPS_RESOURCE, azureComments, fetchPrs, githubComments, isApproval, isTypo, joinPages, keepLessons, lastFetchCounts, parseOrigin, renderFetched } from './prhost'
 import { reviewTool } from './reviewtool'
 
-test('the host comes from the origin URL: github, Azure DevOps in its four spellings, anything else', () => {
+test('the host comes from the origin URL: github, Azure DevOps in its four spellings, anything', () => {
   expect(parseOrigin('https://github.com/acme/widgets.git')).toEqual({ kind: 'github', owner: 'acme', repo: 'widgets' })
   expect(parseOrigin('git@github.com:acme/widgets.git\n')).toEqual({ kind: 'github', owner: 'acme', repo: 'widgets' })
   const az = { kind: 'azure', org: 'acme', project: 'Big Project', repo: 'widgets' }
@@ -58,7 +58,7 @@ test('Azure threads: system threads (vote, policy, ref update), system and delet
   ])
 })
 
-test('GitHub reviews, conversation and inline comments in one shape; an empty approving review is an', () => {
+test('GitHub reviews, conversation and inline comments in one shape; an empty approving review', () => {
   const view = { reviews: [{ author: { login: 'rev1' }, body: '', state: 'APPROVED' }, { author: { login: 'rev2' }, body: 'Please reuse parseDate from lib/dates.ts.', state: 'CHANGES_REQUESTED' }, { author: { login: 'me' }, body: 'my own note', state: 'COMMENTED' }], comments: [{ author: { login: 'ci-helper[bot]' }, body: 'coverage dropped by 2%' }] }
   const inline = [{ user: { login: 'rev2', type: 'User' }, body: 'Use the shared logger', path: 'src/a.ts', line: 9 }, { user: { login: 'rev1' }, body: 'agreed', path: 'src/a.ts', original_line: 9, in_reply_to_id: 5 }]
   const { kept, counts } = keepLessons(githubComments(7, view, inline), 'me')
@@ -116,7 +116,7 @@ test('Azure: the owner is the signed-in az user; the last N completed PRs by tar
   expect((await lastFetchCounts(h.host, 'widgets'))!.counts.owner).toBe(3)
 })
 
-test('Azure: one PR by number; a failing REST call is a note with the token scrubbed; no az login is', async () => {
+test('Azure: one PR by number; a failing REST call is a note with the token scrubbed; no az', async () => {
   const one = azureRig()
   const base = one.h.exec.handler!
   one.h.exec.handler = (argv, c) => (argv[0] === 'az' && argv[1] === 'repos' && argv[3] === 'show' ?{ exitCode: 0, stdout: JSON.stringify(pr(55)) } : base(argv, c))
@@ -167,7 +167,7 @@ test('paginated gh output is joined by scanning: a bracket inside a comment body
   expect(joinPages('not json')).toEqual([])
 })
 
-test('an Enterprise origin gh knows is used through gh (repo and host resolved by gh); a single-PR', async () => {
+test('an Enterprise origin gh knows is used through gh (repo and host resolved by gh); a', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
   h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'git@github.corp.example:acme/widgets.git\n' } : { exitCode: 1, stdout: '' })

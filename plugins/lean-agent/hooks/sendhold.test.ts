@@ -43,7 +43,7 @@ const ask = async (s: S, params: Record<string, unknown>, kind = 'ado-pr-reply')
 }
 const tick = (s: S) => holdsTick(s.h.host, { run: s.run, tell: s.tell })
 
-test('a recorded prompt newer than the last delivery (within 30 min) holds the covered request: not', { timeoutMs: 20_000 }, async () => {
+test('a recorded prompt newer than the last delivery (within 30 min) holds the covered request', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   s.h.clock.t += 5_000
   await s.say('wait, do not promise the refactor in the reply, only fix the typo')
@@ -79,7 +79,7 @@ test('a prompt that was delivered, one older than 30 minutes, or none: no hold b
   expect(old.writers()).toHaveLength(1)
 })
 
-test('hold window: a covered reply waits actions.holdSeconds (default 30), its exact text is shown', { timeoutMs: 20_000 }, async () => {
+test('hold window: a covered reply waits actions.holdSeconds (default 30), its exact text is', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   const r = await s.run(id)
@@ -136,7 +136,7 @@ test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the threa
   expect((await leanThread(s.h.host, '/p', { action: 'action-cancel', id: 'a1-1' })).ok).toBe(false)
 })
 
-test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the user; the desk can', { timeoutMs: 20_000 }, async () => {
+test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the user; the desk', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const a = await ask(s, REPLY)
   await s.run(a)
@@ -185,7 +185,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   expect((await leanThread(x.h.host, '/p', { action: 'action-cancel', id: e, on: true })).ok).toBe(false) // gone
 })
 
-test('1.0.35: actions.holdSeconds is clamped to 5..600 (0 stays "no window" for a hand-written file)', { timeoutMs: 20_000 }, async () => {
+test('1.0.35: actions.holdSeconds is clamped to 5..600 (0 stays "no window" for a hand-written', { timeoutMs: 20_000 }, async () => {
   const at = async (v: unknown) => holdSeconds((await setup({ actions: { holdSeconds: v } })).h.host)
   expect(await at(1)).toBe(5)
   expect(await at(5)).toBe(5)
@@ -208,7 +208,7 @@ test('Send now ends the window at once: the desk timer sends it without waiting'
   expect(await sendHeldNow(s.h.host, id)).toBe(false)
 })
 
-test('during the window: a newer prompt stops the send and asks; a thread that was parked meanwhile', { timeoutMs: 20_000 }, async () => {
+test('during the window: a newer prompt stops the send and asks; a thread that was parked', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   await s.run(id)
@@ -232,7 +232,7 @@ test('during the window: a newer prompt stops the send and asks; a thread that w
 })
 
 // 1.0.50: an unreadable used-mark store is not "sent": the hold stays, is retried and reported once; a stored mark still means sent
-test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once readable', { timeoutMs: 20_000 }, async () => {
+test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   expect((await s.run(id))?.sent).toBe(true) // held
@@ -266,7 +266,7 @@ test('a failed read of the used mark keeps the hold (retried, said once, nothing
   expect(await holdsView(m.h.host)).toEqual([])
 })
 
-test('usedStrict throws on an unreadable store where usedOf says used (the old safe answer for the', async () => {
+test('usedStrict throws on an unreadable store where usedOf says used (the old safe answer for', async () => {
   const s = await setup()
   const bad = { ...s.h.host, store: { get: async () => { throw new Error('nope') }, set: async () => undefined } } as any
   await expect(usedStrict(bad, 'a1')).rejects.toThrow()

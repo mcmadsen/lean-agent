@@ -15,7 +15,7 @@ const T = (id: string) => `${L}/threads/${id}`
 const thread = (h: ReturnType<typeof fakeHost>, id: string, o: Record<string, unknown> = {}) =>
   h.files.set(`${T(id)}/thread.json`, JSON.stringify({ id, title: id, project: 'shop', state: 'open', sid: `s-${id}`, created: 1, lastWake: 1, delivered: 0, ...o }))
 
-test('limitsOf: the soft line is 80% of the default 200k; a per-thread limit moves it with the same', () => {
+test('limitsOf: the soft line is 80% of the default 200k; a per-thread limit moves it with the', () => {
   expect(limitsOf(null)).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf(null, 90_000)).toEqual({ limit: 90_000, warn: 72_000 })
   expect(limitsOf(null, 200_000)).toEqual({ limit: 200_000, warn: 160_000 })
@@ -36,7 +36,7 @@ test('parseTokens: 90000, 90k, off; outside 40k-200k and words are refused with 
   expect(parseTokens('')).toContain('needs the number of tokens')
 })
 
-test('lean_thread limit tN <tokens>: stored on the thread, survives a restart (thread.json), read by', async () => {
+test('lean_thread limit tN <tokens>: stored on the thread, survives a restart (thread.json)', async () => {
   const h = fakeHost(null)
   thread(h, 't1')
   const r = await leanThread(h.host, '/plug', { action: 'limit', tN: 't1', text: '90k' })
@@ -59,7 +59,7 @@ test('lean_thread limit tN <tokens>: stored on the thread, survives a restart (t
   expect(back).not.toContain('soft limit')
 })
 
-test('ctxText stays "ctx 85k/200k" (the card); the list adds "soft limit 160k" once the size is over', async () => {
+test('ctxText stays "ctx 85k/200k" (the card); the list adds "soft limit 160k" once the size is', async () => {
   expect(ctxText(85_000, { limit: 200_000, warn: 160_000 })).toBe('ctx 85k/200k')
   const h = fakeHost(null)
   thread(h, 't1')
@@ -83,7 +83,7 @@ test('the warn line moves with the per-thread limit: told once at the soft size,
   expect(takeWarn('s2', 165_000, limitsOf(null))).toContain('ctx 165k of 200k (soft limit 160k)')
 })
 
-test('softCheckpointTick: an idle thread with work left over its soft size is checkpointed by script', async () => {
+test('softCheckpointTick: an idle thread with work left over its soft size is checkpointed by', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (soft line 96k; the default 200k limit has no own limit above it any more)
   const ctx = (id: string, tokens: number, ago = 600_000) => h.files.set(`${T(id)}/context.json`, JSON.stringify({ tokens, at: h.clock.t - ago, sid: `s-${id}` }))
@@ -117,7 +117,7 @@ function busyDay(h: ReturnType<typeof fakeHost>) {
   h.files.set(`${L}/ledger.jsonl`, rows.join('\n') + '\n')
 }
 
-test('threadTotals / budgetOf / budgetLine on the busy day: the 530-request thread is over a 400k', async () => {
+test('threadTotals / budgetOf / budgetLine on the busy day: the 530-request thread is over a', async () => {
   const h = fakeHost(null)
   busyDay(h)
   thread(h, 't1'); thread(h, 't2'); thread(h, 't3', { budgetTokens: 0 })
@@ -138,7 +138,7 @@ test('threadTotals / budgetOf / budgetLine on the busy day: the 530-request thre
   expect(await budgetLine(h.host)).toBe('thread budgets (80% or more used; threads.softTokens 400k): t1 530k/400k tokens!') // (t2 is at 79%: under 80%; t3 has budget 0 = none)
 })
 
-test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thread that just started', async () => {
+test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thread that just', async () => {
   const h = fakeHost(null)
   const NOW = 10 * 86_400_000
   h.clock.t = NOW
@@ -172,7 +172,7 @@ test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thre
   expect(list).toMatch(/t3[^\n]*· 0\/1M tokens/) // just started: 0
 })
 
-test('a thread number that was used before (a removed folder) does not bring the old thread\'s usage', async () => {
+test('a thread number that was used before (a removed folder) does not bring the old thread\'s', async () => {
   const h = fakeHost(null)
   const NOW = 20 * 86_400_000
   h.clock.t = NOW
@@ -191,7 +191,7 @@ test('a thread number that was used before (a removed folder) does not bring the
   expect(await run({ tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', model: 'haiku', prompt: 'x' })).toBeNull()
 })
 
-test('softBudgetTick: ONE nudge at 80% and one desk notice; at 100% ONE desk notice (raise / park /', async () => {
+test('softBudgetTick: ONE nudge at 80% and one desk notice; at 100% ONE desk notice (raise /', async () => {
   const h = fakeHost(null)
   thread(h, 't1')
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 8000 } }))
@@ -221,7 +221,7 @@ test('softBudgetTick: ONE nudge at 80% and one desk notice; at 100% ONE desk not
   expect((await softBudgetTick(h.host, deps))[0]).toContain('80% of its soft budget used (11k/14k tokens)')
 })
 
-test('threads.hardTokens is the only real stop (none by default): told to report and stop once, new', async () => {
+test('threads.hardTokens is the only real stop (none by default): told to report and stop once', async () => {
   const h = fakeHost(null)
   thread(h, 't1')
   h.files.set(`${L}/ledger.jsonl`, row({ tN: 't1', in: 12_400 }) + '\n')
@@ -255,7 +255,7 @@ test('threads.hardTokens is the only real stop (none by default): told to report
   expect(await run(agent)).toBeNull()
 })
 
-test('lean_thread budget: parse (2m, 500k, 0 = none, off = the shared one); the list shows usage and', async () => {
+test('lean_thread budget: parse (2m, 500k, 0 = none, off = the shared one); the list shows usage', async () => {
   expect(parseBudget('2m')).toBe(2_000_000)
   expect(parseBudget('500k')).toBe(500_000)
   expect(parseBudget('1.5M')).toBe(1_500_000)

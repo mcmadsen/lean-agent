@@ -11,7 +11,7 @@ import { ruleOf } from './refusals'
 const th = { kind: 'thread', home: '/h', threadDir: '/h/.lean-agent/threads/t1', cwd: '/r/app' } as const
 const ADO = 'https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullRequests/42/threads/7?api-version=7.1'
 
-test('1.0.24: the detector names forge writes by script (curl / wget / az / gh) and leaves reads and', () => {
+test('1.0.24: the detector names forge writes by script (curl / wget / az / gh) and leaves reads', () => {
   const yes = [
     `curl -X PATCH -H "Authorization: Bearer $T" -d '{"status":"fixed"}' "${ADO}"`,
     `curl -sS -XPOST --data-binary @b.json ${ADO}`,
@@ -44,7 +44,7 @@ test('1.0.24: the detector names forge writes by script (curl / wget / az / gh) 
   for (const c of no) expect([c, isForgeWrite(c)]).toEqual([c, false])
 })
 
-test('1.0.24: the refusal text names the kinds FROM THE TABLE, stays under 60 words and has its own', () => {
+test('1.0.24: the refusal text names the kinds FROM THE TABLE, stays under 60 words and has its', () => {
   const t = forgeRefusal()
   expect(t.split(/\s+/).length).toBeLessThan(60)
   for (const k of Object.keys(ACTION_KINDS).filter(k => k !== 'gh-issue-create')) expect(t).toContain(k) // (the desk's own kind is not in a thread's guide)
@@ -65,7 +65,7 @@ test('1.0.24: a thread\'s curl PATCH is refused with the action kinds (not the l
   expect(String(orchDecide(c, th, { tool: 'Bash', command: 'curl -sS https://example.org/x' }))).toContain('run tests and builds with lean_run')
 })
 
-test('1.0.24: a remembered item that describes a forge write by script is retired at load (memory', { timeoutMs: 20_000 }, async () => {
+test('1.0.24: a remembered item that describes a forge write by script is retired at load', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   const old = `to set a PR thread to fixed: curl -X PATCH -H "Authorization: Bearer $(az account get-access-token --query accessToken -o tsv)" -d '{"status":"fixed"}' https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullRequests/<pr>/threads/<id>`
   const rows = [{ ts: 1, from: 't1', text: old }, { ts: 2, from: 't1', text: 'the build uses pnpm' }, { ts: 3, from: 't2', text: 'use gh pr comment 3 --body x for notes' }]
@@ -97,7 +97,7 @@ test('1.0.24: a remembered item that describes a forge write by script is retire
   expect((await check(h.host, '/plug')).join('\n')).toContain('ok   0 remembered items describe forge writes by script')
 })
 
-test('1.0.24: a subagent\'s forge write by curl / az rest / gh api / gh pr create gets the same text', { timeoutMs: 20_000 }, async () => {
+test('1.0.24: a subagent\'s forge write by curl / az rest / gh api / gh pr create gets the same', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   const run = (command: string, agentType: string) => decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', agentType, agentId: 'a1' }, { tool: 'Bash', command })
@@ -258,7 +258,7 @@ const REFUSED = [
   'echo 4321 | xargs gh pr close',
 ]
 
-test('1.0.34: the read allow-list for az / gh / curl: every allowed command passes, every other forge', () => {
+test('1.0.34: the read allow-list for az / gh / curl: every allowed command passes, every other', () => {
   expect(ALLOWED.length + REFUSED.length).toBeGreaterThanOrEqual(40)
   for (const c of ALLOWED) expect([c, forgeCommandWrite(c)]).toEqual([c, null])
   for (const c of REFUSED) expect([c, forgeCommandWrite(c) !== null]).toEqual([c, true])
@@ -290,7 +290,7 @@ test('1.0.34: a command that only MENTIONS az / gh (a commit message, an echo, a
     expect([c, forgeCommandWrite(c) !== null]).toEqual([c, true])
 })
 
-test('1.0.34: a thread\'s own az / gh / curl write is refused, with orchestration on or off, in a', { timeoutMs: 20_000 }, async () => {
+test('1.0.34: a thread\'s own az / gh / curl write is refused, with orchestration on or off, in', { timeoutMs: 20_000 }, async () => {
   for (const orchOn of [true, false]) {
     const h = fakeHost(null)
     h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
@@ -311,14 +311,14 @@ test('1.0.34: a thread\'s own az / gh / curl write is refused, with orchestratio
   }
 })
 
-test('1.0.34: a private project keeps its own refusal line for a thread\'s forge write (the push gate', { timeoutMs: 20_000 }, async () => {
+test('1.0.34: a private project keeps its own refusal line for a thread\'s forge write (the push', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ vault: { path: '/r/vault', private: true } }))
   const r = String(await decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/vault' }, { tool: 'Bash', command: 'az repos pr work-item add --id 4321 --work-items 4210' }))
   expect(r).toContain('private project')
 })
 
-test('1.0.34: a subagent runs no az write (workers, readers, the reviewer), and its reads still run', { timeoutMs: 20_000 }, async () => {
+test('1.0.34: a subagent runs no az write (workers, readers, the reviewer), and its reads still', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   let n = 0

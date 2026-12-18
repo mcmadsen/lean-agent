@@ -20,7 +20,7 @@ const DIFF = [
   'diff --git a/src/cut.ts b/src/cut.ts', '--- a/src/cut.ts', '+++ b/src/cut.ts', '@@ -20,3 +19,0 @@', ...lines(3, '-c'),
 ].join('\n') + '\n'
 
-test('the hunk ranges are right for added, modified, deleted, renamed files and a deletion inside a', async () => {
+test('the hunk ranges are right for added, modified, deleted, renamed files and a deletion', async () => {
   const p = await analyzeDiff(DIFF, async () => '')
   expect(p.changed.sort()).toEqual(['src/cut.ts', 'src/gone.ts', 'src/mod.ts', 'src/new-name.ts', 'src/new.ts', 'src/old-name.ts'])
   expect(p.hunks['src/new.ts']).toEqual([[1, 5]]) // added: the whole file
@@ -62,7 +62,7 @@ test('findings outside the changed lines (context 0) are dropped and counted; ch
   expect(contextOf(99)).toBe(0)
 })
 
-test('a finding with no file or no line, or about something absent, is dropped; a cross-file category', async () => {
+test('a finding with no file or no line, or about something absent, is dropped; a cross-file', async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const nofile = changeScope([f('', 0, 'tests', 'no test for the empty case'), f('', 0, 'docs', 'the readme is not updated'), f('', 0, 'scope', 'siblings share it'), f('', 0, 'correctness', 'something somewhere')], prep)
   expect(nofile.kept).toEqual([])
@@ -78,7 +78,7 @@ test('a finding with no file or no line, or about something absent, is dropped; 
   expect(cross.dropped.files).toEqual(['README.md', 'tests'])
 })
 
-test('the text prepare hands the reviewer names the changed files with their ranges and the rule, and', async () => {
+test('the text prepare hands the reviewer names the changed files with their ranges and the', async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const t = changedText(prep, { diff: DIFF })
   expect(t).toContain('CHANGED CODE ONLY (6 changed files')
@@ -142,7 +142,7 @@ test('prepare (light and full) lists the changed files with their ranges; record
   expect(m.text).toContain('top 1 of 1')
 })
 
-test('the summary line says what was reviewed and dropped; a thread older than the filter is told', { timeoutMs: 20_000 }, async () => {
+test('the summary line says what was reviewed and dropped; a thread older than the filter is', { timeoutMs: 20_000 }, async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const cs = changeScope([f('src/mod.ts', 11), f('src/other.ts', 3), f('lib/x.ts', 4)], prep)
   const s = scopedOf(prep, cs.dropped, '1.0.31')
@@ -191,7 +191,7 @@ test('merge and record refuse, and write nothing, when the PR diff cannot be rea
   expect(e.text).toContain('could not read the PR diff: review not recorded')
 })
 
-test('the areas of a large PR are built from the changed files only, and say how many files and lines', async () => {
+test('the areas of a large PR are built from the changed files only, and say how many files and', async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const stats = perFileStats(DIFF)
   const areas = part(stats)

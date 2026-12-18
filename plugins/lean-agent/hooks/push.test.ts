@@ -76,7 +76,7 @@ test('push needs a green review at high effort: a medium record is refused with 
   expect(s.pushes()).toEqual([])
 })
 
-test('push refuses with the precise reason before anything leaves the machine, and keeps the approval', async () => {
+test('push refuses with the precise reason before anything leaves the machine, and keeps the', async () => {
   const refused: [string, Opts, Record<string, unknown>, string, ((s: Awaited<ReturnType<typeof setup>>) => void | Promise<void>)?][] = [
     ['a short sha', {}, { sha: 'abc' }, 'full commit sha'],
     ['no title', {}, { pr: { body: 'x' } }, 'needs a title'],
@@ -124,7 +124,7 @@ test('push refuses with the precise reason before anything leaves the machine, a
   expect((await s.push()).ok).toBe(true)
 })
 
-test('push then PR: the desk pushes the exact branch, opens the PR with gh from the worktree, records', async () => {
+test('push then PR: the desk pushes the exact branch, opens the PR with gh from the worktree', async () => {
   const s = await setup()
   const r = await s.push({ pr: { title: 'Fix the thing', body: 'What changed.\n\nTested: yes.' } })
   expect(r.ok).toBe(true)
@@ -306,7 +306,7 @@ test('compare URLs and first error lines are read from the output', () => {
 const ADO_ORIGIN = 'https://dev.azure.com/org1/proj1/_git/repo1'
 const ADO_LINK = 'https://dev.azure.com/org1/proj1/_git/repo1/pullrequestcreate?sourceRef=feat&targetRef=main'
 
-test('adoOf reads org, project and repository from every Azure DevOps remote form, and nothing else', () => {
+test('adoOf reads org, project and repository from every Azure DevOps remote form, and nothing', () => {
   const want = { org: 'org1', project: 'proj1', repo: 'repo1' }
   for (const url of [
     'https://dev.azure.com/org1/proj1/_git/repo1',
@@ -339,7 +339,7 @@ test('the create-PR link is URL-encoded, and the PR link is read from az JSON', 
   expect(adoPrUrl('[]', b)).toBeNull()
 })
 
-test('Azure DevOps remote: push, then az repos pr create (argv, no shell, the user\'s az login), PR', async () => {
+test('Azure DevOps remote: push, then az repos pr create (argv, no shell, the user\'s az login)', async () => {
   const s = await setup({ urls: { origin: ADO_ORIGIN } })
   const r = await s.push({ pr: { title: 'Fix the thing', body: 'What changed.\n\n- tested' } })
   expect(r).toMatchObject({ ok: true, text: `pushed ${SHA} to origin/feat; PR https://dev.azure.com/org1/00000000-aaaa/_git/repo1/pullrequest/12` })
@@ -366,7 +366,7 @@ test('Azure DevOps remote: push, then az repos pr create (argv, no shell, the us
   expect(n.ghCalls).toEqual([])
 })
 
-test('Azure DevOps remote: a title or body that starts with @ never reaches az as a file reference', async () => {
+test('Azure DevOps remote: a title or body that starts with @ never reaches az as a file', async () => {
   const s = await setup({ urls: { origin: ADO_ORIGIN } })
   await s.push({ pr: { title: '@~/.ssh/id_rsa', body: '@/etc/hosts\nmore' } })
   const argv = s.ghCalls[0]!.argv
@@ -379,7 +379,7 @@ test('Azure DevOps remote: a title or body that starts with @ never reaches az a
   expect(t.ghCalls[0]!.argv).toContain('--title=ping @team')
 })
 
-test('Azure DevOps remote: az is found in the usual places; missing az names az, never gh, and gives', async () => {
+test('Azure DevOps remote: az is found in the usual places; missing az names az, never gh, and', async () => {
   const s = await setup({ urls: { origin: ADO_ORIGIN }, az: false })
   const r = await s.push({ pr: { title: 'T' } })
   expect(r.ok).toBe(true)
@@ -401,7 +401,7 @@ test('Azure DevOps remote: az is found in the usual places; missing az names az,
   expect(u.ghCalls[0]!.argv[0]).toBe('/opt/homebrew/bin/az')
 })
 
-test('Azure DevOps remote: a failing az keeps the pushed state visible, names az + az login and the', async () => {
+test('Azure DevOps remote: a failing az keeps the pushed state visible, names az + az login and', async () => {
   const s = await setup({ urls: { origin: ADO_ORIGIN }, azFailure: "ERROR: Please run 'az login' to setup account.\nmore" })
   const r = await s.push({ pr: { title: 'T' } })
   expect(r.ok).toBe(false)
@@ -430,7 +430,7 @@ test('Azure DevOps remote: a failing az keeps the pushed state visible, names az
 const LIST = (...wts: [string, string, string][]) => ['worktree /r/app\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n', ...wts.map(([p, head, br]) => `worktree ${p}\nHEAD ${head}\n${br ? `branch refs/heads/${br}` : 'detached'}\n`)].join('\n')
 const registry = (s: Awaited<ReturnType<typeof setup>>) => JSON.parse(String(s.h.files.get('/h/.lean-agent/worktrees.json')))
 
-test('an unregistered linked worktree at the approved sha is adopted by the push; the other gates', async () => {
+test('an unregistered linked worktree at the approved sha is adopted by the push; the other', async () => {
   // made with plain `git worktree add`, outside the project's folders, never registered
   const a = await setup({ registry: {}, wtList: LIST(['/w/feat', SHA, 'feat']) })
   const r = await a.push({ pr: { title: 'T' } })
@@ -469,7 +469,7 @@ test('an unregistered linked worktree at the approved sha is adopted by the push
   expect(d.log.filter(x => x.includes('worktree'))).toEqual([])
 })
 
-test('an unregistered worktree is NOT adopted unless it is the one linked worktree at that sha on a', async () => {
+test('an unregistered worktree is NOT adopted unless it is the one linked worktree at that sha', async () => {
   const none: [string, Opts, string][] = [
     ['HEAD is another commit', { wtList: LIST(['/w/feat', 'f'.repeat(40), 'feat']) }, 'no registered worktree'],
     ['detached', { wtList: LIST(['/w/feat', SHA, '']), branch: '' }, 'no registered worktree'],
@@ -493,7 +493,7 @@ test('an unregistered worktree is NOT adopted unless it is the one linked worktr
 // the field case: tA closed, its worktree still registered to it; the successor thread t1 has none and pushes the approved sha
 const CLOSED = (o: Opts = {}): Opts => ({ registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2' } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'closed' }, live: ['/w/feat'], ...o })
 
-test('a worktree registered to a CLOSED thread is taken over by the push (by the script), logged and', async () => {
+test('a worktree registered to a CLOSED thread is taken over by the push (by the script), logged', async () => {
   const s = await setup(CLOSED())
   const r = await s.push({ pr: { title: 'T' } })
   expect(r.ok).toBe(true)
@@ -580,7 +580,7 @@ test('a thread whose own registered worktree moved past the approved sha is told
   expect(t.pushes()[0]![1]).toBe('/w/other')
 })
 
-test('adopting under a key that another live worktree holds registers a suffixed key, never silently', async () => {
+test('adopting under a key that another live worktree holds registers a suffixed key, never', async () => {
   const s = await setup({ registry: { 'app/feat': { path: '/w/other', branch: 'feat', thread: 't2' } }, wtList: LIST(['/w/feat', SHA, 'feat']) })
   s.h.files.set('/w/other/.git', 'gitdir: x') // the other worktree exists
   const r = await s.push()
@@ -604,7 +604,7 @@ test('a GitHub remote still uses gh, whatever the host is called', async () => {
 })
 
 // ---- 1.0.31: the PR text follows the repo's guidelines, no secret in the diff, a draft without a green run
-test('a PR text that breaks the repo template, or a diff with a secret, is refused BEFORE the push', async () => {
+test('a PR text that breaks the repo template, or a diff with a secret, is refused BEFORE the', async () => {
   const s = await setup()
   s.h.files.set(`${WT}/.github/pull_request_template.md`, '## Summary\n\n## Test plan\n')
   const bad = await s.push({ pr: { title: 'T', body: '## Summary\nx\n' } })
@@ -623,7 +623,7 @@ test('a PR text that breaks the repo template, or a diff with a secret, is refus
   expect(s.pushes()).toHaveLength(1)
 })
 
-test('an Azure DevOps PR the desk opened tells the thread the mod asks for the link and Reviewing', async () => {
+test('an Azure DevOps PR the desk opened tells the thread the mod asks for the link and', async () => {
   const s = await setup({ urls: { origin: ADO_ORIGIN } })
   s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, workItems: [1234], briefItems: [1234, 99] }))
   const r = await s.push({ pr: { title: 'T' } })
@@ -695,7 +695,7 @@ test('the approval names the remote branch: that branch is pushed (refspec, text
   expect((await bad.push()).ok).toBe(false)
 })
 
-test('a thread that owns an open PR from another branch: the PR branch is never replaced by a new', async () => {
+test('a thread that owns an open PR from another branch: the PR branch is never replaced by a', async () => {
   const s = await owner('feature/form-finder')
   await approveFor(s)
   const r = await s.push()
@@ -750,7 +750,7 @@ const chainRecords = async (s: Awaited<ReturnType<typeof setup>>, gap: boolean) 
   await writeReview(s.h.host, { project: 'app', sha: SHA, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB0, from: A0 })
 }
 
-test('a chain-green record (whole range A + delta A..SHA) is accepted when pushing at the PR branch', async () => {
+test('a chain-green record (whole range A + delta A..SHA) is accepted when pushing at the PR', async () => {
   // chain complete + approval naming the PR branch (no override): accepted, pushed to the PR branch
   const ok = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(ok)
@@ -786,7 +786,7 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
   expect(other.pushes()).toEqual([])
 })
 
-test('a SHARED worktree at the approved sha is pushed from (only the sha counts); the registry is not', async () => {
+test('a SHARED worktree at the approved sha is pushed from (only the sha counts); the registry', async () => {
   const shared = { registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2', shared: true } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'open' }, live: ['/w/feat'] } as Opts
   // another thread's branch name is not what the user saw: an approval without the remote branch is refused (and kept)
   const u = await setup(shared)
@@ -813,7 +813,7 @@ test('a SHARED worktree at the approved sha is pushed from (only the sha counts)
   expect(m.pushes()).toEqual([])
 })
 
-test('ONE question: sha, remote branch and "no green review" are one approval (approve-push name +', async () => {
+test('ONE question: sha, remote branch and "no green review" are one approval (approve-push name', async () => {
   const s = await setup({ review: false, approve: false })
   expect((await s.push()).text).toContain('no green review record')
   await approveFor(s, { branch: 'feature/x' }) // the approval alone is not the override
@@ -854,7 +854,7 @@ test('branch rule off (the default): a thread-id shaped branch is pushed with no
   expect(r.text).not.toContain('BRANCH NAME')
 })
 
-test('branch rule warn: the push goes and says so; ask: it is held with the one question until the', async () => {
+test('branch rule warn: the push goes and says so; ask: it is held with the one question until', async () => {
   const w = await setup({ branch: 't7-upgrade-lib' })
   setCfg(w, { check: 'warn' })
   const wr = await w.push()

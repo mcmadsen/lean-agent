@@ -86,7 +86,7 @@ const approve = async (s: S, action: Record<string, unknown>) => {
 const argvText = (s: S) => JSON.stringify(s.h.calls.map(c => c.argv))
 
 // ---- renderings
-test('ado-pr-comment with file + line: a NEW thread with threadContext on the right side; left side', () => {
+test('ado-pr-comment with file + line: a NEW thread with threadContext on the right side; left', () => {
   const c = checkAction(ado())
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -106,7 +106,7 @@ test('ado-pr-comment with file + line: a NEW thread with threadContext on the ri
   expect(g.ok && JSON.parse(g.plan.body)).toEqual({ comments: [{ parentCommentId: 0, content: 'One more thing: rebase first.', commentType: 1 }], status: 1 })
 })
 
-test('inline params are checked: file is repo-relative, line a positive number, endLine not below', () => {
+test('inline params are checked: file is repo-relative, line a positive number, endLine not', () => {
   for (const extra of [{ file: '/src/a.ts' }, { file: '../etc/x' }, { file: 'src/../a.ts' }, { file: 'src\\a.ts' }, { file: 'src//a.ts' }, { file: '' }, { line: 0 }, { line: -3 }, { line: 'x' }, { line: 1.5 }, { endLine: 40 }, { side: 'middle' }, { side: 3 }, { file: undefined }, { line: undefined }])
     expect([extra, checkAction(ado(extra)).ok]).toEqual([extra, false])
   expect(checkAction(ado({ side: 'RIGHT' })).ok).toBe(true)
@@ -116,7 +116,7 @@ test('inline params are checked: file is repo-relative, line a positive number, 
   expect(checkAction({ kind: 'gh-pr-comment', params: { repo: 'acme/shop', pr: 7, body: 'x is wrong', file: 'a.ts', line: 3 } }).ok).toBe(false)
 })
 
-test('gh-pr-review-comment: pulls/<n>/comments with path, line, side and the head commit placeholder', () => {
+test('gh-pr-review-comment: pulls/<n>/comments with path, line, side and the head commit', () => {
   const c = checkAction(gh())
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -141,7 +141,7 @@ test('the text lint: a pure disclaimer or LGTM is refused with the reason in eve
 })
 
 // ---- Azure DevOps: the check, the question, the executor
-test('ado inline: a line the PR changes is shown with "anchors checked"; the exact refusal, a file', async () => {
+test('ado inline: a line the PR changes is shown with "anchors checked"; the exact refusal, a', async () => {
   const s = setup()
   const ok = await ask(s, ado())
   expect(ok.ok, ok.text).toBe(true)
@@ -160,7 +160,7 @@ test('ado inline: a line the PR changes is shown with "anchors checked"; the exa
   expect(argvText(s)).not.toContain(TOKEN)
 })
 
-test('ado inline: approve sends ONE new thread with the threadContext, returns its id, the token is', async () => {
+test('ado inline: approve sends ONE new thread with the threadContext, returns its id, the token', async () => {
   const s = setup()
   const v = await approve(s, ado({ endLine: 48 }))
   const out = await approveAction(s.h.host, v.id, s.tell)
@@ -176,7 +176,7 @@ test('ado inline: approve sends ONE new thread with the threadContext, returns i
   expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('already used')
 })
 
-test('ado inline: the diff read again at send time; a push that moved the lines sends nothing, closes', async () => {
+test('ado inline: the diff read again at send time; a push that moved the lines sends nothing', async () => {
   const s = setup()
   const v = await approve(s, ado())
   s.w.diffs['/src/a.ts'] = [edit(100, 5)] // a push since the request: line 45 is no longer changed
@@ -200,7 +200,7 @@ test('ado inline: the diff read again at send time; a push that moved the lines 
 })
 
 // ---- GitHub
-test('gh inline: checked against pulls/<n>/files, sent through gh api with the head commit read at', async () => {
+test('gh inline: checked against pulls/<n>/files, sent through gh api with the head commit read', async () => {
   const s = setup()
   expect((await ask(s, gh({ line: 120 }))).text).toBe('t5 asked for src/a.ts:120: the PR does not change that line (changed ranges: 41-52)')
   const v = await approve(s, gh())
@@ -236,7 +236,7 @@ test('gh inline: a comment text that contains the placeholder words is sent as w
 const review = (n: number, bodyOf = (i: number) => `Issue ${i}: the value is not escaped before it is rendered.`) => Array.from({ length: n }, (_, i) => ({ kind: 'ado-pr-comment', params: { ...PR, body: bodyOf(i + 1), file: (i + 1) % 3 === 0 ? 'src/b.ts' : 'src/a.ts', line: i + 1 } }))
 const a100 = [edit(1, 100)] // lines 1-100 of a.ts
 
-test('batch limits: up to 60 for ONLY PR comments of one PR, 10 for every other mix; the batch plan', () => {
+test('batch limits: up to 60 for ONLY PR comments of one PR, 10 for every other mix; the batch', () => {
   expect(BATCH_MAX).toBe(10)
   expect(COMMENT_BATCH_MAX).toBe(60)
   const gen = (n: number) => Array.from({ length: n }, (_, i) => ({ kind: 'ado-pr-comment', params: { ...PR, body: `Point ${i + 1} is wrong.` } }))
@@ -266,7 +266,7 @@ test('a text that fails the lint holds the whole batch (refused, naming the item
   expect(!c.ok && c.text).toContain('batch item 3: action ado-pr-comment: the comment is only an approval phrase')
 })
 
-test('60 inline comments, one request: refused at request time while any anchor does not stand (all', async () => {
+test('60 inline comments, one request: refused at request time while any anchor does not stand', async () => {
   const s = setup()
   s.w.diffs['/src/a.ts'] = a100
   s.w.diffs['/src/b.ts'] = [edit(1, 29), edit(31, 70)] // item 30 sits on line 30 of b.ts: not changed now
@@ -297,7 +297,7 @@ test('60 inline comments, one request: refused at request time while any anchor 
   expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('already used')
 })
 
-test('continueOnError: a failing POST is reported and the rest run; with continueOnError false the', async () => {
+test('continueOnError: a failing POST is reported and the rest run; with continueOnError false', async () => {
   const s = setup()
   s.w.failPost = n => n === 2
   const v = await approve(s, { kind: 'batch', items: review(5).map((x, i) => ({ ...x, params: { ...x.params, file: 'src/a.ts', line: 40 + i } })) })
@@ -317,7 +317,7 @@ test('continueOnError: a failing POST is reported and the rest run; with continu
   expect(t.w.posts).toHaveLength(2)
 })
 
-test('the question and the card list a review numbered, grouped by file, each with its anchor; long', async () => {
+test('the question and the card list a review numbered, grouped by file, each with its anchor', async () => {
   const s = setup()
   s.w.diffs['/src/a.ts'] = a100
   const long = `Long point: ${'x'.repeat(500)} end`
@@ -356,7 +356,7 @@ test('the question of a batch the user answered with another text than the canon
 })
 
 // ---- addendum: the thread's own fields, the iteration, and the pr-changes read
-test('ado-pr-comment thread fields: status at creation (1..6), commentType, parentCommentId, offsets', () => {
+test('ado-pr-comment thread fields: status at creation (1..6), commentType, parentCommentId', () => {
   const body = (extra: Record<string, unknown>) => {
     const c = checkAction(ado(extra))
     return c.ok ? JSON.parse(c.plan.body) : c
@@ -382,7 +382,7 @@ test('ado-pr-comment thread fields: status at creation (1..6), commentType, pare
   expect(checkAction({ kind: 'ado-pr-comment', params: { ...PR, body: 'Plain remark here.', iteration: 2 } }).ok).toBe(false)
 })
 
-test('iteration: the comment follows the latest one by default (read at send time), or the one named', async () => {
+test('iteration: the comment follows the latest one by default (read at send time), or the one', async () => {
   const s = setup()
   const v = await approve(s, ado())
   expect((await approveAction(s.h.host, v.id, s.tell)).ok).toBe(true)

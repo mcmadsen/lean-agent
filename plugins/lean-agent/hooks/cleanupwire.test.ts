@@ -69,7 +69,7 @@ test('lean_doctor cleanup is a read-only dry run; cleanup-run refuses without th
   expect(JSON.parse(h.files.get(`${L}/cleanup.json`)!)).toMatchObject({ last: { mode: 'now' } })
 })
 
-test('the doctor check carries ONE grey line about the cleanup: none yet, the first list, then the', { timeoutMs: 20_000 }, async ($, on) => {
+test('the doctor check carries ONE grey line about the cleanup: none yet, the first list, then', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await desk($, on)
   const rows = async () => (await check(h.host, PLUGIN)).filter(r => /^note .*cleanup/.test(r))
   expect(await rows()).toEqual(['note automatic cleanup: no pass yet (the first one only lists what would go, after the desk has been idle a while)'])

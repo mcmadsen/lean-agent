@@ -38,7 +38,7 @@ async function cycle(h: any, i: number, tasks: unknown, text = 'Going on in the 
   return { sent, notes }
 }
 
-test('a continue by the open-TODO rule writes one line to the thread record, counts it, and says it', async () => {
+test('a continue by the open-TODO rule writes one line to the thread record, counts it, and says', async () => {
   const h = setup()
   const a = await cycle(h, 0, TASKS)
   expect(a.sent).toHaveLength(1)
@@ -52,7 +52,7 @@ test('a continue by the open-TODO rule writes one line to the thread record, cou
   expect(JSON.parse(h.files.get(`${T1}/continue-state.json`)!).total).toBe(2)
 })
 
-test('a continue by an announcement ("next:") is written and counted the same way; a plain keep-going', async () => {
+test('a continue by an announcement ("next:") is written and counted the same way; a plain', async () => {
   const h = setup()
   const a = await cycle(h, 0, [], 'Report.\nNext: wire the timer')
   expect(a.sent).toHaveLength(1)
@@ -75,7 +75,7 @@ test('a failed send writes nothing and counts nothing', async () => {
   expect(JSON.parse(h.files.get(`${T1}/continue-state.json`) ?? '{}').total).toBeUndefined()
 })
 
-test('lean_thread list shows "continued N x" for a thread the mod continued, nothing for one it did', { timeoutMs: 20_000 }, async () => {
+test('lean_thread list shows "continued N x" for a thread the mod continued, nothing for one it', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   expect((await leanThread(h.host, '/p', { action: 'list' })).text).not.toContain('continued')
   await cycle(h, 0, TASKS)

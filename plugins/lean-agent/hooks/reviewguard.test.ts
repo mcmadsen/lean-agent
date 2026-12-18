@@ -26,7 +26,7 @@ test('the read-only forms stay allowed: diff, log, show, merge-base, status, rev
   expect(gitCalls("sh -c 'git -C /r/app -c a=b pull origin'")).toEqual([{ opts: ['-C', '/r/app', '-c', 'a=b'], sub: 'pull', args: ['origin'] }])
 })
 
-test('the guard applies it to a review thread (its marker) and its subagents, not to other threads', async () => {
+test('the guard applies it to a review thread (its marker) and its subagents, not to other', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/config.json', '{"lean":{"orchestrate":false}}')
   await h.host.store.set('review.marker.t1', { kind: 'review', project: 'app', ref: '7', ts: 1 })

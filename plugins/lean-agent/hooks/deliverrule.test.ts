@@ -80,7 +80,7 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   expect(s.cps().filter(c => c.includes('-f')).length).toBe(3)
 })
 
-test('an edited target, or one the ledger does not know, is asked about anyway, and the question says', async () => {
+test('an edited target, or one the ledger does not know, is asked about anyway, and the question', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -158,7 +158,7 @@ test('scopes and spellings that DO apply: global, the thread\'s own, no folder n
   }
 })
 
-test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a missing', () => {
+test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a', () => {
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
   expect(parseDeliverRule('overwrite ~/Documents/reports/plan-v2.pdf without asking')).toEqual({ file: 'plan-v2.pdf', folder: '~/Documents/reports' })
   expect(parseDeliverRule('always replace deck.pptx on the Desktop, no need to ask')).toEqual({ file: 'deck.pptx', folder: 'Desktop' })
@@ -185,7 +185,7 @@ test('what /lean-agent:remember says: what the rule will do, or that it has no e
   expect(await memoryTool(s.host, '/h', { action: 'list' })).toMatchObject({ ok: true })
 })
 
-test('a message that STARTS with "overwrite" is the typed answer; one that only mentions it is not', async () => {
+test('a message that STARTS with "overwrite" is the typed answer; one that only mentions it is', async () => {
   for (const [text, ok] of [['overwrite', true], ['Overwrite', true], ['OVERWRITE it', true], ['overwrite - and also write feedback about the question', true], ['Overwrite it', true], ['  overwrite plan.md', true], ['please overwrite it', false], ['I would not overwrite plan.md, it has my edits', false], ['do not overwrite', false], ['overwritten files are fine', false], ['overwrite-protect it', false]] as const) {
     const s = setup()
     await s.say('save the plan in Downloads')
@@ -218,7 +218,7 @@ test('with NO question pending, a long message that merely starts with "Overwrit
   }
 })
 
-test('a text with the opposite in another sentence is no rule; the verb, the clause and the file are', () => {
+test('a text with the opposite in another sentence is no rule; the verb, the clause and the file', () => {
   expect(parseDeliverRule("Ask me before you overwrite plan.md. Don't ask when replacing notes.txt.")).toBeNull()
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me. Overwrite notes.md without asking too.')).toBeNull() // two files: say one each
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me. It is my working copy.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
@@ -293,7 +293,7 @@ test('the question is a list, one option per line "Label: description"; the type
   expect(b.text).not.toContain('may also type')
 })
 
-test('the answer is matched by LABEL: a description with the hint sentence appended (what the desk', async () => {
+test('the answer is matched by LABEL: a description with the hint sentence appended (what the', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()

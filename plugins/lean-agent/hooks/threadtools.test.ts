@@ -46,7 +46,7 @@ test('no threads.tools: the default list (what an orchestrating thread and its w
   expect(argv.indexOf('--tools')).toBeLessThan(argv.indexOf('--'))
 })
 
-test('threads.tools: the list goes before the `--` and the prompt on a fresh start, an auto restart', async () => {
+test('threads.tools: the list goes before the `--` and the prompt on a fresh start, an auto', async () => {
   const cfg = { threads: { tools: ['Agent', 'Bash', 'Read', 'Skill', 'SendMessage', 'TaskStop', 'Edit', 'Write', 'Grep', 'Glob'] } }
   const h = setup(cfg)
   await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'context' })
@@ -63,7 +63,7 @@ test('threads.tools: the list goes before the `--` and the prompt on a fresh sta
   expect(resume.filter((x: string) => x.startsWith('-'))).toEqual(['--bg', '--resume', '--'])
 })
 
-test('threads.tools: junk is dropped, an empty list is no flag, and lean.orchestrate false uses the', async () => {
+test('threads.tools: junk is dropped, an empty list is no flag, and lean.orchestrate false uses', async () => {
   expect(await threadToolsArgv(setup({ threads: { tools: ['Read', 'Read', 'Bash; rm', '', 5, 'Agent'] } }).host)).toEqual(['--tools', 'Read,Agent'])
   expect(await threadToolsArgv(setup({ threads: { tools: [] } }).host)).toEqual([])
   expect(await threadToolsArgv(setup({ threads: { tools: 'Read' } }).host)).toEqual([])

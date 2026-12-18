@@ -48,7 +48,7 @@ test('shq: a quote, $, a backtick, a backslash, a newline and a leading dash are
   expect(shq('x\0y')).toBe("'xy'") // a NUL byte is dropped
 })
 
-test('ado-workitem-create: az boards work-item create with every field quoted; the title with quotes', () => {
+test('ado-workitem-create: az boards work-item create with every field quoted; the title with', () => {
   for (const title of NASTY) {
     const cmd = fallbackCommand('ado-workitem-create', { org: 'acme', project: 'Shop App', type: 'User Story', title, description: `${title}\nmore`, area: 'Shop App\\Team A', iteration: 'Shop App\\Sprint 4', assignedTo: 'dev@example.test' })!
     expect(cmd).toBeTruthy()
@@ -88,7 +88,7 @@ test('ado-pr-comment: az rest POST of the thread JSON (one line, the body escape
   expect(json.status).toBe(1)
 })
 
-test('gh-issue-create: gh issue create --repo --title --body, each quoted; the body may be long and', () => {
+test('gh-issue-create: gh issue create --repo --title --body, each quoted; the body may be long', () => {
   for (const title of NASTY) {
     const body = `${title}\n\n${'line of the export\n'.repeat(50)}$(touch /tmp/x)`
     const ws = words(fallbackCommand('gh-issue-create', { repo: 'acme/lean-agent-feedback', title, body })!)
@@ -99,7 +99,7 @@ test('gh-issue-create: gh issue create --repo --title --body, each quoted; the b
   }
 })
 
-test('a value that looks like a secret gives NO command (the text says why); a kind without a builder', () => {
+test('a value that looks like a secret gives NO command (the text says why); a kind without a', () => {
   const tok = 'ghp_' + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4'
   expect(looksSecret(tok)).toBe(true)
   expect(looksSecret('Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123')).toBe(true)
@@ -135,7 +135,7 @@ const failOnce = async (w: ReturnType<typeof world>, over: Record<string, unknow
   return { id: r.request!.id, out: await approveAction(w.h.host, r.request!.id, w.tell) }
 }
 
-test('the first failure shows no command; the second shows the command for the user\'s shell in the', async () => {
+test('the first failure shows no command; the second shows the command for the user\'s shell in', async () => {
   const w = world()
   const one = await failOnce(w)
   expect(one.out.ok).toBe(false)

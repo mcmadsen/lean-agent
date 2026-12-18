@@ -35,7 +35,7 @@ test('which texts are waits, and what is a fact: pure functions', () => {
   expect(isNews(run, 'Waiting for the worker, deploy pipeline, staging cluster, rollout')).toBe(true) // more than 2 new words
 })
 
-test('the measuring script and the mod share one rule (noNewFact): a canned sequence of one thread', () => {
+test('the measuring script and the mod share one rule (noNewFact): a canned sequence of one', () => {
   const seq = ['Waiting for a worker (w3), since 14:02.', 'Nothing removed yet.', 'Nothing removed yet, worker w4 running.', 'Removed 3 of 5 worktrees.', 'Waiting for the reviewer.']
   expect(seq.slice(1).map((t, i) => noNewFact(seq[i]!, t))).toEqual([true, false, false, false]) // (two new words, "worker running", are more than one)
   expect(noNewFact('Still waiting: 4 of 10 tests passed', 'Still waiting: 5 of 10 tests passed')).toBe(false) // digits differ: progress, though the normalised texts are equal
@@ -44,7 +44,7 @@ test('the measuring script and the mod share one rule (noNewFact): a canned sequ
   expect(noNewFact('Still waiting for worker w3 (13:42).', 'still WAITING for worker w9 (09:05)')).toBe(true) // the same modulo the clock and digits
 })
 
-test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE goes through; the', async () => {
+test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE goes through', async () => {
   const s = setup()
   await leanThread(s.h.host, ROOT, { action: 'new', title: 'a', text: 'brief' })
   s.h.clock.t += MIN
@@ -77,7 +77,7 @@ test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE 
   expect(st.heldChars).toBeGreaterThan(40)
 })
 
-test('the very same wait text is held for 30 minutes too, then one goes through; the same words with', async () => {
+test('the very same wait text is held for 30 minutes too, then one goes through; the same words', async () => {
   const s = setup()
   await leanThread(s.h.host, ROOT, { action: 'new', title: 'a', text: 'brief' })
   s.h.clock.t += MIN

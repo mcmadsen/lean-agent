@@ -33,7 +33,7 @@ function engine(on: any, answer: { isDrawn: boolean; reason?: string } = { isDra
 }
 const start = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 
-test('the palette is one the design system paints: makeColors lists nothing that makes Desktop ignore', () => {
+test('the palette is one the design system paints: makeColors lists nothing that makes Desktop', () => {
   expect(UNPAINTED).toEqual([])
   // (checkColors also lists the contrast lines that are under the design system's own bar and still paint: only "won't paint" matters)
   expect(checkColors(LOOK.colors).filter(l => l.startsWith("Desktop won't paint"))).toEqual([])
@@ -50,7 +50,7 @@ test('off by default: a session start sets nothing, clears nothing and writes no
   expect(rows[0]!.startsWith('ok   pane theme: off')).toBe(true)
 })
 
-test('config pane.theme: on sets the look ONCE at the session start; lean_doctor says on and drawn', { timeoutMs: 20_000 }, async ($, on) => {
+test('config pane.theme: on sets the look ONCE at the session start; lean_doctor says on and', { timeoutMs: 20_000 }, async ($, on) => {
   const w = engine(on)
   w.h.files.set(`${L}/config.json`, CONFIG('on'))
   await start($)

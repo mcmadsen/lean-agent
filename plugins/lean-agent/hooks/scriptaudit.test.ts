@@ -40,7 +40,7 @@ const io = (h: any, id = 't9') => ({
 const record = (h: any, who: Who, o: any = {}) => scriptTool(h.host, who, { action: 'record-audit', ...fields(o), ...o, sha: o.sha ?? shaOf(h) })
 const inbox = (h: any, from: string, text: string) => h.files.set('/h/.lean-agent/desk/inbox.jsonl', `${h.files.get('/h/.lean-agent/desk/inbox.jsonl') ?? ''}${JSON.stringify({ ts: 5, from, kind: 'report', state: 'done', text })}\n`)
 
-test('foreground: the verdict is recorded from the auditor\'s reply; `show` says the audit is waiting', async () => {
+test('foreground: the verdict is recorded from the auditor\'s reply; `show` says the audit is', async () => {
   const h = setup()
   await prop(h)
   expect(JSON.parse((await scriptTool(h.host, D, { action: 'show', name: 'count-lines' })).text).verdict).toBe('unaudited') // not started
@@ -60,7 +60,7 @@ test('foreground: the verdict is recorded from the auditor\'s reply; `show` says
   expect(meta(h2).auditing).toBeUndefined()
 })
 
-test('the desk\'s audit starts ONE audit thread per text, says the verdict is not recorded yet, and', async () => {
+test('the desk\'s audit starts ONE audit thread per text, says the verdict is not recorded yet', async () => {
   const h = setup()
   await prop(h)
   started.length = 0
@@ -89,7 +89,7 @@ test('the desk\'s audit starts ONE audit thread per text, says the verdict is no
   expect(started).toHaveLength(2)
 })
 
-test('background hand-back: the audit thread passes the LEAN-AUDIT fields on with record-audit and', async () => {
+test('background hand-back: the audit thread passes the LEAN-AUDIT fields on with record-audit', async () => {
   const h = setup()
   await prop(h)
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h))
@@ -234,7 +234,7 @@ test('decide fallback: a report with the network flag needs the user\'s explicit
   expect((await scriptTool(r.host, D, { ...d, verdict: 'reject' })).ok).toBe(true)
 })
 
-test('an auditor prompt is still only the brief the mod generated (record-audit adds nothing to it)', async () => {
+test('an auditor prompt is still only the brief the mod generated (record-audit adds nothing to', async () => {
   const h = setup()
   await prop(h)
   const b = await brief(h)

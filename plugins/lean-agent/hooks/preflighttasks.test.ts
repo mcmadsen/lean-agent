@@ -15,7 +15,7 @@ function world(todo: unknown, brief = 'Rework the orbit parser (PR #42)\n') {
 }
 const me = { id: 't9', cwd: '/r/app', home: '/h', title: 'orbit parser rework', goal: 'rework the orbit parser and its tests', worktree: '/w/orbit' }
 
-test('400 unrelated tasks and 3 related: only the 3 are listed, the rest is a count, never the rest', async () => {
+test('400 unrelated tasks and 3 related: only the 3 are listed, the rest is a count, never the', async () => {
   const todo = [
     ...Array.from({ length: 400 }, (_, i) => ({ id: i + 1, text: `unrelated chore ${i} about the kitchen budget`, done: false })),
     { id: 501, text: 'reply on the review thread', thread: 't9', done: false }, // carries the thread id
@@ -40,7 +40,7 @@ test('at most 5 related tasks are shown, the overflow is a count', async () => {
   expect(t).not.toContain('not about this thread')
 })
 
-test('no task is linked to the thread (or no task source): "none linked to this thread", nothing else', async () => {
+test('no task is linked to the thread (or no task source): "none linked to this thread", nothing', async () => {
   const none = await preflightText(world([{ text: 'buy a lamp', done: false }, { text: 'call the dentist' }]).host, me)
   expect(none).toContain('open tasks: none linked to this thread')
   expect(none).not.toContain('lamp')
@@ -48,7 +48,7 @@ test('no task is linked to the thread (or no task source): "none linked to this 
   expect(await preflightText(fakeHost(null).host, me)).toContain('open tasks: none linked to this thread')
 })
 
-test('what links a task: id (not t850), branch, worktree, work item; one shared word is not enough', () => {
+test('what links a task: id (not t850), branch, worktree, work item; one shared word is not', () => {
   const c = { id: 't9', title: 'orbit parser rework', goal: 'rework the orbit parser', branch: 'fix-orbit-parser', worktree: '/w/orbit', ref: 'work item #7' }
   expect(taskIsAbout({ text: 'see t9 notes' }, c)).toBe(true)
   expect(taskIsAbout({ text: 'see t850 notes' }, c)).toBe(false)

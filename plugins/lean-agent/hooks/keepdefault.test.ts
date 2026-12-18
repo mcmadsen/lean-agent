@@ -38,7 +38,7 @@ test('a plain work thread with no flag and no config is continued at a turn end 
   expect(sent).toEqual([`t1|${KEEP_TEXT}`])
 })
 
-test('config threads.keepGoing false, or `keep-going off` on the thread, switches it off; an explicit', async () => {
+test('config threads.keepGoing false, or `keep-going off` on the thread, switches it off; an', async () => {
   expect(await end(setup({ config: { threads: { keepGoing: false } } }), 'Finished the module.')).toBe('none')
   expect(await end(setup({ thread: { keepGoing: false } }), 'Finished the module.')).toBe('none')
   expect(await end(setup({ thread: { keepGoing: false }, config: { threads: { keepGoing: true } } }), 'Finished the module.')).toBe('none')
@@ -46,7 +46,7 @@ test('config threads.keepGoing false, or `keep-going off` on the thread, switche
   expect(await end(setup({ config: { threads: { keepGoing: true } } }), 'Finished the module.')).toBe('keep')
 })
 
-test('a review thread is not covered by the default (its marker is in the mod store); an explicit on', async () => {
+test('a review thread is not covered by the default (its marker is in the mod store); an', async () => {
   const h = setup()
   await h.host.store.set('review.marker.t1', { kind: 'review', project: 'app', ref: '42', ts: 1 })
   expect(await end(h, 'Reviewed the diff.')).toBe('none')
@@ -55,7 +55,7 @@ test('a review thread is not covered by the default (its marker is in the mod st
   expect(await end(g, 'Reviewed the diff.')).toBe('keep')
 })
 
-test('the stops still win under the default: done, blocked, waiting, an ask, a question, a hard stop', async () => {
+test('the stops still win under the default: done, blocked, waiting, an ask, a question, a hard', async () => {
   for (const r of [{ state: 'done' }, { state: 'blocked' }, { state: 'waiting' }, { kind: 'ask' }]) {
     const h = setup()
     inbox(h, r)
@@ -112,7 +112,7 @@ test('switched off after the record was written: the timer drops it; a default t
   expect(sent).toHaveLength(MAX_NUDGES_RUN + 1) // a tool call lifted it
 })
 
-test('lean_thread keep-going off stores an explicit off, on stores on, new keepGoing false is kept', { timeoutMs: 20_000 }, async () => {
+test('lean_thread keep-going off stores an explicit off, on stores on, new keepGoing false is', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   h.files.set('/p/templates/thread.md', '# {{id}} {{title}}')
   await leanThread(h.host, '/p', { action: 'keep-going', tN: 't1', on: false })

@@ -4,7 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_DIR, ageText, canHide, capItems, completed, effectiveDir, isHidden, itemsOf, modelChip, needsUser, paneConfig, readHidden, saveHidden, saveSort, saveSortDir, sortItems } from './panelist'
 
-test('modelChip: model/effort with the effort abbreviated (low, med, high, xhigh, max), a leading', () => {
+test('modelChip: model/effort with the effort abbreviated (low, med, high, xhigh, max), a', () => {
   expect(modelChip('sonnet', 'high')).toBe('sonnet/high')
   expect(modelChip('haiku', 'low')).toBe('haiku/low')
   expect(modelChip('opus', 'medium')).toBe('opus/med')
@@ -30,14 +30,14 @@ const t = (id: string, o: Partial<ThreadRow> = {}): ThreadRow => ({ id, title: `
 const c = (id: string, o: Partial<ClosedRow> = {}): ClosedRow => ({ id, title: `title ${id}`, last: '', activity: 0, cost: 0, ...o })
 const ids = (l: { id: string }[]) => l.map(x => x.id)
 
-test('sort: last active puts the newest first, open and closed threads in ONE list; ties go to the', () => {
+test('sort: last active puts the newest first, open and closed threads in ONE list; ties go to', () => {
   const items = itemsOf([t('t1', { activity: 100 }), t('t2', { activity: 300 }), t('t5', { activity: 200 }), t('t6', { activity: 200 })], [c('t3', { activity: 250 }), c('t4', { activity: 50 })])
   expect(ids(sortItems(items, 'active'))).toEqual(['t2', 't3', 't6', 't5', 't1', 't4'])
   expect(sortItems(items, 'active').find(i => i.id === 't3')!.closed).toBe(true)
   expect(ids(sortItems(itemsOf([t('t1', { recTs: 500 }), t('t2', { recTs: 900 })], []), 'active'))).toEqual(['t2', 't1'])
 })
 
-test('sort: waiting first puts what waits for the user on top, each group by last activity; usage', () => {
+test('sort: waiting first puts what waits for the user on top, each group by last activity', () => {
   const rows = [t('t1', { activity: 500 }), t('t2', { activity: 100, blocked: true }), t('t3', { activity: 300, asking: true, cost: 9 }), t('t4', { activity: 400, cost: 2 }), t('t5', { activity: 50, pending: 'waiting for your Approve: reply' }), t('t7', { activity: 10, title: 'alpha' })]
   const closed = [c('t6', { activity: 600, cost: 20, title: 'Zulu' })]
   const items = itemsOf(rows, closed, [{ thread: 't1' }])
@@ -51,7 +51,7 @@ test('sort: waiting first puts what waits for the user on top, each group by las
   expect(needsUser(t('t8', { approval: 'git push' }))).toBe(true)
 })
 
-test('cap: the first N rows, and every later row that has something unread or waits for the user; the', () => {
+test('cap: the first N rows, and every later row that has something unread or waits for the', () => {
   const items = sortItems(itemsOf(Array.from({ length: 12 }, (_, n) => t(`t${n + 1}`, { activity: 1000 - n })), []), 'active')
   expect(capItems(items, 5, () => false)).toMatchObject({ hidden: 7 })
   expect(ids(capItems(items, 5, () => false).shown)).toEqual(['t1', 't2', 't3', 't4', 't5'])
@@ -61,7 +61,7 @@ test('cap: the first N rows, and every later row that has something unread or wa
   expect(capItems(items, 30, () => false).hidden).toBe(0)
 })
 
-test('sort: thread (the default) puts the highest thread number first (t90, t89, t7); an id without a', () => {
+test('sort: thread (the default) puts the highest thread number first (t90, t89, t7); an id', () => {
   const items = itemsOf([t('t7'), t('t89'), t('t90'), t('scratch')], [c('t20')])
   expect(ids(sortItems(items, 'thread'))).toEqual(['t90', 't89', 't20', 't7', 'scratch'])
   expect(ids(sortItems(items, 'thread', 'desc'))).toEqual(['t90', 't89', 't20', 't7', 'scratch'])
@@ -81,7 +81,7 @@ test('sort: every key has both directions, its own default first', () => {
   expect(ids(sortItems(items, 'thread', 'asc'))).toEqual(['t1', 't2', 't3'])
 })
 
-test('sort: waiting first keeps its two groups whatever the direction; the direction applies inside', () => {
+test('sort: waiting first keeps its two groups whatever the direction; the direction applies', () => {
   const rows = [t('t1', { activity: 500 }), t('t2', { activity: 100, blocked: true }), t('t3', { activity: 300, asking: true }), t('t4', { activity: 400 }), t('t5', { activity: 50, blocked: true })]
   const items = itemsOf(rows, [])
   expect(ids(sortItems(items, 'needs'))).toEqual(['t3', 't2', 't5', 't1', 't4'])
@@ -131,7 +131,7 @@ test('ageText: just now, minutes, hours, days; "no activity yet" when nothing is
   expect([ageText(now - 20_000, now), ageText(now - 5 * MIN, now), ageText(now - 3 * 60 * MIN, now), ageText(now - 47 * 60 * MIN, now), ageText(now - 3 * 24 * 60 * MIN, now), ageText(0, now), ageText(now + 5000, now)]).toEqual(['just now', '5 min ago', '3 h ago', '47 h ago', '3 d ago', 'no activity yet', 'just now'])
 })
 
-test('Health summary: quiet "all good" when nothing needs a fix; amber with the count when something', () => {
+test('Health summary: quiet "all good" when nothing needs a fix; amber with the count when', () => {
   expect(healthSummary({ fix: 0, standing: 2, info: 3, blocker: false })).toEqual({ label: 'Health: all good', tone: 'quiet', chip: '', extra: '2 standing approvals · 3 info lines' })
   expect(healthSummary({ fix: 0, standing: 0, info: 0, blocker: true }).tone).toBe('quiet')
   expect(healthSummary({ fix: 1, standing: 1, info: 0, blocker: false })).toEqual({ label: 'Health: 1 finding', tone: 'warning', chip: '1 fix', extra: '1 standing approval' })
@@ -139,7 +139,7 @@ test('Health summary: quiet "all good" when nothing needs a fix; amber with the 
   expect(healthSummary({ fix: 2, standing: 0, info: 0, blocker: true }).tone).toBe('error')
 })
 
-test('settings: pane.sort (config, else the mod store, else thread), pane.sortDir (auto | asc | desc)', async () => {
+test('settings: pane.sort (config, else the mod store, else thread), pane.sortDir (auto | asc |', async () => {
   const h = fakeHost(null)
   expect(await paneConfig(h.host)).toEqual({ sort: 'thread', sortDir: 'auto', maxSessions: 30, healthOpen: false, foldAll: true, myPrs: true })
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'cost', maxSessions: 12, healthOpen: true } })) // the old name
@@ -165,7 +165,7 @@ test('settings: pane.sort (config, else the mod store, else thread), pane.sortDi
   expect((await paneConfig(h.host)).sort).toBe('needs')
 })
 
-test('severity at the source: an own-PR / own-work-item / PR-link notice is information (never an', async () => {
+test('severity at the source: an own-PR / own-work-item / PR-link notice is information (never', async () => {
   expect(noticeInfo('ownpr_t5_4321')).toEqual({ info: true, thread: 't5' })
   expect(noticeInfo('ownpr:t5:wi9')).toEqual({ info: true, thread: 't5' })
   expect(noticeInfo('wipr_t5_4321')).toEqual({ info: true, thread: 't5' })

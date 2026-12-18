@@ -25,7 +25,7 @@ const transcript = () => [
   { type: 'assistant', isSidechain: true, message: { content: [{ type: 'tool_use', id: 'side', name: 'Read', input: { p: 'S'.repeat(40_000) } }] } },
 ]
 
-test('threadBreakdown: results by tool, own tool inputs with the Agent briefs, worker answers, first', () => {
+test('threadBreakdown: results by tool, own tool inputs with the Agent briefs, worker answers', () => {
   const b = threadBreakdown(transcript())
   expect(b.results.Bash).toBe(18_000)
   expect(b.results.lean_run).toBe(12_000)
@@ -39,7 +39,7 @@ test('threadBreakdown: results by tool, own tool inputs with the Agent briefs, w
   expect(b.top.map(t => t.kind)).toEqual(['lean_run', 'Bash'])
 })
 
-test('breakdownText: the one line, sizes by kind, never a result text; ONE fix for the largest source', () => {
+test('breakdownText: the one line, sizes by kind, never a result text; ONE fix for the largest', () => {
   const t = breakdownText(98_000, 120_000, threadBreakdown(transcript()))
   expect(t).toContain('ctx 98k of 120k: tool results 39k (Bash 18k, lean_run 12k, Read 9k), your own tool inputs')
   expect(t).toContain('(Agent briefs 9k)')
@@ -61,7 +61,7 @@ test('the one fix by the largest source: Bash / Read, lean_run, briefs, workers'
   expect(largestFix(base)).toBe('')
 })
 
-test('sessionBreakdown reads the session transcript; lean_doctor context tN carries the same line; no', async () => {
+test('sessionBreakdown reads the session transcript; lean_doctor context tN carries the same', async () => {
   const h = fakeHost(null)
   h.exec.handler = () => ({ exitCode: 0, stdout: `${FILE}\n` })
   h.files.set(FILE, transcript().map(r => JSON.stringify(r)).join('\n') + '\n')

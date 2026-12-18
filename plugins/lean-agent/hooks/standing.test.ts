@@ -60,7 +60,7 @@ const tryNow = async (s: S, kind: string, params: Record<string, unknown>, threa
 }
 const history = (s: S, t = 't5') => s.h.files.get(`${L}/threads/${t}/history.jsonl`) ?? ''
 
-test('the fourth choice (1.0.28: every kind of the own-PR default and the status kinds, never another', { timeoutMs: 20_000 }, async () => {
+test('the fourth choice (1.0.28: every kind of the own-PR default and the status kinds, never', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-thread-status', STATUS)
   expect(questionOf(v).options.map(o => o.label)).toEqual(['Approve', 'Deny', 'Edit first', STANDING_LABEL])
@@ -83,7 +83,7 @@ test('the fourth choice (1.0.28: every kind of the own-PR default and the status
   expect(history(s)).toContain('"by":"user, asked by the desk"')
 })
 
-test('with a grant, a status change of the same thread on the same PR is sent at once by the same', { timeoutMs: 20_000 }, async () => {
+test('with a grant, a status change of the same thread on the same PR is sent at once by the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await granted(s)
   expect(s.writers()).toHaveLength(1)
@@ -121,7 +121,7 @@ test('with a grant, a status change of the same thread on the same PR is sent at
   expect(s.writers()).toHaveLength(3)
 })
 
-test('the pane\'s press is the same human answer; a request outside the table of the choice cannot', { timeoutMs: 20_000 }, async () => {
+test('the pane\'s press is the same human answer; a request outside the table of the choice', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-thread-status', STATUS)
   expect((await answerAction(s.host, v.id, 'approve', 'pane', s.tell, true)).ok).toBe(true)
@@ -135,7 +135,7 @@ test('the pane\'s press is the same human answer; a request outside the table of
   expect(await tryNow(s, 'gh-pr-thread-resolve', { ...RESOLVE, thread: 'PRRT_kwDOZzYyXx9' })).toBeNull() // the 1.0.24 grant never covered a GitHub resolve
 })
 
-test('a grant covers only its thread, its PR, its kinds and statuses; text is never covered; a batch', { timeoutMs: 20_000 }, async () => {
+test('a grant covers only its thread, its PR, its kinds and statuses; text is never covered; a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await granted(s)
   const n = () => s.writers().length
@@ -198,7 +198,7 @@ test('a rule the user wrote in config.json actions.standing covers the named pro
   expect(await runStanding(s.host, bad.request!.id)).toBeNull()
 })
 
-test('no tool creates a grant: no action kind, no report, no forged row, no standing answer for text', { timeoutMs: 20_000 }, async () => {
+test('no tool creates a grant: no action kind, no report, no forged row, no standing answer for', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const PARAMS: Record<string, Record<string, unknown>> = {
     'ado-pr-reply': REPLY,
@@ -234,7 +234,7 @@ test('no tool creates a grant: no action kind, no report, no forged row, no stan
   expect((await standingView(s.host)).grants).toEqual([])
 })
 
-test('a session cannot write config.json (where the user\'s rule lives): a thread and a worker are', { timeoutMs: 20_000 }, async () => {
+test('a session cannot write config.json (where the user\'s rule lives): a thread and a worker', { timeoutMs: 20_000 }, async () => {
   orchReset()
   const h = fakeHost(null, { orchestrate: true }) // (the execution model is off in specs unless one opts in)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))

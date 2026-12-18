@@ -4,14 +4,14 @@ import { REGISTRY } from './configkeys'
 import { DAY, L, NOW, world } from './cleanworld'
 
 // ---- config
-test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch 30', async () => {
+test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch', async () => {
   const w = world()
   const c = await cleanupConfig(w.h.host, '/h')
   expect(c).toEqual({ auto: 'on', worktreeDays: 7, depsDays: 14, logDays: 30, logMaxMB: 20, scratchDays: 30, workDays: 30, benchDays: 30, runsDays: 14, toolsDays: 60, outputDays: 7, backupDays: 14, ledgerArchiveDays: 30, mapsDays: 30, threadsClosedDays: 60 })
   expect(c).toEqual(CLEAN_DEFAULTS)
 })
 
-test('flat and nested spellings; 0 is never; a bad number keeps the default; auto: true, ask, false', async () => {
+test('flat and nested spellings; 0 is never; a bad number keeps the default; auto: true, ask', async () => {
   const w = world({ config: { 'cleanup.worktreeDays': 3, cleanup: { logDays: 0, depsDays: -4, runsDays: 'x', outputDays: 2.9 } } })
   const c = await cleanupConfig(w.h.host, '/h')
   expect([c.worktreeDays, c.logDays, c.depsDays, c.runsDays, c.outputDays]).toEqual([3, 0, 14, 14, 2])
@@ -23,7 +23,7 @@ test('flat and nested spellings; 0 is never; a bad number keeps the default; aut
   expect((await cleanupConfig(n.h.host, '/h')).auto).toBe('off')
 })
 
-test('every cleanup key is registered with the default the code uses (and cleanup.auto is one of true', () => {
+test('every cleanup key is registered with the default the code uses (and cleanup.auto is one of', () => {
   const reg = new Map(REGISTRY.map(e => [e.key, e]))
   for (const k of CLEAN_KEYS) expect([k, reg.get(`cleanup.${k}`)?.default]).toEqual([k, CLEAN_DEFAULTS[k]])
   expect(reg.get('cleanup.auto')).toMatchObject({ default: 'true', values: ['true', 'ask', 'false'] })
@@ -73,7 +73,7 @@ test('guard: a symbolic link, a link inside the path, another device and an unkn
 })
 
 // ---- nothing modified lately
-test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown mtime', async () => {
+test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown', async () => {
   const w = world()
   const { h, put, age } = w
   put(`${L}/work/old/a.txt`, 40)

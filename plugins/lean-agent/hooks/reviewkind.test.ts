@@ -87,7 +87,7 @@ test('external prepare reads a PR into a scratch repo (never the project tree) a
   expect(lost.text).toContain('needs lean_review prepare with ref')
 })
 
-test('prepare warns about a large PR (over 400 changed lines or 15 files), refuses nothing, and the', async () => {
+test('prepare warns about a large PR (over 400 changed lines or 15 files), refuses nothing, and', async () => {
   const big = `diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,451 @@\n-x\n${'+y\n'.repeat(450)}`
   const h = setup()
   const old = h.git.handler
@@ -104,7 +104,7 @@ test('prepare warns about a large PR (over 400 changed lines or 15 files), refus
   expect((await tool(off, { action: 'prepare', ref: '12', base: 'main', level: 'full' })).text).not.toContain('large PR')
 })
 
-test('external: an unreadable ref or a URL of another repo is refused before anything is computed', async () => {
+test('external: an unreadable ref or a URL of another repo is refused before anything is', async () => {
   const h = setup()
   h.git.handler = (a: string[]) => (a.join(' ').includes('remote get-url') ? ok('git@host:org/app.git\n') : a.join(' ').includes(' init ') ? ok() : { exitCode: 1, stdout: '' })
   const gone = await tool(h, { action: 'prepare', ref: 'nope', level: 'full' })
@@ -146,7 +146,7 @@ test('report gate: a review thread cannot report done without a record for the r
   expect(done.text).toContain('1 minor')
 })
 
-test('report gate: a light record is not enough, and a thread that is not a review thread is never', async () => {
+test('report gate: a light record is not enough, and a thread that is not a review thread is', async () => {
   const h = setup()
   await tool(h, { action: 'prepare', ref: '12', base: 'main', level: 'light' })
   await tool(h, { sha: HEAD, mode: 'external', level: 'light', base: 'main', review: approve })

@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { DESK_TOOLS } from './guard'
 import { BUILTIN_TOOLS, THREAD_NEVER, deskSettings, leanDeskSettings, leanThreadSettings, mergeSettings, threadSettings } from './leantools'
 
-test('desk: every built-in tool strict mode cannot allow is denied, the ones it can allow are not', () => {
+test('desk: every built-in tool strict mode cannot allow is denied, the ones it can allow are', () => {
   const s = deskSettings()
   for (const t of DESK_TOOLS) expect([t, s.permissions.deny.includes(t)]).toEqual([t, false])
   for (const t of ['Agent', 'Task', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Monitor', 'CronCreate', 'EnterWorktree', 'Workflow']) expect([t, s.permissions.deny.includes(t)]).toEqual([t, true]) // (1.0.39: the plan tools are the app's and allowed: guard.ts DESK_FREE)
@@ -14,7 +14,7 @@ test('desk: every built-in tool strict mode cannot allow is denied, the ones it 
   expect(leanDeskSettings).toBe(deskSettings)
 })
 
-test('thread: only what lean-agent threads never call; Agent, Skill, the file tools and Bash stay; no', () => {
+test('thread: only what lean-agent threads never call; Agent, Skill, the file tools and Bash', () => {
   const s = threadSettings()
   expect(s.permissions.deny).toEqual([...THREAD_NEVER])
   for (const t of ['Agent', 'Task', 'Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Skill', 'ToolSearch', 'TodoWrite', 'WebFetch', 'WebSearch'])
@@ -26,7 +26,7 @@ test('thread: only what lean-agent threads never call; Agent, Skill, the file to
   expect(leanThreadSettings).toBe(threadSettings)
 })
 
-test('merge: deny lists are united without duplicates, the existing env value wins, nothing else is', () => {
+test('merge: deny lists are united without duplicates, the existing env value wins, nothing else', () => {
   const base = { model: 'sonnet', permissions: { allow: ['Bash'], deny: ['Read(./secret)', 'Edit'] }, env: { CLAUDE_CODE_DISABLE_CRON: '0', A: '1' } }
   const m = mergeSettings(base, deskSettings())
   expect(m.model).toBe('sonnet')

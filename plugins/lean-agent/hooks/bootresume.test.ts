@@ -39,7 +39,7 @@ async function failed(x: ReturnType<typeof setup>, row: any = {}) {
 }
 const resumes = (x: ReturnType<typeof setup>) => x.h.claudeCalls().filter(a => a[0] === '--bg' && a.includes('--resume'))
 
-test('failed, no pid, last sign of life before the boot: resumed once with the standard message and', async () => {
+test('failed, no pid, last sign of life before the boot: resumed once with the standard message', async () => {
   const x = setup()
   await failed(x)
   const n = await x.tick()
@@ -50,7 +50,7 @@ test('failed, no pid, last sign of life before the boot: resumed once with the s
   expect((await x.call({ action: 'list' })).text).toContain('resumed after a machine restart')
 })
 
-test('a failed thread with a final report, a question, or its own error after the boot is not resumed', async () => {
+test('a failed thread with a final report, a question, or its own error after the boot is not', async () => {
   for (const mode of ['done', 'ask', 'later']) {
     const x = setup()
     await failed(x)
@@ -63,7 +63,7 @@ test('a failed thread with a final report, a question, or its own error after th
   }
 })
 
-test('a session a shutdown left `stopped` (nobody marked it before the boot) is resumed like a failed', async () => {
+test('a session a shutdown left `stopped` (nobody marked it before the boot) is resumed like a', async () => {
   const x = setup()
   await failed(x, { state: 'stopped' })
   await x.tick()
@@ -110,7 +110,7 @@ test('the cap per hour / day stops a crash loop; the off switch stops all', asyn
   expect(resumes(y)).toHaveLength(0)
 })
 
-test('over the running-thread cap the resume is queued and said; a lingering process is stopped first', () => {
+test('over the running-thread cap the resume is queued and said; a lingering process is stopped', () => {
   const f = (id: string) => ({ id, facts: { state: 'open', sid: 's', row: { state: 'failed', pid: 0, waitingFor: '' }, bootAt: 100000, lastEventAt: 10, now: 110000, tries: [], perHour: 2, perDay: 3 } })
   const p = planAll([f('t1'), f('t2')], 3, 4)
   expect(p.map(r => r.act)).toEqual(['resume', 'queue'])
@@ -134,7 +134,7 @@ test('no "backgrounded" line: not confirmed, still counted as a try', async () =
   expect((await readMark(x.h.host, 't1')).tries).toHaveLength(1)
 })
 
-test('the standalone script decides the same: a dry run resumes nothing and says why, a live run uses', () => {
+test('the standalone script decides the same: a dry run resumes nothing and says why, a live run', () => {
   const files: Record<string, unknown> = {
     '/h/.lean-agent/threads/t1/thread.json': { state: 'open', sid: SID, title: 'fix-x', lastWake: BOOT - 60_000 },
     '/h/.lean-agent/threads/t1/activity.json': { at: BOOT - 60_000 },
@@ -157,7 +157,7 @@ test('the standalone script decides the same: a dry run resumes nothing and says
   expect(calls).toEqual([['--bg', '--resume', SID, '--', BOOT_PROMPT]])
 })
 
-test('a failed row whose process lingers but still shows busy is not stopped or resumed, and costs no', async () => {
+test('a failed row whose process lingers but still shows busy is not stopped or resumed, and', async () => {
   const x = setup()
   await failed(x, { pid: 42, status: 'busy' })
   await x.tick()

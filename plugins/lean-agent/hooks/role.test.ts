@@ -4,7 +4,7 @@ import { fakeHost } from './fake'
 
 const rec = (id: string, sid: string, state = 'open') => JSON.stringify({ id, title: 'x', project: 'proj', state, sid, created: 1, lastWake: 0, delivered: 0 })
 
-test('an unknown session id in a thread folder is that thread, never a desk; its id is then recorded', { timeoutMs: 20_000 }, async ($, on) => {
+test('an unknown session id in a thread folder is that thread, never a desk; its id is then', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   h.files.set('/h/.lean-agent/threads/t1/thread.json', rec('t1', 'sess-old'))
   const o = { cwd: '/h/.lean-agent/threads/t1', sid: 'sess-copy-with-a-new-id' }

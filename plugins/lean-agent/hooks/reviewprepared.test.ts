@@ -42,7 +42,7 @@ const slots = (h: any, thread = 't1') => h.store.get(`review.prepared.${thread}`
 const WRONG = { action: 'prepare', ref: '12', base: 'wrongbase', level: 'full', confirm: true }
 const RIGHT = { action: 'prepare', ref: '12', base: 'main', level: 'full' }
 
-test('the report: prepare wrong -> prepare right -> record -> done is accepted (the first prepare\'s', { timeoutMs: 20_000 }, async () => {
+test('the report: prepare wrong -> prepare right -> record -> done is accepted (the first', { timeoutMs: 20_000 }, async () => {
   const { h, wrong, right } = setup()
   wrong()
   const first = await tool(h, WRONG)
@@ -66,7 +66,7 @@ test('the report: prepare wrong -> prepare right -> record -> done is accepted (
   expect(done.text).toContain('prepare checked: p2 of 00:17 UTC: 1 area / 1 file')
 })
 
-test('the first prepare of a ref says nothing about replacing; the old head-keyed list is cleared by', { timeoutMs: 20_000 }, async () => {
+test('the first prepare of a ref says nothing about replacing; the old head-keyed list is', { timeoutMs: 20_000 }, async () => {
   const { h, right } = setup()
   right()
   const p = await tool(h, RIGHT)
@@ -74,7 +74,7 @@ test('the first prepare of a ref says nothing about replacing; the old head-keye
   expect(slots(h)['PR #12']!.last).toMatchObject({ id: 'p1', files: 1 })
 })
 
-test('a done with a record missing for an area of the LAST prepare is still refused, and says which', { timeoutMs: 20_000 }, async () => {
+test('a done with a record missing for an area of the LAST prepare is still refused, and says', { timeoutMs: 20_000 }, async () => {
   const { h, wrong } = setup()
   wrong()
   await tool(h, WRONG)
@@ -111,7 +111,7 @@ test('the area records of an earlier prepare of the same head are kept as supers
   expect((await reviewReport(h.host, 't1', 'done', 'fine')).ok).toBe(true)
 })
 
-test('reset-prepare drops the stale state (records kept), says what it dropped, and a done after it', { timeoutMs: 20_000 }, async () => {
+test('reset-prepare drops the stale state (records kept), says what it dropped, and a done after', { timeoutMs: 20_000 }, async () => {
   const { h, wrong, right } = setup()
   expect((await tool(h, { action: 'reset-prepare' })).text).toContain('no prepared state')
   wrong()
@@ -142,7 +142,7 @@ test('reset-prepare drops the stale state (records kept), says what it dropped, 
   expect((await reviewReport(h.host, 't1', 'done', 'fine')).ok).toBe(true)
 })
 
-test('two refs of one thread keep their own prepared state: a prepare or a reset of one never touches', { timeoutMs: 20_000 }, async () => {
+test('two refs of one thread keep their own prepared state: a prepare or a reset of one never', { timeoutMs: 20_000 }, async () => {
   const { h, wrong, right } = setup()
   wrong()
   await tool(h, WRONG)
@@ -158,7 +158,7 @@ test('two refs of one thread keep their own prepared state: a prepare or a reset
   expect(slots(h, 't2')).toBeUndefined()
 })
 
-test('done: the last prepare holds more files than the forge lists -> "the range of the last prepare', { timeoutMs: 20_000 }, async () => {
+test('done: the last prepare holds more files than the forge lists -> "the range of the last', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   await noteReviewed(h.host, 't1', 'app', HEAD)
   await notePrepare(h.host, 't1', 'PR #12', { project: 'app', head: HEAD, mb: BASE, files: 1200, lines: 9000, forgeN: 7, areas: ['area-1', 'area-2'] })

@@ -13,7 +13,7 @@ type R = Norm & { agentId?: string }
 const req = (agent: string, agentId: string | undefined, usd: number, o: Partial<R> = {}): R => ({ ts: 1, role: 'thread', tN: 't1', agent, model: agent.endsWith('haiku') ? 'haiku' : 'sonnet', in: 1000, out: 600, cr: 24_000, cw: 0, usd, legacy: false, ...(agentId ? { agentId } : {}), ...o })
 const run = (agent: string, job: string, agentId: string | undefined, o: Partial<Run> = {}): Run => ({ ts: 1, tN: 't1', project: 'app', agent, job, ...(agentId ? { agentId } : {}), retry: false, budget: false, ok: true, ...o })
 
-test('by worker tier and job: runs, requests, usage tokens, tokens per run, second tries and step', () => {
+test('by worker tier and job: runs, requests, usage tokens, tokens per run, second tries and', () => {
   const runs = [run('worker-sonnet', 'edit', 'a1'), run('worker-sonnet', 'edit', 'a2', { retry: true }), run('worker-sonnet', 'edit', 'a3', { budget: true, ok: false }), run('worker-sonnet', 'edit', 'a4'), run('worker-haiku', 'edit', 'h1'), run('worker-haiku', 'lookup', 'h2'), run('worker-haiku', 'lookup', undefined)]
   const rows = [
     req('worker-sonnet', 'a1', 0.3), req('worker-sonnet', 'a1', 0.3), req('worker-sonnet', 'a2', 0.4), req('worker-sonnet', 'a3', 0.5), req('worker-sonnet', 'a4', 0.3),
@@ -44,7 +44,7 @@ test('no run recorded yet: the section says so and still lists the thread sessio
   expect(out.join('\n')).toContain('t1: 1 requests')
 })
 
-test('run success: a failing result, a partial status or a used-up budget is no success; a lookup has', () => {
+test('run success: a failing result, a partial status or a used-up budget is no success; a', () => {
   expect(runOk('files: a\nresult: pass\nnote: x', 'edit', false)).toBe(true)
   expect(runOk('files: a\nresult: fail\nnote: tests red', 'edit', false)).toBe(false)
   expect(runOk('answer:\nfoo\nrefs: a:1', 'lookup', false)).toBe(true)
@@ -54,7 +54,7 @@ test('run success: a failing result, a partial status or a used-up budget is no 
   expect(agentIdIn('no id here')).toBeUndefined()
 })
 
-test('haiku first, measured: at least 5 successful haiku runs of the job in this project and >= 80%', () => {
+test('haiku first, measured: at least 5 successful haiku runs of the job in this project and >=', () => {
   const ok = (n: number, job = 'edit', project = 'app') => Array.from({ length: n }, () => run('worker-haiku', job, undefined, { project }))
   const bad = (n: number) => Array.from({ length: n }, () => run('worker-haiku', 'edit', undefined, { ok: false }))
   expect(haikuRecordText([...ok(6), ...bad(1)], 'app', 'edit')).toBe('haiku succeeded 6 of 7 times on edit here: try haiku with a narrower brief first')
@@ -66,7 +66,7 @@ test('haiku first, measured: at least 5 successful haiku runs of the job in this
   expect(haikuRecordText([...ok(9), run('worker-sonnet', 'edit', undefined)], 'app', 'edit')).toContain('9 of 9')
 })
 
-test('the why-sonnet refusal names the haiku record of the project for that job type; no new refusal', async () => {
+test('the why-sonnet refusal names the haiku record of the project for that job type; no new', async () => {
   orchReset()
   const h = fakeHost(null, { orchestrate: true })
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
@@ -84,7 +84,7 @@ test('the why-sonnet refusal names the haiku record of the project for that job 
   expect(await call('worker-haiku', 'job: edit\nrename foo to bar in b.ts')).toBeNull()
 })
 
-test('an Agent call to a worker is one run record; the section (lean_doctor stats) reads it with the', async () => {
+test('an Agent call to a worker is one run record; the section (lean_doctor stats) reads it with', async () => {
   orchReset()
   const h = fakeHost(null)
   const now = await h.host.clock.now()

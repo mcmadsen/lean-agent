@@ -20,13 +20,13 @@ function world() {
 }
 const render = (h: ReturnType<typeof fakeHost>) => ({ ...h.host, renderOnly: true })
 
-test('a 7 d read as the last non-render call does not become the 5 h window total: only the rows of', async () => {
+test('a 7 d read as the last non-render call does not become the 5 h window total: only the rows', async () => {
   const h = world()
   await rowsSinceX(h.host, NOW - 7 * DAY) // (a tick or the /lean-agent:budget text: the newest snapshot is now the 7 d one)
   expect((await windowUsage(render(h))).total.tokens).toBe(1500) // not 10 500
 })
 
-test('no snapshot for the window in the render (evicted from the 64 keys, or one for a later start)', async () => {
+test('no snapshot for the window in the render (evicted from the 64 keys, or one for a later', async () => {
   const h = world()
   await rowsSinceX(h.host, NOW - 7 * DAY)
   resetSnaps() // (the oldest key dropped from the bounded map)
