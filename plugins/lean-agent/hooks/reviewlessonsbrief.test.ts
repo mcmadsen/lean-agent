@@ -16,7 +16,7 @@ function setup(diff: string, lessons: { text: string; paths: string[] }[] = []) 
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'app' }))
-  h.files.set(`${L}/config.json`, JSON.stringify({ review: { lessonsFallback: 0 } })) // (the general slice has its own spec)
+  h.files.set(`${L}/config.json`, JSON.stringify({ toolResultChars: 0, review: { lessonsFallback: 0 } })) // (the general slice has its own spec)
   if (lessons.length) h.files.set(`${L}/app/review-lessons.jsonl`, lessons.map((x, i) => JSON.stringify({ ...makeLesson(i + 1, 'review-checklist', x.text, { source: 't', added: '2026-01-01' }), paths: x.paths })).join('\n') + '\n')
   h.git.handler = (a: string[]) => {
     const s = a.join(' ')
