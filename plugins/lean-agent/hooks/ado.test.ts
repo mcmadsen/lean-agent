@@ -81,6 +81,9 @@ test('no token in any answer: az errors scrubbed (bearer, JWT, token=), named, n
     expect(r.text).toContain('401 Unauthorized')
     for (const s of [jwt, 'abcdefghijk123', 'zzzzzzzzzz9', 'eyJ']) expect(r.text).not.toContain(s)
   }
+  const g = fake(() => Object.assign(new Error('no Azure DevOps login: az login'), { fatal: true })) // no az / no login: ends at once
+  expect(await g.go(['pr', '--pr', '7'])).toEqual({ code: 2, text: 'could not read from Azure DevOps: no Azure DevOps login: az login' })
+  expect(g.clock.t).toBe(0)
 })
 
 test('lean_run: the plugin\'s own ado.mjs only, the thread named, the whole answer (no 15-line digest)', async () => {

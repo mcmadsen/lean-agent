@@ -189,6 +189,10 @@ async function loop(io, maxMs, step) {
   }
 }
 const errText = e => scrub(oneLine(e?.message ?? e, 160))
+// no az, no login: no wait helps, the call ends at once (exit 2) instead of polling to its limit
+const fatal = e => {
+  if (e?.fatal) throw e
+}
 
 // wait until every build of `ids` has completed. -> {code: 0 all good | 1 one failed | 3 still pending, text}
 export async function waitBuilds(io, t, ids, maxMs) {
@@ -202,6 +206,7 @@ export async function waitBuilds(io, t, ids, maxMs) {
         if (!obj(b).id && !obj(b).status) throw new Error('no build in the answer')
         runs.set(String(id), buildState(b, id))
       } catch (e) {
+        fatal(e)
         const errors = cur.errors + 1
         runs.set(String(id), { ...cur, errors, note: errText(e), done: errors >= 3, failed: errors >= 3 })
       }
@@ -239,6 +244,7 @@ export async function waitPr(io, t, pr, maxMs) {
       p = obj(await io.get(prUrl(t, pr)))
       if (!p.status) throw new Error('no pull request in the answer')
     } catch (e) {
+      fatal(e)
       last = { ...last, errors: (last.errors ?? 0) + 1, note: errText(e) }
       return last.errors >= 3 ? { done: true, code: 1, head: `PR ${pr} could not be read (${last.note})` } : { done: false }
     }
@@ -252,6 +258,7 @@ export async function waitPr(io, t, pr, maxMs) {
       try {
         builds = latestPerPipeline(await io.get(buildsUrl(t, `refs/pull/${pr}/merge`)))
       } catch (e) {
+        fatal(e)
         last.note = errText(e)
       }
       last = { ...last, state: `active, merge ${ms || 'not checked'}, ${auto}${p.isDraft ? ', draft' : ''}`, builds }
@@ -273,6 +280,7 @@ export async function waitPr(io, t, pr, maxMs) {
     try {
       builds = commit && target ? latestPerPipeline(await io.get(buildsUrl(t, target)), commit) : []
     } catch (e) {
+      fatal(e)
       last.note = errText(e)
     }
     const merged = `PR ${pr} completed (merged into ${target.replace(/^refs\/heads\//, '') || '?'}${commit ? ` as ${commit.slice(0, 8)}` : ''})`
