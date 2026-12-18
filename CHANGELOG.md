@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.59
+
+### Added
+- **Config `scripts.ruleChars` (default 500, 0 to 1200)**: the characters adopted scripts' rule lines may add to the project rule `_project` above its own 600 (the lines follow: one per 160 characters, at least 3); never past the hard cap of 1800.
+- **Config `scripts.pinned`**: adopted script names whose rule line is kept first, before the most used ones (`lean_script list` marks them `pinned`).
+- When rule lines are dropped, the warning (`lean_rules check`, `lean_rules sync`, the doctor, `lean_script list`) lists retire candidates: scripts with 0 uses or idle 30 days, never a pinned one. A suggestion only: nothing is retired by itself, and retiring stays `lean_script retire` after the user's yes at the desk. `lean_script list` marks a script whose line was dropped `no rule line (size cap)`.
+
+### Fixed
+- Script rule lines dropped by the size cap fell on the last scripts in store order, so a script with 8 uses could lose its line while unused ones kept theirs. The lines are now ranked before the cut: pinned first, then the most used, the most recently used, the name.
+- The "script rule line(s) dropped by the size cap" warning named no cap: it now names the `_project` size now and its maximum (characters and lines), the config key `scripts.ruleChars` and how to raise it with `lean_config set`.
+- Size: `hooks/capabilitydata.ts` is generated one capability per line, and the pane specs share their fixtures from `hooks/fake.ts` (-27 KB of TypeScript, room under the type-check limit of `claude plugin validate`).
+
 ## 1.0.58
 
 ### Added

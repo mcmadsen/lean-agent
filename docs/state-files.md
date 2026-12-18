@@ -13,6 +13,7 @@ Everything is plain JSON or JSONL under `~/.lean-agent` (one folder, resolved fr
 | `desk/inbox.jsonl`, `goals.json`, `questions.jsonl` | what threads reported, goals, open questions |
 | `<project>/rules`, `skills`, `gaps.jsonl`, `reviews/`, `learn.json` | per-project learning and reviews |
 | `scripts/candidates/<name>/`, `scripts/<name>/`, `<project>/scripts/<name>/`, `scripts/uses.jsonl`, `decisions.jsonl` | proposed and adopted scripts (script, `meta.json`, recipe `SKILL.md`), their uses and the user's overrides |
+| `<project>/scripts-dropped.json` | the script rule lines the size cap dropped at the last rebuild, with the `_project` size, its maximum and the retire candidates (1.0.59) |
 | `memory/`, `todo.json`, `worktrees.json`, `handovers/` | shared notes and lists |
 | `config.json`, `ledger.jsonl` | settings and usage |
 | `jobs/<id>.json`, `jobs/current.json`, `jobs/lock.json`, `jobs/<id>.log`, `jobs/told.json` | background jobs (1.0.41, [jobs.md](jobs.md)): one job's progress and result, the pointer the desk's timer reads (under 4 KB), the pid that runs now, what the script printed, the job the desk announced |

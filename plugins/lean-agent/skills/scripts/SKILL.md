@@ -50,6 +50,10 @@ Rule lines: between `<!-- lean-agent:scripts -->` markers the mod writes one lin
 (by the paths in its inputs/outputs; else, or for a global script, `_project`), regenerated from the store at every sync, so
 learn/trim rewrites lose nothing, the rule caps hold (overflow goes to `_project`, then one "N more scripts" pointer), and
 retire removes the line. `_project` also carries once the line "Prefer scripts over model work ...".
+Which lines stay under the caps is ranked: config `scripts.pinned` first, then the most used (then the most recently used, the name);
+the reserve above `_project`'s cap is config `scripts.ruleChars` (default 500). A drop is never silent: `lean_rules check`, the doctor
+and `list` name the cap, the sizes, how to raise it, and retire candidates (0 uses or idle 30 days): only a suggestion; ask the user
+at the desk (AskUserQuestion) before any `retire`.
 Self-healing: a Bash run of an adopted script that fails is counted; two failures (or one `report-bad`) mark it `needs-update`
 (the rule line says so, the next thread that uses it is nudged once to send a fix with `update`, the desk pane and `list` show
 it). A script whose `run` or version file was edited by hand is `edited, unaudited`: never advertised as a skill, flagged in the

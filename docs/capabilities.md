@@ -87,7 +87,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `thread-no-permission-prompt` | A thread never sits on a permission prompt for a read-only command | must | 7 specs · selftest thread-permission |
 | `waiting-report-not-forwarded` | A thread's report that only says it still waits is held (one per 30 minutes goes through); a fact, question, state change, blocked, done or error always does | must | 3 specs |
 | `first-request-ceiling` | The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling | must | 2 specs |
-| `adopted-scripts-visible-and-counted` | An adopted script run through lean_run is counted, its rule line is never dropped silently, a thread is told it exists, and an update with only already accepted reasons is a refresh | must | 5 specs |
+| `adopted-scripts-visible-and-counted` | An adopted script run through lean_run is counted, its rule line is never dropped silently, a thread is told it exists, and an update with only already accepted reasons is a refresh | must | 7 specs |
 
 #### review (10)
 

@@ -1207,7 +1207,9 @@
         { "kind": "spec", "file": "scriptuses.test.ts", "name": "still gets the prefer-scripts line and the script line" },
         { "kind": "spec", "file": "scriptuses.test.ts", "name": "dropped LOUDLY" },
         { "kind": "spec", "file": "scriptuses.test.ts", "name": "a thread gets ONE line naming the adopted scripts" },
-        { "kind": "spec", "file": "scriptuses.test.ts", "name": "a refresh that WAITS for the desk" }
+        { "kind": "spec", "file": "scriptuses.test.ts", "name": "a refresh that WAITS for the desk" },
+        { "kind": "spec", "file": "scriptrank.test.ts", "name": "the cap keeps the MOST USED lines, not the first ones" },
+        { "kind": "spec", "file": "scriptrank.test.ts", "name": "a pinned script is kept first whatever its uses" }
       ]
     }
   ]
