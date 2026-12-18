@@ -88,6 +88,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threadWarnTokens` | threads | number >= 10000 | none | now | A thread is told to wrap up when its context passes this many tokens (default: the soft checkpoint size, 80% of the effective limit, at most 83%). |
 | `threadToolResultChars` | threads | number >= 2000 (0 = off) | 8000 | now | Largest tool result a thread keeps whole, in characters (0 = no cut). |
 | `attribution` | threads | boolean | false | next session | Let threads add Claude attribution lines to commits and pull requests. |
+| `ado.waitMinutes` | threads | number >= 1 <= 9 | 8 | now | Minutes one wait of the Azure DevOps helpers (skill ado: builds, pr) waits before it answers still pending with what is done and what is not. |
+| `ado.waitMaxMinutes` | threads | number >= 1 <= 9 | 9 | now | Hard cap in minutes of one wait of the Azure DevOps helpers, --minutes included (at most 9: lean_run stops a command at 10); call again to wait on. |
 | `workers.model` | workers | haiku / sonnet | none | now | Strongest model workers may run on: a call above it is refused (a brief line "why-sonnet: <reason>" lets one through, recorded). Never opus. Unset: the desk and thread choose. |
 | `workers.effort` | workers | low / medium / high | none | now | Highest effort workers may run at: a call above it is refused (a brief line "why-effort: <reason>" lets one through, recorded). Unset: the agent's own effort. |
 | `workers.modelByJob.lookup` | workers | haiku / sonnet | none | now | Like workers.model, for briefs whose first line is "job: lookup" (wins over workers.model). |
@@ -175,7 +177,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `branches.types` | safety | list | ["feature","bugfix","hotfix"] | now | The type prefixes a branch name may start with. |
 | `branches.requireId` | safety | boolean | true | now | The branch name must carry a work item id (off: the id part is optional). |
 | `workitems.onlyOwn` (sensitive) | safety | boolean | true | now | Link and move only a work item assigned to you for a PR you created (off: any work item the thread has). |
-| `schedule.env` (sensitive) | safety | json | none | now | Variables a scheduled script gets besides PATH, HOME, LANG and TZ, per schedule: {"<name>": {"VAR": "value"}}; nothing of the session environment is passed. |
+| `schedule.env` (sensitive) | safety | json | none | now | Variables of a scheduled script, per schedule: {"<name>": {"VAR": "value"}}; PATH replaces the default ("$PATH" keeps it), HOME, LANG, TZ stay; nothing of the session is passed. |
 | `threads.plugins` (sensitive) | safety | list or all | [] | next session | Plugins a thread loads besides lean-agent (all = every plugin you have). |
 | `threads.mcp` (sensitive) | safety | all / project / none | all | next session | MCP servers a thread may use: all, project (the project's only) or none. |
 | `threads.tools` (sensitive) | safety | list or all | none | next session | Built-in tools of a thread session (all = the full set; default is a short list). |

@@ -12,7 +12,9 @@ export type RunResult = { exit: number; body: string; one: boolean; file: string
 const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 
-export async function runSummary(h: Host, a: { command: string; cwd?: string; home: string }): Promise<RunResult> {
+// the built-in Azure DevOps helpers (scripts/ado.mjs, skills/ado): the whole answer is the reply (no digest), never test evidence; LEAN_AGENT_THREAD names the thread whose project they read
+export const ADO_HELPER = /^node\s+(['"]?)\/(?:[^/\s'"]+\/)*lean-agent\/(?:[^/\s'"]+\/)?scripts\/ado\.mjs\1(?:\s[^;&|<>$`\n]*)?$/
+export async function runSummary(h: Host, a: { command: string; cwd?: string; home: string; thread?: string }): Promise<RunResult> {
   const command = a.command.trim()
   if (!command) throw new Error('no command')
   const v = analyze(command)
@@ -20,13 +22,14 @@ export async function runSummary(h: Host, a: { command: string; cwd?: string; ho
   const file = `${leanDir(a.home)}/runs/${await h.clock.now()}.log`
   await mkdirp(h, dirOf(file))
   const run = `${a.cwd ? `cd ${q(a.cwd)} && ` : ''}( ${command} ) > ${q(file)} 2>&1`
-  const r = await h.process.run(['bash', '-c', run], { timeoutMs: RUN_TIMEOUT_MS }) // a watch mode or a dev server ends instead of hanging the thread
+  const r = await h.process.run(['bash', '-c', run], { timeoutMs: RUN_TIMEOUT_MS, ...(a.thread && ADO_HELPER.test(command) ? { env: { LEAN_AGENT_THREAD: a.thread } } : {}) }) // a watch mode or a dev server ends instead of hanging the thread
   let log = ''
   try {
     log = String((await h.fs.read(file)) ?? '')
   } catch {
     log = r.stdout + r.stderr
   }
+  if (ADO_HELPER.test(command)) return { exit: r.exitCode, body: log.trim().slice(0, 20_000), one: false, file }
   return { exit: r.exitCode, ...digest(log, r.exitCode), file }
 }
 

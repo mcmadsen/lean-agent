@@ -106,7 +106,7 @@ import { firstTurnTick, markFirstSeen } from './firstturn'
 import { clearDenied, fallbackUsed, hitBudget, isBackgroundWorker, isSmall, takeTrail, launchOf, liveWorkers, loadOrch, noteDelegationDenied, noteReaderDenied, orchAgentEnd, orchEnd, orchRan, orchTurnStart, readerCategory, stepsOf, takeDeniedHint, takeOver, takeSliceNote, takeStepNote } from './orchestrate'
 import { broadBrief, classifierDenial, denialKind, isLeanAgentType, noteDenialRec, worktreeRoots } from './denial'
 import type { OCtx } from './orchestrate'
-import { runCi, runSummary, runText } from './runjob'
+import { ADO_HELPER, runCi, runSummary, runText } from './runjob'
 import { GATES_RE, runGates } from './gates'
 import { runGet } from './forgeget'
 import { contextReport, sessionBreakdown } from './contextstat'
@@ -1844,7 +1844,8 @@ export const register: Register = on => {
         return { result: g.text, ...(g.ok ? {} : { isError: true as const }) } as any
       }
       const before = await treeState(hostOf($), typeof e.cwd === 'string' ? e.cwd : '')
-      const r = await runSummary(hostOf($), { command: String(e.command ?? ''), cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : undefined, home })
+      const r = await runSummary(hostOf($), { command: String(e.command ?? ''), cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : undefined, home, thread: role.id })
+      if (ADO_HELPER.test(String(e.command ?? '').trim())) return { result: runText(r), ...(r.exit === 0 || r.exit === 3 ? {} : { isError: true as const }) } as any // (a read, not test evidence; 3 = still pending)
       await noteRun(hostOf($), role.id, typeof e.cwd === 'string' ? e.cwd : '', r.exit, r.body.split('\n')[0] ?? '', String(e.command ?? ''), { before })
       const said = await noteRunUse(hostOf($), String(e.command ?? ''), role.id, r.exit)
       return { result: said ? `${runText(r)}\n${said}` : runText(r), ...(r.exit === 0 ? {} : { isError: true as const }) } as any

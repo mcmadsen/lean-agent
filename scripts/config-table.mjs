@@ -87,13 +87,15 @@ for (const f of files) {
   for (const m of lines.join('\n').matchAll(/\bpick\(\w+, '([\w.]+)'\)/g)) if (reads && ![...keys].some(k => k === m[1] || k.startsWith(`${m[1]}.`) || k === `threads.${m[1]}`)) problems.push(`${f}: reads config key ${m[1]} that the registry does not know (hooks/configkeys.ts)`)
   if (reads) readers.push(f)
 }
+// a built-in script of the plugin may read config too (it reads the file itself): src '../scripts/<name>.mjs'
+for (const f of readdirSync(join(hooks, '..', 'scripts')).filter(f => f.endsWith('.mjs'))) text[`../scripts/${f}`] = readFileSync(join(hooks, '..', 'scripts', f), 'utf8')
 const srcOf = e => (Array.isArray(e.src) ? e.src : [e.src])
 const named = new Set(REGISTRY.flatMap(srcOf))
 for (const f of readers) if (!named.has(f)) problems.push(`${f}: reads config.json but no registry entry names it as a source: add its keys to hooks/configkeys.ts`)
 for (const e of REGISTRY) {
   const parts = e.key.split('.')
   for (const f of srcOf(e)) {
-    if (!text[f] && !(f.endsWith('.ts') || f.endsWith('.tsx'))) problems.push(`${e.key}: src ${f} is not a hooks source`)
+    if (!text[f] && !(f.endsWith('.ts') || f.endsWith('.tsx'))) problems.push(`${e.key}: src ${f} is not a hooks source or a ../scripts/*.mjs`)
     else if (!text[f]) problems.push(`${e.key}: src ${f} does not exist in hooks/`)
     else if (!text[f].includes(parts[0]) || !text[f].includes(parts[parts.length - 1])) problems.push(`${e.key}: ${f} never mentions "${parts[0]}" / "${parts[parts.length - 1]}": wrong src, or the key is not read there any more`)
   }
