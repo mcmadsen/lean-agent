@@ -183,7 +183,7 @@ test('a call is matched by the head and kind in its prompt', async () => {
 test('a brief over the cap is a file line; a cut paste says where it differs', async () => {
   const h = world()
   const big = diff.replace('+1,1', '+1,301') + Array.from({ length: 300 }, (_, i) => `+ "k${i}": {"p": "^a\\\\d+\\t\\"q\\""},`).join('\n') + '\n'
-  h.git.handler = (g => (a: string[]) => (a.join(' ').includes(' diff ') ? { exitCode: 0, stdout: big } : g(a)))(h.git.handler!)
+  h.git.handler = (g => (a: string[], o: any) => (a.join(' ').includes(' diff ') ? { exitCode: 0, stdout: big } : g(a, o)))(h.git.handler!)
   const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   const line = /^REVIEWER BRIEF FILE .*$/m.exec(textsOf((await capResult(h.host, 't1', 'mcp__lean-agent__lean_review', { result: [{ type: 'text', text: p.text }] })).result).join(''))![0]
   await noteReviewerCall(h.host, 't1', { prompt: h.files.get(line.split(' ')[3]!)!.replace('"k150"', '"k15"') })
