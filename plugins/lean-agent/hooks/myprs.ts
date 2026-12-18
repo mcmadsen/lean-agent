@@ -134,7 +134,7 @@ export function fixBrief(p: MyPr, root: string): string {
   return [
     `PR ${p.n} ${p.title} (${p.url}), project ${p.project}: source branch ${p.src}, target ${p.tgt}. Work on ${p.src} itself, never a new branch or PR (not on it: git fetch origin ${p.src}, then the worktree skill: new ${p.project} ${p.src}).`,
     ...(w.includes('conflicts') ? [`- Resolve the merge conflicts with ${p.tgt}: merge origin/${p.tgt} into ${p.src}, resolve every conflict, build and run the tests.`] : []),
-    ...(w.includes('comments') ? [`- Address the ${p.active} active review comments: read the threads in full with the ado skill (node ${root}/scripts/ado.mjs threads --pr ${p.n} --status active), change the code for each; a reply or a thread status only as a lean_report action (the desk's gates apply).`] : []),
+    ...(w.includes('comments') ? [`- Address the ${p.active} active review comments: read the threads in full with the ado skill (node ${root}/scripts/ado.mjs threads --pr ${p.n} --status active), change the code for each; a reply or a thread status only as a lean_report action (the desk gates apply).`] : []),
     ...(w.includes('checks') ? [`- Fix the failed checks${p.failed?.length ? ` (${p.failed.join(', ')})` : ''}: read their logs first.`] : []),
     `Then run the review skill and report ready to push: the push to the PR branch goes through the desk's push gate and the user's approval at the desk; nothing is pushed, sent or resolved without it.`,
   ].join('\n')
