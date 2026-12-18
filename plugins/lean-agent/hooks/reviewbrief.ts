@@ -81,7 +81,7 @@ export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: un
       else if (reply !== undefined && !reply.includes(tok!)) {
         // a token of another brief is proof of a wrong file; no token at all is only unconfirmed: DEGRADED (a background launch: its reply is not seen)
         if (/brief read [0-9a-f]{12}/.test(reply)) fileWhy = `the reply names another brief, not "${tok}": run that pass again with this brief file, then record`
-        else unread = tok
+        else unread = tok!
       }
       if (fileWhy) missing = ['the brief file']
     } else if (!text || hashOf(text) !== n.hash) missing = [GONE]
