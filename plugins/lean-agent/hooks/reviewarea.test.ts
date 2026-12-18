@@ -12,6 +12,7 @@ const bigDiff = (n: number) => Array.from({ length: n }, (_, i) => newFile(`${['
 
 function setup(diff: string) {
   const h = fakeHost(null)
+  h.files.set(`${L}/config.json`, '{"toolResultChars":0}')
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'app' }))
   h.git.handler = (a: string[]) => {

@@ -10,6 +10,11 @@
 - **My open PRs lists your open PRs from the forge**, not only your threads' PRs: per registered project, the active and draft PRs created by the signed-in user in its repository (Azure DevOps: the pull requests page's Mine view; GitHub: open PRs authored by your login), each with its thread or `no thread`, conflicts, active / total comments, checks and the age of the list. **Check PRs** reads it in ONE read-only job (at most `pane.myPrsMax` PRs, about 3 minutes) into `my-prs.json`; the card draws that saved list on every render, and nothing reads a forge by itself. Completed and abandoned PRs drop off; the lists are read in pages of 100 (at most 5).
 - Size: spec titles over 90 characters are shortened at a word boundary (capability names kept).
 
+### Fixed
+- Review gate: a reviewer pass was refused as "got a cut brief" although the thread pasted the prepare text it saw. Cause: the thread's tool-result cap (`threadToolResultChars`, 8000) cut the middle of a long prepare text (diff hunks, lists, lessons) while the gate compared against the full stored parts. A brief over the cap now goes to a scratch file and the prompt gets one `REVIEWER BRIEF FILE` line, checked by the file's hash; a short brief is pasted as before.
+- Review gate: a cut-brief refusal now says, per missing part, the expected and seen length and short hash and the first differing character with an excerpt of both, and the brief hash it compared (kept in the mod's store with each pass).
+- Review gate: a full record refused only by a gate (cut brief, type check proof, degraded under `rereview`) with verdict approve and no open findings no longer locks the sha: `prepare` gives the brief again so one clean re-run is possible. A record with open findings still says to fix and commit.
+
 ## 1.0.60
 
 ### Added

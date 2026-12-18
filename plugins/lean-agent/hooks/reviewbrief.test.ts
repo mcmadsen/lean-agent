@@ -3,6 +3,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { briefProof, degradedOf, noteBrief, noteReviewerCall, setDegraded } from './reviewbrief'
 import { greenReview } from './reviews'
+import { capResult, textsOf } from './cap'
 
 const L = '/h/.lean-agent'
 const H2 = 'c'.repeat(40)
@@ -23,7 +24,7 @@ test('a reviewer given the whole prepare text (whitespace aside) on the planned 
   expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
 })
 
-test('a cut brief is refused with what was left out; a later full pass replaces it', async () => {
+test('a cut brief is refused; a later full pass replaces it', async () => {
   const h = host()
   await noteBrief(h.host, 't1', plan(), parts)
   await noteReviewerCall(h.host, 't1', { prompt: parts[0]!.t + '\n(diff shortened)' })
@@ -31,7 +32,7 @@ test('a cut brief is refused with what was left out; a later full pass replaces 
   expect(p.reasons[0]).toContain('reviewer pass 1 of 1 got a cut brief: the diff hunks, the lessons of the prepare text left out')
   await noteReviewerCall(h.host, 't1', { prompt: full })
   expect((await briefProof(h.host, 'app', 't1', H2)).reasons).toEqual([])
-  // a stored brief that changed on disk proves nothing (a fresh prepare, then the copy is changed before any pass)
+  // a stored brief changed on disk proves nothing
   h.clock.t += 1000
   await noteBrief(h.host, 't1', plan(), parts)
   h.files.set(`${L}/review-briefs/t1.${H2}.full.json`, '[]')
@@ -53,7 +54,6 @@ test('degraded: a smaller model, a lower effort, fewer passes than planned, no p
   expect((await briefProof(h.host, 'app', 't1', H2)).degraded).toEqual([]) // the newest two passes count
   h.files.set(`${L}/ledger.jsonl`, JSON.stringify({ ts: 1_000_000, role: 'worker', tN: 't1', agentId: 'a1', agent: 'lean-agent:reviewer', model: 'claude-haiku-4-5', in: 10, out: 10, usd: 0.01 }) + '\n')
   expect((await briefProof(h.host, 'app', 't1', H2)).degraded[0]).toContain('the usage ledger shows reviewer requests served by claude-haiku-4-5, planned sonnet')
-  // another head, an area or a light brief is not a pass of this full review
   expect((await briefProof(h.host, 'app', 't1', 'd'.repeat(40))).degraded[0]).toContain('no reviewer pass')
 })
 
@@ -65,7 +65,7 @@ test('the degraded mark lives in the mod\'s store; an empty list clears it', asy
   expect(await degradedOf(h.host, 'app', H2)).toBeNull()
 })
 
-// ---- through lean_review
+// lean_review
 const diff = ['diff --git a/src/plain.ts b/src/plain.ts', 'new file mode 100644', '--- /dev/null', '+++ b/src/plain.ts', '@@ -0,0 +1,1 @@', '+export function plain1() {}'].join('\n') + '\n'
 function world() {
   const h = host()
@@ -98,11 +98,20 @@ test('lean_review record: a reviewer given a cut prepare text is refused green; 
   expect(no.ok).toBe(false)
   expect(no.text).toContain('got a cut brief: the lessons of the prepare text left out')
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
+  // refused only by the gate: prepare gives the brief again
+  expect(briefOf((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text)).toBe(brief)
   await noteReviewerCall(h.host, 't1', { prompt: brief })
   const yes = await tool(h, { sha: H2, base: 'main', green: true, review: green })
   expect(yes.ok).toBe(true)
   expect(yes.text).not.toContain('DEGRADED')
   expect(await degradedOf(h.host, 'app', H2)).toBeNull()
+})
+
+test('real findings keep the skip', async () => {
+  const h = world()
+  await noteReviewerCall(h.host, 't1', { prompt: briefOf((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text) })
+  await tool(h, { sha: H2, base: 'main', green: true, review: { ...green, verdict: 'changes-requested', findings: [{ severity: 'major', path: 'src/plain.ts', line: 1, text: 'wrong' }] } })
+  expect((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text).toContain('fix the findings and commit')
 })
 
 test('lean_review record: a weaker pass records green but DEGRADED (the store says so); config', async () => {
@@ -147,14 +156,13 @@ test('two passes, one cut: re-running only the cut pass is enough; calls of an o
   expect((await briefProof(h.host, 'app', 't1', H2)).reasons[0]).toContain('got a cut brief')
   await noteReviewerCall(h.host, 't1', { prompt: full })
   expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
-  // a new prepare of the same sha: the earlier passes are not its passes
   h.clock.t = (h.clock.t ?? 0) + 60_000
   await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
   await noteReviewerCall(h.host, 't1', { prompt: full })
   expect((await briefProof(h.host, 'app', 't1', H2)).degraded).toContain('1 of 2 planned reviewer passes ran')
 })
 
-test('two reviewer calls that end together are both noted (one writer at a time)', async () => {
+test('two calls that end together are both noted', async () => {
   const h = host()
   await noteBrief(h.host, 't1', plan({ runs: 2 }), parts)
   await Promise.all([noteReviewerCall(h.host, 't1', { prompt: full }), noteReviewerCall(h.host, 't1', { prompt: full })])
@@ -169,4 +177,17 @@ test('a later prepare of another head, level or area keeps this note: a call is 
   await noteBrief(h.host, 't1', plan({ scope: 'area-1' }), [{ k: 'the instructions', t: `AREA REVIEW area-1 of 2\nRange: merge base ${MB}, head ${H2}.` }])
   await noteReviewerCall(h.host, 't1', { prompt: head(H2).map(p => p.t).join('\n\n') })
   expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
+})
+
+// 1.0.60: cut by the thread cap (cap.ts)
+test('a brief over the cap is a file line; a cut paste says where', async () => {
+  const h = world()
+  const big = diff.replace('+1,1', '+1,301') + Array.from({ length: 300 }, (_, i) => `+ "k${i}": {"p": "^a\\\\d+\\t\\"q\\""},`).join('\n') + '\n'
+  h.git.handler = (g => (a: string[], o: any) => (a.join(' ').includes(' diff ') ? { exitCode: 0, stdout: big } : g(a, o)))(h.git.handler!)
+  const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
+  const line = /^REVIEWER BRIEF FILE .*$/m.exec(textsOf((await capResult(h.host, 't1', 'mcp__lean-agent__lean_review', { result: [{ type: 'text', text: p.text }] })).result).join(''))![0]
+  await noteReviewerCall(h.host, 't1', { prompt: h.files.get(line.split(' ')[3]!)!.replace('"k150"', '"k15"') })
+  expect((await briefProof(h.host, 'app', 't1', H2)).reasons[0]).toMatch(/left out \(brief #\w{12}: the diff hunks: expected \d+ chars #\w{8}, seen \d+ chars #\w{8}; first difference at char \d+: expected "0\\"/)
+  await noteReviewerCall(h.host, 't1', { prompt: line })
+  expect((await tool(h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
 })
