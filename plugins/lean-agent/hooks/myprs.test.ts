@@ -94,7 +94,7 @@ test('Fix shows for active comments, conflicts or failed checks only; the brief 
   expect(b.split('\n')).toEqual([
     'PR 2 T2 (https://dev.azure.com/org-a/proj-a/_git/repo-a/pullrequest/2), project app: source branch f2, target main. Work on f2 itself, never a new branch or PR (not on it: git fetch origin f2, then the worktree skill: new app f2).',
     '- Resolve the merge conflicts with main: merge origin/main into f2, resolve every conflict, build and run the tests.',
-    '- Address the 3 active review comments: read the threads in full with the ado skill (node /p/scripts/ado.mjs threads --pr 2 --status active), change the code for each; a reply or a thread status only as a lean_report action (asked at the desk).',
+    '- Address the 3 active review comments: read the threads in full with the ado skill (node /p/scripts/ado.mjs threads --pr 2 --status active), change the code for each; a reply or a thread status only as a lean_report action (the desk's gates apply).',
     '- Fix the failed checks (ci): read their logs first.',
     "Then run the review skill and report ready to push: the push to the PR branch goes through the desk's push gate and the user's approval at the desk; nothing is pushed, sent or resolved without it.",
   ])

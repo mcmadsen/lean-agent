@@ -70,7 +70,7 @@ export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
     const api = `https://dev.azure.com/${enc(b.org)}/${enc(b.project)}/_apis/git/repositories/${enc(b.repo)}/pullrequests?searchCriteria.status=active${typeof me !== 'string' && me.id ? `&searchCriteria.creatorId=${enc(me.id)}` : ''}&$top=100&api-version=7.1`
     const l = b.host === 'azure' ? await g.az(api) : await g.gh(`repos/${enc(b.org)}/${enc(b.repo)}/pulls?state=open&per_page=100`)
     if (!l.ok) notes.push(`${b.name}: ${l.why}`)
-    else all.push(...(typeof me === 'string' ? githubMine(l.data, me, b) : azureMine(l.data, me, b)))
+    else all.push(...(b.host === 'github' ? githubMine(l.data, String(me), b) : azureMine(l.data, me as Who, b)))
   }
   const more = Math.max(0, all.length - max)
   all = all.slice(0, max)
@@ -134,7 +134,7 @@ export function fixBrief(p: MyPr, root: string): string {
   return [
     `PR ${p.n} ${p.title} (${p.url}), project ${p.project}: source branch ${p.src}, target ${p.tgt}. Work on ${p.src} itself, never a new branch or PR (not on it: git fetch origin ${p.src}, then the worktree skill: new ${p.project} ${p.src}).`,
     ...(w.includes('conflicts') ? [`- Resolve the merge conflicts with ${p.tgt}: merge origin/${p.tgt} into ${p.src}, resolve every conflict, build and run the tests.`] : []),
-    ...(w.includes('comments') ? [`- Address the ${p.active} active review comments: read the threads in full with the ado skill (node ${root}/scripts/ado.mjs threads --pr ${p.n} --status active), change the code for each; a reply or a thread status only as a lean_report action (asked at the desk).`] : []),
+    ...(w.includes('comments') ? [`- Address the ${p.active} active review comments: read the threads in full with the ado skill (node ${root}/scripts/ado.mjs threads --pr ${p.n} --status active), change the code for each; a reply or a thread status only as a lean_report action (the desk's gates apply).`] : []),
     ...(w.includes('checks') ? [`- Fix the failed checks${p.failed?.length ? ` (${p.failed.join(', ')})` : ''}: read their logs first.`] : []),
     `Then run the review skill and report ready to push: the push to the PR branch goes through the desk's push gate and the user's approval at the desk; nothing is pushed, sent or resolved without it.`,
   ].join('\n')

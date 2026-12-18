@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.61
+
+### Added
+- **Pane: Fix on a row of My open PRs** with active review comments, merge conflicts or failed checks. The press wakes the PR's thread with a brief made by script (a running thread reads it, a parked one is unparked, a closed one reopens with its handover), or starts a new thread for the PR on its source branch (in worktree mode the worktree is made on that existing branch). The brief: resolve the conflicts with the target, address the N active comments (read in full with the ado helper), fix the failed checks, then review and "ready to push". Pushes, replies and thread status stay behind the existing push gate, review and desk rules. Refused for a PR you did not create.
+- **Config `pane.myPrs` (default true) and `pane.myPrsMax` (default 20).**
+
+### Changed
+- **My open PRs lists your open PRs from the forge**, not only your threads' PRs: per registered project, the active and draft PRs created by the signed-in user in its repository (Azure DevOps: the pull requests page's Mine view; GitHub: open PRs authored by your login), each with its thread or `no thread`, conflicts, active / total comments, checks and the age of the list. **Check PRs** reads it in ONE read-only job (at most `pane.myPrsMax` PRs, about 3 minutes) into `my-prs.json`; the card draws that saved list on every render, and nothing reads a forge by itself. Completed and abandoned PRs drop off.
+- Size: spec titles over 95 characters are shortened at a word boundary (capability names kept).
+
 ## 1.0.60
 
 ### Added

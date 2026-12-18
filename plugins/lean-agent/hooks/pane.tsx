@@ -48,7 +48,7 @@ import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
-export const VERSION = '1.0.60'
+export const VERSION = '1.0.61'
 const NOTE_MS = 30_000
 const GROUP_ROWS = 20
 const NARROW = 50
