@@ -5,7 +5,7 @@ import { greenReview } from './reviews'
 import { parseExt } from './reviewext'
 import { newOrReview, reviewOf } from './reviewkind'
 import { reviewReport } from './reviewevidence'
-import { followup, noteUnposted, unpostedOf } from './reviewfollow'
+import { followup, notePosted, noteUnposted, unpostedOf } from './reviewfollow'
 
 const L = '/h/.lean-agent'
 const HEAD = 'e'.repeat(40)
@@ -157,9 +157,6 @@ test('report gate: a light record is not enough, and a thread that is not a revi
   expect(await reviewReport(plain.host, 't2', 'done', 'x')).toEqual({ ok: true, text: 'x' })
 })
 
-// 1.0.58: a finished external review with a verdict and nothing posted: the mod itself puts the desk's next question (post / vote / leave) in the inbox as a
-// question with its options, the same records as lean_ask (asks are never digested or cut); a review that wrote to the PR asks nothing; a finding the forge
-// could not anchor is named in that question and never dropped in silence
 test('1.0.58: done external review, nothing posted: the desk gets ONE question (post comments / vote / leave), made by script', async () => {
   const h = setup()
   await tool(h, { action: 'prepare', ref: '12', base: 'main', level: 'full' })
@@ -190,4 +187,15 @@ test('1.0.58: the follow-up: a review that wrote to the PR asks nothing; unposte
   expect(lost.options).toEqual(['Post them as one general comment', 'Leave them'])
   expect(followup({ ...base, wrote: true, unposted: [u], sent: ['{"body":"src/x.ts:9 minor: a finding text"}'] })).toBeNull() // posted later in another way
   expect(followup({ ...base, rec: null })).toBeNull()
+  const q = { ...u, text: 'nit: use "strict" and a \\ path' } // quotes and a backslash: compared as plain text, never as JSON
+  expect(followup({ ...base, wrote: true, unposted: [q], sent: ['src/x.ts:9 nit: use "strict" and a \\ path'] })).toBeNull()
+})
+
+test('1.0.58: every done report clears the unposted list and its notice, also when nothing is asked', async () => {
+  const h = setup('t2', false)
+  await noteUnposted(h.host, 't2', [{ where: 'src/x.ts:9', text: 'minor: a finding text', why: 'w' }])
+  await notePosted(h.host, 't2', ['src/x.ts:9 minor: a finding text'])
+  const out = await threadTool(h.host, 't2', 'lean_report', { state: 'done', text: 'done, branch b, worktree /w, commit abc, pushed no, next: none' })
+  expect(out.text).not.toContain('The mod asks the user')
+  expect([await unpostedOf(h.host, 't2'), h.files.has(`${L}/notices/unposted-t2.txt`)]).toEqual([[], false])
 })

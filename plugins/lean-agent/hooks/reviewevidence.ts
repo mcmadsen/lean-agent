@@ -3,7 +3,7 @@
 // appends the evidence from the store to the report itself (never from what the thread wrote).
 // register.tsx calls reviewReport before threadTool's lean_report; other reports pass unchanged. A failure of the gate itself refuses.
 import type { Host } from './state'
-import { LIGHT_TEXT, readReview } from './reviews'
+import { LIGHT_TEXT, belowHigh, readReview } from './reviews'
 import { prepareText, rangeWrong, requiredAreas, wasReset } from './reviewprepared'
 import { scopeLine } from './reviewchange'
 import { markerOf, reviewedBy } from './reviewkind'
@@ -34,7 +34,7 @@ export async function reviewReport(h: Host, thread: string, stateIn: string, tex
     const evidence = [
       '--- review evidence (appended by the mod from the review store) ---',
       `record sha: ${rec.sha}`,
-      `level: ${rec.level}${rec.mode === 'external' ? ', external (not a push-gate record)' : rec.green ? (rec.effort && !['high', 'xhigh', 'max'].includes(rec.effort) ? `, ${LIGHT_TEXT}` : ', green') : ', not green'}`,
+      `level: ${rec.level}${rec.mode === 'external' ? ', external (not a push-gate record)' : rec.green ? (belowHigh(rec.effort, rec.model) ? `, ${LIGHT_TEXT}` : ', green') : ', not green'}`,
       `passes: ${rec.passes ?? rec.verdicts.length}${rec.model ? `, model ${rec.model}` : ''}${rec.effort ? `, effort ${rec.effort}` : ''}`,
       `verdicts: ${rec.verdicts.join(', ')}`,
       ...(last ? [`prepare checked: ${prepareText(last)}`] : []),

@@ -11,7 +11,7 @@ import { deskState, reportFile } from './delivery'
 import type { DeskRec } from './delivery'
 import { buildHandover } from './handover'
 import { readItems } from './memory'
-import { greenReview } from './reviews'
+import { greenReview, lightEffort, lightText } from './reviews'
 import { readSnapshot } from './snapshot'
 import { waitingOn } from './waitevent'
 import { kTokens, readContext } from './threadcontext'
@@ -163,7 +163,7 @@ export async function reportText(h: Host, home: string, id: string, o: { section
   const snap = await readSnapshot(h, home, id)
   const ctx = await readContext(h, home, t)
   const sha = snap?.head ?? ''
-  const verdict = !sha ? 'unknown (no snapshot yet)' : !t.project ? 'n/a (no project)' : (await greenReview(h, t.project, sha).catch(() => false)) ? 'green' : 'none for this sha'
+  const verdict = !sha ? 'unknown (no snapshot yet)' : !t.project ? 'n/a (no project)' : await (async () => { const l = await lightEffort(h, t.project!, sha).catch(() => ''); return l ? lightText(l) : (await greenReview(h, t.project!, sha).catch(() => false)) ? 'green' : 'none for this sha' })()
   const newest = [last, lastAsk].filter((r): r is DeskRec => !!r).sort((a, b) => b.ts - a.ts)[0]
   let path = 'none (no report yet)'
   if (newest) {

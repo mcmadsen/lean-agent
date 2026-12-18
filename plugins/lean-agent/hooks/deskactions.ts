@@ -14,7 +14,7 @@ import { typedApproval } from './writeinstr'
 import { RULES_PR_REFUSE, rulesThread } from './rulesbranch'
 import { approvedSetup, setSetupDeps } from './wtsetupglue'
 import { setNotice } from './notices'
-import { excerpt, noteUnposted } from './reviewfollow'
+import { excerpt, notePosted, noteUnposted } from './reviewfollow'
 import { holdCovered } from './sendhold'
 import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } from './anchor'
 import type { Anchor, AnchorInfo, Reader } from './anchor'
@@ -1709,7 +1709,7 @@ const findingOf = (plan: Plan, s: Plan): { where: string; file: string; body: st
   if (!body) try { const o = JSON.parse(s.body) as Record<string, any>; body = String(o.body ?? o.comments?.[0]?.content ?? '') } catch { /* no text */ }
   return { where: s.anchor ? whereOf(s.anchor) : 'PR', file: s.anchor?.file ?? '', body }
 }
-const whyUnposted = (refusal: string, file: string): string => (refusal.startsWith(CANNOT_VERIFY) ? `the forge gave no diff for ${file}` : refusal.replace(/^t\d+ asked for \S+: /, '').slice(0, 120))
+const whyUnposted = (refusal: string, file: string): string => (refusal.startsWith(CANNOT_VERIFY) ? `the forge gave no diff for ${file}` : refusal.replace(/^t\d+ asked for .+?: /, '').slice(0, 120))
 // the anchors of a plan's writes (a batch holds many), checked against the PR diff read now: refusals line up with `list`
 const anchorsOf = (plan: Plan): Plan[] => (plan.steps ?? [plan]).filter(s => s.anchor)
 // (the commit goes into the JSON's commit_id by parsing it, never by a text replace: a comment may itself contain the placeholder's words)
@@ -1732,7 +1732,7 @@ const noHead = (s: Plan): boolean => {
 
 // a batch or a reply with a status: the writes in order, each reported (done / failed with the reason / not run). Stopped at the first failure, unless the plan says
 type Made = { id: number; org: string; project: string; type?: string; parent?: number }
-type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[]; lost: { where: string; text: string; why: string }[] /* 1.0.58: anchored comments that did not go out */ }
+type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[]; lost: { where: string; text: string; why: string }[] /* 1.0.58: anchored comments that did not go out */; posted: string[] /* and the texts that did */ }
 async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   const steps = plan.steps!
   const parts: string[] = []
@@ -1745,11 +1745,14 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   let made: string | undefined
   const created: Made[] = []
   const lost: Ran['lost'] = []
+  const posted: string[] = []
   const anchored = steps.filter(s => s.anchor)
   const seen = anchored.length ? await verifyAnchors(readerOf(h), thread, anchored.map(s => s.anchor!)) : null
   for (const s0 of steps) {
     const tag = s0.tag ?? '?'
     if (stopped) {
+      const fd = s0.anchor ? findingOf(plan, s0) : null
+      if (fd) lost.push({ where: fd.where, text: fd.body, why: 'not run: an earlier item failed' })
       parts.push(`${tag}: not run`)
       continue
     }
@@ -1774,6 +1777,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
     }
     if (one.ok) {
       progress = true
+      posted.push(findingOf(plan, s0).body)
       parts.push(`${tag}: done (${one.text})`)
     } else {
       failed++
@@ -1789,7 +1793,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
       parts.push(`${tag}${fd ? ` (${fd.where} "${excerpt(fd.body, 60)}")` : ''}: ${one.unknown ? 'outcome unknown' : 'failed'} (${one.text})`)
     }
   }
-  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, created, lost, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
+  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, created, lost, posted, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
 }
 // ONE inline comment: its anchor is checked against the PR diff right before it goes out; an anchor that does not stand writes nothing
 async function sendAnchored(h: Host, thread: string, plan: Plan): Promise<Sent> {
@@ -1879,12 +1883,14 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
     else if (plan.steps) {
       const ran = await runSteps(h, r.thread, plan)
       if (ran.lost.length) await noteUnposted(h, r.thread, ran.lost).catch(() => undefined)
+      await notePosted(h, r.thread, ran.posted).catch(() => undefined)
       sent = ran.sent
       progress = ran.progress
       created = ran.created
       if (ran.refused) sent.refused = true
     } else {
       sent = plan.setup ? await approvedSetup(h, plan.setup, undefined, to) : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
+      if (sent.ok) await notePosted(h, r.thread, [findingOf(plan, plan).body]).catch(() => undefined)
       if (plan.anchor && !sent.ok && !sent.unknown) {
         const fd = findingOf(plan, plan)
         await noteUnposted(h, r.thread, [{ where: fd.where, text: fd.body, why: whyUnposted(sent.text, fd.file) }]).catch(() => undefined)

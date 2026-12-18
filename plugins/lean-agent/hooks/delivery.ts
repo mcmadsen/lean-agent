@@ -25,7 +25,7 @@ import { notePending } from './approvals'
 import { approvalGuidance } from './gitlocal'
 import { blockedTruth } from './denial'
 import { COMMENT_KINDS, THREAD_KINDS, VOTE_KINDS, addActionRequest, rows as actionRows, runStanding } from './deskactions'
-import { clearUnposted, followup, unpostedOf } from './reviewfollow'
+import { clearUnposted, followup, postedOf, unpostedOf } from './reviewfollow'
 import { markerOf, reviewedBy } from './reviewkind'
 import { readReview } from './reviews'
 import { runGranted } from './deskwrites'
@@ -238,8 +238,7 @@ async function doneFollowup(h: Host, id: string, now: number): Promise<{ questio
   const mine = (await actionRows(h).catch(() => [])).filter(r => r.thread === id)
   const writes = (r: { kind: string; params: Record<string, unknown> }) => PR.includes(r.kind) || (r.kind === 'batch' && Array.isArray(r.params.items) && r.params.items.some((it: any) => PR.includes(String(it?.kind))))
   const wrote = mine.some(r => writes(r) && (r.exit ? r.exit.kind === 'executed' : now <= r.exp))
-  const sent = mine.filter(r => r.exit?.kind === 'executed').map(r => JSON.stringify(r.params).replace(/\\n|\s+/g, ' '))
-  return followup({ thread: id, label: marker ? (/^#?\d+$/.test(marker.ref) ? `PR #${marker.ref.replace('#', '')}` : marker.ref) : '', project: marker?.project ?? '', rec, wrote, sent, unposted })
+  return followup({ thread: id, label: marker ? (/^#?\d+$/.test(marker.ref) ? `PR #${marker.ref.replace('#', '')}` : marker.ref) : '', project: marker?.project ?? '', rec, wrote, sent: await postedOf(h, id), unposted })
 }
 
 // ---- thread -> desk, direct
@@ -572,10 +571,10 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       }
       // 1.0.58: a finished external review with nothing posted, or findings that could not be posted: the desk's next question, made here (reviewfollow.ts)
       const fu = isDone ? await doneFollowup(h, id, ts).catch(() => null) : null
+      if (isDone) await clearUnposted(h, id) // asked now, or nothing is left to ask about
       if (fu) {
         await appendJsonl(h, `${leanDir(home)}/questions.jsonl`, { ts, from: id, question: fu.question, options: fu.options, answered: false })
         await appendJsonl(h, `${deskState(home)}/inbox.jsonl`, { ts, from: id, kind: 'ask', text: fu.question, options: fu.options } satisfies DeskRec)
-        await clearUnposted(h, id)
         await tellDesk(h, home, send, { ts, from: id, kind: 'ask', text: fu.question, options: fu.options }, true)
         sent += ' The mod asks the user at the desk what to post (comments / vote / leave); the answer comes as a message.'
       }

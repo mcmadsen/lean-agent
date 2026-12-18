@@ -5,7 +5,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ANCHOR_NOTE, BATCH_MAX, COMMENT_BATCH_MAX, PR_CHANGES_MAX, addActionRequest, approveAction, answerAction, bindAnswers, checkAction, listActions, questionOf, resetActions, runPrChanges } from './deskactions'
 import { resetLocks } from './threads'
-import { unpostedOf } from './reviewfollow'
+import { postedOf, remaining, unpostedOf } from './reviewfollow'
 // 1.0.58: an unreadable diff names the file and how the finding can still be posted
 const cantText = (where: string) => `could not verify the anchor: not sent (the forge gave no diff for ${where.split(':')[0]}: post it as a general PR comment that names ${where}, or leave it; the desk names it to the user either way)`
 
@@ -305,12 +305,16 @@ test('continueOnError: a failing POST is reported and the rest run; with continu
   const out = await approveAction(s.h.host, v.id, s.tell)
   expect(out.text).toContain('2 (src/a.ts:41 "Issue 2: the value is not escaped before it is rendered."): failed (Azure DevOps refused') // 1.0.58: the place and the text of the comment that did not go out
   expect((await unpostedOf(s.h.host, 't5')).map(u => u.where)).toContain('src/a.ts:41')
+  const posted = await postedOf(s.h.host, 't5') // only the texts that went out, never the failed one of a partly done batch
+  expect([posted.length, posted.some(p => p.startsWith('Issue 2:'))]).toEqual([4, false])
+  expect(remaining(await unpostedOf(s.h.host, 't5'), posted).map(u => u.where)).toEqual(['src/a.ts:41'])
   expect(s.w.posts).toHaveLength(5) // all five tried
   const t = setup()
   t.w.failPost = n => n === 2
   const v2 = await approve(t, { kind: 'batch', continueOnError: false, items: review(5).map((x, i) => ({ ...x, params: { ...x.params, file: 'src/a.ts', line: 40 + i } })) })
   const o2 = await approveAction(t.h.host, v2.id, t.tell)
   expect(o2.text).toContain('3: not run')
+  expect((await unpostedOf(t.h.host, 't5')).map(u => [u.where, u.why])).toEqual([['src/a.ts:41', 'Azure DevOps refused or could not be reached: HTTP 403 forbidden'], ...[42, 43, 44].map(n => [`src/a.ts:${n}`, 'not run: an earlier item failed'])])
   expect(t.w.posts).toHaveLength(2)
 })
 

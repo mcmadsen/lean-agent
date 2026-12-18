@@ -1,7 +1,5 @@
-// 1.0.58, by script: (1) the findings a thread could not post (an inline anchor the forge could not check: "the forge gave no diff for <file>",
-// or a line the PR does not change) are kept per thread and named to the desk, never dropped in silence; (2) after a finished EXTERNAL review
-// with a verdict and nothing posted, the desk's next question is made here (post the comments / vote / leave), like the other prescribed desk
-// questions: the user's answer goes to the thread, and a post or a vote is then its own request with its own Approve (no new approval path).
+// 1.0.58, by script: findings a thread could not post are kept and named to the desk; after a finished external review with nothing posted,
+// the desk's question (post / vote / leave) is made here. A post or a vote is then its own request with its own Approve.
 import type { Host } from './state'
 import { setNotice } from './notices'
 import { voteAdvice } from './prvote'
@@ -26,12 +24,24 @@ export async function noteUnposted(h: Host, thread: string, items: Omit<Unposted
   await h.store.set(key(thread), next).catch(() => undefined)
   await setNotice(h, `unposted-${thread}`, `${thread}: ${next.length} review finding${next.length === 1 ? '' : 's'} NOT posted: ${unpostedText(next)}`)
 }
+// the texts that went out (recorded at send time, never read back from a request's params: a partly done batch holds failed texts too)
+const pkey = (thread: string) => `review.posted.${thread}`
+export async function postedOf(h: Host, thread: string): Promise<string[]> {
+  const v = await h.store.get(pkey(thread)).catch(() => undefined)
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+}
+export async function notePosted(h: Host, thread: string, texts: string[]): Promise<void> {
+  const add = texts.map(flat).filter(Boolean)
+  if (add.length) await h.store.set(pkey(thread), [...(await postedOf(h, thread)), ...add].slice(-100))
+}
+// a done report was handled (asked, or nothing left): both lists start over
 export async function clearUnposted(h: Host, thread: string): Promise<void> {
   await h.store.set(key(thread), null).catch(() => undefined)
+  await h.store.set(pkey(thread), null).catch(() => undefined)
   await setNotice(h, `unposted-${thread}`, null)
 }
-// the ones no later sent request carried (its text is in the params of a request that went out)
-export const remaining = (l: Unposted[], sent: string[]): Unposted[] => l.filter(u => !sent.some(s => s.includes(flat(u.text).slice(0, 60))))
+// the ones no text that went out carries (a later general comment quotes it)
+export const remaining = (l: Unposted[], sent: string[]): Unposted[] => l.filter(u => !sent.some(s => flat(s).includes(flat(u.text).slice(0, 60))))
 
 export const FOLLOW = { post: 'Post the comments', vote: 'Vote only', leave: 'Leave it', general: 'Post them as one general comment', drop: 'Leave them' } as const
 export type Follow = { question: string; options: string[] }
@@ -41,7 +51,7 @@ export type FollowIn = {
   project: string
   rec: { mode?: string; level?: string; verdicts?: string[]; counts?: Record<string, number> } | null // the review record of the reviewed sha (null: not a review thread)
   wrote: boolean // a request of this thread for a PR comment or vote was sent or waits for the user
-  sent: string[] // the params (JSON) of its requests that went out
+  sent: string[] // the texts of its writes that went out (postedOf)
   unposted: Unposted[]
 }
 const count = (c: Record<string, number>) => Object.entries(c).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', ')

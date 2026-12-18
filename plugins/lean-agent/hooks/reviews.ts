@@ -115,12 +115,13 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
   return (await signedEffort(key, project, sha, rec as Review & { sig: string })).valid
 }
 
-// 1.0.58: a GREEN record whose signed effort is below high (review.effort auto on a small light-risk change) never reads as a full review:
-// every summary of it (the desk digest, the pane, the overview) says LIGHT_TEXT. '' = not such a record
+// 1.0.58: a GREEN record the push gate refuses for its effort (no SIGNED effort of high or more, or haiku: linkOk's rule) never reads as a full
+// review: every summary of it says LIGHT_TEXT. '' = not such a record; else the effort ('unknown' when the record names none)
 export const LIGHT_TEXT = 'light, not green for push'
+export const belowHigh = (effort: string | undefined, model?: string): boolean => !effort || !AT_LEAST_HIGH.includes(effort) || modelFamily(String(model ?? '').toLowerCase()) === 'haiku'
 export async function lightEffort(h: Host, project: string, sha: string): Promise<string> {
-  const rec = await readReview(h, project, sha).catch(() => null)
-  return rec?.green === true && rec.effort && !AT_LEAST_HIGH.includes(rec.effort) ? rec.effort : ''
+  const rec = await readReview(h, project, sha).catch(() => null) // (readReview keeps only the effort the signature covers)
+  return rec?.green === true && belowHigh(rec.effort, rec.model) ? rec.effort ?? 'unknown' : ''
 }
 export const lightText = (effort: string): string => `${LIGHT_TEXT} (reviewed at ${effort} effort)`
 

@@ -92,7 +92,7 @@ test('parseStat: files, the summary line, and a long list cut with "+N more"', (
 
 test('data, full: brief, goal, worktree, diff stat against the base, the signed review for HEAD, usage tokens in the window and total, 10 newest reports, queued', async () => {
   const h = world()
-  await writeReview(h.host, { project: 'app', sha: HEAD, green: true, passes: 2, findings: ['1. [minor] src/widget.ts:3 name the option -> rename'], base: 'main' })
+  await writeReview(h.host, { project: 'app', sha: HEAD, green: true, effort: 'high', passes: 2, findings: ['1. [minor] src/widget.ts:3 name the option -> rename'], base: 'main' })
   const d = (await loadThreadDetail(h.host, 't1'))!
   expect(d.errors).toEqual([])
   expect([d.title, d.project, d.state, d.model, d.effort]).toEqual(['add the widget', 'app', 'open', 'sonnet', 'high'])
@@ -217,7 +217,7 @@ test('draw, full: every card has its content, and only the 10 newest reports (ol
 
 test('draw: a report row and the brief expand and fold; the review shows green with its open findings', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
-  await writeReview(h.host, { project: 'app', sha: HEAD, green: true, passes: 3, findings: ['1. [minor] src/widget.ts:3 name the option'], base: 'main' })
+  await writeReview(h.host, { project: 'app', sha: HEAD, green: true, effort: 'high', passes: 3, findings: ['1. [minor] src/widget.ts:3 name the option'], base: 'main' })
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
   await openAll(ui)

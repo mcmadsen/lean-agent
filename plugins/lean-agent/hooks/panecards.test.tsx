@@ -8,6 +8,7 @@ import type { ThreadRow } from './view'
 import { lightEffort, writeReview } from './reviews'
 import { partsOf as digestParts } from './reportdigest'
 import { overviewText } from './overviewtext'
+import { reportText } from './threadask'
 import { resetLocks } from './threads'
 import { seedDoctor } from './doctorseed'
 
@@ -64,7 +65,7 @@ const openHealth = async (ui: any) => {
 }
 // A review record is signed with a key in the mod's own store. The pane runs in the engine's instance of the plugin (its own store, which
 const KEY = 'k'.repeat(64)
-async function review(h: any, r: { green: boolean; sha: string; project: string; branch?: string }) {
+async function review(h: any, r: { green: boolean; sha: string; project: string; branch?: string; effort?: 'high' }) {
   await h.host.store.set('review.key', KEY)
   await writeReview(h.host, r)
 }
@@ -101,6 +102,10 @@ test('1.0.58: a green record below high effort is "light, not green for push" in
   await writeReview(h.host, { green: true, sha: SHA, project: 'proj', effort: 'high' })
   expect(await lightEffort(h.host, 'proj', SHA)).toBe('')
   expect(await digestParts(h.host, '/h', 't1')).toContain('review: green')
+  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' }) // no signed effort: the push gate refuses it, so it is light too
+  expect(await lightEffort(h.host, 'proj', SHA)).toBe('unknown')
+  h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'proj', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
+  expect((await reportText(h.host, '/h', 't1')).text).toContain('light, not green for push (reviewed at unknown effort)') // lean_thread report tN
 })
 
 test('stateOf: one word per thread, the colour a theme key', () => {
@@ -129,7 +134,7 @@ test('view: a thread\'s branch, commit, review verdict, usage tokens in the wind
     { ts: 110, from: 't2', kind: 'report', text: `Done. branch feat/other-y commit ${'1234567'}, pushed to origin.`, state: 'done' },
     { ts: 120, from: 't3', kind: 'report', text: 'Working on it, no commit yet', state: 'working' },
   )
-  await writeReview(h.host, { green: true, sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
+  await writeReview(h.host, { green: true, effort: 'high', sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
   await writeReview(h.host, { green: false, sha: '1234567' + 'f'.repeat(33), project: 'proj', branch: 'feat/other-y' })
   h.files.set(`${L}/ledger.jsonl`, line({ ts: h.clock.t, role: 'thread', tN: 't1', model: 'x', in: 42_000, usd: 0 }) + line({ ts: h.clock.t, role: 'thread', tN: 't1', model: 'x', in: 10_000, usd: 0 }))
   const v = await loadView(h.host)
@@ -147,7 +152,7 @@ test('view: a thread\'s branch, commit, review verdict, usage tokens in the wind
 test('view: the newest report that names a commit decides; an older commit\'s green verdict is never shown for a newer one', async () => {
   const h = world()
   thr(h, 't1')
-  await writeReview(h.host, { green: true, sha: SHA, project: 'proj', branch: 'feat/old-line' })
+  await writeReview(h.host, { green: true, effort: 'high', sha: SHA, project: 'proj', branch: 'feat/old-line' })
   inbox(
     h,
     { ts: 100, from: 't1', kind: 'report', text: `Checked, commit ${SHA.slice(0, 7)}, not pushed.`, state: 'working' },
@@ -160,7 +165,7 @@ test('view: the newest report that names a commit decides; an older commit\'s gr
 test('view: a push the desk recorded in the thread\'s history ends "ready to push" (the desk inbox never hears of it)', async () => {
   const h = world()
   thr(h, 't1')
-  await writeReview(h.host, { green: true, sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
+  await writeReview(h.host, { green: true, effort: 'high', sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
   inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Done. Branch: feat/synthetic-x, commit ${SHA.slice(0, 7)}, not pushed.`, state: 'done' })
   expect((await loadView(h.host)).needs.map(n => n.kind)).toEqual(['push'])
   h.files.set(`${L}/threads/t1/history.jsonl`, line({ ts: 5, kind: 'push', sha: SHA, ok: false }) + line({ ts: 6, kind: 'push', sha: SHA, ok: true }))
@@ -173,7 +178,7 @@ test('view: a push the desk recorded in the thread\'s history ends "ready to pus
 test('view: a failed push is still ready, a push of another commit changes nothing', async () => {
   const h = world()
   thr(h, 't1')
-  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' })
+  await writeReview(h.host, { green: true, effort: 'high', sha: SHA, project: 'proj' })
   inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Done, commit ${SHA.slice(0, 7)}, not pushed.`, state: 'done' })
   h.files.set(`${L}/threads/t1/history.jsonl`, line({ ts: 5, kind: 'push', sha: SHA, ok: false }) + line({ ts: 6, kind: 'push', sha: '1234567' + '9'.repeat(33), ok: true }))
   expect((await loadView(h.host)).threads[0]!.ready).toBe(true)
@@ -183,7 +188,7 @@ test('view: a record whose signature does not verify is "not green", whatever it
   const h = world()
   thr(h, 't1')
   inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Done, commit ${SHA.slice(0, 7)}`, state: 'done' })
-  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' })
+  await writeReview(h.host, { green: true, effort: 'high', sha: SHA, project: 'proj' })
   const f = `${L}/proj/reviews/${SHA}.json`
   const forged = h.files.get(f)!.replace(/"sig":\s*"[0-9a-f]+"/, `"sig":"${'0'.repeat(64)}"`)
   expect(forged).not.toBe(h.files.get(f))
@@ -210,7 +215,7 @@ test('1.0.32 what waits for the user: nothing when nothing waits; otherwise appr
     { ts: 110, from: 't3', kind: 'report', text: 'waiting for a credential', state: 'blocked' },
     { ts: 120, from: 't4', kind: 'report', text: `Done. Branch: feat/synthetic-x, commit ${SHA.slice(0, 7)}, not pushed.`, state: 'done' },
   )
-  await review(h, { green: true, sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
+  await review(h, { green: true, effort: 'high', sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
   h.files.set(`${L}/questions.jsonl`, line({ ts: 130, from: 't2', question: 'which cache?' }))
   resetViewCache()
   ui = await $.ui.mount(PANE as any)
@@ -267,7 +272,7 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   thr(h, 't1', { sid: SID(1), title, model: 'sonnet', effort: 'high' })
   thr(h, 't2', { state: 'open' })
   inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Halfway. Branch: feat/synthetic-x, commit ${SHA.slice(0, 7)}.\nSecond line.`, state: 'working' })
-  await review(h, { green: true, sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
+  await review(h, { green: true, effort: 'high', sha: SHA, project: 'proj', branch: 'feat/synthetic-x' })
   h.files.set(`${L}/ledger.jsonl`, line({ ts: h.clock.t, role: 'thread', tN: 't1', model: 'x', in: 42_000, usd: 0 }))
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)

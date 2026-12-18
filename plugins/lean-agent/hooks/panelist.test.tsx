@@ -256,7 +256,7 @@ test('a done thread with a report ready to push is a card with an amber border a
   thr('t1', { lastWake: h.clock.t - HOUR })
   h.files.set(`${L}/desk/inbox.jsonl`, line({ ts: h.clock.t - 60_000, from: 't1', kind: 'report', text: `Done. Branch: feat/x, commit ${sha.slice(0, 7)}, not pushed.`, state: 'done' }))
   await h.host.store.set('review.key', KEY)
-  await writeReview(h.host, { green: true, sha, project: 'p', branch: 'feat/x' })
+  await writeReview(h.host, { green: true, effort: 'high', sha, project: 'p', branch: 'feat/x' })
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)

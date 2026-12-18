@@ -188,7 +188,7 @@ const wordsOf = (e: Entry, o: Pick<Offer, 'op' | 'value'>) => (o.op === 'unset' 
 async function offerQuestion(h: Host, o: Offer): Promise<Asked> {
   const e = findEntry(o.key)!
   return {
-    question: `Allow lean-agent to ${wordsOf(e, o)} in ${AT}? This loosens a safety rule: ${e.description} [config ${o.id}, check ${await oCode(h, o)}]`,
+    question: `Allow lean-agent to ${wordsOf(e, o)} in ${AT}? This loosens a safety rule: ${e.description} If this question does not take, type /lean-agent:config ${e.key} ${o.op === 'unset' ? 'reset' : show(o.value)} in the chat box. [config ${o.id}, check ${await oCode(h, o)}]`,
     options: [
       { label: 'Approve', description: `the mod writes exactly this one change to ${AT} (${APPLIES_TEXT[e.applies]})` },
       { label: 'Not now', description: 'nothing is changed' },
@@ -339,7 +339,7 @@ export async function configTool(h: Host, a: ConfigArgs): Promise<ConfigResult> 
       const shown = action === 'set' ? show(value) : '<value>'
       return {
         ok: false,
-        text: `${e.key} loosens a safety rule (${e.description.replace(/\.$/, '')}), so it changes only on your own words: no message you typed this session names it. To proceed: ${WAYS(e, action === 'set' ? shown : 'reset')}${ask ? `; or ask the user with AskUserQuestion, pasted exactly with exactly the options Approve, Not now: ${JSON.stringify(ask.question)}. The mod reads the answer itself and makes the change; never answer for them. Nothing was changed` : '. Nothing was changed'}`,
+        text: `${e.key} loosens a safety rule (${e.description.replace(/\.$/, '')}), so it changes only on your own words: no message you typed this session names it. To proceed: ${WAYS(e, action === 'set' ? shown : 'reset')}${ask ? `; or ask the user with AskUserQuestion, pasted unchanged (plain text, no escaping). The mod reads the answer itself and makes the change; never answer for them. Nothing was changed.\nquestion (exactly): ${ask.question}\noptions (exactly these labels): ${ask.options.map(x => `${x.label} (${x.description})`).join(' | ')}` : '. Nothing was changed'}`,
         ...(ask ? { ask } : {}),
       }
     }
@@ -348,6 +348,14 @@ export async function configTool(h: Host, a: ConfigArgs): Promise<ConfigResult> 
   return apply(h, home, e, action, value, 'tool')
 }
 
+const plain = (s: string) => s.replace(/\\(["\\])/g, '$1').replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
+// the first difference, one line: where and a short excerpt of each side
+export const textDiff = (want: string, got: string): string => {
+  if (want === got) return ''
+  let i = 0
+  while (i < want.length && want[i] === got[i]) i++
+  return `the text differs at character ${i + 1}: expected "${want.slice(Math.max(0, i - 10), i + 30)}", got "${got.slice(Math.max(0, i - 10), i + 30)}"`
+}
 // The desk's AskUserQuestion, after the user answered it: an Approve for the CANONICAL question of one live offer makes the change.
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
 export async function bindConfigAnswers(h: Host, questions: unknown, answers: unknown): Promise<string[]> {
@@ -365,9 +373,11 @@ export async function bindConfigAnswers(h: Host, questions: unknown, answers: un
       continue
     }
     const canon = await offerQuestion(h, o)
-    const opts = Array.isArray(q.options) ? (q.options as { label?: unknown; description?: unknown }[]) : []
-    if (text !== canon.question || opts.length !== canon.options.length || !canon.options.every((c, i) => opts[i]?.label === c.label && opts[i]?.description === c.description) || q.multiSelect === true) {
-      notes.push(`the answer to the question about config change ${o.id} was NOT recorded: the question the user saw was not the canonical one (its text and the options Approve / Not now exactly). Ask again with the question from lean_config`)
+    const opts = Array.isArray(q.options) ? (q.options as { label?: unknown }[]) : []
+    // 1.0.58: compared as plain text (a JSON-escaped quote or backslash, curly quotes and spacing are not a difference); the labels, never the descriptions
+    const diff = textDiff(plain(canon.question), plain(text)) || (opts.length !== canon.options.length || !canon.options.every((c, i) => plain(String(opts[i]?.label ?? '')) === c.label) ? `the options were ${opts.map(x => String(x?.label ?? '')).join(' / ') || 'none'}, expected Approve / Not now` : q.multiSelect === true ? 'it was multi-select' : '')
+    if (diff) {
+      notes.push(`the answer to the question about config change ${o.id} was NOT recorded: the question the user saw was not the canonical one: ${diff}. Ask again with the question from lean_config unchanged, or the user types /lean-agent:config ${o.key} ${o.op === 'unset' ? 'reset' : show(o.value)}`)
       continue
     }
     const ans = typeof given[text] === 'string' ? (given[text] as string).trim() : ''

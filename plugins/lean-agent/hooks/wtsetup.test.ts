@@ -64,6 +64,8 @@ test('1.0.58: hooks.worktreeCreatedEnv may set PATH; "$PATH" in it is the inheri
   const argv = await envArgv(w.h, { PATH: '/opt/tools/bin:$PATH', API_BASE: 'http://x' })
   expect(argv).toEqual(['env', '-i', 'HOME=/h', 'LANG=C', 'TZ=UTC', 'PATH=/opt/tools/bin:/usr/bin', 'API_BASE=http://x'])
   expect((await envArgv(w.h, { PATH: '/only' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/only'])
+  w.h.env.get = async () => undefined // no inherited PATH: no empty entry (= the cwd, the fresh worktree)
+  expect((await envArgv(w.h, { PATH: '/opt/bin:$PATH' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/opt/bin'])
 })
 
 test('1.0.58: a command not found in the setup output names hooks.worktreeCreatedEnv PATH as the fix (line, record, notice)', async () => {
@@ -76,9 +78,11 @@ test('1.0.58: a command not found in the setup output names hooks.worktreeCreate
     expect(w.saved.at(-1)!.why).toContain('hooks.worktreeCreatedEnv')
     expect(String(w.f.files.get('/h/.lean-agent/notices/wtsetup-t1.txt'))).toContain('hooks.worktreeCreatedEnv')
   }
-  const w = world({ out: { exitCode: 1, stdout: 'tests failed', stderr: '' } })
-  await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
-  expect((await go(w)).line).not.toContain('worktreeCreatedEnv')
+  for (const stderr of ['tests failed', "cp: cannot stat 'x.json': No such file or directory"]) { // a missing FILE is not a command lookup
+    const w = world({ out: { exitCode: 1, stdout: '', stderr } })
+    await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
+    expect((await go(w)).line).not.toContain('worktreeCreatedEnv')
+  }
 })
 
 test('first run of an adopted version asks the desk once and is pending; nothing runs', async () => {
