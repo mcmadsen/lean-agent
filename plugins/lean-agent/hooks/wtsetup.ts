@@ -138,7 +138,7 @@ export async function afterWorktree(h: Host, deps: Deps, o: { project: string; p
   const all = `${r.stdout ?? ''}${r.stderr ? `\n${r.stderr}` : ''}`
   const v = verdictOf({ exit: r.exitCode, timedOut: r.timedOut === true || (r.exitCode === -1 && /time/i.test(r.stderr ?? '')), stdout: r.stdout ?? '' })
   await h.fs.write(`${leanDir(home)}/logs/worktree-setup-${o.thread || o.project}.log`, tailOf(all, LOG_MAX) + '\n').catch(() => undefined)
-  const hint = v.state === 'failed' && (r.exitCode === 127 || NOT_FOUND.test(tailOf(all))) ? `; ${pathHint((env.find(a => a.startsWith('PATH=')) ?? '').slice(5), missingCommand({ stderr: all }))}` : ''
+  const hint = v.state === 'failed' && (r.exitCode === 127 || NOT_FOUND.test(tailOf(all))) ? `; ${pathHint((env.find(a => a.startsWith('PATH=')) ?? '').slice(5), missingCommand({ stderr: all, exit: 127 }))}` : ''
   return done({ ...base, state: v.state, sha: found.sha, exit: r.exitCode, ms, ...(v.why ? { why: `${v.why}${hint}` } : {}), ...(v.state === 'failed' ? { tail: tailOf(all) } : {}) })
 }
 

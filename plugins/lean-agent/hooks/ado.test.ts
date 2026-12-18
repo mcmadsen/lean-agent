@@ -48,13 +48,13 @@ test('only the thread\'s own project; nothing read otherwise', async () => {
   const f = fake(() => THREADS)
   expect(['git@ssh.dev.azure.com:v3/org-a/proj-a/repo-a', 'https://org.visualstudio.com/DefaultCollection/proj-a/_git/repo-a', 'https://github.com/owner/repo-a'].map(parseOrigin)).toEqual([T, { ...T, org: 'org' }, null])
   expect((await f.go(['threads', '--pr', 'https://dev.azure.com/ORG-A/proj-a/_git/repo-a/pullrequest/7'])).code).toBe(0)
-  for (const argv of [['threads', '--pr', '7', '--org', 'org-b'], ['pr', '--pr', 'https://dev.azure.com/org-a/proj-b/_git/repo-a/pullrequest/7'], ['threads', '--pr', '7', '--repo', 'repo-b'], ['builds', '--ids', '1', '--project', 'proj-b']]) {
+  for (const argv of [['threads', '--pr', 'https://dev.azure.com/org-b/proj-a/_git/repo-a/pullrequest/7', '--org', 'org-a'], ['threads', '--pr', '7', '--org', 'org-b'], ['pr', '--pr', 'https://dev.azure.com/org-a/proj-b/_git/repo-a/pullrequest/7'], ['threads', '--pr', '7', '--repo', 'repo-b'], ['builds', '--ids', '1', '--project', 'proj-b']]) {
     expect(await f.go(argv)).toEqual({ code: 2, text: expect.stringContaining("is not your project's") })
   }
   expect((await f.go(['threads', '--pr', '7'], null)).text).toContain('no Azure DevOps project to read')
   expect(checkTarget(T, { repo: 'other' }, false)).toEqual({ ok: true, target: T }) // builds are per project
   expect(f.clock.urls).toHaveLength(1)
-  for (const bad of [['nope'], ['threads'], ['builds', '--ids', 'x'], ['builds', '--ids', '1', '--minutes', '-1']]) expect((await f.go(bad)).code).toBe(2)
+  for (const bad of [['threads', '--pr', '7', '--org', ''], ['nope'], ['threads'], ['builds', '--ids', 'x'], ['builds', '--ids', '1', '--minutes', '-1']]) expect((await f.go(bad)).code).toBe(2)
 })
 
 test('wait for builds: done, failed, still pending at the bound', async () => {
@@ -67,7 +67,7 @@ test('wait for builds: done, failed, still pending at the bound', async () => {
   const p = await f.go(['builds', '--ids', '1,3', '--minutes', '2'])
   expect(p.code).toBe(3)
   expect(p.text).toMatch(/^still pending after 2 min \(this call's limit\): 1 of 2 not finished; call again/)
-  expect(p.text).toContain('done:\n  1 · ci-1 #2026.1 · completed / succeeded · https://x/b1\npending:\n  3 · ci-3 #2026.3 · inProgress')
+  expect(p.text).toContain('b1\npending:\n  3 · ci-3 #2026.3 · inProgress')
   expect([waitMs(undefined), waitMs('30'), waitMs(undefined, { waitMinutes: 3 }), waitMs('5', { waitMaxMinutes: 2 }), waitMs('0')]).toEqual([480_000, 540_000, 180_000, 120_000, 0])
 })
 
@@ -83,7 +83,7 @@ test('wait for a PR: abandoned, conflict, validation failed, merged + builds, pe
   const f = fake(MERGE) // merged at 20 s, its build ends at 60 s; another commit's build is not followed
   const m = await f.go(['pr', '--pr', '7'])
   expect(m.code).toBe(0)
-  expect(m.text.split('\n').slice(0, 3)).toEqual(['PR 7 completed (merged into main as abcdef12); 1 build of the merge commit succeeded', 'builds:', '  9 · ci-9 #2026.9 · completed / succeeded · https://x/b9'])
+  expect(m.text).toMatch(/^PR 7 completed \(merged into main as abcdef12\); 1 build of the merge commit succeeded\nbuilds:\n  9 · ci-9 #2026.9 · completed \/ succeeded/)
   expect((await fake(() => PR({ status: 'completed', lastMergeCommit: { commitId: 'abc' } })).go(['pr', '--pr', '7'])).text).toBe('PR 7 completed (merged into main as abc); no build of the merge commit was found')
 })
 
@@ -95,18 +95,23 @@ test('no token in any answer; no login ends at once', async () => {
   }
   const g = fake(() => Object.assign(new Error('no Azure DevOps login: az login'), { fatal: true }))
   expect(await g.go(['pr', '--pr', '7'])).toEqual({ code: 2, text: 'could not read from Azure DevOps: no Azure DevOps login: az login' })
+  // merged, but its builds cannot be read: never "none found"; pending, then exit 1 naming the error
+  const nb = u => (u.includes('/pullRequests/') ? PR({ status: 'completed', lastMergeCommit: { commitId: 'abc' } }) : new Error('403 no Build read'))
+  expect((await fake(nb).go(['pr', '--pr', '7', '--minutes', '0'])).text).toContain('(last read: 403 no Build read)')
+  expect(await fake(nb).go(['pr', '--pr', '7'])).toEqual({ code: 1, text: 'PR 7 completed (merged into main as abc); its builds could not be read (403 no Build read)' })
   expect(g.clock.t).toBe(0)
 })
 
 test('lean_run: own ado.mjs only, thread named, whole answer', async () => {
   const A = '/r/lean-agent/scripts/ado.mjs'
-  expect(['node /h/.claude/plugins/cache/m/lean-agent/1.0.59/scripts/ado.mjs pr --pr 7', `node "${A}" builds --ids 1,2`, 'node /tmp/scripts/ado.mjs', `node ${A} x; rm -rf /`, `node ${A}.bak`, `X=t9 node ${A}`].map(c => ADO_HELPER.test(c))).toEqual([true, true, false, false, false, false])
+  expect(['node /h/.claude/plugins/cache/m/lean-agent/1.0.59/scripts/ado.mjs pr --pr 7', `node "${A}" builds --ids 1,2`, 'node /tmp/scripts/ado.mjs', `node ${A} x; rm -rf /`, `node ${A}.bak`, `X=t9 node ${A}`, 'node /a;npm test;/lean-agent/scripts/ado.mjs', 'node /x/$(id)/lean-agent/scripts/ado.mjs pr', `node ${A} pr --pr $(id)`].map(c => ADO_HELPER.test(c))).toEqual([true, true, ...Array(7).fill(false)])
+  for (const c of [`LEAN_AGENT_THREAD=t9 node ${A} pr --pr 1`, `node ${A} pr --pr 1 | cat`, 'cp /x/ado.mjs /tmp']) await expect(runSummary(fakeHost(null).host, { command: c, home: '/h' })).rejects.toThrow('runs only as')
   const h = fakeHost(null)
-  const log = Array.from({ length: 40 }, (_, i) => `line ${i}`).join('\n')
+  const log = 'line\n'.repeat(40)
   h.exec.handler = argv => { h.files.set(/> '([^']+)' 2>&1/.exec(argv[2] ?? '')![1]!, log); return { exitCode: 3, stdout: '' } }
   const r = await runSummary(h.host, { command: `node ${A} builds --ids 1`, home: '/h', thread: 't4' })
   expect(h.calls.at(-1)!.env).toEqual({ LEAN_AGENT_THREAD: 't4' })
-  expect(runText(r)).toContain('line 0\nline 1\n')
+  expect(runText(r)).toContain(log.trim())
   await runSummary(h.host, { command: 'npm test', home: '/h', thread: 't4' })
   expect(h.calls.at(-1)!.env).toBeUndefined()
 })

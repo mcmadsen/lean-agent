@@ -124,13 +124,18 @@ export function generated(list, removals, floor) {
     "export type Check = { kind: 'spec'; file: string; name: string } | { kind: 'selftest'; id: string } | { kind: 'manual'; steps: string }\n" +
     'export type Capability = { id: string; title: string; area: string; why: string; owner: string[]; severity: string; checks: Check[] }\n' +
     `export const AREAS: string[] = ${JSON.stringify(AREAS)}\n` +
-    // one capability per line, as a row (1.0.59: the indented form cost 29 KB of the type-check budget, the keyed objects 14 KB more):
-    // [id, title, area (index in AREAS), why, owner, must, checks]: an owner without "/" is under hooks/ (and without "." a .ts); a check is [file, name] (spec; a file without "."
-    // is <file>.test.ts), [id] (selftest) or ['', steps] (manual); must 1 = "must", 0 = "should"
-    'type Row = [string, string, number, string, string[], number, string[][]]\n' +
-    `const ROWS: Row[] = [\n${list.map(c => JSON.stringify([c.id, c.title, AREAS.indexOf(c.area), c.why, c.owner.map(o => o.replace(/^hooks\/(?=[^/]+$)/, '').replace(/^([^/.]+)\.ts$/, '$1')), c.severity === 'must' ? 1 : 0, c.checks.map(k => (k.kind === 'spec' ? [k.file.replace(/\.test\.ts$/, ''), k.name] : k.kind === 'selftest' ? [k.id] : ['', k.steps]))])).join(',\n')}\n]\n` +
-    "const check = (k: string[]): Check => (k.length === 1 ? { kind: 'selftest', id: k[0]! } : k[0] ? { kind: 'spec', file: k[0].includes('.') ? k[0] : `${k[0]}.test.ts`, name: k[1]! } : { kind: 'manual', steps: k[1]! })\n" +
-    "export const CAPABILITIES: Capability[] = ROWS.map(([id, title, area, why, owner, must, checks]) => ({ id, title, area: AREAS[area]!, why, owner: owner.map(o => (o.includes('/') ? o : `hooks/${o}${o.includes('.') ? '' : '.ts'}`)), severity: must ? 'must' : 'should', checks: checks.map(check) }))\n" +
+    // one capability per line, as a row (1.0.59: the indented form cost 29 KB of the type-check budget, the keyed objects 14 KB, repeated paths 3 KB more):
+    // [id, title, area (index in AREAS), why, owners, must (1 / 0), checks]. Owners and spec files are indexes into S: a path without "/" is under hooks/
+    // (and without "." a .ts); a spec file without "." is <file>.test.ts. A check is [file index, name] (spec), [id] (selftest) or ['', steps] (manual)
+    (() => {
+      const S = []
+      const ix = x => (S.includes(x) ? S : S.push(x) && S).indexOf(x)
+      const rows = list.map(c => JSON.stringify([c.id, c.title, AREAS.indexOf(c.area), c.why, c.owner.map(o => ix(o.replace(/^hooks\/(?=[^/]+$)/, '').replace(/^([^/.]+)\.ts$/, '$1'))), c.severity === 'must' ? 1 : 0, c.checks.map(k => (k.kind === 'spec' ? [ix(k.file.replace(/\.test\.ts$/, '')), k.name] : k.kind === 'selftest' ? [k.id] : ['', k.steps]))]))
+      return `const S: string[] = ${JSON.stringify(S)}\ntype Row = [string, string, number, string, number[], number, (string | number)[][]]\nconst ROWS: Row[] = [\n${rows.join(',\n')}\n]\n`
+    })() +
+    "const path = (p: string) => (p.includes('/') ? p : `hooks/${p}${p.includes('.') ? '' : '.ts'}`)\n" +
+    "const check = (k: (string | number)[]): Check => (typeof k[0] === 'number' ? { kind: 'spec', file: S[k[0]]!.includes('.') ? S[k[0]]! : `${S[k[0]]}.test.ts`, name: String(k[1]) } : k[0] ? { kind: 'selftest', id: k[0] } : { kind: 'manual', steps: String(k[1]) })\n" +
+    "export const CAPABILITIES: Capability[] = ROWS.map(([id, title, area, why, owner, must, checks]) => ({ id, title, area: AREAS[area]!, why, owner: owner.map(o => path(S[o]!)), severity: must ? 'must' : 'should', checks: checks.map(check) }))\n" +
     `export const FLOOR = ${floor} // capabilities.floor.json: the registry may not hold fewer (hooks/capabilities.test.ts)\n`
   const counts = c => {
     const n = k => c.checks.filter(x => x.kind === k).length

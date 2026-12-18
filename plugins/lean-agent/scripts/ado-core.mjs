@@ -1,6 +1,6 @@
 // The built-in Azure DevOps helpers (docs/ado-helpers.md, skills/ado): a PR's review threads in full, wait for builds, wait for a PR to merge.
 // GET only; io.get (az rest in scripts/ado.mjs: no token here), io.now, io.sleep are injected (specs: fake az + clock). A wait is bounded (ado.waitMaxMinutes).
-// Compact on purpose: a spec imports it, so it counts toward the type-check size limit of `claude plugin validate`.
+// Compact on purpose: a spec imports it, so it counts toward the validator's type-check size limit.
 export const WAIT_DEFAULT_MIN = 8
 export const WAIT_HARD_MAX_MIN = 9
 export const POLL_FIRST_MS = 15_000 // then x1.5 per pause, at most POLL_MAX_MS
@@ -39,7 +39,7 @@ export function parsePrUrl(s) {
 export function checkTarget(allowed, want = {}, needRepo = true) {
   if (!allowed) return { ok: false, why: 'no Azure DevOps project to read: run it from your thread (lean_run) or a worktree whose origin is on dev.azure.com' }
   const keys = needRepo ? ['org', 'project', 'repo'] : ['org', 'project']
-  const bad = keys.find(k => want[k] !== undefined && want[k] !== '' && (typeof want[k] !== 'string' || lc(want[k]) !== lc(allowed[k])))
+  const bad = keys.find(k => want[k] !== undefined && (typeof want[k] !== 'string' || lc(want[k]) !== lc(allowed[k])))
   if (bad) return { ok: false, why: `${bad} ${oneLine(want[bad], 60)} is not your project's (${keys.map(k => allowed[k]).join('/')}): these helpers read only the thread's own project` }
   return { ok: true, target: { org: allowed.org, project: allowed.project, repo: allowed.repo } }
 }
@@ -134,14 +134,17 @@ export async function waitBuilds(io, t, ids, maxMs) {
 // until the PR completes: its validation builds, then the merge commit's builds. code 0 | 1 (abandoned, conflict, policy, build) | 3
 export async function waitPr(io, t, pr, maxMs) {
   let mergedAt = 0
-  const last = { state: 'not read yet', builds: [], errors: 0, note: '' }
+  const last = { state: 'not read yet', builds: [], errors: 0, fails: 0, note: '' }
+  // a branch's builds; null: the read failed (never "none")
   const read = async (branch, commit) => {
     try {
-      return latest(await io.get(buildsUrl(t, branch)), commit)
+      const bs = latest(await io.get(buildsUrl(t, branch)), commit)
+      last.fails = 0
+      return (last.builds = bs)
     } catch (e) {
       fatal(e)
       last.note = errText(e)
-      return []
+      return ++last.fails, null
     }
   }
   const end = (code, head, builds = []) => ({ done: true, code, head, builds })
@@ -160,7 +163,7 @@ export async function waitPr(io, t, pr, maxMs) {
     const ms = str(p.mergeStatus)
     if (p.status === 'abandoned') return end(1, `PR ${pr} was abandoned`)
     if (p.status === 'active') {
-      const bs = (last.builds = await read(`refs/pull/${pr}/merge`))
+      const bs = (await read(`refs/pull/${pr}/merge`)) ?? last.builds
       last.state = `active, merge ${ms || 'not checked'}, auto-complete ${p.autoCompleteSetBy ? 'on' : 'off'}${p.isDraft ? ', draft' : ''}`
       if (ms === 'conflicts') return end(1, `PR ${pr} has a merge conflict: it cannot complete until the conflict is resolved`, bs)
       if (ms === 'rejectedByPolicy' || ms === 'failure') return end(1, `PR ${pr} cannot merge (merge status ${ms})`, bs)
@@ -171,9 +174,10 @@ export async function waitPr(io, t, pr, maxMs) {
     const commit = str(obj(p.lastMergeCommit).commitId)
     const target = str(p.targetRefName)
     mergedAt ||= await io.now()
-    const bs = (last.builds = commit && target ? await read(target, commit) : [])
+    const bs = commit && target ? await read(target, commit) : []
     const merged = `PR ${pr} completed (merged into ${target.replace(/^refs\/heads\//, '') || '?'}${commit ? ` as ${commit.slice(0, 8)}` : ''})`
     last.state = `completed${commit ? `, merge commit ${commit.slice(0, 8)}` : ''}`
+    if (!bs) return last.fails >= 3 ? end(1, `${merged}; its builds could not be read (${last.note})`) : {}
     if (!bs.length) return !commit || (await io.now()) - mergedAt >= AFTER_MERGE_MS ? end(0, `${merged}; no build of the merge commit was found`) : {}
     if (!bs.every(b => b.done)) return {}
     const bad = bs.filter(b => b.failed)
@@ -184,7 +188,7 @@ export async function waitPr(io, t, pr, maxMs) {
 }
 
 // the command line (scripts/ado.mjs: the real io)
-export const USAGE = 'usage: ado.mjs threads --pr <n|url> [--all] [--status active,fixed] [--thread <id>] | builds --ids <id,id> [--minutes n] | pr --pr <n|url> [--minutes n]   (also --org --project --repo: checked against your project)'
+export const USAGE = 'usage: ado.mjs threads --pr <n|link> [--all] [--status s,s] [--thread id] | builds --ids id,id | pr --pr <n|link> [--minutes n] [--org|--project|--repo x]'
 const FLAGS = { '--pr': 'pr', '--ids': 'ids', '--id': 'ids', '--minutes': 'minutes', '--status': 'status', '--thread': 'thread', '--org': 'org', '--project': 'project', '--repo': 'repo' }
 export function parseArgs([cmd, ...rest]) {
   const o = { cmd, all: false, status: '' }
@@ -192,7 +196,7 @@ export function parseArgs([cmd, ...rest]) {
     const a = rest[i]
     if (a === '--all') o.all = true
     else if (!FLAGS[a]) throw new Error(`unknown argument ${oneLine(a, 40)}`)
-    else if (rest[i + 1] === undefined) throw new Error(`${a} needs a value`)
+    else if (!rest[i + 1]) throw new Error(`${a} needs a value`)
     else o[FLAGS[a]] = rest[++i]
   }
   return { ...o, status: o.status.split(',').map(s => s.trim()).filter(Boolean) }
@@ -218,7 +222,8 @@ export async function run(io, argv, ctx) {
   const link = o.cmd === 'builds' ? null : parsePrUrl(o.pr)
   const pr = link ? link.pr : whole(o.pr)
   if (o.cmd !== 'builds' && !pr) return no(`--pr is the PR number or its link\n${USAGE}`)
-  const chk = checkTarget(ctx.allowed, { org: o.org ?? link?.org, project: o.project ?? link?.project, repo: o.repo ?? link?.repo }, o.cmd !== 'builds')
+  // flags and link checked each on its own
+  const chk = [link ?? {}, o].map(w => checkTarget(ctx.allowed, { org: w.org, project: w.project, repo: w.repo }, o.cmd !== 'builds')).find(c => !c.ok) ?? checkTarget(ctx.allowed)
   if (!chk.ok) return no(chk.why)
   const t = chk.target
   try {

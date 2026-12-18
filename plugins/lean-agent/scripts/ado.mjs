@@ -48,14 +48,15 @@ const io = {
   get: async url => {
     const r = await exec(['az', 'rest', '--method', 'get', '--url', url, '--resource', ADO_RESOURCE, '--output', 'json'])
     if (!r.ok) {
-      const login = /az login|AADSTS|expired|credentials/i.test(r.stderr)
+      const login = /az login|AADSTS|expired|credentials|\b40[13]\b|TF400813|Unauthorized|Forbidden/i.test(r.stderr)
       const noAz = /ENOENT/.test(r.stderr)
       throw Object.assign(new Error(login ? `no Azure DevOps login (${scrub(r.stderr).trim().slice(0, 120)}): az login` : noAz ? 'az is not installed or not on PATH' : scrub(r.stderr).trim().slice(0, 200)), { fatal: login || noAz })
     }
     try {
       return JSON.parse(r.stdout)
     } catch {
-      throw new Error('the answer was not JSON')
+      // a 203 with the sign-in page (HTML) is what a missing or expired login looks like: no wait helps
+      throw Object.assign(new Error('the answer was not JSON (a sign-in page?): no Azure DevOps login: az login'), { fatal: true })
     }
   },
 }

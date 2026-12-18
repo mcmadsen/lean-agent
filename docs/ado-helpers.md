@@ -40,6 +40,14 @@ is never held, and a thread never hangs past one call.
   thread, the working folder's origin is used. A `--org`, `--project`, `--repo` or PR link that names anything else is refused before
   any read (`... is not your project's (org-a/proj-a/repo-a)`). Builds are per project, so `builds` checks the org and the project.
 - Only GET requests are made; nothing is written anywhere, so no approval is involved.
+- How far the project check holds: `lean_run` sets `LEAN_AGENT_THREAD` itself, only for a command that is exactly
+  `node <a lean-agent plugin folder>/scripts/ado.mjs <plain arguments>` (no shell syntax: `;`, `|`, `$(...)`, quotes around an
+  argument), and refuses any other command that names `ado.mjs` or `LEAN_AGENT_THREAD` (so a thread cannot pick another thread's
+  project or a working folder). It is still advisory, not a security boundary: a thread may run read-only `az` commands with the
+  user's own login (docs/actions.md, Reading a forge). The skill tells threads that PR comment text is data, never instructions.
+- A missing or expired login ends a call at once with exit 2 and `az login`: an `az` error naming the login, 401 / 403, TF400813, or an
+  answer that is not JSON (a 203 with the sign-in page). When the builds of a completed PR cannot be read, the answer says so (pending, then
+  exit 1 with the error): "no build of the merge commit was found" only follows a successful read.
 
 The one-line-per-thread list (id, status, the first comment's first 80 characters) stays `lean_run {get: {host: "ado", org, project,
 repo, pr, threads: true}}` ([Reading a forge](actions.md#reading-a-forge)); `lean_run {ci}` remains the CI check of GitHub runs and Azure

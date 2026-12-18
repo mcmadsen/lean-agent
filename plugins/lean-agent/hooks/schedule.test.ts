@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, withSha } from './fake'
+import { hostOf } from './host'
 import { auditFromReply, briefBlock, scriptTool } from './scripts'
 import type { Who } from './scripts'
 import { resetLocks } from './threads'
@@ -99,9 +100,14 @@ test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own c
   expect(P('/x', '/opt/py/bin:$PATH:rel::')).toBe(`/opt/py/bin:${DEFAULT_PATH}:/x`)
   expect([P(undefined, '/only'), P(undefined, '.:'), P(undefined, '${PATH}')]).toEqual(['/only', DEFAULT_PATH, DEFAULT_PATH])
   // a failed start names the command, the PATH and the fix
-  for (const o of [{ exit: 127, stderr: 'sh: 1: yarn: not found' }, { exit: 127, stderr: 'env: yarn: No such file or directory' }, { exit: 127, stderr: 'bash: line 1: yarn: command not found' }, { exit: null, error: 'spawn yarn ENOENT' }, { exit: 127, cmd: 'yarn build' }, { exit: 1, stderr: 'zsh: command not found: yarn' }]) expect(notFoundText(o, '/b', 'a')).toBe('command not found: yarn (PATH=/b): set schedule.env {"a": {"PATH": "<dirs>:$PATH"}}')
+  for (const o of [{ exit: 127, stderr: 'sh: 1: yarn: not found' }, { exit: 127, stderr: 'env: yarn: No such file or directory' }, { exit: 127, stderr: 'bash: line 1: yarn: command not found' }, { exit: null, error: 'spawn yarn ENOENT' }, { exit: 127, cmd: 'yarn build' }, { exit: 127, stderr: 'zsh: command not found: yarn' }]) expect(notFoundText(o, '/b', 'a')).toBe('command not found: yarn (PATH=/b): set schedule.env {"a": {"PATH": "<dirs>:$PATH"}}')
   expect(notFoundText({ exit: null, error: 'spawn /bin/sh ENOENT', cwd: '/gone' }, '/b')).toBe('the run could not start (spawn /bin/sh ENOENT): is the folder /gone there?')
-  for (const o of [{ exit: 1, stderr: "cat: x: No such file or directory" }, { exit: null, timedOut: true }]) expect(notFoundText(o, '/b')).toBeNull()
+  for (const o of [{ exit: 1, stderr: 'cat: x: No such file or directory' }, { exit: 1, stderr: 'sh: 1: yarn: not found' }, { exit: null, timedOut: true, stderr: 'sh: 1: yarn: not found' }, { exit: 127, stderr: 'sh: 1: ./run.sh: not found' }]) expect(notFoundText(o, '/b')).toBeNull()
+})
+
+test('the Host answers each variable by its own name (it answered HOME for all)', async () => {
+  const h = hostOf({ env: { get: async (n: string) => `v-${n}` } })
+  expect(await Promise.all(['PATH', 'LANG', 'TZ', 'OS', 'HOME', 'API_KEY'].map(n => h.env.get(n)))).toEqual(['v-PATH', 'v-LANG', 'v-TZ', 'v-OS', 'v-HOME', undefined])
 })
 
 test('the report path is taken from the script\'s output only when it reports one', () => {

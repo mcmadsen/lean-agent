@@ -13,12 +13,13 @@ const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 
 // the built-in Azure DevOps helpers (scripts/ado.mjs): the whole answer (no digest), no test evidence; LEAN_AGENT_THREAD = the thread
-export const ADO_HELPER = /^node\s+(['"]?)\/(?:[^/\s'"]+\/)*lean-agent\/(?:[^/\s'"]+\/)?scripts\/ado\.mjs\1(?:\s[^;&|<>$`\n]*)?$/
+export const ADO_HELPER = /^node\s+(['"]?)\/(?:[\w.@+-]+\/)*lean-agent\/(?:[\w.@+-]+\/)?scripts\/ado\.mjs\1(?:\s+[\w.,:/@%+=-]+)*\s*$/
 export async function runSummary(h: Host, a: { command: string; cwd?: string; home: string; thread?: string }): Promise<RunResult> {
   const command = a.command.trim()
   if (!command) throw new Error('no command')
   const v = analyze(command)
   if (v.push || v.write) throw new Error('lean_run runs test and build commands only (no push, no forge writes)')
+  if (/ado\.mjs|LEAN_AGENT_THREAD/.test(command) && !ADO_HELPER.test(command)) throw new Error('the Azure DevOps helper runs only as: node <plugin>/scripts/ado.mjs <plain arguments> (skill ado)')
   const file = `${leanDir(a.home)}/runs/${await h.clock.now()}.log`
   await mkdirp(h, dirOf(file))
   const run = `${a.cwd ? `cd ${q(a.cwd)} && ` : ''}( ${command} ) > ${q(file)} 2>&1`

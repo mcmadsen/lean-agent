@@ -200,7 +200,9 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
     const b = ruleMetrics(pbase)
     const soft = capsOf('_project.md')
     const now = await h.clock.now()
-    const retire = order.filter(x => !cap.pinned.includes(x)).reverse().map(x => ({ name: x, uses: stats[x]?.n ?? 0, idleDays: stats[x]?.last ? Math.floor((now - stats[x]!.last) / 86_400_000) : null }))
+    // (only dropped scripts, and none adopted less than IDLE_DAYS ago)
+    const since = new Map([...own, ...global].map(r => [r.meta.name, r.meta.adopted ?? r.meta.created]))
+    const retire = order.filter(x => !cap.pinned.includes(x) && names.includes(x) && now - since.get(x)! >= IDLE_DAYS * 86_400_000).reverse().map(x => ({ name: x, uses: stats[x]?.n ?? 0, idleDays: stats[x]?.last ? Math.floor((now - stats[x]!.last) / 86_400_000) : null }))
       .filter(r => !r.uses || (r.idleDays ?? 0) >= IDLE_DAYS).slice(0, 6)
     const info: DropInfo = { chars: m.chars, max: Math.min(Math.max(soft.chars, b.chars) + cap.chars, soft.chars * HARD_FACTOR), lines: m.lines, maxLines: Math.min(Math.max(soft.lines, b.lines) + cap.lines, soft.lines * HARD_FACTOR), reserve: cap.chars, retire }
     await atomicWrite(h, dropFile, JSON.stringify({ names, ...info }))

@@ -133,12 +133,14 @@ export function minimalEnv(parent, extra = {}, tz = '') {
   for (const [k, v] of Object.entries(extra || {})) if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && typeof v === 'string' && !/^(?:LD_|DYLD_)/.test(k) && !['BASH_ENV', 'ENV', 'IFS', 'PATH', 'HOME', 'LANG', 'TZ', 'SHELL'].includes(k)) env[k] = v
   return env
 }
-// the command a run could not find, from the shell's / env's / spawn's words, else the command's first word on 127 or a failed start
+// the command a run could not find: a failed spawn names it; on exit 127 the shell's / env's words, else the command's first word. Never after a
+// timeout, never a path (a missing file is no command lookup)
 export function missingCommand(o) {
-  const t = `${o.error ?? ''}\n${o.stderr ?? ''}`
-  const m = /(?:^|\n)\S*sh: (?:\d+: |line \d+: )?([^\s:]+): (?:command )?not found/.exec(t) ?? /(?:^|\n)env: ‘?'?([^\s:'’]+)'?’?: No such file or directory/.exec(t) ?? /command not found: (\S+)/.exec(t) ?? /spawn (\S+) ENOENT/.exec(t)
-  if (m) return m[1]
-  return o.exit === 127 || (o.exit === null && !o.timedOut && o.error) ? (/^\s*(?:\S+=\S*\s+)*(\S+)/.exec(o.cmd ?? '')?.[1] ?? null) : null
+  const sp = /spawn (\S+) ENOENT/.exec(o.error ?? '')
+  if (o.timedOut || !(sp || o.exit === 127)) return null
+  const m = sp ?? /(?:^|\n)\S*sh: (?:\d+: |line \d+: )?([^\s:]+): (?:command )?not found|(?:^|\n)env: ‘?'?([^\s:'’]+)'?’?: No such file|command not found: (\S+)/.exec(o.stderr ?? '')
+  const c = m ? m[1] ?? m[2] ?? m[3] : /^\s*(?:\S+=\S*\s+)*(\S+)/.exec(o.cmd ?? '')?.[1]
+  return c && (sp || !c.includes('/')) ? c : null
 }
 // the reason a scheduled run names instead of "exit 127" / "exit null"
 export function notFoundText(o, path, name = '<name>') {

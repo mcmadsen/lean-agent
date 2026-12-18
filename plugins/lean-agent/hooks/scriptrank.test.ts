@@ -74,6 +74,14 @@ test('the cap keeps the MOST USED lines, not the first ones; a drop names the ca
   expect(h.files.has(`${P}/scripts/script-a/meta.json`)).toBe(true) // nothing is retired
 })
 
+test('a retire candidate is a dropped script adopted 30+ days ago', async () => {
+  const h = setup()
+  const f = `${P}/scripts/script-b/meta.json`
+  h.files.set(f, JSON.stringify({ ...JSON.parse(h.files.get(f)!), adopted: 99 * DAY }))
+  await rebuildScriptRules(h.host, 'proj-a')
+  expect((await readDropInfo(h.host, 'proj-a')).info!.retire!.map(r => r.name)).toEqual(['script-a', 'script-c'])
+})
+
 test('a pinned script is kept first whatever its uses; a larger scripts.ruleChars keeps more lines; nothing dropped: no record', async () => {
   const h = setup({ scripts: { pinned: ['script-a'] } })
   await rebuildScriptRules(h.host, 'proj-a')
