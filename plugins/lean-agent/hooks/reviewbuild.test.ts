@@ -125,6 +125,7 @@ test('lean_review: prepare names the type check; record refuses green until it p
   expect(no.ok).toBe(false)
   expect(no.text).toContain(`the type check / build was not shown to pass on ${H2.slice(0, 12)}`)
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
+  expect((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text).toContain('"skip":true') // (record again, no re-prepare)
   await noteRun(h.host, 't1', R, 0, 'ok', 'npm run typecheck')
   const yes = await tool(h, { sha: H2, base: 'main', green: true, review: green })
   expect(yes.ok).toBe(true)

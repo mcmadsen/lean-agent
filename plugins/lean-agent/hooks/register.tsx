@@ -1991,7 +1991,7 @@ export const register: Register = on => {
     // the reviewer's JSON block is saved to scratch/review-<area>-<pass>.json before anything cuts the result: a restart of the thread keeps it (reviewsave.ts)
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !launch?.async) await saveReviewerBlock(host, role.id, String(e.prompt ?? ''), texts(r?.result).join('\n')).catch(() => undefined)
     // 1.0.57: the brief, model and effort of every reviewer pass, checked against the prepare (reviewbrief.ts); a background launch counts too
-    if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !r?.isError && !r?.result?.isError) await noteReviewerCall(host, role.id, e).catch(() => undefined)
+    if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !r?.isError && !r?.result?.isError) await noteReviewerCall(host, role.id, e, launch?.async ? undefined : texts(r?.result).join('\n')).catch(() => undefined)
     // a reviewer that ended with no report: the thread is told by script, never left with an empty result (reviewdelivery.ts, synthesised line)
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !launch?.async) {
       const line = notDeliveredLine(role.id, texts(r?.result).join('\n'))

@@ -104,7 +104,7 @@ export async function buildProof(h: Host, thread: string, sha: string, checks: B
     for (const n of notes) if (proves(n, c)) mine.push(n)
     const last = mine[mine.length - 1]
     if (last && last.exit === 0 && !last.dirty) ok.push(`type check: ${c.cmd} passed on ${sha.slice(0, 12)} (${c.dir})`)
-    else reasons.push(`the type check / build was not shown to pass on ${sha.slice(0, 12)}: ${last ? (last.exit !== 0 ? `${c.cmd} failed (exit ${last.exit}): fix it, commit, ` : `${c.cmd} ran with uncommitted changes: commit or stash them, `) : ''}run ${runLine(c)} on this commit, then record again (tests do not type check; config review.typeCheck turns this off for the project)`)
+    else reasons.push(`the type check / build was not shown to pass on ${sha.slice(0, 12)}: ${last ? (last.exit !== 0 ? `${c.cmd} failed (exit ${last.exit}): fix it, commit, ` : `${c.cmd} ran with uncommitted changes: commit or stash them, `) : ''}run ${runLine(c)} on this commit, then record again, no new prepare (tests do not type check; config review.typeCheck turns this off for the project)`)
   }
   return { reasons, ok }
 }

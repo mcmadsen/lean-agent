@@ -11,9 +11,9 @@
 - Size: spec titles over 90 characters are shortened at a word boundary (capability names kept).
 
 ### Fixed
-- Review gate: a reviewer pass was refused as "got a cut brief" although the thread pasted the prepare text it saw. Cause: the thread's tool-result cap (`threadToolResultChars`, 8000) cut the middle of a long prepare text (diff hunks, lists, lessons) while the gate compared against the full stored parts. A brief over the cap now goes to a scratch file and the prompt gets one `REVIEWER BRIEF FILE` line, checked by the file's hash; a short brief is pasted as before.
-- Review gate: a cut-brief refusal now says, per missing part, the expected and seen length and short hash and the first differing character with an excerpt of both, and the brief hash it compared (kept in the mod's store with each pass).
-- Review gate: a full record refused only by a gate (cut brief, type check proof, degraded under `rereview`) with verdict approve and no open findings no longer locks the sha: `prepare` gives the brief again so one clean re-run is possible. A record with open findings still says to fix and commit.
+- Review gate: a reviewer pass was refused as "got a cut brief" although the thread pasted the prepare text it saw. Cause: the thread's tool-result cap (`threadToolResultChars`, 8000) cut the middle of a long prepare text (diff hunks, lists, lessons) while the gate compared against the full stored parts. A brief over the cap now goes to a scratch file and the prompt gets its `REVIEWER BRIEF FILE` line (the exact path) and the `allow-cmd:` line; the mod checks the file's hash and that the reviewer's reply ends with the token of the file's last line (read to the end). A short brief is pasted as before. A brief file that cannot be written refuses the prepare.
+- Review gate: a cut-brief refusal now says, per missing part, the expected and seen length and short hash and the first differing character with an excerpt of the seen text, and the brief hash it compared (kept in the mod's store with each pass).
+- Review gate: a full record refused only by the brief gate (a cut brief, a changed brief file, degraded under `rereview`) no longer locks the sha: `prepare` gives the brief again so one clean re-run is possible. A record with blocking findings still says to fix and commit; a type check refusal says to run it and record again, no new prepare.
 
 ## 1.0.60
 

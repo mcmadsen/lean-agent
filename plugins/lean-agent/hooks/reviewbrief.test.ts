@@ -180,14 +180,22 @@ test('a later prepare of another head, level or area keeps this note: a call is 
 })
 
 // 1.0.60: cut by the thread cap (cap.ts)
-test('a brief over the cap is a file line; a cut paste says where', async () => {
+test('a brief over the cap is a file line, read to its end', async () => {
   const h = world()
   const big = diff.replace('+1,1', '+1,301') + Array.from({ length: 300 }, (_, i) => `+ "k${i}": {"p": "^a\\\\d+\\t\\"q\\""},`).join('\n') + '\n'
   h.git.handler = (g => (a: string[], o: any) => (a.join(' ').includes(' diff ') ? { exitCode: 0, stdout: big } : g(a, o)))(h.git.handler!)
   const p = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
-  const line = /^REVIEWER BRIEF FILE .*$/m.exec(textsOf((await capResult(h.host, 't1', 'mcp__lean-agent__lean_review', { result: [{ type: 'text', text: p.text }] })).result).join(''))![0]
-  await noteReviewerCall(h.host, 't1', { prompt: h.files.get(line.split(' ')[3]!)!.replace('"k150"', '"k15"') })
-  expect((await briefProof(h.host, 'app', 't1', H2)).reasons[0]).toMatch(/left out \(brief #\w{12}: the diff hunks: expected \d+ chars #\w{8}, seen \d+ chars #\w{8}; first difference at char \d+: expected "0\\"/)
-  await noteReviewerCall(h.host, 't1', { prompt: line })
+  const seen = textsOf((await capResult(h.host, 't1', 'mcp__lean-agent__lean_review', { result: [{ type: 'text', text: p.text }] })).result).join('')
+  expect(seen).toMatch(/CHANGED CODE ONLY[^]*\nallow-cmd: git -C/)
+  const line = /^REVIEWER BRIEF FILE .*$/m.exec(seen)![0]
+  const file = line.split(' ')[3]!
+  const proof = async (prompt: string, reply?: string) => { await noteReviewerCall(h.host, 't1', { prompt }, reply); return (await briefProof(h.host, 'app', 't1', H2)).reasons[0] }
+  expect(await proof(h.files.get(file)!.replace('"k150"', '"k15"'))).toMatch(/left out \(brief #\w{12}: the diff hunks: expected \d+ chars #\w{8}, seen \d+ chars #\w{8}; first difference at char \d+, seen there "\\": {/)
+  expect(await proof(line.replace(file, `${file}.cut`))).toContain('got a cut brief')
+  expect(await proof(line, 'verdict: approve')).toContain('was not read to the end')
+  h.files.set(file, h.files.get(file) + ' ')
+  expect(await proof(line)).toContain('changed since prepare: run prepare again, then every pass')
+  h.files.set(file, h.files.get(file)!.slice(0, -1))
+  await noteReviewerCall(h.host, 't1', { prompt: line }, `verdict: approve\n${/brief read \w+/.exec(h.files.get(file)!)![0]}`)
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
 })

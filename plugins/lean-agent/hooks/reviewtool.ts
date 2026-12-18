@@ -48,7 +48,7 @@ const costNote = async (h: Host, project: string, thread: string, sha: string): 
 import { readRegistry, worktreeState } from './worktreereg'
 import { forgeCountStop } from './preflight-review'
 import { buildChecks, buildProof, buildText, typeCheckOn } from './reviewbuild'
-import { BRIEF_FILE, briefProof, slotOf, degradedMode, degradedOf, noteBrief, setDegraded } from './reviewbrief'
+import { BRIEF_FILE, briefProof, fileBrief, slotOf, degradedMode, degradedOf, noteBrief, setDegraded } from './reviewbrief'
 import { threadCapChars } from './cap'
 import { followupsOf, syncOf, syncText } from './reviewsync'
 import type { Sync } from './reviewsync'
@@ -200,7 +200,7 @@ async function alreadyReviewed(h: Host, project: string, head: string, level: Le
   const skipLine = (reason: string) => `LEAN-REVIEW-PREP ${JSON.stringify({ skip: true, level, runs: 0, head, expectedTokens: 0, summary: `${level.toUpperCase()} review skipped: ${reason}` })}\nalready reviewed at this milestone (${reason}): skip. Carry on with the work; run prepare again at the next milestone or with level "full" before "ready to push". (config review.perMilestone false prepares every time; review.minLines sets the line threshold.)`
   if (level === 'full') {
     const rec = await readReview(h, project, head).catch(() => null)
-    if (!rec || rec.mode === 'external' || rec.level === 'light' || (rec.gate && !rec.green && !rec.findings?.length) || (await degradedOf(h, project, head))) return null // (a degraded green or a gate refusal: again)
+    if (!rec || rec.mode === 'external' || rec.level === 'light' || (rec.gate && !rec.green) || (await degradedOf(h, project, head))) return null // (a degraded green or a gate refusal: again)
     const f = rec.findings?.length ?? 0
     return `LEAN-REVIEW-PREP ${JSON.stringify({ skip: true, level, runs: 0, head, expectedTokens: 0, summary: `FULL review already recorded for ${head.slice(0, 12)}: ${rec.green ? 'green' : 'not green'}` })}\nthe full review of this head already has a record (${rec.green ? 'green' : 'NOT green'}, ${rec.passes ?? 1} pass${(rec.passes ?? 1) === 1 ? '' : 'es'}, ${f} finding${f === 1 ? '' : 's'}${rec.verdicts?.length ? `, verdicts ${rec.verdicts.join('/')}` : ''}). No second prepare: ${rec.green ? 'the push gate is open for this sha' : 'fix the findings and commit, then prepare again for the new head'}.`
   }
@@ -354,7 +354,8 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
   lines.push(ext ? `Scratch repository (every git command is git -C this path, never cd): ${co}` : `Project checkout (the worktree: every git command is git -C this path, never cd): ${co}`)
   lines.push(`Range: merge base ${range.mb}, head ${range.head}. The whole change: git -C ${co} diff ${range.mb}...${range.head}${cut} (code before the change: git -C ${co} show ${range.mb}:<path>)`)
   const grants = [`git -C ${co} diff ${range.mb}...${range.head}`, `git -C ${co} log ${range.mb}..${range.head}`, `git -C ${co} show ${range.head}`, `git -C ${co} merge-base ${range.mb} ${range.head}`, ...(rereview ? [`git -C ${co} diff ${earlier!.sha}...${range.head}`] : [])]
-  lines.push(`allow-cmd: ${grants.join(', ')}`)
+  const allow = `allow-cmd: ${grants.join(', ')}`
+  lines.push(allow)
   if (sync) lines.push(syncText(sync, brief.changed.length))
   else if (syncWhy) lines.push(syncWhy)
   const ex = excludedText(brief.excluded)
@@ -406,9 +407,11 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
   // 1.0.61: over the thread's result cap (cap.ts) the thread would see it cut in the middle: the brief goes to a file, the prompt gets its line
   const body = lines.join('\n\n')
   const capN = /^t\d+$/.test(thread) ? await threadCapChars(h).catch(() => 0) : 0
-  const file = capN && top.length + body.length > capN - 300 ? await spill(h, thread, `review-brief-${slotOf({ head: range.head, level, scope: area?.name ?? '' })}.md`, body) : null
+  const toFile = !noHandSync && capN && top.length + body.length > capN - 300
+  const file = toFile ? await spill(h, thread, `review-brief-${slotOf({ head: range.head, level, scope: area?.name ?? '' })}.md`, fileBrief(body)) : null
+  if (toFile && !file) return { ok: false, text: `prepare: the brief (${body.length} characters) is over this thread's result cap and its file in scratch/ could not be written: run prepare again` }
   if (!noHandSync) await noteBrief(h, thread, { head: range.head, level, scope: area ? area.name : '', runs: nRuns, model, effort: eff.effort, ...(file ? { file } : {}) }, lines.map(t => ({ k: t === hunks ? 'the diff hunks' : t === les.text ? 'the lessons' : t === lists ? 'the lists' : sec.text && t === sec.text ? 'the security pass' : 'the instructions', t })))
-  return { ok: true, text: top + (file ? `${BRIEF_FILE} ${file} (head ${range.head}${light ? ', LIGHT REVIEW' : ''}${area ? `, AREA REVIEW ${area.name} of the PR` : ''}): Read all of it first (offset/limit when long): it is your brief.\n(over this tool's result cap: give the reviewer only the line above, unchanged)` : body) }
+  return { ok: true, text: top + (file ? `${BRIEF_FILE} ${file} (head ${range.head}${light ? ', LIGHT REVIEW' : ''}${area ? `, AREA REVIEW ${area.name} of the PR` : ''}): Read it in parts to its last line: it is your brief (CHANGED CODE ONLY ranges, lists, lessons).\n${allow}\n(over this tool's result cap: give the reviewer these two lines unchanged, do not paste the file)` : body) }
 }
 
 // the Agent call's own `effort` field sets the reviewer's effort (agents/reviewer.md says high); the reply must never claim one that was not applied (1.0.52)
@@ -622,6 +625,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   let proofOk: string[] = []
   let degraded: string[] = []
   const pre = v.reasons.length
+  let typeRefused = false
   if (strict && !noHandSync) {
     if (await typeCheckOn(h, project)) {
       const b = await buildProof(h, thread, sha, await buildChecks(h, range.path, ctx.prep.changed))
@@ -629,6 +633,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
       proofOk = b.ok
     }
     const bp = await briefProof(h, project, thread, sha)
+    typeRefused = v.reasons.length > pre // (a type check refusal needs a run, then record again: no re-prepare)
     v.reasons.push(...bp.reasons)
     degraded = bp.degraded
     if (degraded.length && (await degradedMode(h)) === 'rereview') v.reasons.push(`the review is degraded (${degraded.join('; ')}) and config review.degraded is rereview: run the reviewer passes again as prepare planned them, then record`)
@@ -636,7 +641,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   v.green = v.reasons.length === 0
   const green = wantGreen && v.green
   rec.green = green
-  if (strict && !green && !pre && !v.open.length) rec.gate = true
+  if (strict && !green && !pre && !typeRefused) rec.gate = true
   if (strict) await setDegraded(h, project, sha, green ? degraded : [])
   const dgLine = green && degraded.length ? `DEGRADED review: ${degraded.join('; ')}. It is green, but the desk's push asks the user to choose push anyway or review again; to avoid that, run the reviewer passes again as prepare planned them (same brief) and record again.` : ''
   rec.level = light ? 'light' : 'full'
