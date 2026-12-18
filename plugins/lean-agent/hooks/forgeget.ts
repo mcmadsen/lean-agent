@@ -3,7 +3,7 @@
 // every error), as in prhost.ts. GitHub: `gh api <path>` (argv, gh holds the login). The answer is the JSON, compact, cut to GET_MAX characters,
 // with `select` (dotted field paths, applied by script) to keep a few lines; `threads: true` is the one-line-per-thread PR check.
 import { azureToken, oneLine } from './prhost'
-import { threadLines } from '../scripts/ado-core.mjs'
+import { selectFields, threadLines } from '../scripts/ado-core.mjs'
 import type { Host } from './state'
 
 export const GET_MAX = 8000
@@ -47,38 +47,6 @@ function selectList(v: unknown): string[] {
   if (v === undefined) return []
   if (!Array.isArray(v) || v.length > 30 || v.some(x => typeof x !== 'string' || !/^[A-Za-z0-9_$-]+(\.[A-Za-z0-9_$-]+)*$/.test(x) || x.split('.').some(s => /^(__proto__|constructor|prototype)$/.test(s)))) throw new Error('get.select is a list of dotted field paths (e.g. ["value.id", "value.status"])')
   return v as string[]
-}
-
-// the JSON cut down to the dotted paths: through arrays element by element, an absent path leaves nothing
-function pick(v: unknown, segs: string[]): unknown {
-  if (!segs.length) return v
-  if (Array.isArray(v)) return v.map(x => pick(x, segs))
-  if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, segs[0]!)) {
-    const r = pick((v as Record<string, unknown>)[segs[0]!], segs.slice(1))
-    return r === undefined ? undefined : { [segs[0]!]: r }
-  }
-  return undefined
-}
-function merge(a: unknown, b: unknown): unknown {
-  if (a === undefined) return b
-  if (b === undefined) return a
-  if (Array.isArray(a) && Array.isArray(b)) return a.map((x, i) => merge(x, b[i]))
-  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
-    const out: Record<string, unknown> = { ...(a as Record<string, unknown>) }
-    for (const [k, v] of Object.entries(b as Record<string, unknown>)) out[k] = merge(out[k], v)
-    return out
-  }
-  return a
-}
-function tidy(v: unknown): unknown {
-  if (Array.isArray(v)) return v.filter(x => x !== undefined).map(tidy)
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, tidy(x)]))
-  return v
-}
-export function selectFields(json: unknown, paths: string[]): unknown {
-  let out: unknown
-  for (const p of paths) out = merge(out, pick(json, p.split('.')))
-  return tidy(out ?? null)
 }
 
 const cutTo = (s: string): string => (s.length > GET_MAX ? `${s.slice(0, GET_MAX)}\n…(cut at ${GET_MAX} characters: narrow it with select, query or a deeper path)` : s)

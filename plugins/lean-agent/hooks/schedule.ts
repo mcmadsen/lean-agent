@@ -354,7 +354,7 @@ async function start(h: Host, d: Deps, it: Item, home: string, now: number, slot
   const env = minimalEnv({ PATH: await h.env.get('PATH'), HOME: await h.env.get('HOME'), LANG: await h.env.get('LANG'), TZ: await h.env.get('TZ') } as any, (cfg.env[it.name] ?? {}) as Record<string, unknown>, tz)
   if (!env.HOME) env.HOME = home
   const spec = `${dir}/${run}.spec.json`
-  await writeJson(h, spec, { id: run, cmd: `${a.run}${it.args ? ` ${it.args}` : ''}`, cwd: env.HOME, env, timeoutMs: cfg.timeoutMs, args: it.args, out })
+  await writeJson(h, spec, { id: run, name: it.name, cmd: `${a.run}${it.args ? ` ${it.args}` : ''}`, cwd: env.HOME, env, timeoutMs: cfg.timeoutMs, args: it.args, out })
   it.running = { slot, started: now, run, out }
   const r = await h.process.run(startArgv({ log: `${dir}/${run}.runner.log`, script: `${d.root}/scripts/schedule-run.mjs`, args: [spec] }), { timeoutMs: 10_000 }).catch(() => ({ exitCode: 1, stdout: '', stderr: 'did not start' }))
   if (r.exitCode !== 0) {
@@ -377,7 +377,7 @@ async function finish(h: Host, d: Deps, it: Item, home: string, now: number, cfg
   let rec: { ok: boolean; exit: number | null; timedOut?: boolean; durationMs: number; report: string | null; reason?: string; tid?: string } | null = null
   if (it.kind === 'script') {
     const r = await readJson<any>(h, run.out, null)
-    if (r && typeof r === 'object' && 'ok' in r) rec = { ok: r.ok === true, exit: typeof r.exit === 'number' ? r.exit : null, timedOut: r.timedOut === true, durationMs: Number(r.durationMs) || now - run.started, report: typeof r.report === 'string' ? r.report : null }
+    if (r && typeof r === 'object' && 'ok' in r) rec = { ok: r.ok === true, exit: typeof r.exit === 'number' ? r.exit : null, timedOut: r.timedOut === true, durationMs: Number(r.durationMs) || now - run.started, report: typeof r.report === 'string' ? r.report : null, ...(typeof r.reason === 'string' ? { reason: r.reason.slice(0, 400) } : {}) }
     else if (now - run.started > cfg.timeoutMs + GRACE_MS) rec = { ok: false, exit: null, durationMs: now - run.started, report: null, reason: 'the run was lost (the machine or the mod restarted)' }
   } else if (run.tid) {
     const t = await readJson<any>(h, `${threadsDir(home)}/${run.tid}/thread.json`, null)

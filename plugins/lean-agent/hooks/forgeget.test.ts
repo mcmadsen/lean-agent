@@ -1,7 +1,8 @@
 // 1.0.26: lean_run {get}: a forge READ by the mod (canned az / curl / gh answers; synthetic names). The token goes on curl's stdin only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
-import { GET_MAX, runGet, selectFields } from './forgeget'
+import { GET_MAX, runGet } from './forgeget'
+import { selectFields } from '../scripts/ado-core.mjs'
 
 const TOKEN = 'tok-SECRET-9f3a'
 const THREADS = {

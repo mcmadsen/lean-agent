@@ -2,7 +2,8 @@
 // a PR to complete and follow its builds. READS only (GET), through the user's own Entra login (`az rest`, see scripts/ado.mjs): no PAT, no token
 // ever reaches this code. Pure: the reads (`io.get`), the clock (`io.now`) and the pause (`io.sleep`) are injected, so the specs drive it with a
 // fake az and a fake clock. Waiting is BOUNDED: one call waits at most `ado.waitMaxMinutes` (hard cap 9: lean_run stops a command at 10) and then
-// answers "still pending" with what is done and what is not; the thread calls again. No imports of the mod.
+// answers "still pending" with what is done and what is not; the thread calls again. Also the pure parts of lean_run get (hooks/forgeget.ts):
+// threadLines, selectFields. No imports of the mod.
 
 export const WAIT_DEFAULT_MIN = 8
 export const WAIT_HARD_MAX_MIN = 9
@@ -129,6 +130,34 @@ export function threadLines(json) {
       return `${typeof th.id === 'number' || typeof th.id === 'string' ? th.id : '?'} · ${status} · ${oneLine(str(first.content), 80)}`
     })
     .join('\n')
+}
+
+// lean_run get `select` (hooks/forgeget.ts): the JSON cut down to the dotted paths, through arrays element by element; an absent path leaves nothing
+function pickPath(v, segs) {
+  if (!segs.length) return v
+  if (Array.isArray(v)) return v.map(x => pickPath(x, segs))
+  if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, segs[0])) {
+    const r = pickPath(v[segs[0]], segs.slice(1))
+    return r === undefined ? undefined : { [segs[0]]: r }
+  }
+  return undefined
+}
+function merge(a, b) {
+  if (a === undefined) return b
+  if (b === undefined) return a
+  if (Array.isArray(a) && Array.isArray(b)) return a.map((x, i) => merge(x, b[i]))
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+    const out = { ...a }
+    for (const [k, v] of Object.entries(b)) out[k] = merge(out[k], v)
+    return out
+  }
+  return a
+}
+const tidy = v => (Array.isArray(v) ? v.filter(x => x !== undefined).map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v)
+export function selectFields(json, paths) {
+  let out
+  for (const p of paths) out = merge(out, pickPath(json, p.split('.')))
+  return tidy(out ?? null)
 }
 
 // ---- builds ----

@@ -2,6 +2,7 @@
 // Canned input, synthetic names (proj-a, wt-setup).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
+import { DEFAULT_PATH } from '../scripts/schedule-core.mjs'
 import { afterWorktree, doctorRows, envArgv, isApproved, lineOf, readCfg, recordApproval, tailOf, verdictOf } from './wtsetup'
 import type { Deps, Found, SetupRec } from './wtsetup'
 import { approvedSetup, setupAfter, lineForStart, realDeps, setSetupDeps } from './wtsetupglue'
@@ -55,18 +56,18 @@ test('verdict: only exit 0 with a last line SUMMARY: OK is ok; FAILED, other tex
 test('minimal environment: env -i with PATH, HOME, LANG, TZ and the config variables; a secret of the parent never reaches the script', async () => {
   const w = world()
   const argv = await envArgv(w.h, { API_BASE: 'http://x' })
-  expect(argv).toEqual(['env', '-i', 'PATH=/usr/bin', 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
+  expect(argv).toEqual(['env', '-i', `PATH=${DEFAULT_PATH}`, 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
   expect(argv.join(' ')).not.toContain('secret')
 })
 
-test('1.0.58: worktreeCreatedEnv PATH, $PATH, absolute dirs only', async () => {
+test('1.0.58: worktreeCreatedEnv PATH, $PATH (1.0.59: the default base), absolute dirs only', async () => {
   const w = world()
   const argv = await envArgv(w.h, { PATH: '/opt/tools/bin:$PATH', API_BASE: 'http://x' })
-  expect(argv).toEqual(['env', '-i', 'HOME=/h', 'LANG=C', 'TZ=UTC', 'PATH=/opt/tools/bin:/usr/bin', 'API_BASE=http://x'])
+  expect(argv).toEqual(['env', '-i', `PATH=/opt/tools/bin:${DEFAULT_PATH}`, 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
   expect((await envArgv(w.h, { PATH: '/only' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/only'])
-  w.h.env.get = async () => undefined // no inherited PATH: no empty entry (= the cwd, the fresh worktree)
-  expect((await envArgv(w.h, { PATH: '/opt/bin:$PATH' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/opt/bin'])
-  for (const p of ['', ':', '$PATH', 'bin:.']) expect((await envArgv(w.h, { PATH: p })).some(a => a.startsWith('PATH='))).toBe(false) // nothing absolute left: no PATH
+  w.h.env.get = async () => undefined // no inherited PATH: the default, no empty entry (= the cwd, the fresh worktree)
+  expect((await envArgv(w.h, { PATH: '/opt/bin:$PATH' })).filter(a => a.startsWith('PATH='))).toEqual([`PATH=/opt/bin:${DEFAULT_PATH}`])
+  for (const p of ['', ':', '$PATH', 'bin:.']) expect((await envArgv(w.h, { PATH: p })).filter(a => a.startsWith('PATH='))).toEqual([`PATH=${DEFAULT_PATH}`]) // nothing absolute left: the default
   expect((await envArgv(w.h, { PATH: 'bin:.:/opt/x' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/opt/x'])
 })
 
@@ -76,7 +77,7 @@ test('1.0.58: a command not found names the PATH fix', async () => {
     await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
     const r = await go(w)
     expect(r.state).toBe('failed')
-    expect(r.line).toContain(`exit ${code}; a command was not found with PATH=/usr/bin: set hooks.worktreeCreatedEnv {"PATH": "<dirs>:$PATH"}`)
+    expect(r.line).toContain(`exit ${code}; command not found: ${code === 127 ? 'python3' : 'pnpm'} with PATH=${DEFAULT_PATH}: set hooks.worktreeCreatedEnv {"PATH": "<dirs>:$PATH"}`)
     expect(w.saved.at(-1)!.why).toContain('hooks.worktreeCreatedEnv')
     expect(String(w.f.files.get('/h/.lean-agent/notices/wtsetup-t1.txt'))).toContain('hooks.worktreeCreatedEnv')
   }
@@ -107,7 +108,7 @@ test('approved: runs once in the worktree with --worktree <dir>, the minimal env
   expect(r).toEqual({ state: 'ok', line: 'worktree setup: OK' })
   expect(w.runs.length).toBe(1)
   const { argv, init } = w.runs[0]!
-  expect(argv.slice(0, 7)).toEqual(['env', '-i', 'PATH=/usr/bin', 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
+  expect(argv.slice(0, 7)).toEqual(['env', '-i', `PATH=${DEFAULT_PATH}`, 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
   expect(argv.slice(7)).toEqual(['bash', '/h/.lean-agent/proj-a/scripts/wt-setup/run', '--worktree', WT])
   expect(argv.join(' ')).not.toContain('secret')
   expect(init.cwd).toBe(WT)

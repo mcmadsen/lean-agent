@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ADO_HELPER, runSummary, runText } from './runjob'
 import { checkTarget, parseOrigin, threadLines, waitMs } from '../scripts/ado-core.mjs'
-import { B, PR, T, THREADS, fake } from './adofake.mjs'
+import { B, BUILDS, MERGE, PR, T, THREADS, fake } from './adofake.mjs'
 
 // The built-in Azure DevOps helpers (scripts/ado-core.mjs, docs/ado-helpers.md): fake az answers by URL, a fake clock the pauses move (adofake.mjs)
 
@@ -41,7 +41,7 @@ test('only the thread\'s own project: another org / project / repo, a foreign PR
 })
 
 test('wait for builds: name, state, link; a failed run; still pending at the bound lists done and not done', async () => {
-  const f = fake((u, now) => (u.includes('/builds/1?') ? B(1, now >= 30_000 ? 'completed' : 'inProgress', now >= 30_000 ? 'succeeded' : '') : u.includes('/builds/2?') ? B(2, 'completed', 'failed') : B(3, 'inProgress')))
+  const f = fake(BUILDS)
   const r = await f.go(['builds', '--ids', '1,2'])
   expect(r.code).toBe(1)
   expect(r.text).toBe('all 2 finished: 1 succeeded, 1 failed or could not be read\n  1 · ci-1 #2026.1 · completed / succeeded · https://x/b1\n  2 · ci-2 #2026.2 · completed / failed · https://x/b2')
@@ -65,8 +65,7 @@ test('wait for a PR: abandoned, conflict, failed validation build end it; merged
   expect(p.code).toBe(3)
   expect(p.text).toContain('PR 7 is active, merge succeeded, auto-complete off; call again')
   expect(p.text).toContain('builds pending:\n  6 · pr-check #2026.6 · inProgress')
-  // merged at 20 s, its build ends at 60 s; another commit's build is not followed
-  const f = fake((u, now) => (u.includes('/pullRequests/7?') ? PR(now >= 20_000 ? { status: 'completed', lastMergeCommit: { commitId: 'abcdef1234' }, autoCompleteSetBy: { id: 'x' } } : { autoCompleteSetBy: { id: 'x' } }) : u.includes('refs%2Fpull%2F7%2Fmerge') ? { value: [B(8, 'completed', 'succeeded')] } : { value: [B(9, now >= 60_000 ? 'completed' : 'inProgress', now >= 60_000 ? 'succeeded' : '', { sha: 'abcdef1234' }), B(10, 'completed', 'failed', { sha: 'other' })] }))
+  const f = fake(MERGE) // merged at 20 s, its build ends at 60 s; another commit's build is not followed
   const m = await f.go(['pr', '--pr', '7'])
   expect(m.code).toBe(0)
   expect(m.text.split('\n').slice(0, 3)).toEqual(['PR 7 completed (merged into main as abcdef12); 1 build of the merge commit succeeded', 'builds:', '  9 · ci-9 #2026.9 · completed / succeeded · https://x/b9'])

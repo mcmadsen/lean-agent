@@ -16,6 +16,12 @@ export function zonedTime(tz: string, y: number, mo: number, d: number, h: numbe
 export function latestSlot(w: When, now: number, tz?: string, since?: number): number | null
 export function nextRun(w: When, now: number, tz?: string, since?: number): number
 export function dueSlot(w: When, now: number, last: number, since: number, tz?: string): number | null
+export const DEFAULT_PATH: string
+export function cleanPath(s: unknown): string
+export function basePath(inherited: string | undefined): string
+export function pathFrom(configured: unknown, base: string): string
+export function missingCommand(o: { error?: string; stderr?: string; exit?: number | null; timedOut?: boolean; cmd?: string }): string | null
+export function notFoundText(o: { error?: string; stderr?: string; exit?: number | null; timedOut?: boolean; cmd?: string; cwd?: string }, path: string | undefined, name?: string): string | null
 export function minimalEnv(parent: Record<string, string | undefined> | undefined, extra?: Record<string, unknown>, tz?: string): Record<string, string>
 export function tail(s: string, n?: number): string
 export function reportPath(out: string): string | null

@@ -8,7 +8,7 @@ import { hashText } from './recipe'
 import { checkAction, requestSchedule, setScheduleApplier } from './deskactions'
 import { readState, resetSchedule, setScheduleRequester, scheduleApply, scheduleDoctorRows, scheduleRows, scheduleTick, scheduleTool } from './schedule'
 import type { Deps } from './schedule'
-import { DEFAULT_TIMEOUT_MIN, dueSlot, latestSlot, minimalEnv, nextRun, parseSpec, reportPath, runCommand, whenText, zonedTime } from '../scripts/schedule-core.mjs'
+import { DEFAULT_PATH, DEFAULT_TIMEOUT_MIN, notFoundText, dueSlot, latestSlot, minimalEnv, nextRun, parseSpec, reportPath, runCommand, whenText, zonedTime } from '../scripts/schedule-core.mjs'
 
 // Schedules (docs/schedule.md): parsing, the clock across DST, a missed run runs once, the adopted hash, the minimal environment, no retry, 3 failures pause,
 const D: Who = { kind: 'desk' }
@@ -89,9 +89,21 @@ test('a missed run is ONE due slot, however many days were missed; handled slots
 
 test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own config variables; a secret of the parent is not passed', () => {
   const env = minimalEnv({ PATH: '/bin', HOME: '/h', LANG: 'en_US.UTF-8', TZ: 'UTC', API_TOKEN: 'secret-value', ANTHROPIC_API_KEY: 'x' } as any, { REPO_DIR: '/h/repo', 'bad name': 'x', N: 3 as any })
-  expect(env).toEqual({ PATH: '/bin', HOME: '/h', LANG: 'en_US.UTF-8', TZ: 'UTC', REPO_DIR: '/h/repo' })
-  expect(minimalEnv({ PATH: '/bin', HOME: '/h' } as any, { LD_PRELOAD: '/x.so', BASH_ENV: '/x', PATH: '/evil', DYLD_INSERT_LIBRARIES: 'x' })).toMatchObject({ PATH: '/bin' })
+  expect(env).toEqual({ PATH: DEFAULT_PATH, HOME: '/h', LANG: 'en_US.UTF-8', TZ: 'UTC', REPO_DIR: '/h/repo' })
+  expect(DEFAULT_PATH).toBe('/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin')
+  expect(minimalEnv({ PATH: '/bin', HOME: '/h' } as any, { LD_PRELOAD: '/x.so', BASH_ENV: '/x', HOME: '/e', DYLD_INSERT_LIBRARIES: 'x' })).toEqual({ PATH: DEFAULT_PATH, HOME: '/h', LANG: 'C.UTF-8' })
   expect(Object.keys(minimalEnv({}, {}, 'Europe/Copenhagen')).sort()).toEqual(['HOME', 'LANG', 'PATH', 'TZ'])
+  // 1.0.59: schedule.env PATH replaces the default ("$PATH" keeps it); the inherited dirs follow the default; relative and empty entries are dropped
+  const P = (parent: string | undefined, own?: string) => minimalEnv({ PATH: parent } as any, own === undefined ? {} : { PATH: own }).PATH
+  expect(P('/usr/bin:.:/home/u/.nvm/bin::bin')).toBe(`${DEFAULT_PATH}:/home/u/.nvm/bin`)
+  expect(P('/x', '/opt/py/bin:$PATH:rel::')).toBe(`/opt/py/bin:${DEFAULT_PATH}:/x`)
+  expect([P(undefined, '/only'), P(undefined, '.:'), P(undefined, '${PATH}')]).toEqual(['/only', DEFAULT_PATH, DEFAULT_PATH])
+  // a failed start names the command, the PATH and the fix, never a bare "exit 127" / "exit null"
+  const fix = 'set schedule.env {"audit": {"PATH": "<dirs>:$PATH"}}'
+  expect(notFoundText({ exit: 127, stderr: 'sh: 1: python3: not found\n' }, '/usr/bin:/bin', 'audit')).toBe(`command not found: python3 (PATH=/usr/bin:/bin): ${fix}`)
+  for (const o of [{ exit: 127, stderr: 'bash: line 1: yarn: command not found' }, { exit: null, error: 'spawn yarn ENOENT' }, { exit: 127, cmd: 'yarn build' }, { exit: 1, stderr: 'zsh: command not found: yarn' }]) expect(notFoundText(o, '/b', 'audit')).toBe(`command not found: yarn (PATH=/b): ${fix}`)
+  expect(notFoundText({ exit: null, error: 'spawn /bin/sh ENOENT', cwd: '/gone' }, '/b')).toBe('the run could not start (spawn /bin/sh ENOENT): is the folder /gone there?')
+  for (const o of [{ exit: 1, stderr: "cat: x: No such file or directory" }, { exit: null, timedOut: true }]) expect(notFoundText(o, '/b')).toBeNull()
 })
 
 test('the report path is taken from the script\'s output only when it reports one', () => {
@@ -183,7 +195,7 @@ test('a secret in the session environment never reaches the run: the host\'s env
   x.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ schedule: { env: { 'dep-audit': { REPO_DIR: '/h/repo' } }, timeoutMinutes: 3 } }))
   await scheduleTick(x.h.host, x.deps(at(2, 7, 31)))
   expect(x.runs()).toHaveLength(2)
-  expect(x.spec(1)).toMatchObject({ timeoutMs: 180_000, env: { REPO_DIR: '/h/repo' } })
+  expect(x.spec(1)).toMatchObject({ name: 'dep-audit', timeoutMs: 180_000, env: { REPO_DIR: '/h/repo' } })
 })
 
 test('a failure is not retried: the slot is spent, the schedule shows failed, the next slot runs normally; 3 failures in a row pause it and say so once', async () => {
@@ -193,7 +205,7 @@ test('a failure is not retried: the slot is spent, the schedule shows failed, th
   for (const day of [1, 2, 3]) {
     await scheduleTick(x.h.host, x.deps(at(day, 7, 31)))
     expect(x.runs()).toHaveLength(day)
-    x.record(day - 1, { ok: false, exit: 2, durationMs: 3000 })
+    x.record(day - 1, { ok: false, exit: 2, durationMs: 3000, ...(day === 2 ? { exit: 127, reason: 'command not found: python3 (PATH=/b): set schedule.env' } : {}) })
     notes.push(...(await scheduleTick(x.h.host, x.deps(at(day, 7, 40)))))
     await scheduleTick(x.h.host, x.deps(at(day, 9)))
     expect(x.runs()).toHaveLength(day)
@@ -202,7 +214,7 @@ test('a failure is not retried: the slot is spent, the schedule shows failed, th
   expect(notes).toHaveLength(3)
   expect(notes[0]).toBe('scheduled script dep-audit: failed (exit 2) in 3 s, report: none')
   expect(notes[2]).toContain('Paused after 3 failures in a row')
-  expect(notes[1]).not.toContain('Paused')
+  expect(notes[1]).toBe('scheduled script dep-audit: failed (command not found: python3 (PATH=/b): set schedule.env) in 3 s, report: none')
   await scheduleTick(x.h.host, x.deps(at(4, 7, 31)))
   expect(x.runs()).toHaveLength(3)
   expect((await scheduleRows(x.h.host, at(4, 9), 'UTC'))[0]).toMatchObject({ state: 'paused', why: '3 failures in a row' })

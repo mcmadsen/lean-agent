@@ -1,10 +1,11 @@
 // 1.0.56 hooks.worktreeCreated: a per-project ADOPTED script (lean_script) that lean-agent itself runs after it creates or adopts a worktree (thread start,
 // config: hooks.worktreeCreatedTimeoutMin (minutes, default 10), hooks.worktreeCreatedEnv ({"NAME": "value"}, the only variables besides PATH, HOME, LANG, TZ;
-// 1.0.58: PATH may be set there too, and "$PATH" in its value stands for the inherited one: {"PATH": "/opt/homebrew/bin:$PATH"})
+// 1.0.58: PATH may be set there too, and "$PATH" in its value stands for the default one (1.0.59: schedule-core.mjs basePath): {"PATH": "/opt/x/bin:$PATH"})
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
 import { setNotice } from './notices'
+import { basePath, missingCommand, pathFrom } from '../scripts/schedule-core.mjs'
 
 export type SetupState = 'ok' | 'failed' | 'pending'
 export type SetupRec = { state: SetupState; script: string; sha: string; ts: number; event: string; why?: string; exit?: number; ms?: number; tail?: string }
@@ -44,20 +45,16 @@ export function readCfg(cfg: unknown, project: string): Cfg {
   return { script, timeoutMs: Math.round(min * 60_000), env }
 }
 
-// `env -i`: nothing of the session's environment (tokens, API keys) reaches the script, whatever the host does with an `env` option
+// `env -i`: nothing of the session's environment (tokens, API keys) reaches the script, whatever the host does with an `env` option. PATH (1.0.59): the default
+// base (schedule-core.mjs basePath: Homebrew and system folders, then the inherited ones); a configured PATH replaces it, "$PATH" in it = that base
 export async function envArgv(h: Host, extra: Record<string, string>): Promise<string[]> {
   const out: string[] = ['env', '-i']
-  let inherited = ''
   for (const k of BASE_ENV) {
     const v = await h.env.get(k).catch(() => undefined)
-    if (k === 'PATH' && typeof v === 'string') inherited = v
-    if (typeof v === 'string' && v && !/[\0\n]/.test(v) && !(k === 'PATH' && extra.PATH !== undefined)) out.push(`${k}=${v}`)
+    if (k === 'PATH') out.push(`PATH=${pathFrom(extra.PATH, basePath(typeof v === 'string' ? v : ''))}`)
+    else if (typeof v === 'string' && v && !/[\0\n]/.test(v)) out.push(`${k}=${v}`)
   }
-  // a configured PATH replaces the inherited one ("$PATH" in it = that); only absolute dirs (an empty or relative one resolves in the worktree); none left: no PATH
-  for (const [k, v] of Object.entries(extra)) {
-    const val = k === 'PATH' ? v.replace(/\$\{PATH\}|\$PATH\b/g, () => inherited).split(':').filter(d => d.startsWith('/')).join(':') : v
-    if (k !== 'PATH' || val) out.push(`${k}=${val.replace(/[\0\n]/g, ' ')}`)
-  }
+  for (const [k, v] of Object.entries(extra)) if (k !== 'PATH') out.push(`${k}=${v.replace(/[\0\n]/g, ' ')}`)
   return out
 }
 
@@ -72,7 +69,7 @@ export function verdictOf(o: { exit: number; timedOut?: boolean; stdout: string;
 
 // 1.0.58: a command the script could not find (the minimal PATH): the fix is named, not guessed at
 export const NOT_FOUND = /command not found|^env: [^\n:]+: No such file or directory$|^\S*sh: \d+: [^\n:]+: not found$/m // (a command lookup, never any missing file)
-export const pathHint = (path: string): string => `a command was not found with PATH=${path || '(none)'}: set ${KEY}Env {"PATH": "<dirs>:$PATH"} (lean_config; "$PATH" keeps the inherited one)`
+export const pathHint = (path: string, cmd?: string | null): string => `${cmd ? `command not found: ${cmd}` : 'a command was not found'} with PATH=${path || '(none)'}: set ${KEY}Env {"PATH": "<dirs>:$PATH"} (lean_config; "$PATH" keeps the default)`
 export const tailOf = (s: string, max = TAIL_MAX): string => {
   const t = s.replace(/\r/g, '').replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').trim()
   return t.length > max ? '…' + t.slice(-max) : t
@@ -141,7 +138,7 @@ export async function afterWorktree(h: Host, deps: Deps, o: { project: string; p
   const all = `${r.stdout ?? ''}${r.stderr ? `\n${r.stderr}` : ''}`
   const v = verdictOf({ exit: r.exitCode, timedOut: r.timedOut === true || (r.exitCode === -1 && /time/i.test(r.stderr ?? '')), stdout: r.stdout ?? '' })
   await h.fs.write(`${leanDir(home)}/logs/worktree-setup-${o.thread || o.project}.log`, tailOf(all, LOG_MAX) + '\n').catch(() => undefined)
-  const hint = v.state === 'failed' && (r.exitCode === 127 || NOT_FOUND.test(tailOf(all))) ? `; ${pathHint((env.find(a => a.startsWith('PATH=')) ?? '').slice(5))}` : ''
+  const hint = v.state === 'failed' && (r.exitCode === 127 || NOT_FOUND.test(tailOf(all))) ? `; ${pathHint((env.find(a => a.startsWith('PATH=')) ?? '').slice(5), missingCommand({ stderr: all }))}` : ''
   return done({ ...base, state: v.state, sha: found.sha, exit: r.exitCode, ms, ...(v.why ? { why: `${v.why}${hint}` } : {}), ...(v.state === 'failed' ? { tail: tailOf(all) } : {}) })
 }
 

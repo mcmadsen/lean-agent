@@ -18,6 +18,7 @@ export function checkTarget(allowed: Target | null, want?: Partial<Record<keyof 
 export function parseThreads(json: unknown): { id: unknown; status: string; file: string; line: number | null; side: string; system: boolean; deleted: boolean; comments: { id: unknown; parent: number; author: string; date: string; text: string; system: boolean; deleted: boolean }[] }[]
 export function threadsText(json: unknown, o?: { all?: boolean; status?: string[]; thread?: string }, label?: string): string
 export function threadLines(json: unknown): string
+export function selectFields(json: unknown, paths: string[]): unknown
 export function waitMs(asked: unknown, cfg?: { waitMinutes?: unknown; waitMaxMinutes?: unknown }): number
 export function waitBuilds(io: Io, t: Target, ids: number[], maxMs: number): Promise<Out>
 export function waitPr(io: Io, t: Target, pr: number, maxMs: number): Promise<Out>

@@ -15,6 +15,15 @@ export const THREADS = {
 }
 export const B = (id, status, result = '', o = {}) => ({ id, status, result, buildNumber: `2026.${id}`, definition: { id: o.def ?? id, name: o.name ?? `ci-${id}` }, sourceVersion: o.sha ?? '', _links: { web: { href: `https://x/b${id}` } } })
 export const PR = o => ({ pullRequestId: 7, status: 'active', mergeStatus: 'succeeded', targetRefName: 'refs/heads/main', ...o })
+// build 1 ends at 30 s (succeeded), 2 has failed, 3 runs on
+export const BUILDS = (u, now) => (u.includes('/builds/1?') ? B(1, now >= 30_000 ? 'completed' : 'inProgress', now >= 30_000 ? 'succeeded' : '') : u.includes('/builds/2?') ? B(2, 'completed', 'failed') : B(3, 'inProgress'))
+// PR 7 merges at 20 s as abcdef1234; that commit's build on main ends at 60 s; a build of another commit (failed) is not followed
+export const MERGE = (u, now) =>
+  u.includes('/pullRequests/7?')
+    ? PR(now >= 20_000 ? { status: 'completed', lastMergeCommit: { commitId: 'abcdef1234' }, autoCompleteSetBy: { id: 'x' } } : { autoCompleteSetBy: { id: 'x' } })
+    : u.includes('refs%2Fpull%2F7%2Fmerge')
+      ? { value: [B(8, 'completed', 'succeeded')] }
+      : { value: [B(9, now >= 60_000 ? 'completed' : 'inProgress', now >= 60_000 ? 'succeeded' : '', { sha: 'abcdef1234' }), B(10, 'completed', 'failed', { sha: 'other' })] }
 // answer(url, now): the JSON az would print, or an Error (az failed). The pauses move the clock.
 export function fake(answer) {
   const clock = { t: 0, urls: [] }
