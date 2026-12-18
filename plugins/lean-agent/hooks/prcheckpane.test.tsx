@@ -148,7 +148,7 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   const t = [...h.files].find(([k, v]) => /threads\/t\d+\/thread\.json$/.test(k) && v.includes('Fix PR 9'))
   expect(JSON.parse(t![1])).toMatchObject({ title: 'Fix PR 9', project: 'app' })
   expect(h.files.get(t![0].replace('thread.json', 'brief.md'))).toContain('Resolve the merge conflicts with main: merge origin/main into f9')
-  expect(JSON.parse(t![1]).pr).toBeUndefined() // (not the PR's owner: its replies are asked at the desk)
+  expect([JSON.parse(t![1]).pr?.since, JSON.parse(t![1]).pr?.how]).toEqual([undefined, undefined]) // (the brief's URL is a task reference, no ownership: replies asked at the desk)
   expect(await ui.find({ type: 'Text', text: /Fix PR 9: started t\d+ on f9/ })).toBeTruthy()
   await ui.unmount()
 })
