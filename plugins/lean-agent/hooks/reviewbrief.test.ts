@@ -192,10 +192,12 @@ test('a brief over the cap is a file line, read to its end', async () => {
   const proof = async (prompt: string, reply?: string) => { await noteReviewerCall(h.host, 't1', { prompt }, reply); return (await briefProof(h.host, 'app', 't1', H2)).reasons[0] }
   expect(await proof(h.files.get(file)!.replace('"k150"', '"k15"'))).toMatch(/left out \(brief #\w{12}: the diff hunks: expected \d+ chars #\w{8}, seen \d+ chars #\w{8}; first difference at char \d+, seen there "\\": {/)
   expect(await proof(line.replace(file, `${file}.cut`))).toContain('got a cut brief')
-  expect(await proof(line, 'verdict: approve')).toContain('was not read to the end')
+  expect(await proof(line, 'brief read 0123456789ab')).toContain('names another brief')
   h.files.set(file, h.files.get(file) + ' ')
   expect(await proof(line)).toContain('changed since prepare: run prepare again, then every pass')
   h.files.set(file, h.files.get(file)!.slice(0, -1))
+  expect(await proof(line, 'verdict: approve')).toBeUndefined() // no token: only DEGRADED
+  expect((await briefProof(h.host, 'app', 't1', H2)).degraded[0]).toMatch(/did not confirm reading the brief file to its end \(brief read \w{12} missing\)/)
   await noteReviewerCall(h.host, 't1', { prompt: line }, `verdict: approve\n${/brief read \w+/.exec(h.files.get(file)!)![0]}`)
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
 })

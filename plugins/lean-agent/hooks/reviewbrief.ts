@@ -10,7 +10,7 @@ import { ledgerTail, reviewerPasses } from './reviewcost'
 
 type Part = { k: string; t: string }
 type BriefNote = { head: string; level: string; scope: string; runs: number; model: string; effort: string; hash: string; ts: number; file?: string; fhash?: string /* 1.0.61: a brief over the result cap is a file */ }
-type Call = { ts: number; prepTs: number; head: string; level: string; scope: string; model: string; effort: string; missing: string[]; runs: number; plan: string; planEffort: string; brief?: string; why?: string[]; fileWhy?: string }
+type Call = { ts: number; prepTs: number; head: string; level: string; scope: string; model: string; effort: string; missing: string[]; runs: number; plan: string; planEffort: string; brief?: string; why?: string[]; fileWhy?: string; unread?: string }
 const briefKey = (t: string) => `review.briefs.${t}`
 const callsKey = (t: string) => `review.calls.${t}`
 const dgKey = (p: string) => `review.degraded.${p}`
@@ -72,12 +72,17 @@ export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: un
     let missing: string[] = []
     const why: string[] = []
     let fileWhy = ''
+    let unread = ''
     const text = await h.fs.read(briefFile(await homeDir(h), thread, slot)).then(String, () => '')
     if (n.file && new RegExp(`(?:^|\\s)${BRIEF_FILE} ${n.file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s(]|$)`).test(p0)) {
       const f = await h.fs.read(n.file).then(String, () => '')
       const tok = /brief read [0-9a-f]{12}"$/.exec(f)?.[0].slice(0, -1)
       if (hashOf(f) !== n.fhash) fileWhy = `the brief file ${n.file} changed since prepare: run prepare again, then every pass`
-      else if (reply !== undefined && !reply.includes(tok!)) fileWhy = `the reply has no "${tok}" line: the brief file was not read to the end. Run that pass again, then record` // (a background launch: its reply is not seen)
+      else if (reply !== undefined && !reply.includes(tok!)) {
+        // a token of another brief is proof of a wrong file; no token at all is only unconfirmed: DEGRADED (a background launch: its reply is not seen)
+        if (/brief read [0-9a-f]{12}/.test(reply)) fileWhy = `the reply names another brief, not "${tok}": run that pass again with this brief file, then record`
+        else unread = tok
+      }
       if (fileWhy) missing = ['the brief file']
     } else if (!text || hashOf(text) !== n.hash) missing = [GONE]
     else {
@@ -85,7 +90,7 @@ export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: un
       for (const part of JSON.parse(text) as Part[]) if (!p.includes(norm(part.t)) && !missing.includes(part.k)) { missing.push(part.k); why.push(where(part.k, norm(part.t), p)) }
     }
     const str = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '')
-    const call: Call = { ts: await h.clock.now(), prepTs: n.ts, head: n.head, level: n.level, scope: n.scope, model: str(e.model) || 'sonnet', effort: str(e.effort) || 'high', missing, runs: n.runs, plan: n.model, planEffort: n.effort, brief: n.hash.slice(0, 12), ...(why.length ? { why } : {}), ...(fileWhy ? { fileWhy } : {}) } // (no model / effort field: the agent file's sonnet at high)
+    const call: Call = { ts: await h.clock.now(), prepTs: n.ts, head: n.head, level: n.level, scope: n.scope, model: str(e.model) || 'sonnet', effort: str(e.effort) || 'high', missing, runs: n.runs, plan: n.model, planEffort: n.effort, brief: n.hash.slice(0, 12), ...(why.length ? { why } : {}), ...(fileWhy ? { fileWhy } : {}), ...(unread ? { unread } : {}) } // (no model / effort field: the agent file's sonnet at high)
     await serial(thread, async () => {
       const old = (await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null
       await h.store.set(callsKey(thread), [...(Array.isArray(old) ? old : []).slice(-11), call])
@@ -108,6 +113,7 @@ export async function briefProof(h: Host, project: string, thread: string, sha: 
   const reasons: string[] = []
   const degraded: string[] = []
   use.forEach((c, i) => {
+    if (c.unread) degraded.push(`pass ${i + 1}: the reviewer did not confirm reading the brief file to its end (${c.unread} missing)`)
     if (c.fileWhy) reasons.push(`reviewer pass ${i + 1} of ${runs}: ${c.fileWhy}`)
     else if (c.missing.length) reasons.push(`reviewer pass ${i + 1} of ${runs} got a cut brief: ${c.missing.join(', ')} of the prepare text left out${c.why ? ` (brief #${c.brief}: ${c.why.join('; ')})` : ''}. Give each reviewer everything below "Put everything below this line" (or its REVIEWER BRIEF FILE line) unchanged, run that pass again, then record`)
     if (modelRank(c.model) < modelRank(c.plan)) degraded.push(`pass ${i + 1} ran on ${c.model}, planned ${c.plan}`)
