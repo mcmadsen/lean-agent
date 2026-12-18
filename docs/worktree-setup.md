@@ -13,12 +13,16 @@ pass one helper (`hooks/wtsetup.ts`, called from `registerOwn` and the thread st
 | --- | --- |
 | `hooks.worktreeCreated` | `{"proj-a": "wt-setup"}`: project to adopted script name (`"*"` = every project) |
 | `hooks.worktreeCreatedTimeoutMin` | minutes before the script is killed and counted FAILED (default 10) |
-| `hooks.worktreeCreatedEnv` | `{"NAME": "value"}`: variables besides PATH, HOME, LANG, TZ. The session environment is never passed |
+| `hooks.worktreeCreatedEnv` | `{"NAME": "value"}`: variables besides PATH, HOME, LANG, TZ. PATH may be set too (1.0.58): it replaces the inherited one, and `$PATH` in it keeps that: `{"PATH": "/opt/homebrew/bin:$PATH"}`. The session environment is never passed |
 
 **Contract of the script.** Idempotent. Run as `<its run line> --worktree <dir>` with the worktree as cwd, under `env -i`.
 Its LAST output line is `SUMMARY: OK` or `SUMMARY: FAILED`; anything else, a non-zero exit or a timeout counts as FAILED.
 Expect about a minute on a fresh worktree and under a second when nothing is stale. Never retried; one desk notice on FAILED;
 the output is logged (`~/.lean-agent/logs/worktree-setup-<tN>.log`, tail kept).
+
+**A command not found** (`env: python3: No such file or directory`, `pnpm: command not found`): the script runs with the
+PATH lean-agent itself got, which can be minimal (an app started from the dock). The FAILED line, the record and the desk
+notice then name the fix: set `hooks.worktreeCreatedEnv` to `{"PATH": "<the tool's dir>:$PATH"}` (1.0.58).
 
 **Trust.** Only the adopted version runs (an edited copy is refused). The first run of each adopted version in a project is
 asked at the desk (Approve there is the written yes); a new adopted version asks again. Until then the setup is `pending`.

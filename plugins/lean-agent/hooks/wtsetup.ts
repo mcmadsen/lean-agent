@@ -1,5 +1,6 @@
 // 1.0.56 hooks.worktreeCreated: a per-project ADOPTED script (lean_script) that lean-agent itself runs after it creates or adopts a worktree (thread start,
-// config: hooks.worktreeCreatedTimeoutMin (minutes, default 10), hooks.worktreeCreatedEnv ({"NAME": "value"}, the only variables besides PATH, HOME, LANG, TZ)
+// config: hooks.worktreeCreatedTimeoutMin (minutes, default 10), hooks.worktreeCreatedEnv ({"NAME": "value"}, the only variables besides PATH, HOME, LANG, TZ;
+// 1.0.58: PATH may be set there too, and "$PATH" in its value stands for the inherited one: {"PATH": "/opt/homebrew/bin:$PATH"})
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -39,18 +40,21 @@ export function readCfg(cfg: unknown, project: string): Cfg {
   const m = Number(pick(cfg, `${KEY}TimeoutMin`))
   const min = Number.isFinite(m) && m >= 1 && m <= 120 ? m : DEFAULT_MIN
   const env: Record<string, string> = {}
-  for (const [k, v] of Object.entries(obj(pick(cfg, `${KEY}Env`)))) if (NAME.test(k) && typeof v === 'string' && !BASE_ENV.includes(k as never)) env[k] = v
+  for (const [k, v] of Object.entries(obj(pick(cfg, `${KEY}Env`)))) if (NAME.test(k) && typeof v === 'string' && (k === 'PATH' || !BASE_ENV.includes(k as never))) env[k] = v
   return { script, timeoutMs: Math.round(min * 60_000), env }
 }
 
 // `env -i`: nothing of the session's environment (tokens, API keys) reaches the script, whatever the host does with an `env` option
 export async function envArgv(h: Host, extra: Record<string, string>): Promise<string[]> {
   const out: string[] = ['env', '-i']
+  let inherited = ''
   for (const k of BASE_ENV) {
     const v = await h.env.get(k).catch(() => undefined)
-    if (typeof v === 'string' && v && !/[\0\n]/.test(v)) out.push(`${k}=${v}`)
+    if (k === 'PATH' && typeof v === 'string') inherited = v
+    if (typeof v === 'string' && v && !/[\0\n]/.test(v) && !(k === 'PATH' && extra.PATH !== undefined)) out.push(`${k}=${v}`)
   }
-  for (const [k, v] of Object.entries(extra)) out.push(`${k}=${v.replace(/[\0\n]/g, ' ')}`)
+  // a configured PATH replaces the inherited one ("$PATH" / "${PATH}" in it = the inherited PATH)
+  for (const [k, v] of Object.entries(extra)) out.push(`${k}=${(k === 'PATH' ? v.replace(/\$\{PATH\}|\$PATH\b/g, () => inherited) : v).replace(/[\0\n]/g, ' ')}`)
   return out
 }
 
@@ -63,6 +67,9 @@ export function verdictOf(o: { exit: number; timedOut?: boolean; stdout: string;
   return { state: 'failed', why: last === 'SUMMARY: FAILED' ? 'the script said SUMMARY: FAILED' : 'the last output line is not `SUMMARY: OK`' }
 }
 
+// 1.0.58: a command the script could not find (the minimal PATH): the fix is named, not guessed at
+export const NOT_FOUND = /No such file or directory|command not found|not found in PATH|: not found\b/i
+export const pathHint = (path: string): string => `a command was not found with PATH=${path || '(none)'}: set ${KEY}Env {"PATH": "<dirs>:$PATH"} (lean_config; "$PATH" keeps the inherited one)`
 export const tailOf = (s: string, max = TAIL_MAX): string => {
   const t = s.replace(/\r/g, '').replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').trim()
   return t.length > max ? '…' + t.slice(-max) : t
@@ -131,7 +138,8 @@ export async function afterWorktree(h: Host, deps: Deps, o: { project: string; p
   const all = `${r.stdout ?? ''}${r.stderr ? `\n${r.stderr}` : ''}`
   const v = verdictOf({ exit: r.exitCode, timedOut: r.timedOut === true || (r.exitCode === -1 && /time/i.test(r.stderr ?? '')), stdout: r.stdout ?? '' })
   await h.fs.write(`${leanDir(home)}/logs/worktree-setup-${o.thread || o.project}.log`, tailOf(all, LOG_MAX) + '\n').catch(() => undefined)
-  return done({ ...base, state: v.state, sha: found.sha, exit: r.exitCode, ms, ...(v.why ? { why: v.why } : {}), ...(v.state === 'failed' ? { tail: tailOf(all) } : {}) })
+  const hint = v.state === 'failed' && NOT_FOUND.test(tailOf(all)) ? `; ${pathHint((env.find(a => a.startsWith('PATH=')) ?? '').slice(5))}` : ''
+  return done({ ...base, state: v.state, sha: found.sha, exit: r.exitCode, ms, ...(v.why ? { why: `${v.why}${hint}` } : {}), ...(v.state === 'failed' ? { tail: tailOf(all) } : {}) })
 }
 
 // lean_doctor rows: the setting and the last result of each recorded worktree

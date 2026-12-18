@@ -40,7 +40,7 @@ const go = (w: ReturnType<typeof world>, event: 'create' | 'register' | 'open' =
 test('config: per project, default timeout 10 min, only the user-set variables', () => {
   expect(readCfg(CFG, 'proj-a')).toEqual({ script: 'wt-setup', timeoutMs: 600_000, env: { API_BASE: 'http://x' } })
   expect(readCfg(CFG, 'proj-b').script).toBe('')
-  expect(readCfg({ 'hooks.worktreeCreated': { '*': 'any' }, 'hooks.worktreeCreatedTimeoutMin': 3, 'hooks.worktreeCreatedEnv': { PATH: 'x', 'bad name': '1', OK_1: '2' } }, 'proj-z')).toEqual({ script: 'any', timeoutMs: 180_000, env: { OK_1: '2' } })
+  expect(readCfg({ 'hooks.worktreeCreated': { '*': 'any' }, 'hooks.worktreeCreatedTimeoutMin': 3, 'hooks.worktreeCreatedEnv': { PATH: 'x', HOME: '/y', 'bad name': '1', OK_1: '2' } }, 'proj-z')).toEqual({ script: 'any', timeoutMs: 180_000, env: { PATH: 'x', OK_1: '2' } })
 })
 
 test('verdict: only exit 0 with a last line SUMMARY: OK is ok; FAILED, other text, non-zero and a timeout are failed', () => {
@@ -57,6 +57,28 @@ test('minimal environment: env -i with PATH, HOME, LANG, TZ and the config varia
   const argv = await envArgv(w.h, { API_BASE: 'http://x' })
   expect(argv).toEqual(['env', '-i', 'PATH=/usr/bin', 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
   expect(argv.join(' ')).not.toContain('secret')
+})
+
+test('1.0.58: hooks.worktreeCreatedEnv may set PATH; "$PATH" in it is the inherited one, and it replaces the inherited PATH', async () => {
+  const w = world()
+  const argv = await envArgv(w.h, { PATH: '/opt/tools/bin:$PATH', API_BASE: 'http://x' })
+  expect(argv).toEqual(['env', '-i', 'HOME=/h', 'LANG=C', 'TZ=UTC', 'PATH=/opt/tools/bin:/usr/bin', 'API_BASE=http://x'])
+  expect((await envArgv(w.h, { PATH: '/only' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/only'])
+})
+
+test('1.0.58: a command not found in the setup output names hooks.worktreeCreatedEnv PATH as the fix (line, record, notice)', async () => {
+  for (const out of ['env: python3: No such file or directory', 'setup.sh: line 3: pnpm: command not found']) {
+    const w = world({ out: { exitCode: 127, stdout: '', stderr: out } })
+    await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
+    const r = await go(w)
+    expect(r.state).toBe('failed')
+    expect(r.line).toContain('exit 127; a command was not found with PATH=/usr/bin: set hooks.worktreeCreatedEnv {"PATH": "<dirs>:$PATH"}')
+    expect(w.saved.at(-1)!.why).toContain('hooks.worktreeCreatedEnv')
+    expect(String(w.f.files.get('/h/.lean-agent/notices/wtsetup-t1.txt'))).toContain('hooks.worktreeCreatedEnv')
+  }
+  const w = world({ out: { exitCode: 1, stdout: 'tests failed', stderr: '' } })
+  await recordApproval(w.h, 'proj-a', 'wt-setup', SHA)
+  expect((await go(w)).line).not.toContain('worktreeCreatedEnv')
 })
 
 test('first run of an adopted version asks the desk once and is pending; nothing runs', async () => {
