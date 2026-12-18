@@ -326,6 +326,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     // the live threads, the newest closed ones and the closed ones with an unread message (threadidx.ts): never every folder, and never a read of a closed thread the list does not show
     const ents = await viewNames(h, home, unreadFrom)
     const prRows: Parameters<typeof ownPrs>[0] = []
+    let closedPrs = 0
     for (const e of ents.filter(x => ID.test(x.name)).sort((a, b) => Number(b.name.slice(1)) - Number(a.name.slice(1)))) {
       const kept = closedMemo.get(e.name)
       const fresh = o.reuse === true && kept && now >= kept.at && now - kept.at < CLOSED_TTL ? kept : null
@@ -339,8 +340,8 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         }
         // a closed thread is a row of the pane's list (1.0.32): the newest CLOSED_MAX, and always one that still has an unread message (nothing unread is lost)
         if (v.closed.length < CLOSED_MAX || unreadFrom.has(t.id)) v.closed.push({ id: t.id, title: t.title, last: lastLine(typeof notes === 'string' ? notes : '') || owner.get(t.id) || '', activity: Math.max(Number(t.closedAt) || 0, lastRec.get(t.id)?.ts ?? 0, Number(t.lastWake) || 0, Number(t.created) || 0), cost: v.spend?.byThread[t.id] ?? 0, ...(t.model ? { model: t.model } : {}), ...(t.effort ? { effort: t.effort } : {}) })
-        // 1.0.60: a closed thread's own PR is still a row of the pane's PR list (its last check; at most PR_LIST_MAX reads)
-        if (t.pr && prRows.length < PR_LIST_MAX * 2) prRows.push({ id: t.id, pr: t.pr, row: await prRowOf(h, t.id, t.pr).catch(() => null) })
+        // 1.0.60: a closed thread's own PR is still a row of the pane's PR list (its last check; at most 2 x PR_LIST_MAX reads)
+        if (t.pr && closedPrs++ < PR_LIST_MAX * 2) prRows.push({ id: t.id, pr: t.pr, row: await prRowOf(h, t.id, t.pr).catch(() => null) })
         continue
       }
       const ag = t.sid ? rows.get(t.sid) : undefined

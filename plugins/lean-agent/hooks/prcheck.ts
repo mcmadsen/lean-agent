@@ -189,7 +189,7 @@ async function readGithub(g: Getter, ref: ForgeRef): Promise<Facts | { why: stri
     const waiting = list.some(r => str(r.status) !== 'completed') || statuses.some(s => str(s.state) === 'pending')
     pipeline = failed.length ? 'failed' : waiting ? 'running' : list.length || statuses.length ? 'passed' : 'none'
   }
-  return { state, conflict, ids, unresolved: null /* REST has no resolved flag of a review thread */, pipeline, failed, x: { title: str(p.title), draft: p.draft === true, merge: p.mergeable === false || p.mergeable_state === 'dirty' ? 'yes' : p.mergeable === true ? 'no' : 'unknown' } }
+  return { state, conflict, ids, unresolved: null /* REST has no resolved flag of a review thread */, pipeline, failed, x: { title: oneLine(str(p.title), 120), draft: p.draft === true, merge: p.mergeable === false || p.mergeable_state === 'dirty' ? 'yes' : p.mergeable === true ? 'no' : 'unknown' } }
 }
 
 async function readAzure(g: Getter, ref: ForgeRef): Promise<Facts | { why: string }> {
@@ -237,7 +237,7 @@ async function readAzure(g: Getter, ref: ForgeRef): Promise<Facts | { why: strin
     pipeline = failed.length ? 'failed' : latest.some(b => str(b.status) !== 'completed') ? 'running' : latest.length ? 'passed' : 'none'
   }
   const ms = str(p.mergeStatus)
-  return { state, conflict, ids, unresolved, pipeline, failed, x: { title: str(p.title), draft: p.isDraft === true, merge: ms === 'conflicts' ? 'yes' : ms === 'succeeded' ? 'no' : 'unknown' } }
+  return { state, conflict, ids, unresolved, pipeline, failed, x: { title: oneLine(str(p.title), 120), draft: p.isDraft === true, merge: ms === 'conflicts' ? 'yes' : ms === 'succeeded' ? 'no' : 'unknown' } }
 }
 
 // ---- the snapshot of one check
@@ -276,9 +276,9 @@ export function snapOf(f: Facts, prev: PrSnap | null, o: { at: number; pr: numbe
 }
 // a check that could not read the forge: one line, and the last good fields stay (the next check compares with them)
 export const failSnap = (prev: PrSnap | null, o: { at: number; pr: number; url: string }, why: string): PrSnap => {
-  const keep = prev?.hash ? { hash: prev.hash, comments: prev.comments, unresolved: prev.unresolved, failed: prev.failed, conflict: prev.conflict, state: prev.state, x: prev.x } : {}
+  const keep = prev?.hash && prev.url === o.url ? { hash: prev.hash, comments: prev.comments, unresolved: prev.unresolved, failed: prev.failed, conflict: prev.conflict, state: prev.state, x: prev.x } : {}
   const line = `check failed: ${scrub(why).slice(0, 140)}`
-  return { v: 1, at: o.at, ok: false, why: line, ...(prev?.goodAt ? { goodAt: prev.goodAt } : {}), pr: o.pr, url: o.url, ...keep, lines: [line] }
+  return { v: 1, at: o.at, ok: false, why: line, ...(prev?.goodAt && prev.url === o.url ? { goodAt: prev.goodAt } : {}), pr: o.pr, url: o.url, ...keep, lines: [line] }
 }
 
 // The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge, writes pr-check.json. Never throws.
@@ -292,7 +292,8 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; 
     const ref = url ? parseForgeUrl(url) : null
     if (!t || !url || !ref || ref.type !== 'pr') return done(null, `${thread} has no PR to check`)
     const now = await h.clock.now()
-    const prev = await readSnap(h, thread)
+    const prev0 = await readSnap(h, thread)
+    const prev = prev0?.url === url ? prev0 : null // (a snapshot of the thread's EARLIER PR is no base for this one)
     const me = { at: now, pr: ref.n, url }
     const write = async (s: PrSnap): Promise<PrSnap> => {
       await atomicWrite(h, await snapFile(h, thread), JSON.stringify(s) + '\n').catch(() => undefined)
@@ -307,7 +308,7 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; 
     const got = ref.host === 'github' ? await readGithub(g, r.ref) : await readAzure(g, r.ref)
     // (who created it: one more read, the same door as an approval's check; unknown when it cannot be read)
     const ref2 = r.ref
-    if (!('why' in got) && got.x) got.x.mine = deps.mine ? await deps.mine() : deps.get ? undefined : await prCreator(h, ref2.host === 'github' ? { forge: 'github', repo: `${ref2.org}/${ref2.repo}`, pr: ref2.n } : { forge: 'azure', org: ref2.org, project: ref2.project, repo: ref2.repo, pr: ref2.n }).then(c => (c.ok ? c.mine : undefined), () => undefined)
+    if (!('why' in got) && got.x) got.x.mine = (deps.mine ? await deps.mine() : deps.get ? undefined : await prCreator(h, ref2.host === 'github' ? { forge: 'github', repo: `${ref2.org}/${ref2.repo}`, pr: ref2.n } : { forge: 'azure', org: ref2.org, project: ref2.project, repo: ref2.repo, pr: ref2.n }).then(c => (c.ok ? c.mine : undefined), () => undefined)) ?? prev?.x?.mine // (a read that fails keeps what the last check of THIS PR knew)
     const s = await write('why' in got ? failSnap(prev, me, got.why) : snapOf(got, prev, { ...me, label: prLabelOf(t.pr) || `PR ${ref.n}` }))
     return done(s, blockText(s, await h.clock.now()))
   } catch (e) {

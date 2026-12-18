@@ -100,9 +100,9 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
 // thread's or someone else's; a completed one shows for a day; the LAST KNOWN state with its age; "Check PRs" starts ONE job, "Check" the PR check of that row
 test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age; Check PRs is one job', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
-  const f = (id: string, pr: object, snap?: object) => {
+  const f = (id: string, pr: { id?: number; how?: string }, snap?: object) => {
     h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: 'app', state: id === 't6' ? 'closed' : 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...GH, ...pr } }))
-    if (snap) h.files.set(`/h/.lean-agent/threads/${id}/pr-check.json`, JSON.stringify({ ...SNAP, ...snap }))
+    if (snap) h.files.set(`/h/.lean-agent/threads/${id}/pr-check.json`, JSON.stringify({ ...SNAP, url: `https://github.com/acme/app/pull/${pr.id ?? 4321}`, ...snap }))
   }
   const x = (o: object = {}) => ({ x: { title: 'Fix save', draft: false, merge: 'no', pipe: 'failed', mine: true, ...o } })
   f('t1', {}, { ...x({ draft: true }), unresolved: 2 })

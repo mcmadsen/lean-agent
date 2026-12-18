@@ -2,7 +2,7 @@
 // the desk opened for a thread with a stored work item builds ONE link + Reviewing request, for the user's own task only (workitemflow.ts). Canned az / curl JSON. Synthetic names.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
-import { addActionRequest, answerAction, approveAction, listActions, resetActions } from './deskactions'
+import { addActionRequest, answerAction, approveAction, listActions, resetActions, rulesKinds } from './deskactions'
 import { resetOwnTask } from './owntask'
 import { recordPushPr } from './ownpr'
 import { readNotices as allNotices } from './notices'
@@ -201,6 +201,8 @@ test('1.0.60 defaults: added to a create, marked before the value; own fields wi
   const b = world({}, DEF)
   const forged = mk({ type: 'Task', assignedTo: 'user-a@example.test', defaulted: ['assignedTo'] })
   expect((await addActionRequest(b.h.host, 't5', { kind: 'batch', params: {}, items: [forged] } as any)).text).toContain('items go in params.items')
+  expect((await addActionRequest(b.h.host, 't5', { kind: ' batch', params: null, items: [mk({ type: 'Task', title: 'other' })] } as any)).ok).toBe(true)
+  expect(rulesKinds({ kind: ' batch', items: [{ kind: 'ado-workitem-create' }] })).toBe('batch (ado-workitem-create)')
   const ok = await addActionRequest(b.h.host, 't5', { kind: 'batch', items: [mk({ type: 'Task', defaulted: ['title'] })] } as any)
   expect(ok.request!.text).toContain(`iteration ${M} proj-a\\Current`)
   expect(ok.request!.text).not.toContain(`title ${M}`)
@@ -243,11 +245,14 @@ test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differ
   const t = world(ROW, {}, { type: 'Task' })
   expect(await afterPrMerged(t.h.host, 't5', 12, { ...Y, states: async () => null })).toContain('could not be read')
   expect(row(t).afterMerge).toBeUndefined()
-  t.h.files.set(`${L}/threads/t5/pr-check.json`, JSON.stringify({ v: 1, at: t.h.clock.t, ok: true, pr: 12, url: 'u', state: 'completed', lines: ['PR 12: completed'], x: { title: 'x', draft: false, merge: 'no', mine: true } }))
+  const snap = (url: string) => t.h.files.set(`${L}/threads/t5/pr-check.json`, JSON.stringify({ v: 1, at: t.h.clock.t, ok: true, pr: 12, url, state: 'completed', lines: ['PR 12: completed'], x: { title: 'x', draft: false, merge: 'no', mine: true } }))
+  snap('https://dev.azure.com/org-a/proj-a/_git/r/pullrequest/11') // a snapshot of the thread's EARLIER PR asks nothing
+  expect((await prCheckStep(t.h.host, '/p', 't5')).text).not.toContain('merged')
+  snap('https://dev.azure.com/org-a/proj-a/_git/r/pullrequest/12')
   expect((await prCheckStep(t.h.host, '/p', 't5')).text).toContain('moving WI 4210 to Closed')
   expect((await listActions(t.h.host))[0]!.text).toBe('state: Closed')
   // a User Story / Issue, a PR of someone else, a closed thread: nothing is asked
-  for (const [w2, want] of [[world(ROW, {}, { type: 'User Story' }), 'only the thread\'s own Task or Bug'], [world(ROW, {}, { type: 'Issue' }), 'is a Issue'], [world(ROW, {}, { type: 'Bug', assignee: ANN }), 'not you'], [world({ ...ROW, state: 'closed' }, {}), null]] as const) {
+  for (const [w2, want] of [[world(ROW, {}, { type: 'User Story' }), 'only the thread\'s own Task or Bug'], [world(ROW, {}, { type: 'Issue' }), 'is a Issue'], [world(ROW, {}, { type: 'Bug', assignee: ANN }), 'not you'], [world({ ...ROW, state: 'closed' }, {}), null], [world({ ...ROW, pr: { ...ROW.pr, how: 'you started a review for it' } }, {}), null]] as const) {
     const o = await afterPrMerged(w2.h.host, 't5', 12, Y)
     if (want) expect(o).toContain(want)
     else expect(o).toBeNull()

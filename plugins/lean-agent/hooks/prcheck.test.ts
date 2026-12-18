@@ -3,9 +3,9 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { doJob } from './jobfake'
-import { blockOf, forgeGetter, prLabelOf, prUrlOf, readSnap, runPrCheck, snapAge, whyOf } from './prcheck'
+import { blockOf, failSnap, forgeGetter, prLabelOf, prUrlOf, readSnap, runPrCheck, snapAge, whyOf } from './prcheck'
 import type { Getter } from './prcheck'
-import { prCheckStep, prRowOf } from './prcheckstep'
+import { ownPrLine, prCheckStep, prRowOf } from './prcheckstep'
 import { leanThread } from './threads'
 
 const L = '/h/.lean-agent'
@@ -93,6 +93,12 @@ test('check, Azure DevOps: unresolved threads (system and deleted comments left 
   const { h } = world(ADO_PR, 'https://dev.azure.com/acme/shop%20floor/_git/app')
   const r = await runPrCheck(h.host, 't5', { get: azure({ merge: 'conflicts', failed: true }), mine: async () => true })
   expect(r.snap!.x).toEqual({ title: '', draft: false, merge: 'yes', pipe: 'failed', mine: true }) // 1.0.60: kept for the pane's own-PR list
+  // a creator read that fails keeps what the last check of THIS PR knew; a failed check of ANOTHER PR keeps nothing of the old one
+  expect((await runPrCheck(h.host, 't5', { get: azure({}), mine: async () => undefined })).snap!.x!.mine).toBe(true)
+  expect((await runPrCheck(h.host, 't5', { get: azure({}), mine: async () => false })).snap!.x!.mine).toBe(false)
+  expect(failSnap({ ...r.snap!, url: 'old' }, { at: 1, pr: 9, url: 'new' }, 'x')).toEqual({ v: 1, at: 1, ok: false, why: 'check failed: x', pr: 9, url: 'new', lines: ['check failed: x'] })
+  expect(ownPrLine('t5', { url: 'u', label: 'PR 9', check: { at: 1, lines: [], ok: true, state: 'open', conflict: false, x: { title: 'a\u001b[1m\nb', draft: false, merge: 'no' } } }, 1)).toContain('PR 9 a [1m b · t5 · open · conflicts: no')
+  expect(ownPrLine('t5', { url: 'u', label: 'PR 9', check: { at: 1, lines: [], ok: true, state: 'open', conflict: false } }, 1)).toContain('conflicts: no')
   expect(r.snap!.lines).toEqual(['first check: pipeline failed: build / unit tests, merge conflict, 1 unresolved thread', 'PR 4321: open, merge conflict', 'comments: 2, 1 unresolved thread', 'pipeline: failed (2 jobs)', '  build: tsc: error TS2322 in a.ts', '  unit tests: 2 tests failed'])
   expect(r.snap!.failed).toEqual(['build', 'unit tests'])
 })

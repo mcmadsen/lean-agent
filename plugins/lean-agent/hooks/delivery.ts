@@ -514,8 +514,8 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       // a classifier / rule denial has no permission prompt (denial.ts): the mod rewrites the thread's "press Open" into what is true and drops the approval
       const truth = !action && !standing && str(i.state) === 'blocked' ? await blockedTruth(h, id, str(i.text), approval0).catch(() => null) : null
       const approval = truth ? truth.approval : approval0
-      const ww = str(i.state) === 'done' ? Object.values((await readJson<any>(h, `${tdir(home, id)}/thread.json`, {}).catch(() => ({})))?.wiWarn ?? {}).join('; ') : '' // 1.0.60: a work item left generic (widefaults.ts)
-      if (ww) await writeJson(h, `${tdir(home, id)}/thread.json`, { ...(await readJson<any>(h, `${tdir(home, id)}/thread.json`, {})), wiWarn: undefined }).catch(() => undefined) // (reported once)
+      const tjf = `${tdir(home, id)}/thread.json`
+      const ww = str(i.state) === 'done' ? Object.values((await readJson<any>(h, tjf, null).catch(() => null))?.wiWarn ?? {}).join('; ') : '' // 1.0.60: a work item left generic (widefaults.ts)
       const rText = (standing ? `${str(i.text)}\n(${standing})` : truth?.category || truth?.guard ? truth.text : str(i.text)) + (ww ? `\n(lean-agent: ${ww})` : '') // (1.0.45: truth.guard = lean-agent's own guard refused the worker: its wording and step, denial.ts)
       const rState = standing || action ? 'working' : str(i.state) || 'working' // (a request waiting for the user is no "blocked": the thread goes on with what does not need it)
       const rec = { ts, from: id, kind: 'report', text: rText, state: rState, ...(i.superseded === true ? { superseded: true } : {}), ...(approval ? { approval } : {}), ...(action ? { action } : {}) } satisfies DeskRec
@@ -527,6 +527,8 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         await noteReportFailure(h, home, { ts, thread: id, error: failed, text: rec.text })
         return { ok: false, text: `lean_report FAILED: the desk did NOT get this report (${failed}). Paste the text below to the user in your final message, and say the report failed.${outcomeText ? `\nThe write itself went out: ${outcomeText}` : ''}\n--- report (${rec.state}) ---\n${rec.text}` }
       }
+      const tj = ww ? await readJson<any>(h, tjf, null).catch(() => null) : null // (cleared once the report is recorded; never a rewrite from a failed read)
+      if (tj) await writeJson(h, tjf, { ...tj, wiWarn: undefined }).catch(() => undefined)
       await clearUnverified(h, home, id) // the new session has reported: what it records is its own again (msgstate.ts)
       await clearReportFailure(h, home, id)
       if (rState === 'blocked' && !approval && !action) await markWaiting(h, home, id, { since: ts, text: rText.slice(0, 300) }) // a blocked report with a question for the user (no approval or action card)

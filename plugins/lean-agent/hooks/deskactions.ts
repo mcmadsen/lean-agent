@@ -1031,9 +1031,10 @@ async function ownApproval(h: Host, kind: ActionKind, params: Params): Promise<s
 // the work item writes a rules PR never makes (also inside a batch): the first such kind, or ''
 const RULES_NO = ['ado-workitem-create', 'ado-pr-workitem-link', 'ado-workitem-update', 'ado-workitem-relation']
 export const rulesKinds = (a: { kind?: unknown; params?: unknown; items?: unknown }): string => {
-  const items = a.kind === 'batch' ? (Array.isArray(a.items) ? a.items : Array.isArray((a.params as Params | undefined)?.items) ? ((a.params as Params).items as unknown[]) : []) : [a]
+  const b = typeof a.kind === 'string' && a.kind.trim() === 'batch' // (the kind as addActionRequest reads it: trimmed)
+  const items = b ? (Array.isArray(a.items) ? a.items : Array.isArray((a.params as Params | undefined)?.items) ? ((a.params as Params).items as unknown[]) : []) : [a]
   const hit = items.map(it => (it && typeof it === 'object' ? (it as { kind?: unknown }).kind : undefined)).find(k => typeof k === 'string' && RULES_NO.includes(k.trim()))
-  return typeof hit === 'string' ? (a.kind === 'batch' ? `batch (${hit.trim()})` : hit.trim()) : ''
+  return typeof hit === 'string' ? (b ? `batch (${hit.trim()})` : hit.trim()) : ''
 }
 // ---- a thread asks
 export async function addActionRequest(h: Host, thread: string, a: { kind?: unknown; params?: unknown; items?: unknown; why?: unknown }, mod = false): Promise<{ ok: boolean; text: string; request?: ActionView }> {
@@ -1046,8 +1047,8 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   // 1.0.35 (adotext.ts): the Azure DevOps text rules look at the text of a PR reply / comment / description / work item comment BEFORE it is checked and signed: a known PR "#id" is written "!id" in
   const kind0 = typeof a.kind === 'string' ? a.kind.trim() : ''
-  if (kind0 === 'batch' && a.params !== undefined && a.items !== undefined) return { ok: false, text: 'action batch: items go in params.items, not also beside params' }
-  const a0 = kind0 === 'batch' && a.params === undefined && a.items !== undefined ? { ...a, params: { items: a.items }, items: undefined } : a // (ONE source of items: the defaults, the text rules and "me" see what is checked)
+  if (kind0 === 'batch' && a.params != null && a.items !== undefined) return { ok: false, text: 'action batch: items go in params.items, not also beside params' }
+  const a0 = kind0 === 'batch' && a.params == null && a.items !== undefined ? { ...a, params: { items: a.items }, items: undefined } : a // (ONE source of items: the defaults, the text rules and "me" see what is checked)
   // 1.0.60 (widefaults.ts): config workitems.defaults are added to a create here (the request's own fields win); the mod's own requests (mod) keep their marks
   const dflt = thread !== DESK_THREAD && !mod && /^(ado-workitem|batch)/.test(kind0)
   const t0 = dflt ? await readJson<any>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null) : null

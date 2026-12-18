@@ -140,8 +140,8 @@ export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { i
   const key = `${thread}:${pr}`
   if (merging.has(key)) return null
   merging.add(key)
-  const home = await homeDir(h)
-  const file = `${threadsDir(home)}/${thread}/thread.json`
+  let home = ''
+  let file = ''
   let keep = false
   const say = async (line: string, final = false): Promise<string> => {
     keep = final
@@ -149,13 +149,15 @@ export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { i
     return line
   }
   try {
+    home = await homeDir(h)
+    file = `${threadsDir(home)}/${thread}/thread.json`
     const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, null).catch(() => null)
     const t = await rowOf(h, home, thread)
     const wi = t?.workItem
     const p = (t?.pr ?? {}) as Record<string, unknown>
     const org = String(wi?.org ?? p.org ?? '')
     const project = String(wi?.project ?? p.project ?? '')
-    if (wiCfg(cfg, 'afterMerge') === 'off' || !t || !wi?.id || t.afterMerge === pr || t.state === 'closed' || !org || !project || (await rulesThread(h, thread).catch(() => false))) return (keep = true) && null
+    if (wiCfg(cfg, 'afterMerge') === 'off' || !t || !wi?.id || t.afterMerge === pr || t.state === 'closed' || p.how === 'you started a review for it' /* (ownpr.ts REVIEW_HOW: that file imports this one) */ || !org || !project || (await rulesThread(h, thread).catch(() => false))) return (keep = true) && null
     await writeJson(h, file, { ...t, afterMerge: pr })
     // (who created the PR: the PR check read it, prcheck.ts x.mine)
     if (rd.mine !== true) return say(`${thread}: PR ${pr} merged; WI ${wi.id} is not moved: ${rd.mine === false ? 'the PR was not created by you' : 'who created the PR is not known yet (asked again on the next PR check)'}`, rd.mine === false)
@@ -180,7 +182,7 @@ export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { i
     return null
   } finally {
     merging.delete(key)
-    if (!keep) {
+    if (!keep && file) {
       const cur = await rowOf(h, home, thread).catch(() => null)
       if (cur?.afterMerge === pr) await writeJson(h, file, { ...cur, afterMerge: undefined }).catch(() => undefined)
     }

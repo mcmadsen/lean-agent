@@ -9,6 +9,7 @@
 
 ### Fixed
 - Work items written by a thread could stay at the project's root area and iteration, or unassigned, without anybody noticing. After a create or update the mod checks the work item as Azure DevOps answered the write (else the create's own fields) (an update only in a project with `workitems.defaults`) and names it in the result, the thread's message and its next done report (once): `work item N has the generic area "proj-a" / no assignee`.
+- A batch whose kind had spaces around it (`" batch"`) skipped the refusal of work item writes for a rules PR; a batch with its items beside `params` skipped the text rules and the "me" lookup: the kind is read trimmed, and a batch takes its items from one place.
 - Size: spec titles over 105 characters are shortened at a word boundary (capability names kept; 49 KB under the type-check limit of `claude plugin validate`).
 
 ## 1.0.59

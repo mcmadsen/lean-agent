@@ -15,7 +15,7 @@ import { scriptTool } from './scripts'
 import { hostOf } from './host'
 import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
-import { snapAge } from './prcheck'
+import { PR_LIST_MAX, snapAge } from './prcheck'
 import { ownPrLine, prCheckAll } from './prcheckstep'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
@@ -1532,7 +1532,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
               <Text bold>My open PRs ({prs.length})</Text>
               <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => prCheckAll(host, $.plugin.root, prs.map(p => p.id)))} />
             </Box>
-            {prs.map(p => (
+            {prs.slice(0, PR_LIST_MAX).map(p => (
               <Box key={`prs-${p.id}`} flexWrap="wrap" columnGap={1}>
                 <Text wrap="wrap" dimColor={!p.row.check}>
                   <Link href={p.row.url}>{ownPrLine(p.id, p.row, now2)}</Link>
@@ -1540,6 +1540,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
                 <Button key={`prs-check-${p.id}`} label="Check" onPress={thread('pr-check', p.id)} />
               </Box>
             ))}
+            {prs.length > PR_LIST_MAX ? <Text dimColor>{`${prs.length - PR_LIST_MAX} more (Check PRs checks the first ${PR_LIST_MAX})`}</Text> : null}
           </Box>,
         )
       : null
