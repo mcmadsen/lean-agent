@@ -217,6 +217,15 @@ test('1.0.60 the write\'s answer: a create left at the root area or unassigned i
   expect(s.text).toContain('work item 1 has the generic area "proj-a" / no assignee')
   expect(told.join()).toContain('created WI 1 u1; work item 1 has the generic area')
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).wiWarn).toEqual({ 1: 'work item 1 has the generic area "proj-a" / no assignee' })
+  // an update is checked only in a project with workitems.defaults (a project may use its root area on purpose)
+  for (const cfg of [null, DEF]) {
+    const u = world({}, cfg as any)
+    const b0 = u.h.exec.handler!
+    u.h.exec.handler = (a: string[], c: any) => (a.includes('PATCH') ? { exitCode: 0, stdout: JSON.stringify({ id: 4210, fields: { 'System.AreaPath': 'proj-a', 'System.AssignedTo': JOE } }) } : b0(a, c))
+    const q = await u.ask({ kind: 'ado-workitem-update', params: { org: 'org-a', project: 'proj-a', id: 4210, fields: { state: 'Active' } } })
+    await answerAction(u.h.host, q.request!.id, 'approve', 'pane')
+    expect((await approveAction(u.h.host, q.request!.id, async () => {})).text.includes('work item 4210 has the generic area')).toBe(!!cfg)
+  }
 })
 
 const ROW = { workItem: { id: 4210, org: 'org-a', project: 'proj-a' }, pr: { host: 'azure', org: 'org-a', project: 'proj-a', repo: 'r', id: 12 } }
