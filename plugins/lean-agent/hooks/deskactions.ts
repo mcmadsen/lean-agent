@@ -14,6 +14,7 @@ import { typedApproval } from './writeinstr'
 import { RULES_PR_REFUSE, rulesThread } from './rulesbranch'
 import { approvedSetup, setSetupDeps } from './wtsetupglue'
 import { setNotice } from './notices'
+import { excerpt, noteUnposted } from './reviewfollow'
 import { holdCovered } from './sendhold'
 import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } from './anchor'
 import type { Anchor, AnchorInfo, Reader } from './anchor'
@@ -1080,8 +1081,11 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const anchored = anchorsOf(c.plan)
   if (anchored.length) {
     const seen = await verifyAnchors(readerOf(h), thread, anchored.map(s => s.anchor!))
-    const bad = anchored.map((s, i) => ({ tag: s.tag, text: seen.refusals[i] })).filter(b => b.text)
-    if (bad.length) return { ok: false, text: c.plan.steps ? `${bad.map(b => `batch item ${b.tag}: ${b.text}`).join('\n')}\nnothing was sent and nothing was shown to the user: drop or fix ${bad.length === 1 ? 'this item' : `these ${bad.length} items`}, then send the batch again` : bad[0]!.text! }
+    const bad = anchored.map((s, i) => ({ tag: s.tag, text: seen.refusals[i], ...findingOf(c.plan, s) })).filter(b => b.text)
+    // 1.0.58: never dropped in silence: the desk is told which findings could not be posted (reviewfollow.ts), and the thread how to post them anyway
+    if (bad.length) await noteUnposted(h, thread, bad.map(b => ({ where: b.where, text: b.body, why: whyUnposted(b.text!, b.file) })))
+    const fix = (b: (typeof bad)[number]) => `${b.text}${b.text === CANNOT_VERIFY ? ` (the forge gave no diff for ${b.file}: post it as a general PR comment that names ${b.where}, or leave it; the desk names it to the user either way)` : ''}`
+    if (bad.length) return { ok: false, text: c.plan.steps ? `${bad.map(b => `batch item ${b.tag} (${b.where} "${excerpt(b.body, 60)}"): ${fix(b)}`).join('\n')}\nnothing was sent and nothing was shown to the user: drop or fix ${bad.length === 1 ? 'this item' : `these ${bad.length} items`}, then send the batch again` : fix(bad[0]!) }
   }
   // only YOUR tasks are moved (owntask.ts, reads from the forge): a PR link / state change of a work item that is not assigned to the user, or for a PR the user did not create,
   const notMine = await checkMove(h, c.kind, c.params, undefined, thread).catch(() => 'could not verify the owner/assignee: not moving it')
@@ -1698,6 +1702,14 @@ export async function runPrChanges(h: Host, thread: string, req: unknown): Promi
   const head = table.slice(0, PR_CHANGES_MAX)
   return `${head.slice(0, head.lastIndexOf('\n'))}\n... cut at ${PR_CHANGES_MAX} characters: the whole table is in ${file}`
 }
+// 1.0.58: the finding an anchored step carries (its place and its comment text), for the desk's "not posted" list
+const findingOf = (plan: Plan, s: Plan): { where: string; file: string; body: string } => {
+  const item = plan.items?.find(it => String(it.n) === String(s.tag ?? '').split(' ')[0])
+  let body = item?.text ?? ''
+  if (!body) try { const o = JSON.parse(s.body) as Record<string, any>; body = String(o.body ?? o.comments?.[0]?.content ?? '') } catch { /* no text */ }
+  return { where: s.anchor ? whereOf(s.anchor) : 'PR', file: s.anchor?.file ?? '', body }
+}
+const whyUnposted = (refusal: string, file: string): string => (refusal.startsWith(CANNOT_VERIFY) ? `the forge gave no diff for ${file}` : refusal.replace(/^t\d+ asked for \S+: /, '').slice(0, 120))
 // the anchors of a plan's writes (a batch holds many), checked against the PR diff read now: refusals line up with `list`
 const anchorsOf = (plan: Plan): Plan[] => (plan.steps ?? [plan]).filter(s => s.anchor)
 // (the commit goes into the JSON's commit_id by parsing it, never by a text replace: a comment may itself contain the placeholder's words)
@@ -1720,7 +1732,7 @@ const noHead = (s: Plan): boolean => {
 
 // a batch or a reply with a status: the writes in order, each reported (done / failed with the reason / not run). Stopped at the first failure, unless the plan says
 type Made = { id: number; org: string; project: string; type?: string; parent?: number }
-type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[] }
+type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[]; lost: { where: string; text: string; why: string }[] /* 1.0.58: anchored comments that did not go out */ }
 async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   const steps = plan.steps!
   const parts: string[] = []
@@ -1732,6 +1744,7 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
   let firstHttp: { status: number; short: string } | undefined
   let made: string | undefined
   const created: Made[] = []
+  const lost: Ran['lost'] = []
   const anchored = steps.filter(s => s.anchor)
   const seen = anchored.length ? await verifyAnchors(readerOf(h), thread, anchored.map(s => s.anchor!)) : null
   for (const s0 of steps) {
@@ -1771,16 +1784,18 @@ async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
         progress = true
         unknown = true
       }
-      parts.push(`${tag}: ${one.unknown ? 'outcome unknown' : 'failed'} (${one.text})`)
+      const fd = s0.anchor && !one.unknown ? findingOf(plan, s0) : null // a comment that did not go out is named by its place and text (1.0.58)
+      if (fd) lost.push({ where: fd.where, text: fd.body, why: whyUnposted(one.text, fd.file) })
+      parts.push(`${tag}${fd ? ` (${fd.where} "${excerpt(fd.body, 60)}")` : ''}: ${one.unknown ? 'outcome unknown' : 'failed'} (${one.text})`)
     }
   }
-  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, created, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
+  return { sent: { ok: failed === 0, ...(unknown ? { unknown: true } : {}), ...(!progress && firstHttp ? { http: firstHttp } : {}), text: parts.join('; ') }, progress, created, lost, ...(!progress && failed > 0 && refusals === failed ? { refused: true } : {}) }
 }
 // ONE inline comment: its anchor is checked against the PR diff right before it goes out; an anchor that does not stand writes nothing
 async function sendAnchored(h: Host, thread: string, plan: Plan): Promise<Sent> {
   const seen = await verifyAnchors(readerOf(h), thread, [plan.anchor!])
   const bad = seen.refusals[0]
-  if (bad) return { ok: false, text: bad === CANNOT_VERIFY ? CANNOT_VERIFY + (await azSuffix(h)) : bad, refused: bad !== CANNOT_VERIFY }
+  if (bad) return { ok: false, text: bad === CANNOT_VERIFY ? `${CANNOT_VERIFY} (${whereOf(plan.anchor!)}: the forge gave no diff for ${plan.anchor!.file})${await azSuffix(h)}` : bad, refused: bad !== CANNOT_VERIFY }
   const s = withHead(plan, seen.heads, seen.infos[0])
   return noHead(s) ? { ok: false, text: CANNOT_VERIFY + (await azSuffix(h)) } : send(h, s)
 }
@@ -1863,12 +1878,17 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
     else if (hashOf(renderingOf(plan)) !== r.hash) sent = { ok: false, text: 'the text to send no longer matches its check code: nothing was sent' }
     else if (plan.steps) {
       const ran = await runSteps(h, r.thread, plan)
+      if (ran.lost.length) await noteUnposted(h, r.thread, ran.lost).catch(() => undefined)
       sent = ran.sent
       progress = ran.progress
       created = ran.created
       if (ran.refused) sent.refused = true
     } else {
       sent = plan.setup ? await approvedSetup(h, plan.setup, undefined, to) : plan.git ? await runGitBranchAt(h, r.thread, plan.git) : plan.anchor ? await sendAnchored(h, r.thread, plan) : await send(h, plan)
+      if (plan.anchor && !sent.ok && !sent.unknown) {
+        const fd = findingOf(plan, plan)
+        await noteUnposted(h, r.thread, [{ where: fd.where, text: fd.body, why: whyUnposted(sent.text, fd.file) }]).catch(() => undefined)
+      }
       if (sent.ok && plan.create && sent.id && /^\d{1,9}$/.test(sent.id)) created = [{ id: Number(sent.id), ...plan.create }]
     }
   } catch (e) {

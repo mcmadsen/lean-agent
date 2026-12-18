@@ -5,6 +5,7 @@ import { greenReview } from './reviews'
 import { parseExt } from './reviewext'
 import { newOrReview, reviewOf } from './reviewkind'
 import { reviewReport } from './reviewevidence'
+import { followup, noteUnposted, unpostedOf } from './reviewfollow'
 
 const L = '/h/.lean-agent'
 const HEAD = 'e'.repeat(40)
@@ -154,4 +155,39 @@ test('report gate: a light record is not enough, and a thread that is not a revi
   expect(r.text).toContain('light pass')
   const plain = setup('t2', false)
   expect(await reviewReport(plain.host, 't2', 'done', 'x')).toEqual({ ok: true, text: 'x' })
+})
+
+// 1.0.58: a finished external review with a verdict and nothing posted: the mod itself puts the desk's next question (post / vote / leave) in the inbox as a
+// question with its options, the same records as lean_ask (asks are never digested or cut); a review that wrote to the PR asks nothing; a finding the forge
+// could not anchor is named in that question and never dropped in silence
+test('1.0.58: done external review, nothing posted: the desk gets ONE question (post comments / vote / leave), made by script', async () => {
+  const h = setup()
+  await tool(h, { action: 'prepare', ref: '12', base: 'main', level: 'full' })
+  await tool(h, { sha: HEAD, mode: 'external', base: 'main', passes: 1, review: { ...approve, findings: [{ n: 1, severity: 'minor', category: 'style', path: 'src/a.ts', line: 1, text: 'naming', fix: 'rename' }, { n: 2, severity: 'nit', category: 'style', path: 'src/a.ts', line: 1, text: 'spacing', fix: 'space' }] } })
+  await noteUnposted(h.host, 't1', [{ where: 'src/big.ts:40', text: 'minor: the cache key ignores the locale', why: 'the forge gave no diff for src/big.ts' }])
+  const gate = await reviewReport(h.host, 't1', 'done', 'verdict approve, minor + nit, nothing posted')
+  const out = await threadTool(h.host, 't1', 'lean_report', { state: 'done', text: gate.text })
+  expect(out.ok, out.text).toBe(true)
+  expect(out.text).toContain('The mod asks the user at the desk what to post')
+  const rows = String(h.files.get(`${L}/desk/inbox.jsonl`)).trim().split('\n').map(l => JSON.parse(l))
+  const ask = rows.find(r => r.kind === 'ask')!
+  expect(ask.text).toContain('t1 finished the review of PR #12 (app): verdict approve, 1 minor, 1 nit; nothing is posted on the PR yet.')
+  expect(ask.text).toContain('Could not be posted as inline comments: src/big.ts:40 "minor: the cache key ignores the locale" (the forge gave no diff for src/big.ts)')
+  expect(ask.text).toContain('a post or a vote is then its own request with your Approve')
+  expect(ask.options).toEqual(['Post the comments (2) and vote wait for author / request changes', 'Vote only (wait for author / request changes)', 'Leave it (post nothing)'])
+  expect(String(h.files.get(`${L}/questions.jsonl`))).toContain('nothing is posted on the PR yet')
+  expect(await unpostedOf(h.host, 't1')).toEqual([]) // asked once: the list went into the question
+})
+
+test('1.0.58: the follow-up: a review that wrote to the PR asks nothing; unposted findings alone ask post-as-general / leave; a plain thread asks nothing', () => {
+  const rec = { mode: 'external', level: 'full', verdicts: ['approve'], counts: {} }
+  const base = { thread: 't3', label: 'PR #7', project: 'proj-a', rec, wrote: false, sent: [], unposted: [] }
+  expect(followup(base)!.options).toEqual(['Vote only (approve)', 'Leave it (post nothing)'])
+  expect(followup({ ...base, wrote: true })).toBeNull()
+  const u = { where: 'src/x.ts:9', text: 'minor: a finding text', why: 'the forge gave no diff for src/x.ts', ts: 1 }
+  const lost = followup({ ...base, wrote: true, unposted: [u] })!
+  expect(lost.question).toContain('t3: 1 review finding of PR #7 could not be posted: src/x.ts:9 "minor: a finding text" (the forge gave no diff for src/x.ts)')
+  expect(lost.options).toEqual(['Post them as one general comment', 'Leave them'])
+  expect(followup({ ...base, wrote: true, unposted: [u], sent: ['{"body":"src/x.ts:9 minor: a finding text"}'] })).toBeNull() // posted later in another way
+  expect(followup({ ...base, rec: null })).toBeNull()
 })

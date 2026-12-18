@@ -5,6 +5,9 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ANCHOR_NOTE, BATCH_MAX, COMMENT_BATCH_MAX, PR_CHANGES_MAX, addActionRequest, approveAction, answerAction, bindAnswers, checkAction, listActions, questionOf, resetActions, runPrChanges } from './deskactions'
 import { resetLocks } from './threads'
+import { unpostedOf } from './reviewfollow'
+// 1.0.58: an unreadable diff names the file and how the finding can still be posted
+const cantText = (where: string) => `could not verify the anchor: not sent (the forge gave no diff for ${where.split(':')[0]}: post it as a general PR comment that names ${where}, or leave it; the desk names it to the user either way)`
 
 const TOKEN = 'SECRET-TOKEN-0123456789'
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
@@ -152,7 +155,8 @@ test('ado inline: a line the PR changes is shown with "anchors checked"; the exa
   expect((await ask(s, ado({ file: 'src/none.ts', body: 'Missing file' }))).text).toBe('t5 asked for src/none.ts:45: the PR does not change that file')
   s.w.diffs['/src/a.ts'] = null // the diff cannot be read
   const cant = await ask(s, ado({ line: 46, body: 'Another point on this line.' }))
-  expect(cant).toEqual({ ok: false, text: 'could not verify the anchor: not sent' })
+  expect(cant).toEqual({ ok: false, text: cantText('src/a.ts:46') })
+  expect((await unpostedOf(s.h.host, 't5')).map(u => [u.where, u.text, u.why])).toEqual([['src/a.ts:120', 'This line is also wrong.', 'the PR does not change that line (changed ranges: 40-52, 98-110)'], ['src/none.ts:45', 'Missing file', 'the PR does not change that file'], ['src/a.ts:46', 'Another point on this line.', 'the forge gave no diff for src/a.ts']]) // 1.0.58: every refused finding is kept for the desk
   expect((await listActions(s.h.host)).map(v => v.text)).toHaveLength(1) // only the one that passed is on the desk
   expect(argvText(s)).not.toContain(TOKEN)
 })
@@ -217,7 +221,7 @@ test('gh inline: no files read, no head commit, or a patch GitHub left out is "c
   for (const patch of [{ ghFiles: null }, { ghPr: {} }, { ghFiles: [{ filename: 'src/a.ts', status: 'modified', changes: 4000 }] }]) {
     const s = setup()
     Object.assign(s.w, patch)
-    expect([patch, (await ask(s, gh())).text]).toEqual([patch, 'could not verify the anchor: not sent'])
+    expect([patch, (await ask(s, gh())).text]).toEqual([patch, cantText('src/a.ts:45')])
     expect(s.w.ghPosts).toHaveLength(0)
   }
 })
@@ -271,7 +275,7 @@ test('60 inline comments, one request: refused at request time while any anchor 
   // request time: item 30 is on line 30 of b.ts, which this diff does not change; item 45 of a.ts-only lines is fine
   const bad = await ask(s, { kind: 'batch', items })
   expect(bad.ok).toBe(false)
-  expect(bad.text).toContain('batch item 30: t5 asked for src/b.ts:30: the PR does not change that line (changed ranges: 1-29, 31-100)')
+  expect(bad.text).toContain('batch item 30 (src/b.ts:30 "Issue 30: the value is not escaped before it is rendered."): t5 asked for src/b.ts:30: the PR does not change that line (changed ranges: 1-29, 31-100)')
   expect(bad.text).toContain('drop or fix this item')
   expect(await listActions(s.h.host)).toHaveLength(0)
   // the thread sends all 60 once the diff covers them; THEN a push removes line 30 before the send
@@ -284,7 +288,7 @@ test('60 inline comments, one request: refused at request time while any anchor 
   const out = await approveAction(s.h.host, v.id, s.tell)
   expect(out.ok).toBe(false) // partly done
   expect(out.text).toContain('partly done')
-  expect(out.text).toContain('30: failed (t5 asked for src/b.ts:30: the PR does not change that line (changed ranges: 1-29, 31-100))')
+  expect(out.text).toContain('30 (src/b.ts:30 "Issue 30: the value is not escaped before it is rendered."): failed (t5 asked for src/b.ts:30: the PR does not change that line (changed ranges: 1-29, 31-100))')
   expect(out.text).toContain('1: done (id 701')
   expect(out.text).toContain('60: done (id 759')
   expect(s.w.posts).toHaveLength(59)
@@ -299,7 +303,8 @@ test('continueOnError: a failing POST is reported and the rest run; with continu
   s.w.failPost = n => n === 2
   const v = await approve(s, { kind: 'batch', items: review(5).map((x, i) => ({ ...x, params: { ...x.params, file: 'src/a.ts', line: 40 + i } })) })
   const out = await approveAction(s.h.host, v.id, s.tell)
-  expect(out.text).toContain('2: failed (Azure DevOps refused')
+  expect(out.text).toContain('2 (src/a.ts:41 "Issue 2: the value is not escaped before it is rendered."): failed (Azure DevOps refused') // 1.0.58: the place and the text of the comment that did not go out
+  expect((await unpostedOf(s.h.host, 't5')).map(u => u.where)).toContain('src/a.ts:41')
   expect(s.w.posts).toHaveLength(5) // all five tried
   const t = setup()
   t.w.failPost = n => n === 2
@@ -396,7 +401,7 @@ test('iteration: the comment follows the latest one by default (read at send tim
   expect(u.w.posts[0]!.body.pullRequestThreadContext.changeTrackingId).toBe(99)
   // an iteration that does not exist cannot be verified: refused, nothing shown
   const w = setup()
-  expect((await ask(w, ado({ iteration: 9 }))).text).toBe('could not verify the anchor: not sent')
+  expect((await ask(w, ado({ iteration: 9 }))).text).toBe(cantText('src/a.ts:45'))
   // the file is not in that iteration's changes: refused as not changed
   const x = setup()
   x.w.changes = [{ changeType: 'edit', changeTrackingId: 1, item: { path: '/src/other.ts' } }]

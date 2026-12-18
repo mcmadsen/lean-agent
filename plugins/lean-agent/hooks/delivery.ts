@@ -24,7 +24,10 @@ import { askJob, busyText } from './bgjob'
 import { notePending } from './approvals'
 import { approvalGuidance } from './gitlocal'
 import { blockedTruth } from './denial'
-import { THREAD_KINDS, addActionRequest, runStanding } from './deskactions'
+import { COMMENT_KINDS, THREAD_KINDS, VOTE_KINDS, addActionRequest, rows as actionRows, runStanding } from './deskactions'
+import { clearUnposted, followup, unpostedOf } from './reviewfollow'
+import { markerOf, reviewedBy } from './reviewkind'
+import { readReview } from './reviews'
 import { runGranted } from './deskwrites'
 import { runOwnPr } from './ownpr'
 import { logRefusal } from './feedback'
@@ -223,6 +226,21 @@ export const THREAD_TOOLS: Tool[] = [
     inputSchema: obj({ action: { type: 'string', enum: ['register', 'list', 'prune', 'prune-confirm'] }, path: { type: 'string', description: 'register: absolute path of the worktree' }, project: { type: 'string', description: 'default: this thread\'s project' }, shared: { type: 'boolean', description: 'register: another thread may use it too' } }, ['action']),
   },
 ]
+
+// the follow-up question of a done report (reviewfollow.ts); null = none
+async function doneFollowup(h: Host, id: string, now: number): Promise<{ question: string; options: string[] } | null> {
+  const marker = await markerOf(h, id).catch(() => null)
+  const seen = marker ? await reviewedBy(h, id).catch(() => null) : null
+  const rec = seen ? await readReview(h, seen.project, seen.sha).catch(() => null) : null
+  const unposted = await unpostedOf(h, id)
+  if (!rec && !unposted.length) return null
+  const PR = [...COMMENT_KINDS, ...VOTE_KINDS]
+  const mine = (await actionRows(h).catch(() => [])).filter(r => r.thread === id)
+  const writes = (r: { kind: string; params: Record<string, unknown> }) => PR.includes(r.kind) || (r.kind === 'batch' && Array.isArray(r.params.items) && r.params.items.some((it: any) => PR.includes(String(it?.kind))))
+  const wrote = mine.some(r => writes(r) && (r.exit ? r.exit.kind === 'executed' : now <= r.exp))
+  const sent = mine.filter(r => r.exit?.kind === 'executed').map(r => JSON.stringify(r.params).replace(/\\n|\s+/g, ' '))
+  return followup({ thread: id, label: marker ? (/^#?\d+$/.test(marker.ref) ? `PR #${marker.ref.replace('#', '')}` : marker.ref) : '', project: marker?.project ?? '', rec, wrote, sent, unposted })
+}
 
 // ---- thread -> desk, direct
 // The inbox stays the source of truth (pane, dedupe, fallback). On top of it a done / blocked report and every question is ALSO
@@ -551,6 +569,15 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       if (prose) {
         await tellDesk(h, home, send, { ts, from: id, kind: 'ask', text: prose.question }, true)
         sent += `\n${PROSE_REPLY}`
+      }
+      // 1.0.58: a finished external review with nothing posted, or findings that could not be posted: the desk's next question, made here (reviewfollow.ts)
+      const fu = isDone ? await doneFollowup(h, id, ts).catch(() => null) : null
+      if (fu) {
+        await appendJsonl(h, `${leanDir(home)}/questions.jsonl`, { ts, from: id, question: fu.question, options: fu.options, answered: false })
+        await appendJsonl(h, `${deskState(home)}/inbox.jsonl`, { ts, from: id, kind: 'ask', text: fu.question, options: fu.options } satisfies DeskRec)
+        await clearUnposted(h, id)
+        await tellDesk(h, home, send, { ts, from: id, kind: 'ask', text: fu.question, options: fu.options }, true)
+        sent += ' The mod asks the user at the desk what to post (comments / vote / leave); the answer comes as a message.'
       }
       const base = missing.length >= 3 ? `reported to the desk${sent}. Reminder: a done report is the handover (the next session of this thread starts from it): also say ${missing.join(', ')}.` : `reported to the desk${sent}`
       const waits = standing ? ` ${standing}: nothing waits for the user, carry on.${outcomeText ? ` Outcome: ${outcomeText}` : ''}` : action ? `${outcomeText ? ` Outcome: ${outcomeText}` : standingFail ? ` ${standingFail}.` : ''} Request ${action.id} (${action.headline}) waits for the user's Approve at the desk (your state stays working). Carry on with the other steps that do not need it (queue a run, tidy notes) and end your turn only when nothing else is left: the desk messages you the result, or "denied" (then continue without it). Do not try the write yourself.` : ''
