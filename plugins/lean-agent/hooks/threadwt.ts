@@ -22,6 +22,8 @@ export async function readWtBase(h: Host, home: string): Promise<WtBase> {
 }
 
 const SAFE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+// a branch name lean-agent passes to git (git's own rules, stricter: no leading - . /, no .., @{, space, control, ~^:?*[\\, no // or a trailing / . .lock)
+export const okRef = (b: string): boolean => !!b && b.length <= 200 && b !== '@' && !/^[-/.]|\.\.|@\{|[\u0000-\u0020\u007f~^:?*[\\]|\/\/|\/\.|[/.]$|\.lock$/.test(b)
 const inside = (p: string, root: string) => p === root || p.startsWith(root + '/')
 export const wtBranch = (id: string, title: string): string => {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/g, '')
@@ -41,10 +43,18 @@ export async function createThreadWorktree(h: Host, home: string, o: { id: strin
   if (await h.fs.exists(path).catch(() => false)) return no(`${path} exists already`)
   const head = await h.process.run(['git', '-C', repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], { timeoutMs: 15_000 }).catch(() => null)
   const base = head && head.exitCode === 0 && head.stdout.trim() ? head.stdout.trim() : 'HEAD'
-  // 1.0.61 the pane's Fix: the PR's EXISTING source branch (fetched; the local branch, else one made from origin/<branch>), never a new name
-  const ob = o.onBranch && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(o.onBranch) && !o.onBranch.includes('..') ? o.onBranch : ''
-  if (ob) await h.process.run(['git', '-C', repo, 'fetch', 'origin', ob], { timeoutMs: 60_000 }).catch(() => null)
-  const local = ob ? (await h.process.run(['git', '-C', repo, 'rev-parse', '--verify', '--quiet', `refs/heads/${ob}`], { timeoutMs: 15_000 }).catch(() => null))?.exitCode === 0 : false
+  // 1.0.61 the pane's Fix: the PR's EXISTING source branch, fetched into origin/<branch> (explicit refspec); a local branch behind it is fast-forwarded, a diverged one refused
+  const ob = o.onBranch && okRef(o.onBranch) ? o.onBranch : ''
+  if (o.onBranch && !ob) return no(`the branch ${JSON.stringify(o.onBranch.slice(0, 80))} is not passed to git`)
+  const git = (...a: string[]) => h.process.run(['git', '-C', repo, ...a], { timeoutMs: 60_000 }).then(r => r.exitCode === 0, () => false)
+  if (ob) {
+    await git('fetch', 'origin', `+refs/heads/${ob}:refs/remotes/origin/${ob}`)
+    if ((await git('rev-parse', '--verify', '--quiet', `refs/heads/${ob}`)) && (await git('rev-parse', '--verify', '--quiet', `refs/remotes/origin/${ob}`)) && !(await git('merge-base', '--is-ancestor', `origin/${ob}`, ob))) {
+      if (!(await git('merge-base', '--is-ancestor', ob, `origin/${ob}`))) return no(`the local branch ${ob} and origin/${ob} have diverged: bring them together by hand first`)
+      if (!(await git('branch', '-f', ob, `origin/${ob}`))) return no(`the local branch ${ob} is behind origin/${ob} and could not be fast-forwarded (checked out elsewhere?)`)
+    }
+  }
+  const local = ob ? await git('rev-parse', '--verify', '--quiet', `refs/heads/${ob}`) : false
   const add = await h.process.run(['git', '-C', repo, 'worktree', 'add', path, ...(!ob ? ['-b', branch, base] : local ? [ob] : ['-b', ob, `origin/${ob}`])], { timeoutMs: 120_000 }).catch(() => null)
   if (!add || add.exitCode !== 0) return no(`git worktree add failed: ${((add?.stderr || add?.stdout) ?? 'git did not run').trim().slice(0, 200)}`)
   const reg = await registerOwn(h, home, { project: o.project, path, thread: o.id, made: true })

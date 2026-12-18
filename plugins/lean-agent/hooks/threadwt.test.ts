@@ -242,11 +242,24 @@ test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\
   expect(await role(RWT)).toEqual({ kind: 'plain' })
 })
 
-test('1.0.61 the pane\'s Fix (onBranch): the worktree is on the PR\'s existing source branch (fetched, made from origin), no new branch', async () => {
-  const s = setup('worktree')
-  expect((await s.call({ ...NEW, onBranch: 'feature/a-1' })).ok).toBe(true)
-  const g = s.h.calls.filter(c => c.argv[0] === 'git').map(c => c.argv.slice(3).join(' '))
-  expect(g).toContain('fetch origin feature/a-1')
-  expect(g).toContain(`worktree add ${WT} -b feature/a-1 origin/feature/a-1`)
-  expect(JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!).wtBranch).toBe('feature/a-1')
+test('1.0.61 Fix (onBranch): the worktree on the PR\'s source branch: fetched by refspec; a local branch behind is fast-forwarded, a diverged one refused', async () => {
+  for (const [local, behind, ahead] of [[false, false, false], [true, true, false], [true, false, false]]) {
+    const s = setup('worktree')
+    const base = s.h.git.handler
+    s.h.git.handler = (a, c) => {
+      const j = a.join(' ')
+      if (j.includes('rev-parse --verify --quiet refs/heads/')) return { exitCode: local ? 0 : 1, stdout: '' }
+      if (j.includes('rev-parse --verify --quiet refs/remotes/')) return { exitCode: 0, stdout: '' }
+      if (j.includes('merge-base --is-ancestor origin/')) return { exitCode: ahead ? 0 : 1, stdout: '' }
+      if (j.includes('merge-base --is-ancestor')) return { exitCode: behind ? 0 : 1, stdout: '' }
+      return j.includes('fetch') || j.includes('branch -f') ? { exitCode: 0, stdout: '' } : base(a, c)
+    }
+    const r = await s.call({ ...NEW, onBranch: 'feature/a-1' })
+    const g = s.h.calls.filter(c => c.argv[0] === 'git').map(c => c.argv.slice(3).join(' '))
+    expect(g).toContain('fetch origin +refs/heads/feature/a-1:refs/remotes/origin/feature/a-1')
+    const t = JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!)
+    if (!local) expect([g.includes(`worktree add ${WT} -b feature/a-1 origin/feature/a-1`), t.wtBranch]).toEqual([true, 'feature/a-1'])
+    else if (behind) expect([g.includes('branch -f feature/a-1 origin/feature/a-1'), g.includes(`worktree add ${WT} feature/a-1`)]).toEqual([true, true])
+    else expect([t.wt, r.text]).toEqual([undefined, expect.stringContaining('have diverged: bring them together by hand first')])
+  }
 })

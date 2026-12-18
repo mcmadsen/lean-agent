@@ -155,7 +155,8 @@ export const prcheckWork: Work = async (h, ctx, args) => {
     await ctx.progress(0, 1, 'reading your open PRs')
     const f = await refreshMyPrs(h)
     const t = `${f.prs.length} open PRs of yours${f.more ? ` (${f.more} more not read)` : ''}${f.notes.length ? `; ${f.notes.join('; ')}` : ''}`.slice(0, 300)
-    return { headline: t.slice(0, 120), text: t, ok: !f.notes.length, notices: [`My open PRs: ${t}`.slice(0, 200)] }
+    const rest = Array.isArray(args.threads) && args.threads.length ? await prcheckWork(h, ctx, { threads: args.threads }) : null // (the thread-owned PRs the list lacks)
+    return { headline: t.slice(0, 120), text: rest ? `${t}\n${rest.text}` : t, ok: !f.notes.length && rest?.ok !== false, notices: [`My open PRs: ${t}`.slice(0, 200)] }
   }
   const list = Array.isArray(args.threads) ? args.threads.map(String).slice(0, PR_LIST_MAX) : [String(args.thread ?? '')]
   const outs: { thread: string; head: string; r: Awaited<ReturnType<typeof runPrCheck>> }[] = []
