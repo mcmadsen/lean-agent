@@ -241,3 +241,12 @@ test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\
   s.h.files.set(file, JSON.stringify({ ...JSON.parse(s.h.files.get(file)!), state: 'closed' }))
   expect(await role(RWT)).toEqual({ kind: 'plain' })
 })
+
+test('1.0.61 the pane\'s Fix (onBranch): the worktree is on the PR\'s existing source branch (fetched, made from origin), no new branch', async () => {
+  const s = setup('worktree')
+  expect((await s.call({ ...NEW, onBranch: 'feature/a-1' })).ok).toBe(true)
+  const g = s.h.calls.filter(c => c.argv[0] === 'git').map(c => c.argv.slice(3).join(' '))
+  expect(g).toContain('fetch origin feature/a-1')
+  expect(g).toContain(`worktree add ${WT} -b feature/a-1 origin/feature/a-1`)
+  expect(JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!).wtBranch).toBe('feature/a-1')
+})

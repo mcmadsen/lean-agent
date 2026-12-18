@@ -129,7 +129,7 @@ export function forgeGetter(h: Host): Getter {
   }
 }
 
-type Facts = { state: 'open' | 'completed' | 'abandoned'; conflict: boolean; ids: string[]; unresolved: number | null; pipeline: 'failed' | 'running' | 'passed' | 'none'; failed: { name: string; error: string }[]; x?: PrX }
+export type Facts = { state: 'open' | 'completed' | 'abandoned'; conflict: boolean; ids: string[]; unresolved: number | null; pipeline: 'failed' | 'running' | 'passed' | 'none'; failed: { name: string; error: string }[]; x?: PrX }
 // 1.0.60 (the pane's own-PR list): the title, draft, conflict state (yes | no | unknown), the pipeline word and whether the signed-in user created it
 export type PrX = { title: string; draft: boolean; merge: string; pipe?: string; mine?: boolean }
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
@@ -239,6 +239,9 @@ async function readAzure(g: Getter, ref: ForgeRef): Promise<Facts | { why: strin
   const ms = str(p.mergeStatus)
   return { state, conflict, ids, unresolved, pipeline, failed, x: { title: oneLine(str(p.title), 120), draft: p.isDraft === true, merge: ms === 'conflicts' ? 'yes' : ms === 'succeeded' ? 'no' : 'unknown' } }
 }
+
+// 1.0.61 (myprs.ts): the same reads for a PR of the forge's own list
+export const readPr = (g: Getter, ref: ForgeRef): Promise<Facts | { why: string }> => (ref.host === 'github' ? readGithub(g, ref) : readAzure(g, ref))
 
 // ---- the snapshot of one check
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`

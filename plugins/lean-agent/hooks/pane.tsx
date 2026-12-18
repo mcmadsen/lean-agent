@@ -17,6 +17,7 @@ import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
 import { PR_LIST_MAX, snapAge } from './prcheck'
 import { ownPrLine, prCheckAll } from './prcheckstep'
+import { checkMine, fixPr, fixable, myPrLine, readAge } from './myprs'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
 import { afterStart } from './afterstart'
@@ -1523,27 +1524,45 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       </Box>
     )
     // 1.0.60: the user's own open PRs, as their last PR check saw them (no timer reads a forge): "Check PRs" runs ONE read-only job over the list, "Check" one PR
+    // 1.0.61: the forge's own list (myprs.ts: pane.myPrs), drawn from my-prs.json; "Check PRs" reads it again (one job); Fix on a row with active comments, conflicts or failed checks
     const prs = v?.prs ?? []
-    const prsCard = prs.length
-      ? card(
-          'prs',
-          <Box flexDirection="column">
-            <Box flexWrap="wrap" columnGap={1}>
-              <Text bold>My open PRs ({prs.length})</Text>
-              <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => prCheckAll(host, $.plugin.root, prs.map(p => p.id)))} />
-            </Box>
-            {prs.slice(0, PR_LIST_MAX).map(p => (
-              <Box key={`prs-${p.id}`} flexWrap="wrap" columnGap={1}>
-                <Text wrap="wrap" dimColor={!p.row.check}>
-                  <Link href={p.row.url}>{ownPrLine(p.id, p.row, now2)}</Link>
-                </Text>
-                <Button key={`prs-check-${p.id}`} label="Check" onPress={thread('pr-check', p.id)} />
+    const mine = v?.mine
+    const mrows = mine?.at !== undefined ? mine.rows : null
+    const prsCard =
+      prs.length || (mine && (mrows?.length || v?.projects.length))
+        ? card(
+            'prs',
+            <Box flexDirection="column">
+              <Box flexWrap="wrap" columnGap={1}>
+                <Text bold>My open PRs ({mrows ? mrows.length + mine!.more : prs.length})</Text>
+                <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => (mine ? checkMine(host, $.plugin.root) : prCheckAll(host, $.plugin.root, prs.map(p => p.id))))} />
               </Box>
-            ))}
-            {prs.length > PR_LIST_MAX ? <Text dimColor>{`${prs.length - PR_LIST_MAX} more (Check PRs checks the first ${PR_LIST_MAX})`}</Text> : null}
-          </Box>,
-        )
-      : null
+              {mrows
+                ? mrows.map(p => (
+                    <Box key={`prs-${p.key}`} flexWrap="wrap" columnGap={1}>
+                      <Text wrap="wrap">
+                        <Link href={p.url}>{myPrLine(p, mine!.at!, now2)}</Link>
+                      </Text>
+                      {p.thread ? <Button key={`prs-check-${p.thread}`} label="Check" onPress={thread('pr-check', p.thread)} /> : null}
+                      {fixable(p).length ? <Button key={`prs-fix-${p.key}`} label="Fix" onPress={act(`fix PR ${p.n}`, () => fixPr(host, $.plugin.root, p.key, p.thread, i => leanThread(host, $.plugin.root, i as any)))} /> : null}
+                    </Box>
+                  ))
+                : prs.slice(0, PR_LIST_MAX).map(p => (
+                    <Box key={`prs-${p.id}`} flexWrap="wrap" columnGap={1}>
+                      <Text wrap="wrap" dimColor={!p.row.check}>
+                        <Link href={p.row.url}>{ownPrLine(p.id, p.row, now2)}</Link>
+                      </Text>
+                      <Button key={`prs-check-${p.id}`} label="Check" onPress={thread('pr-check', p.id)} />
+                    </Box>
+                  ))}
+              {!mrows && prs.length > PR_LIST_MAX ? <Text dimColor>{`${prs.length - PR_LIST_MAX} more (Check PRs checks the first ${PR_LIST_MAX})`}</Text> : null}
+              {mine && !mrows ? <Text dimColor>Check PRs reads your open PRs from the forge (nothing reads it by itself)</Text> : null}
+              {mrows && !mrows.length ? <Text dimColor>{`none open (${readAge(mine!.at!, now2)})`}</Text> : null}
+              {mine?.more ? <Text dimColor>{`${mine.more} more not read (pane.myPrsMax)`}</Text> : null}
+              {mine?.notes.map((n, i) => <Text key={`prs-note-${i}`} dimColor>{n}</Text>)}
+            </Box>,
+          )
+        : null
     // the pane body: the header, Health (and the notice of a press, while there is one), then the Sessions card; NOTHING after it (the More card and the footer buttons are gone: New thread,
     return (
       <Box flexDirection="column">

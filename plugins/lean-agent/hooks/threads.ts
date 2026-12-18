@@ -300,7 +300,7 @@ export async function deskClaudeMd(h: Host, root: string): Promise<string> {
 }
 
 // ---- the tool
-export type Input = { action: string; priority?: string; rewind?: number /* answer-restart only (the delivery tick) */; tN?: string; text?: string; message?: string; title?: string; project?: string; model?: string; effort?: string; path?: string; on?: boolean; keep?: boolean; keepGoing?: boolean; all?: boolean; confirm?: boolean; sha?: string; reason?: string; needs?: string[]; mcp?: string[]; plugins?: string[]; fill?: boolean; pr?: PrInput; id?: string; allowEdit?: string[]; allowCmd?: string[]; force?: boolean; kind?: string; notice?: string; target?: { pr?: number | string; workitem?: number | string; mcp?: string; hours?: number }; kinds?: string[]; section?: string; full?: boolean; verbose?: boolean; file?: string; to?: string; name?: string; rules?: string[]; inherit?: string | boolean; trigger?: string; output?: string; workitem?: number | string; continues?: string; internal?: boolean /* a send of the mod itself (chaser, timer, tell): never reopens a closed thread */; lite?: boolean /* the mod's own start (the selftest probe): the lite first request whatever the brief's words say; still only for haiku / low (not a lean_thread tool parameter) */ }
+export type Input = { action: string; priority?: string; rewind?: number /* answer-restart only (the delivery tick) */; tN?: string; text?: string; message?: string; title?: string; project?: string; model?: string; effort?: string; path?: string; on?: boolean; keep?: boolean; keepGoing?: boolean; all?: boolean; confirm?: boolean; sha?: string; reason?: string; needs?: string[]; mcp?: string[]; plugins?: string[]; fill?: boolean; pr?: PrInput; id?: string; allowEdit?: string[]; allowCmd?: string[]; force?: boolean; kind?: string; notice?: string; target?: { pr?: number | string; workitem?: number | string; mcp?: string; hours?: number }; kinds?: string[]; section?: string; full?: boolean; verbose?: boolean; file?: string; to?: string; name?: string; rules?: string[]; inherit?: string | boolean; trigger?: string; output?: string; workitem?: number | string; continues?: string; internal?: boolean /* a send of the mod itself (chaser, timer, tell): never reopens a closed thread */; onBranch?: string /* the pane's Fix (myprs.ts): the worktree on the PR's existing source branch (not a tool parameter) */; lite?: boolean /* the mod's own start (the selftest probe): the lite first request whatever the brief's words say; still only for haiku / low (not a lean_thread tool parameter) */ }
 export type Out = { ok: boolean; text: string; data?: unknown }
 
 const err = (text: string): Out => ({ ok: false, text })
@@ -617,7 +617,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   // 1.0.50 threads.cwd worktree: the worktree is made and registered FIRST and recorded in thread.json (`wt`) before any session exists, so the session's
   let wtNote = ''
   if ((await readCwdMode(h, home)) === 'worktree') {
-    const w = await createThreadWorktree(h, home, { id, title, project: t.project })
+    const w = await createThreadWorktree(h, home, { id, title, project: t.project, ...(i.onBranch ? { onBranch: i.onBranch } : {}) })
     if (w.ok && (await trustFolder(h, w.path))) {
       t.wt = w.path
       t.wtBranch = w.branch

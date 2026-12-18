@@ -100,6 +100,7 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
 // thread's or someone else's; a completed one shows for a day; the LAST KNOWN state with its age; "Check PRs" starts ONE job, "Check" the PR check of that row
 test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age; Check', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
+  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } })) // (1.0.61: the threads' own PRs, as before the forge list)
   const f = (id: string, pr: { id?: number; how?: string }, snap?: object) => {
     h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: 'app', state: id === 't6' ? 'closed' : 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...GH, ...pr } }))
     if (snap) h.files.set(`/h/.lean-agent/threads/${id}/pr-check.json`, JSON.stringify({ ...SNAP, url: `https://github.com/acme/app/pull/${pr.id ?? 4321}`, ...snap }))
@@ -126,5 +127,26 @@ test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, 
   expect(JSON.parse([...h.files].find(([k]) => /jobs\/j1\.args/.test(k))![1]).threads.sort()).toEqual(['t1', 't3', 't7']) // ONE job over the list
   expect(await ui.find({ type: 'Button', key: 'prs-check-t3' })).toBeTruthy() // (a row's Check is the card's pr-check of that thread: one prcheck job at a time)
   expect(h.calls.some(c => ['gh', 'az', 'curl'].includes(c.argv[0]!))).toBe(false)
+  await ui.unmount()
+})
+
+// 1.0.61: the forge's list (my-prs.json): every own open PR with its thread or "no thread", Fix only where there is something to fix, Check PRs reads the list again (one job)
+test('My open PRs from the forge list: thread or no thread, Fix on comments / conflicts / failed checks only; Fix starts a thread', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = setup(on)
+  const row = (n: number, o: object) => ({ key: `app-${n}`, n, title: `T${n}`, draft: false, url: `https://github.com/acme/app/pull/${n}`, src: `f${n}`, tgt: 'main', project: 'app', host: 'github', mine: true, merge: 'no', active: null, comments: 1, checks: 'passed', ...o })
+  h.files.set('/h/.lean-agent/my-prs.json', JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 1, notes: [], prs: [row(4321, {}), row(9, { merge: 'yes' })] }))
+  await inDesk($, h)
+  const ui = await $.ui.mount(PANE as any)
+  expect(await ui.find({ type: 'Text', text: /My open PRs \(3\)/ })).toBeTruthy()
+  expect(texts(await ui.findAll({ type: 'Link' })).filter(t => t.includes(' · '))).toEqual(['PR 4321 T4321 · t1 · open · conflicts: no · comments: ? active / 1 · checks: passed · read 1 min ago', 'PR 9 T9 · no thread · open · conflicts: yes · comments: ? active / 1 · checks: passed · read 1 min ago'].map(t => expect.stringContaining(t)) as any)
+  expect(await ui.find({ type: 'Button', key: 'prs-fix-app-4321' })).toBeFalsy()
+  expect(await ui.find({ type: 'Button', key: 'prs-check-t1' })).toBeTruthy()
+  await ui.press({ key: 'prs-check' })
+  expect(JSON.parse([...h.files].find(([k]) => /jobs\/j1\.args/.test(k))![1]).mine).toBe(true)
+  expect(h.calls.some(c => ['gh', 'az', 'curl'].includes(c.argv[0]!))).toBe(false)
+  await ui.press({ key: 'prs-fix-app-9' })
+  const t = [...h.files].find(([k, v]) => /threads\/t\d+\/thread\.json$/.test(k) && v.includes('Fix PR 9'))
+  expect(JSON.parse(t![1])).toMatchObject({ title: 'Fix PR 9', project: 'app' })
+  expect(h.files.get(t![0].replace('thread.json', 'brief.md'))).toContain('Resolve the merge conflicts with main: merge origin/main into f9')
   await ui.unmount()
 })

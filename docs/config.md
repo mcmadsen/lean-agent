@@ -168,6 +168,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `pane.maxSessions` | pane | number >= 5 <= 500 | 30 | now | Sessions the desk pane lists before one "show more" row (a session with an unread message or something waiting for you is always listed). |
 | `pane.foldAll` | pane | boolean | true | now | Every card of the desk pane starts folded, a session that is waiting too (true); false unfolds a session card with a decision to take (Approve / Deny, a held send) by itself. |
 | `pane.healthOpen` | pane | boolean | false | now | Start the pane's Health card (findings, fixes, standing approvals) unfolded (true); by default it starts folded and is highlighted when something needs a fix. |
+| `pane.myPrs` | pane | boolean | true | now | My open PRs lists your own open PRs from the forge, read only when you press Check PRs (true); false lists only the PRs of your threads. |
+| `pane.myPrsMax` | pane | number >= 1 <= 50 | 20 | now | At most this many of your open PRs are read by one Check PRs (the rest are counted as more). |
 | `feedback.destination` | feedback | local / folder / github / folder+github | local | now | Where the feedback export goes: local, folder, github or folder+github. |
 | `feedback.folder` | feedback | path | none | now | Folder the feedback export is copied to (for folder and folder+github), e.g. ~/Downloads. |
 | `memory.maxPerScope` | memory | number >= 1 | 40 | now | Items a desk, always or project memory scope may hold (40). Set here, it applies to every scope; a full scope asks you: retire one, raise this, or do not save. |

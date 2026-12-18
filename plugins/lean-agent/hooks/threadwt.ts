@@ -30,7 +30,7 @@ export const wtBranch = (id: string, title: string): string => {
 
 // Make and register the thread's worktree (git worktree add <path> -b <branch> <default branch or HEAD>; then the registry's own check, worktreereg.ts
 // registerOwn). ok:false = nothing usable (the thread then starts in its folder, and the reply says why).
-export async function createThreadWorktree(h: Host, home: string, o: { id: string; title: string; project: string }): Promise<{ ok: true; path: string; branch: string } | { ok: false; text: string }> {
+export async function createThreadWorktree(h: Host, home: string, o: { id: string; title: string; project: string; onBranch?: string }): Promise<{ ok: true; path: string; branch: string } | { ok: false; text: string }> {
   const no = (why: string) => ({ ok: false as const, text: why })
   if (!SAFE.test(o.project)) return no('worktree mode needs the thread to have a project')
   const projects = await readJson<Record<string, { path?: unknown }> | null>(h, `${leanDir(home)}/projects.json`, null)
@@ -41,10 +41,14 @@ export async function createThreadWorktree(h: Host, home: string, o: { id: strin
   if (await h.fs.exists(path).catch(() => false)) return no(`${path} exists already`)
   const head = await h.process.run(['git', '-C', repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], { timeoutMs: 15_000 }).catch(() => null)
   const base = head && head.exitCode === 0 && head.stdout.trim() ? head.stdout.trim() : 'HEAD'
-  const add = await h.process.run(['git', '-C', repo, 'worktree', 'add', path, '-b', branch, base], { timeoutMs: 120_000 }).catch(() => null)
+  // 1.0.61 the pane's Fix: the PR's EXISTING source branch (fetched; the local branch, else one made from origin/<branch>), never a new name
+  const ob = o.onBranch && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(o.onBranch) && !o.onBranch.includes('..') ? o.onBranch : ''
+  if (ob) await h.process.run(['git', '-C', repo, 'fetch', 'origin', ob], { timeoutMs: 60_000 }).catch(() => null)
+  const local = ob ? (await h.process.run(['git', '-C', repo, 'rev-parse', '--verify', '--quiet', `refs/heads/${ob}`], { timeoutMs: 15_000 }).catch(() => null))?.exitCode === 0 : false
+  const add = await h.process.run(['git', '-C', repo, 'worktree', 'add', path, ...(!ob ? ['-b', branch, base] : local ? [ob] : ['-b', ob, `origin/${ob}`])], { timeoutMs: 120_000 }).catch(() => null)
   if (!add || add.exitCode !== 0) return no(`git worktree add failed: ${((add?.stderr || add?.stdout) ?? 'git did not run').trim().slice(0, 200)}`)
   const reg = await registerOwn(h, home, { project: o.project, path, thread: o.id, made: true })
-  return reg.ok ? { ok: true, path, branch } : no(reg.text)
+  return reg.ok ? { ok: true, path, branch: ob || branch } : no(reg.text)
 }
 
 // The role of a session by its cwd when that is a thread's own worktree. Narrow on purpose: the real path must be inside a worktree under
