@@ -230,6 +230,8 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `cleanup.ledgerArchiveDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an old ledger file (ledger-legacy.jsonl, a past month) that the rollup has fully counted is compressed to .gz; the cost history is never deleted (0 = never). |
 | `cleanup.mapsDays` (sensitive) | other | number >= 0 | 30 | now | Days after which an entry of the regenerable ~/.lean-agent/maps cache is removed (0 = never). |
 | `cleanup.threadsClosedDays` (sensitive) | other | number >= 0 | 60 | now | Days after a thread closed that its temporary files (.tmp-*, .lock, tmp/) are removed; thread.json, the inbox with the reports, notes and the handover are always kept (0 = never). |
+| `scripts.ruleChars` | other | number >= 0 <= 1200 | 500 | now | Characters adopted scripts' rule lines may add to the project rule (_project) above its 600; past it the least used lines are dropped (lean_rules check names them). 0 to 1200. |
+| `scripts.pinned` | other | list | [] | now | Adopted script names (a project's or global) whose rule line is kept first, before the most used ones; the size cap (scripts.ruleChars) still holds. |
 | `stats.showUsd` | other | boolean | false | now | Add one line to lean_doctor stats with the estimated cost at API list prices (off: tokens only). |
 | `deliver.keepBackup` | other | boolean | true | now | When deliver overwrites a file at your word, keep the old one next to it as <name>.bak (false: no copy). |
 | `toolResultChars` | other | number >= 2000 (0 = off) | 20000 | now | Largest tool result kept whole, in characters (0 = no cut). |

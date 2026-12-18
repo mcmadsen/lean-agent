@@ -182,6 +182,8 @@ export const REGISTRY: readonly Entry[] = [
   mk('agentResultChars', 'number', 6000, 'workers', 'now', 'orchestrate.ts', 'Largest result a subagent keeps whole, in characters.', n(1, { int: true, flat: true })),
   mk('agents.cap', 'number', null, 'safety', 'now', 'guard.ts', 'Most subagents a thread session may start (no cap by default; small workers do not count).', n(1, { int: true, ...S })),
   mk('grants.ttlMinutes', 'number', 120, 'safety', 'now', 'orchestrate.ts', 'Minutes a worker slot is held before it counts as ended.', n(1, { int: true, flat: true, ...S })),
+  mk('scripts.ruleChars', 'number', 500, 'other', 'now', 'rulelines.ts', 'Characters adopted scripts\' rule lines may add to the project rule (_project) above its 600; past it the least used lines are dropped (lean_rules check names them). 0 to 1200.', { min: 0, max: 1200, int: true, flat: true }),
+  mk('scripts.pinned', 'list', [], 'other', 'now', 'rulelines.ts', 'Adopted script names (a project\'s or global) whose rule line is kept first, before the most used ones; the size cap (scripts.ruleChars) still holds.', { flat: true }),
   mk('learn.maxExplorers', 'number', 4, 'workers', 'now', 'delivery.ts', 'Explorers the learn skill may run at once.', n(1, { int: true })),
   mk('ask.model', 'enum', 'haiku', 'workers', 'now', 'threadask.ts', 'Model that answers a thread question put to the desk.', { values: MODELS }),
   mk('ask.effort', 'enum', 'low', 'workers', 'now', 'threadask.ts', 'Effort of the model that answers a thread question put to the desk.', { values: EFFORTS }),

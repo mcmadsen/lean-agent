@@ -34,10 +34,15 @@ export const projectDir = (home: string, project: string) => `${leanDir(home)}/$
 const learnFile = (home: string, project: string) => `${projectDir(home, project)}/learn.json`
 // the adopted scripts whose rule line the size caps dropped at the last rebuild (rulelines.ts writes it, never silent: sync, check and doctor say it)
 export const droppedFile = (home: string, project: string) => `${projectDir(home, project)}/scripts-dropped.json`
-// the ONE formatter of "rule lines dropped by the size cap" (the sync answer says "rule", check / doctor / the thread's rules line "script rule")
-export const dropText = (names: string[], what: 'rule' | 'script rule' = 'rule', tail = true) => `${names.length} ${what} line(s) dropped by the size cap: ${names.join(', ')}${tail ? ' (the recipe skills still list them; shorten the rule: learn --trim)' : ''}`
-export const droppedText = (names: string[]) => dropText(names)
-export const scriptDropText = (names: string[]) => dropText(names, 'script rule')
+// what the last rebuild recorded about the cap (rulelines.ts): the _project rule's size and its maximum, the config keys, the retire suggestion
+export type DropInfo = { chars: number; max: number; lines: number; maxLines: number; reserve: number; retire?: { name: string; uses: number; idleDays: number | null }[] }
+// the ONE formatter of "rule lines dropped by the size cap" (the sync answer says "rule", check / doctor / the thread's rules line "script rule");
+// with the recorded cap (1.0.59) it names the cap, its config key, the size now and the maximum, how to raise it, and a retire suggestion
+export const capText = (i: DropInfo) => `the project rule _project.md holds ${i.chars} of at most ${i.max} characters, ${i.lines} of ${i.maxLines} lines; the cap is config scripts.ruleChars (${i.reserve} characters for script lines above the rule's own ${MAX_PROJECT_CHARS}, at most ${MAX_PROJECT_CHARS * (HARD_FACTOR - 1)}): raise it with lean_config set scripts.ruleChars <n>; the most used lines stay (then the most recently used, then the name), lean_config set scripts.pinned [names] keeps lines first`
+export const retireText = (i: DropInfo) => (i.retire?.length ? `; retire candidates (a suggestion: nothing is retired by itself; the desk asks you first, then lean_script retire <name>): ${i.retire.map(r => `${r.name} (${r.uses ? `${r.uses} use(s), idle ${r.idleDays} days` : '0 uses'})`).join(', ')}` : '')
+export const dropText = (names: string[], what: 'rule' | 'script rule' = 'rule', tail = true, info?: DropInfo | null) => `${names.length} ${what} line(s) dropped by the size cap: ${names.join(', ')}${info ? ` (${capText(info)}${retireText(info)})` : ''}${tail ? ' (the recipe skills still list them; shorten the rule: learn --trim)' : ''}`
+export const droppedText = (names: string[], info?: DropInfo | null) => dropText(names, 'rule', true, info)
+export const scriptDropText = (names: string[], info?: DropInfo | null) => dropText(names, 'script rule', true, info)
 // doctor: one row per registered project that has script rule lines the caps dropped (its own row, not a glob-cap row)
 export async function droppedScriptRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
@@ -45,20 +50,25 @@ export async function droppedScriptRows(h: Host): Promise<string[]> {
   const out: string[] = []
   for (const name of Object.keys(projs && typeof projs === 'object' ? projs : {})) {
     if (!slugOk(name)) continue
-    const dropped = await readDropped(h, name)
-    if (dropped.length) out.push(`rule ${name}: ${scriptDropText(dropped)}`)
+    const d = await readDropInfo(h, name)
+    if (d.names.length) out.push(`rule ${name}: ${scriptDropText(d.names, d.info)}`)
   }
   return out
 }
-export async function readDropped(h: Host, project: string): Promise<string[]> {
+export const readDropped = async (h: Host, project: string): Promise<string[]> => (await readDropInfo(h, project)).names
+// the record: a list of names (before 1.0.59) or { names, ...DropInfo }
+export async function readDropInfo(h: Host, project: string): Promise<{ names: string[]; info: DropInfo | null }> {
   const home = await homeDir(h)
   const v = await readJson<unknown>(h, droppedFile(home, project), [])
-  const out: string[] = []
-  for (const x of Array.isArray(v) ? v : []) {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+  const names: string[] = []
+  for (const x of Array.isArray(v) ? v : Array.isArray(o?.names) ? o!.names as unknown[] : []) {
     // only a script that is still in the store (a retired or removed one is no longer dropped from anything)
-    if (typeof x === 'string' && ((await h.fs.exists(`${projectDir(home, project)}/scripts/${x}/meta.json`).catch(() => false)) || (await h.fs.exists(`${leanDir(home)}/scripts/${x}/meta.json`).catch(() => false)))) out.push(x)
+    if (typeof x === 'string' && ((await h.fs.exists(`${projectDir(home, project)}/scripts/${x}/meta.json`).catch(() => false)) || (await h.fs.exists(`${leanDir(home)}/scripts/${x}/meta.json`).catch(() => false)))) names.push(x)
   }
-  return out
+  const num = (k: string) => (typeof o?.[k] === 'number' ? (o[k] as number) : NaN)
+  const info = o && ['chars', 'max', 'lines', 'maxLines', 'reserve'].every(k => Number.isFinite(num(k))) ? ({ chars: num('chars'), max: num('max'), lines: num('lines'), maxLines: num('maxLines'), reserve: num('reserve'), retire: (Array.isArray(o.retire) ? o.retire : []).filter((r: any) => typeof r?.name === 'string').slice(0, 8) } as DropInfo) : null
+  return { names, info }
 }
 export const slugOk = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(s)
 
@@ -527,8 +537,8 @@ export async function checkRules(h: Host, project: string, maxExplorers = MAX_EX
     if (bad.length) over++
     lines.push(`${n}: ${m.lines}/${cap.lines} lines, ${m.chars}/${cap.chars} chars, widest ${m.widest}${bad.length ? ` OVER: ${bad.join(', ')}` : warn.length ? ` WARN: ${warn.join(', ')}` : ' ok'}`)
   }
-  const dropped = await readDropped(h, project)
-  if (dropped.length) lines.push(`scripts: ${scriptDropText(dropped)}`) // (its own line and count: not an "over the cap, copied anyway" rule)
+  const dropped = await readDropInfo(h, project)
+  if (dropped.names.length) lines.push(`scripts: ${scriptDropText(dropped.names, dropped.info)}`) // (its own line and count: not an "over the cap, copied anyway" rule)
   if (names.length > MAX_RULE_FILES) { over++; lines.push(`${names.length} rule files (max ${MAX_RULE_FILES}): sync skips the rest`) }
   for (const [a, v] of Object.entries(l.areas)) {
     if (v.coveredBy) lines.push(`${a}: covered by ${v.coveredBy} (no rule)`)

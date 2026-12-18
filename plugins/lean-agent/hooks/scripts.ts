@@ -2,10 +2,10 @@
 // A thread PROPOSES a script (the mod copies it into the candidate store and never runs it); a read-only auditor judges it
 import { appendJsonl, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
-import { globRe, slugOk } from './rules'
+import { globRe, readDropInfo, scriptDropText, slugOk } from './rules'
 import { expandRun, hashText, recipeText } from './recipe'
 import type { Audit, Auditing, Decision, Meta, Verdict, Version } from './recipe'
-import { refreshScriptRules } from './rulelines'
+import { refreshScriptRules, scriptCap } from './rulelines'
 import { withFolderLock } from './folderlock'
 import { unifiedDiff } from './textdiff'
 import { setSetupDeps } from './wtsetupglue'
@@ -825,9 +825,23 @@ async function list(h: Host, who: Who): Promise<Out> {
     rows.push({ name: x.meta.name, project: x.meta.project, status: x.meta.status, verdict: verdictOf(x.meta), overridden: !!x.meta.decision, uses: uses[x.meta.name] ?? 0, core: !!x.meta.core, purpose: x.meta.purpose, version: x.meta.current ?? null, health, update: x.meta.pending ? x.meta.pending.v : null })
   }
   const bad = rows.filter(r => r.health && r.health !== 'ok').length
-  const lines = rows.map(r => `${r.name} · ${r.project} · ${r.status}${r.version ? ` ${r.version}` : ''} · ${r.verdict}${r.overridden ? ' (user decision)' : ''} · ${r.uses} use(s)${r.health && r.health !== 'ok' ? ` · ${r.health.toUpperCase()}` : ''}${r.update ? ` · update ${r.update} waiting` : ''}${r.core ? ' · core candidate' : ''} · ${short(r.purpose, 80)}`)
+  // 1.0.59: the rule lines the size cap dropped (per project the caller sees: a thread its own, the desk every registered one), with the
+  // cap, its config key and the retire suggestion (rules.ts dropText); a row says when it is pinned or has no rule line
+  const home = await homeDir(h)
+  const projs = who.kind === 'thread' ? [await threadProject(h, home, who.id)] : Object.keys((await readJson<Record<string, unknown>>(h, `${leanDir(home)}/projects.json`, {})) ?? {})
+  const drops: string[] = []
+  const noLine = new Set<string>()
+  for (const p of projs) {
+    if (!slugOk(p)) continue
+    const d = await readDropInfo(h, p).catch(() => null)
+    if (!d?.names.length) continue
+    d.names.forEach(x => noLine.add(x))
+    drops.push(`rule lines of ${p}: ${scriptDropText(d.names, d.info)}`)
+  }
+  const pinned = (await scriptCap(h)).pinned
+  const lines = rows.map(r => `${r.name} · ${r.project} · ${r.status}${r.version ? ` ${r.version}` : ''} · ${r.verdict}${r.overridden ? ' (user decision)' : ''} · ${r.uses} use(s)${r.health && r.health !== 'ok' ? ` · ${r.health.toUpperCase()}` : ''}${r.update ? ` · update ${r.update} waiting` : ''}${r.core ? ' · core candidate' : ''}${pinned.includes(r.name) ? ' · pinned' : ''}${noLine.has(r.name) ? ' · no rule line (size cap)' : ''} · ${short(r.purpose, 80)}`)
   const w = all.filter(x => x.meta.status === 'audited').length
-  return { ok: true, text: [`Scripts: ${c} candidates, ${a} adopted${w ? `, ${w} audited and waiting for the desk` : ''}${bad ? `, ${bad} need attention (needs-update or edited)` : ''}`, ...lines].join('\n'), data: rows }
+  return { ok: true, text: [`Scripts: ${c} candidates, ${a} adopted${w ? `, ${w} audited and waiting for the desk` : ''}${bad ? `, ${bad} need attention (needs-update or edited)` : ''}`, ...lines, ...drops].join('\n'), data: rows }
 }
 
 async function show(h: Host, who: Who, i: any): Promise<Out> {
