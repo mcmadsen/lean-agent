@@ -22,10 +22,10 @@ const s = (v: unknown): string => (typeof v === 'string' ? v.replace(/[\u0000-\u
 const head = (r: unknown): string => s(r).replace(/^refs\/heads\//, '')
 const fileOf = (home: string) => `${leanDir(home)}/my-prs.json`
 
-export async function myPrsConfig(h: Host): Promise<{ on: boolean; max: number }> {
+export async function myPrsMax(h: Host): Promise<number> {
   const c = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, {}).catch(() => ({}))
   const m = c?.pane?.myPrsMax ?? c?.['pane.myPrsMax']
-  return { on: (c?.pane?.myPrs ?? c?.['pane.myPrs']) !== false, max: Number.isInteger(m) && m >= 1 && m <= 50 ? m : 20 }
+  return Number.isInteger(m) && m >= 1 && m <= 50 ? m : 20
 }
 
 // ---- the forge's lists, own PRs only (pure)
@@ -43,7 +43,7 @@ type Deps = { get?: Getter; me?: (b: Base) => Promise<Who | string | null> }
 // THE refresh (job work): per registered project with a GitHub / Azure DevOps origin, the own open PRs, then each one's PR check reads (at most `max` PRs, about 3 minutes)
 export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   const home = await homeDir(h)
-  const { max } = await myPrsConfig(h)
+  const max = await myPrsMax(h)
   const g = d.get ?? forgeGetter(h)
   const t0 = await h.clock.now()
   const notes: string[] = []

@@ -239,7 +239,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('pane.maxSessions', 'number', 30, 'pane', 'now', 'panelist.ts', 'Sessions the desk pane lists before one "show more" row (a session with an unread message or something waiting for you is always listed).', { min: 5, max: 500, int: true, flat: true }),
   mk('pane.foldAll', 'boolean', true, 'pane', 'now', 'panelist.ts', 'Every card of the desk pane starts folded, a session that is waiting too (true); false unfolds a session card with a decision to take (Approve / Deny, a held send) by itself.', { flat: true }),
   mk('pane.healthOpen', 'boolean', false, 'pane', 'now', 'panelist.ts', 'Start the pane\'s Health card (findings, fixes, standing approvals) unfolded (true); by default it starts folded and is highlighted when something needs a fix.', { flat: true }),
-  mk('pane.myPrs', 'boolean', true, 'pane', 'now', 'myprs.ts', 'My open PRs lists your own open PRs from the forge, read only when you press Check PRs (true); false lists only the PRs of your threads.', { flat: true }),
+  mk('pane.myPrs', 'boolean', true, 'pane', 'now', 'panelist.ts', 'My open PRs lists your own open PRs from the forge, read only when you press Check PRs (true); false lists only the PRs of your threads.', { flat: true }),
   mk('pane.myPrsMax', 'number', 20, 'pane', 'now', 'myprs.ts', 'At most this many of your open PRs are read by one Check PRs (the rest are counted as more).', { min: 1, max: 50, int: true, flat: true }),
   // ---- feedback ----
   mk('feedback.destination', 'enum', 'local', 'feedback', 'now', 'feedbackdest.ts', 'Where the feedback export goes: local, folder, github or folder+github.', { values: ['local', 'folder', 'github', 'folder+github'], flat: true }),

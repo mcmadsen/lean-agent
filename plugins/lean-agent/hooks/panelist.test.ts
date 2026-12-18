@@ -141,13 +141,13 @@ test('Health summary: quiet "all good" when nothing needs a fix; amber with the 
 
 test('settings: pane.sort (config, else the mod store, else thread), pane.sortDir (auto | asc | desc)', async () => {
   const h = fakeHost(null)
-  expect(await paneConfig(h.host)).toEqual({ sort: 'thread', sortDir: 'auto', maxSessions: 30, healthOpen: false, foldAll: true })
+  expect(await paneConfig(h.host)).toEqual({ sort: 'thread', sortDir: 'auto', maxSessions: 30, healthOpen: false, foldAll: true, myPrs: true })
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'cost', maxSessions: 12, healthOpen: true } })) // the old name
-  expect(await paneConfig(h.host)).toEqual({ sort: 'usage', sortDir: 'auto', maxSessions: 12, healthOpen: true, foldAll: true })
-  h.files.set(`${L}/config.json`, JSON.stringify({ 'pane.sort': 'name', 'pane.sortDir': 'desc', 'pane.maxSessions': 7, 'pane.healthOpen': 'open' })) // the flat spelling
-  expect(await paneConfig(h.host)).toEqual({ sort: 'name', sortDir: 'desc', maxSessions: 7, healthOpen: true, foldAll: true })
+  expect(await paneConfig(h.host)).toEqual({ sort: 'usage', sortDir: 'auto', maxSessions: 12, healthOpen: true, foldAll: true, myPrs: true })
+  h.files.set(`${L}/config.json`, JSON.stringify({ 'pane.sort': 'name', 'pane.sortDir': 'desc', 'pane.maxSessions': 7, 'pane.healthOpen': 'open', 'pane.myPrs': false })) // the flat spelling
+  expect(await paneConfig(h.host)).toEqual({ sort: 'name', sortDir: 'desc', maxSessions: 7, healthOpen: true, foldAll: true, myPrs: false })
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'newest', sortDir: 'up', maxSessions: 2, healthOpen: 'yes' } }))
-  expect(await paneConfig(h.host)).toEqual({ sort: 'thread', sortDir: 'auto', maxSessions: 30, healthOpen: false, foldAll: true })
+  expect(await paneConfig(h.host)).toEqual({ sort: 'thread', sortDir: 'auto', maxSessions: 30, healthOpen: false, foldAll: true, myPrs: true })
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { maxSessions: 9999 } }))
   expect((await paneConfig(h.host)).maxSessions).toBe(30)
   // the press that changes the order writes the mod's store AND config pane.sort

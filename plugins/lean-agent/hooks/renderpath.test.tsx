@@ -34,7 +34,7 @@ export const CEIL = {
   mount: { spawns: 0, fs: 640, lists: 10 }, // the first mount of a desk session: two cold view builds of about 300 (the first render, and the second one the engine's first mount makes); the 2000 folders are never listed
   press: { spawns: 0, fs: 330, lists: 6 }, // a render right after a state change: the cache is dropped, the view is built again (15 live threads x 11 own files is the floor)
   cached: { spawns: 0, fs: 10, lists: 0 }, // the 5 s timer's render inside the 8 s view cache (measured 0)
-  refresh: { spawns: 0, fs: 110, lists: 6 }, // the 5 s timer's refresh once the view is 8 s old (the background rebuild; the slow files of a live card are kept 30 s, the closed rows 60 s)
+  refresh: { spawns: 0, fs: 111, lists: 6 }, // (1.0.61: +1, My open PRs' my-prs.json) the 5 s timer's refresh once the view is 8 s old (the background rebuild; the slow files of a live card are kept 30 s, the closed rows 60 s)
 }
 
 function seedCanned(w: any) {

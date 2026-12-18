@@ -1526,7 +1526,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // 1.0.60: the user's own open PRs, as their last PR check saw them (no timer reads a forge): "Check PRs" runs ONE read-only job over the list, "Check" one PR
     // 1.0.61: the forge's own list (myprs.ts: pane.myPrs), drawn from my-prs.json; "Check PRs" reads it again (one job); Fix on a row with active comments, conflicts or failed checks
     const prs = v?.prs ?? []
-    const mine = v?.mine
+    const mine = cfgPane.myPrs ? v?.mine : undefined
     const mrows = mine?.at !== undefined ? mine.rows : null
     const prsCard =
       prs.length || (mine && (mrows?.length || v?.projects.length))

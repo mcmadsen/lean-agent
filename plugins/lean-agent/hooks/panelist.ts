@@ -101,7 +101,7 @@ export function ageText(at: number, now: number): string {
 }
 
 // ---- settings ----
-export type PaneConfig = { sort: SortKey; sortDir: SortDir | 'auto'; maxSessions: number; healthOpen: boolean; foldAll: boolean }
+export type PaneConfig = { sort: SortKey; sortDir: SortDir | 'auto'; maxSessions: number; healthOpen: boolean; foldAll: boolean; myPrs: boolean }
 export const isSort = (x: unknown): x is SortKey => typeof x === 'string' && (SORTS as readonly string[]).includes(x)
 const isDirChoice = (x: unknown): x is SortDir | 'auto' => typeof x === 'string' && (SORT_DIRS as readonly string[]).includes(x)
 // the direction in force: the explicit choice (asc / desc), else the key's own default
@@ -120,6 +120,7 @@ export async function paneConfig(h: Host): Promise<PaneConfig> {
     maxSessions: Number.isInteger(max) && max >= 5 && max <= 500 ? max : MAX_SESSIONS,
     healthOpen: open === true || open === 'open',
     foldAll: !(fold === false || fold === 'false'),
+    myPrs: pick('myPrs') !== false, // 1.0.61: My open PRs from the forge (myprs.ts)
   }
 }
 export async function saveSort(h: Host, key: SortKey): Promise<void> {
