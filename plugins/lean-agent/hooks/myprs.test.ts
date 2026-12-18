@@ -8,7 +8,7 @@ import type { Getter } from './prcheck'
 
 const L = '/h/.lean-agent'
 const AZ = { host: 'azure' as const, org: 'org-a', project: 'proj-a', repo: 'repo-a', name: 'app' }
-const GH = { host: 'github' as const, org: 'org-b', project: '', repo: 'repo-b', name: 'web' }
+const GH = { host: 'github' as const, org: 'acme', project: '', repo: 'repo-b', name: 'web' }
 const ME = { id: 'u1', unique: 'user-a@example.test', name: 'User A' }
 const BY = { id: 'u1', uniqueName: 'user-a@example.test', displayName: 'User A' }
 const ado = (n: number, o: object = {}) => ({ pullRequestId: n, status: 'active', title: `T${n}`, isDraft: false, sourceRefName: `refs/heads/f${n}`, targetRefName: 'refs/heads/main', mergeStatus: 'succeeded', createdBy: BY, ...o })
@@ -20,7 +20,7 @@ test('the forge lists: own open PRs only (drafts kept); another user\'s PR and a
   expect(a.map(p => [p.n, p.draft, p.merge, p.src, p.tgt])).toEqual([[1, false, 'no', 'f1', 'main'], [2, true, 'no', 'f2', 'main'], [5, false, 'yes', 'f5', 'main']])
   expect(a[0]).toMatchObject({ key: 'app-1', url: url(1), project: 'app', mine: true })
   const g = githubMine([{ number: 7, state: 'open', draft: true, title: 'x', user: { login: 'User-A' }, head: { ref: 'f7' }, base: { ref: 'main' } }, { number: 8, state: 'open', user: { login: 'user-b' } }, { number: 9, state: 'closed', user: { login: 'user-a' } }], 'user-a', GH)
-  expect(g.map(p => [p.n, p.draft, p.url])).toEqual([[7, true, 'https://github.com/org-b/repo-b/pull/7']])
+  expect(g.map(p => [p.n, p.draft, p.url])).toEqual([[7, true, 'https://github.com/acme/repo-b/pull/7']])
   expect(githubMine([{ number: 7, state: 'open', user: { login: 'user-a' } }], '', GH)).toEqual([])
 })
 
@@ -30,7 +30,7 @@ function world(o: { max?: number; n?: number; tick?: number } = {}) {
   if (o.max) h.files.set(`${L}/config.json`, JSON.stringify({ pane: { myPrsMax: o.max } }))
   h.files.set(`${L}/threads/t4/thread.json`, JSON.stringify({ id: 't4', state: 'closed', pr: { host: 'azure', org: 'org-a', project: 'proj-a', repo: 'repo-a', id: 1, how: 'you passed pr' } }))
   h.files.set(`${L}/threads/t6/thread.json`, JSON.stringify({ id: 't6', state: 'open', pr: { host: 'azure', org: 'org-a', project: 'proj-a', repo: 'repo-a', id: 2, how: 'you started a review for it' } }))
-  h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: a.includes('/r/app') ? 'https://dev.azure.com/org-a/proj-a/_git/repo-a\n' : 'https://github.com/org-b/repo-b.git\n' } : { exitCode: 1, stdout: '' })
+  h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: a.includes('/r/app') ? 'https://dev.azure.com/org-a/proj-a/_git/repo-a\n' : 'https://github.com/acme/repo-b.git\n' } : { exitCode: 1, stdout: '' })
   const asked: string[] = []
   const get: Getter = {
     gh: async p => (asked.push(p), { ok: true, data: [] }),
@@ -55,7 +55,7 @@ test('the refresh: per registered project its own repo, own active PRs, each PR 
   const f = await refreshMyPrs(w.h.host, { get: w.get, me: w.me })
   expect(f.prs.map(p => [p.n, p.thread ?? 'no thread', p.merge, p.active, p.comments, p.checks])).toEqual([[1, 't4', 'no', 1, 2, 'failed'], [2, 'no thread', 'yes', 1, 2, 'passed']]) // (t6 only reviews PR 2)
   expect(w.asked.filter(u => u.includes('pullrequests?'))).toEqual(['https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullrequests?searchCriteria.status=active&searchCriteria.creatorId=u1&$top=100&api-version=7.1'])
-  expect(w.asked).toContain('repos/org-b/repo-b/pulls?state=open&per_page=100')
+  expect(w.asked).toContain('repos/acme/repo-b/pulls?state=open&per_page=100')
   expect(w.h.calls.filter(c => !(c.argv[0] === 'git' && c.argv.includes('get-url')) && c.argv[0] !== 'mv').map(c => c.argv)).toEqual([]) // read-only: no git fetch or push, only the remotes (and its own file)
   expect((await readMyPrs(w.h.host))!.prs).toEqual(f.prs)
 })
