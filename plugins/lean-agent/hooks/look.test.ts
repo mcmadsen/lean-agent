@@ -33,7 +33,7 @@ function engine(on: any, answer: { isDrawn: boolean; reason?: string } = { isDra
 }
 const start = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 
-test('the palette is one the design system paints: makeColors lists nothing that makes Desktop ignore the theme, and the names are all real', () => {
+test('the palette is one the design system paints: makeColors lists nothing that makes Desktop ignore the theme, and the', () => {
   expect(UNPAINTED).toEqual([])
   // (checkColors also lists the contrast lines that are under the design system's own bar and still paint: only "won't paint" matters)
   expect(checkColors(LOOK.colors).filter(l => l.startsWith("Desktop won't paint"))).toEqual([])

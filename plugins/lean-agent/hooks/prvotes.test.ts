@@ -86,7 +86,7 @@ const noToken = (s: S) => {
 }
 
 // ---- 1 the batch: comments, then ONE vote item
-test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a second vote item, or a vote that is not last, over ten items is refused', () => {
+test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a second vote item, or a vote that is not', () => {
   const comments = (n: number) => Array.from({ length: n }, (_, i) => adoC(i + 1))
   const ok = checkAction(batch([...comments(COMMENT_BATCH_MAX), adoV()]))
   expect(ok.ok).toBe(true)
@@ -119,7 +119,7 @@ test('the card and the question list the vote last ("then: set the PR to Waiting
   expect(new Set(hashes).size).toBe(3)
 })
 
-test('Azure DevOps: one Approve sends the comments first, then the vote -5 as the identity the login belongs to; the token is never in argv or a file', { timeoutMs: 20_000 }, async () => {
+test('Azure DevOps: one Approve sends the comments first, then the vote -5 as the identity the login belongs to; the token is', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, batch([adoC(1), adoC(2), adoV()]))
   const r = await approve(s, v)
@@ -152,7 +152,7 @@ test('the own-PR default and standing approvals never cover a vote: a comments +
 })
 
 // ---- 2 GitHub gh-pr-review
-test('gh-pr-review: pulls/<n>/reviews with the event and the head placeholder; request-changes and comment need a body, approve may go without; other words are refused', () => {
+test('gh-pr-review: pulls/<n>/reviews with the event and the head placeholder; request-changes and comment need a body', () => {
   const c = checkAction(ghV())
   expect(c.ok && c.plan.url).toBe('https://api.github.com/repos/acme/shop/pulls/7/reviews')
   expect(c.ok && JSON.parse(c.plan.body)).toEqual({ event: 'REQUEST_CHANGES', commit_id: '<PR head commit>', body: '2 comments: 1 blocking' })
@@ -178,7 +178,7 @@ test('gh-pr-review: sent through gh api (argv, the body on stdin) with the head 
   noToken(s)
 })
 
-test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing written); another author\'s PR is approved only through the user\'s Approve; no head, nothing written', { timeoutMs: 20_000 }, async () => {
+test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing written); another author\'s PR is approved only', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const mine = await ask(s, ghV('approve', null)) // (1.0.41: the request itself is refused when the PR is the user's: reviewvote.test.ts; the send re-checks, here after the PR changed hands)
   s.w.author = 'the-user'
@@ -214,7 +214,7 @@ test('an approval is not sent when the gh login cannot be read (it could be the 
 })
 
 // ---- 4b the severity word
-test('severity: the word of the finding starts the comment text (added when missing, kept when there); an unknown word is refused; config off leaves the text', async () => {
+test('severity: the word of the finding starts the comment text (added when missing, kept when there); an unknown word is', async () => {
   expect(withSeverity('The handler drops the error.', 'blocker')).toBe('blocking: The handler drops the error.')
   expect(withSeverity('The handler drops the error.', 'nit')).toBe('nit: The handler drops the error.')
   expect(withSeverity('minor: already there', 'major')).toBe('minor: already there')
@@ -234,7 +234,7 @@ test('severity: the word of the finding starts the comment text (added when miss
 })
 
 // ---- 4f the thread's own PR is never approved
-test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub, alone or last in a batch); a reject, a wait-for-author and a PR of someone else are not', async () => {
+test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub, alone or last in a batch); a', async () => {
   const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321 (1.0.41: the record decides nothing, the creator read from the forge does: reviewvote.test.ts)
   s.h.files.set(`${L}/threads/t6/thread.json`, JSON.stringify({ id: 't6', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { host: 'github', org: 'acme', project: 'acme', repo: 'shop', id: 7, url: 'https://github.com/acme/shop/pull/7', since: 500_000 } }))
   const never = 'created by you (the-user): the mod never approves your own PR'
@@ -255,7 +255,7 @@ test('an approval of a PR the USER created is refused at the request (Azure DevO
 })
 
 // ---- the script that decides the vote
-test('voteAdvice: a posted blocking / major / minor comment, or a gate that is not green, means waiting for author; green with no ask proposes approve (asked) or nothing for the author', () => {
+test('voteAdvice: a posted blocking / major / minor comment, or a gate that is not green, means waiting for author; green', () => {
   expect(voteAdvice(['blocker', 'minor', 'nit'], true, false)).toMatchObject({ vote: 'wait-for-author', summary: '3 comments: 1 blocking' })
   expect(voteAdvice(['nit'], false, false).vote).toBe('wait-for-author') // not green
   expect(voteAdvice([], false, false)).toMatchObject({ vote: 'wait-for-author', summary: '0 comments: 0 blocking' })

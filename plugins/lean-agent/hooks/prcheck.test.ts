@@ -76,7 +76,7 @@ test('the PR link: GitHub and Azure DevOps from the recorded PR, the stored URL 
   expect(prLabelOf({})).toBe('')
 })
 
-test('check, GitHub: new comments and a failed pipeline (failing job and its first error line, at most 5), a block of at most 10 lines, one forge read per path and nothing else', async () => {
+test('check, GitHub: new comments and a failed pipeline (failing job and its first error line, at most 5), a block of at most', async () => {
   const { h } = world(GH_PR)
   const f = github({ comments: 2, checks: FAILED })
   const r = await runPrCheck(h.host, 't5', { get: f.get })
@@ -89,7 +89,7 @@ test('check, GitHub: new comments and a failed pipeline (failing job and its fir
   expect(await readSnap(h.host, 't5')).toMatchObject({ v: 1, ok: true, pr: 4321, state: 'open', comments: 2 })
 })
 
-test('check, Azure DevOps: unresolved threads (system and deleted comments left out), a merge conflict, the failed jobs with their first error line', async () => {
+test('check, Azure DevOps: unresolved threads (system and deleted comments left out), a merge conflict, the failed jobs with', async () => {
   const { h } = world(ADO_PR, 'https://dev.azure.com/acme/shop%20floor/_git/app')
   const r = await runPrCheck(h.host, 't5', { get: azure({ merge: 'conflicts', failed: true }) })
   expect(r.snap!.lines).toEqual(['first check: pipeline failed: build / unit tests, merge conflict, 1 unresolved thread', 'PR 4321: open, merge conflict', 'comments: 2, 1 unresolved thread', 'pipeline: failed (2 jobs)', '  build: tsc: error TS2322 in a.ts', '  unit tests: 2 tests failed'])
@@ -217,7 +217,7 @@ test('a PR of another project is shown but the check refuses it in one line, and
   expect((await runPrCheck(none.h.host, 'nope')).ok).toBe(false)
 })
 
-test('the typed step: no PR is refused; with a PR it starts the detached job and shows the last snapshot; a snapshot under 30 s old is shown again without a job; the job writes the snapshot', async () => {
+test('the typed step: no PR is refused; with a PR it starts the detached job and shows the last snapshot; a snapshot under 30', async () => {
   const { h } = world(GH_PR)
   const noPr = world(undefined)
   const bad = await leanThread(noPr.h.host, '/p', { action: 'pr-check', tN: 't5' } as any)
@@ -283,13 +283,13 @@ test('check, GitHub: a failing run on page 2 is found (gh api --paginate), the p
   expect(lines).toContain('  deploy: failure')
 })
 
-test('check, GitHub: startup_failure, action_required and cancelled are failing (cancelled decided: it never finished), named with the word', async () => {
+test('check, GitHub: startup_failure, action_required and cancelled are failing (cancelled decided: it never finished), named', async () => {
   const lines = await ghLines(page([runOf('build', 'success'), runOf('a', 'startup_failure'), runOf('b', 'action_required'), runOf('c', 'cancelled')]))
   expect(lines).toContain('pipeline: failed (3 jobs)')
   expect(lines).toEqual(expect.arrayContaining(['  a: startup_failure', '  b: action_required', '  c: cancelled']))
 })
 
-test('check, GitHub: a failed legacy commit status fails the pipeline; a pending one is running; a success is passed; no run and no status is none', async () => {
+test('check, GitHub: a failed legacy commit status fails the pipeline; a pending one is running; a success is passed; no run', async () => {
   const green = page([runOf('build', 'success')])
   expect(await ghLines(green, { state: 'failure', statuses: [{ context: 'ci/legacy', state: 'failure', description: 'build broke' }] })).toEqual(expect.arrayContaining(['pipeline: failed (1 job)', '  ci/legacy: build broke']))
   expect(await ghLines(green, { state: 'pending', statuses: [{ context: 'ci/legacy', state: 'pending' }] })).toContain('pipeline: running')

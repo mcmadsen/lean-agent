@@ -115,7 +115,7 @@ test(`more than ${PER_TICK} events in one pass: ${PER_TICK} toasts and one summa
   expect(out[PER_TICK]).toBe(`+${5 - PER_TICK} more: see the lean-agent pane`)
 })
 
-test('the desk queues the first pass for after the start hook (it only records) and runs it every 15 s; a due toast goes to $.ui.toast; the cancels stop both timers', async () => {
+test('the desk queues the first pass for after the start hook (it only records) and runs it every 15 s; a due toast goes to', async () => {
   const w = world()
   const every: { ms: number; fn: () => unknown; cancelled: boolean }[] = []
   const shown: string[] = []

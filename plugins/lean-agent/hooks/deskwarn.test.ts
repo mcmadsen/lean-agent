@@ -34,7 +34,7 @@ function world(cfg?: unknown) {
   return { h, seen, deps, auto }
 }
 
-test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops the desk: no restart call, no compaction, no status line, no "end your turn" line; the handover is kept ready', async () => {
+test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops the desk: no restart call, no compaction, no', async () => {
   const w = world()
   expect(await deskAutoOn(w.h.host)).toBe(false)
   for (const mult of [1, 2, 5]) {
@@ -54,7 +54,7 @@ test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops th
   expect(w.seen.restarts).toBe(0)
 })
 
-test('default: ONE toast when the context first crosses the limit, not at every tick; below the limit it is quiet, a new climb says it again', async () => {
+test('default: ONE toast when the context first crosses the limit, not at every tick; below the limit it is quiet, a new', async () => {
   const w = world()
   await deskTick(w.h.host, w.deps(85_000)) // 80 %: the handover is ready, nothing is said
   expect(w.seen.toasts).toEqual([])
@@ -70,7 +70,7 @@ test('default: ONE toast when the context first crosses the limit, not at every 
   expect(w.seen.toasts).toHaveLength(2)
 })
 
-test('desk.autoRestart true restores the old automatic path: compaction at the limit and the restart at 95 % (one spec; the rest of the old path is in deskauto.test.ts and deskstages.test.ts)', async () => {
+test('desk.autoRestart true restores the old automatic path: compaction at the limit and the restart at 95 % (one spec; the', async () => {
   const w = world({ desk: { contextLimit: LIMIT, autoRestart: true } })
   expect(await deskAutoOn(w.h.host)).toBe(true)
   expect(await deskTick(w.h.host, w.deps(104_000))).toBe('compacted')
@@ -80,7 +80,7 @@ test('desk.autoRestart true restores the old automatic path: compaction at the l
   expect(w.seen.restarts).toBe(1)
 })
 
-test('the old keys are kept: desk.autoRestartPerDay (and the grace of the automatic path) still accepted, said to be used only with desk.autoRestart true; the registry default of desk.autoRestart is false', () => {
+test('the old keys are kept: desk.autoRestartPerDay (and the grace of the automatic path) still accepted, said to be used', () => {
   expect(findEntry('desk.autoRestart')?.default).toBe(false)
   expect(findEntry('desk.autoRestartPerDay')?.description).toMatch(/^Only used with desk\.autoRestart true/)
   expect(REGISTRY.some(e => e.key === 'desk.autoRestartPerDay')).toBe(true)

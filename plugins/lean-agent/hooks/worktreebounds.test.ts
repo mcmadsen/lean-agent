@@ -101,7 +101,7 @@ test('300 registered worktrees: one analysis makes at most 40 judgments, every c
   expect(w.h.calls.filter(x => x.argv[0] === 'du').length).toBe(ANALYSE_CAP) // du only for the analysed SAFE ones
 })
 
-test('a second analysis within 5 minutes uses the cache (only the worktree list is asked again); an hour later it is computed again; confirm never uses it', async () => {
+test('a second analysis within 5 minutes uses the cache (only the worktree list is asked again); an hour later it is computed', async () => {
   const w = world(60)
   await analyseWorktrees(w.h.host, { forge: false })
   const first = w.gitCalls().length
@@ -117,7 +117,7 @@ test('a second analysis within 5 minutes uses the cache (only the worktree list 
   expect(w.counts.get('status')).toBe(3 * ANALYSE_CAP)
 })
 
-test('the check (light or heavy) runs no git, du or claude at all: it shows the rows of the last background analysis, or says there is none', async () => {
+test('the check (light or heavy) runs no git, du or claude at all: it shows the rows of the last background analysis, or says', async () => {
   const w = world(80, { orphans: 3 })
   const git = () => w.h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du' || c.argv[0] === 'gh').length
   expect(await check(w.h.host, '/plug')).not.toContain('safe to prune')
@@ -134,7 +134,7 @@ test('the check (light or heavy) runs no git, du or claude at all: it shows the 
   expect(git()).toBe(n)
 })
 
-test('the stale-entry look of a fix is capped (40 git questions per call) and has an overall deadline; the background job looks at every entry', async () => {
+test('the stale-entry look of a fix is capped (40 git questions per call) and has an overall deadline; the background job', async () => {
   const w = world(120)
   const some = await staleEntriesCapped(w.h.host, ANALYSE_CAP, GIT_MS)
   expect(some.more).toBe(120 - ANALYSE_CAP)
@@ -146,7 +146,7 @@ test('the stale-entry look of a fix is capped (40 git questions per call) and ha
 })
 
 // ---- orphan folders
-test('40 orphan folders next to 33 live ones: all 40 are listed apart with size, entries and age; the live ones are never orphans; SAFE-ORPHAN only when untouched for 3 days', async () => {
+test('40 orphan folders next to 33 live ones: all 40 are listed apart with size, entries and age; the live ones are never', async () => {
   const w = world(0, { orphans: 40, live: 33, recent: ['orphan5', 'orphan6'], du: { [`${WT}/acme/orphan1`]: 9_437_184 } })
   const a = await analyseWorktrees(w.h.host, { forge: false })
   expect(a.orphans.length).toBe(40)
@@ -163,7 +163,7 @@ test('40 orphan folders next to 33 live ones: all 40 are listed apart with size,
   for (const c of w.h.calls.filter(x => x.argv[0] === 'du')) expect(c.timeoutMs).toBe(DU_MS)
 })
 
-test('orphan analysis is capped (40 per call; the rest counted), cached for 5 minutes, and a folder that is the cwd of a running session is kept', async () => {
+test('orphan analysis is capped (40 per call; the rest counted), cached for 5 minutes, and a folder that is the cwd of a', async () => {
   const w = world(0, { orphans: 55, sessions: [{ cwd: `${WT}/acme/orphan3/src`, state: 'working', pid: 7, name: 'x' }] })
   const a = await analyseWorktrees(w.h.host, { forge: false })
   expect(a.orphans.length).toBe(ANALYSE_CAP)
@@ -180,7 +180,7 @@ test('orphan analysis is capped (40 per call; the rest counted), cached for 5 mi
   expect(small.orphanMore).toBe(45)
 })
 
-test('a folder whose .git names an admin folder that is gone is an orphan; one whose admin folder names it is not; a copy of a worktree (its admin folder names another folder) is one', async () => {
+test('a folder whose .git names an admin folder that is gone is an orphan; one whose admin folder names it is not; a copy of', async () => {
   const w = world(0)
   const f = (n: string) => `${WT}/acme/${n}`
   w.h.files.set(`${f('gone')}/.git`, 'gitdir: /r/acme/.git/worktrees/gone')
@@ -205,7 +205,7 @@ test('a folder whose .git names an admin folder that is gone is an orphan; one w
   expect((await analyseWorktrees(w2.h.host, { forge: false })).orphans).toEqual([])
 })
 
-test('dry run and doctor change nothing; the confirm form removes the SAFE-ORPHAN folders only on the user\'s typed order, and reports them by name and size', async () => {
+test('dry run and doctor change nothing; the confirm form removes the SAFE-ORPHAN folders only on the user\'s typed order', async () => {
   const w = world(0, { orphans: 4, recent: ['orphan2'], du: { [`${WT}/acme/orphan0`]: 2048 } })
   const d = await pruneDryRun(w.h.host)
   expect(d.text).toContain('4 orphan folders')
@@ -235,7 +235,7 @@ test('dry run and doctor change nothing; the confirm form removes the SAFE-ORPHA
   expect(again.ok).toBe(false)
 })
 
-test('removeOrphan: a link, a name with .. or a path whose real path leaves ~/.lean-agent/worktrees/<project>/<name> is refused; nothing outside is touched', async () => {
+test('removeOrphan: a link, a name with .. or a path whose real path leaves ~/.lean-agent/worktrees/<project>/<name> is', async () => {
   const w = world(0)
   const h = w.h.host
   const base = { project: 'acme', entries: 1, capped: false, newestMs: 1, verdict: 'safe-orphan' as const, why: 'x' }
@@ -267,7 +267,7 @@ test('removeOrphan: a link, a name with .. or a path whose real path leaves ~/.l
 })
 
 // ---- the size warning
-test('the warning line appears over worktrees.warnGB (default 20) from the cached size, says the counts, and is gone at 0 or under the limit', async () => {
+test('the warning line appears over worktrees.warnGB (default 20) from the cached size, says the counts, and is gone at 0 or', async () => {
   const w = world(0)
   const h = w.h.host
   w.h.exec.handler = argv => (argv[0] === 'du' ? { exitCode: 0, stdout: `${argv[2] === WT ? 72 * 1_048_576 : 4_800_000}\t${argv[2]}\n` } : { exitCode: 127, stdout: '', stderr: '' })
@@ -299,7 +299,7 @@ test('the warning line appears over worktrees.warnGB (default 20) from the cache
   expect((await spaceRows(h)).some(r => r.includes('worktrees hold'))).toBe(true)
 })
 
-test('the size is refreshed at most hourly and the other folders once a day, by an explicit step only (the worktrees step); du has a timeout', async () => {
+test('the size is refreshed at most hourly and the other folders once a day, by an explicit step only (the worktrees step)', async () => {
   const w = world(0, { orphans: 2, live: 1 })
   const h = w.h.host
   let duCalls = 0
@@ -336,7 +336,7 @@ test('findOrphans on its own: a bounded scan (400 entries) says capped; a missin
   expect((await findOrphans(empty.h.host, { home: '/h', listed: new Set(), registered: new Set(), minDays: 3, now: NOW, sessions: async () => [] })).orphans).toEqual([])
 })
 
-test('a clone (its .git is a FOLDER) under worktrees/ is no orphan and is never removed; a folder touched or entered after the analysis is not removed by the confirm', async () => {
+test('a clone (its .git is a FOLDER) under worktrees/ is no orphan and is never removed; a folder touched or entered after', async () => {
   const w = world(0, { orphans: 1 })
   const h = w.h.host
   w.h.files.set(`${WT}/acme/clone/.git/HEAD`, 'ref: refs/heads/main')

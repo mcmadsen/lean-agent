@@ -72,7 +72,7 @@ test('ownTask: unassigned, assigned to someone else, a PR created by someone els
   expect(d.reads).toEqual(['me', 'wi'])
 })
 
-test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer with no creator, no token); the identity is read once per session', async () => {
+test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer with no creator, no token); the identity is read', async () => {
   const CANT = 'could not verify the owner/assignee: not moving it'
   for (const fail of ['connectionData', '/wit/workitems/', '/pullrequests/']) {
     const w = world(undefined, { fail: [fail] })
@@ -90,7 +90,7 @@ test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer wit
   expect(once.reads.filter(x => x === 'me')).toHaveLength(1)
 })
 
-test('request time: a link or a state change of a work item that is not yours is refused with exactly the why, no card; a title change and a comment are not moves', async () => {
+test('request time: a link or a state change of a work item that is not yours is refused with exactly the why, no card; a', async () => {
   const w = world(undefined, { assignee: ANN })
   const r = await w.ask(LINK)
   // 1.0.34: a LINK request says what a link does ("not linking it", and how to allow it once); a state change keeps the "not moving it" wording

@@ -133,7 +133,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
   expect((await record(a, T, { verdict: 'reject', reason: '' })).text).toContain('needs a reason')
 })
 
-test('record-audit is refused: a wrong or missing sha, no auditor started, a caller that is not allowed, an incomplete answer, a second record', async () => {
+test('record-audit is refused: a wrong or missing sha, no auditor started, a caller that is not allowed, an incomplete', async () => {
   const h = setup()
   await prop(h)
   // no auditor was started: the mod saw nothing to record a verdict for (a thread cannot just assert one)
@@ -180,7 +180,7 @@ test('record-audit is refused: a wrong or missing sha, no auditor started, a cal
   expect(meta(e).status).toBe('rejected')
 })
 
-test('decide falls back to the audit thread\'s last report for that sha when the store has no verdict, and says so; the network flag still needs confirm', async () => {
+test('decide falls back to the audit thread\'s last report for that sha when the store has no verdict, and says so; the', async () => {
   const h = setup()
   await prop(h)
   expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })).text).toContain('never audited') // nothing started, nothing to fall back to
@@ -206,7 +206,7 @@ test('decide falls back to the audit thread\'s last report for that sha when the
   expect(log[log.length - 1]).toMatchObject({ name: 'count-lines', value: 'adopt', note: "verdict taken from the audit thread's report" })
 })
 
-test('decide fallback: a report with the network flag needs the user\'s explicit adopt; the last report for the sha wins; reject needs no verdict at all', async () => {
+test('decide fallback: a report with the network flag needs the user\'s explicit adopt; the last report for the sha wins', async () => {
   const h = setup()
   await prop(h)
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h))

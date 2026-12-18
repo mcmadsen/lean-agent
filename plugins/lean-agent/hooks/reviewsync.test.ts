@@ -95,7 +95,7 @@ function flow(hand: string[]) {
 const tool = (h: any, i: Record<string, unknown>) => threadTool(h.host, 't1', 'lean_review', { project: 'app', base: 'develop', branch: 'develop', ...i })
 const fin = (n: number, path: string, line: number, severity = 'major') => ({ n, severity, category: 'correctness', path, line, text: `problem ${n} in the code`, fix: 'fix it' })
 
-test('a merge-only sync: prepare lists only the hand-resolved hunks; record keeps a finding on them open and lists merged-code findings as follow-ups', { timeoutMs: 20_000 }, async () => {
+test('a merge-only sync: prepare lists only the hand-resolved hunks; record keeps a finding on them open and lists', { timeoutMs: 20_000 }, async () => {
   const h = flow(['src/a.ts'])
   const p = await tool(h, { action: 'prepare', level: 'full' })
   expect(p.text).toContain('MERGE-ONLY SYNC: the range is 1 merge commit of code already on origin/main')
@@ -141,7 +141,7 @@ test('a sync with nothing resolved by hand: no type check named or required, no 
   expect(await degradedOf(h.host, 'app', HEAD)).toBeNull()
 })
 
-test('a sync with nothing resolved by hand: a stray reviewer with a cut brief and follow-up findings neither refuses nor degrades the green', { timeoutMs: 20_000 }, async () => {
+test('a sync with nothing resolved by hand: a stray reviewer with a cut brief and follow-up findings neither refuses nor', { timeoutMs: 20_000 }, async () => {
   const h = flow([])
   await tool(h, { action: 'prepare', level: 'full' })
   await noteReviewerCall(h.host, 't1', { prompt: 'review the merge', model: 'haiku', effort: 'low' })
@@ -154,7 +154,7 @@ test('a sync with nothing resolved by hand: a stray reviewer with a cut brief an
   expect(await degradedOf(h.host, 'app', HEAD)).toBeNull()
 })
 
-test('a sync WITH hand-resolved hunks gets the normal gates for them: the type check, the whole brief, degraded without a pass; its follow-ups trip none of them', { timeoutMs: 20_000 }, async () => {
+test('a sync WITH hand-resolved hunks gets the normal gates for them: the type check, the whole brief, degraded without a', { timeoutMs: 20_000 }, async () => {
   const h = flow(['src/a.ts'])
   h.files.set('/r/app/tsconfig.json', '{}')
   const p = await tool(h, { action: 'prepare', level: 'full' })

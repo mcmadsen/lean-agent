@@ -71,7 +71,7 @@ test('the notice also says what the lost desk left undone: a thread that checkpo
   expect(t).toContain('1 held reply was never released')
 })
 
-test('the mod died with the app\'s teardown and recorded nothing: the previous desk\'s silent heartbeat plus a thread nobody restarted gives a hedged notice, once', async () => {
+test('the mod died with the app\'s teardown and recorded nothing: the previous desk\'s silent heartbeat plus a thread nobody', async () => {
   const h = fakeHost(null)
   at(h, '2026-11-30T13:41:00Z')
   const now = h.clock.t

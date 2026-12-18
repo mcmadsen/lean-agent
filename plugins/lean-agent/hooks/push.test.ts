@@ -493,7 +493,7 @@ test('an unregistered worktree is NOT adopted unless it is the one linked worktr
 // the field case: tA closed, its worktree still registered to it; the successor thread t1 has none and pushes the approved sha
 const CLOSED = (o: Opts = {}): Opts => ({ registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2' } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'closed' }, live: ['/w/feat'], ...o })
 
-test('a worktree registered to a CLOSED thread is taken over by the push (by the script), logged and said; the registry is written after the gates', async () => {
+test('a worktree registered to a CLOSED thread is taken over by the push (by the script), logged and said; the registry is', async () => {
   const s = await setup(CLOSED())
   const r = await s.push({ pr: { title: 'T' } })
   expect(r.ok).toBe(true)
@@ -604,7 +604,7 @@ test('a GitHub remote still uses gh, whatever the host is called', async () => {
 })
 
 // ---- 1.0.31: the PR text follows the repo's guidelines, no secret in the diff, a draft without a green run
-test('a PR text that breaks the repo template, or a diff with a secret, is refused BEFORE the push and the approval is kept; a clean one goes', async () => {
+test('a PR text that breaks the repo template, or a diff with a secret, is refused BEFORE the push and the approval is kept', async () => {
   const s = await setup()
   s.h.files.set(`${WT}/.github/pull_request_template.md`, '## Summary\n\n## Test plan\n')
   const bad = await s.push({ pr: { title: 'T', body: '## Summary\nx\n' } })
@@ -623,7 +623,7 @@ test('a PR text that breaks the repo template, or a diff with a secret, is refus
   expect(s.pushes()).toHaveLength(1)
 })
 
-test('an Azure DevOps PR the desk opened tells the thread the mod asks for the link and Reviewing itself (own task only): the thread requests nothing, no double request', async () => {
+test('an Azure DevOps PR the desk opened tells the thread the mod asks for the link and Reviewing itself (own task only): the', async () => {
   const s = await setup({ urls: { origin: ADO_ORIGIN } })
   s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, workItems: [1234], briefItems: [1234, 99] }))
   const r = await s.push({ pr: { title: 'T' } })
@@ -664,7 +664,7 @@ async function owner(src: string, state = 'OPEN', o: Opts = {}) {
 }
 const approveFor = (s: Awaited<ReturnType<typeof setup>>, a: { branch?: string; override?: boolean } = {}) => writeApproval(s.h.host, { project: 'app', sha: SHA, thread: 't1', ...a })
 
-test('the approval names the remote branch: that branch is pushed (refspec, text, history), a differing push name or an unnamed one is refused and the approval kept', async () => {
+test('the approval names the remote branch: that branch is pushed (refspec, text, history), a differing push name or an', async () => {
   const s = await setup({ approve: false })
   await approveFor(s, { branch: 'feature/form-finder' })
   const r = await s.push()
@@ -695,7 +695,7 @@ test('the approval names the remote branch: that branch is pushed (refspec, text
   expect((await bad.push()).ok).toBe(false)
 })
 
-test('a thread that owns an open PR from another branch: the PR branch is never replaced by a new remote branch; with the branch in the approval the push and the PR use it', async () => {
+test('a thread that owns an open PR from another branch: the PR branch is never replaced by a new remote branch; with the', async () => {
   const s = await owner('feature/form-finder')
   await approveFor(s)
   const r = await s.push()
@@ -750,7 +750,7 @@ const chainRecords = async (s: Awaited<ReturnType<typeof setup>>, gap: boolean) 
   await writeReview(s.h.host, { project: 'app', sha: SHA, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB0, from: A0 })
 }
 
-test('a chain-green record (whole range A + delta A..SHA) is accepted when pushing at the PR branch the approval names; a gap in the chain is refused unless the approval signed on: true', async () => {
+test('a chain-green record (whole range A + delta A..SHA) is accepted when pushing at the PR branch the approval names; a gap', async () => {
   // chain complete + approval naming the PR branch (no override): accepted, pushed to the PR branch
   const ok = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(ok)
@@ -813,7 +813,7 @@ test('a SHARED worktree at the approved sha is pushed from (only the sha counts)
   expect(m.pushes()).toEqual([])
 })
 
-test('ONE question: sha, remote branch and "no green review" are one approval (approve-push name + on: true); without on: true a missing or low review still refuses', async () => {
+test('ONE question: sha, remote branch and "no green review" are one approval (approve-push name + on: true); without on', async () => {
   const s = await setup({ review: false, approve: false })
   expect((await s.push()).text).toContain('no green review record')
   await approveFor(s, { branch: 'feature/x' }) // the approval alone is not the override
@@ -854,7 +854,7 @@ test('branch rule off (the default): a thread-id shaped branch is pushed with no
   expect(r.text).not.toContain('BRANCH NAME')
 })
 
-test('branch rule warn: the push goes and says so; ask: it is held with the one question until the approval says BRANCH-AS-IS (a plain approval with the name does not lift it); an open PR only warns', async () => {
+test('branch rule warn: the push goes and says so; ask: it is held with the one question until the approval says BRANCH-AS-IS', async () => {
   const w = await setup({ branch: 't7-upgrade-lib' })
   setCfg(w, { check: 'warn' })
   const wr = await w.push()
@@ -904,7 +904,7 @@ test('branch rule warn: the push goes and says so; ask: it is held with the one 
   expect(pr.text).toContain('cannot be renamed')
 })
 
-test('1.0.57: a green review marked degraded needs the user\'s extra choice (approve-push reason DEGRADED-OK, signed); config review.degraded rereview refuses it', async () => {
+test('1.0.57: a green review marked degraded needs the user\'s extra choice (approve-push reason DEGRADED-OK, signed); config', async () => {
   const s = await setup()
   await setDegraded(s.h.host, 'app', SHA, ['pass 1 ran on haiku, planned sonnet'])
   const r = await s.push()

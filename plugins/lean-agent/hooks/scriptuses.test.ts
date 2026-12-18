@@ -38,7 +38,7 @@ const meta = (h: any) => JSON.parse(h.files.get(`${DIR}/meta.json`))
 const EDIT = [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if _.strip())' }]
 
 // ---- a: lean_run counts
-test('lean_run of an adopted script counts one use; a non-zero exit is a failure and the second marks needs-update; another command counts nothing', async () => {
+test('lean_run of an adopted script counts one use; a non-zero exit is a failure and the second marks needs-update; another', async () => {
   const h = setup()
   await prop(h)
   expect(await aud(h, line())).toContain('adopted')
@@ -86,7 +86,7 @@ test('a counting error never stops a lean_run (the helper answers null)', async 
 const LONG = 'Count the lines of every export file and sum them by customer and by month so the monthly report needs no model reading of the data at all, with totals'
 const BASE8 = ['# project', ...Array.from({ length: 7 }, (_, i) => `- learned line ${i + 1}: ${'x'.repeat(i === 6 ? 70 : 78)}`)].join('\n') + '\n'
 
-test('a learned _project rule of 8 lines / 626+ characters still gets the prefer-scripts line and the script line (the reserve), nothing silent', async () => {
+test('a learned _project rule of 8 lines / 626+ characters still gets the prefer-scripts line and the script line (the', async () => {
   const h = setup()
   h.files.set(`${PDIR}/rules/_project.md`, BASE8)
   expect(ruleMetrics(BASE8).lines).toBe(8)
@@ -162,7 +162,7 @@ test('a thread gets ONE line naming the adopted scripts of its project (at most 
   expect(await scriptsLine(h.host, 't1')).toContain('(+3; lean_script list)')
 })
 
-test('the thread line is the same size with six adopted scripts of long names (the first-request ceiling holds), skips needs-update ones, and is "told" only once a line was given', async () => {
+test('the thread line is the same size with six adopted scripts of long names (the first-request ceiling holds), skips', async () => {
   const h = setup()
   expect(await scriptsLine(h.host, 't1')).toBeNull()
   for (let i = 0; i < 9; i++) {
@@ -192,7 +192,7 @@ async function acceptedNetwork(h: any) {
   expect(meta(h).decision.overrode).toContain('uses the network')
 }
 
-test('adapt with no change asked and only a blocker the user accepted when adopting: a refresh that WAITS for the desk (never adopted by itself), the text shows the scope, decide adopt still needs confirm: true', async () => {
+test('adapt with no change asked and only a blocker the user accepted when adopting: a refresh that WAITS for the desk (never', async () => {
   const h = setup()
   await acceptedNetwork(h)
   expect((await scriptTool(h.host, T, { action: 'update', name: 'count-lines', edits: EDIT })).ok).toBe(true)
@@ -224,7 +224,7 @@ test('adapt with a NEW reason (a delete the user never accepted) keeps the old f
   expect(meta(h).current).toBe('v1')
 })
 
-test('a first adopt of a candidate with only "network" and no change is not a refresh (nothing was accepted yet); an update that moved the run line is not either', async () => {
+test('a first adopt of a candidate with only "network" and no change is not a refresh (nothing was accepted yet); an update', async () => {
   const h = setup()
   await prop(h)
   expect(await aud(h, line({ verdict: 'adapt', network: true }))).toContain('needs the concrete changes')
@@ -264,7 +264,7 @@ test('worker Bash run of an adopted script still counts once (the Bash path is u
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
 })
 
-test('a stale scripts-dropped record is reset when nothing is left (no scripts, no rule files) and names no longer in the store are ignored', async () => {
+test('a stale scripts-dropped record is reset when nothing is left (no scripts, no rule files) and names no longer in the', async () => {
   const h = setup()
   h.files.set(`${PDIR}/scripts-dropped.json`, JSON.stringify(['gone-script']))
   expect(await readDropped(h.host, 'proj')).toEqual([]) // not in the store
@@ -290,7 +290,7 @@ test('a long line keeps a short "(script)" tail and the purpose is cut first', a
   expect(l.endsWith(' (script)')).toBe(true)
 })
 
-test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: one fits under the soft cap, the reserve holds the other (both kept, none dropped)', async () => {
+test('_project at 7 of 10 lines and about 220 of 600 characters, two scripts: one fits under the soft cap, the reserve holds', async () => {
   const h = setup()
   const base = ['# project', ...Array.from({ length: 6 }, (_, i) => `- learned line ${i + 1} ${'x'.repeat(17)}`)].join('\n') + '\n'
   h.files.set(`${PDIR}/rules/_project.md`, base)

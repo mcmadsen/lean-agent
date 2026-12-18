@@ -84,7 +84,7 @@ test('folder: an existing file is never overwritten (-2, -3), a user file keeps 
   expect(h.files.get(`/h/Downloads/${NAME}`)).toBe('mine')
 })
 
-test('folder: a missing folder, a file instead of a folder, a read-only folder, a refused folder and no folder all fall back to the local copy with the reason', async () => {
+test('folder: a missing folder, a file instead of a folder, a read-only folder, a refused folder and no folder all fall back', async () => {
   const miss = setup({ feedback: { destination: 'folder', folder: '~/Downloads' } }) // no such folder
   const r1 = await run(miss)
   expect(r1.ok).toBe(true)
@@ -149,7 +149,7 @@ const github = (dest = 'github') => {
 }
 const created = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'gh' && c.argv[1] === 'issue')
 
-test('github: the export ends with ONE desk request holding the exact title and the full anonymised body; nothing is posted until the user approves', async () => {
+test('github: the export ends with ONE desk request holding the exact title and the full anonymised body; nothing is posted', async () => {
   const h = github()
   const seen = gh(h)
   const r = await run(h)
@@ -172,7 +172,7 @@ test('github: the export ends with ONE desk request holding the exact title and 
   expect((await listActions(h.host)).length).toBe(1)
 })
 
-test('github: Approve (the pane press) runs gh issue create by argv with the fixed repo, a body file and the title; the file is removed; one approval sends once', async () => {
+test('github: Approve (the pane press) runs gh issue create by argv with the fixed repo, a body file and the title; the file', async () => {
   const h = github()
   const seen = gh(h)
   await run(h)
@@ -259,7 +259,7 @@ test('github: gh missing or not logged in says so, offers nothing, keeps the loc
   expect((await listActions(out.host)).length).toBe(0)
 })
 
-test('the repo is FIXED: another repo, a look-alike, a title or body that does not fit are refused; a thread cannot ask, the desk cannot ask a thread\'s kind, a batch cannot hold it', async () => {
+test('the repo is FIXED: another repo, a look-alike, a title or body that does not fit are refused; a thread cannot ask, the', async () => {
   const h = github()
   const p = { repo: 'mcmadsen/lean-agent', title: 'Feedback 1.0.31 x', body: 'text' }
   expect(checkAction({ kind: 'gh-issue-create', params: p }).ok).toBe(true)

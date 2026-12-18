@@ -33,7 +33,7 @@ function world() {
 }
 const NEW = 'The user says: use the staging database from now on; the cache bug was fixed by t7 an hour ago. Skip the retry work.'
 
-test('restart with text: the new session\'s prompt ENDS with it, under the heading, the first line points at it, and the reply says so (message is an alias)', async () => {
+test('restart with text: the new session\'s prompt ENDS with it, under the heading, the first line points at it, and the', async () => {
   const w = world()
   w.thread()
   w.running()
@@ -65,7 +65,7 @@ test('restart with text: the new session\'s prompt ENDS with it, under the headi
   expect(n.prompt()).not.toContain(INSTR_LEAD)
 })
 
-test('a start that is held (an expensive model needs the user\'s Approve) says "text not delivered", keeps the text queued, and the next start carries it', async () => {
+test('a start that is held (an expensive model needs the user\'s Approve) says "text not delivered", keeps the text queued', async () => {
   const w = world()
   w.thread()
   w.running()
@@ -108,7 +108,7 @@ test('lean_thread refuses a field the action does not use, naming it and where i
   expect(u({ action: 'list' })).toBeNull()
 })
 
-test('the handover holds what the desk sent since the last report (queued, delivered to an ended session, results of its actions), newest last', async () => {
+test('the handover holds what the desk sent since the last report (queued, delivered to an ended session, results of its', async () => {
   const w = world()
   w.thread({ delivered: 1 })
   w.h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: 1000, from: 't1', kind: 'report', state: 'blocked', text: 'waiting for the PR check' }) + '\n')

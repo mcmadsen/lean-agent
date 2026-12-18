@@ -30,7 +30,7 @@ function world(opts: { windows?: boolean; age7?: number; pct7?: number } = {}) {
   return h
 }
 
-test('the short view: at most 12 lines, both windows with used / limit / percent / reset, ONE time zone named once, the desk named desk, top 5 threads, the pace line', async () => {
+test('the short view: at most 12 lines, both windows with used / limit / percent / reset, ONE time zone named once, the desk', async () => {
   const h = world()
   const t = await budgetShort(h.host)
   const lines = t.split('\n')

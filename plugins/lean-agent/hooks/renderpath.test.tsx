@@ -168,7 +168,7 @@ test('a render with NO sessions snapshot asks for one refresh: one detached sh a
   expect(snap(m).spawns.map(s => s.split(' ')[0])).toEqual(['sh'])
 })
 
-test('a render on a big ledger after the window rolled (another key) shows the newest snapshot of the usage, never an empty one; a plain build still reads the ledger itself', { timeoutMs: 60_000 }, async () => {
+test('a render on a big ledger after the window rolled (another key) shows the newest snapshot of the usage, never an empty', { timeoutMs: 60_000 }, async () => {
   reset()
   const w = await bigWorld(fakeHost, 200)
   seedCanned(w)

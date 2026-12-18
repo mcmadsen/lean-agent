@@ -25,7 +25,7 @@ const transcript = () => [
   { type: 'assistant', isSidechain: true, message: { content: [{ type: 'tool_use', id: 'side', name: 'Read', input: { p: 'S'.repeat(40_000) } }] } },
 ]
 
-test('threadBreakdown: results by tool, own tool inputs with the Agent briefs, worker answers, first prompt, the biggest results (kinds only)', () => {
+test('threadBreakdown: results by tool, own tool inputs with the Agent briefs, worker answers, first prompt, the biggest', () => {
   const b = threadBreakdown(transcript())
   expect(b.results.Bash).toBe(18_000)
   expect(b.results.lean_run).toBe(12_000)

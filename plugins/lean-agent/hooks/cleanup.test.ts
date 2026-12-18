@@ -13,7 +13,7 @@ const run = async (w: ReturnType<typeof world>, mode: 'auto' | 'now' = 'auto') =
 }
 
 // ---- the age rules
-test('work, bench, tools, maps, runs, output, backups: an entry older than its rule goes, a younger one is only counted, a folder with a lately modified file inside is protected', async () => {
+test('work, bench, tools, maps, runs, output, backups: an entry older than its rule goes, a younger one is only counted, a', async () => {
   const w = world()
   const { put, age } = w
   put(`${L}/work/r1/gaps.json`, 40); age(`${L}/work/r1`, 40)
@@ -71,7 +71,7 @@ test('protected, with the reason: a symbolic link, a folder an open thread names
 })
 
 // ---- logs
-test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never goes by age, a big file idle for a day is cut to its newest half, a big file written lately is left', async () => {
+test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never goes by age, a big file idle for a day is cut', async () => {
   const w = world()
   const { put, h } = w
   const line = 'abcdefghi\n' // 10 bytes
@@ -107,7 +107,7 @@ test('a log that is written while it is being cut is left as it is', async () =>
 })
 
 // ---- scratch and the temporary files of closed threads
-test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, unreadable, recently closed and "closed at an unknown time" are kept; a thread that names it protects it', async () => {
+test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, unreadable, recently closed and "closed at an', async () => {
   const w = world({
     threads: {
       t1: { state: 'open', text: `look at ${L}/threads/t6/scratch/findings.md` },
@@ -215,7 +215,7 @@ test('time: no operation starts after the deadline; the one that started is fini
 })
 
 // ---- worktrees
-test('worktrees: only the SAFE ones go, by `git worktree remove` without --force; the branch, a dirty / unpushed / unmerged / open-owner / too recent one, a refusal and a running session keep it', async () => {
+test('worktrees: only the SAFE ones go, by `git worktree remove` without --force; the branch, a dirty / unpushed / unmerged /', async () => {
   const w = world({
     wts: [
       { name: 'safe', thread: 't9' },
@@ -279,7 +279,7 @@ test('orphan folders: a SAFE-ORPHAN of the fix801 analysis goes, a recently touc
 })
 
 // ---- every deletion is logged
-test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo and the time; a log that cannot be written stops the pass before anything is removed', async () => {
+test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo and the time; a log that cannot be written', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
   put(`${L}/work/r1/x`, 40); age(`${L}/work/r1`, 40)
@@ -321,7 +321,7 @@ test('cleanup.auto false takes effect at the next check, also in the middle of a
 })
 
 // ---- never
-test('whatever is old, the current ledger, rollup, config, the registry, memory, desk, scripts and a thread\'s own files are never removed, and a pass reaches nothing outside ~/.lean-agent', async () => {
+test('whatever is old, the current ledger, rollup, config, the registry, memory, desk, scripts and a thread\'s own files are', async () => {
   const w = world({ threads: { t7: { state: 'closed', closedAt: NOW - 300 * DAY } } })
   const { put, age, h } = w
   const never = [`${L}/ledger.jsonl`, `${L}/rollup.json`, `${L}/config.json`, `${L}/worktrees.json`, `${L}/projects.json`, `${L}/threads.json`, `${L}/memory/notes.jsonl`, `${L}/desk/handover.md`, `${L}/scripts/a/script.sh`, `${L}/bin/open-desk.sh`, `${L}/legacy-0.45/index.md`, `${L}/notices/a.txt`, `${L}/threads/t7/thread.json`, `${L}/threads/t7/inbox.jsonl`, `${L}/githooks/pre-push`, '/h/other/precious.txt', '/h/.claude/settings.json']
@@ -335,7 +335,7 @@ test('whatever is old, the current ledger, rollup, config, the registry, memory,
 })
 
 // ---- the daily pass
-test('the FIRST pass only lists (one notice, nothing removed, no log); the next one a day later removes; a second one the same day does not run', async () => {
+test('the FIRST pass only lists (one notice, nothing removed, no log); the next one a day later removes; a second one the', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
   put(`${L}/work/r1/x`, 40); age(`${L}/work/r1`, 40)
@@ -430,7 +430,7 @@ test('lean_doctor cleanup is read-only: per category what would go (size, rule, 
   expect(h.files.has(`${L}/cleanup.json`)).toBe(false)
 })
 
-test('lean_doctor cleanup-run: only on a message the user typed ("cleanup now"); one order is one pass; it runs when cleanup.auto is false too, and a day\'s pass is then spent', async () => {
+test('lean_doctor cleanup-run: only on a message the user typed ("cleanup now"); one order is one pass; it runs when', async () => {
   const w = world({ config: { 'cleanup.auto': 'false' } })
   const { put, age, h } = w
   put(`${L}/work/r1/x`, 40); age(`${L}/work/r1`, 40)
@@ -471,7 +471,7 @@ test('a typed order is not spent while the running sessions are unknown: nothing
   expect(w.h.files.has(`${L}/work/r1/x`)).toBe(false)
 })
 
-test('what the open threads name must be readable whole: a file that cannot be read, or more than 3000 thread folders, blocks the pass (nothing removed)', { timeoutMs: 20_000 }, async () => {
+test('what the open threads name must be readable whole: a file that cannot be read, or more than 3000 thread folders, blocks', { timeoutMs: 20_000 }, async () => {
   const w = world({ threads: { t1: { state: 'open', text: 'x' } } })
   w.put(`${L}/work/r1/x`, 40); w.age(`${L}/work/r1`, 40)
   const real = w.h.host.fs.read

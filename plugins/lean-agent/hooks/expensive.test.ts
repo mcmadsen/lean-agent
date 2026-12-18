@@ -148,7 +148,7 @@ function world() {
   const running = () => (state.rows = [{ sessionId: SID, name: 't1 · a', cwd: T1, status: 'busy', state: 'working', startedAt: 1, pid: 4242 }])
   return { h, state, call, bg, thread, running }
 }
-test('new with opus: a reason is required (nothing is created without one); with one the thread exists, NO session starts, and the request waits for the desk question', async () => {
+test('new with opus: a reason is required (nothing is created without one); with one the thread exists, NO session starts', async () => {
   const { h, call, bg } = world()
   const bad = await call({ action: 'new', title: 'hard', text: 'x', model: 'opus' })
   expect(bad.ok).toBe(false)
@@ -211,7 +211,7 @@ test('an approval that expired, belongs to another thread or ended with a close 
   expect(bg()).toHaveLength(0)
 })
 
-test('restart of a thread recorded on opus (not approved) starts a sonnet/high session and says so; no request is made; an approved opus is kept', async () => {
+test('restart of a thread recorded on opus (not approved) starts a sonnet/high session and says so; no request is made; an', async () => {
   const { h, call, bg, thread, running } = world()
   thread()
   running()
@@ -279,7 +279,7 @@ test('a restart that names a model that does not exist refuses before anything i
   expect(bg()).toHaveLength(0)
 })
 
-test('resume, wake and send of a session recorded on opus (not approved) start a NEW sonnet session with the handover: a resume cannot change a saved model', async () => {
+test('resume, wake and send of a session recorded on opus (not approved) start a NEW sonnet session with the handover: a', async () => {
   const { h, call, bg, thread, state } = world()
   thread()
   state.rows = [{ sessionId: SID, name: 't1 · a', cwd: T1, status: 'idle', state: 'done', startedAt: 1 }]
@@ -374,7 +374,7 @@ function guarded() {
 const agent = (o: Record<string, unknown>): Record<string, any> & { tool: string } => ({ tool: 'Agent', prompt: 'do it', description: 'a hard thing', ...o })
 const REFUSAL = "opus needs the user's approval: report it and stop"
 
-test('guard: a thread\'s Agent call to worker-opus, to an agent whose model resolves to opus (or any expensive family) and a model override to one are refused until the user approved it; each is also a request in the pane', async () => {
+test('guard: a thread\'s Agent call to worker-opus, to an agent whose model resolves to opus (or any expensive family) and a', async () => {
   const { h, run } = guarded()
   expect(await run(agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain(REFUSAL)
   expect(await run({ ...agent({ subagent_type: 'lean-agent:worker-opus' }), tool: 'Task' })).toContain(REFUSAL)
@@ -396,7 +396,7 @@ test('guard: a thread\'s Agent call to worker-opus, to an agent whose model reso
   expect(await decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', root: ROOT, version: '1.0.12' }, agent({ subagent_type: 'lean-agent:worker-opus' }))).toContain('(lean-agent 1.0.12)')
 })
 
-test('guard: a claude command that names an expensive model (--model, --model=, -m, an env variable, one that cannot be read) is refused for a thread, its workers and the desk', async () => {
+test('guard: a claude command that names an expensive model (--model, --model=, -m, an env variable, one that cannot be read)', async () => {
   const { h, run, thread } = guarded()
   const bad = ['claude -p hi --model opus', 'claude --model=claude-opus-5-5 -p hi', 'claude -p hi -m opus', 'claude --bg -n x --model opus -- hi', '~/.local/bin/claude --model fable -p hi', 'bash -c "claude --model opus -p hi"', 'ANTHROPIC_MODEL=opus claude -p hi', 'claude --model $M -p hi']
   for (const command of bad) expect([command, String(await run({ tool: 'Bash', command })).includes('needs the user\'s approval: report it and stop')]).toEqual([command, true])
@@ -409,7 +409,7 @@ test('guard: a claude command that names an expensive model (--model, --model=, 
   expect(await run(agent({ subagent_type: 'lean-agent:worker-opus' }), { kind: 'plain' })).toBeNull()
 })
 
-test('guard: the pane approval for THIS thread and THAT family lets the call through; another thread\'s, another family\'s and an expired one do not', async () => {
+test('guard: the pane approval for THIS thread and THAT family lets the call through; another thread\'s, another family\'s', async () => {
   const { h, run } = guarded()
   const e = agent({ subagent_type: 'lean-agent:worker-opus' })
   const b = { tool: 'Bash', command: 'claude -p hi --model opus' }

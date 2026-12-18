@@ -34,7 +34,7 @@ function deskDeps(o: { tokens?: number; busy?: boolean; compact?: (i: string) =>
   }
 }
 
-test('context size is input + cache read + cache write; the desk limit defaults to 200k (1.0.33), config deskTokens overrides it, bad values are ignored', async () => {
+test('context size is input + cache read + cache write; the desk limit defaults to 200k (1.0.33), config deskTokens overrides', async () => {
   expect(contextTokens({ input_tokens: 1, cache_read_input_tokens: 20, cache_creation_input_tokens: 300 })).toBe(321)
   expect(contextTokens(null)).toBe(0)
   expect(DEFAULT_TOKENS).toBe(200_000)
@@ -99,7 +99,7 @@ test('a hook veto is recorded with its reason (record, notice, doctor), not turn
   expect((await check(h.host, '/plug')).join('\n')).toMatch(/ok {3}last desk compaction .*compacted/)
 })
 
-test('a hook that vetoes every time ends in the handover file and the /compact line; the notes are written once per episode; recovery clears the record', async () => {
+test('a hook that vetoes every time ends in the handover file and the /compact line; the notes are written once per episode', async () => {
   const { h } = setup()
   const v = deskDeps({ compact: async () => ({ skip: 'always no' }) })
   expect(await deskTick(h.host, v.deps)).toBe('skipped')
@@ -131,7 +131,7 @@ test('without a turn end a veto is tried again after the retry gap', async () =>
   expect(v.seen.compact.length).toBe(2)
 })
 
-test('a failed compact is recorded with its reason; twice in a row (or an engine without it) writes desk/handover.md and the /compact status line', async () => {
+test('a failed compact is recorded with its reason; twice in a row (or an engine without it) writes desk/handover.md and the', async () => {
   const r = setup()
   r.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the desk handover is core by default since 1.0.31: deskbudget.test.ts)
   r.h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'ship the login fix', ts: 1 } }))
@@ -167,7 +167,7 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
 const HEADLESS_TEXT = 'lean-agent: $.session.compact: not available in a headless (-p / SDK) session yet: compaction here runs inside a turn (a /compact prompt); catch it and carry on; it is tried again when the desk turn ends (or type /compact, or start a new desk session)'
 const MANUAL = 'desk context 250k: the app cannot compact the desk automatically. Press Restart desk (fresh desk with the handover) or type /compact'
 
-test('a headless (SDK) session cannot compact: asked once, no failure row, no notice, one calm line; the doctor shows an info note, not FIX', async () => {
+test('a headless (SDK) session cannot compact: asked once, no failure row, no notice, one calm line; the doctor shows an info', async () => {
   const { h } = setup()
   const d = deskDeps({ compact: async () => { throw new Error(HEADLESS_TEXT) } })
   expect(await deskTick(h.host, d.deps)).toBe('fallback')
@@ -197,7 +197,7 @@ test('a headless (SDK) session cannot compact: asked once, no failure row, no no
   expect((await lastCompaction(h.host))?.result).toBe('compacted')
 })
 
-test('a 1.0.8 record of the headless rejection reads as unavailable; both message shapes and any "not available" for session.compact are hopeless (no retry)', async () => {
+test('a 1.0.8 record of the headless rejection reads as unavailable; both message shapes and any "not available" for', async () => {
   const { h } = setup()
   h.files.set(`${L}/desk/compact.json`, JSON.stringify({ ts: 1, tokens: 263_000, result: 'failed', reason: HEADLESS_TEXT.slice(0, 160) }))
   expect((await lastCompaction(h.host))?.result).toBe('unavailable')
@@ -212,7 +212,7 @@ test('a 1.0.8 record of the headless rejection reads as unavailable; both messag
   expect(await deskTick(t.h.host, deskDeps({ compact: async () => { throw new Error('overloaded, 529') } }).deps)).toBe('skipped')
 })
 
-test('a transient rejection is recorded and tried again at the turn end before the handover file; the status line is cleared when the reason is gone', async () => {
+test('a transient rejection is recorded and tried again at the turn end before the handover file; the status line is cleared', async () => {
   const { h } = setup()
   let n = 0
   const d = deskDeps({ compact: async () => { n++; throw new Error('overloaded, try again') } })

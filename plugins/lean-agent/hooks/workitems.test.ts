@@ -151,7 +151,7 @@ test('the handover of a restart carries "work item: <id> (<project>), PR: <n>" i
   expect(bg.at(-1)!.at(-1)).not.toContain('work item:')
 })
 
-test('continues: tN inherits the work item and the PR, never the thread rules without inherit; a follow-on for the same work item without continues is refused', { timeoutMs: 20_000 }, async () => {
+test('continues: tN inherits the work item and the PR, never the thread rules without inherit; a follow-on for the same work', { timeoutMs: 20_000 }, async () => {
   const { h, call, row } = world()
   await call({ action: 'new', title: 'frontend fix', text: 'WI 4210, PR 4271', rules: ['keep the living plan doc up to date'] })
   const plain = await call({ action: 'new', title: 'backend fix', text: 'the backend part', continues: 't1' })
@@ -231,7 +231,7 @@ test('send to a DONE thread restarts it by script with its handover and the text
   expect(row('t2').state).toBe('open')
 })
 
-test('a send of the mod itself (internal: a chaser, a timer, a tell) never reopens a closed thread that has a work item; the user\'s send does', { timeoutMs: 20_000 }, async () => {
+test('a send of the mod itself (internal: a chaser, a timer, a tell) never reopens a closed thread that has a work item; the', { timeoutMs: 20_000 }, async () => {
   const { bg, call, row } = world()
   await call({ action: 'new', title: 'worker telemetry', text: 'WI 4210' })
   await call({ action: 'close', tN: 't1' })

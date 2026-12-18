@@ -43,7 +43,7 @@ const meta = (r: { text: string }) => JSON.parse(r.text.split('\n')[0]!.replace(
 const FULL = { action: 'prepare', base: 'main', level: 'full' }
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 
-test('an asked model and effort (the model input "fable:xhigh") run exactly that: the line says it, the effort is passed on the Agent call, the record signs both and the gate opens', async () => {
+test('an asked model and effort (the model input "fable:xhigh") run exactly that: the line says it, the effort is passed on', async () => {
   const h = setup()
   await grantModelApproval(h.host, { scope: 't1', model: 'fable', reason: 'the user asked' })
   const r = await tool(h, { ...FULL, model: 'fable:xhigh' })
@@ -82,7 +82,7 @@ test('an effort alone: "xhigh" keeps the model the config or the risk rules choo
   expect(r.text).toContain('above the default (sonnet, high)')
 })
 
-test('a fable review that the user did not approve for this thread is NOT run on sonnet: the request waits in the pane and prepare stops with the reason', async () => {
+test('a fable review that the user did not approve for this thread is NOT run on sonnet: the request waits in the pane and', async () => {
   const h = setup()
   const r = await tool(h, { ...FULL, model: 'fable:xhigh' })
   expect(r.ok).toBe(false)
@@ -96,7 +96,7 @@ test('a fable review that the user did not approve for this thread is NOT run on
   expect((await tool(h, { ...FULL, model: 'fable:xhigh' })).ok).toBe(true)
 })
 
-test('rule 4: a runner ceiling still applies: fable above readers.model sonnet and xhigh above readers.effort high are refused with the reason, nothing is lowered or requested', async () => {
+test('rule 4: a runner ceiling still applies: fable above readers.model sonnet and xhigh above readers.effort high are', async () => {
   const h = setup({ readers: { model: 'sonnet', effort: 'high' } })
   await grantModelApproval(h.host, { scope: 't1', model: 'fable', reason: 'ok' })
   const m = await tool(h, { ...FULL, model: 'fable' })
@@ -113,7 +113,7 @@ test('rule 4: a runner ceiling still applies: fable above readers.model sonnet a
   expect((await tool(j, { ...FULL, model: 'sonnet:high' })).text).toContain('high is above your readers.effort ceiling (medium)')
 })
 
-test('an ask below high says it does not open the push gate and the record carries it; the gate refuses it; a bad effort in the ask is refused', async () => {
+test('an ask below high says it does not open the push gate and the record carries it; the gate refuses it; a bad effort in', async () => {
   const h = setup()
   const r = await tool(h, { ...FULL, model: 'sonnet:medium' })
   expect(r.ok).toBe(true)
@@ -135,7 +135,7 @@ test('config review.effort xhigh / max applies without an ask and a push-bound r
   expect(meta(await tool(low, FULL)).effort).toBeUndefined()
 })
 
-test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker, says what will run and files the approval request; prepare then needs no model input', async () => {
+test('a review thread started with "on fable at xhigh" in its text keeps the ask in its marker, says what will run and files', async () => {
   const h = fakeHost(null)
   h.files.set('/root/templates/review-brief.md', 'Review {{label}} of {{project}}')
   let seen: any

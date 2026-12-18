@@ -93,7 +93,7 @@ test('a stalled thread at 80% of the context limit is restarted at once by scrip
   expect(st4.restarts).toEqual([])
 })
 
-test('a thread that keeps stopping after "next:" (halted by continuepending) is in the stall state while idle; its own notice is the only one', async () => {
+test('a thread that keeps stopping after "next:" (halted by continuepending) is in the stall state while idle; its own notice', async () => {
   const h = setup({ activityMinAgo: 1 })
   h.files.set(`${T1}/continue-state.json`, JSON.stringify({ consec: 3, sentAt: T0 - 2 * MIN, halted: T0 - 5 * MIN }))
   const notes = await stallTick(h.host, deps({ restarts: [], rows: [row({ status: 'idle', state: 'idle' })] }))

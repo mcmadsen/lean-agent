@@ -39,7 +39,7 @@ test('the note names the worker, says it cannot report, and gives the two ways o
   expect(oldWorkersNote([W, { id: 'b1' }], dir)).toContain('worker a7f3c91d02b4e5f60 (worker-haiku), worker b1 belonged to the previous session')
 })
 
-test('the continue text: plain when nothing is running or waited for; with the note when the old session had a running worker or the step waits for one', () => {
+test('the continue text: plain when nothing is running or waited for; with the note when the old session had a running worker', () => {
   const dir = '/h/.lean-agent/threads/t1'
   expect(continueText('run the parser specs', [], dir)).toBe('Continue now with: run the parser specs')
   expect(restartInstruction('run the parser specs')).toBe('Continue now with: run the parser specs') // the old call shape
@@ -103,7 +103,7 @@ test('a checkpoint whose step waits for a worker nobody recorded gets the generi
   expect(c2[0]![3]).toBe('Continue now with: run the parser specs')
 })
 
-test('a handover of a thread whose session had a running worker (the limit restart, a stall restart, a restart from the pane) says the worker cannot report', async () => {
+test('a handover of a thread whose session had a running worker (the limit restart, a stall restart, a restart from the pane)', async () => {
   const h = setup()
   await writeWorkers(h.host, 't1', S1, [W])
   const t = JSON.parse(h.files.get(`${T1}/thread.json`)!)

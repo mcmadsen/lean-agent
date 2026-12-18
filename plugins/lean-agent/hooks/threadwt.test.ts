@@ -61,7 +61,7 @@ test('threads.cwd folder (explicit) is the same start', async () => {
   expect(s.start().argv).not.toContain('--setting-sources')
 })
 
-test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settings into the thread folder, nothing written into the worktree, trusted, recorded', async () => {
+test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settings into the thread folder, nothing written', async () => {
   const s = setup('worktree')
   const r = await s.call(NEW)
   expect(r.ok).toBe(true)
@@ -188,7 +188,7 @@ test('resume of a worktree thread: the full session id, no flag, run from the th
   expect(c.cwd).toBe(FOLDER)
 })
 
-test('threads.worktreeBase repo: the worktree is <project folder>/.claude/worktrees/<branch>, registered as made (not adopted), and its role is the thread\'s; default home is unchanged', async () => {
+test('threads.worktreeBase repo: the worktree is <project folder>/.claude/worktrees/<branch>, registered as made (not', async () => {
   const s = setup('worktree')
   s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ handover: { mode: 'full' }, threads: { cwd: 'worktree', worktreeBase: 'repo' } }))
   const RWT = '/r/app/.claude/worktrees/t1-fix-login'
@@ -207,7 +207,7 @@ test('threads.worktreeBase repo: the worktree is <project folder>/.claude/worktr
   expect(d.start().cwd).toBe(WT)
 })
 
-test('worktree mode: a server only the project folder defines (local scope, .mcp.json) is still passed with --mcp-config next to --setting-sources user; one defined for another folder is named as not loaded', async () => {
+test('worktree mode: a server only the project folder defines (local scope, .mcp.json) is still passed with --mcp-config next', async () => {
   const s = setup('worktree')
   const def = { type: 'http', url: 'https://mcp.acme.example/x' }
   s.h.files.set('/h/.claude.json', JSON.stringify({ projects: { '/r/app': { mcpServers: { 'acme-local': def } }, '/r/elsewhere': { mcpServers: { 'acme-lost': def } } } }))

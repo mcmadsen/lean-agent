@@ -73,7 +73,7 @@ test('toolPrefix, redactUrl and hostOf: the prefix Claude Code gives, no query, 
 })
 
 // ---- the connectors switch
-test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and true per thread that asks, the desk false (desk.connectors true leaves it out)', async () => {
+test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and true per thread that asks, the desk false', async () => {
   expect(threadSettings().env[CONNECTORS_ENV]).toBe('false') // (1.0.43: a thread that asks for a connector gets true from its start: connectors.test.ts)
   expect(deskSettings().env[CONNECTORS_ENV]).toBe('false')
   expect(deskSettings({ connectors: true }).env[CONNECTORS_ENV]).toBeUndefined()
@@ -91,7 +91,7 @@ test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and t
   expect(REGISTRY.find(e => e.key === 'threads.mirrorMcp')?.default).toBe(true)
 })
 
-test('start and resume spawn the thread with the connectors switch in the settings flag and the env (true when it asks for a connector, false otherwise), whatever the desk has', async () => {
+test('start and resume spawn the thread with the connectors switch in the settings flag and the env (true when it asks for a', async () => {
   const { h, call, bg, state } = setup()
   await call({ action: 'new', title: 'a', text: 'brief', project: 'app', needs: ['claude_ai_Acme'] })
   const s = bg()[0]!
@@ -117,7 +117,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   expect(bg().at(-1)!.argv).toContain('--settings')
 })
 
-test('a user who switches the connectors off in their own settings is not overridden, and a connector request is refused before a session starts', async () => {
+test('a user who switches the connectors off in their own settings is not overridden, and a connector request is refused', async () => {
   const { h, call, bg, profile } = setup()
   h.files.set('/h/.claude/settings.json', JSON.stringify({ disableClaudeAiConnectors: true }))
   profile('app', { mcp: ['claude_ai_Acme'] })
@@ -190,7 +190,7 @@ test('a server configured only for the project folder (local scope) is mirrored 
   expect(bg().at(-1)!.argv).toContain('--mcp-config')
 })
 
-test('with the tool list on (orchestrate), the start carries tools, connectors switch and mirror; a resume carries none (the saved session keeps them)', async () => {
+test('with the tool list on (orchestrate), the start carries tools, connectors switch and mirror; a resume carries none (the', async () => {
   resetLocks()
   const h = fakeHost(null, { orchestrate: true })
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')
@@ -212,7 +212,7 @@ test('with the tool list on (orchestrate), the start carries tools, connectors s
   expect(res).toEqual(['--bg', '--resume', SID, '--', res.at(-1)!]) // exactly `--bg --resume <id> -- <message>`: any flag would start a copy of the thread
 })
 
-test('mirror: only what was asked for, the project .mcp.json too, user-scope servers never, a brief allow-mcp counts, mirrorMcp false switches it off', async () => {
+test('mirror: only what was asked for, the project .mcp.json too, user-scope servers never, a brief allow-mcp counts', async () => {
   const { h, call, claude, profile, bg } = setup()
   claude({ mcpServers: { 'user-wide': { type: 'http', url: 'https://u.example.com/mcp' } }, projects: { '/r/app': { mcpServers: { 'acme-metrics': { type: 'http', url: URL }, 'not-asked': { type: 'http', url: 'https://n.example.com/mcp' } } }, '/r/other': { mcpServers: { 'acme-metrics': { type: 'http', url: 'https://wrong.example.com/mcp' } } } } })
   h.files.set('/r/app/.mcp.json', JSON.stringify({ mcpServers: { 'repo-docs': { command: 'node', args: ['docs.js'], env: { DOCS_ROOT: '${DOCS_ROOT:-/r/app/docs}' } } } }))
@@ -281,7 +281,7 @@ test('doctor mcp: a local-scope server is not visible to a thread, with the exac
   expect(await mcpScopeProblems(h.host, '/h')).toEqual([])
 })
 
-test('doctor mcp: listed in the profile = mirrored (yes); with mirroring off or another project listing it = a FIX row with the one-line fix', async () => {
+test('doctor mcp: listed in the profile = mirrored (yes); with mirroring off or another project listing it = a FIX row with', async () => {
   const { h, claude, profile } = setup()
   claude(local())
   profile('app', { mcp: ['acme-metrics'] })
@@ -301,7 +301,7 @@ test('doctor mcp: listed in the profile = mirrored (yes); with mirroring off or 
   expect((await mcpScopeRows(h.host, '/h')).join('\n')).toContain('lean_thread project-add (project <name>, path /r/unknown)')
 })
 
-test('doctor mcp: only the OWNING project\'s profile decides FIX; another project listing the name is a note, and the hint says a profile defers the rest', async () => {
+test('doctor mcp: only the OWNING project\'s profile decides FIX; another project listing the name is a note, and the hint', async () => {
   const { h, claude, profile } = setup()
   claude(local())
   profile('other', { mcp: ['acme-metrics'] })
@@ -350,7 +350,7 @@ test('the desk refuses an MCP tool with the reason and the way (not lean-agent\'
 })
 
 // ---- a server with about 1000 tools
-test('a granted server with 1000 tools: none is cut from a thread\'s pool, none is deferred by the profile, every read tool is allowed to the reader', () => {
+test('a granted server with 1000 tools: none is cut from a thread\'s pool, none is deferred by the profile, every read tool', () => {
   const tools = Array.from({ length: 1000 }, (_, i) => ({ name: `mcp__acme-metrics__${['get', 'list', 'search', 'query'][i % 4]}_thing_${i}` }))
   const pool = [...tools, { name: 'Read' }, { name: 'mcp__lean-agent__lean_report' }]
   expect(trimTools(pool, 'thread', undefined)).toHaveLength(1002)

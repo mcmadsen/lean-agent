@@ -95,7 +95,7 @@ test('selection: globs in a lesson match changed paths; a dropped line is never 
   expect((await reviewLessons(h.host, 'proj', ['src/other/csv.ts'], '', { log: false, fallback: 0 })).picked).toEqual([])
 })
 
-test('selection: a path hit and a keyword hit lead; lines with neither join as a "(general)" slice, per topic, at most 6, newest first, inside the caps', async () => {
+test('selection: a path hit and a keyword hit lead; lines with neither join as a "(general)" slice, per topic, at most 6', async () => {
   const h = fakeHost(null)
   const rows = [
     makeLesson(1, 'review-checklist', 'When changing the exporter schema, bump the schema version', { source: 't', added: '2026-01-01' }),
@@ -159,7 +159,7 @@ test('learn: near-duplicates are skipped, a helper of a known name updates its l
   expect((await learnLessons(big.host, 'proj', { checklist: lines })).added.length).toBe(60) // more than 25
 })
 
-test('learn: two helpers of one name in different files are two lines; a line the user removed is not learned again; replace needs a close match', async () => {
+test('learn: two helpers of one name in different files are two lines; a line the user removed is not learned again; replace', async () => {
   const h = fakeHost(null)
   const r = await learnLessons(h.host, 'proj', { helpers: [{ name: 'parse', where: 'src/a/parse.ts', what: 'parses A input' }, { name: 'parse', where: 'src/b/parse.ts', what: 'parses B input' }] })
   expect(r.added.length).toBe(2)
@@ -234,7 +234,7 @@ function legacy045() {
   return h
 }
 
-test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live lines imported with ids, dropped ones kept as dropped; a re-run adds nothing', async () => {
+test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live lines imported with ids, dropped ones kept as', async () => {
   const h = legacy045()
   expect(await pendingLegacy(h.host, 'proj')).toBe(5) // 4 registry lines + the card-only helper; the removed one and the archived card are not live
   const r = await importLegacyLessons(h.host)
@@ -273,7 +273,7 @@ test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live 
   expect((await lessonLines(h.host, 'proj')).join('\n')).toContain('4 live (review-checklist 2, shared-helpers 2), 2 dropped')
 })
 
-test('an install already migrated (marker present) gets the import through the versioned tidy step, once; a later new lesson of the old files comes in on the next run', async () => {
+test('an install already migrated (marker present) gets the import through the versioned tidy step, once; a later new lesson', async () => {
   const h = legacy045()
   await h.store.set('tidy.v', 4) // the version before this one
   const lines = (await tidyLegacy(h.host)).join('\n')
@@ -373,7 +373,7 @@ test('learn: a line with an area is routed to that area\'s rule (not stored), a 
   expect(stored.join('\n')).not.toContain('pnpm test:api')
 })
 
-test('learn: a helper whose path and symbol are not in the code is refused by name, the others are added; no repo = added and said unchecked', async () => {
+test('learn: a helper whose path and symbol are not in the code is refused by name, the others are added; no repo = added and', async () => {
   const { h, learn } = learnRig()
   const r = await learn({ helpers: [{ name: 'parseDate', where: 'src/lib/dates.ts', what: 'parses dates' }, { name: 'ghostHelper', where: 'src/gone/ghost.ts', what: 'was removed long ago' }, { name: 'fetchJson', where: 'src/api/http.ts', what: 'GET with retries' }] })
   expect(r.ok).toBe(true)

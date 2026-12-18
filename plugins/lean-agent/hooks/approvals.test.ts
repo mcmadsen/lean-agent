@@ -82,7 +82,7 @@ test('noteCall: another thread, a bad id and a new session (the user opened it) 
 
 // ---- the pane and the detail
 const PROMPT = { waitingFor: 'a permission prompt' } // a real prompt is open in the session (`claude agents --json`)
-test('no prompt open (the session is idle and waits for nothing): there is no Open card, the pane says "no permission prompt exists" and offers the real options', async () => {
+test('no prompt open (the session is idle and waits for nothing): there is no Open card, the pane says "no permission prompt', async () => {
   const w = world([row()])
   expect(await w.approval()).toBeUndefined()
   const needs = needsOf(await loadView(w.h.host))
@@ -131,7 +131,7 @@ test('the thread detail follows the same rule', async () => {
 })
 
 // ---- the report
-test('lean_report: a blocked report with an approval notes it as pending; a working or approval-less one does not; the pending note is no decision', async () => {
+test('lean_report: a blocked report with an approval notes it as pending; a working or approval-less one does not; the', async () => {
   const w = world([row()])
   w.h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'desk-sid' }))
   const send = async () => ({ isDelivered: true })

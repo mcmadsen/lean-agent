@@ -113,7 +113,7 @@ test('a worktree of a closed owner, clean, merged and idle is SAFE; the totals c
   expect(gbText(100)).toBe('<0.1')
 })
 
-test('each KEEP reason is named: dirty, unpushed, not merged, owner open / parked / closing, shared, too recent, the cwd of a running session', async () => {
+test('each KEEP reason is named: dirty, unpushed, not merged, owner open / parked / closing, shared, too recent, the cwd of a', async () => {
   const wts: W[] = [
     { path: '/w/dirty', branch: 'dirty', dirty: 3 },
     { path: '/w/unp', branch: 'unp', unpushed: 2, merged: false, track: '[gone]' },
@@ -148,7 +148,7 @@ test('each KEEP reason is named: dirty, unpushed, not merged, owner open / parke
   expect(a.text.split('\n').pop()).toBe('0 safe to prune (0 KB), 10 kept, 0 to review')
 })
 
-test('SAFE through each way a branch is done: merged, remote branch gone, remote merged, PR merged, PR closed, a PR that carried the tip; owner gone or none', async () => {
+test('SAFE through each way a branch is done: merged, remote branch gone, remote merged, PR merged, PR closed, a PR that', async () => {
   const wts: W[] = [
     { path: '/w/m', branch: 'm' },
     { path: '/w/g', branch: 'g', merged: false, track: '[gone]' },
@@ -274,7 +274,7 @@ test('worktrees.pruneUnregistered: the other linked worktrees git lists are look
   expect(on.reg()).toEqual({}) // the registered one's entry is dropped, the other had none
 })
 
-test('dry run removes nothing and changes nothing; confirm removes exactly the SAFE ones, never with --force, keeps the branches, drops the registry entries', async () => {
+test('dry run removes nothing and changes nothing; confirm removes exactly the SAFE ones, never with --force, keeps the', async () => {
   const wts: W[] = [{ path: '/w/s1', branch: 'feat/s1' }, { path: '/w/s2', branch: 's2', track: '[gone]', merged: false }, { path: '/w/k1', branch: 'k1', dirty: 1 }, { path: '/w/k2', branch: 'k2' }, { path: '/w/r1', branch: 'r1', fail: ['status'] }]
   const registry = { 'acme/feat/s1': entry('/w/s1', 'feat/s1', 't9'), 'acme/s2': entry('/w/s2', 's2', 't9'), 'acme/k1': entry('/w/k1', 'k1', 't9'), 'acme/k2': entry('/w/k2', 'k2', 't1'), 'acme/r1': entry('/w/r1', 'r1', 't9') }
   const w = world(wts, { registry, threads: { t9: 'closed', t1: 'open' }, du: { '/w/s1': 1024, '/w/s2': 3072 } })
@@ -368,7 +368,7 @@ test('the doctor step "worktrees" is read-only: one summary line "N safe to prun
   expect(w.h.writes.filter(p => !p.includes('/space.json.tmp-'))).toEqual([]) // (the size cache, space.json, is the one file the step may write)
 })
 
-test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor prune-worktrees"; the old closed-thread text stays for the rest; no network', async () => {
+test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor prune-worktrees"; the old closed-thread text', async () => {
   const w = world([{ path: '/w/a', branch: 'a' }, { path: '/w/b', branch: 'b', dirty: 2 }, { path: '/w/c', branch: 'c' }], {
     registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/b': entry('/w/b', 'b', 't9'), 'acme/c': entry('/w/c', 'c', 't9') },
     threads: { t9: 'closed' },

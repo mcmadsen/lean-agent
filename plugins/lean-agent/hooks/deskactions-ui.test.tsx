@@ -101,7 +101,7 @@ test('the desk\'s AskUserQuestion: Approve in the result is recorded when the qu
   expect(w.curls()).toHaveLength(0)
 })
 
-test('through the desk hook: text typed under "Other" is read from the result: a clear approval counts, anything else reaches the desk as one line (never dropped)', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the desk hook: text typed under "Other" is read from the result: a clear approval counts, anything else reaches', { timeoutMs: 20_000 }, async ($, on) => {
   let want = ''
   const w = await deskAsk($, on, e => ({ questions: e.questions, answers: { [e.questions[0].question]: want } }))
   const v = await w.ask()
@@ -183,7 +183,7 @@ test('a text the card cannot show in full has no Approve in the pane (the desk q
   await ui.unmount()
 })
 
-test('a review batch is numbered one-liners grouped by file (anchor + the first 120 characters); the buttons are on top; the full text is one tap away', { timeoutMs: 20_000 }, async ($, on) => {
+test('a review batch is numbered one-liners grouped by file (anchor + the first 120 characters); the buttons are on top; the', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const PR = { org: 'acme', project: 'Shop', repo: 'shop-api', pr: 42 }
   const items = Array.from({ length: 12 }, (_, i) => ({ kind: 'ado-pr-comment', params: { ...PR, body: i === 3 ? `Point 4: ${'y'.repeat(200)} the-end` : `Point ${i + 1} is wrong.` } }))

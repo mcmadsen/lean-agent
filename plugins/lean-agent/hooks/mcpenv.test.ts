@@ -198,7 +198,7 @@ test('mcp-env refuses secret-looking names, reserved names, bad names and bad va
   expect([nameProblem('MY_SITE'), valueProblem('x.example'), looksSecret('DD_MCP_DOMAIN'), looksSecret('PATTERN')]).toEqual([null, null, false, false])
 })
 
-test('legitimate site-like names and values are written: JIRA_URL, AUTH0_DOMAIN, KEYCLOAK_REALM, a UUID, a path, a region, a host with a port', async () => {
+test('legitimate site-like names and values are written: JIRA_URL, AUTH0_DOMAIN, KEYCLOAK_REALM, a UUID, a path, a region, a', async () => {
   const { h, j } = home()
   const good: [string, string][] = [['JIRA_URL', 'https://acme.atlassian.net'], ['GRAFANA_URL', 'https://grafana.example.com/'], ['AUTH0_DOMAIN', 'tenant.eu.auth0.com'], ['KEYCLOAK_REALM', 'main'], ['AZURE_TENANT', '123e4567-e89b-12d3-a456-426614174000'], ['VAULT_DIR', '/opt/data/Documents/Obsidian/Vault-Of-Notes'], ['AWS_REGION', 'eu-west-1'], ['MCP_HOST_NAME', 'mcp.example.com:8443'], ['SSH_HOST', 'box.example.com'], ['ENABLE_TOOLS', 'core'], ['COMPAT', 'v2']]
   uses(j, ...good.map(g => g[0]))
@@ -238,7 +238,7 @@ function withKeyServer(j: (p: string, v: unknown) => void) {
   j('/h/.claude.json', { mcpServers: { dd: { url: 'https://${DD_MCP_DOMAIN:-x.example.com}/mcp', headers: { DD_API_KEY: '${DD_API_KEY:-}', Other: '${NOT_USED_NAME:-}' }, env: { T: '${CMD_TOKEN}' } } } })
 }
 
-test('threadEnv runs a stored command (string = fixed /bin/sh -c, list = argv, no shell), bounded, and returns the value; lines name names only', async () => {
+test('threadEnv runs a stored command (string = fixed /bin/sh -c, list = argv, no shell), bounded, and returns the value', async () => {
   const { h, j } = home()
   withKeyServer(j)
   j(MCPENV, { DD_API_KEY: { command: 'pass show dd' }, CMD_TOKEN: { command: ['security', 'find-generic-password', '-w'] } })
@@ -435,7 +435,7 @@ function threads(j: (p: string, v: unknown) => void, h: any) {
   return (i: any) => leanThread(h.host, '/p', i)
 }
 
-test('a thread start puts the command\'s value into THAT thread\'s settings env, merged with the git hooks env, user-only; the reply names names', async () => {
+test('a thread start puts the command\'s value into THAT thread\'s settings env, merged with the git hooks env, user-only', async () => {
   const { h, j } = home()
   const call = threads(j, h)
   withKeyServer(j)
@@ -573,7 +573,7 @@ async function desk($: any, on: any) {
   return { h, j }
 }
 
-test('lean_doctor mcp-env (desk): lists what needs a value; with name + value writes the env block, replies without the value; a secret name is an error', { timeoutMs: 20_000 }, async ($, on) => {
+test('lean_doctor mcp-env (desk): lists what needs a value; with name + value writes the env block, replies without the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, j } = await desk($, on)
   synced(j)
   const list: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'mcp-env' } as any)

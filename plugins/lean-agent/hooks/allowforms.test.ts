@@ -46,7 +46,7 @@ test('a pasted Azure DevOps PR URL with GUIDs (the number at its end is the targ
   for (const c of s.h.calls.filter(c => c.argv[0] === 'curl')) expect(c.argv.join(' ')).not.toContain(TOKEN) // the reads send the token on stdin
 })
 
-test('a URL whose project (by GUID or by name), org or forge is not the thread\'s is refused: "this URL points at <org>/<project>, not the project of t5"', { timeoutMs: 20_000 }, async () => {
+test('a URL whose project (by GUID or by name), org or forge is not the thread\'s is refused: "this URL points at', { timeoutMs: 20_000 }, async () => {
   const s = setup('azure', { project: 'Other Project' })
   await s.say(`please handle ${GUID_URL}`)
   const o = await allowWrites(s.host, 't5', { pr: GUID_URL })
@@ -88,7 +88,7 @@ test('a work item URL and a GitHub PR URL name their targets (GitHub only for a 
   expect(await scopes(g)).toEqual(['GitHub PR acme/shop-api#42'])
 })
 
-test('a URL alone, or "please" without it, is no instruction; the soft words count only with a PR or work item URL and not after a negation', () => {
+test('a URL alone, or "please" without it, is no instruction; the soft words count only with a PR or work item URL and not', () => {
   expect(instructionIn(GUID_URL)).toBeNull()
   expect(instructionIn('please lets get this done')).toBeNull()
   expect(instructionIn(`please lets get this done ${GUID_URL}`)).toBeTruthy()

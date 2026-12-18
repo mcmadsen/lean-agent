@@ -95,7 +95,7 @@ test('Azure DevOps: a review thread on a PR created by someone else may request 
   expect((await ask(none, adoV('approve'))).ok).toBe(true)
 })
 
-test('Azure DevOps: a PR created by the signed-in user is refused for approve votes with the creator named, whatever pr.how says; wait-for-author, reject and reset are not', { timeoutMs: 20_000 }, async () => {
+test('Azure DevOps: a PR created by the signed-in user is refused for approve votes with the creator named, whatever pr.how', { timeoutMs: 20_000 }, async () => {
   for (const how of [REVIEW_HOW, 'you passed pr', 'it opened the PR', undefined]) {
     const s = setup({ ...ADO_PR, ...(how ? { how } : {}) })
     s.w.creator = { id: ME, displayName: 'Ada Example', uniqueName: 'ada@acme.example' }
@@ -135,7 +135,7 @@ test('Azure DevOps: a creator or a login that cannot be read is a refusal with t
   expect(noMe.sends()).toHaveLength(0)
 })
 
-test('GitHub: gh-pr-review approve on a PR by someone else is a pending request; the user\'s own PR is refused with the creator; an unreadable login is refused with the reason; request-changes is not read', { timeoutMs: 20_000 }, async () => {
+test('GitHub: gh-pr-review approve on a PR by someone else is a pending request; the user\'s own PR is refused with the', { timeoutMs: 20_000 }, async () => {
   for (const how of [REVIEW_HOW, 'you passed pr', 'it opened the PR']) {
     const s = setup({ ...GH_PR, how })
     const r = await ask(s, ghV('approve'))
@@ -198,7 +198,7 @@ test('the GitHub send re-checks the creator and says it the same way', { timeout
   expect(s.sends()).toHaveLength(0)
 })
 
-test('the start reply of a review thread says it reviews the PR (created by <name> when the forge could be read), not that it owns it; the other starts keep their line', { timeoutMs: 20_000 }, async () => {
+test('the start reply of a review thread says it reviews the PR (created by <name> when the forge could be read), not that it', { timeoutMs: 20_000 }, async () => {
   const s = setup(null)
   const line = (await recordPassedPr(s.host, 't5', 4321, REVIEW_HOW)).line
   expect(line).toBe("t5 reviews PR 4321 (created by Ben Example): its replies and comments on it go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges ask you")

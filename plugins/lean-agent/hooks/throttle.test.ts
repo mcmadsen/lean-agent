@@ -45,7 +45,7 @@ test('windowState: defaults, config keys (nested or flat), a window that reset c
   expect(await windowState(h.host)).toMatchObject({ pct: null, level: 'ok' })
 })
 
-test('guard at 74%: a sonnet Agent call is refused with the exact words, haiku (type or override) goes through; urgent does not lift the haiku rule', async () => {
+test('guard at 74%: a sonnet Agent call is refused with the exact words, haiku (type or override) goes through; urgent does', async () => {
   const { h, run } = guarded()
   expect(await run(agent({ subagent_type: 'lean-agent:worker-sonnet' }))).toBeNull() // under the line
   win(h, 74)
@@ -75,7 +75,7 @@ test('guard at 93%: no new fan-out at all except priority urgent; at the user ca
   expect(await run(agent({ subagent_type: 'lean-agent:worker-haiku' }))).toContain('your cap of 90%')
 })
 
-test('desk new / start: low priority refused above the throttle line, others warned, 93% blocks all but urgent, the cap holds everything and names the reset', async () => {
+test('desk new / start: low priority refused above the throttle line, others warned, 93% blocks all but urgent, the cap holds', async () => {
   const h = fakeHost(null)
   expect(await newWorkGate(h.host, 'low')).toEqual({})
   win(h, 74)
@@ -107,7 +107,7 @@ test('lean_thread list and the throttle line carry the 5h percent and "throttled
   expect(await throttleLine(h.host)).toBe('5h window 40%: under the throttle line 70%')
 })
 
-test('windowParkTick: low priority open threads are parked by script above the line, resumed when the window drops or resets; the user\'s parks stay; one notice each way', async () => {
+test('windowParkTick: low priority open threads are parked by script above the line, resumed when the window drops or resets', async () => {
   const h = fakeHost(null)
   const th = (id: string, o: Record<string, unknown>) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: 'shop', sid: 's', ...o }))
   th('t1', { state: 'open', priority: 'low' })

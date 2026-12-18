@@ -55,7 +55,7 @@ test('a review thread is not covered by the default (its marker is in the mod st
   expect(await end(g, 'Reviewed the diff.')).toBe('keep')
 })
 
-test('the stops still win under the default: done, blocked, waiting, an ask, a question, a hard stop, a thread told to wait, parked, finished', async () => {
+test('the stops still win under the default: done, blocked, waiting, an ask, a question, a hard stop, a thread told to wait', async () => {
   for (const r of [{ state: 'done' }, { state: 'blocked' }, { state: 'waiting' }, { kind: 'ask' }]) {
     const h = setup()
     inbox(h, r)
@@ -81,7 +81,7 @@ test('a pending request for the user stops the plain keep-going continue too', {
   expect(await end(h, 'Waiting for that.')).toBe('none')
 })
 
-test('switched off after the record was written: the timer drops it; a default thread that keeps ending its turns is silenced after 6 in a row without a tool call', async () => {
+test('switched off after the record was written: the timer drops it; a default thread that keeps ending its turns is silenced', async () => {
   const h = setup()
   await end(h, 'ok')
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { keepGoing: false, endNudge: false } }))
@@ -112,7 +112,7 @@ test('switched off after the record was written: the timer drops it; a default t
   expect(sent).toHaveLength(MAX_NUDGES_RUN + 1) // a tool call lifted it
 })
 
-test('lean_thread keep-going off stores an explicit off, on stores on, new keepGoing false is kept; the list shows keep-going only for an explicit on', { timeoutMs: 20_000 }, async () => {
+test('lean_thread keep-going off stores an explicit off, on stores on, new keepGoing false is kept; the list shows keep-going', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   h.files.set('/p/templates/thread.md', '# {{id}} {{title}}')
   await leanThread(h.host, '/p', { action: 'keep-going', tN: 't1', on: false })

@@ -35,7 +35,7 @@ test('hasReport: a verdict line, a review json block or the review file path is 
   expect(hasReport('{"unrelated": 1}')).toBe(false)
 })
 
-test('a reviewer that ended with no report: one synthesised line with the calls, the budget and its last words; a delivered report says nothing', () => {
+test('a reviewer that ended with no report: one synthesised line with the calls, the budget and its last words; a delivered', () => {
   reviewDeliveryReset()
   noteReviewerEnd('t1', { calls: 17, budget: 16, hit: true, last: 'I will now check the callers of\nfoo()' })
   const line = notDeliveredLine('t1', '')!
@@ -65,7 +65,7 @@ async function session($: any, on: any, result: unknown) {
   return h
 }
 
-test('through the engine: a reviewer that used its budget and handed back nothing: the Agent result carries the synthesised line; a delivered report carries none', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: a reviewer that used its budget and handed back nothing: the Agent result carries the synthesised', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on, '')
   await $.tool.call({ tool: 'Agent', subagent_type: REV, prompt: 'review it', toolUseId: 'u1' } as any)
   await $.classic.SubagentStart({ agent_id: 'agentrv1', agent_type: REV } as any)

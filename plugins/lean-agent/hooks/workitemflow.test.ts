@@ -62,7 +62,7 @@ test('create with a stored work item is REFUSED: link it instead; only the user\
   expect(again.request!.why).toContain('t5 has WI 4210; the user asked for a new work item')
 })
 
-test('create with no stored work item: the store\'s matches (same PR, same title) and the user\'s active assigned items (read-only WIQL) are shown in the card', async () => {
+test('create with no stored work item: the store\'s matches (same PR, same title) and the user\'s active assigned items', async () => {
   // (b) another thread holds the same PR and has a work item
   const w = world({ pr: { number: 4271 } })
   w.h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', title: 'frontend fix', project: 'app', state: 'closed', workItem: { id: 4210 }, pr: { number: 4271 } }))
@@ -113,7 +113,7 @@ test('after a PR is opened: ONE request (link + Reviewing), once, only for the u
   expect((await listActions(c.h.host))[0]!.text).toContain('In Review')
 })
 
-test('after a PR is opened: config workitems.afterPr off, no stored work item, a work item that is not yours: nothing is built, one line says why', async () => {
+test('after a PR is opened: config workitems.afterPr off, no stored work item, a work item that is not yours: nothing is', async () => {
   const off = world({ workItem: { id: 4210 } }, { workitems: { afterPr: 'off' } })
   await recordPushPr(off.h.host, 't5', PRURL)
   expect(await listActions(off.h.host)).toHaveLength(0)
@@ -137,7 +137,7 @@ test('after a PR is opened: config workitems.afterPr off, no stored work item, a
   expect(await listActions(said.h.host)).toHaveLength(1)
 })
 
-test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Task or Bug only to a state its type has; unknown states offer no move', async () => {
+test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Task or Bug only to a state its type has', async () => {
   const story = world({ workItem: { id: 4210, project: 'Shop App', type: 'User Story' } })
   await recordPushPr(story.h.host, 't5', PRURL)
   expect(await listActions(story.h.host)).toHaveLength(0)

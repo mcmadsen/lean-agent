@@ -63,7 +63,7 @@ test('a model the app chose is set through the Model and Effort rows once; the n
   expect(e4.sets[0]).toEqual({ key: 'model', value: 'sonnet[1m]' }) // no exact option: the family
 })
 
-test('the DEFAULT desk pin is sonnet / medium (the 1.0.10 opus pin is reverted): an opus or fable session is set to Sonnet, or the row says to pick Sonnet; a desk already on Sonnet is left alone; config.json desk.model wins', async () => {
+test('the DEFAULT desk pin is sonnet / medium (the 1.0.10 opus pin is reverted): an opus or fable session is set to Sonnet', async () => {
   const SONNET = 'claude-sonnet-5-5'
   const h = world(null) // no config.json: the default
   const e = engine([modelRow(), effortRow({ value: 'high' })], { models: [SONNET] })
@@ -93,7 +93,7 @@ test('the DEFAULT desk pin is sonnet / medium (the 1.0.10 opus pin is reverted):
   expect(cs.sets).toEqual([])
 })
 
-test('desk.effort default medium (1.0.47): a desk still on high is set to medium and the notice says so once and how to go back; an explicit desk.effort high stays high, silently', async () => {
+test('desk.effort default medium (1.0.47): a desk still on high is set to medium and the notice says so once and how to go', async () => {
   const SONNET = 'claude-sonnet-5-5'
   const h = world(null) // unset config: the shipped default
   const old = engine([modelRow({ value: 'sonnet' }), effortRow({ value: 'high' })])
@@ -125,7 +125,7 @@ test('already on the pin: nothing is written; only an effort that differs is set
   expect(ok.sets).toEqual([])
 })
 
-test('when the engine cannot set it (no row, locked, denied, throws, no option of that family, no listing, not verified) the pane state and notice say what to pick', async () => {
+test('when the engine cannot set it (no row, locked, denied, throws, no option of that family, no listing, not verified) the', async () => {
   const cases: [string, unknown, Record<string, unknown>, RegExp][] = [
     ['no model row', [effortRow()], {}, /no model row/],
     ['locked', [modelRow({ isLocked: true })], {}, /locked/],
@@ -156,7 +156,7 @@ test('when the engine cannot set it (no row, locked, denied, throws, no option o
   expect(e.sets).toEqual([{ key: 'model', value: 'sonnet' }])
 })
 
-test('after the one attempt a mismatch is only noted (nothing is written to the app again); a request on the pin clears the state; an unknown model claims nothing', async () => {
+test('after the one attempt a mismatch is only noted (nothing is written to the app again); a request on the pin clears the', async () => {
   const h = world()
   const e = engine([modelRow(), effortRow()])
   const r = await checkDeskModel(h.host, e.engine, OPUS, false)
@@ -225,7 +225,7 @@ test('the desk\'s first request on another model writes the state when nothing c
   expect(h.files.has(stateFile)).toBe(false)
 })
 
-test('through the hooks: a desk session that starts on another model has the Model and Effort rows set once, and says so at its next prompt', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the hooks: a desk session that starts on another model has the Model and Effort rows set once, and says so at', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   h.files.set(`${L}/config.json`, SONNET_DESK)
   resetLocks()
@@ -243,7 +243,7 @@ test('through the hooks: a desk session that starts on another model has the Mod
   expect(h.files.has(stateFile)).toBe(false)
 })
 
-test('a side request on a small model does not move the pin: the session\'s own model is judged, and what the mod set is a dim line, not an error', { timeoutMs: 20_000 }, async ($, on) => {
+test('a side request on a small model does not move the pin: the session\'s own model is judged, and what the mod set is a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   h.files.set(`${L}/config.json`, SONNET_DESK)
   resetLocks()
@@ -283,7 +283,7 @@ function spent(rows: unknown[], pinned?: { at: number; model: string }) {
 }
 const deskLine = async (h: any) => (await modelMismatches(h.host)).find(l => l.startsWith('the desk used'))
 
-test('doctor: "started before setup pinned the model" only when the live desk session started before the pin was written; else the app chose it', async () => {
+test('doctor: "started before setup pinned the model" only when the live desk session started before the pin was written', async () => {
   const known = await deskLine(spent([desk(NOON - 7_200_000)], { at: NOON - 3_600_000, model: 'sonnet' }))
   expect(known).toBe('the desk used 2.3k tokens today on claude-opus-5-5, lean-agent pins sonnet: that session started before setup pinned the model; close it and open the desk again')
   const chose = 'the desk used 2.3k tokens today on claude-opus-5-5, lean-agent pins sonnet: the app chose another model for this session: pick Sonnet in its model menu'
@@ -361,7 +361,7 @@ import { appChoseText, decideSwitch, newSwitchState, noteSdkSwitch, noteSwitched
 const isExp = (m: string) => /opus|fable/.test(m)
 const sonnetPin = { model: 'sonnet', effort: 'high' } as any
 
-test('the app choosing opus again and again in one session: the pin goes back each time, ONE line says so the first time, the count follows', async () => {
+test('the app choosing opus again and again in one session: the pin goes back each time, ONE line says so the first time, the', async () => {
   const h = world()
   const rows = [modelRow(), effortRow({ value: 'high' })]
   const e = engine(rows, { models: ['claude-sonnet-5-5'] })
@@ -394,7 +394,7 @@ test('a model the person chose by hand is not put back in that session', async (
   expect(next.kind).toBe('set')
 })
 
-test('PreModelSwitch: the app\'s expensive model is asked once, then refused; /model and the picker are never touched; our own switch is ignored', () => {
+test('PreModelSwitch: the app\'s expensive model is asked once, then refused; /model and the picker are never touched; our', () => {
   const st = newSwitchState()
   const ev = (source: string, to = OPUS) => ({ from_model: 'claude-sonnet-5-5', to_model: to, source })
   expect(decideSwitch(ev('command'), sonnetPin, st, isExp, true)).toEqual({ user: OPUS }) // /model opus: the person's, stands
@@ -432,7 +432,7 @@ test('our own config.set is not taken for the person: selfSwitching is on while 
   expect(selfSwitching()).toBe(false)
 })
 
-test('a refused app choice counts into the same one-line tally and the record says the engine cannot tell the app from its menu; the doctor row says so', async () => {
+test('a refused app choice counts into the same one-line tally and the record says the engine cannot tell the app from its', async () => {
   const h = world()
   await noteSdkSwitch(h.host, OPUS, 's1', false) // asked
   expect((await readDeskSwitch(h.host))?.blind).toBe(true)
@@ -472,7 +472,7 @@ async function liveDesk($: any, on: any, o: { startModel: string; sid?: () => st
 }
 const appSwitch = ($: any, source: string, to = OPUS) => $.classic.PreModelSwitch({ from_model: 'claude-sonnet-5-5', to_model: to, source } as any)
 
-test('a switch to opus (source picker) BEFORE the first prompt is the app\'s choice, not by hand: the pin is applied at the first prompt, before the turn', { timeoutMs: 20_000 }, async ($, on) => {
+test('a switch to opus (source picker) BEFORE the first prompt is the app\'s choice, not by hand: the pin is applied at the', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, sets, st } = await liveDesk($, on, { startModel: 'claude-sonnet-5-5' })
   expect(sets).toEqual([]) // on the pin at start
   st.model = OPUS
@@ -513,7 +513,7 @@ test('forgetUserChoice keeps the choice of the SAME session and drops another on
   expect((await readDeskSwitch(h.host))?.user).toBeUndefined()
 })
 
-test('a pin that cannot be applied is a red row that says what failed and what to click; the status line says the same in words; doctor shows FIX', async () => {
+test('a pin that cannot be applied is a red row that says what failed and what to click; the status line says the same in', async () => {
   const h = world()
   const e = engine([modelRow(), effortRow({ value: 'high' })], { throws: true, models: [OPUS] })
   const r = await checkDeskModel(h.host, e.engine, OPUS, true, 's1')

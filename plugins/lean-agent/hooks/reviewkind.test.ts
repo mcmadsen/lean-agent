@@ -46,7 +46,7 @@ test('reviewOf: exactly one of pr, branch, sha; plain words only', () => {
   expect(typeof reviewOf({ review: 'x' })).toBe('string')
 })
 
-test('new with review: the brief comes from the template and names the skill; haiku is raised to sonnet; a marker is written; a plain new is untouched', async () => {
+test('new with review: the brief comes from the template and names the skill; haiku is raised to sonnet; a marker is written', async () => {
   const h = fakeHost(null)
   h.files.set('/root/templates/review-brief.md', 'Review {{label}} of {{project}} via lean-agent:review ({{ref}}{{baseArg}})')
   let seen: any

@@ -63,7 +63,7 @@ test('title and description together; findings are not repeated', () => {
   expect(r.findings.map(f => f.code).sort()).toEqual(['ab-on-ado', 'parent'])
 })
 
-test('required text: expanded with the work item and the source, included in a draft, checked, appended when missing; a line with no value is skipped', () => {
+test('required text: expanded with the work item and the source, included in a draft, checked, appended when missing; a line', () => {
   const tpls = ['Work item: {workItem}', 'Source: {source}', 'Reviewed by the team']
   const rc = { host: 'ado' as const, own: 12, source: 'https://dev.azure.com/org-a/proj-a/_workitems/edit/34' }
   expect(expandRequired(tpls[0]!, rc)).toBe('Work item: #12')

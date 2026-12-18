@@ -63,7 +63,7 @@ test('Approve of a tool call (lean_thread new) runs the call again; Deny ends it
   expect(await modelAllowed(h3.host, 't1', 'opus')).toBe(false)
 })
 
-test('Deny of a review tells the thread; Use sonnet instead restarts the review on sonnet passes (marker ask becomes sonnet, no expensive pass)', async () => {
+test('Deny of a review tells the thread; Use sonnet instead restarts the review on sonnet passes (marker ask becomes sonnet', async () => {
   const h = fakeHost(null)
   const marker = { kind: 'review', project: 'proj-a', ref: '12', ask: { model: 'opus' }, ts: 1 }
   await h.host.store.set('review.marker.t1', marker)
@@ -111,7 +111,7 @@ test('the run plan: "1 opus and 5 sonnet runs" is 6 asked, 4 per review run (lim
   expect(runPlan([{ model: 'opus', n: 1 }, { model: 'sonnet', n: 2 }]).text).toContain('all 3 run')
 })
 
-test('lean_thread new for a review with an opus ask: the reply has the canonical question, the run count and the limit, and no pane wording', async () => {
+test('lean_thread new for a review with an opus ask: the reply has the canonical question, the run count and the limit, and', async () => {
   const h = fakeHost(null)
   const created: unknown[] = []
   const create = async (i: any) => (created.push(i), { ok: true, text: 't1 created', data: { id: 't1' } })

@@ -84,7 +84,7 @@ test('thread: a Bash refusal says what was tried (program and subcommand only) a
   expect(triedWords(['/usr/bin/pytest', '-q'])).toBe('pytest')
 })
 
-test('thread: wider direct commands: read-only forge queries and piped filters, script listing, git work in its OWN worktrees, rm in its scratch folder', () => {
+test('thread: wider direct commands: read-only forge queries and piped filters, script listing, git work in its OWN', () => {
   orchReset()
   const ok = (command: string) => bashOk(th, command)
   // forge reads and a filter pipe; filters read stdin only
@@ -345,7 +345,7 @@ test('contextstat: tokens by tool and size bucket, top results, delegated agains
 })
 
 // ---- wiring of the other 1.0.15 changes under the orchestrate rules
-test('a thread (a review thread too) keeps what the store-as-memory, review and MCP changes need: lean_thread find/ask/report/dismiss, lean_run, lean_review, reviewer passes, read-only git', () => {
+test('a thread (a review thread too) keeps what the store-as-memory, review and MCP changes need: lean_thread', () => {
   orchReset()
   for (const tool of ['lean_thread', 'lean_run', 'lean_review', 'lean_report', 'lean_ask', 'lean_doctor']) expect(call(th, { tool: `mcp__lean-agent__${tool}` })).toBeNull()
   // the review skill: git rev-parse / branch / diff --stat, then the reviewer agent with its allow-cmd lines (it is not a small worker: no brief limit, no why-sonnet)
@@ -359,7 +359,7 @@ test('a thread (a review thread too) keeps what the store-as-memory, review and 
   expect(call({ ...worker, agentType: 'lean-agent:reader-mcp' }, { tool: 'mcp__datadog__query' })).toBeNull()
 })
 
-test('the preflight pack is in the handover once connected (setPreflight(preflightFor) in register.tsx): the thread\'s project checkout is read, nothing explores', async () => {
+test('the preflight pack is in the handover once connected (setPreflight(preflightFor) in register.tsx): the thread\'s', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/config.json', '{"handover":{"mode":"full"}}') // (the full prompt carries the preflight section; core only lists it)
   h.git.handler = (a: string[]) => (a.includes('rev-parse') ? { exitCode: 0, stdout: 'fix-x\n' } : { exitCode: 1, stdout: '' })
@@ -377,7 +377,7 @@ test('the preflight pack is in the handover once connected (setPreflight(preflig
   }
 })
 
-test('a worker trail: its newest Bash command and edited folder are kept, a call refused past the budget is not, and takeTrail hands it over once', () => {
+test('a worker trail: its newest Bash command and edited folder are kept, a call refused past the budget is not, and', () => {
   orchReset()
   const w = { ...worker, agentId: 'wt1', job: 'run' }
   call(w, { tool: 'Bash', command: '  npm   test ', cwd: '/r/app/pkg' })

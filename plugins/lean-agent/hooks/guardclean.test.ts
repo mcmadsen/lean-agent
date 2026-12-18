@@ -35,7 +35,7 @@ const POST_GH = "import os\nos.system('gh pr comment 4321 --body done')\n"
 const POST_CURL = 'curl -X POST -d @b.json https://dev.azure.com/acme/proj/_apis/git/repositories/r/pullRequests/4321/threads?api-version=7.1\n'
 const READ_ONLY = "import subprocess\nsubprocess.run(['az', 'repos', 'pr', 'show', '--id', '4321'])\nsubprocess.run(['gh', 'pr', 'view', '4321'])\n"
 
-test('a script file with a forge write refuses the run (thread and worker), with the action-kind hint; reads, outside files, big and binary files and missing files are not read or refused', async () => {
+test('a script file with a forge write refuses the run (thread and worker), with the action-kind hint; reads, outside files', async () => {
   const h = world()
   h.files.set(`${WT}/tools/vote.py`, POST_AZ)
   h.files.set(`${WT}/tools/comment.py`, POST_GH)

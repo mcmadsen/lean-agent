@@ -148,7 +148,7 @@ test('a done report without handover fields gets a one-line reminder; a complete
   expect((await unreadReports(h.host)).recs).toHaveLength(3) // the report is written either way
 })
 
-test('direct send to the desk: done / blocked / questions (and important progress) go out with a row key; the inbox keeps every row; failures fall back and say so', async () => {
+test('direct send to the desk: done / blocked / questions (and important progress) go out with a row key; the inbox keeps', async () => {
   const { h } = setup()
   const sent: { sid: string; text: string }[] = []
   const send = async (sid: string, text: string) => void sent.push({ sid, text })
@@ -183,7 +183,7 @@ test('direct send to the desk: done / blocked / questions (and important progres
   expect((await threadTool(h.host, 't1', 'lean_report', { text: 'z', state: 'done' })).text).not.toContain('sent') // no send function: today's behaviour
 })
 
-test('after a desk restart the refused send looks up the desk\'s live session, keeps that id for every thread and sends again; no live desk = the refusal stands', async () => {
+test('after a desk restart the refused send looks up the desk\'s live session, keeps that id for every thread and sends', async () => {
   const { h, state } = setup()
   const OLD = 'aaaaaaaa-0000-0000-0000-000000000001'
   const NEW = 'bbbbbbbb-0000-0000-0000-000000000002'
@@ -304,7 +304,7 @@ test('a refused send removes the full-text file that very call wrote (nothing po
   expect(h.files.has(`${dir}/${h.clock.t}-t3-report.md`)).toBe(true)
 })
 
-test('desk/reports/ is pruned when a file is written: over 30 days old, then past the newest 500; at most once an hour; only report files; never an error', async () => {
+test('desk/reports/ is pruned when a file is written: over 30 days old, then past the newest 500; at most once an hour; only', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const long = 'handover '.repeat(300)
@@ -344,7 +344,7 @@ test('desk/reports/ is pruned when a file is written: over 30 days old, then pas
   expect(r.text).toContain('not handed over again')
 })
 
-test('a long question is never cut and keeps its options; a cut never splits a surrogate pair; a long report whose file cannot be written goes unkeyed (its row stays unread)', async () => {
+test('a long question is never cut and keeps its options; a cut never splits a surrogate pair; a long report whose file', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
@@ -367,7 +367,7 @@ test('a long question is never cut and keeps its options; a cut never splits a s
   expect(directLine({ ...rec, text: 'short' }).keyed).toBe(true)
 })
 
-test('one decision to cut: comment markers cannot make the line longer than the text that was measured; a huge question or option list goes to the file; a name that is not a thread id gets no file and stays unread', async () => {
+test('one decision to cut: comment markers cannot make the line longer than the text that was measured; a huge question or', async () => {
   const { h } = setup()
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
@@ -442,7 +442,7 @@ test('lean_report superseded: true is kept, shown to the desk text and the pane 
   expect(renderReports(recs)).toContain('[brief superseded by a later user message]: user changed')
 })
 
-test('the registered lean_review tool accepts level (light | full) and worktree, so a thread can ask for the full review the push gate needs', () => {
+test('the registered lean_review tool accepts level (light | full) and worktree, so a thread can ask for the full review the', () => {
   const rev: any = THREAD_TOOLS.find(t => t.name === 'lean_review')
   expect(rev.inputSchema.properties.level.enum).toEqual(['light', 'full'])
   expect(rev.inputSchema.properties.worktree.type).toBe('string')

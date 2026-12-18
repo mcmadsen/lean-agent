@@ -54,7 +54,7 @@ test('new records the sid, writes the folder, settings and trust', async () => {
   expect(h.files.has('/h/.lean-agent/threads/t2/thread.json')).toBe(true)
 })
 
-test('1.0.24 brief lint: a new / send text that asks for a forge write by script gets one warning line, in the reply and in the brief the thread receives', async () => {
+test('1.0.24 brief lint: a new / send text that asks for a forge write by script gets one warning line, in the reply and in', async () => {
   const { h, state, call } = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   const bad = `set the PR threads to fixed with curl -X PATCH https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullRequests/42/threads/7 -d '{"status":"fixed"}'`
@@ -74,7 +74,7 @@ test('1.0.24 brief lint: a new / send text that asks for a forge write by script
   expect(h.files.get('/h/.lean-agent/threads/t1/inbox.jsonl')!.split('forge write by script').length).toBe(2) // only the flagged send carries it
 })
 
-test('1.0.52 brief lint: a read-only brief (list PRs, read a work item) carries no forge-write warning, even with the words change / update in it', async () => {
+test('1.0.52 brief lint: a read-only brief (list PRs, read a work item) carries no forge-write warning, even with the words', async () => {
   const { h, call } = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   const r = await call({ action: 'new', title: 'look', text: 'Read work item 7001 with az boards work-item show and summarise it, then update the plan file. List the open PRs with az repos pr list and say which change the build.', project: 'app' })
@@ -409,7 +409,7 @@ test('new and start pass --model/--effort (call > config.json > default), record
   for (const r of resumes) expect(r.some(x => x === '--model' || x === '--effort')).toBe(false)
 })
 
-test('thread defaults are sonnet/medium while lean.orchestrate is on (high when off); config.json threads.effort and the call still override', async () => {
+test('thread defaults are sonnet/medium while lean.orchestrate is on (high when off); config.json threads.effort and the call', async () => {
   const { h, call } = setup(null, true)
   await call({ action: 'new', title: 'plain', text: 'x' })
   expect(h.claudeCalls().filter(a => a[0] === '--bg')[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'medium'])
@@ -472,7 +472,7 @@ test('close stops a finished session whose process is still alive, by the listed
   expect(r.text).toBe("t1 closed, goal cleared (goal open); session stopped and removed from the app's list (its conversation is kept)")
 })
 
-test('close says what happened to the session: stopped, already stopped, not listed, never started; rm only for a session in the thread folder, never with discard flags', async () => {
+test('close says what happened to the session: stopped, already stopped, not listed, never started; rm only for a session in', async () => {
   const { h, state, call } = setup()
   expect((await call({ action: 'new', title: 'never', text: 'b' })).ok).toBe(true)
   const t = (n: string) => JSON.parse(h.files.get(`/h/.lean-agent/threads/${n}/thread.json`)!)
@@ -613,7 +613,7 @@ test('new writes the attribution line into the thread CLAUDE.md: off by default,
   expect(await mk({ attribution: true })).toContain('attribution: on')
 })
 
-test('attribution off: the CLAUDE.md line names the Claude Code reminder it overrides, and the thread settings.json switches that reminder off', async () => {
+test('attribution off: the CLAUDE.md line names the Claude Code reminder it overrides, and the thread settings.json switches', async () => {
   const mk = async (cfg?: unknown) => {
     const s = setup()
     s.h.files.set(`${ROOT}/templates/thread.md`, '{{attribution}}')
@@ -842,7 +842,7 @@ test('1.0.27: the handover keeps the last 3 reports as 200-character digests and
   expect(reportHistory([]).lines).toEqual([])
 })
 
-test('thread numbers are handed out once: the highest number ever given is kept after its folder is removed (a reused number would meet the old thread\'s usage rows)', async () => {
+test('thread numbers are handed out once: the highest number ever given is kept after its folder is removed (a reused number', async () => {
   const { h, call } = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   expect((await call({ action: 'new', title: 'a', text: 'brief a', project: 'app' })).ok).toBe(true)

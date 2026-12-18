@@ -9,7 +9,7 @@ const sentence = 'The parser now accepts the new header form. '
 const LONG = sentence.repeat(40).trim() // ~1.7k characters of whole sentences
 const CFG = '/h/.lean-agent/config.json'
 
-test('sentenceCut: the first n characters cut at a sentence end; no sentence end early enough = a hard cut with an ellipsis; short text whole', () => {
+test('sentenceCut: the first n characters cut at a sentence end; no sentence end early enough = a hard cut with an ellipsis', () => {
   const c = sentenceCut(LONG, 400)
   expect(c.length).toBeLessThanOrEqual(400)
   expect(c.endsWith('form.')).toBe(true)
@@ -31,7 +31,7 @@ test('reportChars: default 400, desk.reportChars sets it, 0 means the full text,
   expect(await reportChars(h.host)).toBe(400)
 })
 
-test('only a plain report longer than the limit is digested: a question, a blocked report, an approval or an action request keep their full text', () => {
+test('only a plain report longer than the limit is digested: a question, a blocked report, an approval or an action request', () => {
   const base = { kind: 'report' as const, state: 'done', text: LONG }
   expect(digestable(base, 400)).toBe(true)
   expect(digestable({ ...base, text: 'short' }, 400)).toBe(false)
@@ -41,7 +41,7 @@ test('only a plain report longer than the limit is digested: a question, a block
   expect(digestable({ ...base, approval: 'push t1' }, 400)).toBe(false)
 })
 
-test('direct send: a long done report arrives as thread id, state, the first 400 characters at a sentence end, the parts, the file path; its size is pinned', async () => {
+test('direct send: a long done report arrives as thread id, state, the first 400 characters at a sentence end, the parts, the', async () => {
   const line = directLine({ ts: 5, from: 't7', kind: 'report', state: 'done', text: LONG }, '/h/.lean-agent/desk/reports/5-t7-report.md', { chars: 400, parts: ['sha: abcdef1234', 'branch: fix-x', 'review: green'] }).line
   expect(line).toContain('[lean-agent] t7 done: The parser now accepts')
   expect(line).toContain('\n  sha: abcdef1234\n  branch: fix-x\n  review: green')

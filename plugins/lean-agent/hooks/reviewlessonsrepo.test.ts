@@ -41,7 +41,7 @@ test('parseLessonFile: paths frontmatter, topic, family, broad; one lesson per b
   expect([back[0]!.paths, back[0]!.topic, back[0]!.text]).toEqual([['src/api/**', 'src/x.ts'], 'api', 'Check the owner of an order id.'])
 })
 
-test('prepare\'s lessons: the repo file is read from git at the given ref (only .md under .lean-agent/lessons), merged with the local store, a line both hold offered once as the local one', { timeoutMs: 20_000 }, async () => {
+test('prepare\'s lessons: the repo file is read from git at the given ref (only .md under .lean-agent/lessons), merged with', { timeoutMs: 20_000 }, async () => {
   const { h, shown } = rig()
   h.files.set(`${L}/proj/review-lessons.jsonl`, local(1, 'A one-time code is consumed atomically and refused on replay.', ['src/auth/**']) + '\n')
   expect((await repoLessons(h.host, '/repo', MB)).length).toBe(2)
@@ -73,7 +73,7 @@ test('dead path patterns: a local or repo lesson whose glob matches no file is w
   expect(await deadPathLine(ok.h.host, 'proj', '/repo', 'HEAD')).toBe('')
 })
 
-test('export: the local lines go into .lean-agent/lessons files grouped by topic and paths, lines already in the repo are skipped, a second export adds nothing; lessons-list apply refuses a checkout that is no registered worktree', { timeoutMs: 20_000 }, async () => {
+test('export: the local lines go into .lean-agent/lessons files grouped by topic and paths, lines already in the repo are', { timeoutMs: 20_000 }, async () => {
   const { h } = rig()
   h.files.set(`${L}/proj/review-lessons.jsonl`, [
     local(1, 'A one-time code is consumed atomically and refused on replay.', ['src/auth/**']),

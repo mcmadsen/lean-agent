@@ -26,7 +26,7 @@ test('thread: only what lean-agent threads never call; Agent, Skill, the file to
   expect(leanThreadSettings).toBe(threadSettings)
 })
 
-test('merge: deny lists are united without duplicates, the existing env value wins, nothing else is touched, a damaged file is replaced by the fragment', () => {
+test('merge: deny lists are united without duplicates, the existing env value wins, nothing else is touched, a damaged file', () => {
   const base = { model: 'sonnet', permissions: { allow: ['Bash'], deny: ['Read(./secret)', 'Edit'] }, env: { CLAUDE_CODE_DISABLE_CRON: '0', A: '1' } }
   const m = mergeSettings(base, deskSettings())
   expect(m.model).toBe('sonnet')

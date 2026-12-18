@@ -78,7 +78,7 @@ test('a plain reply: the fourth choice allows replies (not a status) on THIS PR 
   expect(await sentNow(s, 'ado-pr-reply', { ...REPLY, thread: 12, body: 'After the revoke.' })).toBe(false)
 })
 
-test('a reply WITH a status: replies and the statuses fixed / closed / active are allowed on that PR, no other status; a thread status change keeps its own grant', { timeoutMs: 20_000 }, async () => {
+test('a reply WITH a status: replies and the statuses fixed / closed / active are allowed on that PR, no other status; a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allowed(s, 'ado-pr-reply', { ...REPLY, status: 'fixed' })
   const g = (await writesView(s.host)).grants[0]!

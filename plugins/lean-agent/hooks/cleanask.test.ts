@@ -223,7 +223,7 @@ test('a question the mod did not write (another id or code, other text or option
   expect(await bindCleanAnswers(h.host, qs, press(qs, YES), deps)).toEqual([])
   expect([c.retired, c.closed, c.jobs]).toEqual([[], [], []])
 })
-test('a model-filled answer can not reach here: answers only arrive as the tool RESULT (the hook refuses an input with answers); the labels are exact', async () => {
+test('a model-filled answer can not reach here: answers only arrive as the tool RESULT (the hook refuses an input with', async () => {
   const h = fresh()
   const o = (await offerDaily(h.host, scan({ branches: [{ repo: '/r', branch: 'b' }] })))!
   const { c, deps } = calls()
@@ -233,7 +233,7 @@ test('a model-filled answer can not reach here: answers only arrive as the tool 
 })
 
 // ---- memory-only offers: a full scope, a closed thread
-test('a scope that is full: the candidates of THAT scope are offered in the same question, the day is not used up; closing a thread offers its rules', async () => {
+test('a scope that is full: the candidates of THAT scope are offered in the same question, the day is not used up; closing a', async () => {
   const h = fresh()
   await addItem(h.host, '/h', { text: 'use the mirror until 2026-11-01', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
   await addItem(h.host, '/h', { text: 'prefer small commits on forms', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
@@ -253,7 +253,7 @@ test('a scope that is full: the candidates of THAT scope are offered in the same
 })
 
 // ---- the desk's timer step
-test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it returns the question ONCE; an old scan is not used', async () => {
+test('the tick: not while the desk is busy; first it starts the scan job; with today\'s scan it returns the question ONCE; an', async () => {
   const h = fresh()
   let started = 0
   let scanned: { finished: number; data: unknown } | undefined

@@ -155,7 +155,7 @@ test('(a) lean rules and lessons that are already in the repo files; a rule that
   expect(p.tokens.leanTwice).toBe(p.lean.rules.find(r => r.name === 'infra.md')!.tokens)
 })
 
-test('(c) a lean rule loaded in enough sessions over enough days becomes an upstream candidate with its evidence, minus duplicate, stale and team-unsafe lines', async () => {
+test('(c) a lean rule loaded in enough sessions over enough days becomes an upstream candidate with its evidence, minus', async () => {
   const p = await plan(setup())
   expect(p.upstream.map(u => u.rule)).toEqual(['billing.md']) // payments.md: one session; infra.md: two sessions on one day and duplicated
   const u = p.upstream[0]!
@@ -274,7 +274,7 @@ test('contentOf: headings, code, comments and frontmatter are not content lines;
   expect(contentOf(t).map(c => c.text)).toEqual(['A real instruction with enough words in it.', 'a table row with several words'])
 })
 
-test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a backup, learn will not write the area again, check stops reporting them', async () => {
+test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a backup, learn will not write the area again', async () => {
   const h = setup()
   const before = await threadTool(h.host, 't1', 'lean_rules', { action: 'check' })
   expect(before.text).toContain('rule infra.md: 2 of 2 lines are already in the repo')
@@ -399,7 +399,7 @@ test('a section with an @import or a relative link is not moved: from another fo
   expect((await plan(h)).moves).toEqual([])
 })
 
-test('git that cannot list the files completely is an error, never an empty repo (every path would look gone); a failed ignored listing is a note', async () => {
+test('git that cannot list the files completely is an error, never an empty repo (every path would look gone); a failed', async () => {
   const r = await threadTool(setup({ failOthers: true }).host, 't1', 'lean_rules', { action: 'pr-plan' })
   expect(r.ok).toBe(false)
   expect(r.text).toContain('incomplete')

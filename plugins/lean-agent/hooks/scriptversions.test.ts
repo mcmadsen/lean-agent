@@ -67,7 +67,7 @@ test('unified diff: head and tail trimmed, hunks with context, empty when equal'
 })
 
 // ---- update: audit the change, switch current, rules and skill untouched
-test('update stores a pending version and a diff; nothing runs or switches until the diff is audited; then current moves and rules stay as they were', async () => {
+test('update stores a pending version and a diff; nothing runs or switches until the diff is audited; then current moves and', async () => {
   const h = setup()
   await adopted(h)
   const rules = h.files.get(`${PDIR}/rules/_project.md`)!
@@ -95,7 +95,7 @@ test('update stores a pending version and a diff; nothing runs or switches until
   expect(h.files.get(`${DIR}/SKILL.md`)).toBe(skill)
 })
 
-test('the update audit is bound to the update folder: the current version, the candidate path or two folders are refused; one audit per content', async () => {
+test('the update audit is bound to the update folder: the current version, the candidate path or two folders are refused; one', async () => {
   const h = setup()
   await adopted(h)
   await upd(h)
@@ -347,7 +347,7 @@ test('lean_rules sync with all goes through the script lines and answers 1.0.6\'
   expect(blocks(h.files.get(`${PDIR}/rules/billing.md`)!)).toBe(1)
 })
 
-test('the character and width caps hold for the script lines: what does not fit an area rule goes to _project, and no rule is made one sync would skip', async () => {
+test('the character and width caps hold for the script lines: what does not fit an area rule goes to _project, and no rule is', async () => {
   const h = setup()
   await learned(h)
   // 24 lines of 81 characters: 1,967 of the 2,000 characters; the rule line would make it 2,070
@@ -373,7 +373,7 @@ test('an audit of another project\'s candidate adopts nothing (a thread audits i
   expect(meta(h, CAND).audit).toBeUndefined()
 })
 
-test('a _project rule with no room under the soft cap gets the reserve (1.0.49): the old block is replaced, never kept, and the learned lines stay', async () => {
+test('a _project rule with no room under the soft cap gets the reserve (1.0.49): the old block is replaced, never kept, and', async () => {
   const h = setup()
   await learned(h)
   await adopted(h, { inputs: ['a log file'] })

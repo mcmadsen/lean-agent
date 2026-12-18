@@ -167,7 +167,7 @@ test('tick: no activity within 45 s after an answer to a waiting thread: escalat
   after(() => 0)
 })
 
-test('a send refused for the TARGET (stale id, ...) is still watched; the sweep\'s repeats keep the clock, so the answer to a waiting thread ends in a restart by script', async () => {
+test('a send refused for the TARGET (stale id, ...) is still watched; the sweep\'s repeats keep the clock, so the answer to a', async () => {
   const { h, deps, restarts } = setup({ row: { status: 'busy', state: 'working' }, send: async () => ({ isDelivered: false, reason: 'no live session on this machine has id abc' }) })
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -186,7 +186,7 @@ test('a send refused for the TARGET (stale id, ...) is still watched; the sweep\
 
 const NO_TOOL = 'this session has no SendMessage tool (messaging between sessions and agents is not on here)'
 
-test('state blocked + status idle + NO waitingFor is an idle session: the engine has no SendMessage -> the wake (stop the idle process, --resume with the message), never a fresh session', async () => {
+test('state blocked + status idle + NO waitingFor is an idle session: the engine has no SendMessage -> the wake (stop the', async () => {
   let calls = 0
   const { h, st } = setup({ row: { status: 'idle', state: 'blocked' }, send: async () => (calls++, { isDelivered: false, reason: NO_TOOL }) })
   activity(h, T0 - 60_000)
@@ -357,7 +357,7 @@ test('waiting state: a question with no activity since is `waiting` (not running
   after(() => 0)
 })
 
-test('the desk keeps the SendMessage tool (the engine gates the mod\'s direct send on it); an older settings file that denied it is fixed by the doctor merge', async () => {
+test('the desk keeps the SendMessage tool (the engine gates the mod\'s direct send on it); an older settings file that denied', async () => {
   expect(deskSettings().permissions.deny).not.toContain('SendMessage')
   expect(deskSettings().permissions.deny).toContain('ScheduleWakeup')
   const h = fakeHost(null)
@@ -368,7 +368,7 @@ test('the desk keeps the SendMessage tool (the engine gates the mod\'s direct se
   expect(deny).not.toContain('SendMessage')
 })
 
-test('the desk\'s tool pool keeps SendMessage for the mod\'s own send (the engine checks the pool); only that send, marked by the mod, passes the guard', async () => {
+test('the desk\'s tool pool keeps SendMessage for the mod\'s own send (the engine checks the pool); only that send, marked by', async () => {
   expect(deskToolPossible('SendMessage')).toBe(true)
   expect(trimTools([{ name: 'SendMessage' }, { name: 'Edit' }, { name: 'Read' }], 'desk', undefined).map(t => t.name)).toEqual(['SendMessage', 'Read'])
   const line = `${MOD_SEND_PREFIX}:\nhello`

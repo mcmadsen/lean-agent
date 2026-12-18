@@ -26,7 +26,7 @@ test('a 7 d read as the last non-render call does not become the 5 h window tota
   expect((await windowUsage(render(h))).total.tokens).toBe(1500) // not 10 500
 })
 
-test('no snapshot for the window in the render (evicted from the 64 keys, or one for a later start): the window\'s own rows, never another window\'s', async () => {
+test('no snapshot for the window in the render (evicted from the 64 keys, or one for a later start): the window\'s own rows', async () => {
   const h = world()
   await rowsSinceX(h.host, NOW - 7 * DAY)
   resetSnaps() // (the oldest key dropped from the bounded map)

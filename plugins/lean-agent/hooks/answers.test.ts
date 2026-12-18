@@ -61,7 +61,7 @@ async function session($: any, on: any) {
 }
 const rows = (h: any) => (h.files.get('/h/.lean-agent/refusals.jsonl') ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
 
-test('through the engine: SubagentStart names the file (the call input is not changed); SubagentStop blocks the first long answer and records the second', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: SubagentStart names the file (the call input is not changed); SubagentStop blocks the first long', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on)
   await $.tool.call({ tool: 'Agent', subagent_type: READER, prompt: 'job: lookup\nwhere is x', toolUseId: 'u1' } as any)
   const s: any = await $.classic.SubagentStart({ agent_id: 'agentw1', agent_type: READER } as any)

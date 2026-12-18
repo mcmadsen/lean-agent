@@ -47,7 +47,7 @@ const THREADS = {
   ],
 }
 
-test('Azure threads: system threads (vote, policy, ref update), system and deleted comments are dropped and counted; thread status and file are noted; the owner is excluded case-insensitively', () => {
+test('Azure threads: system threads (vote, policy, ref update), system and deleted comments are dropped and counted; thread', () => {
   const raw = azureComments(41, THREADS)
   const { kept, counts } = keepLessons(raw, 'owner@example.org')
   expect(counts).toEqual({ seen: 11, owner: 1, system: 3, deleted: 2, approvals: 1, typos: 1, kept: 3 })
@@ -85,7 +85,7 @@ function azureRig(opts: { prsFor?: (argv: string[]) => any[]; curlFail?: boolean
 }
 const pr = (id: number, target = 'refs/heads/main') => ({ pullRequestId: id, title: `change ${id}`, targetRefName: target })
 
-test('Azure: the owner is the signed-in az user; the last N completed PRs by target, then other targets; threads over REST with a bearer token that is never printed', async () => {
+test('Azure: the owner is the signed-in az user; the last N completed PRs by target, then other targets; threads over REST', async () => {
   const { h, seen } = azureRig({ prsFor: argv => (argv.includes('--target-branch') ? [pr(11), pr(12)] : [pr(11), pr(12), pr(20, 'refs/heads/release'), pr(21, 'refs/heads/release')]) })
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 3, base: 'main' })
   expect(r.ok).toBe(true)
@@ -167,7 +167,7 @@ test('paginated gh output is joined by scanning: a bracket inside a comment body
   expect(joinPages('not json')).toEqual([])
 })
 
-test('an Enterprise origin gh knows is used through gh (repo and host resolved by gh); a single-PR look leaves the last round\'s counts alone', async () => {
+test('an Enterprise origin gh knows is used through gh (repo and host resolved by gh); a single-PR look leaves the last', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
   h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'git@github.corp.example:acme/widgets.git\n' } : { exitCode: 1, stdout: '' })
@@ -191,7 +191,7 @@ test('an Enterprise origin gh knows is used through gh (repo and host resolved b
   expect(h.files.get('/h/.lean-agent/widgets/pr-fetch.json')).toContain('"at": 1000000')
 })
 
-test('an unsupported host, no origin, a relative repo and a bad base are refused with the reason; lean_review prs goes through the same fetch', async () => {
+test('an unsupported host, no origin, a relative repo and a bad base are refused with the reason; lean_review prs goes', async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
   h.git.handler = () => ({ exitCode: 0, stdout: 'https://gitlab.example.org/acme/widgets.git\n' })

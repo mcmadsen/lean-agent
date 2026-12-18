@@ -60,7 +60,7 @@ const tryNow = async (s: S, kind: string, params: Record<string, unknown>, threa
 }
 const history = (s: S, t = 't5') => s.h.files.get(`${L}/threads/${t}/history.jsonl`) ?? ''
 
-test('the fourth choice (1.0.28: every kind of the own-PR default and the status kinds, never another kind or a risky status); it is a human answer that stores the signed grant and logs it', { timeoutMs: 20_000 }, async () => {
+test('the fourth choice (1.0.28: every kind of the own-PR default and the status kinds, never another kind or a risky', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-thread-status', STATUS)
   expect(questionOf(v).options.map(o => o.label)).toEqual(['Approve', 'Deny', 'Edit first', STANDING_LABEL])
@@ -83,7 +83,7 @@ test('the fourth choice (1.0.28: every kind of the own-PR default and the status
   expect(history(s)).toContain('"by":"user, asked by the desk"')
 })
 
-test('with a grant, a status change of the same thread on the same PR is sent at once by the same executor: reported, shown as a line, logged; Revoke ends it', { timeoutMs: 20_000 }, async () => {
+test('with a grant, a status change of the same thread on the same PR is sent at once by the same executor: reported, shown', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await granted(s)
   expect(s.writers()).toHaveLength(1)

@@ -33,7 +33,7 @@ test('a bad key form or two different models is named, never guessed', () => {
   expect(parseReviewAsk('review.model=auto effort=auto')).toEqual({}) // auto = no ask
 })
 
-test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", a bare effort; auto and empty are none; a bad effort is an error', () => {
+test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", a bare effort; auto and empty are none; a bad', () => {
   expect(parseModelInput('fable')).toEqual({ model: 'fable' })
   expect(parseModelInput('claude-fable-5-2')).toEqual({ model: 'fable' })
   expect(parseModelInput('fable:xhigh')).toEqual({ model: 'fable', effort: 'xhigh' })
@@ -62,7 +62,7 @@ test('the one-word forms: key for the model input, the words the reply says, and
   expect(isAboveDefault({ model: 'haiku', effort: 'medium' })).toBe(false)
 })
 
-test('the runner ceiling (readers.model / readers.effort) still applies: an ask above it is refused with the reason and the way out, never lowered', () => {
+test('the runner ceiling (readers.model / readers.effort) still applies: an ask above it is refused with the reason and the', () => {
   expect(ceilingRefusal({}, { model: 'fable', effort: 'max' })).toBeNull() // no preference, no ceiling
   expect(ceilingRefusal({ model: 'sonnet', effort: 'high' }, { model: 'sonnet', effort: 'high' })).toBeNull() // at the ceiling is fine
   expect(ceilingRefusal({ model: 'sonnet' }, { effort: 'max' })).toBeNull()
@@ -86,7 +86,7 @@ async function gate(model: string, effort: 'low' | 'medium' | 'high' | 'xhigh' |
   return pushReview(h.host, 'app', SHA)
 }
 
-test('the push gate opens for fable and opus at high, xhigh and max, and for sonnet at xhigh; not for haiku, and not below high on any model', async () => {
+test('the push gate opens for fable and opus at high, xhigh and max, and for sonnet at xhigh; not for haiku, and not below', async () => {
   for (const model of ['fable', 'claude-fable-5-2', 'opus', 'claude-opus-5-5', 'sonnet']) for (const effort of ['high', 'xhigh', 'max'] as const) expect(await gate(model, effort)).toEqual({ ok: true })
   for (const effort of ['high', 'xhigh', 'max'] as const) expect(await gate('haiku', effort)).toMatchObject({ ok: false, text: expect.stringContaining(`${effort} on haiku`) })
   for (const model of ['fable', 'opus', 'sonnet']) for (const effort of ['low', 'medium'] as const) {

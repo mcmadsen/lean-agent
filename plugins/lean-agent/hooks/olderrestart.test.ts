@@ -40,7 +40,7 @@ test('candidates: open and parked threads whose recorded session is older; close
   expect((await olderCandidates(w.h.host, '/plug')).map(c => c.id)).toEqual(['t1', 't2', 't3', 't4', 't5', 't8'])
 })
 
-test('ask: the press restarts idle, parked-with-session and done-not-closed threads; a working one and one at an open prompt are listed and left; a closed one is never touched', async () => {
+test('ask: the press restarts idle, parked-with-session and done-not-closed threads; a working one and one at an open prompt', async () => {
   const w = world(ALL, ROWS)
   const o = await restartOlderNow(w.h.host, '/plug', w.deps)
   expect(w.calls.map(c => c.id)).toEqual(['t1', 't4', 't5', 't8'])
@@ -77,7 +77,7 @@ test('ask: a restart that fails is named, the others still go', async () => {
   expect(o.text).toContain('not restarted, t1: cannot start')
 })
 
-test('auto: nothing in the first 2 minutes after the installed version changed, then the idle open threads only (never a parked, working, blocked or closed one), ONE notice', async () => {
+test('auto: nothing in the first 2 minutes after the installed version changed, then the idle open threads only (never a', async () => {
   const w = world(ALL, ROWS, { threads: { restartOlder: 'auto' } })
   expect(await olderTick(w.h.host, '/plug', w.deps)).toEqual([]) // the version is new to the desk: the clock starts
   w.h.clock.t += AFTER_UPDATE_MS - 1000
@@ -102,7 +102,7 @@ test('auto: nothing in the first 2 minutes after the installed version changed, 
   expect(asked).toBe(0)
 })
 
-test('auto: at most once per thread per installed version; a thread that was working is restarted when it goes idle; a new version starts over', async () => {
+test('auto: at most once per thread per installed version; a thread that was working is restarted when it goes idle; a new', async () => {
   const rows = [...ROWS]
   const w = world({ t1: { state: 'open', run: '1.0.34' }, t2: { state: 'open', run: '1.0.34' } }, [row('s-t1', 'idle'), row('s-t2', 'working')], { threads: { restartOlder: 'auto' } })
   const deps: RestartDeps = { ...w.deps, agents: async () => [row('s-t1', 'idle'), rows.length ? row('s-t2', 'working') : row('s-t2', 'idle')] }
@@ -144,13 +144,13 @@ test('auto vs ask vs off: the timer restarts only in auto; a failed restart is n
   expect(n).toBe(1)
 })
 
-test('a closed thread is never reopened: not a candidate even when its record says it runs an older plugin, and the real restart path refuses it', async () => {
+test('a closed thread is never reopened: not a candidate even when its record says it runs an older plugin, and the real', async () => {
   const w = world({ t6: { state: 'closed', run: '1.0.34' }, t7: { state: 'closing', run: '1.0.34' } }, [row('s-t6', 'idle'), row('s-t7', 'idle')], { threads: { restartOlder: 'auto' } })
   expect(await olderCandidates(w.h.host, '/plug')).toEqual([])
   expect(planOf([], [], { auto: true }).go).toEqual([])
 })
 
-test('lean_doctor check: the ONE FIX row of older threads carries the step of the mode (ask: the button / lean_doctor restart-older; auto: restarts by itself; off: the row only)', async () => {
+test('lean_doctor check: the ONE FIX row of older threads carries the step of the mode (ask: the button / lean_doctor', async () => {
   const rowOf = async (cfg: unknown) => {
     const w = world({ t1: { state: 'open', run: '1.0.34' }, t3: { state: 'open', run: '1.0.34' }, t7: { state: 'open', run: '1.0.35' } }, [], cfg)
     return (await check(w.h.host, '/plug')).filter(r => /older plugin than the installed/.test(r))

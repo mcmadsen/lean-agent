@@ -78,7 +78,7 @@ const ok = async (w: W, a: Record<string, unknown>) => {
 }
 const body = (w: W, i: number) => w.hits[i]!.body as { op: string; path: string; value: unknown }[]
 
-test('update takes every field of the table in ONE patch: HTML for text, the project first in a path, "me" resolved, severity and a story point field', { timeoutMs: 20_000 }, async () => {
+test('update takes every field of the table in ONE patch: HTML for text, the project first in a path, "me" resolved, severity', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, upd(4210, { title: 'A better title', description: 'Line one\n\nPara <b> & two\nsecond line', acceptanceCriteria: 'Given x\nThen y', area: 'Shop App\\Web', iteration: '/Shop App/Sprint 3/', assignedTo: 'me', state: 'Active', tags: 'a; b', priority: 2, severity: 'high', 'Microsoft.VSTS.Scheduling.StoryPoints': 5 }))
   // the card shows every field, the HTML as it is sent
@@ -157,7 +157,7 @@ test('the Azure DevOps text rules run on description and acceptance criteria too
   expect(c.notes?.join(' ')).toContain('#456')
 })
 
-test('the failing sequence of the field report: create, assign, state: the thread\'s own created item is allowed; another unassigned one and one assigned to Ann are refused', { timeoutMs: 20_000 }, async () => {
+test('the failing sequence of the field report: create, assign, state: the thread\'s own created item is allowed; another', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const created = await ok(w, task('The task'))
   expect((await go(w, created.id)).ok).toBe(true)
@@ -179,7 +179,7 @@ test('the failing sequence of the field report: create, assign, state: the threa
   expect((await w.ask(cmt(4999))).ok).toBe(true)
 })
 
-test('assignee and state in ONE write: the item counts as the user\'s because that very write assigns it; the same for the state of an item assigned to someone else', { timeoutMs: 20_000 }, async () => {
+test('assignee and state in ONE write: the item counts as the user\'s because that very write assigns it; the same for the', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, upd(4210, { assignedTo: 'me', state: 'Active' }))
   const done = await go(w, r.id)
@@ -192,7 +192,7 @@ test('assignee and state in ONE write: the item counts as the user\'s because th
   expect((await w.ask(upd(4212, { assignedTo: 'ann@example.test', state: 'Active' }))).text).toBe('WI 4212 is assigned to ann@example.test (by this request), not you: not moving it')
 })
 
-test('ONE approval for a batch across work items: items apply in order, a later item sees the assignment of an earlier one, the question has one line per item grouped by work item', { timeoutMs: 20_000 }, async () => {
+test('ONE approval for a batch across work items: items apply in order, a later item sees the assignment of an earlier one', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const items = [upd(4210, { assignedTo: 'me' }), upd(4210, { state: 'Active' }), upd(4211, { iteration: 'Shop App\\Sprint 3', area: 'Shop App\\Web' }), cmt(4212, 'Done in WI 4210.'), task('New child', { parent: 4200, iteration: 'Shop App\\Sprint 3' })]
   const r = await ok(w, { kind: 'batch', items })
@@ -258,7 +258,7 @@ test('at most actions.maxPending requests wait (default 10); the refusal says ho
   expect((await out.ask(cmt(11))).ok).toBe(false)
 })
 
-test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read once per session); an address that is no identity fails BEFORE the request is shown', { timeoutMs: 20_000 }, async () => {
+test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read once per session); an address that is no', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const a = await ok(w, upd(4210, { assignedTo: 'me' }))
   expect(a.notes).toContain("assignedTo 'me' is joe@example.test, the signed-in Azure DevOps identity")
@@ -309,7 +309,7 @@ test('every Azure DevOps write reply and the action list say what counts against
   expect(gh.text).not.toContain('create budget')
 })
 
-test('review fixes: text rules run on a batch; every spelling of assignedTo is resolved or refused; continueOnError never goes with a state change; no HTML mention; severity as a number', { timeoutMs: 20_000 }, async () => {
+test('review fixes: text rules run on a batch; every spelling of assignedTo is resolved or refused; continueOnError never', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const b = await ok(w, { kind: 'batch', items: [task('T', { description: 'See #123 for the background.' }), upd(4210, { acceptanceCriteria: 'Fixes #456' })] })
   expect(b.notes?.join(' ')).toContain('#123')

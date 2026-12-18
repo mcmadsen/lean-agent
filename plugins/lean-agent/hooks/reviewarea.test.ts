@@ -82,7 +82,7 @@ test('prepare on a diff over 300 files: counts only, the areas, no file list; sc
   expect(bad.text).toContain('is not an area of this diff')
 })
 
-test('an area record is never green and joins the earlier ones of the sha; more than 10 open findings are counts, the top 10 and the record file', async () => {
+test('an area record is never green and joins the earlier ones of the sha; more than 10 open findings are counts, the top 10', async () => {
   const h = setup(bigDiff(320))
   const prep = await tool(h, { action: 'prepare', base: 'main', level: 'full', confirm: true })
   const names = [...prep.text.matchAll(/^- (area-\d+):/gm)].map(m => m[1]!)

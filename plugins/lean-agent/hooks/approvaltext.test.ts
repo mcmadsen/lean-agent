@@ -126,7 +126,7 @@ test('the options are short and keep their labels; nothing is sent by asking; fi
   expect(s.h.files.has(`${L}/approvals/${v.id}.txt`)).toBe(true)
 })
 
-test('the partial question is deterministic: it goes through bindAnswers as asked; a missing or altered file shows the whole text instead; the flat config key works', { timeoutMs: 30_000 }, async () => {
+test('the partial question is deterministic: it goes through bindAnswers as asked; a missing or altered file shows the whole', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-update', { ...BASE, description: NEXT })
   const q = questionOf(v)

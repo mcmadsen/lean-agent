@@ -31,7 +31,7 @@ const type = async (s: S, kind: string, params: Record<string, unknown>, text: s
   return { id: made.request!.id, notes, state: (await listActions(s.host, true)).find(r => r.id === made.request!.id)?.state }
 }
 
-test('the script table: clear approvals count, any negation or wish to change refuses the whole text, "always" / "allow" is the fourth choice', () => {
+test('the script table: clear approvals count, any negation or wish to change refuses the whole text, "always" / "allow" is', () => {
   for (const t of ['approve', 'Approved', 'yes', 'OK', 'okay', 'go ahead', 'do it', 'always approve', 'allow', 'fine', 'Yes, go ahead', 'ALWAYS APPROVE THIS!', 'Always approve actions like this', 'ok, fine.']) expect([t, typedApproval(t).approve]).toEqual([t, true])
   for (const t of ['always approve', 'ALWAYS APPROVE THIS!', 'Always approve actions like this', 'allow', 'yes, allow it']) expect([t, typedApproval(t).always]).toEqual([t, true])
   for (const t of ['approve', 'yes', 'ok', 'go ahead', 'do it', 'fine']) expect([t, typedApproval(t).always]).toEqual([t, false])
@@ -51,7 +51,7 @@ test('a typed approval is the Approve press for exactly that request: it is sent
   expect((await listActions(s.host)).find(v => v.id === other.request!.id)?.state).toBe('pending') // a typed word never carries to the next request
 })
 
-test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth choice where the request carries it, else the plain Approve of this request, and says so', { timeoutMs: 20_000 }, async () => {
+test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth choice where the request carries it, else the', { timeoutMs: 20_000 }, async () => {
   for (const text of ['ALWAYS APPROVE THIS!', 'Always approve actions like this']) {
     const s = setup()
     const r = await type(s, 'ado-pr-reply', REPLY, text)
@@ -67,7 +67,7 @@ test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth 
   expect((await writesView(s.host)).grants).toEqual([])
 })
 
-test('a negation or any other free text is no approval and is said, with the first 80 characters and the way out; nothing is dropped silently', { timeoutMs: 20_000 }, async () => {
+test('a negation or any other free text is no approval and is said, with the first 80 characters and the way out; nothing is', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const a = await type(s, 'ado-pr-reply', REPLY, 'no, do not send that')
   expect(a.state).toBe('pending')

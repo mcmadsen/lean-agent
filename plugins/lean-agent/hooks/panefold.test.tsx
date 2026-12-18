@@ -65,7 +65,7 @@ function everything(w: ReturnType<typeof world>) {
   w.h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'active', maxSessions: 5 } }))
 }
 
-test('1.0.33 everything is folded on the first render (a needs-you thread and a thread with a pending approval too), and no element is outside a card', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 everything is folded on the first render (a needs-you thread and a thread with a pending approval too), and no', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   await addActionRequest(w.host, 't5', REPLY)
@@ -111,7 +111,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   await ui.unmount()
 })
 
-test('1.0.35 the needs-you chip on the header: a tap unfolds the Sessions card (the unfold is kept); the folded Sessions line has the amber chip, "N unread" and "N hidden" only above 0', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 the needs-you chip on the header: a tap unfolds the Sessions card (the unfold is kept); the folded Sessions line', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   await inDesk($)
@@ -152,7 +152,7 @@ test('1.0.35 a quiet pane: no chip for what is zero (no waiting, no unread), the
   await ui.unmount()
 })
 
-test('1.0.35 New thread, Feedback export and Setup / repair are in the UNFOLDED header card (not after the sessions) and run the old handlers', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 New thread, Feedback export and Setup / repair are in the UNFOLDED header card (not after the sessions) and run', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   w.thr('t1')
   await inDesk($)
@@ -173,7 +173,7 @@ test('1.0.35 New thread, Feedback export and Setup / repair are in the UNFOLDED 
   await ui.unmount()
 })
 
-test('1.0.33 a tap unfolds only that card and the fold is kept (a refresh, a remount); a second tap folds it; a decision is a nested card inside the unfolded card only', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 a tap unfolds only that card and the fold is kept (a refresh, a remount); a second tap folds it; a decision is a', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   const req = (await addActionRequest(w.host, 't5', REPLY)).request!
@@ -227,7 +227,7 @@ test('1.0.33 pane.foldAll false: the card with a pending approval is unfolded by
   await ui.unmount()
 })
 
-test('1.0.33 a folded session card is exactly two lines, the same for working / done / closed / needs-you: title and state chip, then "N new", cost, context bar, age and Open at the right end', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 a folded session card is exactly two lines, the same for working / done / closed / needs-you: title and state', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   w.h.files.set(`${L}/ledger.jsonl`, line({ ts: w.h.clock.t, role: 'thread', tN: 't2', model: 'x', in: 420, usd: 0 }) + line({ ts: w.h.clock.t, role: 'thread', tN: 't4', model: 'x', in: 1250, usd: 0 }))
@@ -263,7 +263,7 @@ test('1.0.33 a folded session card is exactly two lines, the same for working / 
   await ui.unmount()
 })
 
-test('1.0.33 a long title is cut with an ellipsis on ONE line (the chips and Open keep line 2); the whole title is the first line of the unfolded card; a narrow body cuts it shorter', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 a long title is cut with an ellipsis on ONE line (the chips and Open keep line 2); the whole title is the first', { timeoutMs: 20_000 }, async ($, on) => {
   const title = 'Rename the synthetic widget registry across all four example modules, then update every example that mentions the old name and the docs'
   const w = world(on, [])
   w.thr('t1', { title })
@@ -289,7 +289,7 @@ test('1.0.33 a long title is cut with an ellipsis on ONE line (the chips and Ope
   await ui.unmount()
 })
 
-test('1.0.33 the header card: ONE line folded ("lean-agent · 1.6k tokens · 5h 1% · desk 37k/60k") with the fix chip and Restart desk at its right end; unfolded it has the reset time, 7d, the snapshot age and the version line', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 the header card: ONE line folded ("lean-agent · 1.6k tokens · 5h 1% · desk 37k/60k") with the fix chip and', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   w.thr('t1')
   w.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 60_000 } }))
@@ -322,7 +322,7 @@ test('1.0.33 the header card: ONE line folded ("lean-agent · 1.6k tokens · 5h 
   await ui.unmount()
 })
 
-test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is named) with the chips "N waiting", "N unread"; the sort chips, ack all and Close all done are inside the unfolded card, with the session cards after them', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is named) with the chips "N waiting", "N unread"', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   everything(w)
   await inDesk($)
@@ -362,7 +362,7 @@ test('1.0.33 an unfolded session card says one fact once: the waiting-for-you li
   await ui.unmount()
 })
 
-test('1.0.33 a pane that is not the desk is cards too (setup, "not the desk", notice, footer); a restart\'s answer is a notice card with its Dismiss', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.33 a pane that is not the desk is cards too (setup, "not the desk", notice, footer); a restart\'s answer is a', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   w.thr('t1')
   await $.session.start({ cwd: '/h/elsewhere', surface: 'desktop', isInteractive: true } as any)
@@ -386,7 +386,7 @@ test('1.0.33 a pane that is not the desk is cards too (setup, "not the desk", no
   await ui.unmount()
 })
 
-test('1.0.35 line 2 of a folded session card starts with the model chip (sonnet/high, haiku/low, effort abbreviated: medium is med); a thread with no model or effort has no chip; a closed card has one too; the unfolded card says both in full', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 line 2 of a folded session card starts with the model chip (sonnet/high, haiku/low, effort abbreviated: medium', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [])
   w.thr('t1', { model: 'sonnet', effort: 'high' })
   w.thr('t2', { model: 'haiku', effort: 'low' })
@@ -419,7 +419,7 @@ test('1.0.35 line 2 of a folded session card starts with the model chip (sonnet/
   await ui.unmount()
 })
 
-test('1.0.35 a narrow pane keeps line 2 on ONE line: the age moves to the unfolded card when it does not fit, the model chip, usage, Hide and Open stay', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 a narrow pane keeps line 2 on ONE line: the age moves to the unfolded card when it does not fit, the model chip', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   w.thr('t1', { sid: SID(1), model: 'sonnet', effort: 'high', lastWake: w.h.clock.t - 4 * HOUR })
   w.report({ ts: w.h.clock.t - 2 * HOUR, from: 't1', kind: 'report', text: 'Done', state: 'done' })

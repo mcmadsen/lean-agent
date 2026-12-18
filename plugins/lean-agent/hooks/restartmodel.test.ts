@@ -18,7 +18,7 @@ test('noteRestart appends, drops junk, caps at 20 and always keeps the first sta
   expect(l[1]!.ts).toBe(12) // the 19 newest follow it
 })
 
-test('the card line: only when the last restart differs from the first start or from the current model; never for a thread that was only started', () => {
+test('the card line: only when the last restart differs from the first start or from the current model; never for a thread', () => {
   expect(lastRestartLine({ model: 'sonnet', effort: 'medium' })).toBe('')
   expect(lastRestartLine({ model: 'sonnet', effort: 'medium', restarts: [R('sonnet', 'medium')] })).toBe('')
   expect(lastRestartLine({ model: 'sonnet', effort: 'medium', restarts: [R('sonnet', 'medium'), R('sonnet', 'medium', 2)] })).toBe('') // restarted on the same

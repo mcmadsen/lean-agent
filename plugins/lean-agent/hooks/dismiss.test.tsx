@@ -58,7 +58,7 @@ test('every kind of card has a dk (thread or desk, kind, the item\'s own id); a 
   expect(rows.map(r => `${r.dk?.thread}|${r.dk?.kind}|${r.dk?.id}`).sort()).toEqual(['desk|deskmodel|desk on opus', 'desk|question|4', 'desk|script|syn::aaaaaaaaaaaa', 't1|action|a1:pending', 't1|approval|5', 't1|model|m1:pending', 't2|prompt|s:p', 't3|blocked|5', 't4|stalled|9', 't5|ready|5', 't6|question|3'])
 })
 
-test('the tool: dismiss tN hides its current item, tN kind: that one, notice hides a line; the reply names it; nothing is answered; the record stays; a newer one shows again; another thread is untouched', async () => {
+test('the tool: dismiss tN hides its current item, tN kind: that one, notice hides a line; the reply names it; nothing is', async () => {
   const h = world(null, WAITING)
   items(h)
   const before = await loadView(h.host)
@@ -143,7 +143,7 @@ test('a restart that gave up belongs to its thread: dismiss tN kind:restart', as
   expect((await loadView(h.host)).notices).toEqual([])
 })
 
-test('the pane: each card has a two-press Dismiss that logs it; the count leaves it out; "N dismissed" and show bring it back; a notice hides on one press', { timeoutMs: 20_000 }, async ($, on) => {
+test('the pane: each card has a two-press Dismiss that logs it; the count leaves it out; "N dismissed" and show bring it', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, WAITING)
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   items(h)

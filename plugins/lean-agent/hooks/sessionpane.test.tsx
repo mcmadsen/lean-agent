@@ -151,7 +151,7 @@ test('a folded card is exactly ONE line (title cut with an ellipsis, chips besid
   await ui.unmount()
 })
 
-test('STATUS folded: state chip, age (no dollar figure); unfolded: model, branch / worktree, started, restarts and the buttons (Open session, Restart from handover, Close, Refresh)', { timeoutMs: 20_000 }, async ($, on) => {
+test('STATUS folded: state chip, age (no dollar figure); unfolded: model, branch / worktree, started, restarts and the', { timeoutMs: 20_000 }, async ($, on) => {
   world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -188,7 +188,7 @@ test('REPORT: the last report with its state chip; the earlier ones are rows (ne
   await e.unmount()
 })
 
-test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false does), the decision is a nested card with Approve / Deny pressed twice, and an empty card says nothing waits', { timeoutMs: 20_000 }, async ($, on) => {
+test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false does), the decision is a nested card with', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   const req = (await addActionRequest(h.host, 't1', REPLY)).request!
   await inDesk($)
@@ -216,7 +216,7 @@ test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false d
   await ui.unmount()
 })
 
-test('MESSAGES: the messages to the thread with their delivery state, a "queued" chip; the unread ones from it with ack; the "N new" chip opens the card', { timeoutMs: 20_000 }, async ($, on) => {
+test('MESSAGES: the messages to the thread with their delivery state, a "queued" chip; the unread ones from it with ack; the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(pane('t1'))
@@ -294,7 +294,7 @@ test('FILES: the changed files and the scratch notes are chips on the folded lin
   await ui.unmount()
 })
 
-test('HEALTH: quiet grey ("all good") while nothing is wrong; highlighted only with a fix (a gone worktree), red only for a blocker; the guard refusals of the thread are information', { timeoutMs: 20_000 }, async ($, on) => {
+test('HEALTH: quiet grey ("all good") while nothing is wrong; highlighted only with a fix (a gone worktree), red only for a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   let ui = await $.ui.mount(pane('t1'))

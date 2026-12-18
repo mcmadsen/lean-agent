@@ -71,7 +71,7 @@ const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1'
 const green = { verdict: 'approve', findings: [], reuse: [{ symbol: 'plain1', candidate: '', verdict: 'justified-new', why: 'nothing else in this module does this job at all' }], searches: [{ for: 'plain', found: 'none' }] }
 const CHECK = { dir: R, cmd: 'npm run typecheck', why: 'x' }
 
-test('buildProof: only a passing lean_run of the same command in the same folder on that sha with a clean tree counts; gates count when they hold it', async () => {
+test('buildProof: only a passing lean_run of the same command in the same folder on that sha with a clean tree counts; gates', async () => {
   const { h, st } = world()
   expect((await buildProof(h.host, 't1', H2, [CHECK])).reasons[0]).toContain(`run lean_run {command: "npm run typecheck", cwd: "${R}"}`)
   await noteRun(h.host, 't1', R, 2, 'error TS2345', 'npm run typecheck')
@@ -99,7 +99,7 @@ test('buildProof: only a passing lean_run of the same command in the same folder
   expect((await buildProof(g.h.host, 't1', H2, [CHECK])).reasons).toEqual([])
 })
 
-test('run notes: the tree state before the run counts (a build that rewrites tracked files is no dirty run); a pass is kept past the ring of 20', async () => {
+test('run notes: the tree state before the run counts (a build that rewrites tracked files is no dirty run); a pass is kept', async () => {
   const { h, st } = world()
   st.status = ' M dist/out.js\n' // what the build itself rewrote
   await noteRun(h.host, 't1', R, 0, 'ok', 'npm run typecheck', { before: { sha: H2, dirty: false } })

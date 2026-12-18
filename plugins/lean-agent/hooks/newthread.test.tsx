@@ -116,7 +116,7 @@ test('a project that was unregistered after the form drew is refused inline, bef
   await ui.unmount()
 })
 
-test('Start: the lean_thread `new` path with the chosen project, model, effort and brief; then the thread\'s own pane opens and the form is empty again', { timeoutMs: 20_000 }, async ($, on) => {
+test('Start: the lean_thread `new` path with the chosen project, model, effort and brief; then the thread\'s own pane opens', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -187,7 +187,7 @@ test('Start with the defaults and no project: sonnet / high, no project; a faili
   await ui.unmount()
 })
 
-test('picking opus shows that it needs the Approve press and asks for a reason; Start files a request, creates the thread and starts NO session', { timeoutMs: 20_000 }, async ($, on) => {
+test('picking opus shows that it needs the Approve press and asks for a reason; Start files a request, creates the thread and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
@@ -215,7 +215,7 @@ test('picking opus shows that it needs the Approve press and asks for a reason; 
   await ui.unmount()
 })
 
-test('openNewThread opens lean-agent-new-thread (the thin host answers ui.open as the engine $ does); outside the desk the form says it belongs there', { timeoutMs: 20_000 }, async ($, on) => {
+test('openNewThread opens lean-agent-new-thread (the thin host answers ui.open as the engine $ does); outside the desk the', { timeoutMs: 20_000 }, async ($, on) => {
   const w = world(on)
   const seen: any[] = []
   const thin = { ...w.host, ui: { open: async (p: any) => { seen.push(p); return { isPlaced: true } } } } // what hostOf($) is

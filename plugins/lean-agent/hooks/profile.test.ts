@@ -87,7 +87,7 @@ test('a thread is started with the project profile plus its needs; no profile (o
   expect(await readProfile(h.host, '/h', '../x')).toBeNull()
 })
 
-test('plugins outside the allow-list are switched off, except lean-agent, a plugin with an MCP server (deferred instead) and one that cannot be read', async () => {
+test('plugins outside the allow-list are switched off, except lean-agent, a plugin with an MCP server (deferred instead) and', async () => {
   const { h } = setup()
   plugins(h)
   expect(await disabledPlugins(h.host, ['keep'])).toEqual({ 'skillsonly@mk': false })
@@ -113,7 +113,7 @@ test('the usage counter counts MCP servers and skills by name, never arguments; 
   expect(text).not.toContain('ARGUMENT')
 })
 
-test('usage across the project\'s threads: calls and threads per name, plugins from skill prefixes and plugin servers; fill adds, never removes', async () => {
+test('usage across the project\'s threads: calls and threads per name, plugins from skill prefixes and plugin servers; fill', async () => {
   const { h } = setup()
   plugins(h)
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'figma@mk': [{ installPath: '/c/figma' }], 'viz@mk': [{ installPath: '/c/viz' }], 'datadog@mk': [{ installPath: '/c/dd' }], 'fig@mk': [{ installPath: '/c/fig' }] } }))
@@ -229,7 +229,7 @@ test('new without a profile is unchanged: no enabledPlugins, no suffix; loaded.j
   expect(JSON.parse(h.files.get(`${L}/threads/t2/thread.json`)!).needs).toEqual(['azure-devops'])
 })
 
-test('new with a profile and needs: plugins off in the thread settings, the loaded set in the reply, list, loaded.json and the thread CLAUDE.md', async () => {
+test('new with a profile and needs: plugins off in the thread settings, the loaded set in the reply, list, loaded.json and', async () => {
   const { h, call } = setup()
   plugins(h)
   profile(h, 'app', { mcp: ['db'], plugins: ['keep'] })
@@ -307,7 +307,7 @@ test('lean_thread profile: show, set (a list left out stays), fill from usage, r
   expect((await call({ action: 'profile', project: 'app', on: false })).text).toContain('has no profile')
 })
 
-test('a profile can name a claude.ai connector apart from a plugin server of the same product: `claude.ai X` loads the connector and defers the plugin\'s server', async () => {
+test('a profile can name a claude.ai connector apart from a plugin server of the same product: `claude.ai X` loads the', async () => {
   const connector = 'mcp__claude_ai_Acme__search'
   const plugin = 'mcp__plugin_acme_acme__authenticate'
   expect(serverOf(connector)).toBe('claude_ai_Acme')

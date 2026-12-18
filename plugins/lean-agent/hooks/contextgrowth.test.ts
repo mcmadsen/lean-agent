@@ -7,7 +7,7 @@ import { contextStat, sourcesText, topSources } from './contextstat'
 const L = limitsOf(null)
 const T1 = { id: 't1', sid: 'sess-x' }
 
-test('growth per turn: the mean of the steps up over the kept turn-end samples; a compaction drop is left out; fewer than two steps is no figure', () => {
+test('growth per turn: the mean of the steps up over the kept turn-end samples; a compaction drop is left out; fewer than two', () => {
   const h = (...t: number[]) => t.map((tokens, i) => ({ at: i, tokens }))
   expect(growthPerTurn(h(80_000, 84_000, 88_000, 92_000, 96_000))).toBe(4_000)
   expect(growthPerTurn(h(80_000, 84_000, 30_000, 36_000))).toBe(5_000)

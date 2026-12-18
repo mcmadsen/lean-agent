@@ -43,7 +43,7 @@ test('context: the own item, the parent read from the item and the source are pa
   expect(rc.source).toBe('https://dev.azure.com/org-a/proj-a/_workitems/edit/34')
 })
 
-test('warn (default): the prefixed form in an Azure DevOps PR, the parent story and an unrelated item are warnings with the fix; the text goes out as written', async () => {
+test('warn (default): the prefixed form in an Azure DevOps PR, the parent story and an unrelated item are warnings with the', async () => {
   const h = world(ADO)
   const r = await createChecks(h.host, IN(h, `Related work items: ${AB}12, #34, #56`))
   expect(r.ok).toBe(true)
@@ -96,7 +96,7 @@ test('required text: a missing line is a finding (ask holds it); the corrected b
   expect(ok.ok).toBe(true)
 })
 
-test('a description update request: warn lists the findings and keeps the text; ask puts the corrected text in the request so Approve applies it; a title-only update asks no required text', async () => {
+test('a description update request: warn lists the findings and keeps the text; ask puts the corrected text in the request so', async () => {
   const params = { org: 'org-a', project: 'proj-a', repo: 'repo-a', pr: 7, description: `Work item ${AB}12 and #34` }
   const w = world(ADO)
   const a = await checkActionText(w.host, 't1', 'ado-pr-update', params)
@@ -113,7 +113,7 @@ test('a description update request: warn lists the findings and keeps the text; 
   expect(c.findings).toEqual([])
 })
 
-test('the approval card: the prefixed spelling is not a native link on Azure DevOps; both spellings of one id are one item; the finding names the fix', () => {
+test('the approval card: the prefixed spelling is not a native link on Azure DevOps; both spellings of one id are one item', () => {
   expect(workItemsOf(`${AB}12, #12 and !77, #34`)).toEqual(['#12', '#34'])
   const cur = { title: 't', description: 'Related work items: #12', draft: false, target: 'main', status: 'active', at: 1 }
   const c = changesOf({ description: `Related work items: ${AB}12` }, cur)
@@ -122,7 +122,7 @@ test('the approval card: the prefixed spelling is not a native link on Azure Dev
   expect(c.parts.join('\n')).toContain('GitHub syntax, not a work item link on Azure DevOps (write #12)')
 })
 
-test('a Task or Bug the thread creates becomes its work item; the Story stays as source; a Story does not; the same item again changes nothing', async () => {
+test('a Task or Bug the thread creates becomes its work item; the Story stays as source; a Story does not; the same item', async () => {
   const h = fakeHost(null)
   const row = { id: 't1', title: 'x', project: 'app', state: 'open', workItem: { id: 34, org: 'org-a', project: 'proj-a' }, task: 'wi-34' }
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify(row))

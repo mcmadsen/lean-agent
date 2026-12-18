@@ -101,7 +101,7 @@ async function liveDesk($: any, on: any, handover: string | null, sid = 'S2') {
 }
 const HANDOVER = '# Desk handover (written 2026-11-01T10:00:00.000Z, context 250k, core) - type . to continue\n\nbody\n\n<!-- lean-agent: written-by-session S1 -->\n'
 
-test('through the hooks: the first "." of a fresh desk that served a handover reaches the model as the fixed instruction; the second does not', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the hooks: the first "." of a fresh desk that served a handover reaches the model as the fixed instruction; the', { timeoutMs: 20_000 }, async ($, on) => {
   const { seen } = await liveDesk($, on, HANDOVER)
   await $.prompt.submit({ text: '.', origin: { kind: 'composer' } } as any)
   expect(seen.at(-1).text).toBe(DOT_PROMPT)
@@ -109,7 +109,7 @@ test('through the hooks: the first "." of a fresh desk that served a handover re
   expect(seen.at(-1).text).toBe('.')
 })
 
-test('through the hooks: a first message that is other text goes unchanged and a later "." is unchanged too; no handover served: "." unchanged', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the hooks: a first message that is other text goes unchanged and a later "." is unchanged too; no handover', { timeoutMs: 20_000 }, async ($, on) => {
   const a = await liveDesk($, on, HANDOVER)
   await $.prompt.submit({ text: 'what is open?', origin: { kind: 'composer' } } as any)
   expect(a.seen.at(-1).text).toBe('what is open?')

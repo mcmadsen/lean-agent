@@ -90,7 +90,7 @@ test('reason: the desk lost its tools (the mod\'s send was refused: no SendMessa
   expect(seen.toasts[0]).toMatch(/^desk restarted automatically: the desk lost its tools \(this session has no SendMessage tool/)
 })
 
-test('blocked: config off, a turn running, the desk not in the app, a thread question open (not over 120%), a newer desk; each leaves the desk alone', async () => {
+test('blocked: config off, a turn running, the desk not in the app, a thread question open (not over 120%), a newer desk', async () => {
   const { h, run, seen } = world()
   const over = { tokens: 110_000 }
   expect(await run({ ...over, busy: true })).toBe('busy')
@@ -111,7 +111,7 @@ test('blocked: config off, a turn running, the desk not in the app, a thread que
   expect(seen.restarts).toBe(1)
 })
 
-test('the loop guard: 30 minutes between automatic restarts and fewer than desk.autoRestartPerDay (default 12) in 24 h; then ONE notice and the amber line', async () => {
+test('the loop guard: 30 minutes between automatic restarts and fewer than desk.autoRestartPerDay (default 12) in 24 h; then', async () => {
   const { h, run, seen } = world()
   const over = { tokens: 100_000 }
   expect(await run(over)).toBe('restarted')
@@ -189,7 +189,7 @@ async function newDeskStart(h: any, sid: string) {
   return deskStartLines(h.host, sid, { served, body: servedBody(), oldDesk: old })
 }
 
-test('the script restart writes the handover, opens the link with open -g, records the old desk; the new desk\'s start says when and why and lists what the handover holds', async () => {
+test('the script restart writes the handover, opens the link with open -g, records the old desk; the new desk\'s start says', async () => {
   const { h } = world()
   h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })

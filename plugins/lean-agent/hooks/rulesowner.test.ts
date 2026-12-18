@@ -100,7 +100,7 @@ test('A: the map lists every setup file with its scope, and the docs they link',
   expect(renderPlan(await plan(h))).toContain('## Map of the repo')
 })
 
-test('B: owners in order: a rule file that covers the paths, then the nearest nested CLAUDE.md, then a linked doc, then a new file in the repo\'s own folder', () => {
+test('B: owners in order: a rule file that covers the paths, then the nearest nested CLAUDE.md, then a linked doc, then a new', () => {
   const e = (path: string, kind: any, paths: string[] = [], links: string[] = []) => ({ path, kind, paths, tokens: 10, tracked: true, links, via: '' })
   const map = [e('CLAUDE.md', 'claude'), e('svc/.claude/rules/a.md', 'rule', ['svc/**']), e('svc/api/CLAUDE.md', 'claude', ['svc/api/**']), e('tools/docs/guide.md', 'doc'), e('CLAUDE.md', 'claude', [], ['tools/docs/guide.md'])]
   const texts = new Map<string, string>()

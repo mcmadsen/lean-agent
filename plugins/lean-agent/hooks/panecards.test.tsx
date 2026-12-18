@@ -123,7 +123,7 @@ test('stateOf: one word per thread, the colour a theme key', () => {
   ])
 })
 
-test('view: a thread\'s branch, commit, review verdict, usage tokens in the window and "ready to push" come from its reports, the review record and the ledger', async () => {
+test('view: a thread\'s branch, commit, review verdict, usage tokens in the window and "ready to push" come from its reports', async () => {
   const h = world()
   thr(h, 't1')
   thr(h, 't2')
@@ -199,7 +199,7 @@ test('view: a record whose signature does not verify is "not green", whatever it
 })
 
 // ---- Waiting
-test('1.0.32 what waits for the user: nothing when nothing waits; otherwise approvals, questions, ready reports and blocked threads, each on its own thread card (one primary button collapsed, the details on a tap)', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32 what waits for the user: nothing when nothing waits; otherwise approvals, questions, ready reports and blocked', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(4), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
@@ -245,7 +245,7 @@ test('1.0.32 what waits for the user: nothing when nothing waits; otherwise appr
 })
 
 // ---- thread cards
-test('1.0.32 an idle thread with no report: the chip "idle, no report N min" on its card, and a synthesised last line marked as such (display only)', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32 an idle thread with no report: the chip "idle, no report N min" on its card, and a synthesised last line marked', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'idle', startedAt: 1, pid: 42 }])
   h.clock.t = 10_000_000
   const now = h.clock.t
@@ -266,7 +266,7 @@ test('1.0.32 an idle thread with no report: the chip "idle, no report N min" on 
   await ui.unmount()
 })
 
-test('1.0.32 a thread card: two lines collapsed (id and the whole title, state chip, cost, context bar, age); model, branch, verdict, the last report on one line and the buttons on a tap', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32 a thread card: two lines collapsed (id and the whole title, state chip, cost, context bar, age); model, branch', { timeoutMs: 20_000 }, async ($, on) => {
   const title = 'Rename the synthetic widget registry across all four example modules, then update every example that mentions the old name'
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1 }])
   thr(h, 't1', { sid: SID(1), title, model: 'sonnet', effort: 'high' })
@@ -314,7 +314,7 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   await ui.unmount()
 })
 
-test('1.0.30: a thread that checkpointed itself is a quiet [restarting] chip, not a blocked card; a blocked thread has Restart as its one button', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.30: a thread that checkpointed itself is a quiet [restarting] chip, not a blocked card; a blocked thread has', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [
     { sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 },
     { sessionId: SID(2), name: 'y', cwd: '/y', status: 'idle', state: 'done', startedAt: 1 },
@@ -421,7 +421,7 @@ test('a narrow body (24 columns) draws the same tree with the short forms: butto
   }
 })
 
-test('1.0.32 every section empty: an empty-state line for the list, Health quiet and folded, More folded, the header, the sort chips and the footer actions', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32 every section empty: an empty-state line for the list, Health quiet and folded, More folded, the header, the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   void h
   await inDesk($)
@@ -474,7 +474,7 @@ test('1.0.30: the rules cap and the old desk are ONE amber line each, never "err
   await ui.unmount()
 })
 
-test('1.0.32 every part full: cards, closed rows, messages (on their cards and in Health), goals and More all draw, and the buttons of each work', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.32 every part full: cards, closed rows, messages (on their cards and in Health), goals and More all draw, and the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   thr(h, 't1', { sid: SID(1) })
   thr(h, 't2')
@@ -503,7 +503,7 @@ test('1.0.32 every part full: cards, closed rows, messages (on their cards and i
   await ui.unmount()
 })
 
-test('1.0.35 older plugin: the Health row of threads on an older plugin has ONE button "Restart N older threads" (threads.restartOlder ask); auto and off have none', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.35 older plugin: the Health row of threads on an older plugin has ONE button "Restart N older threads"', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'idle', startedAt: 1, pid: 5 }])
   h.files.set(`${ROOT}/.claude-plugin/plugin.json`, JSON.stringify({ version: '1.0.35' }))
   thr(h, 't1', { sid: SID(1), running: { version: '1.0.34', sid: SID(1), at: 1 } })

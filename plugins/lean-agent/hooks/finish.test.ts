@@ -135,7 +135,7 @@ test('sweepFinished runs only the candidates and returns the ids that finished',
   expect(await doneSession(h.host, '/h', JSON.parse(h.files.get(`${L}/threads/t5/thread.json`)!))).toBe(false)
 })
 
-test('a finish that fails is tried again after 5 minutes and given up after 5 tries, with a notice; a usage-limit resume skips a finished thread', async () => {
+test('a finish that fails is tried again after 5 minutes and given up after 5 tries, with a notice; a usage-limit resume', async () => {
   const { h, run, stops } = setup({ stopFails: true })
   const go = () => sweepFinished(h.host, id => run({ action: 'finish', tN: id }))
   await go()
@@ -269,7 +269,7 @@ test('restart: a WORKING session is stopped too (its current step is lost)', asy
   expect(st.rows[0].pid).toBe(0) // it was gone before the new session started
 })
 
-test('restart: a closed thread, a session outside the thread folder and a failing stop start nothing (a parked thread is reopened by the restart itself)', async () => {
+test('restart: a closed thread, a session outside the thread folder and a failing stop start nothing (a parked thread is', async () => {
   const closed = setup({ thread: { state: 'closed' } })
   const c = await closed.run({ action: 'restart', tN: 't1' })
   expect([c.ok, c.text.includes('reopen it first')]).toEqual([false, true])

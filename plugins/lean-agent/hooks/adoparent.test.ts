@@ -59,7 +59,7 @@ const TREE: Record<number, Wi | null> = {
   900: { type: 'Widget', parents: [] }, // (a type the desk does not know)
 }
 
-test('a re-parent is read first, shown as "parent: old -> new" with the other fields, and sent as ONE patch: test rev, remove old link, add new link, fields', { timeoutMs: 20_000 }, async () => {
+test('a re-parent is read first, shown as "parent: old -> new" with the other fields, and sent as ONE patch: test rev, remove', { timeoutMs: 20_000 }, async () => {
   const w = world(TREE)
   const r = await w.ask({ id: 100, parent: 400, area: 'Shop App\\Web', state: 'Active' })
   expect(r.ok, r.text).toBe(true)

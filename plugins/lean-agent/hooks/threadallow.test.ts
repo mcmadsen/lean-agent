@@ -17,7 +17,7 @@ const fill = (c: string) => c.replaceAll('{f}', `${T}/scratch/plan.md`).replaceA
 const setup = () => fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread; the fake host has it off unless a spec opts in)
 const call = (command: string): Call => ({ tool: 'Bash', command })
 
-test('every allow entry is a class the guard permits for the role it names: each example goes through the real guard, and the entry\'s own rules cover it', async () => {
+test('every allow entry is a class the guard permits for the role it names: each example goes through the real guard, and the', async () => {
   const h = setup()
   expect(ALLOWS.length).toBeGreaterThanOrEqual(7)
   for (const a of ALLOWS) {
@@ -34,7 +34,7 @@ test('every allow entry is a class the guard permits for the role it names: each
   for (const a of ALLOWS.filter(x => x.role === 'worker')) for (const ex of a.check) expect([ex, (await decide(h.host, own, call(fill(ex)))) !== null]).toEqual([ex, true])
 })
 
-test('the command of the field report: rg -n -A14 -M 300 with an alternation regex over a note in the thread\'s own scratch is allowed by the guard and covered by one rule (no prompt)', async () => {
+test('the command of the field report: rg -n -A14 -M 300 with an alternation regex over a note in the thread\'s own scratch', async () => {
   const h = setup()
   const t85 = { role: { kind: 'thread', id: 't85' } as const, cwd: `${H}/.lean-agent/threads/t85` }
   const command = "rg -n -A14 -M 300 '^#+ .*(Still open|6\\.1 |6\\.8 |Before the PR|PR )|\\b6\\.1\\b' /h/.lean-agent/threads/t85/scratch/form-finder-revisit.md"
@@ -61,7 +61,7 @@ const REFUSED = [
   'rg --pre=sh x {f}', 'rg --pre sh x {f}', 'sort -o {f} {f}',
   'cat {f} > {dir}/o.txt', 'rg x {f} && rm -rf /h/x', 'ls {dir}; curl https://example.com/x', 'echo $(rm x)', 'cat {f} | sh', 'rg x {f} | tee {dir}/o.txt',
 ]
-test('every command the guard refuses, and every write, is covered by no allow rule (deny first, every part of a compound command must be covered)', async () => {
+test('every command the guard refuses, and every write, is covered by no allow rule (deny first, every part of a compound', async () => {
   const h = setup()
   const guardPermits: string[] = []
   for (const ex of REFUSED) {
@@ -80,7 +80,7 @@ test('every command the guard refuses, and every write, is covered by no allow r
   for (const c of ['find {dir} -delete', 'find {dir} -exec rm {} ;', 'find {dir} -fprint {dir}/o.txt', 'rg --pre=sh x {f}']) expect([c, (await decide(h.host, own, call(fill(c)))) !== null]).toEqual([c, true]) // 1.0.43: the guard refuses them too
 })
 
-test('the table: every rule is a Bash rule, no class allows a writer, every deny rule belongs to a command the table allows, the class names are unique', () => {
+test('the table: every rule is a Bash rule, no class allows a writer, every deny rule belongs to a command the table allows', () => {
   expect(new Set(ALLOW_CLASSES).size).toBe(ALLOW_CLASSES.length)
   for (const r of [...ALLOW_RULES, ...DENY_RULES]) expect(r).toMatch(/^Bash\([^()]+\)$/)
   const WRITERS = /^Bash\((rm|mv|cp|mkdir|touch|tee|chmod|chown|curl|wget|az|gh|npm|pnpm|yarn|bun|pip|node|sh|bash|python3?|npx|sed|awk|xargs|env|sudo|eval|exec|dd|ln)\b/
@@ -92,7 +92,7 @@ test('the table: every rule is a Bash rule, no class allows a writer, every deny
   expect(rulesOf('rm')).toBeNull()
 })
 
-test('the engine matcher of the spec: :* is the old spelling of a trailing *, the bare command is covered, a longer word is not, * in the middle stands for any text', () => {
+test('the engine matcher of the spec: :* is the old spelling of a trailing *, the bare command is covered, a longer word is', () => {
   expect(ruleMatches('Bash(rg:*)', 'rg')).toBe(true)
   expect(ruleMatches('Bash(rg:*)', 'rg -n x f')).toBe(true)
   expect(ruleMatches('Bash(rg:*)', 'rgrep x')).toBe(false)
@@ -107,7 +107,7 @@ test('the engine matcher of the spec: :* is the old spelling of a trailing *, th
   expect(coveredBy('')).toBe(false)
 })
 
-test('the thread settings fragment carries the allow list next to the deny list; the merge unites the allow lists and keeps what the user has; the desk fragment has none', () => {
+test('the thread settings fragment carries the allow list next to the deny list; the merge unites the allow lists and keeps', () => {
   const s = threadSettings()
   expect(s.permissions.allow).toEqual(ALLOW_RULES)
   expect(s.permissions.deny).toEqual([...THREAD_NEVER]) // (the deny rules that go with the allow rules are added where the file is written, threads.ts)
@@ -123,7 +123,7 @@ test('the thread settings fragment carries the allow list next to the deny list;
   for (const t of BUILTIN_TOOLS) expect(s.permissions.allow!.includes(t)).toBe(false) // (never a whole tool: the bare Bash rule is the one the engine strips in auto mode)
 })
 
-test('applyThreadRules: adds what is missing, records what is ours, removes only ours that left the table, never a user\'s own allow or deny entry', () => {
+test('applyThreadRules: adds what is missing, records what is ours, removes only ours that left the table, never a user\'s', () => {
   const user = { model: 'sonnet', permissions: { allow: ['Bash', 'Bash(make test)', 'Bash(rg:*)'], deny: ['Read(./secret)'], additionalDirectories: ['/x'] }, env: { A: '1' } }
   const a = applyThreadRules(user)!
   expect(a.next.model).toBe('sonnet')
@@ -157,7 +157,7 @@ test('applyThreadRules: adds what is missing, records what is ours, removes only
 })
 const none = () => ({ allow: [] as string[], deny: [] as string[] })
 
-test('a thread folder\'s settings: refresh merges the table (a thread started before 1.0.43), an unparsable file is left alone, a missing one is none, a second run changes nothing, ours is recorded', async () => {
+test('a thread folder\'s settings: refresh merges the table (a thread started before 1.0.43), an unparsable file is left', async () => {
   const h = setup()
   const f = settingsFile(H, 't7')
   expect((await refreshThreadAllow(h.host, 't7')).state).toBe('missing')
@@ -182,7 +182,7 @@ test('a thread folder\'s settings: refresh merges the table (a thread started be
   expect(JSON.parse(h.files.get(ownsFile(H, 't9'))!)).toEqual({ allow: ALLOW_RULES, deny: DENY_RULES })
 })
 
-test('lean_thread allow-rule adds ONE class of the table (and the deny rules that go with it), never a rule of the caller\'s own; the others stay as they were', async () => {
+test('lean_thread allow-rule adds ONE class of the table (and the deny rules that go with it), never a rule of the caller\'s', async () => {
   const h = setup()
   const f = settingsFile(H, 't7')
   h.files.set(f, JSON.stringify({ permissions: { allow: ['Bash', 'Edit(//h/.lean-agent/**)'], deny: [] } }))
@@ -203,7 +203,7 @@ test('lean_thread allow-rule adds ONE class of the table (and the deny rules tha
   expect((await allowRule(h.host, 't7', 'search')).ok).toBe(false)
 })
 
-test('1.0.43 guard: a value flag is no operand (rg -M 300, head -n 20, find ... -name), and a read that runs a program or writes a file is refused (rg --pre, find -delete, git -c, git --output)', async () => {
+test('1.0.43 guard: a value flag is no operand (rg -M 300, head -n 20, find ... -name), and a read that runs a program or', async () => {
   const h = setup()
   const ok = [`rg -n -A14 -M 300 TODO ${T}/scratch/plan.md`, `rg -e TODO -n ${T}/scratch/plan.md`, `rg --max-columns 300 --glob '*.md' TODO ${T}/scratch`, `grep -rn -m 3 TODO ${T}/scratch`, `head -n 20 ${T}/scratch/plan.md`, `tail -c 100 ${T}/scratch/plan.md`, `find ${T}/scratch -name '*.md' -newer ${T}/scratch/plan.md`, `find -L ${T}/scratch -type f`]
   for (const c of ok) expect([c, await decide(h.host, own, call(c))]).toEqual([c, null])
@@ -211,7 +211,7 @@ test('1.0.43 guard: a value flag is no operand (rg -M 300, head -n 20, find ... 
   for (const c of no) expect([c, (await decide(h.host, own, call(c))) !== null]).toEqual([c, true])
 })
 
-test('1.0.43 review: grep and rg have their own value flags (grep -E is a switch), sort never writes through a cluster or an abbreviation, ls-remote never runs a program, a rewrite keeps a 0600 file private, the hint is one step per class', async () => {
+test('1.0.43 review: grep and rg have their own value flags (grep -E is a switch), sort never writes through a cluster or an', async () => {
   const h = setup()
   // grep -E / -T / --color are switches: the pattern is the pattern, and a path outside lean next to a lean one is still refused
   for (const c of [`grep -E 'a|b' ${T}/scratch/plan.md`, `grep -T x ${T}/scratch/plan.md`, `grep --color x ${T}/scratch/plan.md`, `rg -E utf8 x ${T}/scratch/plan.md`]) expect([c, await decide(h.host, own, call(c))]).toEqual([c, null])

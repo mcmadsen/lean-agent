@@ -157,7 +157,7 @@ test('the standalone script decides the same: a dry run resumes nothing and says
   expect(calls).toEqual([['--bg', '--resume', SID, '--', BOOT_PROMPT]])
 })
 
-test('a failed row whose process lingers but still shows busy is not stopped or resumed, and costs no try; the script leaves a lingering process alone', async () => {
+test('a failed row whose process lingers but still shows busy is not stopped or resumed, and costs no try; the script leaves', async () => {
   const x = setup()
   await failed(x, { pid: 42, status: 'busy' })
   await x.tick()

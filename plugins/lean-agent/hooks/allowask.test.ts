@@ -57,7 +57,7 @@ test('a refusal says what the mod can see (the time of the last recorded prompt)
   expect((await writesView(s.host)).grants).toEqual([])
 })
 
-test('a refusal lists what was recorded; the same refusal twice with nothing new typed says "ask with AskUserQuestion now"; a new prompt gets the full text again', { timeoutMs: 20_000 }, async () => {
+test('a refusal lists what was recorded; the same refusal twice with nothing new typed says "ask with AskUserQuestion now"; a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await recordHumanPrompt(s.host, { text: 'thanks, looks fine', origin: { kind: 'composer' } })
   await recordHumanPrompt(s.host, { text: 'PR 42 looks big', origin: { kind: 'composer' } })
@@ -78,7 +78,7 @@ test('a refusal lists what was recorded; the same refusal twice with nothing new
   expect((await writesView(s.host)).grants.length).toBe(1)
 })
 
-test('allow-ask: the update kind (title, description) is offered only on the PR the thread owns; a foreign PR or one it only reviews is refused, the default kinds are as before', { timeoutMs: 20_000 }, async () => {
+test('allow-ask: the update kind (title, description) is offered only on the PR the thread owns; a foreign PR or one it only', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const foreign = await askWrites(s.host, 't5', { pr: 42 }, ['update'])
   expect(foreign.ok).toBe(false)
@@ -97,7 +97,7 @@ test('allow-ask: the update kind (title, description) is offered only on the PR 
   expect((await askWrites(s.host, 't5', { pr: 42 }, ['update'])).ok).toBe(false) // another PR than the owned one
 })
 
-test('allow-ask returns the canonical question; an Allow answer creates the grant (24 h, cap, history "by the user in a dialog"); nothing else does', { timeoutMs: 20_000 }, async () => {
+test('allow-ask returns the canonical question; an Allow answer creates the grant (24 h, cap, history "by the user in a', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const viaTool = await leanThread(s.host, '/p', { action: 'allow-ask', tN: 't5', target: { pr: 42 } })
   expect(viaTool.ok, viaTool.text).toBe(true)
@@ -137,7 +137,7 @@ test('Not now, a negation and any other text grant nothing; a typed clear approv
   expect((await writesView(s.host)).grants[0]!.quote).toContain('you answered "yes, go ahead" in a dialog')
 })
 
-test('only the canonical question counts: another text, other options, a multi-select, an expired, a forged or an unknown offer record nothing; a model call cannot create it', { timeoutMs: 20_000 }, async () => {
+test('only the canonical question counts: another text, other options, a multi-select, an expired, a forged or an unknown', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const q = await offer(s)
   const bad: [string, (q: Asked) => void][] = [

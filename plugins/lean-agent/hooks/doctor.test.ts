@@ -107,7 +107,7 @@ test('fix is repeatable and never overwrites an unparsable ~/.claude.json', asyn
   expect(h.calls.filter(c => c.argv[1] === 'bootstrap').length).toBe(1)
 })
 
-test('check: a node row (the background jobs need node 22.6 or newer): ok with the version, FIX with the install step when it is too old or not found', async () => {
+test('check: a node row (the background jobs need node 22.6 or newer): ok with the version, FIX with the install step when it', async () => {
   const h = fakeHost(null)
   h.claude.handler = () => ({ exitCode: 0, stdout: '2.1.327' })
   const row = async () => (await check(h.host, '/plug')).find(l => /node /.test(l) && !/claude/.test(l)) ?? ''
@@ -226,7 +226,7 @@ test('the migrate notice is cleared by a manual migrate and by the early-return 
   expect(await readNotices(h.host)).not.toContain(MIGRATE_NOTICE)
 })
 
-test('tidy (also for users already on 1.0.x): 0.45 guide files and current-thread.json move to legacy-0.45; 1.0 files stay; doctor flags foreign ones', async () => {
+test('tidy (also for users already on 1.0.x): 0.45 guide files and current-thread.json move to legacy-0.45; 1.0 files stay', async () => {
   const h = fakeHost(null)
   const j = (p: string, v: string) => h.files.set(p, v)
   j(`${L}/migrated-1.0.json`, '{}') // already migrated

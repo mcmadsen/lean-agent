@@ -4,7 +4,7 @@ import { REGISTRY } from './configkeys'
 import { DAY, L, NOW, world } from './cleanworld'
 
 // ---- config
-test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch 30, runs 14, output 7, backups 14, ledgers 30, closed threads 60', async () => {
+test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch 30, runs 14, output 7, backups', async () => {
   const w = world()
   const c = await cleanupConfig(w.h.host, '/h')
   expect(c).toEqual({ auto: 'on', worktreeDays: 7, depsDays: 14, logDays: 30, logMaxMB: 20, scratchDays: 30, workDays: 30, benchDays: 30, runsDays: 14, toolsDays: 60, outputDays: 7, backupDays: 14, ledgerArchiveDays: 30, mapsDays: 30, threadsClosedDays: 60 })
@@ -73,7 +73,7 @@ test('guard: a symbolic link, a link inside the path, another device and an unkn
 })
 
 // ---- nothing modified lately
-test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown mtime counts as touched; the floor is one day', async () => {
+test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown mtime counts as touched; the', async () => {
   const w = world()
   const { h, put, age } = w
   put(`${L}/work/old/a.txt`, 40)

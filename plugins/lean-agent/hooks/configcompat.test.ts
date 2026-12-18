@@ -34,7 +34,7 @@ const V30 = {
   'lean.orchestrate': true,
 }
 
-test('a 1.0.30-era config has no invalid setting except its USD budgets, which are "no longer used" (aliases, nested and flat forms, object values, false for the check groups)', () => {
+test('a 1.0.30-era config has no invalid setting except its USD budgets, which are "no longer used" (aliases, nested and flat', () => {
   const r = reportOf(V30 as any)
   expect(r.keys.sort()).toEqual(['budget.daily', 'budget.threadDaily', 'dailyCapUsd.desk', 'dailyCapUsd.thread', 'workerCapUsd', 'workerCaps'])
   for (const p of r.problems) {
@@ -47,7 +47,7 @@ test('a 1.0.30-era config has no invalid setting except its USD budgets, which a
   expect(reportOf(rest as any).problems).toEqual([]) // the rest of the file is read as before
 })
 
-test('every USD key of 1.0.33 is deprecated in any spelling (nested, flat, object, "off", numbers): never invalid in a new way, never unknown, never enforced', () => {
+test('every USD key of 1.0.33 is deprecated in any spelling (nested, flat, object, "off", numbers): never invalid in a new', () => {
   const all = ['budget.daily', 'budget.threadDaily', 'dailyCapUsd.desk', 'dailyCapUsd.thread', 'dailyCapUsd.plain', 'workerCapUsd', 'workerCaps', 'threads.softUsd', 'threads.hardUsd', 'review.askAboveUsd', 'review.maxUsd']
   for (const k of all) {
     expect(findEntry(k)).toBeUndefined() // out of the registry's active list

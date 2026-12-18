@@ -13,7 +13,7 @@ test('a resume is exactly: claude --bg --resume <id> -- <message> (any other fla
   for (const flag of ['--tools', '--settings', '--mcp-config', '--permission-mode', '--plugin-dir', '--model', '--effort', '-n']) expect(resumeArgv(SID, 'm')).not.toContain(flag)
 })
 
-test('a start carries the whole set: name, model, effort, remote control, tools, the connectors setting and the mirror, all before the prompt', () => {
+test('a start carries the whole set: name, model, effort, remote control, tools, the connectors setting and the mirror, all', () => {
   const argv = startArgv({ name: 't1 · a', model: 'sonnet', effort: 'medium', remote: ['--remote-control', 't1 · a'], tools: ['--tools', 'Read,Bash'], spawn: threadSpawnArgv(), mirror: ['--mcp-config', '/h/m.json'], prompt: 'brief' })
   expect(argv.slice(0, 8)).toEqual(['claude', '--bg', '-n', 't1 · a', '--model', 'sonnet', '--effort', 'medium'])
   const at = argv.indexOf('--settings')

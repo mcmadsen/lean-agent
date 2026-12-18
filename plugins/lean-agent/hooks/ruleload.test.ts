@@ -59,7 +59,7 @@ test('a subagent has its own context: it gets the rules again (once), and its fi
   expect(logRows(h).filter(x => x.agent === 'ag1').map(x => x.rule)).toEqual(['_project.md', 'billing.md'])
 })
 
-test('built-in read-only shell commands and Grep/Glob of a folder inside a rule\'s area load it; a repo-wide search does not dump every rule', async () => {
+test('built-in read-only shell commands and Grep/Glob of a folder inside a rule\'s area load it; a repo-wide search does not', async () => {
   const h = setup()
   expect(await ruleContext(h.host, who, 'Bash', { command: 'cat /repo/services/billing/a.ts | head -20' })).toContain('billing.md')
   expect(await ruleContext(h.host, who, 'Bash', { command: 'rg "LedgerRow" /repo/apps/web' })).toContain('web.md') // a folder inside the area
@@ -91,7 +91,7 @@ test('files of a worktree of the project (a plain git worktree add one too) get 
   expect(await ruleContext(e.host, who, 'Read', { file_path: '/wt/feat/services/billing/a.ts' }, { engineRoot: '/repo' })).toContain('billing.md') // another checkout is not beneath the root
 })
 
-test('a rule changed in the store is given again (the key is rule + sha); a rule over the size cap is cut; a rule with no paths loads on the first touch', async () => {
+test('a rule changed in the store is given again (the key is rule + sha); a rule over the size cap is cut; a rule with no', async () => {
   const h = setup()
   h.files.set(`${L}/proj/rules/always.md`, rule([], '# always\n- no paths here'))
   const a = await ruleContext(h.host, who, 'Read', { file_path: '/repo/docs/readme.md' })
@@ -236,7 +236,7 @@ test('a thread session: a rule over the cap is named in the first context line a
 })
 
 // ---- read-only git commands: repo-relative paths
-test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` paths and bare file names; the repo of a plain command is the cwd', () => {
+test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` paths and bare file names; the repo of a plain', () => {
   const g = (c: string, cwd?: string) => gitReads(c, cwd)
   expect(g('git -C /repo show abc123:services/billing/a.ts')).toEqual({ paths: ['/repo/services/billing/a.ts'], repos: ['/repo'] })
   expect(g('git -C /repo --no-pager grep -n LedgerRow -- services/billing apps/web').paths).toEqual(['/repo/services/billing', '/repo/apps/web'])
@@ -298,7 +298,7 @@ test('git commands that are not reads, or that leave every project, load nothing
     expect(await ruleContext(h.host, who, 'Bash', { command })).toBeNull()
 })
 
-test('the reviewer role: the checkout itself counts, so a path-less `git diff`/`git show` gets _project and the repo-wide rules once; others do not', async () => {
+test('the reviewer role: the checkout itself counts, so a path-less `git diff`/`git show` gets _project and the repo-wide', async () => {
   const h = setup()
   h.files.set(`${L}/proj/rules/all.md`, rule(['**'], '# all\n- every change needs a changelog line'))
   const sub = { ...who, agent: 'rev1' }

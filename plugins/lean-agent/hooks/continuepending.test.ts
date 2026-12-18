@@ -49,7 +49,7 @@ test('a turn end that announces a next action records continue-pending; every ot
   expect(await end(h, null)).toBe('none') // no text (a tool call came last, or unknown)
 })
 
-test('no record for a done, blocked or asking thread, a hard stop, an open question, a parked or finished thread, or threads.autoContinue false', async () => {
+test('no record for a done, blocked or asking thread, a hard stop, an open question, a parked or finished thread, or', async () => {
   const text = 'Next: run the suite'
   const inbox = (h: any, r: Record<string, unknown>) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: T0 - 1000, from: 't1', kind: 'report', text: 'x', ...r }) + '\n')
   for (const r of [{ state: 'done' }, { state: 'blocked' }, { kind: 'ask' }]) {
@@ -101,7 +101,7 @@ test('the desk timer delivers the continue after threads.continueSeconds, and on
   expect(s3).toHaveLength(1)
 })
 
-test('at most 2 continues in a row without a tool call (the one shared nudge counter, 1.0.33): then ONE stuck alert and the halted state; a tool call lifts it', async () => {
+test('at most 2 continues in a row without a tool call (the one shared nudge counter, 1.0.33): then ONE stuck alert and the', async () => {
   const h = setup()
   const sent: string[] = []
   const notes: string[] = []
@@ -123,7 +123,7 @@ test('at most 2 continues in a row without a tool call (the one shared nudge cou
   expect(cstate(h).consec).toBe(0)
 })
 
-test('keep-going: every plain turn end is continued ("Continue with the next step of your task."), a question is not, 30 per hour then ONE notice', async () => {
+test('keep-going: every plain turn end is continued ("Continue with the next step of your task."), a question is not, 30 per', async () => {
   const h = setup({ thread: { keepGoing: true } })
   expect(await end(h, 'Finished the module.')).toBe('keep')
   expect(await end(h, 'Which branch do you want?')).toBe('none')

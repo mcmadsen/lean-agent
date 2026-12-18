@@ -4,7 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_DIR, ageText, canHide, capItems, completed, effectiveDir, isHidden, itemsOf, modelChip, needsUser, paneConfig, readHidden, saveHidden, saveSort, saveSortDir, sortItems } from './panelist'
 
-test('modelChip: model/effort with the effort abbreviated (low, med, high, xhigh, max), a leading "claude-" dropped, nothing when neither is recorded', () => {
+test('modelChip: model/effort with the effort abbreviated (low, med, high, xhigh, max), a leading "claude-" dropped, nothing', () => {
   expect(modelChip('sonnet', 'high')).toBe('sonnet/high')
   expect(modelChip('haiku', 'low')).toBe('haiku/low')
   expect(modelChip('opus', 'medium')).toBe('opus/med')
@@ -37,7 +37,7 @@ test('sort: last active puts the newest first, open and closed threads in ONE li
   expect(ids(sortItems(itemsOf([t('t1', { recTs: 500 }), t('t2', { recTs: 900 })], []), 'active'))).toEqual(['t2', 't1'])
 })
 
-test('sort: waiting first puts what waits for the user on top, each group by last activity; usage: most usage tokens first ("cost" is its old name); name: A to Z', () => {
+test('sort: waiting first puts what waits for the user on top, each group by last activity; usage: most usage tokens first', () => {
   const rows = [t('t1', { activity: 500 }), t('t2', { activity: 100, blocked: true }), t('t3', { activity: 300, asking: true, cost: 9 }), t('t4', { activity: 400, cost: 2 }), t('t5', { activity: 50, pending: 'waiting for your Approve: reply' }), t('t7', { activity: 10, title: 'alpha' })]
   const closed = [c('t6', { activity: 600, cost: 20, title: 'Zulu' })]
   const items = itemsOf(rows, closed, [{ thread: 't1' }])
@@ -61,7 +61,7 @@ test('cap: the first N rows, and every later row that has something unread or wa
   expect(capItems(items, 30, () => false).hidden).toBe(0)
 })
 
-test('sort: thread (the default) puts the highest thread number first (t90, t89, t7); an id without a number is last in BOTH directions; asc reverses', () => {
+test('sort: thread (the default) puts the highest thread number first (t90, t89, t7); an id without a number is last in BOTH', () => {
   const items = itemsOf([t('t7'), t('t89'), t('t90'), t('scratch')], [c('t20')])
   expect(ids(sortItems(items, 'thread'))).toEqual(['t90', 't89', 't20', 't7', 'scratch'])
   expect(ids(sortItems(items, 'thread', 'desc'))).toEqual(['t90', 't89', 't20', 't7', 'scratch'])
@@ -89,7 +89,7 @@ test('sort: waiting first keeps its two groups whatever the direction; the direc
   expect(ids(sortItems(items, 'needs', 'asc'))).toEqual(['t5', 't2', 't3', 't4', 't1'])
 })
 
-test('direction: the effective one is the explicit choice, else the default of the sort; a press writes the store AND config pane.sortDir; the config key wins over the store', async () => {
+test('direction: the effective one is the explicit choice, else the default of the sort; a press writes the store AND config', async () => {
   expect(effectiveDir({ sort: 'thread', sortDir: 'auto' })).toBe('desc')
   expect(effectiveDir({ sort: 'name', sortDir: 'auto' })).toBe('asc')
   expect(effectiveDir({ sort: 'name', sortDir: 'desc' })).toBe('desc')
@@ -104,7 +104,7 @@ test('direction: the effective one is the explicit choice, else the default of t
   expect((await paneConfig(h.host)).sortDir).toBe('asc')
 })
 
-test('hide: only a completed session (done, or closed) can be hidden; it stays hidden only while nothing is newer, unread or waiting; the set lives in the mod store', async () => {
+test('hide: only a completed session (done, or closed) can be hidden; it stays hidden only while nothing is newer, unread or', async () => {
   const items = itemsOf([t('t1', { done: true, activity: 100 }), t('t2', { activity: 100 }), t('t3', { done: true, working: true, run: 'running' }), t('t4', { done: true, needsYou: true }), t('t6', { done: true, pending: 'waiting for your Approve: reply' })], [c('t5', { activity: 50 })], [{ thread: 't4' }])
   const by = Object.fromEntries(items.map(i => [i.id, i]))
   const free = { unread: false, held: false }
@@ -139,7 +139,7 @@ test('Health summary: quiet "all good" when nothing needs a fix; amber with the 
   expect(healthSummary({ fix: 2, standing: 0, info: 0, blocker: true }).tone).toBe('error')
 })
 
-test('settings: pane.sort (config, else the mod store, else thread), pane.sortDir (auto | asc | desc), pane.maxSessions (5 to 500, default 30), pane.healthOpen (true or "open")', async () => {
+test('settings: pane.sort (config, else the mod store, else thread), pane.sortDir (auto | asc | desc), pane.maxSessions (5 to', async () => {
   const h = fakeHost(null)
   expect(await paneConfig(h.host)).toEqual({ sort: 'thread', sortDir: 'auto', maxSessions: 30, healthOpen: false, foldAll: true })
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'cost', maxSessions: 12, healthOpen: true } })) // the old name
@@ -165,7 +165,7 @@ test('settings: pane.sort (config, else the mod store, else thread), pane.sortDi
   expect((await paneConfig(h.host)).sort).toBe('needs')
 })
 
-test('severity at the source: an own-PR / own-work-item / PR-link notice is information (never an error), whatever its thread; every other notice keeps its level', async () => {
+test('severity at the source: an own-PR / own-work-item / PR-link notice is information (never an error), whatever its', async () => {
   expect(noticeInfo('ownpr_t5_4321')).toEqual({ info: true, thread: 't5' })
   expect(noticeInfo('ownpr:t5:wi9')).toEqual({ info: true, thread: 't5' })
   expect(noticeInfo('wipr_t5_4321')).toEqual({ info: true, thread: 't5' })
@@ -185,7 +185,7 @@ test('severity at the source: an own-PR / own-work-item / PR-link notice is info
   expect(v.notices.find(n => n.key === 'other')!.info).toBeUndefined()
 })
 
-test('a CLOSED thread with an unread message is always a row of the list (the cap on closed rows never hides an unread message); the others are the newest 40', async () => {
+test('a CLOSED thread with an unread message is always a row of the list (the cap on closed rows never hides an unread', async () => {
   resetLocks()
   resetViewCache()
   const h = fakeHost(null)
@@ -200,7 +200,7 @@ test('a CLOSED thread with an unread message is always a row of the list (the ca
 })
 
 // 1.0.47 (revoke-all-approvals): the number of "Revoke all approvals (N)" is never 0 while the group shows rows; a count that could not be read (v.approvals unset) is the number of rows; a long list folds
-test('the Standing approvals group: N is the count and never less than the rows shown; an unread count falls back to the rows; more than 8 rows show 8 and "+N more (fold)"', () => {
+test('the Standing approvals group: N is the count and never less than the rows shown; an unread count falls back to the', () => {
   expect(approvalsShown(undefined, 33)).toBe(33)
   expect(approvalsShown(0, 33)).toBe(33)
   expect(approvalsShown(35, 33)).toBe(35)

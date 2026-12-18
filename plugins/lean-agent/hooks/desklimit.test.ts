@@ -69,7 +69,7 @@ test('the doctor row says the limit and what the window makes of it: "desk limit
   expect(await deskLimitText(h.host)).toBe('desk limit 200k (window 1000k)')
 })
 
-test('a USER restart writes the handover and opens the new desk in one call; it is not counted against the automatic ones and ignores both automatic guards', async () => {
+test('a USER restart writes the handover and opens the new desk in one call; it is not counted against the automatic ones and', async () => {
   const { h } = setup()
   // 12 automatic restarts in 24 h, the last 5 min ago: the automatic guard says no ...
   const runs = Array.from({ length: 12 }, (_, n) => ({ at: h.clock.t - 300_000 - n * 60_000, kind: 'context', text: 'context' }))

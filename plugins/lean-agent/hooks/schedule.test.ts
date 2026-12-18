@@ -78,7 +78,7 @@ test('the next run across DST: a gap is shifted, a repeated hour runs once (the 
   expect(latestSlot({ kind: 'daily', h: 7, m: 30 }, Date.UTC(2026, 2, 29, 5, 0), 'Europe/Copenhagen')).toBe(Date.UTC(2026, 2, 28, 6, 30))
 })
 
-test('a missed run is ONE due slot, however many days were missed; handled slots are never due again; slots before the confirmation do not count', () => {
+test('a missed run is ONE due slot, however many days were missed; handled slots are never due again; slots before the', () => {
   const w = { kind: 'daily', h: 7, m: 30 } as const
   const since = at(0, 8)
   expect(dueSlot(w, at(0, 9), since, since, 'UTC')).toBeNull()
@@ -166,7 +166,7 @@ test('scheduling needs an adopted, intact script; nothing is live until the user
   expect((await readState(x.h.host)).items[0]).toMatchObject({ status: 'active' })
 })
 
-test('a slot runs the adopted script by script: the runner is started detached, the env is minimal, one run per slot, and the notice says ok with the report path', async () => {
+test('a slot runs the adopted script by script: the runner is started detached, the env is minimal, one run per slot, and the', async () => {
   const x = await setup()
   await live(x)
   expect(await scheduleTick(x.h.host, x.deps(at(1, 7, 29)))).toEqual([]) // not yet
@@ -202,7 +202,7 @@ test('a secret in the session environment never reaches the run: the host\'s env
   expect(x.spec(1)).toMatchObject({ name: 'dep-audit', timeoutMs: 180_000, env: { REPO_DIR: '/h/repo' } })
 })
 
-test('a failure is not retried: the slot is spent, the schedule shows failed, the next slot runs normally; 3 failures in a row pause it and say so once', async () => {
+test('a failure is not retried: the slot is spent, the schedule shows failed, the next slot runs normally; 3 failures in a', async () => {
   const x = await setup()
   await live(x)
   const notes: string[] = []
@@ -339,7 +339,7 @@ async function threadSetup(spec = '--daily 07:00') {
   return x
 }
 
-test('a scheduled thread starts a FRESH thread with the approved brief plus the no-standing-approval line; closes it when it reported done; one notice', async () => {
+test('a scheduled thread starts a FRESH thread with the approved brief plus the no-standing-approval line; closes it when it', async () => {
   const x = await threadSetup()
   expect(await scheduleTick(x.h.host, x.deps(at(1, 7, 1)))).toEqual([])
   expect(x.started).toHaveLength(1)
@@ -353,7 +353,7 @@ test('a scheduled thread starts a FRESH thread with the approved brief plus the 
   expect(x.ended).toEqual(['close t5'])
 })
 
-test('a scheduled thread: one run in flight (the slot is skipped), a held window holds the slot once and runs it when it allows, the token cap stops it', async () => {
+test('a scheduled thread: one run in flight (the slot is skipped), a held window holds the slot once and runs it when it', async () => {
   const x = await threadSetup()
   await scheduleTick(x.h.host, x.deps(at(1, 7, 1)))
   await scheduleTick(x.h.host, x.deps(at(2, 7, 1)))
@@ -396,7 +396,7 @@ test('overlap guard: an interval slot that falls while the previous thread still
   expect(x.started).toHaveLength(2)
 })
 
-test('review: a schedule that stopped itself cannot be lifted by re-adding it and resuming; a thrown step is a counted failure; an old approved run-now is dropped; dotted names are pruned', async () => {
+test('review: a schedule that stopped itself cannot be lifted by re-adding it and resuming; a thrown step is a counted', async () => {
   const x = await setup()
   await live(x)
   for (const day of [1, 2, 3]) {

@@ -36,7 +36,7 @@ async function gate(reviewerEffort: 'high' | 'medium') {
   return pushReview(h.host, 'app', SHA)
 }
 
-test('the push gate reads the reviewer\'s effort, not the review thread\'s: a thread at medium whose reviewer ran at high opens it; one whose reviewer ran at medium does not', async () => {
+test('the push gate reads the reviewer\'s effort, not the review thread\'s: a thread at medium whose reviewer ran at high', async () => {
   expect(await gate('high')).toEqual({ ok: true })
   const r = await gate('medium')
   expect(r).toMatchObject({ ok: false })

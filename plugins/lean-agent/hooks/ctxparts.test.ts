@@ -26,7 +26,7 @@ test('the used rows by part: fixed = everything but Messages; free space, the bu
   expect(['MCP server instructions', 'MCP tools', 'System tools', 'System prompt', 'Skills', 'Memory files', 'Custom agents', 'Messages', 'Slash commands'].map(partOf)).toEqual(['mcpInstr', 'mcp', 'tools', 'system', 'skills', 'memory', 'agents', 'messages', 'other'])
 })
 
-test('the reply says "fixed base F (parts) + first prompt P = first request"; without a breakdown it says "first request" and never "base" or "before any work"', () => {
+test('the reply says "fixed base F (parts) + first prompt P = first request"; without a breakdown it says "first request" and', () => {
   const p = partsOf(BREAKDOWN, true)!
   expect(fixedParts(p)).toBe('skills 7.9k, MCP tools 7.8k, system prompt 5k, memory 4.4k, agents 1.6k, MCP instructions 1.5k')
   expect(requestText(53_000, p, '')).toBe('fixed base 28.2k (skills 7.9k, MCP tools 7.8k, system prompt 5k, memory 4.4k, agents 1.6k, MCP instructions 1.5k) + first prompt 24.8k = first request 53k (full built-in tool set; config threads.tools can cut it)')

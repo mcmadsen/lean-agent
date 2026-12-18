@@ -46,7 +46,7 @@ test('defaults: 40 per desk / always / project scope, 12 per thread or task, an 
   expect(['thread:t1', 'task:4711'].map(s => capOf(c, s))).toEqual([12, 12])
 })
 
-test('old config values are honoured: memory.maxPerScope is the override for every scope, memory.maxPerThread the more specific one for threads and tasks', async () => {
+test('old config values are honoured: memory.maxPerScope is the override for every scope, memory.maxPerThread the more', async () => {
   const h = fresh()
   h.files.set(`${L}/config.json`, JSON.stringify({ memory: { maxPerScope: 12 } }))
   let c = await memConfig(h.host, '/h')
@@ -59,7 +59,7 @@ test('old config values are honoured: memory.maxPerScope is the override for eve
   expect(['desk', 'thread:t1'].map(s => capOf(c, s))).toEqual([40, 3])
 })
 
-test('the budget: a full scope of 40 typical orders is all in the index; a full scope of 200-character orders is cut inside the budget and says how many', async () => {
+test('the budget: a full scope of 40 typical orders is all in the index; a full scope of 200-character orders is cut inside', async () => {
   const h = fresh()
   const typical = 'run the linter and the unit tests before every commit'.slice(0, 45)
   for (let k = 1; k <= 40; k++) expect((await add(h, `${order(k, 12)} ${typical}`.slice(0, 45), 'desk')).ok).toBe(true)

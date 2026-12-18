@@ -62,7 +62,7 @@ test('findings outside the changed lines (context 0) are dropped and counted; ch
   expect(contextOf(99)).toBe(0)
 })
 
-test('a finding with no file or no line, or about something absent, is dropped; a cross-file category is kept only when it names a changed file', async () => {
+test('a finding with no file or no line, or about something absent, is dropped; a cross-file category is kept only when it', async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const nofile = changeScope([f('', 0, 'tests', 'no test for the empty case'), f('', 0, 'docs', 'the readme is not updated'), f('', 0, 'scope', 'siblings share it'), f('', 0, 'correctness', 'something somewhere')], prep)
   expect(nofile.kept).toEqual([])
@@ -118,7 +118,7 @@ const tool = (h: any, input: Record<string, unknown>) => threadTool(h.host, 't1'
 const fin = (n: number, path: string, line: number, extra: Record<string, unknown> = {}) => ({ n, severity: 'minor', category: 'correctness', path, line, text: `problem ${n} in the code`, fix: 'fix it', ...extra })
 const block = (findings: unknown[]) => ({ verdict: 'changes-requested', goal: 'g', findings, reuse: [], coverage: [] })
 
-test('prepare (light and full) lists the changed files with their ranges; record and merge drop findings outside the change and say how many', { timeoutMs: 20_000 }, async () => {
+test('prepare (light and full) lists the changed files with their ranges; record and merge drop findings outside the change', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   for (const level of ['light', 'full']) {
     const p = await tool(h, { action: 'prepare', base: 'main', level })
@@ -142,7 +142,7 @@ test('prepare (light and full) lists the changed files with their ranges; record
   expect(m.text).toContain('top 1 of 1')
 })
 
-test('the summary line says what was reviewed and dropped; a thread older than the filter is told first; review.contextLines widens the range', { timeoutMs: 20_000 }, async () => {
+test('the summary line says what was reviewed and dropped; a thread older than the filter is told first; review.contextLines', { timeoutMs: 20_000 }, async () => {
   const prep = await analyzeDiff(DIFF, async () => '')
   const cs = changeScope([f('src/mod.ts', 11), f('src/other.ts', 3), f('lib/x.ts', 4)], prep)
   const s = scopedOf(prep, cs.dropped, '1.0.31')

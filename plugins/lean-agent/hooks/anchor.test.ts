@@ -137,7 +137,7 @@ test('verifyAnchors (Azure DevOps): not in the PR, deleted file, renamed file, n
   expect((await verifyAnchors(nothing, 't7', [AZA({ line: 45 })])).refusals).toEqual([CANNOT_VERIFY])
 })
 
-test('lintReviewText: a pure disclaimer or a lone LGTM is refused with the reason; a real finding passes, with or without a disclaimer next to it', () => {
+test('lintReviewText: a pure disclaimer or a lone LGTM is refused with the reason; a real finding passes, with or without a', () => {
   for (const t of ['LGTM', 'lgtm!', 'Looks good to me.', 'Partial coverage.', 'No tests were run.', 'I could not verify this.', 'Not reviewed.', 'This review is partial. I did not run the tests.', '**Note:** partial coverage; no tests run'])
     expect([t, lintReviewText(t) !== null]).toEqual([t, true])
   expect(lintReviewText('LGTM')).toContain('approval phrase')

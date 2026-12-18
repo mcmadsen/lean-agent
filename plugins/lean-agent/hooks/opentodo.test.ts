@@ -36,7 +36,7 @@ const end = (h: any, lastText: string | null, tasks: unknown = TASKS, since = T0
 const tick = (h: any, sent: string[], rows: any[] = [row()]) => continueTick(h.host, { agents: async () => rows, send: async (id: string, text: string) => (sent.push(`${id}|${text}`), { ok: true, text: 'sent' }) })
 const inbox = (h: any, r: Record<string, unknown>) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: T0 - 1000, from: 't1', kind: 'report', text: 'x', ...r }) + '\n')
 
-test('the user\'s text: a turn that ends "I\'m continuing with TODO 2 in the next step" with TODO 2 open is continued with the title of the first open item', async () => {
+test('the user\'s text: a turn that ends "I\'m continuing with TODO 2 in the next step" with TODO 2 open is continued with', async () => {
   const h = setup()
   expect(await end(h, USER_TEXT)).toBe('todo')
   expect(pend(h)).toMatchObject({ at: T0, sid: S1, kind: 'todo', text: 'TODO 2' })
@@ -63,7 +63,7 @@ test('no phrase is needed: any last text, or no text at all, with an open item (
   expect(pend(h).text).toBe('two')
 })
 
-test('the open items come from the snapshot (state.json) when the turn end passes none; a snapshot of another session or an older turn counts for nothing', async () => {
+test('the open items come from the snapshot (state.json) when the turn end passes none; a snapshot of another session or an', async () => {
   const snap = (o: Record<string, unknown>) => JSON.stringify({ v: 1, id: 't1', at: T0 - 1000, sid: S1, dir: T1, branch: '', head: '', status: [], diffStat: '', edited: [], tasks: [{ text: 'TODO 2', status: 'pending' }], lastReport: null, questions: [], tokens: null, ...o })
   const h = setup()
   h.files.set(`${T1}/state.json`, snap({}))
@@ -85,7 +85,7 @@ test('a thread with only completed items (or none) is not continued', async () =
   expect(pend(h)).toEqual({})
 })
 
-test('done, blocked, a question, a request for the user, waiting, a hard stop, parked, finished, threads.autoContinue false: no continue even with an open item', async () => {
+test('done, blocked, a question, a request for the user, waiting, a hard stop, parked, finished, threads.autoContinue false', async () => {
   for (const r of [{ state: 'done' }, { state: 'blocked' }, { state: 'waiting' }, { kind: 'ask' }]) {
     const h = setup()
     inbox(h, r)
@@ -142,7 +142,7 @@ test('never while a tool runs, never after the user\'s own message arrived meanw
   }
 })
 
-test('the loop guard: 6 continues in a row without a tool call or a changed task list, then ONE desk notice and no more; a tool call or a changed list lifts it', async () => {
+test('the loop guard: 6 continues in a row without a tool call or a changed task list, then ONE desk notice and no more; a', async () => {
   const h = setup()
   const sent: string[] = []
   const notes: string[] = []
@@ -181,7 +181,7 @@ test('the loop guard: 6 continues in a row without a tool call or a changed task
   expect(s2).toHaveLength(8)
 })
 
-test('it works with keep-going on too (the open item wins over the plain "Continue with the next step"), and without a task list keep-going is the plain one', async () => {
+test('it works with keep-going on too (the open item wins over the plain "Continue with the next step"), and without a task', async () => {
   const h = setup({ thread: { keepGoing: true } })
   expect(await end(h, 'Going on.')).toBe('todo')
   expect(await end(h, 'Going on.', [])).toBe('keep')

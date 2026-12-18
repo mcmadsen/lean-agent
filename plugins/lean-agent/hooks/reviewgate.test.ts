@@ -134,7 +134,7 @@ test('an earlier round\'s reuse and coverage entries still count', () => {
   expect(run({}, c).green).toBe(true)
 })
 
-test('risk: security words, schema paths and removed exports earn TWO sonnet runs (never opus by risk); docs-only and re-review one; a model config or the brief wants is returned as wanted; second opinion for new abstractions', () => {
+test('risk: security words, schema paths and removed exports earn TWO sonnet runs (never opus by risk); docs-only and', () => {
   const diff = '+++ b/src/session.ts\n+  const token = signature(secret)\n'
   expect(chooseModel(prep({ changed: ['src/session.ts'] }), diff)).toMatchObject({ model: 'sonnet', runs: 2 })
   expect(chooseModel(prep({ changed: ['src/session.ts'] }), diff).why).toContain('risk: security-sensitive')
@@ -248,7 +248,7 @@ test('lean_review decline: needs why, a branch or all, and a symbol (a bare kind
   expect(h.files.get(`${L}/app/review-declines.jsonl`)).toContain('"all":true')
 })
 
-test('lean_review re-review: the second round gets the open findings and the delta; the first round\'s reuse entries still count; a decline lets green through', async () => {
+test('lean_review re-review: the second round gets the open findings and the delta; the first round\'s reuse entries still', async () => {
   const first = newFileDiff('src/cache.ts', 'export class Cache {}')
   const delta = ['diff --git a/src/cache.ts b/src/cache.ts', '--- a/src/cache.ts', '+++ b/src/cache.ts', '@@ -1 +1,2 @@', ' export class Cache {}', '+// fixed'].join('\n') + '\n'
   const h = setup({ '*': first, [H1]: delta }, { '*': 'A\tsrc/cache.ts\n', [H1]: '' })
@@ -355,7 +355,7 @@ test('mergeRuns: a finding both runs raised is [2/2], the others [1/2]; the unio
   expect(sameBlocks({ x: 1 }, { x: 2 })).toBe(false)
 })
 
-test('lean_review prepare: an expensive reviewer model that config or the brief wants needs the pane approval for THIS thread, else sonnet runs and one request waits', async () => {
+test('lean_review prepare: an expensive reviewer model that config or the brief wants needs the pane approval for THIS', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { model: 'opus' } }))
   const r = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
@@ -393,7 +393,7 @@ test('lean_review prepare: an expensive reviewer model that config or the brief 
   expect(reqs.every(q => q.thread === 't1' && q.origin === 'review')).toBe(true)
 })
 
-test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is never green; reviews [a, b] or the merge action\'s block is', async () => {
+test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is never green; reviews [a, b] or the merge', async () => {
   const h = riskSetup()
   const one = await tool(h, { sha: H2, base: 'main', green: true, review: runA })
   expect(one.ok).toBe(false)
@@ -449,7 +449,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
 })
 
 // ---- light and full reviews, the expected cost, generated files, the thread's worktree
-test('lean_review prepare: light is the default (one pass, no second opinion, never green); full is the strict review; a bad level is refused', async () => {
+test('lean_review prepare: light is the default (one pass, no second opinion, never green); full is the strict review; a bad', async () => {
   const h = riskSetup() // a high-risk diff: security words, three new symbols
   const light = await tool(h, { action: 'prepare', base: 'main' })
   expect(prepMeta(light)).toMatchObject({ level: 'light', model: 'sonnet', runs: 1, secondOpinion: false })
@@ -518,7 +518,7 @@ test('lean_review: a light pass is the "last reviewed sha" of the next light pas
   expect(prepMeta(full)).toMatchObject({ rereview: false, since: '' })
 })
 
-test('lean_review prepare says the expected usage: the median of the earlier reviewer passes of this project in the ledger (usage tokens), else a stated default', async () => {
+test('lean_review prepare says the expected usage: the median of the earlier reviewer passes of this project in the ledger', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const none = await tool(h, { action: 'prepare', base: 'main' })
   expect(none.text).toContain('expected review usage ~500k tokens (1 pass, sonnet; default 500k tokens a pass, no earlier reviewer pass on this project in the ledger)')
@@ -544,7 +544,7 @@ test('lean_review prepare says the expected usage: the median of the earlier rev
   expect(two.text).toContain('expected review usage ~240k tokens (2 passes, sonnet; median of 3 earlier reviewer passes on this project)')
 })
 
-test('lean_review prepare: the reviewer gets per-file stats and a reading plan (10 tool calls, each file once); a re-review reads the diff since the last pass; the reply shows what the passes of this sha cost', async () => {
+test('lean_review prepare: the reviewer gets per-file stats and a reading plan (10 tool calls, each file once); a re-review', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const p = await tool(h, { action: 'prepare', base: 'main' })
   expect(p.text).toMatch(/Changed files \(1, added\/removed lines, from the script\): src\/plain\.ts \+\d+\/-0/)
@@ -559,7 +559,7 @@ test('lean_review prepare: the reviewer gets per-file stats and a reading plan (
   expect((await tool(h, { action: 'prepare', base: 'main' })).text).toContain('You have 7 tool calls')
 })
 
-test('lean_review prepare: the expected usage of a light pass is the median of the earlier LIGHT passes (full ones are dearer); fewer than two known: all passes', async () => {
+test('lean_review prepare: the expected usage of a light pass is the median of the earlier LIGHT passes (full ones are', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const row = (at: number, id: string, usd: number) => JSON.stringify({ ts: at, role: 'thread', tN: 't1', agent: 'lean-agent:reviewer', model: 'sonnet', usd, in: Math.round(usd * 100_000), agentId: id })
   const t = h.clock.t
@@ -576,7 +576,7 @@ test('lean_review prepare: the expected usage of a light pass is the median of t
   expect((await tool(h, { action: 'prepare', base: 'main' })).text).toContain('median of 2 earlier reviewer passes on this project')
 })
 
-test('lean_review prepare: generated files are left out of the lists, the line count, the risk and the diff the reviewer reads; the text says how many', async () => {
+test('lean_review prepare: generated files are left out of the lists, the line count, the risk and the diff the reviewer', async () => {
   const golden = Array.from({ length: 900 }, (_, i) => `"token${i}": "secret${i}"`)
   const diff = newFileDiff('src/a.ts', 'export function aa1() {}') + newFileDiff('test/golden/out.json', ...golden) + newFileDiff('web/app.min.js', 'var a=1') + newFileDiff('pnpm-lock.yaml', 'a: 1', 'b: 2') + newFileDiff('src/gen.ts', 'export function genned() {}') + newFileDiff('docs/x.txt', 'cfg')
   const added = 'A\tsrc/a.ts\nA\ttest/golden/out.json\nA\tweb/app.min.js\nA\tpnpm-lock.yaml\nA\tsrc/gen.ts\nA\tdocs/x.txt\n'
@@ -685,7 +685,7 @@ test('lean_review prepare names the level, the passes and the expected usage in 
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', level: 'full' })).summary).toMatch(/^FULL review, 1 pass \(sonnet\), expected ~/)
 })
 
-test('lean_review prepare, light: a head that already has a record, or under review.minLines changed lines since the last pass, is skipped; perMilestone false prepares every time', async () => {
+test('lean_review prepare, light: a head that already has a record, or under review.minLines changed lines since the last', async () => {
   const first = newFileDiff('src/cache.ts', 'export class Cache {}')
   const delta = ['diff --git a/src/cache.ts b/src/cache.ts', '--- a/src/cache.ts', '+++ b/src/cache.ts', '@@ -1 +1,2 @@', ' export class Cache {}', '+// fixed'].join('\n') + '\n'
   const h = setup({ '*': first, [H1]: delta }, { '*': 'A\tsrc/cache.ts\n', [H1]: '' })
@@ -729,7 +729,7 @@ test('lean_review prepare, full: a second prepare for a head with a full record 
 })
 
 // ---- review.effort: the reviewer's effort (default high = the agent's own; auto = medium for a light-risk change)
-test('reviewer effort (auto, the default): small+light is medium; small+risky, large+light, large+risky, an area review and an unknown risk are high; push-bound and an explicit high are never lowered', () => {
+test('reviewer effort (auto, the default): small+light is medium; small+risky, large+light, large+risky, an area review and', () => {
   const small = prep({ changed: ['src/a.ts'], lines: 20 })
   const risky = prep({ changed: ['src/auth.ts'], lines: 20 })
   const large = prep({ changed: Array.from({ length: SMALL_FILES + 1 }, (_, i) => `src/f${i}.ts`), lines: 120 })
@@ -757,7 +757,7 @@ test('reviewer effort (auto, the default): small+light is medium; small+risky, l
   expect(chooseEffort(small, '', 'low').effort).toBe('low')
 })
 
-test('lean_review prepare: auto is the default; a small light checkpoint runs medium, says it does not open the push gate and records medium; a push-bound (full) review runs high without a question', async () => {
+test('lean_review prepare: auto is the default; a small light checkpoint runs medium, says it does not open the push gate and', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const m = await tool(h, { action: 'prepare', base: 'main' }) // light checkpoint, no config: auto
   expect(prepMeta(m)).toMatchObject({ model: 'sonnet', effort: 'medium' })
@@ -784,7 +784,7 @@ test('lean_review prepare: auto is the default; a small light checkpoint runs me
   expect(k.text).not.toContain('reviewer effort')
 })
 
-test('the push gate reads the effort the mod noted at prepare: a green record without a prepare of this sha, or after a medium prepare, does not open the gate; after a full prepare it does', async () => {
+test('the push gate reads the effort the mod noted at prepare: a green record without a prepare of this sha, or after a', async () => {
   const d = newFileDiff('src/cache.ts', 'export class Cache {}')
   const h = setup({ '*': d }, { '*': 'A\tsrc/cache.ts\n' })
   const ok = { ...base, reuse: reuseOf('Cache'), searches: [{ for: 'caches', found: 'none' }] }

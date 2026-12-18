@@ -142,7 +142,7 @@ test('validate: unknown keys get their nearest key, bad values and ignored spell
   expect(ok.text).toContain('1 setting, 1 differ from the defaults, 0 problems')
 })
 
-test('deprecated USD keys: validate says "no longer used: replaced by budget.windowTokens ..." (not unknown); get / set say the same and change nothing; unset removes them, whatever the spelling; no value is converted', async () => {
+test('deprecated USD keys: validate says "no longer used: replaced by budget.windowTokens ..." (not unknown); get / set say', async () => {
   const conf = { dailyCapUsd: { desk: 5, thread: 20 }, workerCapUsd: 2, workerCaps: { 'worker-opus': 4 }, budget: { daily: 25, threadDaily: 'off', windowTokens: 5_000_000 }, threads: { softUsd: 8, hardUsd: 20, softTokens: 1_000_000 }, 'review.maxUsd': 25, review: { askAboveUsd: 5 }, tips: false }
   const h = setup(conf)
   const v = await call(h, { action: 'validate' })
@@ -183,7 +183,7 @@ test('deprecated USD keys: validate says "no longer used: replaced by budget.win
   expect(file(o)).toEqual({})
 })
 
-test('budget.since: "today" starts the all-time usage again from this moment; a day or a moment is kept as typed; anything else is refused; lean_doctor budget-reset is the same', async () => {
+test('budget.since: "today" starts the all-time usage again from this moment; a day or a moment is kept as typed; anything', async () => {
   const h = setup({})
   const a = await call(h, { action: 'set', key: 'budget.since', value: 'today' })
   expect(a.ok).toBe(true)

@@ -19,7 +19,7 @@ const clean = (what: string, text: string) => expect(scrub(text), what).not.toMa
 
 const GOOD = { dir: '/h/.lean-agent/worktrees/app/t5-x', branch: 'fix/probe', at: '0123456789abcdef0123456789abcdef01234567' }
 
-test('the hint for a blocked `approval` report never sends the user to a terminal or into the thread, for a covered and for any other command', () => {
+test('the hint for a blocked `approval` report never sends the user to a terminal or into the thread, for a covered and for', () => {
   const cmds = [
     `git -C ${GOOD.dir} switch -c ${GOOD.branch} ${GOOD.at}`,
     `git checkout -b ${GOOD.branch} ${GOOD.at}`,
@@ -35,7 +35,7 @@ test('the hint for a blocked `approval` report never sends the user to a termina
   }
 })
 
-test('a covered command goes through git-branch-at; everything else is "not supported as a desk action: why" with the alternatives in ONE question, the user\'s own command last', () => {
+test('a covered command goes through git-branch-at; everything else is "not supported as a desk action: why" with the', () => {
   const o = approvalOffer(`git -C ${GOOD.dir} switch -c ${GOOD.branch} ${GOOD.at}`)
   expect(o).toEqual({ covered: true, params: { dir: GOOD.dir, branch: GOOD.branch, at: GOOD.at } })
   expect(approvalOffer(`git branch --no-track ${GOOD.branch} ${GOOD.at.slice(0, 9)}`).covered).toBe(true)

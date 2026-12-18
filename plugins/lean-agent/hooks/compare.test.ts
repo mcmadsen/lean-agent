@@ -121,7 +121,7 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   expect(await historyText(h.host, 'proj')).toContain('proj overhead haiku: clean 38.7k · thread 40.9k · desk 40.7k')
 })
 
-test('overhead without an installed lean-agent loads the plugin folder for the thread and desk columns; missing flags are skipped, not guessed', async () => {
+test('overhead without an installed lean-agent loads the plugin folder for the thread and desk columns; missing flags are', async () => {
   const { h, seen } = setup({ installed: false, flags: '  --settings <x>\n  --plugin-dir <p>\n' })
   const r = await overhead(h.host, ROOT, 'proj')
   expect(r.ok).toBe(true)
@@ -152,7 +152,7 @@ test('a project that is unknown, private or without usage is refused plainly', a
   expect(r.text).toContain('the clean run gave no usage')
 })
 
-test('memory files are marked tracked or untracked (git ls-files); a tracked one is a team file: no --gaps advice, only "trimming needs a PR"', async () => {
+test('memory files are marked tracked or untracked (git ls-files); a tracked one is a team file: no --gaps advice, only', async () => {
   const h = fakeHost(null)
   h.git.handler = a => (a.includes('ls-files') && a[1] === '/repo' && a[a.length - 1] === 'CLAUDE.md' ? { exitCode: 0, stdout: 'CLAUDE.md\n' } : { exitCode: 1, stdout: '', stderr: "error: pathspec 'CLAUDE.md' did not match any file(s) known to git" })
   const item = (name: string, source: string, tokens: number) => ({ name, source, tokens })
@@ -217,7 +217,7 @@ test('a server or plugin with recorded use is "keep" with its numbers; an unused
   expect(s).not.toContain('MCP server db: definition size')
 })
 
-test('a thread running compare is told to ask the desk (it cannot set a profile); a server already outside the profile is not suggested again', async () => {
+test('a thread running compare is told to ask the desk (it cannot set a profile); a server already outside the profile is not', async () => {
   const { h } = setup({ mcp: true })
   h.files.set(`${L}/proj/profile.json`, JSON.stringify({ mcp: ['db'], plugins: [] }))
   const r = await compare(h.host, ROOT, { project: 'proj' }, 'thread')
@@ -278,7 +278,7 @@ function taskHost() {
   return { h, seen }
 }
 
-test('task mode runs the same read-only task clean and thread-shaped on one model and effort, then a haiku judge; the report keeps numbers only', async () => {
+test('task mode runs the same read-only task clean and thread-shaped on one model and effort, then a haiku judge; the report', async () => {
   const { h, seen } = taskHost()
   const r = await taskMode(h.host, ROOT, 'proj', 'Which module owns retries?')
   expect(r.ok).toBe(true)

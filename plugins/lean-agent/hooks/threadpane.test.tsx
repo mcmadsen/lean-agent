@@ -89,7 +89,7 @@ test('parseStat: files, the summary line, and a long list cut with "+N more"', (
   expect(parseStat('')).toEqual({ files: [], more: 0, summary: '' })
 })
 
-test('data, full: brief, goal, worktree, diff stat against the base, the signed review for HEAD, usage tokens in the window and total, 10 newest reports, queued', async () => {
+test('data, full: brief, goal, worktree, diff stat against the base, the signed review for HEAD, usage tokens in the window', async () => {
   const h = world()
   await writeReview(h.host, { project: 'app', sha: HEAD, green: true, effort: 'high', passes: 2, findings: ['1. [minor] src/widget.ts:3 name the option -> rename'], base: 'main' })
   const d = (await loadThreadDetail(h.host, 't1'))!
@@ -110,7 +110,7 @@ test('data, full: brief, goal, worktree, diff stat against the base, the signed 
   expect(d.run).toBe('idle')
 })
 
-test('data: a review whose signature does not check is "unverified", never green; a missing one is "none"; a bad base falls back to the default branch', async () => {
+test('data: a review whose signature does not check is "unverified", never green; a missing one is "none"; a bad base falls', async () => {
   const h = world()
   h.files.set(`/h/.lean-agent/app/reviews/${HEAD}.json`, JSON.stringify({ green: true, sha: HEAD, project: 'app', sig: 'forged', base: 'gone-branch' }))
   const d = (await loadThreadDetail(h.host, 't1'))!
@@ -401,7 +401,7 @@ test('several panes at once: each draws its own thread and its own two-press', {
   await b.unmount()
 })
 
-test('openThreadPane opens lean-agent-thread-<tN> titled "tN · <title>" (the thin host answers ui.open as the engine $ does); a bad id is refused', async () => {
+test('openThreadPane opens lean-agent-thread-<tN> titled "tN · <title>" (the thin host answers ui.open as the engine $ does)', async () => {
   const h = world()
   const opened: any[] = []
   const $ = { ...h.host, ui: { open: async (p: any) => { opened.push(p); return { isPlaced: true } } } } // what hostOf($) is

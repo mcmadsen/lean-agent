@@ -80,7 +80,7 @@ test(`auditor: ${TABLE.length} commands, the harmless read-only forms pass and e
   expect(bad).toEqual([])
 })
 
-test('the readers, the explorer and the reviewer (any shell command that writes nothing) are unchanged; a foreign or unknown type still gets nothing', async () => {
+test('the readers, the explorer and the reviewer (any shell command that writes nothing) are unchanged; a foreign or unknown', async () => {
   const h = setup()
   for (const t of ['lean-agent:reader-haiku', 'lean-agent:reader-sonnet', 'lean-agent:reviewer', 'lean-agent:explorer']) {
     expect(await ask(h, t, 'cat -n /r/app/a.ts 2>&1 | head -40'), t).toBeNull()

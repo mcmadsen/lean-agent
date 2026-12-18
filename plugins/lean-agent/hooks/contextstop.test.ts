@@ -23,7 +23,7 @@ function setup() {
   return h
 }
 
-test('over the limit: ONE record per session, the snapshot, and never a second record for the same session (also across turn ends and the mid-turn check)', async () => {
+test('over the limit: ONE record per session, the snapshot, and never a second record for the same session (also across turn', async () => {
   const h = setup()
   expect(await hardStop(h.host, 't1', { sid: S1, tokens: 123_000, limit: 120_000, since: 0 })).toBe('checkpoint') // the tool.call check, mid-turn
   expect((await threadTurnEnd(h.host, 't1', { sid: S1, tokens: 130_000, since: 0 })).action).toBe('none') // the turn end after it
@@ -38,7 +38,7 @@ test('over the limit: ONE record per session, the snapshot, and never a second r
   expect(inbox(h)).toHaveLength(2)
 })
 
-test('the gate: every tool but lean_report is refused with the one line; a checkpoint notice is accepted once, then answered with the stop line', async () => {
+test('the gate: every tool but lean_report is refused with the one line; a checkpoint notice is accepted once, then answered', async () => {
   const h = setup()
   await hardStop(h.host, 't1', { sid: S1, tokens: 123_000, limit: 120_000, since: 0 })
   const line = 'context limit reached (123k of 120k): your state is saved. End your turn now; a fresh session continues from the handover (your reading stays in scratch/notes.md and the scratch files). Do not start workers or report again. (The mod restarts you itself; never ask the desk or the user for it. Next time call lean_run checkpoint {next: <the next step>} at the warn line: it restarts you at once.)'
@@ -69,7 +69,7 @@ test('exempt: a session whose last report is a question or blocked may still ask
   expect(await stopGate(d.host, 't1', st, { tool: 'mcp__lean-agent__lean_ask' })).toMatchObject({ deny: expect.any(String) })
 })
 
-test('workers that finish after the stop: their results are kept for the next session (pending results in the snapshot and the handover text)', async () => {
+test('workers that finish after the stop: their results are kept for the next session (pending results in the snapshot and', async () => {
   const h = setup()
   await hardStop(h.host, 't1', { sid: S1, tokens: 123_000, limit: 120_000, since: 0 })
   expect(await notePending(h.host, 't1', S1, { agent: 'worker-haiku', text: 'edited a.ts, tests pass' })).toBe(true)
@@ -103,7 +103,7 @@ function modSession($: any, on: any, usage: { tokens: number }) {
 }
 const refused = async (h: any) => (h.files.get(`${L}/refusals.jsonl`) ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l)).filter((r: any) => r.rule === 'context-limit')
 
-test('mod (1.0.35): with the default limit (200k) a session on a 200k window stops at the effective limit 180k, which its own record names; below it nothing stops', { timeoutMs: 20_000 }, async ($, on) => {
+test('mod (1.0.35): with the default limit (200k) a session on a 200k window stops at the effective limit 180k, which its own', { timeoutMs: 20_000 }, async ($, on) => {
   const h = modSession($, on, { tokens: 175_000 })
   h.files.set(`${L}/config.json`, JSON.stringify({})) // the defaults
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
@@ -116,7 +116,7 @@ test('mod (1.0.35): with the default limit (200k) a session on a 200k window sto
   expect(JSON.stringify(await $.tool.call({ tool: 'Bash', command: 'ls' } as any))).toContain('context limit reached (183k of 180k)')
 })
 
-test('mod: a turn end over the limit stops the thread: one record, Bash and Agent refused (refusal rule context-limit), lean_report still goes through', { timeoutMs: 20_000 }, async ($, on) => {
+test('mod: a turn end over the limit stops the thread: one record, Bash and Agent refused (refusal rule context-limit)', { timeoutMs: 20_000 }, async ($, on) => {
   const h = modSession($, on, { tokens: 123_000 })
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   await $.session.measure({ context: { tokens: 123_000, window: 200_000, percent: 61 }, rateLimits: [], changed: ['context'] } as any)
@@ -142,7 +142,7 @@ test('mod: a long turn is checked every 10 tool calls through session.usage(), a
   expect(inbox(h)[0].text).toBe('context 121k over the limit 120k: state saved, restart me')
 })
 
-test('hard stop: the 2nd, 3rd... turn end over the limit writes no further record, and every tool call but lean_report is refused each time', async () => {
+test('hard stop: the 2nd, 3rd... turn end over the limit writes no further record, and every tool call but lean_report is', async () => {
   for (const sid of [S1, '']) {
     const h = setup()
     let action = ''

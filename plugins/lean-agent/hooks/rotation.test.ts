@@ -60,7 +60,7 @@ test('a sync between the rename and the rollup write counts the moved file once 
   expect((await syncRollup(h.host)).rows).toBe(2)
 })
 
-test('a rotation loses and doubles no usage tokens: the all-time total is the same before and after, and a regrown ledger.jsonl is read from its start', async () => {
+test('a rotation loses and doubles no usage tokens: the all-time total is the same before and after, and a regrown', async () => {
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, old('2026-11-10T08:00:00') + row(NOON, { role: 'desk', usd: 2 }))
   expect((await allTimeUsage(h.host)).total.tokens).toBe(1 + 1000) // the 0.45 row counts its input token

@@ -45,7 +45,7 @@ const approved = async (s: S, kind: string, params: Record<string, unknown>) => 
 }
 const stdinOf = (s: S, i: number) => String(s.h.calls.filter(c => c.argv[0] === 'curl')[i]?.stdin ?? '')
 
-test('ado-pr-workitem-link renders the PATCH with placeholders; the send reads the two ids and writes the vstfs link (token on stdin, never in argv)', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-workitem-link renders the PATCH with placeholders; the send reads the two ids and writes the vstfs link (token', { timeoutMs: 20_000 }, async () => {
   const c = checkAction({ kind: 'ado-pr-workitem-link', params: LINK })
   expect(c.ok).toBe(true)
   if (!c.ok) return

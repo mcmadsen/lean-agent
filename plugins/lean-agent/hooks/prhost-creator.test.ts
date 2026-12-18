@@ -45,7 +45,7 @@ function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean; fa
 }
 const nums = (r: { fetched?: { prs: { n: number }[] } }) => r.fetched!.prs.map(p => p.n)
 
-test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of them the owner\'s; the fix asks az for the owner\'s PRs before the limit', async () => {
+test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of them the owner\'s; the fix asks az for the', async () => {
   // what 1.0.47 sent: az repos pr list --status completed --top 5 (no --creator): by the canned data, that is 30..26, all by someone else
   const { h: old } = rig()
   const asked = await old.host.process.run(['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', '5', '--output', 'json'])
@@ -64,7 +64,7 @@ test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of t
   expect(lists).toHaveLength(1) // the server filtered: one page was enough
 })
 
-test('az ignoring --creator (or matching nothing by name): every row is checked, more pages are read until N matches, and the others are said to be dropped', async () => {
+test('az ignoring --creator (or matching nothing by name): every row is checked, more pages are read until N matches, and the', async () => {
   const { h, lists } = rig({ serverFilters: false })
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5 })
   expect(nums(r)).toEqual([24, 18, 12, 9, 6])

@@ -113,7 +113,7 @@ test('status-only kinds and actions.holdSeconds 0 are not held', { timeoutMs: 20
   expect((await c.run(await ask(c, REPLY)))?.line).toContain('held 5 s')
 })
 
-test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the thread is told, the request stays pending for the user\'s own answer', { timeoutMs: 20_000 }, async () => {
+test('Cancel (the pane) and action-cancel (the desk): nothing is sent, the thread is told, the request stays pending for the', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   await s.run(id)
@@ -232,7 +232,7 @@ test('during the window: a newer prompt stops the send and asks; a thread that w
 })
 
 // 1.0.50: an unreadable used-mark store is not "sent": the hold stays, is retried and reported once; a stored mark still means sent
-test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once readable: a mark drops it silently, no mark sends it', { timeoutMs: 20_000 }, async () => {
+test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once readable: a mark drops it', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
   expect((await s.run(id))?.sent).toBe(true) // held

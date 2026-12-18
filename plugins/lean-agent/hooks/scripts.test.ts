@@ -672,7 +672,7 @@ test('an auditor\'s Agent reply with a LEAN-AUDIT line is recorded by the mod, w
   expect(JSON.stringify(r2.context ?? '')).not.toContain('count-lines')
 })
 
-test('an auditor call is handed on unchanged (never a rewrite); a foreground reply records the verdict, an async launch tells the thread to record-audit', { timeoutMs: 20_000 }, async ($, on) => {
+test('an auditor call is handed on unchanged (never a rewrite); a foreground reply records the verdict, an async launch tells', { timeoutMs: 20_000 }, async ($, on) => {
   let sha = ''
   const seen: any[] = []
   let reply = (): string => ''

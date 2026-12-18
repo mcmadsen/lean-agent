@@ -138,7 +138,7 @@ test('handover: fitParts drops the oldest report lines first and names the inbox
   expect(parts[1]!.body).toContain('- one') // the input is untouched
 })
 
-test('1.0.27: 25 reports -> the last 3 as digests and a count; the whole prompt (snapshot 1500, preflight 800, no CLAUDE.md copy) stays within handoverTokens', async () => {
+test('1.0.27: 25 reports -> the last 3 as digests and a count; the whole prompt (snapshot 1500, preflight 800, no CLAUDE.md', async () => {
   const h = setup()
   const long = (n: number) => `report ${n}: ` + 'detail '.repeat(300)
   h.files.set(`${L}/desk/inbox.jsonl`, Array.from({ length: 25 }, (_, i) => rec({ ts: 100 + i, from: 't1', kind: 'report', state: i === 24 ? 'done' : 'working', text: long(i) })).join(''))

@@ -32,7 +32,7 @@ function build() {
   return w
 }
 
-test('the four groups are counted by the existing rules: safe worktrees (not dirty, not an open thread\'s), gone-remote branches (not checked out, not main, not an open thread\'s), finished threads (a day), memory candidates', async () => {
+test('the four groups are counted by the existing rules: safe worktrees (not dirty, not an open thread\'s), gone-remote', async () => {
   const w = build()
   const gone = branches(w, [['old-1', '[gone]'], ['old-2', '[gone]'], ['still', ''], ['main', '[gone]'], ['cur', '[gone]', '*'], ['safe', '[gone]'], ['mine', '[gone]'], ['theirs', '[gone]']])
   reg(w, { 'acme/mine': { path: '/nowhere', repo: '/r/acme', branch: 'mine', thread: 't1' }, 'acme/theirs': { path: '/nowhere2', repo: '/r/acme', branch: 'theirs', thread: 't9' } })
@@ -61,7 +61,7 @@ test('nothing to clean is a total of 0 (no question)', async () => {
   expect(totalOf(await scanCleanup(w.h.host, { forge: false }))).toBe(0)
 })
 
-test('a yes removes only what was offered AND the rules still find: one safe worktree of two, never a branch that is not gone any more, git branch -d only', async () => {
+test('a yes removes only what was offered AND the rules still find: one safe worktree of two, never a branch that is not gone', async () => {
   const w = build()
   const deleted = branches(w, [['old-1', '[gone]'], ['old-2', '[gone]'], ['old-3', '']], ['old-2'])
   const r = await runCleanup(w.h.host, {

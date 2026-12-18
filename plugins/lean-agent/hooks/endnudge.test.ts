@@ -56,7 +56,7 @@ test('the rule is one fixed text of at most 4 lines; its first sentence is the o
   )
 })
 
-test('prompt.compose: a thread session gets the rule as its FIRST section (once); a desk, a result without sections and a non-thread are left alone', () => {
+test('prompt.compose: a thread session gets the rule as its FIRST section (once); a desk, a result without sections and a', () => {
   const base = { sections: [{ id: 'lean-agent:memory', text: 'm', scope: 'session' }, { id: 'lean-agent:rules', text: 'r', scope: 'session' }] }
   const r = withReportRule(base, 'thread')
   expect(r.sections[0]).toEqual({ id: 'lean-agent:report-rule', text: REPORT_RULE, scope: 'shared' }) // (the engine wants every shared section before the session ones)
@@ -80,7 +80,7 @@ test('UNVERIFIED_PHRASES: a hedge or a handed-over claim matches; a plain finish
 })
 
 // ---- B(3). the nudge
-test('the example (a summary handing over a worker claim, "I have not re-checked", no report) is nudged ONCE with the verify hint; a second tick sends nothing', { timeoutMs: 20_000 }, async () => {
+test('the example (a summary handing over a worker claim, "I have not re-checked", no report) is nudged ONCE with the verify', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   expect(await end(h, EXAMPLE)).toBe('end')
   expect(pend(h)).toEqual({ at: T0, sid: S1, kind: 'end', text: HINT_KEY })
@@ -115,7 +115,7 @@ test('a plain unreported ending gets the nudge without the hint; the hint text i
   expect(NUDGE_TEXT(false)).toContain('verify it first')
 })
 
-test('a turn with a final report (done, blocked, a question) is not nudged and clears the record; so does the second turn after an unreported one', async () => {
+test('a turn with a final report (done, blocked, a question) is not nudged and clears the record; so does the second turn', async () => {
   const h = setup()
   await end(h, EXAMPLE)
   expect(ended(h).first).toBe(T0)
@@ -132,7 +132,7 @@ test('a turn with a final report (done, blocked, a question) is not nudged and c
   }
 })
 
-test('the user chatting in the thread pane (human turn) is not an unreported end: no nudge, no record, no alert; a plain-text question from a work turn IS nudged (it never reached the desk), and a nudge that was sent says so in the alert', { timeoutMs: 20_000 }, async () => {
+test('the user chatting in the thread pane (human turn) is not an unreported end: no nudge, no record, no alert; a plain-text', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   inbox(h, { ts: T0 - 30 * MIN, from: 't1', kind: 'report', state: 'done', text: 'finished the move' })
   expect(await noteTurnEnd(h.host, 't1', { sid: S1, since: T0 - 2 * MIN, lastText: 'Yes, it is in /data/new.', human: true })).toBe('none')
@@ -151,7 +151,7 @@ test('the user chatting in the thread pane (human turn) is not an unreported end
   expect((await stallTick(r.host, deps))[0]!.text).toContain('it was nudged; ask it for')
 })
 
-test('a thread that really waits (ready to push, no push yet) is NOT nudged; a "once the desk reports ..." ending with no record is reminded, not nudged', async () => {
+test('a thread that really waits (ready to push, no push yet) is NOT nudged; a "once the desk reports ..." ending with no', async () => {
   const a = setup()
   inbox(a, { ts: T0 - 1000, from: 't1', kind: 'report', state: 'working', text: 'ready to push 1a2b3c4 (feature/x, Move the files)' })
   expect(await end(a, 'Waiting for the push result; I have not re-checked the branch.')).toBe('none')
@@ -171,7 +171,7 @@ test('an open task or an announced next step is continued as before, not nudged'
   expect(ended(b)).toEqual({})
 })
 
-test('closed, finished, hard-stopped or parked: no nudge, and a pending nudge of a thread that was closed meanwhile is dropped (never reopens)', async () => {
+test('closed, finished, hard-stopped or parked: no nudge, and a pending nudge of a thread that was closed meanwhile is', async () => {
   const h = setup()
   await end(h, EXAMPLE)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ ...json(h, `${T1}/thread.json`), state: 'closed' }))
@@ -245,7 +245,7 @@ test('threads.endNudge false: no nudge, no record (the 1.0.31 behaviour)', async
 })
 
 // ---- B(3). enforcement: the desk alert
-test('still no report idleAlertMinutes after the turn end: ONE desk alert (not before, not twice); an earlier report of the session and keep-going no longer hide it', { timeoutMs: 20_000 }, async () => {
+test('still no report idleAlertMinutes after the turn end: ONE desk alert (not before, not twice); an earlier report of the', { timeoutMs: 20_000 }, async () => {
   const h = setup({ thread: { keepGoing: true }, activityMinAgo: 0 })
   inbox(h, { ts: T0 - 30 * MIN, from: 't1', kind: 'ask', text: 'which folder?' }) // answered long ago: an old report of this session
   expect(await end(h, EXAMPLE, T0 - 2 * MIN)).toBe('end')
@@ -315,7 +315,7 @@ test('lean_doctor row: report rule injected, N turns ended without a report in 7
 })
 
 // ---- the synthesised last line (synthline.ts)
-test('a turn that ends on a tool result with no text: a short synthesised line (tool + 100 chars), shown in the list while idle; a turn end WITH text clears it; never a report', { timeoutMs: 20_000 }, async () => {
+test('a turn that ends on a tool result with no text: a short synthesised line (tool + 100 chars), shown in the list while', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   resetSynth()
   noteToolResult('mcp__lean-agent__lean_run', `exit 0\n${'ab '.repeat(100)}`, T0 - 60_000)
@@ -352,7 +352,7 @@ test('a turn that ends on a tool result with no text: a short synthesised line (
 })
 
 // ---- the pane flag
-test('the pane: a thread idle with no report gets the chip "idle, no report N min" and counts as needs-you in the sort; a thread that reported or waits does not; a synthesised line is marked and is not a report', { timeoutMs: 20_000 }, async () => {
+test('the pane: a thread idle with no report gets the chip "idle, no report N min" and counts as needs-you in the sort; a', { timeoutMs: 20_000 }, async () => {
   const h = setup({ activityMinAgo: 12 })
   resetViewCache()
   h.files.set(`${T1}/synth-line.json`, JSON.stringify({ at: T0 - 11 * MIN, text: 'lean_run: mv exited 0' }))
@@ -379,12 +379,12 @@ test('the pane: a thread idle with no report gets the chip "idle, no report N mi
 })
 
 // ---- threads.requireReport
-test('one-step brief (shared with the lite setup): a short brief for ONE action is one; several steps, a list, sequencing words or a long brief are not', () => {
+test('one-step brief (shared with the lite setup): a short brief for ONE action is one; several steps, a list, sequencing', () => {
   for (const b of ['Move /data/old to /data/new.', 'Rename the function parseDate to parseIsoDate in src/date.ts.', 'Find where the retry limit is set and say the file:line.']) expect(oneStepBrief(b)).toBe(true)
   for (const b of ['1. Move the folder\n2. Update the index', 'Move the folder, then update the index.', '- a\n- b', 'x'.repeat(600), '', null, 'Fix the bug. Next, add a test.']) expect(oneStepBrief(b)).toBe(false)
 })
 
-test('threads.requireReport: a single-action thread that ends without a report is nudged at the next tick with the whole rule; other briefs and requireReport false keep the normal wait', async () => {
+test('threads.requireReport: a single-action thread that ends without a report is nudged at the next tick with the whole', async () => {
   const h = setup()
   h.files.set(`${T1}/brief.md`, 'Move /data/old to /data/new.\n')
   expect(await end(h, EXAMPLE)).toBe('end')
@@ -429,7 +429,7 @@ test('1.0.50 a thread stopped by a safeguard flag: the idle alert carries the tu
   for (const n of n2) expect(n.text).not.toContain('safeguard')
 })
 
-test('1.0.50 a flagged turn is alerted even for a keep-going thread whose last record is a progress report (no nudge, no ended alert, no silencing); a plain such thread stays silent', async () => {
+test('1.0.50 a flagged turn is alerted even for a keep-going thread whose last record is a progress report (no nudge, no', async () => {
   const flagLine = '1 model request, model refused: cyber: x, 0 tool calls, 2 s; stopped by a safeguard flag. Tell the user plainly'
   const mk = (reason: string, line: string) => {
     const h = setup()

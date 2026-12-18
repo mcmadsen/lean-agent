@@ -39,7 +39,7 @@ const inDesk = async ($: any, h: any) => {
 }
 const texts = (nodes: any[]) => nodes.map(n => String(n.text ?? ''))
 
-test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snapshot with its age, on the terminal and the desktop; no PR, no link and no button', { timeoutMs: 20_000 }, async ($, on) => {
+test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snapshot with its age, on the terminal and the desktop', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   await inDesk($, h)
   for (const surface of ['terminal', 'desktop'] as const) {
@@ -61,7 +61,7 @@ test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snaps
   }
 })
 
-test('the render never reads the forge: no process of any kind is started for the PR rows, one file read per thread that has a PR; the button starts the job only', { timeoutMs: 20_000 }, async ($, on) => {
+test('the render never reads the forge: no process of any kind is started for the PR rows, one file read per thread that has', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)
@@ -79,7 +79,7 @@ test('the render never reads the forge: no process of any kind is started for th
   await ui.unmount()
 })
 
-test('the view row of a thread with a PR: the link, the label and the snapshot; at most ONE file read and no process; a thread without a PR costs nothing', async () => {
+test('the view row of a thread with a PR: the link, the label and the snapshot; at most ONE file read and no process; a', async () => {
   const h = setup()
   const c = counting(h.host)
   const row = await prRowOf(c.host, 't1', GH)

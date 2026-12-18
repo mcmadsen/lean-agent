@@ -38,7 +38,7 @@ test('a refusal text becomes a pattern with a one-line fix: the program and the 
   expect(patternOf(REFUSED('cd', 'x'), 'reviewer').key).toBe(patternOf(REFUSED('cd', 'x').replace('1.0.14', '1.0.9'), 'reviewer').key)
 })
 
-test('1.0.22: a refusal text ending in [tried: ...] is recorded with `what` and grouped by it (a program and subcommand, or a tool and a path kind)', async () => {
+test('1.0.22: a refusal text ending in [tried: ...] is recorded with `what` and grouped by it (a program and subcommand, or a', async () => {
   const h = fakeHost(null)
   const ORCH = (w: string) => `run tests and builds with lean_run, or give the step to lean-agent:worker-haiku / lean-agent:reader-haiku [tried: ${w}] (lean-agent 1.0.22)`
   const STEP = (w: string) => `one step for a small worker: lean-agent:worker-haiku (workers may read and edit) / lean-agent:reader-haiku (set the Agent parameter run_in_background to the boolean false; a worker that still starts in the background is fine: wait for its result notification, do not poll or duplicate the job) [tried: ${w}]`

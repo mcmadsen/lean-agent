@@ -105,7 +105,7 @@ test('an edited target, or one the ledger does not know, is asked about anyway, 
   expect(foreign.data.targetState).toBe('foreign')
 })
 
-test('the rule needs the user\'s typed words, the right file, folder and scope; a desk add that loosens a safety rule stays refused and names the command', async () => {
+test('the rule needs the user\'s typed words, the right file, folder and scope; a desk add that loosens a safety rule stays', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -158,7 +158,7 @@ test('scopes and spellings that DO apply: global, the thread\'s own, no folder n
   }
 })
 
-test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a missing file or a missing "without asking" is no rule', () => {
+test('parseDeliverRule: a named file + overwrite / replace + without asking; a negation, a missing file or a missing "without', () => {
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
   expect(parseDeliverRule('overwrite ~/Documents/reports/plan-v2.pdf without asking')).toEqual({ file: 'plan-v2.pdf', folder: '~/Documents/reports' })
   expect(parseDeliverRule('always replace deck.pptx on the Desktop, no need to ask')).toEqual({ file: 'deck.pptx', folder: 'Desktop' })
@@ -198,7 +198,7 @@ test('a message that STARTS with "overwrite" is the typed answer; one that only 
   }
 })
 
-test('with NO question pending, a long message that merely starts with "Overwrite" is a coding instruction, not the word; a question or a condition is no answer either', async () => {
+test('with NO question pending, a long message that merely starts with "Overwrite" is a coding instruction, not the word; a', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -239,7 +239,7 @@ test('the typed word is spent by one overwrite; the remember command is never th
   expect((await s.go()).ok).toBe(false)
 })
 
-test('two pending questions: the typed word applies to one call and the answer names it and the question that is still open; a file nobody asked about is not covered', async () => {
+test('two pending questions: the typed word applies to one call and the answer names it and the question that is still open', async () => {
   const s = setup()
   await s.say('save the plan and the notes in Downloads')
   await s.go()
@@ -270,7 +270,7 @@ test('two pending questions: the typed word applies to one call and the answer n
   expect((await t.go()).ok).toBe(true)
 })
 
-test('the question is a list, one option per line "Label: description"; the typed-word hint is a separate last line, never part of an option', async () => {
+test('the question is a list, one option per line "Label: description"; the typed-word hint is a separate last line, never', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -293,7 +293,7 @@ test('the question is a list, one option per line "Label: description"; the type
   expect(b.text).not.toContain('may also type')
 })
 
-test('the answer is matched by LABEL: a description with the hint sentence appended (what the desk pasted in the field) is accepted; a bent label or question is not', async () => {
+test('the answer is matched by LABEL: a description with the hint sentence appended (what the desk pasted in the field) is', async () => {
   const s = setup()
   await s.say('save the plan in Downloads')
   await s.go()
@@ -342,7 +342,7 @@ test('a standing rule is a memory item: retire (the Health card\'s Revoke) takes
   expect((await readItems(s.host, '/h')).find(i => i.id === rule!.id)!.status).toBe('retired')
 })
 
-test('a text the desk adds after the user typed the command stays source desk: it is no standing delivery rule (only the user\'s own command makes one)', async () => {
+test('a text the desk adds after the user typed the command stays source desk: it is no standing delivery rule (only the', async () => {
   const s = setup()
   await s.say(REMEMBER)
   const o = await addItem(s.host, '/h', { text: 'Overwrite plan.md in Downloads without asking me.', scope: 'desk', source: 'desk' }, { role: 'desk' })

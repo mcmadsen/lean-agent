@@ -49,7 +49,7 @@ test('sync into a worktree uses the shared exclude of the common git dir', async
   expect(h.files.get('/main/.git/info/exclude')).toContain('.claude/rules/lean-agent/')
 })
 
-test('rules far over their line cap (3x) or past 40 files are skipped and reported; one just over its cap is copied and reported; copies already there stay', async () => {
+test('rules far over their line cap (3x) or past 40 files are skipped and reported; one just over its cap is copied and', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/big.md`, rule(80))
   h.files.set(`${SRC}/rules/_project.md`, '# p\n' + Array.from({ length: 40 }, (_, i) => `- ${i}`).join('\n'))
@@ -123,7 +123,7 @@ test('stats: counts loads of lean-agent rules from the hook log and lists rules 
   expect(await rulesStats(h.host, 'proj')).toMatchObject({ loaded: { 'billing.md': 2 }, never: ['api.md'], neverConfirmed: ['api.md'], events: 2, verified: true, scriptCandidates: [] })
 })
 
-test('stats honesty: no log = loading unverified (nothing is "never loaded"); a rule written after the last recorded load is not confirmed never-loaded', async () => {
+test('stats honesty: no log = loading unverified (nothing is "never loaded"); a rule written after the last recorded load is', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/billing.md`, rule())
   h.files.set(`${SRC}/rules/api.md`, rule())
@@ -189,7 +189,7 @@ const dupWorld = () => {
 }
 const ruleOf = (...body: string[]) => `---\npaths:\n  - "services/billing/**"\n---\n# billing\n${body.join('\n')}\n<!-- lean-agent: learned abc 2026-01-01 -->\n`
 
-test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.md, CLAUDE.local.md and the user memory; lines compare by words', async () => {
+test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.md, CLAUDE.local.md and the user memory; lines', async () => {
   const h = dupWorld()
   h.files.set('/repo/.claude/CLAUDE.md', 'Use pnpm for installs, never npm.')
   h.files.set('/repo/CLAUDE.local.md', 'My local scratch note about the staging database.')

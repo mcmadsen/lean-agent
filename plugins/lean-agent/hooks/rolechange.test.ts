@@ -242,7 +242,7 @@ test('a sid match ignores closed records, and two records with one sid match nob
   expect(refused(await callRules($))).toBe(true)
 })
 
-test('a session first resolved as a thread records its id in thread.json sids (sid stays); a later start from another folder resolves by it', { timeoutMs: 20_000 }, async ($, on) => {
+test('a session first resolved as a thread records its id in thread.json sids (sid stays); a later start from another folder', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/.lean-agent/threads/t1')
   const rec = JSON.parse(String(s.h.files.get('/h/.lean-agent/threads/t1/thread.json')))
   expect(rec.sids).toEqual(['sess-x'])

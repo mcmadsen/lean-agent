@@ -53,7 +53,7 @@ test('a thread whose registered worktree is on a marked rules branch is a rules 
   expect(await rulesThread(h.host, 't9')).toBe(false)
 })
 
-test('a rules thread: a work item create / link / update / relation is refused also inside a batch; a work item comment is not refused by this rule', async () => {
+test('a rules thread: a work item create / link / update / relation is refused also inside a batch; a work item comment is', async () => {
   expect(rulesKinds({ kind: 'ado-workitem-relation', params: {} })).toBe('ado-workitem-relation')
   expect(rulesKinds({ kind: 'batch', items: [{ kind: 'ado-workitem-comment' }, { kind: 'ado-workitem-update' }] })).toBe('batch (ado-workitem-update)')
   expect(rulesKinds({ kind: 'batch', params: { items: [{ kind: 'ado-pr-workitem-link' }] } })).toBe('batch (ado-pr-workitem-link)')

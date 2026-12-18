@@ -88,7 +88,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
   expect((await call({ action: 'list' })).text).toContain('running 1.0.11, installed 1.0.12')
 })
 
-test('the start and restart reply says "running X, installed Y" when the new session\'s mod reports a different version in time; silent when the same or when it does not report', async () => {
+test('the start and restart reply says "running X, installed Y" when the new session\'s mod reports a different version in', async () => {
   const { h, state, call } = setup()
   let reports: string | null = null // what the session's mod will write while the desk waits
   h.sleeper.on = true // the wait is a `sleep` process (pause.ts); the session's mod writes its version while it "runs"
@@ -144,7 +144,7 @@ test('a thread session records the version it runs at its start (through the eng
   expect(runningOf(rec(h))).toBe(VERSION)
 })
 
-test('the doctor names a thread that runs an older plugin than installed, the cause and what the user can do; a newer one is a note; a closed one is skipped', async () => {
+test('the doctor names a thread that runs an older plugin than installed, the cause and what the user can do; a newer one is', async () => {
   const { h, call } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   await call({ action: 'new', title: 'b', text: 'brief' })
@@ -177,7 +177,7 @@ test('the doctor names a thread that runs an older plugin than installed, the ca
   expect(clean).not.toContain('pins no version')
 })
 
-test('the doctor gives ONE row for several threads on an older plugin: each id with its version, the restart step, never a parked or closed thread', async () => {
+test('the doctor gives ONE row for several threads on an older plugin: each id with its version, the restart step, never a', async () => {
   const { h, call } = setup('1.0.32')
   for (const n of ['a', 'b', 'c', 'd']) await call({ action: 'new', title: n, text: 'brief' })
   const put = (id: string, patch: object) => h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ ...JSON.parse(String(h.files.get(`/h/.lean-agent/threads/${id}/thread.json`))), ...patch }))

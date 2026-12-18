@@ -116,7 +116,7 @@ test('a result that cannot be saved in full is never cut', async () => {
   h.host.fs.write = w
 })
 
-test('the cap and the Bash line squeeze save into the same folder; old files are pruned by their name\'s time, then all but the newest MAX_FILES', async () => {
+test('the cap and the Bash line squeeze save into the same folder; old files are pruned by their name\'s time, then all but', async () => {
   const h = fakeHost(null)
   const DAY = 86_400_000
   h.clock.t = 100 * DAY
@@ -142,7 +142,7 @@ test('the cap and the Bash line squeeze save into the same folder; old files are
   expect(left.some((k: string) => k.includes(`${100 * DAY - 3 * DAY + extra - 1}-a`))).toBe(true)
 })
 
-test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default 8000); a worker\'s MCP result keeps 20000; config can lower, never raise above toolResultChars', async () => {
+test('1.0.27: a thread\'s own result is capped at threadToolResultChars (default 8000); a worker\'s MCP result keeps 20000', async () => {
   const h = fakeHost(null)
   expect(await threadCapChars(h.host)).toBe(DEFAULT_THREAD_CAP)
   expect(DEFAULT_THREAD_CAP).toBe(8000)
@@ -233,7 +233,7 @@ test('in a plain session nothing is cut', { timeoutMs: 20_000 }, async ($, on) =
   expect(outFiles(h).length).toBe(0)
 })
 
-test('1.0.28: a thread\'s own lean-agent tool results (lean_review, lean_run ...) are capped at 8000 with the full text in the output folder; lean_report / lean_ask and a worker\'s call are not', async () => {
+test('1.0.28: a thread\'s own lean-agent tool results (lean_review, lean_run ...) are capped at 8000 with the full text in', async () => {
   const h = fakeHost(null)
   const res = { result: { content: [{ type: 'text', text: big(30_000) }], isError: false } }
   const cut: any = await capResult(h.host, 't1', 'mcp__lean-agent__lean_review', res)

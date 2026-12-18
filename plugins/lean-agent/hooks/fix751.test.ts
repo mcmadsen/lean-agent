@@ -79,7 +79,7 @@ test('5: a desk send to a CLOSED thread (no work item or PR: closed by mistake) 
   expect(s.bg()[1]!.at(-1)).toContain('go on')
 })
 
-test('5: a desk send to a thread that reported done starts a new session with the handover (the done rule), and an open idle one is simply woken', async () => {
+test('5: a desk send to a thread that reported done starts a new session with the handover (the done rule), and an open idle', async () => {
   const s = setup()
   await started(s)
   const t = s.thread()
@@ -139,7 +139,7 @@ test('6: set refuses a bad model, opus (it needs the user\'s approval), and a sa
   expect(pendingChange({})).toBe('')
 })
 
-test('6: the desk timer restarts a thread with a stored change once its session has been idle for 20 s: never a working one, once, retried after 10 min', async () => {
+test('6: the desk timer restarts a thread with a stored change once its session has been idle for 20 s: never a working one', async () => {
   const s = setup()
   await started(s)
   await s.call({ action: 'set', tN: 't1', effort: 'low' })
@@ -168,7 +168,7 @@ test('6: the desk timer restarts a thread with a stored change once its session 
 })
 
 // ---- item 7: repeated waiting reports
-test('7: the same "still waiting" report is recorded and not forwarded; the list says "waiting for worker since ... (N repeats)"; a changed state goes through', async () => {
+test('7: the same "still waiting" report is recorded and not forwarded; the list says "waiting for worker since ... (N', async () => {
   const s = setup()
   await started(s)
   const inbox = () => (s.h.files.get(`${L}/desk/inbox.jsonl`) ?? '').split('\n').filter(Boolean).length
@@ -216,7 +216,7 @@ function draftWorld(cfg: object | null = { feedback: { destination: 'folder', fo
   return h
 }
 
-test('8: save-draft writes the desk\'s text into feedback.folder: one file a call, never overwritten, a safe .md / .txt name, at most 256 KB', async () => {
+test('8: save-draft writes the desk\'s text into feedback.folder: one file a call, never overwritten, a safe .md / .txt name', async () => {
   const h = draftWorld()
   const a = await saveDraft(h.host, { text: '# draft\nthe menu hides the setting', name: 'menu.md' })
   expect(a.ok, a.text).toBe(true)
@@ -241,7 +241,7 @@ test('8: save-draft writes the desk\'s text into feedback.folder: one file a cal
   expect((await saveDraft(h.host, { text: 'x'.repeat(DRAFT_MAX), name: 'edge.md' })).ok).toBe(true)
 })
 
-test('8: save-draft needs the feedback folder the user chose once, refuses another folder, a missing folder and a hidden / lean-agent folder', async () => {
+test('8: save-draft needs the feedback folder the user chose once, refuses another folder, a missing folder and a hidden /', async () => {
   expect((await saveDraft(draftWorld(null).host, { text: 'x' })).text).toContain('feedback.destination is local')
   expect((await saveDraft(draftWorld({ feedback: { destination: 'folder' } }).host, { text: 'x' })).text).toContain('feedback.folder is not set')
   const other = draftWorld()

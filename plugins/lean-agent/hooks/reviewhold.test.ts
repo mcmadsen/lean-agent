@@ -61,7 +61,7 @@ test('a 393-file, 875 KB diff is split into the areas its bytes need, each withi
   expect(areasCoverage(lone, one)).toContain('is still more than one pass reads')
 })
 
-test('throttled window + a full review whose diff one haiku pass cannot read: HELD (no reviewer, no record attempt), with the percent, the way out and the desk wording', async () => {
+test('throttled window + a full review whose diff one haiku pass cannot read: HELD (no reviewer, no record attempt), with the', async () => {
   const h = world()
   win(h, 73)
   const held = await reviewWindowGate(h.host, 't1', { level: 'full', bytes: BIG })
@@ -74,7 +74,7 @@ test('throttled window + a full review whose diff one haiku pass cannot read: HE
   expect(held.note).toBeUndefined()
 })
 
-test('the hold has its ways out: the user\'s go (confirm), a small diff, a light review, an urgent thread, a window below the line, review.holdWhenThrottled false', async () => {
+test('the hold has its ways out: the user\'s go (confirm), a small diff, a light review, an urgent thread, a window below the', async () => {
   const h = world()
   win(h, 73)
   const note = (r: { stop?: string; note?: string }) => {

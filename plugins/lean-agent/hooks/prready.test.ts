@@ -105,7 +105,7 @@ test('1.0.51: a ready report that names only the title is judged with the descri
   expect(body).toContain('"Test plan" is missing')
 })
 
-test('1.0.52 ready report: a branch that breaks the rule is warned about (suggestion with a known work item, a request for one without); off or a fine name is silent', async () => {
+test('1.0.52 ready report: a branch that breaks the rule is warned about (suggestion with a known work item, a request for', async () => {
   const mk = (cfg: unknown, branch: string, wi?: number) => {
     const h = world(cfg)
     h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ project: 'app', ...(wi ? { workItem: { id: wi } } : {}) }))

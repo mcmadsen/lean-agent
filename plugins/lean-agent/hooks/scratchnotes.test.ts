@@ -114,7 +114,7 @@ test('through the engine: a tool result of a thread at the warn level carries th
   expect(await ctx()).not.toContain('scratch/notes.md')
 })
 
-test('1.0.28: one result that jumps over the warn level inside a turn (two reviewer passes, a diff) carries the line at once, once; a jump that went unseen is said at the next call', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.28: one result that jumps over the warn level inside a turn (two reviewer passes, a diff) carries the line at once', { timeoutMs: 20_000 }, async ($, on) => {
   warnReset()
   resetLocks()
   const h = fakeHost(on, { orchestrate: true })

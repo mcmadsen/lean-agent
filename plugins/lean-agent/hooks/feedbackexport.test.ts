@@ -289,7 +289,7 @@ test('the OS build goes, the OS family stays', async () => {
 })
 
 // ---- the survival check
-test('a private string the rules cannot catch makes the export refuse: nothing is written, no state changes, the rule is named, the string is not echoed', async () => {
+test('a private string the rules cannot catch makes the export refuse: nothing is written, no state changes, the rule is', async () => {
   const h = setup('/q/zeldaquux')
   h.files.set('/q/zeldaquux/.lean-agent/feedback-drafts/2026-11-18-bug.md', '# bug\nthe laptop is called zeldaquuxbox and it hangs\n')
   const a = await makeAnonymiser(h.host)
@@ -471,7 +471,7 @@ test('no network and no posting: the only processes are claude --version, uname 
 })
 
 // ---- what the first real export showed (1.0.5)
-test('a draft is titled by its first heading; a long date-slug file name is never taken for a secret, and a draft without text shows its name as words', async () => {
+test('a draft is titled by its first heading; a long date-slug file name is never taken for a secret, and a draft without', async () => {
   const h = setup()
   const slug = '2026-11-18-the-desk-did-not-open-the-export-file-from-the-app'
   expect(slug.length).toBeGreaterThan(40) // long enough for the secret rule
@@ -508,7 +508,7 @@ test('a first line that is not a heading keeps its # so the id rule still masks 
   expect(t).not.toContain('4821')
 })
 
-test('the same report in the old and the new feedback file counts once, whatever the key order or the unit of its time; identical rows inside one file stay separate', async () => {
+test('the same report in the old and the new feedback file counts once, whatever the key order or the unit of its time', async () => {
   const h = setup()
   h.files.set(lean(h, 'feedback/feedback.jsonl'), jl([{ ts: 1_700_000_000, status: 'done', thread: 't1' }, { ts: 1_700_000_100, status: 'done', thread: 't2' }, { ts: 1_700_000_100, status: 'done', thread: 't2' }]))
   h.files.set(lean(h, 'feedback.jsonl'), jl([{ thread: 't1', status: 'done', ts: 1_700_000_000_000 }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }]))
@@ -630,7 +630,7 @@ test('a refused guard decision is logged for the export', { timeoutMs: 20_000 },
   expect(rows[0].text).toContain('strict mode')
 })
 
-test('the mod\'s own errors since the last export: a count per event and the three latest messages, anonymised; older ones are not repeated', async () => {
+test('the mod\'s own errors since the last export: a count per event and the three latest messages, anonymised; older ones', async () => {
   const h = setup()
   const row = (ts: number, event: string, message: string, kind = 'error') => ({ ts, kind, sid: 's1', event, message, version: '1.0.39' })
   h.files.set(lean(h, 'logs/mod-errors.jsonl'), jl([

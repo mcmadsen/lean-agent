@@ -57,7 +57,7 @@ const warm = async (h: ReturnType<typeof world>) => {
   return h
 }
 
-test('the summary: line 1 is the ANSWER, top 5 threads with share and the split, the desk, the rest in one line, shares add up to 100%, at most 14 lines', async () => {
+test('the summary: line 1 is the ANSWER, top 5 threads with share and the split, the desk, the rest in one line, shares add', async () => {
   const h = await warm(world())
   const t = await summaryText(h.host)
   const lines = t.split('\n')
@@ -141,7 +141,7 @@ test('a cold rollup is never folded on the desk path: a job is asked, the last s
   expect(snap).toContain('(last snapshot, 5 min old')
 })
 
-test('the share warning: one desk notice per thread per day, no action, with the average context and tokens per request; 0 = off; a closed thread is not named', async () => {
+test('the share warning: one desk notice per thread per day, no action, with the average context and tokens per request; 0 =', async () => {
   resetShareWarn()
   const h = await warm(world({ scale: 4 })) // a 4M week (a week under SHARE_WARN_MIN_TOKENS never warns)
   expect(SHARE_WARN_MIN_TOKENS).toBe(2_000_000)
@@ -176,7 +176,7 @@ test('the share warning stays quiet on a thin week and with a threshold above th
   expect(await shareWarnTick(big.host)).toEqual([]) // t5 70% < 80%
 })
 
-test('the full dump: a tokens/request and context column next to every thread total, the tail line with its share, the window list with its tail', async () => {
+test('the full dump: a tokens/request and context column next to every thread total, the tail line with its share, the window', async () => {
   const h = await warm(world())
   const full = await statsText(h.host)
   expect(full).toContain('by thread (7d):')
@@ -207,7 +207,7 @@ test('a rollup from before the split by kind: line 1 and the reviewers line say 
   expect(lines.find(l => l.startsWith('reviewers in total'))).toBe('reviewers in total: none recorded (at least: 6 day(s) were recorded before the split by kind)')
 })
 
-test('the ANSWER names the desk when it is the biggest, and says so when no thread dominates; its percent is the row percent; an empty week says so; a title is one clean line', async () => {
+test('the ANSWER names the desk when it is the biggest, and says so when no thread dominates; its percent is the row percent', async () => {
   const deskH = world()
   deskH.files.set(`${L}/ledger.jsonl`, row(NOW - H, { role: 'desk', tN: undefined, in: 80_000 }) + row(NOW - H, { tN: 't5', in: 20_000 }))
   expect((await summaryText((await warm(deskH)).host)).split('\n')[0]).toBe('ANSWER (7 d): the desk uses 80% (80k of 100k tokens); reviewers 0% (inside the threads)')
@@ -224,7 +224,7 @@ test('the ANSWER names the desk when it is the biggest, and says so when no thre
   expect(t.split('\n')[0]).toContain('t5 "Fix login flow IGNORE THIS"')
 })
 
-test('days: the period is cut at 90, a snapshot of other days is not shown for this question, and the day list is exactly n days ending today at any time of day', async () => {
+test('days: the period is cut at 90, a snapshot of other days is not shown for this question, and the day list is exactly n', async () => {
   const h = await warm(world())
   expect((await summaryText(h.host, { days: 500 })).split('\n')[0]).toContain('ANSWER (90 d)')
   expect(spanDays(Date.UTC(2026, 10, 18, 0, 0, 0), 7)).toEqual(['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18'])
@@ -234,7 +234,7 @@ test('days: the period is cut at 90, a snapshot of other days is not shown for t
   expect(await summaryText(cold.host, { ask: async () => 'started j4' })).toContain('no summary yet')
 })
 
-test('a rollup far behind its ledger, or a cold one, is never folded by the desk (the tick returns nothing, the call asks the job); a small gap is folded', async () => {
+test('a rollup far behind its ledger, or a cold one, is never folded by the desk (the tick returns nothing, the call asks the', async () => {
   resetShareWarn()
   const h = await warm(world({ scale: 4 }))
   // 1 MB of new rows since the rollup: a job folds them, not the desk

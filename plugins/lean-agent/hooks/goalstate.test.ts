@@ -136,7 +136,7 @@ test('a thread without an entry (older than this feature) gets one derived from 
   expect(goals().t1).toMatchObject({ text: 'old one', derived: true })
 })
 
-test('finish with the reminder unanswered records unverified; the list names the goal state per thread; a done thread with partly stays open', async () => {
+test('finish with the reminder unanswered records unverified; the list names the goal state per thread; a done thread with', async () => {
   const { h, call, goals } = setup()
   await call({ action: 'new', title: 'a', text: 'brief' })
   expect((await call({ action: 'list' })).text).toContain('goal open')

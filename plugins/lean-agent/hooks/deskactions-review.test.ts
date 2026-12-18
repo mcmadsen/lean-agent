@@ -132,7 +132,7 @@ test('ado-pr-vote: when the identity cannot be read, nothing is written and the 
   }
 })
 
-test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; approve, approve-with-suggestions, reject and wait-for-author are asked, and so is a reset on another PR', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; approve, approve-with-suggestions, reject and', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   for (const vote of ['reject', 'wait-for-author']) {
     const r = await own(s, 'ado-pr-vote', { ...BASE, vote })
@@ -176,7 +176,7 @@ test('ado-pr-update: title, description, draft and status active | abandoned are
     expect([JSON.stringify(params), checkAction({ kind: 'ado-pr-update', params: { ...BASE, ...params } }).ok]).toEqual([JSON.stringify(params), false])
 })
 
-test('ado-pr-update: completing, auto-complete, squash / merge options, bypass-policy and delete-source-branch are refused with the reason: the user does this by hand', () => {
+test('ado-pr-update: completing, auto-complete, squash / merge options, bypass-policy and delete-source-branch are refused', () => {
   const hand = [
     { status: 'completed' },
     { status: 'Completed' },
@@ -304,7 +304,7 @@ const relations = (...rels: { rel: string; url: string }[]) => (url: string): Re
 const OTHER = { rel: 'ArtifactLink', url: `vstfs:///Git/PullRequestId/${PROJECT_ID}%2F${REPO_ID}%2F9999` }
 const PARENT = { rel: 'System.LinkTypes.Hierarchy-Reverse', url: 'https://dev.azure.com/acme/_apis/wit/workItems/1200' }
 
-test('ado-pr-workitem-unlink: a PATCH of the work item that removes the PR\'s link by position (a test op guards it); workItem is the same field as workitem', () => {
+test('ado-pr-workitem-unlink: a PATCH of the work item that removes the PR\'s link by position (a test op guards it)', () => {
   const c = checkAction({ kind: 'ado-pr-workitem-unlink', params: { ...BASE, workitem: 1234 } })
   expect(c.ok).toBe(true)
   if (!c.ok) return
@@ -319,7 +319,7 @@ test('ado-pr-workitem-unlink: a PATCH of the work item that removes the PR\'s li
     expect([JSON.stringify(params), checkAction({ kind: 'ado-pr-workitem-unlink', params: { ...BASE, ...params } }).ok]).toEqual([JSON.stringify(params), false])
 })
 
-test('ado-pr-workitem-unlink: the work item is read, the link found by its url (any case or encoding) and removed at its position, with the test op on that url; the token stays on stdin', { timeoutMs: 20_000 }, async () => {
+test('ado-pr-workitem-unlink: the work item is read, the link found by its url (any case or encoding) and removed at its', { timeoutMs: 20_000 }, async () => {
   const s = setup({ reads: relations(PARENT, OTHER, { rel: 'ArtifactLink', url: LINK_URL.replace(/%2F/g, '/').toLowerCase() }) })
   const v = await ask(s, 'ado-pr-workitem-unlink', { ...BASE, workitem: 1234 })
   expect((await approveAction(s.host, v.id, s.tell)).ok).toBe(false)
@@ -405,7 +405,7 @@ test('ado-pr-label: the own-PR default covers a label on the owned PR, not on an
 })
 
 // ---- the table as a whole
-test('the six review writes: all asked (approval bound to the request id), batched like any kind, and a batch with an approve vote is never the own-PR default', { timeoutMs: 20_000 }, async () => {
+test('the six review writes: all asked (approval bound to the request id), batched like any kind, and a batch with an approve', { timeoutMs: 20_000 }, async () => {
   for (const kind of ['ado-pr-vote', 'ado-pr-update', 'ado-pr-reviewer', 'ado-pr-policy-queue', 'ado-pr-workitem-unlink', 'ado-pr-label']) expect(Object.keys(ACTION_KINDS)).toContain(kind)
   const items = [
     { kind: 'ado-pr-label', params: { ...BASE, op: 'add', label: 'ready' } },

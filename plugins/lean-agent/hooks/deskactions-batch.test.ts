@@ -107,7 +107,7 @@ test('ado-pr-reply with a status: ONE request, one approval, the rendering shows
   expect(o.text).toContain('status: done')
 })
 
-test('reply + status: the reply fails with an HTTP error -> the status is NOT set, the request is FAILED (1.0.33): not approved-and-waiting, not sent again under the same id', async () => {
+test('reply + status: the reply fails with an HTTP error -> the status is NOT set, the request is FAILED (1.0.33): not', async () => {
   const s = setup(() => ({ exitCode: 22, stdout: '{"message":"TF401444: no access"}', stderr: 'curl: (22) The requested URL returned error: 403' }))
   const v = await approved(s, { kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'fixed' } })
   const o = await approveAction(s.h.host, v.id, s.tell)

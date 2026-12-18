@@ -22,7 +22,7 @@ test('a worker reply with LEAN-FEEDBACK files its missing context and memory', {
   expect(h.files.get('/h/.lean-agent/memory/items.json')).toContain('use pnpm') // the one memory store (memory.ts)
 })
 
-test('turn.step writes a ledger row with its token counts; a request is never refused for a budget (a 1.0.33 dailyCapUsd in config.json enforces nothing)', { timeoutMs: 20_000 }, async ($, on) => {
+test('turn.step writes a ledger row with its token counts; a request is never refused for a budget (a 1.0.33 dailyCapUsd in', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on, () =>
     on('turn.step', async function* (_: any, e: any) {
       return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: { model: 'haiku', input_tokens: 1_000_000, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } as any

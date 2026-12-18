@@ -68,7 +68,7 @@ test('checkpoint without notes (or notes older than the warn line) writes next.m
   expect(calls[0]![2]).toBe(true) // forced
 })
 
-test('checkpoint loop guard: a fresh session that asks again within 10 minutes gets a notice, no marker; other sessions and empty next are refused', async () => {
+test('checkpoint loop guard: a fresh session that asks again within 10 minutes gets a notice, no marker; other sessions and', async () => {
   const h = setup({ files: { [`${T1}/autorestart.json`]: JSON.stringify({ last: { at: T0 - 5 * 60_000, oldSid: 'old' } }) } })
   const r = await ask(h)
   expect(r.ok).toBe(false)

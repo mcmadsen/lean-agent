@@ -133,7 +133,7 @@ test('desk tick: restarts after 20 s idle with a notice naming size and cost; ne
   expect(calls).toHaveLength(1)
 })
 
-test('desk tick: a hard-stopped session the engine labels blocked (no open prompt) is restarted after the grace minutes (it counts as still working); one with an open prompt is left alone', async () => {
+test('desk tick: a hard-stopped session the engine labels blocked (no open prompt) is restarted after the grace minutes (it', async () => {
   const { h } = setup()
   await end(h)
   const calls: string[] = []
@@ -274,7 +274,7 @@ test('desk tick: two overlapping ticks restart once (a restart can outlast the t
   expect(m).toBe(0)
 })
 
-test('desk tick: a session that still shows as working is restarted threads.stopGraceMinutes (default 3) after the record; idle sessions after 20 s; no restart while it waits for the user', async () => {
+test('desk tick: a session that still shows as working is restarted threads.stopGraceMinutes (default 3) after the record', async () => {
   const a = setup().h
   await end(a)
   let n = 0
@@ -295,7 +295,7 @@ test('desk tick: a session that still shows as working is restarted threads.stop
   expect(await autoRestartTick(b.host, dep('working'))).toHaveLength(1)
 })
 
-test('desk tick: a session that keeps taking turns over the limit is still restarted (a later turn end over the limit does not drop the record)', async () => {
+test('desk tick: a session that keeps taking turns over the limit is still restarted (a later turn end over the limit does', async () => {
   const { h } = setup()
   await end(h, { tokens: 203_000 })
   h.files.set(`${T1}/context.json`, JSON.stringify({ tokens: 210_000, at: 1_100_000, sid: S1 }))
@@ -310,7 +310,7 @@ const promptOf = (h: any) => {
   return s.length ? (s[s.length - 1]![s[s.length - 1]!.length - 1] as string) : ''
 }
 
-test('stopped while waiting (last report blocked / a question): marker, restart by the tick, a prompt that names the open question, the question stays open', async () => {
+test('stopped while waiting (last report blocked / a question): marker, restart by the tick, a prompt that names the open', async () => {
   for (const last of [{ kind: 'ask', text: QUESTION, options: ['postgres', 'sqlite'] }, { kind: 'report', state: 'blocked', text: QUESTION }]) {
     const { h } = setup()
     h.files.set(INBOX, rec({ ts: 500, from: 't1', ...last }))

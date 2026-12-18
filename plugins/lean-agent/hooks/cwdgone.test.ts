@@ -11,7 +11,7 @@ import { resetLocks } from './threads'
 const L = '/h/.lean-agent'
 const ENOENT = "spawn failed: posix_spawn 'mkdir' ENOENT"
 
-test('safeRun: no cwd means the home folder; a spawn with a given cwd that is refused with ENOENT and whose folder is gone rejects "folder <x> is gone"', async () => {
+test('safeRun: no cwd means the home folder; a spawn with a given cwd that is refused with ENOENT and whose folder is gone', async () => {
   const seen: any[] = []
   const dirs = new Set(['/repo', '/h'])
   const run = async (argv: readonly string[], init?: any) => {
@@ -109,7 +109,7 @@ test('lean_report: an error that is not a refused spawn is not retried (the line
   expect(r.text).toContain('tee timed out')
 })
 
-test('lean_report never loses a report: when the write fails twice the thread gets the text and the exact error, and the doctor shows it until that thread reports again', async () => {
+test('lean_report never loses a report: when the write fails twice the thread gets the text and the exact error, and the', async () => {
   const h = fakeHost(null)
   h.clock.t = 5_000_000
   failing(h, () => true)

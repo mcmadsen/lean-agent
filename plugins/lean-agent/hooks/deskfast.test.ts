@@ -99,7 +99,7 @@ async function startIn(folders: number, cwd: string, sid: string, on: any) {
 
 // 1.0.42 read every thread.json of the 2000 folders (at least 2000 reads, one scan), twice for a thread: one engine call is about 3 ms, so the budget of 300 ms is about 100 calls
 const START_FS_MAX = 150
-test('session.start of the desk in a desk of 2000 thread folders: no listing of the folders, about a hundred file operations, well inside the budget', { timeoutMs: 60_000 }, async ($, on) => {
+test('session.start of the desk in a desk of 2000 thread folders: no listing of the folders, about a hundred file operations', { timeoutMs: 60_000 }, async ($, on) => {
   const big = await startIn(2000, '/h/lean-agent-desk', 'sid-desk-new', on)
   const { ms, o, top } = await big.start($)
   ;(globalThis as any).console?.log(`desk-fast: desk session.start, 2000 folders: ${fsOps(o)} file ops (${o.read} reads, ${o.list} lists, ${o.scans} scans), ${o.runs.length} processes, ${ms} ms\n  top: ${top}`)
@@ -108,7 +108,7 @@ test('session.start of the desk in a desk of 2000 thread folders: no listing of 
   expect(ms).toBeLessThan(BUDGET.sessionStartMs * SPEC_FACTOR)
 })
 
-test('session.start of a thread whose session id is new, in a desk of 2000 thread folders: the id is looked up in the live index only, the rules sync runs after the hook', { timeoutMs: 60_000 }, async ($, on) => {
+test('session.start of a thread whose session id is new, in a desk of 2000 thread folders: the id is looked up in the live', { timeoutMs: 60_000 }, async ($, on) => {
   const big = await startIn(2000, '/h/.lean-agent/threads/t5', 'sid-thread-new', on)
   const { ms, o, top } = await big.start($)
   ;(globalThis as any).console?.log(`desk-fast: thread session.start, 2000 folders: ${fsOps(o)} file ops (${o.read} reads, ${o.list} lists, ${o.scans} scans), ${o.runs.length} processes, ${ms} ms\n  top: ${top}`)
@@ -117,7 +117,7 @@ test('session.start of a thread whose session id is new, in a desk of 2000 threa
   expect(ms).toBeLessThan(BUDGET.sessionStartMs * SPEC_FACTOR)
 })
 
-test('sidHolders: a live thread holding the id is found through the index; a closed thread keeps its old id and matches in no case; it reads the live threads, not every folder', async () => {
+test('sidHolders: a live thread holding the id is found through the index; a closed thread keeps its old id and matches in no', async () => {
   reset()
   const w = await bigWorld(fakeHost, 2000)
   const m = counting(w.h.host)
@@ -153,7 +153,7 @@ test('a `claude` that needs 2.5 s makes no timer tick slower: they read the agen
   expect(fails).toEqual([])
 })
 
-test('the agents snapshot: read from the file, never older than a minute, a failed listing is "no listing" (never "nothing runs"), one refresh per 10 s', async () => {
+test('the agents snapshot: read from the file, never older than a minute, a failed listing is "no listing" (never "nothing', async () => {
   reset()
   const w = await bigWorld(fakeHost, 200)
   const m = counting(w.h.host)

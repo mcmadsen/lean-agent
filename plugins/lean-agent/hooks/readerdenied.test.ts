@@ -37,7 +37,7 @@ test('the reason category is the one the engine printed: the [bracket], else its
   expect(readerCategory(undefined)).toBe('no reason given')
 })
 
-test('through the engine: a denied reader gives the category and the narrower-retry hint once, on the next tool result; the retry is not refused', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: a denied reader gives the category and the narrower-retry hint once, on the next tool result; the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on)
   const r: any = await $.classic.PermissionDenied(denied('u1', READER, 'job: lookup\nwhere is x'))
   expect(r?.retry).toBeUndefined()
@@ -59,7 +59,7 @@ test('through the engine: a lookup job given to a worker type counts as a reader
   expect(ctx(a)).toContain('the reader was denied (Excessive Resource Use)')
 })
 
-test('through the engine: the fallback reads are slices of <= 200 lines, counted; no cap per turn after a denial; the 11th carries the warning once', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: the fallback reads are slices of <= 200 lines, counted; no cap per turn after a denial; the 11th', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on)
   for (let i = 0; i < 3; i++) expect(((await $.tool.call(read(i))) as any).deny).toBeUndefined()
   expect(((await $.tool.call(read(3))) as any).deny).toContain('direct reads per turn used') // before a denial: the cap holds

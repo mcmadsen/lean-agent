@@ -43,7 +43,7 @@ test('a clean script the auditor adopts is adopted by itself; the mod proves it 
   expect(await waitingScripts(h.host)).toEqual([])
 })
 
-test('the auditor said adopt but the mod\'s proof fails: the script is "audited" and waits for the desk, not adopted, no skill, no rule line', async () => {
+test('the auditor said adopt but the mod\'s proof fails: the script is "audited" and waits for the desk, not adopted, no', async () => {
   const h = setup()
   h.files.set(SRC, WRITES) // declares only stdout, opens a file for writing
   await prop(h)

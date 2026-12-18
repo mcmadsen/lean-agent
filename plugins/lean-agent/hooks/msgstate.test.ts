@@ -123,7 +123,7 @@ test('messages without tN, or for a thread with no messages, says so', { timeout
 const recOf = (h: any) => json(h, `${T1}/delivery.json`)
 const woken = (h: any) => h.files.set(`${T1}/thread.json`, JSON.stringify({ ...json(h, `${T1}/thread.json`), lastWake: T0 - 1_000 }))
 
-test('REGRESSION (field report): a send to a stuck thread is queued, unread after 45 s the mod restarts it WITH the text, once; a second identical send is deduped', { timeoutMs: 20_000 }, async () => {
+test('REGRESSION (field report): a send to a stuck thread is queued, unread after 45 s the mod restarts it WITH the text', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup()
   activity(h, T0 - 15 * 60_000) // working, but no tool call for 15 min: stuck (threads.stallMinutes 10)
   const r = await send(h, 'use sqlite, not postgres')
@@ -221,7 +221,7 @@ const waits = (h: any, since: number) => h.files.set(`${T1}/waiting.json`, JSON.
 const deskInbox = (h: any, ...recs: object[]) => h.files.set(`${L}/desk/inbox.jsonl`, recs.map(r => JSON.stringify(r)).join('\n') + '\n')
 const listText = async (h: any) => (await leanThread(h.host, ROOT, { action: 'list' })).text
 
-test('queuing an answer to a waiting thread clears its waiting state: the list says "answer queued, not read yet (age)" until the thread reads it', { timeoutMs: 20_000 }, async () => {
+test('queuing an answer to a waiting thread clears its waiting state: the list says "answer queued, not read yet (age)" until', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   activity(h, T0 - 60_000)
   waits(h, T0 - 60_000)
@@ -285,7 +285,7 @@ test('a desk inbox row whose question was already answered is marked answered an
 const idleRow = { status: 'idle', state: 'idle' }
 const report = (h: any, rec: object) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify(rec) + '\n')
 
-test('a thread idle for 12 min with no report raises ONE notice by script (not before idleAlertMinutes, never twice for the same idle spell)', { timeoutMs: 20_000 }, async () => {
+test('a thread idle for 12 min with no report raises ONE notice by script (not before idleAlertMinutes, never twice for the', { timeoutMs: 20_000 }, async () => {
   const { h, deps } = setup({ row: idleRow })
   const sd = { agents: deps.agents, restart: deps.restart as any }
   activity(h, T0 - 5 * 60_000)
@@ -307,7 +307,7 @@ test('a thread idle for 12 min with no report raises ONE notice by script (not b
   after(() => 0)
 })
 
-test('idle but it reported done or blocked, or it is a keep-going thread, or the alert is off (threads.idleAlertMinutes 0): no notice; a [working] report that was the last word still counts as no report', { timeoutMs: 20_000 }, async () => {
+test('idle but it reported done or blocked, or it is a keep-going thread, or the alert is off (threads.idleAlertMinutes 0)', { timeoutMs: 20_000 }, async () => {
   const a = setup({ row: idleRow })
   activity(a.h, T0 - 12 * 60_000)
   report(a.h, { ts: T0 - 12 * 60_000, from: 't1', kind: 'report', state: 'done', text: 'finished' })

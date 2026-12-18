@@ -52,7 +52,7 @@ function setup(o: Opts = {}) {
 }
 
 // ---- config ----
-test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the effective limit and the warn level is the soft size, never above 83% of the limit', () => {
+test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the effective limit and the warn level', () => {
   expect(DEFAULT_LIMIT).toBe(200_000)
   expect(limitsOf({})).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf(null)).toEqual({ limit: 200_000, warn: 160_000 })
@@ -67,7 +67,7 @@ test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 8
   expect(limitsOf({ threadTokens: 100_000, threads: { softCheckpointTokens: 99_000 } })).toEqual({ limit: 100_000, warn: 83_000 }) // an explicit soft line never sits above 83%
 })
 
-test('config (1.0.35): the effective limit is never more than 90% of the real window once the session reported it (200k window: 180k, soft 144k); an own limit moves the soft line with it', () => {
+test('config (1.0.35): the effective limit is never more than 90% of the real window once the session reported it (200k', () => {
   expect(limitsOf({}, null, 200_000)).toEqual({ limit: 180_000, warn: 144_000 })
   expect(limitsOf({}, null, 1_000_000)).toEqual({ limit: 200_000, warn: 160_000 }) // a big window caps nothing
   expect(limitsOf({}, null, 0)).toEqual({ limit: 200_000, warn: 160_000 }) // unknown: nothing is capped on a guess
@@ -98,7 +98,7 @@ test('config: threadLimits reads config.json; a damaged file gives the defaults'
   expect(await threadLimits(a.host)).toEqual({ limit: 200_000, warn: 160_000 })
 })
 
-test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a 200k window; a write without a window keeps it; another session drops it', async () => {
+test('config (1.0.35): the window a session reported (context.json) caps its thread: 180k on a 200k window; a write without a', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0 }))
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 200_000, warn: 160_000 })
@@ -145,7 +145,7 @@ test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a siz
   expect(overText(142_000, 120_000)).toBe('context was 142k (limit 120k): started a new session with the handover (old conversation kept read-only, not resumed)')
 })
 
-test('usage wording: the resume phrase says which rule applied and counts the cached re-read in usage tokens, 0.1 of an input token each (estimate)', () => {
+test('usage wording: the resume phrase says which rule applied and counts the cached re-read in usage tokens, 0.1 of an input', () => {
   expect(resumedText('keep', 85_000, 'opus')).toBe('resumed (keep mode): context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1
   expect(resumedText('', 85_000, 'sonnet')).toBe('resumed: context 85k, cached re-read ~8.5k usage tokens (estimate)') // 85k x 0.1 (any model)
   expect(resumedText('keep', null, 'opus')).toBe('resumed (keep mode): context size unknown')

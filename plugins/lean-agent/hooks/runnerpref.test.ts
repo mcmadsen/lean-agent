@@ -50,7 +50,7 @@ test('workers.model haiku: sonnet above it is refused with the allowed call; hai
   expect(log).toContain('"thread":"t1"')
 })
 
-test('effort: a runner above workers.effort is refused; the call with the lower effort or a why-effort line goes; haiku at low is never touched', async () => {
+test('effort: a runner above workers.effort is refused; the call with the lower effort or a why-effort line goes; haiku at', async () => {
   const { h, run } = guarded()
   cfg(h, { 'workers.model': 'sonnet', 'workers.effort': 'low' })
   expect((await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!).toContain('effort medium is above your preference low') // worker-sonnet's own effort is medium
@@ -61,7 +61,7 @@ test('effort: a runner above workers.effort is refused; the call with the lower 
   expect(await run(call({ subagent_type: 'lean-agent:worker-haiku', prompt: 'job: edit\nrename a' }))).toBeNull()
 })
 
-test('effort ceiling: xhigh and max rank above high; an effort named nowhere (call and agent file) is refused with a text asking for an explicit one, the agent file\'s own effort counts', async () => {
+test('effort ceiling: xhigh and max rank above high; an effort named nowhere (call and agent file) is refused with a text', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'sonnet', effort: 'high' } })
   for (const ef of ['xhigh', 'max', 'MAX']) expect([ef, ((await run(call({ ...WS, effort: ef, prompt: 'job: edit\nwhy-sonnet: x' }))) ?? '').includes(`effort ${ef.toLowerCase()} is above your preference high`)]).toEqual([ef, true])

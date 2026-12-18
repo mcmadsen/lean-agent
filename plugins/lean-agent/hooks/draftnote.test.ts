@@ -30,7 +30,7 @@ test('a banner when the versions differ, none when they are equal, "unknown" whe
   expect(draftBanner({ text, title: 'x', installed: 'unknown' })).toBe('') // an unknown installed version compares with nothing
 })
 
-test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG headings, else by the patch number, else when the minor differs)', () => {
+test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG headings, else by the patch number, else', () => {
   const t = (v: string) => `# a\nPlugin version: lean-agent ${v}`
   expect(draftBanner({ text: t('1.0.31'), title: 'a', installed: '1.0.34', log: LOG })).toMatch(/^written against 1\.0\.31/) // 3 releases: not old yet
   expect(draftBanner({ text: t('1.0.30'), title: 'a', installed: '1.0.34', log: LOG })).toMatch(/^OLD: written against 1\.0\.30, installed 1\.0\.34/)
@@ -40,7 +40,7 @@ test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG
   expect(draftBanner({ text: t('1.0.20'), title: 'a', installed: '1.0.34' })).toMatch(/^OLD: /)
 })
 
-test('possibly fixed in 1.0.N: a CHANGELOG section newer than the draft with at least 2 words of its title; none for one word or an older section', () => {
+test('possibly fixed in 1.0.N: a CHANGELOG section newer than the draft with at least 2 words of its title; none for one word', () => {
   const text = '# review-learn only handles GitHub pull requests\nPlugin version: lean-agent 1.0.20'
   const b = draftBanner({ text, title: 'review-learn only handles GitHub pull requests', installed: '1.0.34', log: LOG })
   expect(b).toContain('OLD: written against 1.0.20, installed 1.0.34')

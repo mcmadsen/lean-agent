@@ -84,7 +84,7 @@ test("at the limit the handover is written and the desk's next reply starts with
   expect(limitLineOnce()).toContain('110k of 100k')
 })
 
-test('desk.autoRestart: opt-in (1.0.33: off by default, see deskwarn.test.ts); over the limit and with no question open it opens the new desk once; an open question waits; a failure is a notice', async () => {
+test('desk.autoRestart: opt-in (1.0.33: off by default, see deskwarn.test.ts); over the limit and with no question open it', async () => {
   const h = world()
   let opened = 0
   const restart = async () => ({ ok: true, text: `opened ${++opened}` })

@@ -171,7 +171,7 @@ test('a failing listing concludes nothing, and a never-seen old desk still ends 
 // ---- desk.closeOld: claude stop / claude rm
 const QUIET = 'stopped; archive it in the app when you like'
 
-test('desk.closeOld stop (the default): a background old desk is stopped by id at the new desk\'s start, once; the row stays listed, so ONE quiet line follows and ends after the first desk turn', { timeoutMs: 20_000 }, async () => {
+test('desk.closeOld stop (the default): a background old desk is stopped by id at the new desk\'s start, once; the row stays', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()])
   await w.restart()
   const said = await oldDeskStep(w.h.host, NEW, 'start')
@@ -359,7 +359,7 @@ test('only the recorded old desk id is ever stopped or removed: not another row,
   }
 })
 
-test('nothing is stopped before the handover is saved and the new desk runs: a record without the handover mark, the old desk itself, a session that is not the new desk', { timeoutMs: 20_000 }, async () => {
+test('nothing is stopped before the handover is saved and the new desk runs: a record without the handover mark, the old desk', { timeoutMs: 20_000 }, async () => {
   // a record the restart did not write (no handover mark)
   const w = world([bg()])
   w.h.files.set(`${L}/desk/old-desk.json`, JSON.stringify({ sid: OLD, title: '', restartedAt: 50_000_000 }))

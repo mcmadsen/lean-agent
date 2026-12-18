@@ -63,7 +63,7 @@ function world(o: { rows?: Row[]; thread?: Row; inbox?: string; config?: unknown
 }
 
 // ---- 1. the truth about "running"
-test('liveOf: state working, blocked or idle decides (a status that still says busy does not make an idle session running); else the status', () => {
+test('liveOf: state working, blocked or idle decides (a status that still says busy does not make an idle session running)', () => {
   expect(liveOf(agent({ state: 'idle', status: 'busy', pid: 42 }))).toBe('idle')
   expect(liveOf(agent({ state: 'working', status: 'idle' }))).toBe('working')
   expect(liveOf(agent({ state: 'blocked', status: 'idle' }))).toBe('idle') // 1.0.27c: blocked + idle + no waitingFor = an idle session that waits for its next message (seen live after lean_ask)
@@ -76,7 +76,7 @@ test('liveOf: state working, blocked or idle decides (a status that still says b
   expect(liveOf(undefined)).toBe('gone')
 })
 
-test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | done | parked; a session that waits for the user is never stuck', () => {
+test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | done | parked; a session that waits for the user', () => {
   const q = (...ago: number[]) => ago.map(m => ({ ts: NOW - m * MIN }))
   const t = (o: Record<string, unknown>) => truthOf({ threadState: 'open', now: NOW, queued: [], row: undefined, stallMinutes: 20, ...o } as any)
   const working = agent({ state: 'working', status: 'busy', pid: 42 })
@@ -95,7 +95,7 @@ test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | don
   expect(t({ threadState: 'parked', row: working }).word).toBe('parked')
 })
 
-test('a [working] report is stale unless the session is running; a start that made at most one tool call and is idle ended its turn at once', () => {
+test('a [working] report is stale unless the session is running; a start that made at most one tool call and is idle ended', () => {
   expect(staleWorking('working', 'idle')).toBe(true)
   expect(staleWorking(undefined, 'done')).toBe(true)
   expect(staleWorking('working', 'stuck')).toBe(true)
@@ -155,7 +155,7 @@ test('a stuck session that still WORKS is never stopped by send, wake or resume 
   expect(w.starts()[0]!.pop()).toContain('old question')
 })
 
-test('send to a stuck session whose turn ended queues and says so; wake replaces it (stop, new session with the handover, the old one closed)', async () => {
+test('send to a stuck session whose turn ended queues and says so; wake replaces it (stop, new session with the handover, the', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'idle', pid: 42 })], inbox: msg(12, 'old question') })
   const s = await w.run({ action: 'send', tN: 't1', text: 'new question' })
   expect(s.text).toContain('stuck: 2 unread queued for 12 min, no tool call or inbox read')
@@ -214,7 +214,7 @@ test('a wake of a parked or finished-without-listing thread stays what it was: q
 })
 
 // ---- list: idle with unread, stuck, stale working report, ended at once
-test('list says running | idle with the unread count | stuck | done, and marks a [working] report of a session that is not running as stale', async () => {
+test('list says running | idle with the unread count | stuck | done, and marks a [working] report of a session that is not', async () => {
   const report = JSON.stringify({ ts: NOW - 5 * MIN, from: 't1', kind: 'report', state: 'working', text: 'milestone 1 under way' }) + '\n'
   const idle = world({ rows: [row()], inbox: msg(1) + msg(2) })
   idle.h.files.set(`${L}/desk/inbox.jsonl`, report)
@@ -438,7 +438,7 @@ test('doctor: "stale thread sessions" lists stopped sessions of threads that hav
   expect(await threadSessionRows(clean.h.host)).toEqual(['ok   no stale thread sessions'])
 })
 
-test('doctor fix: a refusal is left (never forced); a session with a live process, the current session and a thread without a newer session are never removed', async () => {
+test('doctor fix: a refusal is left (never forced); a session with a live process, the current session and a thread without a', async () => {
   const w = world({ rows: [stopped(OLD), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
   w.st.rm = { exitCode: 1, stdout: '', stderr: 'not safe: unpushed work' }
   const lines = await removeStaleSessions(w.h.host)

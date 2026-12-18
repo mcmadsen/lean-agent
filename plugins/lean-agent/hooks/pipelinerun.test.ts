@@ -178,7 +178,7 @@ test('no secrets through a run: a name like a secret or a value that looks like 
 })
 
 // ---- the name of a pipeline: one bounded read
-test('a pipeline name is resolved by one bounded read; the card shows the name AND the id; the exact name wins, a case difference is allowed', { timeoutMs: 20_000 }, async () => {
+test('a pipeline name is resolved by one bounded read; the card shows the name AND the id; the exact name wins, a case', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Suite', branch: 'main' })
   expect(s.gets()).toEqual(['https://dev.azure.com/acme/Shop%20App/_apis/pipelines?api-version=7.1&$top=500&orderBy=name%20asc'])
@@ -233,7 +233,7 @@ test('an ambiguous name is refused with every candidate; an unknown one with the
 })
 
 // ---- approval, send, result
-test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the shown body; the result line is "run <id> <url>"', { timeoutMs: 20_000 }, async () => {
+test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the shown body; the result line', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
   expect(v.state).toBe('pending')
@@ -255,7 +255,7 @@ test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST 
   expect(s.posts()).toHaveLength(1)
 })
 
-test('ado-pipeline-run: the server refusing it (HTTP 400) is a failure with its words, nothing queued; an answer without a run id still says so', { timeoutMs: 20_000 }, async () => {
+test('ado-pipeline-run: the server refusing it (HTTP 400) is a failure with its words, nothing queued; an answer without a', { timeoutMs: 20_000 }, async () => {
   const s = setup({ write: { exitCode: 22, stdout: '{"message":"Parameter scope is not defined in the template"}', stderr: 'The requested URL returned error: 400' } })
   const out = await approve(s, await ask(s, 'ado-pipeline-run', RUN_PARAMS))
   expect(out.ok).toBe(false)
@@ -284,7 +284,7 @@ test('a run is never covered by a standing approval, a grant or the own-PR defau
 })
 
 // ---- the re-run guard
-test('the same run again within five minutes is refused with the first run id; another run, or five minutes later, or "run it again", is a new request', { timeoutMs: 30_000 }, async () => {
+test('the same run again within five minutes is refused with the first run id; another run, or five minutes later, or "run it', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const first = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
   expect((await approve(s, first)).ok).toBe(true)
@@ -351,7 +351,7 @@ test('gh-workflow-run: one POST to the dispatches endpoint, rendered exactly; th
   }
 })
 
-test('gh-workflow-run: sent only after Approve by `gh api` with the body on stdin; GitHub answers 204 and the result says "dispatched; find the run with lean_run ci"; the guard holds', { timeoutMs: 30_000 }, async () => {
+test('gh-workflow-run: sent only after Approve by `gh api` with the body on stdin; GitHub answers 204 and the result says', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const params = { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'main', inputs: { scope: 'smoke' } }
   const v = await ask(s, 'gh-workflow-run', params)

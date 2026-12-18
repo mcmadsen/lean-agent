@@ -31,7 +31,7 @@ const MIXED = [
   '- a bullet after the listing: kept',
 ].join('\n')
 
-test('a multi-line or annotated entry does not end the filtering: every other plugin\'s skill after it goes too; the role keeps only its own', () => {
+test('a multi-line or annotated entry does not end the filtering: every other plugin\'s skill after it goes too; the role', () => {
   const t = trimListing(MIXED, n => offeredTo('thread', n))
   expect(t.text).toBe(['The following skills are available for use with the Skill tool:', '', '- lean-agent:review: both', '- lean-agent:worktree: thread only', '', '- a bullet after the listing: kept'].join('\n'))
   expect(t.reason).toBe('trimmed 6 -> 2')

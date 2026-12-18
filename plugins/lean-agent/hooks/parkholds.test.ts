@@ -117,7 +117,7 @@ test('continue-by-script: a parked thread with the record present is not continu
   expect(json(h, `${T1}/continue-pending.json`)).toEqual({})
 })
 
-test('deliver-to-thread, approval-result messages, the chaser and scheduled sends all end in `send`: a parked thread is not delivered to or woken, the message is queued', async () => {
+test('deliver-to-thread, approval-result messages, the chaser and scheduled sends all end in `send`: a parked thread is not', async () => {
   const { h, started } = setup()
   const direct: string[] = []
   setThreadSender(async (sid, text) => void direct.push(`${sid}|${text}`))

@@ -138,7 +138,7 @@ test('W2 a last paragraph that is conditional on an external event is not a stal
   expect(announcedNext('Waiting for CI.\n\nNext: run the suite')).toBe('run the suite')
 })
 
-test('W3 a conditional last text with nothing that wakes the thread: ONE reminder after the grace (not "do it now"), once per turn end, max 2 per thread, then ONE desk notice', async () => {
+test('W3 a conditional last text with nothing that wakes the thread: ONE reminder after the grace (not "do it now"), once per', async () => {
   const h = setup()
   const sent: string[] = []
   const notes: string[] = []
@@ -159,7 +159,7 @@ test('W3 a conditional last text with nothing that wakes the thread: ONE reminde
   expect(await end(setup({ config: { threads: { keepGoing: false, autoContinue: false } } }), WAIT_TEXT)).toBe('none')
 })
 
-test('W4 the awaited event reaches a thread that ended its turn: the desk\'s push result is a queued line the 10 s sweep wakes it with; an answer or an action result goes through send', async () => {
+test('W4 the awaited event reaches a thread that ended its turn: the desk\'s push result is a queued line the 10 s sweep', async () => {
   const h = setup()
   const woke: string[] = []
   expect(await sweep(h.host, async id => void woke.push(id))).toEqual([])

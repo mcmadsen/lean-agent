@@ -88,7 +88,7 @@ test('mocha and node:test: totals and failures', () => {
   expect(digest(node, 1).body.split('\n')).toEqual(['tests 2, pass 1, fail 1', 'FAILED (1):', 'subtracts', '  ---', '  error: expected 1 to equal 2', '  ...'])
 })
 
-test('an unknown runner keeps the last 15 lines (progress and PASS lines dropped); a known runner that failed without a test to name keeps its last lines', () => {
+test('an unknown runner keeps the last 15 lines (progress and PASS lines dropped); a known runner that failed without a test', () => {
   const log = [...Array.from({ length: 40 }, (_, i) => `step ${i} done`), '.....', 'PASS something', 'final line'].join('\n')
   const lines = digest(log, 2).body.split('\n')
   expect(lines).toHaveLength(15)

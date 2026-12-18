@@ -134,7 +134,7 @@ test('the fixed field list behaves as before: unknown short names, System.* and 
   expect(msg(checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { 'System.History': 'x' } } }))).toContain('is not allowed. Allowed:')
 })
 
-test('a 400 TF401320 on the send is turned into a message naming the field and its allowed values (and says how to allow-list when the lookup does not answer)', { timeoutMs: 20_000 }, async () => {
+test('a 400 TF401320 on the send is turned into a message naming the field and its allowed values (and says how to allow-list', { timeoutMs: 20_000 }, async () => {
   const w = world(null, { patch: { exitCode: 22, stdout: RULE } })
   const done = await send(w, { kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { state: 'Active' } } })
   expect(done.ok).toBe(false)

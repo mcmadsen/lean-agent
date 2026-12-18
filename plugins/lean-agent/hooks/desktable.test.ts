@@ -35,7 +35,7 @@ async function canned(on: any = null) {
   return h
 }
 
-test('(i) the canned desk: open t5 working, t6 done and delivered (verified), t7 closed after a deliver, t8 closed 3 h ago not shown, t9 delivered but NOT found; one line per row', async () => {
+test('(i) the canned desk: open t5 working, t6 done and delivered (verified), t7 closed after a deliver, t8 closed 3 h ago', async () => {
   const h = await canned()
   const b = await buildTable(h.host)
   const lines = b.text.split('\n')
@@ -55,7 +55,7 @@ test('(i) the canned desk: open t5 working, t6 done and delivered (verified), t7
   expect(b.stats).toBe(3)
 })
 
-test('(ii) the show-rule: news = a block, no news = no block, the list asked = a block; a waiting thread and a missing file count as news once', async () => {
+test('(ii) the show-rule: news = a block, no news = no block, the list asked = a block; a waiting thread and a missing file', async () => {
   const h = await canned()
   const first = await tableBlock(h.host)
   expect(first).toContain('[lean-agent] table:')
@@ -110,7 +110,7 @@ test('a new desk session or a compaction forgets the table it was handed: the ne
   expect(await tableBlock(h.host, { sid: 'S2' })).toContain('~/Downloads/dash.json')
 })
 
-test('"+N more" counts only the threads the 8-row cap left out, not the closed ones the setting keeps out; a later progress report does not hide an unanswered question', async () => {
+test('"+N more" counts only the threads the 8-row cap left out, not the closed ones the setting keeps out; a later progress', async () => {
   const h = await canned()
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { recentTable: 0 } }))
   expect((await buildTable(h.host)).text).not.toContain('more')
@@ -214,7 +214,7 @@ test('through the hooks: the desk\'s prompt carries the table when there is news
   expect(ctx()).toContain('| t5 job t5 | working |')
 })
 
-test('(iii) a desk with 2,000 thread folders builds the block from the live index: a bounded count of fs calls, no listing, at most 8 stat calls', { timeoutMs: 60_000 }, async () => {
+test('(iii) a desk with 2,000 thread folders builds the block from the live index: a bounded count of fs calls, no listing', { timeoutMs: 60_000 }, async () => {
   resetLocks()
   const w = await bigWorld(fakeHost, 2000)
   // the newest closed threads finished a deliver a while ago

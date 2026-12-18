@@ -39,7 +39,7 @@ function busyDesk() {
   return { h, recent }
 }
 
-test('desk handover core: open items, the thread table and an index; the goals section and the user\'s last words stay in their files; far smaller than full', async () => {
+test('desk handover core: open items, the thread table and an index; the goals section and the user\'s last words stay in', async () => {
   const { h, recent } = busyDesk()
   const core = await deskHandover(h.host, 58_000, recent, 'dsk1', 'core')
   const full = await deskHandover(h.host, 58_000, recent, 'dsk1', 'full')

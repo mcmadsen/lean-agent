@@ -21,7 +21,7 @@ test('the job is named by the first non-blank line of the brief; anything else i
   expect(jobOf(undefined)).toBeNull()
 })
 
-test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job; workers.steps (24) is the ceiling; no job = the ceiling', () => {
+test('step budgets: lookup 12, edit 20, run 6, check 12 (1.0.34: +25%); config per job; workers.steps (24) is the ceiling; no', () => {
   expect(STEPS_BY_JOB).toEqual({ lookup: 12, edit: 20, run: 6, check: 12 })
   expect(orchConfig({}).steps).toBe(24)
   expect(stepBudget('lookup', 24)).toBe(12)
@@ -94,7 +94,7 @@ test('the job type of the brief reaches the worker through its grant record (par
   expect(await decide(h.host, ctx, { tool: 'Bash', command: 'ls /r/app' })).toContain('run job')
 })
 
-test('retries: counted only when a worker ran (retryRan): the second identical brief needs why-sonnet, the third is refused; a changed brief starts again; threads are separate', () => {
+test('retries: counted only when a worker ran (retryRan): the second identical brief needs why-sonnet, the third is refused', () => {
   retryReset()
   const brief = 'job: lookup\nwhere is X defined'
   expect(retryDenial('t1', brief)).toBeNull()
@@ -112,7 +112,7 @@ test('retries: counted only when a worker ran (retryRan): the second identical b
   expect(jobHash('a b')).not.toBe(jobHash('a c'))
 })
 
-test('Agent calls through the guard: a call that never ran takes no try and (once ended) no slot; requireJob refuses a brief without a job line', () => {
+test('Agent calls through the guard: a call that never ran takes no try and (once ended) no slot; requireJob refuses a brief', () => {
   orchReset()
   const c = orchConfig({ threads: { workers: 1 } })
   const sub = (s: string) => ({ tool: 'Agent', subagent_type: s })

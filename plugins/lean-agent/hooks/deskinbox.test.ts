@@ -160,7 +160,7 @@ test('every text the mod hands the desk about its inbox and notes names the type
 })
 
 // ---- the desk's permissions are not widened: Edit / Write denied, Bash asks, no allow rule
-test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule; the fix opens ~/.lean-agent to the Read tool', async () => {
+test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule; the fix opens', async () => {
   expect(BASELINE_DENY).toEqual(['Edit', 'Write', 'NotebookEdit'])
   expect(BASELINE_ASK).toEqual(['Bash'])
   const h = fakeHost(null)
@@ -174,7 +174,7 @@ test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash a
   expect((await check(h.host, '/p')).some(r => r.includes('desk can open files in ~/.lean-agent'))).toBe(true)
 })
 
-test('selftest desk-no-read-prompt: passes with the directory and a working inbox step, fails without the directory, skips without a desk file', async () => {
+test('selftest desk-no-read-prompt: passes with the directory and a working inbox step, fails without the directory, skips', async () => {
   const h = bigInbox()
   expect((await readPromptCheck(h.host)).status).toBe('SKIP') // no desk settings yet
   await fix(h.host, '/p')

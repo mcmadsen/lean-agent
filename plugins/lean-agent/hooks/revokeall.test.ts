@@ -133,7 +133,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   expect(al.text).toContain('delivery rule (1):')
 })
 
-test('revoke-all needs the user\'s own typed order: a tool\'s or a thread\'s text, a question or a stale order do not count; nothing is revoked then', { timeoutMs: 20_000 }, async () => {
+test('revoke-all needs the user\'s own typed order: a tool\'s or a thread\'s text, a question or a stale order do not count', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   await allKinds(s)
   const n = (await approvalEntries(s.host)).length
@@ -232,7 +232,7 @@ test('the pane press is the user\'s own click: no typed order needed; a pending 
   expect((await listActions(s.host))[0]!.state).toBe('pending')
 })
 
-test('a request a standing approval had approved but not sent (a 503) goes back to waiting; a closed thread is told in its inbox and never reopened', { timeoutMs: 20_000 }, async () => {
+test('a request a standing approval had approved but not sent (a 503) goes back to waiting; a closed thread is told in its', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect(await s.say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(s.host, 't5', { pr: 42 })).ok).toBe(true)
@@ -251,7 +251,7 @@ test('a request a standing approval had approved but not sent (a 503) goes back 
   expect(JSON.parse(s.h.files.get(`${L}/threads/t5/thread.json`)!).state).toBe('closed')
 })
 
-test('a revoke that takes no write-capable approval of a thread (a self-edit grant) leaves its approved, unsent request alone; one that a config rule still covers stays too', { timeoutMs: 20_000 }, async () => {
+test('a revoke that takes no write-capable approval of a thread (a self-edit grant) leaves its approved, unsent request', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   s.h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'proj/t5wt': { path: `${L}/worktrees/proj/t5wt`, repo: '/h/proj', branch: 'b-5', thread: 't5' } }))
   expect(await s.say('please fix the comments on PR 42')).toBe(true)
@@ -309,7 +309,7 @@ async function screenshotDesk(s: S): Promise<Canned> {
   return { keys }
 }
 
-test('the desk of the screenshot: every own-PR, own-work-item and review LINE is counted, so "Revoke all approvals (N)" has its N (never 0 while the pane shows the lines)', { timeoutMs: 20_000 }, async () => {
+test('the desk of the screenshot: every own-PR, own-work-item and review LINE is counted, so "Revoke all approvals (N)" has', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const base = (await approvalEntries(s.host)).filter(e => e.revocable).length // (t7's own-PR default of the setup, no line)
   const c = await screenshotDesk(s)
@@ -343,7 +343,7 @@ test('the desk of the screenshot: every own-PR, own-work-item and review LINE is
   expect((await approvalEntries(s.host, { notices: given })).map(e => e.id).sort()).toEqual(es.map(e => e.id).sort())
 })
 
-test('"Revoke all approvals" takes back what every line promises: the press, the typed order and "stop writes" each remove the lines; the thread is marked revoked and a PR it takes later is a new default', { timeoutMs: 20_000 }, async () => {
+test('"Revoke all approvals" takes back what every line promises: the press, the typed order and "stop writes" each remove', { timeoutMs: 20_000 }, async () => {
   // the pane's press (the user's own click)
   const s = setup()
   const c = await screenshotDesk(s)
@@ -389,7 +389,7 @@ test('"Revoke all approvals" takes back what every line promises: the press, the
   expect(left.some(k => k.startsWith('ownpr_t22_'))).toBe(true)
 })
 
-test('the view fills the count from the lines it read; when the count step fails, the error (name and message) goes ONCE to the mod log and the view says so (the pane then counts the rows it shows)', { timeoutMs: 20_000 }, async () => {
+test('the view fills the count from the lines it read; when the count step fails, the error (name and message) goes ONCE to', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   resetApprovalsLog()
   resetViewCache()

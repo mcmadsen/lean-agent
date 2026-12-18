@@ -55,7 +55,7 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(text).toContain('| t9 job | done | ~/Downloads/a.md | close t9 |')
 })
 
-test('a thread with a PR and a failed check: its row carries the whole PR link and the check\'s first line (the pane card\'s data); a thread without a PR has an empty cell', () => {
+test('a thread with a PR and a failed check: its row carries the whole PR link and the check\'s first line (the pane card\'s', () => {
   const v = empty()
   const url = 'https://dev.azure.com/acme/shop%20floor/_git/app/pullrequest/4321'
   v.threads = [
@@ -78,7 +78,7 @@ test('an empty view renders "nothing" in every section and nothing else but the 
   expect(text).not.toContain('|')
 })
 
-test('the Health rows beside the cards: an unread message of a sender without a card, the desk over its context, stale rule areas, and "no check yet" is said, not shown as all clear', () => {
+test('the Health rows beside the cards: an unread message of a sender without a card, the desk over its context, stale rule', () => {
   const v = canned()
   v.desk = { context: 190_000, limit: 200_000, model: 'sonnet', effort: '', note: '' }
   v.projects = [{ stale: 2 } as any]

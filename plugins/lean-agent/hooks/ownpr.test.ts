@@ -49,7 +49,7 @@ const go = async (s: S, kind: string, params: Record<string, unknown>, thread = 
   return r
 }
 
-test('a plain reply on the PR the thread owns is sent without a question: the exact text is a line in the pane with a Revoke button, and history says own-pr-default', { timeoutMs: 20_000 }, async () => {
+test('a plain reply on the PR the thread owns is sent without a question: the exact text is a line in the pane with a Revoke', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const r = await go(s, 'ado-pr-reply', REPLY)
   expect(r?.sent).toBe(true)
@@ -65,7 +65,7 @@ test('a plain reply on the PR the thread owns is sent without a question: the ex
   expect((await go(gh, 'gh-pr-comment', { repo: 'acme/shop-api', pr: 42, body: 'Thanks, updated.' }))?.sent).toBe(true)
 })
 
-test('a reply WITH a status, a thread status change and a reply to another pull request are asked (and the same for another repo or the other forge)', { timeoutMs: 20_000 }, async () => {
+test('a reply WITH a status, a thread status change and a reply to another pull request are asked (and the same for another', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect(await go(s, 'ado-pr-reply', { ...REPLY, status: 'fixed' })).toBeNull()
   expect(await go(s, 'ado-pr-thread-status', { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 4321, thread: 7, status: 'fixed' })).toBeNull()
@@ -89,7 +89,7 @@ test('a thread that owns nothing, another thread, or a closed thread gets no def
   expect(s.writes()).toHaveLength(0)
 })
 
-test('the thread\'s own work item moves to Reviewing | Active | In Progress | Resolved; any other state, other field or other item is asked; a link of the owned PR to an owned item is covered', { timeoutMs: 20_000 }, async () => {
+test('the thread\'s own work item moves to Reviewing | Active | In Progress | Resolved; any other state, other field or other', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   for (const st of ['Reviewing', 'active', 'In Progress', 'Resolved']) expect([st, (await go(s, 'ado-workitem-update', WI(st)))?.sent]).toEqual([st, true])
   expect(await go(s, 'ado-workitem-update', WI('Closed'))).toBeNull()
@@ -120,7 +120,7 @@ test('the new top-level PR comment is covered for the owned PR (same lint, same 
   expect(await go(s, 'ado-pr-comment', c('Over the cap.'))).toMatchObject({ sent: false }) // the cap of 2
 })
 
-test('a work item is owned only by creation, by the brief\'s AB#N / "work item N" together with a branch token N, or by the user\'s grant: digits in a branch alone are nothing', { timeoutMs: 20_000 }, async () => {
+test('a work item is owned only by creation, by the brief\'s AB#N / "work item N" together with a branch token N, or by the', { timeoutMs: 20_000 }, async () => {
   const s = setup({ thread: { workItems: undefined } })
   expect(await go(s, 'ado-workitem-update', WI('Active'))).toBeNull() // owns none
   s.h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { thread: 't5', branch: 'feature/1234-digest-flake', path: '/w/a' } }))
@@ -166,7 +166,7 @@ test('at most 20 writes per owned PR per day (config actions.ownPrMaxPerDay), co
   expect((await ownConfig(d.host)).max).toBe(20)
 })
 
-test('the reply text is linted by script: an absolute path, an email address, a token-like string and over 2000 characters go to the user instead', { timeoutMs: 20_000 }, async () => {
+test('the reply text is linted by script: an absolute path, an email address, a token-like string and over 2000 characters go', { timeoutMs: 20_000 }, async () => {
   expect(lintText(REPLY.body)).toBeNull() // a build link is fine
   expect(lintText('see https://dev.azure.com/acme/Shop%20App/_git/shop-api/pullrequest/4321?_a=files for the diff')).toBeNull()
   expect(lintText('look at /home/dev/work/app/src/a.ts')).toContain('absolute path')
@@ -187,7 +187,7 @@ test('the reply text is linted by script: an absolute path, an email address, a 
   expect(history(s)).toContain('own-pr-asked')
 })
 
-test('Revoke (the pane\'s button, "stop writes", "stop writes t5") takes the default back; owning a PR again is a new default; config ownPrDefault false is the old behaviour', { timeoutMs: 20_000 }, async () => {
+test('Revoke (the pane\'s button, "stop writes", "stop writes t5") takes the default back; owning a PR again is a new', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   expect((await go(s, 'ado-pr-reply', { ...REPLY, body: 'one' }))?.sent).toBe(true)
   expect((await writesView(s.host)).sent[0]!.grant).toBe('own:t5')
@@ -217,7 +217,7 @@ test('Revoke (the pane\'s button, "stop writes", "stop writes t5") takes the def
   expect(off.writes()).toHaveLength(0)
 })
 
-test('a PR is owned only by an explicit signal: the push that opened it, the pr param (number or URL, checked against the remote), a review thread\'s pr; a brief that mentions one owns nothing', { timeoutMs: 20_000 }, async () => {
+test('a PR is owned only by an explicit signal: the push that opened it, the pr param (number or URL, checked against the', { timeoutMs: 20_000 }, async () => {
   const s = setup({ thread: { pr: undefined, workItems: undefined } })
   const line = await recordPushPr(s.host, 't5', PR.url)
   expect(line).toBe("t5 owns PR 4321 (it opened the PR): its replies and moving its own work item to Reviewing go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges still ask")
@@ -250,7 +250,7 @@ test('a PR is owned only by an explicit signal: the push that opened it, the pr 
   expect(JSON.parse(gh.h.files.get(`${L}/threads/t5/thread.json`)!).pr).toMatchObject({ host: 'github', org: 'acme', repo: 'shop-api', id: 42, how: 'you passed pr' })
 })
 
-test('through lean_thread: new with pr owns it and says how; a brief that mentions a PR says it is not owned; allow-writes owns the PR and the work item it names', { timeoutMs: 20_000 }, async () => {
+test('through lean_thread: new with pr owns it and says how; a brief that mentions a PR says it is not owned; allow-writes', { timeoutMs: 20_000 }, async () => {
   const SID = '11111111-2222-3333-4444-555555555555'
   const h = fakeHost(null)
   resetLocks()

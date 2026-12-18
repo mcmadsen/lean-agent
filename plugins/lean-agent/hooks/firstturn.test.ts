@@ -40,7 +40,7 @@ test('config: threads.firstTurnSeconds defaults to 90; a junk or too small value
   }
 })
 
-test('a restarted session that shows no sign of work: nothing before 90 s, then ONE kick with its instruction, then ONE alert with the reason line; never a loop', async () => {
+test('a restarted session that shows no sign of work: nothing before 90 s, then ONE kick with its instruction, then ONE alert', async () => {
   const w = world({ files: { [`${T1}/turn-reason.json`]: JSON.stringify({ at: T0, sid: S1, run: 1, line: 'no model call, ended at once', steps: 0, calls: 0, denied: 0, usage: false, ms: 5 }) } })
   await noteFirstTurn(w.h.host, 't1', { sid: S1, text: TEXT, why: 'checkpoint' })
   expect(JSON.parse(w.h.files.get(recFile('/h', 't1'))!)).toMatchObject({ sid: S1, text: TEXT, why: 'checkpoint', at: T0 })
@@ -66,7 +66,7 @@ test('a restarted session that shows no sign of work: nothing before 90 s, then 
   expect(w.sent).toHaveLength(1)
 })
 
-test('a sign of work (a model answer or a tool call, written by the session) ends the watch at once; another session, a parked, a closed or a finished thread are dropped and never kicked', async () => {
+test('a sign of work (a model answer or a tool call, written by the session) ends the watch at once; another session, a', async () => {
   const a = world()
   await noteFirstTurn(a.h.host, 't1', { sid: S1, text: TEXT, why: 'limit' })
   await markFirstSeen(a.h.host, 't1', S1)
@@ -92,7 +92,7 @@ test('a sign of work (a model answer or a tool call, written by the session) end
   expect(b.sent).toEqual([])
 })
 
-test('a blocked session is kicked (it is not working); a session that works gets three times the time; an open prompt, a gone session and a failed listing are left alone', async () => {
+test('a blocked session is kicked (it is not working); a session that works gets three times the time; an open prompt, a gone', async () => {
   const blocked = world()
   await noteFirstTurn(blocked.h.host, 't1', { sid: S1, text: TEXT, why: 'checkpoint' })
   after(blocked.h, 91)
@@ -112,7 +112,7 @@ test('a blocked session is kicked (it is not working); a session that works gets
   }
 })
 
-test('the kick shares the nudge cap of 1.0.33: at 2 nudges since the last tool call there is no kick, only the alert after the same time; threads.firstTurnSeconds moves the time', async () => {
+test('the kick shares the nudge cap of 1.0.33: at 2 nudges since the last tool call there is no kick, only the alert after', async () => {
   const w = world({ config: { threads: { firstTurnSeconds: 30 } }, files: { [`${T1}/continue-state.json`]: JSON.stringify({ nudgeRun: 2, nudgeSid: S1 }) } })
   await noteFirstTurn(w.h.host, 't1', { sid: S1, text: TEXT, why: 'checkpoint' })
   after(w.h, 31)
@@ -137,7 +137,7 @@ test('the kick shares the nudge cap of 1.0.33: at 2 nudges since the last tool c
   expect(f.h.files.get(`${T1}/continue-state.json`)).toBeUndefined()
 })
 
-test('through the engine: the thread session\'s first tool call writes the sign the desk watches for; a message sent to a blocked session does not say "running"', { timeoutMs: 20_000 }, async ($, on) => {
+test('through the engine: the thread session\'s first tool call writes the sign the desk watches for; a message sent to a', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   const h = fakeHost(on)
   on('clock.after', () => new Promise(() => {}))
@@ -192,7 +192,7 @@ function restartWorld(msgs: string[]) {
   return h
 }
 
-test('a checkpoint / limit / stall restart starts the first-turn watch with its instruction (the continue text, or the task); another restart does not', async () => {
+test('a checkpoint / limit / stall restart starts the first-turn watch with its instruction (the continue text, or the task)', async () => {
   const h = restartWorld([])
   const r = await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'Checkpoint at 85k.', text: TEXT })
   expect(r.text).toContain('restarted')
@@ -208,7 +208,7 @@ test('a checkpoint / limit / stall restart starts the first-turn watch with its 
   expect(h4.files.get(recFile('/h', 't1'))).toBeUndefined()
 })
 
-test('3 queued messages + a restart: all three are consumed after the first model request that carried them (the handover prompt carries the position mark)', async () => {
+test('3 queued messages + a restart: all three are consumed after the first model request that carried them (the handover', async () => {
   const h = restartWorld(['one', 'two', 'three'])
   const r = await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'Checkpoint at 85k.', text: TEXT })
   expect(r.ok).toBe(true)
@@ -224,7 +224,7 @@ test('3 queued messages + a restart: all three are consumed after the first mode
   expect(await states()).toEqual(['consumed', 'consumed', 'consumed', 'consumed'])
 })
 
-test('messages queued while the session works are handed over at a tool call but consumed only after the model answered the request that carried them', async () => {
+test('messages queued while the session works are handed over at a tool call but consumed only after the model answered the', async () => {
   const h = restartWorld(['one', 'two'])
   const wake: number[] = []
   const first = await takeBatch(h.host, 't1', { defer: n => void wake.push(n) })

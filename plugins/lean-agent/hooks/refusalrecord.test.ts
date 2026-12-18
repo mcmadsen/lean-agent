@@ -48,7 +48,7 @@ const exported = async (h: any) => {
 }
 const brief = (n: number, extra = '') => `job: lookup\nwhere is thing ${n} defined?${extra}`
 
-test('thread orchestrate, why-sonnet, brief too long and the retry limit are recorded with role, rule id, text and version, and reach the export', { timeoutMs: 20_000 }, async ($, on) => {
+test('thread orchestrate, why-sonnet, brief too long and the retry limit are recorded with role, rule id, text and version', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, `${L}/threads/t1`)
   await $.tool.call({ tool: 'Edit', file_path: '/r/app/src/a.ts', old_string: 'a', new_string: 'b' } as any)
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:worker-sonnet', prompt: brief(1) } as any)
@@ -76,7 +76,7 @@ test('a worker over its step budget and an MCP call without a grant are recorded
   expect(t).toContain('worker-step-budget:')
 })
 
-test('a step-budget refusal records the job, the run\'s calls, its budget and the brief size; the export counts RUNS per job, not refused calls', { timeoutMs: 20_000 }, async ($, on) => {
+test('a step-budget refusal records the job, the run\'s calls, its budget and the brief size; the export counts RUNS per job', { timeoutMs: 20_000 }, async ($, on) => {
   const answer = (e: any) => (e.tool === 'Agent' ? { result: 'Async agent launched successfully.\nagentId: agent-1 (use SendMessage)' } : { result: 'ok' }) // a background worker: its grant binds to its id
   const h = await session($, on, `${L}/threads/t1`, answer)
   const prompt = `job: edit\nchange thing${'x'.repeat(980)}` // 1000+ characters, within the brief cap
@@ -146,7 +146,7 @@ test('a worker result trimmed to its schema is counted', { timeoutMs: 20_000 }, 
   expect(await exported(h)).toMatch(/\(x2\) \[reader-haiku\] result-trimmed:/)
 })
 
-test('a tool that is not available, and a worker\'s split / missing / refused lines, are recorded as missing tools and exported grouped with counts', { timeoutMs: 20_000 }, async ($, on) => {
+test('a tool that is not available, and a worker\'s split / missing / refused lines, are recorded as missing tools and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, `${L}/threads/t1`, e =>
     e.tool === 'mcp__datadog__query' || e.tool === 'WebFetch'
       ? { result: `Error: No such tool available: ${e.tool}`, isError: true }

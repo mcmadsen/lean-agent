@@ -52,7 +52,7 @@ test('free context = the limit minus the FIXED base (unknown: 40k); the lint fir
   expect((await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 }))?.line).toContain('reads about 25k tokens')
 })
 
-test('no hint when the brief names no source that exists, or the estimate is under tasks.splitHintTokens (default 60000; 0 = no floor); the unit is bytes / 4 of the sizes the host reports', async () => {
+test('no hint when the brief names no source that exists, or the estimate is under tasks.splitHintTokens (default 60000; 0 =', async () => {
   const h = project()
   const at = (t: string, fixed = 28_200) => briefLint(h.host, t, [APP], { limit: LIM, fixed })
   expect(await at('audit the extension build and fix every failing check, all of them, in full')).toBeNull() // names nothing
@@ -84,7 +84,7 @@ test('a glob counts the files it matches (not node_modules, not binaries), once 
   expect((await briefLint(h.host, 'read ext/**/*.ts and ext/src/*.md', [APP], { limit: LIM, fixed: 28_200 }))).toBeNull() // 30k tokens: under the floor
 })
 
-test('a build folder: binaries, source maps, packages and lock files are not read as text (not counted, and the line says so); a file named twice counts once', async () => {
+test('a build folder: binaries, source maps, packages and lock files are not read as text (not counted, and the line says', async () => {
   const h = project()
   h.files.set(`${APP}/dist/main.js`, 'j'.repeat(8_000)) // 2k tokens: the only text
   h.files.set(`${APP}/dist/main.js.map`, 'm'.repeat(8_000_000)) // 2M tokens if read as text
@@ -139,7 +139,7 @@ test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders 
   expect(await sourceBytes(h.host, ['src/dataIntegrity.ts'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 })
 })
 
-test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives reads no sources (the estimate is the brief itself); a brief that works does', async () => {
+test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives reads no sources (the estimate is the brief', async () => {
   const h = removalProject()
   const at = (t: string) => briefLint(h.host, t, [wt], { limit: LIM, fixed: 53_000 })
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 1 } })) // a floor of 1 token: only the verb rule and the skips keep these quiet
@@ -225,7 +225,7 @@ test('lean_thread send: an oversized brief gets the line in the reply and in the
   expect(h.files.get(`${L}/threads/t1/inbox.jsonl`)).toContain('a READING thread that writes a summary file')
 })
 
-test('1.0.27: a worker brief over 1500 characters while the thread has scratch / notes files gets one soft hint naming the file; short briefs and threads without files get none', async () => {
+test('1.0.27: a worker brief over 1500 characters while the thread has scratch / notes files gets one soft hint naming the', async () => {
   const h = fakeHost(null)
   const T = `${L}/threads/t1`
   const long = 'restate the context '.repeat(100) // 2000 characters

@@ -73,7 +73,7 @@ test('lean_memory retire takes a list in the EXISTING id field (no new input fie
   expect(one.text).toMatch(/^retired m1 \(global\)/)
 })
 
-test('expiredOn: a date after a cue word that has passed; the day itself is still valid; a later date wins; facts and bare dates are not rules', () => {
+test('expiredOn: a date after a cue word that has passed; the day itself is still valid; a later date wins; facts and bare', () => {
   const now = Date.parse('2026-12-10T12:00:00Z')
   expect(expiredOn('use the old API until 2026-11-30', 'rule', now)).toBe('2026-11-30')
   expect(expiredOn('use the old API until 2026-12-10', 'rule', now)).toBeNull() // today: still valid

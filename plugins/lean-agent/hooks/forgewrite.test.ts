@@ -65,7 +65,7 @@ test('1.0.24: a thread\'s curl PATCH is refused with the action kinds (not the l
   expect(String(orchDecide(c, th, { tool: 'Bash', command: 'curl -sS https://example.org/x' }))).toContain('run tests and builds with lean_run')
 })
 
-test('1.0.24: a remembered item that describes a forge write by script is retired at load (memory section and handover), counted, the others pass on; doctor shows the row and fix retires them with a backup', { timeoutMs: 20_000 }, async () => {
+test('1.0.24: a remembered item that describes a forge write by script is retired at load (memory section and handover)', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   const old = `to set a PR thread to fixed: curl -X PATCH -H "Authorization: Bearer $(az account get-access-token --query accessToken -o tsv)" -d '{"status":"fixed"}' https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullRequests/<pr>/threads/<id>`
   const rows = [{ ts: 1, from: 't1', text: old }, { ts: 2, from: 't1', text: 'the build uses pnpm' }, { ts: 3, from: 't2', text: 'use gh pr comment 3 --body x for notes' }]
@@ -258,7 +258,7 @@ const REFUSED = [
   'echo 4321 | xargs gh pr close',
 ]
 
-test('1.0.34: the read allow-list for az / gh / curl: every allowed command passes, every other forge command is a write (a table of commands)', () => {
+test('1.0.34: the read allow-list for az / gh / curl: every allowed command passes, every other forge command is a write (a', () => {
   expect(ALLOWED.length + REFUSED.length).toBeGreaterThanOrEqual(40)
   for (const c of ALLOWED) expect([c, forgeCommandWrite(c)]).toEqual([c, null])
   for (const c of REFUSED) expect([c, forgeCommandWrite(c) !== null]).toEqual([c, true])
@@ -290,7 +290,7 @@ test('1.0.34: a command that only MENTIONS az / gh (a commit message, an echo, a
     expect([c, forgeCommandWrite(c) !== null]).toEqual([c, true])
 })
 
-test('1.0.34: a thread\'s own az / gh / curl write is refused, with orchestration on or off, in a private project or not, and says the closest action kind', { timeoutMs: 20_000 }, async () => {
+test('1.0.34: a thread\'s own az / gh / curl write is refused, with orchestration on or off, in a private project or not, and', { timeoutMs: 20_000 }, async () => {
   for (const orchOn of [true, false]) {
     const h = fakeHost(null)
     h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))

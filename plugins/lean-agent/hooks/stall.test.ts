@@ -34,7 +34,7 @@ function setup(o: { config?: unknown; activityMinAgo?: number | null; unread?: n
 const stalls = (h: any) => JSON.parse(h.files.get(`${L}/desk/stalls.json`) ?? '{}')
 const deps = (state: { rows: any[]; restarts: string[]; result?: any }) => ({ agents: async () => state.rows, restart: async (id: string, why: string) => (state.restarts.push(`${id}|${why}`), state.result ?? { ok: true, text: `${id} started`, data: { fresh: true } }) })
 
-test('truthOf: working + no activity for stallMinutes (or an old unread message) is stalled; a worker\'s activity, a prompt for the user and an idle session are not', () => {
+test('truthOf: working + no activity for stallMinutes (or an old unread message) is stalled; a worker\'s activity, a prompt', () => {
   const base = { threadState: 'open', queued: [] as { ts: number }[], now: T0 }
   expect(STALL_MINUTES).toBe(10)
   const s = truthOf({ ...base, row: row(), activityAt: T0 - 25 * MIN })
@@ -72,7 +72,7 @@ test('touchActivity writes the thread\'s own file, at most every 5 s (a report a
   expect(at()).toEqual({ at: T0 + 8_000, kind: 'worker' })
 })
 
-test('tick: ONE notice per stall (naming minutes and unread), the desk reminder while it lasts, cleared when it works again, a new stall gets a new notice', async () => {
+test('tick: ONE notice per stall (naming minutes and unread), the desk reminder while it lasts, cleared when it works again', async () => {
   const h = setup({ unread: [24, 23, 22] })
   const st = { rows: [row()], restarts: [] as string[] }
   const d = deps(st)
@@ -107,7 +107,7 @@ test('tick: a thread that waits for the user, an idle one, a parked one and an u
   expect(stalls(h)).toEqual({})
 })
 
-test('tick with threads.stallRestart: the mod restarts the stalled thread itself and says so; a failing restart is retried, then ONE notice', async () => {
+test('tick with threads.stallRestart: the mod restarts the stalled thread itself and says so; a failing restart is retried', async () => {
   const h = setup({ config: { threads: { stallRestart: true } } })
   const st = { rows: [row()], restarts: [] as string[] }
   const a = await stallTick(h.host, deps(st))

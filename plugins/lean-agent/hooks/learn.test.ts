@@ -31,7 +31,7 @@ test('size budget: chars per rule, chars for _project, line width', () => {
   expect(ruleProblems('a.md', rule('- ' + 'z'.repeat(250))).some(p => p.includes('characters wide'))).toBe(true)
 })
 
-test('sync copies a rule over the char cap or with a wide line anyway (grandfathered) and says why; one far over it is skipped and its old copy stays', async () => {
+test('sync copies a rule over the char cap or with a wide line anyway (grandfathered) and says why; one far over it is', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/fat.md`, rule(Array.from({ length: 12 }, () => '- ' + 'x'.repeat(190)).join('\n')))
   h.files.set(`${SRC}/rules/wide.md`, rule('- ' + 'z'.repeat(250)))

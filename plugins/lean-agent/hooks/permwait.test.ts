@@ -24,7 +24,7 @@ test('commandOf: Bash\'s command on one line, cut to 200 characters; a file tool
   expect(commandOf(null)).toEqual({ tool: '', command: '' })
 })
 
-test('the thread\'s mod records the ask, a completed tool call ends it, a record older than a day is ignored, a bad thread id writes nothing', async () => {
+test('the thread\'s mod records the ask, a completed tool call ends it, a record older than a day is ignored, a bad thread id', async () => {
   resetPermWait()
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/threads/t1/thread.json', '{}')
@@ -64,7 +64,7 @@ test('classesOf: the classes of the allow table that cover EVERY part of a comma
   expect(classesOf('')).toEqual([])
 })
 
-test('the card text: names the command, how to answer, and the one typed step for a read-only class; no hint for a write, a file tool or an MCP tool', () => {
+test('the card text: names the command, how to answer, and the one typed step for a read-only class; no hint for a write, a', () => {
   const t = permissionText('t85', { ts: 1, tool: 'Bash', command: SHOT })
   expect(t).toBe(`t85 waits for your permission: ${SHOT} (answered at the desk: ask it what it can do; to stop it asking for this kind of read: lean_thread allow-rule t85 search (a read-only class, then it needs no yes))`)
   expect(permissionText('t85', { ts: 1, tool: 'Bash', command: 'git push origin main' })).toBe('t85 waits for your permission: git push origin main (answered at the desk: ask it what it can do)')
@@ -72,7 +72,7 @@ test('the card text: names the command, how to answer, and the one typed step fo
   expect(permissionText('t85', { ts: 1, tool: 'mcp__acme__list', command: '' })).toBe('t85 waits for your permission: mcp__acme__list (answered at the desk: ask it what it can do)')
 })
 
-test('the desk: a thread that waits on a prompt shows the command on its card and notifies ONCE; without a record the old text stays; a thread that does not wait is never read', async () => {
+test('the desk: a thread that waits on a prompt shows the command on its card and notifies ONCE; without a record the old', async () => {
   resetPermWait()
   resetViewCache()
   const h = fakeHost(null)

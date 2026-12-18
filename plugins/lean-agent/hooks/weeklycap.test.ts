@@ -44,7 +44,7 @@ test('lean_doctor stats starts with the short line', async () => {
   expect(t.split('\n')[1]).toContain('5h window: 94% used')
 })
 
-test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewer or thread starts, urgent excepted; the 5h cap still holds urgent', async () => {
+test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewer or thread starts, urgent excepted; the 5h', async () => {
   const h = fakeHost(null)
   win(h, 20, 97)
   expect(await weeklyHeld(h.host)).toBeNull() // no cap set
@@ -79,7 +79,7 @@ test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewe
   expect(await weeklyHeld(h.host)).toBeNull()
 })
 
-test('the weekly tick: the desk is told ONCE per window, each working non-urgent thread gets ONE checkpoint message, idle and urgent ones none, a new window starts clean', async () => {
+test('the weekly tick: the desk is told ONCE per window, each working non-urgent thread gets ONE checkpoint message, idle and', async () => {
   const h = fakeHost(null)
   win(h, 20, 97)
   cfg(h, { window: { capWeeklyPct: 97 } })
@@ -108,7 +108,7 @@ test('the weekly tick: the desk is told ONCE per window, each working non-urgent
   expect(await weeklyTick(h.host, deps)).toEqual([])
 })
 
-test('budget tN weekly 97: stored on the thread, told once at the percent, parked after its report (or after 15 minutes), never reopened; weekly off removes it', async () => {
+test('budget tN weekly 97: stored on the thread, told once at the percent, parked after its report (or after 15 minutes)', async () => {
   const h = fakeHost(null)
   th(h, 't1')
   th(h, 't2', { state: 'closed', weeklyUntil: 50 })
