@@ -29,10 +29,11 @@ import type { Cur } from './approvalview'
 import { RELATION_KEYS, readRelation, relationPart } from './adorelation'
 import { PARENT_KEYS, REL as PARENT_REL, parentPart, readParent } from './adoparent'
 import { CONTROL, NAMED_FIELDS, checkFields, extraOf, fieldList, lineOf } from './wifields'
-import { genericOf, markDefaults, withDefaults } from './widefaults'
+import { genericOf, markDefaults, wiCfg, withDefaults } from './widefaults'
 import { fieldHelp, isRuleError } from './adofieldhelp'
 import { budgetOf, limitText, recordCreated } from './wilimits'
-import { adoptCreated } from './prtextgate'
+import { adoptCreated, azItemReader } from './prtextgate'
+import { isBroadType } from './prmention'
 import { GIT_BRANCH_KEYS, GIT_BRANCH_TEXT, GIT_LOCAL_KINDS, GIT_NO_THREAD_STEP, checkGitBranchAt, gitBranchAtState, runGitBranchAt } from './gitlocal'
 import type { GitBranchAt } from './gitlocal'
 import { DISPATCHED, PIPELINE_RUN_KEYS, PIPELINE_RUN_TEXT, RUN_KINDS, WORKFLOW_RUN_KEYS, WORKFLOW_RUN_TEXT, checkPipelineRun, checkWorkflowRun, isDispatch, rerunRefusal, resolvePipeline, runResult } from './pipelinerun'
@@ -154,7 +155,7 @@ function gatherFields(p: Params, project: string, extra: string[] = []): FieldsO
 // `steps` (a batch, or a reply with a status): the writes the mod makes in order, flat, each with its tag ("1", "2 reply", "2 status"); the hash covers all of them
 export type ReviewItem = { n: number; file: string; where: string; text: string }
 // `me`: the write names the identity the token belongs to (PH_ME in the URL): read by a GET of connectionData right before it is sent
-export type Plan = { tool: 'azure' | 'github'; sched?: { key: string; verb: string; hash: string } /* schedule-confirm: applied by the mod (schedule.ts) after the Approve */; setup?: { project: string; script: string; sha: string } /* worktree-setup: the yes for one adopted script version (wtsetup.ts) */; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string; type?: string; parent?: number } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
+export type Plan = { tool: 'azure' | 'github'; sched?: { key: string; verb: string; hash: string } /* schedule-confirm: applied by the mod (schedule.ts) after the Approve */; setup?: { project: string; script: string; sha: string } /* worktree-setup: the yes for one adopted script version (wtsetup.ts) */; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string; type?: string; parent?: number; g?: Record<string, unknown> } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
 export type Params = Record<string, unknown>
 type Checked = { ok: true; kind: ActionKind; params: Params; plan: Plan } | { ok: false; text: string }
 
@@ -498,7 +499,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     if (repo) params.repo = repo
     const rest = lines.slice(1)
     const one = { file: `new ${type}`, where: 'create', text: `${JSON.stringify(title)}${rest.length ? ` -> ${lineOf(rest)}` : ''}${prs.length ? ` -> then link PR ${prs.join(', ')}` : ''}` }
-    const create: Plan = { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workitems/$${enc(type)}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `create a ${type} work item (${where0})`, text: lines.join('\n'), tag: 'create', create: { org: az.org, project: az.project, type, ...(parent !== undefined ? { parent } : {}) }, one }
+    const create: Plan = { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workitems/$${enc(type)}?api-version=7.1`, contentType: 'application/json-patch+json', body: json(ops), headline: `create a ${type} work item (${where0})`, text: lines.join('\n'), tag: 'create', create: { org: az.org, project: az.project, type, ...(parent !== undefined ? { parent } : {}), g: { 'System.AreaPath': f.params.area ?? az.project, 'System.IterationPath': f.params.iteration ?? az.project, 'System.AssignedTo': f.params.assignedTo } }, one }
     if (!prs.length) return { ok: true, kind: k, params, plan: create }
     const steps = [create, ...prs.map(pr => ({ ...linkPlan(az.base, az.org, az.project, repo!, pr, PH_NEW), tag: `link PR ${pr}` }))]
     return { ok: true, kind: k, params, plan: { ...create, url: steps.map(s => s.url).join(' ; '), headline: `create a ${type} work item and link it to PR ${prs.join(', ')} (${where0}/${repo})`, text: `${create.text}\nthen link it to PR ${prs.join(', ')} of ${repo}`, tag: undefined, create: undefined, steps } }
@@ -596,7 +597,8 @@ export const targetOf = (kind: ActionKind, p: Params): string =>
 function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   const p = x.params && typeof x.params === 'object' && !Array.isArray(x.params) ? (x.params as Params) : null
   if (p) for (const key of Object.keys(p)) if (!PARAM_KEYS.batch.includes(key)) return refuse(`action batch: unknown param "${key.slice(0, 30)}" (the batch takes items and continueOnError)`)
-  const items = Array.isArray(x.items) ? x.items : p && Array.isArray(p.items) ? p.items : null
+  if (p && x.items !== undefined) return refuse('action batch: items go in params.items, not also beside params')
+  const items = p ? (Array.isArray(p.items) ? p.items : null) : Array.isArray(x.items) ? x.items : null
   if (!items || !items.length) return refuse(`action batch needs items: [{kind, params}, ...] (1 to ${BATCH_MAX}, of the other kinds: ${kindsText()})`)
   // a batch of ONLY PR comments (one PR, checked below) is a review: up to COMMENT_BATCH_MAX; every other mix stays at BATCH_MAX
   const kindOf = (it: unknown): string => (it && typeof it === 'object' && typeof (it as { kind?: unknown }).kind === 'string' ? ((it as { kind: string }).kind).trim() : '')
@@ -1044,11 +1046,15 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   // 1.0.35 (adotext.ts): the Azure DevOps text rules look at the text of a PR reply / comment / description / work item comment BEFORE it is checked and signed: a known PR "#id" is written "!id" in
   const kind0 = typeof a.kind === 'string' ? a.kind.trim() : ''
-  const a0 = kind0 === 'batch' && a.params === undefined && Array.isArray(a.items) ? { ...a, params: { items: a.items }, items: undefined } : a
+  if (kind0 === 'batch' && a.params !== undefined && a.items !== undefined) return { ok: false, text: 'action batch: items go in params.items, not also beside params' }
+  const a0 = kind0 === 'batch' && a.params === undefined && a.items !== undefined ? { ...a, params: { items: a.items }, items: undefined } : a // (ONE source of items: the defaults, the text rules and "me" see what is checked)
   // 1.0.60 (widefaults.ts): config workitems.defaults are added to a create here (the request's own fields win); the mod's own requests (mod) keep their marks
   const dflt = thread !== DESK_THREAD && !mod && /^(ado-workitem|batch)/.test(kind0)
   const t0 = dflt ? await readJson<any>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null) : null
-  const a1 = dflt ? { ...a0, params: withDefaults(kind0, a0.params, cfg, t0?.source?.id ?? (/^(task|bug)$/i.test(t0?.workItem?.type ?? '') ? undefined : t0?.workItem?.id)) } : a0
+  // parent "source": the thread's source, else its stored item only when Azure DevOps says it is a Story / Feature / Epic (its type is read when not stored)
+  const w0 = t0?.workItem
+  const src = t0?.source?.id ?? (w0?.id && w0.org && w0.project && /"source"/i.test(JSON.stringify(wiCfg(cfg, 'defaults') ?? '')) && isBroadType(w0.type ?? (await azItemReader(h)(w0.org, w0.project, w0.id).catch(() => null))?.type) ? w0.id : undefined)
+  const a1 = dflt ? { ...a0, params: withDefaults(kind0, a0.params, cfg, src) } : a0
   const adoChk = thread !== DESK_THREAD && (kind0.startsWith('ado-') || kind0 === 'batch') ? await checkActionText(h, thread, kind0, a1.params) : null
   // 1.0.38 (owntask.ts): an assignedTo of "me" / "@me" is the signed-in Azure DevOps identity; any other value must be an identity of the organisation, looked up NOW: a value that is none
   const who = thread !== DESK_THREAD && (kind0.startsWith('ado-workitem') || kind0 === 'batch') ? await resolveAssignees(h, kind0, adoChk ? adoChk.params : a1.params).catch(() => ({ error: 'could not look up the assignee (an error while reading Azure DevOps): nothing was shown to the user; try again, or use "me"' })) : null
@@ -1742,7 +1748,7 @@ const noHead = (s: Plan): boolean => {
 }
 
 // a batch or a reply with a status: the writes in order, each reported (done / failed with the reason / not run). Stopped at the first failure, unless the plan says
-type Made = { id: number; org: string; project: string; type?: string; parent?: number }
+type Made = { id: number; org: string; project: string; type?: string; parent?: number; g?: Record<string, unknown> /* the create's own area, iteration, assignee */ }
 type WF = { id: number; f: Record<string, unknown> } // a work item as the write answered it (1.0.60)
 type Ran = { sent: Sent; progress: boolean; refused?: boolean; created: Made[]; wfs: WF[]; lost: { where: string; text: string; why: string }[] /* 1.0.58: anchored comments that did not go out */; posted: string[] /* and the texts that did */ }
 async function runSteps(h: Host, thread: string, plan: Plan): Promise<Ran> {
@@ -1998,14 +2004,13 @@ async function noteOwnItems(h: Host, r: ActionRequest, made: Made[]): Promise<vo
 // 1.0.60 (widefaults.ts): the work items a create / update wrote, as the write answered them (else the create's own fields): the root area or iteration, or no assignee, is one
 // line that the result, the thread's message and its done report (thread.json wiWarn) carry
 async function genericCheck(h: Host, r: ActionRequest, made: Made[], wfs: WF[]): Promise<string> {
-  const its = (r.kind === 'batch' ? ((r.params.items ?? []) as { kind: string; params: Params }[]) : [{ kind: r.kind, params: r.params }]).filter(x => /^ado-workitem-(create|update)$/.test(x.kind))
-  const creates = its.filter(x => x.kind === 'ado-workitem-create').map(x => x.params)
-  const proj = new Map<number, string>([...its.filter(x => x.kind === 'ado-workitem-update').map(x => [Number(x.params.id), String(x.params.project)] as [number, string]), ...made.map(m => [m.id, m.project] as [number, string])])
+  const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
+  const dp = Object.keys(wiCfg(cfg, 'defaults') ?? {}).map(k => k.toLowerCase())
+  const its = (r.kind === 'batch' ? ((r.params.items ?? []) as { kind: string; params: Params }[]) : [{ kind: r.kind, params: r.params }]).filter(x => x.kind === 'ado-workitem-update')
+  // (an update is checked only in a project with workitems.defaults: a project may use its root area on purpose)
+  const proj = new Map<number, string>([...its.filter(x => dp.includes(String(x.params.project).toLowerCase())).map(x => [Number(x.params.id), String(x.params.project)] as [number, string]), ...made.map(m => [m.id, m.project] as [number, string])])
   const out: Record<string, string> = {}
-  made.forEach((m, i) => {
-    const p = creates[i]
-    if (p && !wfs.some(w => w.id === m.id)) out[m.id] = genericOf(m.id, m.project, { 'System.AreaPath': p.area ?? m.project, 'System.IterationPath': p.iteration ?? m.project, 'System.AssignedTo': p.assignedTo })
-  })
+  for (const m of made) if (m.g && !wfs.some(w => w.id === m.id)) out[m.id] = genericOf(m.id, m.project, m.g)
   for (const w of wfs) if (proj.has(w.id)) out[w.id] = genericOf(w.id, String(w.f['System.TeamProject'] ?? proj.get(w.id)), w.f)
   if (!Object.keys(out).length) return ''
   const path = `${threadsDir(await homeDir(h))}/${r.thread}/thread.json`

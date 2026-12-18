@@ -81,6 +81,7 @@ test('lean_report, lean_ask, lean_goal and lean_remember write; the desk reads e
   const text = await takeReports(h.host)
   expect(text).toContain('report from t1 (done): done with x')
   expect(text).toContain('(lean-agent: work item 9 has no assignee)')
+  expect(JSON.parse(h.files.get(tj)!).wiWarn).toBeUndefined() // (reported once)
   expect(text).toContain('question from t1')
   expect(text).toContain('a | b')
   expect(await takeReports(h.host)).toBeNull()

@@ -55,19 +55,23 @@ export function withDefaults(kind: string, params: unknown, cfg: any, source?: n
 // the card's line of a field the mod added
 export const markDefaults = (lines: string[], dk: unknown): string[] => {
   const keys = Array.isArray(dk) ? dk.filter((x): x is string => typeof x === 'string') : []
-  return keys.length ? lines.map(l => (keys.includes(l.slice(0, l.indexOf(':'))) ? `${l} (from config workitems.${l.startsWith('state:') ? 'mergedState' : 'defaults'})` : l)) : lines
+  const k = (l: string) => l.slice(0, Math.max(0, l.indexOf(':')))
+  // (the mark goes BEFORE the value: a question that cuts a long line never cuts the mark)
+  return keys.length ? lines.map(l => (keys.includes(k(l)) ? `${k(l)} (from config workitems.${k(l) === 'state' ? 'mergedState' : 'defaults'})${l.slice(k(l).length)}` : l)) : lines
 }
 
 const DONE = ['Merged', 'Done', 'Closed', 'Resolved']
-export function doneState(cfg: any, type: string, states: readonly string[] | null | undefined): { state: string; set?: true } | { why: string } {
+// the state after the merge: the configured one when the type has it (else `note` says so), else the first of DONE the type has (a Bug: Resolved first)
+export function doneState(cfg: any, type: string, states: readonly string[] | null | undefined): { state: string; set?: true; note?: string } | { why: string } {
   if (!states?.length) return { why: 'the states of its type could not be read' }
   const c = wiCfg(cfg, 'mergedState')
   const o = obj(c)
   const want = typeof c === 'string' ? c : o ? (o[Object.keys(o).find(k => low(k) === low(type)) ?? '*'] as unknown) : undefined
   const has = (n: unknown) => states.find(s => low(s) === low(n))
   const w = typeof want === 'string' && has(want)
-  const s = w || DONE.map(has).find(Boolean)
-  return w ? { state: w, set: true } : s ? { state: s } : { why: `its type ${type} has none of ${[want, ...DONE].filter(x => typeof x === 'string').join(', ')} (${states.slice(0, 8).join(', ')})` }
+  const s = w || (low(type) === 'bug' ? ['Resolved', ...DONE] : DONE).map(has).find(Boolean)
+  const note = typeof want === 'string' && !w ? `config workitems.mergedState "${want}" is not a state of ${type}` : undefined
+  return w ? { state: w, set: true } : s ? { state: s, ...(note ? { note } : {}) } : { why: `its type ${type} has none of ${[want, ...DONE].filter(x => typeof x === 'string').join(', ')} (${states.slice(0, 8).join(', ')})` }
 }
 
 // "work item 4210 has the generic area "proj-a" / no assignee", '' when it is fine

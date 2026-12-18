@@ -26,7 +26,7 @@ export async function prsConfig(h: Host): Promise<PrsConfig> {
   return prsConfigOf(await readJson<unknown>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null))
 }
 
-export type ItemInfo = { type?: string; parent?: number }
+export type ItemInfo = { type?: string; parent?: number; f?: Record<string, unknown> } // f: the item's fields as read (1.0.60, the update after a merge)
 export type ItemReader = (org: string, project: string, id: number) => Promise<ItemInfo | null>
 export type StatesReader = (org: string, project: string, type: string) => Promise<string[] | null>
 const enc = encodeURIComponent
@@ -37,7 +37,7 @@ export const azItemReader = (h: Host): ItemReader => async (org, project, id) =>
   const type = typeof o.fields?.['System.WorkItemType'] === 'string' ? (o.fields['System.WorkItemType'] as string) : undefined
   const rel = (o.relations ?? []).find(r => r?.rel === 'System.LinkTypes.Hierarchy-Reverse' && typeof r.url === 'string')
   const parent = Number(o.fields?.['System.Parent'] ?? /\/(\d{1,9})$/.exec(String(rel?.url ?? ''))?.[1])
-  return { ...(type ? { type } : {}), ...(parent > 0 ? { parent } : {}) }
+  return { ...(type ? { type } : {}), ...(parent > 0 ? { parent } : {}), ...(o.fields ? { f: o.fields } : {}) }
 }
 export const azStatesReader = (h: Host): StatesReader => async (org, project, type) => {
   const o = (await readerOf(h).az('GET', `https://dev.azure.com/${enc(org)}/${enc(project)}/_apis/wit/workitemtypes/${enc(type)}/states?api-version=7.1`).catch(() => null)) as { value?: { name?: unknown }[] } | null
