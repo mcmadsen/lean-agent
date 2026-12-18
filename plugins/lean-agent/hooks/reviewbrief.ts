@@ -1,8 +1,5 @@
-// 1.0.57: what the reviewers really got and ran on, seen by the mod (no thread field, no model):
-//  - prepare keeps the parts of the reviewer brief (diff hunks, lists, lessons, instructions) in a file whose sha256 lives in the mod's store;
-//  - every lean-agent:reviewer Agent call of a thread is checked against it (each part must be in the prompt, whitespace aside) and noted with its model and effort;
-//  - record refuses green when a pass got a cut brief, and marks a green DEGRADED when a pass ran weaker than planned (model, effort, the ledger's served
-//    model) or fewer passes ran than planned. The desk's push then needs the user's explicit extra choice (push.ts), or config review.degraded rereview refuses it.
+// 1.0.57: what the reviewers got and ran on, seen by the mod: prepare keeps the brief's parts (hash in the store); each reviewer Agent call is
+// checked against them (whitespace aside) with its model and effort; record refuses green on a cut brief and marks a weaker green DEGRADED (push.ts).
 import { homeDir, leanDir } from './state'
 import type { Host } from './state'
 import { atomicWrite } from './state'
@@ -12,18 +9,28 @@ import { effortRank, modelRank } from './reviewask'
 import { ledgerTail, reviewerPasses } from './reviewcost'
 
 type Part = { k: string; t: string }
-type BriefNote = { head: string; level: string; scope: string; runs: number; model: string; effort: string; hash: string; ts: number }
-type Call = { ts: number; prepTs: number; head: string; level: string; scope: string; model: string; effort: string; missing: string[]; runs: number; plan: string; planEffort: string }
-const briefKey = (t: string) => `review.briefs.${t}` // (1.0.57: one note per head, level and scope; prepares of other kinds no longer replace it)
+type BriefNote = { head: string; level: string; scope: string; runs: number; model: string; effort: string; hash: string; ts: number; file?: string; fhash?: string /* 1.0.61: a brief over the result cap is a file */ }
+type Call = { ts: number; prepTs: number; head: string; level: string; scope: string; model: string; effort: string; missing: string[]; runs: number; plan: string; planEffort: string; brief?: string; why?: string[] }
+const briefKey = (t: string) => `review.briefs.${t}`
 const callsKey = (t: string) => `review.calls.${t}`
 const dgKey = (p: string) => `review.degraded.${p}`
-const slotOf = (n: Pick<BriefNote, 'head' | 'level' | 'scope'>) => `${n.head}.${n.level}${n.scope ? `.${n.scope.replace(/[^\w-]/g, '_')}` : ''}`
+export const slotOf = (n: Pick<BriefNote, 'head' | 'level' | 'scope'>) => `${n.head}.${n.level}${n.scope ? `.${n.scope.replace(/[^\w-]/g, '_')}` : ''}`
 export const briefFile = (home: string, t: string, slot: string) => `${leanDir(home)}/review-briefs/${t}.${slot}.json`
 const hex = (b: Uint8Array) => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
 const hashOf = (s: string) => hex(sha256(new TextEncoder().encode(s)))
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
 const isThread = (t: string) => /^t\d+$/.test(t)
 const GONE = 'the whole prepare text (its stored copy is gone or changed: run prepare again)'
+export const BRIEF_FILE = 'REVIEWER BRIEF FILE'
+// 1.0.61: where a part differs from the prompt: its longest prefix the prompt holds
+const where = (k: string, want: string, p: string): string => {
+  let lo = 0
+  for (let hi = want.length; lo < hi; ) { const m = (lo + hi + 1) >> 1; if (p.includes(want.slice(0, m))) lo = m; else hi = m - 1 }
+  const i = lo ? p.indexOf(want.slice(0, lo)) : -1
+  const seen = i < 0 ? '' : p.slice(i, i + want.length)
+  const q = (s: string) => JSON.stringify(s.slice(lo, lo + 40))
+  return `${k}: expected ${want.length} chars #${hashOf(want).slice(0, 8)}, seen ${seen.length} chars #${hashOf(seen).slice(0, 8)}; first difference at char ${lo}: expected ${q(want)} seen ${i < 0 ? '(not in the prompt)' : seen.length > lo ? q(seen) : '(end of prompt)'}`
+}
 // one writer at a time per thread: two reviewer calls that end together must not drop each other's note
 const chains = new Map<string, Promise<unknown>>()
 const serial = (k: string, f: () => Promise<void>): Promise<void> => {
@@ -44,14 +51,13 @@ export async function noteBrief(h: Host, thread: string, n: Omit<BriefNote, 'has
     const slot = slotOf(n)
     await atomicWrite(h, briefFile(await homeDir(h), thread, slot), text)
     await serial(thread, async () => {
-      const all = { ...(await notesOf(h, thread)), [slot]: { ...n, hash: hashOf(text), ts: await h.clock.now() } }
+      const all = { ...(await notesOf(h, thread)), [slot]: { ...n, hash: hashOf(text), ...(n.file ? { fhash: hashOf(parts.map(p => p.t).join('\n\n')) } : {}), ts: await h.clock.now() } }
       await h.store.set(briefKey(thread), Object.fromEntries(Object.entries(all).sort((a, b) => b[1].ts - a[1].ts).slice(0, 8)))
     })
   } catch { /* no note: the record then sees no checked pass */ }
 }
 
-// a lean-agent:reviewer Agent call of the thread (register.tsx), after it ran. Its prompt names the head (the "Range: ... head <sha>" line),
-// an area (AREA REVIEW) and a light pass (LIGHT REVIEW): the note of that prepare is the one it is checked against (else the newest note)
+// a reviewer Agent call of the thread (register.tsx), after it ran: checked against the note of the head, AREA REVIEW and LIGHT REVIEW its prompt names
 export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: unknown; model?: unknown; effort?: unknown }): Promise<void> {
   if (!isThread(thread)) return
   try {
@@ -63,14 +69,17 @@ export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: un
     if (!hit || typeof hit[1].head !== 'string') return
     const [slot, n] = hit
     let missing: string[] = []
+    const why: string[] = []
     const text = await h.fs.read(briefFile(await homeDir(h), thread, slot)).then(String, () => '')
-    if (!text || hashOf(text) !== n.hash) missing = [GONE]
+    if (n.file && p0.includes(`${BRIEF_FILE} ${n.file}`)) {
+      if (hashOf(await h.fs.read(n.file).then(String, () => '')) !== n.fhash) missing = [GONE]
+    } else if (!text || hashOf(text) !== n.hash) missing = [GONE]
     else {
       const p = norm(p0)
-      for (const part of JSON.parse(text) as Part[]) if (!p.includes(norm(part.t)) && !missing.includes(part.k)) missing.push(part.k)
+      for (const part of JSON.parse(text) as Part[]) if (!p.includes(norm(part.t)) && !missing.includes(part.k)) { missing.push(part.k); why.push(where(part.k, norm(part.t), p)) }
     }
     const str = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '')
-    const call: Call = { ts: await h.clock.now(), prepTs: n.ts, head: n.head, level: n.level, scope: n.scope, model: str(e.model) || 'sonnet', effort: str(e.effort) || 'high', missing, runs: n.runs, plan: n.model, planEffort: n.effort } // (no model / effort field: the agent file's sonnet at high)
+    const call: Call = { ts: await h.clock.now(), prepTs: n.ts, head: n.head, level: n.level, scope: n.scope, model: str(e.model) || 'sonnet', effort: str(e.effort) || 'high', missing, runs: n.runs, plan: n.model, planEffort: n.effort, brief: n.hash.slice(0, 12), ...(why.length ? { why } : {}) } // (no model / effort field: the agent file's sonnet at high)
     await serial(thread, async () => {
       const old = (await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null
       await h.store.set(callsKey(thread), [...(Array.isArray(old) ? old : []).slice(-11), call])
@@ -78,8 +87,7 @@ export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: un
   } catch { /* a note that cannot be made never fails the call */ }
 }
 
-// record (full, green asked): `reasons` refuse green (a cut brief); `degraded` marks a green weaker than planned. Only passes of the latest
-// prepare of the sha count; a pass whose brief was whole fills a slot before a cut one, so re-running only the cut pass is enough
+// record: `reasons` refuse green, `degraded` marks it weaker. Passes of the sha's latest prepare count, whole briefs first
 export async function briefProof(h: Host, project: string, thread: string, sha: string): Promise<{ reasons: string[]; degraded: string[] }> {
   const all = ((await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null) ?? []
   const ofSha = (Array.isArray(all) ? all : []).filter(c => c && c.head === sha && !c.scope && c.level === 'full')
@@ -94,7 +102,7 @@ export async function briefProof(h: Host, project: string, thread: string, sha: 
   const reasons: string[] = []
   const degraded: string[] = []
   use.forEach((c, i) => {
-    if (c.missing.length) reasons.push(`reviewer pass ${i + 1} of ${runs} got a cut brief: ${c.missing.join(', ')} of the prepare text left out. Give each reviewer everything below "Put everything below this line" unchanged, run that pass again, then record`)
+    if (c.missing.length) reasons.push(`reviewer pass ${i + 1} of ${runs} got a cut brief: ${c.missing.join(', ')} of the prepare text left out${c.why ? ` (brief #${c.brief}: ${c.why.join('; ')})` : ''}. Give each reviewer everything below "Put everything below this line" (or its REVIEWER BRIEF FILE line) unchanged, run that pass again, then record`)
     if (modelRank(c.model) < modelRank(c.plan)) degraded.push(`pass ${i + 1} ran on ${c.model}, planned ${c.plan}`)
     if (effortRank(c.effort) >= 0 && effortRank(c.effort) < effortRank(c.planEffort)) degraded.push(`pass ${i + 1} ran at ${c.effort} effort, planned ${c.planEffort}`)
   })
