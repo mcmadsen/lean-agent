@@ -1,6 +1,6 @@
 // 1.0.48 overview-command (capability overview-command). `lean_thread overview` / /lean-agent:overview: what the desk pane displays, as plain markdown tables in chat.
 // The text is BUILT BY THE MOD, never by a model turn: a pure function of the SAME view model the pane reads (view.ts loadViewCached) plus the two things the pane reads beside it
-import { OVER_PCT, stateOf } from './view'
+import { LIGHT_TEXT, OVER_PCT, stateOf } from './view'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
 import { fmtTokens, headerText } from './formatusage'
 import { approvalsShown, staleAreasLine } from './panehealth'
@@ -44,7 +44,7 @@ export const THREAD_COLS: { head: string; max?: number; cell: (t: ThreadRow, nee
   { head: 'running', cell: t => t.run },
   { head: 'queued', cell: t => String(t.unread ?? 0) },
   { head: 'waiting', cell: (t, needs) => needs.filter(n => n.thread === t.id).map(n => n.kind).join(', ') || (t.pending ? 'approve' : t.noReport ? 'no report' : '') },
-  { head: 'branch / review', cell: t => [t.branch, t.sha ? `${t.sha} ${t.review}` : '', t.ready ? 'ready to push' : ''].filter(Boolean).join(' · ') },
+  { head: 'branch / review', cell: t => [t.branch, t.sha ? `${t.sha} ${t.review === 'light' ? LIGHT_TEXT : t.review}` : '', t.ready ? 'ready to push' : ''].filter(Boolean).join(' · ') },
   { head: 'usage', cell: t => (t.cost > 0 ? fmtTokens(t.cost) : '') },
   // 1.0.48: the PR link (never cut: a cut link is no link) and the first line of the last "Check PR" snapshot, as the pane's PR card shows them
   { head: 'PR', max: 200, cell: t => (t.pr ? [t.pr.url, t.pr.check?.lines[0]].filter(Boolean).join(' · ') : '') },

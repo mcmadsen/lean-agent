@@ -5,7 +5,9 @@ import { fakeHost } from './fake'
 import { cardWith, lines, openCard, openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle, topLevel } from './panetools'
 import { branchIn, claimsPushed, loadView, resetViewCache, shasIn, stateOf } from './view'
 import type { ThreadRow } from './view'
-import { writeReview } from './reviews'
+import { lightEffort, writeReview } from './reviews'
+import { partsOf as digestParts } from './reportdigest'
+import { overviewText } from './overviewtext'
 import { resetLocks } from './threads'
 import { seedDoctor } from './doctorseed'
 
@@ -81,6 +83,24 @@ test('branchIn and shasIn read what a report says; claimsPushed knows "not pushe
   expect(claimsPushed('unpushed commit')).toBe(false)
   expect(claimsPushed('pushed: no')).toBe(false)
   expect(claimsPushed('commit is local only')).toBe(false)
+})
+
+test('1.0.58: a green record below high effort is "light, not green for push" in the row, the overview, the desk digest and the evidence; it is never ready to push', async () => {
+  const h = world()
+  thr(h, 't1')
+  inbox(h, { ts: 100, from: 't1', kind: 'report', text: `Done. Branch: feat/synthetic-x, commit ${SHA.slice(0, 7)}, review green, not pushed.`, state: 'done' })
+  await writeReview(h.host, { green: true, sha: SHA, project: 'proj', branch: 'feat/synthetic-x', effort: 'medium' })
+  const v = await loadView(h.host)
+  const r = v.threads.find(t => t.id === 't1')!
+  expect([r.review, r.ready]).toEqual(['light', false])
+  expect(v.needs.filter(n => n.kind === 'push')).toEqual([])
+  expect(overviewText({ view: v } as any)).toContain('abcdef1 light, not green for') // (the column is cut at its width)
+  h.files.set(`${L}/threads/t1/state.json`, JSON.stringify({ v: 1, id: 't1', at: 1, sid: 's', dir: '/w', branch: 'feat/synthetic-x', head: SHA, status: [], diffStat: '', edited: [], tasks: [], lastReport: null, questions: [], tokens: null }))
+  expect(await digestParts(h.host, '/h', 't1')).toContain('review: light, not green for push (reviewed at medium effort)')
+  expect(await lightEffort(h.host, 'proj', SHA)).toBe('medium')
+  await writeReview(h.host, { green: true, sha: SHA, project: 'proj', effort: 'high' })
+  expect(await lightEffort(h.host, 'proj', SHA)).toBe('')
+  expect(await digestParts(h.host, '/h', 't1')).toContain('review: green')
 })
 
 test('stateOf: one word per thread, the colour a theme key', () => {

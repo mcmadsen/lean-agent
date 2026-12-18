@@ -8,7 +8,7 @@ import { atomicWrite, homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { readConfig } from './budget'
 import { readSnapshot } from './snapshot'
-import { greenReview } from './reviews'
+import { greenReview, lightEffort, lightText } from './reviews'
 import { pruneReports, reportBody, reportFile } from './delivery'
 import type { DeskRec } from './delivery'
 
@@ -46,7 +46,10 @@ export async function partsOf(h: Host, home: string, id: string): Promise<string
     const out: string[] = []
     if (snap.head) out.push(`sha: ${snap.head.slice(0, 10)}`)
     if (snap.branch) out.push(`branch: ${snap.branch}`)
-    if (snap.head && t?.project) out.push(`review: ${(await greenReview(h, t.project, snap.head).catch(() => false)) ? 'green' : 'none for this sha'}`)
+    if (snap.head && t?.project) {
+      const light = await lightEffort(h, t.project, snap.head).catch(() => '') // a medium review is never summed up as "green" (1.0.58)
+      out.push(`review: ${light ? lightText(light) : (await greenReview(h, t.project, snap.head).catch(() => false)) ? 'green' : 'none for this sha'}`)
+    }
     return out
   } catch {
     return []

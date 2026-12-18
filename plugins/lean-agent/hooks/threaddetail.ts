@@ -9,7 +9,7 @@ import type { DeskRec } from './delivery'
 import { syncRollup } from './ledger'
 import { threadTotals, windowUsage } from './usage'
 import type { Rollup } from './ledger'
-import { greenReview, reviewFile } from './reviews'
+import { LIGHT_TEXT, greenReview, lightEffort, reviewFile } from './reviews'
 import type { Review } from './reviews'
 import { resolveRange } from './reviewprep'
 import { costBadge, costLine, threadCostsToday } from './stats'
@@ -34,7 +34,7 @@ const ID = /^t\d+$/
 
 export type Report = { n: number; ts: number; kind: 'report' | 'ask'; state?: string; text: string } // n: its place among all of the thread's records (stable while newer ones arrive)
 export type DiffStat = { base: string; files: string[]; more: number; summary: string }
-export type ReviewInfo = { sha: string; verdict: 'green' | 'not green' | 'unverified' | 'none'; passes?: number; findings: string[]; ts?: number }
+export type ReviewInfo = { sha: string; verdict: 'green' | 'light, not green for push' | 'not green' | 'unverified' | 'none'; passes?: number; findings: string[]; ts?: number }
 export type ThreadDetail = {
   id: string
   title: string
@@ -117,7 +117,7 @@ async function gitPart(h: Host, home: string, t: Thread, wt: { path: string; exi
       const green = await greenReview(h, t.project, head).catch(() => false)
       review = {
         sha: head,
-        verdict: green ? 'green' : rec.green === true ? 'unverified' : 'not green', // a green flag whose signature does not check is not drawn as green
+        verdict: green ? ((await lightEffort(h, t.project, head).catch(() => '')) ? LIGHT_TEXT : 'green') : rec.green === true ? 'unverified' : 'not green', // a green flag whose signature does not check is not drawn as green
         passes: typeof rec.passes === 'number' ? rec.passes : undefined,
         findings: (Array.isArray(rec.findings) ? rec.findings : []).filter((x): x is string => typeof x === 'string').slice(0, 30).map(x => x.slice(0, 300)),
         ts: typeof rec.ts === 'number' ? rec.ts : undefined,

@@ -115,6 +115,15 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
   return (await signedEffort(key, project, sha, rec as Review & { sig: string })).valid
 }
 
+// 1.0.58: a GREEN record whose signed effort is below high (review.effort auto on a small light-risk change) never reads as a full review:
+// every summary of it (the desk digest, the pane, the overview) says LIGHT_TEXT. '' = not such a record
+export const LIGHT_TEXT = 'light, not green for push'
+export async function lightEffort(h: Host, project: string, sha: string): Promise<string> {
+  const rec = await readReview(h, project, sha).catch(() => null)
+  return rec?.green === true && rec.effort && !AT_LEAST_HIGH.includes(rec.effort) ? rec.effort : ''
+}
+export const lightText = (effort: string): string => `${LIGHT_TEXT} (reviewed at ${effort} effort)`
+
 // The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort (1.0.52: or xhigh / max) on sonnet or better (fable and opus count). null = no
 // green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47,
 // or by a prepare the mod has no note of) counts as NOT high.

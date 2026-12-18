@@ -2,7 +2,7 @@
 // (folded: ONE line "lean-agent · 1.2M tokens · window 1% · desk 37k/60k" with the fix chip, the "N waiting" chip and Restart desk; unfolded: the bars and the actions New thread,
 import { caught, hooked } from './boundary'
 import { mayRender } from './rendersurface'
-import { ACTION_CARD_MAX, OVER_PCT, READ_SHOWN, ackRows, loadView, loadViewCached, resetViewCache, stateOf, threadStatus } from './view'
+import { ACTION_CARD_MAX, LIGHT_TEXT, OVER_PCT, READ_SHOWN, ackRows, loadView, loadViewCached, resetViewCache, stateOf, threadStatus } from './view'
 import { CONFIRM_MS, confirming, isOpen, patchUi, readUi, resetPaneUi } from './panestate'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
 import { leanThread } from './threads'
@@ -1034,7 +1034,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           {`[${t.noReport}]`}
         </Text>
       ) : null
-      const review = t.review === 'green' ? { text: 'review green', color: 'success' } : t.review === 'red' ? { text: 'review not green', color: t.done || t.ready ? 'error' : undefined } : { text: 'no review', color: undefined }
+      const review = t.review === 'green' ? { text: 'review green', color: 'success' } : t.review === 'light' ? { text: `review ${LIGHT_TEXT}`, color: 'warning' } : t.review === 'red' ? { text: 'review not green', color: t.done || t.ready ? 'error' : undefined } : { text: 'no review', color: undefined }
       // line 2 carries the figure only ("7.7M", "48k!" over its soft budget); the window text and the breakdown (reviews, restarts) are in the unfolded card
       const costText = t.costBadge ?? (t.cost > 0 ? fmtTokens(t.cost) : '')
       const costNode = costText ? piece(costText, <Text color={t.costBadge && t.costOver ? 'warning' : undefined} dimColor={!(t.costBadge && t.costOver)}>{costText}</Text>) : null

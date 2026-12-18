@@ -45,7 +45,8 @@ import { writesView } from './deskwrites'
 import type { WritesView } from './deskwrites'
 import { contextSize, deskAutoOn, deskNote, deskTokens } from './deskcompact'
 import { autoGuard } from './deskauto'
-import { greenReview, reviewFile } from './reviews'
+import { greenReview, lightEffort, reviewFile } from './reviews'
+export { LIGHT_TEXT } from './reviews'
 import type { Review } from './reviews'
 import { slugOk } from './rules'
 import { agentsText } from './guard'
@@ -57,7 +58,7 @@ export type GoalTone = 'working' | 'waiting' | 'stuck' | 'quiet'
 export type GoalRow = { id: string; text: string; ts: number; tone: GoalTone; state: GoalState; doneWhen?: string; derived?: boolean }
 export type AnswerRow = { n: number; rec: DeskRec; unread: boolean }
 // the review record of the commit a thread's last report names: green (a signed green record), red (a record that is not green), none
-export type Verdict = 'green' | 'red' | 'none'
+export type Verdict = 'green' | 'light' /* 1.0.58: green below high effort: not green for push */ | 'red' | 'none'
 // working: the session is busy or reports state working (never closed from the pane); done: the thread's LAST record is a done report
 export type ThreadRow = { goalState?: GoalState; goalText?: string; goalLine?: string; finishing?: boolean; restarting?: boolean /* hard-stopped at the context limit, the mod restarts it */; id: string; title: string; model?: string; effort?: string; state: string; run: 'running' | 'idle' | 'parked'; live?: Word; unread?: number; liveNote?: string; last: string; resumable: boolean; working: boolean; done: boolean; asking: boolean; blocked: boolean; needsYou: boolean; pausedUntil?: number; finished?: boolean; ctx?: string; ctxLevel?: Level /* "ctx 108k/120k" and its level (threadcontext.ts), only for an open thread with a recorded size */; keep?: boolean; keepGoing?: boolean /* the standing order "keep going" (continuepending.ts) */; rules?: number /* standing rules of this thread (threadrules.ts): the pane says "N rules" */; approval?: string; pending?: string /* "waiting for your Approve: reply to thread 7": a request for a remote write waits (the thread's state stays working, 1.0.28) */; denial?: string /* the reason category of a classifier denial: no permission prompt exists (denial.ts) */; lastReport: string; branch?: string; sha?: string; pr?: PrRow /* the thread's PR link and its last "Check PR" snapshot (prcheck.ts) */; review: Verdict; cost: number; costBadge?: string; costLine?: string /* "window 48k tokens (reviews 12k, restarts 3k)" */; costOver?: boolean; ready: boolean; recTs: number; agents?: string; blockedDismissed?: boolean /* its blocked report is the one the user dismissed */; waitId?: string /* which prompt wait (session + what it waits for), for Dismiss */; permWait?: string /* "tN waits for your permission: <command> (open the thread to allow or deny)" (permwait.ts) */; stallId?: string /* which stall (the last wake), for Dismiss */; noReport?: string /* "idle, no report 12 min": the turn ended with no report (endnudge.ts); a chip, and needs-you in the sort */; synth?: boolean /* lastReport is a script-made line from the last tool result (synthline.ts) */; activity?: number /* ms of its last event: the later of its last report, its recorded activity, its last wake and its newest queued message (the pane sorts by it) */ }
 export type ClosedRow = { id: string; title: string; model?: string; effort?: string /* as recorded on the thread (the card's model chip) */; last: string; activity: number /* ms of its last sign of life (closedAt, last record, last wake) */; cost: number /* usage tokens in the current window */ }
@@ -135,7 +136,7 @@ async function reviewOf(h: Host, home: string, project: string, sha: string, cac
   if (!full) return { verdict: 'none' }
   const rec = await readJson<Partial<Review> | null>(h, reviewFile(home, project, full), null)
   const green = await greenReview(h, project, full).catch(() => false)
-  return { verdict: green ? 'green' : 'red', branch: typeof rec?.branch === 'string' && rec.branch ? rec.branch : undefined, full }
+  return { verdict: green ? ((await lightEffort(h, project, full).catch(() => '')) ? 'light' : 'green') : 'red', branch: typeof rec?.branch === 'string' && rec.branch ? rec.branch : undefined, full }
 }
 
 // ---- the inbox: grouped by thread, unread first, old read rows archived
