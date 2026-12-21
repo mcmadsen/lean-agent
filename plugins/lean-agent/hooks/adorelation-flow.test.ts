@@ -1,5 +1,4 @@
-// 1.0.56: the flow of ado-workitem-relation (pure logic: adorelation.test.ts): re-parent through an approved action; the desk reads the item and the
-// new parent first, refuses a missing item, a loop and a type that cannot be a parent, and sends ONE patch. Synthetic names and ids only.
+// 1.0.56: the flow of ado-workitem-relation (pure logic: adorelation.test.ts): re-parent through an approved action;
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

@@ -8,7 +8,7 @@ export type Io = {
   exists(path: string): boolean | Promise<boolean>
   run(argv: string[], ms?: number, cwd?: string): RunResult | Promise<RunResult>
 }
-export type Ctx = { io: Io; home: string; root: string; version: string; sid?: string; deskDir?: string; now?: number; node?: string }
+export type Ctx = { io: Io; home: string; root: string; version: string; sid?: string; deskDir?: string; now?: number; node?: string; nodeFail?: string }
 export const CHECK_MS: number
 export const TOTAL_MS: number
 export const PROBE_WAIT_MS: number

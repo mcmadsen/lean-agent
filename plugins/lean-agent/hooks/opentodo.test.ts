@@ -1,5 +1,4 @@
-// The open-TODO rule (1.0.31): a thread turn that ends while its task list has an open item is continued by script, whatever words the last text used; the
-// guards (once per turn end, never while a tool runs, 6 in a row, the user's message). Synthetic ids, names and numbers only.
+// The open-TODO rule (1.0.31): a thread turn that ends while its task list has an open item is continued by script, whatever words the last text used;
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

@@ -54,8 +54,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
 })
 
 test('removals: a desk-only removal never reaches a thread: what a thread start receives has no', () => {
-  // what a thread's start carries: its settings env (THREAD_ENV) and the --settings flag of its spawn (THREAD_SPAWN_ENV): the engine reads some switches
-  // from the PROCESS environment first, so a key both sides set with different values must be named by the flag (the 1.0.39 connectors fix)
+  // what a thread's start carries: its settings env (THREAD_ENV) and the --settings flag of its spawn (THREAD_SPAWN_ENV):
   const flag = threadSpawnArgv()
   expect(flag[0]).toBe('--settings')
   const spawnEnv: Record<string, string> = JSON.parse(String(flag[1])).env

@@ -1,5 +1,4 @@
-// The typed desk-executed actions (deskactions.ts): the table, a thread's request, the human's answer and what binds it, approve-action,
-// the executors with canned az / curl / gh output, and every way a model could try to get a write sent without the human. Synthetic names only.
+// The typed desk-executed actions (deskactions.ts): the table, a thread's request, the human's answer and what binds it
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

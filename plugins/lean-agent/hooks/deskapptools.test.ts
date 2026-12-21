@@ -1,5 +1,4 @@
-// The desktop app's OWN harness tools are not the desk's business (1.0.39): the desk guard let `mcp__ccd_turn__update_plan` through only after it had
-// refused it ("the desk routes: start or ask a thread"), although the app's instructions require it every turn. guard.ts DESK_APP_TOOLS is the one list.
+// The desktop app's OWN harness tools are not the desk's business (1.0.39):
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DESK_APP_TOOLS, DESK_TOOLS, decide, deskAppTool, deskToolPossible } from './guard'

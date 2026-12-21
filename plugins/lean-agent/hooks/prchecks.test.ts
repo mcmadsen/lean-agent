@@ -1,5 +1,4 @@
-// 1.0.31: a repo's PR guidelines by script (template headings, title pattern, owners, cached by the hash of the source files), the lint of a PR text, and the checks before a PR is
-// created: size, secrets in the diff, draft without a green run. Synthetic repos in the fake host; canned git output; nothing leaves the process.
+// 1.0.31: a repo's PR guidelines by script (template headings, title pattern, owners, cached by the hash of the source files), the lint of a PR text
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { guideOf, guideText, lintPr, parseOwners, prTitleOf, templateHeadings, titleStyle } from './prguide'

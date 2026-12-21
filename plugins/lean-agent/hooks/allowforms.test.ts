@@ -1,5 +1,4 @@
-// 1.0.28 allow-writes: targets from URLs (GUIDs in an Azure DevOps URL, work item and GitHub URLs, host / org checked against the thread's project remote),
-// the command with and without the slash, and a refusal that says which forms count and what the user's last message missed. Synthetic names only.
+// 1.0.28 allow-writes: targets from URLs (GUIDs in an Azure DevOps URL, work item and GitHub URLs
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActions } from './deskactions'

@@ -1,5 +1,4 @@
 // Alerts for the OPTIONAL token caps: 80% / 100% of budget.windowTokens (once per window) and budget.allTimeTokens (once per start), the toasts, the chaser's note.
-// Nothing is alerted when no cap is set (the default). Synthetic usage: input tokens only, so one usage token is one input token.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { budgetEvents, checkBudget, expensiveNote } from './budgetalert'

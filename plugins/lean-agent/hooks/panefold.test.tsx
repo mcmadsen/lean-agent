@@ -1,5 +1,4 @@
-// The desk pane as cards (1.0.33): EVERY block is a card, everything is folded on startup (a session that waiting too), only the user's tap unfolds one and the
-// fold is kept, a folded session card is exactly two lines, the header card is one line folded, the toolbar card shows its sort chips only unfolded.
+// The desk pane as cards (1.0.33): EVERY block is a card, everything is folded on startup (a session that waiting too)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
 import { addActionRequest } from './deskactions'

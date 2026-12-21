@@ -186,9 +186,10 @@ async function startOne(h, o) {
   await atomic(h, pointerFile(o.home), JSON.stringify(pointerOf(job)) + '\n')
   const argsFile = join(jobsDir(o.home), `${id}.args.json`)
   await atomic(h, argsFile, JSON.stringify({ ...(o.args ?? {}), root: o.root, version: o.version ?? '' }) + '\n')
-  const r = await h.process.run(startArgv({ log: jobLog(o.home, id), node: o.node, script: join(o.root, 'scripts', 'job.mjs'), args: [o.kind, id, '--home', o.home, '--args', argsFile] }), { timeoutMs: 2_000 })
+  // o.refuse (1.0.63, no node new enough): a failed job, so the timers' backoff, the notice and the Health card see it
+  const r = o.refuse ? { exitCode: 1 } : await h.process.run(startArgv({ log: jobLog(o.home, id), node: o.node, script: join(o.root, 'scripts', 'job.mjs'), args: [o.kind, id, '--home', o.home, '--args', argsFile] }), { timeoutMs: 2_000 })
   if (r.exitCode !== 0) {
-    const failed = { ...job, state: 'error', error: `could not start the job script (${String(r.stderr ?? '').slice(0, 100)})`, finished: now }
+    const failed = { ...job, state: 'error', error: o.refuse || `could not start the job script (${String(r.stderr ?? '').slice(0, 100)})`, finished: now }
     await atomic(h, jobFile(o.home, id), JSON.stringify(failed) + '\n')
     await atomic(h, pointerFile(o.home), JSON.stringify(pointerOf(failed)) + '\n')
     return { id, started: false, why: failed.error, job: failed }

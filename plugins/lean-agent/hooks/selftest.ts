@@ -570,6 +570,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const ctx: CoreCtx = { io: ioOf(h), home, root: env.root, version: env.version, sid: env.sid, deskDir: deskDir(home), now: await h.clock.now() }
     const nd = await pickNode(h).catch(() => null)
     if (nd?.ok && nd.node !== 'node') ctx.node = nd.node
+    if (nd && !nd.ok) ctx.nodeFail = nd.text
     const plain = plainChecks(ctx)
     const probeStart = async (): Promise<Out> => {
       const servers = await probeServers(h)

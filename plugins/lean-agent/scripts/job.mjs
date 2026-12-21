@@ -1,31 +1,28 @@
 #!/usr/bin/env node
 // A lean-agent background job (docs/jobs.md): the start of every job (worktrees, cleanup, selftest, export, doctor check and fix, PR check, ...).
 //   node job.mjs <kind> <id> --home <home> --args <args.json>
-// This file is the Node version guard (1.0.63): plain syntax and no static import, so an old node runs it and says why instead of a SyntaxError
-// (Node 16 cannot even load `import { register } from 'node:module'`). Its first line in the job log names the node; on Node older than 22.6 it
-// marks the job failed at once (job file and pointer) with the fix; else it runs the job (scripts/job-main.mjs).
-const v = process.versions.node
-const [a, b] = v.split('.').map(Number)
-const argv = process.argv.slice(2)
-const at = n => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
-if (process.env.LEAN_JOB_REEXEC !== '1') console.log(`lean-agent job ${argv[0] ?? ''} ${argv[1] ?? ''}: node v${v} at ${process.execPath}`)
-if (a > 22 || (a === 22 && b >= 6)) await import('./job-main.mjs')
+// The Node version guard (1.0.63): ES2015 syntax (plus import()) and no static import, so an old node runs it and says why instead of a SyntaxError
+// (Node 16 cannot load `import { register } from 'node:module'`). Its first log line names the node; below 22.6 it marks the job failed at once (job
+// file, and the pointer when it names this job) with the fix; else it runs the job (scripts/job-main.mjs).
+var v = process.versions.node
+var n = v.split('.').map(Number)
+var argv = process.argv.slice(2)
+var kind = argv[0] || ''
+var id = argv[1] || ''
+if (process.env.LEAN_JOB_REEXEC !== '1') console.log('lean-agent job ' + kind + ' ' + id + ': node v' + v + ' at ' + process.execPath)
+if (n[0] > 22 || (n[0] === 22 && n[1] >= 6)) import('./job-main.mjs')
 else {
-  const msg = `lean-agent jobs need Node >= 22.6 (this is v${v} at ${process.execPath}): lean_config set jobs.node <absolute path of a node 22.18+>, or put a newer Node first on the PATH`
+  var msg = 'lean-agent jobs need Node >= 22.6 (this is v' + v + ' at ' + process.execPath + '): lean_config set jobs.node <absolute path of a node 22.18+>, or put a newer Node first on the PATH'
   console.error(msg)
-  const home = at('home') || process.env.HOME || ''
-  try {
-    const fs = await import('node:fs')
-    const c = await import('./bgjob-core.mjs')
-    if (home && c.ID_RE.test(argv[1] ?? '')) {
-      const f = c.jobFile(home, argv[1])
-      let j = {}
-      try { j = JSON.parse(fs.readFileSync(f, 'utf8')) } catch {}
-      j = { id: argv[1], kind: argv[0], started: Date.now(), ...j, state: 'error', error: msg, finished: Date.now() }
-      let ptr = null
-      try { ptr = JSON.parse(fs.readFileSync(c.pointerFile(home), 'utf8')) } catch {}
-      for (const [p, t] of ptr?.id === argv[1] ? [[f, j], [c.pointerFile(home), c.pointerOf(j)]] : [[f, j]]) { fs.writeFileSync(`${p}.tmp${process.pid}`, JSON.stringify(t) + '\n'); fs.renameSync(`${p}.tmp${process.pid}`, p) }
-    }
-  } catch {}
-  process.exit(1)
+  var i = argv.indexOf('--home')
+  var dir = (i >= 0 ? argv[i + 1] : process.env.HOME || '') + '/.lean-agent/jobs/'
+  import('fs').then(function (fs) {
+    if (!/^j\d{1,9}$/.test(id) || dir.charAt(0) !== '/') return
+    var read = function (p) { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch (e) { return null } }
+    var put = function (p, t) { fs.writeFileSync(p + '.tmp' + process.pid, JSON.stringify(t) + '\n'); fs.renameSync(p + '.tmp' + process.pid, p) }
+    var j = Object.assign({ id: id, kind: kind, started: Date.now() }, read(dir + id + '.json'), { state: 'error', error: msg, finished: Date.now() })
+    put(dir + id + '.json', j)
+    var ptr = read(dir + 'current.json')
+    if (ptr && ptr.id === id) put(dir + 'current.json', Object.assign(ptr, { state: 'error', error: msg.slice(0, 200), finished: j.finished, updated: j.finished }))
+  }).catch(function (e) { console.error('could not mark job ' + id + ' failed: ' + (e && e.message)) }).then(function () { process.exit(1) })
 }

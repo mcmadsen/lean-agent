@@ -59,7 +59,7 @@ export function freshJob(h: JobHost, home: string, kind: string, now: number, ke
 export function lastDone(h: JobHost, home: string, kind: string): Promise<Job | undefined>
 export function running(h: JobHost, home: string, now: number): Promise<Job | null>
 export const startArgv: (o: { log: string; node?: string; script: string; args: string[] }) => string[]
-export function startJob(h: JobHost, o: { home: string; root: string; kind: string; key?: string; args?: Record<string, unknown>; version?: string; node?: string; maxMinutes?: number }): Promise<{ id: string; started: boolean; same?: boolean; why?: string; job: Job }>
+export function startJob(h: JobHost, o: { home: string; root: string; kind: string; key?: string; args?: Record<string, unknown>; version?: string; node?: string; refuse?: string; maxMinutes?: number }): Promise<{ id: string; started: boolean; same?: boolean; why?: string; job: Job }>
 export function pointerOf(job: Partial<Job> & { result?: JobResult }): Pointer
 export function runJob(
   h: JobHost,

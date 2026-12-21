@@ -1,5 +1,4 @@
-// 1.0.48: a review thread only coordinates (prepare, the reviewer passes, merge): its own default effort is medium. The reviewers it starts keep their effort, and the push gate reads the
-// effort the REVIEWER ran at (signed in the record), never the thread's. `lean_thread new effort:` and config `threads.effort` still win.
+// 1.0.48: a review thread only coordinates (prepare, the reviewer passes, merge): its own default effort is medium. The reviewers it starts keep their effort
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { newOrReview } from './reviewkind'

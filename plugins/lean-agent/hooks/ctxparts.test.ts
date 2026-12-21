@@ -1,5 +1,4 @@
-// The real breakdown of a thread's context (ctxparts.ts, base.ts): the fixed parts by category, the first prompt apart, the text of the replies,
-// the table of `lean_doctor overhead tN`, and the recording at turn ends through the engine. Synthetic numbers (the sizes of a field report).
+// The real breakdown of a thread's context (ctxparts.ts, base.ts): the fixed parts by category, the first prompt apart
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

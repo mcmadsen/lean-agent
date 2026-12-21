@@ -1,5 +1,4 @@
-// 1.0.35 Azure DevOps text rules (adotext.ts): every token class with and without code spans, mentions, hashes (warn only: not documented), the description limit, GitHub untouched,
-// the request card / action-list / question text, the commit hint. Synthetic names and numbers only (acme, PR 4271, WI 4210).
+// 1.0.35 Azure DevOps text rules (adotext.ts): every token class with and without code spans, mentions, hashes (warn only: not documented), the description limit
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

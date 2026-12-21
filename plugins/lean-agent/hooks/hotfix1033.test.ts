@@ -1,5 +1,4 @@
-// 1.0.33 hotfix (1.0.32: threads "ended at once" because the background sessions' login failed, and nothing said so): the turn-end reason,
-// one alert and a restart once the login works, the nudge cap, failed actions shown as failed, and more. Synthetic ids, names and paths only.
+// 1.0.33 hotfix (1.0.32: threads "ended at once" because the background sessions' login failed, and nothing said so):
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

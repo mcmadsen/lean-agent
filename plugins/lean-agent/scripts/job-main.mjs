@@ -26,6 +26,7 @@ if (!process.features.typescript && !process.execArgv.includes('--experimental-s
   const r = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', join(here, 'job.mjs'), ...argv], { stdio: 'inherit', env: { ...process.env, LEAN_JOB_REEXEC: '1' } })
   process.exit(r.status ?? 1)
 }
+delete process.env.LEAN_JOB_REEXEC // (read once: never passed on to what the job runs)
 
 const readJson = p => {
   try {

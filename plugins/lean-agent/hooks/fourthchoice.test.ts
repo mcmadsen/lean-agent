@@ -1,5 +1,4 @@
 // 1.0.28 the dialog's fourth choice: "Approve, and allow this kind on this PR for 24 h" for every kind of the own-PR default's table and for replies with a status
-// (a signed written approval of the request's own PR or work item: 24 h, at most 40 writes, Revoke). Canned curl / gh output, synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

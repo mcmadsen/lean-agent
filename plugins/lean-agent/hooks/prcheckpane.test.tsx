@@ -95,8 +95,7 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
   expect(v.threads.find(t => t.id === 't3')!.pr).toEqual({ url: ADO.url, label: 'PR 77' })
 })
 
-// 1.0.60: My open PRs: the user's own PRs of their threads (the last check says the signed-in user created it, or the thread's push opened it), never a review
-// thread's or someone else's; a completed one shows for a day; the LAST KNOWN state with its age; "Check PRs" starts ONE job, "Check" the PR check of that row
+// 1.0.60: My open PRs: the user's own PRs of their threads (the last check says the signed-in user created it, or the thread's push opened it)
 test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } })) // (1.0.61: the threads' own PRs, as before the forge list)

@@ -200,6 +200,7 @@ export const nodeVersionOf = text => {
   return m ? { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), text: `${m[1]}.${m[2]}.${m[3]}` } : null
 }
 export async function nodeVersionCheck(ctx) {
+  if (ctx.nodeFail) return fail(ctx.nodeFail, NODE_NEXT, { label: 'node too old' })
   const r = await ctx.io.run([ctx.node || 'node', '--version'], 5_000)
   if (!r) return skip('node is not on the PATH, so the background jobs cannot start', NODE_NEXT, { label: 'node not found' })
   const v = nodeVersionOf(r.stdout)
@@ -213,7 +214,7 @@ export async function nodeVersionCheck(ctx) {
 export async function diagnoseCheck(ctx) {
   const script = `${ctx.root}/scripts/diagnose.mjs`
   if (!(await ctx.io.exists(script))) return skip('scripts/diagnose.mjs is not in this copy of the plugin')
-  const r = await ctx.io.run(['node', script, ...(ctx.sid ? ['--session', ctx.sid] : [])], 9_000, ctx.deskDir)
+  const r = await ctx.io.run([ctx.node || 'node', script, ...(ctx.sid ? ['--session', ctx.sid] : [])], 9_000, ctx.deskDir)
   if (!r) return skip('node is not on the PATH')
   const lines = String(r.stdout).split('\n').map(one)
   const first = lines[0] ?? ''

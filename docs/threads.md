@@ -171,8 +171,7 @@ could not remove on the thread (`oldLeft` in `thread.json`), in `history.jsonl` 
 its conversation (`claude --resume` lists it). The Claude app's Code tab sidebar is a list of its own that `claude rm` does not control
 (field 1.0.62: every `rm-old` was `ok: true` and `claude agents` listed only the newest session, yet the sidebar still showed two older
 ones), and lean-agent cannot archive there. So a restart, close or **Clean old sessions** reply says once: "removed from the background
-session list (`claude agents`); its conversation is kept. The Claude app's sidebar may keep showing it until the app is restarted or you
-archive it there by hand".
+session list (`claude agents`); its conversation is kept. The Claude app's sidebar may keep showing it; archive it there by hand".
 
 What `claude rm` does, checked live on Claude Code 2.1.353 with throwaway sessions: it stops a live process itself and removes a stopped,
 done or blocked session (also a `blocked` row whose process a machine restart killed: no pid, no status). It deletes a worktree only when

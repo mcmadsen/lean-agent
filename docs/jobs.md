@@ -53,12 +53,15 @@ for the [schedule runner](schedule.md); 22.18 or newer needs no flag. Why 22.6: 
 
 The mod picks the node to start (`hooks/nodepick.ts`), without a model and before the start:
 
-1. config `jobs.node` (an absolute path; a sensitive key: set only on your own words or your Approve, since it chooses the program the mod runs). Too old: the start is refused, the reply names it.
-2. else the first `node` of the PATH, when it is 22.6 or newer (what ran before 1.0.63);
-3. else the newest new-enough one of the other PATH entries, nvm (`~/.nvm/versions/node/*`), fnm, asdf, `/opt/homebrew/bin`, `/usr/local/bin`, Volta.
+1. config `jobs.node`: an absolute path (`/...` or `~/...`; a sensitive key: set only on your own words or your Approve, since it chooses the program the mod runs). It must be a regular executable file that group and others cannot write, outside your registered projects and `~/.lean-agent/worktrees`. Too old or unsafe: the start is refused, the reply names it.
+2. else the first `node` of the PATH (absolute entries only), when it is 22.6 or newer (what ran before 1.0.63); later PATH entries, which the shell would never run, are not asked;
+3. else the newest new-enough one of nvm (`~/.nvm/versions/node/*`), fnm, asdf, `/opt/homebrew/bin`, `/usr/local/bin` and Volta, each only when it is such a safe file.
 
-Each `<node> --version` is bounded (2 s); the pick is kept in the mod's store for a day per (`jobs.node`, PATH), a refusal 5 minutes. When no node
-is new enough the job is not started and the reply says at once, e.g. `could not start the doctor check job: lean-agent jobs need Node >= 22.6 (this
+The probes run in parallel (`--version` 2 s, about 3 s in all); the pick is kept in the mod's store for a day per (`jobs.node`, PATH) and the
+binary's real path, and after a day the same node is asked again first; a refusal is kept 5 minutes. A node that does not answer `--version` is
+asked once more (5 s), and that refusal ("did not answer --version") is not kept; a scheduled run then waits for the next tick without spending its
+slot or counting a failure. A job that ends with the guard's old-node error drops the kept pick. When no node is new enough the job is not started:
+it is recorded as a failed job at once (so the timers' backoff, the notice and the Health card see it), e.g. `could not start the doctor check job: lean-agent jobs need Node >= 22.6 (this
 is v16.20.2 at ~/.nvm/versions/node/v16.20.2/bin/node): lean_config set jobs.node <absolute path of a node 22.18+>, or put a newer Node first on the PATH`
 (up to 1.0.62: "the job did not start within 30 s"). When the mod sees no node at all it starts plain `node` as before.
 

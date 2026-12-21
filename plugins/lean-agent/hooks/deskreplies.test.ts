@@ -1,5 +1,4 @@
-// The desk's tool replies stay small (its conversation keeps every one): lean_thread list is one short line per thread, a start / restart / send reply is
-// at most 3 lines, lean_doctor check prints the FIX rows and a count. The sizes are pinned here so they cannot grow back. Synthetic data only.
+// The desk's tool replies stay small (its conversation keeps every one): lean_thread list is one short line per thread
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { checkReply } from './doctor'

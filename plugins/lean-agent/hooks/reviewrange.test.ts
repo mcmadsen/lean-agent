@@ -3,8 +3,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { fetchExternal } from './reviewext'
 
-// The range of a PR ref (1.0.31): the merge commit against its FIRST PARENT, never the old branch point. A synthetic origin: PR 7 has a source
-// head S, a merge commit M (parents P1 = the target tip, S) and the default branch main at T (a commit weeks ahead of the branch point).
+// The range of a PR ref (1.0.31): the merge commit against its FIRST PARENT, never the old branch point. A synthetic origin:
 const L = '/h/.lean-agent'
 const [S, M, P1, T] = ['5', 'a', '1', '7'].map(c => c.repeat(40))
 function origin(merge: boolean) {

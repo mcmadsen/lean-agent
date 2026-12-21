@@ -1,5 +1,4 @@
-// How long the mod's start takes (hooks/startup.ts, logs/startup.json) and the proof that nothing on a start path, a hook, the tool registration or the pane
-// asks git or du about the worktree registry: a desk with 44 registry entries whose git answers after 2 s (fake time) starts and answers in under 1 s.
+// How long the mod's start takes (hooks/startup.ts, logs/startup.json) and the proof that nothing on a start path, a hook
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, pane } from './fake'
 import { KEEP_SESSIONS, STARTUP_FILE, WRITE_EVERY_MS, flushStartup, loopTick, phaseDone, resetStartup, startupState } from './startup'

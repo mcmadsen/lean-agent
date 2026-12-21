@@ -104,8 +104,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   // a thread that asks for none: the same flag with false (1.0.43; the desk's own "false" is never what a thread inherits by accident)
   await call({ action: 'new', title: 'b', text: 'brief', project: 'other' })
   expect(JSON.parse(bg()[1]!.argv[bg()[1]!.argv.indexOf('--settings') + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'false' } })
-  // a resume without a tool list carries NO flag: the live CLI starts a COPY for any flag, even an identical one ("keeps its own saved options"),
-  // so the session keeps the connectors switch and mirror it started with (the orchestrate-on case, where --tools makes it a copy, is the next spec)
+  // a resume without a tool list carries NO flag: the live CLI starts a COPY for any flag
   state.rows = [{ sessionId: SID, name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', status: 'done', startedAt: 1 }]
   h.clock.t += 60_000
   await call({ action: 'send', tN: 't1', text: 'one' })

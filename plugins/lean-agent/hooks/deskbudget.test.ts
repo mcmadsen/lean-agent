@@ -1,5 +1,4 @@
-// The cheaper desk (1.0.31): the restart limit config desk.contextLimit (default 60000) and the desk handover trimmed to the open items, the thread table and an index
-// (handover.mode core, the default) against the full form. The sizes are printed (chars / 4 = tokens) for the README.
+// The cheaper desk (1.0.31): the restart limit config desk.contextLimit (default 60000) and the desk handover trimmed to the open items
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_TOKENS, deskHandover, deskTokens } from './deskcompact'

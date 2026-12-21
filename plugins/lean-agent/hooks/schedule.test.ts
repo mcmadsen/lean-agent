@@ -473,4 +473,9 @@ test('1.0.63: an old node on the PATH: the runner is not started, the run fails 
   const n = await scheduleTick(x.h.host, x.deps(at(1, 7, 31)))
   expect(x.runs()).toHaveLength(0)
   expect(n.join('\n')).toContain('the runner did not start: lean-agent jobs need Node >= 22.6 (this is v16.20.2 at /o/n16/bin/node)')
+  x.h.exec.handler = () => ({ exitCode: 124, stdout: '' }) // a node that does not answer: no slot spent, no failure counted
+  x.h.store.delete('nodePick')
+  const it0 = (await readState(x.h.host)).items[0]!
+  expect(await scheduleTick(x.h.host, x.deps(at(2, 7, 31)))).toEqual([])
+  expect((await readState(x.h.host)).items[0]!.fails).toBe(it0.fails)
 })

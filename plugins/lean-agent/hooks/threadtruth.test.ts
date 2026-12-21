@@ -435,7 +435,7 @@ test('removeSession: never working, a prompt, current, outside, a claude -w work
 test('a restart removes every superseded session still listed, folder and worktree', async () => {
   const w = world({ rows: [stopped(S1, { cwd: '/w/t1' }), row({ sessionId: S2, id: S2.slice(0, 8), cwd: '/w/t1', state: 'blocked', status: undefined, pid: 0 }), row({ state: 'done', status: 'idle', pid: 42 })], thread: { sids: [S1, S2], gen: 3, wt: '/w/t1' } })
   const r = await w.run({ action: 'restart', tN: 't1' })
-  expect(r.text).toContain("3 old sessions were removed from the background session list (`claude agents`); their conversations are kept. The Claude app's sidebar may keep showing them until")
+  expect(r.text).toContain("3 old sessions were removed from the background session list (`claude agents`); their conversations are kept. The Claude app's sidebar may keep showing them; archive them there by hand")
   expect(w.calls('rm').map(a => a[1])).toEqual([S1, S2, OLD].map(x => x.slice(0, 8)))
   expect(w.thread().oldLeft).toBeUndefined()
   expect(w.thread().oldWts).toEqual(['/w/t1']) // the worktree is gone: its sessions stay the thread's for later cleans
@@ -462,7 +462,7 @@ test('doctor: "stale thread sessions" lists stopped sessions of threads that hav
   expect(rows[0]).toContain('doctor fix removes them with claude rm')
   expect(w.calls('rm')).toHaveLength(0) // a check removes nothing
   const lines = await removeStaleSessions(w.h.host)
-  expect(lines).toEqual(['stale thread sessions of t1: 1 removed from the background session list (`claude agents`; conversations kept)', "The Claude app's sidebar may keep showing them until the app is restarted or you archive them there by hand"])
+  expect(lines).toEqual(['stale thread sessions of t1: 1 removed from the background session list (`claude agents`; conversations kept)', "The Claude app's sidebar may keep showing them; archive them there by hand"])
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]])
   // nothing stale: an ok row
   const clean = world({ rows: [worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })

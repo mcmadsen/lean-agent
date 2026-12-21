@@ -1,5 +1,4 @@
-// The once-a-day cleanup question (cleanask.ts): the gate (once a day, snooze, off switch, interval), the signed state, the one question with a choice per group,
-// and the answer: nothing is removed without it, "Not today" is one press, a replay or a foreign question does nothing.
+// The once-a-day cleanup question (cleanask.ts): the gate (once a day, snooze, off switch, interval), the signed state
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addItem, readItems, resetMemory } from './memory'

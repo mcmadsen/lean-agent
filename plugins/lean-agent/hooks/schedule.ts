@@ -352,6 +352,7 @@ async function start(h: Host, d: Deps, it: Item, home: string, now: number, slot
   const a = await adoptedScript(h, it.name)
   if (!a) return failed(it, now, slot, now, 'the script is gone', notes)
   const nd = await pickNode(h) // 1.0.63: the runner's node, checked before the start
+  if (!nd.ok && nd.quiet) return // (a node that did not answer: no slot spent, no failure counted; the next tick asks again)
   if (!nd.ok) return failed(it, now, slot, now, `the runner did not start: ${nd.text}`, notes)
   await mkdirp(h, dir)
   const env = minimalEnv({ PATH: await h.env.get('PATH'), HOME: await h.env.get('HOME'), LANG: await h.env.get('LANG'), TZ: await h.env.get('TZ') } as any, (cfg.env[it.name] ?? {}) as Record<string, unknown>, tz)

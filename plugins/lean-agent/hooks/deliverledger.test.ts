@@ -1,5 +1,4 @@
-// 1.0.36 E: deliver keeps a ledger (path, sha256, size, time, source), says "already delivered, identical", offers Overwrite (typed word or label, a .bak next to it unless
-// deliver.keepBackup is false), and the handover carries the finished steps (deliverledger.ts, deliver.ts, handover.ts).
+// 1.0.36 E: deliver keeps a ledger (path, sha256, size, time, source), says "already delivered, identical", offers Overwrite (typed word or label
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { recordHumanPrompt } from './humanprompts'

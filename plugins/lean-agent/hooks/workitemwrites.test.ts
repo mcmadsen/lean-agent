@@ -1,5 +1,4 @@
-// Work item writes (1.0.38): more fields, one write for assignee + state, the thread's own created items, one batch across work items, "me", the pending cap and what counts against which
-// limit. Canned az / curl answers (no real Azure DevOps was reached); synthetic names (acme, WI 4210, t5).
+// Work item writes (1.0.38): more fields, one write for assignee + state, the thread's own created items, one batch across work items, "me"
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, actionListText, answerAction, approveAction, checkAction, listActions, questionOf, resetActions } from './deskactions'

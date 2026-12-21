@@ -214,8 +214,9 @@ export async function rmBlock(h: Host, home: string, o: { id: string; sid: strin
 }
 export const wtsOf = (t: { wt?: string; oldWts?: string[] }): string[] => [t.wt ?? '', ...(t.oldWts ?? [])].filter(Boolean)
 // 1.0.63: `claude rm` takes a session out of `claude agents` only; the app's sidebar is a list of its own (field 1.0.62)
-export const SIDEBAR = "The Claude app's sidebar may keep showing it until the app is restarted or you archive it there by hand"
-export const rmText = (n: number): string => n > 1 ? `${n} old sessions were removed from the background session list (\`claude agents\`); their conversations are kept. ${SIDEBAR.replace(/ it /g, ' them ')}` : `the old session was removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}`
+export const SIDEBAR = "The Claude app's sidebar may keep showing it; archive it there by hand"
+export const SIDEBARS = "The Claude app's sidebar may keep showing them; archive them there by hand"
+export const rmText = (n: number): string => n > 1 ? `${n} old sessions were removed from the background session list (\`claude agents\`); their conversations are kept. ${SIDEBARS}` : `the old session was removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}`
 export type RemoveOut = { removed: boolean; skipped?: string; refused?: string; gone?: boolean }
 // `current: ''` (close) removes the thread's own session on purpose
 export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; wts?: string[] }): Promise<RemoveOut> {

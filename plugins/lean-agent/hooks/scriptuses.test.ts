@@ -1,5 +1,4 @@
 // 1.0.49: adopted scripts used through lean_run count; a script's rule line is never dropped silently (reserve, width, "dropped by the size cap");
-// a thread hears of the adopted scripts once; an update whose only reasons the user already accepted is a refresh, not an adapt. Canned input only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, withSha } from './fake'
 import { readJsonl } from './state'

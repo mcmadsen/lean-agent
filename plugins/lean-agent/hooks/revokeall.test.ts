@@ -273,8 +273,7 @@ test('a revoke that takes no write-capable approval of a thread (a self-edit gra
 const PRN = (i: number) => 4300 + i
 const NOTICE = (key: string) => `${L}/notices/${key}.txt`
 type Canned = { keys: string[] }
-// 30 lines: 10 live threads with an active default (4 opened their PR, 3 you passed, 3 review of someone else's PR), t21 with its PR and a work item line, 2 more work item lines (t22, t23: no PR),
-// 8 threads that were CLOSED, 4 live ones whose default was taken back ("stop writes"), 4 older PR lines of t11
+// 30 lines: 10 live threads with an active default (4 opened their PR, 3 you passed, 3 review of someone else's PR), t21 with its PR and a work item line, 2 more work item lines (t22, t23:
 async function screenshotDesk(s: S): Promise<Canned> {
   const keys: string[] = []
   const put = (key: string, text: string) => {

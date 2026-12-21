@@ -1,5 +1,4 @@
-// The bounds of the worktree analysis (heavy.ts: a timeout per command, 40 worktrees per call, a 5-minute cache, never from the pane's refresh), the orphan
-// folders under ~/.lean-agent/worktrees, their removal behind the typed-order gate, and the size warning (worktreespace.ts).
+// The bounds of the worktree analysis (heavy.ts: a timeout per command, 40 worktrees per call, a 5-minute cache, never from the pane's refresh)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'

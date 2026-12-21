@@ -5,7 +5,7 @@ import type { Host } from './state'
 import { viewNames } from './threadidx'
 import { listAgents, saveThread } from './threads'
 import type { AgentRow, Thread } from './threads'
-import { RENAME_NOTE, SIDEBAR, cleanOld, nameProblem, rmBlock, sessionName, threadsConfig, wtsOf } from './threadstate'
+import { RENAME_NOTE, SIDEBARS, cleanOld, nameProblem, rmBlock, sessionName, threadsConfig, wtsOf } from './threadstate'
 
 type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; sid: string; row: AgentRow }[]; kept: string[]; current: Set<string> }
 
@@ -80,6 +80,6 @@ export async function removeStaleSessions(h: Host, only?: string, asked = false)
     if (c.removed) lines.push(`stale thread sessions of ${id}: ${c.removed} removed from the background session list (\`claude agents\`; conversations kept)`)
     for (const l of c.left) lines.push(`${id}: old session ${l}`)
   }
-  if (lines.some(l => l.startsWith('stale thread sessions of'))) lines.push(SIDEBAR.replace(/ it /g, ' them '))
+  if (lines.some(l => l.startsWith('stale thread sessions of'))) lines.push(SIDEBARS)
   return lines
 }

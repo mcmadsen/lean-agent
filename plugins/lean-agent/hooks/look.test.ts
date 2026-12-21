@@ -1,6 +1,4 @@
-// The optional look (look.ts): off by default and then it sets and clears nothing; on (config pane.theme: on) it sets ONCE at the session start with a
-// theme Desktop will paint; the clear happens only when the config goes from on to off; lean_doctor says on / off and isDrawn with the reason.
-// Everything is synthetic.
+// The optional look (look.ts): off by default and then it sets and clears nothing; on (config pane.theme: on)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { LOOK, UNPAINTED, lookRows, lookStep, readLook, themeWanted } from './look'

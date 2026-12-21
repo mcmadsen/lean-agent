@@ -1,5 +1,4 @@
-// Usage tokens (usage.ts, formatusage.ts): the one weighted function, the current-window scope (from the windows.json snapshot, else a rolling 5 h), the all-time scope (budget.since,
-// the reset), the optional caps that hold new work, the words of the pane. Synthetic ledgers: input tokens only unless a row says otherwise.
+// Usage tokens (usage.ts, formatusage.ts): the one weighted function, the current-window scope (from the windows.json snapshot, else a rolling 5 h)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_WEIGHTS, WINDOW_MS, allTimeUsage, capReached, kindOf, parseSince, rawOfAgg, rawOfRow, rawOfUsage, splitRows, tokenCaps, usageTokens, weightsFrom, weightsOf, windowInfo, windowUsage } from './usage'

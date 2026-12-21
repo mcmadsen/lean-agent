@@ -1,5 +1,4 @@
-// Messages to a thread: delivery states (msgstate.ts), `lean_thread messages tN`, the reply of `send`, the unread escalation by script,
-// the answer that clears waiting, the idle-without-report alert and the restart that carries in-flight corrections. Synthetic ids and paths only.
+// Messages to a thread: delivery states (msgstate.ts), `lean_thread messages tN`, the reply of `send`
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { deliveryTick, resetUnavailable, setThreadSender } from './deliver-to-thread'

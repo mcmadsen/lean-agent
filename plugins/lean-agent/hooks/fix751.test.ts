@@ -1,5 +1,4 @@
-// 1.0.35 (items 5 to 8 of the "mechanical work from models to scripts" request): ONE continue path for a parked / closed thread, model and effort in `set`, repeated waiting reports
-// recorded and not forwarded, and the desk saving a draft without a thread. Synthetic names and numbers only.
+// 1.0.35 (items 5 to 8 of the "mechanical work from models to scripts" request): ONE continue path for a parked / closed thread, model and effort in `set`
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'

@@ -392,7 +392,7 @@ export function checkValue(e: Entry, v: unknown): Checked {
       if (typeof v !== 'string' || !v.trim() || CTRL.test(v) || v.length > 300) return bad(e.type === 'path' ? 'must be a folder path like ~/Downloads' : 'must be a short text')
       if (SECRET.test(v)) return bad('looks like a secret: lean_config never stores secrets')
       if (e.type === 'path' && !/^(~|\/)/.test(v.trim())) return bad('must be an absolute path or start with ~ (e.g. ~/Downloads)')
-      if (e.key === 'jobs.node' && !/\/node[\w.-]*$/.test(v.trim())) return bad('must be the path of a node binary, e.g. ~/.nvm/versions/node/v22.20.0/bin/node')
+      if (e.key === 'jobs.node' && !/^(\/|~\/).*\/node[\w.-]*$/.test(v.trim())) return bad('must be the path of a node binary, e.g. ~/.nvm/versions/node/v22.20.0/bin/node')
       return { ok: true, value: v.trim() }
     }
     case 'list': {

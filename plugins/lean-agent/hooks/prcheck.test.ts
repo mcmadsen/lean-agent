@@ -1,5 +1,4 @@
-// 1.0.48 (pr-check-from-overview): the PR link, the READ-ONLY check of a PR (canned forge answers, both forges), "new since the last check", one line per kind of failure, the refusal for
-// another project's PR, and the typed step (the last snapshot, a job started, the forge never read by the desk).
+// 1.0.48 (pr-check-from-overview): the PR link, the READ-ONLY check of a PR (canned forge answers, both forges), "new since the last check", one line per kind of failure
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { doJob } from './jobfake'

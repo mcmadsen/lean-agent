@@ -1,5 +1,4 @@
-// Custom work item fields (1.0.56): config ado.extraFields, the guard, the approval text, the PATCH body, and the reply to a TF401320 rule error. Canned curl answers (no real Azure DevOps
-// was reached); synthetic names (org-a, proj-a, Custom.ProductArea, Custom.Team, WI 4210, t5).
+// Custom work item fields (1.0.56): config ado.extraFields, the guard, the approval text, the PATCH body, and the reply to a TF401320 rule error.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, checkAction, resetActions } from './deskactions'

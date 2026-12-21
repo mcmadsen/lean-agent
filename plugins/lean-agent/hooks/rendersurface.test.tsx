@@ -1,6 +1,4 @@
-// ui.render only for a surface the engine knows (rendersurface.ts): the app log of a warm-up session said
-// "ui_render failed (BesidePrompt): surface must be desktop, mobile or vscode"; this mod draws no BesidePrompt, and its one component (Pane) draws nothing
-// for an event without a surface.
+// ui.render only for a surface the engine knows (rendersurface.ts):
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, pane } from './fake'
 import { APP_SURFACES, KNOWN_SURFACES, RENDER_COMPONENTS, mayRender } from './rendersurface'
