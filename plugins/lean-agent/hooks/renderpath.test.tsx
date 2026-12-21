@@ -1,6 +1,4 @@
-// desk-handlers-fast (1.0.48, docs/timers.md "The render path"): ONE ui.render of the pane in the big CANNED desk (2000 thread folders, 15 live threads of which 12 open with a worker grant,
-// 55 rows in the sessions list, a 50 MB usage ledger, a toast baseline file, an inbox of 200 rows with deliveries), counted by the engine's own fs / process events (the pane through
-// $.ui.mount) and by a counting host (the view build in its phases). The numbers are a canned desk's, not the user's real one. The assertions are counts, never wall time.
+// desk-handlers-fast (1.0.48, docs/timers.md "The render path"): ONE ui.render of the pane in the big CANNED desk (2000 thread folders
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { counting } from './jobfake'

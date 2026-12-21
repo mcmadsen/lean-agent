@@ -4,8 +4,6 @@ import { decide } from './guard'
 import { plainPipeline } from './shell'
 
 // 1.0.36 G: the auditor ("refused: cat (redirect, ;, &&, ||, substitution ...)" x10). It only reads, so the harmless shell forms go through:
-// 2>&1 (stderr into stdout, no file), a leading ~/ written out and checked against the allowed folders, pipes between allowed commands, cat -n.
-// Redirects to files, ;, &&, ||, substitution, backgrounding and a path outside the allowed folders stay refused.
 const thread = { kind: 'thread', id: 't1' } as const
 const setup = () => {
   const h = fakeHost(null)

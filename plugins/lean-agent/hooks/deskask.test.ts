@@ -1,6 +1,4 @@
-// 1.0.52 "always ask through the desk": the user's memory rule is honoured by the desk's OWN texts. Every desk-facing text that handles a thread blocked by a permission check
-// (the hint for an `approval` report, the ask text of a typed action, the card of a waiting prompt, the failed-twice fallback) must not tell the user to run a command in a
-// Terminal or to open a thread session to approve. The one explicit alternative (the last option "I run it myself", the optional command after a failed request) is allowlisted.
+// 1.0.52 "always ask through the desk": the user's memory rule is honoured by the desk's OWN texts.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { fallbackText } from './actionfallback'

@@ -269,9 +269,7 @@ test('a revoke that takes no write-capable approval of a thread (a self-edit gra
   expect(s.told).toEqual([])
 })
 
-// ---- 1.0.47: the pane's own-PR / own-work-item / review LINES (notices ownpr:tN:...) are entries of the list
-// The pane's own-PR / work-item lines live in notice files and outlive what they say; until 1.0.46 only an ACTIVE own-PR default was counted,
-// so "Revoke all approvals (N)" could be 0 with rows shown and the button was not drawn.
+// ---- 1.0.47: the pane's own-PR / own-work-item / review LINES (notices ownpr:tN:...)
 const PRN = (i: number) => 4300 + i
 const NOTICE = (key: string) => `${L}/notices/${key}.txt`
 type Canned = { keys: string[] }

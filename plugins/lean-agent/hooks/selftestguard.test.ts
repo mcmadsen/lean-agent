@@ -1,7 +1,4 @@
-// 1.0.42: the selftest's probe thread must never ask for what the thread guard refuses (field, 1.0.41: its step 2 was a plain Bash `echo $ENABLE_CLAUDEAI_MCP_SERVERS`, refused with
-// "run tests and builds with lean_run ...", so the probe proved nothing and cost 112003 usage tokens). This spec reads the probe brief and the job's message to the thread, takes every
-// tool and command they name, and runs each through the REAL guard (guard.ts decide, a thread session) and lean_run's own command check (shell.ts analyze). It fails the day a brief
-// asks for something the guard refuses.
+// 1.0.42: the selftest's probe thread must never ask for what the thread guard refuses (field, 1.0.41: its step 2 was a plain Bash `echo $ENABLE_CLAUDEAI_MCP_SERVERS`
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

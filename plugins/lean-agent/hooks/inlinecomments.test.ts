@@ -1,6 +1,4 @@
-// Inline review comments (deskactions.ts + anchor.ts): the Azure DevOps and GitHub renderings, the executors with canned JSON (token on stdin only), the anchor check at
-// request time and at send time (allow / refuse / cannot verify), the 60-comment review batch with one bad anchor, the question and card, the text lint, the guide line.
-// Synthetic names only; nothing leaves the process.
+// Inline review comments (deskactions.ts + anchor.ts): the Azure DevOps and GitHub renderings, the executors with canned JSON (token on stdin only)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ANCHOR_NOTE, BATCH_MAX, COMMENT_BATCH_MAX, PR_CHANGES_MAX, addActionRequest, approveAction, answerAction, bindAnswers, checkAction, listActions, questionOf, resetActions, runPrChanges } from './deskactions'

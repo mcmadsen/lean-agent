@@ -1,6 +1,4 @@
-// 1.0.31 (safety): an answer maps to an option ONLY by its exact label; a plain Approve never makes a standing approval; every standing record says where the choice came
-// from and is checked against the answer on record; an answer that is not recorded says exactly why (id, check code, text, state); a request leaves the pending list only by
-// executed, denied, expired or withdrawn, each with its reason on the record and a line to the thread and the desk. Canned curl / gh output, synthetic names only.
+// 1.0.31 (safety): an answer maps to an option ONLY by its exact label; a plain Approve never makes a standing approval;
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { STANDING_LABEL, STANDING_LABEL_WI, addActionRequest, actionListText, answerAction, approveAction, bindAnswers, dropActions, flaggedGrants, listActions, questionOf, resetActions, standingView, sweepExpired, withdrawAction, withdrawByWords } from './deskactions'

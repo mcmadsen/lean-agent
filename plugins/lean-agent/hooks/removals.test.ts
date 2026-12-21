@@ -1,8 +1,4 @@
-// Removals are explicit (1.0.40). Everything the mod takes out of a session by an env switch, a deny rule, a settings key or the static baseline has an
-// entry in removals.ts (what, for whom, why, which capability it costs, since when), and a thread never carries a desk-only removal by accident.
-// Why: 1.0.15 switched the claude.ai connectors off for the desk (a deliberate token saving) and a thread inherited it: connectors unreachable in threads
-// until 1.0.39, with no spec that asked "can a thread reach a connector". These specs fail the moment a key is added to DESK_ENV / THREAD_ENV / a deny
-// list without a declared removal, or a desk-only key reaches a thread's start.
+// Removals are explicit (1.0.40). Everything the mod takes out of a session by an env switch, a deny rule
 import { expect, test } from 'claude-code/testing'
 import { CAPABILITIES } from './capabilitydata'
 import { BASELINE_ASK, BASELINE_DENY } from './deskbaseline'

@@ -1,10 +1,4 @@
-// 1.0.52: a requested reviewer model and effort, end to end through the existing tools (no new tool field): the `model` input of lean_review prepare carries
-// "<model>[:<effort>]"; a review thread started with the words in its `text` keeps them in its marker (the mod's store). Rules pinned here:
-//  1 an explicit request beats review.model / review.effort for that one review
-//  2 fable counts as sonnet-or-better for the push gate (reviewask.test.ts), xhigh / max as high-or-more
-//  3 the plan / reply says which model and effort run when that is above the default
-//  4 a runner ceiling (readers.model / readers.effort) refuses the ask with the reason: never a silent downgrade, never a wrong model
-//  5 the reply never claims an effort that was not applied: the thread must pass `effort` on the reviewer's Agent call, and say so when it cannot
+// 1.0.52: a requested reviewer model and effort, end to end through the existing tools (no new tool field):
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'

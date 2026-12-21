@@ -1,6 +1,4 @@
-// 1.0.52: the user can ask for a reviewer model and effort ("review PR 12 on fable at xhigh", "model=opus effort=high"). The reading of those words is a small
-// deterministic script (reviewask.ts), never a model. These specs pin the parser, the `model` input spelling that carries the effort too (no new tool field), the
-// runner ceiling and what the push gate says about fable and the efforts above high.
+// 1.0.52: the user can ask for a reviewer model and effort ("review PR 12 on fable at xhigh", "model=opus effort=high").
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { askKey, askSays, ceilingRefusal, isAboveDefault, parseModelInput, parseReviewAsk } from './reviewask'

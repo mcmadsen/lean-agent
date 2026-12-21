@@ -1033,8 +1033,7 @@ test('thread.json guard: reads, scratch copies and a project file of that name s
   expect(await at({ tool: 'Edit', file_path: '/r/app/src/thread.json' })).toBeNull()
 })
 
-// 1.0.51: a worker's combined command that READS lean state in one part and runs a writer word in another (npm install, touch /r/x, rm -rf /r/dist) was refused as a write to lean state: the
-// whole command was scanned. Now the parts that name lean state decide: plain reads leave the rest alone; anything else naming lean state keeps the old rule.
+// 1.0.51: a worker's combined command that READS lean state in one part and runs a writer word in another (npm install, touch /r/x, rm -rf /r/dist) was refused as a write to lean state:
 test('1.0.51: a combined worker command: a read of lean state next to an unrelated writer is', async () => {
   const h = setup()
   const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')

@@ -1,5 +1,4 @@
-// Only your own tasks are moved (owntask.ts): the work item must be assigned to the user AND the PR created by the user, read from the forge (canned JSON), at request time
-// and again at send time; a failed read is never ok; a comment is not a move; the user's typed words lift it for one work item; config workitems.onlyOwn false. Synthetic names.
+// Only your own tasks are moved (owntask.ts): the work item must be assigned to the user AND the PR created by the user, read from the forge (canned JSON)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, listActions, resetActions } from './deskactions'

@@ -1,5 +1,4 @@
-// 1.0.52: the short approval question. A PR update is asked with a compact header (what changes against the PR the desk read), only the changed sections of the description and the path of
-// the full exact text; the SIGNED text, and the text that is sent, are always the whole of it, whatever the display shows. Synthetic names only.
+// 1.0.52: the short approval question. A PR update is asked with a compact header (what changes against the PR the desk read)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

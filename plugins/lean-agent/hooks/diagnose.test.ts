@@ -1,6 +1,4 @@
-// scripts/diagnose.mjs: the check the doctor skill runs when the desk tools are missing (plain node, no mod): one verdict first, each with
-// its own next step, and only NOT-DESK-FOLDER may say "start a NEW session". Plus the old desk through the hooks of a live session: it keeps its
-// desk tools and every prompt gets the one "replaced" line.
+// scripts/diagnose.mjs: the check the doctor skill runs when the desk tools are missing (plain node, no mod): one verdict first
 import { expect, test } from 'claude-code/testing'
 import { VERDICTS, collect, decide, diagnose, hhmm, render, stamp } from '../scripts/diagnose-core.mjs'
 import type { Ctx, Io, RunResult, Verdict } from '../scripts/diagnose-core.mjs'
@@ -325,8 +323,7 @@ test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran 
   expect(beatOnly.lines.join('\n')).toContain("history: 2 more in the heartbeat's own count (no time to judge them by): not counted")
 })
 
-// 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest): the 14 slow records of the 1.0.40 timers kept the verdict long after 1.0.41 fixed them. Only THIS session's records of the last 60
-// minutes count; older ones are one history line and never a verdict. The same rule for errors and for the start's busy step / event-loop gap.
+// 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest): the 14 slow records of the 1.0.40 timers kept the verdict long after 1.0.41 fixed them.
 const OLD_TIMER = (ts: number) => JSON.stringify({ ts, kind: 'slow', sid: SID, event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch', ms: 10_000, version: '1.0.40' }) + '\n'
 test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give', () => {
   const before = NOW - 61 * 60_000

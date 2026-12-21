@@ -1,6 +1,4 @@
-// 1.0.59: the script rule lines the size cap keeps are the most used (ties: most recently used, then the name), pinned ones first (config
-// scripts.pinned); the cap is config scripts.ruleChars; a drop names the cap, its key, the size now and the maximum, and a retire suggestion
-// (lean_rules check, doctor, the sync answer, lean_script list). Canned input only.
+// 1.0.59: the script rule lines the size cap keeps are the most used (ties: most recently used, then the name)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { checkRules, droppedScriptRows, readDropInfo, ruleMetrics } from './rules'

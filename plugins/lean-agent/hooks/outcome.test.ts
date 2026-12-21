@@ -1,5 +1,4 @@
-// 1.0.41 remote-write-outcome-to-thread: a thread is told the OUTCOME of every remote write that is SENT (a grant at once, an Approve, a hold that ended): in the reply of its own call
-// when the send happened inside it, else as ONE internal message (never reopens a closed thread); action-list shows each executed request's result; a create with the title of one
+// 1.0.41 remote-write-outcome-to-thread: a thread is told the OUTCOME of every remote write that is SENT (a grant at once, an Approve, a hold that ended):
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

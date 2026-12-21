@@ -1,5 +1,4 @@
-// 1.0.56: the PR text gate (prtextgate.ts + prchecks.ts + the description-update request): the mention syntax by host, no parent story, config prs.checkText off | warn | ask (ask holds the push,
-// "push as is" lifts it), prs.requiredText, and a Task the thread creates becoming its work item. Canned thread rows and git output; made-up names and ids.
+// 1.0.56: the PR text gate (prtextgate.ts + prchecks.ts + the description-update request): the mention syntax by host, no parent story
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { createChecks } from './prchecks'

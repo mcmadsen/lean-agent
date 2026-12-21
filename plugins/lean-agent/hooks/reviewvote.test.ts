@@ -1,6 +1,4 @@
 // 1.0.41: an approve vote is refused only for a PR the USER created, read from the forge (prcreator.ts), never from what the thread's record says about the PR (thread.json pr.how).
-// A review thread on someone else's PR may ask for approve / approve-with-suggestions / wait-for-author / reject; the user confirms. Canned curl / gh output ONLY: nothing is ever sent.
-// Synthetic names (acme, t5, PR 4321).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, approveAction, bindAnswers, questionOf, resetActions } from './deskactions'

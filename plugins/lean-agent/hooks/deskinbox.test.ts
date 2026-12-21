@@ -1,7 +1,4 @@
-// 1.0.45, capability desk-no-prompt-for-own-state. Field (1.0.44): a new desk session was told "the full report texts are in desk/inbox.jsonl, earlier handoff notes in notes.md",
-// read them with `tail -n 4 .../inbox.jsonl` and the app asked the user "Allow Claude to run this command?" (the desk baseline asks for every Bash). The desk looks at its own
-// state with a typed step (`lean_thread inbox`) and the Read tool (no prompt under ~/.lean-agent); no text the desk reads names a shell command for it; the baseline is unchanged.
-// Synthetic ids, names and paths only.
+// 1.0.45, capability desk-no-prompt-for-own-state. Field (1.0.44): a new desk session was told "the full report texts are in desk/inbox.jsonl
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DESK_COMPACT_INSTRUCTIONS, deskHandover, serveHandover } from './deskcompact'

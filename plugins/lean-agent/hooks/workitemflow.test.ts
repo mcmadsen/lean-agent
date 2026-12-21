@@ -1,5 +1,4 @@
-// A thread's create of a work item is checked against what the task already has (stored work item -> refused; the store; the user's active assigned items, read-only), and a PR
-// the desk opened for a thread with a stored work item builds ONE link + Reviewing request, for the user's own task only (workitemflow.ts). Canned az / curl JSON. Synthetic names.
+// A thread's create of a work item is checked against what the task already has (stored work item -> refused; the store; the user's active assigned items, read-only)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, listActions, resetActions, rulesKinds } from './deskactions'

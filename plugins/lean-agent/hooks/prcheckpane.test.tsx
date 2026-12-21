@@ -1,5 +1,4 @@
 // 1.0.48 (pr-check-from-overview): the thread card of the desk pane shows the PR as a link, a "Check PR" button and the last snapshot with its age, on the terminal and the desktop surface;
-// a thread without a PR shows none of it; the render never runs a process and reads one file more per thread that has a PR; the button starts the job (the desk never reads the forge).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
 import { counting } from './jobfake'

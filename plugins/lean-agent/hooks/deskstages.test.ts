@@ -1,6 +1,4 @@
-// The desk's own limit in stages (deskcompact.ts): 100k default; from 80% the handover is written and the pane says "restart the desk soon"; at the limit the
-// desk's next reply starts with one line saying so (once); desk.autoRestart opens the new desk itself at the end of the turn; the handover is script-built
-// and at most 3k tokens. Synthetic data only.
+// The desk's own limit in stages (deskcompact.ts): 100k default; from 80% the handover is written and the pane says "restart the desk soon";
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { HANDOVER_MAX_CHARS, autoRestartDesk, deskHandover, deskTick, handoverFile, limitLineOnce, resetDeskCompact, soonAt, soonText } from './deskcompact'

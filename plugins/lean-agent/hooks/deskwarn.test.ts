@@ -1,5 +1,4 @@
 // 1.0.33: the desk is never restarted, compacted or stopped by itself (desk.autoRestart false, the default); above its limit it simply goes on. The limit is a warning level:
-// the handover is kept ready (script only), ONE toast says it at the first crossing, nothing repeats. desk.autoRestart true brings the old automatic path back. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { REGISTRY, findEntry } from './configkeys'

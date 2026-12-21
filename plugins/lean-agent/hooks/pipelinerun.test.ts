@@ -1,5 +1,4 @@
-// 1.0.41: the two typed desk actions that queue a CI run (pipelinerun.ts): ado-pipeline-run and gh-workflow-run. Typed, the exact preview, approval bound to the request id,
-// the same executor (token on stdin, never in argv / log), a name resolved by one bounded read, no secrets, the re-run guard. Canned curl / gh output ONLY: nothing is sent.
+// 1.0.41: the two typed desk actions that queue a CI run (pipelinerun.ts): ado-pipeline-run and gh-workflow-run. Typed, the exact preview
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ACTION_KINDS, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, kindsText, listActions, questionOf, resetActions, standingEligible, targetOf } from './deskactions'

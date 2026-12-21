@@ -1,6 +1,4 @@
-// A thread's own pane as cards (1.0.33): every block is a card (STATUS, REPORT, TO DECIDE, MESSAGES, TASK, RULES, FILES, HEALTH), all folded on the first draw (a thread with a
-// pending approval too), one tap unfolds only that card and the fold is kept, a folded card is ONE line, the count chip of TO DECIDE, HEALTH loud only with a fix, nothing outside a card.
-// Everything is synthetic.
+// A thread's own pane as cards (1.0.33): every block is a card (STATUS, REPORT, TO DECIDE, MESSAGES, TASK, RULES, FILES, HEALTH)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { addActionRequest } from './deskactions'

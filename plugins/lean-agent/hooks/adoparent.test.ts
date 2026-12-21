@@ -1,5 +1,4 @@
-// 1.0.52: ado-workitem-update {parent}: re-parent through an approved action. The desk READS the item (relations, rev) and the new parent first, refuses a missing item, a loop and a
-// type that cannot be a parent, and sends ONE patch: test rev, remove the old parent link(s), add the new one, then the other fields. Synthetic names and ids only.
+// 1.0.52: ado-workitem-update {parent}: re-parent through an approved action. The desk READS the item (relations, rev) and the new parent first, refuses a missing item
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

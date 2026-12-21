@@ -1,6 +1,4 @@
-// The lite setup of a small thread (firstrequest.ts, config threads.liteSetup): detection, a smaller guide that keeps the report rule, rarely used
-// tools behind ToolSearch, and a normal thread byte for byte as before. The real template is checked by `node scripts/first-request.mjs --check`
-// (a spec cannot read the plugin's files): every lite line matches exactly one template line and the guide shrinks by at least 800 tokens.
+// The lite setup of a small thread (firstrequest.ts, config threads.liteSetup): detection, a smaller guide that keeps the report rule
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { REPORT_RULE, withReportRule } from './endnudge'

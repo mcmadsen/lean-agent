@@ -1,5 +1,4 @@
-// 1.0.46 desk-recent-table (desktable.ts): the desk's table of recent threads and their deliveries is built by the mod (a pure function of the live index, the delivery ledger, the desk's
-// report records and a bounded fs.stat), handed to the desk only when there is news or the user asked, and costs a bounded number of fs calls in a desk with 2,000 thread folders.
+// 1.0.46 desk-recent-table (desktable.ts): the desk's table of recent threads and their deliveries is built by the mod (a pure function of the live index, the delivery ledger
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { counting } from './jobfake'

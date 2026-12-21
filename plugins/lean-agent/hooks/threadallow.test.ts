@@ -1,6 +1,4 @@
-// 1.0.43: a thread never sits on a permission prompt. The allow table of threadallow.ts against the REAL guard (guard.ts decide) and a small matcher that mimics the engine's rule
-// reading (a compound command is split on | && || ; & and EVERY part must be covered; deny is checked first): every allow entry is a class the guard permits (for the role it
-// names), every command the guard refuses is covered by no rule, and the merge into a thread folder's settings keeps what is the user's.
+// 1.0.43: a thread never sits on a permission prompt. The allow table of threadallow.ts against the REAL guard (guard.ts decide)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

@@ -1,6 +1,4 @@
-// lean-agent's own tool schemas are on EVERY request of a session (field: 7.8k tokens in a thread). This spec registers a thread session and a
-// desk session through the engine, prints the size of every non-deferred tool (name + description + input schema, chars / 4) and pins the
-// total per role so it cannot grow back: thread <= 4.5k tokens, desk <= 6k.
+// lean-agent's own tool schemas are on EVERY request of a session (field: 7.8k tokens in a thread).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

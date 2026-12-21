@@ -1,6 +1,4 @@
-// The truth about a thread's session (running | idle | stuck | done | parked), the wake that replaces an idle or stuck one, the task-first
-// prompt, the session names, `claude rm` of a superseded session, the restart cost, and the doctor rows. Synthetic ids and paths only;
-// `claude` is a scripted fake: nothing here touches a real session.
+// The truth about a thread's session (running | idle | stuck | done | parked), the wake that replaces an idle or stuck one
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, parseAgents, resetLocks, restartCost } from './threads'

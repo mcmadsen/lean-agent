@@ -1,6 +1,4 @@
 // 1.0.43: what a thread's permission prompt asks for. The thread's own mod records the tool and the first 200 characters of the command (classic.PermissionRequest, listen only);
-// the desk's card for a thread that waits on a prompt names it ("t1 waits for your permission: rg -n ... (answered at the desk: ask it what it can do)") and, for a read-only class of the
-// allow table, the one typed step that stops the same ask. One desk notice per wait, nothing scanned for a thread that does not wait.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { PERM_COMMAND_CHARS, PERM_WAIT_MAX_MS, classesOf, clearPermission, commandOf, notePermission, permFile, permissionText, readPermission, resetPermWait } from './permwait'

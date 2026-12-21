@@ -1,6 +1,4 @@
 // The desk's context limit (1.0.33) and the restart the USER asks for. Synthetic data only.
-//  - desk.contextLimit defaults to 200000 (was 60000); the effective limit is never more than 90 % of the model's real window when the engine reports it;
-//  - a user restart (the pane's Restart desk button, /lean-agent-restart-desk) ignores the automatic guards (30 min gap, per-day count) and keeps ONE floor: 60 s.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'

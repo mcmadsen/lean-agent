@@ -1,7 +1,4 @@
 // desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers (slowphase.ts BUDGET): session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms.
-// The 1.0.42 field log: session.start, ui.render, timers and lean_doctor took 2 to 6 s each (folder scans, `claude agents` in the render).
-// The exact assertions here are counts (file operations, directory scans, processes: deterministic); the wall-time ones use SPEC_FACTOR times the budget (stable on a loaded CI machine) and a
-// `claude` that takes 2.5 s to answer, which is what made the field slow: a handler that waits for it fails.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { bigWorld, L, ROWS, resetAgentsMemo, resetGitHooksSoon, resetJobTick } from './desknever'

@@ -1,6 +1,4 @@
-// 1.0.45 mcp-write-grant-by-user: a worker's MCP write (opening a tab of a browser server) is refused by the guard until the USER allows it through the desk's
-// allow-mcp-write question. The user's Allow answer signs the grant the guard reads; a brief line, a thread's report or a text relay of the yes never does.
-// Made-up names only (acme-browser, acme-tracker, t5, PR 4321).
+// 1.0.45 mcp-write-grant-by-user: a worker's MCP write (opening a tab of a browser server)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide, parseGrants, recordGrant } from './guard'

@@ -1,6 +1,4 @@
-// 1.0.33: a review does not run where it cannot go green. (1) the 5h-window throttle HOLDS a full review whose diff one haiku pass cannot read (review.holdWhenThrottled), instead of spending
-// a record attempt on it; (2) the diff's bytes are compared with what one reviewer pass reads in its 16 calls, and the areas are split further by script (more than 6 when needed) with the numbers
-// said; (3) a local range far larger than its own commits warns. Synthetic numbers.
+// 1.0.33: a review does not run where it cannot go green. (1) the 5h-window throttle HOLDS a full review whose diff one haiku pass cannot read (review.holdWhenThrottled)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { REVIEWER_STEPS } from './jobs'

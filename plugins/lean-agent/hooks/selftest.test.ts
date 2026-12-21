@@ -1,5 +1,4 @@
-// 1.0.40 runtime selftest (selftest.ts, scripts/selftest-core.mjs, docs/selftest.md): each check with its pass / fail / skip case on the fake host, the env check that
-// fails when a desk-only key leaks, the probe judged from a canned report, once per version, the time bounds, and "nothing is written outside a temp folder and selftest.json".
+// 1.0.40 runtime selftest (selftest.ts, scripts/selftest-core.mjs, docs/selftest.md): each check with its pass / fail / skip case on the fake host
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { IDS, MOD_ONLY, bounded, counts, parseProbeReport, renderItems, runChecks, summaryLine } from '../scripts/selftest-core.mjs'

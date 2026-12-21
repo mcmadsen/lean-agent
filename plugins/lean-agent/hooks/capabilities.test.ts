@@ -1,8 +1,4 @@
 // The "must keep working" registry (plugins/lean-agent/capabilities.json, docs/capabilities.md) as the mod's own spec run sees it (1.0.40).
-// A spec cannot read a .json file or the other specs' text (it runs against fakes), so it reads capabilitydata.ts, the registry generated as code
-// (node scripts/capabilities.mjs --write). What needs the real files (every spec file and test name a check names exists, the owner files exist, the selftest
-// ids are known, the generated copy is current, the tables of docs/capabilities.md are current) is checked by node scripts/capabilities.mjs, which
-// scripts/release-check.mjs and the CI plugin job run. Removals: removals.test.ts.
 import { expect, test } from 'claude-code/testing'
 import { AREAS, CAPABILITIES, FLOOR } from './capabilitydata'
 

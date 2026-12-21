@@ -1,6 +1,4 @@
-// 1.0.37 (field feedback "deliver: a saved 'overwrite without asking' rule does not stop the overwrite question"): a user-typed standing delivery rule lets deliver overwrite the
-// mod's own unedited delivery without the question; the typed word counts only as the FIRST word of a message; the question's options are a list, the hint a separate last line;
-// the answer is matched by LABEL (deliver.ts, deliverrule.ts, memory.ts, memorycapture.ts).
+// 1.0.37 (field feedback "deliver: a saved 'overwrite without asking' rule does not stop the overwrite question"):
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { recordHumanPrompt } from './humanprompts'

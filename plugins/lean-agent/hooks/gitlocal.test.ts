@@ -1,6 +1,4 @@
-// 1.0.52: the typed desk action git-branch-at (gitlocal.ts): a thread whose own permission check blocked `git switch -c` asks the DESK; the user answers the desk's one
-// question, the DESK runs the git command itself. Params are checked, the folder must be a worktree registered to the asking thread, an existing branch is never touched,
-// nothing is ever pushed, and the ask text never sends the user to a terminal. Canned git output ONLY. Synthetic names.
+// 1.0.52: the typed desk action git-branch-at (gitlocal.ts): a thread whose own permission check blocked `git switch -c` asks the DESK;
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ACTION_KINDS, addActionRequest, approveAction, bindAnswers, checkAction, questionOf, resetActions } from './deskactions'

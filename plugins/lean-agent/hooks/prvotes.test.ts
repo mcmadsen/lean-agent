@@ -1,6 +1,4 @@
-// 1.0.31: a review's comments end with ONE vote item for the same PR (Azure DevOps ado-pr-vote wait-for-author, GitHub gh-pr-review): one request, one Approve, comments first and
-// the vote only when a comment went out; the GitHub review executor (head commit read at send time, never an approval of the user's own PR); the severity word of each comment;
-// the script that decides the vote. Canned curl / gh output ONLY: nothing is ever sent. Synthetic names.
+// 1.0.31: a review's comments end with ONE vote item for the same PR (Azure DevOps ado-pr-vote wait-for-author, GitHub gh-pr-review): one request, one Approve
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { COMMENT_BATCH_MAX, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, questionOf, renderingOf, resetActions } from './deskactions'

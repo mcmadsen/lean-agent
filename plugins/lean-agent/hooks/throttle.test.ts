@@ -1,5 +1,4 @@
-// Window-aware throttling (throttle.ts, budgettick.ts, the guard's window rule, the desk's new/start gate): a 5h window at 74% and at 93%, the user's cap in percent,
-// priority low parked and resumed by script. Synthetic numbers; the plan data is the windows.json the sessions' mods write (a real rateLimits reading is not testable here).
+// Window-aware throttling (throttle.ts, budgettick.ts, the guard's window rule, the desk's new/start gate): a 5h window at 74% and at 93%
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

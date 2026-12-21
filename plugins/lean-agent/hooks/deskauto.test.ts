@@ -1,6 +1,4 @@
-// The automatic desk restart (deskcompact.ts autoRestartDesk, deskauto.ts), on a fake host: the four reasons, each blocking condition, the loop guard,
-// `open -g` on macOS, the toast, the new desk's first notice (the same as a button-started desk's plus one line), and the old desk retiring.
-// The live Claude app cannot be started in the spec container: the real opener and the app are NOT exercised here. Synthetic data only.
+// The automatic desk restart (deskcompact.ts autoRestartDesk, deskauto.ts), on a fake host: the four reasons, each blocking condition
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { AUTO_GAP_MS, GUARD_NOTICE, deskStartLines, handoverDigest, isRetiredNow, retiredInfo, retiredLine } from './deskauto'

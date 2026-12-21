@@ -1,5 +1,4 @@
-// 1.0.30: the review writes of an Azure DevOps PR (vote, update, reviewer, policy queue, work item unlink, label): typed, the exact text, approval bound to the request id,
-// the same executor (token on stdin, never in argv / log), the own-PR default only for the narrow kinds. Canned curl / az output ONLY: nothing is ever sent.
+// 1.0.30: the review writes of an Azure DevOps PR (vote, update, reviewer, policy queue, work item unlink, label): typed, the exact text
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ACTION_KINDS, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, questionOf, renderingOf, resetActions } from './deskactions'

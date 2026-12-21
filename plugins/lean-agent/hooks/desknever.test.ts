@@ -1,6 +1,4 @@
-// desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the desk's mod does only O(milliseconds) of work per hook, tool call and timer. Every timer has a declared COST CLASS in
-// desknever.ts; this spec runs each handler in a big desk (44 worktrees registered, 2000 thread folders, a 27 MB ledger, git and du that would take minutes) and counts what it did through
-// a counting host. A handler that exceeds its class fails here, so a later change cannot put heavy work on the desk's path.
+// desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the desk's mod does only O(milliseconds) of work per hook, tool call and timer.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { counting } from './jobfake'
@@ -84,8 +82,6 @@ test('the table lists every timer the desk registers, in order, with its period 
 })
 
 // ---- the desk's tool actions, through the engine (the real hook, the real tool call)
-// every lean_doctor action and the lean_thread reads, in the big desk. A heavy one starts a job (`job`) or is refused at once (`instant`); the plain reports have a ratchet (`report`):
-// the measured ceiling of an explicit, user-asked report: it may not grow, and docs/timers.md lists what each one still does.
 export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; max?: Partial<(typeof LIMITS)[Cls]>; call?: ($: any) => Promise<any> }[] = [
   // the desk's hook kinds that run on EVERY prompt and tool call (a hook that stalls here stalls the desk)
   // light since 1.0.46: the desk table (desktable.ts) reads the live threads' ledgers on every prompt; "show me the list" is the dearest case
@@ -118,9 +114,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'restart-older' }, cls: 'report', max: { fsOps: 8 } },
   { tool: 'lean_doctor', input: { action: 'budget-reset' }, cls: 'report', max: { fsOps: 8 } },
   { tool: 'lean_doctor', input: { action: 'handover', name: 't1' }, cls: 'report', max: { processes: 12, fsOps: 80, lists: 8 } },
-  // 1.0.45 (deskinbox.ts): the desk's own look at its inbox and notes, a few file reads and no process of its own: `light` only because every desk lean_* tool call ends with the git-hooks
-  // refresh (register.tsx ensureGitHooksSoon: one chmod, at most once a minute), which is the tool wrapper's and not the step's
-  // 1.0.48 (prcheckstep.ts): the typed step shows the last snapshot and STARTS the check as a job (one detached sh); the desk never runs gh, curl or az
+  // 1.0.45 (deskinbox.ts): the desk's own look at its inbox and notes, a few file reads and no process of its own:
   { tool: 'lean_thread', input: { action: 'pr-check', tN: 't1' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 3 } }, // (the one detached sh, plus the tool wrapper's two chmod of the git-hooks refresh)
   { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
@@ -203,8 +197,7 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
   expect(fails).toEqual([])
 })
 
-// 1.0.47 (revoke-all-approvals): the pane lists a line per own PR / own work item / review (33 in the field): each is an entry of the count behind "Revoke all approvals (N)". The count reads the
-// notices folder once (one listing, the own-PR files only), never the thread folders: the same cost with 2000 folders as with 200, and the number is exact (12 worker grants + 33 lines).
+// 1.0.47 (revoke-all-approvals): the pane lists a line per own PR / own work item / review (33 in the field): each is an entry of the count behind "Revoke all approvals (N)".
 test('the approvals count with 33 own-PR / work item / review lines costs the same with 2000 thread folders as with 200', { timeoutMs: 60_000 }, async () => {
   const run = async (folders: number) => {
     resetLocks()

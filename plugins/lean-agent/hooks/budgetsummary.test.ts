@@ -1,8 +1,4 @@
 // 1.0.47 "what is using my budget?" in one view: lean_doctor summary (budgetsummary.ts), the thread share warning (budgettick.ts), the tokens-per-request column of `stats`. A canned usage ledger;
-// synthetic names and numbers only. The canned week (1,000k usage tokens, so tokens = `in`):
-//   t5 "Fix login flow" 700k = main 455k (its context grows 30k -> 70k per request), workers 150k, readers 20k, reviewers 75k (17 requests)
-//   desk 100k = main 90k + 10k of reviewers that carry no thread; t9 "Review round" 20k = main 5k + reviewers 15k
-//   t20..t24: one PR (PR 4321) across 5 threads over 3 days, 6k each; t100..t157: 58 small threads, 150k together
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { counting } from './jobfake'

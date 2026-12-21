@@ -1,7 +1,4 @@
 // 1.0.43: the claude.ai connectors are PER THREAD. A connector's deferred tool-name list is in the context of EVERY request of a session that has them on (docs/mcp.md has the sizes);
-// 1.0.39 to 1.0.42 switched them on for every thread, so a one-step lite thread and the selftest probe paid for the list too (the probe cost 44875 usage tokens against a cap of 40000).
-// These specs: the switch each thread's start carries (flag, settings file, record, reply, list), what asks for a connector, the config, restart and resume, and the guard's answer to a
-// connector asked for later. The selftest's own cases (thread-env, cap) are in selftest.test.ts.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

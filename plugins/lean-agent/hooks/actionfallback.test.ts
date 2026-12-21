@@ -1,5 +1,4 @@
-// The fallback command for the user's own shell (actionfallback.ts, 1.0.33): built from the request's params, quoted for bash / zsh, never with a secret, shown after the SAME kind
-// failed twice (the desk's action list, the pane card, the answer of approve-action), with the sentence why a thread cannot run it. Synthetic names only.
+// The fallback command for the user's own shell (actionfallback.ts, 1.0.33): built from the request's params, quoted for bash / zsh, never with a secret
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { WHY_NOT_THREAD, fallbackCommand, fallbackText, looksSecret, shq } from './actionfallback'

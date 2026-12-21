@@ -23,8 +23,7 @@ test('trimListing handles the plain, backticked and star-bullet shapes and says 
   expect(trimListing('- lean-agent:a: x\n- lean-agent:b: y').reason).toBe('already only lean-agent skills (2)')
 })
 
-// the mod's own state is read the way a user does: through the doctor's check. 1.0.43: the check is a background job; the mod hands the job what only it knows (the skill listing, the hooks
-// seen) in the job's arguments file, and the job prints them as the last two rows of the check (doctor.ts check, session facts): the spec reads them from that file
+// the mod's own state is read the way a user does: through the doctor's check. 1.0.43: the check is a background job; the mod hands the job what only it knows (the skill listing
 let cur: ReturnType<typeof fakeHost> | null = null
 const stat = async ($: any) => {
   const r: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'check', verbose: true } as any)

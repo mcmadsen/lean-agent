@@ -1,6 +1,4 @@
-// The skills listing a session carries on EVERY request (1.0.26): only the lean-agent skills the role uses, and a trim that no multi-line or
-// annotated entry can switch off. The listing BUDGETS (thread <= 1.5k tokens, desk <= 2.5k, chars / 4) and the SKILL_ROLES table against the
-// skills' front matter are pinned in skills-contract.mjs (plain node: a spec cannot read the skill files).
+// The skills listing a session carries on EVERY request (1.0.26): only the lean-agent skills the role uses
 import { expect, test } from 'claude-code/testing'
 import { SKILL_ROLES, offeredTo, trimListing } from './skilltrim'
 

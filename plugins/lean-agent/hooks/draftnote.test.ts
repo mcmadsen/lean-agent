@@ -1,5 +1,4 @@
-// 1.0.35 feedback drafts are OLD reports (draftnote.ts): the version a draft was written against, the banner when it differs from the installed one, "OLD:" past 3 releases,
-// "possibly fixed in 1.0.N" from the CHANGELOG, an unknown version, and the places that show it (the export, deliver of a draft, save-draft). Synthetic text only.
+// 1.0.35 feedback drafts are OLD reports (draftnote.ts): the version a draft was written against, the banner when it differs from the installed one
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { VERSION_LINE, cmpVer, draftBanner, draftVersion, parseChangelog, parseVer, releasesBehind, stampVersion, titleWords } from './draftnote'
