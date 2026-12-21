@@ -1,12 +1,13 @@
 // 1.0.48 (pr-check-from-overview): the thread card of the desk pane shows the PR as a link
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
-import { counting } from './jobfake'
+import { counting, doJob } from './jobfake'
 import { openCard } from './panetools'
 import { loadView, resetViewCache } from './view'
 import { resetLocks } from './threads'
 import { seedDoctor } from './doctorseed'
 import { ownPrLine, prRowOf } from './prcheckstep'
+import { readMyPrs } from './myprs'
 import type { PrSnap } from './prcheck'
 
 const SID = '11111111-2222-3333-4444-555555555555'
@@ -114,10 +115,10 @@ test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, 
   const line = (id: string) => ownPrLine(id, v.prs!.find(p => p.id === id)!.row, 1_000_000)
   expect(line('t1')).toBe('PR 4321 Fix save · t1 · draft · conflicts: no · comments: 2 active / 5 · checks: failed · checked 4 min ago')
   expect(line('t3')).toBe('PR 77 · t3 · not checked yet (status, conflicts and comments are known after a check)')
-  expect(line('t7')).toContain('open · conflicts: unknown · comments: ? active / 5 · checked 3 h ago (the last check failed)')
+  expect(line('t7')).toContain('open · conflicts: unknown · comments: ? active / 5 · checked 3 h ago (not read: the last check failed)')
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Text', text: /My open PRs \(3\)/ })).toBeTruthy()
+  expect((await ui.find({ type: 'Button', key: 'sec-prs' }))?.text).toBe('▾ My open PRs (3)')
   expect(await ui.find({ type: 'Button', key: 'prs-check-t4' })).toBeFalsy()
   const jobs = () => h.calls.filter(c => c.argv[0] === 'sh' && JSON.stringify(c.argv).includes('prcheck'))
   await ui.press({ key: 'prs-check' })
@@ -135,7 +136,7 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   h.files.set('/h/.lean-agent/my-prs.json', JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 1, notes: [], prs: [row(4321, {}), row(9, { merge: 'yes' })] }))
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Text', text: /My open PRs \(4\)/ })).toBeTruthy() // (2 listed, 1 more, t3's PR the list lacks)
+  expect((await ui.find({ type: 'Button', key: 'sec-prs' }))?.text).toBe('▾ My open PRs (4)') // (2 listed, 1 more, t3's PR the list lacks)
   expect(texts(await ui.findAll({ type: 'Link' })).filter(t => t.includes(' · '))).toEqual(['PR 4321 T4321 · t1 · open · conflicts: no · comments: ? active / 1 · checks: passed · read 1 min ago', 'PR 9 T9 · no thread · open · conflicts: yes · comments: ? active / 1 · checks: passed · read 1 min ago', 'PR 77 · t3 · not checked yet'].map(t => expect.stringContaining(t)) as any)
   expect(await ui.find({ type: 'Button', key: 'prs-fix-app-4321' })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'prs-check-t1' })).toBeTruthy()
@@ -148,5 +149,74 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   expect(h.files.get(t![0].replace('thread.json', 'brief.md'))).toContain('Resolve the merge conflicts with main: merge origin/main into f9')
   expect([JSON.parse(t![1]).pr?.since, JSON.parse(t![1]).pr?.how]).toEqual([undefined, undefined]) // (the brief's URL is a task reference, no ownership: replies asked at the desk)
   expect(await ui.find({ type: 'Text', text: /Fix PR 9: started t\d+ on f9/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+// 1.0.65: the card folds (ui.open.prs); a check from the card that reads a PR closed takes it off at once (the list and the thread rows), an unreadable one stays
+const MROW = (n: number, o: object = {}) => ({ key: `app-${n}`, n, title: `T${n}`, draft: false, url: `https://github.com/acme/app/pull/${n}`, src: `f${n}`, tgt: 'main', project: 'app', host: 'github', mine: true, merge: 'no', active: 0, comments: 1, checks: 'passed', ...o })
+test('My open PRs folds and stays folded; the folded line keeps the count, Check PRs and the conflicts or comments; pane.myPrs false folds too', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = setup(on)
+  h.files.set('/h/.lean-agent/my-prs.json', JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: ['web: no network'], prs: [MROW(4321), MROW(9, { merge: 'yes' }), MROW(10, { active: 2 })] }))
+  await inDesk($, h)
+  let ui = await $.ui.mount(PANE as any)
+  const title = async () => (await ui.find({ type: 'Button', key: 'sec-prs' }))?.text
+  expect(await title()).toBe('▾ My open PRs (4)') // (open by default while it has rows)
+  await ui.press({ key: 'sec-prs' })
+  expect(await title()).toBe('▸ My open PRs (4)')
+  expect(await ui.find({ type: 'Text', text: '2 with conflicts or comments' })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'prs-check' })).toBeTruthy()
+  expect([await ui.find({ type: 'Button', key: 'prs-check-t1' }), await ui.find({ type: 'Text', text: 'web: no network' })].map(Boolean)).toEqual([false, false])
+  await ui.unmount()
+  ui = await $.ui.mount(PANE as any) // (the pane's ui state: still folded)
+  expect(await title()).toBe('▸ My open PRs (4)')
+  await ui.press({ key: 'sec-prs' })
+  expect(await ui.find({ type: 'Button', key: 'prs-check-t1' })).toBeTruthy()
+  await ui.unmount()
+  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } }))
+  h.files.set('/h/.lean-agent/threads/t1/pr-check.json', JSON.stringify({ ...SNAP, x: { mine: true } }))
+  resetViewCache()
+  ui = await $.ui.mount(PANE as any)
+  expect([await title(), !!(await ui.find({ type: 'Link', text: /PR 9/ }))]).toEqual(['▾ My open PRs (2)', false]) // (the threads' PRs only)
+  await ui.press({ key: 'sec-prs' })
+  expect([await title(), !!(await ui.find({ type: 'Button', key: 'prs-check-t1' }))]).toEqual(['▸ My open PRs (2)', false])
+  await ui.unmount()
+})
+
+test('Check PRs and a row\'s Check take a PR read closed off the card at once (the list and the thread rows); an unreadable one stays; elsewhere a closed PR keeps its day', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = setup(on)
+  const L = '/h/.lean-agent'
+  h.files.set(`${L}/threads/t1/pr-check.json`, JSON.stringify({ ...SNAP, x: { mine: true } }))
+  h.files.set(`${L}/threads/t8/thread.json`, JSON.stringify({ id: 't8', title: 't8', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...GH, id: 9, number: 9, url: 'https://github.com/acme/app/pull/9' } }))
+  h.files.set(`${L}/my-prs.json`, JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: [], prs: [MROW(9), MROW(10)] }))
+  h.gh.handler = a => {
+    const p = a[a.length - 1]!
+    if (p === 'user') return { exitCode: 0, stdout: JSON.stringify({ login: 'user-a' }) }
+    if (/pulls\?state=open/.test(p)) return { exitCode: 0, stdout: '[]' }
+    if (/pulls\/(4321|9)$/.test(p)) return { exitCode: 0, stdout: JSON.stringify({ state: 'closed', merged: true, head: { sha: 'abc' } }) }
+    return { exitCode: 0, stdout: a.includes('--paginate') ? '[]' : '{}' }
+  }
+  const rows = async () => {
+    resetViewCache()
+    const v = await loadView(h.host)
+    return [v.prs!.map(p => p.id).sort(), (await readMyPrs(h.host))!.prs.map(p => p.n), v.mine!.rows.map(p => p.n)]
+  }
+  // a check from elsewhere (the thread card's Check PR): the closed PR keeps its day on the card
+  await doJob(h, 'prcheck', { thread: 't1' })
+  expect((await rows())[0]).toEqual(['t1', 't3'])
+  // Check PRs: t1 (closed) and t3 (another project's PR: not read) are checked in the same job
+  await doJob(h, 'prcheck', { mine: true, threads: ['t1', 't3'] })
+  expect(await rows()).toEqual([['t3'], [], []])
+  resetViewCache()
+  expect(ownPrLine('t3', (await loadView(h.host)).prs![0]!.row, 1_000_000)).toContain('(not read: the last check failed)')
+  // a row's Check (t8 owns PR 9 of the list): one job with card, then the row is gone and stays gone
+  h.files.set(`${L}/my-prs.json`, JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: [], prs: [MROW(9), MROW(10)] }))
+  await inDesk($, h)
+  const ui = await $.ui.mount(PANE as any)
+  await ui.press({ key: 'prs-check-t8' })
+  const args = JSON.parse([...h.files].filter(([k]) => /jobs\/j\d+\.args/.test(k)).pop()![1])
+  expect(args).toMatchObject({ thread: 't8', card: true })
+  await doJob(h, 'prcheck', args)
+  expect(await rows()).toEqual([['t3'], [10], [10]])
+  expect(await rows()).toEqual([['t3'], [10], [10]]) // (the next render: the snapshot does not bring it back)
   await ui.unmount()
 })

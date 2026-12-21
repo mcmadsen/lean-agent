@@ -22,7 +22,7 @@ import { writeDoctorRows } from './doctorsnap'
 import { refreshSummary } from './budgetsummary'
 import { runPrCheck } from './prcheck'
 import { PR_LIST_MAX } from './prcheck'
-import { refreshMyPrs } from './myprs'
+import { dropMine, refreshMyPrs } from './myprs'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
 
 export type WorkCtx = { progress: (done: number, total: number, label?: string) => Promise<void>; partial: (line: string) => Promise<void> }
@@ -149,22 +149,24 @@ export const budgetWork: Work = async (h, ctx, args) => {
 // 1.0.48 (pr-check-from-overview): the READ-ONLY check of a thread's PR (prcheck.ts): the forge reads and the snapshot write happen here, never in the desk. Started by the card's
 // button or `lean_thread pr-check tN`, never by a timer.
 // 1.0.60: `threads` (the pane's "Check PRs"): at most PR_LIST_MAX PRs, one after the other
+// 1.0.65: `card` (a press on My open PRs): a PR read closed leaves the card at once (prcheck.ts PrSnap.card)
 // 1.0.61: `mine` (the pane's "Check PRs"): the user's own open PRs from the forge, read-only and bounded (myprs.ts)
 export const prcheckWork: Work = async (h, ctx, args) => {
   if (args.mine === true) {
     await ctx.progress(0, 1, 'reading your open PRs')
     const f = await refreshMyPrs(h)
     const t = `${f.prs.length} open PRs of yours${f.more ? ` (${f.more} more not read)` : ''}${f.notes.length ? `; ${f.notes.join('; ')}` : ''}`.slice(0, 300)
-    const rest = Array.isArray(args.threads) && args.threads.length ? await prcheckWork(h, ctx, { threads: args.threads }) : null // (the thread-owned PRs the list lacks)
+    const rest = Array.isArray(args.threads) && args.threads.length ? await prcheckWork(h, ctx, { threads: args.threads, card: true }) : null // (the thread-owned PRs the list lacks)
     return { headline: t.slice(0, 120), text: rest ? `${t}\n${rest.text}` : t, ok: !f.notes.length && rest?.ok !== false, notices: [`My open PRs: ${t}`.slice(0, 200)] }
   }
   const list = Array.isArray(args.threads) ? args.threads.map(String).slice(0, PR_LIST_MAX) : [String(args.thread ?? '')]
   const outs: { thread: string; head: string; r: Awaited<ReturnType<typeof runPrCheck>> }[] = []
   for (const [i, thread] of list.entries()) {
     await ctx.progress(i, list.length, 'reading the PR')
-    const r = await runPrCheck(h, thread)
+    const r = await runPrCheck(h, thread, { card: args.card === true })
     outs.push({ thread, r, head: r.snap?.lines[0] ?? r.text.split('\n')[0] ?? 'PR check finished' })
   }
+  await dropMine(h, outs.filter(o => o.r.snap?.card).map(o => o.r.snap!.url)) // (1.0.65: read closed from the card: off the list at once)
   const one = outs.length === 1 ? outs[0]! : null
   const heads = outs.map(o => `${o.thread}: ${o.head}`.slice(0, 160))
   return { headline: one ? heads[0]! : `${outs.length} PRs checked`, text: one ? one.r.text : heads.join('\n'), ok: outs.every(o => o.r.ok), notices: one ? [`${one.thread} PR check: ${one.head}`.slice(0, 200)] : [heads.join('; ').slice(0, 200)] }

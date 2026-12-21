@@ -54,7 +54,7 @@ export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   const kept: MyPr[] = []
   const keep = (b: Base, why: string) => {
     notes.push(`${b.name}: ${why}`)
-    kept.push(...(prev?.prs ?? []).filter(p => p.project === b.name).map(p => ({ ...p, why: 'kept from the earlier read' })))
+    kept.push(...(prev?.prs ?? []).filter(p => p.project === b.name).map(p => ({ ...p, why: 'not read, kept from the earlier read' })))
   }
   const bases: Base[] = []
   const projs = Object.entries((await readJson<Record<string, { path?: unknown }>>(h, `${leanDir(home)}/projects.json`, {}).catch(() => ({}))) ?? {})
@@ -105,7 +105,7 @@ export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
     }
     const b = bases.find(x => x.name === p.project)!
     const f = await readPr(g, { host: p.host, org: b.org, project: b.project, repo: b.repo, type: 'pr', n: p.n })
-    if ('why' in f) p.why = f.why.slice(0, 140)
+    if ('why' in f) p.why = `not read: ${f.why}`.slice(0, 140)
     else if (f.state !== 'open') shut.add(p)
     else Object.assign(p, { merge: f.x?.merge ?? p.merge, active: f.unresolved, comments: f.ids.length, checks: f.pipeline, ...(f.failed.length ? { failed: f.failed.map(x => x.name).slice(0, 5) } : {}) })
   }
@@ -170,9 +170,15 @@ export function fixBrief(p: MyPr, root: string): string {
   ].join('\n')
 }
 type Run = (i: { action: string; tN?: string; text?: string; title?: string; project?: string; onBranch?: string }) => Promise<{ ok: boolean; text: string; data?: unknown }>
-const patchRow = async (h: Host, key: string, x: Partial<MyPr>): Promise<void> => {
-  const f = await readMyPrs(h)
-  if (f) await atomicWrite(h, fileOf(await homeDir(h)), JSON.stringify({ ...f, prs: f.prs.map(p => (p.key === key ? { ...p, ...x } : p)) }) + '\n')
+const putRows = async (h: Host, f: (p: MyPr[]) => MyPr[]): Promise<void> => {
+  const m = await readMyPrs(h)
+  if (m) await atomicWrite(h, fileOf(await homeDir(h)), JSON.stringify({ ...m, prs: f(m.prs) }) + '\n')
+}
+const patchRow = (h: Host, key: string, x: Partial<MyPr>) => putRows(h, ps => ps.map(p => (p.key === key ? { ...p, ...x } : p)))
+// 1.0.65: the PRs a check from the card read closed leave the list at once
+export const dropMine = async (h: Host, urls: string[]): Promise<void> => {
+  const u = new Set(urls.map(x => x.toLowerCase()))
+  if (u.size) await putRows(h, ps => ps.filter(p => !u.has(p.url.toLowerCase())))
 }
 export async function fixPr(h: Host, root: string, key: string, threadId: string | undefined, run: Run): Promise<{ ok: boolean; text: string }> {
   const no = (t: string) => ({ ok: false, text: `Fix: ${t}` })

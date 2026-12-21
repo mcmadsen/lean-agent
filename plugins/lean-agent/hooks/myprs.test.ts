@@ -79,7 +79,7 @@ test('the refresh is capped (pane.myPrsMax: N more not read) and bounded in time
   const bad = world({ fail: true })
   bad.h.files.set(`${L}/my-prs.json`, JSON.stringify({ v: 1, at: 1, more: 0, notes: [], prs: [pr(1)] }))
   const k = await refreshMyPrs(bad.h.host, { get: bad.get, me: bad.me })
-  expect([k.prs.map(p => [p.n, p.why]), k.notes]).toEqual([[[1, 'kept from the earlier read']], ['app: no network']])
+  expect([k.prs.map(p => [p.n, p.why]), k.notes]).toEqual([[[1, 'not read, kept from the earlier read']], ['app: no network']])
   const none = world()
   const n = await refreshMyPrs(none.h.host, { get: none.get, me: async () => null })
   expect([n.prs, n.notes]).toEqual([[], ['app: the az login could not be read (az login)', 'web: the gh login could not be read (gh auth login)']])

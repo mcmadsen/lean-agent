@@ -64,6 +64,7 @@ export type PrSnap = {
   lines: string[] // at most BLOCK_MAX - 1: the news line first
   news?: string // the first line, when it says something happened ("2 new comments, pipeline failed: build / unit tests")
   x?: PrX
+  card?: true // 1.0.65: a check from the My open PRs card read it closed: the card drops it at once
 }
 export const snapFile = async (h: Host, thread: string): Promise<string> => `${threadsDir(await homeDir(h))}/${thread}/pr-check.json`
 export async function readSnap(h: Host, thread: string): Promise<PrSnap | null> {
@@ -285,7 +286,7 @@ export const failSnap = (prev: PrSnap | null, o: { at: number; pr: number; url: 
 }
 
 // The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge, writes pr-check.json. Never throws.
-export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; mine?: () => Promise<boolean | undefined> } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
+export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; mine?: () => Promise<boolean | undefined>; card?: boolean } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
   const done = (snap: PrSnap | null, text: string) => ({ ok: !!snap?.ok, snap, text })
   try {
     if (!/^t\d+$/.test(thread)) return done(null, 'pr-check: tN names a thread (t5)')
@@ -312,7 +313,8 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; 
     // (who created it: one more read, the same door as an approval's check; unknown when it cannot be read)
     const ref2 = r.ref
     if (!('why' in got) && got.x) got.x.mine = (deps.mine ? await deps.mine() : deps.get ? undefined : await prCreator(h, ref2.host === 'github' ? { forge: 'github', repo: `${ref2.org}/${ref2.repo}`, pr: ref2.n } : { forge: 'azure', org: ref2.org, project: ref2.project, repo: ref2.repo, pr: ref2.n }).then(c => (c.ok ? c.mine : undefined), () => undefined)) ?? prev?.x?.mine // (a read that fails keeps what the last check of THIS PR knew)
-    const s = await write('why' in got ? failSnap(prev, me, got.why) : snapOf(got, prev, { ...me, label: prLabelOf(t.pr) || `PR ${ref.n}` }))
+    const s0 = 'why' in got ? failSnap(prev, me, got.why) : snapOf(got, prev, { ...me, label: prLabelOf(t.pr) || `PR ${ref.n}` })
+    const s = await write(deps.card && s0.ok && s0.state !== 'open' ? { ...s0, card: true } : s0)
     return done(s, blockText(s, await h.clock.now()))
   } catch (e) {
     return done(null, `pr-check failed: ${scrub(String((e as Error)?.message ?? e)).slice(0, 140)}`)

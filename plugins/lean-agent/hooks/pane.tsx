@@ -17,7 +17,7 @@ import { hostOf } from './host'
 import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
 import { PR_LIST_MAX, snapAge } from './prcheck'
-import { ownPrLine, prCheckAll } from './prcheckstep'
+import { ownPrLine, prCheckAll, prCheckStep } from './prcheckstep'
 import { checkMine, fixPr, fixable, myPrLine, readAge } from './myprs'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
@@ -1547,22 +1547,30 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const mine = cfgPane.myPrs ? v?.mine : undefined
     const mrows = mine?.at !== undefined ? mine.rows : null
     const extra = mrows ? prs.filter(p => !mrows.some(m => m.url.toLowerCase() === p.row.url.toLowerCase())) : prs // (thread-owned PRs the forge list lacks: kept, checked with it)
+    // 1.0.65: the card folds like Health (ui.open.prs, open while it has rows); folded, its line keeps the count, Check PRs and how many have conflicts or comments
+    const prN = mrows ? mrows.length + mine!.more + extra.length : prs.length
+    const prOpen = isOpen(ui, 'prs', prN > 0)
+    const prBad = (mrows ?? []).filter(p => p.merge === 'yes' || (p.active ?? 0) > 0).length + extra.filter(p => p.row.check?.x?.merge === 'yes' || p.row.check?.conflict || (p.row.check?.unresolved ?? 0) > 0).length
+    const prSum = !prOpen && prBad ? `${prBad} with conflicts or comments` : ''
+    const rowCheck = (id: string) => act(`pr-check ${id}`, () => prCheckStep(host, $.plugin.root, id, true))
     const prsCard =
       prs.length || (mine && (mrows?.length || v?.projects.length))
         ? card(
             'prs',
             <Box flexDirection="column">
-              <Box flexWrap="wrap" columnGap={1}>
-                <Text bold>My open PRs ({mrows ? mrows.length + mine!.more + extra.length : prs.length})</Text>
+              <Box flexWrap="nowrap" columnGap={1}>
+                {foldTitle('prs', `My open PRs (${prN})`, prN > 0, 12 + (prSum ? prSum.length + 1 : 0))}
+                {prSum ? <Text dimColor>{prSum}</Text> : null}
                 <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => (mine ? checkMine(host, $.plugin.root, extra.map(p => p.id)) : prCheckAll(host, $.plugin.root, prs.map(p => p.id))))} />
               </Box>
+              {prOpen && (<Box key="prs-body" flexDirection="column">
               {mrows
                 ? mrows.map(p => (
                     <Box key={`prs-${p.key}`} flexWrap="wrap" columnGap={1}>
                       <Text wrap="wrap">
                         <Link href={p.url}>{myPrLine(p, mine!.at!, now2)}</Link>
                       </Text>
-                      {p.thread && !p.fixT ? <Button key={`prs-check-${p.thread}`} label="Check" onPress={thread('pr-check', p.thread)} /> : null}
+                      {p.thread && !p.fixT ? <Button key={`prs-check-${p.thread}`} label="Check" onPress={rowCheck(p.thread)} /> : null}
                       {fixable(p).length ? <Button key={`prs-fix-${p.key}`} label="Fix" onPress={act(`fix PR ${p.n}`, () => fixPr(host, $.plugin.root, p.key, p.thread, i => leanThread(host, $.plugin.root, i as any)), true)} /> : null}
                     </Box>
                   ))
@@ -1572,7 +1580,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
                       <Text wrap="wrap" dimColor={!p.row.check}>
                         <Link href={p.row.url}>{ownPrLine(p.id, p.row, now2)}</Link>
                       </Text>
-                      <Button key={`prs-check-${p.id}`} label="Check" onPress={thread('pr-check', p.id)} />
+                      <Button key={`prs-check-${p.id}`} label="Check" onPress={rowCheck(p.id)} />
                     </Box>
               ))}
               {!mrows && prs.length > PR_LIST_MAX ? <Text dimColor>{`${prs.length - PR_LIST_MAX} more (Check PRs checks the first ${PR_LIST_MAX})`}</Text> : null}
@@ -1580,6 +1588,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
               {mrows && !mrows.length && !extra.length ? <Text dimColor>{`none open (${readAge(mine!.at!, now2)})`}</Text> : null}
               {mine?.more ? <Text dimColor>{`${mine.more} more not read (pane.myPrsMax)`}</Text> : null}
               {mine?.notes.map((n, i) => <Text key={`prs-note-${i}`} dimColor>{n}</Text>)}
+              </Box>)}
             </Box>,
           )
         : null
