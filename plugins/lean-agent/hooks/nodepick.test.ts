@@ -76,13 +76,13 @@ test('config jobs.node: used as given, an old one is refused with its version, s
 })
 
 test('unsafe or silent nodes: relative jobs.node, writable or in-project nodes are refused; no answer is not kept', async () => {
-  for (const node of ['bin/node', '~x/node']) expect((await pickNode(world(OLD_FIRST, '', { jobs: { node } }).h.host)).text).toContain('must be an absolute path')
+  for (const node of ['bin/node', '~x/node']) expect(((await pickNode(world(OLD_FIRST, "", { jobs: { node } }).h.host)) as any).text).toContain('must be an absolute path')
   expect(checkValue(REGISTRY.find(x => x.key === 'jobs.node')!, '~x/bin/node').ok).toBe(false)
   const wr = world({ [`${NVM}/v22.20.0/bin/node`]: 'v22.20.0', '/o/bin/node': 'v16.20.2' }, '/o/bin', undefined, 0o775)
   expect(await pickNode(wr.h.host)).toMatchObject({ ok: false }) // (group-writable: never run)
   const pj = world({ '/r/acme/node_modules/.bin/node': 'v24.1.0', '/o/bin/node': 'v16.20.2' }, '/o/bin', { jobs: { node: '/r/acme/node_modules/.bin/node' } })
   pj.h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ acme: { path: '/r/acme' } }))
-  expect((await pickNode(pj.h.host)).text).toContain('not a regular executable file outside your projects')
+  expect(((await pickNode(pj.h.host)) as any).text).toContain('not a regular executable file outside your projects')
   const q = world({ '/o/bin/node': 'hang' }, '/o/bin')
   expect(await pickNode(q.h.host)).toMatchObject({ ok: false, quiet: true, text: expect.stringContaining('/o/bin/node did not answer --version') })
   expect(q.versions().map(c => c.timeoutMs)).toEqual([2_000, 5_000]) // (asked again with a longer bound)
