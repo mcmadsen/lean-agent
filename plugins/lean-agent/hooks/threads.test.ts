@@ -857,13 +857,12 @@ test('thread numbers are handed out once: the highest number ever given is kept 
 // 1.0.64 (field 1.0.62): a wake whose session still ran made a COPY (live 2.1.353: it runs in the resume's folder, named from the prompt)
 const COPY = 'cafe1234-2222-3333-4444-555555555555'
 const crow = (sid: string, o: any = {}) => ({ sessionId: sid, name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', status: 'done', startedAt: 1, ...o })
-async function copyWake(later: any, cfg = '{}', wt = '') {
+async function copyWake(later: any, cfg = '{}') {
   const { h, state, call } = setup()
   h.files.set('/h/.lean-agent/config.json', cfg)
   await call({ action: 'new', title: 'a', text: 'brief' })
   const tj = () => JSON.parse(h.files.get('/h/.lean-agent/threads/t1/thread.json')!)
-  if (wt) h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ ...tj(), wt }))
-  state.rows = [crow(SID, wt ? { cwd: wt } : {})]
+  state.rows = [crow(SID)]
   h.clock.t += 60_000
   const base = h.claude.handler
   h.claude.handler = (a: string[], o: any) => {
@@ -873,7 +872,7 @@ async function copyWake(later: any, cfg = '{}', wt = '') {
   }
   const r = await call({ action: 'send', tN: 't1', text: 'one' })
   const i = h.claudeCalls().findIndex(a => a[1] === '--resume')
-  return { r, t: tj(), cwd: h.calls.filter(c => c.argv[1] === '--bg')[1]!.cwd, rm: h.claudeCalls().slice(i).filter(a => a[0] === 'stop' || a[0] === 'rm') }
+  return { r, t: tj(), rm: h.claudeCalls().slice(i).filter(a => a[0] === 'stop' || a[0] === 'rm') }
 }
 
 test('a wake that made a copy: next generation, the replaced session stopped and removed, the name said', async () => {
@@ -886,11 +885,6 @@ test('a wake that made a copy: next generation, the replaced session stopped and
   expect(w.r.text).toContain("old session t1 · a stays in the app's list: it still runs (working)")
   const off = await copyWake({}, '{"threads":{"removeOld":false}}')
   expect([off.t.sid, off.t.gen, off.rm]).toEqual([COPY, 2, []])
-})
-
-test('a worktree thread resumes from the folder its session runs in; a folder thread from its folder', async () => {
-  expect((await copyWake({}, '{}', '/w/t1-a')).cwd).toBe('/w/t1-a')
-  expect((await copyWake({})).cwd).toBe('/h/.lean-agent/threads/t1')
 })
 
 test('close removes the copy and the session the copy replaced', async () => {

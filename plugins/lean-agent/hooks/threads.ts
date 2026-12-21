@@ -782,11 +782,8 @@ const viaInbox = () => {
   return s ? ` (${s})` : ''
 }
 
-// 1.0.64, live 2.1.353: a resume continues an exited session in its own folder; a COPY (its process still ran) runs in the resume's folder
-async function resumeCwd(h: Host, home: string, t: Thread, row: AgentRow | undefined): Promise<string> {
-  return t.wt && row?.cwd && (await inFolder(h, row.cwd, t.wt)) ? t.wt : tpath(home, t.id)
-}
-// a copy is listed under a title made from the prompt (no -n on a resume): it is the next generation, the replaced session is swept (cleanOld)
+// 1.0.64, live 2.1.353: a COPY (the session's process still ran) runs in the resume's folder, kept there: the thread folder loads the thread's
+// settings, a worktree the repo's. It is listed under a title made from the prompt (no -n on a resume): the next generation; the replaced one is swept
 async function followCopy(h: Host, home: string, t: Thread, copy: string, rows: AgentRow[]): Promise<string> {
   t.sids = [...(t.sids ?? []), t.sid]
   t.sid = copy
@@ -878,7 +875,7 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
   const prompt = [lead, batchPrompt(msgs), wakeMark(upTo)].filter(Boolean).join('\n\n')
   const kind = msgs.length && !opts.limit ? await kindFor(h, home, t, msgs, opts.kind) : 'fyi' // (before the wake: the wake itself is activity)
   // Checked live (2.1.332): "background session X keeps its own saved options, so the flags you passed started a copy", and that holds for the SAME
-  const r = await h.process.run(resumeArgv(t.sid, prompt), { cwd: await resumeCwd(h, home, t, row), timeoutMs: 120_000 })
+  const r = await h.process.run(resumeArgv(t.sid, prompt), { cwd: tpath(home, t.id), timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg --resume failed: ${(r.stderr || r.stdout).slice(0, 300)}`)
   // safety net: the CLI prints "started a copy as <id>" when it forked after all; the thread follows the copy
   const after = (await agents(h)) ?? []
@@ -1433,7 +1430,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             const stoppedB = await stopAlive(h, t, '', 'resumed', { own: tpath(home, id) })
             if (stoppedB) return stoppedB.ok ? { ...stoppedB, data: { resumed: false } } : stoppedB
           }
-          const rB = await h.process.run(resumeArgv(t.sid, BOOT_PROMPT), { cwd: await resumeCwd(h, home, t, rowB), timeoutMs: 120_000 })
+          const rB = await h.process.run(resumeArgv(t.sid, BOOT_PROMPT), { cwd: tpath(home, id), timeoutMs: 120_000 })
           const outB = `${rB.stdout}\n${rB.stderr ?? ''}`
           if (rB.exitCode !== 0) return err(`${id}: claude --bg --resume failed: ${outB.trim().slice(0, 300)}`)
           const copyB = /started a copy as\s+([0-9a-f][0-9a-f-]{5,})/i.exec(outB)?.[1]?.toLowerCase()

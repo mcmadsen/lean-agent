@@ -196,7 +196,7 @@ A wake is `claude --bg --resume <full session id> -- <message>` with no flag. Ch
 
 The mod stops a live process before it resumes (the rule "if its process is still alive, stop it first"); a copy is left only when the process came alive between that check and the resume (another wake, the app). Since 1.0.64:
 
-- A worktree thread is resumed from the folder its session runs in (its worktree), a folder thread from its folder, so a copy lands in the same folder.
+- A resume still runs from the thread folder, also for a worktree thread: a copy keeps some of the saved options but not all (live: it kept `--append-system-prompt` and the model, not the effort), and in the thread folder it at least loads the thread's own settings and guide, in a worktree it would load the repo's. So a copy of a worktree thread is listed under the thread folder.
 - After a copy, the thread follows it as the **next generation** (`gen` + 1, the replaced id in `sids`), and the replaced session is swept at once by the old-session rule below (an idle process stopped, then `claude rm`; one that works or waits on a prompt is left and named). The reply says: "the old session still ran, so the CLI started a copy: tN now follows session <id> (generation N), which the app may list as "<title>": Claude Code cannot rename a background session". A machine-restart resume does the same.
 - `close` removes the current session and every replaced session the listing still shows.
 
