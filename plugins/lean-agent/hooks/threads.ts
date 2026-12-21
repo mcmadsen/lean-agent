@@ -782,6 +782,28 @@ const viaInbox = () => {
   return s ? ` (${s})` : ''
 }
 
+// A resume runs in the folder the session runs in (its worktree in threads.cwd worktree): checked live (2.1.353), a resume of an exited session
+// continues it in its own folder from anywhere, but a COPY (the CLI makes one when the session's process still runs) runs in the resume's folder
+async function resumeCwd(h: Host, home: string, t: Thread, row: AgentRow | undefined): Promise<string> {
+  return t.wt && row?.cwd && (await inFolder(h, row.cwd, t.wt)) ? t.wt : tpath(home, t.id)
+}
+// After a resume that started a copy (live: its listed name is a title made from the prompt, -n cannot be given on a resume, its transcript keeps
+// the old name, so the app can show two rows of one name): the copy is a new generation, the replaced session goes to `sids` and is swept (cleanOld)
+async function followCopy(h: Host, home: string, t: Thread, copy: string, rows: AgentRow[]): Promise<string> {
+  t.sids = [...(t.sids ?? []), t.sid]
+  t.sid = copy
+  t.gen = (t.gen ?? 1) + 1
+  const listed = rows.find(a => a.sid === copy)?.name
+  let swept = ''
+  if ((await threadsConfig(h, home)).removeOld) {
+    const c = await cleanOld(h, home, t, rows).catch(() => null)
+    if (c?.removed) swept += `; ${rmText(c.removed)}`
+    if (c?.left.length) swept += `; old session ${(t.oldLeft = c.left).join('; old session ')}`
+    else if (c) delete t.oldLeft
+  }
+  return `; the old session still ran, so the CLI started a copy: ${t.id} now follows session ${copy.slice(0, 8)} (generation ${t.gen})${listed && listed !== sessionName(t.id, t.title, t.gen) ? `, which the app may list as "${listed.slice(0, 60)}": Claude Code cannot rename a background session` : ''}${swept}`
+}
+
 async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; explicit?: boolean; lead?: string; installed?: string; limit?: boolean; root?: string; current?: string; kind?: MsgKind } = {}): Promise<Out> {
   if (t.state !== 'open') return { ok: true, text: `${t.id} is ${t.state}: message queued, no wake` }
   if (!t.sid) return { ok: true, text: `${t.id} has no session yet: queued; use start` }
@@ -858,14 +880,14 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
   const prompt = [lead, batchPrompt(msgs), wakeMark(upTo)].filter(Boolean).join('\n\n')
   const kind = msgs.length && !opts.limit ? await kindFor(h, home, t, msgs, opts.kind) : 'fyi' // (before the wake: the wake itself is activity)
   // Checked live (2.1.332): "background session X keeps its own saved options, so the flags you passed started a copy", and that holds for the SAME
-  const r = await h.process.run(resumeArgv(t.sid, prompt), { cwd: tpath(home, t.id), timeoutMs: 120_000 })
+  const r = await h.process.run(resumeArgv(t.sid, prompt), { cwd: await resumeCwd(h, home, t, row), timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg --resume failed: ${(r.stderr || r.stdout).slice(0, 300)}`)
   // safety net: the CLI prints "started a copy as <id>" when it forked after all; the thread follows the copy
   const after = (await agents(h)) ?? []
   const copy = /started a copy as\s+([0-9a-f][0-9a-f-]{5,})/i.exec(`${r.stdout}\n${r.stderr ?? ''}`)?.[1]?.toLowerCase()
   const hits = copy ? after.filter(a => a.sid.toLowerCase() === copy || a.sid.toLowerCase().startsWith(copy)) : []
   const copied = hits.length === 1 ? hits[0]!.sid : copy && copy.length >= 32 ? copy : undefined
-  if (copied) t.sid = copied
+  const copyText = copied ? await followCopy(h, home, t, copied, after) : ''
   t.lastWake = now
   t.delivered = upTo
   if (opts.installed) t.version = opts.installed
@@ -877,10 +899,10 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
     await answered(h, home, t.id)
   }
   // the name a resumed session keeps is the one it was started with (`--resume` takes no -n): read back, said when it is not the thread's
-  const bad = nameProblem(after.find(a => a.sid === t.sid), sessionName(t.id, t.title, t.gen ?? 1))
+  const bad = copied ? '' : nameProblem(after.find(a => a.sid === t.sid), sessionName(t.id, t.title, t.gen ?? 1))
   const named = bad ? ` · the app lists it as "${bad.slice(0, 60)}": Claude Code cannot rename a background session (the doctor says more)` : ''
   const kept = dec.act === 'resume' && (dec.why === 'keep' || size !== null) ? ` · ${resumedText(dec.why, size, t.model ?? 'sonnet')}` : '' // which rule applied and its estimated cost (said when the size is known or keep mode decided)
-  return { ok: true, data: { resumed: true }, text: `${t.id} woken with ${msgs.length} message(s)${copied ? `; the CLI started a copy, the thread now follows session ${copied.slice(0, 8)}` : copy ? `; the CLI started a copy as ${copy}, which ${hits.length > 1 ? 'matches several sessions' : 'is not in the session list yet'}: the thread keeps its old session id, check ${t.id} with lean_thread list` : ''}${named}${kept}` }
+  return { ok: true, data: { resumed: true }, text: `${t.id} woken with ${msgs.length} message(s)${copied ? copyText : copy ? `; the CLI started a copy as ${copy}, which ${hits.length > 1 ? 'matches several sessions' : 'is not in the session list yet'}: the thread keeps its old session id, check ${t.id} with lean_thread list` : ''}${named}${kept}` }
 }
 
 // the desk's default list: one short line per thread (id, state word, context, today's cost, the first 80 characters of its last report); the long form
@@ -1413,19 +1435,21 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             const stoppedB = await stopAlive(h, t, '', 'resumed', { own: tpath(home, id) })
             if (stoppedB) return stoppedB.ok ? { ...stoppedB, data: { resumed: false } } : stoppedB
           }
-          const rB = await h.process.run(resumeArgv(t.sid, BOOT_PROMPT), { cwd: tpath(home, id), timeoutMs: 120_000 })
+          const rB = await h.process.run(resumeArgv(t.sid, BOOT_PROMPT), { cwd: await resumeCwd(h, home, t, rowB), timeoutMs: 120_000 })
           const outB = `${rB.stdout}\n${rB.stderr ?? ''}`
           if (rB.exitCode !== 0) return err(`${id}: claude --bg --resume failed: ${outB.trim().slice(0, 300)}`)
           const copyB = /started a copy as\s+([0-9a-f][0-9a-f-]{5,})/i.exec(outB)?.[1]?.toLowerCase()
+          let copyText = ''
           if (copyB) {
-            const hitsB = ((await agents(h)) ?? []).filter(a => a.sid.toLowerCase() === copyB || a.sid.toLowerCase().startsWith(copyB))
-            if (hitsB.length === 1) t.sid = hitsB[0]!.sid
+            const afterB = (await agents(h)) ?? []
+            const hitsB = afterB.filter(a => a.sid.toLowerCase() === copyB || a.sid.toLowerCase().startsWith(copyB))
+            if (hitsB.length === 1) copyText = await followCopy(h, home, t, hitsB[0]!.sid, afterB)
           }
           if (!backgrounded(outB)) return err(`${id}: claude --bg --resume printed no "backgrounded" line, so the resume is not confirmed: ${outB.trim().slice(0, 200)}`)
           t.lastWake = await h.clock.now()
           await save(h, home, t)
           await appendJsonl(h, `${tpath(home, id)}/history.jsonl`, { ts: t.lastWake, kind: 'boot-resume', sid: t.sid }).catch(() => undefined)
-          return { ok: true, text: `${id} resumed after a machine restart (session ${t.sid.slice(0, 8)}${copyB ? ', the CLI started a copy' : ''})`, data: { resumed: true } }
+          return { ok: true, text: `${id} resumed after a machine restart (session ${t.sid.slice(0, 8)}${copyB && !copyText ? ', the CLI started a copy' : ''})${copyText}`, data: { resumed: true } }
         }
         case 'keep': {
           // `keep tN on|off`: keep mode (threadcontext.ts); without on/off it only says what is set
@@ -1594,6 +1618,12 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           if (t.sid && row) {
             const rm = await removeSession(h, home, { id, sid: t.sid, current: '', row, wts: wtsOf(t) }) // (current '': its own session, on purpose)
             outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
+          }
+          // 1.0.64: the sessions it replaced (a copy's original, an earlier leftover) go too: no row of a closed thread is left that cleanOld may remove
+          if (live && t.sids?.some(x => x !== t.sid && live!.some(a => a.sid === x)) && (await threadsConfig(h, home)).removeOld) {
+            const c = await cleanOld(h, home, t, live).catch(() => null)
+            if (c?.removed) outcome += `; ${rmText(c.removed)}`
+            if (c?.left.length) outcome += `; old session ${c.left.join('; old session ')}`
           }
           return { ok: true, text: `${head}; ${outcome}` }
         }

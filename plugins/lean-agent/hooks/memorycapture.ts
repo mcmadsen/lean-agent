@@ -4,7 +4,8 @@
 //   a text that would LOOSEN a safety rule (permissions, approvals, pushes, sends) is never stored active on this path: a candidate, with a clear line
 //   the typed command /lean-agent:remember <text> is the user's explicit word: stored, whatever it says (unless it is a secret, too long ...)
 import { isHumanPrompt } from './humanprompts'
-import { harnessProblem, typedText } from './harnesstext'
+import { harnessProblem, modPrompt, typedText } from './harnesstext'
+import { threadsDir } from './state'
 import { addItem, flat, memConfig, mutate, readItems, TEXT_MAX, visible } from './memory'
 import type { Ctx, Item } from './memory'
 import { parseDeliverRule, remindsDeliver } from './deliverrule'
@@ -38,7 +39,11 @@ export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, 
     if (!isHumanPrompt(e, inApp)) return []
     if (!(await memConfig(h, home)).autoCapture) return []
     // 1.0.36: the harness's text (a Run button's <bash-stdout>, a slash command's blocks, a paste, "It was typed into the terminal ...") is never the user's words: capture only from what is left
-    const typed = typedText((e as { text: string }).text)
+    const raw = (e as { text: string }).text
+    // 1.0.64: a prompt lean-agent wrote (a wake, resume, restart or handover; in a thread, its start brief) is never captured
+    const brief = ctx.role === 'thread' && ctx.id ? flat(String(await h.fs.read(`${threadsDir(home)}/${ctx.id}/brief.md`).catch(() => ''))).slice(0, 120) : ''
+    if (modPrompt(raw) || (brief.length >= 20 && flat(raw).includes(brief))) return []
+    const typed = typedText(raw)
     if (!typed.text) return []
     const { command, explicit, soft } = classify(typed.text)
     const out: string[] = []
