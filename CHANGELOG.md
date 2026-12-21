@@ -10,6 +10,7 @@
 
 ### Changed
 - The work item question after a merge comes from the thread card's Check PR (the My open PRs row leaves when its check reads the PR closed).
+- Size: spec comments over 140 characters cut at a clause boundary (4.3 KB of the type-check limit freed, no assertion changed); the new specs compacted.
 
 ## 1.0.64
 

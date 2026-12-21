@@ -92,7 +92,7 @@ test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer wit
 test('request time: a link or a state change of a work item that is not yours is refused with', async () => {
   const w = world(undefined, { assignee: ANN })
   const r = await w.ask(LINK)
-  // 1.0.34: a LINK request says what a link does ("not linking it", and how to allow it once); a state change keeps the "not moving it" wording
+  // 1.0.34: a LINK request says what a link does ("not linking it", and how to allow it once)
   const LINK_WHY = "linking this PR to WI 4210 changes a work item assigned to Ann Example, not you: not linking it (say 'link WI 4210 anyway' in the chat to allow once)"
   expect(r).toMatchObject({ ok: false, text: LINK_WHY })
   expect((await w.ask(STATE)).text).toBe('WI 4210 is assigned to Ann Example, not you: not moving it; items this thread created are allowed')
@@ -147,7 +147,7 @@ test('the user lifts it for ONE work item with their typed words; config workite
   lk.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: lk.h.clock.t }])
   expect((await lk.ask(STATE)).ok).toBe(false)
   expect((await lk.ask(LINK)).ok).toBe(true)
-  // 1.0.35, the stricter form: the plain words fit only ONE pending link request (the one waiting), never a second; the words naming the work item always fit theirs
+  // 1.0.35, the stricter form: the plain words fit only ONE pending link request
   const LINK2 = { kind: 'ado-pr-workitem-link', params: { ...T, pr: 4271, workitem: 4211 } }
   expect((await lk.ask(LINK2)).ok).toBe(false) // LINK is waiting: two link requests, "link it anyway" names nothing
   expect((await lk.ask(LINK2)).text).toContain("(say 'link WI 4211 anyway' in the chat to allow once)")

@@ -106,7 +106,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   expect(by('standing 24 h approval')[0]!.source).toBe('pane button')
   expect(by('status approval')[0]!.covers).toContain('status changes (fixed, closed, active)')
   expect(by('own-PR default')[0]).toMatchObject({ thread: 't7', exp: null })
-  // 1.0.51: the line does not promise what the default does not do: the work item a thread was only started for (the link + Reviewing request after its PR opened) still asks once (workitemflow.test.ts)
+  // 1.0.51: the line does not promise what the default does not do: the work item a thread was only started for
   expect(by('own-PR default')[0]!.covers).toContain('only for a work item the thread created or its brief and branch name together')
   expect(by('own-PR default')[0]!.covers).toContain('only started for asks once')
   expect(by('self-edit')[0]).toMatchObject({ thread: 't9', cats: ['edit'] })

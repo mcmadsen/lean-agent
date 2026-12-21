@@ -39,7 +39,7 @@ function mk(o: Opt = {}) {
     }
     return { exitCode: 0, stdout: '' }
   }
-  // `rm -rf -- <trash>/node_modules`: removes it; when hanging, half of it goes and the call runs out of time (the process throws, as a killed one does)
+  // `rm -rf -- <trash>/node_modules`: removes it; when hanging, half of it goes and the call runs out of time
   const realRun = h.host.process.run
   h.host.process.run = async (argv: string[], init?: any) => {
     if (argv[0] === 'rm') {

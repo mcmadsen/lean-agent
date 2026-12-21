@@ -273,7 +273,7 @@ test('usedStrict throws on an unreadable store where usedOf says used (the old s
   expect(await usedOf(bad, 'a1')).toBe(true)
 })
 
-// 1.0.50: the user's Approve (approve-action) sent the request while its hold waited; the thread then closed: the timer must not say "not sent", nor tell the thread so
+// 1.0.50: the user's Approve (approve-action) sent the request while its hold waited
 test('a held request that was already sent (approve-action) and whose thread closed is dropped', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)

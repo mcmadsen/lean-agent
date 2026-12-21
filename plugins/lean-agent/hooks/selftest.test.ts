@@ -300,7 +300,7 @@ test('(p) diagnose: NO-CAUSE-FOUND passes, any other verdict fails with it, MOD-
   h.exec.handler = () => ({ exitCode: 0, stdout: 'MOD-BUSY: busy' })
   expect((await diagnoseCheck(ctx(h))).status).toBe('SKIP')
   expect(h.calls.find(c => c.argv[1] === script)?.cwd).toBe(`${H}/lean-agent-desk`)
-  // 1.0.43: the row says what the script counted (this session's records of the last 60 minutes) and what it did not (older ones: one history line, never a failure)
+  // 1.0.43: the row says what the script counted (this session's records of the last 60 minutes) and what it did not
   const counted = "counted: this session's records since 2026-12-01 10:02 (the last 60 min): 0 errors, 0 slow hooks"
   const history = 'history: 14 slow hooks before 2026-12-01 10:02, last: timer 10s #10 (first-turn watch): not counted'
   h.exec.handler = () => ({ exitCode: 0, stdout: `NO-CAUSE-FOUND: nothing wrong\nfolder: x\n${counted}\n${history}\nstart: y` })
@@ -656,7 +656,7 @@ test('1.0.42: the cost cap: a probe over selftest.probeMaxTokens before it repor
   expect((await readResult(h.host))!.probeSession?.sid).toBe('s7')
 })
 
-// 1.0.43 (field, 1.0.42: "the thread probe cost 44,875 tokens against a 40,000 limit"): the connectors' tool lists were in every request of the probe.
+// 1.0.43 (field, 1.0.42: "the thread probe cost 44,875 tokens against a 40,000 limit")
 test('1.0.43: the cap depends on what the probe asks for: 40000 with no connector, 80000 when', async () => {
   const h = setup()
   expect([PROBE_MAX_TOKENS, PROBE_MAX_TOKENS_CONNECTORS]).toEqual([40000, 80000])
@@ -669,7 +669,7 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
   expect(probedText({ connectors: [], connectorsOn: false })).toBe('none')
   expect(probedText(undefined)).toBe('none')
   expect(probedText({ connectors: [], connectorsOn: true })).toContain('config threads.connectors on')
-  // the field case: 44875 usage tokens, a probe that asked for no connector (a plain server): FAIL-COST at the cap of 40000, "connectors probed: none"
+  // the field case: 44875 usage tokens, a probe that asked for no connector
   const g = setup()
   g.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   g.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['acme-docs'] } }))
@@ -696,7 +696,7 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
   expect(ok.reason).toContain('(the probe cost 44875 usage tokens, cap 80000; connectors probed: claude_ai_Dd)')
 })
 
-// 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed: the figure is the whole probe's usage, not the first prompt.
+// 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed
 test('1.0.48: a probe over the cap names its parts: the user\'s servers as the excess are a SKIP', async () => {
   const run = async (servers: Record<string, number>, fixed: number) => {
     const k = setup()

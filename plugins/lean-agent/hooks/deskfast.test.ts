@@ -35,7 +35,7 @@ test('the budgets are one set of numbers', () => {
 })
 
 // ---- session.start
-// the same start (a desk, and a thread whose session id nobody has recorded) in a desk of 200 and of 2000 thread folders: the same file operations, no listing of the folders
+// the same start (a desk, and a thread whose session id nobody has recorded) in a desk of 200 and of 2000 thread folders
 const trace: string[] = []
 const topOf = (n = 8) => {
   const c = new Map<string, number>()
@@ -76,7 +76,7 @@ async function startIn(folders: number, cwd: string, sid: string, on: any) {
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   for (const k of Object.keys(ops) as (keyof Ops)[]) (ops as any)[k] = Array.isArray(ops[k]) ? [] : 0 // (the world's own setup is not the start)
   trace.length = 0
-  // the steady state: the first start of a fresh home writes the git hooks, the desk's files ...; the one measured is the next (every start after the first of a desk)
+  // the steady state: the first start of a fresh home writes the git hooks, the desk's files ...
   const go = ($: any) => $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any)
   return {
     w,
@@ -93,7 +93,7 @@ async function startIn(folders: number, cwd: string, sid: string, on: any) {
   }
 }
 
-// 1.0.42 read every thread.json of the 2000 folders (at least 2000 reads, one scan), twice for a thread: one engine call is about 3 ms, so the budget of 300 ms is about 100 calls
+// 1.0.42 read every thread.json of the 2000 folders (at least 2000 reads, one scan), twice for a thread
 const START_FS_MAX = 150
 test('session.start of the desk in a desk of 2000 thread folders: no listing of the folders', { timeoutMs: 60_000 }, async ($, on) => {
   const big = await startIn(2000, '/h/lean-agent-desk', 'sid-desk-new', on)

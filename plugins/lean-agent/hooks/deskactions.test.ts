@@ -309,7 +309,7 @@ test('a model-made approval is refused: no answer, a forged answer, a forged req
   await s.h.host.store.set('action.requests', [{ id: 'a1-9', thread: 't5', kind: 'gh-pr-comment', params: PARAMS['gh-pr-comment'], why: '', hash: hashOf('x'), ts: 1, exp: 9e15, sig: 'a'.repeat(64) }])
   expect((await approveAction(s.h.host, 'a1-9', s.tell)).ok).toBe(false)
   expect((await listActions(s.h.host))).toHaveLength(0)
-  // text the human typed under "Other" is no choice: a mixed or unclear one is no approval, and it is SAID (never dropped silently, 1.0.28); a clear typed approval
+  // text the human typed under "Other" is no choice: a mixed or unclear one is no approval, and it is SAID
   const s2 = setup()
   const v2 = await ask(s2, 'gh-pr-comment')
   for (const label of ['Approve, Deny', 'tell me more first']) {
@@ -529,7 +529,7 @@ test('the used mark is written BEFORE the send (a crash mid-send never allows a 
   const o = await approveAction(s.h.host, v.id, s.tell)
   expect(o.ok, o.text).toBe(true)
   expect(typeof during).toBe('number')
-  // a definite failure (nothing sent, a transient server error) clears the mark: a retry is allowed (a 4xx answer is final: hotfix1033.test.ts)
+  // a definite failure (nothing sent, a transient server error) clears the mark
   const s2 = setup({ gh: { exitCode: 1, stdout: '', stderr: 'HTTP 502' } })
   const w = await ask(s2, 'gh-pr-comment')
   await human(s2, w, 'Approve')

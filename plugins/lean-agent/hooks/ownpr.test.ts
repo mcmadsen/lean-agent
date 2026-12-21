@@ -281,7 +281,7 @@ test('through lean_thread: new with pr owns it and says how; a brief that mentio
   expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).workItems).toEqual([4321])
 })
 
-// 1.0.50: the own-PR default honours the hold window like every other covered send: held and said so (no question), then sent by the desk's timer; no "FAILED", no card
+// 1.0.50: the own-PR default honours the hold window like every other covered send
 test('an own-PR reply in its hold window is reported as held (sent: true), no question is made', { timeoutMs: 20_000 }, async () => {
   const s = setup({ config: { actions: { holdSeconds: 30 } } })
   const made = await addActionRequest(s.host, 't5', { kind: 'ado-pr-reply', params: REPLY, why: 'the PR round' })

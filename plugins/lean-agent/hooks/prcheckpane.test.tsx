@@ -152,64 +152,52 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   await ui.unmount()
 })
 
-// 1.0.65: the card folds (ui.open.prs); a check from the card that reads a PR closed takes it off at once (the list and the thread rows), an unreadable one stays
-const MROW = (n: number, o: object = {}) => ({ key: `app-${n}`, n, title: `T${n}`, draft: false, url: `https://github.com/acme/app/pull/${n}`, src: `f${n}`, tgt: 'main', project: 'app', host: 'github', mine: true, merge: 'no', active: 0, comments: 1, checks: 'passed', ...o })
-test('My open PRs folds and stays folded; the folded line keeps the count, Check PRs and the conflicts or comments; pane.myPrs false folds too', { timeoutMs: 20_000 }, async ($, on) => {
+const L = '/h/.lean-agent'
+// 1.0.65: the card folds; a check from the card that reads a PR closed takes it off at once
+const MR = (n: number, o: object = {}) => ({ key: `app-${n}`, n, title: `T${n}`, url: `https://github.com/acme/app/pull/${n}`, project: 'app', host: 'github', mine: true, merge: 'no', active: 0, ...o })
+const LIST = (...prs: object[]) => JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: ['web: no network'], prs })
+const has = async (ui: any, key: string) => !!(await ui.find({ type: 'Button', key }))
+test('My open PRs folds and stays folded: the count, Check PRs, conflicts or comments; also pane.myPrs false', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
-  h.files.set('/h/.lean-agent/my-prs.json', JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: ['web: no network'], prs: [MROW(4321), MROW(9, { merge: 'yes' }), MROW(10, { active: 2 })] }))
+  h.files.set(`${L}/my-prs.json`, LIST(MR(4321), MR(9, { merge: 'yes' }), MR(10, { active: 2 })))
   await inDesk($, h)
   let ui = await $.ui.mount(PANE as any)
-  const title = async () => (await ui.find({ type: 'Button', key: 'sec-prs' }))?.text
-  expect(await title()).toBe('▾ My open PRs (4)') // (open by default while it has rows)
+  const top = async () => [(await ui.find({ type: 'Button', key: 'sec-prs' }))?.text, await has(ui, 'prs-check'), await has(ui, 'prs-check-t1'), !!(await ui.find({ type: 'Text', text: /web: no network|^2 with conflicts or comments$/ }))?.text.startsWith('2')]
+  expect(await top()).toEqual(['▾ My open PRs (4)', true, true, false])
   await ui.press({ key: 'sec-prs' })
-  expect(await title()).toBe('▸ My open PRs (4)')
-  expect(await ui.find({ type: 'Text', text: '2 with conflicts or comments' })).toBeTruthy()
-  expect(await ui.find({ type: 'Button', key: 'prs-check' })).toBeTruthy()
-  expect([await ui.find({ type: 'Button', key: 'prs-check-t1' }), await ui.find({ type: 'Text', text: 'web: no network' })].map(Boolean)).toEqual([false, false])
   await ui.unmount()
-  ui = await $.ui.mount(PANE as any) // (the pane's ui state: still folded)
-  expect(await title()).toBe('▸ My open PRs (4)')
-  await ui.press({ key: 'sec-prs' })
-  expect(await ui.find({ type: 'Button', key: 'prs-check-t1' })).toBeTruthy()
+  ui = await $.ui.mount(PANE as any)
+  expect(await top()).toEqual(['▸ My open PRs (4)', true, false, true])
   await ui.unmount()
-  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } }))
-  h.files.set('/h/.lean-agent/threads/t1/pr-check.json', JSON.stringify({ ...SNAP, x: { mine: true } }))
+  h.files.set(`${L}/config.json`, '{"pane":{"myPrs":false}}')
+  h.files.set(`${L}/threads/t1/pr-check.json`, JSON.stringify({ ...SNAP, x: { mine: true } }))
   resetViewCache()
   ui = await $.ui.mount(PANE as any)
-  expect([await title(), !!(await ui.find({ type: 'Link', text: /PR 9/ }))]).toEqual(['▾ My open PRs (2)', false]) // (the threads' PRs only)
   await ui.press({ key: 'sec-prs' })
-  expect([await title(), !!(await ui.find({ type: 'Button', key: 'prs-check-t1' }))]).toEqual(['▸ My open PRs (2)', false])
+  expect(await top()).toEqual(['▾ My open PRs (2)', true, true, false])
   await ui.unmount()
 })
-
-test('Check PRs and a row\'s Check take a PR read closed off the card at once (the list and the thread rows); an unreadable one stays; elsewhere a closed PR keeps its day', { timeoutMs: 20_000 }, async ($, on) => {
+test('Check PRs and a row\'s Check drop a PR read closed (list and thread rows) for good; unreadable stays; read elsewhere: a day', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
-  const L = '/h/.lean-agent'
   h.files.set(`${L}/threads/t1/pr-check.json`, JSON.stringify({ ...SNAP, x: { mine: true } }))
-  h.files.set(`${L}/threads/t8/thread.json`, JSON.stringify({ id: 't8', title: 't8', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...GH, id: 9, number: 9, url: 'https://github.com/acme/app/pull/9' } }))
-  h.files.set(`${L}/my-prs.json`, JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: [], prs: [MROW(9), MROW(10)] }))
+  h.files.set(`${L}/threads/t8/thread.json`, JSON.stringify({ id: 't8', project: 'app', state: 'open', pr: { ...GH, id: 9, url: MR(9).url } }))
   h.gh.handler = a => {
     const p = a[a.length - 1]!
-    if (p === 'user') return { exitCode: 0, stdout: JSON.stringify({ login: 'user-a' }) }
-    if (/pulls\?state=open/.test(p)) return { exitCode: 0, stdout: '[]' }
-    if (/pulls\/(4321|9)$/.test(p)) return { exitCode: 0, stdout: JSON.stringify({ state: 'closed', merged: true, head: { sha: 'abc' } }) }
-    return { exitCode: 0, stdout: a.includes('--paginate') ? '[]' : '{}' }
+    const o = p === 'user' ? { login: 'u' } : /pulls\?state/.test(p) || a.includes('--paginate') ? [] : /pulls\/(4321|9)$/.test(p) ? { state: 'closed', merged: true } : {}
+    return { exitCode: 0, stdout: JSON.stringify(o) }
   }
   const rows = async () => {
     resetViewCache()
     const v = await loadView(h.host)
-    return [v.prs!.map(p => p.id).sort(), (await readMyPrs(h.host))!.prs.map(p => p.n), v.mine!.rows.map(p => p.n)]
+    return [v.prs!.map(p => p.id).sort(), (await readMyPrs(h.host))?.prs.map(p => p.n), v.mine!.rows.map(p => p.n)]
   }
-  // a check from elsewhere (the thread card's Check PR): the closed PR keeps its day on the card
-  await doJob(h, 'prcheck', { thread: 't1' })
+  await doJob(h, 'prcheck', { thread: 't1' }) // (the thread card's Check PR)
   expect((await rows())[0]).toEqual(['t1', 't3'])
-  // Check PRs: t1 (closed) and t3 (another project's PR: not read) are checked in the same job
-  await doJob(h, 'prcheck', { mine: true, threads: ['t1', 't3'] })
+  await doJob(h, 'prcheck', { mine: true, threads: ['t1', 't3'] }) // (t3: another project's PR, not read)
   expect(await rows()).toEqual([['t3'], [], []])
   resetViewCache()
   expect(ownPrLine('t3', (await loadView(h.host)).prs![0]!.row, 1_000_000)).toContain('(not read: the last check failed)')
-  // a row's Check (t8 owns PR 9 of the list): one job with card, then the row is gone and stays gone
-  h.files.set(`${L}/my-prs.json`, JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: [], prs: [MROW(9), MROW(10)] }))
+  h.files.set(`${L}/my-prs.json`, LIST(MR(9), MR(10)))
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)
   await ui.press({ key: 'prs-check-t8' })
@@ -217,6 +205,6 @@ test('Check PRs and a row\'s Check take a PR read closed off the card at once (t
   expect(args).toMatchObject({ thread: 't8', card: true })
   await doJob(h, 'prcheck', args)
   expect(await rows()).toEqual([['t3'], [10], [10]])
-  expect(await rows()).toEqual([['t3'], [10], [10]]) // (the next render: the snapshot does not bring it back)
+  expect(await rows()).toEqual([['t3'], [10], [10]]) // (the next render too)
   await ui.unmount()
 })

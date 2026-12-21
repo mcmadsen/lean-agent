@@ -14,7 +14,7 @@ const MIN = 60_000
 const thread = (id: string, over: Record<string, unknown> = {}) => JSON.stringify({ id, title: `job ${id}`, project: 'app', state: 'open', sid: `s-${id}`, created: T - 9e8, lastWake: T - 5 * MIN, delivered: 0, ...over })
 const ledger = (items: { path: string; at: number }[]) => JSON.stringify({ items: items.map(i => ({ ...i, sha256: 'a'.repeat(64), size: 1, source: '/h/x' })) })
 
-// the canned desk: t5 working, t6 done + delivered ~/Downloads/dash.json (exists), t7 closed 20 min ago after a deliver, t8 closed 3 hours ago, t9 delivered but the file is gone
+// the canned desk: t5 working, t6 done + delivered ~/Downloads/dash.json
 async function canned(on: any = null) {
   resetLocks()
   const h = fakeHost(on)
@@ -192,7 +192,7 @@ test('the rows and minutes are settings: threads.recentTable and threads.recentT
   expect((await buildTable(h.host)).text).toContain('t8')
 })
 
-// ---- through the hooks of a live desk: the prompt carries the block once; the deliver reply carries it when the news arises in the turn ----
+// ---- through the hooks of a live desk: the prompt carries the block once
 test('through the hooks: the desk\'s prompt carries the table when there is news, not again, and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await canned(on)
   const seen: any[] = []

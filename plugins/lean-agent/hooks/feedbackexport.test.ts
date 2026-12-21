@@ -595,7 +595,7 @@ async function session($: any, on: any, cwd: string) {
 test('/lean-agent-feedback works in any session: writes the file, prints its path, takes the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, '/h/.claude/spares/spare-abc') // a plain session
   const started: any = await $.command.run({ command: 'lean-agent-feedback', args: 'the opener failed in alpha' } as any)
-  // 1.0.41: building the file reads ledgers and transcripts, so it is a background job: the command answers at once and starts the detached script
+  // 1.0.41: building the file reads ledgers and transcripts, so it is a background job
   expect(started.text).toContain('started j1: feedback export')
   expect(h.calls.filter(c => c.argv[0] === 'sh').length).toBe(1)
   await doJob(h, 'export', { root: PLUGIN, version: '1.0.39', notes: 'the opener failed in alpha' }) // (what the script does)

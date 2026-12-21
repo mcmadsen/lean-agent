@@ -70,7 +70,7 @@ test('prompt.compose: a thread session gets the rule as its FIRST section (once)
   expect(big.sections[0]!.text).toBe(REPORT_RULE)
 })
 
-// (the agent files, the thread guide template and the review brief carry the rule: hooks/skills-contract.test.sh, which reads the real files)
+// (the agent files, the thread guide template and the review brief carry the rule)
 
 // ---- unverified claims
 test('UNVERIFIED_PHRASES: a hedge or a handed-over claim matches; a plain finished text does not', () => {

@@ -217,7 +217,7 @@ test('a thread turn that ends with reason "error" and no model request records "
   // the same again: the second turn end with no tool call in a row
   await $.turn.start({ turnId: 'u2', text: 'go' } as any)
   await $.turn.complete({ answer: '', durationMs: 900, isAborted: false, turnId: 'u2', reason: 'answer' } as any)
-  // the second turn end in a row with no model call within seconds, and no error text: the facts say "check claude auth login / network" (turnreason.ts authOf)
+  // the second turn end in a row with no model call within seconds, and no error text
   expect(json(h, `${T1}/turn-reason.json`)).toMatchObject({ run: 2, reason: 'answer', auth: 'maybe' })
   expect(json(h, `${T1}/turn-reason.json`).line).toBe('no model call, check claude auth login / network, 0 tool calls, 1 s')
 })

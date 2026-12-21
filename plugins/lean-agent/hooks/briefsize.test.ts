@@ -95,7 +95,7 @@ test('a build folder: binaries, source maps, packages and lock files are not rea
   const s = await sourceBytes(h.host, pathWords('audit dist/ and dist/main.js'), [APP], '/h')
   expect(s).toMatchObject({ bytes: 0, files: 0, found: 2, skipped: 6 }) // 1.0.44: everything below dist/ is output (main.js once, although it is named and also in the folder)
   expect(await briefLint(h.host, 'audit dist/ and dist/main.js', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // nothing counted: no split advice
-  // 1.0.44: one file counts at most as much as a 64 KB read (no reader reads a file whole): an 8.8 MB dump is 16k tokens, named with its real size
+  // 1.0.44: one file counts at most as much as a 64 KB read (no reader reads a file whole)
   h.files.set(`${APP}/data/dump.json`, 'd'.repeat(8_800_000))
   const one = await sourceBytes(h.host, pathWords('audit data/dump.json'), [APP], '/h')
   expect(one).toMatchObject({ bytes: FILE_CAP_BYTES, files: 1, largest: [{ name: 'dump.json', bytes: FILE_CAP_BYTES, real: 8_800_000 }] })
@@ -150,7 +150,7 @@ test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives
   expect(listOnly('remove dead code from src/a.ts')).toBe(false) // removing code is work
   expect(listOnly('delete the old worktree, then refactor src/a.ts')).toBe(false)
   expect(listOnly('read and summarise the folder')).toBe(false) // no listing verb at all
-  // a listing / moving verb on SOURCE files is still a task on them (list, extract, move; globs and 5 or more source files), unless it is about a worktree, branch or log
+  // a listing / moving verb on SOURCE files is still a task on them (list, extract, move)
   expect(listOnly('List every public function in src/**/*.ts')).toBe(false)
   expect(listOnly(`Extract the helpers from ${SRC36} and move them to lib`)).toBe(false)
   expect(listOnly(`Delete the stale worktree and the files ${SRC36}`)).toBe(true)

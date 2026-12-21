@@ -41,7 +41,7 @@ test('selection on a 500-line store: path and symbol matches first, capped, grou
   expect(a.total).toBe(500)
   expect(a.text).toContain(REUSE_RULE)
   expect(a.text).toContain('### shared helpers')
-  // helper8 (area billing = index 0 of AREAS, n%8===0) is named in the diff; helpers of billing live in src/billing/helpers: near the change
+  // helper8 (area billing = index 0 of AREAS, n%8===0) is named in the diff
   const ids = a.picked.map(p => p.id)
   expect(a.picked.find(p => p.why.includes('symbol helperFn8'))).toBeTruthy()
   expect(a.picked.some(p => p.why.includes('near the change') && p.family === 'shared-helpers')).toBe(true)

@@ -30,7 +30,7 @@ function world(on: any = null, agents: any[] = []) {
   }
   return h
 }
-// the desk's items: t3 blocked, t5 needs its yes, t7 asks, t4 waits on a prompt, t8 blocked too (another thread's item stays when t3's goes)
+// the desk's items: t3 blocked, t5 needs its yes, t7 asks, t4 waits on a prompt, t8 blocked too
 function items(h: any) {
   thr(h, 't3')
   thr(h, 't4', { sid: SID(4) })

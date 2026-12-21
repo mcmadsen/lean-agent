@@ -54,7 +54,7 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   expect(lines.join('\n')).toContain('applies to deliver of plan.md in Downloads when the target is your last delivery, unedited')
   const [rule] = await deliverRules(s.host, '/h')
   expect(rule).toMatchObject({ scope: 'desk', file: 'plan.md', folder: 'Downloads' })
-  // the message that holds the rule is NOT the typed word "overwrite" (it was, by accident, in the field: that is why the next delivery passed once and the one after asked again)
+  // the message that holds the rule is NOT the typed word "overwrite" (it was, by accident, in the field)
   const three = await s.go()
   expect(three.ok, three.text).toBe(true)
   expect(three.text).toContain(`your standing rule ${rule!.id}`)

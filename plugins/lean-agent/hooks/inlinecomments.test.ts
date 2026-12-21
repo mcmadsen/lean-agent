@@ -438,4 +438,4 @@ test('lean_run pr-changes: a compact table of changed files with added / removed
   expect(ado0).not.toContain(TOKEN)
 })
 
-// (the guide line in templates/thread.md and skills/thread/SKILL.md is pinned word for word by hooks/skills-contract.test.sh: a hooks module cannot read the plugin's files)
+// (the guide line in templates/thread.md and skills/thread/SKILL.md is pinned word for word by hooks/skills-contract.test.sh)

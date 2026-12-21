@@ -38,7 +38,7 @@ const setUp = async (ui: any) => {
 const order = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key)).filter((k: string) => k.startsWith('card-')).map((k: string) => k.slice(5))
 const keys = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key))
 const btn = async (ui: any, key: string) => String((await ui.find({ type: 'Button', key }))?.text ?? '')
-// (1.0.35: the session cards are inside the Sessions card, folded on startup: `mount` unfolds it, once, unless the spec is about the fold itself)
+// (1.0.35: the session cards are inside the Sessions card, folded on startup)
 const mount = async ($: any, folded = false) => {
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)

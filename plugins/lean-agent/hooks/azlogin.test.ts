@@ -96,7 +96,7 @@ test('it clears itself when a token works: the notice goes, each OPEN thread tha
   expect(await azRows(w.h.host)).toEqual([])
   expect(await azSuffix(w.h.host)).toBe('')
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).state).toBe('closed')
-  // a later success of any token request (a forge read) ends an episode too, without the probe; a new failure is a NEW episode with its own alert and its own "shown once"
+  // a later success of any token request (a forge read) ends an episode too, without the probe
   w.az.mode = 'expired'
   await azureToken(w.h.host)
   expect(await azThread(w.h.host, 't3', EXPIRED)).toContain('AADSTS70043')

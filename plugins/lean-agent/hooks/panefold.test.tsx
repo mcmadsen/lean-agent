@@ -50,7 +50,7 @@ const setUp = async (ui: any) => {
 }
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const buttons = async (ui: any): Promise<Array<{ key: string; text: string }>> => (await ui.findAll({ type: 'Button' })).map((b: any) => ({ key: String(b.key), text: String(b.text) }))
-// a fixture of every state at once: waiting (t1: a question), working (t2, with something unread), done (t3), closed (t4), a pending approval (t5), and older ones for the cap
+// a fixture of every state at once: waiting (t1: a question), working (t2, with something unread), done
 function everything(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
@@ -73,7 +73,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   await setUp(ui)
   const top = await topLevel(ui)
   expect(top.loose).toEqual([])
-  // 1.0.35: exactly THREE cards, header, Health and Sessions, in this order, and nothing after Sessions (no More, no footer buttons, no "show more" card outside it)
+  // 1.0.35: exactly THREE cards, header, Health and Sessions, in this order, and nothing after Sessions
   expect(top.cards.map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   const body = await bodyOf(ui)
   expect(kids(body).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])

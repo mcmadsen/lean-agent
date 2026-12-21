@@ -40,7 +40,7 @@ async function setup(o: Opts = {}) {
   h.exec.handler = (argv, c) => {
     const isAz = /(^|\/)az$/.test(argv[0]!)
     if (argv[1] === '--version') return { exitCode: (isAz ? o.az : o.gh) === false ? 127 : 0, stdout: 'version 2\n' }
-    // 1.0.50: reading the source branch of the PR a thread owns (read-only, not a write: not recorded): the PR is from the thread's own branch
+    // 1.0.50: reading the source branch of the PR a thread owns (read-only, not a write)
     if (argv[1] === 'pr' && argv[2] === 'view') return { exitCode: 0, stdout: JSON.stringify({ headRefName: branch, state: 'OPEN' }) }
     if (isAz && argv[3] === 'show') return { exitCode: 0, stdout: JSON.stringify({ status: 'active', sourceRefName: `refs/heads/${branch}` }) }
     ghCalls.push({ argv, cwd: c.cwd, body: c.stdin ?? '<none>', env: c.env, timeoutMs: c.timeoutMs })
@@ -60,7 +60,7 @@ async function setup(o: Opts = {}) {
   if (o.approve !== false) await writeApproval(h.host, { project: 'app', sha: SHA, thread: 't1' })
   const pushes = () => log.filter(a => a.includes('push'))
   const pushCall = () => h.calls.find(c => c.argv.includes('push'))
-  // (1.0.31: a PR without a recorded green test run opens as a draft unless draft is said: these specs say draft: false, prchecks.test.ts covers the proposal)
+  // (1.0.31: a PR without a recorded green test run opens as a draft unless draft is said)
   const ready = (x: Record<string, unknown>): Record<string, unknown> => (x.pr && typeof x.pr === 'object' && !('draft' in (x.pr as object)) ? { ...x, pr: { ...(x.pr as object), draft: false } } : x)
   const push = (extra: Record<string, unknown> = {}) => leanThread(h.host, '/p', { action: 'push', tN: 't1', sha: SHA, ...ready(extra) } as any)
   const history = () => String(h.files.get('/h/.lean-agent/threads/t1/history.jsonl') ?? '')

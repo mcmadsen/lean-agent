@@ -95,7 +95,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'selftest' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'export' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'job' }, cls: 'instant' },
-  // 1.0.43: both are background jobs now (1.0.42: check 2.1 and 3.4 s, fix 2.2 s in the desk: four to 55 processes and 900 file operations inside the tool call)
+  // 1.0.43: both are background jobs now (1.0.42: check 2.1 and 3.4 s, fix 2.2 s in the desk)
   { tool: 'lean_doctor', input: { action: 'check' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'fix' }, cls: 'job', max: { fsOps: 80, lists: 4 } }, // (the fix also puts the desk's pin back: engine calls and a few file reads)
   { tool: 'lean_doctor', input: { action: 'stats' }, cls: 'report', max: { processes: 8, fsOps: 2300, lists: 14 } },
@@ -105,7 +105,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'overhead' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'window' }, cls: 'report', max: { fsOps: 5 } },
   { tool: 'lean_doctor', input: { action: 'budget' }, cls: 'report', max: { fsOps: 40 } }, // 1.0.44 the short budget read (budgetshort.ts): two ledger tails, no process
-  // 1.0.47 the usage summary (budgetsummary.ts): the big desk's rollup was never folded, so the call starts the fold as a job (one detached sh) and reads a snapshot file: never the 27 MB ledger
+  // 1.0.47 the usage summary (budgetsummary.ts): the big desk's rollup was never folded, so the call starts the fold as a job
   { tool: 'lean_doctor', input: { action: 'summary' }, cls: 'report', max: { processes: 1, fsOps: 25, lists: 3 } },
   { tool: 'lean_doctor', input: { action: 'memory' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'refusals' }, cls: 'report', max: { fsOps: 5 } },
@@ -197,7 +197,7 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
   expect(fails).toEqual([])
 })
 
-// 1.0.47 (revoke-all-approvals): the pane lists a line per own PR / own work item / review (33 in the field): each is an entry of the count behind "Revoke all approvals (N)".
+// 1.0.47 (revoke-all-approvals): the pane lists a line per own PR / own work item / review
 test('the approvals count with 33 own-PR / work item / review lines costs the same with 2000 thread folders as with 200', { timeoutMs: 60_000 }, async () => {
   const run = async (folders: number) => {
     resetLocks()

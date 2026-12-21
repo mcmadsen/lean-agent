@@ -82,7 +82,7 @@ test('a sign of work (a model answer or a tool call, written by the session) end
     expect([JSON.stringify(thread), await firstTurnTick(w.h.host, w.deps())]).toEqual([JSON.stringify(thread), []])
     expect(w.sent).toEqual([])
   }
-  // the session's own id differs from the one the start printed (role.ts keeps it in sids): its sign counts when it is newer than the restart
+  // the session's own id differs from the one the start printed (role.ts keeps it in sids)
   const b = world({ thread: { sids: ['own-id'] } })
   await noteFirstTurn(b.h.host, 't1', { sid: S1, text: TEXT, why: 'limit' })
   after(b.h, 10)

@@ -86,7 +86,7 @@ test('a field that is not allow-listed is refused naming ado.extraFields; with t
   expect(r.ok).toBe(false)
   expect(r.text).toContain('ado.extraFields')
   expect(w.hits).toHaveLength(0)
-  // the guard never extends the list: the write is checked again against the config before it is sent (the list was emptied after the request)
+  // the guard never extends the list: the write is checked again against the config before it is sent
   const w2 = world(EXTRA)
   const q = await w2.ask(upd({ 'Custom.ProductArea': 'Web' }))
   expect(q.ok).toBe(true)

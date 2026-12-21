@@ -96,7 +96,7 @@ test('thread: wider direct commands: read-only forge queries and piped filters, 
   // script listing, never a run
   for (const c of ['npm run', 'pnpm run --list', 'yarn run', 'bun run', 'npm pkg get scripts']) expect([c, ok(c)]).toEqual([c, true])
   for (const c of ['npm run build', 'npm test', 'pnpm install', 'yarn build', 'bun test', 'npm pkg set x=1']) expect([c, ok(c)]).toEqual([c, false])
-  // git in its own worktree: branch work, stash, fast-forward pull / merge, rebase onto a ref, cherry-pick; never in a project's main checkout, never with -c
+  // git in its own worktree: branch work, stash, fast-forward pull / merge, rebase onto a ref, cherry-pick
   const wt = '/h/.lean-agent/worktrees/app'
   for (const c of [`git -C ${wt} checkout -b fix/x`, `git -C ${wt} checkout -b fix/x origin/main`, `git -C ${wt} switch main`, `git -C ${wt} stash`, `git -C ${wt} stash pop`, `git -C ${wt} stash push -u`, `git -C ${wt} fetch origin`, `git -C ${wt} pull --ff-only`, `git -C ${wt} pull --ff-only origin main`, `git -C ${wt} merge --ff-only origin/main`, `git -C ${wt} rebase origin/main`, `git -C ${wt} rebase --continue`, `git -C ${wt} cherry-pick abc123`, `git -C ${wt} cherry-pick -x abc123 def456`, `git -C ${wt} branch -m new`])
     expect([c, ok(c)]).toEqual([c, true])
@@ -348,7 +348,7 @@ test('contextstat: tokens by tool and size bucket, top results, delegated agains
 test('a thread (a review thread too) keeps what the store-as-memory, review and MCP changes need', () => {
   orchReset()
   for (const tool of ['lean_thread', 'lean_run', 'lean_review', 'lean_report', 'lean_ask', 'lean_doctor']) expect(call(th, { tool: `mcp__lean-agent__${tool}` })).toBeNull()
-  // the review skill: git rev-parse / branch / diff --stat, then the reviewer agent with its allow-cmd lines (it is not a small worker: no brief limit, no why-sonnet)
+  // the review skill: git rev-parse / branch / diff --stat, then the reviewer agent with its allow-cmd lines
   for (const command of ['git rev-parse HEAD', 'git branch --show-current', 'git -C /r/app diff main...HEAD --stat', 'git -C /r/app log --oneline -3']) expect(call(th, { tool: 'Bash', command })).toBeNull()
   const longPrompt = 'review this diff\nallow-cmd: git -C /r/app diff main...HEAD\n' + 'x'.repeat(4000)
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reviewer', prompt: longPrompt, model: 'sonnet' })).toBeNull()

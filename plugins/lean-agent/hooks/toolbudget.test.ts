@@ -39,7 +39,7 @@ test('a thread session registers at most 4.5k tokens of lean-agent tool schemas'
   for (const n of ['lean_report', 'lean_ask', 'lean_review', 'lean_run', 'lean_script']) expect(names).toContain(n)
   for (const n of ['lean_thread', 'lean_doctor']) expect(names).not.toContain(n) // the desk's
   for (const n of ['lean_rules', 'lean_compare', 'lean_worktree', 'lean_profile']) expect([n, specs.find(s => s.name === n)?.isDeferred]).toEqual([n, true]) // one kind of run each: behind ToolSearch
-  // 1.0.31 memory: the thread's lean_remember carries scope / kind / trigger / output (short), lean_memory is the desk's, the pull has a memory kind
+  // 1.0.31 memory: the thread's lean_remember carries scope / kind / trigger / output
   const rem: any = specs.find(s => s.name === 'lean_remember')
   for (const p of ['text', 'scope', 'kind', 'trigger', 'output']) expect(Object.keys(rem.inputSchema.properties)).toContain(p)
   expect(names).not.toContain('lean_memory')

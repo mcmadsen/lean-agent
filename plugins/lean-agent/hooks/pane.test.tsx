@@ -37,9 +37,9 @@ function setup(on: any = null, rows: any[] = []) {
   if (on) on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   return h
 }
-// 1.0.32: a card's other actions (Resume, Close, Restart, Start) and its messages are on its unfolded part: a tap on the title unfolds it (kept across mounts)
+// 1.0.32: a card's other actions (Resume, Close, Restart, Start) and its messages are on its unfolded part
 const openMore = (ui: any, id: string) => openCard(ui, id)
-// the fake home is not set up (the doctor finds the desk folder missing: a finding, so Health is unfolded and counts it): one press of "Set up lean-agent" so Health starts quiet
+// the fake home is not set up (the doctor finds the desk folder missing: a finding, so Health is unfolded and counts it)
 const setUp = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'setup' })) await ui.press({ key: 'setup' })
 }
@@ -49,7 +49,7 @@ const openHealth = async (ui: any) => {
   if (b && String(b.text).startsWith('▸')) await ui.press({ key: 'sec-health' })
 }
 // a pane test runs in the desk unless it says otherwise
-// (1.0.43: the pane shows the rows of a doctor check JOB, not a check of its own render: the spec leaves them where the job would, from the world as it is when the desk has started)
+// (1.0.43: the pane shows the rows of a doctor check JOB, not a check of its own render)
 const inDesk = async ($: any, cwd = '/h/lean-agent-desk') => {
   await $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any)
   if (cur) await seedDoctor(cur, ROOT)
@@ -213,7 +213,7 @@ test('1.0.32 the pane is ONE list of sessions (open and closed) with Health and 
   const h = setup(on, [])
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
-  // a missing setup is a finding and is never hidden; the desk's static baseline (deskbaseline.ts) has already made the desk folder's settings.json without the connectors
+  // a missing setup is a finding and is never hidden; the desk's static baseline
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▾ Health: 2 findings/ })).toBeTruthy()
   await setUp(ui)
   expect(await toolbarTitle(ui)).toContain('Sessions (3)')

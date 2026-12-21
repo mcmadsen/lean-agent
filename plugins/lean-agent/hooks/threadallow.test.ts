@@ -46,7 +46,7 @@ test('the command of the field report: rg -n -A14 -M 300 with an alternation reg
   expect(coveredBy(`${command} && rm -rf /x`)).toBe(false)
 })
 
-// what the guard refuses, or what no read-only rule may cover, one per kind (the brief of this fix lists rm, mv, cp, git writes, curl, az, gh writes, package managers)
+// what the guard refuses, or what no read-only rule may cover, one per kind
 const REFUSED = [
   'rm -rf /h/x', 'mv {f} {dir}/b.md', 'cp {f} {dir}/b.md', 'mkdir {dir}/x', 'touch {dir}/x', 'tee {dir}/x',
   'git push origin main', 'git -C {wt} push', 'git -C {wt} reset --hard', 'git -C {wt} clean -fd', 'git -C {wt} branch -D old', 'git -C {wt} remote add o https://x/y', 'git -C {wt} worktree remove {wt}', 'git -C {wt} config user.name x',

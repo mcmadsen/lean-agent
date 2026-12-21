@@ -446,7 +446,7 @@ test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per
   expect(await agent('lean-agent:reviewer', 'third pass')).toBeNull()
   expect(JSON.parse(h.files.get('/h/.lean-agent/threads/t1/subagents.json')!)).toEqual({ sid: 'sess-1', counted: 3, review: 3, second: 1 })
   expect(await agent('lean-agent:reader-haiku')).toContain('subagent cap reached') // an unmarked reader is work
-  // the marker is no way round the cap: past 2 second-opinion readers a marked one counts (and is refused here); a bare or foreign type is never exempt
+  // the marker is no way round the cap: past 2 second-opinion readers a marked one counts
   expect(await agent('lean-agent:reader-sonnet', second)).toBeNull()
   expect(await agent('lean-agent:reader-haiku', second)).toContain('subagent cap reached')
   expect(await agent('reviewer', 'x')).toContain('subagent cap reached')
@@ -969,7 +969,7 @@ test('a reader: a > in a shell comment or a quoted heredoc body is text, not a r
   expect(redirectTargets("cat <<-'EOF'\n\tbody > x\n\tEOF\n> /r/out.md")).toEqual(['/r/out.md']) // <<- with an indented terminator
 })
 
-// 1.0.34: "a subagent never creates or deletes a tag or a release" refused reads x10 a day (reviewer, worker-haiku, worker-sonnet): the word "tag" anywhere after git counted
+// 1.0.34: "a subagent never creates or deletes a tag or a release" refused reads x10 a day
 const TAG_READS = [
   'git tag', 'git tag -l', 'git tag --list', "git tag -l 'v1.*'", 'git tag -n', 'git tag -n5', 'git tag -ln', 'git tag --contains abc1234', 'git tag --no-contains HEAD', 'git tag --points-at HEAD',
   'git tag --merged main', 'git tag --no-merged main', 'git tag --sort=-creatordate', 'git tag --sort -creatordate', 'git tag --format=%(refname:short)', 'git tag -v v1.0.0', 'git tag --column',
@@ -1033,7 +1033,7 @@ test('thread.json guard: reads, scratch copies and a project file of that name s
   expect(await at({ tool: 'Edit', file_path: '/r/app/src/thread.json' })).toBeNull()
 })
 
-// 1.0.51: a worker's combined command that READS lean state in one part and runs a writer word in another (npm install, touch /r/x, rm -rf /r/dist) was refused as a write to lean state:
+// 1.0.51: a worker's combined command that READS lean state in one part and runs a writer word in another
 test('1.0.51: a combined worker command: a read of lean state next to an unrelated writer is', async () => {
   const h = setup()
   const worker = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/r', 'lean-agent:worker-haiku', 'w1')

@@ -52,7 +52,7 @@ const inDesk = async ($: any) => {
   if (cur) await seedDoctor(cur, ROOT)
 }
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
-// 1.0.32: a tap on a card's title unfolds it; the fake home is not set up (a finding: Health is unfolded and counts it), one press makes Health quiet; Health is folded on startup
+// 1.0.32: a tap on a card's title unfolds it; the fake home is not set up
 const setUp = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'setup' })) await ui.press({ key: 'setup' })
 }

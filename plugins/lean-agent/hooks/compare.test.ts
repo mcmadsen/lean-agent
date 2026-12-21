@@ -164,7 +164,7 @@ test('memory files are marked tracked or untracked (git ls-files); a tracked one
   expect(h.calls.find(c => c.argv.includes('ls-files'))!.argv).toEqual(['git', '-C', '/repo', 'ls-files', '--error-unmatch', '--', 'CLAUDE.md'])
   const s = await suggestions(h.host, '/repo', 'proj', cols)
   expect(s).toContain('memory file …/CLAUDE.md is ~1.7k tokens in every session; team file (tracked in the repo): trimming needs a PR in the repo (a learned rule that repeats its lines would load them twice)')
-  // the three biggest files get a line: the user's (2.0k) and the untracked sub/CLAUDE.md (1.8k) keep the advice, the tracked 1.7k one does not
+  // the three biggest files get a line: the user's (2.0k) and the untracked sub/CLAUDE.md
   expect(s.filter(x => x.startsWith('memory file') && x.includes('--gaps')).map(x => x.slice(0, 39))).toEqual(['memory file …/CLAUDE.md is ~2.0k tokens', 'memory file …/CLAUDE.md is ~1.8k tokens'])
   expect(s.some(x => x.includes('~1.7k') && x.includes('--gaps'))).toBe(false)
   const md = renderReport({ project: 'proj', model: 'm', cols, attribution: [], suggestions: s, cost: 0, skipped: [], ts: 0 }, x => x)
@@ -186,7 +186,7 @@ test('suggestions come from the numbers, each with the concrete step', async () 
   const s = r.text.slice(r.text.indexOf('Suggestions:'))
   expect(s).toContain('a thread session starts at 40.9k tokens vs 38.7k clean; most of the difference: skills +1.3k, memory files +937')
   expect(s).toContain('a desk session starts at 40.7k tokens vs 38.7k clean')
-  // the estimate is labelled as a definition size (mostly deferred, not first-turn cost); the lever is the project profile, never the global drop list
+  // the estimate is labelled as a definition size (mostly deferred, not first-turn cost)
   expect(s).toContain('MCP server db: definition size ~1.6k (2 tools; mostly deferred, not first-turn cost) (no usage recorded yet): leave it out of the project profile (lean_thread profile, project proj, mcp: [...]): it is then deferred, its tools stay findable by ToolSearch')
   expect(s).toContain('plugin datadog: lists 1 skills (~530 tokens, definition size, an estimate) (no usage recorded yet): leave it out of the project profile (lean_thread profile, project proj, plugins: [...])')
   expect(s).not.toContain('tools.thread.drop')

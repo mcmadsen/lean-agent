@@ -22,7 +22,7 @@ const azReader = (n: number): Reader => ({
 })
 
 // ---- the plan
-// the three stops the 1.0.49 sequence met, each its own question: cost (spendStop), "wrong range" (forgeCountStop; no confirm covered it), the session cap (never said)
+// the three stops the 1.0.49 sequence met, each its own question: cost (spendStop), "wrong range"
 test('the stops of one big review (cost, wrong range) still exist as limits; the plan states', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'shop', pr: { host: 'azure', org: 'acme', project: 'Shop', repo: 'shop-api', id: 42 } }))
@@ -50,7 +50,7 @@ test('the stops of one big review (cost, wrong range) still exist as limits; the
   expect(await planStop(h.host, 't1', { ...plan, limits: [] }, false)).toBeNull()
 })
 
-// a prepare of a PR whose range is wrong AND whose cost is above 2M (canned git): ONE refusal that lists both, then one confirm goes through
+// a prepare of a PR whose range is wrong AND whose cost is above 2M (canned git)
 const [S, M, P1] = ['5', 'a', '1'].map(c => c.repeat(40))
 function bigPr(n: number) {
   const h = fakeHost(null)

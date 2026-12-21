@@ -264,7 +264,7 @@ test('1.0.34: the read allow-list for az / gh / curl: every allowed command pass
   for (const c of REFUSED) expect([c, forgeCommandWrite(c) !== null]).toEqual([c, true])
   expect(forgeCommandWrite('az repos pr work-item add --id 4321 --work-items 4210')).toBe('az repos') // (the label never holds an argument)
   expect(forgeCommandWrite('gh pr merge 4321')).toBe('gh pr')
-  // prose, a brief and a memory item are judged by the text scan: az / gh anywhere in it (every refused command is one; the data lines above are prose here too)
+  // prose, a brief and a memory item are judged by the text scan: az / gh anywhere in it
   for (const c of REFUSED) expect([c, isForgeWrite(c)]).toEqual([c, true])
 })
 
