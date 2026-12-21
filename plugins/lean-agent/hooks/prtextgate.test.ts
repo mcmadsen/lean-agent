@@ -1,4 +1,4 @@
-// 1.0.56: the PR text gate (prtextgate.ts + prchecks.ts + the description-update request): the mention syntax by host
+// 1.0.56: the PR text gate (prtextgate.ts + prchecks.ts + the description-update request)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { createChecks } from './prchecks'

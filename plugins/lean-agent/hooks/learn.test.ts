@@ -1,4 +1,4 @@
-// 1.0.6 learn flow: size budget, check (dry run), record, relies-on, covered-by, verify, stale scaling, sync all.
+// 1.0.6 learn flow: size budget, check (dry run), record, relies-on, covered-by, verify, stale scaling
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { MAX_PROJECT_CHARS, MAX_RULE_CHARS, capLine, checkRules, checkStale, globRe, parseRelies, pathsOf, recordRule, ruleMetrics, ruleProblems, staleLimit, syncAll, tokensOf, verifyRules, withRelies } from './rules'

@@ -1,4 +1,4 @@
-// The once-a-day cleanup question (cleanask.ts): the gate (once a day, snooze, off switch, interval), the signed state
+// The once-a-day cleanup question (cleanask.ts): the gate (once a day, snooze, off switch, interval)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addItem, readItems, resetMemory } from './memory'

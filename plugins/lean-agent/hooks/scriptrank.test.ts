@@ -1,4 +1,4 @@
-// 1.0.59: the script rule lines the size cap keeps are the most used (ties: most recently used, then the name)
+// 1.0.59: the script rule lines the size cap keeps are the most used (ties: most recently used
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { checkRules, droppedScriptRows, readDropInfo, ruleMetrics } from './rules'

@@ -853,3 +853,52 @@ test('thread numbers are handed out once: the highest number ever given is kept 
   expect(h.files.has('/h/.lean-agent/threads/t2/thread.json')).toBe(true) // not t1 again
   expect(h.files.has('/h/.lean-agent/threads/t1/thread.json')).toBe(false)
 })
+
+// 1.0.64 (field 1.0.62): a wake whose session still ran made a COPY (live 2.1.353: it runs in the resume's folder, named from the prompt)
+const COPY = 'cafe1234-2222-3333-4444-555555555555'
+const crow = (sid: string, o: any = {}) => ({ sessionId: sid, name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', status: 'done', startedAt: 1, ...o })
+async function copyWake(later: any, cfg = '{}', wt = '') {
+  const { h, state, call } = setup()
+  h.files.set('/h/.lean-agent/config.json', cfg)
+  await call({ action: 'new', title: 'a', text: 'brief' })
+  const tj = () => JSON.parse(h.files.get('/h/.lean-agent/threads/t1/thread.json')!)
+  if (wt) h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ ...tj(), wt }))
+  state.rows = [crow(SID, wt ? { cwd: wt } : {})]
+  h.clock.t += 60_000
+  const base = h.claude.handler
+  h.claude.handler = (a: string[], o: any) => {
+    if (a[1] !== '--resume') return base(a, o)
+    state.rows = [crow(SID, later), crow(COPY, { name: 'one reply', pid: 7 })] // (the original came alive between the check and the resume)
+    return { exitCode: 0, stdout: 'note: session 11111111 is already running in the background, so this started a copy as cafe1234\n' }
+  }
+  const r = await call({ action: 'send', tN: 't1', text: 'one' })
+  const i = h.claudeCalls().findIndex(a => a[1] === '--resume')
+  return { r, t: tj(), cwd: h.calls.filter(c => c.argv[1] === '--bg')[1]!.cwd, rm: h.claudeCalls().slice(i).filter(a => a[0] === 'stop' || a[0] === 'rm') }
+}
+
+test('a wake that made a copy: next generation, the replaced session stopped and removed, the name said', async () => {
+  const { r, t, rm } = await copyWake({ pid: 42, status: 'idle', state: 'idle' })
+  expect([t.sid, t.gen, t.sids, rm]).toEqual([COPY, 2, [SID], [['stop', '11111111'], ['rm', '11111111']]])
+  expect(r.text).toContain('the CLI started a copy: t1 now follows session cafe1234 (generation 2), which the app may list as "one reply": Claude Code cannot rename')
+  expect(r.text).toContain('the old session was removed from the background')
+  const w = await copyWake({ pid: 42, status: 'busy', state: 'working' })
+  expect([w.t.gen, w.rm]).toEqual([2, []])
+  expect(w.r.text).toContain("old session t1 · a stays in the app's list: it still runs (working)")
+  const off = await copyWake({}, '{"threads":{"removeOld":false}}')
+  expect([off.t.sid, off.t.gen, off.rm]).toEqual([COPY, 2, []])
+})
+
+test('a worktree thread resumes from the folder its session runs in; a folder thread from its folder', async () => {
+  expect((await copyWake({}, '{}', '/w/t1-a')).cwd).toBe('/w/t1-a')
+  expect((await copyWake({})).cwd).toBe('/h/.lean-agent/threads/t1')
+})
+
+test('close removes the copy and the session the copy replaced', async () => {
+  const { h, state, call } = setup()
+  await call({ action: 'new', title: 'a', text: 'brief' })
+  const f = '/h/.lean-agent/threads/t1/thread.json'
+  h.files.set(f, JSON.stringify({ ...JSON.parse(h.files.get(f)!), sid: COPY, gen: 2, sids: [SID] }))
+  state.rows = [crow(SID), crow(COPY, { pid: 9, status: 'idle', state: 'idle' })]
+  expect((await call({ action: 'close', tN: 't1' })).text).toContain('the old session was removed')
+  expect(h.claudeCalls().filter(a => a[0] === 'stop' || a[0] === 'rm')).toEqual([['stop', 'cafe1234'], ['rm', 'cafe1234'], ['rm', '11111111']])
+})

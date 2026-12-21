@@ -14,7 +14,7 @@ const PANE = {
   props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
-// the plugin's own folder, as the mod sees it (`$.plugin.root`): the specs' fake file system gets its opener there
+// the plugin's own folder, as the mod sees it (`$.plugin.root`)
 
 // a fresh home: no desk folder, no opener, nothing trusted; the plugin ships its opener
 function fresh(on: any, cwd: string) {
@@ -48,7 +48,7 @@ test('a plain session on a fresh home shows Set up; pressing it runs fix once, t
   await ui.unmount()
 })
 
-// the system opener's calls (a URL is opened with `open`, `xdg-open` or rundll32, never with `claude --desktop`
+// the system opener's calls (a URL is opened with `open`, `xdg-open` or rundll32
 // when its output is captured)
 const opens = (h: any) => h.calls.filter((c: any) => ['open', 'xdg-open', 'rundll32'].includes(c.argv[0]))
 const desktopCalls = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'claude' && c.argv[1] === '--desktop')
@@ -177,7 +177,7 @@ test('an opener that cannot be started falls back to claude --desktop, and says 
   expect(bad.ok).toBe(false)
   expect(bad.text).toContain('Could not open the Claude app: spawn xdg-open ENOENT; claude --desktop: --desktop opens the Claude Desktop app')
   expect(bad.text).toContain('start a new session in ~/lean-agent-desk by hand')
-  // an opener that started and then timed out is not retried with the CLI (a second window); a trailing period is dropped
+  // an opener that started and then timed out is not retried with the CLI (a second window)
   const before = desktopCalls(h).length
   h.opener.handler = () => { throw new Error('process timed out after 15000ms.') }
   const slow = await openDesk(h.host, 'desktop')

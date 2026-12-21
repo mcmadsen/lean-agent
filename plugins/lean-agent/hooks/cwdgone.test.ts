@@ -1,4 +1,4 @@
-// Field bug: "posix_spawn 'mkdir' ENOENT" on lean_report. $.process.run defaults its cwd to the SESSION's folder
+// Field bug: "posix_spawn 'mkdir' ENOENT" on lean_report
 // worktree that was then removed made every spawn fail before the command started
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

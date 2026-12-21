@@ -211,7 +211,7 @@ test('the branches the worktree registry knows are masked everywhere, even insid
   const h = setup()
   withRegistry(h)
   const a = await makeAnonymiser(h.host)
-  // feature/alpha-beta holds the project name "alpha": the branch is masked first, so it is the branch rule that speaks
+  // feature/alpha-beta holds the project name "alpha": the branch is masked first
   expect(a.anonymise('registry key alpha/feature/alpha-beta and beta/infra/quebec-romeo~2')).toBe('registry key project-A/feature/<branch> and project-B/infra/<branch>~2')
   expect(a.anonymise('pushed feature/alpha-beta, then infra/quebec-romeo.')).toBe('pushed feature/<branch>, then infra/<branch>.')
   expect(a.anonymise('/h/.lean-agent/worktrees/alpha/feature-alpha-beta')).toBe('~/.lean-agent/worktrees/project-A/feature-<branch>')
@@ -236,7 +236,7 @@ test('the export refuses when a branch name survives; the blocked-thread lines k
   const t = read(h, r) as string
   expect(t).toContain('t1: Branch infra/<branch>: did not post the reply to <name> (asked by <name>)')
   expect(t).not.toMatch(/quebec|Zed/)
-  // a rule that regressed (the branch is no longer masked): the final check refuses and names the kind, never the branch
+  // a rule that regressed (the branch is no longer masked): the final check refuses and names the kind
   const h2 = setup()
   withRegistry(h2)
   h2.files.set(lean(h2, 'desk/inbox.jsonl'), jl([{ ts: T0 - 1000, from: 't1', kind: 'report', state: 'blocked', text: 'Branch infra/quebec-romeo is blocked' }]))

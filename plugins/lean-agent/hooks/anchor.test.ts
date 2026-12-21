@@ -10,7 +10,7 @@ test('parsePatch: added / changed lines are the right ranges, removed lines the 
   expect(parsePatch(PATCH)).toEqual({ right: [[11, 12], [42, 42]], left: [[11, 11]] })
   // a removed line that reads "-- x" and an added "++ y" are lines, not headers
   expect(parsePatch('@@ -5,1 +5,1 @@\n--- x\n+++ y')).toEqual({ right: [[5, 5]], left: [[5, 5]] })
-  // the file headers before the first hunk are skipped; a count-less header is one line; adjacent additions merge
+  // the file headers before the first hunk are skipped; a count-less header is one line
   expect(parsePatch('diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -0,0 +1,3 @@\n+a\n+b\n+c')).toEqual({ right: [[1, 3]], left: [] })
   expect(parsePatch('@@ -7 +7 @@\n-a\n+b')).toEqual({ right: [[7, 7]], left: [[7, 7]] })
   expect(parsePatch('')).toEqual({ right: [], left: [] })

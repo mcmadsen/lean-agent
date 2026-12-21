@@ -16,7 +16,7 @@ const DESK = '/h/lean-agent-desk/.claude/settings.json'
 // the same words the shell spec (skills-contract.test.sh) scans the desk's static texts for
 export const SHELL_READ = /(^|[^A-Za-z_./-])(tail|head|cat|rg|jq|wc|ls)[ ](-|~|\/|<|\{|\$|'|")|`(tail|head|cat|rg|jq|wc|ls|grep)`|claude (agents|logs)|(tail|head|cat|rg|grep) [^|\n]*(inbox\.jsonl|notes\.md)/m
 
-// 200 rows, t1..t5 in turn, every 10th a question, row 145 a long report; the desk has been handed the first 196
+// 200 rows, t1..t5 in turn, every 10th a question, row 145 a long report
 const LONG = 'step done: '.padEnd(600, 'the totals module and its tests ')
 function bigInbox(readN = 196) {
   resetLocks()

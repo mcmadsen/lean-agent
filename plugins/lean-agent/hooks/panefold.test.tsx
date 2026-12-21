@@ -1,4 +1,4 @@
-// The desk pane as cards (1.0.33): EVERY block is a card, everything is folded on startup (a session that waiting too)
+// The desk pane as cards (1.0.33): EVERY block is a card, everything is folded on startup
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
 import { addActionRequest } from './deskactions'

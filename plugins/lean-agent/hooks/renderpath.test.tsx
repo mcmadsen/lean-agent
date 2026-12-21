@@ -1,4 +1,4 @@
-// desk-handlers-fast (1.0.48, docs/timers.md "The render path"): ONE ui.render of the pane in the big CANNED desk
+// desk-handlers-fast (1.0.48, docs/timers.md "The render path")
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { counting } from './jobfake'

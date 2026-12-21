@@ -7,7 +7,7 @@ import { parseWeekly, shortReset, weeklyHeld, windowShort } from './weeklycap'
 import { weeklyTick } from './weeklytick'
 import { statsText } from './stats'
 
-// 1.0.36 D: the 7-day cap (window.capWeeklyPct), `weekly N` per thread, and the one-line read (`lean_doctor window`)
+// 1.0.36 D: the 7-day cap (window.capWeeklyPct), `weekly N` per thread, and the one-line read
 const L = '/h/.lean-agent'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR

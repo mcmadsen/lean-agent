@@ -1,4 +1,4 @@
-// 1.0.28 new action kinds: `ado-workitem-create` and `ado-pr-workitem-link` (deskactions.ts), with canned curl output
+// 1.0.28 new action kinds: `ado-workitem-create` and `ado-pr-workitem-link` (deskactions.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

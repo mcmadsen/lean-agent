@@ -1,4 +1,4 @@
-// The state snapshot (snapshot.ts) and the handover that carries it, its size budget and `lean_doctor handover`
+// The state snapshot (snapshot.ts) and the handover that carries it
 // Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

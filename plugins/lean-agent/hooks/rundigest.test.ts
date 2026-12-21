@@ -1,4 +1,4 @@
-// lean_run without noise (rundigest.ts): canned jest / tsc / pytest / go / cargo / eslint outputs, clean and failing
+// lean_run without noise (rundigest.ts): canned jest / tsc / pytest / go / cargo / eslint outputs
 import { expect, test } from 'claude-code/testing'
 import { digest } from './rundigest'
 import { runText } from './runjob'

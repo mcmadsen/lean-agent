@@ -8,7 +8,7 @@ import { reportOf } from './configtool'
 import { configRow } from './configtool'
 import { findEntry } from './configkeys'
 
-// the forms of the 1.0.30 README: nested objects, flat top-level keys, "off" for the alerts, the old deskTokens
+// the forms of the 1.0.30 README: nested objects, flat top-level keys, "off" for the alerts
 const V30 = {
   dailyCapUsd: { desk: 5, thread: 20 },
   workerCapUsd: 2,

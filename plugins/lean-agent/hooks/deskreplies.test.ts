@@ -1,4 +1,4 @@
-// The desk's tool replies stay small (its conversation keeps every one): lean_thread list is one short line per thread
+// The desk's tool replies stay small (its conversation keeps every one)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { checkReply } from './doctor'

@@ -16,7 +16,7 @@ const OPUS = 'claude-opus-5-5'
 const modelRow = (o: Record<string, unknown> = {}) => ({ key: 'model', label: 'Model', kind: 'choice', value: 'opus', options: ['default', 'sonnet', 'opus', 'haiku'], ...o })
 const effortRow = (o: Record<string, unknown> = {}) => ({ key: 'effort', label: 'Effort', kind: 'choice', value: 'medium', options: ['low', 'medium', 'high'], ...o })
 
-// a scripted engine: the rows, what a write answers, and the model after it (successive answers of $.session.model())
+// a scripted engine: the rows, what a write answers, and the model after it
 function engine(rows: unknown, o: { deny?: string; throws?: boolean; models?: string[]; listThrows?: boolean } = {}) {
   const sets: { key: string; value: string }[] = []
   const models = [...(o.models ?? [])]

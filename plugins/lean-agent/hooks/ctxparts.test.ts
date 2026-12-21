@@ -1,4 +1,4 @@
-// The real breakdown of a thread's context (ctxparts.ts, base.ts): the fixed parts by category, the first prompt apart
+// The real breakdown of a thread's context (ctxparts.ts, base.ts): the fixed parts by category
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

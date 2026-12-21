@@ -1,4 +1,4 @@
-// 1.0.44 `/lean-agent:budget show` = lean_doctor budget: the short read (budgetshort.ts) on a canned usage ledger
+// 1.0.44 `/lean-agent:budget show` = lean_doctor budget: the short read
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { budgetShort, paceText, zoneName } from './budgetshort'
@@ -10,7 +10,7 @@ const DAY = 24 * H
 const NOW = Date.UTC(2026, 10, 18, 12) // Wed 18 Nov 2026 12:00 (the tests run with the machine's zone: only the zone-free parts are exact)
 const row = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'thread', tN: 't1', model: 'claude-sonnet-5-5', in: 1000, out: 0, cache_read: 0, cache_write: 0, usd: 0, ...o }) + '\n'
 
-// a world: the 5 h window opened 2 h ago, the 7 d window 3 days ago; threads t1..t7, the desk and a plain session
+// a world: the 5 h window opened 2 h ago, the 7 d window 3 days ago; threads t1..t7
 function world(opts: { windows?: boolean; age7?: number; pct7?: number } = {}) {
   const h = fakeHost(null)
   h.clock.t = NOW

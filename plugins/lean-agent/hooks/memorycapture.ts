@@ -40,7 +40,7 @@ export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, 
     if (!(await memConfig(h, home)).autoCapture) return []
     // 1.0.36: the harness's text (a Run button's <bash-stdout>, a slash command's blocks, a paste, "It was typed into the terminal ...") is never the user's words: capture only from what is left
     const raw = (e as { text: string }).text
-    // 1.0.64: a prompt lean-agent wrote (a wake, resume, restart or handover; in a thread, its start brief) is never captured
+    // 1.0.64: a prompt the mod wrote (a wake, restart, handover, a thread's brief) is never captured
     const brief = ctx.role === 'thread' && ctx.id ? flat(String(await h.fs.read(`${threadsDir(home)}/${ctx.id}/brief.md`).catch(() => ''))).slice(0, 120) : ''
     if (modPrompt(raw) || (brief.length >= 20 && flat(raw).includes(brief))) return []
     const typed = typedText(raw)

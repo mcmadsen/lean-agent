@@ -1,4 +1,4 @@
-// The state snapshot and the preflight pack come from ONE computation of the working tree (snapshot.ts sharedGit)
+// The state snapshot and the preflight pack come from ONE computation of the working tree
 // reused, a stale one is recomputed once and written back, and the handover prints one number per file
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

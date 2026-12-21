@@ -1,4 +1,4 @@
-// A worker that ends on its turn limit gets a note for the thread (changed files, unknown build state, last command
+// A worker that ends on its turn limit gets a note for the thread (changed files, unknown build state
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { changedFiles, limitNote, limitStop, limitStopNote, noteLimitStop, oversizeBrief, takeLimitNote } from './workerstop'

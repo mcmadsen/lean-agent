@@ -1,4 +1,4 @@
-// The two argv builders of a background session (threadargv.ts). skills-contract.test.sh greps the hooks source
+// The two argv builders of a background session (threadargv.ts)
 // Synthetic ids only.
 import { expect, test } from 'claude-code/testing'
 import { resumeArgv, startArgv } from './threadargv'

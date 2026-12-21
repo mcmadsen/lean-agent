@@ -1,4 +1,4 @@
-// 1.0.31: a review's comments end with ONE vote item for the same PR (Azure DevOps ado-pr-vote wait-for-author
+// 1.0.31: a review's comments end with ONE vote item for the same PR
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { COMMENT_BATCH_MAX, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, questionOf, renderingOf, resetActions } from './deskactions'

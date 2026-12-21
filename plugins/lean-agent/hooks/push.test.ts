@@ -11,7 +11,7 @@ const PUSH_OUT = "remote: Create a pull request for 'feat' on GitHub by visiting
 
 type Opts = { head?: string; branch?: string; defaultBranch?: string; lsDefault?: string; lsFail?: boolean; wtCommon?: string; remoteCfg?: string; pushResult?: { exitCode: number; stderr: string }; review?: boolean; approve?: boolean; ghFailure?: string; gh?: boolean; ghUrl?: string; urls?: Record<string, string>; state?: string; az?: boolean; azFailure?: string; azOut?: string; azList?: string; wtList?: string; registry?: Record<string, unknown>; threads?: Record<string, string>; live?: string[] }
 
-// a registered app project, thread t1 with its worktree, a green review and an approval for SHA: every gate open
+// a registered app project, thread t1 with its worktree, a green review and an approval for SHA
 async function setup(o: Opts = {}) {
   const h = fakeHost(null)
   const branch = o.branch ?? 'feat'
@@ -169,7 +169,7 @@ test('push without pr, an explicit base and a draft, a remote from the branch co
   const b = await setup()
   await b.push({ pr: { title: 'T', base: 'develop', draft: true } })
   expect(b.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'feat', '--base', 'develop', '--title=T', '--body-file=-', '--draft'])
-  // no remote HEAD here: the remote is asked (read-only), and its answer is the default branch (and the PR base)
+  // no remote HEAD here: the remote is asked (read-only), and its answer is the default branch
   const c = await setup({ defaultBranch: '', lsDefault: 'trunk' })
   await c.push({ pr: { title: 'T' } })
   expect(c.log).toContainEqual(['-C', WT, 'ls-remote', '--symref', 'origin', 'HEAD'])
@@ -252,7 +252,7 @@ test('a branch pushed to a fork is opened as owner:branch against the base repos
   const d = await setup({ urls: { origin: 'git@ghe.example.com:me/r.git', upstream: 'git@ghe.example.com:o/r.git' } })
   await d.push({ pr: { title: 'T' } })
   expect(d.ghCalls[0]!.argv).toContain('ghe.example.com/o/r')
-  // the push remote IS the base repository (origin only, or upstream with the same url): the branch name alone, as before
+  // the push remote IS the base repository (origin only, or upstream with the same url)
   const e = await setup({ urls: { origin: 'git@github.com:o/r.git' } })
   await e.push({ pr: { title: 'T' } })
   expect(e.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'feat', '--base', 'main', '--title=T', '--body-file=-'])

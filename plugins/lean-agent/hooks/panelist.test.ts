@@ -1,4 +1,4 @@
-// The pane's session list and Health card, without an engine: the order (last activity, waiting first, cost, name)
+// The pane's session list and Health card, without an engine: the order (last activity, waiting first, cost
 // settings, what Health says when folded, and the level of the own-PR notice. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

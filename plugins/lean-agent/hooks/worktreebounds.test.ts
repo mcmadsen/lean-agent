@@ -1,4 +1,4 @@
-// The bounds of the worktree analysis (heavy.ts: a timeout per command, 40 worktrees per call, a 5-minute cache
+// The bounds of the worktree analysis (heavy.ts: a timeout per command, 40 worktrees per call
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'

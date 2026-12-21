@@ -1,4 +1,4 @@
-// A turn that ends with "next:" continues by script; the keep-going standing order (continuepending.ts, nextwords.ts)
+// A turn that ends with "next:" continues by script; the keep-going standing order (continuepending.ts
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

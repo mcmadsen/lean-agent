@@ -1,4 +1,4 @@
-// A user's MCP server (here: "acme-metrics", https://mcp.example.com/v1/mcp) must be reachable from the threads
+// A user's MCP server (here: "acme-metrics"
 // visible: scopes, the mirror into a thread, the connectors switch, tolerant names, a 1000-tool server
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -245,7 +245,7 @@ test('mirror never copies a literal secret: the server is skipped, named, and no
   expect(literalSecrets({ url: `${URL}?api_key=${SENTINEL}` })).toEqual(['url'])
   expect(literalSecrets({ env: { TOKEN: '${ACME_TOKEN}', MODE: 'fast' }, headers: { 'X-Toolsets': 'all' } })).toEqual([])
   expect(literalSecrets({ args: ['--key', 'sk-abcdefgh12345678'] })).toEqual(['args'])
-  // one reference does not excuse the rest of the value, and every field is judged, not only headers / env / url / args
+  // one reference does not excuse the rest of the value, and every field is judged
   expect(literalSecrets({ headers: { Authorization: 'Bearer sk-live-abcdefgh12345678 ${X}' } })).toEqual(['headers.Authorization'])
   expect(literalSecrets({ url: 'https://h.example.com/mcp?key=abc123&u=${USER}' })).toEqual(['url'])
   expect(literalSecrets({ oauth: { clientId: 'public-id', clientSecret: 'plain-secret-value' } })).toEqual(['oauth.clientSecret'])

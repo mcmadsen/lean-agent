@@ -1,5 +1,5 @@
 // "Restart desk" leaves the old desk open: the mod records it, names it in the new desk's first notice
-// background session that is certainly idle. Every branch below runs on canned `claude agents --json --all` output.
+// background session that is certainly idle
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'

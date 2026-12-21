@@ -1,5 +1,5 @@
-// A reader the permission check denied (orchestrate.ts, register.tsx noteDenied): the engine's reason category
-// then counted slices of at most 200 lines; the 11th slice says it is the most expensive way. Through the engine
+// A reader the permission check denied (orchestrate.ts, register.tsx noteDenied)
+// then counted slices of at most 200 lines; the 11th slice says it is the most expensive way
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

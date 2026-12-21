@@ -3,7 +3,7 @@ import { fakeHost } from './fake'
 import { securityBlock, securityHits, securityMode } from './reviewsecurity'
 import { threadTool } from './delivery'
 
-// 1.0.57: the built-in security pass is chosen by script from the changed paths and the added lines (no model)
+// 1.0.57: the built-in security pass is chosen by script from the changed paths and the added lines
 const add = (file: string, ...lines: string[]) => `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,0 +1,${lines.length} @@\n${lines.map(l => `+${l}`).join('\n')}\n`
 
 test('securityHits: auth, routes, permissions, crypto and gateway paths; route, auth-rule', () => {

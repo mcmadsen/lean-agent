@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.64
+
+### Fixed
+- **A wake that started a copy left two rows of one thread** (field 1.0.62: two identical `tN(2) · title` rows after close, a third row under another folder and title). Cause, checked live on Claude Code 2.1.353: `claude --bg --resume` of a session whose process still runs starts a copy; the copy runs in the folder the resume ran from (the thread folder, not the worktree), is listed under a title made from the message, and keeps the old name in its transcript. The thread followed the copy but kept its generation, never recorded the replaced session and never removed it, and `close` removed only the copy. Now the copy is the next generation (the replaced id in `sids`), the replaced session is swept at once by the old-session rule (idle process stopped, `claude rm`; a working one is left and named), the reply names the live session and the title the app may show, a worktree thread is resumed from its worktree, and `close` also removes the sessions the thread replaced. A resume of an exited session from another folder continues the same session (no copy).
+- **The resume prompt's fixed line was saved as a rule** ("Answer status requests with a short lean_report as a side effect, never as the whole turn.", reopened threads, "A rule was saved"). Memory capture now skips every prompt that holds text the mod writes (resume lead, status line, machine-restart and usage-limit resumes, a desk message, the wake mark) and, in a thread, its own start brief; such a rule saved earlier is listed by `lean_doctor memory` for retirement.
+
+### Changed
+- Renaming a background session before removal is not possible (no rename in `claude agents`, `rm`, `stop`; no `-n` on a resume): said in [threads.md](docs/threads.md#a-wake-that-starts-a-copy-1064).
+- Size: more spec comments cut at a clause boundary (15.9 KB of the type-check limit freed, no assertion changed).
+
 ## 1.0.63
 
 ### Added

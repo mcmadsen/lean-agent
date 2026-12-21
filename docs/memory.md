@@ -36,6 +36,8 @@ Measured (spec `memoryindex.test.ts`, 12 ordinary standing orders): the list is 
 
 **Notes from before 1.0.31** (`memory/notes.jsonl`) are imported once as facts (a thread's note stays that thread's, a project's note that project's); a note with neither is no longer shown to every thread.
 
+**Text the mod writes is never captured (1.0.64).** A prompt that holds text lean-agent itself writes into a thread (the resume lead "Resume the work now (task: ...)", the status line "Answer status requests with a short lean_report as a side effect, never as the whole turn.", the machine-restart and usage-limit resumes, a desk message, the wake mark `<!-- lean:n=N -->`) or, in a thread, the start of its own brief (a review or Fix brief too) is skipped as a whole, whatever its origin: field 1.0.62, reopened threads saved that status line as a rule. A rule an older version saved from such text is listed by `lean_doctor memory` under RETIRE with its `lean_memory retire` line.
+
 Not tested live: the real `origin` of a typed prompt in the desktop app and in Remote Control, whether the app hands `/lean-agent:remember <text>` to the prompt hook as typed, and the pane's "N rules" text; token numbers are characters / 4.
 
 ## The store is the memory

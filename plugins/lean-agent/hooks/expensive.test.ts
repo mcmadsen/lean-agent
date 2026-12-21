@@ -1,4 +1,4 @@
-// The expensive-model rule (expensive.ts): which models need the user's approval, how an approval is made and checked
+// The expensive-model rule (expensive.ts): which models need the user's approval
 // the guard, compare and the stats do with it. Everything is synthetic
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

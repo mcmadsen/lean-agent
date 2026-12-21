@@ -1,4 +1,4 @@
-// Every refusal path of 1.0.15 and every missing tool writes ONE record (feedback.ts logRefusal / logMissingTool
+// Every refusal path of 1.0.15 and every missing tool writes ONE record
 // running version) that the feedback export lists under "Guard refusals" / "Missing tools"
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

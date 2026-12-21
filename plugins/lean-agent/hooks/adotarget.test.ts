@@ -1,4 +1,4 @@
-// 1.0.51: ado-pr-update {target}: the new target branch of an open PR, read first (open? old target? branch there?)
+// 1.0.51: ado-pr-update {target}: the new target branch of an open PR, read first
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

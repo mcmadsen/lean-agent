@@ -6,7 +6,7 @@ import { statsText } from './stats'
 
 const L = '/h/.lean-agent'
 const NOW = Date.UTC(2026, 10, 18, 12)
-// (a `usd` of N is N thousand input tokens: usage tokens are what the stats show, usd is only the old estimate)
+// (a `usd` of N is N thousand input tokens: usage tokens are what the stats show
 const row = (tN: string, usd: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts: NOW - 1000, role: 'thread', tN, agent: undefined, model: 'claude-sonnet-5-5', usd, in: usd * 1000, ...o }) + '\n'
 
 function setup(rows: string, cfg?: object) {

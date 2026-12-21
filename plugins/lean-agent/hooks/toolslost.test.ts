@@ -1,4 +1,4 @@
-// A desk that lost its lean-agent tools: the failed call is recorded, the next desk says why once (toolslost.ts).
+// A desk that lost its lean-agent tools: the failed call is recorded, the next desk says why once
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { isToolsLost, noteToolsLost, readToolsLost, toolsLostNotice } from './toolslost'

@@ -1,4 +1,4 @@
-// Alerts for the OPTIONAL token caps: 80% / 100% of budget.windowTokens (once per window) and budget.allTimeTokens
+// Alerts for the OPTIONAL token caps: 80% / 100% of budget.windowTokens
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { budgetEvents, checkBudget, expensiveNote } from './budgetalert'

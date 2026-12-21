@@ -1,4 +1,4 @@
-// 1.0.43: a thread never sits on a permission prompt. The allow table of threadallow.ts against the REAL guard
+// 1.0.43: a thread never sits on a permission prompt
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

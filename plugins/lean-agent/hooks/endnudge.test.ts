@@ -1,4 +1,4 @@
-// The report rule and its enforcement (endnudge.ts, continuepending.ts kind 'end', stall.ts alert, the list wording
+// The report rule and its enforcement (endnudge.ts, continuepending.ts kind 'end', stall.ts alert
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

@@ -19,7 +19,7 @@ function world(on: any) {
   resetViewCache()
   const h = fakeHost(on)
   h.clock.t = 1000 * HOUR
-  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
+  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup
   templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '' })
   const kv = new Map<string, unknown>()

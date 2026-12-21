@@ -1,4 +1,4 @@
-// The thread's own session (register.tsx): MCP servers outside the project profile are DEFERRED by tool.describe
+// The thread's own session (register.tsx)
 // own tools untouched), the usage counter counts what the thread calls
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

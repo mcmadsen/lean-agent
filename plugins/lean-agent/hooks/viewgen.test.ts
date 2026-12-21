@@ -1,4 +1,4 @@
-// 1.0.48 review fixes 1 and 7 (view.ts viewGen, renderhost.ts drop): an older build never writes what a press cleared
+// 1.0.48 review fixes 1 and 7 (view.ts viewGen, renderhost.ts drop)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { bigWorld, L } from './desknever'

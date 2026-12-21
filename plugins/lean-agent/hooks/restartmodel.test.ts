@@ -1,4 +1,4 @@
-// The model / effort of each session start (thread.json `restarts`, at most 20) and the unfolded card's "last restart
+// The model / effort of each session start (thread.json `restarts`
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { MAX_RESTARTS, lastRestartLine, noteRestart } from './restartmodel'

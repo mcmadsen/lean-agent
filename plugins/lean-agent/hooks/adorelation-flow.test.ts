@@ -1,4 +1,4 @@
-// 1.0.56: the flow of ado-workitem-relation (pure logic: adorelation.test.ts): re-parent through an approved action;
+// 1.0.56: the flow of ado-workitem-relation (pure logic: adorelation.test.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

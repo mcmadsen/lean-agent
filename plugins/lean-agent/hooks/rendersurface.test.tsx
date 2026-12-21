@@ -27,7 +27,7 @@ test('the Pane hooks: terminal and desktop draw, an event without a surface is p
     expect(await ui.find({ type: 'Button', key: 'sec-health' })).toBeTruthy()
     await ui.unmount()
   }
-  // the thread pane's and the new-thread form's ids go through the register.tsx hook: also nothing for a missing surface
+  // the thread pane's and the new-thread form's ids go through the register.tsx hook
   for (const requestId of ['lean-agent', 'lean-agent-new']) {
     let drew = true
     try {

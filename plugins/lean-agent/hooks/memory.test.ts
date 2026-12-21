@@ -1,4 +1,4 @@
-// The one memory store (memory.ts): add, merge, cap, refusals, scope guess, list / retire / edit / confirm / prune
+// The one memory store (memory.ts): add, merge, cap, refusals, scope guess
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addItem, confirmItem, editItem, findItems, getItem, guessKind, guessScope, listItems, loosensSafety, mutate, pruneSuggestions, readItems, refuseText, resetMemory, retireItem } from './memory'

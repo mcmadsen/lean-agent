@@ -1,4 +1,4 @@
-// 1.0.41: the two typed desk actions that queue a CI run (pipelinerun.ts): ado-pipeline-run and gh-workflow-run
+// 1.0.41: the two typed desk actions that queue a CI run (pipelinerun.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ACTION_KINDS, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, kindsText, listActions, questionOf, resetActions, standingEligible, targetOf } from './deskactions'

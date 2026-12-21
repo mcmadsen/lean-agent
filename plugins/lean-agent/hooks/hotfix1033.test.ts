@@ -1,4 +1,4 @@
-// 1.0.33 hotfix (1.0.32: threads "ended at once" because the background sessions' login failed, and nothing said so):
+// 1.0.33 hotfix (1.0.32: threads "ended at once" because the background sessions' login failed
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

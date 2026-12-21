@@ -1,4 +1,4 @@
-// A done report is checked by script (donecheck.ts, delivery.ts threadTool): synthetic ids, names and paths only.
+// A done report is checked by script (donecheck.ts, delivery.ts threadTool): synthetic ids
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { outputClaims, missingOutputs } from './donecheck'

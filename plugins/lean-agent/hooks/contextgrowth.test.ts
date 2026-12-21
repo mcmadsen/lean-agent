@@ -1,4 +1,4 @@
-// The pane's growth per turn (threadcontext.ts, context.json history) and `lean_doctor context tN`'s top sources
+// The pane's growth per turn (threadcontext.ts
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ctxView, growthPerTurn, limitsOf, readContext, recordContext, HIST_MAX } from './threadcontext'

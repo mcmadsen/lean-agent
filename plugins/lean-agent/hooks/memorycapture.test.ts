@@ -1,11 +1,17 @@
-// Automatic capture from the user's typed prompts (memorycapture.ts) and the tools over the store (memorytool.ts).
+// Automatic capture from the user's typed prompts (memorycapture.ts) and the tools over the store
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { readItems, resetMemory } from './memory'
-import type { Ctx } from './memory'
+import type { Ctx, Item } from './memory'
 import { candidateLines, captureTyped, classify } from './memorycapture'
 import { memoryTool, memoryPull, rememberTool } from './memorytool'
-import { threadTool } from './delivery'
+import { threadTool, wakeMark } from './delivery'
+import { harnessItems } from './memorydoctor'
+import { modPrompt } from './harnesstext'
+import { STATUS_RULE, resumeLead } from './handover'
+import { BOOT_PROMPT } from './bootresume'
+import { LIMIT_PROMPT } from './limits'
+import { MOD_SEND_PREFIX } from './modsend'
 
 const L = '/h/.lean-agent'
 const DESK: Ctx = { role: 'desk', projects: ['form-finder'] }
@@ -138,4 +144,18 @@ test('the desk tool: add asks for the scope when it cannot tell, edit and retire
   expect(await memoryPull(h.host, '/h', 't1', 'docker')).toContain('tests need docker')
   // the engine's tool entry
   expect((await threadTool(h.host, 't1', 'lean_remember', { text: 'uses pnpm' })).text).toContain('remembered as m4')
+})
+
+// 1.0.64 (field 1.0.62: reopened threads saved the resume prompt's fixed line as a rule, m263): text the mod writes is never captured
+test('mod-written prompts (the report line, wake, restart lead, desk message, boot and limit resume, a thread brief) are not captured', async () => {
+  const h = fresh()
+  const line = 'Answer status requests with a short lean_report as a side effect, never as the whole turn.'
+  for (const s of [STATUS_RULE, resumeLead('x'), BOOT_PROMPT, LIMIT_PROMPT, `${MOD_SEND_PREFIX}:\nhi`, wakeMark(3)]) expect([s, modPrompt(s)]).toEqual([s, true]) // (the literal copies)
+  h.files.set(`${L}/threads/t1/brief.md`, 'Review PR 12. Never approve it yourself; always report the findings.\n')
+  const ps = [line, `Resume the work now (task: x). ${line}\n\nFrom now on always run the specs.\n\n${wakeMark(4)}`, `${MOD_SEND_PREFIX}:\nalways use staging\n${wakeMark(5)}`, `${BOOT_PROMPT} Never push.`, `${LIMIT_PROMPT} Always commit small.`, 'Worktree: /w/t1-a\n\nReview PR 12. Never approve it yourself; always report the findings.']
+  for (const p of ps) for (const ctx of p.startsWith('Worktree') ? [T1] : [T1, DESK]) for (const k of ['composer', 'sdk']) expect([p.slice(0, 20), await captureTyped(h.host, '/h', typed(p, k), ctx, true)]).toEqual([p.slice(0, 20), []])
+  expect(await captureTyped(h.host, '/h', typed('From now on answer in short sentences.'), T1, true)).toEqual([expect.stringContaining('remembered')])
+  // one saved by an older version: the doctor lists it for retirement
+  const it = (id: string, text: string) => ({ id, text, scope: 'thread:t1', status: 'active' }) as unknown as Item
+  expect(harnessItems([it('m263', line), it('m2', 'always run the specs')]).map(b => b.id)).toEqual(['m263'])
 })

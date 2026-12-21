@@ -54,7 +54,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
 })
 
 test('removals: a desk-only removal never reaches a thread: what a thread start receives has no', () => {
-  // what a thread's start carries: its settings env (THREAD_ENV) and the --settings flag of its spawn (THREAD_SPAWN_ENV):
+  // what a thread's start carries: its settings env (THREAD_ENV) and the --settings flag of its spawn
   const flag = threadSpawnArgv()
   expect(flag[0]).toBe('--settings')
   const spawnEnv: Record<string, string> = JSON.parse(String(flag[1])).env
@@ -72,7 +72,7 @@ test('removals: a desk-only removal never reaches a thread: what a thread start 
       if (computed === 'overridden') expect([k, spawnEnv[k]]).toEqual([k, THREAD_ENV[k]]) // the thread's value is on its start, not only in its settings file
     }
   }
-  // connectors in particular (1.0.43, per thread): off on the desk, off for a thread unless it asks for a connector
+  // connectors in particular (1.0.43, per thread): off on the desk
   // desk side and `thread-connectors-opt-in` says what a requesting thread gets
   expect(DESK_ENV[CONNECTORS_ENV]).toBe('false')
   expect(THREAD_ENV[CONNECTORS_ENV]).toBe('false')

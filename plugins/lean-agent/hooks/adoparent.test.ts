@@ -1,4 +1,4 @@
-// 1.0.52: ado-workitem-update {parent}: re-parent through an approved action. The desk READS the item (relations
+// 1.0.52: ado-workitem-update {parent}: re-parent through an approved action. The desk READS the item
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

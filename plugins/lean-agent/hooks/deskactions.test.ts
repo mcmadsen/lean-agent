@@ -1,4 +1,4 @@
-// The typed desk-executed actions (deskactions.ts): the table, a thread's request, the human's answer and what binds it
+// The typed desk-executed actions (deskactions.ts): the table, a thread's request
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

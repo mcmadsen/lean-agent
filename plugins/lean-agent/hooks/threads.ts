@@ -782,13 +782,11 @@ const viaInbox = () => {
   return s ? ` (${s})` : ''
 }
 
-// A resume runs in the folder the session runs in (its worktree in threads.cwd worktree): checked live (2.1.353), a resume of an exited session
-// continues it in its own folder from anywhere, but a COPY (the CLI makes one when the session's process still runs) runs in the resume's folder
+// 1.0.64, live 2.1.353: a resume continues an exited session in its own folder; a COPY (its process still ran) runs in the resume's folder
 async function resumeCwd(h: Host, home: string, t: Thread, row: AgentRow | undefined): Promise<string> {
   return t.wt && row?.cwd && (await inFolder(h, row.cwd, t.wt)) ? t.wt : tpath(home, t.id)
 }
-// After a resume that started a copy (live: its listed name is a title made from the prompt, -n cannot be given on a resume, its transcript keeps
-// the old name, so the app can show two rows of one name): the copy is a new generation, the replaced session goes to `sids` and is swept (cleanOld)
+// a copy is listed under a title made from the prompt (no -n on a resume): it is the next generation, the replaced session is swept (cleanOld)
 async function followCopy(h: Host, home: string, t: Thread, copy: string, rows: AgentRow[]): Promise<string> {
   t.sids = [...(t.sids ?? []), t.sid]
   t.sid = copy
@@ -1619,7 +1617,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             const rm = await removeSession(h, home, { id, sid: t.sid, current: '', row, wts: wtsOf(t) }) // (current '': its own session, on purpose)
             outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
           }
-          // 1.0.64: the sessions it replaced (a copy's original, an earlier leftover) go too: no row of a closed thread is left that cleanOld may remove
+          // 1.0.64: the sessions it replaced (a copy's original) go too
           if (live && t.sids?.some(x => x !== t.sid && live!.some(a => a.sid === x)) && (await threadsConfig(h, home)).removeOld) {
             const c = await cleanOld(h, home, t, live).catch(() => null)
             if (c?.removed) outcome += `; ${rmText(c.removed)}`

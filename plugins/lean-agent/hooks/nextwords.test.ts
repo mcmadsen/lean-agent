@@ -1,4 +1,4 @@
-// The widened announcement phrases (1.0.31: the cheap second net when a thread has no task list). Synthetic text only.
+// The widened announcement phrases (1.0.31: the cheap second net when a thread has no task list)
 import { expect, test } from 'claude-code/testing'
 import { announcedNext } from './continuepending'
 
