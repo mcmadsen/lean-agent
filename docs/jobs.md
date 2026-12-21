@@ -30,9 +30,9 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
   what the mod's 15 s timer reads), `jobs/<id>.args.json`, `jobs/<id>.log` (what the script printed: the reason when it did not start), `jobs/told.json` (the job the desk was told about).
   The newest 30 are kept.
 - The script needs no mod. It loads the mod's own analysis code (`hooks/*.ts`) through node's type stripping (node 22.18 or newer; with 22.6 to 22.17 it restarts itself with
-  `--experimental-strip-types`; older node: the job file says "needs node 22.18 or newer") and a node host (`scripts/jobhost.mjs`): the analysis code is the same code the mod's specs run,
+  `--experimental-strip-types`; older node: see [Which node](#which-node-1063)) and a node host (`scripts/jobhost.mjs`): the analysis code is the same code the mod's specs run,
   so there is one spec set. It keeps working if the mod unloads or the session ends. The protocol (`scripts/bgjob-core.mjs`) is plain functions, shared by the mod and the script.
-- Start command (one process spawn that returns at once): `sh -c 'log=$1; shift; nice -n 10 "$@" >"$log" 2>&1 </dev/null &' sh <log> node <plugin>/scripts/job.mjs <kind> <id> --home <home> --args <file>`.
+- Start command (one process spawn that returns at once): `sh -c 'log=$1; shift; nice -n 10 "$@" >"$log" 2>&1 </dev/null &' sh <log> <node> <plugin>/scripts/job.mjs <kind> <id> --home <home> --args <file>`.
 - Typed orders (`prune the worktrees`, `cleanup now`) are recorded by the desk's own `prompt.submit` hook, in the mod's store: the job cannot see that store, so the mod checks and spends
   the order BEFORE it starts the job. A cleanup that finds nothing could be looked at does not give the order back (the user types it again).
 
@@ -44,6 +44,31 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
 
 - 1.0.48: `prcheck` is a job kind too (the card's **Check PR** button and `lean_thread pr-check tN`; [pane.md](pane.md#the-pr-on-a-card-and-check-pr-1048)). It is started only by that button or step, never by a timer, and it only
   reads the forge (GET) and writes `threads/<tN>/pr-check.json`.
+
+## Which node (1.0.63)
+
+**Requirement: Node 22.6 or newer** for the jobs (the doctor check and fix, the PR check, the selftest, the worktree analysis, cleanup, export) and
+for the [schedule runner](schedule.md); 22.18 or newer needs no flag. Why 22.6: the job loads the mod's `.ts` files through node's type stripping
+(22.6 with `--experimental-strip-types`, on by default from 22.18), and its loader hook needs `module.register` (20.6 / 18.19), which Node 16 does not have.
+
+The mod picks the node to start (`hooks/nodepick.ts`), without a model and before the start:
+
+1. config `jobs.node` (an absolute path; a sensitive key: set only on your own words or your Approve, since it chooses the program the mod runs). Too old: the start is refused, the reply names it.
+2. else the first `node` of the PATH, when it is 22.6 or newer (what ran before 1.0.63);
+3. else the newest new-enough one of the other PATH entries, nvm (`~/.nvm/versions/node/*`), fnm, asdf, `/opt/homebrew/bin`, `/usr/local/bin`, Volta.
+
+Each `<node> --version` is bounded (2 s); the pick is kept in the mod's store for a day per (`jobs.node`, PATH), a refusal 5 minutes. When no node
+is new enough the job is not started and the reply says at once, e.g. `could not start the doctor check job: lean-agent jobs need Node >= 22.6 (this
+is v16.20.2 at ~/.nvm/versions/node/v16.20.2/bin/node): lean_config set jobs.node <absolute path of a node 22.18+>, or put a newer Node first on the PATH`
+(up to 1.0.62: "the job did not start within 30 s"). When the mod sees no node at all it starts plain `node` as before.
+
+`scripts/job.mjs` is a guard with no static import: its first log line is `lean-agent job <kind> <id>: node v22.20.0 at <path>`; on an older node
+it prints the same message, marks the job failed (job file and pointer) and ends, instead of the SyntaxError
+`The requested module 'node:module' does not provide an export named 'register'`. The doctor's node row names the node it picked and its version (FIX below 22.6).
+
+Field 1.0.62 (macOS, nvm with 16, 20 and 22): the app's PATH had Node 16 first, and `env.PATH` in `~/.claude/settings.json` did not change what the
+mod's processes got (the mod starts a job through the engine's process runner; that its environment comes from the app and not from the settings'
+`env` is the likely reason, not verified). Set `jobs.node` instead (or make nvm's default a 22: `nvm alias default 22`).
 
 ## Run one by hand
 

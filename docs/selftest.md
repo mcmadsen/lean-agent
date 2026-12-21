@@ -32,7 +32,7 @@ The result is `~/.lean-agent/selftest.json`: `version`, `ts`, `items` (id, PASS 
 |---|---|---|
 | `login` | `claude auth status` says logged in | Threads cannot call the model. Run `claude auth login` in a terminal. |
 | `plugin` | lean-agent is installed, enabled, and the installed version equals the running code | The update is installed but an old mod is running (Restart desk), or the plugin is switched off. |
-| `node-version` | `node --version` (the `node` the [background jobs](jobs.md) start through the PATH) is 22.6 or newer. 22.18 and newer run the mod's TypeScript with no flag; 22.6 to 22.17 work because the job script restarts itself with `--experimental-strip-types` | Worktree analysis, cleanup, the selftest and the feedback export cannot run. **Install Node 22.18 or newer.** SKIP with the same step when `node` is not found. `lean_doctor check` shows the same row, `node scripts/diagnose.mjs` the line `node: v22.x` |
+| `node-version` | `<node> --version` of the node the [background jobs](jobs.md#which-node-1063) start (config `jobs.node`, the PATH, nvm ...) is 22.6 or newer. 22.18 and newer run the mod's TypeScript with no flag; 22.6 to 22.17 work because the job script restarts itself with `--experimental-strip-types` | Worktree analysis, cleanup, the selftest and the feedback export cannot run. **Install Node 22.18 or newer.** SKIP with the same step when `node` is not found. `lean_doctor check` shows the same row, `node scripts/diagnose.mjs` the line `node: v22.x` |
 | `heartbeat` | The hooks module of this session wrote a heartbeat in the last 3 minutes | The mod unloaded or hangs: `node scripts/diagnose.mjs` names the cause. |
 | `desk-tools` | Every desk tool (`lean_thread`, `lean_doctor`, `lean_script`, `lean_config`, `lean_memory`) was registered in this session | Tools are missing in this desk: start a new desk session; see [desk-tools-missing.md](desk-tools-missing.md). |
 | `desk-baseline` | The desk folder's settings keep Edit / Write / NotebookEdit denied (and Bash asking) even without the plugin | `lean_doctor fix` writes it. |
@@ -85,7 +85,7 @@ reads the value with `lean_run` (`printenv ENABLE_CLAUDEAI_MCP_SERVERS`, the thr
 says: a refused call is retried through `lean_run`; if that refuses too the exact text goes into the report line (`refused`) and the other items are still answered. The spec
 `selftestguard.test.ts` reads the brief, takes every tool and command it names and runs each through the real guard for a thread session: it fails the day a brief asks for something the guard refuses.
 
-The probe thread appears in the pane for about a minute and is closed (and its session removed from the app's list) only after the job has read its answer, found it blocked, hit
+The probe thread appears in the pane for about a minute and is closed (and its session removed from `claude agents`; the app's sidebar may show it until the app restarts) only after the job has read its answer, found it blocked, hit
 the 5 minute limit or stopped it at the cap; then its folder is deleted. **A `lean_thread send` to the probe thread afterwards answers "no thread": that is expected**, the thread is gone on
 purpose. When the probe did not pass (cost cap, blocked, refused, silent) `selftest.json` keeps `probeSession` (thread, session id, transcript path and why) until the next probe, so the
 conversation can be read: the transcript lists every tool result and its size. Its done report reaches the desk like any report, so the desk may mention it once.

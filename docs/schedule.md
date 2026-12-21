@@ -40,6 +40,8 @@ changed again) starts nothing. No tool call can confirm a schedule. The state (`
   are not in it yet (folders that do not exist, such as the Homebrew ones on Linux, are harmless). `schedule.env` **can** set `PATH` for one schedule: it replaces the
   default, and `$PATH` (or `${PATH}`) in it stands for the default: `{"fe-audit": {"PATH": "/Users/me/.nvm/versions/node/v22/bin:$PATH"}}`. Only absolute folders are
   kept (an empty or relative entry is dropped; nothing left: the default). `HOME`, `LANG` and `TZ` cannot be overridden.
+- The runner itself (`scripts/schedule-run.mjs`) is started with the node the jobs use ([jobs.md](jobs.md#which-node-1063)): a run whose node is too old
+  fails at once ("the runner did not start: lean-agent jobs need Node >= 22.6 ..."). `schedule.env` reaches only the scheduled command, never the runner.
 - A run line always starts with a bare interpreter (`python3 {script}`, `node {script}`): `lean_script` refuses `/opt/homebrew/bin/python3 {script}`, so an adopted
   run line stays the same on every machine. To use another `python3` (macOS: `/usr/bin/python3` is only Apple's shim), put its folder first in the PATH above.
 - A start that fails names the cause instead of `exit 127` or `exit null`: `command not found: python3 (PATH=...): set schedule.env {"<name>": {"PATH": "<dirs>:$PATH"}}`
