@@ -147,7 +147,7 @@ test('the desk tool: add asks for the scope when it cannot tell, edit and retire
   expect((await threadTool(h.host, 't1', 'lean_remember', { text: 'uses pnpm' })).text).toContain('remembered as m4')
 })
 
-// 1.0.64 (field 1.0.62: reopened threads saved the resume prompt's fixed line as a rule, m263): text the mod writes is never captured
+// 1.0.64 (field 1.0.62: reopened threads saved the resume prompt's fixed line as a rule, m17): text the mod writes is never captured
 test('every mod-written prompt builder is recognised; such prompts are not captured, the user\'s own words are', async () => {
   const h = fresh()
   const line = 'Answer status requests with a short lean_report as a side effect, never as the whole turn.'
@@ -163,5 +163,5 @@ test('every mod-written prompt builder is recognised; such prompts are not captu
   // the doctor offers an auto-captured one for retirement, never one typed with the command
   const items = await readItems(h.host, '/h')
   const it = (id: string, text: string) => ({ id, text, scope: 'thread:t1', status: 'active' }) as unknown as Item
-  expect(harnessItems([it('m263', line), it('m2', 'always run the specs'), ...items]).map(b => b.id)).toEqual(['m263'])
+  expect(harnessItems([it('m17', line), it('m2', 'always run the specs'), ...items]).map(b => b.id)).toEqual(['m17'])
 })
