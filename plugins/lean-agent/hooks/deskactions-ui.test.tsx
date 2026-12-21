@@ -1,4 +1,4 @@
-// The user's side of the typed desk actions (deskactions.ts): the Needs-you card with its exact text and two-press Approve / Deny, and the desk's
+// The user's side of the typed desk actions (deskactions.ts)
 // AskUserQuestion hook that reads the user's answer from the tool's result. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane } from './fake'

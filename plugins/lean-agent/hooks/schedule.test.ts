@@ -11,7 +11,7 @@ import { readState, resetSchedule, setScheduleRequester, scheduleApply, schedule
 import type { Deps } from './schedule'
 import { DEFAULT_PATH, DEFAULT_TIMEOUT_MIN, notFoundText, dueSlot, latestSlot, minimalEnv, nextRun, parseSpec, reportPath, runCommand, whenText, zonedTime } from '../scripts/schedule-core.mjs'
 
-// Schedules (docs/schedule.md): parsing, the clock across DST, a missed run runs once, the adopted hash, the minimal environment, no retry, 3 failures pause,
+// Schedules (docs/schedule.md): parsing, the clock across DST, a missed run runs once, the adopted hash
 const D: Who = { kind: 'desk' }
 const T: Who = { kind: 'thread', id: 't1' }
 const SRC = '/tmp/w/audit.py'

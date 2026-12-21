@@ -3,7 +3,7 @@ import { fakeHost } from './fake'
 import { decide } from './guard'
 import { plainPipeline } from './shell'
 
-// 1.0.36 G: the auditor ("refused: cat (redirect, ;, &&, ||, substitution ...)" x10). It only reads, so the harmless shell forms go through:
+// 1.0.36 G: the auditor ("refused: cat (redirect, ;, &&, ||, substitution ...)" x10). It only reads
 const thread = { kind: 'thread', id: 't1' } as const
 const setup = () => {
   const h = fakeHost(null)

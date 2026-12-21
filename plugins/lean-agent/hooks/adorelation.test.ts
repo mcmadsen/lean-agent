@@ -1,4 +1,4 @@
-// 1.0.56: ado-workitem-relation {id, type related | parent | child, target, replace?}: pure logic with injected reads (org-a, proj-a, ids 12 / 34 / 56 are made up).
+// 1.0.56: ado-workitem-relation {id, type related | parent | child, target, replace?}: pure logic with injected reads
 import { expect, test } from 'claude-code/testing'
 import { readRelation, relationPart } from './adorelation'
 import { ACTION_KINDS, checkAction } from './deskactions'

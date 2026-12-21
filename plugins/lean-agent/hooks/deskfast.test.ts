@@ -1,4 +1,4 @@
-// desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers (slowphase.ts BUDGET): session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms.
+// desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers (slowphase.ts BUDGET)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { bigWorld, L, ROWS, resetAgentsMemo, resetGitHooksSoon, resetJobTick } from './desknever'

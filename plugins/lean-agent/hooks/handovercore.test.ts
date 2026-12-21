@@ -1,4 +1,4 @@
-// Pull mode (handover.ts core, pull.ts): the first prompt holds only what changes behaviour (<= 1500 tokens, with 25 reports and a big snapshot);
+// Pull mode (handover.ts core, pull.ts): the first prompt holds only what changes behaviour (<= 1500 tokens
 // the rest is a pull list; a pull returns a section, not the whole store. Synthetic ids, names and paths.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

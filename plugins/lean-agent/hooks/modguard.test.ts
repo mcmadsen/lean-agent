@@ -1,4 +1,4 @@
-// The error boundary and hook timer (boundary.tsx), the mod's error log (modlog.ts), the heartbeat (heartbeat.ts) and the late start of a module the engine
+// The error boundary and hook timer (boundary.tsx), the mod's error log (modlog.ts), the heartbeat
 // loaded after the session began (register.tsx lateStart).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

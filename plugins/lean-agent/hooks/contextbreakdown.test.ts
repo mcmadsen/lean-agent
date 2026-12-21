@@ -1,4 +1,4 @@
-// What fills a thread's context, in one line (contextstat.ts threadBreakdown / breakdownText, 1.0.27): from a synthetic transcript.
+// What fills a thread's context, in one line (contextstat.ts threadBreakdown / breakdownText, 1.0.27)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { breakdownText, contextReport, largestFix, sessionBreakdown, threadBreakdown } from './contextstat'

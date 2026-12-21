@@ -1,4 +1,4 @@
-// Standing rules of one thread (threadrules.ts) and `lean_doctor memory` (memorydoctor.ts). Synthetic names and numbers.
+// Standing rules of one thread (threadrules.ts) and `lean_doctor memory` (memorydoctor.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, listLine, resetLocks, unusedField } from './threads'

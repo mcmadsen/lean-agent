@@ -1,4 +1,4 @@
-// Tools removed instead of refused (leantools.ts): the desk's and a thread's settings fragments, and their merge into an existing settings object.
+// Tools removed instead of refused (leantools.ts): the desk's and a thread's settings fragments
 import { expect, test } from 'claude-code/testing'
 import { DESK_TOOLS } from './guard'
 import { BUILTIN_TOOLS, THREAD_NEVER, deskSettings, leanDeskSettings, leanThreadSettings, mergeSettings, threadSettings } from './leantools'

@@ -1,4 +1,4 @@
-// lean_run {ci}: the read-only CI check that waits inside the tool (runjob.ts), with canned az / gh JSON. Synthetic ids and names only.
+// lean_run {ci}: the read-only CI check that waits inside the tool (runjob.ts), with canned az / gh JSON
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { CI_IDS_MAX, ciArgvOk, runCi } from './runjob'

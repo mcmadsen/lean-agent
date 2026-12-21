@@ -1,4 +1,4 @@
-// The desk's question about an expensive model (modelask.ts, modelanswer.ts, approvaltick.ts). Everything is synthetic (proj-a, t1).
+// The desk's question about an expensive model (modelask.ts, modelanswer.ts, approvaltick.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addRequest, denyRequest, listRequests, modelAllowed } from './expensive'

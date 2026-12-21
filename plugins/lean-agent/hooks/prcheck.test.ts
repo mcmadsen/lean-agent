@@ -1,4 +1,4 @@
-// 1.0.48 (pr-check-from-overview): the PR link, the READ-ONLY check of a PR (canned forge answers, both forges), "new since the last check", one line per kind of failure
+// 1.0.48 (pr-check-from-overview): the PR link, the READ-ONLY check of a PR (canned forge answers, both forges)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { doJob } from './jobfake'

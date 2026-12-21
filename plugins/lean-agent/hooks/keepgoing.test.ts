@@ -1,4 +1,4 @@
-// The keep-going standing order, the earlier stall (10 min; 5 for keep-going) and the restart at 80% of the context limit (stall.ts, threads.ts, continuepending.ts).
+// The keep-going standing order, the earlier stall (10 min
 // Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

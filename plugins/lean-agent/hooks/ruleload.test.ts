@@ -1,4 +1,4 @@
-// The mod as the rule loader for threads (ruleload.ts): the engine loads a project's rules only beneath the session root, so a thread
+// The mod as the rule loader for threads (ruleload.ts)
 // (root = its own folder, project read by absolute path) gets them from the store through the tool results.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

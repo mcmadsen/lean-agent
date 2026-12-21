@@ -1,4 +1,4 @@
-// 1.0.63 which node the jobs start (nodepick.ts): field 1.0.62, an nvm Node 16 first on the PATH; every job died on a SyntaxError after a 30 s wait. Fake host.
+// 1.0.63 which node the jobs start (nodepick.ts): field 1.0.62, an nvm Node 16 first on the PATH
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetJobFake } from './jobfake'

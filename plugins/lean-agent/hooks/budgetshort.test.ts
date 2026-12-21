@@ -1,4 +1,4 @@
-// 1.0.44 `/lean-agent:budget show` = lean_doctor budget: the short read (budgetshort.ts) on a canned usage ledger. Synthetic names and numbers only.
+// 1.0.44 `/lean-agent:budget show` = lean_doctor budget: the short read (budgetshort.ts) on a canned usage ledger
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { budgetShort, paceText, zoneName } from './budgetshort'

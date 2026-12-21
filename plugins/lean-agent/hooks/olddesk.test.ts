@@ -1,4 +1,4 @@
-// "Restart desk" leaves the old desk open: the mod records it, names it in the new desk's first notice, and tries `claude rm` only for a
+// "Restart desk" leaves the old desk open: the mod records it, names it in the new desk's first notice
 // background session that is certainly idle. Every branch below runs on canned `claude agents --json --all` output.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

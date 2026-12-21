@@ -1,4 +1,4 @@
-// compare: parsing of `claude -p --output-format json` and `/context` (fixtures are real outputs), the clean-run settings, the three
+// compare: parsing of `claude -p --output-format json` and `/context` (fixtures are real outputs)
 // columns, report naming and no contents, suggestions, task mode, the desk and thread entry points.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

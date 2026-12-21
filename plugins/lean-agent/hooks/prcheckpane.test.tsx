@@ -1,4 +1,4 @@
-// 1.0.48 (pr-check-from-overview): the thread card of the desk pane shows the PR as a link, a "Check PR" button and the last snapshot with its age, on the terminal and the desktop surface;
+// 1.0.48 (pr-check-from-overview): the thread card of the desk pane shows the PR as a link
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
 import { counting } from './jobfake'
@@ -128,7 +128,7 @@ test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, 
   await ui.unmount()
 })
 
-// 1.0.61: the forge's list (my-prs.json): every own open PR with its thread or "no thread", Fix only where there is something to fix, Check PRs reads the list again (one job)
+// 1.0.61: the forge's list (my-prs.json): every own open PR with its thread or "no thread"
 test('My open PRs from the forge list: thread or no thread, Fix on comments / conflicts / failed', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   const row = (n: number, o: object) => ({ key: `app-${n}`, n, title: `T${n}`, draft: false, url: `https://github.com/acme/app/pull/${n}`, src: `f${n}`, tgt: 'main', project: 'app', host: 'github', mine: true, merge: 'no', active: null, comments: 1, checks: 'passed', ...o })

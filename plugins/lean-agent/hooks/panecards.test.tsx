@@ -1,4 +1,4 @@
-// The desk pane's sections: Waiting, thread cards (state, branch, review verdict, cost), the widget glance, a narrow body, and every
+// The desk pane's sections: Waiting, thread cards (state, branch, review verdict, cost), the widget glance
 // section empty. Everything is synthetic: thread titles, branches, shas and numbers are made up.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'

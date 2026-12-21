@@ -1,4 +1,4 @@
-// 1.0.42: the selftest's probe thread must never ask for what the thread guard refuses (field, 1.0.41: its step 2 was a plain Bash `echo $ENABLE_CLAUDEAI_MCP_SERVERS`
+// 1.0.42: the selftest's probe thread must never ask for what the thread guard refuses (field, 1.0.41
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

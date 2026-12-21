@@ -1,4 +1,4 @@
-// 1.0.28 a pending request does not block the thread: the report goes out as `working` (no red state), the row wears a "waiting for your Approve" badge, the
+// 1.0.28 a pending request does not block the thread: the report goes out as `working` (no red state)
 // Needs-you card carries the request, a later plain report does not hide it, and the result arrives as a message.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

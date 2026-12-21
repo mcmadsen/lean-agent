@@ -1,4 +1,4 @@
-// 1.0.24 standing approval: a status change (never text) the user allowed once, by a human choice or a rule written by hand in config.json
+// 1.0.24 standing approval: a status change (never text) the user allowed once
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

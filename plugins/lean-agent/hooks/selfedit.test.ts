@@ -1,4 +1,4 @@
-// 1.0.26 the user lets a thread whose worker was denied edit its worktree itself: by recorded words or by a click, signed, revocable (selfedit.ts)
+// 1.0.26 the user lets a thread whose worker was denied edit its worktree itself: by recorded words or by a click
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { recordHumanPrompt } from './humanprompts'

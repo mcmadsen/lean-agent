@@ -1,4 +1,4 @@
-// 1.0.35 Azure DevOps text rules (adotext.ts): every token class with and without code spans, mentions, hashes (warn only: not documented), the description limit
+// 1.0.35 Azure DevOps text rules (adotext.ts): every token class with and without code spans, mentions, hashes
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
@@ -82,7 +82,7 @@ test('length: a PR description over 90% of the documented 4000 characters warns,
   expect(tokens('x'.repeat(9000), { kind: 'workitem-comment' })).toEqual([])
 })
 
-// ---- 1.0.48 clickable commit hashes (made-up hex): Azure DevOps shows a bare hash as plain text, the mod writes [hash](<repo web url>/commit/<full sha>)
+// ---- 1.0.48 clickable commit hashes (made-up hex): Azure DevOps shows a bare hash as plain text
 const AT = '@' // (built apart so the privacy grep does not read the made-up origins as an address or an organisation)
 const SL = '/'
 const VS = 'visualstudio'

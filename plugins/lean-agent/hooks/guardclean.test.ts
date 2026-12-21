@@ -1,4 +1,4 @@
-// 1.0.35 guard additions: interpreter script files (scriptfile.ts), one gh / az read list (shell.ts calls forgecli.ts), analyze once per command.
+// 1.0.35 guard additions: interpreter script files (scriptfile.ts), one gh / az read list
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

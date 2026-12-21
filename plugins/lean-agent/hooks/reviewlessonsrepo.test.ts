@@ -4,7 +4,7 @@ import { threadTool } from './delivery'
 import { exportLessons, lessonFileText, parseLessonFile, repoLessons } from './reviewlessonsrepo'
 import { REPO_ID, briefLessons, deadPathLine, deadPaths, lessonLines, makeLesson } from './reviewlessons'
 
-// 1.0.57: review lessons shared through the repo (.lean-agent/lessons/*.md), merged with the local store; dead path patterns are warned about
+// 1.0.57: review lessons shared through the repo (.lean-agent/lessons/*.md), merged with the local store
 const L = '/h/.lean-agent'
 const MB = 'a'.repeat(40)
 const TREE = ['src/auth/login.ts', 'src/auth/codes.ts', 'src/api/orders.ts', '.lean-agent/lessons/security-src-auth.md', '.lean-agent/lessons/notes.txt']

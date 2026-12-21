@@ -1,4 +1,4 @@
-// Inline review comments (deskactions.ts + anchor.ts): the Azure DevOps and GitHub renderings, the executors with canned JSON (token on stdin only)
+// Inline review comments (deskactions.ts + anchor.ts): the Azure DevOps and GitHub renderings
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ANCHOR_NOTE, BATCH_MAX, COMMENT_BATCH_MAX, PR_CHANGES_MAX, addActionRequest, approveAction, answerAction, bindAnswers, checkAction, listActions, questionOf, resetActions, runPrChanges } from './deskactions'

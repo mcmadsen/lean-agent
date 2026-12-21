@@ -1,4 +1,4 @@
-// Desk -> thread direct delivery (deliver-to-thread.ts, threads.ts send / wake / answer-restart), the verify-then-escalate tick and the waiting state.
+// Desk -> thread direct delivery (deliver-to-thread.ts, threads.ts send / wake / answer-restart)
 // Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

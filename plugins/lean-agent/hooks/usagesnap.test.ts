@@ -1,4 +1,4 @@
-// 1.0.48 review fix 2 (usage.ts rowsSinceX): the render's snapshot of the rows serves only a window that starts at or after the one it was read for.
+// 1.0.48 review fix 2 (usage.ts rowsSinceX)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetSnaps } from './ledger'

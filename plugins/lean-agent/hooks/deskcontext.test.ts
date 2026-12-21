@@ -1,4 +1,4 @@
-// `lean_doctor context` for the DESK (contextstat.ts deskStat): what its Messages consist of, from a synthetic transcript. Never any text.
+// `lean_doctor context` for the DESK (contextstat.ts deskStat): what its Messages consist of
 import { expect, test } from 'claude-code/testing'
 import { deskStat, deskText, SRC_DESK, SRC_OTHER, SRC_REPORTS, SRC_USER } from './contextstat'
 

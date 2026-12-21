@@ -1,4 +1,4 @@
-// The built-in tool list of a thread session (orchestrate.ts threadToolsArgv, threads.ts start / resume) and the measured base (base.ts).
+// The built-in tool list of a thread session (orchestrate.ts threadToolsArgv
 // Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

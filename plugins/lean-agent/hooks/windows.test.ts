@@ -1,4 +1,4 @@
-// The plan window (windows.ts): the snapshot of rateLimits, the stats line, the desk's notices at 80 % and 90 %, the hold warning on
+// The plan window (windows.ts): the snapshot of rateLimits, the stats line, the desk's notices at 80 % and 90 %
 // `new` / `start`. Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

@@ -1,4 +1,4 @@
-// config threads.remoteControl (1.0.33): auto passes nothing, on starts a NEW thread with `--remote-control <name>`; a refusal names the setting.
+// config threads.remoteControl (1.0.33): auto passes nothing, on starts a NEW thread with `--remote-control <name>`
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, remoteControlArgv, resetLocks } from './threads'

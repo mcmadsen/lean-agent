@@ -1,4 +1,4 @@
-// desk-handlers-fast (1.0.48, docs/timers.md "The render path"): ONE ui.render of the pane in the big CANNED desk (2000 thread folders
+// desk-handlers-fast (1.0.48, docs/timers.md "The render path"): ONE ui.render of the pane in the big CANNED desk
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { counting } from './jobfake'
@@ -107,7 +107,7 @@ for (const surface of SURFACES) {
   })
 }
 
-// the same desk, the view build in its phases on a counting host (no engine: the timer's cached render and its refresh cannot be driven through $.ui in a spec)
+// the same desk, the view build in its phases on a counting host (no engine
 const settle = async (m: ReturnType<typeof counting>) => {
   let last = -1
   for (let i = 0; i < 100; i++) {

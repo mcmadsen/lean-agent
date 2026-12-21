@@ -1,4 +1,4 @@
-// The handover's brief is the oldest word: "Corrections since the brief" (every desk message after the start, newest last) sits DIRECTLY after it,
+// The handover's brief is the oldest word: "Corrections since the brief" (every desk message after the start
 // and a path into another thread's folder is flagged. Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

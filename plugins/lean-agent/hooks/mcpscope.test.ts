@@ -1,5 +1,5 @@
-// A user's MCP server (here: "acme-metrics", https://mcp.example.com/v1/mcp) must be reachable from the threads, and the doctor must say where it is
-// visible: scopes, the mirror into a thread, the connectors switch, tolerant names, a 1000-tool server, the desk's refusal text.
+// A user's MCP server (here: "acme-metrics", https://mcp.example.com/v1/mcp) must be reachable from the threads
+// visible: scopes, the mirror into a thread, the connectors switch, tolerant names, a 1000-tool server
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'
@@ -77,7 +77,7 @@ test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and t
   expect(threadSettings().env[CONNECTORS_ENV]).toBe('false') // (1.0.43: a thread that asks for a connector gets true from its start: connectors.test.ts)
   expect(deskSettings().env[CONNECTORS_ENV]).toBe('false')
   expect(deskSettings({ connectors: true }).env[CONNECTORS_ENV]).toBeUndefined()
-  // the desk's file: the "false" lean-agent wrote earlier goes when the config says true; without it a user's own value stays untouched
+  // the desk's file: the "false" lean-agent wrote earlier goes when the config says true
   const { h } = setup()
   const f = '/h/lean-agent-desk/.claude/settings.json'
   h.files.set(f, JSON.stringify({ env: { [CONNECTORS_ENV]: 'false', KEEP: '1' } }))

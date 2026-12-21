@@ -1,4 +1,4 @@
-// 1.0.41 revoke-all-approvals: ONE list of everything that lets something happen without a question, ONE typed order that takes it all back (revokeall.ts). Synthetic ids only.
+// 1.0.41 revoke-all-approvals: ONE list of everything that lets something happen without a question
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

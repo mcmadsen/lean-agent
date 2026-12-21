@@ -1,4 +1,4 @@
-// A full memory scope (memoryfull.ts): the defaults follow the token budget, a full scope keeps the add and asks the user at the desk (retire one and save / raise the
+// A full memory scope (memoryfull.ts): the defaults follow the token budget
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { INDEX_TOKENS, MAX_PER_SCOPE, MAX_PER_THREAD, TEXT_MAX, addItem, capOf, memConfig, readItems, resetMemory, tok } from './memory'

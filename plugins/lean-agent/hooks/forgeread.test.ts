@@ -1,4 +1,4 @@
-// 1.0.26: forge READS (az / gh / curl / wget) pass for a reader, a worker, the reviewer and the thread; every write form is still refused with the
+// 1.0.26: forge READS (az / gh / curl / wget) pass for a reader, a worker, the reviewer and the thread
 // write text. Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

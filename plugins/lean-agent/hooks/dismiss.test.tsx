@@ -1,4 +1,4 @@
-// Dismiss: every Needs-you card has a two-press Dismiss; a notice at the top hides on one press. One store (dismissstore.ts):
+// Dismiss: every Needs-you card has a two-press Dismiss; a notice at the top hides on one press. One store
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, pane } from './fake'
 import { dismissAction } from './dismiss'

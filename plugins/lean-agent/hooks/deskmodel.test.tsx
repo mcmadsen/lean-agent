@@ -1,5 +1,5 @@
-// The desk's model / effort pin against what the session runs on (deskmodel.ts): applied through the engine's `/config` rows when the
-// build has them, else a state for the pane's top row and a notice; and the doctor's wording for a desk that spent on another model.
+// The desk's model / effort pin against what the session runs on (deskmodel.ts)
+// build has them, else a state for the pane's top row and a notice
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { applyPin, checkDeskModel, deskModelText, readDeskModel } from './deskmodel'
@@ -29,7 +29,7 @@ function engine(rows: unknown, o: { deny?: string; throws?: boolean; models?: st
     },
   }
 }
-// most specs here run a SONNET desk pin through config.json `desk` (which wins over the default); the default pin has its own specs below
+// most specs here run a SONNET desk pin through config.json `desk` (which wins over the default)
 const SONNET_DESK = JSON.stringify({ desk: { model: 'sonnet', effort: 'high' } })
 const world = (conf: string | null = SONNET_DESK) => { const h = fakeHost(null); h.clock.t = NOON; if (conf) h.files.set(`${L}/config.json`, conf); return h }
 const notice = (h: any, k: string) => h.files.get(`${L}/notices/${k}.txt`)

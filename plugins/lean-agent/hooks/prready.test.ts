@@ -1,4 +1,4 @@
-// 1.0.35: a thread that reports "ready to push" gets the PR guide check of the intended text, with the template skeleton and the stored work item when it fails (no model, nothing sent).
+// 1.0.35: a thread that reports "ready to push" gets the PR guide check of the intended text
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { createChecks, runPrGuide } from './prchecks'

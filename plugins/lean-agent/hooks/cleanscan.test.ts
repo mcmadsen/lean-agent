@@ -1,4 +1,4 @@
-// What the daily question counts (cleanscan.ts) and what a yes removes (runCleanup): the four groups by the rules that already exist, nothing weaker.
+// What the daily question counts (cleanscan.ts) and what a yes removes (runCleanup)
 import { expect, test } from 'claude-code/testing'
 import { addItem, resetMemory } from './memory'
 import { runCleanup, scanCleanup, totalOf } from './cleanscan'
@@ -6,7 +6,7 @@ import { DAY, L, NOW, world } from './cleanworld'
 
 type W = ReturnType<typeof world>
 const DESK = { role: 'desk' as const, projects: ['acme'] }
-// branches of /r/acme: `for-each-ref` answers the list below; `branch -d` is recorded, and refuses the ones named in `refuse`
+// branches of /r/acme: `for-each-ref` answers the list below; `branch -d` is recorded
 function branches(w: W, rows: [string, string, string?][], refuse: string[] = []) {
   const base = w.h.git
   const orig = base.handler

@@ -1,4 +1,4 @@
-// 1.0.28 the refusal says what the mod can SEE and carries a canonical question; `allow-ask` makes a signed grant offer whose answer in the desk's dialog is the
+// 1.0.28 the refusal says what the mod can SEE and carries a canonical question
 // written yes (read by the mod from the tool result, exactly like an action approval). Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

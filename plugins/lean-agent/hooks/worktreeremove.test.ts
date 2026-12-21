@@ -1,4 +1,4 @@
-// Removing a worktree in resumable steps (worktreeremove.ts): check, move to `.removing-<name>-<n>`, remove its ignored folders,
+// Removing a worktree in resumable steps (worktreeremove.ts): check, move to `.removing-<name>-<n>`
 // `git worktree remove` (never --force), verify. A step that does not finish says so and the next call resumes it.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

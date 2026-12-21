@@ -1,4 +1,4 @@
-// 1.0.43: what a thread's permission prompt asks for. The thread's own mod records the tool and the first 200 characters of the command (classic.PermissionRequest, listen only);
+// 1.0.43: what a thread's permission prompt asks for
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { PERM_COMMAND_CHARS, PERM_WAIT_MAX_MS, classesOf, clearPermission, commandOf, notePermission, permFile, permissionText, readPermission, resetPermWait } from './permwait'

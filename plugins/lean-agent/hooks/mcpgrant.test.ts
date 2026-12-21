@@ -1,4 +1,4 @@
-// MCP access is opt-in per job (mcpgrant.ts, guard.ts): a granted server is allowed, another server, a write tool and a call without a grant are refused.
+// MCP access is opt-in per job (mcpgrant.ts, guard.ts): a granted server is allowed, another server
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide, hasGrants, parseGrants, recordGrant } from './guard'

@@ -1,4 +1,4 @@
-// 1.0.47 "what is using my budget?" in one view: lean_doctor summary (budgetsummary.ts), the thread share warning (budgettick.ts), the tokens-per-request column of `stats`. A canned usage ledger;
+// 1.0.47 "what is using my budget?" in one view: lean_doctor summary (budgetsummary.ts), the thread share warning
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { counting } from './jobfake'

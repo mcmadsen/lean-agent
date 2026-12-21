@@ -1,4 +1,4 @@
-// 1.0.33: a review does not run where it cannot go green. (1) the 5h-window throttle HOLDS a full review whose diff one haiku pass cannot read (review.holdWhenThrottled)
+// 1.0.33: a review does not run where it cannot go green
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { REVIEWER_STEPS } from './jobs'

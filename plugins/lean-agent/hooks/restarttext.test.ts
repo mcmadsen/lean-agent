@@ -1,4 +1,4 @@
-// 1.0.24: the text given to restart / reopen / start / wake / resume reaches the session it starts; what the desk sent since the last report is in the handover
+// 1.0.24: the text given to restart / reopen / start / wake / resume reaches the session it starts
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { INSTR_HEAD, INSTR_LEAD, buildHandover } from './handover'

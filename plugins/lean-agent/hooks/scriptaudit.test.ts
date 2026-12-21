@@ -4,8 +4,8 @@ import { auditFromReply, auditorPromptProblem, briefBlock, markAuditStarted, scr
 import type { Who } from './scripts'
 import { resetLocks } from './threads'
 
-// A script audit's verdict used to be recorded only from the auditor's own Agent reply; a background auditor returns before it has one.
-// record-audit passes the LEAN-AUDIT fields on as a tool call; decide falls back to the audit thread's report; one audit thread per text.
+// A script audit's verdict used to be recorded only from the auditor's own Agent reply
+// record-audit passes the LEAN-AUDIT fields on as a tool call; decide falls back to the audit thread's report
 const T: Who = { kind: 'thread', id: 't1' }
 const T9: Who = { kind: 'thread', id: 't9' }
 const D: Who = { kind: 'desk' }

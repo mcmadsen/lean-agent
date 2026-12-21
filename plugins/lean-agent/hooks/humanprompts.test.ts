@@ -1,4 +1,4 @@
-// 1.0.25 the user's own typed prompts (humanprompts.ts): only a prompt the engine stamped as the person's is recorded, for 24 h
+// 1.0.25 the user's own typed prompts (humanprompts.ts): only a prompt the engine stamped as the person's is recorded
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { PROMPT_MAX, isHumanPrompt, recentPrompts, recordHumanPrompt } from './humanprompts'

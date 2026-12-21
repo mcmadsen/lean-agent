@@ -5,8 +5,8 @@ import { noteReviewed } from './reviewkind'
 import { notePrepare } from './reviewprepared'
 import { reviewReport } from './reviewevidence'
 
-// A review thread prepares a PR twice (the first range is wrong, the second is the real one): the later prepare replaces the earlier one and
-// `done` counts the areas of the LAST prepare only. Synthetic numbers: 320 files in the wrong range, 1 file in the right one.
+// A review thread prepares a PR twice (the first range is wrong, the second is the real one)
+// `done` counts the areas of the LAST prepare only. Synthetic numbers: 320 files in the wrong range
 const L = '/h/.lean-agent'
 const HEAD = 'e'.repeat(40)
 const BASE = 'b'.repeat(40)

@@ -1,4 +1,4 @@
-// Stall watchdog (stall.ts, threadstate.ts truthOf / touchActivity, threads.ts list): synthetic ids, names and paths only.
+// Stall watchdog (stall.ts, threadstate.ts truthOf / touchActivity, threads.ts list): synthetic ids
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'

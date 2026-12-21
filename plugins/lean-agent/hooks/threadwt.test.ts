@@ -1,4 +1,4 @@
-// threads.cwd: folder (default, unchanged) | worktree (the session starts inside its own registered, trusted worktree). Canned input, synthetic ids.
+// threads.cwd: folder (default, unchanged) | worktree (the session starts inside its own registered
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resolveRole } from './role'

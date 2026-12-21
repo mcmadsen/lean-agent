@@ -1,4 +1,4 @@
-// The desk pane's session list and Health card as drawn (1.0.32): the order of the rows, the sort chips, closed rows with their age
+// The desk pane's session list and Health card as drawn (1.0.32): the order of the rows, the sort chips
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
 import { openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle } from './panetools'

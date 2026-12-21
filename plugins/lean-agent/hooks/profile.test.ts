@@ -1,4 +1,4 @@
-// Project profiles (profile.ts): name matching, what a thread is started with, the plugins switched off, the usage counter, learning a
+// Project profiles (profile.ts): name matching, what a thread is started with, the plugins switched off
 // profile from usage, and the thread start / list / needs / desk `profile` action built on them.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

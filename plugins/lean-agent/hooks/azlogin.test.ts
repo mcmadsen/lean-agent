@@ -4,7 +4,7 @@ import { azExpired, azHealth, azRows, azSuffix, azThread, azTick, azText, AZ_LIN
 import { azureToken } from './prhost'
 import { check } from './doctor'
 
-// 1.0.36 F: an expired Azure DevOps login is ONE fact for the desk: one alert, the waiting threads, a Health notice and a doctor row, one wake when it works again
+// 1.0.36 F: an expired Azure DevOps login is ONE fact for the desk: one alert, the waiting threads
 const L = '/h/.lean-agent'
 const EXPIRED = 'ERROR: AADSTS70043: The refresh token has expired or is invalid due to sign-in frequency checks by conditional access. Trace ID: 0000 Interactive authentication is needed. Please run: az login --scope https://management.core.windows.net//.default'
 

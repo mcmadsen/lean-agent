@@ -1,4 +1,4 @@
-// The live-thread index (threadidx.ts, 1.0.41): the timers walk the open and parked threads, never every thread folder. Fake host, synthetic ids.
+// The live-thread index (threadidx.ts, 1.0.41): the timers walk the open and parked threads
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { counting } from './jobfake'

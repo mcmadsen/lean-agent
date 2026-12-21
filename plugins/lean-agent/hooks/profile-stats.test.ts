@@ -1,4 +1,4 @@
-// stats by the thread's model/effort, and "threads at the default" (the ledger rows carry effort and the thread's model since this version).
+// stats by the thread's model/effort, and "threads at the default"
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { normalizeRow, syncRollup } from './ledger'

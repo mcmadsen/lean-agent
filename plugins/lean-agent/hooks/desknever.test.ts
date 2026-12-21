@@ -1,4 +1,4 @@
-// desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the desk's mod does only O(milliseconds) of work per hook, tool call and timer.
+// desk-never-slow (1.0.41, docs/timers.md, capabilities.json)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { counting } from './jobfake'

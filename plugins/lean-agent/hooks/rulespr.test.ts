@@ -1,4 +1,4 @@
-// The rules PR plan (rulespr.ts): a synthetic repo, learned rules, a load log, lessons and missing-context reports; the plan is computed
+// The rules PR plan (rulespr.ts): a synthetic repo, learned rules, a load log, lessons and missing-context reports
 // without a model and is the same every time.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

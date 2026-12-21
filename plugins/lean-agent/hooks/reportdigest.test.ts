@@ -1,4 +1,4 @@
-// A thread's report reaches the DESK as a digest (reportdigest.ts), on every path: the direct send, the auto relay, the inbox read. Synthetic data only.
+// A thread's report reaches the DESK as a digest (reportdigest.ts), on every path: the direct send, the auto relay
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { directLine, relayReports, renderReports, takeReports, threadTool } from './delivery'

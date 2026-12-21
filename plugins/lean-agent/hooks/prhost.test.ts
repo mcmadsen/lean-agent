@@ -1,4 +1,4 @@
-// The shared PR-comment fetch (prhost.ts): the host from the origin URL, one comment shape, what is dropped and counted, and the runner
+// The shared PR-comment fetch (prhost.ts): the host from the origin URL, one comment shape
 // with canned gh / az / curl answers. All names, ids and URLs here are synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

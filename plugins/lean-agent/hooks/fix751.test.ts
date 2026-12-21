@@ -1,4 +1,4 @@
-// 1.0.35 (items 5 to 8 of the "mechanical work from models to scripts" request): ONE continue path for a parked / closed thread, model and effort in `set`
+// 1.0.35 (items 5 to 8 of the "mechanical work from models to scripts" request)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'

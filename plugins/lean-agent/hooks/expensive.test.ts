@@ -1,5 +1,5 @@
-// The expensive-model rule (expensive.ts): which models need the user's approval, how an approval is made and checked, what lean_thread,
-// the guard, compare and the stats do with it. Everything is synthetic. The pane's Approve / Deny presses are in expensivepane.test.tsx.
+// The expensive-model rule (expensive.ts): which models need the user's approval, how an approval is made and checked
+// the guard, compare and the stats do with it. Everything is synthetic
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { APPROVAL_MAX_MS, addRequest, agentModel, claudeModelIn, familyOf, grantModelApproval, isExpensiveModel, listRequests, modelAllowed, needsApproval, removeRequest, revokeModelApprovals, scopeOk } from './expensive'

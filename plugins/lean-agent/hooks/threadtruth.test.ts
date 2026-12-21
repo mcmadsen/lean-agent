@@ -1,4 +1,4 @@
-// The truth about a thread's session (running | idle | stuck | done | parked), the wake that replaces an idle or stuck one
+// The truth about a thread's session (running | idle | stuck | done | parked)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, parseAgents, resetLocks, restartCost } from './threads'

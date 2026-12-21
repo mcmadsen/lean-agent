@@ -1,5 +1,5 @@
-// "Open tN": a thread blocked on an `approval` (the command or action Claude Code's permission check denied in ITS session) is opened
-// in the app for the user's yes: its idle process is stopped first, then the resume deep link goes to the system opener.
+// "Open tN": a thread blocked on an `approval`
+// in the app for the user's yes: its idle process is stopped first
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'

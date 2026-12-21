@@ -1,4 +1,4 @@
-// 1.0.48: a review thread only coordinates (prepare, the reviewer passes, merge): its own default effort is medium. The reviewers it starts keep their effort
+// 1.0.48: a review thread only coordinates (prepare, the reviewer passes, merge): its own default effort is medium
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { newOrReview } from './reviewkind'

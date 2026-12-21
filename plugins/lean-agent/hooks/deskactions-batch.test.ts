@@ -1,4 +1,4 @@
-// Thread status, reply + status, the GitHub thread resolve and the batch request (deskactions.ts): every path with canned az / curl / gh output.
+// Thread status, reply + status, the GitHub thread resolve and the batch request (deskactions.ts)
 // Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

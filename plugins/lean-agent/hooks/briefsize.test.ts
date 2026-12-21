@@ -1,4 +1,4 @@
-// The desk lint of an oversized brief (briefsize.ts) on a synthetic project: sizes, fan-out words, the free context and the start reply's line.
+// The desk lint of an oversized brief (briefsize.ts) on a synthetic project: sizes, fan-out words
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'

@@ -1,4 +1,4 @@
-// 1.0.44: a thread that only says it still waits does not wake the desk again and again (repeatreport.ts: the wait RUN, one forward per 30 minutes, the counters).
+// 1.0.44: a thread that only says it still waits does not wake the desk again and again (repeatreport.ts
 // Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

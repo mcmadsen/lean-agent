@@ -1,4 +1,4 @@
-// scripts/diagnose.mjs: the check the doctor skill runs when the desk tools are missing (plain node, no mod): one verdict first
+// scripts/diagnose.mjs: the check the doctor skill runs when the desk tools are missing (plain node, no mod)
 import { expect, test } from 'claude-code/testing'
 import { VERDICTS, collect, decide, diagnose, hhmm, render, stamp } from '../scripts/diagnose-core.mjs'
 import type { Ctx, Io, RunResult, Verdict } from '../scripts/diagnose-core.mjs'
@@ -403,7 +403,7 @@ test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says
   expect(diagnose(ctx(world())).lines.join('\n')).toContain('start: no record for this session in logs/startup.json')
 })
 
-// ---- the old desk through the hooks of a live session: it is a desk (by folder), keeps its desk tools, and every prompt carries the one line ----
+// ---- the old desk through the hooks of a live session: it is a desk (by folder), keeps its desk tools
 test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets carries the line', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()

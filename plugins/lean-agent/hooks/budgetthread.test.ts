@@ -1,4 +1,4 @@
-// Per-thread context limit and the soft checkpoint size (threadcontext.ts, budgetthread.ts, budgettick.ts softCheckpointTick, the warn line), and later the per-thread
+// Per-thread context limit and the soft checkpoint size (threadcontext.ts, budgetthread.ts
 // soft budget. Synthetic numbers: an 85k thread against the 80k soft line, a limit override of 90k.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

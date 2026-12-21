@@ -1,4 +1,4 @@
-// A restarted session must start working (firstturn.ts, 1.0.35): the first-turn watch, the one kick, the alert, the shared nudge cap, and the restarted session's messages
+// A restarted session must start working (firstturn.ts, 1.0.35): the first-turn watch, the one kick, the alert
 // being consumed once the model answered. Synthetic ids and names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

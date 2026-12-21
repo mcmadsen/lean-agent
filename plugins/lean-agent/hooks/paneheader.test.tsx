@@ -1,4 +1,4 @@
-// The pane header: "lean-agent is not set up" + Set up only while the setup itself is missing; what else the doctor found is
+// The pane header: "lean-agent is not set up" + Set up only while the setup itself is missing
 // "Doctor: N findings (F fix, I info)". Synthetic data only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'

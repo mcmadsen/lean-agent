@@ -1,4 +1,4 @@
-// A restarted session never waits for what the previous session started (oldworkers.ts, 1.0.35): the checkpoint continue text and the handover. Synthetic ids and names only.
+// A restarted session never waits for what the previous session started (oldworkers.ts, 1.0.35)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

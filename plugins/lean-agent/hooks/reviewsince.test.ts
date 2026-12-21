@@ -1,4 +1,4 @@
-// 1.0.52: `since` is honoured by prepare and its plan, and "is this sha green?" is a lookup (lean_review status). Canned git, made-up names.
+// 1.0.52: `since` is honoured by prepare and its plan, and "is this sha green?" is a lookup (lean_review status)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'

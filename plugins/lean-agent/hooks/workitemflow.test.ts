@@ -1,4 +1,4 @@
-// A thread's create of a work item is checked against what the task already has (stored work item -> refused; the store; the user's active assigned items, read-only)
+// A thread's create of a work item is checked against what the task already has (stored work item -> refused
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, listActions, resetActions, rulesKinds } from './deskactions'

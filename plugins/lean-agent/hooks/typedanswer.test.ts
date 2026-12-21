@@ -1,4 +1,4 @@
-// 1.0.28 free text in the desk's dialog is never silently dropped: a clear typed approval is the Approve press for exactly that request (and "always" / "allow" the
+// 1.0.28 free text in the desk's dialog is never silently dropped
 // fourth choice); anything else is said to the desk in one line. Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

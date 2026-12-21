@@ -1,4 +1,4 @@
-// 1.0.28 the dialog's fourth choice: "Approve, and allow this kind on this PR for 24 h" for every kind of the own-PR default's table and for replies with a status
+// 1.0.28 the dialog's fourth choice: "Approve
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

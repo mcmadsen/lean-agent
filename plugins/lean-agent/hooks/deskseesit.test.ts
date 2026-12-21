@@ -1,4 +1,4 @@
-// 1.0.31: the desk sees what the mod did for a thread: one line per continue in the thread's record, "continued N x" in `lean_thread list`, the first one per thread is
+// 1.0.31: the desk sees what the mod did for a thread: one line per continue in the thread's record
 // said once in the desk, the rest are only counted. Synthetic ids, names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

@@ -1,4 +1,4 @@
-// Ledger rotation under failure and concurrency: no row is counted twice or lost, a regrown fresh file is never read from a stale offset.
+// Ledger rotation under failure and concurrency: no row is counted twice or lost
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { dayOf, rotateLedger, syncRollup } from './ledger'

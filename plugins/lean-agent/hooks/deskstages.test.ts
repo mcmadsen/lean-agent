@@ -1,4 +1,4 @@
-// The desk's own limit in stages (deskcompact.ts): 100k default; from 80% the handover is written and the pane says "restart the desk soon";
+// The desk's own limit in stages (deskcompact.ts): 100k default
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { HANDOVER_MAX_CHARS, autoRestartDesk, deskHandover, deskTick, handoverFile, limitLineOnce, resetDeskCompact, soonAt, soonText } from './deskcompact'

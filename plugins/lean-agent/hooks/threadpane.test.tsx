@@ -1,4 +1,4 @@
-// The thread detail pane: its data (threaddetail.ts), what it draws with full and with empty data, its buttons, several panes at once.
+// The thread detail pane: its data (threaddetail.ts), what it draws with full and with empty data, its buttons
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { resetLocks } from './threads'
@@ -20,7 +20,7 @@ const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface:
 const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const no = { exitCode: 1, stdout: '' }
 
-// A world: t1 with everything (brief, goal, worktree, review, cost, 12 reports, 2 queued messages), t2 with nothing, t3 closed.
+// A world: t1 with everything (brief, goal, worktree, review, cost, 12 reports, 2 queued messages), t2 with nothing
 function world(on: any = null, o: { full?: boolean; rows?: any[] } = {}) {
   resetLocks()
   resetViewCache()

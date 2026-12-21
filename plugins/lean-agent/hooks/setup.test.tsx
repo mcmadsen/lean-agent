@@ -25,7 +25,7 @@ function fresh(on: any, cwd: string) {
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.0.0' : a[0] === 'agents' ? '[]' : '' })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => ({}))
-  // (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would, from the world as it is when the session has started)
+  // (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would
   return { h, start: async ($: any) => { await $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any); await seedDoctor(h, ROOT) } }
 }
 const mkdirs = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'mkdir').length
@@ -48,7 +48,7 @@ test('a plain session on a fresh home shows Set up; pressing it runs fix once, t
   await ui.unmount()
 })
 
-// the system opener's calls (a URL is opened with `open`, `xdg-open` or rundll32, never with `claude --desktop`, which refuses to run
+// the system opener's calls (a URL is opened with `open`, `xdg-open` or rundll32, never with `claude --desktop`
 // when its output is captured)
 const opens = (h: any) => h.calls.filter((c: any) => ['open', 'xdg-open', 'rundll32'].includes(c.argv[0]))
 const desktopCalls = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'claude' && c.argv[1] === '--desktop')
@@ -226,7 +226,7 @@ test('a pgrep that fails with a code other than 1 is not "app not running": the 
   await ui.unmount()
 })
 
-// an MCP server whose config references a variable the desk does not have (a plugin synced from claude.ai, as Claude Code lays it out)
+// an MCP server whose config references a variable the desk does not have (a plugin synced from claude.ai
 function withUnsetServer(h: any) {
   const b = '/h/.claude/plugins/synced/b1'
   h.files.set(`${b}/manifest.json`, JSON.stringify({ plugins: [{ name: '16a0', generation: 2 }] }))

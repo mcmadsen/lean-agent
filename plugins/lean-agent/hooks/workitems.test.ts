@@ -1,4 +1,4 @@
-// Work items and PRs belong to the task (workitems.ts, 1.0.31): extraction, set / correct, list text, the handover line, `continues`, one thread per work item,
+// Work items and PRs belong to the task (workitems.ts, 1.0.31): extraction, set / correct, list text
 // a follow-up to a done thread, the WI -> threads map, find. Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

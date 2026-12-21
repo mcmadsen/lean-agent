@@ -1,4 +1,4 @@
-// The review size before fan-out and its caps in usage tokens (reviewspend.ts, reviewcost.ts fanOutText): a busy day's ledger, the stated default, the two thresholds and confirm.
+// The review size before fan-out and its caps in usage tokens (reviewspend.ts, reviewcost.ts fanOutText)
 // Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

@@ -1,4 +1,4 @@
-// 1.0.41 remote-write-outcome-to-thread: a thread is told the OUTCOME of every remote write that is SENT (a grant at once, an Approve, a hold that ended):
+// 1.0.41 remote-write-outcome-to-thread: a thread is told the OUTCOME of every remote write that is SENT
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

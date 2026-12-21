@@ -1,4 +1,4 @@
-// A thread's own pane as cards (1.0.33): every block is a card (STATUS, REPORT, TO DECIDE, MESSAGES, TASK, RULES, FILES, HEALTH)
+// A thread's own pane as cards (1.0.33): every block is a card (STATUS, REPORT, TO DECIDE, MESSAGES, TASK, RULES
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { addActionRequest } from './deskactions'

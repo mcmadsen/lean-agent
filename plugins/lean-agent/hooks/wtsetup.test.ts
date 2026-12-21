@@ -1,4 +1,4 @@
-// hooks.worktreeCreated (wtsetup.ts): an ADOPTED script run after a worktree is made or adopted, with a minimal environment, never retried; the thread is told.
+// hooks.worktreeCreated (wtsetup.ts): an ADOPTED script run after a worktree is made or adopted
 // Canned input, synthetic names (proj-a, wt-setup).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

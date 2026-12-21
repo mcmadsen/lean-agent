@@ -1,4 +1,4 @@
-// Notes before the cap (scratchnotes.ts): the warn line once, the snapshot's and the handover's scratch lists, the hard stop text.
+// Notes before the cap (scratchnotes.ts): the warn line once, the snapshot's and the handover's scratch lists
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

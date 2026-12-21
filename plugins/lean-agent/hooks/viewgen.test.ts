@@ -1,4 +1,4 @@
-// 1.0.48 review fixes 1 and 7 (view.ts viewGen, renderhost.ts drop): an older build never writes what a press cleared, and a write through a render host is not served stale.
+// 1.0.48 review fixes 1 and 7 (view.ts viewGen, renderhost.ts drop): an older build never writes what a press cleared
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { bigWorld, L } from './desknever'

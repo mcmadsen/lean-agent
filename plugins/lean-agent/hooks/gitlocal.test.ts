@@ -1,4 +1,4 @@
-// 1.0.52: the typed desk action git-branch-at (gitlocal.ts): a thread whose own permission check blocked `git switch -c` asks the DESK;
+// 1.0.52: the typed desk action git-branch-at (gitlocal.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ACTION_KINDS, addActionRequest, approveAction, bindAnswers, checkAction, questionOf, resetActions } from './deskactions'

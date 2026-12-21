@@ -1,4 +1,4 @@
-// Background jobs (1.0.41, docs/jobs.md): the desk's mod only STARTS a heavy step, reads its small progress file and shows its result. Fake host, synthetic names.
+// Background jobs (1.0.41, docs/jobs.md): the desk's mod only STARTS a heavy step
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { counting, doJob, resetJobFake } from './jobfake'

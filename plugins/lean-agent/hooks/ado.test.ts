@@ -21,7 +21,7 @@ const PR = o => ({ status: 'active', mergeStatus: 'succeeded', targetRefName: 'r
 const at = (now, t, a, b = 'inProgress') => (now >= t ? a : b)
 // build 1 ends at 30 s, 2 has failed, 3 runs on
 const BUILDS = (u, now) => (u.includes('/builds/1?') ? B(1, at(now, 3e4, 'completed'), at(now, 3e4, 'succeeded', '')) : u.includes('/builds/2?') ? B(2, 'completed', 'failed') : B(3, 'inProgress'))
-// PR 7 merges at 20 s as abcdef1234; that commit's build on main ends at 60 s; another commit's (failed) is not followed
+// PR 7 merges at 20 s as abcdef1234; that commit's build on main ends at 60 s; another commit's
 const MERGE = (u, now) => (u.includes('/pullRequests/7?') ? PR({ autoCompleteSetBy: {}, ...(now >= 2e4 ? { status: 'completed', lastMergeCommit: { commitId: 'abcdef1234' } } : {}) }) : u.includes('pull%2F7') ? { value: [B(8, 'completed', 'succeeded')] } : { value: [B(9, at(now, 6e4, 'completed'), at(now, 6e4, 'succeeded', ''), { sha: 'abcdef1234' }), B(10, 'completed', 'failed', { sha: 'x' })] })
 // answer(url, now): az's JSON or an Error; the pauses move the clock
 function fake(answer) {

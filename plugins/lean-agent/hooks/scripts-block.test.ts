@@ -1,4 +1,4 @@
-// A rule may hold an adopted-scripts block (written by a later release); record, footer and sync must leave it byte for byte.
+// A rule may hold an adopted-scripts block (written by a later release); record
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { SCRIPTS_BLOCK, parseRelies, recordRule, ruleMetrics, syncRules, withRelies } from './rules'

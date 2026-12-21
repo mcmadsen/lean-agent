@@ -1,4 +1,4 @@
-// 1.0.41: an approve vote is refused only for a PR the USER created, read from the forge (prcreator.ts), never from what the thread's record says about the PR (thread.json pr.how).
+// 1.0.41: an approve vote is refused only for a PR the USER created, read from the forge (prcreator.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, approveAction, bindAnswers, questionOf, resetActions } from './deskactions'

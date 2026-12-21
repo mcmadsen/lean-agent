@@ -1,4 +1,4 @@
-// The automatic desk restart (deskcompact.ts autoRestartDesk, deskauto.ts), on a fake host: the four reasons, each blocking condition
+// The automatic desk restart (deskcompact.ts autoRestartDesk, deskauto.ts), on a fake host: the four reasons
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { AUTO_GAP_MS, GUARD_NOTICE, deskStartLines, handoverDigest, isRetiredNow, retiredInfo, retiredLine } from './deskauto'

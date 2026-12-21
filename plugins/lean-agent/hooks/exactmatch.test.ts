@@ -1,4 +1,4 @@
-// 1.0.31 (safety): an answer maps to an option ONLY by its exact label; a plain Approve never makes a standing approval;
+// 1.0.31 (safety): an answer maps to an option ONLY by its exact label
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { STANDING_LABEL, STANDING_LABEL_WI, addActionRequest, actionListText, answerAction, approveAction, bindAnswers, dropActions, flaggedGrants, listActions, questionOf, resetActions, standingView, sweepExpired, withdrawAction, withdrawByWords } from './deskactions'

@@ -1,4 +1,4 @@
-// "." to continue after a desk restart (dotcontinue.ts): the marker, the rewrite, the notice texts, and the same through the hooks of a live desk.
+// "." to continue after a desk restart (dotcontinue.ts): the marker, the rewrite, the notice texts
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DOT_HINT, DOT_PROMPT, armDot, dotEnabled, dotStep } from './dotcontinue'

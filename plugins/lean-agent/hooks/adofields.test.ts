@@ -1,4 +1,4 @@
-// Custom work item fields (1.0.56): config ado.extraFields, the guard, the approval text, the PATCH body, and the reply to a TF401320 rule error.
+// Custom work item fields (1.0.56): config ado.extraFields, the guard, the approval text, the PATCH body
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, checkAction, resetActions } from './deskactions'

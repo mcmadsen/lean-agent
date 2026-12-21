@@ -1,4 +1,4 @@
-// 1.0.43: a thread never sits on a permission prompt. The allow table of threadallow.ts against the REAL guard (guard.ts decide)
+// 1.0.43: a thread never sits on a permission prompt. The allow table of threadallow.ts against the REAL guard
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'
@@ -68,7 +68,7 @@ test('every command the guard refuses, and every write, is covered by no allow r
     expect(ALLOW_RULES.filter(r => ruleMatches(r, command) && !DENY_RULES.some(d => ruleMatches(d, command)) && !/[>`]|\$\(/.test(command) && segmentsOf(command).length === 1)).toEqual([]) // (no rule covers the whole command)
     if ((await decide(h.host, own, call(command))) === null) guardPermits.push(command)
   }
-  // the few of them the thread guard itself lets through (a thread's own git writes and a mkdir / rm inside its scratch) are writes.
+  // the few of them the thread guard itself lets through
   expect(guardPermits.filter(c => !/^(git -C \S+ (config|worktree|branch|reset|clean|remote|push)|git push|mkdir|git -C \S+ log --output)/.test(c))).toEqual([])
   // the guard-refused ones the table names by flag are refused by the guard AND by a deny rule
   for (const c of ['find {dir} -delete', 'find {dir} -exec rm {} ;', 'find {dir} -fprint {dir}/o.txt', 'rg --pre=sh x {f}', 'sort -o {f} {f}', 'git -C {wt} -c core.pager=sh log']) {

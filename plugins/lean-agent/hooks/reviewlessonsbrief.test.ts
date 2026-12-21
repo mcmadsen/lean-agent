@@ -4,7 +4,7 @@ import { threadTool } from './delivery'
 import { briefLessons, makeLesson, offeredLine } from './reviewlessons'
 import { readReview } from './reviews'
 
-// 1.0.31: the lessons come WITH prepare (inside the brief, per area), the record says which ids were offered, a skipped brief is a visible warning
+// 1.0.31: the lessons come WITH prepare (inside the brief, per area), the record says which ids were offered
 const L = '/h/.lean-agent'
 const H2 = 'c'.repeat(40)
 const MB = 'm'.repeat(40)

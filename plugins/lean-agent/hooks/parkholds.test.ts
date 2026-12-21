@@ -1,4 +1,4 @@
-// A PARKED thread is never started, resumed, woken or continued by any automatic path, and `park` clears the pending markers (parkclear.ts). Synthetic ids only.
+// A PARKED thread is never started, resumed, woken or continued by any automatic path
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'

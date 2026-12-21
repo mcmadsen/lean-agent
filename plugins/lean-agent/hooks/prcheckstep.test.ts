@@ -1,4 +1,4 @@
-// 1.0.48 review fix 4 (prcheckstep.ts): the 30 s "shown again" gate is for a GOOD snapshot only; a failed check never blocks the retry.
+// 1.0.48 review fix 4 (prcheckstep.ts): the 30 s "shown again" gate is for a GOOD snapshot only
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { prCheckStep } from './prcheckstep'

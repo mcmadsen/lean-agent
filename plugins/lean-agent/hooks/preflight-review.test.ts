@@ -1,4 +1,4 @@
-// The review pre-flight (preflight-review.ts): the forge's own file count against the prepared one, GitHub and Azure DevOps, before any reviewer starts.
+// The review pre-flight (preflight-review.ts): the forge's own file count against the prepared one
 // Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

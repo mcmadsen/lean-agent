@@ -1,4 +1,4 @@
-// The "needs your yes" card of a thread whose action the permission check denied (approvals.ts): it exists only while the thread is really
+// The "needs your yes" card of a thread whose action the permission check denied (approvals.ts)
 // blocked. Everything is synthetic. The pane's Open tN press is in openthread.test.tsx.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

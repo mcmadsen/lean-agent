@@ -1,4 +1,4 @@
-// `lean_doctor overhead` (overhead.ts): the table per role from synthetic plugin files, and the share from a synthetic transcript.
+// `lean_doctor overhead` (overhead.ts): the table per role from synthetic plugin files
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ROLES, measure, overheadReport, skillsListing, tableText, tokens, transcriptShare } from './overhead'

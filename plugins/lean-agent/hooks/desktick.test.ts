@@ -1,4 +1,4 @@
-// The desk's 10 s tick (register.tsx deskSweep) finishes threads that reported done. deskSweep only needs the host and three things of the
+// The desk's 10 s tick (register.tsx deskSweep) finishes threads that reported done
 // engine handle (plugin.root, ui.notify, prompt.submit), so the specs hand it a stand-in handle.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

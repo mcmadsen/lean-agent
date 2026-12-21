@@ -1,4 +1,4 @@
-// 1.0.52: the short approval question. A PR update is asked with a compact header (what changes against the PR the desk read)
+// 1.0.52: the short approval question. A PR update is asked with a compact header
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

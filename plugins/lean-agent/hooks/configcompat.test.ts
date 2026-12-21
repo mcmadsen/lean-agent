@@ -1,5 +1,5 @@
-// A config.json that a 1.0.30 user wrote by hand (every form its README documents) is NOT reported invalid by the 1.0.31 registry:
-// `lean_config validate` and the doctor row ("N invalid") list only what is really wrong, and the doctor row names the keys.
+// A config.json that a 1.0.30 user wrote by hand
+// `lean_config validate` and the doctor row ("N invalid") list only what is really wrong
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'
@@ -8,7 +8,7 @@ import { reportOf } from './configtool'
 import { configRow } from './configtool'
 import { findEntry } from './configkeys'
 
-// the forms of the 1.0.30 README: nested objects, flat top-level keys, "off" for the alerts, the old deskTokens, a per-role tool drop list
+// the forms of the 1.0.30 README: nested objects, flat top-level keys, "off" for the alerts, the old deskTokens
 const V30 = {
   dailyCapUsd: { desk: 5, thread: 20 },
   workerCapUsd: 2,

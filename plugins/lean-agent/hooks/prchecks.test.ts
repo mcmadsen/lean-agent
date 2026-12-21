@@ -1,4 +1,4 @@
-// 1.0.31: a repo's PR guidelines by script (template headings, title pattern, owners, cached by the hash of the source files), the lint of a PR text
+// 1.0.31: a repo's PR guidelines by script (template headings, title pattern, owners
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { guideOf, guideText, lintPr, parseOwners, prTitleOf, templateHeadings, titleStyle } from './prguide'

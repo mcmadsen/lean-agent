@@ -3,7 +3,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { checkPaths, derivePaths, globSyntax, makeLesson, readLessons, removeLesson } from './reviewlessons'
 
-// 1.0.31: a lesson's paths are path GLOBS that the repo's own files can match; junk is rejected, the rest derived by script
+// 1.0.31: a lesson's paths are path GLOBS that the repo's own files can match; junk is rejected
 const L = '/h/.lean-agent'
 const TREE = ['src/vault/groups.ts', 'src/vault/members.ts', 'src/auth/sso.ts', 'src/auth/login.ts', 'src/lib/dates.ts', 'src/ui/Button.tsx', 'README.md']
 

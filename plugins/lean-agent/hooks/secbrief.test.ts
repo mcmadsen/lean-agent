@@ -1,4 +1,4 @@
-// 1.0.50: the hint for a security-verification brief without context or scope (secbrief.ts) and the plain note when a safeguard flag stopped a thread (turnreason.ts FLAG_NOTE).
+// 1.0.50: the hint for a security-verification brief without context or scope
 // Canned input only; synthetic names.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

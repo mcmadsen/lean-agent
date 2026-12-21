@@ -1,4 +1,4 @@
-// 1.0.48 overview-command: the pane as plain tables, built by the mod from the pane's own view model (a pure function), never by a model turn.
+// 1.0.48 overview-command: the pane as plain tables, built by the mod from the pane's own view model
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_CAP } from './cap'

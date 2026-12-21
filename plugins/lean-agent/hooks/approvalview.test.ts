@@ -1,4 +1,4 @@
-// 1.0.52: the short approval question of a PR update: the header and the changed sections are computed by script from the PR as the desk read it; the full text stays whole.
+// 1.0.52: the short approval question of a PR update
 // Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { AB } from './prmention'

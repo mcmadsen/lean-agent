@@ -1,5 +1,5 @@
-// The thread's own session (register.tsx): MCP servers outside the project profile are DEFERRED by tool.describe (never removed, lean-agent's
-// own tools untouched), the usage counter counts what the thread calls, and each ledger row carries the thread's model and effort.
+// The thread's own session (register.tsx): MCP servers outside the project profile are DEFERRED by tool.describe
+// own tools untouched), the usage counter counts what the thread calls
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

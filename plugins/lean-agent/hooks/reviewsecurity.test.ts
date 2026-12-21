@@ -43,7 +43,7 @@ test('securityMode and securityBlock: auto only when detected, on always, off ne
   for (const w of ['authn/authz', 'one-time-code', 'ownership of client-supplied ids', 'rate-limit', 'revocation', 'secret', 'audit logging', 'injection', 'crypto misuse']) expect(fb).toContain(w)
 })
 
-// ---- through prepare: the block is in the reviewer's prompt and the meta says why; review.security off leaves it out ------------------
+// ---- through prepare: the block is in the reviewer's prompt and the meta says why
 const L = '/h/.lean-agent'
 const HEAD = '7'.repeat(40), MB = '6'.repeat(40)
 function rig(file: string) {

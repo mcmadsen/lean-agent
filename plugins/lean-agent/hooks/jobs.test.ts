@@ -1,4 +1,4 @@
-// Job types (jobs.ts): the job line, step budgets by job, the retry rule per (thread, job hash), the return schemas, and the guard wiring.
+// Job types (jobs.ts): the job line, step budgets by job, the retry rule per (thread, job hash), the return schemas
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide, parseGrants, recordGrant } from './guard'

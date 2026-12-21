@@ -1,4 +1,4 @@
-// 1.0.61 My open PRs from the forge (myprs.ts): own open PRs only, merged with the threads, capped, read by one bounded read-only job; Fix by script. Made-up names only.
+// 1.0.61 My open PRs from the forge (myprs.ts): own open PRs only, merged with the threads, capped
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { doJob } from './jobfake'

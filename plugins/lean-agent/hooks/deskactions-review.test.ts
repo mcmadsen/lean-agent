@@ -1,4 +1,4 @@
-// 1.0.30: the review writes of an Azure DevOps PR (vote, update, reviewer, policy queue, work item unlink, label): typed, the exact text
+// 1.0.30: the review writes of an Azure DevOps PR (vote, update, reviewer, policy queue, work item unlink, label)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { ACTION_KINDS, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, questionOf, renderingOf, resetActions } from './deskactions'

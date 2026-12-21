@@ -1,4 +1,4 @@
-// A covered request must not send unseen or against a newer instruction (sendhold.ts): synthetic ids, names and numbers only.
+// A covered request must not send unseen or against a newer instruction (sendhold.ts): synthetic ids
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, listActions, resetActions, runStanding, usedOf, usedStrict } from './deskactions'
@@ -231,7 +231,7 @@ test('during the window: a newer prompt stops the send and asks; a thread that w
   expect(n2[0]!.text).toContain('was not sent (the thread is parked)')
 })
 
-// 1.0.50: an unreadable used-mark store is not "sent": the hold stays, is retried and reported once; a stored mark still means sent
+// 1.0.50: an unreadable used-mark store is not "sent": the hold stays, is retried and reported once
 test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)

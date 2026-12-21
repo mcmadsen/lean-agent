@@ -1,4 +1,4 @@
-// The rules PR extends the repo's own setup (rulespr.ts, rulesowner.ts): the map, the owner of a line, the duplicate pool, the "needed?" gate,
+// The rules PR extends the repo's own setup (rulespr.ts, rulesowner.ts): the map, the owner of a line
 // evidence tags, the stale-rule guard, one file per plan run. A made-up repo; everything is computed without a model.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

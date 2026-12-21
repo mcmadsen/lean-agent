@@ -1,4 +1,4 @@
-// lean_review prs: the PRs asked for are the signed-in user's own (creator filter BEFORE the limit), the result says which filter was applied,
+// lean_review prs: the PRs asked for are the signed-in user's own (creator filter BEFORE the limit)
 // and learn's counts come from the PRs the model was actually given. Canned az / gh output only (no live call).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

@@ -1,4 +1,4 @@
-// 1.0.36 E: deliver keeps a ledger (path, sha256, size, time, source), says "already delivered, identical", offers Overwrite (typed word or label
+// 1.0.36 E: deliver keeps a ledger (path, sha256, size, time, source), says "already delivered, identical"
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { recordHumanPrompt } from './humanprompts'

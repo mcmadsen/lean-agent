@@ -1,4 +1,4 @@
-// Usage tokens (usage.ts, formatusage.ts): the one weighted function, the current-window scope (from the windows.json snapshot, else a rolling 5 h)
+// Usage tokens (usage.ts, formatusage.ts): the one weighted function, the current-window scope
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_WEIGHTS, WINDOW_MS, allTimeUsage, capReached, kindOf, parseSince, rawOfAgg, rawOfRow, rawOfUsage, splitRows, tokenCaps, usageTokens, weightsFrom, weightsOf, windowInfo, windowUsage } from './usage'

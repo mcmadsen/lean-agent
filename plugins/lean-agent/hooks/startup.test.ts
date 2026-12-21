@@ -1,4 +1,4 @@
-// How long the mod's start takes (hooks/startup.ts, logs/startup.json) and the proof that nothing on a start path, a hook
+// How long the mod's start takes (hooks/startup.ts, logs/startup.json) and the proof that nothing on a start path
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, pane } from './fake'
 import { KEEP_SESSIONS, STARTUP_FILE, WRITE_EVERY_MS, flushStartup, loopTick, phaseDone, resetStartup, startupState } from './startup'

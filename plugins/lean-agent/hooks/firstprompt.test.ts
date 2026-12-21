@@ -1,4 +1,4 @@
-// 1.0.44: the lean-agent part of a thread's FIRST request cannot grow unnoticed. This spec pins the tool schemas (measured 3120 tokens at 1.0.44, chars / 4, with a ~4% margin);
+// 1.0.44: the lean-agent part of a thread's FIRST request cannot grow unnoticed. This spec pins the tool schemas
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

@@ -1,4 +1,4 @@
-// 1.0.33: the desk is never restarted, compacted or stopped by itself (desk.autoRestart false, the default); above its limit it simply goes on. The limit is a warning level:
+// 1.0.33: the desk is never restarted, compacted or stopped by itself (desk.autoRestart false, the default)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { REGISTRY, findEntry } from './configkeys'

@@ -1,4 +1,4 @@
-// The desk's static baseline (deskbaseline.ts): written ONCE into the desk folder's own settings, merged with what is there, never elsewhere.
+// The desk's static baseline (deskbaseline.ts): written ONCE into the desk folder's own settings
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check, fix } from './doctor'

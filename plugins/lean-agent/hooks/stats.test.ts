@@ -1,4 +1,4 @@
-// Stats computed by the mod: the rollup of the ledger (incremental, both schemas), rotation, the stats text, rule loads.
+// Stats computed by the mod: the rollup of the ledger (incremental, both schemas), rotation, the stats text
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { dayOf, normalizeRow, rotateLedger, syncRollup } from './ledger'

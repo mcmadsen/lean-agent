@@ -10,7 +10,7 @@ import { deliverToThread } from './deliver-to-thread'
 import { resetLocks } from './threads'
 
 const SENDS_AWAY = /press "?Open t|"Open t[N\d]|open t\d+\b|open the thread|open the session|in (the|its|that|this) (own )?(thread'?s? )?session[^.]{0,40}(approve|answer|allow|yes)|(approve|answer|allow)[^.]{0,40}in (the|its|that|this) (own )?(thread'?s? )?session|in a terminal|terminal tab|run (it|this|the command) yourself|in your own shell|in a terminal tab/i
-// the explicit alternatives, taken out before the scan: the last option of the not-supported question, and the optional command after a failed request
+// the explicit alternatives, taken out before the scan: the last option of the not-supported question
 const ALLOWED = [/I run it myself/g, /Only if you would rather do it by hand \(optional, never required\): run this in YOUR OWN shell/g]
 const scrub = (t: string) => ALLOWED.reduce((s, re) => s.replace(re, ''), t)
 const clean = (what: string, text: string) => expect(scrub(text), what).not.toMatch(SENDS_AWAY)

@@ -1,4 +1,4 @@
-// Only your own tasks are moved (owntask.ts): the work item must be assigned to the user AND the PR created by the user, read from the forge (canned JSON)
+// Only your own tasks are moved (owntask.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, listActions, resetActions } from './deskactions'

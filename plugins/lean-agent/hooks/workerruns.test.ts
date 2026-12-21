@@ -1,4 +1,4 @@
-// Worker runs by tier and job (workerruns.ts): the stats section from a synthetic ledger, the saving estimate, the haiku record, the run record of an Agent call.
+// Worker runs by tier and job (workerruns.ts): the stats section from a synthetic ledger, the saving estimate
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { agentIdIn, haikuRecordText, readRuns, recordWorkerCall, runOk, tierJobLines, tierJobSection } from './workerruns'
@@ -9,7 +9,7 @@ import { decide } from './guard'
 
 const L = '/h/.lean-agent'
 type R = Norm & { agentId?: string }
-// a request row: tokens in / out / cache read / cache write (usd: the old estimate, not shown any more); one worker request is 1000 + 5 x 600 + 0.1 x 24000 = 6400 usage tokens
+// a request row: tokens in / out / cache read / cache write (usd: the old estimate, not shown any more)
 const req = (agent: string, agentId: string | undefined, usd: number, o: Partial<R> = {}): R => ({ ts: 1, role: 'thread', tN: 't1', agent, model: agent.endsWith('haiku') ? 'haiku' : 'sonnet', in: 1000, out: 600, cr: 24_000, cw: 0, usd, legacy: false, ...(agentId ? { agentId } : {}), ...o })
 const run = (agent: string, job: string, agentId: string | undefined, o: Partial<Run> = {}): Run => ({ ts: 1, tN: 't1', project: 'app', agent, job, ...(agentId ? { agentId } : {}), retry: false, budget: false, ok: true, ...o })
 
@@ -33,7 +33,7 @@ test('by worker tier and job: runs, requests, usage tokens, tokens per run, seco
   expect(out).toContain('  t1: 2 requests · avg context 81k · 28k tokens') // the biggest first
   expect(out.indexOf('  t1: 2 requests · avg context 81k · 28k tokens')).toBeLessThan(out.indexOf('  t2: 1 requests · avg context 2k · 4.1k tokens'))
   expect(out.join('\n')).not.toContain('$')
-  // usage tokens weigh the same on every model: no "the same on haiku" price estimate, only what the sonnet edit runs used and the haiku share of successful edit runs
+  // usage tokens weigh the same on every model: no "the same on haiku" price estimate
   const est = out.find(l => l.includes('edit runs on sonnet used'))!
   expect(est).toBe('4 edit runs on sonnet used 32k usage tokens (haiku share of successful edit runs: 25%)') // 1 of the 4 successful (a3 hit its budget)
 })

@@ -39,7 +39,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
   expect(missing([...THREAD_NEVER], keysFor('thread', 'deny'))).toEqual([])
   expect(stale(keysFor('thread', 'deny'), [...THREAD_NEVER])).toEqual([])
   expect(threadSettings().permissions.deny.sort()).toEqual([...THREAD_NEVER].sort())
-  // every built-in tool is either denied on the desk or one the desk may call (DESK_TOOLS, SendMessage): none falls between the two
+  // every built-in tool is either denied on the desk or one the desk may call (DESK_TOOLS, SendMessage)
   for (const t of BUILTIN_TOOLS) expect([t, desk.permissions.deny.includes(t) || DESK_TOOLS.includes(t) || DESK_MOD_TOOLS.includes(t)]).toEqual([t, true])
   // the baseline in deskbaseline.ts
   expect(missing([...BASELINE_DENY], keysFor('desk', 'baseline-deny'))).toEqual([])
@@ -63,7 +63,7 @@ test('removals: a desk-only removal never reaches a thread: what a thread start 
   const deskOnly = Object.keys(DESK_ENV).filter(k => !(k in THREAD_ENV))
   expect(deskOnly.length).toBeGreaterThan(0)
   for (const k of deskOnly) expect([k, k in received]).toEqual([k, false]) // never copied into what a thread receives
-  // the declaration of what the desk's process carries into a thread: computed from the two tables, written in removals.ts
+  // the declaration of what the desk's process carries into a thread: computed from the two tables
   for (const r of REMOVALS.filter(x => x.for === 'desk')) {
     for (const key of r.keys.filter(k => k.startsWith('env:'))) {
       const k = key.slice(4)
@@ -72,7 +72,7 @@ test('removals: a desk-only removal never reaches a thread: what a thread start 
       if (computed === 'overridden') expect([k, spawnEnv[k]]).toEqual([k, THREAD_ENV[k]]) // the thread's value is on its start, not only in its settings file
     }
   }
-  // connectors in particular (1.0.43, per thread): off on the desk, off for a thread unless it asks for a connector, and the flag carries either value: the key is declared `same` on the
+  // connectors in particular (1.0.43, per thread): off on the desk, off for a thread unless it asks for a connector
   // desk side and `thread-connectors-opt-in` says what a requesting thread gets
   expect(DESK_ENV[CONNECTORS_ENV]).toBe('false')
   expect(THREAD_ENV[CONNECTORS_ENV]).toBe('false')

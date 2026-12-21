@@ -1,4 +1,4 @@
-// 1.0.56: the pane SHOWS scheduled scripts and threads (Health, "Scheduled": name, time, state, next run, last result) and holds no approval and no button for them:
+// 1.0.56: the pane SHOWS scheduled scripts and threads (Health, "Scheduled": name, time, state, next run
 // every approval is asked at the desk. lean_doctor shows the same rows (a paused or failed one is a FIX row).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, templates } from './fake'

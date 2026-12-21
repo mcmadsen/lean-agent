@@ -1,4 +1,4 @@
-// 1.0.50: ONE up-front review plan (reviewplan.ts) instead of three questions (cost, range, forge count / session cap), and the push gate's chain:
+// 1.0.50: ONE up-front review plan (reviewplan.ts) instead of three questions (cost, range
 // whole-range green at A + gap-free green deltas A..B (reviews.ts pushReview). Canned input, made-up names.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

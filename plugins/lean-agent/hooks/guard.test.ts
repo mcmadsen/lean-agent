@@ -351,7 +351,7 @@ test('private projects never push or publish, review or not', async () => {
     expect([command, await run(h, thread, { tool: 'Bash', command }, '/r/secret')]).toEqual([command, null])
   for (const command of ['ssh h "git push origin x"', 'ssh h git push', 'timeout 60 git push', 'xargs git push', 'if true; then git push; fi', 'git push origin x 2>&1'])
     expect([command, await run(h, thread, { tool: 'Bash', command }, '/r/secret')]).toEqual([command, expect.stringContaining('private project')])
-  // non-private: no publishing denial (git); 1.0.34: a forge write by shell is refused for a thread in any project, with the action-kind text instead
+  // non-private: no publishing denial (git); 1.0.34: a forge write by shell is refused for a thread in any project
   expect(await run(h, thread, { tool: 'Bash', command: 'git remote add x u' }, '/r/app')).toBeNull()
   for (const command of ['gh pr create --fill', 'gh release create v1', 'gh api -X POST x'])
     expect([command, await run(h, thread, { tool: 'Bash', command }, '/r/app')]).toEqual([command, expect.stringContaining('forge writes go through the desk')])

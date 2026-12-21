@@ -1,8 +1,8 @@
-// The "must keep working" registry (plugins/lean-agent/capabilities.json, docs/capabilities.md) as the mod's own spec run sees it (1.0.40).
+// The "must keep working" registry (plugins/lean-agent/capabilities.json
 import { expect, test } from 'claude-code/testing'
 import { AREAS, CAPABILITIES, FLOOR } from './capabilitydata'
 
-// the capabilities the user named as the ones that must never go missing from the registry (a rename needs the CHANGELOG and this list)
+// the capabilities the user named as the ones that must never go missing from the registry
 const NEVER_MISSING = [
   'desk-tools-present', 'desk-guard-refuses-code', 'thread-report-roundtrip', 'thread-env-no-desk-inherit', 'mcp-thread-server', 'mcp-thread-connector',
   'mcp-allow-worker', 'pane-opens', 'pane-late-load', 'desk-restart-continue', 'thread-stuck-restart', 'thread-message-states', 'approvals-exact-labels',

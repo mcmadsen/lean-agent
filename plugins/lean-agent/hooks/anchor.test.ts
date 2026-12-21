@@ -1,4 +1,4 @@
-// The anchor check (anchor.ts): unified-diff hunks, the allow / refuse / cannot-verify decisions over synthetic PR diffs, the readers for GitHub and Azure DevOps with
+// The anchor check (anchor.ts): unified-diff hunks
 // canned JSON, and the lint of review-comment text. Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { CANNOT_VERIFY, checkAnchor, fileFromGithub, formatRanges, lintReviewText, parsePatch, prKey, verifyAnchors } from './anchor'

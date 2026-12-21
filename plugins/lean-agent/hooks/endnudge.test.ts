@@ -1,4 +1,4 @@
-// The report rule and its enforcement (endnudge.ts, continuepending.ts kind 'end', stall.ts alert, the list wording, lean_doctor row). Synthetic ids, names and paths only.
+// The report rule and its enforcement (endnudge.ts, continuepending.ts kind 'end', stall.ts alert, the list wording
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

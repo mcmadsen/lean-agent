@@ -1,4 +1,4 @@
-// Execution model (orchestrate.ts, runjob.ts, preflight.ts, contextstat.ts, cap.ts capTo): every rule allowed / refused, budgets, config off, exemptions.
+// Execution model (orchestrate.ts, runjob.ts, preflight.ts, contextstat.ts, cap.ts capTo)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

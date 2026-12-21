@@ -1,4 +1,4 @@
-// Thread context limit ("restart at turn end"), keep mode, the pane/list text, the config keys and the atomic record (threadcontext.ts,
+// Thread context limit ("restart at turn end"), keep mode, the pane/list text, the config keys and the atomic record
 // threads.ts wake, finish.ts, threaddetail.ts, register.tsx session.measure). Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

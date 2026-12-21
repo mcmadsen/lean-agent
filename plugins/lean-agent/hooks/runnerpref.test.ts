@@ -1,4 +1,4 @@
-// 1.0.50: the model / effort preference for workers and readers (runnerpref.ts, the guard's runnerDenial) and the stats split by model and effort (runnerstats.ts). Canned input only.
+// 1.0.50: the model / effort preference for workers and readers (runnerpref.ts
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

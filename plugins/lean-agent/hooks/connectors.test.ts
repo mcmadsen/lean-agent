@@ -1,4 +1,4 @@
-// 1.0.43: the claude.ai connectors are PER THREAD. A connector's deferred tool-name list is in the context of EVERY request of a session that has them on (docs/mcp.md has the sizes);
+// 1.0.43: the claude.ai connectors are PER THREAD
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

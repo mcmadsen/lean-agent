@@ -5,7 +5,7 @@ import { orchConfig, orchDecide, orchReset } from './orchestrate'
 const orchCall = (ctx: any, e: any) => orchDecide(orchConfig({}), ctx, e)
 import { DRAFT_BYTES, draftRefusal, learnsRules, rulePathsIn, rulesTarget } from './ownwrite'
 
-// 1.0.36 A (feedback drafts) and B (project rules files): the two places under ~/.lean-agent a thread's worker may write
+// 1.0.36 A (feedback drafts) and B (project rules files)
 const thread = { kind: 'thread', id: 't1' } as const
 const L = '/h/.lean-agent'
 const setup = () => {

@@ -3,7 +3,7 @@ import { APPLIES_TEXT, EFFORTS, GROUPS, MODELS, REGISTRY, checkValue, currentOf,
 import { EFFORTS as E2, MODELS as M2 } from './models'
 import { FEEDBACK_DESTS } from './feedbackdest'
 
-// (the source scan and the README comparison need files: scripts/config-table.mjs --check, run by hooks/skills-contract.test.sh)
+// (the source scan and the README comparison need files: scripts/config-table.mjs --check
 
 test('registry: every key has a one-line description, a valid group and applies, and a default', async () => {
   const seen = new Set<string>()

@@ -1,4 +1,4 @@
-// The fallback command for the user's own shell (actionfallback.ts, 1.0.33): built from the request's params, quoted for bash / zsh, never with a secret
+// The fallback command for the user's own shell (actionfallback.ts, 1.0.33): built from the request's params
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { WHY_NOT_THREAD, fallbackCommand, fallbackText, looksSecret, shq } from './actionfallback'
@@ -7,7 +7,7 @@ import { relaxOwnTaskForSpecs } from './owntask'
 import { resetLocks } from './threads'
 relaxOwnTaskForSpecs()
 
-// what a POSIX shell makes of one command line: the words, with '...' quoting and \' outside quotes (all the builder ever writes). Enough to prove the quoting round-trips.
+// what a POSIX shell makes of one command line: the words, with '...' quoting and \' outside quotes
 function words(cmd: string): string[] {
   const out: string[] = []
   let cur = ''

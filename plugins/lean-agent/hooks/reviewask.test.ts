@@ -1,4 +1,4 @@
-// 1.0.52: the user can ask for a reviewer model and effort ("review PR 12 on fable at xhigh", "model=opus effort=high").
+// 1.0.52: the user can ask for a reviewer model and effort ("review PR 12 on fable at xhigh"
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { askKey, askSays, ceilingRefusal, isAboveDefault, parseModelInput, parseReviewAsk } from './reviewask'

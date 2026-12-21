@@ -1,4 +1,4 @@
-// `lean_doctor overhead probe` (probe.ts): the variants, the table from canned `claude -p --output-format json` answers, the biggest component.
+// `lean_doctor overhead probe` (probe.ts): the variants
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { overheadProbe, probeText, variants } from './probe'

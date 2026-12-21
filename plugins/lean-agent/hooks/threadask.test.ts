@@ -1,4 +1,4 @@
-// Answers from the store (threadask.ts through lean_thread): find, ask (the store by script, else a FRESH small session), report.
+// Answers from the store (threadask.ts through lean_thread): find, ask (the store by script
 // Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

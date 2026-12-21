@@ -1,4 +1,4 @@
-// Which lean-agent code a THREAD's session runs: its own mod records it, the desk shows "running X, installed Y" when they differ.
+// Which lean-agent code a THREAD's session runs: its own mod records it, the desk shows "running X
 import { expect, test } from 'claude-code/testing'
 import { notesOf, problemsOf, setupText } from './setup'
 import { fakeHost } from './fake'

@@ -1,4 +1,4 @@
-// A reviewer must deliver its report (1.0.35): the hand-back is never refused, maxTurns sits above the budget, the first long answer after the
+// A reviewer must deliver its report (1.0.35): the hand-back is never refused, maxTurns sits above the budget
 // budget passes the length guard, and a reviewer that ends with no report is said so by script (reviewdelivery.ts).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -9,7 +9,7 @@ import { answersReset, noteAgentCall, startAgent, stopAnswer } from './answers'
 const DIR = '/h/.lean-agent/threads/t1'
 const REV = 'lean-agent:reviewer'
 
-// (agents/reviewer.md maxTurns = REVIEWER_STEPS + 6 and its Budget line: skills-contract.mjs, run by skills-contract.test.sh)
+// (agents/reviewer.md maxTurns = REVIEWER_STEPS + 6 and its Budget line: skills-contract.mjs
 
 test('the first long answer of a reviewer that used its budget is let through (counted), without', () => {
   answersReset()

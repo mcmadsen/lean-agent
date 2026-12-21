@@ -1,5 +1,5 @@
-// Field bug: "posix_spawn 'mkdir' ENOENT" on lean_report. $.process.run defaults its cwd to the SESSION's folder; a thread that cd'ed into a
-// worktree that was then removed made every spawn fail before the command started. Every process the mod runs gets an existing cwd.
+// Field bug: "posix_spawn 'mkdir' ENOENT" on lean_report. $.process.run defaults its cwd to the SESSION's folder
+// worktree that was then removed made every spawn fail before the command started
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { safeRun } from './host'
@@ -24,9 +24,9 @@ test('safeRun: no cwd means the home folder; a spawn with a given cwd that is re
   await safe(['tee', '-a', '/f'], { stdin: 'rec' })
   await safe(['git', 'status'], { cwd: '/repo' })
   expect(seen).toEqual([['mkdir', '/h', undefined], ['tee', '/h', 'rec'], ['git', '/repo', undefined]])
-  // a rejection, as the spawn error was: callers' catch blocks read it as "could not run", never as a command's own exit code
+  // a rejection, as the spawn error was: callers' catch blocks read it as "could not run"
   await expect(safe(['git', 'status'], { cwd: '/removed/worktree' })).rejects.toThrow('folder /removed/worktree is gone')
-  // an ENOENT that is not about the folder (the command is missing, the folder exists), or any other error, is rethrown as it was
+  // an ENOENT that is not about the folder (the command is missing, the folder exists), or any other error
   const noCmd = safeRun(async () => { throw new Error("posix_spawn 'nope' ENOENT") }, async () => '/h', async () => true)
   await expect(noCmd(['nope'], { cwd: '/repo' })).rejects.toThrow("posix_spawn 'nope' ENOENT")
   const other = safeRun(async () => { throw new Error('EACCES') }, async () => '/h', async () => false)

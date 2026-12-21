@@ -1,4 +1,4 @@
-// 1.0.45, capability desk-no-prompt-for-own-state. Field (1.0.44): a new desk session was told "the full report texts are in desk/inbox.jsonl
+// 1.0.45, capability desk-no-prompt-for-own-state. Field (1.0.44)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DESK_COMPACT_INSTRUCTIONS, deskHandover, serveHandover } from './deskcompact'
@@ -13,10 +13,10 @@ import { readPromptCheck } from './selftest'
 const L = '/h/.lean-agent'
 const ROOT = '/p'
 const DESK = '/h/lean-agent-desk/.claude/settings.json'
-// the same words the shell spec (skills-contract.test.sh) scans the desk's static texts for: a shell command that looks at lean-agent state
+// the same words the shell spec (skills-contract.test.sh) scans the desk's static texts for
 export const SHELL_READ = /(^|[^A-Za-z_./-])(tail|head|cat|rg|jq|wc|ls)[ ](-|~|\/|<|\{|\$|'|")|`(tail|head|cat|rg|jq|wc|ls|grep)`|claude (agents|logs)|(tail|head|cat|rg|grep) [^|\n]*(inbox\.jsonl|notes\.md)/m
 
-// 200 rows, t1..t5 in turn, every 10th a question, row 145 a long report; the desk has been handed the first 196 (4 unread)
+// 200 rows, t1..t5 in turn, every 10th a question, row 145 a long report; the desk has been handed the first 196
 const LONG = 'step done: '.padEnd(600, 'the totals module and its tests ')
 function bigInbox(readN = 196) {
   resetLocks()
