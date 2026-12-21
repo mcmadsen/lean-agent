@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (16)
+#### desk (17)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -62,6 +62,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `approvals-exact-labels` | Approvals use the exact labels, once, and refuse anything else | must | 3 specs |
 | `effort-defaults` | The desk defaults to medium effort and the reviewer's effort is the user's choice | should | 4 specs |
 | `desk-never-slow` | The desk never slows down: heavy work runs as a background job, not in a hook, tool call or timer | must | 7 specs · selftest node-version |
+| `jobs-node-checked` | Jobs and the schedule runner start a node that is new enough, or fail at once naming it | must | 4 specs |
 | `desk-recent-table` | The desk ends a reply with a compact table of recent threads and their deliveries (built by the mod) when there is news, and never repeats it | must | 10 specs |
 | `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 17 specs |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 11 specs |

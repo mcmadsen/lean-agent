@@ -929,6 +929,20 @@
       ]
     },
     {
+      "id": "jobs-node-checked",
+      "title": "Jobs and the schedule runner start a node that is new enough, or fail at once naming it",
+      "area": "desk",
+      "why": "Field 1.0.62: an nvm Node 16 first on the PATH made every job die on a SyntaxError and the desk waited 30 s per job.",
+      "owner": ["hooks/nodepick.ts", "hooks/bgjob.ts", "hooks/schedule.ts", "scripts/job.mjs"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "nodepick.test.ts", "name": "the picker: an old nvm node first on the PATH" },
+        { "kind": "spec", "file": "nodepick.test.ts", "name": "only old nodes: the job fails at once" },
+        { "kind": "spec", "file": "schedule.test.ts", "name": "1.0.63: an old node on the PATH" },
+        { "kind": "spec", "file": "skills-contract.test.sh", "name": "lean-agent jobs need Node >= 22.6" }
+      ]
+    },
+    {
       "id": "pr-check-from-overview",
       "title": "A thread card shows its PR as a link and a Check PR button: a read-only check (comments, pipeline failures, conflicts, state) that runs as a job and never on the render path or a timer",
       "area": "pane",
