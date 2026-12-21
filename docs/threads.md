@@ -175,9 +175,9 @@ commits or not) is removed and the worktree stays. Up to 1.0.61 lean-agent skipp
 every `blocked` row, and logged none of those skips: that is why old sessions piled up.
 
 lean-agent never removes the thread's current session, one in state `working` or waiting on a prompt, one outside the thread folder and its
-worktree, or one in a worktree Claude Code made; an idle old process is stopped (`claude stop`) before the `rm`. What is left shows on the
+worktree (the current one and up to five earlier ones that are gone, `oldWts`), or one in a worktree Claude Code made (a path under `.claude/worktrees/` that is not the thread's own: with `threads.worktreeBase` repo the thread's own `git worktree add` worktree lives there and is fine); an idle old process is stopped (`claude stop`) before the `rm`. What is left shows on the
 thread's card in the pane ("old session t3(2) · title stays in the app's list: <reason>") with **Clean old sessions**, and in the doctor's
-**stale thread sessions** row, whose `doctor fix` and **Clean old sessions** button retry all threads. No timer runs it: a restart, the
+**stale thread sessions** row (sessions lean-agent will not remove are a separate note row with the reason), whose `doctor fix` and **Clean old sessions** button retry all threads. No timer runs it: a restart, the
 button and `doctor fix` do (a timer may not spawn more than one process, [timers.md](timers.md)). `threads.removeOld: false` keeps the
 sessions (the button still works when you press it).
 
