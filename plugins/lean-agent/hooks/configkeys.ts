@@ -128,6 +128,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('schedule.threadTokens', 'number', 300000, 'budget', 'now', 'schedule.ts', 'Usage tokens one run of a scheduled thread may spend before it is stopped (parked); the desk notice says the cap was hit.', n(20000, { max: 20000000, int: true })),
   mk('schedule.env', 'json', null, 'safety', 'now', 'schedule.ts', 'Variables of a scheduled script, per schedule: {"<name>": {"VAR": "value"}}; PATH replaces the default ("$PATH" keeps it), HOME, LANG, TZ stay; nothing of the session is passed.', { shape: 'object', ...S }),
   mk('jobs.maxMinutes', 'number', 15, 'other', 'now', 'bgjob.ts', 'Minutes a background job (worktree analysis, prune, cleanup, selftest, export) may run before it stops itself; what it found stays in its partial results (docs/jobs.md).', n(1, { flat: true })),
+  mk('jobs.node', 'path', null, 'safety', 'now', 'nodepick.ts', 'Absolute path of the node binary the background jobs and the schedule runner start (22.6 or newer). Unset: the first new-enough node of the PATH, nvm, Homebrew (docs/jobs.md).', { flat: true, ...S }),
   mk('heavy.deadlineSeconds', 'number', 20, 'other', 'now', 'heavy.ts', 'Seconds a step that still runs in a desk tool call (the stale-entry look of fix, lean_worktree list) may ask git before it reports "partial: N of M".', n(1, { flat: true })),
   mk('selftest.threadProbe', 'boolean', true, 'other', 'now', 'selftest.ts', 'The selftest starts ONE throw-away thread (haiku, low) once per version to prove threads see their MCP servers and connectors. Off: skipped (the only part that costs tokens).', { flat: true }),
   mk('selftest.probeMaxTokens', 'number', 40000, 'other', 'now', 'selftest.ts', 'Usage tokens the selftest probe thread may use before it is stopped (FAIL-COST); at least 1000. Not set: 40000, or 80000 when the probe probes a connector (docs/selftest.md).', n(1000, { flat: true })),
@@ -391,6 +392,7 @@ export function checkValue(e: Entry, v: unknown): Checked {
       if (typeof v !== 'string' || !v.trim() || CTRL.test(v) || v.length > 300) return bad(e.type === 'path' ? 'must be a folder path like ~/Downloads' : 'must be a short text')
       if (SECRET.test(v)) return bad('looks like a secret: lean_config never stores secrets')
       if (e.type === 'path' && !/^(~|\/)/.test(v.trim())) return bad('must be an absolute path or start with ~ (e.g. ~/Downloads)')
+      if (e.key === 'jobs.node' && !/\/node[\w.-]*$/.test(v.trim())) return bad('must be the path of a node binary, e.g. ~/.nvm/versions/node/v22.20.0/bin/node')
       return { ok: true, value: v.trim() }
     }
     case 'list': {

@@ -193,14 +193,14 @@ export async function diskCheck(ctx) {
 }
 
 // the `node` background jobs run (scripts/job.mjs: worktrees, cleanup, selftest, export) loads the mod's .ts files through node's type stripping: node 22.6 or newer (22.18+ needs no flag;
-// job.mjs adds the flag itself on 22.6 to 22.17). `node --version` is asked through the same PATH the job runner is started with.
+// job.mjs adds the flag itself on 22.6 to 22.17). ctx.node: the node the jobs start (hooks/nodepick.ts), else `node` of the PATH.
 export const NODE_NEXT = 'install Node 22.18 or newer: background jobs (worktrees, cleanup, selftest) need it'
 export const nodeVersionOf = text => {
   const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(one(text))
   return m ? { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), text: `${m[1]}.${m[2]}.${m[3]}` } : null
 }
 export async function nodeVersionCheck(ctx) {
-  const r = await ctx.io.run(['node', '--version'], 5_000)
+  const r = await ctx.io.run([ctx.node || 'node', '--version'], 5_000)
   if (!r) return skip('node is not on the PATH, so the background jobs cannot start', NODE_NEXT, { label: 'node not found' })
   const v = nodeVersionOf(r.stdout)
   if (r.code !== 0 || !v) return fail(`node --version printed no version (exit ${r.code}): ${cut(r.stderr || r.stdout, 80)}`, NODE_NEXT, { label: 'node version unknown' })

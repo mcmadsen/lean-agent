@@ -29,6 +29,7 @@ import { findTranscript } from './contextstat'
 import { readParts } from './ctxparts'
 import type { Parts } from './ctxparts'
 import { readPermission } from './permwait'
+import { pickNode } from './nodepick'
 
 export const RESULT_FILE = (home: string) => `${leanDir(home)}/selftest.json`
 export const PROBE_TITLE = 'selftest probe'
@@ -567,6 +568,8 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const started: { probe?: ProbeState } = {}
     const io = env.probe ?? realProbeIO(h, env.root)
     const ctx: CoreCtx = { io: ioOf(h), home, root: env.root, version: env.version, sid: env.sid, deskDir: deskDir(home), now: await h.clock.now() }
+    const nd = await pickNode(h).catch(() => null)
+    if (nd?.ok && nd.node !== 'node') ctx.node = nd.node
     const plain = plainChecks(ctx)
     const probeStart = async (): Promise<Out> => {
       const servers = await probeServers(h)

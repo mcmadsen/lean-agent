@@ -1,69 +1,31 @@
 #!/usr/bin/env node
-// A lean-agent background job (docs/jobs.md): the heavy steps the desk's mod must never run itself. The mod starts this script detached (low priority) and returns at
-// once; the script writes ~/.lean-agent/jobs/<id>.json (progress, partial results, the result) and ends. It needs no mod: it loads the mod's own analysis modules
-// (hooks/*.ts) through node's type stripping and a node host, and keeps working when the mod unloads or the session ends.
-//   node job.mjs <kind> <id> --home <home> --args <args.json>     kinds: worktrees, prune, cleanup, cleanscan, cleanrun, selftest, export
-// Needs node 22.18+ (type stripping on by default) or 22.6+ (this script restarts itself with --experimental-strip-types). It ends itself after config
-// jobs.maxMinutes (default 15) and never runs beside another job (jobs/lock.json names the pid that does).
-import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { register } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { MAX_MINUTES, jobFile, pruneJobs, runJob } from './bgjob-core.mjs'
-import { nodeHost } from './jobhost.mjs'
-
-const here = dirname(fileURLToPath(import.meta.url))
+// A lean-agent background job (docs/jobs.md): the start of every job (worktrees, cleanup, selftest, export, doctor check and fix, PR check, ...).
+//   node job.mjs <kind> <id> --home <home> --args <args.json>
+// This file is the Node version guard (1.0.63): plain syntax and no static import, so an old node runs it and says why instead of a SyntaxError
+// (Node 16 cannot even load `import { register } from 'node:module'`). Its first line in the job log names the node; on Node older than 22.6 it
+// marks the job failed at once (job file and pointer) with the fix; else it runs the job (scripts/job-main.mjs).
+const v = process.versions.node
+const [a, b] = v.split('.').map(Number)
 const argv = process.argv.slice(2)
-const flag = name => {
-  const i = argv.indexOf(`--${name}`)
-  return i >= 0 ? argv[i + 1] : undefined
-}
-const [kind, id] = argv
-const home = flag('home') || process.env.HOME || ''
-
-// older node: run again with the flag (once)
-if (!process.features.typescript && !process.execArgv.includes('--experimental-strip-types') && process.env.LEAN_JOB_REEXEC !== '1') {
-  const r = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(import.meta.url), ...argv], { stdio: 'inherit', env: { ...process.env, LEAN_JOB_REEXEC: '1' } })
-  process.exit(r.status ?? 1)
-}
-
-const readJson = p => {
+const at = n => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined }
+if (process.env.LEAN_JOB_REEXEC !== '1') console.log(`lean-agent job ${argv[0] ?? ''} ${argv[1] ?? ''}: node v${v} at ${process.execPath}`)
+if (a > 22 || (a === 22 && b >= 6)) await import('./job-main.mjs')
+else {
+  const msg = `lean-agent jobs need Node >= 22.6 (this is v${v} at ${process.execPath}): lean_config set jobs.node <absolute path of a node 22.18+>, or put a newer Node first on the PATH`
+  console.error(msg)
+  const home = at('home') || process.env.HOME || ''
   try {
-    return JSON.parse(readFileSync(p, 'utf8'))
-  } catch {
-    return null
-  }
+    const fs = await import('node:fs')
+    const c = await import('./bgjob-core.mjs')
+    if (home && c.ID_RE.test(argv[1] ?? '')) {
+      const f = c.jobFile(home, argv[1])
+      let j = {}
+      try { j = JSON.parse(fs.readFileSync(f, 'utf8')) } catch {}
+      j = { id: argv[1], kind: argv[0], started: Date.now(), ...j, state: 'error', error: msg, finished: Date.now() }
+      let ptr = null
+      try { ptr = JSON.parse(fs.readFileSync(c.pointerFile(home), 'utf8')) } catch {}
+      for (const [p, t] of ptr?.id === argv[1] ? [[f, j], [c.pointerFile(home), c.pointerOf(j)]] : [[f, j]]) { fs.writeFileSync(`${p}.tmp${process.pid}`, JSON.stringify(t) + '\n'); fs.renameSync(`${p}.tmp${process.pid}`, p) }
+    }
+  } catch {}
+  process.exit(1)
 }
-
-async function main() {
-  if (!kind || !/^j\d+$/.test(id ?? '') || !home) {
-    console.error('usage: node job.mjs <kind> <id> --home <home> --args <args.json>')
-    process.exit(2)
-  }
-  const args = readJson(flag('args') || '') ?? {}
-  const cfg = readJson(join(home, '.lean-agent', 'config.json')) ?? {}
-  const mins = Number(cfg?.jobs?.maxMinutes ?? cfg?.['jobs.maxMinutes'])
-  const maxMinutes = Number.isFinite(mins) && mins >= 1 ? mins : MAX_MINUTES
-  const h = nodeHost(home)
-  let work
-  try {
-    register(pathToFileURL(join(here, 'job-loader.mjs')).href)
-    const mod = await import(pathToFileURL(join(here, '..', 'hooks', 'jobwork.ts')).href)
-    work = mod.WORK[kind]
-  } catch (e) {
-    const prev = readJson(jobFile(home, id)) ?? { id, kind, started: Date.now() }
-    const msg = `the job could not load the analysis code (${String(e?.message ?? e).split('\n')[0].slice(0, 160)}); node ${process.version} needs type stripping: node 22.18 or newer`
-    await h.fs.write(jobFile(home, id), JSON.stringify({ ...prev, state: 'error', error: msg, finished: Date.now() }) + '\n')
-    console.error(msg)
-    process.exit(1)
-  }
-  if (!work) {
-    console.error(`unknown job kind ${kind}`)
-    process.exit(2)
-  }
-  const job = await runJob(h, { home, id, kind, pid: process.pid, maxMinutes, args, work: ctx => work(h, ctx, args) })
-  await pruneJobs(h, home).catch(() => undefined)
-  process.exit(job.state === 'done' ? 0 : 1)
-}
-main()

@@ -7,6 +7,7 @@ import { SILENT, recentFailure, running, jobLine, jobListText, jobText, pointerF
 import type { Job, Pointer } from '../scripts/bgjob-core.mjs'
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
+import { pickNode } from './nodepick'
 
 export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanscan: 'cleanup scan', cleanrun: 'cleanup (your answer)', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix', budget: 'usage summary', prcheck: 'PR check' }
 const name = (kind: string): string => JOB_NAMES[kind] ?? kind
@@ -38,7 +39,9 @@ export async function askJob(h: Host, o: Ask): Promise<{ text: string; id?: stri
     if (bad) return { text: 'not started: the last ' + name(o.kind) + ' job (' + bad.id + ') failed less than ' + ageText(o.backoffMs) + ' ago (' + String(bad.error ?? bad.state).slice(0, 100) + '); ask: show job ' + bad.id, id: bad.id }
   }
   const cfg = await jobsConfig(h, home)
-  const r = await startJob(h as any, { home, root: o.root, kind: o.kind, key: o.key ?? '', args: o.args ?? {}, version: o.version, maxMinutes: cfg.maxMinutes })
+  const nd = await pickNode(h) // 1.0.63: an old node fails here at once, not after the 30 s start grace
+  if (!nd.ok) return { text: `could not start the ${name(o.kind)} job: ${nd.text}` }
+  const r = await startJob(h as any, { home, root: o.root, kind: o.kind, key: o.key ?? '', args: o.args ?? {}, version: o.version, maxMinutes: cfg.maxMinutes, node: nd.node })
   if (r.started) return { text: `started ${r.id}: ${name(o.kind)}${o.eta ? `, ${o.eta}` : ''}; it runs outside the desk (low priority) and the desk stays free; ask: show job ${r.id}`, id: r.id, started: true }
   const cur = r.job
   const same = r.same === true

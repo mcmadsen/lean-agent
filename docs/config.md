@@ -183,6 +183,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `branches.requireId` | safety | boolean | true | now | The branch name must carry a work item id (off: the id part is optional). |
 | `workitems.onlyOwn` (sensitive) | safety | boolean | true | now | Link and move only a work item assigned to you for a PR you created (off: any work item the thread has). |
 | `schedule.env` (sensitive) | safety | json | none | now | Variables of a scheduled script, per schedule: {"<name>": {"VAR": "value"}}; PATH replaces the default ("$PATH" keeps it), HOME, LANG, TZ stay; nothing of the session is passed. |
+| `jobs.node` (sensitive) | safety | path | none | now | Absolute path of the node binary the background jobs and the schedule runner start (22.6 or newer). Unset: the first new-enough node of the PATH, nvm, Homebrew (docs/jobs.md). |
 | `threads.plugins` (sensitive) | safety | list or all | [] | next session | Plugins a thread loads besides lean-agent (all = every plugin you have). |
 | `threads.mcp` (sensitive) | safety | all / project / none | all | next session | MCP servers a thread may use: all, project (the project's only) or none. |
 | `threads.tools` (sensitive) | safety | list or all | none | next session | Built-in tools of a thread session (all = the full set; default is a short list). |

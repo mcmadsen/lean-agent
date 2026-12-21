@@ -398,4 +398,14 @@ grep -qF 'registerOwn(' "$root/hooks/threadwt.ts" || fail "threadwt.ts must regi
 sed -n '/export async function registerOwn/,$p' "$root/hooks/worktreereg.ts" | grep -q setupAfter || fail "registerOwn must run the worktree setup (setupAfter)"
 grep -qF 'registerOwn(h, home' "$root/hooks/delivery.ts" || fail "delivery.ts must register through registerOwn"
 grep -qF 'lineForStart(' "$root/hooks/threads.ts" || fail "threads.ts must ask lineForStart at a thread start / reopen"
+# 1.0.63 the Node guard of the jobs (scripts/job.mjs): the first log line names the node; an old node (simulated 16.20.2) fails at once with the fix, job file marked
+g=$(mktemp -d); mkdir -p "$g/.lean-agent/jobs"; echo '{"id":"j7","kind":"check","state":"starting","started":1}' > "$g/.lean-agent/jobs/j7.json"
+out=$(node --import 'data:text/javascript,Object.defineProperty(process,"versions",{value:{...process.versions,node:"16.20.2"}})' "$root/scripts/job.mjs" check j7 --home "$g" 2>&1) && fail "job.mjs ran on node 16"
+echo "$out" | head -1 | grep -q "^lean-agent job check j7: node v16.20.2 at /" || fail "job.mjs: first line must name the node ($out)"
+echo "$out" | grep -qF 'lean-agent jobs need Node >= 22.6 (this is v16.20.2 at' || fail "job.mjs: no version message ($out)"
+grep -q '"state":"error","error":"lean-agent jobs need Node >= 22.6' "$g/.lean-agent/jobs/j7.json" || fail "job.mjs: the job file is not marked failed"
+out=$(node "$root/scripts/job.mjs" 2>&1) || true
+echo "$out" | head -1 | grep -qE "^lean-agent job  : node v[0-9.]+ at /" || fail "job.mjs: first line on this node ($out)"
+echo "$out" | grep -qF 'usage: node job.mjs' || fail "job.mjs: a new node must run the job ($out)"
+rm -rf "$g"
 echo "ok skills-contract"

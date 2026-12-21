@@ -462,3 +462,15 @@ test('the runner settles without a close: 2 s after exit, or 5 s after the SIGKI
     expect(timers.every(x => !x.live || x === timers.at(-1))).toBe(true)
   }
 })
+
+test('1.0.63: an old node on the PATH: the runner is not started, the run fails at once naming it', async () => {
+  const x = await setup()
+  await live(x)
+  x.h.files.set('/o/n16/bin/node', 'bin')
+  x.h.exec.handler = a => (a[0] === '/o/n16/bin/node' ? { exitCode: 0, stdout: 'v16.20.2\n' } : { exitCode: 0, stdout: '' })
+  const env = x.h.host.env.get
+  x.h.host.env = { get: async (n: string) => (n === 'PATH' ? '/o/n16/bin' : env(n)) }
+  const n = await scheduleTick(x.h.host, x.deps(at(1, 7, 31)))
+  expect(x.runs()).toHaveLength(0)
+  expect(n.join('\n')).toContain('the runner did not start: lean-agent jobs need Node >= 22.6 (this is v16.20.2 at /o/n16/bin/node)')
+})

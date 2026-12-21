@@ -10,6 +10,7 @@ import { threadTotals } from './budgetthread'
 import { startArgv } from '../scripts/bgjob-core.mjs'
 import { DEFAULT_TIMEOUT_MIN, FAILS_TO_PAUSE, dueSlot, offsetAt, minimalEnv, nextRun, parseSpec, whenText } from '../scripts/schedule-core.mjs'
 import type { When } from '../scripts/schedule-core.mjs'
+import { pickNode } from './nodepick'
 
 export type Kind = 'script' | 'thread'
 export type Status = 'asking' | 'active' | 'paused'
@@ -350,13 +351,15 @@ async function start(h: Host, d: Deps, it: Item, home: string, now: number, slot
   }
   const a = await adoptedScript(h, it.name)
   if (!a) return failed(it, now, slot, now, 'the script is gone', notes)
+  const nd = await pickNode(h) // 1.0.63: the runner's node, checked before the start
+  if (!nd.ok) return failed(it, now, slot, now, `the runner did not start: ${nd.text}`, notes)
   await mkdirp(h, dir)
   const env = minimalEnv({ PATH: await h.env.get('PATH'), HOME: await h.env.get('HOME'), LANG: await h.env.get('LANG'), TZ: await h.env.get('TZ') } as any, (cfg.env[it.name] ?? {}) as Record<string, unknown>, tz)
   if (!env.HOME) env.HOME = home
   const spec = `${dir}/${run}.spec.json`
   await writeJson(h, spec, { id: run, name: it.name, cmd: `${a.run}${it.args ? ` ${it.args}` : ''}`, cwd: env.HOME, env, timeoutMs: cfg.timeoutMs, args: it.args, out })
   it.running = { slot, started: now, run, out }
-  const r = await h.process.run(startArgv({ log: `${dir}/${run}.runner.log`, script: `${d.root}/scripts/schedule-run.mjs`, args: [spec] }), { timeoutMs: 10_000 }).catch(() => ({ exitCode: 1, stdout: '', stderr: 'did not start' }))
+  const r = await h.process.run(startArgv({ log: `${dir}/${run}.runner.log`, node: nd.node, script: `${d.root}/scripts/schedule-run.mjs`, args: [spec] }), { timeoutMs: 10_000 }).catch(() => ({ exitCode: 1, stdout: '', stderr: 'did not start' }))
   if (r.exitCode !== 0) {
     it.running = undefined
     failed(it, now, slot, now, 'the runner did not start', notes)

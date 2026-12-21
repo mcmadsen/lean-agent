@@ -78,7 +78,7 @@ export function effective(job, now, h) {
   const state = String(job.state ?? '')
   if (state === 'done' || state === 'error' || state === 'interrupted') return { ...job, state }
   if (!job.pid) {
-    if (now - num(job.started) > START_GRACE_MS) return { ...job, state: 'error', error: job.error || `the job did not start within ${START_GRACE_MS / 1000} s (is node on the PATH? see ~/.lean-agent/jobs/${job.id}.log)`, finished: job.finished ?? now }
+    if (now - num(job.started) > START_GRACE_MS) return { ...job, state: 'error', error: job.error || `the job did not start within ${START_GRACE_MS / 1000} s (its log names the node: ~/.lean-agent/jobs/${job.id}.log)`, finished: job.finished ?? now }
     return { ...job, state: 'starting' }
   }
   const alive = isAlive(job.pid, h)
