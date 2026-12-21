@@ -347,7 +347,7 @@ test('every fresh start and restart passes -n with the generation: "tN · title"
   expect(w.thread().sids).toEqual([S1, S2])
   expect(sessionName('t4', 'digest', 1)).toBe('t4 · digest')
   expect(sessionName('t4', 'digest', 2)).toBe('t4(2) · digest')
-  expect(nameProblem(agent({ name: 't4 · digest (2)' }), 't4(2) · digest')).toBe('') // listed under the 1.0.61 form: not a wrong name
+  expect(nameProblem(agent({ name: 't4 · digest (2)' }), 't4(2) · digest')).toBe('')
   expect(nameProblem(agent({ name: 't4 · digest (3)' }), 't4(2) · digest')).toBe('t4 · digest (3)')
 })
 
@@ -391,7 +391,7 @@ test('a "not safe" refusal of claude rm is logged and left: said in the reply, n
   expect(r.ok).toBe(true)
   expect(r.text).toContain("old session t1 · fix login stays in the app's list: claude rm refused: cannot remove: not safe, the worktree has unpushed commits")
   expect(w.thread().oldLeft).toEqual(["t1 · fix login stays in the app's list: claude rm refused: cannot remove: not safe, the worktree has unpushed commits"])
-  expect((await loadView(w.h.host, ROOT)).threads[0]!.oldLeft).toContain('old session t1 · fix login stays') // the pane's card line
+  expect((await loadView(w.h.host)).threads[0]!.oldLeft).toContain('old session t1 · fix login stays')
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]]) // once, with no flag
   const log = w.h.files.get(`${T1}/history.jsonl`)!
   expect(log).toContain('"kind":"rm-old"')
@@ -408,7 +408,7 @@ test('config threads.removeOld false keeps the old session', async () => {
   expect(r.text).not.toContain('stays in the app')
 })
 
-test('removeSession: never a working session, a prompt, the current one, one outside or in a worktree Claude made; an idle process is stopped first', async () => {
+test('removeSession: never working, a prompt, current, outside, a claude -w worktree; an idle process is stopped first', async () => {
   const w = world()
   const rm = (r: Row | undefined, o: Record<string, unknown> = {}) => removeSession(w.h.host, '/h', { id: 't1', sid: OLD, current: NEW, row: r ? parseAgents(JSON.stringify([r]))[0] : undefined, ...o })
   expect(await rm(row({ state: 'working', status: 'busy', pid: 42 }))).toMatchObject({ removed: false, skipped: 'it still runs (working)' })
@@ -420,19 +420,19 @@ test('removeSession: never a working session, a prompt, the current one, one out
   expect(await rm(undefined)).toMatchObject({ removed: false, gone: true })
   expect(await rm(row({ state: 'stopped', status: 'stopped', id: '--discard-unpushed' }))).toMatchObject({ removed: false, skipped: 'its id is not a plain token' }) // an id that reads as a flag is never an argument
   expect(w.calls('rm')).toHaveLength(0)
-  expect(w.h.files.get(`${T1}/history.jsonl`)).toContain('"why":"it runs outside the thread folder and worktree (/h/elsewhere)"') // every skip is logged
+  expect(w.h.files.get(`${T1}/history.jsonl`)).toContain('"why":"it runs outside the thread folder and worktree (/h/elsewhere)"')
   expect(await rm(row({ state: 'stopped', status: 'stopped' }))).toEqual({ removed: true })
-  // the thread's own worktree (made with git worktree add: claude rm keeps it); a `blocked` row a machine restart left (no pid, no status) is dead
+  // the thread's worktree (claude rm keeps it); a dead `blocked` row (no pid)
   expect(await rm({ sessionId: OLD, id: OLD.slice(0, 8), cwd: '/w/t1', state: 'blocked', startedAt: 1 }, { wt: '/w/t1' })).toEqual({ removed: true })
   expect(w.calls('stop')).toHaveLength(0)
-  expect(await rm(row({ state: 'done', status: 'idle', pid: 42 }))).toEqual({ removed: true }) // an idle process: stop, then rm
+  expect(await rm(row({ state: 'done', status: 'idle', pid: 42 }))).toEqual({ removed: true })
   expect(w.h.claudeCalls().slice(-2)).toEqual([['stop', OLD.slice(0, 8)], ['rm', OLD.slice(0, 8)]])
   w.st.rm = { exitCode: 1, stdout: 'kept 11111111 — its worktree is still at /p/x', stderr: '' }
   expect(await rm(row({ state: 'stopped' }))).toMatchObject({ removed: false, refused: 'kept 11111111 — its worktree is still at /p/x' })
-  expect(w.h.claudeCalls().flat().some(x => x.startsWith('--'))).toBe(false) // no flag, ever
+  expect(w.h.claudeCalls().flat().some(x => x.startsWith('--'))).toBe(false)
 })
 
-test('a restart removes EVERY superseded session still listed, in the thread folder and its worktree alike', async () => {
+test('a restart removes every superseded session still listed, folder and worktree', async () => {
   const w = world({ rows: [stopped(S1, { cwd: '/w/t1' }), row({ sessionId: S2, id: S2.slice(0, 8), cwd: '/w/t1', state: 'blocked', status: undefined, pid: 0 }), row({ state: 'done', status: 'idle', pid: 42 })], thread: { sids: [S1, S2], gen: 3, wt: '/w/t1' } })
   const r = await w.run({ action: 'restart', tN: 't1' })
   expect(r.text).toContain("3 old sessions were removed from the app's list (their conversations are kept)")
@@ -465,7 +465,7 @@ test('doctor fix: a refusal is left (never forced); a session with a live proces
   const lines = await removeStaleSessions(w.h.host)
   expect(lines).toEqual(["t1: old session t1 · fix login stays in the app's list: claude rm refused: not safe: unpushed work"])
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]]) // one try, no flag, no second try with --discard-unpushed
-  expect((await threadSessionRows(w.h.host))[0]).toContain("t1: t1 · fix login stays in the app's list: claude rm refused") // the doctor says why
+  expect((await threadSessionRows(w.h.host))[0]).toContain("t1: t1 · fix login stays in the app's list: claude rm refused")
   const live = world({ rows: [row({ sessionId: OLD, state: 'working', status: 'busy', pid: 5 }), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW] } })
   expect(await removeStaleSessions(live.h.host)).toEqual([])
   expect(live.calls('rm')).toHaveLength(0)

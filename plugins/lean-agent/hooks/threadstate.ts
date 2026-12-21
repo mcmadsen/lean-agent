@@ -182,12 +182,12 @@ export const endedAtOnce = (o: { word: Word; req0?: number; req?: number | null;
   (o.word === 'idle' || o.word === 'done') && typeof o.req0 === 'number' && typeof o.req === 'number' && o.req - o.req0 <= 1 && o.reportsSince === 0
 
 // ---- the session's name
-// "tN · title" for the first session, "tN(2) · title", "tN(3) · title" after each replacement (1.0.62: the number up front, a narrow list cuts the end)
+// "tN · title", then "tN(2) · title" (1.0.62: up front, a narrow list cuts the end)
 export const sessionName = (id: string, title: string, gen: number) => `${id}${gen > 1 ? `(${gen})` : ''} · ${title}`
 // Claude Code 2.1 can name a background session only at its start (`claude --bg -n`, `claude --bg --resume <id>` takes no flag): no
 // command or flag renames a running or stopped one, so a mismatch is reported and left (the doctor row says it)
 export const RENAME_NOTE = "Claude Code has no command to rename a background session (-n works only when a session starts), so lean-agent leaves the name; a restart starts a session with the right one"
-// null: the row has no name or is not listed (nothing can be said); '' : the name is right (the 1.0.61 form "tN · title (3)" too); else what the app lists
+// null: the row has no name or is not listed; '' : the name is right (the 1.0.61 form "tN · title (3)" too); else what the app lists
 export function nameProblem(row: AgentRow | undefined, want: string): string | null {
   if (!row || !row.name) return null
   const m = /^(t\d+)\((\d+)\) · ([^]*)$/.exec(want)
@@ -195,17 +195,12 @@ export function nameProblem(row: AgentRow | undefined, want: string): string | n
 }
 
 // ---- close a superseded session (claude rm)
-// `claude rm <id>` takes the session out of the app's list and keeps its conversation; it stops a live process itself. It deletes only a
-// worktree Claude Code made (`claude -w`, under .claude/worktrees) and refuses that one ("kept <id> — its worktree is still at ...") while
-// it holds unpushed work. Checked live (2.1.353): a session in a `git worktree add` worktree (a thread's, dirty or clean) is removed and the
-// worktree stays. So a session in the thread's folder or its worktree is removed, NEVER with --discard-unpushed or --force-remove-worktree,
-// never one that works or waits on a prompt, never the current one. An idle process is stopped first. Every outcome is logged.
-// does the listed `cwd` belong to `own` (the listing may print the real path of a linked home)?
+// `claude rm` (no flag, ever) keeps the conversation and deletes only a worktree Claude Code made (-w), never a thread's (checked live:
+// docs/threads.md). Never the current session, one that works or waits on a prompt, one outside; an idle process is stopped first; all is logged.
 export async function inThreadFolder(h: Host, home: string, id: string, cwd: string, own = `${threadsDir(home)}/${id}`): Promise<boolean> {
   return !!cwd && (cwd === own || (await realPath(h, cwd)) === (await realPath(h, own)))
 }
-// a listed session that does work: state working, or a live process that is working or waits on a prompt. A row without a pid has no
-// process: a `blocked` row a machine restart left (state blocked, no pid, no status) is dead, not working (1.0.61 kept those for ever)
+// works: state working, or a live process that works or waits on a prompt; a `blocked` row with no pid (a machine restart killed it) is dead
 export const works = (r: AgentRow): boolean => r.state === 'working' || (r.pid > 0 ? liveOf(r) === 'working' : !r.state && liveOf(r) === 'working')
 export type RemoveOut = { removed: boolean; skipped?: string; refused?: string; gone?: boolean }
 export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; wt?: string }): Promise<RemoveOut> {
@@ -230,7 +225,7 @@ export async function removeSession(h: Host, home: string, o: { id: string; sid:
   await appendJsonl(h, `${own}/history.jsonl`, { ts: await h.clock.now(), kind: 'rm-old', ok: out.removed, sid: o.sid, ...(out.removed ? {} : { why: out.refused ?? out.skipped }) }).catch(() => undefined)
   return out
 }
-// every superseded session of the thread still listed: removed, or a line "<listed name> stays in the app's list: <why>" for the pane, the reply and the doctor
+// every superseded session still listed: removed, or a line "<name> stays in the app's list: <why>"
 export async function cleanOld(h: Host, home: string, t: { id: string; sid: string; sids?: string[]; wt?: string }, rows: AgentRow[]): Promise<{ removed: number; left: string[] }> {
   let removed = 0
   const left: string[] = []

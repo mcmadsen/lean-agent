@@ -1,6 +1,5 @@
-// The doctor's rows for thread sessions: superseded sessions of threads that have a newer session still in the app's list ("stale thread
-// sessions", removed by `doctor fix` and the pane's Clean old sessions with threadstate.ts cleanOld, never forced) and sessions the app lists
-// under another name than the thread's "tN · title" / "tN(2) · title".
+// The doctor's rows for thread sessions: superseded sessions still in the app's list ("stale thread sessions", removed by `doctor fix` and the
+// pane's Clean old sessions: threadstate.ts cleanOld) and sessions listed under another name than "tN · title".
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { viewNames } from './threadidx'
@@ -10,7 +9,7 @@ import { RENAME_NOTE, cleanOld, nameProblem, sessionName, threadsConfig, works }
 
 type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; sid: string; row: AgentRow }[] }
 
-// a session id in a thread's `sids` that is not its current one, listed by `claude agents --all` and not working (in the thread folder or its worktree alike)
+// a session id in a thread's `sids`, not its current one, listed and not working
 async function find(h: Host, home: string): Promise<Found> {
   const threads: Thread[] = []
   try {
@@ -58,8 +57,7 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
   return out
 }
 
-// `doctor fix` (all threads) and the pane's Clean old sessions (one thread, or all; `asked`: the user's press works even with threads.removeOld false):
-// cleanOld for each thread with a stale session, without --discard-unpushed and --force-remove-worktree; what is left is kept on the thread (oldLeft)
+// `doctor fix` and the pane's Clean old sessions (one thread or all; `asked`: a press works with threads.removeOld false); what is left: t.oldLeft
 export async function removeStaleSessions(h: Host, only?: string, asked = false): Promise<string[]> {
   const home = await homeDir(h)
   if (!asked && !(await threadsConfig(h, home)).removeOld) return []

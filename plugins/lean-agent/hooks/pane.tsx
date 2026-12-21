@@ -318,7 +318,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       }
       $.ui.invalidate('ui.render')
     }
-    // 1.0.62: superseded sessions out of the app's list (threadsessions.ts; a refusal or skip stays, with its reason, on the card and in history.jsonl)
+    // 1.0.62: superseded sessions out of the app's list (threadsessions.ts)
     const cleanOld = (id?: string) => act('clean old sessions', async () => ({ ok: true, text: (await removeStaleSessions(host, id, true)).join('\n') || 'no old session to remove' }), true)
     const kind = roleOf().kind
     const now = await host.clock.now()

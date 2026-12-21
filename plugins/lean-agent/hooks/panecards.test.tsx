@@ -586,7 +586,7 @@ test('1.0.58 Dismiss all (N): two presses, the same records, never an approval',
   expect(changed.filter(k => !/\/(ui|view|pane|desk\/notify)|state\.json$/.test(k))).toEqual([]) // nothing approved, denied, revoked or sent
 })
 
-test('1.0.62: a card says which old session stays in the app list and why; Clean old sessions removes it', { timeoutMs: 20_000 }, async ($, on) => {
+test('1.0.62: a card says which old session stays and why; Clean old sessions', { timeoutMs: 20_000 }, async ($, on) => {
   const old = { sessionId: SID(2), id: '00000002', name: 't1(2) · synthetic t1', cwd: '/w/t1', state: 'stopped', startedAt: 1 }
   const h = world(on, [old, { sessionId: SID(3), cwd: '/w/t1', status: 'busy', state: 'working', pid: 7, startedAt: 2 }])
   thr(h, 't1', { sid: SID(3), sids: [SID(2)], wt: '/w/t1', oldLeft: ["t1(2) · synthetic t1 stays in the app's list: claude agents could not be listed"] })

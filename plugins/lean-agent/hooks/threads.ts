@@ -137,7 +137,7 @@ export type Thread = {
   lastCheckpoint?: number // 1.0.6 only
   wt?: string
   wtBranch?: string
-  oldLeft?: string[] // superseded sessions the last clean left in the app's list, with the reason (threadstate.ts cleanOld)
+  oldLeft?: string[] // what the last cleanOld left in the app's list, and why
 }
 export type Inbox = { ts: number; text: string; from?: string; instr?: boolean /* the text of a restart / reopen / start / wake / resume: the LAST part of the first prompt (handover.ts) */ }
 
@@ -542,14 +542,14 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
 }
 
 // After a session was started: the name the app lists for it (read back from `claude agents`), the session it replaced taken out of the
-async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: string; name: string; wt?: string /* a worktree that is gone: its old sessions are still the thread's */ }): Promise<{ notes: string[]; ended: boolean }> {
+async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: string; name: string; wt?: string }): Promise<{ notes: string[]; ended: boolean }> {
   const notes: string[] = []
   const rows = await agents(h).catch(() => null)
   const row = rows?.find(a => a.sid === o.sid)
   const bad = nameProblem(row, o.name)
   if (bad) notes.push(`the app lists it as "${bad.slice(0, 60)}", not "${o.name}": Claude Code cannot rename a background session (the doctor says more)`)
   const ended = !!row && liveOf(row) !== 'working'
-  // every superseded session still listed (an earlier skip is retried here), the thread folder's and the worktree's alike (threadstate.ts cleanOld)
+  // every superseded session still listed, an earlier leftover too (threadstate.ts cleanOld)
   if (o.old && o.old !== o.sid && (await threadsConfig(h, home)).removeOld) {
     const c = rows ? await cleanOld(h, home, { ...t, wt: t.wt ?? o.wt }, rows).catch(() => null) : null
     const left = c ? c.left : ["stays in the app's list: claude agents could not be listed"]
@@ -1587,7 +1587,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             outcome = 'session stopped'
           }
           // Take the stopped session out of the app's list when the CLI can (`claude rm`: it keeps the conversation and never discards
-          if (t.sid && lrow && ((await inThreadFolder(h, home, id, lrow.cwd)) || (!!t.wt && (await inThreadFolder(h, home, id, lrow.cwd, t.wt))))) { // (claude rm keeps a git worktree add worktree: threadstate.ts)
+          if (t.sid && lrow && ((await inThreadFolder(h, home, id, lrow.cwd)) || (!!t.wt && (await inThreadFolder(h, home, id, lrow.cwd, t.wt))))) {
             const rm = await h.process.run(['claude', 'rm', lrow.id || t.sid.slice(0, 8)]).catch(() => null)
             outcome += rm && rm.exitCode === 0 ? ' and removed from the app\'s list (its conversation is kept)' : `; the app keeps stopped sessions in its list${rm ? ` (claude rm: ${(rm.stderr || rm.stdout).trim().replace(/\s+/g, ' ').slice(0, 120) || `exit ${rm.exitCode}`})` : ''}`
           } else if (t.sid && lrow) outcome += "; the app keeps stopped sessions in its list"

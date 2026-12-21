@@ -1,6 +1,5 @@
-// Removing a worktree in steps that can be resumed (worktreeremove.ts): no 30 s limit, no half-removed worktree left in place.
-//   1 check (listed, linked not main, not locked, nothing uncommitted)  2 move to a sibling `.removing-<name>-<n>` (a rename: the worktree is gone from
-//   its place at once)  3 remove the IGNORED folders of the moved one (long, resumable)  4 `git worktree remove` of it, never --force  5 verify: `git worktree list` no longer names it and the folder is gone. A step that does not finish says so and the next call resumes it.
+// Removing a worktree in resumable steps (worktreeremove.ts): check, move to `.removing-<name>-<n>`, remove its ignored folders,
+// `git worktree remove` (never --force), verify. A step that does not finish says so and the next call resumes it.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { EMPTY_MS, TRASH, removeWorktree, removeWorktrees, resumeRemovals } from './worktreeremove'
