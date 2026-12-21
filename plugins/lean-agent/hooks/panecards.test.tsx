@@ -585,3 +585,17 @@ test('1.0.58 Dismiss all (N): two presses, the same records, never an approval',
   const changed = [...h.files.keys()].filter(k => h.files.get(k) !== before.get(k) && !/history\.jsonl$/.test(k))
   expect(changed.filter(k => !/\/(ui|view|pane|desk\/notify)|state\.json$/.test(k))).toEqual([]) // nothing approved, denied, revoked or sent
 })
+
+test('1.0.62: a card says which old session stays in the app list and why; Clean old sessions removes it', { timeoutMs: 20_000 }, async ($, on) => {
+  const old = { sessionId: SID(2), id: '00000002', name: 't1(2) · synthetic t1', cwd: '/w/t1', state: 'stopped', startedAt: 1 }
+  const h = world(on, [old, { sessionId: SID(3), cwd: '/w/t1', status: 'busy', state: 'working', pid: 7, startedAt: 2 }])
+  thr(h, 't1', { sid: SID(3), sids: [SID(2)], wt: '/w/t1', oldLeft: ["t1(2) · synthetic t1 stays in the app's list: claude agents could not be listed"] })
+  await inDesk($)
+  const ui = await $.ui.mount(PANE as any)
+  await openSessions(ui)
+  await openCard(ui, 't1')
+  expect(await ui.find({ type: 'Text', text: /old session t1\(2\) · synthetic t1 stays in the app's list: claude agents/ })).toBeTruthy()
+  await ui.press({ key: 'clean-old-t1' })
+  expect(h.claudeCalls().filter(a => a[0] === 'rm')).toEqual([['rm', '00000002']])
+  expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).oldLeft).toBeUndefined()
+})
