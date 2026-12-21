@@ -193,7 +193,7 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   expect((other as { text: string }).text).toContain('not ' + MB!.slice(0, 8))
   const oldA = await gate([{ sha: A! }, { sha: B!, mb: MB, from: A }]) // A's record is from before 1.0.50: no merge base on it, no chain
   expect((oldA as { text: string }).text).toContain('unknown merge base')
-  // a record edited by the session to point at another start no longer verifies (the start is signed): read as a record that names none
+  // a record edited by the session to point at another start no longer verifies
   const h = fakeHost(null)
   await writeReview(h.host, { project: 'app', sha: B!, green: true, effort: 'high', model: 'sonnet', base: 'main', mb: MB, from: A })
   const f = `${L}/app/reviews/${B}.json`

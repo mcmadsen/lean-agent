@@ -45,7 +45,7 @@ test('the short view: at most 12 lines, both windows with used / limit / percent
   expect(lines[11]).toBe('full dump: /lean-agent:budget stats')
   expect(t).not.toMatch(/ - /) // the ledger's "-" never shows
   expect(t).not.toMatch(/\d\d:\d\dZ/) // no UTC-suffixed time next to the local ones
-  // one zone: every clock time of the view is printed by the same local formatter (a 24 h HH:MM, never a "Z" or an offset)
+  // one zone: every clock time of the view is printed by the same local formatter
   expect((t.match(/\b\d\d:\d\d\b/g) ?? []).length).toBeGreaterThan(0)
 })
 

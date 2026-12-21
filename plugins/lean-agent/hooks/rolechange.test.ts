@@ -171,7 +171,7 @@ test('a second session.start in the same process registers by name again, never 
   expect(s.reg.length).toBe(10)
 })
 
-// the AgentInfo the engine really returned for a lean-agent:explorer spawn (live run, claude 2.1.327): `type` carries the
+// the AgentInfo the engine really returned for a lean-agent:explorer spawn
 const LIVE_INFO = { id: 'a245c6a231f79a1d8', description: 'git ls-files', type: 'lean-agent:explorer', status: 'running', kind: 'local_agent', taskStatus: 'running', label: 'x', startTime: 1, cwd: '/c', model: 'haiku', contextWindowSize: 1, effort: 'low', tokenCount: 0, tokenSamples: [], cost: 0, hasRow: true }
 test('the live AgentInfo shape resolves to the prefixed type; an unreadable one is unresolved', () => {
   expect(typeOfAgent([LIVE_INFO], 'a245c6a231f79a1d8')).toBe('lean-agent:explorer')

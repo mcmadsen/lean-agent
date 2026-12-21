@@ -299,7 +299,9 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; 
     const prev0 = await readSnap(h, thread)
     const prev = prev0?.url === url ? prev0 : null // (a snapshot of the thread's EARLIER PR is no base for this one)
     const me = { at: now, pr: ref.n, url }
-    const write = async (s: PrSnap): Promise<PrSnap> => {
+    // (the card's mark stays on every later snapshot that is not open, a failed read too; a card check sets it on a read that saw it closed)
+    const write = async (s0: PrSnap): Promise<PrSnap> => {
+      const s = s0.state && s0.state !== 'open' && ((deps.card && s0.ok) || prev?.card) ? { ...s0, card: true as const } : s0
       await atomicWrite(h, await snapFile(h, thread), JSON.stringify(s) + '\n').catch(() => undefined)
       return s
     }
@@ -313,8 +315,7 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; 
     // (who created it: one more read, the same door as an approval's check; unknown when it cannot be read)
     const ref2 = r.ref
     if (!('why' in got) && got.x) got.x.mine = (deps.mine ? await deps.mine() : deps.get ? undefined : await prCreator(h, ref2.host === 'github' ? { forge: 'github', repo: `${ref2.org}/${ref2.repo}`, pr: ref2.n } : { forge: 'azure', org: ref2.org, project: ref2.project, repo: ref2.repo, pr: ref2.n }).then(c => (c.ok ? c.mine : undefined), () => undefined)) ?? prev?.x?.mine // (a read that fails keeps what the last check of THIS PR knew)
-    const s0 = 'why' in got ? failSnap(prev, me, got.why) : snapOf(got, prev, { ...me, label: prLabelOf(t.pr) || `PR ${ref.n}` })
-    const s = await write(deps.card && s0.ok && s0.state !== 'open' ? { ...s0, card: true } : s0)
+    const s = await write('why' in got ? failSnap(prev, me, got.why) : snapOf(got, prev, { ...me, label: prLabelOf(t.pr) || `PR ${ref.n}` }))
     return done(s, blockText(s, await h.clock.now()))
   } catch (e) {
     return done(null, `pr-check failed: ${scrub(String((e as Error)?.message ?? e)).slice(0, 140)}`)

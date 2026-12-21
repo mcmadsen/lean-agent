@@ -303,7 +303,7 @@ test('desk tick: a session that keeps taking turns over the limit is still resta
   expect(await autoRestartTick(h.host, { agents: rows('working'), restart: async () => ok })).toHaveLength(1)
 })
 
-// ---- 1.0.22: a hard-stopped thread is always restarted (except after done); a message never queues behind a hard-stopped session ----
+// ---- 1.0.22: a hard-stopped thread is always restarted (except after done)
 const QUESTION = 'Use postgres or sqlite for the cache?'
 const promptOf = (h: any) => {
   const s = h.claudeCalls().filter((x: string[]) => x[0] === '--bg')

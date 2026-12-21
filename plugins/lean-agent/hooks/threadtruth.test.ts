@@ -23,7 +23,7 @@ const row = (o: Row = {}): Row => ({ sessionId: OLD, id: OLD.slice(0, 8), name: 
 const agent = (o: Row = {}) => parseAgents(JSON.stringify([{ sessionId: 'a', ...o }]))[0]!
 const msg = (agoMin: number, text = 'a message') => JSON.stringify({ ts: NOW - agoMin * MIN, text }) + '\n'
 
-// a thread t1 whose session is OLD, a scripted `claude`: --bg lists the new session (named by -n, or by `newName`), stop ends the process,
+// a thread t1 whose session is OLD, a scripted `claude`: --bg lists the new session
 // rm answers `rm`; agents prints `rows`
 function world(o: { rows?: Row[]; thread?: Row; inbox?: string; config?: unknown } = {}) {
   resetLocks()

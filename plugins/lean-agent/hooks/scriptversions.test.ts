@@ -49,7 +49,7 @@ async function adopted(h: any, o: any = {}) {
 const EDIT = [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if _.strip())' }]
 const V2 = CODE.replace('sum(1 for _ in open(sys.argv[1]))', 'sum(1 for _ in open(sys.argv[1]) if _.strip())')
 const upd = (h: any, o: any = {}, who: Who = T) => scriptTool(h.host, who, { action: 'update', name: 'count-lines', edits: EDIT, ...o })
-// the auditor of update <v>: it was handed the real brief while <v> is the update that waits; an older or another version number is a
+// the auditor of update <v>: it was handed the real brief while <v> is the update that waits
 // stale folder (the prompt names it, the mod's brief does not)
 const audV = async (h: any, v: string, text = line()) => aud(h, text, meta(h).pending?.v === v ? await brief(h) : `audit the update in ${DIR}/${v}/`)
 

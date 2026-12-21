@@ -1547,9 +1547,9 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const mine = cfgPane.myPrs ? v?.mine : undefined
     const mrows = mine?.at !== undefined ? mine.rows : null
     const extra = mrows ? prs.filter(p => !mrows.some(m => m.url.toLowerCase() === p.row.url.toLowerCase())) : prs // (thread-owned PRs the forge list lacks: kept, checked with it)
-    // 1.0.65: the card folds like Health (ui.open.prs, open while it has rows); folded, its line keeps the count, Check PRs and how many have conflicts or comments
+    // 1.0.65: the card folds like Health (ui.open.prs, open by default); folded, its line keeps the count, Check PRs and how many have conflicts or comments
     const prN = mrows ? mrows.length + mine!.more + extra.length : prs.length
-    const prOpen = isOpen(ui, 'prs', prN > 0)
+    const prOpen = isOpen(ui, 'prs', true)
     const prBad = (mrows ?? []).filter(p => p.merge === 'yes' || (p.active ?? 0) > 0).length + extra.filter(p => p.row.check?.x?.merge === 'yes' || p.row.check?.conflict || (p.row.check?.unresolved ?? 0) > 0).length
     const prSum = !prOpen && prBad ? `${prBad} with conflicts or comments` : ''
     const rowCheck = (id: string) => act(`pr-check ${id}`, () => prCheckStep(host, $.plugin.root, id, true))
@@ -1559,9 +1559,9 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             'prs',
             <Box flexDirection="column">
               <Box flexWrap="nowrap" columnGap={1}>
-                {foldTitle('prs', `My open PRs (${prN})`, prN > 0, 12 + (prSum ? prSum.length + 1 : 0))}
+                {foldTitle('prs', `My open PRs (${prN})`, true, 12 + (prSum ? prSum.length + 1 : 0))}
                 {prSum ? <Text dimColor>{prSum}</Text> : null}
-                <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => (mine ? checkMine(host, $.plugin.root, extra.map(p => p.id)) : prCheckAll(host, $.plugin.root, prs.map(p => p.id))))} />
+                <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => (mine ? checkMine(host, $.plugin.root, [...extra.map(p => p.id), ...(v?.prShut ?? [])]) : prCheckAll(host, $.plugin.root, [...prs.map(p => p.id), ...(v?.prShut ?? [])])))} />
               </Box>
               {prOpen && (<Box key="prs-body" flexDirection="column">
               {mrows

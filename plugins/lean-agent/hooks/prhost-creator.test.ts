@@ -11,7 +11,7 @@ const OTHER = 'alex.doe@example.org'
 const OWNER_ID = '11111111-aaaa-bbbb-cccc-000000000001'
 type Pr = { pullRequestId: number; title: string; targetRefName: string; createdBy: { uniqueName: string; displayName: string; id: string } }
 const mk = (id: number, mine: boolean): Pr => ({ pullRequestId: id, title: `change ${id}`, targetRefName: 'refs/heads/main', createdBy: mine ? { uniqueName: OWNER, displayName: 'Sam Roe', id: OWNER_ID } : { uniqueName: OTHER, displayName: 'Alex Doe', id: '22222222-aaaa-bbbb-cccc-000000000002' } })
-// 30 completed PRs, newest first (30 ... 1); the owner made 6 of them (24, 18, 12, 9, 6, 3): none is among the newest 5 overall (30..26)
+// 30 completed PRs, newest first (30 ... 1); the owner made 6 of them (24, 18, 12, 9, 6, 3)
 const OWNER_IDS = [24, 18, 12, 9, 6, 3]
 const thirty = Array.from({ length: 30 }, (_, k) => mk(30 - k, OWNER_IDS.includes(30 - k)))
 
@@ -46,7 +46,7 @@ function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean; fa
 const nums = (r: { fetched?: { prs: { n: number }[] } }) => r.fetched!.prs.map(p => p.n)
 
 test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of them the', async () => {
-  // what 1.0.47 sent: az repos pr list --status completed --top 5 (no --creator): by the canned data, that is 30..26, all by someone else
+  // what 1.0.47 sent: az repos pr list --status completed --top 5 (no --creator)
   const { h: old } = rig()
   const asked = await old.host.process.run(['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', '5', '--output', 'json'])
   const wrong = JSON.parse(asked.stdout).map((p: Pr) => `${p.pullRequestId}:${p.createdBy.uniqueName}`)

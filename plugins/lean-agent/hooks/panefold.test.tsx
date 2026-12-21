@@ -82,7 +82,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   const folded = await buttons(ui)
   expect(folded.filter(b => b.text.startsWith('▾'))).toEqual([])
   for (const k of ['sec-header', 'sec-health', 'sec-toolbar']) expect(folded.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true)
-  // a thread that waiting is never invisible: the chip is on the Sessions line (text) and on the header (a button), the cards are not drawn
+  // a thread that waiting is never invisible: the chip is on the Sessions line
   expect(await toolbarLine(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓ \d+ waiting/)
   expect(String((await ui.find({ type: 'Button', key: 'needs-chip' }))?.text)).toMatch(/^\d+ waiting$/)
   const needsSessions = Number(/(\d+) waiting/.exec(await toolbarLine(ui))?.[1])

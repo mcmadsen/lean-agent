@@ -122,7 +122,7 @@ test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gi
   const text = await statsText(h.host)
   expect(text).toContain('period: 2026-11-12 00:00Z to now; ledger files read: ledger-legacy.jsonl, ledger.jsonl (rows: 5)')
   expect(text).toContain('usage (weighted tokens): today 6.8k (3 req)')
-  // a file that changes while it is being split is left alone (nothing lost); a ledger.jsonl that starts inside the window warns
+  // a file that changes while it is being split is left alone (nothing lost)
   const g = setup()
   g.files.set(`${L}/ledger-legacy.jsonl`, old('2026-11-10T08:00:00') + row(NOON - 5000))
   g.files.set(`${L}/ledger.jsonl`, row(NOON))

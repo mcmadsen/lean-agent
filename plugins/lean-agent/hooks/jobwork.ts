@@ -2,6 +2,7 @@
 // node process that loads this file as it is (scripts/job-loader.mjs) and hands it a node host. Nothing here needs the mod: the typed-order gates (prune, cleanup now)
 // are checked by the mod BEFORE it starts the job; the job only does the work. The same functions run in the specs with the fake host.
 import type { Host } from './state'
+import { homeDir, readJson, threadsDir } from './state'
 import { analyseWorktrees, gbText, infoOf, pruneConfirm } from './worktreeprune'
 import { refreshSpace } from './worktreespace'
 import { closedOwnerRows, staleEntriesCapped } from './worktreereg'
@@ -157,7 +158,7 @@ export const prcheckWork: Work = async (h, ctx, args) => {
     const f = await refreshMyPrs(h)
     const t = `${f.prs.length} open PRs of yours${f.more ? ` (${f.more} more not read)` : ''}${f.notes.length ? `; ${f.notes.join('; ')}` : ''}`.slice(0, 300)
     const rest = Array.isArray(args.threads) && args.threads.length ? await prcheckWork(h, ctx, { threads: args.threads, card: true }) : null // (the thread-owned PRs the list lacks)
-    return { headline: t.slice(0, 120), text: rest ? `${t}\n${rest.text}` : t, ok: !f.notes.length && rest?.ok !== false, notices: [`My open PRs: ${t}`.slice(0, 200)] }
+    return { headline: t.slice(0, 120), text: rest ? `${t}\n${rest.text}` : t, ok: !f.notes.length && rest?.ok !== false, notices: [`My open PRs: ${t}`.slice(0, 200), ...(rest?.notices?.slice(1) ?? [])] }
   }
   const list = Array.isArray(args.threads) ? args.threads.map(String).slice(0, PR_LIST_MAX) : [String(args.thread ?? '')]
   const outs: { thread: string; head: string; r: Awaited<ReturnType<typeof runPrCheck>> }[] = []
@@ -166,10 +167,17 @@ export const prcheckWork: Work = async (h, ctx, args) => {
     const r = await runPrCheck(h, thread, { card: args.card === true })
     outs.push({ thread, r, head: r.snap?.lines[0] ?? r.text.split('\n')[0] ?? 'PR check finished' })
   }
-  await dropMine(h, outs.filter(o => o.r.snap?.card).map(o => o.r.snap!.url)) // (1.0.65: read closed from the card: off the list at once)
+  const shut = outs.filter(o => o.r.snap?.card)
+  await dropMine(h, shut.map(o => o.r.snap!.url)).catch(() => undefined) // (1.0.65: read closed from the card: off the list at once)
+  // (the row leaves, so a merged Azure DevOps PR whose thread has a work item says where its question comes from)
+  const wi: string[] = []
+  for (const { thread: id, r } of shut) {
+    const t = r.snap!.state === 'completed' ? await readJson<any>(h, `${threadsDir(await homeDir(h))}/${id}/thread.json`, null).catch(() => null) : null
+    if (t?.workItem?.id && t.pr?.host === 'azure' && t.afterMerge !== r.snap!.pr) wi.push(`PR ${r.snap!.pr} merged: press Check PR on ${id} for work item ${t.workItem.id}`)
+  }
   const one = outs.length === 1 ? outs[0]! : null
   const heads = outs.map(o => `${o.thread}: ${o.head}`.slice(0, 160))
-  return { headline: one ? heads[0]! : `${outs.length} PRs checked`, text: one ? one.r.text : heads.join('\n'), ok: outs.every(o => o.r.ok), notices: one ? [`${one.thread} PR check: ${one.head}`.slice(0, 200)] : [heads.join('; ').slice(0, 200)] }
+  return { headline: one ? heads[0]! : `${outs.length} PRs checked`, text: [one ? one.r.text : heads.join('\n'), ...wi].join('\n'), ok: outs.every(o => o.r.ok), notices: [(one ? `${one.thread} PR check: ${one.head}` : heads.join('; ')).slice(0, 200), ...wi] }
 }
 
 // 1.0.52: the daily cleanup question. `cleanscan` only counts (read-only, `data` is what the mod turns into the question); `cleanrun` removes, started by the mod

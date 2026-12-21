@@ -246,7 +246,7 @@ test('lean_run {ci} through the engine: a result, an error on a failed run, a re
 })
 
 // ---- the engine counts a tool hook's own time (10 s per dispatch) and a $.clock.sleep is that time: a wait through the clock fails the
-// hook ("the hook outran its budget"), a wait through $.process.run costs it nothing (1.0.40: lean_run {ci, waitMinutes: 10} failed) ------
+// hook ("the hook outran its budget"), a wait through $.process.run costs it nothing
 test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()

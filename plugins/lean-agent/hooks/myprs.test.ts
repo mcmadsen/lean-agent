@@ -97,6 +97,7 @@ test('the rows: the owning thread or "no thread", a newer thread check wins, a n
   const chk = (state: string, at = f.at + 1000) => ({ at, ok: true, lines: [], state, unresolved: 0, comments: 3, x: { title: 'T', draft: false, merge: 'no', pipe: 'passed' } }) as any
   const rows = mergeMine(f, [{ id: 't4', pr: { how: 'you passed pr' }, row: { url: url(1), label: 'PR 1', check: chk('open') } }, { id: 't5', pr: { how: 'you started a review for it' }, row: { url: url(2), label: 'PR 2' } }, { id: 't7', pr: {}, row: { url: url(3), label: 'PR 3', check: chk('completed') } }])
   expect(rows.map(p => myPrLine(p, f.at, 1_000_000))).toEqual(['PR 1 T1 · t4 · open · conflicts: no · comments: 0 active / 3 · checks: passed · read 4 min ago', 'PR 2 T2 · no thread · draft · conflicts: yes · comments: 2 active / 4 · checks: failed · read 4 min ago'])
+  expect(mergeMine(f, [{ id: 't7', pr: {}, row: { url: url(3), label: 'PR 3', check: { ...chk('completed'), ok: false } } }]).map(p => p.n)).toEqual([1, 2, 3]) // (unreadable: stays)
   expect(myPrLine(pr(3, { active: null, checks: undefined, why: 'no network' }), f.at, f.at + 3 * 3_600_000)).toBe('PR 3 T3 · no thread · open · conflicts: no · comments: ? active / 1 · read 3 h ago (no network)')
 })
 

@@ -243,7 +243,7 @@ test('review fixes: a typed order is not spent while a job runs; a timer does no
   expect((await ask(h4)).fresh).toBe(true)
   await doJob(h4, 'prune', { self: '/x' }, { key: '' })
   expect((await ask(h4)).fresh).toBeUndefined()
-  // a pid that is alive but a job older than its deadline plus the grace: over (the pid may belong to another process after a reboot)
+  // a pid that is alive but a job older than its deadline plus the grace: over
   const old = { id: 'j1', kind: 'worktrees', state: 'running', pid: 55, started: T0 - 20 * 60_000, maxMinutes: 15 }
   expect(effective(old, T0, { alive: () => true })!.state).toBe('interrupted')
 })

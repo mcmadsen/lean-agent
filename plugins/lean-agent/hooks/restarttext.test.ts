@@ -122,7 +122,7 @@ test('the handover holds what the desk sent since the last report (queued, deliv
   const t = JSON.parse(w.h.files.get(`${T1}/thread.json`)!)
   const ho = await buildHandover(w.h.host, '/h', t, 'test', [rows[3]!])
   const p = ho.prompt
-  // one section right after the brief, every message since the thread's start (also those before its last report), newest last, each once
+  // one section right after the brief, every message since the thread's start
   expect(p).toContain('## Corrections since the brief\nThese came after the brief and win where they differ:')
   const c = p.slice(p.indexOf('## Corrections since the brief'))
   const at = (s: string) => c.indexOf(s)
@@ -132,7 +132,7 @@ test('the handover holds what the desk sent since the last report (queued, deliv
   expect(at('still queued: skip the retry work')).toBeGreaterThan(at('thread 7 set to fixed'))
   expect(p.split('still queued: skip the retry work').length).toBe(2)
   expect(p.slice(p.indexOf('## Brief') + 1, p.indexOf('## Corrections since the brief'))).not.toContain('\n## ') // DIRECTLY after the brief
-  // a message that was queued WITH text for a restart is the instruction block (whole, last); the section only points at it
+  // a message that was queued WITH text for a restart is the instruction block
   const ho2 = await buildHandover(w.h.host, '/h', t, 'test', [{ ts: 4000, text: 'do X now', instr: true }])
   expect(ho2.prompt.endsWith(`${INSTR_HEAD}\ndo X now`)).toBe(true)
   expect(ho2.prompt.split('do X now').length).toBe(2)

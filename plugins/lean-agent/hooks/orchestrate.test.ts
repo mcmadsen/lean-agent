@@ -171,7 +171,7 @@ test('worker: a tool-call budget (workers.steps); at the budget the call is refu
   expect(call(worker, { tool: 'Read' }, c)).toBe(SPLIT)
   expect(call(worker, { tool: 'Bash', command: 'ls' }, c)).toBe(SPLIT)
   expect(call({ ...worker, agentId: 'w2' }, { tool: 'Read' }, c)).toBeNull()
-  // the reviewer has the budget of a check job (never above workers.steps, here 3: see the reviewer spec below); other agents have none
+  // the reviewer has the budget of a check job (never above workers.steps, here 3)
   const rev = { ...worker, agentType: 'lean-agent:reviewer', agentId: 'v1' }
   for (let i = 0; i < 3; i++) expect(call(rev, { tool: 'Read' }, c)).toBeNull()
   expect(call(rev, { tool: 'Read' }, c)).toContain("the reviewer's budget (3 tool calls")
@@ -253,7 +253,7 @@ test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the numbe
   const over = call(rv, bash, orchConfig({ workers: { steps: 24 } }))
   expect(over).toContain("the reviewer's budget (16 tool calls")
   expect(over).toContain('now answer with the json block only, no more tool calls')
-  // the hand-back is the answer, not a tool call (1.0.35, field: 61 refusals): never refused, never counted, at any call number
+  // the hand-back is the answer, not a tool call (1.0.35, field: 61 refusals)
   for (let n = 0; n < 30; n++) expect(call(rv, { tool: 'SubagentHandback' }, orchConfig({ workers: { steps: 24 } })), `handback ${n}`).toBeNull()
   expect(stepsOf('rv1')).toBe(17) // 16 allowed + the one refused call; the 30 hand-backs added none
   expect(hitBudget('rv1')).toBe(true)

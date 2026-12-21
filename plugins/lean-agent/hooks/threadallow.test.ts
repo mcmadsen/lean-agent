@@ -28,7 +28,7 @@ test('every allow entry is a class the guard permits for the role it names: each
       expect([a.id, command, segmentsOf(command).some(s => a.rules.some(r => ruleMatches(r, s)))]).toEqual([a.id, command, true]) // ... by a rule of THIS entry in at least one part
     }
   }
-  // a class a thread's own guard sends to a worker is not claimed for the thread: the thread guard refuses these examples
+  // a class a thread's own guard sends to a worker is not claimed for the thread
   for (const a of ALLOWS.filter(x => x.role === 'worker')) for (const ex of a.check) expect([ex, (await decide(h.host, own, call(fill(ex)))) !== null]).toEqual([ex, true])
 })
 

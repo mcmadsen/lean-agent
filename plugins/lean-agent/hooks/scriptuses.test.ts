@@ -49,7 +49,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   for (const [cmd, exit] of [[`python3 ${DIR}/run --help`, 2], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
   expect(meta(h).failures ?? 0).toBe(0)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 6 })
-  // in a CHAIN the exit code belongs to the whole chain: the use counts, no failure (gen ok + npm test fails; script | grep exits 1)
+  // in a CHAIN the exit code belongs to the whole chain: the use counts, no failure
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && npm test`, 't1', 1)).toBeNull()
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log | grep nothing`, 't1', 1)).toBeNull()
   expect(await noteRunUse(h.host, `cd /tmp && python3 ${DIR}/run /tmp/x.log`, 't1', 1)).toBeNull() // (a leading cd is a chain too: not accepted)

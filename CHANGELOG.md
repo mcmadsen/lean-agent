@@ -3,14 +3,14 @@
 ## 1.0.65
 
 ### Added
-- **My open PRs folds**: the card's title (`▾ My open PRs (n)`) folds and unfolds it like Health; the state is kept in the pane's view state (`open.prs`). Open by default while it has rows; folded, the line keeps the count, Check PRs and `m with conflicts or comments`. Also with `pane.myPrs` false ([pane.md](docs/pane.md#my-open-prs-1060-from-the-forge-since-1061)).
+- **My open PRs folds**: the card's title (`▾ My open PRs (n)`) folds and unfolds it like Health; the state is kept in the pane's view state (`open.prs`). Open by default; folded, the line keeps the count, Check PRs and `m with conflicts or comments`. Also with `pane.myPrs` false ([pane.md](docs/pane.md#my-open-prs-1060-from-the-forge-since-1061)).
 
 ### Fixed
-- **Check PRs left closed PRs on the card for a day.** A thread-owned PR that the check read as completed or abandoned stayed a row for 24 hours (the 1.0.60 grace of `ownPrs`), and a list row a row's Check read closed came back as a thread row. Now every PR a check from the card (Check PRs, a row's Check) reads closed leaves at once: from `my-prs.json` and the thread rows; the check marks the snapshot (`card`) so the next render does not bring it back. A PR that could not be read stays, marked `not read`. The day of grace stays only for a PR read closed elsewhere and not checked from the card since.
+- **Check PRs left closed PRs on the card for a day.** A thread-owned PR that the check read as completed or abandoned stayed a row for 24 hours (the 1.0.60 grace of `ownPrs`), and a list row a row's Check read closed came back as a thread row. Now every PR a check from the card (Check PRs, a row's Check) reads closed leaves at once: from `my-prs.json` and the thread rows; the check marks the snapshot (`card`) so the next render does not bring it back. A later snapshot that is not open keeps the mark (a failed read too); Check PRs reads up to 3 marked PRs of the last 3 days again (a reopened PR comes back); a merged Azure DevOps PR whose thread has a work item adds a notice naming the thread card's Check PR. A PR that could not be read stays, marked `not read` (also a newer failed check of a list row). The day of grace stays only for a PR read closed elsewhere and not checked from the card since.
 
 ### Changed
 - The work item question after a merge comes from the thread card's Check PR (the My open PRs row leaves when its check reads the PR closed).
-- Size: spec comments over 140 characters cut at a clause boundary (4.3 KB of the type-check limit freed, no assertion changed); the new specs compacted.
+- Size: spec comments over 120 characters cut at a clause boundary (6.0 KB of the type-check limit freed, no assertion changed); the new specs compacted.
 
 ## 1.0.64
 

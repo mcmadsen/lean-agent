@@ -10,7 +10,7 @@ const L = '/h/.lean-agent'
 const H2 = 'c'.repeat(40)
 const MB = 'm'.repeat(40)
 const lines = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`)
-// a -U0 diff of the four kinds of change: added, modified, deleted, renamed (the tool reads it with --no-renames: a delete and an add)
+// a -U0 diff of the four kinds of change: added, modified, deleted, renamed
 const DIFF = [
   'diff --git a/src/new.ts b/src/new.ts', 'new file mode 100644', '--- /dev/null', '+++ b/src/new.ts', '@@ -0,0 +1,5 @@', ...lines(5, '+n'),
   'diff --git a/src/mod.ts b/src/mod.ts', '--- a/src/mod.ts', '+++ b/src/mod.ts', '@@ -10,2 +10,3 @@', '-x', '-y', '+x1', '+y1', '+z1',

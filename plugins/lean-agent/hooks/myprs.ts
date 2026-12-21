@@ -143,7 +143,7 @@ export function mergeMine(f: MyFile, threads: { id: string; pr?: unknown; row?: 
   for (const p of f.prs) {
     const t = threads.find(r => o(r.pr).how !== REVIEW_HOW && r.row?.url.toLowerCase() === p.url.toLowerCase())
     const c = t?.row?.check
-    if (c && c.at > f.at && c.state && c.state !== 'open') continue
+    if (c && c.at > f.at && c.ok && c.state && c.state !== 'open') continue
     out.push({ ...p, ...(t ? { thread: t.id } : {}), ...(c && c.at > f.at && c.ok ? { merge: c.x?.merge ?? p.merge, active: c.unresolved ?? null, comments: c.comments, ...(c.x?.pipe ? { checks: c.x.pipe } : {}) } : {}) })
   }
   return out
@@ -177,8 +177,9 @@ const putRows = async (h: Host, f: (p: MyPr[]) => MyPr[]): Promise<void> => {
 const patchRow = (h: Host, key: string, x: Partial<MyPr>) => putRows(h, ps => ps.map(p => (p.key === key ? { ...p, ...x } : p)))
 // 1.0.65: the PRs a check from the card read closed leave the list at once
 export const dropMine = async (h: Host, urls: string[]): Promise<void> => {
-  const u = new Set(urls.map(x => x.toLowerCase()))
-  if (u.size) await putRows(h, ps => ps.filter(p => !u.has(p.url.toLowerCase())))
+  const u = new Set(urls.map(x => String(x).toLowerCase()))
+  const f = u.size ? await readMyPrs(h) : null
+  if (f?.prs.some(p => u.has(String(p.url).toLowerCase()))) await putRows(h, ps => ps.filter(p => !u.has(String(p.url).toLowerCase()))).catch(() => undefined)
 }
 export async function fixPr(h: Host, root: string, key: string, threadId: string | undefined, run: Run): Promise<{ ok: boolean; text: string }> {
   const no = (t: string) => ({ ok: false, text: `Fix: ${t}` })

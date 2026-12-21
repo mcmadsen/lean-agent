@@ -77,7 +77,7 @@ test('review round: env-style credentials, scp remotes, IPs and hosts, a registe
   expect(a.anonymise('box 10.1.2.3, build.internal.corp, and https://github.com/mcmadsen/lean-agent plus github.com')).toBe('box <ip>, <host>, and https://github.com/mcmadsen/lean-agent plus github.com')
   expect(a.missed('box 10.1.2.3')).toContain('IP address')
   expect(a.missed('build.internal.corp')).toContain('host name')
-  // labels follow the order the names were first seen (a JSON object lists "123" first): 123 = A, alpha = B, ledgerx = C, delta = D
+  // labels follow the order the names were first seen (a JSON object lists "123" first)
   expect(a.anonymise('repo at /work/ledger-repo, dir ledger-repo, name ledgerx')).toBe('repo at project-C, dir project-C, name project-C')
   expect(a.anonymise('id 123 and delta, ab stays')).toBe('id project-A and project-D, ab stays') // a numeric name is fine; a 2-letter name is too short to mask
   expect(a.anonymise('Alpha ALPHA')).toBe('project-B project-B')
@@ -103,7 +103,7 @@ test('second review round: github paths, file names that look like hosts, build 
   expect(a.anonymise('edit settings.local.json and .claude/settings.json; build 10.0.19045.3693 on 2.1.327; srv.example.dev up')).toBe('edit settings.local.json and .claude/settings.json; build 10.0.19045.3693 on 2.1.327; <host> up')
   expect(a.anonymise('ip 192.168.1.20 and 999.1.1.1')).toBe('ip <ip> and 999.1.1.1')
   expect(a.anonymise('a\u0001b\u0002c alpha')).toBe('abc project-A') // the placeholder characters cannot come from the text
-  // a common folder name is not masked as a project (the project itself still is); "lean-agent" is never a project name here
+  // a common folder name is not masked as a project (the project itself still is)
   expect(a.anonymise('in /work/repo and repo and kappa-tools and lean-agent running')).toBe('in project-A and repo and project-C and lean-agent running')
   const u = await makeAnonymiser(setup('/q/systemx').host)
   expect(u.anonymise('systemx and filesystemx')).toBe('<user> and file<user>')

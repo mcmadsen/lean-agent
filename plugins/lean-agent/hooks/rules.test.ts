@@ -204,7 +204,7 @@ test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.m
     '.claude/CLAUDE.md: 1. Use pnpm for installs, never npm.',
     '~/.claude/CLAUDE.md (user memory): - answer in plain words, no filler sentences',
   ])
-  // a heading, a comment, the frontmatter and short lines are never compared; a rule line that is only PART of a CLAUDE.md line counts
+  // a heading, a comment, the frontmatter and short lines are never compared
   expect(dupLines(ruleOf('Run `yarn test` before every commit'), files)).toHaveLength(1)
   expect(dupLines('---\npaths:\n  - "Run yarn test before every commit, from the repo root."\n---\n# Run yarn test before every commit, from the repo root.\n<!-- Run yarn test before every commit, from the repo root. -->\n', files)).toEqual([])
 })

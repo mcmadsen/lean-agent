@@ -124,7 +124,7 @@ test('the loop guard: 30 minutes between automatic restarts and fewer than', asy
   expect(h.files.has(notice)).toBe(false) // said once for this restart: not again
   expect(seen.status).toHaveLength(2) // (the amber line stays put)
   expect(seen.restarts).toBe(1)
-  // 12 in a day (the default), 31 minutes apart: the 13th waits for the button; the notice is gone after a restart that went
+  // 12 in a day (the default), 31 minutes apart: the 13th waits for the button
   for (let n = 2; n <= 12; n++) {
     h.clock.t += AUTO_GAP_MS + MIN
     resetDeskCompact()

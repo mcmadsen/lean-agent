@@ -368,7 +368,7 @@ test('"Revoke all approvals" takes back what every line promises: the press, the
   expect((await readNoticeRows(s2.host)).filter(r => r.key.startsWith('ownpr_'))).toEqual([])
   const al = await leanThread(s2.host, ROOT, { action: 'action-list' })
   expect(al.text).not.toContain('own-PR default (')
-  // "stop writes" (typed): the lines of the default it took back go too (it said so: "revoke: Revoke button or 'stop writes'")
+  // "stop writes" (typed): the lines of the default it took back go too (it said so)
   const s3 = setup()
   await screenshotDesk(s3)
   expect(await revokeByWords(s3.host, 'stop writes')).toBeGreaterThan(0)

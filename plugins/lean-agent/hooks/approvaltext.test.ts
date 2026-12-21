@@ -133,7 +133,7 @@ test('the partial question is deterministic: it goes through bindAnswers as aske
   expect(notes.join(' ')).not.toContain('NOT recorded')
   expect((await approveAction(s.host, v.id)).ok).toBe(true)
   expect(s.sentBodies()[0]!.description).toBe(NEXT)
-  // the file is gone or was altered: no path is named and the whole text is shown (nothing is hidden behind a file that is not there)
+  // the file is gone or was altered: no path is named and the whole text is shown
   for (const damage of ['remove', 'alter']) {
     const t = setup()
     const w = await ask(t, 'ado-pr-update', { ...BASE, description: NEXT })

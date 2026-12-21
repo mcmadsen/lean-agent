@@ -290,7 +290,7 @@ test('a URL in the proposal needs the URL in the words, or the project\'s own re
   expect(namesTarget('see PR 4200', { scope: SCOPE, type: 'pr', n: 42 }, null)).toBe(false)
 })
 
-// 1.0.50: the PR comes from the session when the thread owns it; ado-pr-update (title, description) is a grantable kind on an own PR only
+// 1.0.50: the PR comes from the session when the thread owns it; ado-pr-update
 const OWN = { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 42, url: 'x', since: 1, how: 'you passed pr' }
 const UPDATE = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, description: 'What changed and why.' }
 const own = (s: S, t = 't5') => s.h.files.set(`${L}/threads/${t}/thread.json`, JSON.stringify({ id: t, title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0, pr: OWN }))

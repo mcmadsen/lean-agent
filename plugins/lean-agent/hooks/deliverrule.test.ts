@@ -232,7 +232,7 @@ test('the typed word is spent by one overwrite; the remember command is never th
   expect((await s.go()).ok).toBe(true)
   s.h.files.set(PLAN, 'plan v3')
   expect((await s.go()).ok).toBe(false) // the same message does not allow a second one
-  // the command that holds the words "Overwrite plan.md" is no typed answer (a rule without "without asking" has no effect either)
+  // the command that holds the words "Overwrite plan.md" is no typed answer
   await s.say('/lean-agent:remember Overwrite plan.md in Downloads')
   expect((await s.go()).ok).toBe(false)
 })

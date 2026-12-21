@@ -1,10 +1,10 @@
 // 1.0.48: the typed desk step `lean_thread pr-check tN` and the card's "Check PR" button (docs/pr.md). Both do the same thing, and neither waits for the forge: the desk stays
 // O(milliseconds) (docs/timers.md). The step shows the last snapshot (pr-check.json, with its age) and STARTS the detached job that reads the PR and writes the next one; a snapshot
 // younger than FRESH_MS is shown again instead (a double press does not ask the forge twice). No timer calls this: the forge is read only on the button or this step.
-import { atomicWrite, homeDir, readJson, threadsDir } from './state'
+import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { askJob } from './bgjob'
-import { FRESH_MS, PR_LIST_MAX, blockText, prLabelOf, prUrlOf, readSnap, snapAge, snapFile } from './prcheck'
+import { FRESH_MS, PR_LIST_MAX, blockText, prLabelOf, prUrlOf, readSnap, snapAge } from './prcheck'
 import type { PrSnap } from './prcheck'
 import { REVIEW_HOW } from './ownpr'
 import { afterPrMerged } from './workitemflow'
@@ -38,12 +38,10 @@ export async function prCheckStep(h: Host, root: string, thread: string, card = 
     const [age, ...rest] = blockText(s, now).split('\n')
     return [`${age} (${note})`, ...rest].join('\n')
   }
-  if (snap && snap.ok && now - snap.at >= 0 && now - snap.at < FRESH_MS) {
-    if (card && snap.state !== 'open' && !snap.card) await atomicWrite(h, await snapFile(h, thread), JSON.stringify({ ...snap, card: true }) + '\n')
-    return { ok: true, text: withNote(snap, 'the forge was not asked again') + tail }
-  }
+  // (a card press on a fresh closed snapshot reads again: the job marks it and takes it off the list)
+  if (snap && snap.ok && now - snap.at >= 0 && now - snap.at < FRESH_MS && !(card && snap.state !== 'open' && !snap.card)) return { ok: true, text: withNote(snap, 'the forge was not asked again') + tail }
   const job = await askJob(h, { root, version: '', kind: 'prcheck', args: { thread, ...(card ? { card } : {}) }, key: thread, reuse: false, eta: 'a few seconds' })
-  const note = job.started ? `started ${job.id}: new check, ask pr-check ${thread} again in a minute` : job.text.split('\n')[0]!.slice(0, 120)
+  const note = job.started ? `started ${job.id}: new check, ask pr-check ${thread} again in a minute` : `${job.text.split('\n')[0]!.slice(0, 120)}${card ? '; press Check again once it is done' : ''}`
   return { ok: true, text: (snap ? withNote(snap, note) : `no check yet: ${note}`) + tail }
 }
 

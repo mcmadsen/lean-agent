@@ -142,7 +142,7 @@ test('(g) thread env: PASS (the start carries connectors false for a thread that
   expect(seen.status).toBe('PASS')
   expect(seen.reason).toContain('CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS')
   expect(seen.reason).not.toContain('ADVISOR')
-  // a desk-only key in what a thread's start / settings carry IS a failure; a declared (shared) key is not in the desk-only list
+  // a desk-only key in what a thread's start / settings carry IS a failure
   const deskOnly = ['ENABLE_CLAUDEAI_MCP_SERVERS', 'CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS']
   expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'true' }, deskOnly, false)).toEqual([])
   expect(envLeaks({ ENABLE_CLAUDEAI_MCP_SERVERS: 'false', CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS: '1' }, deskOnly, false)).toHaveLength(1)

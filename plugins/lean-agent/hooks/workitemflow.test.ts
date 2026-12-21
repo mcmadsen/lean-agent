@@ -196,7 +196,7 @@ test('1.0.60 defaults: added to a create, marked before the value; own fields wi
   expect(f.request!.text).toContain(`priority ${M} 3`)
   const none = await world({}, { workitems: { defaults: { other: { area: 'other\\X' } } } }).ask(mk({ type: 'Task' }))
   expect(none.request!.text).not.toContain('from config')
-  // a batch's items beside params are refused; items alone are the params' items: the forged mark is dropped, the defaults are added
+  // a batch's items beside params are refused; items alone are the params' items
   const b = world({}, DEF)
   const forged = mk({ type: 'Task', assignedTo: 'user-a@example.test', defaulted: ['assignedTo'] })
   expect((await addActionRequest(b.h.host, 't5', { kind: 'batch', params: {}, items: [forged] } as any)).text).toContain('items go in params.items')

@@ -50,7 +50,7 @@ test('the -p JSON: the first iteration\'s input (input + cache creation + cache 
   expect(allTokens(runJson(1000, { usage: { input_tokens: 1, cache_read_input_tokens: 10, cache_creation_input_tokens: 100, output_tokens: 1000 } }))).toBe(1111)
 })
 
-// a fake claude: --help lists the flags; /context answers a table by cwd; the turn answers input tokens by cwd and flags
+// a fake claude: --help lists the flags; /context answers a table by cwd
 type Seen = { args: string[]; cwd?: string; env?: Record<string, string> }
 function setup(opts: { installed?: boolean; flags?: string; costs?: number; mcp?: boolean } = {}) {
   const h = fakeHost(null)

@@ -50,7 +50,7 @@ function setup(config: unknown = { actions: { holdSeconds: 0 } }, owns = false) 
       const method = argv[argv.indexOf('-X') + 1]
       if (method === 'GET') {
         if (url.includes('/_apis/connectionData')) return { exitCode: 0, stdout: JSON.stringify({ authenticatedUser: { id: ME } }) }
-        // 1.0.41: an approve vote reads who created the PR (the same author as the GitHub PR: the user's own when author is the user)
+        // 1.0.41: an approve vote reads who created the PR (the same author as the GitHub PR)
         if (/\/pullrequests\/\d+/.test(url)) return { exitCode: 0, stdout: JSON.stringify({ createdBy: { id: w.author === w.me ? ME : 'bbbbbbbb-1111-2222-3333-444444444444', displayName: w.author } }) }
         return { exitCode: 1, stdout: '' }
       }
