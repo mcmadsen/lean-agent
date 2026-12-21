@@ -4,7 +4,7 @@
 //   a text that would LOOSEN a safety rule (permissions, approvals, pushes, sends) is never stored active on this path: a candidate, with a clear line
 //   the typed command /lean-agent:remember <text> is the user's explicit word: stored, whatever it says (unless it is a secret, too long ...)
 import { isHumanPrompt } from './humanprompts'
-import { harnessProblem, modPrompt, typedText } from './harnesstext'
+import { harnessProblem, modStrip, modText, typedText } from './harnesstext'
 import { threadsDir } from './state'
 import { addItem, flat, memConfig, mutate, readItems, TEXT_MAX, visible } from './memory'
 import type { Ctx, Item } from './memory'
@@ -33,6 +33,12 @@ export function classify(text: string): { command?: string; explicit: string[]; 
 
 const undo = (id: string, ctx: Ctx) => (ctx.role === 'desk' ? `undo: lean_memory retire ${id}` : `undo: ask the desk to lean_memory retire ${id}`)
 
+// a thread prompt the mod wrote: mod text (cheap, first), or its own start brief (brief.md: the prompt of a start, a review or Fix brief)
+async function threadText(h: Host, home: string, id: string, raw: string): Promise<boolean> {
+  if (modText(raw)) return true
+  const b = /^t\d+$/.test(id) ? flat(String(await h.fs.read(`${threadsDir(home)}/${id}/brief.md`).catch(() => ''))) : ''
+  return !!b && (flat(raw) === b || (b.length >= 20 && flat(raw).includes(b.slice(0, 120))))
+}
 // the notice lines for one typed prompt (empty = nothing to say); never throws
 export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, inApp = false): Promise<string[]> {
   try {
@@ -40,16 +46,20 @@ export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, 
     if (!(await memConfig(h, home)).autoCapture) return []
     // 1.0.36: the harness's text (a Run button's <bash-stdout>, a slash command's blocks, a paste, "It was typed into the terminal ...") is never the user's words: capture only from what is left
     const raw = (e as { text: string }).text
-    // 1.0.64: a prompt the mod wrote (a wake, restart, handover, a thread's brief) is never captured
-    const brief = ctx.role === 'thread' && ctx.id ? flat(String(await h.fs.read(`${threadsDir(home)}/${ctx.id}/brief.md`).catch(() => ''))).slice(0, 120) : ''
-    if (modPrompt(raw) || (brief.length >= 20 && flat(raw).includes(brief))) return []
     const typed = typedText(raw)
-    if (!typed.text) return []
-    const { command, explicit, soft } = classify(typed.text)
+    if (!typed.text) return COMMAND.test(raw.trim()) ? ['[lean-agent] not remembered: the text is terminal or app text (a tag, [lean-agent]). Tell the user in one line to say the rule in their own words'] : []
+    // 1.0.64: in a thread a prompt with mod text or its brief (a start, restart, wake) is not captured, in the desk only the mod sentence; the command is the user's own
+    const c0 = classify(typed.text)
+    const own = c0.command !== undefined ? '' : ctx.role === 'thread' ? ((await threadText(h, home, ctx.id ?? '', raw)) ? '' : raw) : modStrip(raw)
+    const { command, explicit, soft } = c0.command !== undefined ? c0 : classify(typedText(own).text)
     const out: string[] = []
     const one = async (raw: string, mode: 'command' | 'explicit' | 'soft') => {
       const text = flat(raw.replace(LEAD, ''))
-      if (!text || harnessProblem(text)) return
+      const app = text ? harnessProblem(text, mode !== 'command') : null
+      if (!text || app) {
+        if (app && mode === 'command') out.push(`[lean-agent] not remembered: "${text.slice(0, 80)}" ${app}. Tell the user in one line`)
+        return
+      }
       if (text.length > TEXT_MAX) {
         if (mode !== 'soft') out.push(`[lean-agent] not remembered: ${text.length} characters, the limit is ${TEXT_MAX}. Tell the user in one line to say it shorter with /lean-agent:remember <text>`)
         return

@@ -12,7 +12,7 @@ export const TRIGGERS = ['after-commit', 'after-step', 'before-push', 'on-pr-ope
 export type Kind = (typeof KINDS)[number]
 export type Source = 'user-typed' | 'desk' | 'thread' | 'script'
 export type Status = 'active' | 'candidate' | 'retired'
-export type Item = { id: string; scope: string; kind: Kind; text: string; created: number; source: Source; uses: number; lastUsed: number; status: Status; trigger?: string; output?: string; shown?: boolean; note?: string }
+export type Item = { id: string; scope: string; kind: Kind; text: string; created: number; source: Source; uses: number; lastUsed: number; status: Status; trigger?: string; output?: string; shown?: boolean; note?: string; cmd?: boolean /* typed with the remember command */ }
 type Store = { next: number; items: Item[] }
 
 export const TEXT_MAX = 200
@@ -181,7 +181,7 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
   const text = flat(req.text ?? '')
   const bad = refuseText(text)
   if (bad) return { ok: false, text: `not remembered: ${bad}` }
-  const app = req.auto ? harnessProblem(text) : null
+  const app = req.auto ? harnessProblem(text, true) : null
   if (app) return { ok: false, text: `not remembered: ${app}` }
   const kind = (req.kind ?? '') as Kind
   if (req.kind && !KINDS.includes(kind)) return { ok: false, text: `kind must be one of ${KINDS.join(', ')}` }
@@ -229,7 +229,7 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
       const pend: FullInfo = { scope, held: here.length, cap, key, cands, req: { text, ...(req.kind ? { kind: req.kind } : {}), ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) } }
       return { ok: false, full: scope, pend, text: `not remembered yet: ${scope} holds ${here.length} of ${cap} items. Retire one (lean_memory retire <id>; first choices: ${shown}) or raise the limit (config ${key}, lean_config set ${key} <n>); nothing is dropped silently.` } as Out
     }
-    const item: Item = { id: `m${s.next++}`, scope, kind: k, text, created: now, source, uses: 0, lastUsed: 0, status, ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) }
+    const item: Item = { id: `m${s.next++}`, scope, kind: k, text, created: now, source, uses: 0, lastUsed: 0, status, ...(req.viaCommand ? { cmd: true } : {}), ...(trig ? { trigger: trig } : {}), ...(output ? { output } : {}) }
     s.items.push(item)
     return { ok: true, id: item.id, item, text: status === 'candidate' ? `${item.id} kept as a candidate (${scope}): ${loosensSafety(text) ? 'it loosens a safety rule: only the user\'s /lean-agent:remember command activates it' : 'the user confirms or drops it'}` : `remembered as ${item.id} (${scope}, ${k}${trig ? `, ${trig}` : ''})` } as Out
   })

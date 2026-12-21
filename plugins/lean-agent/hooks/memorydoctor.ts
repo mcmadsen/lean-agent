@@ -67,7 +67,7 @@ export async function memoryFill(h: Host, home: string): Promise<Fill> {
 
 // 1.0.36: an item that holds terminal / harness text (a tag fragment such as </bash-stdout>, or "It was typed into the terminal ...") is app text that an older capture stored as a rule:
 export const harnessItems = (items: Item[]): { id: string; scope: string; why: string; text: string }[] =>
-  items.filter(i => i.status !== 'retired').flatMap(i => { const why = harnessProblem(i.text); return why ? [{ id: i.id, scope: i.scope, why, text: i.text.replace(/\s+/g, ' ').slice(0, 70) }] : [] })
+  items.filter(i => i.status !== 'retired').flatMap(i => { const why = harnessProblem(i.text, !i.cmd); return why ? [{ id: i.id, scope: i.scope, why, text: i.text.replace(/\s+/g, ' ').slice(0, 70) }] : [] })
 export const harnessFix = (bad: { id: string }[]): string => `fix: lean_memory retire ${bad.map(b => b.id).join(' ')} (the desk runs it; each is app text, not a rule), then lean_memory list to check`
 
 export async function memoryDoctor(h: Host, home: string): Promise<string> {

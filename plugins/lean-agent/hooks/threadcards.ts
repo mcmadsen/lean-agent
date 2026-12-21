@@ -65,9 +65,9 @@ export async function loadThreadExtra(h: Host, id: string): Promise<ThreadExtra>
     x.refusals = { n: rows.length, ...(rows.length ? { last: String(rows[rows.length - 1]!.text ?? '').slice(0, 160) } : {}) }
   })
   await guard('record', async () => {
-    const t = await readJson<{ created?: unknown; sids?: unknown } | null>(h, `${dir}/thread.json`, null)
+    const t = await readJson<{ created?: unknown; sids?: unknown; copies?: unknown } | null>(h, `${dir}/thread.json`, null)
     if (typeof t?.created === 'number' && t.created > 1_000_000) x.created = t.created
-    x.restarts = Array.isArray(t?.sids) ? Math.max(0, new Set((t!.sids as unknown[]).filter(s => typeof s === 'string')).size - 1) : 0
+    x.restarts = Array.isArray(t?.sids) ? Math.max(0, new Set((t!.sids as unknown[]).filter(s => typeof s === 'string')).size - 1 - (Number(t!.copies) || 0)) : 0
   })
   return x
 }

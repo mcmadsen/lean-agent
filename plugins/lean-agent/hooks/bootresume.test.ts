@@ -166,3 +166,16 @@ test('a failed row whose process lingers but still shows busy is not stopped or 
   expect((await readMark(x.h.host, 't1')).tries).toHaveLength(0)
   expect(decideThread({ state: 'open', sid: 's', noStop: true, row: { state: 'failed', pid: 4, waitingFor: '' }, bootAt: 100000, lastEventAt: 10, now: 110000, tries: [], perHour: 2, perDay: 3 } as any).act).toBe('skip')
 })
+
+test('1.0.64: a copy the boot resume started is followed (next generation) only once the resume is confirmed', async () => {
+  const COPY = 'cafe1234-2222-3333-4444-555555555555'
+  for (const [out, sid] of [['started a copy as cafe1234\nbackgrounded cafe1234\n', COPY], ['started a copy as cafe1234\n', SID]] as const) {
+    const x = setup()
+    await failed(x)
+    x.s.rows.push({ ...ROW, sessionId: COPY, id: 'cafe1234', state: 'idle', pid: 7 })
+    x.s.out = out
+    await x.tick()
+    const t = JSON.parse(x.h.files.get('/h/.lean-agent/threads/t1/thread.json')!)
+    expect([t.sid, t.gen ?? 1]).toEqual([sid, sid === COPY ? 2 : 1])
+  }
+})

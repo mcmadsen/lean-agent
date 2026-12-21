@@ -884,7 +884,8 @@ test('a wake that made a copy: next generation, the replaced session stopped and
   expect([w.t.gen, w.rm]).toEqual([2, []])
   expect(w.r.text).toContain("old session t1 · a stays in the app's list: it still runs (working)")
   const off = await copyWake({}, '{"threads":{"removeOld":false}}')
-  expect([off.t.sid, off.t.gen, off.rm]).toEqual([COPY, 2, []])
+  expect([off.t.sid, off.t.gen, off.t.copies, off.rm]).toEqual([COPY, 2, 1, []])
+  expect(off.r.text).toContain('the replaced session 11111111 may still run next to the copy')
 })
 
 test('close removes the copy and the session the copy replaced', async () => {
