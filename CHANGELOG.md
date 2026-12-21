@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.62
+
+### Fixed
+- **Old thread sessions piled up in the app's list after restarts.** Causes, checked live with throwaway sessions on Claude Code 2.1.353: (1) a session started in the thread's worktree was never removed, because 1.0.61 assumed `claude rm` deletes the session's worktree; it deletes only a worktree Claude Code made itself (`claude -w`, and refuses that one while it holds unpushed commits), a `git worktree add` worktree like a thread's stays, dirty or clean; (2) a `blocked` row whose process a machine restart killed (no pid, no status) counted as working for ever; (3) an old session with an idle process was skipped although `claude rm` stops it; (4) only the session just replaced was tried, never an earlier leftover; (5) skips were never logged (only an `rm` that ran was), so `history.jsonl` showed no reason. Now a restart removes every superseded session the listing still shows, in the thread folder and its worktree (also one whose worktree is gone), stops an idle old process first, and never touches the current session, one that works or waits on a prompt, one outside, or one in a worktree Claude Code made. No flag, ever.
+- Every skip and refusal is logged in `history.jsonl` (`rm-old`, `why`), said in the reply, kept on the thread and shown on its pane card: "old session t3(2) · title stays in the app's list: <reason>", with **Clean old sessions**. The doctor row *stale thread sessions* says the last reason and has the same button for all threads (`doctor fix` does the same).
+- `close` of a worktree thread now also takes its session out of the app's list.
+
+### Changed
+- **Session names carry the generation up front:** `tN(3) · title` (the first stays `tN · title`), so a narrow session list no longer shows two identical rows. Sessions listed under the 1.0.61 form `tN · title (3)` are not reported as a wrong name.
+
 ## 1.0.61
 
 ### Added

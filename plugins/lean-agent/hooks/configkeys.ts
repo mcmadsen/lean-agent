@@ -114,7 +114,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('threads.waitReminderMinutes', 'number', 15, 'threads', 'now', 'deliver-to-thread.ts', 'Minutes an unanswered thread question waits before it comes back once.', n(1)),
   mk('threads.approvalNoticeMinutes', 'number', 2, 'threads', 'now', 'approvaltick.ts', 'Minutes an approval (a model ask, a remote write) may stay open before the desk gets a notice that names it.', n(1)),
   mk('threads.stuckMinutes', 'number', 10, 'threads', 'now', 'threadstate.ts', 'Minutes an unread message may wait before the thread counts as stuck.', n(1)),
-  mk('threads.removeOld', 'boolean', true, 'threads', 'now', 'threadstate.ts', 'Remove the old stopped session of a thread after a restart.'),
+  mk('threads.removeOld', 'boolean', true, 'threads', 'now', ['threadstate.ts', 'threadsessions.ts'], 'Remove the superseded sessions of a thread (folder or worktree) from the app list after a restart (claude rm, no flag).'),
   mk('threads.stallMinutes', 'number', 10, 'threads', 'now', 'threadstate.ts', 'Minutes without a tool call or report before a working thread counts as stalled.', n(1)),
   mk('threads.stallRestart', 'boolean', false, 'threads', 'now', 'threadstate.ts', 'Restart a stalled thread automatically (default: only flag it).'),
   mk('threads.restartOlder', 'enum', 'ask', 'threads', 'now', 'olderrestart.ts', 'Threads on an older plugin than installed: ask = one "Restart N older threads" step (Health card, lean_doctor); auto = idle ones restart by themselves, once per version; off = only the row.', { values: ['ask', 'auto', 'off'] }),

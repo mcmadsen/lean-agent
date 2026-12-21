@@ -161,6 +161,26 @@ To start one by hand (a session of your own, outside the mod): trust the worktre
 
 A resume runs from the thread folder, not the worktree: the saved session keeps its folder and flags when resumed by the full session id (spike, Claude Code 2.1.340). Note the role belongs to the folder: while the thread is open, any session (also one you open by hand) whose folder is inside its registered worktree is that thread.
 
+### Old sessions in the app's list (1.0.62)
+
+Each restart starts a new background session named `tN(2) · title`, `tN(3) · title` (the first is `tN · title`). The start then runs
+`claude rm <id>` (no flag, ever) for every older session of the thread that `claude agents --json --all` still lists, and records what it
+could not remove on the thread (`oldLeft` in `thread.json`), in `history.jsonl` (`rm-old`, `ok`, `why`) and in the reply.
+
+What `claude rm` does, checked live on Claude Code 2.1.353 with throwaway sessions: it stops a live process itself and removes a stopped,
+done or blocked session (also a `blocked` row whose process a machine restart killed: no pid, no status). It deletes a worktree only when
+Claude Code made it (`claude -w`, under `.claude/worktrees/`), and refuses that one while it holds unpushed commits (`kept <id> — its
+worktree is still at ...`, exit 1). A session whose cwd is a `git worktree add` worktree (a thread's own, dirty or clean, with unpushed
+commits or not) is removed and the worktree stays. Up to 1.0.61 lean-agent skipped every worktree session, every session with a pid and
+every `blocked` row, and logged none of those skips: that is why old sessions piled up.
+
+lean-agent never removes the thread's current session, one in state `working` or waiting on a prompt, one outside the thread folder and its
+worktree, or one in a worktree Claude Code made; an idle old process is stopped (`claude stop`) before the `rm`. What is left shows on the
+thread's card in the pane ("old session t3(2) · title stays in the app's list: <reason>") with **Clean old sessions**, and in the doctor's
+**stale thread sessions** row, whose `doctor fix` and **Clean old sessions** button retry all threads. No timer runs it: a restart, the
+button and `doctor fix` do (a timer may not spawn more than one process, [timers.md](timers.md)). `threads.removeOld: false` keeps the
+sessions (the button still works when you press it).
+
 ### Every thread has a goal, and the desk checks it was reached (1.0.50)
 
 All by script, no model turn. Skill: [`goals`](../plugins/lean-agent/skills/goals/SKILL.md).

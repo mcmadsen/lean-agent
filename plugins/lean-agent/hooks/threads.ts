@@ -38,7 +38,7 @@ import { threadEnv, writeThreadSettings } from './mcpenv'
 import { DENY_RULES, allowRule, recordAllowOurs } from './threadallow'
 import { RESTARTING_TEXT, hardStopped, isRestarting } from './contextstop'
 import { INSTR_LEAD, buildHandover, instrBlock, olderVersion, pluginVersion, resumeLead, taskOf } from './handover'
-import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, requestsOf, sessionName, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
+import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, inThreadFolder, requestsOf, sessionName, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
 import type { Truth } from './threadstate'
 import { aliveRow, answered, deliverConfig, deliverToThread, kindOf, watchDelivery } from './deliver-to-thread'
 import { ageText, answerInfo, answerText, duplicateOf, markAnswer, markHanded, messageRecs, messagesText, readUnverified, sendLine, stateWord, unverifiedText } from './msgstate'
@@ -1587,8 +1587,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             outcome = 'session stopped'
           }
           // Take the stopped session out of the app's list when the CLI can (`claude rm`: it keeps the conversation and never discards
-          const own = tpath(home, id)
-          if (t.sid && lrow && (lrow.cwd === own || (!!lrow.cwd && (await realPath(h, lrow.cwd)) === (await realPath(h, own))))) {
+          if (t.sid && lrow && ((await inThreadFolder(h, home, id, lrow.cwd)) || (!!t.wt && (await inThreadFolder(h, home, id, lrow.cwd, t.wt))))) { // (claude rm keeps a git worktree add worktree: threadstate.ts)
             const rm = await h.process.run(['claude', 'rm', lrow.id || t.sid.slice(0, 8)]).catch(() => null)
             outcome += rm && rm.exitCode === 0 ? ' and removed from the app\'s list (its conversation is kept)' : `; the app keeps stopped sessions in its list${rm ? ` (claude rm: ${(rm.stderr || rm.stdout).trim().replace(/\s+/g, ' ').slice(0, 120) || `exit ${rm.exitCode}`})` : ''}`
           } else if (t.sid && lrow) outcome += "; the app keeps stopped sessions in its list"

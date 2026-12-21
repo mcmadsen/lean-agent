@@ -70,7 +70,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `threads.waitReminderMinutes` | threads | number >= 1 | 15 | now | Minutes an unanswered thread question waits before it comes back once. |
 | `threads.approvalNoticeMinutes` | threads | number >= 1 | 2 | now | Minutes an approval (a model ask, a remote write) may stay open before the desk gets a notice that names it. |
 | `threads.stuckMinutes` | threads | number >= 1 | 10 | now | Minutes an unread message may wait before the thread counts as stuck. |
-| `threads.removeOld` | threads | boolean | true | now | Remove the old stopped session of a thread after a restart. |
+| `threads.removeOld` | threads | boolean | true | now | Remove the superseded sessions of a thread (folder or worktree) from the app list after a restart (claude rm, no flag). |
 | `threads.stallMinutes` | threads | number >= 1 | 10 | now | Minutes without a tool call or report before a working thread counts as stalled. |
 | `threads.stallRestart` | threads | boolean | false | now | Restart a stalled thread automatically (default: only flag it). |
 | `threads.restartOlder` | threads | ask / auto / off | ask | now | Threads on an older plugin than installed: ask = one "Restart N older threads" step (Health card, lean_doctor); auto = idle ones restart by themselves, once per version; off = only the row. |

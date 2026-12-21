@@ -145,16 +145,20 @@ anything is read. `lean_thread list`, the pane cards, the thread pane and the se
 - **The prompt starts with the task**: "Resume the work now (task: ...). Answer status requests with a short lean_report as a side
   effect, never as the whole turn." (the task is the goal, else the first line of the brief). Restart, wake and the handover all start
   that way, and the thread guide says the same: a status request arriving mid-work gets one short report and the work goes on.
-- **Names.** Every fresh start and restart passes `-n "tN · title"`, then `"tN · title (2)"`, `"(3)"` for each session that replaces an
-  older one. After a start or wake the name is read back from `claude agents`; when the app lists another one, the reply says so.
+- **Names.** Every fresh start and restart passes `-n "tN · title"`, then `"tN(2) · title"`, `"tN(3) · title"` for each session that
+  replaces an older one (1.0.62: the number up front, so a narrow session list does not cut it; a session listed under the 1.0.61 form
+  `"tN · title (2)"` is not a wrong name). After a start or wake the name is read back from `claude agents`; when the app lists another one, the reply says so.
   Claude Code 2.1 names a background session only when it starts (`claude --bg -n`; `claude --bg --resume <id>` takes no flags) and
   has no command or flag to rename one, so lean-agent leaves the name as it is (it does not edit the app's files); the doctor
   row says which sessions show another name, and a restart gives the right one.
-- **Superseded sessions.** After a fresh session replaces an old one, the old one is removed from the app's list with `claude rm <id>`
-  (its conversation is kept; never `--discard-unpushed`, never `--force-remove-worktree`; never a session whose process is alive or
-  working, never the one just started, never one outside the thread's folder). A refusal ("not safe") is logged in the thread's
-  `history.jsonl`, said in the reply and left. `{ "threads": { "removeOld": false } }` keeps them all. The doctor row **stale thread
-  sessions** lists stopped sessions of threads that have a newer session; `doctor fix` removes them the same way.
+- **Superseded sessions.** After a fresh session replaces an old one, every older session of the thread still listed is removed from
+  the app's list with `claude rm <id>`, in the thread's folder and in its worktree alike (its conversation is kept; `claude rm` deletes
+  only a worktree Claude Code made with `-w`, never a `git worktree add` worktree such as a thread's: checked live; never
+  `--discard-unpushed`, never `--force-remove-worktree`; never a session that works or waits on a prompt, never the one just started;
+  an idle old process is stopped first). Every skip and refusal is logged in the thread's `history.jsonl` with its reason, said in the
+  reply and shown on the thread's card ("old session t3(2) · title stays in the app's list: <reason>") with **Clean old sessions**.
+  `{ "threads": { "removeOld": false } }` keeps them all. The doctor row **stale thread sessions** lists them with the last reason;
+  `doctor fix` and its **Clean old sessions** button remove them the same way. Details: [threads.md](docs/threads.md#old-sessions-in-the-apps-list-1062).
 - **A restart or fresh start says what it costs**: "new session: handover about 3.2k usage tokens (first turn, estimate); the old
   session's conversation is not resumed" (the handover at about four characters a token, counted as uncached input;
   the guide and tool listing are not counted).
