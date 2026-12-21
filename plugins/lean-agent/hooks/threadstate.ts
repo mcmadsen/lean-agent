@@ -182,43 +182,64 @@ export const endedAtOnce = (o: { word: Word; req0?: number; req?: number | null;
   (o.word === 'idle' || o.word === 'done') && typeof o.req0 === 'number' && typeof o.req === 'number' && o.req - o.req0 <= 1 && o.reportsSince === 0
 
 // ---- the session's name
-// "tN · title" for the first session, "tN · title (2)", "(3)" after each replacement
-export const sessionName = (id: string, title: string, gen: number) => `${id} · ${title}${gen > 1 ? ` (${gen})` : ''}`
+// "tN · title" for the first session, "tN(2) · title", "tN(3) · title" after each replacement (1.0.62: the number up front, a narrow list cuts the end)
+export const sessionName = (id: string, title: string, gen: number) => `${id}${gen > 1 ? `(${gen})` : ''} · ${title}`
 // Claude Code 2.1 can name a background session only at its start (`claude --bg -n`, `claude --bg --resume <id>` takes no flag): no
 // command or flag renames a running or stopped one, so a mismatch is reported and left (the doctor row says it)
 export const RENAME_NOTE = "Claude Code has no command to rename a background session (-n works only when a session starts), so lean-agent leaves the name; a restart starts a session with the right one"
-// null: the row has no name or is not listed (nothing can be said); '' : the name is right; else what the app lists
+// null: the row has no name or is not listed (nothing can be said); '' : the name is right (the 1.0.61 form "tN · title (3)" too); else what the app lists
 export function nameProblem(row: AgentRow | undefined, want: string): string | null {
   if (!row || !row.name) return null
-  return row.name === want ? '' : row.name
+  const m = /^(t\d+)\((\d+)\) · ([^]*)$/.exec(want)
+  return row.name === want || (!!m && row.name === `${m[1]} · ${m[3]} (${m[2]})`) ? '' : row.name
 }
 
 // ---- close a superseded session (claude rm)
-// `claude rm <id>` takes the session out of the app's list and keeps its conversation. It also deletes a worktree the session was started
-// in, so only a session that lives in the thread's own folder is removed, and NEVER with --discard-unpushed or --force-remove-worktree:
-// a refusal ("not safe") is logged and left. Never a session that works, never the thread's current one.
-// does the listed `cwd` belong to the thread's own folder (the listing may print the real path of a linked home)?
-export async function inThreadFolder(h: Host, home: string, id: string, cwd: string): Promise<boolean> {
-  const own = `${threadsDir(home)}/${id}`
+// `claude rm <id>` takes the session out of the app's list and keeps its conversation; it stops a live process itself. It deletes only a
+// worktree Claude Code made (`claude -w`, under .claude/worktrees) and refuses that one ("kept <id> — its worktree is still at ...") while
+// it holds unpushed work. Checked live (2.1.353): a session in a `git worktree add` worktree (a thread's, dirty or clean) is removed and the
+// worktree stays. So a session in the thread's folder or its worktree is removed, NEVER with --discard-unpushed or --force-remove-worktree,
+// never one that works or waits on a prompt, never the current one. An idle process is stopped first. Every outcome is logged.
+// does the listed `cwd` belong to `own` (the listing may print the real path of a linked home)?
+export async function inThreadFolder(h: Host, home: string, id: string, cwd: string, own = `${threadsDir(home)}/${id}`): Promise<boolean> {
   return !!cwd && (cwd === own || (await realPath(h, cwd)) === (await realPath(h, own)))
 }
-export type RemoveOut = { removed: boolean; skipped?: string; refused?: string }
-export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; log?: boolean }): Promise<RemoveOut> {
+// a listed session that does work: state working, or a live process that is working or waits on a prompt. A row without a pid has no
+// process: a `blocked` row a machine restart left (state blocked, no pid, no status) is dead, not working (1.0.61 kept those for ever)
+export const works = (r: AgentRow): boolean => r.state === 'working' || (r.pid > 0 ? liveOf(r) === 'working' : !r.state && liveOf(r) === 'working')
+export type RemoveOut = { removed: boolean; skipped?: string; refused?: string; gone?: boolean }
+export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; wt?: string }): Promise<RemoveOut> {
   const { row } = o
-  if (!row) return { removed: false, skipped: 'not in the session list' }
+  if (!row) return { removed: false, gone: true, skipped: 'not in the session list' }
   if (!o.sid || o.sid === o.current) return { removed: false, skipped: 'it is the thread\'s current session' }
-  if (liveOf(row) === 'working' || row.pid > 0) return { removed: false, skipped: 'its process is still alive' }
   const own = `${threadsDir(home)}/${o.id}`
-  if (!(await inThreadFolder(h, home, o.id, row.cwd))) return { removed: false, skipped: `it runs outside the thread folder (${row.cwd || 'unknown'})` }
-  const target = row.id || o.sid.slice(0, 8)
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(target)) return { removed: false, skipped: 'its id is not a plain token' } // (an id that starts with - would be read as a flag)
-  const argv = ['claude', 'rm', target] // no flag, ever
-  const r = await h.process.run(argv).catch(() => null)
-  if (r && r.exitCode === 0) {
-    if (o.log) await appendJsonl(h, `${own}/history.jsonl`, { ts: await h.clock.now(), kind: 'rm-old', ok: true, sid: o.sid }).catch(() => undefined)
-    return { removed: true }
+  const out = await (async (): Promise<RemoveOut> => {
+    if (works(row)) return { removed: false, skipped: `it still runs (${row.state || row.status}${row.waitingFor ? `, waits for ${row.waitingFor}` : ''})` }
+    if (row.cwd.includes('/.claude/worktrees/')) return { removed: false, skipped: `it runs in a worktree Claude Code made (${row.cwd}): claude rm would delete it` }
+    if (!(await inThreadFolder(h, home, o.id, row.cwd)) && !(o.wt && (await inThreadFolder(h, home, o.id, row.cwd, o.wt)))) return { removed: false, skipped: `it runs outside the thread folder and worktree (${row.cwd || 'unknown'})` }
+    const target = row.id || o.sid.slice(0, 8)
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(target)) return { removed: false, skipped: 'its id is not a plain token' } // (an id that starts with - would be read as a flag)
+    const say = (r: { exitCode: number; stdout: string; stderr: string } | null, what: string) => (r ? (r.stderr || r.stdout).trim().replace(/\s+/g, ' ').slice(0, 160) || `exit ${r.exitCode}` : `claude ${what} did not run`)
+    if (row.pid > 0) {
+      const st = await h.process.run(['claude', 'stop', target], { timeoutMs: 15_000 }).catch(() => null)
+      if (!st || st.exitCode !== 0) return { removed: false, refused: `claude stop: ${say(st, 'stop')}` }
+    }
+    const r = await h.process.run(['claude', 'rm', target], { timeoutMs: 30_000 }).catch(() => null) // no flag, ever
+    return r && r.exitCode === 0 && !/^kept\b/i.test(r.stdout.trim()) ? { removed: true } : { removed: false, refused: say(r, 'rm') }
+  })().catch((e: unknown): RemoveOut => ({ removed: false, refused: String((e as Error)?.message ?? e).slice(0, 160) }))
+  await appendJsonl(h, `${own}/history.jsonl`, { ts: await h.clock.now(), kind: 'rm-old', ok: out.removed, sid: o.sid, ...(out.removed ? {} : { why: out.refused ?? out.skipped }) }).catch(() => undefined)
+  return out
+}
+// every superseded session of the thread still listed: removed, or a line "<listed name> stays in the app's list: <why>" for the pane, the reply and the doctor
+export async function cleanOld(h: Host, home: string, t: { id: string; sid: string; sids?: string[]; wt?: string }, rows: AgentRow[]): Promise<{ removed: number; left: string[] }> {
+  let removed = 0
+  const left: string[] = []
+  for (const sid of new Set(t.sids ?? [])) {
+    if (typeof sid !== 'string' || !sid || sid === t.sid) continue
+    const row = rows.find(a => a.sid === sid)
+    const r = await removeSession(h, home, { id: t.id, sid, current: t.sid, row, ...(t.wt ? { wt: t.wt } : {}) })
+    if (r.removed) removed++
+    else if (!r.gone) left.push(`${(row?.name || sid.slice(0, 8)).slice(0, 40)} stays in the app's list: ${r.refused ? `claude rm refused: ${r.refused}` : r.skipped}`)
   }
-  const why = r ? (r.stderr || r.stdout).trim().replace(/\s+/g, ' ').slice(0, 160) || `exit ${r.exitCode}` : 'claude rm did not run'
-  await appendJsonl(h, `${own}/history.jsonl`, { ts: await h.clock.now(), kind: 'rm-old', ok: false, sid: o.sid, why }).catch(() => undefined)
-  return { removed: false, refused: why }
+  return { removed, left }
 }

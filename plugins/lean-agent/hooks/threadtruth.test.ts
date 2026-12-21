@@ -171,7 +171,7 @@ test('send to a stuck session whose turn ended queues and says so; wake replaces
   expect(w.starts()).toHaveLength(1)
   const argv = w.starts()[0]!
   expect(argv.slice(0, 2)).toEqual(['--bg', '-n'])
-  expect(argv[2]).toBe('t1 · fix login (2)')
+  expect(argv[2]).toBe('t1(2) · fix login')
   const prompt = argv[argv.length - 1]!
   expect(prompt.startsWith('Resume the work now (task: fix the login bug).')).toBe(true)
   expect(prompt).toContain('old question')
@@ -264,13 +264,13 @@ test('a start of a thread that had a session (the start action) says what it cos
   const r = await w.run({ action: 'start', tN: 't1' })
   expect(r.text).toContain('new session: handover about')
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]])
-  expect(w.starts()[0]![2]).toBe('t1 · fix login (2)')
+  expect(w.starts()[0]![2]).toBe('t1(2) · fix login')
   // a start whose session id could not be found still counts as a generation: the next start does not repeat the name
   const lost = world({ rows: [], thread: { sid: '', gen: 1 } })
   lost.h.claude.handler = (a: string[]) => (a[0] === '--bg' ? { exitCode: 0, stdout: 'started\n' } : a[0] === 'agents' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '' })
   await lost.run({ action: 'start', tN: 't1' })
   await lost.run({ action: 'start', tN: 't1' })
-  expect(lost.starts().map(a => a[a.indexOf('-n') + 1])).toEqual(['t1 · fix login (2)', 't1 · fix login (3)'])
+  expect(lost.starts().map(a => a[a.indexOf('-n') + 1])).toEqual(['t1(2) · fix login', 't1(3) · fix login'])
 })
 
 test('the pane row and the thread pane carry the truth: stuck is a word of its own, idle names', async () => {
@@ -341,19 +341,21 @@ test('every fresh start and restart passes -n with the generation: "tN · title"
   w.st.next = S3
   await w.run({ action: 'restart', tN: 't1' })
   const names = w.starts().map(a => a[a.indexOf('-n') + 1])
-  expect(names).toEqual(['t1 · fix login', 't1 · fix login (2)', 't1 · fix login (3)'])
+  expect(names).toEqual(['t1 · fix login', 't1(2) · fix login', 't1(3) · fix login'])
   expect(w.thread().gen).toBe(3)
   expect(w.thread().sid).toBe(S3)
   expect(w.thread().sids).toEqual([S1, S2])
   expect(sessionName('t4', 'digest', 1)).toBe('t4 · digest')
-  expect(sessionName('t4', 'digest', 2)).toBe('t4 · digest (2)')
+  expect(sessionName('t4', 'digest', 2)).toBe('t4(2) · digest')
+  expect(nameProblem(agent({ name: 't4 · digest (2)' }), 't4(2) · digest')).toBe('') // listed under the 1.0.61 form: not a wrong name
+  expect(nameProblem(agent({ name: 't4 · digest (3)' }), 't4(2) · digest')).toBe('t4 · digest (3)')
 })
 
 test('the name is read back from the agents listing; a mismatch is said and left, and no rename', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   w.st.newName = 'demo app revisit'
   const r = await w.run({ action: 'restart', tN: 't1' })
-  expect(r.text).toContain('the app lists it as "demo app revisit", not "t1 · fix login (2)"')
+  expect(r.text).toContain('the app lists it as "demo app revisit", not "t1(2) · fix login"')
   expect(r.text).toContain('Claude Code cannot rename a background session')
   expect(new Set(w.h.claudeCalls().map(a => a[0]))).toEqual(new Set(['agents', 'stop', '--bg', 'rm'])) // no rename command exists, none is tried
   // a matching name says nothing
@@ -387,7 +389,9 @@ test('a "not safe" refusal of claude rm is logged and left: said in the reply, n
   w.st.rm = { exitCode: 1, stdout: '', stderr: 'cannot remove: not safe, the worktree has unpushed commits' }
   const r = await w.run({ action: 'restart', tN: 't1' })
   expect(r.ok).toBe(true)
-  expect(r.text).toContain("the old session stays in the app's list (claude rm refused: cannot remove: not safe, the worktree has unpushed commits)")
+  expect(r.text).toContain("old session t1 · fix login stays in the app's list: claude rm refused: cannot remove: not safe, the worktree has unpushed commits")
+  expect(w.thread().oldLeft).toEqual(["t1 · fix login stays in the app's list: claude rm refused: cannot remove: not safe, the worktree has unpushed commits"])
+  expect((await loadView(w.h.host, ROOT)).threads[0]!.oldLeft).toContain('old session t1 · fix login stays') // the pane's card line
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]]) // once, with no flag
   const log = w.h.files.get(`${T1}/history.jsonl`)!
   expect(log).toContain('"kind":"rm-old"')
@@ -404,24 +408,41 @@ test('config threads.removeOld false keeps the old session', async () => {
   expect(r.text).not.toContain('stays in the app')
 })
 
-test('removeSession never removes a working or live process, the current session, one outside', async () => {
+test('removeSession: never a working session, a prompt, the current one, one outside or in a worktree Claude made; an idle process is stopped first', async () => {
   const w = world()
   const rm = (r: Row | undefined, o: Record<string, unknown> = {}) => removeSession(w.h.host, '/h', { id: 't1', sid: OLD, current: NEW, row: r ? parseAgents(JSON.stringify([r]))[0] : undefined, ...o })
-  expect(await rm(row({ state: 'working', status: 'busy', pid: 42 }))).toMatchObject({ removed: false, skipped: 'its process is still alive' })
-  expect(await rm(row({ state: 'idle', status: 'busy', pid: 42 }))).toMatchObject({ removed: false, skipped: 'its process is still alive' })
+  expect(await rm(row({ state: 'working', status: 'busy', pid: 42 }))).toMatchObject({ removed: false, skipped: 'it still runs (working)' })
+  expect(await rm(row({ state: 'blocked', status: 'waiting', waitingFor: 'permission prompt', pid: 42 }))).toMatchObject({ skipped: 'it still runs (blocked, waits for permission prompt)' })
   expect(await rm(row({ state: 'working', status: 'busy', pid: 0 }))).toMatchObject({ removed: false })
   expect(await rm(row({ state: 'stopped', status: 'stopped' }), { current: OLD })).toMatchObject({ removed: false, skipped: "it is the thread's current session" })
-  expect(await rm(row({ state: 'stopped', status: 'stopped', cwd: '/h/elsewhere' }))).toMatchObject({ removed: false })
-  expect(await rm(undefined)).toMatchObject({ removed: false, skipped: 'not in the session list' })
+  expect(await rm(row({ state: 'stopped', status: 'stopped', cwd: '/h/elsewhere' }))).toMatchObject({ skipped: 'it runs outside the thread folder and worktree (/h/elsewhere)' })
+  expect(await rm(row({ state: 'stopped', cwd: '/p/.claude/worktrees/x' }), { wt: '/p/.claude/worktrees/x' })).toMatchObject({ removed: false, skipped: expect.stringContaining('a worktree Claude Code made') })
+  expect(await rm(undefined)).toMatchObject({ removed: false, gone: true })
   expect(await rm(row({ state: 'stopped', status: 'stopped', id: '--discard-unpushed' }))).toMatchObject({ removed: false, skipped: 'its id is not a plain token' }) // an id that reads as a flag is never an argument
   expect(w.calls('rm')).toHaveLength(0)
+  expect(w.h.files.get(`${T1}/history.jsonl`)).toContain('"why":"it runs outside the thread folder and worktree (/h/elsewhere)"') // every skip is logged
   expect(await rm(row({ state: 'stopped', status: 'stopped' }))).toEqual({ removed: true })
-  expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]])
+  // the thread's own worktree (made with git worktree add: claude rm keeps it); a `blocked` row a machine restart left (no pid, no status) is dead
+  expect(await rm({ sessionId: OLD, id: OLD.slice(0, 8), cwd: '/w/t1', state: 'blocked', startedAt: 1 }, { wt: '/w/t1' })).toEqual({ removed: true })
+  expect(w.calls('stop')).toHaveLength(0)
+  expect(await rm(row({ state: 'done', status: 'idle', pid: 42 }))).toEqual({ removed: true }) // an idle process: stop, then rm
+  expect(w.h.claudeCalls().slice(-2)).toEqual([['stop', OLD.slice(0, 8)], ['rm', OLD.slice(0, 8)]])
+  w.st.rm = { exitCode: 1, stdout: 'kept 11111111 — its worktree is still at /p/x', stderr: '' }
+  expect(await rm(row({ state: 'stopped' }))).toMatchObject({ removed: false, refused: 'kept 11111111 — its worktree is still at /p/x' })
+  expect(w.h.claudeCalls().flat().some(x => x.startsWith('--'))).toBe(false) // no flag, ever
+})
+
+test('a restart removes EVERY superseded session still listed, in the thread folder and its worktree alike', async () => {
+  const w = world({ rows: [stopped(S1, { cwd: '/w/t1' }), row({ sessionId: S2, id: S2.slice(0, 8), cwd: '/w/t1', state: 'blocked', status: undefined, pid: 0 }), row({ state: 'done', status: 'idle', pid: 42 })], thread: { sids: [S1, S2], gen: 3, wt: '/w/t1' } })
+  const r = await w.run({ action: 'restart', tN: 't1' })
+  expect(r.text).toContain("3 old sessions were removed from the app's list (their conversations are kept)")
+  expect(w.calls('rm').map(a => a[1])).toEqual([S1, S2, OLD].map(x => x.slice(0, 8)))
+  expect(w.thread().oldLeft).toBeUndefined()
 })
 
 // ---- the doctor row
 const stopped = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'stopped', status: 'stopped', pid: 0, ...o })
-const worker = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'working', status: 'busy', pid: 9, name: 't1 · fix login (2)', ...o })
+const worker = (sid: string, o: Row = {}) => row({ sessionId: sid, id: sid.slice(0, 8), state: 'working', status: 'busy', pid: 9, name: 't1(2) · fix login', ...o })
 
 test('doctor: "stale thread sessions" lists stopped sessions of threads that have a newer one', async () => {
   const w = world({ rows: [stopped(OLD), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
@@ -431,7 +452,7 @@ test('doctor: "stale thread sessions" lists stopped sessions of threads that hav
   expect(rows[0]).toContain('doctor fix removes them with claude rm')
   expect(w.calls('rm')).toHaveLength(0) // a check removes nothing
   const lines = await removeStaleSessions(w.h.host)
-  expect(lines).toEqual([`stale thread session t1 ${OLD.slice(0, 8)} removed from the app's list (its conversation is kept)`])
+  expect(lines).toEqual(["stale thread sessions of t1: 1 removed from the app's list (their conversations are kept)"])
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]])
   // nothing stale: an ok row
   const clean = world({ rows: [worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
@@ -442,13 +463,14 @@ test('doctor fix: a refusal is left (never forced); a session with a live proces
   const w = world({ rows: [stopped(OLD), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
   w.st.rm = { exitCode: 1, stdout: '', stderr: 'not safe: unpushed work' }
   const lines = await removeStaleSessions(w.h.host)
-  expect(lines).toEqual([`stale thread session t1 ${OLD.slice(0, 8)} left in the app's list (claude rm refused: not safe: unpushed work)`])
+  expect(lines).toEqual(["t1: old session t1 · fix login stays in the app's list: claude rm refused: not safe: unpushed work"])
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]]) // one try, no flag, no second try with --discard-unpushed
-  const live = world({ rows: [row({ sessionId: OLD, state: 'idle', status: 'idle', pid: 5 }), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW] } })
+  expect((await threadSessionRows(w.h.host))[0]).toContain("t1: t1 · fix login stays in the app's list: claude rm refused") // the doctor says why
+  const live = world({ rows: [row({ sessionId: OLD, state: 'working', status: 'busy', pid: 5 }), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW] } })
   expect(await removeStaleSessions(live.h.host)).toEqual([])
   expect(live.calls('rm')).toHaveLength(0)
   const elsewhere = world({ rows: [stopped(OLD, { cwd: '/h/elsewhere' }), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
-  expect(await threadSessionRows(elsewhere.h.host)).toEqual(['ok   no stale thread sessions']) // not ours to remove, so not a FIX row either
+  expect(await removeStaleSessions(elsewhere.h.host)).toEqual(["t1: old session t1 · fix login stays in the app's list: it runs outside the thread folder and worktree (/h/elsewhere)"])
   const single = world({ rows: [stopped(OLD)], thread: { sid: OLD, sids: [OLD] } })
   expect(await threadSessionRows(single.h.host)).toEqual(['ok   no stale thread sessions'])
   expect(await removeStaleSessions(single.h.host)).toEqual([])

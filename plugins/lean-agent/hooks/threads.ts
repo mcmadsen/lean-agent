@@ -38,7 +38,7 @@ import { threadEnv, writeThreadSettings } from './mcpenv'
 import { DENY_RULES, allowRule, recordAllowOurs } from './threadallow'
 import { RESTARTING_TEXT, hardStopped, isRestarting } from './contextstop'
 import { INSTR_LEAD, buildHandover, instrBlock, olderVersion, pluginVersion, resumeLead, taskOf } from './handover'
-import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, removeSession, requestsOf, sessionName, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
+import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, requestsOf, sessionName, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
 import type { Truth } from './threadstate'
 import { aliveRow, answered, deliverConfig, deliverToThread, kindOf, watchDelivery } from './deliver-to-thread'
 import { ageText, answerInfo, answerText, duplicateOf, markAnswer, markHanded, messageRecs, messagesText, readUnverified, sendLine, stateWord, unverifiedText } from './msgstate'
@@ -137,6 +137,7 @@ export type Thread = {
   lastCheckpoint?: number // 1.0.6 only
   wt?: string
   wtBranch?: string
+  oldLeft?: string[] // superseded sessions the last clean left in the app's list, with the reason (threadstate.ts cleanOld)
 }
 export type Inbox = { ts: number; text: string; from?: string; instr?: boolean /* the text of a restart / reopen / start / wake / resume: the LAST part of the first prompt (handover.ts) */ }
 
@@ -184,7 +185,7 @@ export const isWorking = (r: AgentRow | undefined) => isRunning(r) || r?.state =
 export const needsYou = (r: AgentRow | undefined) => !!r && (!!r.waitingFor || r.state === 'blocked')
 
 // null = the listing failed or was not JSON: the caller must not treat that as "nothing is running"
-export { agents as listAgents }
+export { agents as listAgents, save as saveThread }
 // Never without a timeout (15 s unless the caller gives one) and one listing at a time: a dozen desk timers ask at the same tick, they share the
 export const AGENTS_MS = 15_000
 let agentsFlight: Promise<AgentRow[] | null> | null = null
@@ -499,7 +500,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const setupLine = wtOk ? await lineForStart(h, { project: t.project, path: t.wt!, thread: t.id }).catch(() => '') : ''
   if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}${setupLine ? `\n${setupLine}` : ''}\n\n${prompt}`
   const wtGuide = wtOk ? String(await h.fs.read(`${folder}/CLAUDE.md`).catch(() => '')) : '' // (no folder CLAUDE.md loads from the worktree: the guide is the system prompt's tail)
-  // the session's name: "tN · title", then "(2)", "(3)" for each session that replaces an older one (the sidebar shows two rows otherwise)
+  // the session's name: "tN · title", then "tN(2) · title", "tN(3) · title" for each session that replaces an older one (the sidebar shows two rows otherwise)
   const old = t.sid
   const gen = old ? (t.gen ?? 1) + 1 : t.gen ? t.gen + 1 : 1
   const name = sessionName(t.id, t.title, gen)
@@ -533,7 +534,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   // one reply line: what was chosen (model/effort, so the desk need not look it up) and, when a profile applies, what the thread loads
   const how = `${choice.model}/${choice.effort}`
   const skew = sid ? await reportedVersion(h, home, t, root, installed) : '' // "running X, installed Y" when the session loaded another plugin version
-  const { notes: settled, ended } = sid ? await settle(h, home, t, { sid, old, name }) : { notes: [] as string[], ended: false }
+  const { notes: settled, ended } = sid ? await settle(h, home, t, { sid, old, name, ...(wtGone ? { wt: wtGone.wt } : {}) }) : { notes: [] as string[], ended: false }
   const started = ended ? ENDED_AT_ONCE : 'started' // loud: the head of the reply says it
   const base = await readBase(h).catch(() => null)
   const lt = (base ? ` · ${baseLine({ ...base, tools: (await threadToolsArgv(h))[1] ?? '' })}` : '') + ` · ${freeText((await threadLimitsFor(h, t.id)).limit, base?.parts?.fixed)}` + ` · ${connectorsText(recordOf(conn, 0))}` + (note ? ` · ${note}` : '') + (wtOk ? ` · cwd: worktree ${t.wt}` : wtNote ? ` · ${wtNote}` : '') + (restricted(loaded) ? ` · ${requestedText(loaded)}` : '') + (mirrorNote(mirror) ? ` · ${mirrorNote(mirror)}` : '') + (skew === UNREPORTED ? ` · ${t.id} ${UNREPORTED}` : skew ? ` · ${skew}${SKEW_ADVICE}` : '') + menv.lines.map(l => ` · ${l}`).join('') + settled.map(l => ` · ${l}`).join('')
@@ -541,17 +542,22 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
 }
 
 // After a session was started: the name the app lists for it (read back from `claude agents`), the session it replaced taken out of the
-async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: string; name: string }): Promise<{ notes: string[]; ended: boolean }> {
+async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: string; name: string; wt?: string /* a worktree that is gone: its old sessions are still the thread's */ }): Promise<{ notes: string[]; ended: boolean }> {
   const notes: string[] = []
   const rows = await agents(h).catch(() => null)
   const row = rows?.find(a => a.sid === o.sid)
   const bad = nameProblem(row, o.name)
   if (bad) notes.push(`the app lists it as "${bad.slice(0, 60)}", not "${o.name}": Claude Code cannot rename a background session (the doctor says more)`)
   const ended = !!row && liveOf(row) !== 'working'
-  if (rows && o.old && o.old !== o.sid && (await threadsConfig(h, home)).removeOld) {
-    const rm = await removeSession(h, home, { id: t.id, sid: o.old, current: o.sid, row: rows.find(a => a.sid === o.old), log: true }).catch(() => null)
-    if (rm?.removed) notes.push("the old session was removed from the app's list (its conversation is kept)")
-    else if (rm?.refused) notes.push(`the old session stays in the app's list (claude rm refused: ${rm.refused})`)
+  // every superseded session still listed (an earlier skip is retried here), the thread folder's and the worktree's alike (threadstate.ts cleanOld)
+  if (o.old && o.old !== o.sid && (await threadsConfig(h, home)).removeOld) {
+    const c = rows ? await cleanOld(h, home, { ...t, wt: t.wt ?? o.wt }, rows).catch(() => null) : null
+    const left = c ? c.left : ["stays in the app's list: claude agents could not be listed"]
+    if (c?.removed) notes.push(c.removed > 1 ? `${c.removed} old sessions were removed from the app's list (their conversations are kept)` : "the old session was removed from the app's list (its conversation is kept)")
+    for (const l of left) notes.push(`old session ${l}`)
+    if (left.length) t.oldLeft = left
+    else delete t.oldLeft
+    await save(h, home, t)
   }
   return { notes, ended }
 }

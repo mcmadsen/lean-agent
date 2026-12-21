@@ -1,15 +1,16 @@
-// The doctor's rows for thread sessions: leftover stopped sessions of threads that have a newer session ("stale thread sessions", removed by
-// `doctor fix` with `claude rm`, never forced) and sessions the app lists under another name than the thread's "tN · title".
+// The doctor's rows for thread sessions: superseded sessions of threads that have a newer session still in the app's list ("stale thread
+// sessions", removed by `doctor fix` and the pane's Clean old sessions with threadstate.ts cleanOld, never forced) and sessions the app lists
+// under another name than the thread's "tN · title" / "tN(2) · title".
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { viewNames } from './threadidx'
-import { listAgents } from './threads'
+import { listAgents, saveThread } from './threads'
 import type { AgentRow, Thread } from './threads'
-import { RENAME_NOTE, inThreadFolder, liveOf, nameProblem, removeSession, sessionName, threadsConfig } from './threadstate'
+import { RENAME_NOTE, cleanOld, nameProblem, sessionName, threadsConfig, works } from './threadstate'
 
 type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; sid: string; row: AgentRow }[] }
 
-// a session id in a thread's `sids` that is not its current one, listed by `claude agents --all`, stopped (no live process, not working)
+// a session id in a thread's `sids` that is not its current one, listed by `claude agents --all` and not working (in the thread folder or its worktree alike)
 async function find(h: Host, home: string): Promise<Found> {
   const threads: Thread[] = []
   try {
@@ -30,7 +31,7 @@ async function find(h: Host, home: string): Promise<Found> {
     for (const sid of new Set(t.sids ?? [])) {
       if (typeof sid !== 'string' || sid === t.sid || current.has(sid)) continue
       const row = rows.find(a => a.sid === sid)
-      if (row && row.pid === 0 && liveOf(row) !== 'working' && (await inThreadFolder(h, home, t.id, row.cwd))) stale.push({ id: t.id, sid, row }) // (a session elsewhere is never ours to remove)
+      if (row && !works(row)) stale.push({ id: t.id, sid, row })
     }
   }
   return { threads, rows, stale }
@@ -45,7 +46,8 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
   if (stale.length) {
     const by = new Map<string, number>()
     for (const s of stale) by.set(s.id, (by.get(s.id) ?? 0) + 1)
-    out.push(`${keep ? 'note' : 'FIX '} stale thread sessions: ${stale.length} stopped session(s) of threads that have a newer session stay in the app's list (${[...by].map(([id, n]) => `${id}: ${n}`).join(', ')})${keep ? '; threads.removeOld is false, so they are kept (lean_config unset threads.removeOld removes them next time)' : '; doctor fix removes them with claude rm (their conversations are kept, nothing is forced; a refusal is left as it is)'}`)
+    const why = threads.filter(t => by.has(t.id) && t.oldLeft?.length).map(t => `${t.id}: ${t.oldLeft![0]}`)
+    out.push(`${keep ? 'note' : 'FIX '} stale thread sessions: ${stale.length} stopped session(s) of threads that have a newer session stay in the app's list (${[...by].map(([id, n]) => `${id}: ${n}`).join(', ')})${why.length ? `; ${why.slice(0, 3).join('; ')}` : ''}${keep ? '; threads.removeOld is false, so they are kept (lean_config unset threads.removeOld removes them next time)' : '; doctor fix removes them with claude rm (their conversations are kept, nothing is forced; a refusal is left as it is)'}`)
   } else out.push('ok   no stale thread sessions')
   // the app lists a session under the name it was started with; a resume cannot give it another (no command renames a background session)
   const odd = threads.filter(t => t.state === 'open' && t.sid).flatMap(t => {
@@ -56,16 +58,23 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
   return out
 }
 
-// `doctor fix`: claude rm for each stale session, without --discard-unpushed and --force-remove-worktree; a refusal is logged and left
-export async function removeStaleSessions(h: Host): Promise<string[]> {
+// `doctor fix` (all threads) and the pane's Clean old sessions (one thread, or all; `asked`: the user's press works even with threads.removeOld false):
+// cleanOld for each thread with a stale session, without --discard-unpushed and --force-remove-worktree; what is left is kept on the thread (oldLeft)
+export async function removeStaleSessions(h: Host, only?: string, asked = false): Promise<string[]> {
   const home = await homeDir(h)
-  if (!(await threadsConfig(h, home)).removeOld) return []
+  if (!asked && !(await threadsConfig(h, home)).removeOld) return []
   const { stale, rows } = await find(h, home)
   const lines: string[] = []
-  for (const s of stale) {
-    const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${s.id}/thread.json`, null)
-    const r = await removeSession(h, home, { id: s.id, sid: s.sid, current: t?.sid ?? '', row: rows?.find(a => a.sid === s.sid), log: true })
-    lines.push(r.removed ? `stale thread session ${s.id} ${s.row.id || s.sid.slice(0, 8)} removed from the app's list (its conversation is kept)` : `stale thread session ${s.id} ${s.row.id || s.sid.slice(0, 8)} left in the app's list (${r.refused ? `claude rm refused: ${r.refused}` : r.skipped})`)
+  for (const id of new Set(stale.map(s => s.id))) {
+    if (only && id !== only) continue
+    const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
+    if (!t || !rows) continue
+    const c = await cleanOld(h, home, t, rows)
+    if (c.left.length) t.oldLeft = c.left
+    else delete t.oldLeft
+    await saveThread(h, home, t)
+    if (c.removed) lines.push(`stale thread sessions of ${id}: ${c.removed} removed from the app's list (their conversations are kept)`)
+    for (const l of c.left) lines.push(`${id}: old session ${l}`)
   }
   return lines
 }

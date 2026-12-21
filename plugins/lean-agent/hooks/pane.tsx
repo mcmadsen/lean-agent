@@ -7,6 +7,7 @@ import { CONFIRM_MS, confirming, isOpen, patchUi, readUi, resetPaneUi } from './
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
 import { leanThread } from './threads'
 import { olderDeps, olderRowCount, restartLabel, restartOlderNow } from './olderrestart'
+import { removeStaleSessions } from './threadsessions'
 import { homeDir } from './state'
 import { dismissedKeys, dkey, recordDismiss } from './dismissstore'
 import type { DItem } from './dismissstore'
@@ -48,7 +49,7 @@ import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
-export const VERSION = '1.0.61'
+export const VERSION = '1.0.62'
 const NOTE_MS = 30_000
 const GROUP_ROWS = 20
 const NARROW = 50
@@ -317,6 +318,8 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       }
       $.ui.invalidate('ui.render')
     }
+    // 1.0.62: superseded sessions out of the app's list (threadsessions.ts; a refusal or skip stays, with its reason, on the card and in history.jsonl)
+    const cleanOld = (id?: string) => act('clean old sessions', async () => ({ ok: true, text: (await removeStaleSessions(host, id, true)).join('\n') || 'no old session to remove' }), true)
     const kind = roleOf().kind
     const now = await host.clock.now()
     const cols = Number(e.props?.bodyColumns) > 0 ? Number(e.props.bodyColumns) : 80
@@ -1081,6 +1084,12 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           {costDetail ? <Text key="usage-detail" color={t.costOver ? 'warning' : undefined} dimColor={!t.costOver} wrap="wrap">{costDetail}</Text> : null}
           {t.finished ? <Text dimColor>finished: the next message starts a new session</Text> : null}
           {statusLine}
+          {t.oldLeft ? (
+            <Box key="old-left" flexWrap="wrap" columnGap={1}>
+              <Text color="warning" wrap="wrap">{t.oldLeft}</Text>
+              <Button key={`clean-old-${t.id}`} label="Clean old sessions" onPress={cleanOld(t.id)} />
+            </Box>
+          ) : null}
           {t.pending && myNeeds.length === 0 ? <Text color="warning" wrap="wrap">{t.pending}</Text> : null}
           {t.pausedUntil ? <Text color="warning">{`paused until ${fmtUntil(t.pausedUntil, now2)}`}</Text> : null}
           {goal ? <Text dimColor wrap="wrap">{`goal (${goal.state === 'open' ? goal.tone : goal.state}): ${short(goal.text, 160)}`}</Text> : null}
@@ -1251,7 +1260,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     if (overDesk && !desk?.restarting) fixItems.push(row('h-restart', 'restart desk', 'warning', ctx >= limit ? `above its limit (${kTokens(ctx)} of ${kTokens(limit)}): press Restart desk when it suits you (the handover is ready)` : `desk context ${kTokens(ctx)} of ${kTokens(limit)}: press Restart desk when it suits you (the handover is ready)`))
     // the desk runs another model than its pin and the mod could not change it (deskmodel.ts): what to pick
     if (v?.deskModel && !v.deskModelRed) fixItems.push(row('h-deskmodel', 'desk model', 'warning', v.deskModel))
-    for (const [i, m] of fixes.entries()) fixItems.push(row(`df-${i}`, 'fix', 'warning', short(m, 160), [...(olderRowCount(m) > 0 && /Restart \d+ older thread/.test(m) ? [<Button key={`doctor-older-${i}`} label={restartLabel(olderRowCount(m))} onPress={runOlder} />] : []), <Button key={`doctor-dismiss-fix-${i}`} label="Dismiss" onPress={dismissLine([docId(m)])} />]))
+    for (const [i, m] of fixes.entries()) fixItems.push(row(`df-${i}`, 'fix', 'warning', short(m, 160), [...(olderRowCount(m) > 0 && /Restart \d+ older thread/.test(m) ? [<Button key={`doctor-older-${i}`} label={restartLabel(olderRowCount(m))} onPress={runOlder} />] : []), ...(/stale thread sessions: \d/.test(m) ? [<Button key={`doctor-clean-old-${i}`} label="Clean old sessions" onPress={cleanOld()} />] : []), <Button key={`doctor-dismiss-fix-${i}`} label="Dismiss" onPress={dismissLine([docId(m)])} />]))
     for (const n of looseNeeds) fixItems.push(needCard(n))
     const unreadGroups = cardless.filter(g => g.unread.length > 0)
     fixItems.push(...unreadGroups.map(inboxGroup))

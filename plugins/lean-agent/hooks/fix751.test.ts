@@ -116,7 +116,7 @@ test('6: set stores a model / effort for the next restart, the list says so, the
   const re = await s.call({ action: 'restart', tN: 't1' })
   expect(re.ok, re.text).toBe(true)
   const argv = s.bg()[1]!
-  expect(argv.slice(0, 7)).toEqual(['--bg', '-n', 't1 · a (2)', '--model', 'haiku', '--effort', 'low'])
+  expect(argv.slice(0, 7)).toEqual(['--bg', '-n', 't1(2) · a', '--model', 'haiku', '--effort', 'low'])
   expect([s.thread().model, s.thread().effort, s.thread().nextModel, s.thread().nextEffort]).toEqual(['haiku', 'low', undefined, undefined])
   expect((await s.call({ action: 'list' })).text).not.toContain('at next restart')
 })
