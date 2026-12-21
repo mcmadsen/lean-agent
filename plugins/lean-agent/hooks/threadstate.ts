@@ -213,6 +213,9 @@ export async function rmBlock(h: Host, home: string, o: { id: string; sid: strin
   return /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(row.id || o.sid.slice(0, 8)) ? '' : 'its id is not a plain token' // (an id that starts with - would be read as a flag)
 }
 export const wtsOf = (t: { wt?: string; oldWts?: string[] }): string[] => [t.wt ?? '', ...(t.oldWts ?? [])].filter(Boolean)
+// 1.0.63: `claude rm` takes a session out of `claude agents` only; the app's sidebar is a list of its own (field 1.0.62)
+export const SIDEBAR = "The Claude app's sidebar may keep showing it until the app is restarted or you archive it there by hand"
+export const rmText = (n: number): string => n > 1 ? `${n} old sessions were removed from the background session list (\`claude agents\`); their conversations are kept. ${SIDEBAR.replace(/ it /g, ' them ')}` : `the old session was removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}`
 export type RemoveOut = { removed: boolean; skipped?: string; refused?: string; gone?: boolean }
 // `current: ''` (close) removes the thread's own session on purpose
 export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; wts?: string[] }): Promise<RemoveOut> {

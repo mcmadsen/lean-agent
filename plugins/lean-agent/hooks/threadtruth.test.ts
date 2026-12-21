@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, parseAgents, resetLocks, restartCost } from './threads'
-import { ENDED_AT_ONCE, RENAME_NOTE, endedAtOnce, liveOf, nameProblem, removeSession, resetRequestCache, sessionName, staleWorking, threadsConfig, truthOf } from './threadstate'
+import { ENDED_AT_ONCE, RENAME_NOTE, endedAtOnce, liveOf, nameProblem, removeSession, resetRequestCache, rmText, sessionName, staleWorking, threadsConfig, truthOf } from './threadstate'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { resetViewCache, loadView, stateOf } from './view'
 import { loadThreadDetail, resetThreadCache } from './threaddetail'
@@ -375,7 +375,7 @@ test('the name is read back from the agents listing; a mismatch is said and left
 test('after a fresh session replaces an old one, the old one is removed with a flag-less claude', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   const r = await w.run({ action: 'restart', tN: 't1' })
-  expect(r.text).toContain("the old session was removed from the app's list (its conversation is kept)")
+  expect(r.text).toContain(rmText(1))
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]]) // no --discard-unpushed, no --force-remove-worktree
   expect(w.h.claudeCalls().flat().some(x => x.startsWith('--discard') || x.startsWith('--force'))).toBe(false)
   expect(w.h.claudeCalls().flat()).not.toContain(NEW.slice(0, 8))
@@ -402,7 +402,7 @@ test('config threads.removeOld false keeps the old session', async () => {
   const r = await w.run({ action: 'restart', tN: 't1' })
   expect(r.ok).toBe(true)
   expect(w.calls('rm')).toHaveLength(0)
-  expect(r.text).not.toContain("removed from the app's list")
+  expect(r.text).not.toContain('removed from the background session list')
   expect(r.text).not.toContain('stays in the app')
 })
 
@@ -435,7 +435,7 @@ test('removeSession: never working, a prompt, current, outside, a claude -w work
 test('a restart removes every superseded session still listed, folder and worktree', async () => {
   const w = world({ rows: [stopped(S1, { cwd: '/w/t1' }), row({ sessionId: S2, id: S2.slice(0, 8), cwd: '/w/t1', state: 'blocked', status: undefined, pid: 0 }), row({ state: 'done', status: 'idle', pid: 42 })], thread: { sids: [S1, S2], gen: 3, wt: '/w/t1' } })
   const r = await w.run({ action: 'restart', tN: 't1' })
-  expect(r.text).toContain("3 old sessions were removed from the app's list (their conversations are kept)")
+  expect(r.text).toContain("3 old sessions were removed from the background session list (`claude agents`); their conversations are kept. The Claude app's sidebar may keep showing them until")
   expect(w.calls('rm').map(a => a[1])).toEqual([S1, S2, OLD].map(x => x.slice(0, 8)))
   expect(w.thread().oldLeft).toBeUndefined()
   expect(w.thread().oldWts).toEqual(['/w/t1']) // the worktree is gone: its sessions stay the thread's for later cleans
@@ -443,7 +443,7 @@ test('a restart removes every superseded session still listed, folder and worktr
 
 test('close removes the thread\'s own session through removeSession: its worktree too, logged, never a claude -w one', async () => {
   const w = world({ rows: [stopped(OLD, { cwd: '/r/.claude/worktrees/t1' })], thread: { wt: '/r/.claude/worktrees/t1' } })
-  expect((await w.run({ action: 'close', tN: 't1' })).text).toContain("removed from the app's list")
+  expect((await w.run({ action: 'close', tN: 't1' })).text).toContain('removed from the background session list (`claude agents`)')
   expect(w.h.files.get(`${T1}/history.jsonl`)).toContain('"kind":"rm-old","ok":true')
   const cw = world({ rows: [stopped(OLD, { cwd: '/r/.claude/worktrees/x' })] })
   expect((await cw.run({ action: 'close', tN: 't1' })).text).toContain('a worktree Claude Code made')
@@ -462,7 +462,7 @@ test('doctor: "stale thread sessions" lists stopped sessions of threads that hav
   expect(rows[0]).toContain('doctor fix removes them with claude rm')
   expect(w.calls('rm')).toHaveLength(0) // a check removes nothing
   const lines = await removeStaleSessions(w.h.host)
-  expect(lines).toEqual(["stale thread sessions of t1: 1 removed from the app's list (their conversations are kept)"])
+  expect(lines).toEqual(['stale thread sessions of t1: 1 removed from the background session list (`claude agents`; conversations kept)', "The Claude app's sidebar may keep showing them until the app is restarted or you archive them there by hand"])
   expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]])
   // nothing stale: an ok row
   const clean = world({ rows: [worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })

@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import { SIDEBAR } from './threadstate'
 import { fakeHost } from './fake'
 import { threadSettings as leanThreadSettings } from './leantools'
 import { ALLOW_RULES, DENY_RULES } from './threadallow'
@@ -469,7 +470,7 @@ test('close stops a finished session whose process is still alive, by the listed
   const calls = alive(state, h, { ...ROW, id: 'abcd1234', pid: 42, status: 'idle', state: 'done' })
   const r = await call({ action: 'close', tN: 't1' })
   expect(calls).toEqual(['stop abcd1234', 'rm abcd1234']) // stopped, then taken out of the app's list
-  expect(r.text).toBe("t1 closed, goal cleared (goal open); session stopped and removed from the app's list (its conversation is kept)")
+  expect(r.text).toBe(`t1 closed, goal cleared (goal open); session stopped and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}`)
 })
 
 test('close says what happened to the session: stopped, already stopped, not listed, never', async () => {
@@ -485,7 +486,7 @@ test('close says what happened to the session: stopped, already stopped, not lis
   const calls = alive(state, h, { ...ROW, name: 't2 · b', cwd: '/h/.lean-agent/threads/t2', id: 'abcd1234', status: 'idle', state: 'done' })
   const scripted = h.claude.handler
   h.claude.handler = (a: string[], x: any) => (a[0] === '--bg' ? orig(a, x) : scripted(a, x))
-  expect((await call({ action: 'close', tN: 't2' })).text).toBe("t2 closed, goal cleared (goal open); no running session (already stopped) and removed from the app's list (its conversation is kept)")
+  expect((await call({ action: 'close', tN: 't2' })).text).toBe(`t2 closed, goal cleared (goal open); no running session (already stopped) and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}`)
   expect(calls).toEqual(['rm abcd1234']) // no `--discard-unpushed`, no `--force-remove-worktree`
   // rm refused: the reply says so and the thread is closed anyway
   await call({ action: 'new', title: 'c', text: 'b' })

@@ -167,6 +167,13 @@ Each restart starts a new background session named `tN(2) · title`, `tN(3) · t
 `claude rm <id>` (no flag, ever) for every older session of the thread that `claude agents --json --all` still lists, and records what it
 could not remove on the thread (`oldLeft` in `thread.json`), in `history.jsonl` (`rm-old`, `ok`, `why`) and in the reply.
 
+**`claude rm` and the app's sidebar (1.0.63).** `claude rm` removes a session from the background session list (`claude agents`) and keeps
+its conversation (`claude --resume` lists it). The Claude app's Code tab sidebar is a list of its own that `claude rm` does not control
+(field 1.0.62: every `rm-old` was `ok: true` and `claude agents` listed only the newest session, yet the sidebar still showed two older
+ones), and lean-agent cannot archive there. So a restart, close or **Clean old sessions** reply says once: "removed from the background
+session list (`claude agents`); its conversation is kept. The Claude app's sidebar may keep showing it until the app is restarted or you
+archive it there by hand".
+
 What `claude rm` does, checked live on Claude Code 2.1.353 with throwaway sessions: it stops a live process itself and removes a stopped,
 done or blocked session (also a `blocked` row whose process a machine restart killed: no pid, no status). It deletes a worktree only when
 Claude Code made it (`claude -w`, under `.claude/worktrees/`), and refuses that one while it holds unpushed commits (`kept <id> — its

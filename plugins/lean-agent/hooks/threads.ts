@@ -38,7 +38,7 @@ import { threadEnv, writeThreadSettings } from './mcpenv'
 import { DENY_RULES, allowRule, recordAllowOurs } from './threadallow'
 import { RESTARTING_TEXT, hardStopped, isRestarting } from './contextstop'
 import { INSTR_LEAD, buildHandover, instrBlock, olderVersion, pluginVersion, resumeLead, taskOf } from './handover'
-import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, removeSession, requestsOf, sessionName, wtsOf, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
+import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, removeSession, rmText, SIDEBAR, requestsOf, sessionName, wtsOf, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
 import type { Truth } from './threadstate'
 import { aliveRow, answered, deliverConfig, deliverToThread, kindOf, watchDelivery } from './deliver-to-thread'
 import { ageText, answerInfo, answerText, duplicateOf, markAnswer, markHanded, messageRecs, messagesText, readUnverified, sendLine, stateWord, unverifiedText } from './msgstate'
@@ -555,7 +555,7 @@ async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: s
   if (o.old && o.old !== o.sid && (await threadsConfig(h, home)).removeOld) {
     const c = rows ? await cleanOld(h, home, t, rows).catch((e: unknown) => String((e as Error)?.message ?? e).slice(0, 120)) : 'claude agents could not be listed'
     const left = typeof c === 'string' ? [`stays in the app's list: ${c}`] : c.left
-    if (typeof c !== 'string' && c.removed) notes.push(c.removed > 1 ? `${c.removed} old sessions were removed from the app's list (their conversations are kept)` : "the old session was removed from the app's list (its conversation is kept)")
+    if (typeof c !== 'string' && c.removed) notes.push(rmText(c.removed))
     for (const l of left) notes.push(`old session ${l}`)
     if (left.length) t.oldLeft = left
     else delete t.oldLeft
@@ -1593,7 +1593,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           // Take the stopped session out of the app's list when the CLI can (`claude rm`: it keeps the conversation and never discards
           if (t.sid && row) {
             const rm = await removeSession(h, home, { id, sid: t.sid, current: '', row, wts: wtsOf(t) }) // (current '': its own session, on purpose)
-            outcome += rm.removed ? " and removed from the app's list (its conversation is kept)" : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
+            outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
           }
           return { ok: true, text: `${head}; ${outcome}` }
         }
