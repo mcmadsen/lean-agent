@@ -62,6 +62,6 @@ export async function pickNode(h: Host): Promise<NodePick> {
   const c: any = await h.store.get('nodePick').catch(() => null)
   if (c?.key === key && now - c.at < (c.pick?.ok ? 86_400_000 : 300_000) && (!c.pick.ok || c.pick.node === 'node' || (await h.fs.exists(c.pick.node).catch(() => false)))) return c.pick
   const pick = await chooseNode(h, home, want, path)
-  await h.store.set('nodePick', { key, at: now, pick }).catch(() => undefined)
+  if (!pick.ok || pick.node !== 'node') await h.store.set('nodePick', { key, at: now, pick }).catch(() => undefined) // (no node seen: a few exists, not kept)
   return pick
 }
