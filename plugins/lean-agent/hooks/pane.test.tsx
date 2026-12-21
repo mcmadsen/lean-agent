@@ -117,9 +117,9 @@ test('pane renders on every surface; Resume presses one claude --bg --resume', {
     if (surface === 'terminal') expect(await ui.find({ type: 'Button', key: 'card-t1' })).toBeFalsy()
     await openSessions(ui)
     expect((await ui.find({ type: 'Button', key: 'card-t1' }))?.text).toContain('t1 one')
-    if (surface === 'terminal') expect(await ui.find({ type: 'Text', text: /^(?!selftest).*1\.0\.64/s })).toBeFalsy()
+    if (surface === 'terminal') expect(await ui.find({ type: 'Text', text: /^(?!selftest).*1\.0\.65/s })).toBeFalsy()
     await openHeader(ui)
-    expect(await ui.find({ type: 'Text', text: /1\.0\.64/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /1\.0\.65/ })).toBeTruthy()
     await ui.unmount()
   }
   const ui = await $.ui.mount(PANE as any)
