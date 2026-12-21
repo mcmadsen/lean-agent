@@ -1,4 +1,4 @@
-// 1.0.48 review fix 2 (usage.ts rowsSinceX): the render's snapshot of the rows serves only a window that starts at or after the one it was read for; the 5 h total never counts a 7 d row set.
+// 1.0.48 review fix 2 (usage.ts rowsSinceX): the render's snapshot of the rows serves only a window that starts at or after the one it was read for.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetSnaps } from './ledger'

@@ -621,7 +621,7 @@ test('rule lines: the prefer-scripts line survives a full _project; a purpose ca
   await rebuildScriptRules(h.host, 'proj')
   let p = h.files.get(`${PDIR}/rules/_project.md`)!
   expect(p).toContain(PREFACE)
-  expect(p).toContain('global 0') // 1.0.49: no line fits under the soft cap, so the reserve keeps the script lines (at most 3 lines above it)
+  expect(p).toContain('global 0') // 1.0.49: no line fits under the soft cap, so the reserve keeps the script lines
   expect(bodyLines(p)).toBeLessThanOrEqual(MAX_PROJECT_LINES + 3)
   expect(ruleProblems('_project.md', p, 3)).toEqual([])
   h.files.set(`${PDIR}/rules/_project.md`, `# project\n${Array.from({ length: 7 }, (_, i) => `- l${i}`).join('\n')}\n`) // room for two under the soft cap: the preface and a pointer that counts the three

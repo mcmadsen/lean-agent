@@ -93,7 +93,7 @@ test('auto: nothing in the first 2 minutes after the installed version changed, 
   let listed = 0
   w.h.clock.t += 60_000
   await olderTick(w.h.host, '/plug', { ...w.deps, agents: async () => (listed++, ROWS) })
-  expect(listed).toBe(1) // (t2 works and t3 waits: still candidates, so one listing; the ones tried, parked and finished are not)
+  expect(listed).toBe(1) // (t2 works and t3 waits: still candidates, so one listing; the ones tried)
   const quiet = world({ t5: { state: 'parked', run: '1.0.34' }, t8: { state: 'open', run: '1.0.34', finished: 5 } }, ROWS, { threads: { restartOlder: 'auto' } })
   await olderTick(quiet.h.host, '/plug', quiet.deps)
   quiet.h.clock.t += AFTER_UPDATE_MS + 1000

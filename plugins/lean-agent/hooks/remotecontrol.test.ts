@@ -1,5 +1,4 @@
-// config threads.remoteControl (1.0.33): auto passes nothing (the user's own Claude Code setting decides), on starts a NEW thread with `--remote-control <session name>`. The CLI exposes no field that says
-// a background session registered, so nothing here claims it (README "Remote Control"). A start the CLI refuses names the setting. Synthetic ids only.
+// config threads.remoteControl (1.0.33): auto passes nothing, on starts a NEW thread with `--remote-control <name>`; a refusal names the setting.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, remoteControlArgv, resetLocks } from './threads'

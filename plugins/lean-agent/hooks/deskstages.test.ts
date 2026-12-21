@@ -34,7 +34,7 @@ function world() {
   resetDeskCompact()
   const h = fakeHost(null)
   h.clock.t = 10_000_000
-  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true }, handover: { mode: 'full' } })) // (1.0.33: the opted-in path; the default is deskwarn.test.ts) (60k and the core handover are the defaults since 1.0.31; these cases are written against 100k and the full form)
+  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true }, handover: { mode: 'full' } })) // (1.0.33: the opted-in path; the default is deskwarn.test.ts)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'parser work', project: 'demo', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   return h
 }

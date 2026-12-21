@@ -201,19 +201,28 @@ export async function inThreadFolder(h: Host, home: string, id: string, cwd: str
   return !!cwd && (cwd === own || (await realPath(h, cwd)) === (await realPath(h, own)))
 }
 // works: state working, or a live process that works or waits on a prompt; a `blocked` row with no pid (a machine restart killed it) is dead
-export const works = (r: AgentRow): boolean => r.state === 'working' || (r.pid > 0 ? liveOf(r) === 'working' : !r.state && liveOf(r) === 'working')
+export const works = (r: AgentRow): boolean => r.state === 'working' || (r.pid > 0 ? !!r.waitingFor || liveOf(r) === 'working' : !r.state && liveOf(r) === 'working')
+// why a listed old session may not be removed ('' = it may; the doctor counts only those as stale). `wts`: the thread's worktree and earlier ones
+// (a thread's own worktree under <repo>/.claude/worktrees is a `git worktree add` one: only another path there is Claude Code's -w worktree)
+export async function rmBlock(h: Host, home: string, o: { id: string; sid: string; row: AgentRow; wts?: string[] }): Promise<string> {
+  const { row } = o
+  if (works(row)) return `it still runs (${row.state || row.status}${row.waitingFor ? `, waits for ${row.waitingFor}` : ''})`
+  let mine = await inThreadFolder(h, home, o.id, row.cwd)
+  for (const w of o.wts ?? []) mine ||= !!w && (await inThreadFolder(h, home, o.id, row.cwd, w))
+  if (!mine) return row.cwd.includes('/.claude/worktrees/') ? `it runs in a worktree Claude Code made (${row.cwd}): claude rm would delete it` : `it runs outside the thread folder and worktree (${row.cwd || 'unknown'})`
+  return /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(row.id || o.sid.slice(0, 8)) ? '' : 'its id is not a plain token' // (an id that starts with - would be read as a flag)
+}
+export const wtsOf = (t: { wt?: string; oldWts?: string[] }): string[] => [t.wt ?? '', ...(t.oldWts ?? [])].filter(Boolean)
 export type RemoveOut = { removed: boolean; skipped?: string; refused?: string; gone?: boolean }
-export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; wt?: string }): Promise<RemoveOut> {
+// `current: ''` (close) removes the thread's own session on purpose
+export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; wts?: string[] }): Promise<RemoveOut> {
   const { row } = o
   if (!row) return { removed: false, gone: true, skipped: 'not in the session list' }
   if (!o.sid || o.sid === o.current) return { removed: false, skipped: 'it is the thread\'s current session' }
-  const own = `${threadsDir(home)}/${o.id}`
   const out = await (async (): Promise<RemoveOut> => {
-    if (works(row)) return { removed: false, skipped: `it still runs (${row.state || row.status}${row.waitingFor ? `, waits for ${row.waitingFor}` : ''})` }
-    if (row.cwd.includes('/.claude/worktrees/')) return { removed: false, skipped: `it runs in a worktree Claude Code made (${row.cwd}): claude rm would delete it` }
-    if (!(await inThreadFolder(h, home, o.id, row.cwd)) && !(o.wt && (await inThreadFolder(h, home, o.id, row.cwd, o.wt)))) return { removed: false, skipped: `it runs outside the thread folder and worktree (${row.cwd || 'unknown'})` }
+    const why = await rmBlock(h, home, { ...o, row })
+    if (why) return { removed: false, skipped: why }
     const target = row.id || o.sid.slice(0, 8)
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(target)) return { removed: false, skipped: 'its id is not a plain token' } // (an id that starts with - would be read as a flag)
     const say = (r: { exitCode: number; stdout: string; stderr: string } | null, what: string) => (r ? (r.stderr || r.stdout).trim().replace(/\s+/g, ' ').slice(0, 160) || `exit ${r.exitCode}` : `claude ${what} did not run`)
     if (row.pid > 0) {
       const st = await h.process.run(['claude', 'stop', target], { timeoutMs: 15_000 }).catch(() => null)
@@ -222,17 +231,17 @@ export async function removeSession(h: Host, home: string, o: { id: string; sid:
     const r = await h.process.run(['claude', 'rm', target], { timeoutMs: 30_000 }).catch(() => null) // no flag, ever
     return r && r.exitCode === 0 && !/^kept\b/i.test(r.stdout.trim()) ? { removed: true } : { removed: false, refused: say(r, 'rm') }
   })().catch((e: unknown): RemoveOut => ({ removed: false, refused: String((e as Error)?.message ?? e).slice(0, 160) }))
-  await appendJsonl(h, `${own}/history.jsonl`, { ts: await h.clock.now(), kind: 'rm-old', ok: out.removed, sid: o.sid, ...(out.removed ? {} : { why: out.refused ?? out.skipped }) }).catch(() => undefined)
+  await appendJsonl(h, `${threadsDir(home)}/${o.id}/history.jsonl`, { ts: await h.clock.now(), kind: 'rm-old', ok: out.removed, sid: o.sid, ...(out.removed ? {} : { why: out.refused ?? out.skipped }) }).catch(() => undefined)
   return out
 }
-// every superseded session still listed: removed, or a line "<name> stays in the app's list: <why>"
-export async function cleanOld(h: Host, home: string, t: { id: string; sid: string; sids?: string[]; wt?: string }, rows: AgentRow[]): Promise<{ removed: number; left: string[] }> {
+// every superseded session still listed (not another thread's current one: `skip`): removed, or a line "<name> stays in the app's list: <why>"
+export async function cleanOld(h: Host, home: string, t: { id: string; sid: string; sids?: string[]; wt?: string; oldWts?: string[] }, rows: AgentRow[], skip?: Set<string>): Promise<{ removed: number; left: string[] }> {
   let removed = 0
   const left: string[] = []
   for (const sid of new Set(t.sids ?? [])) {
-    if (typeof sid !== 'string' || !sid || sid === t.sid) continue
+    if (typeof sid !== 'string' || !sid || sid === t.sid || skip?.has(sid)) continue
     const row = rows.find(a => a.sid === sid)
-    const r = await removeSession(h, home, { id: t.id, sid, current: t.sid, row, ...(t.wt ? { wt: t.wt } : {}) })
+    const r = await removeSession(h, home, { id: t.id, sid, current: t.sid, row, wts: wtsOf(t) })
     if (r.removed) removed++
     else if (!r.gone) left.push(`${(row?.name || sid.slice(0, 8)).slice(0, 40)} stays in the app's list: ${r.refused ? `claude rm refused: ${r.refused}` : r.skipped}`)
   }

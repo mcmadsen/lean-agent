@@ -21,7 +21,7 @@ function world() {
   resetOldDesk()
   const h = fakeHost(null)
   h.clock.t = 50_000_000
-  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true } })) // (1.0.33: the automatic restart is opt-in, these cases are the opted-in path; the default is off, see deskwarn.test.ts. The limit is written as 100k)
+  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true } })) // (1.0.33: the automatic restart is opt-in, these cases are the opted-in path)
   h.files.set(`${DESK}/CLAUDE.md`, 'desk')
   h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-a' }))
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'parser work', project: 'demo', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))

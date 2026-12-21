@@ -37,7 +37,7 @@ const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface:
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 // the rows of the list, top to bottom (the title button of each card)
 const order = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key)).filter((k: string) => k.startsWith('card-')).map((k: string) => k.slice(5))
-// (1.0.35: the session cards are inside the Sessions card, folded on startup: these specs are about the list, so setUp unfolds it, once; a spec about the fold itself uses setUpFolded)
+// (1.0.35: the session cards are inside the Sessions card, folded on startup: these specs are about the list, so setUp unfolds it, once.
 const setUpFolded = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'setup' })) await ui.press({ key: 'setup' })
 }

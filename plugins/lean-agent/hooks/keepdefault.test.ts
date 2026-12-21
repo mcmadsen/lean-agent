@@ -99,7 +99,7 @@ test('switched off after the record was written: the timer drops it; a default t
     g.clock.t += 25_000
     alerts.push(...(await tick(g, sent)).map(n => n.text))
   }
-  expect(sent).toHaveLength(MAX_NUDGES_RUN) // 1.0.33: the one shared counter stops it after 2 and the desk gets ONE alert (no longer silent: a thread that keeps ending at once is stuck)
+  expect(sent).toHaveLength(MAX_NUDGES_RUN) // 1.0.33: the one shared counter stops it after 2 and the desk gets ONE alert
   expect(alerts).toHaveLength(1)
   expect(alerts[0]).toContain('t1 is stuck')
   g.files.set(`${T1}/activity.json`, JSON.stringify({ at: g.clock.t + 1_000, kind: 'tool' }))

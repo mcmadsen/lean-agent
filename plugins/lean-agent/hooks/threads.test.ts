@@ -36,7 +36,7 @@ test('new records the sid, writes the folder, settings and trust', async () => {
   expect(h.files.get('/h/.lean-agent/threads/t1/CLAUDE.md')).toBe('# t1 fix login')
   const s = JSON.parse(h.files.get('/h/.lean-agent/threads/t1/.claude/settings.json')!)
   expect(s.permissions.allow).toContain('Edit(//h/.lean-agent/**)')
-  expect(s.permissions.deny).toEqual([...leanThreadSettings().permissions.deny, ...DENY_RULES]) // the built-ins a thread never calls are removed from its tool list (leantools.ts), then the rules that go with the allow rules (threadallow.ts)
+  expect(s.permissions.deny).toEqual([...leanThreadSettings().permissions.deny, ...DENY_RULES]) // the built-ins a thread never calls are removed from its tool list (leantools.ts)
   expect(s.permissions.allow).toEqual(['Bash', 'Edit(//h/.lean-agent/**)', 'Write(//h/.lean-agent/**)', ...ALLOW_RULES]) // 1.0.43: a read-only command the guard permits is no prompt in a background session
   expect(JSON.parse(h.files.get('/h/.lean-agent/threads/t1/allow-ours.json')!)).toEqual({ allow: ALLOW_RULES, deny: DENY_RULES }) // which of them are lean-agent's
   expect(s.env).toEqual({ ...leanThreadSettings().env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.hooksPath', GIT_CONFIG_VALUE_0: '/h/.lean-agent/githooks' })
@@ -45,7 +45,7 @@ test('new records the sid, writes the folder, settings and trust', async () => {
   expect(h.files.has('/h/.lean-agent/githooks/private.list')).toBe(true)
   expect(JSON.parse(h.files.get('/h/.claude.json')!).projects['/h/.lean-agent/threads/t1'].hasTrustDialogAccepted).toBe(true)
   const argv = h.claudeCalls().find(a => a[0] === '--bg')!
-  expect(argv).toEqual(['--bg', '-n', 't1 · fix login', '--model', 'sonnet', '--effort', 'high', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"false"}}', '--', 'fix the login bug']) // (the connectors switch is the thread's own, leantools.ts threadSpawn; false: this thread asked for no connector, 1.0.43)
+  expect(argv).toEqual(['--bg', '-n', 't1 · fix login', '--model', 'sonnet', '--effort', 'high', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"false"}}', '--', 'fix the login bug']) // (the connectors switch is the thread's own, leantools.ts threadSpawn; false)
   expect(s.model).toBe('sonnet')
   expect(s.effortLevel).toBe('high')
   expect([t.model, t.effort]).toEqual(['sonnet', 'high'])
@@ -146,7 +146,7 @@ test('close with a failing agents listing retries once, then stays closing and s
   await call({ action: 'new', title: 'a', text: 'brief' })
   let n = 0
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? (++n === 1 ? { exitCode: 1, stdout: '' } : { exitCode: 0, stdout: JSON.stringify([{ sessionId: SID, name: 'x', cwd: 'x', status: 'busy', startedAt: 1 }]) }) : { exitCode: 0, stdout: '' })
-  expect((await call({ action: 'close', tN: 't1' })).text).toBe("t1 closed, goal cleared (goal open); session stopped; the app keeps stopped sessions in its list") // (its folder is not the thread's: no rm)
+  expect((await call({ action: 'close', tN: 't1' })).text).toBe("t1 closed, goal cleared (goal open); session stopped; the app keeps stopped sessions in its list (it runs outside the thread folder and worktree (x))") // (its folder is not the thread's: no rm)
   expect(h.claudeCalls()).toContainEqual(['stop', SID.slice(0, 8)])
   expect(h.claudeCalls().some(a => a[0] === 'rm')).toBe(false)
   await call({ action: 'reopen', tN: 't1' })
@@ -385,7 +385,7 @@ test('new and start pass --model/--effort (call > config.json > default), record
   const { h, state, call } = setup()
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { model: 'haiku' } }))
   await call({ action: 'new', title: 'cheap', text: 'x' })
-  expect(h.claudeCalls().find(a => a[0] === '--bg')!.slice(3, 7)).toEqual(['--model', 'haiku', '--effort', 'high']) // the default effort is high (specs run with lean.orchestrate off: the medium default is in the orchestrating specs below)
+  expect(h.claudeCalls().find(a => a[0] === '--bg')!.slice(3, 7)).toEqual(['--model', 'haiku', '--effort', 'high']) // the default effort is high (specs run with lean.orchestrate off)
   await call({ action: 'new', title: 'hard', text: 'x', model: 'sonnet', effort: 'high' })
   expect(h.claudeCalls().filter(a => a[0] === '--bg')[1]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
   const t2 = JSON.parse(h.files.get('/h/.lean-agent/threads/t2/thread.json')!)
@@ -504,7 +504,7 @@ test('close says what happened to the session: stopped, already stopped, not lis
   await call({ action: 'new', title: 'e', text: 'b' })
   h.claude.handler = base
   state.rows = [{ ...ROW, cwd: '/somewhere/else', id: 'abcd1234', status: 'idle', state: 'done' }]
-  expect((await call({ action: 'close', tN: 't5' })).text).toBe('t5 closed, goal cleared (goal open); no running session (already stopped); the app keeps stopped sessions in its list')
+  expect((await call({ action: 'close', tN: 't5' })).text).toBe('t5 closed, goal cleared (goal open); no running session (already stopped); the app keeps stopped sessions in its list (it runs outside the thread folder and worktree (/somewhere/else))')
   expect(h.claudeCalls().filter(a => a[0] === 'rm')).toHaveLength(2) // t2 and t3 only
 })
 

@@ -38,7 +38,7 @@ import { threadEnv, writeThreadSettings } from './mcpenv'
 import { DENY_RULES, allowRule, recordAllowOurs } from './threadallow'
 import { RESTARTING_TEXT, hardStopped, isRestarting } from './contextstop'
 import { INSTR_LEAD, buildHandover, instrBlock, olderVersion, pluginVersion, resumeLead, taskOf } from './handover'
-import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, inThreadFolder, requestsOf, sessionName, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
+import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, removeSession, requestsOf, sessionName, wtsOf, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
 import type { Truth } from './threadstate'
 import { aliveRow, answered, deliverConfig, deliverToThread, kindOf, watchDelivery } from './deliver-to-thread'
 import { ageText, answerInfo, answerText, duplicateOf, markAnswer, markHanded, messageRecs, messagesText, readUnverified, sendLine, stateWord, unverifiedText } from './msgstate'
@@ -138,6 +138,7 @@ export type Thread = {
   wt?: string
   wtBranch?: string
   oldLeft?: string[] // what the last cleanOld left in the app's list, and why
+  oldWts?: string[] // earlier worktrees (gone): their sessions are the thread's
 }
 export type Inbox = { ts: number; text: string; from?: string; instr?: boolean /* the text of a restart / reopen / start / wake / resume: the LAST part of the first prompt (handover.ts) */ }
 
@@ -492,6 +493,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const wtGone = wtNote && t.wt ? { wt: t.wt, branch: t.wtBranch } : null
   // the guide says "the working folder is the worktree" only when the session really starts there: on the fallback it is the normal guide, and the record is cleared
   if (wtGone) {
+    t.oldWts = [...new Set([wtGone.wt!, ...(t.oldWts ?? [])])].slice(0, 5) // its old sessions are still the thread's (threadstate.ts rmBlock)
     delete t.wt
     delete t.wtBranch
   }
@@ -534,7 +536,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   // one reply line: what was chosen (model/effort, so the desk need not look it up) and, when a profile applies, what the thread loads
   const how = `${choice.model}/${choice.effort}`
   const skew = sid ? await reportedVersion(h, home, t, root, installed) : '' // "running X, installed Y" when the session loaded another plugin version
-  const { notes: settled, ended } = sid ? await settle(h, home, t, { sid, old, name, ...(wtGone ? { wt: wtGone.wt } : {}) }) : { notes: [] as string[], ended: false }
+  const { notes: settled, ended } = sid ? await settle(h, home, t, { sid, old, name }) : { notes: [] as string[], ended: false }
   const started = ended ? ENDED_AT_ONCE : 'started' // loud: the head of the reply says it
   const base = await readBase(h).catch(() => null)
   const lt = (base ? ` · ${baseLine({ ...base, tools: (await threadToolsArgv(h))[1] ?? '' })}` : '') + ` · ${freeText((await threadLimitsFor(h, t.id)).limit, base?.parts?.fixed)}` + ` · ${connectorsText(recordOf(conn, 0))}` + (note ? ` · ${note}` : '') + (wtOk ? ` · cwd: worktree ${t.wt}` : wtNote ? ` · ${wtNote}` : '') + (restricted(loaded) ? ` · ${requestedText(loaded)}` : '') + (mirrorNote(mirror) ? ` · ${mirrorNote(mirror)}` : '') + (skew === UNREPORTED ? ` · ${t.id} ${UNREPORTED}` : skew ? ` · ${skew}${SKEW_ADVICE}` : '') + menv.lines.map(l => ` · ${l}`).join('') + settled.map(l => ` · ${l}`).join('')
@@ -542,7 +544,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
 }
 
 // After a session was started: the name the app lists for it (read back from `claude agents`), the session it replaced taken out of the
-async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: string; name: string; wt?: string }): Promise<{ notes: string[]; ended: boolean }> {
+async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: string; name: string}): Promise<{ notes: string[]; ended: boolean }> {
   const notes: string[] = []
   const rows = await agents(h).catch(() => null)
   const row = rows?.find(a => a.sid === o.sid)
@@ -551,13 +553,13 @@ async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: s
   const ended = !!row && liveOf(row) !== 'working'
   // every superseded session still listed, an earlier leftover too (threadstate.ts cleanOld)
   if (o.old && o.old !== o.sid && (await threadsConfig(h, home)).removeOld) {
-    const c = rows ? await cleanOld(h, home, { ...t, wt: t.wt ?? o.wt }, rows).catch(() => null) : null
-    const left = c ? c.left : ["stays in the app's list: claude agents could not be listed"]
-    if (c?.removed) notes.push(c.removed > 1 ? `${c.removed} old sessions were removed from the app's list (their conversations are kept)` : "the old session was removed from the app's list (its conversation is kept)")
+    const c = rows ? await cleanOld(h, home, t, rows).catch((e: unknown) => String((e as Error)?.message ?? e).slice(0, 120)) : 'claude agents could not be listed'
+    const left = typeof c === 'string' ? [`stays in the app's list: ${c}`] : c.left
+    if (typeof c !== 'string' && c.removed) notes.push(c.removed > 1 ? `${c.removed} old sessions were removed from the app's list (their conversations are kept)` : "the old session was removed from the app's list (its conversation is kept)")
     for (const l of left) notes.push(`old session ${l}`)
     if (left.length) t.oldLeft = left
     else delete t.oldLeft
-    await save(h, home, t)
+    await save(h, home, t).catch(() => undefined) // (the start worked: a failed note never fails it)
   }
   return { notes, ended }
 }
@@ -1580,17 +1582,19 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const lrow = (live ?? []).find(a => a.sid === t.sid)
           const head = `${id} closed${cleared ? `, goal cleared (${gl})` : ''}`
           let outcome = !t.sid ? 'no session was ever started' : !lrow ? 'no session in the list (already removed)' : 'no running session (already stopped)'
+          let row = lrow
           if (t.sid && lrow && (isRunning(lrow) || lrow.pid > 0)) {
             const stopId = lrow.id || t.sid.slice(0, 8)
             const st = await h.process.run(['claude', 'stop', stopId])
             if (st.exitCode !== 0) return { ok: true, text: `${head}, but claude stop ${stopId} failed: ${(st.stderr || st.stdout).trim().slice(0, 200)}. Stop it from the Claude app.` }
             outcome = 'session stopped'
+            row = { ...lrow, pid: 0, state: 'stopped', status: 'stopped', waitingFor: '' }
           }
           // Take the stopped session out of the app's list when the CLI can (`claude rm`: it keeps the conversation and never discards
-          if (t.sid && lrow && ((await inThreadFolder(h, home, id, lrow.cwd)) || (!!t.wt && (await inThreadFolder(h, home, id, lrow.cwd, t.wt))))) {
-            const rm = await h.process.run(['claude', 'rm', lrow.id || t.sid.slice(0, 8)]).catch(() => null)
-            outcome += rm && rm.exitCode === 0 ? ' and removed from the app\'s list (its conversation is kept)' : `; the app keeps stopped sessions in its list${rm ? ` (claude rm: ${(rm.stderr || rm.stdout).trim().replace(/\s+/g, ' ').slice(0, 120) || `exit ${rm.exitCode}`})` : ''}`
-          } else if (t.sid && lrow) outcome += "; the app keeps stopped sessions in its list"
+          if (t.sid && row) {
+            const rm = await removeSession(h, home, { id, sid: t.sid, current: '', row, wts: wtsOf(t) }) // (current '': its own session, on purpose)
+            outcome += rm.removed ? " and removed from the app's list (its conversation is kept)" : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
+          }
           return { ok: true, text: `${head}; ${outcome}` }
         }
         // the goals file belongs to the mod: the desk sets or clears a thread's goal here (a thread uses lean_goal)

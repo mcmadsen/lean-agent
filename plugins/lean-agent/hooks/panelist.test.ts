@@ -199,7 +199,7 @@ test('a CLOSED thread with an unread message is always a row of the list (the ca
   expect(v.closed.find(x => x.id === 't45')!.activity).toBe(1045) // closedAt
 })
 
-// 1.0.47 (revoke-all-approvals): the number of "Revoke all approvals (N)" is never 0 while the group shows rows; a count that could not be read (v.approvals unset) is the number of rows; a long list folds
+// 1.0.47 (revoke-all-approvals): the number of "Revoke all approvals (N)" is never 0 while the group shows rows.
 test('the Standing approvals group: N is the count and never less than the rows shown; an unread', () => {
   expect(approvalsShown(undefined, 33)).toBe(33)
   expect(approvalsShown(0, 33)).toBe(33)

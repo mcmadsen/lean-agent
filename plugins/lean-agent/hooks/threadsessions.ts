@@ -5,11 +5,11 @@ import type { Host } from './state'
 import { viewNames } from './threadidx'
 import { listAgents, saveThread } from './threads'
 import type { AgentRow, Thread } from './threads'
-import { RENAME_NOTE, cleanOld, nameProblem, sessionName, threadsConfig, works } from './threadstate'
+import { RENAME_NOTE, cleanOld, nameProblem, rmBlock, sessionName, threadsConfig, wtsOf } from './threadstate'
 
-type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; sid: string; row: AgentRow }[] }
+type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; sid: string; row: AgentRow }[]; kept: string[]; current: Set<string> }
 
-// a session id in a thread's `sids`, not its current one, listed and not working
+// a session id in a thread's `sids`, not its current one, listed and removable (rmBlock, as removeSession decides); `kept`: why the others stay
 async function find(h: Host, home: string): Promise<Found> {
   const threads: Thread[] = []
   try {
@@ -23,22 +23,25 @@ async function find(h: Host, home: string): Promise<Found> {
   }
   const rows = await listAgents(h).catch(() => null)
   const stale: Found['stale'] = []
-  if (!rows) return { threads, rows, stale }
+  const kept: string[] = []
   const current = new Set(threads.map(t => t.sid).filter(Boolean)) // never a session some thread runs now
+  if (!rows) return { threads, rows, stale, kept, current }
   for (const t of threads) {
     if (!t.sid) continue // no newer session: nothing replaced anything
     for (const sid of new Set(t.sids ?? [])) {
       if (typeof sid !== 'string' || sid === t.sid || current.has(sid)) continue
       const row = rows.find(a => a.sid === sid)
-      if (row && !works(row)) stale.push({ id: t.id, sid, row })
+      const why = row ? await rmBlock(h, home, { id: t.id, sid, row, wts: wtsOf(t) }) : 'gone'
+      if (!why) stale.push({ id: t.id, sid, row: row! })
+      else if (row) kept.push(`${t.id} ${row.name.slice(0, 30) || sid.slice(0, 8)}: ${why}`)
     }
   }
-  return { threads, rows, stale }
+  return { threads, rows, stale, kept, current }
 }
 
 export async function threadSessionRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
-  const { threads, rows, stale } = await find(h, home)
+  const { threads, rows, stale, kept } = await find(h, home)
   const out: string[] = []
   if (!rows) return ['note stale thread sessions: not checked (claude agents could not be listed)']
   const keep = !(await threadsConfig(h, home)).removeOld
@@ -48,6 +51,7 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
     const why = threads.filter(t => by.has(t.id) && t.oldLeft?.length).map(t => `${t.id}: ${t.oldLeft![0]}`)
     out.push(`${keep ? 'note' : 'FIX '} stale thread sessions: ${stale.length} stopped session(s) of threads that have a newer session stay in the app's list (${[...by].map(([id, n]) => `${id}: ${n}`).join(', ')})${why.length ? `; ${why.slice(0, 3).join('; ')}` : ''}${keep ? '; threads.removeOld is false, so they are kept (lean_config unset threads.removeOld removes them next time)' : '; doctor fix removes them with claude rm (their conversations are kept, nothing is forced; a refusal is left as it is)'}`)
   } else out.push('ok   no stale thread sessions')
+  if (kept.length) out.push(`note ${kept.length} old thread session(s) stay in the app's list, not removed by lean-agent (${kept.slice(0, 3).join('; ')})`)
   // the app lists a session under the name it was started with; a resume cannot give it another (no command renames a background session)
   const odd = threads.filter(t => t.state === 'open' && t.sid).flatMap(t => {
     const bad = nameProblem(rows.find(a => a.sid === t.sid), sessionName(t.id, t.title, t.gen ?? 1))
@@ -61,16 +65,18 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
 export async function removeStaleSessions(h: Host, only?: string, asked = false): Promise<string[]> {
   const home = await homeDir(h)
   if (!asked && !(await threadsConfig(h, home)).removeOld) return []
-  const { stale, rows } = await find(h, home)
+  const { stale, rows, current } = await find(h, home)
   const lines: string[] = []
   for (const id of new Set(stale.map(s => s.id))) {
     if (only && id !== only) continue
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
     if (!t || !rows) continue
-    const c = await cleanOld(h, home, t, rows)
-    if (c.left.length) t.oldLeft = c.left
-    else delete t.oldLeft
-    await saveThread(h, home, t)
+    const c = await cleanOld(h, home, t, rows, current)
+    const now = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null) // (fresh: a restart may have saved meanwhile)
+    if (now?.id !== id) continue
+    if (c.left.length) now.oldLeft = c.left
+    else delete now.oldLeft
+    await saveThread(h, home, now)
     if (c.removed) lines.push(`stale thread sessions of ${id}: ${c.removed} removed from the app's list (their conversations are kept)`)
     for (const l of c.left) lines.push(`${id}: old session ${l}`)
   }

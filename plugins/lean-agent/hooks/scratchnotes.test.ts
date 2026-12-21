@@ -132,7 +132,7 @@ test('1.0.28: one result that jumps over the warn level inside a turn (two revie
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   const ctx = async () => ((await $.tool.call({ tool: 'Read', file_path: `${T1}/brief.md`, limit: 10 } as any)) as any).context?.join('\n') ?? ''
   expect(await ctx()).not.toContain('scratch/notes.md')
-  answer = 'x'.repeat(400_000) // about 100k tokens in one result: 40k + 100k is over the warn level (100k) and 90% of the limit before the engine counts it
+  answer = 'x'.repeat(400_000) // about 100k tokens in one result: 40k + 100k is over the warn level
   expect(await ctx()).toContain('write what you learned to scratch/notes.md, then call lean_run checkpoint')
   answer = 'ok'
   tokens = 118_000 // the engine now holds it, over the 90% level too

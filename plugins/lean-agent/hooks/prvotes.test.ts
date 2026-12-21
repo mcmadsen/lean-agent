@@ -180,7 +180,7 @@ test('gh-pr-review: sent through gh api (argv, the body on stdin) with the head 
 
 test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing written); another', { timeoutMs: 20_000 }, async () => {
   const s = setup()
-  const mine = await ask(s, ghV('approve', null)) // (1.0.41: the request itself is refused when the PR is the user's: reviewvote.test.ts; the send re-checks, here after the PR changed hands)
+  const mine = await ask(s, ghV('approve', null)) // (1.0.41: the request itself is refused when the PR is the user's: reviewvote.test.ts)
   s.w.author = 'the-user'
   const r = await approve(s, mine)
   expect(r.ok).toBe(false)
@@ -235,7 +235,7 @@ test('severity: the word of the finding starts the comment text (added when miss
 
 // ---- 4f the thread's own PR is never approved
 test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub', async () => {
-  const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321 (1.0.41: the record decides nothing, the creator read from the forge does: reviewvote.test.ts)
+  const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321 (1.0.41: the record decides nothing)
   s.h.files.set(`${L}/threads/t6/thread.json`, JSON.stringify({ id: 't6', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { host: 'github', org: 'acme', project: 'acme', repo: 'shop', id: 7, url: 'https://github.com/acme/shop/pull/7', since: 500_000 } }))
   const never = 'created by you (the-user): the mod never approves your own PR'
   s.w.author = s.w.me // the PR was created by the user

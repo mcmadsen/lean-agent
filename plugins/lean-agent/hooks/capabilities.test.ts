@@ -18,7 +18,7 @@ const NEVER_MISSING = [
 
 test('capabilities: at least 40 entries, never fewer than the committed floor, and every area', () => {
   expect(CAPABILITIES.length).toBeGreaterThanOrEqual(40)
-  expect(CAPABILITIES.length).toBeGreaterThanOrEqual(FLOOR) // lowering capabilities.floor.json is the deliberate edit; the CHANGELOG then names "Removed capability: <id>"
+  expect(CAPABILITIES.length).toBeGreaterThanOrEqual(FLOOR) // lowering capabilities.floor.json is the deliberate edit
   for (const a of AREAS) expect([a, CAPABILITIES.some(c => c.area === a)]).toEqual([a, true])
   const ids = CAPABILITIES.map(c => c.id)
   expect(ids.length).toBe(new Set(ids).size) // ids are unique

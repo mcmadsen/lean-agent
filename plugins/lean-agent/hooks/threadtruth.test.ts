@@ -416,14 +416,16 @@ test('removeSession: never working, a prompt, current, outside, a claude -w work
   expect(await rm(row({ state: 'working', status: 'busy', pid: 0 }))).toMatchObject({ removed: false })
   expect(await rm(row({ state: 'stopped', status: 'stopped' }), { current: OLD })).toMatchObject({ removed: false, skipped: "it is the thread's current session" })
   expect(await rm(row({ state: 'stopped', status: 'stopped', cwd: '/h/elsewhere' }))).toMatchObject({ skipped: 'it runs outside the thread folder and worktree (/h/elsewhere)' })
-  expect(await rm(row({ state: 'stopped', cwd: '/p/.claude/worktrees/x' }), { wt: '/p/.claude/worktrees/x' })).toMatchObject({ removed: false, skipped: expect.stringContaining('a worktree Claude Code made') })
+  expect(await rm(row({ state: 'stopped', cwd: '/p/.claude/worktrees/x' }), { wts: ['/p/.claude/worktrees/y'] })).toMatchObject({ removed: false, skipped: expect.stringContaining('a worktree Claude Code made') })
+  expect(await rm(row({ state: 'idle', status: 'idle', pid: 4, waitingFor: 'permission prompt' }))).toMatchObject({ removed: false })
   expect(await rm(undefined)).toMatchObject({ removed: false, gone: true })
   expect(await rm(row({ state: 'stopped', status: 'stopped', id: '--discard-unpushed' }))).toMatchObject({ removed: false, skipped: 'its id is not a plain token' }) // an id that reads as a flag is never an argument
   expect(w.calls('rm')).toHaveLength(0)
   expect(w.h.files.get(`${T1}/history.jsonl`)).toContain('"why":"it runs outside the thread folder and worktree (/h/elsewhere)"')
   expect(await rm(row({ state: 'stopped', status: 'stopped' }))).toEqual({ removed: true })
   // the thread's worktree (claude rm keeps it); a dead `blocked` row (no pid)
-  expect(await rm({ sessionId: OLD, id: OLD.slice(0, 8), cwd: '/w/t1', state: 'blocked', startedAt: 1 }, { wt: '/w/t1' })).toEqual({ removed: true })
+  expect(await rm({ sessionId: OLD, id: OLD.slice(0, 8), cwd: '/w/t1', state: 'blocked', startedAt: 1 }, { wts: ['/w/t1'] })).toEqual({ removed: true })
+  expect(await rm(row({ state: 'stopped', cwd: '/p/.claude/worktrees/x' }), { wts: ['/w/t0', '/p/.claude/worktrees/x'] })).toEqual({ removed: true }) // its own (worktreeBase repo), an earlier one
   expect(w.calls('stop')).toHaveLength(0)
   expect(await rm(row({ state: 'done', status: 'idle', pid: 42 }))).toEqual({ removed: true })
   expect(w.h.claudeCalls().slice(-2)).toEqual([['stop', OLD.slice(0, 8)], ['rm', OLD.slice(0, 8)]])
@@ -438,6 +440,16 @@ test('a restart removes every superseded session still listed, folder and worktr
   expect(r.text).toContain("3 old sessions were removed from the app's list (their conversations are kept)")
   expect(w.calls('rm').map(a => a[1])).toEqual([S1, S2, OLD].map(x => x.slice(0, 8)))
   expect(w.thread().oldLeft).toBeUndefined()
+  expect(w.thread().oldWts).toEqual(['/w/t1']) // the worktree is gone: its sessions stay the thread's for later cleans
+})
+
+test('close removes the thread\'s own session through removeSession: its worktree too, logged, never a claude -w one', async () => {
+  const w = world({ rows: [stopped(OLD, { cwd: '/r/.claude/worktrees/t1' })], thread: { wt: '/r/.claude/worktrees/t1' } })
+  expect((await w.run({ action: 'close', tN: 't1' })).text).toContain("removed from the app's list")
+  expect(w.h.files.get(`${T1}/history.jsonl`)).toContain('"kind":"rm-old","ok":true')
+  const cw = world({ rows: [stopped(OLD, { cwd: '/r/.claude/worktrees/x' })] })
+  expect((await cw.run({ action: 'close', tN: 't1' })).text).toContain('a worktree Claude Code made')
+  expect(cw.calls('rm')).toHaveLength(0)
 })
 
 // ---- the doctor row
@@ -470,7 +482,14 @@ test('doctor fix: a refusal is left (never forced); a session with a live proces
   expect(await removeStaleSessions(live.h.host)).toEqual([])
   expect(live.calls('rm')).toHaveLength(0)
   const elsewhere = world({ rows: [stopped(OLD, { cwd: '/h/elsewhere' }), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW], gen: 2 } })
-  expect(await removeStaleSessions(elsewhere.h.host)).toEqual(["t1: old session t1 · fix login stays in the app's list: it runs outside the thread folder and worktree (/h/elsewhere)"])
+  expect(await threadSessionRows(elsewhere.h.host)).toEqual(['ok   no stale thread sessions', "note 1 old thread session(s) stay in the app's list, not removed by lean-agent (t1 t1 · fix login: it runs outside the thread folder and worktree (/h/elsewhere))"])
+  expect(await removeStaleSessions(elsewhere.h.host)).toEqual([])
+  // fix re-reads thread.json after the rm: a restart's save meanwhile is kept
+  const race = world({ rows: [stopped(OLD), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW] } })
+  const fake = race.h.claude.handler
+  race.h.claude.handler = (a: string[], o?: any) => (a[0] === 'rm' && race.h.files.set(`${T1}/thread.json`, JSON.stringify({ ...race.thread(), gen: 9 })), (fake as any)(a, o))
+  await removeStaleSessions(race.h.host)
+  expect(race.thread().gen).toBe(9)
   const single = world({ rows: [stopped(OLD)], thread: { sid: OLD, sids: [OLD] } })
   expect(await threadSessionRows(single.h.host)).toEqual(['ok   no stale thread sessions'])
   expect(await removeStaleSessions(single.h.host)).toEqual([])

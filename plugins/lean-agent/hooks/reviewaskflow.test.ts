@@ -68,7 +68,7 @@ test('rule 1: the ask beats review.model and review.effort for that one review; 
   expect(a.text).not.toContain('above the default') // sonnet at high IS the default
   await tool(h, { sha: H2, base: 'main', green: true, review: green })
   expect(rec(h, H2)).toMatchObject({ model: 'sonnet', effort: 'high' })
-  const again = setup({ review: { model: 'opus', effort: 'low' } }) // no ask: the config's opus is wanted again (needs the pane approval: sonnet meanwhile, as before 1.0.52)
+  const again = setup({ review: { model: 'opus', effort: 'low' } }) // no ask: the config's opus is wanted again (needs the pane approval: sonnet meanwhile)
   const cfg = await tool(again, FULL)
   expect(cfg.text).toContain("a review on opus (config.json review.model) needs the user's approval")
 })

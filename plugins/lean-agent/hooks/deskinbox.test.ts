@@ -170,7 +170,7 @@ test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash a
   expect(s.permissions.deny).toEqual(expect.arrayContaining(['Edit', 'Write', 'NotebookEdit']))
   expect(s.permissions.ask).toEqual(['Bash'])
   expect(s.permissions.allow).toBeUndefined() // the cause is fixed in the texts and a typed step: no rule lets a shell command through unasked
-  expect(s.permissions.additionalDirectories).toContain(L) // the Read tool opens files under ~/.lean-agent without a prompt (the app's own rule for an added directory)
+  expect(s.permissions.additionalDirectories).toContain(L) // the Read tool opens files under ~/.lean-agent without a prompt
   expect((await check(h.host, '/p')).some(r => r.includes('desk can open files in ~/.lean-agent'))).toBe(true)
 })
 

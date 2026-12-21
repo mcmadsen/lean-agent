@@ -152,7 +152,7 @@ test('the loop guard: 6 continues in a row without a tool call or a changed task
     h.clock.t += 25_000
     notes.push(...(await tick(h, sent)).map(n => n.text))
   }
-  expect(sent).toHaveLength(2) // (1.0.33: the one shared counter, at most 2 nudges of any kind with no tool call between: it comes before the old 6)
+  expect(sent).toHaveLength(2) // (1.0.33: the one shared counter)
   expect(notes.filter(n => !n.includes('was continued by the mod'))).toHaveLength(1)
   expect(notes.filter(n => n.includes('t1 is stuck: it ended its turn'))).toHaveLength(1)
   expect(await peekNotice(h.host, 'continue-t1')).toContain('t1 is stuck')

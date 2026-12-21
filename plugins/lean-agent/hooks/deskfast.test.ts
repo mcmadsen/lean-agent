@@ -1,6 +1,5 @@
 // desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers (slowphase.ts BUDGET): session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms.
-// The 1.0.42 field log: EVERY session.start 5.3 to 5.4 s (role.ts sidHolders listed all 2000 thread folders and read each thread.json, twice for a thread), ui.render 2.0 to 4.1 s (the render ran the
-// doctor check and `claude agents`), timers 2.2 to 6.1 s (they waited for `claude agents`, 2 to 4 s on a desk with many sessions), lean_doctor check / fix 2.1 to 3.4 s.
+// The 1.0.42 field log: session.start, ui.render, timers and lean_doctor took 2 to 6 s each (folder scans, `claude agents` in the render).
 // The exact assertions here are counts (file operations, directory scans, processes: deterministic); the wall-time ones use SPEC_FACTOR times the budget (stable on a loaded CI machine) and a
 // `claude` that takes 2.5 s to answer, which is what made the field slow: a handler that waits for it fails.
 import { expect, test } from 'claude-code/testing'
@@ -127,7 +126,7 @@ test('sidHolders: a live thread holding the id is found through the index; a clo
   expect(m.ops.scans).toBe(0)
   expect(m.ops.read).toBeLessThan(30) // the live threads only
   expect(await sidHolders(m.host, 'sid-old')).toEqual([]) // a closed thread keeps its old id: no role decision
-  expect(await sidHolders(m.host, 'sid-old', true)).toEqual([]) // (t1500 is older than the newest closed 60 the index keeps: the refusal's explanation does not name it either)
+  expect(await sidHolders(m.host, 'sid-old', true)).toEqual([]) // (t1500 is older than the newest closed 60 the index keeps)
   expect(await sidHolders(m.host, 'sid-nobody')).toEqual([])
 })
 
@@ -182,7 +181,7 @@ const NOWT = (w: any) => w.h.clock.t
 test('the pane view (what ui.render draws) in a big desk with a slow claude: no process of its', { timeoutMs: 60_000 }, async () => {
   reset()
   const w = await bigWorld(fakeHost, 2000)
-  const slow = counting(slowClaude(w.h.host, 8_000)) // (8 s: far above what a loaded CI machine needs for the build, so waiting for `claude` cannot pass by luck)
+  const slow = counting(slowClaude(w.h.host, 8_000)) // (8 s: far above what a loaded CI machine needs for the build)
   const t0 = Date.now()
   const v = await loadViewCached(slow.host, true)
   const ms = Date.now() - t0

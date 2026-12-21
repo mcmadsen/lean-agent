@@ -138,7 +138,7 @@ test('a path in a failed run\'s error text never reaches the report: the project
   }
   await overhead(h.host, ROOT, 'proj')
   const md = h.files.get(`${L}/compare/2026-11-18-proj.md`)!
-  expect(md).toContain('desk turn (cannot start in …/other') // (a path may hold spaces, so a run of paths and words collapses to its last component: over-cut, never under-cut)
+  expect(md).toContain('desk turn (cannot start in …/other') // (a path may hold spaces, so a run of paths and words collapses to its last component)
   for (const bad of ['/repo', '/h/', '/work', 'acme', 'sub']) expect(md).not.toContain(bad)
 })
 

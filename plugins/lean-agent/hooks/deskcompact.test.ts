@@ -10,7 +10,7 @@ function setup(thread: Record<string, unknown> = {}) {
   resetDeskCompact()
   const h = fakeHost(null)
   h.clock.t = 10_000_000
-  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true } })) // (1.0.33: the compaction at the limit is part of the opt-in automatic path; deskwarn.test.ts is the default)
+  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true } })) // (1.0.33: the compaction at the limit is part of the opt-in automatic path)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...thread }))
   return { h }
 }

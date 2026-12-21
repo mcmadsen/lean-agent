@@ -19,7 +19,7 @@ function setup(o: { thread?: Record<string, unknown>; config?: unknown } = {}) {
   h.clock.t = T0
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: S1, created: 1, lastWake: T0 - 3_600_000, delivered: 0, ...o.thread }))
   const cfg0 = (o.config ?? { threads: { keepGoing: false } }) as { threads?: object }
-  h.files.set(`${L}/config.json`, JSON.stringify({ ...cfg0, threads: { ...cfg0.threads, endNudge: false } })) // (keep-going is on by default since 1.0.31: these specs are about "next:"; the end-nudge has its own specs, endnudge.test.ts)
+  h.files.set(`${L}/config.json`, JSON.stringify({ ...cfg0, threads: { ...cfg0.threads, endNudge: false } })) // (keep-going is on by default since 1.0.31: these specs are about "next:")
   return h
 }
 const end = (h: any, lastText: string | null, since = T0 - 60_000) => noteTurnEnd(h.host, 't1', { sid: S1, since, lastText })
@@ -137,7 +137,7 @@ test('keep-going: every plain turn end is continued ("Continue with the next ste
   const notes: string[] = []
   for (let i = 0; i < 32; i++) {
     h.clock.t += 30_000
-    h.files.set(`${T1}/activity.json`, JSON.stringify({ at: h.clock.t, kind: 'tool' })) // (it works between the turn ends: the shared nudge counter, 1.0.33, counts nudges WITHOUT a tool call)
+    h.files.set(`${T1}/activity.json`, JSON.stringify({ at: h.clock.t, kind: 'tool' })) // (it works between the turn ends: the shared nudge counter, 1.0.33)
     await end(h, 'ok')
     h.clock.t += 25_000
     notes.push(...(await tick(h, sent)).map(n => n.text))

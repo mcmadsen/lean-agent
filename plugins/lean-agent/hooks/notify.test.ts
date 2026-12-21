@@ -129,7 +129,7 @@ test('the desk queues the first pass for after the start hook (it only records) 
   }
   inbox(w.h, { ts: 100, from: 't1', kind: 'report', text: 'old news', state: 'done' })
   const cancels = await paneRole($, { kind: 'desk' })
-  await runStartTail() // (1.0.43: the first pass is queued by the start and run after the hook answered, afterstart.ts: the loop tick or the first prompt starts it; here the spec does)
+  await runStartTail() // (1.0.43: the first pass is queued by the start and run after the hook answered)
   expect(every.map(t => t.ms)).toEqual([5_000, 15_000])
   expect(shown).toEqual([]) // the first pass only recorded
   inbox(w.h, { ts: 200, from: 't2', kind: 'report', text: 'new news', state: 'done' })

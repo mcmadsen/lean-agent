@@ -109,7 +109,7 @@ test('B: a worker cannot give itself the permission: it never writes the thread 
   expect(await as(h, W[0]!, { tool: 'Edit', file_path: `${L}/threads/t1/brief.md` })).toContain('own state')
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/acme/rules/x.md`, content: 'x' })).toContain('own state')
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/threads/t1/scratch/notes.md`, content: 'x' })).toBeNull() // its scratch still works
-  for (const c of [`echo x >> ${L}/threads/t1/brief.md`, `rm ${L}/feedback-drafts/old.md`, `echo x > ${L}/feedback-drafts/new.md`]) // (the shell wall is the older, narrower one: it names config, grants, approvals, reviews, threads and now the drafts folder)
+  for (const c of [`echo x >> ${L}/threads/t1/brief.md`, `rm ${L}/feedback-drafts/old.md`, `echo x > ${L}/feedback-drafts/new.md`]) // (the shell wall is the older, narrower one: it names config, grants, approvals)
     expect(typeof (await as(h, W[0]!, { tool: 'Bash', command: c })), c).toBe('string')
   expect(await as(h, W[0]!, { tool: 'NotebookEdit', notebook_path: `${L}/feedback-drafts/n.md` })).toContain('Write only')
   // a draft that is a link to another file: the real path is judged, and it is outside the folder

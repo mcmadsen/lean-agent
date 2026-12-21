@@ -1,7 +1,5 @@
-// 1.0.33 hotfix (1.0.32: four threads "ended at once", no report; the cause was the background sessions' login and nothing said so): the turn-end reason line with the login verdict (turnreason.ts),
-// no nudge for a thread that cannot run, ONE desk alert and the restart once the login works (authwatch.ts), the shared nudge cap and the ONE stuck alert (continuepending.ts), "consumed" only once the model
-// answered (register.tsx / delivery.ts), a failed action shown as failed (deskactions.ts), the work item create request and its failure text, the open-only list, config validate for keys nothing
-// reads, and a feedback draft delivered to the feedback folder with no working thread (deliver.ts). Synthetic ids, names and paths only.
+// 1.0.33 hotfix (1.0.32: threads "ended at once" because the background sessions' login failed, and nothing said so): the turn-end reason,
+// one alert and a restart once the login works, the nudge cap, failed actions shown as failed, and more. Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

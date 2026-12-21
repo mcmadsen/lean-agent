@@ -140,7 +140,7 @@ test('usage across the project\'s threads: calls and threads per name, plugins f
   expect(r.ok).toBe(true)
   const p = (await readProfile(h.host, '/h', 'app'))!
   expect(p.mcp).toEqual(['kept-by-hand', 'azure-devops', 'plugin_figma_figma'])
-  expect(p.plugins).toBeUndefined() // a plugins list is never created from usage (a slash-run skill is not counted): the used ones are only reported
+  expect(p.plugins).toBeUndefined() // a plugins list is never created from usage (a slash-run skill is not counted)
   expect(r.text).toContain('plugins whose skills were used: figma, datadog, viz')
   expect(p.source).toBe('usage')
   const t = await profileText(h.host, '/h', 'app')
@@ -173,7 +173,7 @@ test('fill writes only the lists it has evidence for: threads that called nothin
   th('t3', { mcp: { plugin_figma_figma: 1 }, skills: { 'keep:x': 1 } })
   const f = await fillProfile(h.host, '/h', 'app')
   expect(f.ok).toBe(true)
-  expect(await readProfile(h.host, '/h', 'app')).toMatchObject({ mcp: ['db', 'figma', 'sentry'], plugins: ['a', 'figma', 'keep'] }) // sentry from t2; the mcp entry figma covers plugin_figma_figma; the figma plugin was used through its server
+  expect(await readProfile(h.host, '/h', 'app')).toMatchObject({ mcp: ['db', 'figma', 'sentry'], plugins: ['a', 'figma', 'keep'] }) // sentry from t2; the mcp entry figma covers plugin_figma_figma
   // nothing new: the file is not rewritten (its source stays)
   const again = await fillProfile(h.host, '/h', 'app')
   expect(again.text).toContain('the profile is unchanged')
@@ -234,7 +234,7 @@ test('new with a profile and needs: plugins off in the thread settings, the load
   plugins(h)
   profile(h, 'app', { mcp: ['db'], plugins: ['keep'] })
   const r = await call({ action: 'new', title: 'pr', text: 'brief', project: 'app', needs: ['azure-devops'] })
-  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN} · requested mcp: db,azure-devops · plugins: keep,azure-devops (not verified: ToolSearch in the thread shows which servers really appeared)`) // one line: model/effort, the free context, then the requested set (never "loaded": the mod cannot see it)
+  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN} · requested mcp: db,azure-devops · plugins: keep,azure-devops (not verified: ToolSearch in the thread shows which servers really appeared)`) // one line: model/effort, the free context, then the requested set (never "loaded")
   const s = JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!)
   expect(s.enabledPlugins).toEqual({ 'skillsonly@mk': false }) // not lean-agent, not figma (it brings a server), not keep
   expect(s.model).toBe('sonnet') // the other keys stay

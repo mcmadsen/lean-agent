@@ -50,6 +50,7 @@ import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
 export const VERSION = '1.0.62'
+const cleaning = new Set<string>()
 const NOTE_MS = 30_000
 const GROUP_ROWS = 20
 const NARROW = 50
@@ -319,7 +320,15 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       $.ui.invalidate('ui.render')
     }
     // 1.0.62: superseded sessions out of the app's list (threadsessions.ts)
-    const cleanOld = (id?: string) => act('clean old sessions', async () => ({ ok: true, text: (await removeStaleSessions(host, id, true)).join('\n') || 'no old session to remove' }), true)
+    const cleanOld = (id?: string) => act('clean old sessions', async () => {
+      if (cleaning.has(id ?? '*')) return { ok: true, text: 'Clean old sessions is running' } // (a double press never runs it twice)
+      cleaning.add(id ?? '*')
+      try {
+        return { ok: true, text: (await removeStaleSessions(host, id, true)).join('\n') || 'no old session to remove' }
+      } finally {
+        cleaning.delete(id ?? '*')
+      }
+    }, true)
     const kind = roleOf().kind
     const now = await host.clock.now()
     const cols = Number(e.props?.bodyColumns) > 0 ? Number(e.props.bodyColumns) : 80

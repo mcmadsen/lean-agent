@@ -270,9 +270,8 @@ test('a revoke that takes no write-capable approval of a thread (a self-edit gra
 })
 
 // ---- 1.0.47: the pane's own-PR / own-work-item / review LINES (notices ownpr:tN:...) are entries of the list
-// The pane lists a line per thread ("t13 owns PR 4301 (it opened the PR): ...", "t17 reviews PR 4302 (created by Alex Doe): ...", "t22 owns work item 9001 (it created the work item): ..."). Each lives in a
-// notice file and outlives what it says. Until 1.0.46 only the live thread with an ACTIVE own-PR default was counted: the others (a closed thread, a default taken back by "stop writes" or by a
-// Revoke, an older PR of the thread, every work item line) were rows without an approval behind them, so the count behind "Revoke all approvals (N)" was 0 and the button was not drawn.
+// The pane's own-PR / work-item lines live in notice files and outlive what they say; until 1.0.46 only an ACTIVE own-PR default was counted,
+// so "Revoke all approvals (N)" could be 0 with rows shown and the button was not drawn.
 const PRN = (i: number) => 4300 + i
 const NOTICE = (key: string) => `${L}/notices/${key}.txt`
 type Canned = { keys: string[] }

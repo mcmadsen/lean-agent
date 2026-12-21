@@ -165,7 +165,7 @@ test('the user lifts it for ONE work item with their typed words; config workite
   expect(m1.ok).toBe(true)
   await answerAction(sw.h.host, m1.request!.id, 'approve', 'pane')
   expect((await approveAction(sw.h.host, m1.request!.id)).text).not.toContain('not linking it') // (past the owner check; the executor of this spec cannot read the project id, that is its own line)
-  const sw2 = world() // two link requests wait (made while the work item was still mine), then the assignee changed and the user typed the plain words: not for either
+  const sw2 = world() // two link requests wait (made while the work item was still mine)
   const a1 = await sw2.ask(LINK)
   const a2 = await sw2.ask({ kind: 'ado-pr-workitem-link', params: { ...T, pr: 4271, workitem: 4211 } })
   expect([a1.ok, a2.ok]).toEqual([true, true])

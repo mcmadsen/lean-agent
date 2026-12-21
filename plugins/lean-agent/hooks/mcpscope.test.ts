@@ -95,7 +95,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   const { h, call, bg, state } = setup()
   await call({ action: 'new', title: 'a', text: 'brief', project: 'app', needs: ['claude_ai_Acme'] })
   const s = bg()[0]!
-  expect(s.env).toBeUndefined() // (no spawn env: the --settings layer is what was checked live; whether a spawn env merges or replaces was not)
+  expect(s.env).toBeUndefined() // (no spawn env: the --settings layer is what was checked live)
   const at = s.argv.indexOf('--settings')
   expect(at).toBeGreaterThan(0)
   expect(JSON.parse(s.argv[at + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'true' } })

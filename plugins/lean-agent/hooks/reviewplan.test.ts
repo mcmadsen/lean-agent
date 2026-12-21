@@ -95,7 +95,7 @@ test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE qu
   expect(yes.text).not.toContain('NOT started')
 })
 
-// the forge's file-count stop: a bare confirm on a first prepare and a scope argument never lift it; only a yes to a plan that listed it for the same range does, and then its area passes go
+// the forge's file-count stop: a bare confirm on a first prepare and a scope argument never lift it.
 const forgeLimit = 'prepare: prepared 400 files, the forge lists 40: wrong range; not starting reviewers (PR 7)'
 test('planStop: a bare confirm with no stored plan does not lift the forge file-count stop; the', async () => {
   const h = fakeHost(null)

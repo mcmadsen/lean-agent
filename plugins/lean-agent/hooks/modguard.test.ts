@@ -100,7 +100,7 @@ test('the answers of a failed hook: a lean_* tool gets its own error text, a com
   await caught('prompt.submit', $, {}, slow)
   const last = log(h).at(-1)
   expect(last.message).toContain("the prompt.submit hook outran the engine's time budget for this hook")
-  expect(last.message).not.toMatch(/\d+ ?ms/) // (the grace the handler runs under, 5000 here, is not the budget the hook outran: no number is printed)
+  expect(last.message).not.toMatch(/\d+ ?ms/) // (the grace the handler runs under, 5000 here, is not the budget the hook outran)
   expect(last.message).toContain('next rejected')
   expect(last.kind).toBe('error')
 })

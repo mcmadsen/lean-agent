@@ -129,12 +129,11 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_thread', input: { action: 'overview' }, cls: 'light', max: { processes: 2, fsOps: 700, lists: 13 } }, // (the git hooks refresh every lean_thread call makes; the cold view build and the table)
   { tool: 'lean_thread', input: { action: 'overview (view cached)' }, cls: 'light', max: { processes: 2, fsOps: 130, lists: 2 }, call: $ => $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'overview' } as any) }, // (the view is cached by the row above: only the table is read)
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },
-  // 1.0.43 (desk-handlers-fast): a new thread and a grant's approval, in the big desk. What they still spend is the call's own child process (`claude --bg`, the forge request), awaited with the loop free:
-  // the ceilings are a ratchet on the mod's own work around it (no scan of the 2000 folders besides the one listing that hands out the next number)
+  // 1.0.43: a new thread and a grant's approval in the big desk: the ceilings ratchet the mod's own work around the child process
   { tool: 'lean_thread', input: { action: 'new', title: 'budget probe', project: 'acme', text: 'probe' }, cls: 'report', max: { processes: 4, fsOps: 200, lists: 2, scans: 1 } },
   { tool: 'lean_thread', input: { action: 'approve-action', id: 'a1-1' }, cls: 'report', max: { processes: 3, fsOps: 120, lists: 1 } },
   { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } }, // (1.0.41: ends with the approvals list, one grants.json read per LIVE thread; never a scan of the folders)
-  // 1.0.41 (revokeall.ts): without the user's typed order it only lists; with one it takes every approval back (a write per grant). Last: it empties the grants the rows above read.
+  // 1.0.41 (revokeall.ts): without the user's typed order it only lists; with one it takes every approval back (a write per grant). Last.
   { tool: 'lean_thread', input: { action: 'revoke-all' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } },
   { tool: 'lean_thread', input: { action: 'revoke-all (ordered)' }, cls: 'report', max: { processes: 3, fsOps: 300, lists: 3 }, call: async $ => { await $.prompt.submit({ text: 'revoke all approvals', origin: { kind: 'composer' } } as any); return $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'revoke-all' } as any) } },
 ]
@@ -186,7 +185,7 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
   const lines: string[] = []
   const fails: string[] = []
   await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'job' } as any) // (warm: the once-a-minute work of the first call)
-  await $.prompt.submit({ text: 'warm', origin: { kind: 'composer' } } as any) // (warm: the first prompt starts what the session start queued: git hooks, the heartbeat prune, the toast baseline, a thread's rules sync)
+  await $.prompt.submit({ text: 'warm', origin: { kind: 'composer' } } as any) // (warm: the first prompt starts what the session start queued: git hooks)
   for (const row of TOOLS) {
     for (const k of [...w.h.files.keys()]) if (k.startsWith('/h/.lean-agent/jobs/')) w.h.files.delete(k) // (a fresh start for each row: one job at a time would answer 'still running')
     resetJobTick()

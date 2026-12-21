@@ -27,7 +27,7 @@ const bashCommandsOf = (text: string): string[] => [...text.matchAll(/\bBash com
 function callsFor(tool: string, brief: string, servers: string[]): Call[] {
   if (tool === 'ToolSearch') return servers.flatMap(s => [{ tool, query: s, max_results: 3 }, { tool, query: `+${s}`, max_results: 3 }])
   if (tool === 'lean_run') return commandsOf(brief).map(command => ({ tool: 'mcp__lean-agent__lean_run', command }))
-  if (tool === 'Bash' && bashCommandsOf(brief).length) return bashCommandsOf(brief).map(command => ({ tool: 'Bash', command })) // a Bash step with its command is judged by the guard; a bare "Bash" (the old brief) is judged bare and refused
+  if (tool === 'Bash' && bashCommandsOf(brief).length) return bashCommandsOf(brief).map(command => ({ tool: 'Bash', command })) // a Bash step with its command is judged by the guard; a bare "Bash"
   if (tool === 'lean_report') return [{ tool: 'mcp__lean-agent__lean_report', state: 'done', text: 'SELFTEST-PROBE {"env":"true","refused":"","servers":{}}' }]
   return [{ tool }] // Bash, Agent ...: judged bare, and the spec also fails on them being named at all (below)
 }
@@ -69,7 +69,7 @@ test('1.0.42 / 1.0.43: every tool and command the probe brief names is allowed b
   const brief = probeBrief(servers)
   expect(mentionedTools(brief).sort()).toEqual(['Bash', 'ToolSearch', 'lean_report', 'lean_run'])
   expect(commandsOf(brief)).toEqual(['printenv ENABLE_CLAUDEAI_MCP_SERVERS'])
-  // 1.0.43: the Bash step is the class of the field report (rg over a file of the thread's own folder): the guard permits it, and the thread's allow rules cover it, so the engine asks nothing
+  // 1.0.43: the Bash step is the class of the field report (rg over a file of the thread's own folder).
   expect(bashCommandsOf(brief)).toEqual([`rg -n -A1 PROBE ${ctx.cwd}/brief.md`])
   expect(await decide(h.host, ctx, { tool: 'Bash', command: bashCommandsOf(brief)[0]! })).toBeNull()
   expect(coveredBy(bashCommandsOf(brief)[0]!)).toBe(true)

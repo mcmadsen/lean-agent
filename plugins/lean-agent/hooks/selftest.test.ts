@@ -154,7 +154,7 @@ test('(g) thread env: PASS (the start carries connectors false for a thread that
   expect(off.reason).toContain('declared')
 })
 
-// 1.0.43: the connectors switch of a start against what it SHOULD carry: false when no connector is requested, true when one is (config threads.connectors on / off change the expectation)
+// 1.0.43: the connectors switch of a start against what it SHOULD carry.
 test('(g) thread env, per thread: the start of a thread that asks for no connector must carry', async () => {
   const C = 'ENABLE_CLAUDEAI_MCP_SERVERS'
   expect(envMismatch({ [C]: 'false' }, false, false)).toBeNull()
@@ -657,7 +657,7 @@ test('1.0.42: the cost cap: a probe over selftest.probeMaxTokens before it repor
   expect((await readResult(h.host))!.probeSession?.sid).toBe('s7')
 })
 
-// 1.0.43 (field, 1.0.42: "the thread probe cost 44,875 tokens against a 40,000 limit"): the connectors' tool lists were in every request of the probe. A probe that asks for no connector now starts with
+// 1.0.43 (field, 1.0.42: "the thread probe cost 44,875 tokens against a 40,000 limit"): the connectors' tool lists were in every request of the probe.
 test('1.0.43: the cap depends on what the probe asks for: 40000 with no connector, 80000 when', async () => {
   const h = setup()
   expect([PROBE_MAX_TOKENS, PROBE_MAX_TOKENS_CONNECTORS]).toEqual([40000, 80000])
@@ -697,7 +697,7 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
   expect(ok.reason).toContain('(the probe cost 44875 usage tokens, cap 80000; connectors probed: claude_ai_Dd)')
 })
 
-// 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed: the figure is the whole probe's usage, not the first prompt; when the user's own servers are the excess
+// 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed: the figure is the whole probe's usage, not the first prompt.
 test('1.0.48: a probe over the cap names its parts: the user\'s servers as the excess are a SKIP', async () => {
   const run = async (servers: Record<string, number>, fixed: number) => {
     const k = setup()
@@ -806,7 +806,7 @@ test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; 
   expect(byId(res.items, 'thread-env')!.reason).toContain('start flags only')
 })
 
-// 1.0.51: the live case, 101284 usage tokens over 80000 with a connector probed: the first request was recorded before the connector loaded its tools, the last one holds them. The row is a WARN naming
+// 1.0.51: the live case, 101284 usage tokens over 80000 with a connector probed.
 test('1.0.51: a connector that loaded after the first request is still the environment: the', async () => {
   const k = setup()
   k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })

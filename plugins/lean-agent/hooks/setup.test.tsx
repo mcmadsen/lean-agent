@@ -243,7 +243,7 @@ test('the desk pane names an MCP server that needs a variable (no text field: th
   expect(await ui.find({ type: 'Text', text: /plugin:datadog:mcp needs DD_MCP_DOMAIN/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /Tell the desk/ })).toBeTruthy()
   await openHeader(ui)
-  await ui.press({ key: 'repair' }) // after a setup run the rows are all that is left: no "not set up" heading, the MCP block stays (in Health, a fix)
+  await ui.press({ key: 'repair' }) // after a setup run the rows are all that is left: no "not set up" heading
   expect(await ui.find({ type: 'Text', text: /lean-agent is not set up/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▸ Health: 1 finding/ })).toBeTruthy() // folded again but highlighted
   await ui.press({ key: 'sec-health' })
