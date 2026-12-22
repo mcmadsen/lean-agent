@@ -64,8 +64,8 @@ export function textsOf(params: P): string[] {
 }
 
 // ---- the window
-export type Win = { id: string; start: number; until: number; minutes: number; cap: number }
-const winText = (w: Win): string => `approve-all\n${w.id}\n${w.start}\n${w.until}\n${w.minutes}\n${w.cap}`
+export type Win = { id: string; start: number; until: number; minutes: number; cap: number; pins: Record<string, string> /* project -> its repository when the window opened (approvealltargets.ts originPins) */ }
+const winText = (w: Win): string => `approve-all\n${w.id}\n${w.start}\n${w.until}\n${w.minutes}\n${w.cap}\n${JSON.stringify(w.pins)}`
 const num = (...v: unknown[]) => v.every(Number.isFinite)
 let seq = 0
 
@@ -73,7 +73,7 @@ let seq = 0
 async function stored(h: Host): Promise<Win | null> {
   const v = (await h.store.get(KEY).catch(() => null)) as (Win & { sig?: unknown }) | null
   if (!v || typeof v !== 'object' || typeof v.id !== 'string' || !num(v.start, v.until, v.minutes, v.cap) || typeof v.sig !== 'string') return null
-  const w: Win = { id: v.id, start: v.start, until: v.until, minutes: v.minutes, cap: v.cap }
+  const w: Win = { id: v.id, start: v.start, until: v.until, minutes: v.minutes, cap: v.cap, pins: v.pins ?? {} }
   const want = await macOf(h, winText(w), false).catch(() => '')
   return want && want === v.sig && w.until - w.start <= MAX_MINUTES * 60_000 ? w : null
 }
@@ -236,9 +236,11 @@ async function questionOf(h: Host, o: Offer): Promise<{ question: string; header
     ],
   }
 }
-type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
+type Q = { question?: unknown }
+// key order aside, the same value
+const flat = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x))
 // called by the desk's AskUserQuestion hook with the dialog's own result (register.tsx), never by a tool. Only the option Approve itself counts, no typed text
-export async function bindApproveAllAnswers(h: Host, questions: unknown, answers: unknown): Promise<string[]> {
+export async function bindApproveAllAnswers(h: Host, questions: unknown, answers: unknown, pins: () => Promise<Record<string, string>>): Promise<string[]> {
   const given = obj(answers)
   const notes: string[] = []
   for (const q of Array.isArray(questions) ? (questions as Q[]) : []) {
@@ -249,8 +251,8 @@ export async function bindApproveAllAnswers(h: Host, questions: unknown, answers
     const o = await offerOf(h)
     if (!o || o.id !== id) { no('the question expired or was answered already'); continue }
     const c = await questionOf(h, o)
-    const opts = Array.isArray(q.options) ? (q.options as { label?: unknown; description?: unknown }[]) : []
-    if (text !== c.question || q.multiSelect === true || JSON.stringify(opts.map(x => [x?.label, x?.description])) !== JSON.stringify(c.options.map(x => [x.label, x.description]))) { no('the question the user saw was not the exact one'); continue }
+    // (the whole object, alone: no other header, preview or extra key)
+    if ((questions as Q[]).length !== 1 || flat({ multiSelect: false, ...q }) !== flat(c)) { no('the question the user saw was not the exact one'); continue }
     const ans = given[text]
     if (typeof ans !== 'string' || !ans.trim()) continue // (dismissed: the offer stands until it expires)
     await h.store.set(OFFER, null) // (single use; a failure throws: nothing opens)
@@ -258,7 +260,7 @@ export async function bindApproveAllAnswers(h: Host, questions: unknown, answers
     await stopWindow(h, 'the user started a new window')
     const old = await takeSummary(h)
     const now = await h.clock.now()
-    const w: Win = { id: o.id, start: now, until: now + o.minutes * 60_000, minutes: o.minutes, cap: o.cap }
+    const w: Win = { id: o.id, start: now, until: now + o.minutes * 60_000, minutes: o.minutes, cap: o.cap, pins: await pins() }
     const sig = await macOf(h, winText(w), true)
     if (!sig) { no('no key to sign the window with'); continue }
     await h.store.set(KEY, { ...w, sig })
@@ -298,9 +300,11 @@ export async function typedApproveAll(h: Host, e: unknown, o: { role: string; in
 
 // A model never sends the command anywhere it could come back as somebody's message: a scheduled or sent message, a new session, a shell that starts one. null = fine
 const CARRIERS = /send_?later|send_?message|spawn_?task|trigger|create_session|schedule|cron|wake_?up|^Skill$/i
+// a shell segment that runs claude, also behind env settings and wrappers (timeout 5 claude, bash -c "claude ...")
+const STARTS_CLAUDE = /^[\s"'$]*(?:(?:[A-Za-z_]\w*=\S*|nohup|timeout|env|exec|command|sudo|setsid|nice|time|xargs|then|do|else|(?:ba|z|da)?sh|-\S+|\d+\w?)\s+["'$]*)*(?:[^\s"']*\/)?claude\s/
 export function carriesCommand(e: unknown): string | null {
   const x = e as { tool?: unknown; action?: unknown; command?: unknown } | null
   const tool = String(x?.tool ?? '')
-  if (!(CARRIERS.test(tool) || (/lean_thread$/.test(tool) && x?.action === 'schedule') || (tool === 'Bash' && /\bclaude\b/.test(String(x?.command))))) return null
-  return JSON.stringify(x).toLowerCase().includes('approve-all') ? `lean-agent: only the user types /${NAME} (in the desk's chat box): a tool call that carries it is refused` : null
+  if (!(CARRIERS.test(tool) || (/lean_thread$/.test(tool) && x?.action === 'schedule') || (tool === 'Bash' && String(x?.command).split(/[;&|()\n`]/).some(c => STARTS_CLAUDE.test(c))))) return null
+  return JSON.stringify(x).includes(`/${NAME}`) || (tool === 'Skill' && JSON.stringify(x).includes(NAME)) ? `lean-agent: only the user types /${NAME} (in the desk's chat box): a tool call that carries it is refused` : null
 }

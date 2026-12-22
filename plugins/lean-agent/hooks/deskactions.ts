@@ -1409,7 +1409,9 @@ export async function claimAndSend(h: Host, id: string, label: string, before?: 
   })
   if (!claimed) return null
   await logHistory(h, r.thread, { kind: 'action-approve', id, action: r.kind, hash: checkCode(r.hash), by: label })
-  const out = await approveAction(h, id, undefined, { inline })
+  const out = await approveAction(h, id, undefined, { inline, window: o.by === 'approve-all' })
+  // a window's send that did not go out is not sent again without every check: the request waits for the user
+  if (o.by && !out.ok && !(await usedOf(h, id))) await h.store.set(answerKey(id), null)
   return { sent: out.ok, text: out.text, plan, r, ...(out.outcome ? { outcome: out.outcome } : {}), ...(out.result ? { result: out.result } : {}) }
 }
 
@@ -1862,7 +1864,7 @@ export function resultOfSend(kind: string, text: string): string {
   if (kind === 'gh-issue-create' && /^https:\/\//.test(t)) return `created issue ${t}`
   return t
 }
-export async function approveAction(h: Host, id: string, tell?: Tell, opts: { inline?: boolean } = {}): Promise<{ ok: boolean; text: string; outcome?: string; result?: string }> {
+export async function approveAction(h: Host, id: string, tell?: Tell, opts: { inline?: boolean; window?: boolean /* the approve-all window sends it now: its answer is good for no other call */ } = {}): Promise<{ ok: boolean; text: string; outcome?: string; result?: string }> {
   const to: Tell | undefined = opts.inline ? undefined : (tell ?? outcomeTeller ?? undefined)
   let outcome: string | undefined
   let result: string | undefined
@@ -1889,7 +1891,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
     if (st === 'withdrawn') return { ok: false as const, text: `request ${id} was withdrawn (${r.exit?.reason ?? 'no reason given'}): nothing was sent` }
     if (st === 'denied') return { ok: false as const, text: `request ${id} was denied by the user: ${r.thread} was told (denied: report blocked / continue without it)` }
     if (st === 'edit') return { ok: false as const, text: `the user asked to edit request ${id} first: nothing is sent; tell ${r.thread} what to change, it sends a NEW request` }
-    if (st !== 'approved') return { ok: false as const, text: `no human Approve is on record for request ${id} (ask the user with the question from lean_thread action-list): refused` }
+    if (st !== 'approved' || (!opts.window && (await answerOf(h, r))?.by === 'approve-all')) return { ok: false as const, text: `no human Approve is on record for request ${id} (ask the user with the question from lean_thread action-list): refused` }
     if (inflight.has(id)) return { ok: false as const, text: `request ${id} is being sent right now` }
     inflight.add(id)
     return { ok: true as const, r, plan }
@@ -1986,8 +1988,8 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   if (sent.ok) return { ok: true, outcome, result, text: `sent ${r.kind} for ${r.thread}: ${sent.text}${gen ? `; ${gen}` : ''}; ${r.thread} was told${lim}` }
   // a send that did not go out and may be tried again (no token, no network, a 5xx): the thread is told too, so it neither waits for nothing nor asks again
   const toldKey = `action.told.notsent.${id}` // (told once per request: a second failed attempt does not send a second message)
-  if (!sent.unknown && r.thread !== DESK_THREAD && !(await h.store.get(toldKey).catch(() => null)) && (await h.store.set(toldKey, now2).then(() => true, () => true))) await say(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent yet, nothing was written: ${sent.text}. It stays approved until it expires and the desk can send it again: do not send the same request again; if you need it, ask the desk with lean_report question, naming ${id}.`)
-  return { ok: false, outcome, text: sent.unknown ? `${sent.text}. The request is marked used (never sent twice); ${r.thread} was told` : `not sent: ${sent.text}. The request stays approved and unused until it expires (${hoursOf(r)} h after it was made): try again, or tell ${r.thread}${lim}${fb ? `\n${fb}` : ''}` }
+  if (!sent.unknown && r.thread !== DESK_THREAD && !(await h.store.get(toldKey).catch(() => null)) && (await h.store.set(toldKey, now2).then(() => true, () => true))) await say(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent yet, nothing was written: ${sent.text}. ${by ? 'The user is asked now: do not send the same request again.' : `It stays approved until it expires and the desk can send it again: do not send the same request again; if you need it, ask the desk with lean_report question, naming ${id}.`}`)
+  return { ok: false, outcome, text: sent.unknown ? `${sent.text}. The request is marked used (never sent twice); ${r.thread} was told` : by ? `not sent: ${sent.text}. The request waits for the user's Approve` : `not sent: ${sent.text}. The request stays approved and unused until it expires (${hoursOf(r)} h after it was made): try again, or tell ${r.thread}${lim}${fb ? `\n${fb}` : ''}` }
 }
 
 // The work items a thread OWNS (thread.json `workItems`): the ones it created through `ado-workitem-create`, and the ones its own PR was linked to

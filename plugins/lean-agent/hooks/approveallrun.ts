@@ -3,7 +3,7 @@ import { homeDir, leanDir, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
 import { DESK_THREAD, claimAndSend, logHistory, rows, runStanding, sound } from './deskactions'
 import { BY, askedWhy, claimWrites, finishClaim, liveWindow } from './approveall'
-import { targetWhy, textWhy } from './approvealltargets'
+import { pushWhy, targetWhy, textWhy } from './approvealltargets'
 import { runGranted } from './deskwrites'
 import { runOwnPr } from './ownpr'
 import { newerPrompt } from './sendhold'
@@ -22,7 +22,7 @@ export async function runApproveAll(h: Host, id: string, inline = false): Promis
     await logHistory(h, r.thread, { kind: 'approve-all-asked', id, why })
     return { sent: false, line: `not sent under approve-all: ${why}; the user is asked` }
   }
-  const bad = await targetWhy(h, r.thread, r.kind, r.params).catch(() => 'its target could not be checked')
+  const bad = await targetWhy(h, r.thread, r.kind, r.params, w.pins).catch(() => 'its target could not be checked')
   if (bad) return ask(bad)
   const what = `${r.kind}: ${plan.headline}`
   let claim: { n: number } | { why: string } | null = null
@@ -50,7 +50,7 @@ export async function runCovered(h: Host, id: string, inline = false): Promise<R
 
 // ---- the desk's push of a sha with no approval on record (push.ts asks here after the review gate, and only for a full green, not degraded review)
 // The request is the thread's report that names the sha: a working or done report, no question, the first and the last word of the thread about it, inside the window
-export async function pushAllowed(h: Host, thread: string, sha: string, texts: string[]): Promise<{ win: string; ts: number } | { why: string }> {
+export async function pushAllowed(h: Host, thread: string, sha: string, texts: string[], at: { dir: string; branch: string; remote: string }): Promise<{ win: string; ts: number } | { why: string }> {
   const w = await liveWindow(h)
   if (!w) return { why: '' }
   const no = (why: string) => ({ why: `approve-all is on, but ${why}: ask the user` })
@@ -64,6 +64,8 @@ export async function pushAllowed(h: Host, thread: string, sha: string, texts: s
   for (const t of texts) { const bad = textWhy(t); if (bad) return no(`${bad} (the PR title or body)`) }
   const t = await readJson<{ id: string } | null>(h, `${threadsDir(home)}/${thread}/thread.json`, null).catch(() => null)
   const newer = t ? await newerPrompt(h, home, thread, w.start) : 'the thread cannot be read'
+  const bad = newer ? '' : await pushWhy(h, thread, w.pins, at).catch(() => 'its target could not be checked')
+  if (bad) return no(bad)
   return newer ? no(`a newer instruction from you may not have reached ${thread}: ${newer.slice(0, 80)}`) : { win: w.id, ts: last.ts! }
 }
 export const claimPush = (h: Host, a: { win: string; ts: number }, thread: string, sha: string, pr: boolean) => claimWrites(h, a.win, a.ts, { id: sha.slice(0, 8), thread, what: `push ${sha.slice(0, 8)}${pr ? ' and its PR' : ''}`, writes: pr ? 2 : 1 })

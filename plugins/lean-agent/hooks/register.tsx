@@ -19,6 +19,7 @@ import { isHumanPrompt, recordHumanPrompt } from './humanprompts'
 import { bindApproveAllAnswers, carriesCommand, lateLines, stopWindow, takeSummary, typedApproveAll } from './approveall'
 import { resetViewCache } from './view'
 import { runCovered } from './approveallrun'
+import { originPins } from './approvealltargets'
 import { asksRevokeAll } from './revokeall'
 import { auditStanding, bindOfferAnswers, revokeByWords } from './deskwrites'
 import { ownFromGrant } from './ownpr'
@@ -1569,7 +1570,7 @@ export const register: Register = on => {
         sonnetReview: thread => reviewOnSonnet(host, thread),
       }).catch(() => [])))
       // the user's Approve of the approve-all question (approveall.ts): the only thing that opens that window
-      const aa = await bindApproveAllAnswers(host, e.questions, r?.result?.answers).catch(() => ['approve-all is NOT on: the answer could not be recorded'])
+      const aa = await bindApproveAllAnswers(host, e.questions, r?.result?.answers, () => originPins(host)).catch(() => ['approve-all is NOT on: the answer could not be recorded'])
       if (aa.length) resetViewCache()
       notes.push(...aa)
       notes.push(...(await bindConfigAnswers(host, e.questions, r?.result?.answers).catch(() => [])))

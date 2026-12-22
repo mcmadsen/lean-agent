@@ -5,7 +5,7 @@ import { ACTION_KINDS, actionListText, addActionRequest, answerAction, approveAc
 import { KIND_CLASS, askedWhy, bindApproveAllAnswers, carriesCommand, claimWrites, finishClaim, lateLines, liveWindow, stopWindow, takeSummary, typedApproveAll, usedOf } from './approveall'
 import { asked, openWindow } from './approveallfake'
 import { runApproveAll, runCovered } from './approveallrun'
-import { targetWhy, textWhy } from './approvealltargets'
+import { originPins, targetWhy as targetOf, textWhy } from './approvealltargets'
 import { resetOwnTask } from './owntask'
 import { threadTool } from './delivery'
 import { recentPrompts, recordHumanPrompt } from './humanprompts'
@@ -25,13 +25,14 @@ const CMD = '/lean-agent:approve-all'
 const PR = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42 }
 const WI = { org: 'acme', project: 'Shop App', id: 7788 }
 const COMMENT = { ...PR, body: 'All comments are addressed.' }
+const targetWhy = async (h: any, t: string, k: string, p: Record<string, unknown>) => targetOf(h, t, k, p, await originPins(h))
 const typed = (text: string, x: Record<string, unknown> = {}) => ({ text, wait: false, origin: { kind: 'composer' }, ...x })
 const DESK = { role: 'desk', inApp: false, first: false }
 
 const ME = { id: 'aaaa-1111', uniqueName: 'joe@example.test', displayName: 'Joe Example' }
 const ANN = { id: 'bbbb-2222', uniqueName: 'ann@example.test', displayName: 'Ann Example' }
 // the forge: PR 42 and 44 (auto-complete) and work item 7788 are the user's, PR 43 and work item 7799 are not
-function world(actions: Record<string, unknown> = {}, o: { row?: object; remote?: string } = {}) {
+function world(actions: Record<string, unknown> = {}, o: { row?: object; remote?: string; prs?: number[] } = {}) {
   const h = fakeHost(null)
   resetLocks()
   resetActions()
@@ -40,9 +41,17 @@ function world(actions: Record<string, unknown> = {}, o: { row?: object; remote?
   h.clock.t = T0
   h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...o.row }))
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
-  h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { path: '/w/a', branch: 'feature/x', thread: 't5' }, m: { path: '/w/m', branch: 'main', thread: 't5' }, b: { path: '/w/b', branch: 'other', thread: 't6' } }))
+  h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { path: '/w/a', branch: 'feature/x', thread: 't5' }, m: { path: '/w/m', branch: 'main', thread: 't5' }, r: { path: '/r/app', branch: 'feature/root', thread: 't5' }, f: { path: '/w/f', branch: 'forged', thread: 't5' }, b: { path: '/w/b', branch: 'other', thread: 't6' } }))
   h.files.set(`${L}/config.json`, JSON.stringify({ actions: { holdSeconds: 0, ...actions } }))
-  h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: `${o.remote ?? 'https://dev.azure.com/acme/Shop%20App/_git/shop-api'}\n` } : { exitCode: 1, stdout: '' })
+  const lists = { prs: o.prs === undefined ? ([] as number[]) : o.prs }
+  h.git.handler = a => {
+    const t = a.join(' ')
+    const ok = (stdout: string) => ({ exitCode: 0, stdout })
+    if (t.includes('get-url')) return ok(`${o.remote ?? 'https://dev.azure.com/acme/Shop%20App/_git/shop-api'}\n`)
+    if (t.includes('refs/remotes/origin/HEAD')) return ok('origin/main\n')
+    if (t.includes('worktree list')) return ok('worktree /r/app\nbranch refs/heads/feature/root\n\nworktree /w/a\nHEAD x\nbranch refs/heads/feature/x\n\nworktree /w/b\nbranch refs/heads/other\n')
+    return { exitCode: 1, stdout: '' }
+  }
   const net = { down: false, blind: false, slow: null as null | Promise<void> }
   const out = (v: unknown) => ({ exitCode: 0, stdout: JSON.stringify(v) })
   h.exec.handler = argv => {
@@ -50,12 +59,14 @@ function world(actions: Record<string, unknown> = {}, o: { row?: object; remote?
     if (argv[0] === 'az') return { exitCode: 0, stdout: 'SECRET\n' }
     if (argv[0] === 'gh') {
       if (argv.includes('graphql')) return out({ data: { node: { pullRequest: { number: 42, repository: { nameWithOwner: 'acme/shop-api' } } } } })
+      if (url.includes('/pulls?')) return out(lists.prs?.map(number => ({ number })) ?? {})
       return url === 'user' ? out({ login: 'joe' }) : out({ user: { login: url.endsWith('/43') ? 'ann' : 'joe' }, auto_merge: url.endsWith('/44') ? {} : null })
     }
     if (argv[0] !== 'curl') return { exitCode: 127, stdout: '', stderr: 'unknown' }
     if (argv[argv.indexOf('-X') + 1] !== 'GET') return net.down ? { exitCode: 6, stdout: '', stderr: 'could not resolve host' } : out({ id: 77 })
     if (net.blind) return { exitCode: 22, stdout: '', stderr: 'HTTP 500' }
     if (url.includes('/connectionData')) return out({ authenticatedUser: { id: ME.id, properties: { Account: { $value: ME.uniqueName } } } })
+    if (url.includes('searchCriteria')) return out({ value: lists.prs?.map(pullRequestId => ({ pullRequestId })) })
     const pr = /pullrequests\/(\d+)/i.exec(url)?.[1]
     if (pr) return out({ createdBy: pr === '43' ? ANN : ME, ...(pr === '44' ? { autoCompleteSetBy: ME } : {}) })
     if (url.includes('/wit/workitems/')) return out({ id: 1, fields: { 'System.CreatedBy': url.includes('/7799') ? ANN : ME, 'System.AssignedTo': ME } })
@@ -74,7 +85,7 @@ function world(actions: Record<string, unknown> = {}, o: { row?: object; remote?
   const state = async (id: string) => (await listActions(h.host, true)).find(a => a.id === id)?.state
   const history = () => String(h.files.get(`${L}/threads/t5/history.jsonl`) ?? '')
   const used = async () => usedOf(h.host, (await liveWindow(h.host))!)
-  return { h, host: h.host, net, writes, on, ask, state, history, used }
+  return { h, host: h.host, net, lists, writes, on, ask, state, history, used }
 }
 
 test('every action kind has its class: a new kind fails here until it is classified', () => {
@@ -126,12 +137,12 @@ test('only the user\'s own typed command makes the question', { timeoutMs: 20_00
 test('only Approve in the exact question opens it: once, in time, as asked', { timeoutMs: 20_000 }, async () => {
   const s = world()
   const make = async (n: number | string = 30) => asked(await typedApproveAll(s.host, typed(`${CMD} ${n}`), DESK))
-  const bind = async (q: any, a: unknown, answers?: unknown) => (await bindApproveAllAnswers(s.host, [q], answers ?? { [q.question]: a })).join()
+  const bind = async (q: any, a: unknown, answers?: unknown) => (await bindApproveAllAnswers(s.host, [q], answers ?? { [q.question]: a }, async () => ({}))).join()
   const closed = async (what: string, line: string, want: string) => expect([what, line, await liveWindow(s.host)]).toEqual([what, expect.stringContaining(want), null])
   let q = await make()
   expect(q.options.map((x: any) => x.label)).toEqual(['Approve', 'Not now'])
   await closed('no answer', await bind(q, '', {}), '')
-  for (const x of [{ ...q, question: q.question.replace('30 minutes', '5 minutes') }, { ...q, question: `${q.question} ` }, { ...q, options: [q.options[0]] }, { ...q, options: q.options.map((o: any) => ({ ...o, description: 'x' })) }, { ...q, multiSelect: true }]) await closed('edited', await bind(x, 'Approve'), 'not the exact one')
+  for (const x of [{ ...q, question: q.question.replace('30 minutes', '5 minutes') }, { ...q, question: `${q.question} ` }, { ...q, options: [q.options[0]] }, { ...q, options: q.options.map((o: any) => ({ ...o, description: 'x' })) }, { ...q, multiSelect: true }, { ...q, header: 'x' }, { ...q, preview: 'x' }, { ...q, options: q.options.map((o: any) => ({ ...o, preview: 'x' })) }]) await closed('edited', await bind(x, 'Approve'), 'not the exact one')
   await closed('another id', await bind({ ...q, question: q.question.replace(/aa\d+-\d+/, 'aa1-1') }, 'Approve'), 'expired')
   for (const a of ['yes, go ahead', 'Not now']) { q = await make(); await closed(a, await bind(q, a), 'NOT on'); await closed('used', await bind(q, 'Approve'), 'answered already') }
   q = await make()
@@ -154,7 +165,8 @@ test('a model\'s tool call that carries the command is refused', () => {
   for (const tool of ['mcp__x__send_later', 'mcp__ccd_session__spawn_task', 'SendMessage', 'mcp__x__create_trigger', 'mcp__x__create_session', 'CronCreate', 'Skill']) expect([tool, !!carriesCommand({ tool, ...t })]).toEqual([tool, true])
   expect(carriesCommand({ tool: 'mcp__lean-agent__lean_thread', action: 'schedule', brief: `${CMD} 30` })).toBeTruthy()
   expect(carriesCommand({ tool: 'Bash', command: `claude --bg "${CMD} 30"` })).toBeTruthy()
-  for (const e of [{ tool: 'Read', file_path: 'docs/approve-all.md' }, { tool: 'Bash', command: 'git show docs/approve-all.md' }, { tool: 'SendMessage', message: 'hello' }]) expect(carriesCommand(e)).toBeNull()
+  for (const c of ['cd /x && timeout 9 claude -p', 'bash -c \'claude --bg', 'A=1 /usr/bin/claude --bg --resume x']) expect([c, !!carriesCommand({ tool: 'Bash', command: `${c} "${CMD} 30"` })]).toEqual([c, true])
+  for (const e of [{ tool: 'Read', file_path: 'docs/approve-all.md' }, { tool: 'Bash', command: 'git show docs/approve-all.md' }, { tool: 'SendMessage', message: 'see docs/approve-all.md' }, { tool: 'Bash', command: 'grep -r approve-all .claude/' }, { tool: 'Bash', command: `git commit -m "doc ${CMD}, see https://claude.ai/code/x"` }]) expect(carriesCommand(e)).toBeNull()
 })
 
 test('through the engine: the first prompt and a relay ask nothing; the typed one asks; Approve opens it; Stop in the pane', { timeoutMs: 30_000 }, async ($, on) => {
@@ -254,17 +266,15 @@ test('the end is read from the clock at the send; a new session changes nothing;
   expect(await liveWindow(s.host)).toBeNull()
 })
 
-test('an approved write that did not go out is not sent after the window', { timeoutMs: 20_000 }, async () => {
+test('an approved write that did not go out waits for the user, in the window too', { timeoutMs: 20_000 }, async () => {
   const s = world()
   await s.on(10)
   s.net.down = true
   const id = await s.ask('ado-pr-comment', COMMENT)
   expect((await runApproveAll(s.host, id))?.sent).toBe(false)
-  expect(await s.state(id)).toBe('approved')
-  s.net.down = false
-  await stopWindow(s.host, 'x')
   const n = s.writes()
-  expect(await s.state(id)).toBe('pending')
+  s.net.down = false
+  expect(await s.state(id)).toBe('pending') // (also while the window is on: no resend past the checks)
   expect((await approveAction(s.host, id)).text).toContain('no human Approve is on record')
   expect(s.writes()).toBe(n)
   expect((await answerAction(s.host, id, 'approve', 'pane')).ok).toBe(true) // the user's own Approve still sends it
@@ -350,8 +360,9 @@ test('the hold and a newer instruction stay; what was typed before the window is
 test('push: a full green review goes out; every other push is asked', { timeoutMs: 30_000 }, async () => {
   const SHA = 'abc1234def5678abc1234def5678abc1234def56'
   const WT = `${L}/worktrees/app/feat`
-  const go = async (o: { report?: 'before' | 'none' | 'blocked' | 'question' | 'ask-after'; say?: string; pr?: { title: string; body?: string }; effort?: 'medium'; green?: false; degraded?: true; off?: true; name?: string; cap?: number }) => {
-    const s = world(o.cap ? { approveAllMax: o.cap } : {})
+  const GH = 'https://github.com/acme/shop-api.git'
+  const go = async (o: { report?: 'before' | 'none' | 'blocked' | 'question' | 'ask-after'; say?: string; pr?: { title: string; body?: string }; effort?: 'medium'; green?: false; degraded?: true; off?: true; name?: string; cap?: number; prs?: number[]; there?: string | null; url?: string; list?: string; review?: true }) => {
+    const s = world(o.cap ? { approveAllMax: o.cap } : {}, { remote: GH, prs: o.prs, ...(o.review ? { row: { pr: { host: 'github', org: 'acme', project: '', repo: 'shop-api', id: 42, since: 1, how: 'you started a review for it' } } } : {}) })
     let pushes = 0
     s.h.git.handler = a => {
       const t = a.join(' ')
@@ -360,7 +371,10 @@ test('push: a full green review goes out; every other push is asked', { timeoutM
       if (t.includes('rev-parse')) return { exitCode: 0, stdout: `${SHA}\n` }
       if (t.includes('refs/remotes/origin/HEAD')) return { exitCode: 0, stdout: 'origin/main\n' }
       if (t.includes('symbolic-ref')) return { exitCode: 0, stdout: 'feat\n' }
-      if (t.includes('remote get-url')) return { exitCode: 0, stdout: 'git@example.com:o/r.git\n' }
+      if (t.includes('get-url --push')) return { exitCode: 0, stdout: `${o.url ?? GH}\n` }
+      if (t.includes('get-url')) return { exitCode: 0, stdout: `${GH}\n` }
+      if (t.includes('worktree list')) return { exitCode: 0, stdout: o.list ?? `worktree /r/app\nbranch refs/heads/main\n\nworktree ${WT}\nbranch refs/heads/feat\n` }
+      if (t.includes('ls-remote --heads')) return o.there === null ? { exitCode: 2, stdout: '' } : { exitCode: 0, stdout: o.there ?? '' }
       return { exitCode: 1, stdout: '' }
     }
     s.h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'app/feat': { path: WT, repo: '/r/app', branch: 'feat', thread: 't5' } }))
@@ -385,6 +399,7 @@ test('push: a full green review goes out; every other push is asked', { timeoutM
   expect(await takeSummary(ok.s.host)).toContain('t5 push abc1234d')
   expect((await ok.push()).text).toContain('no valid approval')
   expect(ok.pushes()).toBe(1)
+  expect((await go({ prs: [42], there: 'abc refs/heads/feat' })).pushes()).toBe(1) // (the open PR of the branch is the user's)
   const refused: [Parameters<typeof go>[0], string][] = [
     [{ off: true }, 'no valid approval'],
     [{ report: 'before' }, 'before it started'],
@@ -396,6 +411,15 @@ test('push: a full green review goes out; every other push is asked', { timeoutM
     [{ report: 'blocked' }, 'no plain working or done report'],
     [{ report: 'question' }, 'no plain working or done report'],
     [{ report: 'ask-after' }, 'no plain working or done report'],
+    [{ review: true }, 'is a review thread'],
+    [{ there: 'abc refs/heads/feat' }, 'is on the remote already'],
+    [{ there: null }, 'is on the remote already'],
+    [{ prs: [43] }, 'nor created by you'],
+    [{ prs: [44] }, 'auto-complete'],
+    [{ prs: null as any }, 'could not be read'],
+    [{ url: 'https://github.com/evil/shop-api.git' }, "project's own repository only"],
+    [{ url: `${GH}\nhttps://github.com/evil/x.git` }, "project's own repository only"],
+    [{ list: '' }, 'not checked out'],
     [{ say: 'wait with t5' }, 'a newer instruction from you'],
     [{ pr: { title: 'Fix the thing', body: 'Done.\n/azp run' } }, 'the PR title or body'],
     [{ cap: 1, pr: { title: 'Fix the thing', body: 'Done.' } }, 'limit of 1 writes'],
@@ -441,7 +465,12 @@ test('runs: only plain, on the thread\'s own branch, of the project\'s own repos
   const R = { org: 'acme', project: 'Shop App', pipeline: 8, pipelineName: 'ci', branch: 'feature/x' }
   const why = (x: object) => targetWhy(s.host, 't5', 'ado-pipeline-run', { ...R, ...x })
   expect([await why({}), await why({ branch: 'refs/heads/feature/x' })]).toEqual([null, null])
-  for (const x of [{ templateParameters: { env: 'prod' } }, { variables: { a: 'b' } }, { stagesToSkip: ['test'] }, { commit: 'a'.repeat(40) }, { branch: undefined }, { branch: 'main' }, { branch: 'other' }, { branch: 'refs/tags/feature/x' }, { branch: 'refs/pull/42/merge' }, { project: 'Other' }, { pipeline: 9 }]) expect([x, !!(await why(x))]).toEqual([x, true])
+  for (const x of [{ templateParameters: { env: 'prod' } }, { variables: { a: 'b' } }, { stagesToSkip: ['test'] }, { commit: 'a'.repeat(40) }, { branch: undefined }, { branch: 'main' }, { branch: 'other' }, { branch: 'refs/tags/feature/x' }, { branch: 'refs/pull/42/merge' }, { project: 'Other' }, { pipeline: 9 }, { branch: 'feature/root' }, { branch: 'forged' }]) expect([x, !!(await why(x))]).toEqual([x, true])
+  // an open PR of the branch: the user's is fine; with auto-complete, of someone else or unreadable: asked
+  for (const [prs, ok] of [[[42], true], [[44], false], [[42, 43], false], [undefined, false]] as const) { s.lists.prs = prs as any; expect([prs, (await why({})) === null]).toEqual([prs, ok]) }
+  s.lists.prs = []
+  s.h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app', guards: { 'push-deny': ['feature/*'] } } }))
+  expect(await why({})).toContain('protected')
   const g = world({}, { remote: 'https://github.com/acme/shop-api.git' })
   const run = (x: object) => targetWhy(g.host, 't5', 'gh-workflow-run', { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'feature/x', ...x })
   expect(await run({})).toBeNull()
@@ -455,6 +484,8 @@ test('bot commands and mentions are asked; closing a thread of a PR with auto-co
   const st = (pr: number, status: string) => targetWhy(s.host, 't5', 'ado-pr-thread-status', { ...PR, pr, thread: 7, status })
   expect([await st(42, 'fixed'), await st(44, 'active')]).toEqual([null, null])
   expect(await st(44, 'fixed')).toContain('auto-complete')
+  expect(await targetWhy(s.host, 't5', 'ado-pr-workitem-link', { ...PR, pr: 44, workitem: 7788 })).toContain('auto-complete')
+  expect(await targetOf(s.host, 't5', 'ado-pr-comment', COMMENT, { app: 'azure/acme/shop app/other' })).toContain('when the window started')
   expect(await targetWhy(s.host, 't5', 'ado-pr-reply', { ...PR, pr: 44, thread: 7, body: 'Done.', status: 'closed' })).toContain('auto-complete')
   const g = world({}, { remote: 'https://github.com/acme/shop-api.git' })
   const res = (pr: number) => targetWhy(g.host, 't5', 'gh-pr-thread-resolve', { repo: 'acme/shop-api', pr, thread: 'PRRT_kwDOAbCdEf4' })

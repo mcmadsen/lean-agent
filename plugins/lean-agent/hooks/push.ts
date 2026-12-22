@@ -327,7 +327,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   let dg: string | null = null
   if (rv?.ok) for (const s of [...(rv.chain ?? []).filter(x => x !== sha), sha]) { const w = await degradedOf(h, t.project, s); if (w) dg = s === sha ? w : `the chain link ${s.slice(0, 8)}: ${w}` }
   // 1.0.67: no approval of the user, but their approve-all window is on: only a full green, not degraded review of the thread's own branch, with no exception of any kind
-  const auto = !facts && rv?.ok && !dg ? await pushAllowed(h, id, sha, pr ? [pr.title, pr.body] : []) : null
+  const auto = !facts && rv?.ok && !dg ? await pushAllowed(h, id, sha, pr ? [pr.title, pr.body] : [], { dir, branch, remote }) : null
   const win = auto && 'win' in auto ? auto : null
   let claim = 0
   if (win) facts = { override: false, asis: false, textAsis: false, degraded: false }

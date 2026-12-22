@@ -25,9 +25,11 @@ The list is an allow-list in `hooks/approveall.ts` (`KIND_CLASS`): a kind that i
 
 More conditions, each checked when the write is sent:
 
-- **Only your own targets.** The organisation, project and repository must be those of the thread's project (its `origin` remote). The PR must be the thread's own (it opened it, or you passed it; a PR it only reviews is not) or created by you; the work item the thread's own (it created it, you allowed it, or it works on it and it is assigned to you) or created by you. Both ends of a link or relation count, and the parent of a new item (the item the thread started from is fine). Anything else, or anything that cannot be read from the forge, is asked. Assigning a work item to someone else is asked.
+- **Only your own targets.** The organisation, project and repository must be those of the thread's project (its `origin` remote, as it was when the window started; a remote changed since then is asked). The PR must be the thread's own (it opened it, or you passed it; a PR it only reviews is not) or created by you; the work item the thread's own (it created it, you allowed it, or it works on it and it is assigned to you) or created by you. Both ends of a link or relation count, and the parent of a new item (the item the thread started from is fine). Anything else, or anything that cannot be read from the forge, is asked. Assigning a work item to someone else is asked.
 - **No orders to bots.** A text is asked when a line starts with `/`, or it holds an @mention, a bot's name, or a line such as `r+`, `LGTM` or `merge`.
-- **No merge by the back door.** Closing a PR thread (fixed, closed, resolved) is asked when the PR has auto-complete on, or when that cannot be read.
+- **No merge by the back door.** Closing a PR thread (fixed, closed, resolved), linking a work item to a PR, a run and a push are asked when the PR (for a run or a push: an open PR of the branch) has auto-complete or auto-merge on, or when that cannot be read.
+- **Only the thread's own branch** for a run or a push: checked out in a linked worktree of the project that is registered to the thread, not protected, not in the project's push-deny list, not the default branch.
+- **A push** also needs: no review thread; a branch that is new on the remote, or whose open PR is the thread's own or created by you; and one push URL, that of the project's own repository.
 - **Only requests made during the window.** What already waited when you started it stays asked. For a push the request is the thread's report that names the sha: all of them must be from inside the window, and the last must be a plain working or done report (not blocked, no question).
 - **The existing guards stay**: target checks, only your own work items are moved, rules PRs, PR text checks, size and rate limits, the check code. A text with an email address, an absolute path or something that looks like a token is asked.
 - **The hold stays**: a reply or comment waits `actions.holdSeconds` (30 s) first; the pane has Send now / Cancel. When the window ends during the hold, the request is asked.
@@ -35,7 +37,7 @@ More conditions, each checked when the write is sent:
 - **A limit of writes** per window: config `actions.approveAllMax` (default 100, read when the window starts). After it the desk asks again. Each write takes its place in the count before it is sent, so threads that send at the same moment cannot pass the limit together.
 - **Your other approvals still work.** When the window refuses a write, a standing approval, a written instruction or the own-PR default may still send it.
 
-An approved write that could not be sent (no network) is not sent after the window: it waits for your Approve.
+A write that could not be sent (no network) is not tried again by itself: it waits for your Approve, also while the window is on.
 
 ## What it does not change
 
@@ -55,7 +57,7 @@ Only you, with two acts in the desk session: the typed command, then Approve in 
 - a thread session refuses it;
 - a model's tool call that carries the command (a scheduled or sent message, a new task or session, a `claude` shell command) is refused.
 
-The command only makes the question. It names the minutes, the limit and what is covered, is signed, valid 5 minutes and usable once, and the mod reads your answer from the dialog's own result. Only the option Approve of exactly that question counts: no typed text, no changed question, no answer a model filled in.
+The command only makes the question. It names the minutes, the limit and what is covered, is signed, valid 5 minutes and usable once, and the mod reads your answer from the dialog's own result. Only the option Approve of exactly that question counts: no typed text, no changed question (text, header, options or an added preview), no second question beside it, no answer a model filled in.
 
 The window is signed with the mod's key and ends at a fixed time: an edited record is no window, and a restart does not extend it.
 
