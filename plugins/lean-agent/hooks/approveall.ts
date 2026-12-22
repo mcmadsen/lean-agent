@@ -262,7 +262,7 @@ export async function bindApproveAllAnswers(h: Host, questions: unknown, answers
     const sig = await macOf(h, winText(w), true)
     if (!sig) { no('no key to sign the window with'); continue }
     await h.store.set(KEY, { ...w, sig })
-    notes.push(`approve-all: ON for ${o.minutes} min, until ${hhmm(w.until)}, at most ${o.cap} writes. For requests made from now on. ${COVERED} For such a push call push directly: no approve-push, no question. Ask what action-list still shows and what the mod refuses, as always. Tell the user it is on and how to stop it (/lean-agent:approve-all off, Stop in the pane, or any revoke).${old ? `\n${old}` : ''}`)
+    notes.push(`approve-all: ON for ${o.minutes} min, until ${hhmm(w.until)}, at most ${o.cap} writes. For requests made from now on. ${COVERED} For such a push call push directly: no approve-push, no question. Ask what action-list still shows and what the mod refuses, as always. Tell the user it is on and how to stop it: /lean-agent:approve-all off, or any revoke.${old ? `\n${old}` : ''}`)
   }
   return notes
 }
