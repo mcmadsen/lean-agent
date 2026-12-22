@@ -209,6 +209,15 @@ function coveredItem(it: Item, pr: OwnPr, items: number[], states: string[]): Wh
   return no
 }
 
+const ownItems = async (h: Host, thread: string, t: TJ): Promise<number[]> => {
+  const tokens = await branchTokens(h, thread)
+  return [...new Set([...(Array.isArray(t.workItems) ? t.workItems : []), ...(Array.isArray(t.briefItems) ? t.briefItems : []).filter(n => tokens.has(n))])]
+}
+// what an open thread owns, for the approve-all window (approvealltargets.ts): its PR, its work items, the item it works on and the one it started from
+export async function ownRefs(h: Host, thread: string): Promise<{ pr?: OwnPr; items: number[]; workItem?: number; source?: number } | null> {
+  const t = (await readT(h, thread)) as (TJ & { workItem?: { id?: number }; source?: { id?: number } }) | null
+  return t && t.state !== 'closed' ? { ...(t.pr ? { pr: t.pr } : {}), items: await ownItems(h, thread, t), workItem: t.workItem?.id, source: t.source?.id } : null
+}
 export async function ownCovers(h: Host, thread: string, kind: ActionKind, params: Params): Promise<{ ok: true; pr: OwnPr } | { ok: false; why?: string }> {
   const cfg = await ownConfig(h)
   if (!cfg.on) return { ok: false }
@@ -218,8 +227,7 @@ export async function ownCovers(h: Host, thread: string, kind: ActionKind, param
   if (!ownActive(await ownRevoked(h), thread, pr.since)) return { ok: false }
   const raw = kind === 'batch' ? (Array.isArray(params.items) ? (params.items as Item[]) : []) : [{ kind, params }]
   if (!raw.length) return { ok: false }
-  const tokens = await branchTokens(h, thread)
-  const items = [...new Set([...(Array.isArray(t.workItems) ? t.workItems : []), ...(Array.isArray(t.briefItems) ? t.briefItems : []).filter(n => tokens.has(n))])]
+  const items = await ownItems(h, thread, t)
   for (const it of raw) {
     const c = coveredItem(it, pr, items, cfg.states)
     if (!c.ok) return c.ask ? { ok: false, why: c.why } : { ok: false }

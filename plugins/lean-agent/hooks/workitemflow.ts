@@ -28,6 +28,10 @@ export const setWindowRunner = (f: OwnRunner | null): void => {
 export const setOwnRunner = (f: OwnRunner | null): void => {
   runOwn = f
 }
+const runBoth = async (h: Host, id: string) => {
+  const w = runWindow ? await runWindow(h, id).catch(() => null) : null
+  return w?.sent ? w : ((runOwn ? await runOwn(h, id).catch(() => null) : null) ?? w)
+}
 const NEW_WI = /\b(new|another|second|fresh)\s+(work\s?item|bug|task|ticket|user story)\b/i
 export const REVIEW_STATE = 'Reviewing'
 
@@ -131,7 +135,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   const move = 'state' in st ? ` and move the work item to ${st.state}` : ''
   const made = await addActionRequest(h, thread, { kind: 'batch', items, why: `PR ${pr.number} was opened: link it to WI ${wi.id}${move} (the mod builds this itself)${'why' in st ? `; no state move: ${st.why}` : ''}` })
   if (!made.ok || !made.request) return retry(`${thread}: WI ${wi.id} not linked to PR ${pr.number}: ${made.text}`)
-  const sent = (runWindow ? await runWindow(h, made.request.id).catch(() => null) : null) ?? (runOwn ? await runOwn(h, made.request.id).catch(() => null) : null)
+  const sent = await runBoth(h, made.request.id)
   const noMove = 'why' in st ? ` (no state move: ${st.why})` : ''
   return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id}${move.replace(' and move the work item to ', ' and moved to ')} (${sent.line})${noMove}` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id}${move.replace(' and move the work item to ', ' and move it to ')}${noMove}`)
 }

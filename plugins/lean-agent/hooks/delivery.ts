@@ -22,13 +22,11 @@ import { askJob, busyText } from './bgjob'
 import { notePending } from './approvals'
 import { approvalGuidance } from './gitlocal'
 import { blockedTruth } from './denial'
-import { COMMENT_KINDS, THREAD_KINDS, VOTE_KINDS, addActionRequest, rows as actionRows, runStanding } from './deskactions'
+import { COMMENT_KINDS, THREAD_KINDS, VOTE_KINDS, addActionRequest, rows as actionRows } from './deskactions'
 import { clearUnposted, followup, postedOf, unpostedOf } from './reviewfollow'
 import { markerOf, reviewedBy } from './reviewkind'
 import { readReview } from './reviews'
-import { runGranted } from './deskwrites'
-import { runOwnPr } from './ownpr'
-import { runApproveAll } from './approveallrun'
+import { runCovered } from './approveallrun'
 import { logRefusal } from './feedback'
 import { missingOutputs, notDoneText } from './donecheck'
 import { noteReport } from './repeatreport'
@@ -503,7 +501,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         }
         // the user's standing approval (a grant from the card / the question, or a rule in config.json) that covers EVERY write of the request: the
         // mod sends it at once (deskactions.ts runStanding) and nothing is left for the user to answer …
-        const std = (await runApproveAll(h, made.request!.id, true).catch(() => null)) ?? (await runStanding(h, made.request!.id, true).catch(() => null)) ?? (await runGranted(h, made.request!.id, true).catch(() => null)) ?? (await runOwnPr(h, made.request!.id, true).catch(() => null))
+        const std = await runCovered(h, made.request!.id, true)
         if (std?.outcome) outcomeText = std.outcome
         if (std?.sent) standing = std.line
         else {

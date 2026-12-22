@@ -1,4 +1,5 @@
 import { approvalFacts, writeApproval } from './reviews'
+import { stopWindow } from './approveall'
 import { pause } from './pause'
 import { noteRestart } from './restartmodel'
 import { noteFirstTurn } from './firstturn'
@@ -1308,9 +1309,10 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     if (i.action === 'revoke-writes') {
       const tn = (i.tN ?? '').trim()
       const by = i.id ? { id: i.id.trim() } : tn ? { thread: tn } : { all: true }
+      const win = await stopWindow(h, 'the user revoked an approval')
       const o = await revokeWrites(h, by, 'user, by the desk')
       const m = await revokeMcpWrite(h, by, 'user, by the desk')
-      return o.ok || m.ok ? { ok: true, text: [o.ok ? o.text : '', m.ok ? m.text : ''].filter(Boolean).join('; ') } : err(o.text)
+      return o.ok || m.ok || win ? { ok: true, text: [o.ok ? o.text : '', m.ok ? m.text : '', win ? 'approve-all ended' : ''].filter(Boolean).join('; ') } : err(o.text)
     }
     if (/^projects$|^project-(add|remove|private)$/.test(i.action)) {
       const r = await projectsAction(h, i)

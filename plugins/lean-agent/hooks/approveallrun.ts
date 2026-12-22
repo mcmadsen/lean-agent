@@ -1,52 +1,69 @@
 // Sends what the approve-all window covers (approveall.ts), through the SAME executor as a user's Approve (deskactions.ts claimAndSend -> approveAction). No model turn.
-import { homeDir, leanDir, readJsonl } from './state'
+import { homeDir, leanDir, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
-import { DESK_THREAD, claimAndSend, logHistory, rows, sound } from './deskactions'
-import { BY, askedWhy, liveWindow, noteSent, takeWrites, textsOf } from './approveall'
-import { lintText } from './ownpr'
+import { DESK_THREAD, claimAndSend, logHistory, rows, runStanding, sound } from './deskactions'
+import { BY, askedWhy, claimWrites, finishClaim, liveWindow } from './approveall'
+import { targetWhy, textWhy } from './approvealltargets'
+import { runGranted } from './deskwrites'
+import { runOwnPr } from './ownpr'
+import { newerPrompt } from './sendhold'
 import { setWindowRunner } from './workitemflow'
 
-const TEXT_LIMIT = 10_000 // (a PR description or a story text is longer than a reply; the kind's own size limit was checked before)
-// a request that was just made. null = the window does not reach it (the other approvals are looked at, then the user is asked);
-// {sent: false} = reached, but a guard rail stops it: the user is asked and the line says why
-export async function runApproveAll(h: Host, id: string, inline = false): Promise<{ sent: boolean; line: string; outcome?: string } | null> {
+type Ran = { sent: boolean; line: string; outcome?: string; final?: boolean /* tried or held: no other approval is looked at */ }
+// a request that was just made. null = the window does not reach it; {sent: false} = reached, but a guard rail stops it (the line says why)
+export async function runApproveAll(h: Host, id: string, inline = false): Promise<Ran | null> {
   const w = await liveWindow(h)
   if (!w) return null
   const r = (await rows(h)).find(x => x.id === id)
   if (!r || r.thread === DESK_THREAD || r.ts < w.start) return null
   const plan = await sound(h, r)
   if (!plan || askedWhy(r.kind, r.params)) return null
-  const ask = async (why: string) => {
+  const ask = async (why: string): Promise<Ran> => {
     await logHistory(h, r.thread, { kind: 'approve-all-asked', id, why })
     return { sent: false, line: `not sent under approve-all: ${why}; the user is asked` }
   }
-  for (const t of textsOf(r.kind, r.params)) {
-    const bad = lintText(t, TEXT_LIMIT)
-    if (bad) return ask(bad)
-  }
-  const writes = plan.steps?.length ?? 1
-  if (w.used + writes > w.cap) return ask(`the window's limit of ${w.cap} writes is reached (${w.used} used)`)
-  const out = await claimAndSend(h, id, BY, () => takeWrites(h, r.ts, writes), inline, { by: 'approve-all', since: w.start })
-  if (!out) return null
-  if (out.held) return out.held // its hold window (sendhold.ts), or a newer instruction of the user: asked
-  const what = `${r.kind}: ${out.plan.headline}`
-  await noteSent(h, { thread: r.thread, id, what, ok: out.sent, result: out.result ?? out.text }).catch(() => undefined)
+  const bad = await targetWhy(h, r.thread, r.kind, r.params).catch(() => 'its target could not be checked')
+  if (bad) return ask(bad)
+  const what = `${r.kind}: ${plan.headline}`
+  let claim: { n: number } | { why: string } | null = null
+  const out = await claimAndSend(h, id, BY, async () => 'n' in (claim = await claimWrites(h, w.id, r.ts, { id, thread: r.thread, what, writes: plan.steps?.length ?? 1 })), inline, { by: 'approve-all', since: w.start }).catch(async err => {
+    if (claim && 'n' in claim) await finishClaim(h, w.id, claim.n, false, `its outcome is not known (${String((err as Error)?.message ?? err)})`)
+    throw err
+  })
+  const c = claim as { n: number } | { why: string } | null
+  if (!out && c && 'n' in c) await finishClaim(h, w.id, c.n, false, 'not sent: the request was no longer waiting')
+  if (!out) return c && 'why' in c ? ask(c.why) : null
+  if (out.held) return { ...out.held, final: true } // its hold window (sendhold.ts), or a newer instruction of the user: asked
+  if (c && 'n' in c) await finishClaim(h, w.id, c.n, out.sent, out.result ?? out.text)
   await logHistory(h, r.thread, { kind: 'approve-all-sent', id, action: r.kind, by: BY, window: w.id, ok: out.sent, result: what.slice(0, 300) })
-  return { sent: out.sent, line: out.sent ? `sent under approve-all: ${out.plan.headline}: ${out.plan.text}` : `sent under approve-all FAILED: ${out.text}`, ...(out.outcome ? { outcome: out.outcome } : {}) }
+  return { sent: out.sent, final: true, line: out.sent ? `sent under approve-all: ${out.plan.headline}: ${out.plan.text}` : `sent under approve-all FAILED: ${out.text}`, ...(out.outcome ? { outcome: out.outcome } : {}) }
 }
 setWindowRunner(runApproveAll) // the requests the mod itself builds (workitemflow.ts)
 
+// every approval that may send a request without a question, in order. A refusal of the window ends nothing: its reason is said only when none of them sends
+export async function runCovered(h: Host, id: string, inline = false): Promise<Ran | null> {
+  const win = await runApproveAll(h, id, inline).catch(() => null)
+  if (win?.sent || win?.final) return win
+  const o = (await runStanding(h, id, inline).catch(() => null)) ?? (await runGranted(h, id, inline).catch(() => null)) ?? (await runOwnPr(h, id, inline).catch(() => null))
+  return !win || o?.sent ? o : o ? { ...o, line: `${o.line}; ${win.line}` } : win
+}
+
 // ---- the desk's push of a sha with no approval on record (push.ts asks here after the review gate, and only for a full green, not degraded review)
-// The request is the thread's report that names the sha: its FIRST one must be inside the window.
-export async function pushAllowed(h: Host, thread: string, sha: string): Promise<{ ts: number } | { why: string }> {
+// The request is the thread's report that names the sha: a working or done report, no question, the first and the last word of the thread about it, inside the window
+export async function pushAllowed(h: Host, thread: string, sha: string, texts: string[]): Promise<{ win: string; ts: number } | { why: string }> {
   const w = await liveWindow(h)
   if (!w) return { why: '' }
-  const recs = await readJsonl<{ ts?: number; from?: string; kind?: string; text?: string }>(h, `${leanDir(await homeDir(h))}/desk/inbox.jsonl`).catch(() => [])
+  const no = (why: string) => ({ why: `approve-all is on, but ${why}: ask the user` })
+  const home = await homeDir(h)
+  const recs = await readJsonl<{ ts?: number; from?: string; kind?: string; state?: string; text?: string }>(h, `${leanDir(home)}/desk/inbox.jsonl`).catch(() => [])
   const hit = recs.filter(r => r && r.from === thread && Number.isFinite(r.ts) && typeof r.text === 'string' && (r.text.toLowerCase().match(/(?<![0-9a-z])[0-9a-f]{7,64}(?![0-9a-z])/g) ?? []).some(x => sha.startsWith(x)))
-  if (!hit.length) return { why: `approve-all is on, but ${thread} has not reported this sha` }
-  const ts = Math.min(...hit.map(r => r.ts!))
-  if (ts < w.start) return { why: `approve-all is on, but ${thread} reported this sha before it started: ask the user` }
-  return w.used + 1 > w.cap ? { why: `approve-all is on, but its limit of ${w.cap} writes is reached: ask the user` } : { ts }
+  const last = hit[hit.length - 1]
+  if (!last) return no(`${thread} has not reported this sha`)
+  if (hit.some(r => r.ts! < w.start)) return no(`${thread} reported this sha before it started`)
+  if (last.kind !== 'report' || !['working', 'done'].includes(String(last.state)) || last.text!.includes('?')) return no(`the last word of ${thread} about this sha is no plain working or done report`)
+  for (const t of texts) { const bad = textWhy(t); if (bad) return no(`${bad} (the PR title or body)`) }
+  const t = await readJson<{ id: string } | null>(h, `${threadsDir(home)}/${thread}/thread.json`, null).catch(() => null)
+  const newer = t ? await newerPrompt(h, home, thread, w.start) : 'the thread cannot be read'
+  return newer ? no(`a newer instruction from you may not have reached ${thread}: ${newer.slice(0, 80)}`) : { win: w.id, ts: last.ts! }
 }
-export const takePush = (h: Host, ts: number): Promise<boolean> => takeWrites(h, ts, 1)
-export const pushSent = (h: Host, thread: string, sha: string, ok: boolean, text: string): Promise<void> => noteSent(h, { thread, id: sha.slice(0, 8), what: `push ${sha.slice(0, 8)}`, ok, result: text }).catch(() => undefined)
+export const claimPush = (h: Host, a: { win: string; ts: number }, thread: string, sha: string, pr: boolean) => claimWrites(h, a.win, a.ts, { id: sha.slice(0, 8), thread, what: `push ${sha.slice(0, 8)}${pr ? ' and its PR' : ''}`, writes: pr ? 2 : 1 })

@@ -7,7 +7,7 @@ import { viewNames } from './threadidx'
 import { approvalOf, deskState, unconsumed } from './delivery'
 import { answerInfo, answerText } from './msgstate'
 import { liveApproval } from './approvals'
-import { liveWindow, onLine } from './approveall'
+import { onLine } from './approveall'
 import { denialCard, noPromptText, sessionAlive } from './denial'
 import { selfEditView } from './selfedit'
 import { deliverRules, ruleLine } from './deliverrule'
@@ -509,8 +509,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     v.standing = { ...s, grants: s.grants.filter(g => v.threads.some(t => t.id === g.thread)) }
   })
   await guard('approve-all window', async () => {
-    const w = await liveWindow(h)
-    if (w) v.approveAll = onLine(w, await h.clock.now())
+    v.approveAll = (await onLine(h)) || undefined
   })
   // covered replies waiting in their hold window (sendhold.ts): the exact text, the countdown, Send now / Cancel
   await guard('held sends', async () => {

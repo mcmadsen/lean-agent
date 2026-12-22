@@ -176,6 +176,7 @@ export function makeDecisions(env: DecideEnv) {
     })
   const revokeStanding = (grant: string) => async () => {
     resetViewCache()
+    await stopWindow(host, 'a Revoke in the pane')
     const out = await revokeGrant(host, grant)
     resetViewCache()
     sayModel(out.text, !out.ok)
@@ -184,6 +185,7 @@ export function makeDecisions(env: DecideEnv) {
   // the user's written approvals (deskwrites.ts): the pane's Revoke only takes power away
   const revokeWritten = (grant: string) => async () => {
     resetViewCache()
+    await stopWindow(host, 'a Revoke in the pane')
     const out = await revokeWrites(host, { id: grant })
     resetViewCache()
     sayModel(out.text, !out.ok)
@@ -208,6 +210,7 @@ export function makeDecisions(env: DecideEnv) {
   // a standing delivery rule (deliverrule.ts) is a memory item: Revoke is the memory retire path (the desk may retire any item)
   const revokeRulePress = (id: string) => async () => {
     resetViewCache()
+    await stopWindow(host, 'a Revoke in the pane')
     const out = await retireItem(host, await homeDir(host), id, { role: 'desk' }).catch(() => ({ ok: false, text: `could not revoke ${id}` }))
     resetViewCache()
     sayModel(out.ok ? `revoked the standing delivery rule ${id}: deliver asks again before it overwrites` : out.text, !out.ok)
@@ -215,6 +218,7 @@ export function makeDecisions(env: DecideEnv) {
   }
   const revokeSelfEditPress = (grant: string) => async () => {
     resetViewCache()
+    await stopWindow(host, 'a Revoke in the pane')
     const out = await revokeSelfEdit(host, { id: grant })
     resetViewCache()
     sayModel(out.text, !out.ok)
@@ -1232,6 +1236,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // the standing own-PR grant (ownpr.ts): the user's own default, so information; Revoke takes the default away and removes the line
     const revokeOwnPress = (nt: NoticeRow) => async () => {
       resetViewCache()
+      await stopWindow(host, 'a Revoke in the pane')
       const n = await revokeOwn(host, { thread: nt.thread ?? '' }, 'user, pane').catch(() => 0)
       if (n > 0) for (const o of (v?.notices ?? []).filter(x => x.info && x.thread === nt.thread && /^ownpr/.test(x.key))) await setNotice(host, o.key, null)
       resetViewCache()

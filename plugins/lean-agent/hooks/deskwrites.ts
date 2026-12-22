@@ -550,7 +550,7 @@ async function remoteScopeOf(h: Host, thread: string, tg: Target): Promise<strin
 
 // ---- execution under a grant
 type Item = { kind: ActionKind; params: Params }
-async function verifyThread(h: Host, repo: string, pr: number, thread: string): Promise<boolean> {
+export async function verifyThread(h: Host, repo: string, pr: number, thread: string): Promise<boolean> {
   const query = 'query($id: ID!) { node(id: $id) { ... on PullRequestReviewThread { pullRequest { number repository { nameWithOwner } } } } }'
   const r = await h.process.run(['gh', 'api', 'graphql', '-f', `query=${query}`, '-f', `id=${thread}`], { timeoutMs: 30_000 }).catch(() => ({ exitCode: 1, stdout: '' }))
   if (r.exitCode !== 0) return false
@@ -760,12 +760,11 @@ export async function dropWriteGrants(h: Host, thread: string): Promise<void> {
 // status-only grants of the same threads go with them. Called with a recorded HUMAN prompt only (register.tsx).
 export async function revokeByWords(h: Host, text: string): Promise<number> {
   if (!revokeIn(text)) return 0
+  let n = (await stopWindow(h, 'your typed words')) ? 1 : 0 // (any revoke order ends an approve-all window, whatever it names)
   const threads = [...new Set([...text.matchAll(/(?<![\w-])t\d{1,9}(?![\w-])/gi)].map(m => m[0].toLowerCase()))]
   const nums = [...new Set([...text.matchAll(/(?<!\d)(?<!\d[.,])(\d{1,9})(?!\d)(?![.,]\d)/g)].map(m => `#${m[1]}`))]
   const named = threads.length > 0 || nums.length > 0
-  let n = 0
   if (!named) {
-    if (await stopWindow(h, 'your typed words')) n++
     n += (await revokeWrites(h, { all: true }, 'user, typed words')).n
     n += await revokeOwn(h, { all: true }, 'user, typed words')
   } else {

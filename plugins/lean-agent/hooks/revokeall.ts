@@ -86,7 +86,7 @@ export async function approvalEntries(h: Host, opts: { notices?: { key: string; 
   const home = await homeDir(h)
   const out: Entry[] = []
   const win = await liveWindow(h)
-  if (win) out.push({ id: win.id, kind: 'approve-all window', thread: '*', covers: `every routine remote write of every thread (${onLine(win, await h.clock.now())})`, ts: win.start, source: 'your typed /lean-agent:approve-all', exp: win.until, cats: ['pr', 'workitem'], revocable: true })
+  if (win) out.push({ id: win.id, kind: 'approve-all window', thread: '*', covers: `every routine remote write of every thread (${await onLine(h)})`, ts: win.start, source: 'your typed /lean-agent:approve-all', exp: win.until, cats: ['pr', 'workitem'], revocable: true })
   const ownPr = new Map<string, number>() // thread -> the PR its active default is for
   for (const g of (await writesView(h)).grants) {
     const human = /^you (pressed|chose|typed) /.test(g.quote) || /^you answered /.test(g.quote)
@@ -188,7 +188,7 @@ export type Told = (thread: string, text: string) => Promise<void>
 const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`
 export type Revoked = { ok: boolean; text: string; n: number; line: string /* 1.0.47: the short outcome the pane shows: how many, which kinds, how many requests went back to waiting, how many threads were told */; told: number }
 export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: Told): Promise<Revoked> {
-  const all = (await approvalEntries(h)).filter(e => inScope(e, scope))
+  const all = (await approvalEntries(h)).filter(e => e.kind === 'approve-all window' || inScope(e, scope)) // (any revoke, of one thread too, ends that window)
   const todo = all.filter(e => e.revocable)
   const left = all.filter(e => !e.revocable)
   const done: Entry[] = []

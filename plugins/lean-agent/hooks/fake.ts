@@ -152,7 +152,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
     fs: { read: async (p: string) => impl.read(p), write: async (p: string, t: string) => impl.write(p, t), exists: async (p: string) => impl.exists(p), list: async (p: string) => impl.list(p), stat: async (p: string) => impl.stat(p) },
     process: { run: async (argv: string[], init?: any) => { const r = impl.run(argv, init); if (argv[0] === 'sleep' && sleeper.on) await sleeper.hook?.(argv); return r } },
     clock: { now: async () => clock.t },
-    store: { get: async (k: string) => store.get(k), set: async (k: string, v: unknown) => { store.set(k, v) } },
+    store: { get: async (k: string) => store.get(k), set: async (k: string, v: unknown) => { store.set(k, v) }, add: async (k: string, v: unknown) => !store.has(k) && !!store.set(k, v), del: async (k: string) => { store.delete(k) } },
   }
   // and the engine's ops, for specs that go through a registered tool
   // (the engine's host gives the mod only $HOME, so a session spec switches the execution model off through the config file)

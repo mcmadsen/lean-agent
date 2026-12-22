@@ -50,7 +50,7 @@ export function hostOf($: any): Host {
     // each name the mod reads, as a literal (the engine wants literals); 1.0.59: every name used to answer HOME
     env: { get: (n: string) => (n === 'PATH' ? $.env.get('PATH') : n === 'LANG' ? $.env.get('LANG') : n === 'TZ' ? $.env.get('TZ') : n === 'OS' ? $.env.get('OS') : n === 'HOME' ? $.env.get('HOME') : Promise.resolve(undefined)) },
     clock: { now: () => $.clock.now() }, // no sleep here on purpose: a wait on a tool / hook path is a process (pause.ts); skills-contract.test.sh guards it
-    store: { get: (k: string) => $.store.get(k), set: (k: string, v: unknown) => $.store.set(k, v) },
+    store: { get: (k: string) => $.store.get(k), set: (k: string, v: unknown) => $.store.set(k, v), add: async (k: string, v: unknown) => (await $.store.set(k, v, { ifVersion: 0 }))?.isSet === true, del: async (k: string) => void (await $.store.delete(k)) },
     ui: { open: (pane: { id: string; title?: string }) => $.ui.open(pane) }, // only openThreadPane / openNewThread use it
   }
 }

@@ -91,6 +91,7 @@ async function release(h: Host, all: Held[], id: string): Promise<null> {
   return null
 }
 // the first 80 chars of the newest human prompt after the last delivery (within 30 min), or ''
+export const newerPrompt = async (h: Host, home: string, thread: string, floor: number): Promise<string> => newer(h, home, thread, await h.clock.now(), floor)
 async function newer(h: Host, home: string, thread: string, now: number, floor: number): Promise<string> {
   const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${thread}/thread.json`, null)
   const since = Math.max(floor, t ? await lastDelivered(h, home, t) : 0)

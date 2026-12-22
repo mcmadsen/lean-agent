@@ -11,8 +11,8 @@ import { registerWorktree, takeoverCandidate, unregisteredAt, worktreeState } fr
 import { REVIEW_HOW, recordPushPr } from './ownpr'
 import { createChecks } from './prchecks'
 import { degradedMode, degradedOf } from './reviewbrief'
-import { pushAllowed, pushSent, takePush } from './approveallrun'
-import { BY } from './approveall'
+import { claimPush, pushAllowed } from './approveallrun'
+import { BY, finishClaim } from './approveall'
 
 export type PrInput = { title?: unknown; body?: unknown; base?: unknown; draft?: unknown }
 
@@ -327,9 +327,10 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   let dg: string | null = null
   if (rv?.ok) for (const s of [...(rv.chain ?? []).filter(x => x !== sha), sha]) { const w = await degradedOf(h, t.project, s); if (w) dg = s === sha ? w : `the chain link ${s.slice(0, 8)}: ${w}` }
   // 1.0.67: no approval of the user, but their approve-all window is on: only a full green, not degraded review of the thread's own branch, with no exception of any kind
-  const auto = !facts && rv?.ok && !dg ? await pushAllowed(h, id, sha) : null
-  const autoTs = auto && 'ts' in auto ? auto.ts : null
-  if (autoTs !== null) facts = { override: false, asis: false, textAsis: false, degraded: false }
+  const auto = !facts && rv?.ok && !dg ? await pushAllowed(h, id, sha, pr ? [pr.title, pr.body] : []) : null
+  const win = auto && 'win' in auto ? auto : null
+  let claim = 0
+  if (win) facts = { override: false, asis: false, textAsis: false, degraded: false }
   if (!facts) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)${auto && 'why' in auto && auto.why ? `. ${auto.why}` : ''}`)
   if (dg && (await degradedMode(h)) === 'rereview') return err(`not pushed: the green review of ${short} is DEGRADED (${dg}) and config review.degraded is rereview: send ${id} to run the reviewer passes again as prepare planned them and record again. The approval is kept.`)
   if (dg && !facts.degraded) return err(`not pushed: the green review of ${short} is DEGRADED: ${dg}.\nAsk the user ONE question at the desk (AskUserQuestion; sha, branch ${facts.branch || branch}, and that the review ran weaker than planned): review again / push with the weaker review / stop. Review again: send ${id} to run the reviewer passes again as prepare planned them and record. Push with the weaker review: approve-push (same sha) with reason "DEGRADED-OK: the user chose push with the weaker review", then push again. Stop: do nothing. The approval is kept.`)
@@ -392,16 +393,20 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
       /* the registry is the record; the reply says it too */
     }
   }
-  if (autoTs !== null ? !(await takePush(h, autoTs)) : !(await takeApproval(h, t.project, sha, id))) return err(autoTs !== null ? `not pushed: the approve-all window ended (or its limit is reached): ask the user, then approve-push${took ? `; ${took}` : ''}` : `not pushed: the approval for ${short} was just used by another push${took ? `; ${took}` : ''}`)
+  if (win) {
+    const c = await claimPush(h, win, id, sha, !!pr)
+    if ('why' in c) return err(`not pushed: approve-all: ${c.why}: ask the user, then approve-push${took ? `; ${took}` : ''}`)
+    claim = c.n
+  } else if (!(await takeApproval(h, t.project, sha, id))) return err(`not pushed: the approval for ${short} was just used by another push${took ? `; ${took}` : ''}`)
 
   const where = `${remote}/${rbranch}`
   // from here on the approval is used: every outcome is recorded and the thread is told
   const finish = async (res0: Out, kind: string, extra: Record<string, unknown>, tell: string): Promise<Out> => {
     const res: Out = took ? { ...res0, text: `${res0.text}; ${took}` } : res0
     const notes: string[] = []
-    if (autoTs !== null) await pushSent(h, id, sha, res.ok, res.text)
+    if (win) await finishClaim(h, win.win, claim, res.ok, res.text)
     try {
-      await appendJsonl(h, `${threadsDir(home)}/${id}/history.jsonl`, { ts: await h.clock.now(), kind, sha, project: t.project, remote, branch: rbranch, ok: res.ok, ...(autoTs !== null ? { by: BY } : {}), text: res.text.slice(0, 600), ...extra })
+      await appendJsonl(h, `${threadsDir(home)}/${id}/history.jsonl`, { ts: await h.clock.now(), kind, sha, project: t.project, remote, branch: rbranch, ok: res.ok, ...(win ? { by: BY } : {}), text: res.text.slice(0, 600), ...extra })
     } catch (e) {
       notes.push(`history not written (${String((e as Error)?.message ?? e).slice(0, 100)})`)
     }

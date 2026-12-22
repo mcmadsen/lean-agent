@@ -1,11 +1,12 @@
 // The approve-all window (approveall.ts, approveallrun.ts, docs/approve-all.md)
 import { expect, test } from 'claude-code/testing'
 import { ROOT, fakeHost, pane, templates } from './fake'
-import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs()
 import { ACTION_KINDS, actionListText, addActionRequest, answerAction, approveAction, listActions, resetActions, rows } from './deskactions'
-import { KIND_CLASS, askedWhy, liveWindow, stopWindow, takeSummary, typedApproveAll } from './approveall'
-import { runApproveAll } from './approveallrun'
+import { KIND_CLASS, askedWhy, bindApproveAllAnswers, carriesCommand, claimWrites, finishClaim, lateLines, liveWindow, stopWindow, takeSummary, typedApproveAll, usedOf } from './approveall'
+import { asked, openWindow } from './approveallfake'
+import { runApproveAll, runCovered } from './approveallrun'
+import { targetWhy, textWhy } from './approvealltargets'
+import { resetOwnTask } from './owntask'
 import { threadTool } from './delivery'
 import { recentPrompts, recordHumanPrompt } from './humanprompts'
 import { MOD_SENTENCES } from './harnesstext'
@@ -27,19 +28,43 @@ const COMMENT = { ...PR, body: 'All comments are addressed.' }
 const typed = (text: string, x: Record<string, unknown> = {}) => ({ text, wait: false, origin: { kind: 'composer' }, ...x })
 const DESK = { role: 'desk', inApp: false, first: false }
 
-function world(actions: Record<string, unknown> = {}) {
+const ME = { id: 'aaaa-1111', uniqueName: 'joe@example.test', displayName: 'Joe Example' }
+const ANN = { id: 'bbbb-2222', uniqueName: 'ann@example.test', displayName: 'Ann Example' }
+// the forge: PR 42 and 44 (auto-complete) and work item 7788 are the user's, PR 43 and work item 7799 are not
+function world(actions: Record<string, unknown> = {}, o: { row?: object; remote?: string } = {}) {
   const h = fakeHost(null)
   resetLocks()
   resetActions()
+  resetOwnTask()
   resetViewCache()
   h.clock.t = T0
-  h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
+  h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...o.row }))
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
+  h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { path: '/w/a', branch: 'feature/x', thread: 't5' }, m: { path: '/w/m', branch: 'main', thread: 't5' }, b: { path: '/w/b', branch: 'other', thread: 't6' } }))
   h.files.set(`${L}/config.json`, JSON.stringify({ actions: { holdSeconds: 0, ...actions } }))
-  const net = { down: false }
-  h.exec.handler = argv => (argv[0] === 'az' ? { exitCode: 0, stdout: 'SECRET\n' } : argv[0] === 'curl' ? (net.down ? { exitCode: 6, stdout: '', stderr: 'could not resolve host' } : { exitCode: 0, stdout: JSON.stringify({ id: 77 }) }) : { exitCode: 127, stdout: '', stderr: 'unknown' })
+  h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: `${o.remote ?? 'https://dev.azure.com/acme/Shop%20App/_git/shop-api'}\n` } : { exitCode: 1, stdout: '' })
+  const net = { down: false, blind: false, slow: null as null | Promise<void> }
+  const out = (v: unknown) => ({ exitCode: 0, stdout: JSON.stringify(v) })
+  h.exec.handler = argv => {
+    const url = String(argv.at(-1))
+    if (argv[0] === 'az') return { exitCode: 0, stdout: 'SECRET\n' }
+    if (argv[0] === 'gh') {
+      if (argv.includes('graphql')) return out({ data: { node: { pullRequest: { number: 42, repository: { nameWithOwner: 'acme/shop-api' } } } } })
+      return url === 'user' ? out({ login: 'joe' }) : out({ user: { login: url.endsWith('/43') ? 'ann' : 'joe' }, auto_merge: url.endsWith('/44') ? {} : null })
+    }
+    if (argv[0] !== 'curl') return { exitCode: 127, stdout: '', stderr: 'unknown' }
+    if (argv[argv.indexOf('-X') + 1] !== 'GET') return net.down ? { exitCode: 6, stdout: '', stderr: 'could not resolve host' } : out({ id: 77 })
+    if (net.blind) return { exitCode: 22, stdout: '', stderr: 'HTTP 500' }
+    if (url.includes('/connectionData')) return out({ authenticatedUser: { id: ME.id, properties: { Account: { $value: ME.uniqueName } } } })
+    const pr = /pullrequests\/(\d+)/i.exec(url)?.[1]
+    if (pr) return out({ createdBy: pr === '43' ? ANN : ME, ...(pr === '44' ? { autoCompleteSetBy: ME } : {}) })
+    if (url.includes('/wit/workitems/')) return out({ id: 1, fields: { 'System.CreatedBy': url.includes('/7799') ? ANN : ME, 'System.AssignedTo': ME } })
+    if (url.includes('/build/definitions/')) return out({ repository: { type: 'TfsGit', name: url.includes('/9?') ? 'infra' : 'shop-api' } })
+    if (url.includes('/_apis/pipelines/')) return out({ id: 8, name: 'ci' })
+    return out({})
+  }
   const writes = () => h.calls.filter(c => c.argv[0] === 'curl' && c.argv[c.argv.indexOf('-X') + 1] !== 'GET').length
-  const on = (n: number | string = 30) => typedApproveAll(h.host, typed(`${CMD} ${n}`), DESK)
+  const on = (n: number | string = 30) => openWindow(h.host, n)
   const ask = async (kind: string, params: Record<string, unknown>) => {
     h.clock.t += 1000
     const m = await addActionRequest(h.host, 't5', { kind, params, why: 'x' })
@@ -48,7 +73,8 @@ function world(actions: Record<string, unknown> = {}) {
   }
   const state = async (id: string) => (await listActions(h.host, true)).find(a => a.id === id)?.state
   const history = () => String(h.files.get(`${L}/threads/t5/history.jsonl`) ?? '')
-  return { h, host: h.host, net, writes, on, ask, state, history }
+  const used = async () => usedOf(h.host, (await liveWindow(h.host))!)
+  return { h, host: h.host, net, writes, on, ask, state, history, used }
 }
 
 test('every action kind has its class: a new kind fails here until it is classified', () => {
@@ -70,11 +96,11 @@ test('every action kind has its class: a new kind fails here until it is classif
   for (const items of [[it('ado-pr-comment'), it('ado-pr-vote')], [it('batch')], [], undefined]) expect(askedWhy('batch', { items })).toBeTruthy()
 })
 
-test('only the user\'s own typed command opens a window', { timeoutMs: 20_000 }, async () => {
+test('only the user\'s own typed command makes the question', { timeoutMs: 20_000 }, async () => {
   const s = world()
   const none = async (e: unknown, o: Partial<typeof DESK> = {}) => {
     const line = await typedApproveAll(s.host, e, { ...DESK, ...o })
-    expect([JSON.stringify(e), await liveWindow(s.host)]).toEqual([JSON.stringify(e), null])
+    expect([JSON.stringify(e), await liveWindow(s.host), await s.host.store.get('approveall.offer') ?? null]).toEqual([JSON.stringify(e), null, null])
     return line
   }
   // another origin: a relay, a wake
@@ -87,19 +113,51 @@ test('only the user\'s own typed command opens a window', { timeoutMs: 20_000 },
   for (const t of [`${CMD} 30\n${MOD_SENTENCES[0]}`, `${CMD} 30 and merge`, `${CMD} 0`, `${CMD} -5`, `${CMD} 1.5`, `${CMD} forever`]) expect(await none(typed(t))).toContain('NOT changed')
   // a thread; the first prompt of a process
   expect(await none(typed(`${CMD} 30`), { role: 'thread' })).toContain('only in the desk')
-  expect(await none(typed(`${CMD} 30`), { first: true })).toContain('NOT turned on')
+  expect(await none(typed(`${CMD} 30`), { first: true })).toContain('the first message')
   // the status changes nothing
   expect(await none(typed(CMD))).toContain('off')
   // the user: the chat box, the phone
   for (const [e, o] of [[typed(`${CMD} 30`), {}], [typed(`${CMD} 30 min`, { origin: { kind: 'bridge' } }), {}], [typed(` ${CMD} 30 `, { origin: { kind: 'sdk' } }), { inApp: true }]] as const) {
-    expect(await typedApproveAll(s.host, e, { ...DESK, ...o })).toContain('ON for 30 min')
-    expect((await liveWindow(s.host))!.until).toBe(s.h.clock.t + 30 * MIN)
-    expect(await typedApproveAll(s.host, typed(`${CMD} off`), DESK)).toContain('Approve-all ended')
-    expect(await liveWindow(s.host)).toBeNull()
+    expect(asked(await typedApproveAll(s.host, e, { ...DESK, ...o })).question).toContain('for 30 minutes')
+    expect(await liveWindow(s.host)).toBeNull() // (the command alone opens nothing)
   }
 })
 
-test('through the engine: the first prompt, a relay and a tool call open nothing; the typed one does; Stop in the pane', { timeoutMs: 30_000 }, async ($, on) => {
+test('only Approve in the exact question opens it: once, in time, as asked', { timeoutMs: 20_000 }, async () => {
+  const s = world()
+  const make = async (n: number | string = 30) => asked(await typedApproveAll(s.host, typed(`${CMD} ${n}`), DESK))
+  const bind = async (q: any, a: unknown, answers?: unknown) => (await bindApproveAllAnswers(s.host, [q], answers ?? { [q.question]: a })).join()
+  const closed = async (what: string, line: string, want: string) => expect([what, line, await liveWindow(s.host)]).toEqual([what, expect.stringContaining(want), null])
+  let q = await make()
+  expect(q.options.map((x: any) => x.label)).toEqual(['Approve', 'Not now'])
+  await closed('no answer', await bind(q, '', {}), '')
+  for (const x of [{ ...q, question: q.question.replace('30 minutes', '5 minutes') }, { ...q, question: `${q.question} ` }, { ...q, options: [q.options[0]] }, { ...q, options: q.options.map((o: any) => ({ ...o, description: 'x' })) }, { ...q, multiSelect: true }]) await closed('edited', await bind(x, 'Approve'), 'not the exact one')
+  await closed('another id', await bind({ ...q, question: q.question.replace(/aa\d+-\d+/, 'aa1-1') }, 'Approve'), 'expired')
+  for (const a of ['yes, go ahead', 'Not now']) { q = await make(); await closed(a, await bind(q, a), 'NOT on'); await closed('used', await bind(q, 'Approve'), 'answered already') }
+  q = await make()
+  s.h.clock.t += 5 * MIN + 1
+  await closed('late', await bind(q, 'Approve'), 'expired')
+  q = await make()
+  await s.host.store.set('approveall.offer', { ...((await s.host.store.get('approveall.offer')) as object), minutes: 480 })
+  await closed('an edited offer', await bind(q, 'Approve'), 'expired')
+  q = await make()
+  await typedApproveAll(s.host, typed(`${CMD} off`), DESK)
+  await closed('off voids the question', await bind(q, 'Approve'), 'expired')
+  q = await make(999)
+  expect(await bind(q, 'Approve')).toContain('ON for 480 min')
+  expect((await liveWindow(s.host))!.until).toBe(s.h.clock.t + 480 * MIN)
+  expect(await typedApproveAll(s.host, typed(`${CMD} off`), DESK)).toContain('Approve-all ended')
+})
+
+test('a model\'s tool call that carries the command is refused', () => {
+  const t = { message: `${CMD} 30` }
+  for (const tool of ['mcp__x__send_later', 'mcp__ccd_session__spawn_task', 'SendMessage', 'mcp__x__create_trigger', 'mcp__x__create_session', 'CronCreate', 'Skill']) expect([tool, !!carriesCommand({ tool, ...t })]).toEqual([tool, true])
+  expect(carriesCommand({ tool: 'mcp__lean-agent__lean_thread', action: 'schedule', brief: `${CMD} 30` })).toBeTruthy()
+  expect(carriesCommand({ tool: 'Bash', command: `claude --bg "${CMD} 30"` })).toBeTruthy()
+  for (const e of [{ tool: 'Read', file_path: 'docs/approve-all.md' }, { tool: 'Bash', command: 'git show docs/approve-all.md' }, { tool: 'SendMessage', message: 'hello' }]) expect(carriesCommand(e)).toBeNull()
+})
+
+test('through the engine: the first prompt and a relay ask nothing; the typed one asks; Approve opens it; Stop in the pane', { timeoutMs: 30_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
   const h = fakeHost(on)
@@ -116,13 +174,20 @@ test('through the engine: the first prompt, a relay and a tool call open nothing
   const kv = new Map<string, unknown>()
   on('store.get', (_: any, e: any) => ({ value: kv.get(e.key) }))
   on('store.set', (_: any, e: any) => { kv.set(e.key, e.value); return { value: undefined } })
+  let pick = 'Approve'
+  on('tool.call', (_: any, e: any) => (e.tool === 'AskUserQuestion' ? { result: { questions: e.questions, answers: { [e.questions[0].question]: pick } } } : { result: 'ran' }))
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   const say = async (text: string, origin: unknown = { kind: 'composer' }) => { await $.prompt.submit({ text, origin } as any); return seen[seen.length - 1]! }
-  expect(await say(`${CMD} 30`)).toContain('NOT turned on: this is the first message')
+  expect(await say(`${CMD} 30`)).toContain('NOT changed: this is the first message')
   expect(kv.get('approveall.window') ?? null).toBeNull()
   expect(await say(`${CMD} 30`, { kind: 'peer' })).toContain('NOT changed')
   expect(kv.get('approveall.window') ?? null).toBeNull()
-  expect(await say(`${CMD} 999`)).toContain('ON for 480 min')
+  const q = asked((await say(`${CMD} 999`)).split('\n').find(l => l.includes('approve-all: NOT on yet'))!)
+  expect(kv.get('approveall.window') ?? null).toBeNull()
+  const cheat: any = await $.tool.call({ tool: 'AskUserQuestion', questions: [q], answers: { [q.question]: 'Approve' } } as any)
+  expect([!!cheat.deny || cheat.isError, kv.get('approveall.window') ?? null]).toEqual([true, null])
+  const r: any = await $.tool.call({ tool: 'AskUserQuestion', questions: [q] } as any)
+  expect((r.context ?? []).join()).toContain('approve-all: ON for 480 min')
   expect(kv.get('approveall.window')).toMatchObject({ minutes: 480, start: h.clock.t, until: h.clock.t + 480 * MIN })
   // the command is never kept as an instruction of the user (it would hold every reply as "a newer instruction")
   expect(JSON.stringify(kv.get('desk.human.prompts') ?? [])).not.toContain('approve-all')
@@ -130,7 +195,7 @@ test('through the engine: the first prompt, a relay and a tool call open nothing
   const ui: any = await $.ui.mount(pane('desktop', 30) as any)
   expect(await ui.find({ type: 'Text', text: /Approve-all ON: 480 min left, 0 auto-approved/ })).toBeTruthy()
   await ui.press({ key: 'approve-all-stop' })
-  expect(kv.get('approveall.stopped')).toMatchObject({ by: "the pane's Stop button" })
+  expect(kv.get(`approveall.stop.${(kv.get('approveall.window') as any).id}`)).toBe("the pane's Stop button")
 })
 
 test('a covered request goes out by script, recorded as approved by the window; the rest is asked', { timeoutMs: 20_000 }, async () => {
@@ -144,7 +209,7 @@ test('a covered request goes out by script, recorded as approved by the window; 
   expect(r.exit!.reason).toContain('approved by the approve-all window')
   expect(s.history()).toContain('"kind":"approve-all-sent"')
   expect(s.history()).toContain('"by":"approve-all window"')
-  expect((await liveWindow(s.host))!.used).toBe(1)
+  expect(await s.used()).toBe(1)
   expect(await actionListText(s.host)).toContain('Approve-all ON: 30 min left, 1 auto-approved')
   // asked: a vote, an abandon
   for (const [k, p] of [['ado-pr-label', { ...PR, op: 'add', label: 'x' }], ['ado-pr-update', { ...PR, status: 'abandoned' }], ['ado-pr-comment', { ...PR, body: 'see /Users/jdoe/secret/file.txt' }]] as const) {
@@ -180,10 +245,8 @@ test('the end is read from the clock at the send; a new session changes nothing;
   expect(await liveWindow(s.host)).toBeNull()
   expect(await runApproveAll(s.host, b)).toBeNull()
   expect(s.writes()).toBe(1)
-  expect(await takeSummary(s.host, 15_000)).toBe('') // a late line still gets in
-  s.h.clock.t += 15_000
-  const sum = await takeSummary(s.host, 15_000)
-  expect(sum).toContain('Approve-all ended (its 10 min are over). 1 request sent (1 of 100 writes)')
+  const sum = await takeSummary(s.host)
+  expect(sum).toContain('Approve-all ended (its 10 min are over). 1 request sent.')
   expect(sum).toContain('t5 ado-pr-comment')
   expect(sum).not.toContain(COMMENT.body) // (a thread's text is not put into the desk's prompt)
   expect(await takeSummary(s.host)).toBe('')
@@ -213,7 +276,7 @@ test('an edited window is none: no longer, no more writes, no window written by 
   const s = world()
   await s.on(10)
   const v = (await s.host.store.get('approveall.window')) as Record<string, unknown>
-  for (const x of [{ until: T0 + 400 * MIN }, { start: 1 }, { cap: 9999 }, { used: -50 }, { minutes: 480 }, { id: 'aa1' }, { sig: 'ab'.repeat(32) }, { sig: undefined }]) {
+  for (const x of [{ until: T0 + 400 * MIN }, { start: 1 }, { cap: 9999 }, { minutes: 480 }, { id: 'aa1' }, { sig: 'ab'.repeat(32) }, { sig: undefined }]) {
     await s.host.store.set('approveall.window', { ...v, ...x })
     expect([x, await liveWindow(s.host)]).toEqual([x, null])
   }
@@ -234,7 +297,7 @@ test('the limit of writes (config actions.approveAllMax, read at the start): the
   expect((await runApproveAll(s.host, batch))?.line).toContain('limit of 2 writes')
   for (const n of [1, 2]) expect((await runApproveAll(s.host, await one(n)))?.sent).toBe(true)
   const id = await one(3)
-  expect(await runApproveAll(s.host, id)).toMatchObject({ sent: false, line: expect.stringContaining('limit of 2 writes is reached (2 used)') })
+  expect(await runApproveAll(s.host, id)).toMatchObject({ sent: false, line: expect.stringContaining('limit of 2 writes is reached') })
   expect(await s.state(id)).toBe('pending')
   expect(s.writes()).toBe(2)
 })
@@ -243,14 +306,17 @@ test('stop: revoke all, "stop writes"; the list shows the window', { timeoutMs: 
   const s = world()
   await s.on()
   expect((await approvalEntries(s.host)).map(e => e.kind)).toEqual(['approve-all window'])
-  await revokeAllNow(s.host, { thread: 't5', label: 'of t5' }, 'user')
-  expect(await liveWindow(s.host)).toBeTruthy() // (one thread's approvals only)
   expect((await revokeAllNow(s.host, { label: 'everything' }, 'user')).line).toContain('1 approve-all window')
   expect(await liveWindow(s.host)).toBeNull()
-  expect(await takeSummary(s.host, 15_000)).toContain('stopped: user')
-  await s.on()
-  await revokeByWords(s.host, 'stop writes')
-  expect(await liveWindow(s.host)).toBeNull()
+  expect(await takeSummary(s.host)).toContain('stopped: user')
+  // any revoke order, whatever it names
+  for (const f of [() => revokeByWords(s.host, 'stop writes'), () => revokeByWords(s.host, 'revoke t9'), () => revokeByWords(s.host, 'revoke PR 4321'), () => revokeAllNow(s.host, { thread: 't9', label: 'of t9' }, 'user'), () => leanThread(s.host, '/p', { action: 'revoke-writes', tN: 't9' } as any)]) {
+    s.h.clock.t += 1000
+    await s.on()
+    expect(await liveWindow(s.host)).toBeTruthy()
+    await f()
+    expect([String(f), await liveWindow(s.host)]).toEqual([String(f), null])
+  }
 })
 
 test('the hold and a newer instruction stay; what was typed before the window is not newer', { timeoutMs: 20_000 }, async () => {
@@ -284,7 +350,7 @@ test('the hold and a newer instruction stay; what was typed before the window is
 test('push: a full green review goes out; every other push is asked', { timeoutMs: 30_000 }, async () => {
   const SHA = 'abc1234def5678abc1234def5678abc1234def56'
   const WT = `${L}/worktrees/app/feat`
-  const go = async (o: { report?: 'before' | 'none'; effort?: 'medium'; green?: false; degraded?: true; off?: true; name?: string; cap?: number; shared?: true }) => {
+  const go = async (o: { report?: 'before' | 'none' | 'blocked' | 'question' | 'ask-after'; say?: string; pr?: { title: string; body?: string }; effort?: 'medium'; green?: false; degraded?: true; off?: true; name?: string; cap?: number }) => {
     const s = world(o.cap ? { approveAllMax: o.cap } : {})
     let pushes = 0
     s.h.git.handler = a => {
@@ -300,13 +366,15 @@ test('push: a full green review goes out; every other push is asked', { timeoutM
     s.h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'app/feat': { path: WT, repo: '/r/app', branch: 'feat', thread: 't5' } }))
     if (o.green !== false) await writeReview(s.host, { green: true, effort: o.effort ?? 'high', model: 'sonnet', sha: SHA, project: 'app' })
     if (o.degraded) await setDegraded(s.host, 'app', SHA, ['reviewed on a weaker model'])
-    const report = () => threadTool(s.host, 't5', 'lean_report', { state: 'working', text: `ready to push ${SHA} (feat, Fix the thing)` })
+    const report = (state = 'working', q = '') => threadTool(s.host, 't5', 'lean_report', { state, text: `ready to push ${SHA} (feat, Fix the thing)${q}` })
     if (o.report === 'before') await report()
     s.h.clock.t += 1000
     if (!o.off) await s.on()
     s.h.clock.t += 1000
-    if (o.report !== 'none') await report()
-    const push = () => leanThread(s.host, '/p', { action: 'push', tN: 't5', sha: SHA, ...(o.name ? { name: o.name } : {}) } as any)
+    if (o.report !== 'none') await report(o.report === 'blocked' ? 'blocked' : 'working', o.report === 'question' ? ' or shall I wait?' : '')
+    if (o.report === 'ask-after') { s.h.clock.t += 1000; await threadTool(s.host, 't5', 'lean_ask', { question: `push ${SHA} now?`, options: ['yes', 'no'] }) }
+    if (o.say) { s.h.clock.t += 1000; await recordHumanPrompt(s.host, typed(o.say)) }
+    const push = () => leanThread(s.host, '/p', { action: 'push', tN: 't5', sha: SHA, ...(o.name ? { name: o.name } : {}), ...(o.pr ? { pr: { draft: false, ...o.pr } } : {}) } as any)
     const r = await push()
     return { s, r, push, pushes: () => pushes }
   }
@@ -325,9 +393,113 @@ test('push: a full green review goes out; every other push is asked', { timeoutM
     [{ effort: 'medium' }, 'needs a review at high effort'],
     [{ degraded: true }, 'no valid approval'],
     [{ name: 'other' }, 'does not name the remote branch'],
+    [{ report: 'blocked' }, 'no plain working or done report'],
+    [{ report: 'question' }, 'no plain working or done report'],
+    [{ report: 'ask-after' }, 'no plain working or done report'],
+    [{ say: 'wait with t5' }, 'a newer instruction from you'],
+    [{ pr: { title: 'Fix the thing', body: 'Done.\n/azp run' } }, 'the PR title or body'],
+    [{ cap: 1, pr: { title: 'Fix the thing', body: 'Done.' } }, 'limit of 1 writes'],
   ]
   for (const [o, want] of refused) {
     const x = await go(o)
     expect([o, x.r.ok, x.r.text, x.pushes()]).toEqual([o, false, expect.stringContaining(want), 0])
   }
+})
+
+test('whose target: the thread\'s own or created by the user, in the project\'s own repo; else asked', { timeoutMs: 20_000 }, async () => {
+  const s = world()
+  const why = (kind: string, p: Record<string, unknown>, w = s) => targetWhy(w.host, 't5', kind, p)
+  const B = { ...PR, body: 'Done.' }
+  for (const [k, p] of [['ado-pr-comment', B], ['ado-pr-update', { ...PR, title: 'New title' }], ['ado-workitem-comment', { ...WI, body: 'Done.' }], ['ado-workitem-update', { ...WI, fields: { state: 'Active' } }], ['ado-pr-workitem-link', { ...PR, workitem: 7788 }], ['ado-workitem-create', { org: 'acme', project: 'Shop App', type: 'Bug', title: 'A bug' }]] as const) expect([k, await why(k, p)]).toEqual([k, null])
+  const no: [string, Record<string, unknown>][] = [
+    ['ado-pr-comment', { ...B, pr: 43 }], ['ado-pr-update', { ...PR, pr: 43, title: 'x' }], ['ado-pr-comment', { ...B, repo: 'infra' }], ['ado-pr-comment', { ...B, project: 'Other' }], ['ado-pr-comment', { ...B, org: 'evil' }],
+    ['ado-workitem-comment', { ...WI, id: 7799, body: 'x' }], ['ado-workitem-update', { ...WI, id: 7799, fields: { state: 'Active' } }], ['ado-workitem-comment', { ...WI, project: 'Other', body: 'x' }],
+    ['ado-pr-workitem-link', { ...PR, workitem: 7799 }], ['ado-workitem-relation', { ...WI, type: 'related', target: 7799 }], ['ado-workitem-create', { org: 'acme', project: 'Shop App', type: 'Bug', title: 'x', parent: 7799 }],
+    ['ado-workitem-update', { ...WI, fields: { assignedTo: 'ann@example.test' } }], ['gh-pr-comment', { repo: 'acme/shop-api', pr: 42, body: 'x' }],
+    ['batch', { items: [{ kind: 'ado-pr-comment', params: B }, { kind: 'ado-pr-comment', params: { ...B, pr: 43 } }] }],
+  ]
+  for (const [k, p] of no) expect([k, p, !!(await why(k, p))]).toEqual([k, p, true])
+  // the thread's own (not created by the user), but never the PR it only reviews
+  const own = (how: string) => world({}, { row: { pr: { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 43, since: 1, how }, workItems: [7799], source: { id: 7799 } } })
+  expect(await why('ado-pr-comment', { ...B, pr: 43 }, own('it opened the PR'))).toBeNull()
+  expect(await why('ado-workitem-comment', { ...WI, id: 7799, body: 'x' }, own('x'))).toBeNull()
+  expect(await why('ado-pr-comment', { ...B, pr: 43 }, own('you started a review for it'))).toContain('nor created by you')
+  // unreadable = asked
+  const dark = world()
+  dark.net.blind = true
+  expect(await why('ado-pr-comment', B, dark)).toContain('could not be read')
+  expect(await why('ado-pr-comment', B, world({}, { remote: '' }))).toContain('could not be read')
+  // GitHub
+  const g = world({}, { remote: 'https://github.com/acme/shop-api.git' })
+  const C = { repo: 'acme/shop-api', pr: 42, body: 'Done.' }
+  expect(await why('gh-pr-comment', C, g)).toBeNull()
+  for (const x of [{ pr: 43 }, { repo: 'acme/infra' }]) expect(await why('gh-pr-comment', { ...C, ...x }, g)).toBeTruthy()
+})
+
+test('runs: only plain, on the thread\'s own branch, of the project\'s own repository', async () => {
+  const s = world()
+  const R = { org: 'acme', project: 'Shop App', pipeline: 8, pipelineName: 'ci', branch: 'feature/x' }
+  const why = (x: object) => targetWhy(s.host, 't5', 'ado-pipeline-run', { ...R, ...x })
+  expect([await why({}), await why({ branch: 'refs/heads/feature/x' })]).toEqual([null, null])
+  for (const x of [{ templateParameters: { env: 'prod' } }, { variables: { a: 'b' } }, { stagesToSkip: ['test'] }, { commit: 'a'.repeat(40) }, { branch: undefined }, { branch: 'main' }, { branch: 'other' }, { branch: 'refs/tags/feature/x' }, { branch: 'refs/pull/42/merge' }, { project: 'Other' }, { pipeline: 9 }]) expect([x, !!(await why(x))]).toEqual([x, true])
+  const g = world({}, { remote: 'https://github.com/acme/shop-api.git' })
+  const run = (x: object) => targetWhy(g.host, 't5', 'gh-workflow-run', { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'feature/x', ...x })
+  expect(await run({})).toBeNull()
+  for (const x of [{ inputs: { a: 'b' } }, { ref: 'main' }, { repo: 'acme/infra' }]) expect(await run(x)).toBeTruthy()
+})
+
+test('bot commands and mentions are asked; closing a thread of a PR with auto-complete too', async () => {
+  for (const t of ['/azp run', 'Done.\n  /merge', '> /retest', '- /approve', '<p>/azp run</p>', 'Hi<br>/azp run', '\u200b/merge', '\uff0fmerge', '&#47;merge', 'ask @ann', '@dependabot merge', 'x @<GUID>', '<a href="#" data-vss-mention="1">Ann</a>', 'bors r+', 'r+', 'LGTM', 'merge', 'please, dependabot rebase']) expect([t, !!textWhy(t)]).toEqual([t, true])
+  for (const t of ['Fixed in the next commit.', 'Moved a/b to c/d and merged both helpers into one.', 'Run the spec with the new flag to see it pass.', 'See https://example.test/a/b']) expect([t, textWhy(t)]).toEqual([t, null])
+  const s = world()
+  const st = (pr: number, status: string) => targetWhy(s.host, 't5', 'ado-pr-thread-status', { ...PR, pr, thread: 7, status })
+  expect([await st(42, 'fixed'), await st(44, 'active')]).toEqual([null, null])
+  expect(await st(44, 'fixed')).toContain('auto-complete')
+  expect(await targetWhy(s.host, 't5', 'ado-pr-reply', { ...PR, pr: 44, thread: 7, body: 'Done.', status: 'closed' })).toContain('auto-complete')
+  const g = world({}, { remote: 'https://github.com/acme/shop-api.git' })
+  const res = (pr: number) => targetWhy(g.host, 't5', 'gh-pr-thread-resolve', { repo: 'acme/shop-api', pr, thread: 'PRRT_kwDOAbCdEf4' })
+  expect(await res(42)).toBeNull()
+  expect(await res(44)).toContain('auto-complete')
+})
+
+test('claims: concurrent sessions share the cap and lose no row; an old window takes nothing', async () => {
+  const s = world({ approveAllMax: 5 })
+  await s.on()
+  const w = (await liveWindow(s.host))!
+  const c = (i: number, writes = 1) => ({ id: `a${i}-1`, thread: 't5', what: `write ${i}`, writes })
+  const got = await Promise.all(Array.from({ length: 12 }, (_, i) => claimWrites(s.host, w.id, s.h.clock.t, c(i))))
+  expect(got.filter(x => 'n' in x)).toHaveLength(5)
+  expect(new Set(got.map(x => ('n' in x ? x.n : 0))).size).toBe(6)
+  // an edited claim counts as a full window
+  await s.host.store.set(`approveall.c.${w.id}.1`, { ...((await s.host.store.get(`approveall.c.${w.id}.1`)) as object), writes: 0.5 })
+  expect(await s.used()).toBe(5)
+  s.h.clock.t += 1000
+  await s.on()
+  expect(await claimWrites(s.host, w.id, s.h.clock.t, c(1))).toEqual({ why: 'the window is over' })
+  await finishClaim(s.host, w.id, 2, true, 'late') // (a late write of the old window)
+  expect((await liveWindow(s.host))!.id).not.toBe(w.id)
+  expect(await s.used()).toBe(0)
+})
+
+test('the summary lists a write that is still on its way, and tells its end later', async () => {
+  const s = world()
+  await s.on()
+  const w = (await liveWindow(s.host))!
+  const claim = (await claimWrites(s.host, w.id, s.h.clock.t, { id: 'a1-1', thread: 't5', what: 'a comment', writes: 1 })) as { n: number }
+  await stopWindow(s.host, 'x')
+  expect(await takeSummary(s.host)).toMatch(/0 requests sent, 1 in progress[\s\S]*t5 a comment: in progress/)
+  expect(await lateLines(s.host)).toBe('')
+  await finishClaim(s.host, w.id, claim.n, true, 'comment 77')
+  expect(await lateLines(s.host)).toContain('t5 a comment: comment 77')
+  expect(await lateLines(s.host)).toBe('')
+})
+
+test('a refusal of the window does not end the chain: the own-PR default still sends', { timeoutMs: 20_000 }, async () => {
+  const s = world({ approveAllMax: 1 }, { row: { pr: { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 42, since: 1, how: 'it opened the PR' } } })
+  await s.on()
+  expect((await runCovered(s.host, await s.ask('ado-pr-comment', COMMENT)))?.line).toContain('sent under approve-all')
+  expect((await runCovered(s.host, await s.ask('ado-pr-comment', { ...PR, body: 'second' })))?.line).toContain('sent under the own-PR default')
+  const r = await runCovered(s.host, await s.ask('ado-workitem-comment', { ...WI, body: 'third' }))
+  expect(r).toMatchObject({ sent: false, line: expect.stringContaining('limit of 1 writes') })
+  expect(s.writes()).toBe(2)
 })

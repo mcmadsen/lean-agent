@@ -7,7 +7,7 @@ import { recordPushPr } from './ownpr'
 import { readNotices as allNotices } from './notices'
 import { afterPrMerged, afterPrOpened } from './workitemflow'
 import { prCheckStep } from './prcheckstep'
-import { typedApproveAll } from './approveall'
+import { openWindow } from './approveallfake'
 import './approveallrun'
 import { resetLocks } from './threads'
 
@@ -264,7 +264,9 @@ test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differ
 
 test('1.0.67 the after-merge move of the mod goes out in an approve-all window', async () => {
   const w = world(ROW, DEF, { type: 'Bug' })
-  await typedApproveAll(w.h.host, { text: '/lean-agent:approve-all 5', origin: { kind: 'composer' } }, { role: 'desk', inApp: false, first: false })
+  w.h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
+  w.h.git.handler = () => ({ exitCode: 0, stdout: 'https://dev.azure.com/org-a/proj-a/_git/r\n' })
+  await openWindow(w.h.host, 5)
   expect(await afterPrMerged(w.h.host, 't5', 12, Y)).toContain('WI 4210 -> Resolved (sent under approve-all')
   expect(w.wrote).toEqual([expect.stringContaining('PATCH')])
 })
