@@ -7,11 +7,25 @@ import { allTimeUsage, rawOfAgg, usageTokens } from './usage'
 const U = { input_tokens: 1_000_000, output_tokens: 1_000_000, cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 1_000_000 }
 
 test('prices by model family from the four token counts (the estimate behind the optional', () => {
-  expect(costUsd('claude-haiku-5-5', U)).toBe(7.35)
-  expect(costUsd('claude-sonnet-5-5', U)).toBe(22.05)
-  expect(costUsd('claude-opus-5-5', U)).toBe(36.75)
-  expect(costUsd('unknown-model', { input_tokens: 1_000_000 })).toBe(3)
+  expect(costUsd('claude-haiku-5-5', U)).toBe(3.675) // U's prompt is over 100K
+  expect(costUsd('claude-sonnet-5-6', U)).toBe(14.6)
+  expect(costUsd('claude-opus-5-6', U)).toBe(29.2)
+  expect(costUsd('claude-fable-5-2', U)).toBe(58.2)
+  expect(costUsd('unknown-model', { input_tokens: 1_000_000 })).toBe(2)
   expect(costUsd('x', null)).toBe(0)
+})
+
+test('older ids keep their own price', () => {
+  const of = (m: string) => costUsd(`claude-${m}`, U)
+  expect(['haiku-4-5-20251001', 'sonnet-4-6', 'sonnet-4-20250514', 'sonnet-5', 'sonnet-5-20260101'].map(of)).toEqual([7.35, 22.05, 22.05, 14.7, 14.7])
+  expect(['opus-4-20250514', 'opus-4-1', 'opus-4-8', 'opus-5[1m]', 'opus-5-5'].map(of)).toEqual([110.25, 110.25, 36.75, 36.75, 29.2])
+  expect(['fable-5', 'fable-5-1', 'fable-5-2'].map(of)).toEqual([73.5, 72.75, 58.2])
+})
+
+test('Haiku 5.5: a prompt (input + cache read + cache write) over 100K pays the higher tier', () => {
+  const u = { input_tokens: 50_000, cache_read_input_tokens: 40_000, cache_creation_input_tokens: 10_000, output_tokens: 10_000 }
+  expect(costUsd('haiku', u)).toBe(0.01165)
+  expect(costUsd('haiku', { ...u, input_tokens: 50_001 })).toBe(0.058251)
 })
 
 test('record appends a ledger row with the four token counts (and the usd estimate); a null', async () => {
@@ -23,7 +37,7 @@ test('record appends a ledger row with the four token counts (and the usd estima
   expect(await record(h.host, { role: 'desk' }, 'sonnet', null)).toBeNull()
   const rows = h.files.get('/h/.lean-agent/ledger.jsonl')!.trim().split('\n').map(l => JSON.parse(l))
   expect(rows).toHaveLength(3)
-  expect(rows[0]).toMatchObject({ role: 'thread', tN: 't1', agentId: 'a1', agent: 'worker-haiku', model: 'haiku', in: 1_000_000, usd: 1 })
+  expect(rows[0]).toMatchObject({ role: 'thread', tN: 't1', agentId: 'a1', agent: 'worker-haiku', model: 'haiku', in: 1_000_000, usd: 0.5 })
   expect(rows[1].tN).toBeUndefined() // the desk's row carries no thread id: it can never count for a thread
   expect(await h.host.store.get('ledger-today')).toBeUndefined() // the daily USD cache of 1.0.33 is gone
 })

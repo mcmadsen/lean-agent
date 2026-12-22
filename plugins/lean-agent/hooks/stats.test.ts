@@ -99,7 +99,7 @@ test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl 
   const ro = await syncRollup(h.host)
   expect(ro.rows).toBe(5)
   expect(ro.legacy).toBe(2)
-  expect(Math.round(ro.days[dayOf(NOON)]!.t[0] * 1e6) / 1e6).toBe(1 + 2 + 3)
+  expect(Math.round(ro.days[dayOf(NOON)]!.t[0] * 1e6) / 1e6).toBe(1 + 2 + 2)
   expect(ro.days['2026-11-10']!.t[0]).toBe(0.5)
   expect(Object.keys(ro.files).sort()).toEqual(['ledger-legacy.jsonl', 'ledger.jsonl'])
   // the all-time usage counts the 1.0 rows that moved with the legacy file as thread usage, and the 0.45 rows (no role) not as any role's
@@ -416,8 +416,8 @@ test('a recorded row leaves out zero token counts and is still read', async () =
   const h = setup()
   await record(h.host, { role: 'desk' }, 'sonnet', { output_tokens: 1000 })
   const line = h.files.get(`${L}/ledger.jsonl`)!.trim()
-  expect(JSON.parse(line)).toEqual({ ts: NOON, role: 'desk', model: 'sonnet', out: 1000, usd: 0.015 })
-  expect((await syncRollup(h.host)).days[dayOf(NOON)]!.t.slice(0, 3)).toEqual([0.015, 0, 1000])
+  expect(JSON.parse(line)).toEqual({ ts: NOON, role: 'desk', model: 'sonnet', out: 1000, usd: 0.01 })
+  expect((await syncRollup(h.host)).days[dayOf(NOON)]!.t.slice(0, 3)).toEqual([0.01, 0, 1000])
 })
 
 test('a thread\'s window usage line: reviewer passes and the first request of each restarted', async () => {

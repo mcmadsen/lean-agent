@@ -7,20 +7,29 @@ import type { Host } from './state'
 
 export type Usage = { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
 export type Price = { in: number; out: number; cacheRead: number; cacheWrite: number } // USD per million tokens
-// Public list prices; the family is matched by name so new model ids price like their family.
-export const PRICES: Record<string, Price> = {
-  haiku: { in: 1, out: 5, cacheRead: 0.1, cacheWrite: 1.25 },
-  sonnet: { in: 3, out: 15, cacheRead: 0.3, cacheWrite: 3.75 },
-  opus: { in: 5, out: 25, cacheRead: 0.5, cacheWrite: 6.25 },
-}
+// First-party list prices (platform.claude.com pricing page, 2026-12-22; cacheWrite = 5-minute write). A family is matched by name: new ids price like it.
+const pr = (i: number, out: number, cacheRead: number): Price => ({ in: i, out, cacheRead, cacheWrite: i * 1.25 })
+export const PRICES: Record<string, Price> = { haiku: pr(0.1, 0.5, 0.01), sonnet: pr(2, 10, 0.1), opus: pr(4, 20, 0.2), fable: pr(8, 40, 0.2) }
+// older ids with another price, matched first (`(?!-\d\b)`: not a later minor version; a date suffix still matches)
+const OLDER: [RegExp, Price][] = [
+  [/haiku-4/, pr(1, 5, 0.1)],
+  [/sonnet-4/, pr(3, 15, 0.3)],
+  [/sonnet-5(?!-\d\b)/, pr(2, 10, 0.2)],
+  [/opus-4(-1\b|-\d{8}|(?![-\d]))/, pr(15, 75, 1.5)],
+  [/opus-(4|5(?!-\d\b))/, pr(5, 25, 0.5)],
+  [/fable-5-1\b/, pr(10, 50, 0.25)],
+  [/fable-5(?!-\d\b)/, pr(10, 50, 1)],
+]
 export function priceOf(model: string): Price {
   const m = String(model ?? '').toLowerCase()
-  return PRICES[Object.keys(PRICES).find(k => m.includes(k)) ?? 'sonnet'] as Price
+  return OLDER.find(([re]) => re.test(m))?.[1] ?? (PRICES[Object.keys(PRICES).find(k => m.includes(k)) ?? 'sonnet'] as Price)
 }
 export function costUsd(model: string, u: Usage | null | undefined): number {
   if (!u) return 0
   const p = priceOf(model)
-  const usd = ((u.input_tokens ?? 0) * p.in + (u.output_tokens ?? 0) * p.out + (u.cache_read_input_tokens ?? 0) * p.cacheRead + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite) / 1e6
+  const i = u.input_tokens ?? 0, read = u.cache_read_input_tokens ?? 0, write = u.cache_creation_input_tokens ?? 0
+  const tier = p === PRICES.haiku && i + read + write > 100_000 ? 5 : 1 // Haiku 5.5: a request with a prompt over 100K tokens pays 5x on all four
+  const usd = (tier * (i * p.in + (u.output_tokens ?? 0) * p.out + read * p.cacheRead + write * p.cacheWrite)) / 1e6
   return Math.round(usd * 1e6) / 1e6
 }
 
