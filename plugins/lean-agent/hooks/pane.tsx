@@ -44,12 +44,13 @@ import { STAND_FOLD, approvalsShown, healthSummary, staleAreasLine, standRowsFol
 import { setNotice } from './notices'
 import { grantByHuman, paneLine, revokeSelfEdit } from './selfedit'
 import { revokeAllNow } from './revokeall'
+import { stopWindow } from './approveall'
 import { retireItem } from './memory'
 import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
-export const VERSION = '1.0.66'
+export const VERSION = '1.0.67'
 const cleaning = new Set<string>()
 const NOTE_MS = 30_000
 const GROUP_ROWS = 20
@@ -1464,6 +1465,23 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           )}
         </Box>
       )
+    // the approve-all window (approveall.ts): always visible while it is on; one press stops it (it only takes power away)
+    const stopApproveAll = async () => {
+      const was = await stopWindow(host, 'the pane\'s Stop button')
+      resetViewCache()
+      sayModel(was ? 'approve-all stopped: every remote write is asked again (the desk gives the list of what was sent)' : 'approve-all was over already', false)
+      tell()
+    }
+    const approveAllCard = v?.approveAll
+      ? card(
+          'approve-all',
+          <Box flexWrap="wrap" columnGap={1}>
+            <Text bold color="warning" wrap="wrap">{v.approveAll}</Text>
+            <Button key="approve-all-stop" label="Stop" onPress={stopApproveAll} />
+          </Box>,
+          { color: 'warning' },
+        )
+      : null
     // a one-line result of a press (closed t3, a restart's answer): a card with its Dismiss
     const noticeCard =
       !!notice && !errors.includes(notice)
@@ -1596,6 +1614,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     return (
       <Box flexDirection="column">
         {headerCard}
+        {approveAllCard}
         {noticeCard}
         {healthCard}
         {prsCard}

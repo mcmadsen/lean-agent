@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.67
+
+### Added
+- **Approve-all for x minutes**: `/lean-agent:approve-all 30` (1 to 480 minutes; `off`; no argument = the status), typed in the desk, lets the threads' routine remote writes go out without a question for that time: PR comments, replies and thread status, work item create / update / comment / relation / PR link, PR title and description, pipeline and workflow runs, and a push (with its PR) of a sha with a full green review. An allow-list in code; votes, review verdicts, reviewers, labels, unlinks, policy re-queue, draft / abandon / target changes, degraded or non-green pushes, public issues, settings, schedules, the worktree setup and expensive models stay asked, and so does every request made before the window. Only the user's own typed command turns it on (the whole message, marked by the engine as the person's, in the desk, never the first message of a process: `claude --bg "<text>"` marks its text as typed). The window is signed, its end is checked at each send, and at most `actions.approveAllMax` (100) writes go out. The pane shows the minutes left with Stop; the desk gives one summary at the end; "revoke all approvals" ends it. Claude Code's own permission checks are not affected ([approve-all.md](docs/approve-all.md)).
+
+### Changed
+- Size: spec comments over 60 characters cut at a clause boundary (36 KB of the type-check limit freed, no assertion changed).
+
 ## 1.0.66
 
 ### Added

@@ -268,6 +268,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('actions.ownPrMaxPerDay', 'number', 20, 'safety', 'now', 'ownpr.ts', 'Pull requests a thread may take as its own per day.', { min: 1, max: 1000, int: true, flat: true, ...S }),
   mk('actions.ownWorkItemStates', 'list', ['Reviewing', 'Active', 'In Progress', 'Resolved'], 'safety', 'now', 'ownpr.ts', 'Work item states a thread may move its own work item to.', { flat: true, ...S }),
   mk('actions.maxWritesPerGrant', 'number', 40, 'safety', 'now', 'deskwrites.ts', 'Writes one approval in advance (allow) covers.', { min: 1, max: 1000, int: true, flat: true, ...S }),
+  mk('actions.approveAllMax', 'number', 100, 'safety', 'now', 'approveall.ts', 'Writes one approve-all window (/lean-agent:approve-all <minutes>) sends without a question; after that the desk asks again. Read when the window starts.', { min: 1, max: 1000, int: true, flat: true, ...S }),
   mk('actions.standing', 'json', [], 'safety', 'now', 'deskactions.ts', 'Standing approvals: a list of {project, kinds, statuses} that need no question.', { shape: 'array', flat: true, ...S }),
   mk('private', 'enum', 'on', 'safety', 'now', 'projects.ts', 'Private projects: on keeps them hidden from lists, off shows them.', { values: ['on', 'off'], ...S }),
 ]

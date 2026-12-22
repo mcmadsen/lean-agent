@@ -210,6 +210,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `actions.ownPrMaxPerDay` (sensitive) | safety | number >= 1 <= 1000 | 20 | now | Pull requests a thread may take as its own per day. |
 | `actions.ownWorkItemStates` (sensitive) | safety | list | ["Reviewing","Active","In Progress","Resolved"] | now | Work item states a thread may move its own work item to. |
 | `actions.maxWritesPerGrant` (sensitive) | safety | number >= 1 <= 1000 | 40 | now | Writes one approval in advance (allow) covers. |
+| `actions.approveAllMax` (sensitive) | safety | number >= 1 <= 1000 | 100 | now | Writes one approve-all window (/lean-agent:approve-all <minutes>) sends without a question; after that the desk asks again. Read when the window starts. |
 | `actions.standing` (sensitive) | safety | json | [] | now | Standing approvals: a list of {project, kinds, statuses} that need no question. |
 | `private` (sensitive) | safety | on / off | on | now | Private projects: on keeps them hidden from lists, off shows them. |
 | `tools.plain.drop` | other | list | [] | next session | Tool names (globs allowed) taken away from plain sessions that are not the desk or a thread. |

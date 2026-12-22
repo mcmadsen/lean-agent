@@ -20,6 +20,7 @@ import type { Host } from './state'
 import { liveNames } from './threadidx'
 import { dropNotices } from './notices'
 import { macOf } from './reviews'
+import { stopWindow } from './approveall'
 import { parseOrigin } from './prhost'
 import type { PrHost } from './prhost'
 import { listProjects } from './projects'
@@ -764,6 +765,7 @@ export async function revokeByWords(h: Host, text: string): Promise<number> {
   const named = threads.length > 0 || nums.length > 0
   let n = 0
   if (!named) {
+    if (await stopWindow(h, 'your typed words')) n++
     n += (await revokeWrites(h, { all: true }, 'user, typed words')).n
     n += await revokeOwn(h, { all: true }, 'user, typed words')
   } else {

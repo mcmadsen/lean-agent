@@ -10,6 +10,7 @@ import { askMcpWrite, bindMcpAnswers, resetMcpWrite } from './mcpwrite'
 import { captureTyped } from './memorycapture'
 import { deliverRules } from './deliverrule'
 import { readItems } from './memory'
+import { typedApproveAll } from './approveall'
 import { recordHumanPrompt } from './humanprompts'
 import { threadTool } from './delivery'
 import { leanThread, resetLocks } from './threads'
@@ -93,6 +94,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   const s = setup()
   await allKinds(s)
   s.th('t7', { pr: PR_OWN }) // (the own-PR default: t7 owns PR 4321)
+  await typedApproveAll(s.host, { text: '/lean-agent:approve-all 5', origin: { kind: 'composer' } }, { role: 'desk', inApp: false, first: false })
   // 1.0.45: the user's MCP write approval (mcpwrite.ts)
   const ask = (await askMcpWrite(s.host, 't5', { mcp: 'acme-browser' })).ask!
   expect(await bindMcpAnswers(s.host, [{ question: ask.question, options: ask.options }], { [ask.question]: 'Allow' })).toEqual([expect.stringContaining('the user allowed MCP writes of acme-browser for t5')])

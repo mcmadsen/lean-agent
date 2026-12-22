@@ -15,6 +15,7 @@ import { approvedSetup, setSetupDeps } from './wtsetupglue'
 import { setNotice } from './notices'
 import { excerpt, notePosted, noteUnposted } from './reviewfollow'
 import { holdCovered } from './sendhold'
+import { BY as WINDOW_BY, windowCovers, windowLine } from './approveall'
 import { CANNOT_VERIFY, changesTable, lintReviewText, prKey, verifyAnchors } from './anchor'
 import type { Anchor, AnchorInfo, Reader } from './anchor'
 import { checkOn, severityWord, withSeverity } from './prvote'
@@ -670,10 +671,10 @@ export function reviewListing(items: ReviewItem[], cutAt?: number): string {
 
 // ---- the stored request
 // `exit` (1.0.31): how and why the request left the pending list (set once, never removed: the record stays as evidence)
-export type RequestExit = { kind: 'executed' | 'denied' | 'expired' | 'withdrawn' | 'edit' | 'failed'; reason: string; ts: number; result?: string }
+export type RequestExit = { kind: 'executed' | 'denied' | 'expired' | 'withdrawn' | 'edit' | 'failed'; reason: string; ts: number; result?: string; by?: string /* 1.0.67: 'approve-all window' when no person approved this one */ }
 export type ActionRequest = { id: string; thread: string; kind: ActionKind; params: Params; why: string; hash: string; ts: number; exp: number; sig: string; exit?: RequestExit; cur?: Cur /* 1.0.52: the PR as the desk read it when an ado-pr-update was requested (approvalview.ts); display only, not signed */; ado?: string[] /* 1.0.35: the Azure DevOps text findings of this request (adotext.ts), shown before the user approves; display only, not signed */ }
 // `via` (1.0.31): where the answer came from when it was not the plain press of an option: the user's typed words in the dialog
-export type Answer = { id: string; hash: string; answer: 'approve' | 'deny' | 'edit'; by: 'ask' | 'pane' | 'standing'; ts: number; sig: string; via?: 'typed' }
+export type Answer = { id: string; hash: string; answer: 'approve' | 'deny' | 'edit'; by: 'ask' | 'pane' | 'standing' | 'approve-all' /* 1.0.67: valid only while the window is live (answerOf) */; ts: number; sig: string; via?: 'typed' }
 export type ActionState = 'pending' | 'approved' | 'denied' | 'edit' | 'used' | 'expired' | 'withdrawn' | 'failed'
 // a request as the desk and the pane see it (never carries a signature)
 export type ActionView = { lead?: string[] /* 1.0.52: the decision header (approvalview.ts) */; shown?: string /* the text as DISPLAYED (only the changed parts of an update); the signed and sent text is `text` */; partial?: boolean; file?: string /* absolute path of the full exact text */; notes?: string[] /* Azure DevOps text findings (adotext.ts) */; id: string; thread: string; kind: ActionKind; why: string; headline: string; text: string; target: string; hash: string; ts: number; exp: number; state: ActionState; writes?: number /* a batch or a reply with a status: how many writes one Approve covers */; standing?: boolean /* a status change that may carry the third choice (standing approval for this PR) */; anchors?: number /* inline comments whose line was checked against the PR diff */; items?: ReviewItem[] /* a review batch: its comments */; cont?: boolean /* a failing item does not stop the rest */; then?: string /* a review batch ending with a vote: what it does after the comments */; fallback?: string /* this kind failed twice: a command for the user's own shell and why the thread cannot run it (actionfallback.ts) */ }
@@ -726,7 +727,7 @@ const REQUESTS = 'action.requests'
 export const answerKey = (id: string) => `action.answer.${id}`
 const usedKey = (id: string) => `action.used.${id}`
 const sigText = (r: Pick<ActionRequest, 'id' | 'thread' | 'kind' | 'hash' | 'ts' | 'exp'>) => `desk-action\n${r.id}\n${r.thread}\n${r.kind}\n${r.hash}\n${r.ts}\n${r.exp}`
-export const answerText = (a: Pick<Answer, 'id' | 'hash' | 'answer' | 'ts'>) => `desk-action-answer\n${a.id}\n${a.hash}\n${a.answer}\n${a.ts}`
+export const answerText = (a: Pick<Answer, 'id' | 'hash' | 'answer' | 'ts'> & { by?: string }) => `desk-action-answer\n${a.id}\n${a.hash}\n${a.answer}\n${a.ts}${a.by === 'approve-all' ? '\napprove-all' : ''}`
 const idOk = (s: unknown): s is string => typeof s === 'string' && /^a\d{1,16}-\d{1,9}$/.test(s)
 export const threadOk = (s: unknown): s is string => typeof s === 'string' && /^t\d{1,9}$/.test(s)
 let seq = 0
@@ -891,7 +892,8 @@ async function answerOf(h: Host, r: ActionRequest): Promise<Answer | null> {
   const a = (await h.store.get(answerKey(r.id)).catch(() => null)) as Answer | null
   if (!a || typeof a !== 'object' || a.id !== r.id || a.hash !== r.hash || !['approve', 'deny', 'edit'].includes(a.answer) || typeof a.sig !== 'string' || !Number.isFinite(a.ts)) return null
   const want = await macOf(h, answerText(a), false)
-  return want && want.length === a.sig.length && want === a.sig && a.ts >= r.ts ? a : null
+  if (!want || want.length !== a.sig.length || want !== a.sig || a.ts < r.ts) return null
+  return a.by !== 'approve-all' || (await windowCovers(h, r.ts)) ? a : null // (the window ended before it was sent: the request waits for the user again)
 }
 // used = the store holds the time it was sent; an unreadable store counts as used (never sent twice on a guess)
 // the same question for the held-send timer (sendhold.ts): a failed read THROWS there (the hold stays and is retried), never "sent"
@@ -1389,17 +1391,17 @@ export async function runStanding(h: Host, id: string, inline = false): Promise<
 }
 
 // the user's WRITTEN instruction covers this request (deskwrites.ts decided): the mod records its own signed answer (by 'standing') and sends it through
-export async function claimAndSend(h: Host, id: string, label: string, before?: (r: ActionRequest, plan: Plan) => Promise<boolean>, inline = false): Promise<{ sent: boolean; text: string; plan: Plan; r: ActionRequest; held?: { sent: boolean; line: string }; outcome?: string; result?: string } | null> {
+export async function claimAndSend(h: Host, id: string, label: string, before?: (r: ActionRequest, plan: Plan) => Promise<boolean>, inline = false, o: { by?: 'approve-all'; since?: number } = {}): Promise<{ sent: boolean; text: string; plan: Plan; r: ActionRequest; held?: { sent: boolean; line: string }; outcome?: string; result?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
   const plan = await sound(h, r)
   if (!plan) return null
-  const held = await holdCovered(h, r, plan, label); if (held) return { sent: false, text: held.line, plan, r, held }
+  const held = await holdCovered(h, r, plan, label, o.since); if (held) return { sent: false, text: held.line, plan, r, held }
   const now = await h.clock.now()
   const claimed = await exclusive(async () => {
     if ((await stateOf(h, r, now)) !== 'pending') return false
     if (before && !(await before(r, plan))) return false
-    const base = { id, hash: r.hash, answer: 'approve' as const, by: 'standing' as const, ts: now }
+    const base = { id, hash: r.hash, answer: 'approve' as const, by: o.by ?? ('standing' as const), ts: now }
     const sig = await macOf(h, answerText(base), true)
     if (!sig) return false
     await h.store.set(answerKey(id), { ...base, sig } satisfies Answer)
@@ -1894,6 +1896,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   })
   if (!claim.ok) return claim
   const { r, plan } = claim
+  const by = (await answerRecord(h, id))?.by === 'approve-all' ? WINDOW_BY : undefined
   let sent: Sent
   let progress = false
   let created: Made[] = []
@@ -1937,11 +1940,12 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   } finally {
     inflight.delete(id)
   }
-  await logHistory(h, r.thread, { kind: sent.ok ? 'action-sent' : sent.unknown ? 'action-unknown' : 'action-failed', id, action: r.kind, hash: checkCode(r.hash), target: plan.url, result: sent.text.slice(0, 300) })
+  await logHistory(h, r.thread, { kind: sent.ok ? 'action-sent' : sent.unknown ? 'action-unknown' : 'action-failed', id, action: r.kind, hash: checkCode(r.hash), target: plan.url, by, result: sent.text.slice(0, 300) })
   // the exit is on the record: sent (or sent with an unknown outcome, or partly done) = executed; an anchor that does not stand = withdrawn unsent (the thread is told below, in its own words)
   const now2 = await h.clock.now()
   // (a definite failure that sent nothing leaves it approved and unused for a retry: no exit yet)
   const exit: RequestExit | null = sent.ok ? { kind: 'executed', reason: `sent at ${new Date(now2).toISOString().slice(0, 16).replace('T', ' ')} UTC`, ts: now2, result: resultOfSend(r.kind, sent.text).slice(0, 300) } : sent.unknown ? { kind: 'executed', reason: 'sent, outcome unknown', ts: now2 } : progress ? { kind: 'executed', reason: 'partly done', ts: now2 } : sent.refused ? { kind: 'withdrawn', reason: 'its anchor does not stand: nothing was written', ts: now2 } : httpFinal(sent.http) && !progress ? { kind: 'failed', reason: httpText(sent.http!), ts: now2 } : null
+  if (exit && by) Object.assign(exit, { by, reason: `${exit.reason} (approved by the ${by})` })
   const exited = exit ? await exclusive(() => markExit(h, id, exit)).catch(() => null) : null
   if (exited) await announceExit(h, exited, tell, exit!.kind === 'executed')
   if (created.length) await noteOwnItems(h, r, created).catch(() => undefined)
@@ -2100,7 +2104,8 @@ export async function actionListText(h: Host, tell?: Tell): Promise<string> {
   // the requests for an expensive model (expensive.ts) wait for the same desk question: each with its canonical text (modelask.ts)
   const models = (await listRequests(h).catch(() => [])).filter(r => r.state === 'pending').map(r => `${r.id} · ${r.thread} · model ${r.model} · pending${r.runs ? ` · ${r.runs}` : ''}\n  ${modelAskLine(r).split('\n').join('\n  ')}`).join('\n')
   const st = await standingView(h).catch(() => null)
-  const stand = st && (st.grants.length || st.rules) ? `\nstanding approvals (a request they cover is sent by the mod at once: do not ask the user again):${st.grants.map(g => `\n  ${g.id} · ${g.thread} · ${g.scope} · status changes (${g.statuses.join(', ') || 'resolve'}) · until ${new Date(g.exp).toISOString().slice(0, 16).replace('T', ' ')} UTC (or the thread closes); the user revokes it in the pane`).join('')}${st.rules ? `\n  ${st.rules} rule${st.rules === 1 ? '' : 's'} in config.json actions.standing (written by the user)` : ''}` : ''
+  const win = await windowLine(h).catch(() => '')
+  const stand = (win ? `\n${win}` : '') + (st && (st.grants.length || st.rules) ? `\nstanding approvals (a request they cover is sent by the mod at once: do not ask the user again):${st.grants.map(g => `\n  ${g.id} · ${g.thread} · ${g.scope} · status changes (${g.statuses.join(', ') || 'resolve'}) · until ${new Date(g.exp).toISOString().slice(0, 16).replace('T', ' ')} UTC (or the thread closes); the user revokes it in the pane`).join('')}${st.rules ? `\n  ${st.rules} rule${st.rules === 1 ? '' : 's'} in config.json actions.standing (written by the user)` : ''}` : '')
   if (!list.length) return models ? `${models}${exits}${stand}` : `no request waits for the user${exits}${stand}`
   const all = await rows(h)
   const lines: string[] = []

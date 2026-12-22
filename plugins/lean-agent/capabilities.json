@@ -1058,6 +1058,22 @@
       ]
     },
     {
+      "id": "approve-all-window",
+      "title": "The user can approve the routine remote writes of all threads for x minutes, and nobody else can",
+      "area": "desk",
+      "why": "The user wants to leave the desk working alone for a while; a window a model, a comment or a script could open would send anything in their name.",
+      "owner": ["hooks/approveall.ts", "hooks/approveallrun.ts", "hooks/register.tsx", "hooks/push.ts", "hooks/deskactions.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "approveall.test.ts", "name": "every action kind has its class" },
+        { "kind": "spec", "file": "approveall.test.ts", "name": "only the user's own typed command opens a window" },
+        { "kind": "spec", "file": "approveall.test.ts", "name": "through the engine: the first prompt" },
+        { "kind": "spec", "file": "approveall.test.ts", "name": "an edited window is none" },
+        { "kind": "spec", "file": "approveall.test.ts", "name": "a request made before the window stays asked" },
+        { "kind": "spec", "file": "approveall.test.ts", "name": "push: a full green review goes out" }
+      ]
+    },
+    {
       "id": "revoke-all-approvals",
       "title": "The user can see and revoke every approval that lets something happen without a question, in one order",
       "area": "desk",

@@ -138,6 +138,10 @@ grant is sent at once; anything else is asked.
   A closed thread keeps no grant. No `lean_report` action, thread text or tool call creates or extends a grant; only `allow-writes` with the
   user's recorded words does.
 
+#### Approve-all for x minutes (1.0.67)
+
+For a time you choose, the routine writes of every thread go out without a question: [approve-all.md](approve-all.md).
+
 #### Revoke all approvals (1.0.41)
 
 `lean_thread action-list` ends with ONE list of everything that currently lets something happen without a question, grouped by kind, newest first, one line

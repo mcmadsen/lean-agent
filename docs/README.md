@@ -10,6 +10,7 @@ The [README](../README.md) is the front page: what lean-agent is, install, upgra
 | [Worktree setup step](worktree-setup.md) | `hooks.worktreeCreated`: an adopted script run after a worktree is made, its contract and a pnpm example; rules PRs are drafts without a work item |
 | [Azure DevOps helpers](ado-helpers.md) | Built-in reads for threads (skill `ado`): a PR's review threads in full, wait for builds, wait for a PR to merge; bounded waits, the thread's own project only |
 | [Approvals and typed actions](actions.md) | A denied action, remote writes through the desk, PR replies, forge reads, Azure DevOps PR writes |
+| [Approve-all for x minutes](approve-all.md) | `/lean-agent:approve-all`: what is sent without a question for that time, what is still asked, the risk, stopping it |
 | [Reviews, pull requests and the push gate](review.md) | The review record and push gate, changed-code-only reviews, PR guidelines and votes, inline review comments |
 | [Threads: restarts, waiting and messages](threads.md) | The desk restart, the checkpoint restart, waiting threads, large PRs by area, message delivery, stopping threads |
 | [Context size](context.md) | Context limits, keep mode, what a restarted thread receives |

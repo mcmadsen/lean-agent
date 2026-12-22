@@ -58,14 +58,15 @@ export const newerLine = (thread: string, text: string): string => `a newer inst
 
 // The hook. null = go on and send (as before); else the covered request is NOT sent now: { sent: false } = held and asked as usual (the line says why), { sent: true } = in its
 // hold window (the thread is told it goes out; the real result follows). Never throws into the sender: a failure here lets the request pass as before.
-export async function holdCovered(h: Host, r: Req, plan: PlanLike, label = ''): Promise<HoldResult | null> {
+// `since`: the start of an approve-all window: what the user typed before they typed that command is no newer instruction
+export async function holdCovered(h: Host, r: Req, plan: PlanLike, label = '', since = 0): Promise<HoldResult | null> {
   try {
     const home = await homeDir(h)
     const now = await h.clock.now()
     const all = await holds(h)
     const mine = all.find(x => x.id === r.id)
     if (mine?.forced) return release(h, all, r.id) // the user's Send now
-    const fresh = await newer(h, home, r.thread, now)
+    const fresh = await newer(h, home, r.thread, now, since)
     if (fresh) {
       const line = newerLine(r.thread, fresh)
       if (mine) await saveHolds(h, all.filter(x => x.id !== r.id))
@@ -90,9 +91,9 @@ async function release(h: Host, all: Held[], id: string): Promise<null> {
   return null
 }
 // the first 80 chars of the newest human prompt after the last delivery (within 30 min), or ''
-async function newer(h: Host, home: string, thread: string, now: number): Promise<string> {
+async function newer(h: Host, home: string, thread: string, now: number, floor: number): Promise<string> {
   const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${thread}/thread.json`, null)
-  const since = t ? await lastDelivered(h, home, t) : 0
+  const since = Math.max(floor, t ? await lastDelivered(h, home, t) : 0)
   const ps = (await recentPrompts(h)).filter(p => p.ts > since && now - p.ts <= NEWER_WINDOW_MS)
   return ps.length ? ps[ps.length - 1]!.text : ''
 }

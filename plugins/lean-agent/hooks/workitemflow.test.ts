@@ -7,6 +7,8 @@ import { recordPushPr } from './ownpr'
 import { readNotices as allNotices } from './notices'
 import { afterPrMerged, afterPrOpened } from './workitemflow'
 import { prCheckStep } from './prcheckstep'
+import { typedApproveAll } from './approveall'
+import './approveallrun'
 import { resetLocks } from './threads'
 
 const readNotices = async (h: any) => (await allNotices(h)).filter(n => !/ owns PR /.test(n))
@@ -258,4 +260,11 @@ test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differ
     expect(await listActions(w2.h.host)).toHaveLength(0)
   }
   expect(await afterPrMerged(world(ROW, {}, { type: 'Bug' }).h.host, 't5', 12, { mine: false })).toContain('the PR was not created by you')
+})
+
+test('1.0.67 the after-merge move of the mod goes out in an approve-all window', async () => {
+  const w = world(ROW, DEF, { type: 'Bug' })
+  await typedApproveAll(w.h.host, { text: '/lean-agent:approve-all 5', origin: { kind: 'composer' } }, { role: 'desk', inApp: false, first: false })
+  expect(await afterPrMerged(w.h.host, 't5', 12, Y)).toContain('WI 4210 -> Resolved (sent under approve-all')
+  expect(w.wrote).toEqual([expect.stringContaining('PATCH')])
 })

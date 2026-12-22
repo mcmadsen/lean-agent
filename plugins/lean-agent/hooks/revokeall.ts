@@ -21,9 +21,10 @@ import { readItems, retireItem } from './memory'
 import { revokeWorkerGrants, workerGrantRows } from './guard'
 import { cancelHeld, holdsView } from './sendhold'
 import { ownConfig, ownCovers } from './ownpr'
+import { liveWindow, onLine, stopWindow } from './approveall'
 
-export type Kind = 'written approval' | 'standing 24 h approval' | 'status approval' | 'own-PR default' | 'self-edit' | 'user MCP grant' | 'worker grant' | 'delivery rule' | 'config rule'
-export const KINDS: Kind[] = ['written approval', 'standing 24 h approval', 'status approval', 'own-PR default', 'self-edit', 'user MCP grant', 'worker grant', 'delivery rule', 'config rule']
+export type Kind = 'approve-all window' | 'written approval' | 'standing 24 h approval' | 'status approval' | 'own-PR default' | 'self-edit' | 'user MCP grant' | 'worker grant' | 'delivery rule' | 'config rule'
+export const KINDS: Kind[] = ['approve-all window', 'written approval', 'standing 24 h approval', 'status approval', 'own-PR default', 'self-edit', 'user MCP grant', 'worker grant', 'delivery rule', 'config rule']
 export type Cat = 'pr' | 'workitem' | 'deliver' | 'edit' | 'mcp'
 export type Entry = { id: string; kind: Kind; thread: string; covers: string; ts: number; source: string; exp: number | null; cats: Cat[]; revocable: boolean; row?: string /* 1.0.47: the pane's own-PR line (notice key) this entry stands for */ }
 export type Scope = { thread?: string; cat?: Cat; label: string }
@@ -84,6 +85,8 @@ export const MAX_LINE_ENTRIES = 500
 export async function approvalEntries(h: Host, opts: { notices?: { key: string; text: string }[] } = {}): Promise<Entry[]> {
   const home = await homeDir(h)
   const out: Entry[] = []
+  const win = await liveWindow(h)
+  if (win) out.push({ id: win.id, kind: 'approve-all window', thread: '*', covers: `every routine remote write of every thread (${onLine(win, await h.clock.now())})`, ts: win.start, source: 'your typed /lean-agent:approve-all', exp: win.until, cats: ['pr', 'workitem'], revocable: true })
   const ownPr = new Map<string, number>() // thread -> the PR its active default is for
   for (const g of (await writesView(h)).grants) {
     const human = /^you (pressed|chose|typed) /.test(g.quote) || /^you answered /.test(g.quote)
@@ -194,7 +197,8 @@ export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: To
   const ownOk = await revokeOwnThreads(h, [...new Set(todo.filter(e => e.kind === 'own-PR default').map(e => e.thread))]).then(() => true, () => false)
   for (const e of todo) {
     let ok = false
-    if (e.kind === 'written approval' || e.kind === 'standing 24 h approval') ok = e.id.startsWith('w') ? (await revokeWrites(h, { id: e.id }, who)).ok : false
+    if (e.kind === 'approve-all window') ok = await stopWindow(h, who)
+    else if (e.kind === 'written approval' || e.kind === 'standing 24 h approval') ok = e.id.startsWith('w') ? (await revokeWrites(h, { id: e.id }, who)).ok : false
     else if (e.kind === 'status approval') ok = (await revokeGrant(h, e.id, who)).ok
     else if (e.kind === 'own-PR default') ok = ownOk
     else if (e.kind === 'self-edit') ok = (await revokeSelfEdit(h, { id: e.id }, who)).ok

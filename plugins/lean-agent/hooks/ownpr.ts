@@ -63,8 +63,8 @@ export const ownItemLine = (thread: string, id: number, how: string): string =>
 
 // ---- the text lint: what must not go out without the user reading it
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi
-export function lintText(body: string): string | null {
-  if (body.length > TEXT_MAX) return `the text is ${body.length} characters (the limit without a question is ${TEXT_MAX})`
+export function lintText(body: string, max = TEXT_MAX): string | null {
+  if (body.length > max) return `the text is ${body.length} characters (the limit without a question is ${max})`
   if (/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.test(body)) return 'the text contains an email address'
   const bare = body.replace(URL_RE, ' ')
   if (/(?:^|[\s("'`=:])(?:\/[\w.~@+-]+){2,}/.test(bare) || /(?:^|[\s("'`])[A-Za-z]:\\/.test(bare) || /(?:^|[\s("'`])~\//.test(bare)) return 'the text contains an absolute path'

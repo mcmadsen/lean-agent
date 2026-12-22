@@ -1,5 +1,6 @@
 // @ts-nocheck
 // desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the table of what the desk's mod does per timer, with a declared COST CLASS, and the big desk the budget spec runs them in.
+import { takeSummary } from './approveall'
 import { buildIndex, indexDue } from './threadidx'
 import { listAgentsCached, resetAgentsMemo } from './threads'
 import { askJob, jobTick, resetJobTick } from './bgjob'
@@ -101,6 +102,7 @@ export const ROWS = [
   { kind: 'timer', ms: 10_000, name: 'selftest start', cls: 'job', startsJob: true, what: 'is a selftest due (once per version)? then START the selftest job', run: async (host, w) => { resetSelftest(); if (await autoDue(host, { version: '1.0.41', sinceStartMs: 60 * 60_000, idle: true })) await askJob(host, { root: w.root, version: '1.0.41', kind: 'selftest', args: {}, key: 'auto', reuse: false }) } },
   { kind: 'timer', ms: 10_000, name: 'continue pending', cls: 'instant', what: 'a turn that ended with "next:" is continued by script', run: (host) => continueTick(host, { agents: ag(host), send: noop }) },
   { kind: 'timer', ms: 5_000, name: 'held replies', cls: 'instant', what: 'a covered reply held for its window is sent; each tick also hands the desk\'s outcome teller to deskactions (setOutcomeTeller: one assignment, no work: the thread is told the outcome of a released hold by its path row below)', run: (host) => holdsTick(host, { run: async () => null, tell: async () => undefined }) },
+  { kind: 'timer', ms: 10_000, name: 'approve-all end', cls: 'instant', what: 'an approve-all window that is over: one summary to the user and the desk (two or three store reads; nothing while none is stored)', run: (host: any) => takeSummary(host, 15_000) },
   { kind: 'timer', ms: 60_000, name: 'goal chaser', cls: 'instant', what: 'a goal untouched for an hour gets one status message', run: (host) => chase(host, noop) },
   { kind: 'timer', ms: 60_000, name: 'usage-limit resume', cls: 'light', what: 'a thread blocked by the usage limit is resumed after the reset; a thread a machine restart killed is resumed (bootresume.ts)', run: async (host) => { await limitTick(host, { agents: ag(host), logs: async () => null, resume: noop }); await bootTick(host, { agents: ag(host), resume: noop }) } },
   { kind: 'timer', ms: 30_000, name: 'desk compaction', cls: 'instant', what: 'the desk compacts itself over its context limit', run: (host) => deskTick(host, deskDeps) },

@@ -16,6 +16,9 @@ import { noteRun, runPrGuide, treeState } from './prchecks'
 import { readyBranchNote, readyCheck } from './prready'
 import { holdLines, holdsTick } from './sendhold'
 import { isHumanPrompt, recordHumanPrompt } from './humanprompts'
+import { takeSummary, typedApproveAll } from './approveall'
+import { resetViewCache } from './view'
+import { runApproveAll } from './approveallrun'
 import { auditStanding, bindOfferAnswers, revokeByWords, runGranted } from './deskwrites'
 import { ownFromGrant, runOwnPr } from './ownpr'
 import { bindConfigAnswers, configTool } from './configtool'
@@ -164,6 +167,7 @@ let deskModelTried = false
 let deskModelSeen = '' // the model last judged: a check runs again only when it changes
 let switchState = newSwitchState()
 let promptSeen = false
+let promptsHere = 0 // the main prompts this process has seen (approveall.ts: never opened by the first one)
 let modSession = String(Date.now())
 const deskSession = () => lastSid || modSession
 export const resetModState = () => {
@@ -171,6 +175,7 @@ export const resetModState = () => {
   deskModelSeen = ''
   switchState = newSwitchState()
   promptSeen = false
+  promptsHere = 0
   modSession = String(Date.now())
   facts = emptyFacts()
   stopError = ''
@@ -766,11 +771,20 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       // a covered reply held for actions.holdSeconds (sendhold.ts): sent when its window ends or the user pressed Send now; a thread that is no longer open sends nothing
       every($, 5_000, 'desk', 'held replies', async host2 => {
         setOutcomeTeller((thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
-        const notes = await holdsTick(host2, { run: async id => (await runStanding(host2, id)) ?? (await runGranted(host2, id)) ?? (await runOwnPr(host2, id)), sent: id => usedStrict(host2, id), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
+        const notes = await holdsTick(host2, { run: async id => (await runApproveAll(host2, id)) ?? (await runStanding(host2, id)) ?? (await runGranted(host2, id)) ?? (await runOwnPr(host2, id)), sent: id => usedStrict(host2, id), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
         for (const n of notes) {
           $.ui.notify(n.text, { key: `lean-hold-${n.id}` })
           pending.push(`[lean-agent] ${n.text}`)
         }
+      })
+      // the approve-all window ended (its time is over, Stop, revoke all): ONE summary, to the user and the desk
+      every($, 10_000, 'desk', 'approve-all end', async host2 => {
+        const text = await takeSummary(host2, 15_000)
+        if (!text) return
+        $.ui.notify(text.split('\n')[0]!, { key: 'lean-approve-all' })
+        const line = `[lean-agent] ${text}\nTell the user this summary (the list as it is).`
+        if ((await readConfig(host2, await homeDir(host2))).desk?.autoRelay !== false) await $.prompt.submit({ text: line }).catch(() => pending.push(line))
+        else pending.push(line)
       })
       // the chaser: a goal untouched for an hour gets one status message to its open thread
       every($, 60_000, 'desk', 'goal chaser', async host2 => void (await chase(host2, (id, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: id, text, internal: true }))))
@@ -2110,6 +2124,7 @@ export const register: Register = on => {
     await lateStart($, 'prompt.submit')
     await redetect($)
     await heartbeat($, 'prompt.submit')
+    const firstPrompt = !e.agentId && promptsHere++ === 0
     // a desk that a newer one replaced (desk.json names the other session) answers with one line and acts on nothing: no pin, no reports taken (deskauto.ts)
     if (role.kind === 'desk' && !e.agentId) {
       const gone = await retiredInfo(host, lastSid)
@@ -2117,12 +2132,19 @@ export const register: Register = on => {
     }
     // the user's own typed words in a thread's pane: a chat turn, not a work turn: the end-nudge leaves its end alone (endnudge.ts, noteTurnEnd `human`)
     if (role.kind === 'thread' && !e.agentId && isHumanPrompt(e, await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false))) humanTurn = true
+    if (role.kind !== 'desk') {
+      const aa = await typedApproveAll(host, e, { role: role.kind, inApp: true, first: false }).catch(() => null)
+      if (aa) pending.push(aa)
+    }
     if (role.kind === 'desk') {
       await deskModelCheck($, '', true)
       promptSeen = true
       // the user's own typed words (the engine's origin 'composer' / 'bridge', never an injected prompt): what an advance accept rests on (humanprompts.ts)
       const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false)
-      if (!e.agentId && (await recordHumanPrompt(host, e, inApp).catch(() => false))) { await revokeByWords(host, e.text).catch(() => undefined); await withdrawByWords(host, e.text, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, e.text).catch(() => undefined); await revokeSelfEditByWords(host, e.text).catch(() => undefined) }
+      // `/lean-agent:approve-all`: decided here, from the engine's own event, before any hook rewrote it; never kept as the user's words (it is no instruction to a thread)
+      const aa = await typedApproveAll(host, e, { role: 'desk', inApp, first: firstPrompt }).catch(err => `[lean-agent] approve-all: NOT changed (${String((err as Error)?.message ?? err).slice(0, 120)})`)
+      if (aa) { pending.push(aa); resetViewCache() }
+      else if (!e.agentId && (await recordHumanPrompt(host, e, inApp).catch(() => false))) { await revokeByWords(host, e.text).catch(() => undefined); await withdrawByWords(host, e.text, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, e.text).catch(() => undefined); await revokeSelfEditByWords(host, e.text).catch(() => undefined) }
       // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts; the words above saw the typed text)
       const dot = await dotStep(host, e, lastSid, inApp)
       if (dot) e = { ...e, text: dot }

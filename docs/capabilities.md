@@ -48,7 +48,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 
 <!-- capabilities:start -->
 
-#### desk (17)
+#### desk (18)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -65,6 +65,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `jobs-node-checked` | Jobs and the schedule runner start a node that is new enough, or fail at once naming it | must | 4 specs |
 | `desk-recent-table` | The desk ends a reply with a compact table of recent threads and their deliveries (built by the mod) when there is news, and never repeats it | must | 10 specs |
 | `desk-handlers-fast` | Every desk handler stays inside its budget: session.start 300 ms, ui.render 50 ms, a timer tick 100 ms, a desk tool call 500 ms; heavy work is a job | must | 17 specs |
+| `approve-all-window` | The user can approve the routine remote writes of all threads for x minutes, and nobody else can | must | 6 specs |
 | `revoke-all-approvals` | The user can see and revoke every approval that lets something happen without a question, in one order | must | 11 specs |
 | `overview-command` | The user can list what the pane displays as plain tables in chat, built by script from the pane's own view | must | 8 specs |
 | `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 3 specs |

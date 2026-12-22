@@ -177,6 +177,7 @@ This page is the front page. The long reference moved to [docs/](docs/README.md)
 | Settings | [docs/config.md](docs/config.md) | Every `config.json` setting with type, default and when it applies (the table is generated from the registry: `node scripts/config-table.mjs --check`), and how `lean_config` changes it |
 | The desk pane | [docs/pane.md](docs/pane.md) | The pane top to bottom: header, Health, Sessions, notifications, dismiss, the optional look; the 1.0.30 and 1.0.32 / 1.0.33 layouts |
 | Approvals and typed actions | [docs/actions.md](docs/actions.md) | What happens when Claude Code denies a thread's action; remote writes (PR replies, comments, work items, Azure DevOps PR writes) go through the desk after your yes |
+| Approve-all for x minutes | [docs/approve-all.md](docs/approve-all.md) | `/lean-agent:approve-all 30`: routine remote writes go out without a question for that time; what is covered, the risk, how to stop it |
 | Reviews and the push gate | [docs/review.md](docs/review.md) | The review record, the green-HEAD push gate, changed-code-only reviews, PR guidelines and votes, inline review comments |
 | Threads | [docs/threads.md](docs/threads.md) | The desk restart, a thread's checkpoint restart, waiting threads, large PRs by area, message delivery, threads that stop or hold |
 | Context size | [docs/context.md](docs/context.md) | Desk and thread context limits, keep mode, what a restarted thread receives |

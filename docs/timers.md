@@ -32,7 +32,7 @@ view is built at most every 8 s and for the live threads only.
 ## Timers (the desk)
 
 Measured in the big desk, one steady-state run (file operations, with the thread folders at 2000 and at 200: the same). `#` is the number in the mod's error log
-("timer 10s #10 = first-turn watch"): the order of registration.
+("timer 10s #11 = first-turn watch"): the order of registration.
 
 | # | Period | Name | Class | File ops | What it does |
 |---|---|---|---|---|---|
@@ -40,31 +40,32 @@ Measured in the big desk, one steady-state run (file operations, with the thread
 | 1 | 10 s | selftest start | job | 5 | is a selftest due (once per version)? then START the selftest job. The probe thread's answer is read by the JOB, not by a timer |
 | 2 | 10 s | continue pending | instant | 47 | a turn that ended with "next:" is continued by script |
 | 3 | 5 s | held replies | instant | 0 | a covered reply held for its window is sent. Each tick also hands the desk's outcome teller to `deskactions.ts` (`setOutcomeTeller`: one assignment, no work); what it does when a released hold has been sent is the "outcome message" below |
-| 4 | 60 s | goal chaser | instant | 6 | a goal untouched for an hour gets one status message |
-| 5 | 60 s | usage-limit resume | light | 32 | a thread blocked by the usage limit is resumed after the reset; a thread a machine restart killed is resumed (`bootresume.ts`) |
-| 6 | 30 s | desk compaction | instant | 2 | the desk compacts itself over its context limit |
-| 7 | 30 s | parent-guide guard | instant | 4 | a stale parent guide that reappears (stat only) |
-| 8 | 30 s | scheduled sends | instant | 1 | due lines of `scheduled.jsonl` go to their thread |
-| 9 | 30 s | thread auto-restart | light | 18 | a thread over its context limit is restarted once idle |
-| 10 | 10 s | first-turn watch | instant | 2 | a restarted session that shows no sign of work: one kick, one alert (it reads its own index file; 1.0.40 listed every folder: 2.1 s a tick) |
-| 11 | 30 s | older-version restart | light | 1 | idle threads on an older plugin version are restarted from their handover |
-| 12 | 10 s | checkpoint restart | light | 17 | a thread that called `lean_run checkpoint` is restarted by script |
-| 13 | 15 s | model change | light | 16 | a stored model / effort is applied by one restart once idle |
-| 14 | 15 s | login watch | instant | 17 | threads that cannot run because the login failed: one alert |
-| 15 | 30 s | az login watch | instant | 1 | the Azure DevOps login: one alert, one "works again" |
-| 16 | 30 s | stall watch | light | 120 | a working session with no tool call for `threads.stallMinutes`: one notice |
-| 17 | 60 s | plan windows | instant | 1 | a notice at 80 % and 90 % of a plan window |
-| 18 | 10 min | cleanup check | job | 5 | is the daily cleanup due? then START the cleanup job (1.0.40 ran the whole pass inside this timer) |
-| 19 | 60 s | cleanup question | job | 5 | is the once-a-day cleanup question due (config, one store read)? then START the scan job; with today's scan, tell the idle desk to ask the ONE question (1.0.52) |
-| 20 | 60 s | budget parks | light | 113 | low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget |
-| 21 | 60 s | thread index | job | 1 | is the live-thread index missing or 6 h old? then START the index job |
-| 22 | 15 s | job progress | instant | 1 | one stat of the job pointer, a read of under 4 KB when it changed: the Health row "job j1: 18 of 44" and ONE notice when a job finished |
-| 23 | 15 s | doctor rows | job | 4 | the pane's Health rows: adopts the rows of a finished `check` / `fix` job (one stat of the pointer, one read), STARTS a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole doctor check inside the pane's render) |
-| 24 | 60 s | schedules | instant | 1 | scheduled scripts and threads ([schedule.md](schedule.md)): one signed-store read; a due slot starts ONE detached runner (one `sh`, like a job) or a fresh thread; a finished run is ONE desk notice. A catch-up of the same tick runs at the session start |
-| 25 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
-| 26 | 15 s | toasts | light | 2 | toasts for what is waiting and for done reports (shares the pane's view, built at most every 8 s) |
-| 27 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
-| 28 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it); also starts what the session start queued (`hooks/afterstart.ts`) |
+| 4 | 10 s | approve-all end | instant | 0 | an [approve-all](approve-all.md) window that is over: one summary to the user and the desk (two or three store reads, nothing while none is stored) |
+| 5 | 60 s | goal chaser | instant | 6 | a goal untouched for an hour gets one status message |
+| 6 | 60 s | usage-limit resume | light | 32 | a thread blocked by the usage limit is resumed after the reset; a thread a machine restart killed is resumed (`bootresume.ts`) |
+| 7 | 30 s | desk compaction | instant | 2 | the desk compacts itself over its context limit |
+| 8 | 30 s | parent-guide guard | instant | 4 | a stale parent guide that reappears (stat only) |
+| 9 | 30 s | scheduled sends | instant | 1 | due lines of `scheduled.jsonl` go to their thread |
+| 10 | 30 s | thread auto-restart | light | 18 | a thread over its context limit is restarted once idle |
+| 11 | 10 s | first-turn watch | instant | 2 | a restarted session that shows no sign of work: one kick, one alert (it reads its own index file; 1.0.40 listed every folder: 2.1 s a tick) |
+| 12 | 30 s | older-version restart | light | 1 | idle threads on an older plugin version are restarted from their handover |
+| 13 | 10 s | checkpoint restart | light | 17 | a thread that called `lean_run checkpoint` is restarted by script |
+| 14 | 15 s | model change | light | 16 | a stored model / effort is applied by one restart once idle |
+| 15 | 15 s | login watch | instant | 17 | threads that cannot run because the login failed: one alert |
+| 16 | 30 s | az login watch | instant | 1 | the Azure DevOps login: one alert, one "works again" |
+| 17 | 30 s | stall watch | light | 120 | a working session with no tool call for `threads.stallMinutes`: one notice |
+| 18 | 60 s | plan windows | instant | 1 | a notice at 80 % and 90 % of a plan window |
+| 19 | 10 min | cleanup check | job | 5 | is the daily cleanup due? then START the cleanup job (1.0.40 ran the whole pass inside this timer) |
+| 20 | 60 s | cleanup question | job | 5 | is the once-a-day cleanup question due (config, one store read)? then START the scan job; with today's scan, tell the idle desk to ask the ONE question (1.0.52) |
+| 21 | 60 s | budget parks | light | 113 | low-priority threads parked while the 5 h window is hot; weekly stop; soft checkpoint / budget |
+| 22 | 60 s | thread index | job | 1 | is the live-thread index missing or 6 h old? then START the index job |
+| 23 | 15 s | job progress | instant | 1 | one stat of the job pointer, a read of under 4 KB when it changed: the Health row "job j1: 18 of 44" and ONE notice when a job finished |
+| 24 | 15 s | doctor rows | job | 4 | the pane's Health rows: adopts the rows of a finished `check` / `fix` job (one stat of the pointer, one read), STARTS a check job when there are none, they were dropped or are 10 minutes old (1.0.42 ran the whole doctor check inside the pane's render) |
+| 25 | 60 s | schedules | instant | 1 | scheduled scripts and threads ([schedule.md](schedule.md)): one signed-store read; a due slot starts ONE detached runner (one `sh`, like a job) or a fresh thread; a finished run is ONE desk notice. A catch-up of the same tick runs at the session start |
+| 26 | 5 s | pane refresh | instant | 0 | `ui.invalidate`: the pane renders again (its cost is the `ui.render` hook, below) |
+| 27 | 15 s | toasts | light | 2 | toasts for what is waiting and for done reports (shares the pane's view, built at most every 8 s) |
+| 28 | 60 s | heartbeat | instant | 1 | the heartbeat file (one small write at most every 30 s), so an idle desk shows as alive |
+| 29 | 1 s | loop tick | instant | 0 | measures the event loop (arithmetic only; `MOD-BUSY` reads it); also starts what the session start queued (`hooks/afterstart.ts`) |
 
 Two paths that are not timers of their own but run inside them, each with a row in `desknever.ts`:
 
@@ -175,4 +176,4 @@ later (a "started, result follows" protocol for `thread.json`'s `sid`): it is no
 ## Adding a timer or a tool action
 
 Add its row to `hooks/desknever.ts` (period, name, class, a `run`) and, for a tool action, to `TOOLS` in `hooks/desknever.test.ts`. A timer needs a name in `every(...)` in
-`register.tsx` (the mod's error log prints `timer 10s #10 = first-turn watch`, so a slow one names itself). A handler that needs more than its class allows is not a timer: start a job.
+`register.tsx` (the mod's error log prints `timer 10s #11 = first-turn watch`, so a slow one names itself). A handler that needs more than its class allows is not a timer: start a job.

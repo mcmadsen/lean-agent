@@ -20,6 +20,11 @@ const enc = encodeURIComponent
 // the own-PR default (ownpr.ts registers itself here: deskactions.ts imports this file, so this file cannot import ownpr.ts -> deskwrites.ts before deskactions.ts has run)
 type OwnRunner = (h: Host, id: string) => Promise<{ sent: boolean; line: string } | null>
 let runOwn: OwnRunner | null = null
+// the approve-all window (approveallrun.ts registers itself): asked before the own-PR default, and for the after-merge update
+let runWindow: OwnRunner | null = null
+export const setWindowRunner = (f: OwnRunner | null): void => {
+  runWindow = f
+}
 export const setOwnRunner = (f: OwnRunner | null): void => {
   runOwn = f
 }
@@ -126,13 +131,13 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   const move = 'state' in st ? ` and move the work item to ${st.state}` : ''
   const made = await addActionRequest(h, thread, { kind: 'batch', items, why: `PR ${pr.number} was opened: link it to WI ${wi.id}${move} (the mod builds this itself)${'why' in st ? `; no state move: ${st.why}` : ''}` })
   if (!made.ok || !made.request) return retry(`${thread}: WI ${wi.id} not linked to PR ${pr.number}: ${made.text}`)
-  const sent = runOwn ? await runOwn(h, made.request.id).catch(() => null) : null
+  const sent = (runWindow ? await runWindow(h, made.request.id).catch(() => null) : null) ?? (runOwn ? await runOwn(h, made.request.id).catch(() => null) : null)
   const noMove = 'why' in st ? ` (no state move: ${st.why})` : ''
   return say(sent?.sent ? `${thread}: PR ${pr.number} linked to WI ${wi.id}${move.replace(' and move the work item to ', ' and moved to ')} (${sent.line})${noMove}` : `${thread}: PR ${pr.number} was opened: the desk asks you to approve linking it to WI ${wi.id}${move.replace(' and move the work item to ', ' and move it to ')}${noMove}`)
 }
 
 // 1.0.60 (widefaults.ts): the thread's own PR merged (its PR check read it completed): ONE ado-workitem-update of its own Task or Bug, asked at the desk like any request
-// (never sent without the user's Approve; workitems.afterMerge off: never). Only for a PR the signed-in user created, an open thread, a work item the user may move (workitems.onlyOwn).
+// (never sent without the user's Approve or their approve-all window; workitems.afterMerge off: never). Only for a PR the signed-in user created, an open thread, a work item the user may move (workitems.onlyOwn).
 // The item is read first: the state (workitems.mergedState) only when it differs; area / iteration (workitems.defaults) only where the item still has the project root;
 // the assignee only when it has none. Once per PR (thread.json afterMerge); every refusal that may pass later takes the mark back (only a wrong type, no state, nothing to do keep it).
 const merging = new Set<string>()
@@ -177,6 +182,8 @@ export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { i
     const fields = { ...(String(f['System.State']).toLowerCase() === st.state.toLowerCase() ? {} : { state: st.state }), ...add }
     const params = { org, project, id: wi.id, fields, defaulted: [...(st.set && fields.state ? ['state'] : []), ...Object.keys(add)] }
     const made = await addActionRequest(h, thread, { kind: 'ado-workitem-update', params, why: `PR ${pr} merged: move WI ${wi.id} to ${st.state}${st.note ? ` (${st.note})` : ''} (the mod builds this itself)` }, true)
+    const sent = made.ok && made.request && runWindow ? await runWindow(h, made.request.id).catch(() => null) : null
+    if (sent?.sent) return say(`${thread}: PR ${pr} merged: WI ${wi.id} -> ${st.state} (${sent.line})`, true)
     return made.ok ? say(`${thread}: PR ${pr} merged: the desk asks you to approve moving WI ${wi.id} to ${st.state}`, true) : say(`${thread}: PR ${pr} merged; WI ${wi.id} not moved: ${made.text}`)
   } catch {
     return null
