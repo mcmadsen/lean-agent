@@ -62,7 +62,7 @@ test('through the engine: the classifier\'s denial arrives as the Agent call\'s 
   expect(((await $.tool.call(own)) as any).deny).toContain('one step for a small worker') // before: a worker step
   deny = true
   const r: any = await $.tool.call(agent())
-  expect(r.deny).toBeUndefined() // (the call went to the engine; its result is the denial)
+  expect(r.deny).toBeUndefined() // (the call went to the engine)
   const said = (r.context ?? []).join('\n') // said once, with the denied call's own result
   expect(said).toContain('the worker was denied (Undermining Oversight): your own edits in /h/.lean-agent/worktrees/proj/t1-fix are allowed now: do the step yourself, then continue')
   expect(said).toContain('retry with a narrower brief: ONE file plus its spec')

@@ -24,7 +24,7 @@ test('the table has the eight roles; template, agent, skills and lean tools are 
   expect(by.desk!.template).toBe(100)
   expect(by.thread!.template).toBe(200)
   expect(by['worker-haiku']!.agent).toBe(tokens(300)) // agents/worker-haiku.md is the third role: 100 * 3 chars
-  expect(by['worker-haiku']!.template + by['worker-haiku']!.skills + by['worker-haiku']!.tools).toBe(0) // a subagent has no skills listing, no lean tools
+  expect(by['worker-haiku']!.template + by['worker-haiku']!.skills + by['worker-haiku']!.tools).toBe(0) // a subagent has no skills listing
   expect(by.desk!.tools).toBeGreaterThan(50)
   expect(by.thread!.tools).toBeGreaterThan(25)
   for (const r of rows) expect(r.total).toBe(r.template + r.agent + r.skills + r.tools)

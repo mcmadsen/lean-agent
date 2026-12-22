@@ -84,7 +84,7 @@ test('the human\'s answer to the canonical question allows that one copy; a bent
   const asked = [{ question: q.question, options: q.options }]
   await bindDeliverAnswers(s.host, asked, { [q.question]: 'Do not save' })
   await bindDeliverAnswers(s.host, asked, { [q.question]: 'yes' })
-  await bindDeliverAnswers(s.host, [{ question: q.question, options: [{ ...q.options[0], label: 'Save everything' }, q.options[1]] }], { [q.question]: 'Save it' }) // (1.0.37: a bent LABEL; the description text is not compared)
+  await bindDeliverAnswers(s.host, [{ question: q.question, options: [{ ...q.options[0], label: 'Save everything' }, q.options[1]] }], { [q.question]: 'Save it' }) // (1.0.37: a bent LABEL)
   await bindDeliverAnswers(s.host, [{ question: 'Save evil.md (from t5) to Downloads?', options: q.options }], { 'Save evil.md (from t5) to Downloads?': 'Save it' })
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(false)
   const notes = await bindDeliverAnswers(s.host, asked, { [q.question]: 'Save it' })
@@ -92,7 +92,7 @@ test('the human\'s answer to the canonical question allows that one copy; a bent
   const r = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('copied report.md to /h/Downloads/report.md')
-  const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' }) // (1.0.36) the same file is already there: no copy
+  const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' }) // (1.0.36) the same file is already there
   expect(again.ok).toBe(true)
   expect(again.text).toContain('already delivered, identical')
   s.h.files.set(FILE, '# the report, second edition\n') // another file under the same name

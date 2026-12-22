@@ -141,7 +141,7 @@ test('the user chatting in the thread pane (human turn) is not an unreported end
   h.clock.t = T0 + 12 * MIN
   expect(await stallTick(h.host, deps)).toEqual([])
   const q = setup()
-  expect(await end(q, 'Which folder do you want?')).toBe('end') // deliberately nudged: lean_ask is how a question reaches the desk
+  expect(await end(q, 'Which folder do you want?')).toBe('end') // deliberately nudged
   const r = setup()
   expect(await end(r, EXAMPLE)).toBe('end')
   const sent: string[] = []
@@ -198,7 +198,7 @@ test('max 2 nudges an hour a thread: the third ended turn is not nudged (the rec
     h.clock.t += 60_000
   }
   expect(sent).toHaveLength(2)
-  expect(await end(h, EXAMPLE)).toBe('none') // keepGoing is off in this setup: nothing else continues it
+  expect(await end(h, EXAMPLE)).toBe('none') // keepGoing is off in this setup
   expect(ended(h).sid).toBe(S1)
   expect(ended(h).first).toBe(T0) // the first unreported end of the spell
   h.clock.t += 25_000
@@ -314,7 +314,7 @@ test('lean_doctor row: report rule injected, N turns ended without a report in 7
   expect(await doctorRow(h.host)).toBe('ok   report rule: injected (threads), 3 turns ended without a report in 7 days')
 })
 
-// ---- the synthesised last line (synthline.ts)
+// ---- the synthesised last line
 test('a turn that ends on a tool result with no text: a short synthesised line (tool + 100', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   resetSynth()
@@ -336,7 +336,7 @@ test('a turn that ends on a tool result with no text: a short synthesised line (
   expect(h.files.get(`${L}/desk/inbox.jsonl`)).toBeUndefined()
   h.clock.t = T0 + 12 * MIN
   expect((await stallTick(h.host, deps)).filter(n => n.text.includes('t1 idle for'))).toHaveLength(1)
-  // a turn end with text, or one from before this turn's tool result: cleared
+  // a turn end with text
   await noteSynthAtTurnEnd(h.host, '/h', 't1',{ lastText: 'Done.', since: T0 - 2 * MIN })
   expect(json(h, `${T1}/synth-line.json`)).toEqual({})
   await noteSynthAtTurnEnd(h.host, '/h', 't1',{ lastText: null, since: T0 })
@@ -372,7 +372,7 @@ test('the pane: a thread idle with no report gets the chip "idle, no report N mi
   expect(t2.noReport).toBeUndefined()
   expect(t2.synth).toBeUndefined()
   expect(needsUser(t2)).toBe(false)
-  // idle for less than idleAlertMinutes: no chip
+  // idle for less than idleAlertMinutes
   const g = setup({ activityMinAgo: 3 })
   resetViewCache()
   expect((await loadView(g.host)).threads.find(x => x.id === 't1')!.noReport).toBeUndefined()

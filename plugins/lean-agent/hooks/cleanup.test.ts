@@ -173,13 +173,13 @@ test('ledger files are compressed, never deleted: only an old one that rollup.js
   expect(res.done.map(d => d.c.label)).toEqual(['~/.lean-agent/ledger-legacy.jsonl'])
   expect(h.files.has(`${L}/ledger-legacy.jsonl`)).toBe(false)
   expect(h.files.has(`${L}/ledger-legacy.jsonl.gz`)).toBe(true)
-  expect(h.files.has(`${L}/ledger-2026-09.jsonl`)).toBe(true) // the copy failed its test: the original stays
+  expect(h.files.has(`${L}/ledger-2026-09.jsonl`)).toBe(true) // the copy failed its test
   expect(h.files.has(`${L}/ledger-2026-09.jsonl.gz`)).toBe(false)
   expect(res.failed.map(f => f.why)).toEqual(['the compressed copy did not pass gzip -t: the file stays'])
   expect(h.files.get(`${L}/ledger.jsonl`)).toBe(rows)
   const rmLedger = h.calls.filter(c => c.argv[0] === 'rm' && c.argv.some(a => /\/ledger[^/]*\.jsonl$/.test(a))).map(c => c.argv[c.argv.length - 1])
   expect(rmLedger).toEqual([`${L}/ledger-legacy.jsonl`]) // the one removal of a ledger file is the original that was compressed and tested
-  expect(res.freedKb).toBe(0) // 400 bytes compress to 40: under one KB saved
+  expect(res.freedKb).toBe(0) // 400 bytes compress to 40
 })
 
 // ---- the limits of one pass
@@ -208,7 +208,7 @@ test('time: no operation starts after the deadline; the one that started is fini
   expect(res.done.length).toBe(1)
   expect(res.stopped).toBe('stopped after 60 s of work: the rest follows next time')
   expect(w.removed.length).toBe(1)
-  // the deadline of the plan: it stops looking and says so
+  // the deadline of the plan
   const late = await buildPlan(w.h.host, { deadlineMs: Date.now() - 1 })
   expect(late.cands).toEqual([])
   expect(late.cut[0]).toContain('stopped planning before worktrees')

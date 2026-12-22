@@ -44,7 +44,7 @@ function world(on: any = null, agents: any[] = []) {
   return h
 }
 const opened: { id: string; title?: string }[] = []
-// the panes a button opened (the desk's own pane)
+// the panes a button opened
 const byButton = () => opened.filter(o => o.id !== 'lean-agent')
 // (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would
 const inDesk = async ($: any) => {
@@ -283,7 +283,7 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   expect(cut.endsWith('…')).toBe(true)
   expect(cut.length).toBeLessThanOrEqual(80 - 8 - '[working]'.length - 1)
   expect(all).not.toContain(title)
-  // the two lines: a status chip, the usage as ONE figure
+  // the two lines: a status chip
   for (const piece of ['[working]', '42k']) expect(all).toContain(piece)
   expect(all.some(t => /window|tokens|reviews|restarts/.test(t) && !/^lean-agent|Sessions|last 5h/.test(t))).toBe(false)
   expect(all.some(t => t.includes('$'))).toBe(false)
@@ -293,7 +293,7 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   for (const piece of ['feat/synthetic-x', 'review green', 'Halfway. Branch: feat/synthetic-x, commit abcdef1. Second line.']) expect(all).not.toContain(piece)
   expect(all).toContain('[idle]')
   expect(all.some(t => /unknown|not recorded/.test(t))).toBe(false)
-  // collapsed: no button but the title; a quiet row
+  // collapsed: no button but the title
   for (const k of ['resume-t1', 'restart-t1', 'close-t1', 'resume-t2', 'restart-t2', 'close-t2', 'start-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeFalsy()
   for (const k of ['card-t1', 'card-t2', 'view-t1', 'view-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
   for (const id of ['t1', 't2']) expect(lines((await cardWith(ui, `card-${id}`))!)).toHaveLength(2)

@@ -10,7 +10,7 @@ const H1 = 'a'.repeat(40)
 const H2 = 'c'.repeat(40)
 const MB = '1'.repeat(40)
 const STRAY = 'e'.repeat(40)
-const OLD = '9'.repeat(40) // a commit of the base branch, older than the merge base
+const OLD = '9'.repeat(40) // a commit of the base branch
 const diff = (n: number) => ['diff --git a/src/a.ts b/src/a.ts', '--- a/src/a.ts', '+++ b/src/a.ts', `@@ -1 +1,${n} @@`, ' x', ...Array.from({ length: n - 1 }, (_, k) => `+l${k}`)].join('\n') + '\n'
 function setup(cfg: Record<string, unknown> = {}) {
   const h = fakeHost(null)
@@ -89,7 +89,7 @@ test('the plan of a delta says DELTA since..head with the delta counts; a full r
 test('status of a head without a record names the nearest stored green as the cheaper delta', async () => {
   const h = setup()
   await writeReview(h.host, green(H1))
-  await h.host.store.set('review.carry.app', { [H1]: { open: [], reuse: [], coverage: [], branch: '', ts: 5 } }) // (what prepare/record keep: the shas this tool knows)
+  await h.host.store.set('review.carry.app', { [H1]: { open: [], reuse: [], coverage: [], branch: '', ts: 5 } }) // (what prepare/record keep)
   const r = await tool(h, { action: 'status', sha: H2, branch: 'feat' })
   expect(r.text).toContain('no stored record for')
   expect(r.text).toContain(`cheaper than a full review: lean_review prepare with since: ${H1}`)

@@ -18,7 +18,7 @@ test('long output keeps head, tail and the error line', () => {
   expect(s.text).toContain('lines squeezed')
 })
 
-// Bash's result is the record { stdout, stderr
+// Bash's result is the record { stdout
 test('squeezeResult squeezes stdout of the Bash record, keeps its shape and every other field', async () => {
   const h = fakeHost(null)
   const full = long(300)

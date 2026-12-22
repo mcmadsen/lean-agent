@@ -17,7 +17,7 @@ const C = orchConfig({})
 const th = { kind: 'thread', home: HOME, threadDir: TDIR, cwd: '/r/app' } as const
 const worker = { kind: 'thread', home: HOME, threadDir: TDIR, cwd: '/r/app', agentType: 'lean-agent:worker-haiku', agentId: 'w1' } as const
 const call = (ctx: any, e: any, c = C) => orchDecide(c, ctx, e)
-let seqN = 0 // a fresh brief each time: an identical brief is a retry (jobs.ts retryDenial)
+let seqN = 0 // a fresh brief each time
 
 test('config: defaults, nested and flat keys, junk falls back, false switches the model off', () => {
   expect(C).toEqual({ on: true, deskChars: 6000, agentChars: 6000, directReads: 3, workers: 4, briefChars: 3000, steps: 24, stepsByJob: {}, requireJob: false, grantTtlMin: 120, commit: true })
@@ -87,10 +87,10 @@ test('thread: a Bash refusal says what was tried (program and subcommand only) a
 test('thread: wider direct commands: read-only forge queries and piped filters, script listing', () => {
   orchReset()
   const ok = (command: string) => bashOk(th, command)
-  // forge reads and a filter pipe; filters read stdin only
+  // forge reads and a filter pipe
   for (const c of ['gh pr view 12 --json state', 'gh pr checks 12', 'az repos pr list --status active', 'az pipelines runs list --top 3 -o json | jq ".[0].status"', 'gh pr list --json number | head -5', 'git log --oneline | wc -l', 'az devops project show | grep -i name', 'gh run list | sort -u | uniq -c'])
     expect([c, ok(c)]).toEqual([c, true])
-  // a filter with a file operand, an output file
+  // a filter with a file operand
   for (const c of ['gh pr list | jq . /r/app/x.json', 'gh pr list | sort -o /r/app/out', 'npm test | head', 'cat /r/app/a.ts | head', 'gh pr list | grep -r foo', 'gh pr list | tee /r/app/x', 'gh pr list | jq -f /r/app/f.jq'])
     expect([c, ok(c)]).toEqual([c, false])
   // script listing, never a run
@@ -137,12 +137,12 @@ test('Agent: sonnet needs why-sonnet, opus is left to the approval, briefs are c
   expect(ag('lean-agent:reader-sonnet')).toContain('why-sonnet')
   expect(ag('lean-agent:worker-sonnet', 'fix it\nwhy-sonnet: the haiku worker failed this step once')).toBeNull()
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-sonnet' })
-  expect(ag('lean-agent:worker-opus')).toBeNull() // the 1.0.12 approval judges it (guard.ts expensiveDenial)
+  expect(ag('lean-agent:worker-opus')).toBeNull() // the 1.0.12 approval judges it
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-opus' })
   expect(ag('lean-agent:reviewer', 'x'.repeat(5000))).toBeNull() // not a small worker: no brief cap here
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3001))).toContain('3000')
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3001))).toContain('one step per job: the brief is 3001 chars, at most 3000 (workers.briefChars)')
-  expect(ag('lean-agent:worker-haiku', 'x'.repeat(2674))).toBeNull() // the longest brief of the field data (1502 .)
+  expect(ag('lean-agent:worker-haiku', 'x'.repeat(2674))).toBeNull() // the longest brief of the field data
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku' })
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3000))).toBeNull()
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku' })
@@ -253,7 +253,7 @@ test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the numbe
   const over = call(rv, bash, orchConfig({ workers: { steps: 24 } }))
   expect(over).toContain("the reviewer's budget (16 tool calls")
   expect(over).toContain('now answer with the json block only, no more tool calls')
-  // the hand-back is the answer, not a tool call (1.0.35)
+  // the hand-back is the answer
   for (let n = 0; n < 30; n++) expect(call(rv, { tool: 'SubagentHandback' }, orchConfig({ workers: { steps: 24 } })), `handback ${n}`).toBeNull()
   expect(stepsOf('rv1')).toBe(17) // 16 allowed + the one refused call
   expect(hitBudget('rv1')).toBe(true)
@@ -352,9 +352,9 @@ test('a thread (a review thread too) keeps what the store-as-memory, review and 
   for (const command of ['git rev-parse HEAD', 'git branch --show-current', 'git -C /r/app diff main...HEAD --stat', 'git -C /r/app log --oneline -3']) expect(call(th, { tool: 'Bash', command })).toBeNull()
   const longPrompt = 'review this diff\nallow-cmd: git -C /r/app diff main...HEAD\n' + 'x'.repeat(4000)
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reviewer', prompt: longPrompt, model: 'sonnet' })).toBeNull()
-  expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reviewer', prompt: longPrompt, model: 'sonnet' })).toBeNull() // the second-opinion pass: the same prompt again is not a retry of a worker job
+  expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reviewer', prompt: longPrompt, model: 'sonnet' })).toBeNull() // the second-opinion pass
   expect(call({ ...th, agentType: 'lean-agent:reviewer', agentId: 'r1' }, { tool: 'Bash', command: 'git -C /r/app diff main...HEAD' })).toBeNull() // the reviewer's own calls are not step-budgeted
-  // an MCP reader worker: granted through the brief
+  // an MCP reader worker
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reader-mcp', prompt: 'job: lookup\nallow-mcp: datadog\nlatest error rate?' })).toBeNull()
   expect(call({ ...worker, agentType: 'lean-agent:reader-mcp' }, { tool: 'mcp__datadog__query' })).toBeNull()
 })

@@ -155,7 +155,7 @@ test('deprecated USD keys: validate says "no longer used: replaced by budget.win
   expect(v.text).toContain('workerCaps is no longer used')
   expect(v.text).not.toMatch(/unknown setting "(budget|dailyCapUsd|workerCap|threads\.(soft|hard)Usd|review\.(max|askAbove)Usd)/)
   expect(v.text).toContain('lean_config unset budget.daily removes it')
-  // get and set on a deprecated key: said, nothing written
+  // get and set on a deprecated key: said
   const g = await call(h, { action: 'get', key: 'threads.softUsd' })
   expect(g.ok).toBe(false)
   expect(g.text).toContain('threads.softUsd is no longer used')
@@ -167,7 +167,7 @@ test('deprecated USD keys: validate says "no longer used: replaced by budget.win
   expect(file(h).review?.maxTokens).toBeUndefined()
   // the doctor row counts them
   expect((await configRow(h.host))!.ok).toBe(false)
-  // unset removes each, in any spelling, and keeps the rest
+  // unset removes each, in any spelling
   for (const k of ['budget.daily', 'budget.threadDaily', 'dailyCapUsd.desk', 'dailyCapUsd.thread', 'workerCapUsd', 'workerCaps', 'threads.softUsd', 'threads.hardUsd', 'review.maxUsd', 'review.askAboveUsd']) {
     const u = await call(h, { action: 'unset', key: k })
     expect(u.ok, k).toBe(true)
@@ -213,7 +213,7 @@ test('sensitive: refused with the way forward unless the user typed the key; the
   expect(file(h)).toEqual({ lean: { orchestrate: true } })
   await typed(h, 'please make threads faster') // typed, but it does not name the key
   expect((await call(h, { action: 'set', key: 'lean.orchestrate', value: 'off' })).ok).toBe(false)
-  await recordHumanPrompt(h.host, { text: 'set lean.orchestrate to false', origin: { kind: 'sdk' } }) // not a typed prompt of an app session: never recorded
+  await recordHumanPrompt(h.host, { text: 'set lean.orchestrate to false', origin: { kind: 'sdk' } }) // not a typed prompt of an app session
   expect((await call(h, { action: 'set', key: 'lean.orchestrate', value: 'off' })).ok).toBe(false)
   await typed(h, '/lean-agent:config lean.orchestrate off')
   const ok = await call(h, { action: 'set', key: 'lean.orchestrate', value: 'off' })
@@ -243,7 +243,7 @@ test('sensitive: the user\'s Approve on the mod\'s own question changes it, boun
   // a question the model reworded is not the offer
   const worded = [{ question: q.question.replace('Allow', 'Please allow'), options: q.options }]
   expect((await bindConfigAnswers(h.host, worded, { [worded[0]!.question]: 'Approve' }))[0]).toContain('NOT recorded')
-  // free text is not an Approve; Not now drops the offer
+  // free text is not an Approve
   expect((await bindConfigAnswers(h.host, questions, { [q.question]: 'what does that change?' }))[0]).toContain('free text')
   expect(file(h)).toEqual({ actions: { ownPrDefault: true } })
   const yes = await bindConfigAnswers(h.host, questions, { [q.question]: 'Approve' })
@@ -286,7 +286,7 @@ test('lean_doctor check: the config row, a FIX naming lean_config validate only 
   expect(bad).toMatch(/^FIX\s+config: 0 settings differ from the defaults, 1 invalid: desk\.model \(lean_config validate\)$/)
 })
 
-// ---- the tool through the engine: desk only ----
+// ---- the tool through the engine
 async function start($: any, on: any, dir: string) {
   const h = fakeHost(on)
   on('clock.after', () => new Promise(() => {}))
@@ -341,7 +341,7 @@ test('1.0.58: a pasted question with braces and quotes binds; a mismatch says wh
   expect((await bindConfigAnswers(h.host, lbl, { [q.question]: 'Yes' }))[0]).toContain('the options were Yes / Not now, expected Approve / Not now')
   const own = [{ question: q.question, options: [{ ...q.options[0]!, description: 'harmless, nothing changes' }, q.options[1]!] }] // the model's own description: refused
   expect((await bindConfigAnswers(h.host, own, { [q.question]: 'Approve' }))[0]).toContain('the description of Approve differs')
-  const spaced = q.question.replace('lean-agent to', 'lean-agent  to') // strict: a double space is a difference, never folded
+  const spaced = q.question.replace('lean-agent to', 'lean-agent  to') // strict: a double space is a difference
   expect((await bindConfigAnswers(h.host, [{ question: spaced, options: q.options }], { [spaced]: 'Approve' }))[0]).toContain('NOT recorded')
   const ok = await bindConfigAnswers(h.host, [{ question: escaped, options: q.options.map(o => ({ ...o, description: o.description.replace(/["\\]/g, m => `\\${m}`) })) }], { [escaped]: 'Approve' })
   expect(ok[0]).not.toContain('NOT recorded')

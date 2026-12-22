@@ -96,15 +96,15 @@ test('a fresh session that starts over the limit stops and asks the user, once',
   expect(r[0].text).toContain('again over it')
   expect(marker(h).stopped).toBe(true)
   expect(marker(h).last.newSid).toBe(S1)
-  const rec = (h.files.get('/h/.lean-agent/refusals.jsonl') ?? '').trim().split('\n').map(l => JSON.parse(l)) // the loop guard is a refusal record (feedback.ts)
+  const rec = (h.files.get('/h/.lean-agent/refusals.jsonl') ?? '').trim().split('\n').map(l => JSON.parse(l)) // the loop guard is a refusal record
   expect(rec).toHaveLength(1)
   expect(rec[0]).toMatchObject({ role: 'thread', rule: 'auto-restart-loop', kind: 'refusal', thread: 't1' })
   expect((await end(h)).action).toBe('none') // stopped: no loop
   expect(inbox(h)).toHaveLength(1)
-  // under the limit again: restarts are allowed again
+  // under the limit again
   await end(h, { tokens: 10_000 })
   expect(marker(h).stopped).toBe(false)
-  // a later overflow of the same session: stopped again
+  // a later overflow of the same session
   expect((await end(h)).action).toBe('none')
   expect(inbox(h)).toHaveLength(1)
 })
@@ -148,7 +148,7 @@ test('desk tick: a hard-stopped session the engine labels blocked (no open promp
 })
 
 test('desk tick: never mid-turn, one per 10 minutes, stale checkpoints are dropped, failures are', async () => {
-  // a working session is left alone, the checkpoint stays
+  // a working session is left alone
   const a = setup().h
   await end(a)
   a.clock.t = 1_100_000
@@ -167,14 +167,14 @@ test('desk tick: never mid-turn, one per 10 minutes, stale checkpoints are dropp
   expect(n).toBe(0)
   b.clock.t = 1_000_000 - 1000 + MIN_GAP_MS
   expect(await autoRestartTick(b.host, { agents: rows(), restart: async () => (n++, ok) })).toHaveLength(1)
-  // a later turn ended since (context record newer than the checkpoint): dropped
+  // a later turn ended since
   const c = setup().h
   await end(c)
   c.files.set(`${T1}/context.json`, JSON.stringify({ tokens: 30_000, at: 1_100_000, sid: S1 }))
   c.clock.t = 1_200_000
   expect(await autoRestartTick(c.host, { agents: rows(), restart: async () => (n++, ok) })).toEqual([])
   expect(marker(c).pending).toBeUndefined()
-  // a parked thread, or another session id: dropped
+  // a parked thread, or another session id
   const d = setup().h
   await end(d)
   d.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', state: 'parked', sid: S1 }))
@@ -283,7 +283,7 @@ test('desk tick: a session that still shows as working is restarted threads.stop
   expect(await autoRestartTick(a.host, dep('working'))).toEqual([])
   expect(n).toBe(0)
   a.clock.t = 1_000_000 + 180_000
-  expect(await autoRestartTick(a.host, dep('working'))).toHaveLength(1) // the stop refuses its tool calls by then: nothing is lost
+  expect(await autoRestartTick(a.host, dep('working'))).toHaveLength(1) // the stop refuses its tool calls by then
   expect(n).toBe(1)
   // the minutes are configurable
   const b = setup({ config: { threads: { stopGraceMinutes: 1 } } }).h

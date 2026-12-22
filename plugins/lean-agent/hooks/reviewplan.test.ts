@@ -42,7 +42,7 @@ test('the stops of one big review (cost, wrong range) still exist as limits; the
   expect(restartsFor(REVIEW_PER_SESSION + 1)).toBe(1)
   // the user's yes (confirm) covers every limit of the same plan: no second question, no restart
   expect(await planStop(h.host, 't1', plan, true)).toBeNull()
-  // ... unless the plan itself changed: a new base
+  // ... unless the plan itself changed
   const moved = (await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true))!
   expect(moved).toContain('the plan changed')
   expect(await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true)).toBeNull() // and that answer covers the new plan
@@ -103,7 +103,7 @@ test('planStop: a bare confirm with no stored plan does not lift the forge file-
   const first = (await planStop(h.host, 't1', plan, true))!
   expect(first).toContain('wrong range')
   expect(first).not.toContain('the plan changed') // a first question, not a changed one
-  expect(await planStop(h.host, 't1', plan, true)).toBeNull() // the plan was asked with the limit: now the yes covers it
+  expect(await planStop(h.host, 't1', plan, true)).toBeNull() // the plan was asked with the limit
   expect((await planStop(h.host, 't1', { ...plan, head: 'c'.repeat(40) }, true))!).toContain('wrong range') // another head: asked again
   // a limit other than the forge count keeps the 1.0.49 meaning of a first confirm
   expect(await planStop(fakeHost(null).host, 't1', { ...plan, forge: false, limits: ['prepare: above review.askAboveTokens 2M'] }, true)).toBeNull()
@@ -140,7 +140,7 @@ test('prepare: a first confirm: true with a forge mismatch is refused; the asked
   const yes = await prep(h, { confirm: true })
   expect(yes.ok, yes.text).toBe(true)
   expect(yes.text).toContain('LEAN-REVIEW-PREP')
-  // an area pass of the confirmed review: accepted
+  // an area pass of the confirmed review
   const area = await prep(h, { scope: 'area-1' })
   expect(area.ok, area.text).toBe(true)
   expect(area.text).not.toContain('NOT started')
@@ -168,7 +168,7 @@ test('chain: a whole-range green at A and a green delta A..B open the gate for B
   expect((r as { covers: string }).covers).toBe(`whole range ${MB!.slice(0, 8)}..${A!.slice(0, 8)}, delta ${A!.slice(0, 8)}..${B!.slice(0, 8)}`)
   const two = await gate([{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }, { sha: C!, mb: MB, from: B }], {}, C)
   expect((two as { covers: string }).covers).toContain(`delta ${B!.slice(0, 8)}..${C!.slice(0, 8)}`)
-  expect(await gate([{ sha: A!, mb: MB }], {}, A)).toMatchObject({ ok: true }) // a plain whole-range record: as before (no covers)
+  expect(await gate([{ sha: A!, mb: MB }], {}, A)).toMatchObject({ ok: true }) // a plain whole-range record: as before
 })
 
 test('chain: a gap is refused (the delta starts at a sha with no green record), a delta alone is', async () => {
@@ -178,7 +178,7 @@ test('chain: a gap is refused (the delta starts at a sha with no green record), 
   const alone = await gate([{ sha: B!, mb: MB, from: A }])
   expect(alone).toMatchObject({ ok: false })
   expect((alone as { text: string }).text).toContain(`starts at ${A!.slice(0, 8)}`)
-  expect(await gate([{ sha: A!, mb: MB }], {}, C)).toBeNull() // C itself: no record, the gate says what it said before
+  expect(await gate([{ sha: A!, mb: MB }], {}, C)).toBeNull() // C itself: no record
   const noDir = await gate([{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }], { dir: null })
   expect((noDir as { text: string }).text).toContain('no checkout was given')
 })
@@ -191,7 +191,7 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   expect((moved as { text: string }).text).toContain('a rebase or a merge of the target')
   const other = await gate([{ sha: A!, mb: OTHER }, { sha: B!, mb: MB, from: A }])
   expect((other as { text: string }).text).toContain('not ' + MB!.slice(0, 8))
-  const oldA = await gate([{ sha: A! }, { sha: B!, mb: MB, from: A }]) // A's record is from before 1.0.50: no merge base on it
+  const oldA = await gate([{ sha: A! }, { sha: B!, mb: MB, from: A }]) // A's record is from before 1.0.50
   expect((oldA as { text: string }).text).toContain('unknown merge base')
   // a record edited by the session to point at another start no longer verifies
   const h = fakeHost(null)
@@ -225,7 +225,7 @@ test('chain: a record whose own sha field was edited to another commit is no lin
   const r = await pushReview(h.host, 'app', B!, '/r/app')
   expect(r).toMatchObject({ ok: false })
   expect((r as { text: string }).text).toContain('names another commit')
-  // the same edit on the start link: the chain stops there
+  // the same edit on the start link
   const h2 = fakeHost(null)
   h2.git.handler = h.git.handler
   await writeReview(h2.host, { project: 'app', sha: A!, green: true, effort: 'high', model: 'sonnet', base: 'main', level: 'full', mb: MB })

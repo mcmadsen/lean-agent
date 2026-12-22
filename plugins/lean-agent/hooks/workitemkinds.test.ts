@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
+relaxOwnTaskForSpecs() // these specs test the writes
 import { addActionRequest, answerAction, approveAction, checkAction, resetActions } from './deskactions'
 import { allowWrites, runGranted } from './deskwrites'
 import { recordHumanPrompt } from './humanprompts'
@@ -21,7 +21,7 @@ function setup(over: { get?: (url: string) => { exitCode: number; stdout: string
   resetLocks()
   resetActions()
   h.files.set(`${L}/config.json`, JSON.stringify({ actions: { holdSeconds: 0 } })) // (no hold window: sendhold.test.ts has its own specs)
-  h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0 })) // (lastWake far ahead: no prompt counts as newer than the last delivery, sendhold.test.ts)
+  h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0 })) // (lastWake far ahead)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
   h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'https://dev.azure.com/acme/Shop%20App/_git/shop-api\n' } : { exitCode: 1, stdout: '' })
   h.exec.handler = argv => {
@@ -86,7 +86,7 @@ test('ado-workitem-create renders the JSON patch (fields, parent) and returns th
   expect([c.plan.method, c.plan.url]).toEqual(['POST', 'https://dev.azure.com/acme/Shop%20App/_apis/wit/workitems/$Task?api-version=7.1'])
   expect(JSON.parse(c.plan.body)).toEqual([
     { op: 'add', path: '/fields/System.Title', value: 'Rerun the digest suite' },
-    { op: 'add', path: '/fields/System.Description', value: '<div>Build 9981 failed on a flaky test.</div>' }, // (1.0.38: an HTML field, plain text is converted)
+    { op: 'add', path: '/fields/System.Description', value: '<div>Build 9981 failed on a flaky test.</div>' }, // (1.0.38: an HTML field)
     { op: 'add', path: '/fields/System.AreaPath', value: 'Shop App\\Web' },
     { op: 'add', path: '/fields/System.IterationPath', value: 'Shop App\\Sprint 4' },
     { op: 'add', path: '/fields/System.AssignedTo', value: 'dev@example.test' },

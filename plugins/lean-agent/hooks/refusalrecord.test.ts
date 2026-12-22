@@ -16,7 +16,7 @@ import { orchReset } from './orchestrate'
 const L = '/h/.lean-agent'
 const ROOT = '/p'
 
-const mstore = new Map<string, unknown>() // the engine's store as the mod sees it ($.store)
+const mstore = new Map<string, unknown>() // the engine's store as the mod sees it
 async function session($: any, on: any, cwd: string, answer: (e: any) => any = () => ({ result: 'ok' })) {
   const h = fakeHost(on, { orchestrate: true })
   on('store.get', (_: any, e: any) => ({ value: mstore.get(String(e.key ?? e.name ?? e.k)) }))
@@ -77,7 +77,7 @@ test('a worker over its step budget and an MCP call without a grant are recorded
 })
 
 test('a step-budget refusal records the job, the run\'s calls, its budget and the brief size', { timeoutMs: 20_000 }, async ($, on) => {
-  const answer = (e: any) => (e.tool === 'Agent' ? { result: 'Async agent launched successfully.\nagentId: agent-1 (use SendMessage)' } : { result: 'ok' }) // a background worker: its grant binds to its id
+  const answer = (e: any) => (e.tool === 'Agent' ? { result: 'Async agent launched successfully.\nagentId: agent-1 (use SendMessage)' } : { result: 'ok' }) // a background worker
   const h = await session($, on, `${L}/threads/t1`, answer)
   const prompt = `job: edit\nchange thing${'x'.repeat(980)}` // 1000+ characters, within the brief cap
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', prompt } as any)

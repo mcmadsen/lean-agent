@@ -10,7 +10,7 @@ const JS = { 'package.json': '{}', 'package-lock.json': '{}', 'src/a.ts': 'a', '
 const kept = (o: Partial<W> = {}): W => ({ name: 'kept', thread: 't1', ignored: ['node_modules/'], files: JS, ...o })
 const go = async (wts: W[], extra: Record<string, unknown> = {}) => {
   const w = world({ wts, threads: { t1: 'open', t9: { state: 'closed', closedAt: NOW - 60 * DAY } }, ...extra })
-  for (const x of wts) for (const f of Object.keys(x.files ?? {})) { // the dependency folders (and the python cache folders anywhere) are as old as the worktree
+  for (const x of wts) for (const f of Object.keys(x.files ?? {})) { // the dependency folders
     const parts = f.split('/')
     for (let i = 0; i < parts.length - 1; i++) if (/^(node_modules|dist|build|\.next|target|\.venv|venv|\.gradle|__pycache__)$/.test(parts[i]!)) w.age(`${WT}/${x.name}/${parts.slice(0, i + 1).join('/')}`, x.ageDays ?? 30)
   }
@@ -85,7 +85,7 @@ test('only the root: a nested node_modules of a monorepo package and anything no
 
 test('idle means idle: a file modified in the last 14 days, a recent commit, a running session', async () => {
   const idle = await go([kept()])
-  expect(idle.deps.length).toBe(1) // (the control: the same worktree, nothing touched)
+  expect(idle.deps.length).toBe(1) // (the control: the same worktree)
   // a file of the source modified 3 days ago
   const t = world({ wts: [kept()], threads: { t1: 'open' } })
   t.age(`${WT}/kept/src/a.ts`, 3)

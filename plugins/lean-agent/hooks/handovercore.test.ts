@@ -51,7 +51,7 @@ test('core prompt with 25 reports and a big snapshot: <= 1500 tokens, every beha
   expect(p).toContain('## Corrections since the brief') // (3) newest last, at most 5
   expect(p.match(/CORRECTION-\d/g)).toEqual(['CORRECTION-3', 'CORRECTION-4', 'CORRECTION-5', 'CORRECTION-6', 'CORRECTION-7'])
   expect(p).toContain('3 older messages omitted')
-  expect(p).toContain('200-t1-ask') // (4) the open question, with its id, verbatim
+  expect(p).toContain('200-t1-ask') // (4) the open question, with its id
   expect(p).toContain('which database should the login use? (OPEN-QUESTION)')
   expect(p).toContain('branch fix-x · HEAD abc1234567 · dirty: yes (40 paths) · 40 files changed, 40 insertions(+), 40 deletions(-)') // (5)
   expect(p).toContain('[in_progress] write the login spec') // (6) the next step
@@ -82,7 +82,7 @@ test('lean_doctor handover shows both modes\' sizes; core is far smaller than fu
 test('pull: headings and sections; a section returns only that section', () => {
   const doc = '# Notes\n## findings\nA\nB\n## open items\nC\n### sub\nD\n## later\nE'
   expect(headingsOf(doc).map(x => `${x.line}:${x.title}`)).toEqual(['1:Notes', '2:findings', '5:open items', '7:sub', '9:later'])
-  expect(sectionOf(doc, 'open items')).toBe('## open items\nC\n### sub\nD') // through the sub-heading, up to the next of the same level
+  expect(sectionOf(doc, 'open items')).toBe('## open items\nC\n### sub\nD') // through the sub-heading
   expect(sectionOf(doc, 'FIND')).toBe('## findings\nA\nB')
   expect(sectionOf(doc, 'nothing')).toBeNull()
 })

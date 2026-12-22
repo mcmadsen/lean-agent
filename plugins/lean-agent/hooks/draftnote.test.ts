@@ -79,7 +79,7 @@ test('the export lists each draft with its version line and banner; an equal ver
   const old = sec('review-learn only handles GitHub pull requests')
   expect(old).toContain('> OLD: written against 1.0.20, installed 1.0.34')
   expect(old).toContain('possibly fixed in 1.0.33')
-  expect(old).not.toContain('Plugin version: lean-agent 1.0.20\n> ') // the draft has its own version line: not added again
+  expect(old).not.toContain('Plugin version: lean-agent 1.0.20\n> ') // the draft has its own version line
   const cur = sec('the pane is blank on start')
   expect(cur).not.toContain('> ')
   const none = sec('a draft with no version line')

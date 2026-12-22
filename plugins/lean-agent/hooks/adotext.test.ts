@@ -82,7 +82,7 @@ test('length: a PR description over 90% of the documented 4000 characters warns,
   expect(tokens('x'.repeat(9000), { kind: 'workitem-comment' })).toEqual([])
 })
 
-// ---- 1.0.48 clickable commit hashes (made-up hex)
+// ---- 1.0.48 clickable commit hashes
 const AT = '@' // (built apart so the privacy grep does not read the made-up origins as an address or an organisation)
 const SL = '/'
 const VS = 'visualstudio'
@@ -186,7 +186,7 @@ test('a request and the PR text before a push carry the converted text (what the
   const none = setup()
   none.git.handler = gitFor('https://dev.azure.com/acme/Shop%20App/_git/shop-api')
   const n = await addActionRequest(none.host, 't5', { kind: 'ado-pr-comment', params: { ...P, body: EVIDENCE }, why: 'x' })
-  expect(n.request!.text).toBe(EVIDENCE) // no registered checkout: nothing to resolve in
+  expect(n.request!.text).toBe(EVIDENCE) // no registered checkout
   expect(n.request!.notes!.join(' ')).toContain('shows it as plain text')
 })
 

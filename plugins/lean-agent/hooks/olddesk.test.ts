@@ -176,7 +176,7 @@ test('desk.closeOld stop (the default): a background old desk is stopped by id a
   await w.restart()
   const said = await oldDeskStep(w.h.host, NEW, 'start')
   expect(w.stops()).toEqual([['stop', OLD]]) // exactly `claude stop <id>`: no flag
-  expect(w.rms()).toEqual([]) // stop keeps the app's row: nothing is removed
+  expect(w.rms()).toEqual([]) // stop keeps the app's row
   expect(said).toContain(QUIET)
   expect(said).not.toContain('right-click')
   expect(w.h.files.get(NOTICE)).toContain(QUIET)
@@ -280,7 +280,7 @@ test('a working old desk is never stopped: it is tried again on the next desk tu
   w.state.rows = [bg({ state: 'working', status: 'busy' })]
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app') // try 3
   expect((await readOldDesk(w.h.host))?.tries).toBe(3)
-  // the old desk goes idle, but the 3 tries are used up
+  // the old desk goes idle
   w.state.rows = [bg()]
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app')
   expect(w.stops()).toEqual([])
@@ -360,7 +360,7 @@ test('only the recorded old desk id is ever stopped or removed: not another row,
 })
 
 test('nothing is stopped before the handover is saved and the new desk runs: a record without', { timeoutMs: 20_000 }, async () => {
-  // a record the restart did not write (no handover mark)
+  // a record the restart did not write
   const w = world([bg()])
   w.h.files.set(`${L}/desk/old-desk.json`, JSON.stringify({ sid: OLD, title: '', restartedAt: 50_000_000 }))
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toContain('still open in the Claude app')

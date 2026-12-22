@@ -74,7 +74,7 @@ test('a hook that throws is recorded (event, message, 5 stack lines, version, se
   next.called = false
   expect(await caught('turn.start', $, e, next)).toEqual({ answered: e })
   expect(log(h).length).toBe(1)
-  // a hook that had called next: that answer stands
+  // a hook that had called next
   const done: any = () => 'replayed'
   done.error = { kind: 'throw', message: 'later' }
   done.called = true
@@ -100,7 +100,7 @@ test('the answers of a failed hook: a lean_* tool gets its own error text, a com
   await caught('prompt.submit', $, {}, slow)
   const last = log(h).at(-1)
   expect(last.message).toContain("the prompt.submit hook outran the engine's time budget for this hook")
-  expect(last.message).not.toMatch(/\d+ ?ms/) // (the grace the handler runs under, 5000 here)
+  expect(last.message).not.toMatch(/\d+ ?ms/) // (the grace the handler runs under)
   expect(last.message).toContain('next rejected')
   expect(last.kind).toBe('error')
 })
@@ -132,7 +132,7 @@ test('a hook over 2 s is recorded as slow, over 10 s the desk is told ONCE per s
   await hooked('tool.call:lean_doctor', $, { tool: 'mcp__lean-agent__lean_doctor', action: 'worktrees' }, async () => { clock.t += 30_000 })
   expect(log(h).at(-1)).toMatchObject({ kind: 'slow', tool: 'lean_doctor', what: 'lean_doctor worktrees', ms: 30000 })
   expect(sess.slow).toBe(4)
-  // a timer is named too: 'timer 10s #10 = first-turn watch'
+  // a timer is named too
   await timed({ sid: () => 's', version: 'v', veryslow: () => undefined, now: () => clock.t }, $, 'timer 10s #10', async () => { clock.t += 2_500 }, 'first-turn watch')
   await settleLog()
   expect(log(h).at(-1)).toMatchObject({ kind: 'slow', event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch' })

@@ -93,7 +93,7 @@ test('push gate needs a review at high effort (sonnet or better): a medium recor
   await writeReview(h.host, { green: true, effort: 'medium', model: 'sonnet', sha: SHA, project: 'app' })
   const med = await run(h, thread, push)
   expect(med).toContain(text('medium'))
-  // an old record (no effort, signed the old way) counts as NOT high, and says why in one line
+  // an old record (no effort)
   const old = setup()
   await writeReview(old.host, { green: true, sha: SHA, project: 'app' })
   const o = await run(old, thread, push)
@@ -187,7 +187,7 @@ test('review records are HMAC-signed with a key only in the mod store: forged, c
   // copied to another project / another sha
   h.files.set('/h/.lean-agent/app/reviews/' + 'f'.repeat(40) + '.json', JSON.stringify(good))
   h.files.set(file, JSON.stringify({ ...good, project: 'other' }))
-  expect(await run(h, thread, push)).toBeNull() // project/sha come from the path, the sig still verifies
+  expect(await run(h, thread, push)).toBeNull() // project/sha come from the path
   h.git.handler = a => (a.includes('rev-parse') ? { exitCode: 0, stdout: 'f'.repeat(40) + '\n' } : { exitCode: 1, stdout: '' })
   expect(await run(h, thread, push)).toContain('no green review')
   h.git.handler = a => (a.includes('rev-parse') ? { exitCode: 0, stdout: SHA + '\n' } : { exitCode: 1, stdout: '' })
@@ -249,7 +249,7 @@ test('1.0.31: a force-push to a branch whose open PR has comments is refused (Gi
   expect(await run(az, plain, push, '/elsewhere')).toContain('feature has an open PR (#42) with 1 comment:')
   expect(az.calls.find(c => c.argv[0] === 'az')!.argv).toEqual(['az', 'repos', 'pr', 'list', '--organization', 'https://dev.azure.com/acme', '--project', 'Shop App', '--repository', 'shop-api', '--source-branch', 'feature', '--status', 'active', '--output', 'json'])
   const quiet = forge('https://dev.azure.com/acme/Shop%20App/_git/shop-api', null, { prs: [{ pullRequestId: 42 }], threads: { value: [{ comments: [{ commentType: 'system' }] }] } })
-  expect(await run(quiet, plain, push, '/elsewhere')).toBeNull() // only system threads (votes, policy): no review to orphan
+  expect(await run(quiet, plain, push, '/elsewhere')).toBeNull() // only system threads (votes, policy)
 })
 
 test('an unlexable git push fails closed, in any repo', async () => {
@@ -283,7 +283,7 @@ test('guarded branches: a plain push to main/master/develop/release/* is refused
   expect(await go('git push')).toContain('main') // no refspec: the current branch
   expect(await go('git push origin HEAD')).toContain('main')
   branch = 'feature'
-  // per-project list replaces the defaults, even an empty one
+  // per-project list replaces the defaults
   expect(await go('git push origin main', '/r/loose')).toContain('no green review') // not guarded here: only the review gate answers
   expect(await go('git push origin prod-1', '/r/loose')).toContain('prod-1')
   expect(await go('git push origin main', '/r/open')).toContain('no green review') // not guarded here: only the review gate answers
@@ -293,7 +293,7 @@ test('guarded branches: a plain push to main/master/develop/release/* is refused
   url = 'file:///srv/bare.git'
   expect(['git push origin main', await go('git push origin main')]).toEqual(['git push origin main', null])
   url = 'git@github.com:o/r.git'
-  // the override variable of 0.45 (set in the session env)
+  // the override variable of 0.45
   h.host.env = { get: async (n: string) => (n === 'HOME' ? '/h' : n === 'LEAN_AGENT_PUSH_GUARD_OVERRIDE' ? '1' : undefined) }
   expect(['git push origin main', await go('git push origin main')]).toEqual(['git push origin main', null])
 })
@@ -351,7 +351,7 @@ test('private projects never push or publish, review or not', async () => {
     expect([command, await run(h, thread, { tool: 'Bash', command }, '/r/secret')]).toEqual([command, null])
   for (const command of ['ssh h "git push origin x"', 'ssh h git push', 'timeout 60 git push', 'xargs git push', 'if true; then git push; fi', 'git push origin x 2>&1'])
     expect([command, await run(h, thread, { tool: 'Bash', command }, '/r/secret')]).toEqual([command, expect.stringContaining('private project')])
-  // non-private: no publishing denial (git); 1.0.34
+  // non-private: no publishing denial (git)
   expect(await run(h, thread, { tool: 'Bash', command: 'git remote add x u' }, '/r/app')).toBeNull()
   for (const command of ['gh pr create --fill', 'gh release create v1', 'gh api -X POST x'])
     expect([command, await run(h, thread, { tool: 'Bash', command }, '/r/app')]).toEqual([command, expect.stringContaining('forge writes go through the desk')])
@@ -620,10 +620,10 @@ test('readers and the reviewer also run sed -n, stat, file, diff, jq, tree; ever
     'tree /etc', 'tree -o out', 'tree -l', 'tree --fromfile x', 'tree ../../..', 'tree > out',
     'ls src | tee out', 'cat src/a.ts | npm test', 'rg foo src | sed -n 1p > out', 'sed -n 1p src/a.ts | sh', 'npm test', 'cat src/a.ts && ls', 'ls || ls', 'ls ; ls', 'ls &', 'cat <<EOF', 'cat src/a.ts `id`', 'cat $(id)', 'ls $HOME']
   for (const t of ['lean-agent:auditor', 'lean-agent:auditor']) for (const c of bad) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
-  // not for the explorer, the auditor, a bare or foreign type
+  // not for the explorer, the auditor
   for (const t of ['reader-haiku', 'other:reader-haiku']) for (const c of ['sed -n 1p src/a.ts', 'stat src/a.ts', 'jq . src/a.json', 'diff a b', 'tree', 'file a']) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
   expect(await as('lean-agent:worker-sonnet')('sed -n 1p src/a.ts')).toBeNull() // workers are not restricted by it
-  // a path outside the roots: refused whatever the command
+  // a path outside the roots
   const lean = (c: string) => run(h, thread, { tool: 'Bash', command: c }, '/h/other', 'lean-agent:auditor', 'x1')
   for (const c of ['stat a', 'sed -n 1p a', 'tree', 'jq . a']) expect(await lean(c), c).toContain('may run only')
 })
@@ -659,7 +659,7 @@ test('readers and the reviewer: globs inside the roots, 2>/dev/null, grep/rg wit
   h.files.set('/h/.ssh/id_rsa', 'secret')
   h.files.set(`${wt}/dash/-x.md`, 'x') // a name that would read as a flag once a relative glob expands
   h.files.set(`${wt}/dash/y.md`, 'x')
-  h.links.set(`${wt}/lnk/escape`, '/h/.ssh') // a link out of the roots, listed in its folder
+  h.links.set(`${wt}/lnk/escape`, '/h/.ssh') // a link out of the roots
   h.files.set(`${wt}/lnk/escape/.keep`, 'x')
   h.files.set('/h/.ssh/.keep', 'x') // what the link points at
   const thread = { kind: 'thread', id: 't1' } as any
@@ -801,10 +801,10 @@ test('every refusal names the code that refused it (version skew); an allow stay
   expect(await decide(h.host, { ...ctx, role: plain, agentType: 'lean-agent:auditor', agentId: 'a1' }, { tool: 'Bash', command: 'make clean' })).toMatch(/\(lean-agent 1\.0\.3\)$/)
   expect(await decide(h.host, { ...ctx, role: plain, agentType: 'lean-agent:auditor', agentId: 'a1' }, { tool: 'Bash', command: 'git -C /r/app ls-files | head -3' })).toBeNull()
   expect(await decide(h.host, { ...ctx, role: plain }, { tool: 'Bash', command: 'git -C /r/app push --force origin main' })).toMatch(/\(lean-agent 1\.0\.3\)$/)
-  expect(await decide(h.host, { role: desk, cwd: '/r/app' }, { tool: 'Edit', file_path: '/h/x' })).not.toContain('(lean-agent') // no version known (a spec, a helper): text unchanged
+  expect(await decide(h.host, { role: desk, cwd: '/r/app' }, { tool: 'Edit', file_path: '/h/x' })).not.toContain('(lean-agent') // no version known (a spec, a helper)
 })
 
-// ---- 1.0.18: workers may read and edit, readers read
+// ---- 1.0.18: workers may read and edit
 test('a reader runs any plain shell read (a pipe included); it writes no file outside a temp', async () => {
   const h = setup()
   const reader = (c: string, t = 'lean-agent:reader-haiku') => run(h, thread, { tool: 'Bash', command: c }, '/r', t, 'r1')
@@ -825,7 +825,7 @@ test('a worker runs any shell command except the never-list, and edits anywhere 
   for (const c of ['git push origin x', 'git tag v1.0.0', 'gh pr merge 3', 'gh release create v1', 'az repos pr create', 'claude plugin install x', 'echo {} > ~/.claude/settings.json', 'echo x > /h/.lean-agent/config.json', 'rm /h/.lean-agent/projects.json'])
     expect(await worker(c), c).not.toBeNull()
   expect(await worker('cat /h/.lean-agent/config.json')).toBeNull() // reading is fine
-  // a worker's own commit (brief line `commit: <message>`) is allowed
+  // a worker's own commit
   for (const c of ['git -C /h/.lean-agent/worktrees/app/t1 add src/a.ts src/b.ts', 'git -C /h/.lean-agent/worktrees/app/t1 commit -m "rebase notes and reset --hard docs"', 'git status --short', 'git diff --shortstat', 'git checkout -- src/a.ts', 'git rev-parse --short HEAD', 'git log -1 --format=%h'])
     expect(await worker(c), c).toBeNull()
   for (const c of ['git reset --hard HEAD~1', 'git -C /r reset --hard', 'git rebase main', 'git commit --amend --no-edit', 'git checkout main', 'git switch other', 'git checkout -b x', 'git add -A && git rebase -i HEAD~2'])
@@ -917,7 +917,7 @@ test('1.0.22: a worker and a reader write under <thread folder>/scratch (and tem
     expect([c, await worker(c)]).toEqual([c, null])
   for (const c of ['echo x > /h/.lean-agent/threads/t2/scratch/n.md', 'echo x > ~/.lean-agent/config.json', 'sed -i s/a/b/ /h/.lean-agent/config.json', 'cp /tmp/x /h/.lean-agent/projects.json', 'tee /h/.lean-agent/grants.json', `echo x > ${T}/scratch/../grants.json`, 'python3 -c "open(\'/h/.lean-agent/config.json\',\'w\').write(\'x\')"'])
     expect([c, typeof (await worker(c))]).toEqual([c, 'string'])
-  // a reader's temp redirect: temp folders and its thread's scratch only
+  // a reader's temp redirect
   for (const c of [`rg x /r/app > ${T}/scratch/out.txt`, 'rg x /r/app > /tmp/out.txt'])
     expect([c, await reader(c)]).toEqual([c, null])
   for (const c of ['rg x /r/app > /h/.lean-agent/threads/t2/scratch/out.txt', `rg x /r/app > ${T}/notes.md`, `rg x /r/app > ${T}/scratch/../notes.md`])
@@ -949,14 +949,14 @@ test('a reader may redirect to a temp or scratch path with $VAR segments: only w
 })
 
 test('a reader: a > in a shell comment or a quoted heredoc body is text, not a redirect; the', async () => {
-  // field (1.0.32 export): "a reader writes no file
+  // field (1.0.32 export)
   for (const c of ['rg x /r/app # result -> ON', 'rg x /r/app\n# the answer > no-token\nls /r', "python3 - <<'PY'\nif v > 3.4.0: pass\nPY", 'python3 - <<EOF\nprint(1 > 0)\nEOF', 'rg "a#b" /r/app', 'rg x /r/app > /tmp/o # copy > ON'])
     expect([c, redirectTargets(c).filter(w => !/^\/tmp\//.test(w))]).toEqual([c, []])
   expect(redirectTargets("cat > /r/out.md <<'EOF'\nhello\nEOF")).toEqual(['/r/out.md']) // the command line before the body is scanned
   expect(redirectTargets('cat <<EOF\n$(echo x > /r/out.md)\nEOF')).toEqual(['/r/out.md']) // an unquoted body that runs a substitution
   expect(redirectTargets('rg x /r/app\n> /r/out.md')).toEqual(['/r/out.md']) // a comment ends at the newline
   expect(redirectTargets('echo a#b > /r/out.md')).toEqual(['/r/out.md']) // # inside a word is no comment
-  expect(redirectTargets("cat <<'EOF' > /r/out.md\nhello > x\nEOF")).toEqual(['/r/out.md']) // the rest of the heredoc line is scanned, the body is not
+  expect(redirectTargets("cat <<'EOF' > /r/out.md\nhello > x\nEOF")).toEqual(['/r/out.md']) // the rest of the heredoc line is scanned
   expect(redirectTargets('echo "<<EOF"\n> /r/out.md\nEOF')).toEqual(['/r/out.md']) // a << inside quotes starts no heredoc
   expect(redirectTargets('cat <<< x\n> /r/out.md')).toEqual(['/r/out.md']) // a here-string is no heredoc
   expect(redirectTargets("cat <<'EOF'\nbody\nEOF\n> /r/out.md")).toEqual(['/r/out.md']) // after the terminator line the scan goes on

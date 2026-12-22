@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
+relaxOwnTaskForSpecs() // these specs test the writes
 import { addActionRequest, answerAction, dropGrants, listActions } from './deskactions'
 import { allowWrites, dropWriteGrants, namesTarget, resolveTarget, revokeByWords, revokeWrites, runGranted, scopeOfUrl, writesListText, writesView } from './deskwrites'
 import { instructionIn, revokeIn } from './writeinstr'
@@ -25,7 +25,7 @@ function setup(verify: 'same' | 'other' = 'same', remote: 'azure' | 'github' = '
   const h = fakeHost(null)
   resetLocks()
   resetActions()
-  for (const t of ['t5', 't6']) h.files.set(`${L}/threads/${t}/thread.json`, JSON.stringify({ id: t, title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0 })) // (lastWake far ahead: no prompt counts as newer than the last delivery, sendhold.ts)
+  for (const t of ['t5', 't6']) h.files.set(`${L}/threads/${t}/thread.json`, JSON.stringify({ id: t, title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 9e12, delivered: 0 })) // (lastWake far ahead)
   h.files.set(`${L}/config.json`, JSON.stringify({ actions: { holdSeconds: 0 } })) // (no hold window: sendhold.test.ts has its own specs)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))
   h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: remote === 'github' ? 'https://github.com/acme/shop-api.git\n' : 'https://dev.azure.com/acme/Shop%20App/_git/shop-api\n' } : { exitCode: 1, stdout: '' })
@@ -270,7 +270,7 @@ test('GitHub: a PR URL names its own repo; gh-pr-comment is covered; a review-th
   expect((await go(s, 'gh-pr-thread-resolve', { repo: 'acme/shop-api', pr: 42, thread: GH_THREAD }))?.sent).toBe(true)
   expect(s.h.calls.some(c => c.argv[0] === 'gh' && c.argv.includes('graphql') && !c.argv.includes('--method'))).toBe(true) // the read that verified it
   expect(await go(s, 'gh-pr-comment', { repo: 'acme/other', pr: 42, body: 'x' })).toBeNull()
-  // the thread belongs to another PR: asked, never sent
+  // the thread belongs to another PR: asked
   const o = setup('other', 'github')
   await o.say(`address the review comments on ${GH_URL}`)
   await allowWrites(o.host, 't5', { pr: GH_URL })
@@ -397,7 +397,7 @@ test('ado-pr-update: granted on an own PR (title / description only, only when a
   expect(await go(s, 'ado-pr-update', { ...UPDATE, draft: true })).toBeNull() // a flag beyond title / description: asked
   expect(await go(s, 'ado-pr-update', { ...UPDATE, pr: 43 })).toBeNull() // another PR: asked
   expect(s.writers()).toHaveLength(1)
-  // a foreign PR (the thread owns none): no update grant
+  // a foreign PR (the thread owns none)
   const f = setup()
   await f.say('update the description of PR 42')
   const r = await allowWrites(f.host, 't6', { pr: 42 }, ['update'])

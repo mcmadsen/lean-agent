@@ -36,7 +36,7 @@ test('sync copies a rule over the char cap or with a wide line anyway (grandfath
   h.files.set(`${SRC}/rules/fat.md`, rule(Array.from({ length: 12 }, () => '- ' + 'x'.repeat(190)).join('\n')))
   h.files.set(`${SRC}/rules/wide.md`, rule('- ' + 'z'.repeat(250)))
   h.files.set(`${SRC}/rules/ok.md`, rule('- fine'))
-  const huge = rule(Array.from({ length: 80 }, () => '- ' + 'y'.repeat(100)).join('\n')) // 80 lines, 8000+ characters: past three times every cap
+  const huge = rule(Array.from({ length: 80 }, () => '- ' + 'y'.repeat(100)).join('\n')) // 80 lines, 8000+ characters
   h.files.set(`${SRC}/rules/huge.md`, huge)
   h.files.set('/repo/.claude/rules/lean-agent/huge.md', 'the last good copy') // synced by an older version
   h.files.set('/repo/.claude/rules/lean-agent/gone.md', 'its store file is gone') // no longer in the store: removed
@@ -97,7 +97,7 @@ test('record counts lines from the file, reports a differing caller value, write
   const file = h.files.get(`${SRC}/rules/billing.md`)!
   expect(parseRelies(file)).toEqual(['services/billing/db.ts', 'LedgerRow'])
   expect(file).toContain('sources: services/billing/** relies-on: services/billing/db.ts, LedgerRow -->')
-  // a second record replaces the list, not appends
+  // a second record replaces the list
   await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'x', relies: ['Other'] })
   expect(parseRelies(h.files.get(`${SRC}/rules/billing.md`)!)).toEqual(['Other'])
   // no relies given: the footer's list is read back
@@ -152,7 +152,7 @@ const ST = (names: Record<string, string>) => ({ exitCode: 0, stdout: Object.ent
 
 test('stale: a relied-on file that changed or vanished marks the area, a relied-on symbol does', async () => {
   const h = setup()
-  await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'abc', relies: ['services/billing/db.ts', 'LedgerRow'] }) // no rule file: recorded with a warning, relies kept
+  await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'abc', relies: ['services/billing/db.ts', 'LedgerRow'] }) // no rule file: recorded with a warning
   await recordRule(h.host, 'proj', 'api', { globs: ['services/api/**'], sha: 'abc', relies: ['services/api/gone.ts'] })
   await recordRule(h.host, 'proj', 'web', { globs: ['apps/web/**'], sha: 'abc', relies: ['apps/web/x.ts', 'Thing'] })
   h.git.handler = a => (a[0] === 'diff' ? ST({ 'services/billing/db.ts': 'M', 'services/api/gone.ts': 'D', 'apps/web/other.ts': 'M' }) : { exitCode: 1, stdout: '' })

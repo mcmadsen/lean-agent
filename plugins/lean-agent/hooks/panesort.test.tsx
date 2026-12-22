@@ -136,7 +136,7 @@ test('config pane.sortDir overrides the default direction of the sort (asc: t7 f
   await ui.unmount()
 })
 
-// a fixture of every state: t1 waiting (a question)
+// a fixture of every state: t1 waiting
 function states(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
@@ -151,7 +151,7 @@ function states(w: ReturnType<typeof world>) {
   w.report({ ts: w.h.clock.t - 2 * HOUR, from: 't6', kind: 'report', text: 'Done as well', state: 'done' })
   w.report({ ts: w.h.clock.t - 3 * HOUR, from: 't1', kind: 'ask', text: 'which cache?' })
 }
-// the unread rows are read, so a done thread is only "done"
+// the unread rows are read
 const ackAll = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'ack-all' })) await ui.press({ key: 'ack-all' })
 }
@@ -219,7 +219,7 @@ test('a hidden session comes back by itself when it is woken, has an unread mess
   for (const id of ['t3', 't6', 't4']) await ui.press({ key: `hide-${id}` })
   expect(await btn(ui, 'hidden-chip')).toBe('3 hidden')
   await ui.unmount()
-  // t3 is woken (its last wake moves: new activity)
+  // t3 is woken (its last wake moves)
   w.thr('t3', { sid: SID(3), lastWake: w.h.clock.t - 60_000 })
   // t6 gets an unread message from its thread
   w.report({ ts: w.h.clock.t - 30_000, from: 't6', kind: 'report', text: 'one more thing', state: 'done' })

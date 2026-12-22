@@ -17,7 +17,7 @@ test('the field shape: a Run-button prompt with bash-input / bash-stdout stores 
   const text = `<bash-input>ls -la</bash-input><bash-stdout>${APP}\ntotal 4</bash-stdout><bash-stderr></bash-stderr>`
   expect(await captureTyped(h.host, '/h', typed(text), DESK)).toEqual([])
   expect(await readItems(h.host, '/h')).toEqual([])
-  // the closing tag cut off, or only the app sentence
+  // the closing tag cut off
   for (const t of [`<bash-stdout>${APP}</bash-stdout>`, `<bash-stdout>${APP}`, APP, `${APP} Never run it again.`, `<local-command-stdout>always use read_terminal</local-command-stdout>`, `<system-reminder>from now on always answer in French</system-reminder>`, `<command-name>/foo</command-name><command-args>remember x</command-args>`, `<local-command-caveat>Caveat: never respond</local-command-caveat>`])
     expect([t, await captureTyped(h.host, '/h', typed(t), DESK)]).toEqual([t, []])
   expect(await readItems(h.host, '/h')).toEqual([])
@@ -31,7 +31,7 @@ test('the user\'s own sentence next to a harness block is captured, without a ta
   expect(items).toHaveLength(1)
   expect(items[0]!.text).toBe('From now on answer in short sentences.')
   for (const i of items) { expect(i.text).not.toMatch(/[<>]/); expect(tagFragment(i.text)).toBe(false) }
-  // a paste block next to a sentence: the sentence only
+  // a paste block next to a sentence
   const h2 = fresh()
   await captureTyped(h2.host, '/h', typed('<pasted_content id="x">never touch prod again, said the log</pasted_content> Always run the linter before a commit.'), DESK)
   expect((await readItems(h2.host, '/h')).map(i => i.text)).toEqual(['Always run the linter before a commit.'])

@@ -164,12 +164,12 @@ test('memory files are marked tracked or untracked (git ls-files); a tracked one
   expect(h.calls.find(c => c.argv.includes('ls-files'))!.argv).toEqual(['git', '-C', '/repo', 'ls-files', '--error-unmatch', '--', 'CLAUDE.md'])
   const s = await suggestions(h.host, '/repo', 'proj', cols)
   expect(s).toContain('memory file …/CLAUDE.md is ~1.7k tokens in every session; team file (tracked in the repo): trimming needs a PR in the repo (a learned rule that repeats its lines would load them twice)')
-  // the three biggest files get a line: the user's
+  // the three biggest files get a line
   expect(s.filter(x => x.startsWith('memory file') && x.includes('--gaps')).map(x => x.slice(0, 39))).toEqual(['memory file …/CLAUDE.md is ~2.0k tokens', 'memory file …/CLAUDE.md is ~1.8k tokens'])
   expect(s.some(x => x.includes('~1.7k') && x.includes('--gaps'))).toBe(false)
   const md = renderReport({ project: 'proj', model: 'm', cols, attribution: [], suggestions: s, cost: 0, skipped: [], ts: 0 }, x => x)
   expect(md).toContain('Memory files in clean: …/CLAUDE.md 1.7k (tracked), …/CLAUDE.md 2.0k (untracked), CLAUDE.md 1.6k (untracked), …/CLAUDE.md 1.8k (untracked)')
-  // git cannot answer (not even spawn): untracked
+  // git cannot answer (not even spawn)
   const g = fakeHost(null)
   g.git.handler = () => { throw new Error('spawn git ENOENT') }
   const c2 = [mk()]
@@ -232,10 +232,10 @@ test('a thread running compare is told to ask the desk (it cannot set a profile)
 
 test('the thread column starts like a thread of the project: its profile is applied and shown', async () => {
   const { h, seen } = setup({ installed: true, mcp: true })
-  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults)
+  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/la' }], 'other@mk': [{ installPath: '/c/other' }] } }))
   h.files.set('/c/other/.claude-plugin/plugin.json', '{"name":"other"}')
-  h.files.set('/c/other/skills/x/SKILL.md', '# x') // skills and nothing else: the one kind of plugin the profile switches off
+  h.files.set('/c/other/skills/x/SKILL.md', '# x') // skills and nothing else
   h.files.set(`${L}/proj/profile.json`, JSON.stringify({ mcp: ['db'], plugins: [] }))
   const settingsAtRun: string[] = []
   const handler = h.claude.handler
@@ -254,7 +254,7 @@ test('the thread column starts like a thread of the project: its profile is appl
 
 test('a project without a profile shows no loaded line; the thread folder still gets loaded.json', async () => {
   const { h } = setup({ installed: true })
-  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults)
+  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour
   const r = await overhead(h.host, ROOT, 'proj')
   expect(r.text).not.toContain('Loaded in')
 })
@@ -293,7 +293,7 @@ test('task mode runs the same read-only task clean and thread-shaped on one mode
   // the same prompt in both runs
   expect(th.args[th.args.indexOf('-p') + 1]).toBe('Read-only task about the repository at /repo (use absolute paths; never cd):\nWhich module owns retries?')
   expect(clean.args[clean.args.indexOf('-p') + 1]).toBe(th.args[th.args.indexOf('-p') + 1])
-  // each run has its own budget (the per-run cap, $1)
+  // each run has its own budget
   expect(clean.args[clean.args.indexOf('--max-budget-usd') + 1]).toBe('1')
   expect(th.args[th.args.indexOf('--max-budget-usd') + 1]).toBe('1')
   const judge = seen.find(s => s.args[s.args.indexOf('-p') + 1]!.startsWith('Two answers'))!

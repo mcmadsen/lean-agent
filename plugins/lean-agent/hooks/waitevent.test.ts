@@ -98,10 +98,10 @@ test('W1 the open-TODO rule and keep-going never fire for a thread that waits by
   expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still
   expect(await end(h, 'Going on with the next item.')).toBe('none')
   expect(pend(h)).toEqual({})
-  // the same text, the push has happened: nothing waits
+  // the same text, the push has happened
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true })
   expect(await end(h, WAIT_TEXT)).toBe('remind')
-  // the timer re-checks: a record that appeared meanwhile cancels it
+  // the timer re-checks
   const g = setup()
   await end(g, WAIT_TEXT)
   inbox(g, READY)
@@ -148,7 +148,7 @@ test('W3 a conditional last text with nothing that wakes the thread: ONE reminde
     h.clock.t += 25_000
     notes.push(...(await tick(h, sent)).map(n => n.text))
     await tick(h, sent) // (a second tick of the same turn end sends nothing)
-    h.files.set(`${T1}/activity.json`, JSON.stringify({ at: h.clock.t - 1_000, kind: 'message' })) // (a message, not a tool call: the reminders are not reset)
+    h.files.set(`${T1}/activity.json`, JSON.stringify({ at: h.clock.t - 1_000, kind: 'message' })) // (a message, not a tool call)
   }
   expect(sent).toEqual([`t1|${REMIND_TEXT}`, `t1|${REMIND_TEXT}`])
   expect(REMIND_MAX).toBe(2)
@@ -163,7 +163,7 @@ test('W4 the awaited event reaches a thread that ended its turn: the desk\'s pus
   const h = setup()
   const woke: string[] = []
   expect(await sweep(h.host, async id => void woke.push(id))).toEqual([])
-  // the line push.ts writes (finish): text from the desk
+  // the line push.ts writes (finish)
   h.files.set(`${T1}/inbox.jsonl`, JSON.stringify({ ts: T0, text: 'the desk pushed 1a2b3c4 to origin/feature/x; no PR', from: 'desk' }) + '\n')
   expect(await sweep(h.host, async id => void woke.push(id))).toEqual(['t1'])
   expect(woke).toEqual(['t1'])
@@ -184,7 +184,7 @@ test('W5 the list says what a thread waits for instead of "idle, no report yet"'
   expect((await leanThread(h.host, '/p', { action: 'list', verbose: true })).text).toContain('[open, waiting for push]')
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true })
   expect((await leanThread(h.host, '/p', { action: 'list' })).text).not.toContain('waiting for push')
-  // the thread's report summary (lean_thread ask) says it too
+  // the thread's report summary
   inbox(h, READY)
   hist(h, { ts: 1, kind: 'x' })
   const sum = await reportText(h.host, await homeDir(h.host), 't1')

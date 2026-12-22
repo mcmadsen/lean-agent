@@ -158,7 +158,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   await nr.run(c)
   await cancelHeld(nr.h.host, c, nr.tell, { who: 'desk' })
   expect(nr.told.join('\n')).toContain('cancelled by the desk before sending: no reason given.')
-  // the user (the default, the pane's Cancel) is named as the user
+  // the user (the default)
   const u = await setup()
   const d = await ask(u, REPLY)
   await u.run(d)
@@ -251,7 +251,7 @@ test('a failed read of the used mark keeps the hold (retried, said once, nothing
   expect(ran).toEqual([])
   expect(await holdsTick(s.h.host, { run, tell: s.tell, sent })).toEqual([]) // said once
   expect(await holdsView(s.h.host)).toHaveLength(1)
-  // readable again, no used mark: the window has ended
+  // readable again, no used mark
   broken = false
   const n3 = await holdsTick(s.h.host, { run, tell: s.tell, sent })
   expect(ran).toEqual([id])

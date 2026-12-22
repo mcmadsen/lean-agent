@@ -205,7 +205,7 @@ test('Health: folded on startup; quiet and grey ("Health: all good", no chip) wh
   expect(await bordered('error')).toBe(0)
   expect(await ui.find({ type: 'Text', text: 'Needs a fix' })).toBeFalsy()
   await ui.unmount()
-  // a heads-up that needs the user (the rules cap): amber
+  // a heads-up that needs the user
   h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded\n')
   resetViewCache()
   ui = await $.ui.mount(PANE as any)
@@ -407,7 +407,7 @@ test('the Standing approvals group of the screenshot (30 own-PR / own-work-item 
   expect((await ui.find({ type: 'Button', key: 'standing-rows-more' }))?.text).toBe('show the first 8 only (fold)')
   await ui.press({ key: 'standing-rows-more' })
   expect(rowTexts(await texts(ui))).toHaveLength(8)
-  // the press: two steps (the first arms, the second does it)
+  // the press: two steps (the first arms)
   await ui.press({ key: 'approvals-revoke-all' })
   expect((await ui.find({ type: 'Button', key: 'approvals-revoke-all' }))?.text).toBe('Confirm: revoke all approvals (30)')
   expect(h.files.has(`${L}/notices/${keys[0]}.txt`)).toBe(true)

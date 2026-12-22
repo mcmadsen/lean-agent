@@ -66,7 +66,7 @@ const azure = (o: ADO = {}): Getter => ({
 test('the PR link: GitHub and Azure DevOps from the recorded PR, the stored URL as a fallback', () => {
   expect(prUrlOf(GH_PR)).toBe('https://github.com/acme/app/pull/4321')
   expect(prUrlOf(ADO_PR)).toBe('https://dev.azure.com/acme/shop%20floor/_git/app/pullrequest/4321')
-  expect(prUrlOf({ url: 'https://github.com/acme/lib/pull/9' })).toBe('https://github.com/acme/lib/pull/9') // another org's PR is shown (the check refuses it)
+  expect(prUrlOf({ url: 'https://github.com/acme/lib/pull/9' })).toBe('https://github.com/acme/lib/pull/9') // another org's PR is shown
   expect(prUrlOf({ number: 12, url: 'javascript:alert(1)' })).toBeNull()
   expect(prUrlOf({ url: 'https://example.com/pull/9' })).toBeNull()
   expect(prUrlOf(undefined)).toBeNull()
@@ -174,7 +174,7 @@ test('a forge call that fails is ONE line by kind, never a throw, no token in it
   expect(bad.text).toContain('last good check 2 min ago')
   h.clock.t += 60_000
   const after = await runPrCheck(h.host, 't5', { get: github({ comments: 1 }).get })
-  expect(after.snap!.lines[0]).toBe('no change since the last check') // compared with the last good check, not with the failure
+  expect(after.snap!.lines[0]).toBe('no change since the last check') // compared with the last good check
 })
 
 test('the real getter: gh api (GET) and curl with the token on stdin, never in an argument; gh', async () => {
@@ -266,7 +266,7 @@ test('the block: the age line first, never over 10 lines or 160 characters; the 
   expect(snapAge(0, 3 * 86_400_000)).toBe('checked 3 d ago')
 })
 
-// 1.0.48 review fix 3: every page of the check runs
+// 1.0.48 review fix 3
 const runOf = (name: string, conclusion: string | null, status = 'completed') => ({ name, status, conclusion })
 const page = (runs: unknown[]) => JSON.stringify({ total_count: 150, check_runs: runs })
 async function ghLines(checkPages: string, status: unknown = { state: 'pending', statuses: [] }) {

@@ -66,7 +66,7 @@ test('a rotation loses and doubles no usage tokens: the all-time total is the sa
   expect((await allTimeUsage(h.host)).total.tokens).toBe(1 + 1000) // the 0.45 row counts its input token
   expect((await rotateLedger(h.host)).length).toBe(1)
   // the fresh file outgrows the old offset before the next read
-  expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON, { role: 'desk', usd: 2 })) // the 1.0 row stayed in ledger.jsonl (the split)
+  expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON, { role: 'desk', usd: 2 })) // the 1.0 row stayed in ledger.jsonl
   expect((await allTimeUsage(h.host)).total.tokens).toBe(1 + 1000)
   h.files.set(`${L}/ledger.jsonl`, h.files.get(`${L}/ledger.jsonl`)! + row(NOON, { role: 'desk', usd: 3 }) + row(NOON, { role: 'desk', usd: 4 }) + row(NOON, { role: 'desk', usd: 5 }) + row(NOON, { role: 'desk', usd: 6 }))
   expect((await allTimeUsage(h.host)).total.tokens).toBe(1 + 5 * 1000)

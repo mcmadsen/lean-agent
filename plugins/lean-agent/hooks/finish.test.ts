@@ -15,7 +15,7 @@ const INBOX = `${L}/desk/inbox.jsonl`
 const rec = (o: Record<string, unknown>) => JSON.stringify({ ts: 5_000_000, from: 't1', kind: 'report', ...o }) + '\n'
 const DONE = rec({ state: 'done', text: 'branch fix-x, worktree /w, last commit abc1234, not pushed, next: open the PR' })
 
-// a thread t1 with an idle session (a process)
+// a thread t1 with an idle session
 function setup(o: { thread?: Record<string, unknown>; inbox?: string | null; row?: Record<string, unknown>; stopFails?: boolean } = {}) {
   resetLocks()
   resetFinish()
@@ -173,7 +173,7 @@ test('after finish a send starts a NEW session with the handover, never a resume
   expect(thread().sid).toBe(NEW)
   expect(thread().sids).toContain(SID)
   expect(thread().finished).toBeUndefined()
-  expect(stops().length).toBe(1) // (only the finish stop: the process was gone)
+  expect(stops().length).toBe(1) // (only the finish stop)
 })
 
 test('wake, resume and start of a finished thread also start a new session; with nothing queued', async () => {

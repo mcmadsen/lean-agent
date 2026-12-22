@@ -175,7 +175,7 @@ test('lean_doctor handover: sections with their tokens and what is missing', asy
   expect(text).toContain('of a budget of 6000')
   expect(text).toContain('within budget')
   expect(text).toMatch(/brief\s+~\s*\d+ tokens/)
-  expect(text).not.toContain('no goal') // (the thread has a brief: its first line is the goal)
+  expect(text).not.toContain('no goal') // (the thread has a brief)
   expect(text).toContain('goal: fix the login bug')
   expect(text).toContain('no notes')
   expect(text).toContain('no snapshot')

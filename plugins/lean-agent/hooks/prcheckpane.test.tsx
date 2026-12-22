@@ -96,10 +96,10 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
   expect(v.threads.find(t => t.id === 't3')!.pr).toEqual({ url: ADO.url, label: 'PR 77' })
 })
 
-// 1.0.60: My open PRs: the user's own PRs of their threads
+// 1.0.60: My open PRs
 test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
-  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } })) // (1.0.61: the threads' own PRs, as before the forge list)
+  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } })) // (1.0.61: the threads' own PRs)
   const f = (id: string, pr: { id?: number; how?: string }, snap?: object) => {
     h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: 'app', state: id === 't6' ? 'closed' : 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...GH, ...pr } }))
     if (snap) h.files.set(`/h/.lean-agent/threads/${id}/pr-check.json`, JSON.stringify({ ...SNAP, url: `https://github.com/acme/app/pull/${pr.id ?? 4321}`, ...snap }))
@@ -147,13 +147,13 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   const t = [...h.files].find(([k, v]) => /threads\/t\d+\/thread\.json$/.test(k) && v.includes('Fix PR 9'))
   expect(JSON.parse(t![1])).toMatchObject({ title: 'Fix PR 9', project: 'app' })
   expect(h.files.get(t![0].replace('thread.json', 'brief.md'))).toContain('Resolve the merge conflicts with main: merge origin/main into f9')
-  expect([JSON.parse(t![1]).pr?.since, JSON.parse(t![1]).pr?.how]).toEqual([undefined, undefined]) // (the brief's URL is a task reference, no ownership)
+  expect([JSON.parse(t![1]).pr?.since, JSON.parse(t![1]).pr?.how]).toEqual([undefined, undefined]) // (the brief's URL is a task reference)
   expect(await ui.find({ type: 'Text', text: /Fix PR 9: started t\d+ on f9/ })).toBeTruthy()
   await ui.unmount()
 })
 
 const L = '/h/.lean-agent'
-// 1.0.65: the card folds; a check from the card that reads a PR closed takes it off at once
+// 1.0.65: the card folds
 const MR = (n: number, o: object = {}) => ({ key: `app-${n}`, n, title: `T${n}`, url: `https://github.com/acme/app/pull/${n}`, project: 'app', host: 'github', mine: true, merge: 'no', active: 0, ...o })
 const LIST = (...prs: object[]) => JSON.stringify({ v: 1, at: 1_000_000 - 60_000, more: 0, notes: ['web: no network'], prs })
 const has = async (ui: any, key: string) => !!(await ui.find({ type: 'Button', key }))
@@ -198,7 +198,7 @@ test('Check PRs and a row\'s Check drop a PR read closed (list and thread rows) 
   resetViewCache()
   expect(ownPrLine('t3', (await loadView(h.host)).prs![0]!.row, 1_000_000)).toContain('(not read: the last check failed)')
   await doJob(h, 'prcheck', { thread: 't1' }) // (a later check from elsewhere keeps the mark)
-  expect([(await rows())[0], (await loadView(h.host)).prShut]).toEqual([['t3'], ['t1']]) // (Check PRs reads it again: a reopened PR comes back)
+  expect([(await rows())[0], (await loadView(h.host)).prShut]).toEqual([['t3'], ['t1']]) // (Check PRs reads it again)
   h.files.set(`${L}/my-prs.json`, LIST(MR(9), MR(10)))
   await inDesk($, h)
   const ui = await $.ui.mount(PANE as any)

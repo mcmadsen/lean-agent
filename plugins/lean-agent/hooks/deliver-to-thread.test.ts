@@ -343,7 +343,7 @@ test('waiting state: a question with no activity since is `waiting` (not running
   expect(t.word).toBe('waiting')
   expect(t.text).toContain('waiting for your answer')
   expect(truthOf({ ...base, waitingSince: T0, activityAt: T0 + 20_000 }).word).toBe('running') // it did something since
-  expect(truthOf({ ...base, waitingSince: T0, row: { ...row, waitingFor: 'permission: Bash(x)' } }).word).toBe('running') // a permission prompt is the user's, in its own session
+  expect(truthOf({ ...base, waitingSince: T0, row: { ...row, waitingFor: 'permission: Bash(x)' } }).word).toBe('running') // a permission prompt is the user's
   expect(truthOf({ ...base, waitingSince: T0, now: T0 + 3 * 3600_000 }).word).toBe('waiting') // never "stalled" while it waits
   expect(listLine({ id: 't1', state: 'open', live: 'waiting' })).toContain('t1 waiting for your answer')
   expect(stateOf({ live: 'waiting', run: 'running', working: true, asking: false, blocked: false, needsYou: false } as any).word).toBe('waiting for answer')
@@ -372,7 +372,7 @@ test('the desk\'s tool pool keeps SendMessage for the mod\'s own send (the engin
   expect(deskToolPossible('SendMessage')).toBe(true)
   expect(trimTools([{ name: 'SendMessage' }, { name: 'Edit' }, { name: 'Read' }], 'desk', undefined).map(t => t.name)).toEqual(['SendMessage', 'Read'])
   const line = `${MOD_SEND_PREFIX}:\nhello`
-  expect(modSending({ message: line })).toBe(false) // no mod send in progress: the desk model's own call is refused
+  expect(modSending({ message: line })).toBe(false) // no mod send in progress
   await asMod(async () => {
     expect(modSending({ message: line })).toBe(true)
     expect(modSending({ message: 'tell t1 to push' })).toBe(false) // not the mod's line

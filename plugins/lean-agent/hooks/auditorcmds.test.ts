@@ -3,7 +3,7 @@ import { fakeHost } from './fake'
 import { decide } from './guard'
 import { plainPipeline } from './shell'
 
-// 1.0.36 G: the auditor ("refused: cat (redirect, ;, &&, ||, substitution ...)" x10). It only reads
+// 1.0.36 G: the auditor
 const thread = { kind: 'thread', id: 't1' } as const
 const setup = () => {
   const h = fakeHost(null)
@@ -37,7 +37,7 @@ const TABLE: [string, boolean][] = [
   ['git diff --stat 2>&1 | tail -5', true],
   ['sed -n 1,20p /r/app/a.ts | cat -n', true],
   ['cat -n /r/app/a.ts 2>&1 | grep -n foo | head -3', true],
-  // refused: a write, another command, an expansion
+  // refused: a write, another command
   ['cat /r/app/a.ts > /r/app/out.txt', false],
   ['cat /r/app/a.ts >> /tmp/x', false],
   ['cat /r/app/a.ts 2>/tmp/err', false],

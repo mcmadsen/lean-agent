@@ -95,10 +95,10 @@ test('Deny keeps the thread off opus: a denied card offers Start on sonnet inste
   expect(await ui.find({ type: 'Button', key: `model-deny-${r.id}` })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: `model-dismiss-${r.id}` })).toBeTruthy()
   expect(history(w.h)[0]).toMatchObject({ kind: 'deny-model', model: 'opus' })
-  // the same ask again stays denied (no new row)
+  // the same ask again stays denied
   const again = await w.ask()
   expect([again.id, again.state]).toEqual([r.id, 'denied'])
-  // Start on sonnet instead: the thread starts on the default and the request is gone
+  // Start on sonnet instead
   await ui.press({ key: `model-sonnet-${r.id}` })
   expect(w.bg()).toHaveLength(1)
   expect(w.bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
@@ -138,7 +138,7 @@ test('a request the guard made (a refused Agent call or claude command): Approve
   expect(w.bg()).toHaveLength(0)
   expect(w.h.files.get(`${T1}/inbox.jsonl`)).toContain('The user approved opus for this thread in the pane')
   expect(await has(ui, /t1 may use opus .*t1 was told it may retry/)).toBe(true)
-  // a second request, denied (the pane draws again with it)
+  // a second request, denied
   await ui.unmount()
   const d = await w.ask({ action: 'bash', origin: 'guard', model: 'fable', reason: 'a shell command that starts claude on fable' })
   const ui2 = await $.ui.mount(PANE as any)

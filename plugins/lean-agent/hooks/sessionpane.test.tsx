@@ -21,7 +21,7 @@ const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const sec = (ui: any, name: string) => ui.find({ type: 'Button', key: `sec-${name}` })
 
-// t1: a thread with a brief, a goal, a worktree
+// t1: a thread with a brief, a goal
 function world(on: any, o: { config?: unknown; wtGone?: boolean } = {}) {
   resetLocks()
   resetViewCache()
@@ -202,7 +202,7 @@ test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false d
   await ui.press({ key: `action-deny-${req.id}` }) // the first press only arms it
   expect((await ui.find({ type: 'Button', key: `action-deny-${req.id}` }))?.text).toMatch(/^Confirm deny/)
   await ui.unmount()
-  // the other thread has nothing to decide: a quiet card
+  // the other thread has nothing to decide
   const quiet = await $.ui.mount(pane('t2'))
   expect(await texts(quiet)).not.toContain('0 to decide')
   expect(textOf(lines((await cardWith(quiet, 'sec-decide'))!)[0]!)).toContain('nothing waits')
@@ -314,11 +314,11 @@ test('HEALTH: quiet grey ("all good") while nothing is wrong; highlighted only w
   h.files.delete(`${WT}/.git`)
   resetThreadCache()
   ui = await $.ui.mount(pane('t1'))
-  await ui.press({ key: 'sec-health' }) // (the fold of the earlier tap was kept: fold it again)
+  await ui.press({ key: 'sec-health' }) // (the fold of the earlier tap was kept)
   expect((await sec(ui, 'health'))?.text).toBe('▸ Health: 1 finding')
   expect((await health()).props?.borderColor).toBe('warning')
   expect(await texts(ui)).toContain('1 fix')
-  await openKey(ui, 'sec-health') // highlighted while folded, and its fix is on the unfolded card
+  await openKey(ui, 'sec-health') // highlighted while folded
   expect((await texts(ui)).some(x => /the worktree \/h\/\.lean-agent\/worktrees\/app\/feat-one is gone/.test(x))).toBe(true)
   await ui.unmount()
   // the other thread is untouched by it

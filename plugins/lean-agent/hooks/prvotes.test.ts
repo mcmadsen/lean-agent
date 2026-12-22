@@ -83,7 +83,7 @@ const noToken = (s: S) => {
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
 }
 
-// ---- 1 the batch: comments, then ONE vote item
+// ---- 1 the batch: comments
 test('a batch of comments may end with exactly ONE vote item: 60 comments + 1; a second vote', () => {
   const comments = (n: number) => Array.from({ length: n }, (_, i) => adoC(i + 1))
   const ok = checkAction(batch([...comments(COMMENT_BATCH_MAX), adoV()]))

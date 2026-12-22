@@ -11,7 +11,7 @@ const run = (id: number, status: string, result = '', extra: Record<string, unkn
 const ghRun = (status: string, conclusion: string, extra: Record<string, unknown> = {}) => JSON.stringify({ status, conclusion, url: 'https://github.com/acme/shop-api/actions/runs/9', ...extra })
 
 type Reply = { exitCode: number; stdout: string; stderr?: string }
-// answers: the n-th call (per command line) gets the n-th reply; the last one repeats
+// answers: the n-th call
 function setup(replies: Record<string, Reply[]>) {
   const h = fakeHost(null)
   resetLocks()
@@ -118,7 +118,7 @@ test('the wait is a sleep process with a timeout above the sleep; one call waits
   const w = setup({ 'runs show --id 7': [ok(run(7, 'inProgress'))] })
   const wr = await runCi(w.host, { ...ADO, id: 7, waitMinutes: 3 })
   expect(wr.text.split('\n')[0]).toBe('build 7 still inProgress after 3 min (asked to wait 3): call again')
-  // the sleep process fails (no sleep command): the state
+  // the sleep process fails
   const f = setup({ 'runs show --id 8': [ok(run(8, 'inProgress'))] })
   f.h.sleeper.on = false
   const fr = await runCi(f.host, { ...ADO, id: 8, waitMinutes: 9 })

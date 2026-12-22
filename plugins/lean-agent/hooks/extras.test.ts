@@ -65,6 +65,6 @@ test('lean_review is the only writer of a signed record; bad input is refused', 
   const r = await threadTool(h.host, 't1', 'lean_review', { sha, green: false, passes: 2 })
   expect(r.ok).toBe(true)
   expect(JSON.parse(h.files.get(`${L}/app/reviews/${sha}.json`)!).sig).toMatch(/^[0-9a-f]{64}$/)
-  expect((await threadTool(h.host, 't1', 'lean_review', { sha, green: true, passes: 2 })).ok).toBe(false) // green needs the reviewer's JSON (reviewgate.test.ts)
+  expect((await threadTool(h.host, 't1', 'lean_review', { sha, green: true, passes: 2 })).ok).toBe(false) // green needs the reviewer's JSON
   expect((await threadTool(h.host, 't1', 'lean_review', { sha: 'zz', green: true })).ok).toBe(false)
 })

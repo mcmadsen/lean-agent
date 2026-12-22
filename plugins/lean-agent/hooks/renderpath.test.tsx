@@ -17,7 +17,7 @@ import { seedDoctor } from './doctorseed'
 import { openToolbar } from './panetools'
 
 const PANE = { plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
-const FILE_HELPERS = new Set(['mv', 'rm', 'tee', 'mkdir']) // the mod's own file API (the engine's fs has no rename or append): not "a process spawn" of work
+const FILE_HELPERS = new Set(['mv', 'rm', 'tee', 'mkdir']) // the mod's own file API
 
 type Counts = { spawns: string[]; helpers: number; read: number; stat: number; list: number; exists: number; write: number; paths: string[] }
 const zero = (): Counts => ({ spawns: [], helpers: 0, read: 0, stat: 0, list: 0, exists: 0, write: 0, paths: [] })
@@ -36,7 +36,7 @@ export const CEIL = {
 }
 
 function seedCanned(w: any) {
-  w.h.exec.handler = null // the fake's own tail / sh: a spawn is counted either way
+  w.h.exec.handler = null // the fake's own tail / sh
   w.h.git.handler = () => ({ exitCode: 1, stdout: '' })
   w.h.files.set(`${L}/ledger.jsonl`, '{"ts":1,"model":"haiku","in":1,"out":1}\n'.repeat(LEDGER_LINES))
   w.h.files.set('/p/templates/thread.md', '# {{id}}')
@@ -190,5 +190,5 @@ test('the slow log names the render: the whole call and its dearest step, with t
   expect(phaseOf(t - 1200, t + 10, 0, 540, 'ui.render')).toBe('render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s), rest: 20 file ops')
   expect(phaseOf(t - 1200, t + 10, 0, 520, 'ui.render')).toBe('render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s)')
   resetPhases()
-  expect(phaseOf(t, t + 10, 0, 130, 'ui.render')).toBe('render view: 130 file ops') // no step label at all: still the file operations of the call
+  expect(phaseOf(t, t + 10, 0, 130, 'ui.render')).toBe('render view: 130 file ops') // no step label at all
 })

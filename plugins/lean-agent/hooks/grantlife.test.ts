@@ -9,7 +9,7 @@ const thread = { kind: 'thread', id: 't1' } as any
 const HAIKU = 'lean-agent:worker-haiku'
 const edit = (p: string) => ({ tool: 'Edit', file_path: p })
 const run = (h: any, e: any, agentId?: string, agentType = HAIKU, cwd = '/r') => decide(h.host, { role: thread, cwd, agentType: agentId ? agentType : undefined, agentId }, e)
-const jobOf = (h: any, agentId: string) => workerJob(h.host, { role: thread, cwd: '/r', agentType: HAIKU, agentId }) // what the grant record gives a worker (its job)
+const jobOf = (h: any, agentId: string) => workerJob(h.host, { role: thread, cwd: '/r', agentType: HAIKU, agentId }) // what the grant record gives a worker
 const grants = (h: any) => JSON.parse(h.files.get('/h/.lean-agent/threads/t1/grants.json') ?? '{}')
 
 function host(orchestrate = false) {
@@ -76,7 +76,7 @@ test('stale grants: older than the TTL (default 120 min, config grants.ttlMinute
   await sweepGrants(h.host, thread, { sid: 's1' })
   expect(grants(h).pending).toEqual([])
   expect(grants(h).agents).toEqual({})
-  // the TTL is configurable; another session's entries go at once
+  // the TTL is configurable
   await recordGrant(h.host, thread, 'u3', HAIKU, { edit: ['/real/w'] }, { sid: 's1' })
   await sweepGrants(h.host, thread, { sid: 's2' })
   expect(grants(h).pending).toEqual([])
@@ -117,7 +117,7 @@ test('worker slots and the step budget follow the subagent\'s life, not the Agen
   expect(orchDecide(c, ctx, call('6'))).toBeNull()
 })
 
-// ---- no grant needed: a worker edits anywhere but lean-agent's own state
+// ---- no grant needed
 test('a worker edit with no grant line is allowed; lean-agent\'s own state and settings stay', async () => {
   const h = host()
   expect(await run(h, edit('/real/w/a.ts'), 'w1')).toBeNull()
@@ -163,7 +163,7 @@ test('through the engine: "Async agent launched", then the worker\'s Edit inside
   expect(r.deny).toBeUndefined()
   expect(grants(h).pending).toEqual([])
   expect(Object.keys(grants(h).agents)).toEqual(['w1'])
-  expect(((await $.tool.call(workerEdit('w1'))) as any).deny).toBeUndefined() // the call returned at once, the worker still has its grant
+  expect(((await $.tool.call(workerEdit('w1'))) as any).deny).toBeUndefined() // the call returned at once
   expect(((await $.tool.call(agentCall('2'))) as any).deny).toContain('at most 1 workers') // and its slot
   await $.classic.SubagentStop({ agent_id: 'w1', agent_type: HAIKU } as any)
   expect(grants(h).agents).toEqual({})

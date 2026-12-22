@@ -47,7 +47,7 @@ function world(wts: W[], o: O = {}) {
     if (s === 'rev-parse --show-toplevel') return { exitCode: 0, stdout: dir + '\n' } // (a live worktree's top folder)
     if (dir === '/r/acme') {
       if (s === 'worktree list --porcelain') return o.listFails ? no : { exitCode: 0, stdout: listOut() + '\n' }
-      if (a[2] === 'worktree' && a[3] === 'move') { // a rename: the worktree is still listed, at its new place
+      if (a[2] === 'worktree' && a[3] === 'move') { // a rename: the worktree is still listed
         const [from, to] = [a[4]!, a[5]!]
         moved.set(from, to)
         for (const k of [...h.files.keys()]) if (k.startsWith(from + '/')) { h.files.set(to + k.slice(from.length), h.files.get(k)!); h.files.delete(k) }
@@ -55,7 +55,7 @@ function world(wts: W[], o: O = {}) {
       }
       if (a[2] === 'worktree' && a[3] === 'remove') {
         const orig = origOf(a[a.length - 1]!)
-        removed.push([...a.slice(2, -1), orig]) // (recorded under the path it had: what the specs assert)
+        removed.push([...a.slice(2, -1), orig]) // (recorded under the path it had)
         if ((o.refuse ?? []).includes(orig)) return { exitCode: 1, stdout: '', stderr: 'error: contains modified or untracked files, use --force to delete it' }
         gone.add(orig)
         for (const k of [...h.files.keys()]) if (k.startsWith(a[a.length - 1]! + '/')) h.files.delete(k)
@@ -213,7 +213,7 @@ test('REVIEW, never a guess, when git or the forge did not answer; a definite KE
   expect(row(a, '/w/dn')).toMatchObject({ verdict: 'keep', why: 'unpushed: 1 commit' })
   expect(a.safe).toEqual([])
   expect(a.text.split('\n').pop()).toBe('0 safe to prune (0 KB), 1 kept, 5 to review')
-  // the whole repository: git worktree list fails -> every registered worktree of it is REVIEW
+  // the whole repository
   const l = world([{ path: '/w/a', branch: 'a' }, { path: '/w/b', branch: 'b' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/b': entry('/w/b', 'b', 't9') }, threads: { t9: 'closed' }, listFails: true })
   expect((await analyseWorktrees(l.h.host)).rows.map(r => [r.branch, r.verdict])).toEqual([['a', 'review'], ['b', 'review']])
   // no default branch, the session listing failing
@@ -271,7 +271,7 @@ test('worktrees.pruneUnregistered: the other linked worktrees git lists are look
   expect((await analyseWorktrees(on.h.host, { unregistered: false })).rows.map(r => r.path)).toEqual(['/w/reg'])
   const c = await pruneConfirm(on.h.host)
   expect(c.removed.sort()).toEqual(['/w/plain', '/w/reg'])
-  expect(on.reg()).toEqual({}) // the registered one's entry is dropped, the other had none
+  expect(on.reg()).toEqual({}) // the registered one's entry is dropped
 })
 
 test('dry run removes nothing and changes nothing; confirm removes exactly the SAFE ones, never', async () => {
@@ -294,7 +294,7 @@ test('dry run removes nothing and changes nothing; confirm removes exactly the S
   const gitCalls = w.h.calls.filter(x => x.argv[0] === 'git').map(x => x.argv.slice(3).join(' '))
   expect(gitCalls.some(s => /^(branch|update-ref|push|worktree prune|reset|clean|checkout)\b/.test(s))).toBe(false)
   expect(gitCalls.filter(s => /^worktree (move|remove)/.test(s)).map(s => s.replace(/\.removing-(\w+)-\w+/, '.removing-$1-N'))).toEqual(['worktree move /w/s1 /w/.removing-s1-N', 'worktree remove /w/.removing-s1-N', 'worktree move /w/s2 /w/.removing-s2-N', 'worktree remove /w/.removing-s2-N']) // (1.0.52: renamed away first, then removed)
-  expect(Object.keys(w.reg()).sort()).toEqual(['acme/k1', 'acme/k2', 'acme/r1']) // the removed ones' entries are dropped, the kept ones stay
+  expect(Object.keys(w.reg()).sort()).toEqual(['acme/k1', 'acme/k2', 'acme/r1']) // the removed ones' entries are dropped
   expect(c.text).toContain('removed 2 worktrees (4 MB): feat/s1 /w/s1; s2 /w/s2')
   expect(c.text).toContain('branches kept; registry entries dropped: acme/feat/s1, acme/s2')
   expect(c.text).toContain('kept 3:')
@@ -331,7 +331,7 @@ test('the doctor fix needs the user\'s own typed words; a tool, an old message, 
   expect(r.ok).toBe(false)
   expect(r.text).toContain('no message typed by you')
   expect(r.text).toContain('Nothing was removed')
-  // another topic, a negation, a text that no human typed
+  // another topic, a negation
   await say('please look at the worktree of t5')
   await say('do not prune the worktrees yet')
   await say('prune the worktrees', 'plugin')
@@ -381,7 +381,7 @@ test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor
   expect(rest).toHaveLength(1)
   expect(rest[0]).toMatch(/^note 1 worktree is registered to a closed thread: acme\/b \(t9, closed: \/w\/b\)\./)
   expect(rest[0]).not.toContain('/w/a')
-  // nothing safe: no prune row, the old text unchanged
+  // nothing safe: no prune row
   const none = world([{ path: '/w/b', branch: 'b', dirty: 2 }], { registry: { 'acme/b': entry('/w/b', 'b', 't9') }, threads: { t9: 'closed' } })
   const q = await pruneInfoRow(none.h.host)
   expect(q.rows).toEqual([])

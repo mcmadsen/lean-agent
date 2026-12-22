@@ -12,7 +12,7 @@ const L = '/h/.lean-agent'
 const BASE = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42 }
 const OWN = { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 42, url: 'x', since: 1, how: 'you passed pr' }
 
-// canned Azure DevOps answers: the PR (status, target)
+// canned Azure DevOps answers: the PR
 function setup(pr: { status?: string; targetRefName?: string } = {}, refs: string[] | null = ['refs/heads/main', 'refs/heads/release/2.0']) {
   const h = fakeHost(null)
   resetLocks()

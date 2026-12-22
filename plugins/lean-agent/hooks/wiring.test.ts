@@ -107,7 +107,7 @@ test('the desk records its session id; a thread report goes out through $.sessio
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('session.id', () => ({ value: 'desk-sess-1' }))
-  on('session.receive', (_: any, e: any) => ({ text: e.text })) // the engine's own queueing, beneath the plugin's hook
+  on('session.receive', (_: any, e: any) => ({ text: e.text })) // the engine's own queueing
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   expect(JSON.parse(h.files.get('/h/.lean-agent/desk.json') ?? '{}').sid).toBe('desk-sess-1')
   // the desk receives a thread's direct line

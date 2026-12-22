@@ -54,7 +54,7 @@ test('guard: a worker is refused at its job budget with the schema line; a job-l
   expect(orchDecide(c, worker('check', 'c1'), { tool: 'Read' })).toContain('check job (12')
   for (let i = 0; i < 24; i++) expect(orchDecide(c, worker(undefined, 'n1'), { tool: 'Read' })).toBeNull()
   expect(orchDecide(c, worker(undefined, 'n1'), { tool: 'Read' })).toContain('split')
-  const low = orchConfig({ workers: { steps: 2 } }) // the ceiling is below the job budget: the general refusal
+  const low = orchConfig({ workers: { steps: 2 } }) // the ceiling is below the job budget
   expect(orchDecide(low, worker('edit', 'e2'), { tool: 'Read' })).toBeNull()
   expect(orchDecide(low, worker('edit', 'e2'), { tool: 'Read' })).toBeNull()
   expect(orchDecide(low, worker('edit', 'e2'), { tool: 'Read' })).toContain('split')
@@ -72,7 +72,7 @@ test('at 75% of the budget the worker\'s next tool result carries "N tool calls 
   expect(lines[14]).toBe('5 tool calls left: finish and answer') // call 15 = 75% of 20
   expect(lines.slice(15, 18)).toEqual([null, null, null])
   expect(lines[18]).toBe('1 tool call left: finish and answer')
-  expect(lines[19]).toBeNull() // the last allowed call: nothing is left to say
+  expect(lines[19]).toBeNull() // the last allowed call
   expect(orchDecide(c, worker('edit', 'e9'), { tool: 'Read' })).toContain('edit job (20')
   expect(takeStepNote('e9')).toBeNull()
   expect(takeStepNote('e9')).toBeNull() // said once per call

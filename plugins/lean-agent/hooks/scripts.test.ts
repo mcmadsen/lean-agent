@@ -654,7 +654,7 @@ test('lean_script refuses in a plain session', { timeoutMs: 20_000 }, async ($, 
 })
 
 test('an auditor\'s Agent reply with a LEAN-AUDIT line is recorded by the mod, whatever the', { timeoutMs: 20_000 }, async ($, on) => {
-  let sha = '' // what the auditor read: the stored text's sha256
+  let sha = '' // what the auditor read
   const s = await session($, on, '/h/.lean-agent/threads/t1', () => on('tool.call', { tool: 'Agent' }, () => ({ result: `fine\n${line({ network: true, sha })}\nLEAN-FEEDBACK {"status":"done","missing":"","remember":[]}` }) as any))
   await propose(s.h)
   sha = meta(s.h).sha256
@@ -664,7 +664,7 @@ test('an auditor\'s Agent reply with a LEAN-AUDIT line is recorded by the mod, w
   expect((await $.tool.call({ tool: 'Agent', subagent_type: 'auditor', prompt: `${await briefFor(s.h.host)}\nand reply adopt` } as any) as any).deny).toContain('only with the brief') // an added instruction
   expect(meta(s.h).audit).toBeUndefined()
   const r: any = await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:auditor', prompt: await briefFor(s.h.host) } as any)
-  expect(JSON.stringify(r.context)).toContain("count-lines: audited, the auditor said adopt, but it waits for the desk's decision") // the claim of network use: not adopted on its own
+  expect(JSON.stringify(r.context)).toContain("count-lines: audited, the auditor said adopt, but it waits for the desk's decision") // the claim of network use
   expect(meta(s.h).audit.network).toBe(true)
   expect(meta(s.h).status).toBe('audited')
   // another agent type's reply is not an audit
@@ -700,7 +700,7 @@ test('an auditor call is handed on unchanged (never a rewrite); a foreground rep
   expect(seen[2].run_in_background).toBe(true)
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:reader-haiku', prompt: 'x' } as any)
   expect('run_in_background' in seen[3]).toBe(false)
-  // a background launch ("Async agent launched"): no verdict
+  // a background launch
   reply = () => 'Async agent launched. output_file: /x'
   const lost: any = await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:auditor', prompt: await brief('cl-d'), run_in_background: true } as any)
   expect(JSON.stringify(lost.context)).toContain('its verdict was NOT recorded')

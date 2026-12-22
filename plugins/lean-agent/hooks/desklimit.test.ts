@@ -69,7 +69,7 @@ test('the doctor row says the limit and what the window makes of it: "desk limit
 
 test('a USER restart writes the handover and opens the new desk in one call; it is not counted', async () => {
   const { h } = setup()
-  // 12 automatic restarts in 24 h, the last 5 min ago
+  // 12 automatic restarts in 24 h
   const runs = Array.from({ length: 12 }, (_, n) => ({ at: h.clock.t - 300_000 - n * 60_000, kind: 'context', text: 'context' }))
   h.files.set(`${L}/desk/auto-restarts.json`, JSON.stringify({ runs }))
   expect(await autoGuard(h.host)).not.toBeNull()

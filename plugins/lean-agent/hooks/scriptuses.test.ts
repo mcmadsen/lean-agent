@@ -44,7 +44,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 0)).toBeNull() // a dry run or a build: one use
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && python3 ${DIR}/run /tmp/y.log`, 't1', 0)).toBeNull()
-  expect(await useCounts(h.host)).toEqual({ 'count-lines': 2 }) // two segments naming the same script: one use per command
+  expect(await useCounts(h.host)).toEqual({ 'count-lines': 2 }) // two segments naming the same script
   // a probe SEGMENT never counts a failure
   for (const [cmd, exit] of [[`python3 ${DIR}/run --help`, 2], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
   expect(meta(h).failures ?? 0).toBe(0)
@@ -65,7 +65,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   const rows = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/uses.jsonl')
   expect(rows.filter(r => r.failed).length).toBe(2)
   expect(rows.length).toBe(11)
-  // another scripts/ path (a repo's own scripts/build.sh) is not an adopted script: nothing counts
+  // another scripts/ path
   expect(await noteRunUse(h.host, 'bash /repo/scripts/build.sh', 't1', 1)).toBeNull()
   const before = rows.length
   expect(await noteRunUse(h.host, 'npm test', 't1', 0)).toBeNull()
@@ -166,7 +166,7 @@ test('the thread line is the same size with six adopted scripts of long names (t
   expect(await scriptsLine(h.host, 't1')).toBeNull()
   for (let i = 0; i < 9; i++) {
     h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/meta.json`, JSON.stringify({ name: `monthly-customer-export-totals-${i}`, status: 'adopted', file: 'x.py', sha256: 'abc', ...(i === 0 ? { state: 'needs-update' } : {}) }))
-    h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/x.py`, 'print(1)\n') // (the text does not hash to "abc": hand-edited, skipped)
+    h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/x.py`, 'print(1)\n') // (the text does not hash to "abc")
   }
   expect(await scriptsLine(h.host, 't1')).toBeNull() // none is clean: no line
   resetScripts() // (nothing to say is remembered per session)
@@ -199,7 +199,7 @@ test('adapt with no change asked and only a blocker the user accepted when adopt
   expect(out).not.toContain('is now v2')
   expect(out).toContain('refresh of v1')
   expect(out).toContain('waits for the desk')
-  expect(out).toContain('network yes, deletes no, reads /srv/in.csv, writes stdout; accepted for v1: uses the network') // what the user approves, next to what was accepted
+  expect(out).toContain('network yes, deletes no, reads /srv/in.csv, writes stdout; accepted for v1: uses the network') // what the user approves
   expect(meta(h).current).toBe('v1')
   expect(meta(h).pending.audit.waits).toBe(true)
   const ask = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before' })

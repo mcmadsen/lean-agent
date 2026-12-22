@@ -37,10 +37,10 @@ test('a Read of a file in the project from a session rooted elsewhere gets the m
   expect(w).toContain('rule proj/web.md')
   expect(w).not.toContain('billing')
   expect(w).not.toContain('_project')
-  // a file no rule covers, and one outside every project
+  // a file no rule covers
   expect(await ruleContext(h.host, who, 'Read', { file_path: '/repo/docs/readme.md' })).toBeNull()
   expect(await ruleContext(h.host, who, 'Read', { file_path: '/elsewhere/services/billing/a.ts' })).toBeNull()
-  // a tool the loader does not watch, a relative path
+  // a tool the loader does not watch
   expect(await ruleContext(h.host, who, 'WebFetch', { url: 'https://x' })).toBeNull()
   expect(await ruleContext(h.host, who, 'Read', { file_path: 'services/billing/a.ts' })).toBeNull()
 })
@@ -151,8 +151,8 @@ test('globs are compiled once per rule file and bounded; a pattern over the caps
   } finally {
     ;(globalThis as any).RegExp = real
   }
-  expect(made).toBeLessThan(10) // uncached it is one per glob and call (20 calls)
-  // over the caps: 5 `**`, 300 characters, 5 brace groups
+  expect(made).toBeLessThan(10) // uncached it is one per glob and call
+  // over the caps: 5 `**`, 300 characters
   const bad = ['a/**/b/**/c/**/d/**/e/**/f', `x/${'y'.repeat(300)}/*.ts`, '{a,b}/{a,b}/{a,b}/{a,b}/{a,b}', 'k/{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r}/*']
   h.files.set(`${L}/proj/rules/odd.md`, rule([...bad, 'odd/*.ts'], '# odd\n- careful'))
   h.clock.t += 60_000 // past the rules' 15 s cache
@@ -229,13 +229,13 @@ test('a thread session: a rule over the cap is named in the first context line a
     h.files.set(`${L}/proj/rules/fat.md`, rule(['fat/**'], Array.from({ length: 12 }, () => '- ' + 'x'.repeat(190)).join('\n')))
     h.files.set('/repo/.claude/rules/lean-agent/old-only.md', 'a copy whose store file is gone')
   })
-  const text = await s.firstPrompt() // `session.start` has no context: it is the first prompt's
+  const text = await s.firstPrompt() // `session.start` has no context
   expect(text).toContain('rules: 0 skipped (over cap), 1 over the cap but loaded anyway (fat.md); run learn --trim or lean_rules check')
   expect(s.h.files.has('/repo/.claude/rules/lean-agent/fat.md')).toBe(true)
   expect(s.h.files.has('/repo/.claude/rules/lean-agent/old-only.md')).toBe(false)
 })
 
-// ---- read-only git commands: repo-relative paths
+// ---- read-only git commands
 test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` paths and bare', () => {
   const g = (c: string, cwd?: string) => gitReads(c, cwd)
   expect(g('git -C /repo show abc123:services/billing/a.ts')).toEqual({ paths: ['/repo/services/billing/a.ts'], repos: ['/repo'] })

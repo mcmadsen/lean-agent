@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the approvals, not whose task it is
+relaxOwnTaskForSpecs() // these specs test the approvals
 import { addActionRequest, answerAction, listActions, resetActions, setOutcomeTeller } from './deskactions'
 import { allowWrites, resetWrites } from './deskwrites'
 import { grantByHuman, resetSelfEdit, selfEditView } from './selfedit'
@@ -61,7 +61,7 @@ type S = ReturnType<typeof setup>
 
 // one entry of every kind
 async function allKinds(s: S) {
-  // written approval (t5, PR 42): the user's words
+  // written approval (t5, PR 42)
   expect(await s.say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(s.host, 't5', { pr: 42 })).ok).toBe(true)
   // standing 24 h approval (t6, PR 43)
@@ -72,9 +72,9 @@ async function allKinds(s: S) {
   expect((await answerAction(s.host, st.request!.id, 'approve', 'pane', s.tell, true)).ok).toBe(true)
   // self-edit (t9): the pane press
   expect((await grantByHuman(s.host, 't9', 'pane')).ok).toBe(true)
-  // a worker grant t5 holds (allow-mcp in its own Agent call)
+  // a worker grant t5 holds
   s.h.files.set(`${L}/threads/t5/grants.json`, JSON.stringify({ pending: [{ call: 'c1', type: 'worker-sonnet', at: await s.host.clock.now(), mcp: ['monitoring'], mcpWrite: [], edit: [], cmds: [] }], agents: {}, ended: {} }))
-  // a standing delivery rule the user typed (memory item)
+  // a standing delivery rule the user typed
   const text = '/lean-agent:remember "Overwrite plan.md in Downloads without asking me."'
   await s.say(text)
   await captureTyped(s.host, '/h', { text, wait: false, origin: { kind: 'composer' } }, { role: 'desk', projects: [] })
@@ -95,7 +95,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   await allKinds(s)
   s.th('t7', { pr: PR_OWN }) // (the own-PR default: t7 owns PR 4321)
   await typedApproveAll(s.host, { text: '/lean-agent:approve-all 5', origin: { kind: 'composer' } }, { role: 'desk', inApp: false, first: false })
-  // 1.0.45: the user's MCP write approval (mcpwrite.ts)
+  // 1.0.45: the user's MCP write approval
   const ask = (await askMcpWrite(s.host, 't5', { mcp: 'acme-browser' })).ask!
   expect(await bindMcpAnswers(s.host, [{ question: ask.question, options: ask.options }], { [ask.question]: 'Allow' })).toEqual([expect.stringContaining('the user allowed MCP writes of acme-browser for t5')])
   const es = await approvalEntries(s.host)
@@ -122,7 +122,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   expect(text).toContain('until 1970-01-02')
   expect(text).toContain('your config.json')
   expect(await approvalCount(s.host)).toBe(es.filter(e => e.revocable).length)
-  // newest first, at most 40 lines, then "N more"
+  // newest first, at most 40 lines
   const many: Entry[] = Array.from({ length: 45 }, (_, i) => ({ id: `w${i}`, kind: 'written approval', thread: 't5', covers: 'x', ts: 1000 + i, source: 's', exp: 9e9, cats: ['pr'], revocable: true }))
   const big = approvalsText(many).split('\n')
   expect(big.filter(l => l.startsWith('  w')).length).toBe(40)
@@ -174,7 +174,7 @@ test('revoke-all removes each kind in one call, says the counts and what was lef
   const left = await approvalEntries(s.host)
   expect(left.map(e => e.kind)).toEqual(['config rule'])
   expect((await selfEditView(s.host)).grants).toEqual([])
-  expect((await readItems(s.host, '/h')).filter(i => i.source === 'user-typed').map(i => i.status)).toEqual(['retired']) // (retired like lean_memory retire: kept in the store)
+  expect((await readItems(s.host, '/h')).filter(i => i.source === 'user-typed').map(i => i.status)).toEqual(['retired']) // (retired like lean_memory retire)
   expect(JSON.parse(s.h.files.get(`${L}/threads/t5/grants.json`)!).pending[0].mcp).toEqual([])
   expect(s.writers().length).toBe(writes0) // nothing was sent
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('"kind":"revoke-all"')
@@ -223,7 +223,7 @@ test('the pane press is the user\'s own click: no typed order needed; a pending 
   expect(out.text).toContain('1 written approval')
   expect(out.text).toContain(`(${id}) went back to "waiting for your Approve" (never dropped); 1 thread told once`)
   const [v] = await listActions(s.host)
-  expect(v).toMatchObject({ id, state: 'pending' }) // the request is still there, waiting for the user
+  expect(v).toMatchObject({ id, state: 'pending' }) // the request is still there
   expect(s.told).toHaveLength(1)
   expect(s.told[0]!.thread).toBe('t5')
   expect(s.told[0]!.text).toContain(`revoked your standing approval`)
@@ -319,14 +319,14 @@ test('the desk of the screenshot: every own-PR, own-work-item and review LINE is
   expect(await approvalCount(s.host)).toBe(base + 30)
   expect(countOf(es).byThread.t11).toBe(5) // (its active default + 4 older PR lines)
   expect(countOf(es).byThread.t21).toBe(2) // (its default + its work item line)
-  // what 1.0.46 counted: the live thread with an active default only (its own entry, `own:tN`)
+  // what 1.0.46 counted
   const old = lines.filter(e => e.id.startsWith('own:'))
   expect(old.map(e => e.thread).sort()).toEqual(['t11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21'])
-  expect(lines.length - old.length).toBe(19) // (the 19 lines that had no entry: 3 work items)
+  expect(lines.length - old.length).toBe(19) // (the 19 lines that had no entry)
   expect(lines.find(e => e.id === 'row:ownpr_t22_wi9022')).toMatchObject({ cats: ['workitem'], revocable: true, row: 'ownpr_t22_wi9022' })
   expect(lines.find(e => e.id === 'row:ownpr_t24_4324')!.covers).toContain('no active default behind it now')
   expect(lines.find(e => e.id === 'row:ownpr_t11_4001')!.covers).toContain('an older PR of the thread')
-  // a desk with ONLY stale lines (every thread closed)
+  // a desk with ONLY stale lines
   const s2 = setup()
   for (let i = 40; i < 43; i++) {
     s2.th(`t${i}`, { state: 'closed', pr: { ...PR_OWN, id: PRN(i), since: 500_000, how: 'it opened the PR' } })
@@ -336,7 +336,7 @@ test('the desk of the screenshot: every own-PR, own-work-item and review LINE is
   expect(stale.filter(e => e.id.startsWith('own:'))).toEqual([]) // (1.0.46: nothing)
   expect(stale).toHaveLength(3) // (1.0.47: one entry per line)
   expect(approvalsText(stale)).toContain('given: when the line was written')
-  // the view hands the notices it read: the same entries
+  // the view hands the notices it read
   const given = await readNoticeRows(s.host)
   expect((await approvalEntries(s.host, { notices: given })).map(e => e.id).sort()).toEqual(es.map(e => e.id).sort())
 })
@@ -370,7 +370,7 @@ test('"Revoke all approvals" takes back what every line promises: the press, the
   expect((await readNoticeRows(s2.host)).filter(r => r.key.startsWith('ownpr_'))).toEqual([])
   const al = await leanThread(s2.host, ROOT, { action: 'action-list' })
   expect(al.text).not.toContain('own-PR default (')
-  // "stop writes" (typed): the lines of the default it took back go too (it said so)
+  // "stop writes" (typed)
   const s3 = setup()
   await screenshotDesk(s3)
   expect(await revokeByWords(s3.host, 'stop writes')).toBeGreaterThan(0)

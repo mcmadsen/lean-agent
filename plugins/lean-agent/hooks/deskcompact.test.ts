@@ -114,7 +114,7 @@ test('a hook that vetoes every time ends in the handover file and the /compact l
   expect(v.seen.status).toEqual(['desk context 250k: type /compact (or start a new desk session; it reads the handover)'])
   expect(v.seen.notes).toBe(1)
   expect(h.files.get(`${L}/notices/desk-compaction.txt`)).toContain('always no')
-  // the user compacts by hand: the context is small again
+  // the user compacts by hand
   const low = deskDeps({ tokens: 20_000 })
   expect(await deskTick(h.host, low.deps)).toBe('quiet')
   expect(low.seen.status).toEqual([''])
@@ -158,12 +158,12 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
   expect(bad.seen.status.length).toBe(2)
   expect(r.h.writes.filter(p => p.includes('handover.md')).length).toBe(writes)
   expect(bad.seen.compact.length).toBe(1)
-  // under the limit again (a new session): the note goes away
+  // under the limit again (a new session)
   expect(await deskTick(r.h.host, deskDeps({ tokens: 10_000 }).deps)).toBe('quiet')
   expect(deskNote()).toBe('')
 })
 
-// the engine's own text in a headless (SDK) session
+// the engine's own text in a headless
 const HEADLESS_TEXT = 'lean-agent: $.session.compact: not available in a headless (-p / SDK) session yet: compaction here runs inside a turn (a /compact prompt); catch it and carry on; it is tried again when the desk turn ends (or type /compact, or start a new desk session)'
 const MANUAL = 'desk context 250k: the app cannot compact the desk automatically. Press Restart desk (fresh desk with the handover) or type /compact'
 
@@ -175,9 +175,9 @@ test('a headless (SDK) session cannot compact: asked once, no failure row, no no
   expect(deskNote()).toBe(MANUAL)
   expect((await lastCompaction(h.host))?.result).toBe('unavailable')
   expect(h.files.has(`${L}/notices/desk-compaction.txt`)).toBe(false) // no red notice
-  expect(h.files.get(`${L}/desk/handover.md`)).toContain('# Desk handover') // the app cannot compact: the handover is written at the limit (Restart desk opens the new desk)
+  expect(h.files.get(`${L}/desk/handover.md`)).toContain('# Desk handover') // the app cannot compact
   expect(deskRetryWanted()).toBe(false)
-  // never again in this session: not at the turn end
+  // never again in this session
   deskTurnEnded()
   h.clock.t += DESK_RETRY_MS * 3
   expect(await deskTick(h.host, d.deps)).toBe('fallback')
@@ -189,7 +189,7 @@ test('a headless (SDK) session cannot compact: asked once, no failure row, no no
   expect(rows.length).toBe(1)
   expect(rows[0]).toMatch(/^note {1}last desk compaction at .* UTC: not possible in this session; desk context 250k: the app cannot compact/)
   expect(rows[0]).not.toMatch(/^FIX/)
-  // the context falls below the limit (a restart)
+  // the context falls below the limit
   const low = deskDeps({ tokens: 20_000 })
   expect(await deskTick(h.host, low.deps)).toBe('quiet')
   expect(low.seen.status).toEqual([''])
@@ -303,14 +303,14 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   const { h } = setup()
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } }))
   const D = `${L}/desk`
-  // written by session A (the compaction fallback)
+  // written by session A
   const { seen, deps } = deskDeps({ compact: async () => { throw new Error('session.compact is not available') } })
   expect(await deskTick(h.host, { ...deps, sid: () => 'sess-A' })).toBe('fallback')
   const md = h.files.get(`${D}/handover.md`)!
   expect(md).toContain('# Desk handover')
   expect(md.trimEnd().endsWith('<!-- lean-agent: written-by-session sess-A -->')).toBe(true)
   expect(seen.status.length).toBeGreaterThan(0)
-  // A's own session.start again (resume, compaction)
+  // A's own session.start again (resume)
   expect(await serveHandover(h.host, 'sess-A')).toBeNull()
   expect(await serveHandover(h.host, '')).toBeNull()
   expect(h.files.get(`${D}/handover.md`)).toBe(md)

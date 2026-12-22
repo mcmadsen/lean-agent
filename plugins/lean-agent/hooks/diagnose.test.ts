@@ -16,7 +16,7 @@ const OTHER = '33333333-aaaa-bbbb-cccc-444444444444'
 const OPENER = '#!/bin/sh\nopen desk\n'
 
 type World = { files: Record<string, string>; cmds: Record<string, RunResult>; newest?: string | null; mtimes?: Record<string, number> }
-// an in-memory machine: a healthy desk session unless a test says otherwise
+// an in-memory machine
 function world(over: Partial<World> = {}): World {
   return {
     files: {
@@ -47,7 +47,7 @@ const io = (w: World): Io => ({
 })
 const ctx = (w: World, o: Partial<Ctx> = {}): Ctx => ({ io: io(w), home: HOME, cwd: DESK, env: {}, root: ROOT, sid: SID, platform: 'linux', now: NOW, ...o })
 const first = (w: World, o: Partial<Ctx> = {}) => diagnose(ctx(w, o)).lines[0]!
-// what the mod leaves behind (hooks/heartbeat.ts)
+// what the mod leaves behind
 const errLine = (sid: string, event: string, message: string, ts = NOW - 60_000) => JSON.stringify({ ts, kind: 'error', sid, event, message, stack: ['at x'], version: '1.0.39' }) + '\n'
 const slowLine = (sid: string, event: string, ms: number, ts = NOW - 60_000) => JSON.stringify({ ts, kind: 'slow', sid, event, ms, version: '1.0.39' }) + '\n'
 const beatFile = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'desk', cwd: DESK, version: '1.0.39', lastEvent: 'prompt.submit', errors: 0, lastError: '', slow: { n: 0, maxMs: 0, last: '' }, ...o })
@@ -127,7 +127,7 @@ test('LOGIN: no login (or an "expired" answer) says claude auth login and that t
   // an error that merely mentions logging in is not a verdict
   const net = world({ cmds: { 'claude auth status': { code: 1, stdout: '', stderr: 'could not reach the server to log in' } } })
   expect(first(net)).toMatch(/^NO-CAUSE-FOUND/)
-  // an unreadable answer is "unknown", not a verdict
+  // an unreadable answer is "unknown"
   const odd = world({ cmds: { 'claude auth status': { code: 2, stdout: '', stderr: 'boom' } } })
   expect(first(odd)).toMatch(/^NO-CAUSE-FOUND/)
   expect(diagnose(ctx(odd)).lines.join('\n')).toContain('login: unknown: claude auth status gave no answer I could read (exit 2: boom)')
@@ -260,7 +260,7 @@ test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use
   expect(line).toContain('open a new session in ~/lean-agent-desk')
   expect(line.indexOf('/reload-plugins --force')).toBeLessThan(line.indexOf('send one more message'))
   expect(line.indexOf('send one more message')).toBeLessThan(line.indexOf('new session'))
-  expect(line).toContain(`the desk record names session ${SID.slice(0, 8)}`) // (no handover file: the desk record, desk.json)
+  expect(line).toContain(`the desk record names session ${SID.slice(0, 8)}`) // (no handover file: the desk record)
   expect(first(world({ files: { [HB]: beatFile(stopped), [`${HOME}/.lean-agent/desk/handover.md`]: '#' } }), INSIDE)).toContain('the handover is ready')
   const bare = world({ files: { [HB]: beatFile(stopped) } })
   delete bare.files[`${HOME}/.lean-agent/desk.json`]
@@ -300,7 +300,7 @@ test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session:
   expect(beatOnly.lines[0]).toMatch(/^NO-CAUSE-FOUND/)
   expect(beatOnly.lines.join('\n')).toContain("history: 3 more in the heartbeat's own count (no time to judge them by): not counted")
   expect(first(world({ files: { [LOGF]: errLine(SID, 'x', 'y') + 'not json\n' } }))).toMatch(/^MOD-CRASHED: the mod threw 1 error in/)
-  // before MOD-UNLOADED, after the login and the plugin
+  // before MOD-UNLOADED
   expect(first(world({ files: { [LOGF]: log, [HB]: beatFile(NOW - 60 * 60_000) } }), INSIDE)).toMatch(/^MOD-CRASHED/)
   expect(first(world({ files: { [LOGF]: log }, cmds: { 'claude auth status': { code: 0, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } }))).toMatch(/^LOGIN/)
   expect(first(world({ files: { [LOGF]: log }, cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.38', enabled: false }]), stderr: '' } } }))).toMatch(/^PLUGIN-DISABLED/)
@@ -339,7 +339,7 @@ test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone gi
   expect(now.decision.verdict).toBe('MOD-SLOW')
   expect(now.lines[0]).toMatch(/^MOD-SLOW: a lean-agent step ran for 10 s: timer 10s #10 \(first-turn watch\)\. 14 slow steps in this session \(last 60 min\); the worst: timer 10s #10 \(first-turn watch\) 14 x 10 s/)
   expect(now.lines.filter(l => l.startsWith('history: '))).toEqual([])
-  // old and current together: the verdict counts the current ones only
+  // old and current together
   const both = diagnose(ctx(world({ files: { [LOGF]: old + OLD_TIMER(NOW - 60_000).repeat(5) } })))
   expect(both.decision.verdict).toBe('MOD-SLOW')
   expect(both.lines[0]).toContain('5 slow steps in this session (last 60 min)')
@@ -372,11 +372,11 @@ test('MOD-SLOW names the culprits: the worst step first, then the top three by m
   expect(lines[0]).toContain('timer 10s #10 (first-turn watch) 369 x 2.1 s')
   expect(lines[0]).toContain('timer 60s #19 (budget parks) 2 x 3 s')
   expect(lines[0]).toContain('run the worktree analysis as a job: ask the desk "show the worktrees"')
-  // a timer is the culprit: the advice is about timers
+  // a timer is the culprit
   const timers = diagnose(ctx(world({ files: { [LOGF]: row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(6) } }))).lines[0]!
   expect(timers).toMatch(/^MOD-SLOW: a lean-agent step ran for 2\.1 s: timer 10s #10 \(first-turn watch\)\. 6 slow steps/)
   expect(timers).toContain('a desk timer is slow')
-  // a desk tool under 10 s, and a thread's lean_run of any length, do not count
+  // a desk tool under 10 s
   expect(first(world({ files: { [LOGF]: row('tool.call:lean_doctor', 'lean_doctor check', 9_000, NOW - 1000, 'lean_doctor') + row('tool.call:lean_run', 'lean_run', 400_000, NOW - 1000, 'lean_run') } }))).toMatch(/^NO-CAUSE-FOUND/)
 })
 
@@ -394,7 +394,7 @@ test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says
   expect(phase).toMatch(/^MOD-BUSY: the mod was blocked for 8 s at \d\d:\d\d: its start step "session\.start" took that long/)
   expect(first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 4_900, phases: { 'session.start': 4_900 } }) } }))).toMatch(/^NO-CAUSE-FOUND/)
   expect(first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 90_000 }, OTHER) } }))).toMatch(/^NO-CAUSE-FOUND/) // only another session's row
-  // before MOD-UNLOADED, after MOD-SLOW / MOD-CRASHED
+  // before MOD-UNLOADED
   const stopped = world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 51_000, maxLoopGapAt: gapAt }), [HB]: beatFile(NOW - 48 * 60_000) } })
   expect(first(stopped, INSIDE)).toMatch(/^MOD-BUSY/)
   expect(first(world({ files: { [STARTUP]: startupFile({ maxLoopGapMs: 51_000 }), [LOGF]: slowLine(SID, 'prompt.submit', 14_000) } }))).toMatch(/^MOD-SLOW/)

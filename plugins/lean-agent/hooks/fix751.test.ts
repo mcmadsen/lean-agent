@@ -88,7 +88,7 @@ test('5: a desk send to a thread that reported done starts a new session with th
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('finished earlier: a new session was started with the handover')
   expect(s.bg()).toHaveLength(2)
-  // an idle open one: a plain wake (resume), no reopen words
+  // an idle open one: a plain wake (resume)
   const w = setup()
   await started(w)
   w.state.rows = [{ sessionId: SID, name: 'x', cwd: 'x', status: 'idle', startedAt: 1 }]
@@ -184,7 +184,7 @@ test('7: the same "still waiting" report is recorded and not forwarded; the list
   expect(inbox()).toBe(1) // recorded, never written to the desk's inbox again
   const list = await s.call({ action: 'list' })
   expect(list.text).toMatch(/t1 waiting for worker since \d\d:\d\d \(2 repeats\)/)
-  // news: progress text around the wait, another state
+  // news: progress text around the wait
   await rep('working', 'Worker finished 3 of 5 files; still waiting for the worker to do the rest of the long list of files and then the tests too, plenty more text here so it is not a plain wait line at all, it is progress that the desk may want to read in full, and it goes on for well past two hundred and forty characters.')
   expect(inbox()).toBe(2)
   await rep('blocked', 'Still waiting for the worker?')

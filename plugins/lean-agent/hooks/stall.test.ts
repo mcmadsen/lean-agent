@@ -79,10 +79,10 @@ test('tick: ONE notice per stall (naming minutes and unread), the desk reminder 
   const a = await stallTick(h.host, d)
   expect(a).toEqual([{ id: 't1', text: 't1 has done nothing for 25 min, 3 messages unread: wake or restart it' }])
   expect(await stallTick(h.host, d)).toEqual([]) // the same stall: no second notice
-  expect(st.restarts).toEqual([]) // stallRestart is off by default: nothing is restarted
+  expect(st.restarts).toEqual([]) // stallRestart is off by default
   h.clock.t = T0 + 5 * MIN
   expect(await stallLines(h.host)).toBe('[lean-agent] stalled: t1 has done nothing for 30 min, 3 messages unread: wake or restart it')
-  // it works again (a tool call): the record goes
+  // it works again (a tool call)
   h.files.set(`${T1}/activity.json`, JSON.stringify({ at: h.clock.t, kind: 'tool' }))
   h.files.set(`${T1}/inbox.jsonl`, '')
   expect(await stallTick(h.host, d)).toEqual([])

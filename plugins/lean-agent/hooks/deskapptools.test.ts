@@ -22,7 +22,7 @@ for (const orchestrate of [false, true]) {
 
 test('a thread session is unaffected: its own rules decide, the desk list is not consulted', async () => {
   const h = fakeHost(null, { orchestrate: true })
-  expect(await run(h, thread, { tool: 'mcp__ccd_turn__update_plan' }, '/h/.lean-agent/threads/t1')).toBeNull() // (a thread never refused an unknown tool; unchanged)
+  expect(await run(h, thread, { tool: 'mcp__ccd_turn__update_plan' }, '/h/.lean-agent/threads/t1')).toBeNull() // (a thread never refused an unknown tool)
   expect(await run(h, thread, { tool: 'Edit', file_path: '/r/app/x.ts' }, '/h/.lean-agent/threads/t1')).toEqual(expect.any(String)) // the thread's own step rule, as before
 })
 

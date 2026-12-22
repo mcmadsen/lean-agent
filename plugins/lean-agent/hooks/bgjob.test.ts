@@ -40,7 +40,7 @@ test('"show the worktrees" with 44 worktrees: one process (the detached script) 
   expect(r.started).toBe(true)
   expect(r.text).toContain('started j1: worktree analysis, 44 worktrees, about 2 min')
   expect(r.text).toContain('ask: show job j1')
-  expect(m.ops.runs.map(a => a[0])).toEqual(['mv', 'mv', 'mv', 'sh']) // (three atomic file writes, then the one detached start)
+  expect(m.ops.runs.map(a => a[0])).toEqual(['mv', 'mv', 'mv', 'sh']) // (three atomic file writes)
   expect(h.calls.filter(c => c.argv[0] === 'git' || c.argv[0] === 'du' || c.argv[0] === 'claude')).toEqual([])
   const sh = m.ops.runs.find(a => a[0] === 'sh')!
   expect(sh.slice(0, 2)).toEqual(['sh', '-c'])
@@ -157,7 +157,7 @@ test('the 15 s timer: two stats (pointer, ends) and a read of under 4 KB; the He
   m.reset()
   const r1 = await jobTick(m.host)
   expect(r1.notices).toEqual(['5 safe to prune (1.0 GB): ask show the worktrees'])
-  expect(m.ops.read).toBeLessThanOrEqual(4) // pointer, ends, told mark, the job's own file
+  expect(m.ops.read).toBeLessThanOrEqual(4) // pointer, ends, told mark
   expect(jobHealth()).toContain('job j1 worktrees: finished')
   m.reset()
   expect(await jobTick(m.host)).toEqual({ notices: [] }) // told once

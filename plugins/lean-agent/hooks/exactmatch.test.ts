@@ -174,7 +174,7 @@ test('3: every refusal names its reason: no such request, resolved (executed / d
   expect(reasons.head).toContain('text differs in the heading line')
   expect(await stateOfId(s, v.id)).toBe('pending') // none of those moved it
   expect(reasons.code).toContain('still pending')
-  // not pending (approved already), executed, denied
+  // not pending (approved already)
   await press(s, v, 'Approve')
   await tryq('approved', q)
   expect(reasons.approved).toContain('not pending (already approved and waiting to be sent')

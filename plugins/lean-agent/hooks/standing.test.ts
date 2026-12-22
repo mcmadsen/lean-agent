@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
+relaxOwnTaskForSpecs() // these specs test the writes
 import { STANDING_LABEL, actionListText, addActionRequest, answerAction, approveAction, bindAnswers, dropGrants, listActions, questionOf, resetActions, revokeGrant, runStanding, standingView } from './deskactions'
 import { threadTool } from './delivery'
 import { decide } from './guard'
@@ -103,7 +103,7 @@ test('with a grant, a status change of the same thread on the same PR is sent at
   expect(await listActions(s.host)).toEqual([]) // nothing waits for the user
   expect(await actionListText(s.host)).toContain(view.grants[0]!.id)
   expect(await actionListText(s.host)).toContain('do not ask the user again')
-  // through lean_report: the thread is told in the reply
+  // through lean_report
   const rep = await threadTool(s.host, 't5', 'lean_report', { state: 'blocked', text: 'thread 9 is fixed', action: { kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 9 } } })
   expect(rep.ok).toBe(true)
   expect(rep.text).toContain('sent under your standing approval: set thread 9 of PR 42 to fixed')
@@ -172,7 +172,7 @@ test('expiry: a grant ends after 24 h, and with its thread (close)', { timeoutMs
   expect(await tryNow(s, 'ado-pr-thread-status', { ...STATUS, thread: 41 })).toBeNull()
   const s2 = setup()
   await granted(s2)
-  await dropGrants(s2.host, 't5') // what closing the thread does (threads.ts close)
+  await dropGrants(s2.host, 't5') // what closing the thread does
   expect(await tryNow(s2, 'ado-pr-thread-status', { ...STATUS, thread: 42 })).toBeNull()
 })
 

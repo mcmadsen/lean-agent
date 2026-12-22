@@ -23,7 +23,7 @@ const registry = (h: ReturnType<typeof fakeHost>, entries: { version: string; ke
 const onlyHome = (h: ReturnType<typeof fakeHost>) => ({ ...h.host, env: { get: async () => H }, clock: h.host.clock })
 const PASSING: Item = { id: 'login', status: 'PASS', reason: 'logged in', ms: 1 }
 
-// ---- the runner, the text, the report parser
+// ---- the runner, the text
 test('the summary line comes first: ok count, the failure named by its label, the skips', () => {
   const items: Item[] = [PASSING, { ...PASSING, id: 'a' }, { id: 'thread-mcp:Dd', status: 'FAIL', reason: 'no tools', label: 'connector Dd in threads', ms: 1 }, { id: 'forge', status: 'SKIP', reason: 'none', ms: 1 }]
   expect(summaryLine(items)).toBe('selftest: 2 ok, 1 fail (connector Dd in threads), 1 skipped')
@@ -99,7 +99,7 @@ test('(b) plugin: PASS when installed, enabled and equal to the running version;
   expect(await pluginCheck(ctx(h))).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('switched off') })
 })
 
-// ---- (c) heartbeat, (d) desk tools, (e) baseline
+// ---- (c) heartbeat, (d) desk tools
 test('(c) heartbeat: PASS when this session beat lately, FAIL when stale or missing, SKIP', async () => {
   const h = setup()
   expect((await heartbeatCheck(h.host, env({ sid: '' }))).status).toBe('SKIP')
@@ -178,7 +178,7 @@ test('(g) thread env, per thread: the start of a thread that asks for no connect
   expect((await threadEnvCheck(h.host, env())).status).toBe('PASS')
 })
 
-// ---- (i) deliver, (j) worktrees, (k) memory, (l) config
+// ---- (i) deliver, (j) worktrees
 test('(i) deliver: asks, copies, records, an identical second deliver is "already delivered"', async () => {
   const h = setup()
   h.files.set(`${H}/Downloads/.keep`, '')
@@ -315,7 +315,7 @@ test('(p) diagnose: NO-CAUSE-FOUND passes, any other verdict fails with it, MOD-
   expect((await diagnoseCheck(ctx(h))).reason).toBe('the diagnose script finds no cause of trouble (NO-CAUSE-FOUND)')
 })
 
-// ---- (h) the thread probe and (n) the message state
+// ---- (h) the thread probe and
 const REPORT = (servers: Record<string, string[]>, e = 'true') => `SELFTEST-PROBE ${JSON.stringify({ env: e, servers })}`
 function canned(h: ReturnType<typeof fakeHost>, o: { startOk?: boolean; tokens?: number } = {}) {
   const log = { started: [] as string[], needs: [] as string[][], sent: [] as string[], closed: [] as string[] }
@@ -545,7 +545,7 @@ test('1.0.42: the probe brief is a lite brief (one paragraph, no numbered step, 
   expect(b.length).toBeLessThan(LITE_BRIEF_CHARS)
   expect(oneStepBrief(b)).toBe(true)
   expect(isLite({ enabled: true, model: 'haiku', effort: 'low', brief: b })).toBe(true)
-  // the limits are IN the brief: no listing, max_results 3
+  // the limits are IN the brief: no listing
   expect(b).toContain('max_results=3')
   expect(b).toContain(`at most ${PROBE_MAX_CALLS} calls in all, ${PROBE_PER_SERVER} per server`)
   expect(b).toContain("never list a server's tools")
@@ -656,7 +656,7 @@ test('1.0.42: the cost cap: a probe over selftest.probeMaxTokens before it repor
   expect((await readResult(h.host))!.probeSession?.sid).toBe('s7')
 })
 
-// 1.0.43 (field, 1.0.42: "the thread probe cost 44,875 tokens against a 40,000 limit")
+// 1.0.43 (field, 1.0.42)
 test('1.0.43: the cap depends on what the probe asks for: 40000 with no connector, 80000 when', async () => {
   const h = setup()
   expect([PROBE_MAX_TOKENS, PROBE_MAX_TOKENS_CONNECTORS]).toEqual([40000, 80000])
@@ -696,7 +696,7 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
   expect(ok.reason).toContain('(the probe cost 44875 usage tokens, cap 80000; connectors probed: claude_ai_Dd)')
 })
 
-// 1.0.48: the field case, 99042 usage tokens against 80000 with connectors probed
+// 1.0.48: the field case
 test('1.0.48: a probe over the cap names its parts: the user\'s servers as the excess are a SKIP', async () => {
   const run = async (servers: Record<string, number>, fixed: number) => {
     const k = setup()
@@ -805,7 +805,7 @@ test('1.0.42: a blocked probe is a SKIP with its cause and the transcript kept; 
   expect(byId(res.items, 'thread-env')!.reason).toContain('start flags only')
 })
 
-// 1.0.51: the live case, 101284 usage tokens over 80000 with a connector probed.
+// 1.0.51: the live case
 test('1.0.51: a connector that loaded after the first request is still the environment: the', async () => {
   const k = setup()
   k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })

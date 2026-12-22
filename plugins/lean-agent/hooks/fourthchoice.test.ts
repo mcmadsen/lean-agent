@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
+relaxOwnTaskForSpecs() // these specs test the writes
 import { STANDING_LABEL, STANDING_LABEL_WI, addActionRequest, answerAction, approveAction, bindAnswers, questionOf, resetActions } from './deskactions'
 import { revokeWrites, runGranted, writesView } from './deskwrites'
 import { resetLocks } from './threads'

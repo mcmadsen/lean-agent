@@ -122,7 +122,7 @@ test('sidHolders: a live thread holding the id is found through the index; a clo
   expect(await sidHolders(m.host, 'sid-seven')).toEqual([{ id: 't7', state: 'open' }])
   expect(m.ops.scans).toBe(0)
   expect(m.ops.read).toBeLessThan(30) // the live threads only
-  expect(await sidHolders(m.host, 'sid-old')).toEqual([]) // a closed thread keeps its old id: no role decision
+  expect(await sidHolders(m.host, 'sid-old')).toEqual([]) // a closed thread keeps its old id
   expect(await sidHolders(m.host, 'sid-old', true)).toEqual([]) // (t1500 is older than the newest closed 60 the index keeps)
   expect(await sidHolders(m.host, 'sid-nobody')).toEqual([])
 })
@@ -166,7 +166,7 @@ test('the agents snapshot: read from the file, never older than a minute, a fail
   expect([s.state, s.rows?.map(r => r.sid)]).toEqual(['fresh', ['s1']])
   w.h.clock.t += 61_000
   s = await agentsSnapshot(m.host)
-  expect([s.rows, s.state]).toEqual([null, 'stale']) // older than a minute: the callers do not act on it
+  expect([s.rows, s.state]).toEqual([null, 'stale']) // older than a minute
   w.h.files.set(`${L}/agents-live.json`, JSON.stringify({ at: w.h.clock.t, exit: 3 }))
   resetSnapshotMemo()
   s = await agentsSnapshot(m.host)

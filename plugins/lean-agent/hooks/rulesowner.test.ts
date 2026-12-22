@@ -104,7 +104,7 @@ test('B: owners in order: a rule file that covers the paths, then the nearest ne
   const e = (path: string, kind: any, paths: string[] = [], links: string[] = []) => ({ path, kind, paths, tokens: 10, tracked: true, links, via: '' })
   const map = [e('CLAUDE.md', 'claude'), e('svc/.claude/rules/a.md', 'rule', ['svc/**']), e('svc/api/CLAUDE.md', 'claude', ['svc/api/**']), e('tools/docs/guide.md', 'doc'), e('CLAUDE.md', 'claude', [], ['tools/docs/guide.md'])]
   const texts = new Map<string, string>()
-  expect(chooseOwner(map, texts, { name: 'r.md', paths: ['svc/api/**'] })).toMatchObject({ file: 'svc/.claude/rules/a.md', kind: 'rule' }) // the rule file first, even under a nested CLAUDE.md
+  expect(chooseOwner(map, texts, { name: 'r.md', paths: ['svc/api/**'] })).toMatchObject({ file: 'svc/.claude/rules/a.md', kind: 'rule' }) // the rule file first
   expect(chooseOwner(map, texts, { name: 'r.md', paths: ['svc/api/**'] }).why).toContain('already cover')
   expect(chooseOwner(map.filter(x => x.path !== 'svc/.claude/rules/a.md'), texts, { name: 'r.md', paths: ['svc/api/v1/**'] })).toMatchObject({ file: 'svc/api/CLAUDE.md', kind: 'claude' })
   expect(chooseOwner(map, texts, { name: 'r.md', paths: ['tools/**'] })).toMatchObject({ file: 'tools/docs/guide.md', kind: 'doc', load: 'none' })

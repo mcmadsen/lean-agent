@@ -147,7 +147,7 @@ test('the desk tool: add asks for the scope when it cannot tell, edit and retire
   expect((await threadTool(h.host, 't1', 'lean_remember', { text: 'uses pnpm' })).text).toContain('remembered as m4')
 })
 
-// 1.0.64 (field 1.0.62: reopened threads saved the resume prompt's fixed line as a rule, m17)
+// 1.0.64 (field 1.0.62)
 test('every mod-written prompt builder is recognised; such prompts are not captured, the user\'s own words are', async () => {
   const h = fresh()
   const line = 'Answer status requests with a short lean_report as a side effect, never as the whole turn.'

@@ -19,7 +19,7 @@ const DONE = JSON.stringify({ ts: 5_000_000, from: 't1', kind: 'report', state: 
 const QUEUED = JSON.stringify({ ts: 9_990_000, text: 'one more thing' }) + '\n'
 
 type Opts = { thread?: Record<string, unknown>; ctx?: number | null; ctxSid?: string; done?: boolean; row?: Record<string, unknown>; config?: unknown; queued?: boolean }
-// a thread t1 with an idle session (a process)
+// a thread t1 with an idle session
 function setup(o: Opts = {}) {
   resetLocks()
   resetFinish()
@@ -107,7 +107,7 @@ test('config (1.0.35): the window a session reported (context.json) caps its thr
   expect(await recordContext(h.host, 't1', SID, 60_000, { sample: true })).toBe(true) // (the turn end writes no window)
   expect(JSON.parse(h.files.get(CTX)!).window).toBe(200_000)
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 180_000, warn: 144_000 })
-  expect(await recordContext(h.host, 't1', NEW, 10_000)).toBe(true) // another session: its own record, no window yet
+  expect(await recordContext(h.host, 't1', NEW, 10_000)).toBe(true) // another session: its own record
   expect(JSON.parse(h.files.get(CTX)!).window).toBeUndefined()
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 200_000, warn: 160_000 })
   await recordContext(h.host, 't1', NEW, 10_000, { window: 'big' })
@@ -174,7 +174,7 @@ test('record: written atomically (a temp file and a move), read back; bad sizes 
   h.clock.t = 7_000_000
   expect(await recordContext(h.host, 't1', SID, 142_345.4)).toBe(true)
   expect(JSON.parse(h.files.get(CTX)!)).toEqual({ tokens: 142_345, at: 7_000_000, sid: SID })
-  expect([...h.files.keys()].filter(k => k.includes('.tmp-'))).toEqual([]) // the temp file was moved over the record, none is left
+  expect([...h.files.keys()].filter(k => k.includes('.tmp-'))).toEqual([]) // the temp file was moved over the record
   expect(h.calls.some(c => c.argv[0] === 'mv' && c.argv.some(a => a.includes('context.json.tmp-')))).toBe(true)
   expect(await readContext(h.host, '/h', { id: 't1', sid: SID })).toEqual({ tokens: 142_345, at: 7_000_000, sid: SID })
   for (const bad of [0, -5, NaN, Infinity, '9000', null, undefined]) expect(await recordContext(h.host, 't1', SID, bad)).toBe(false)
@@ -486,7 +486,7 @@ test('session.measure in a thread session writes context.json for its session id
   on('session.root', () => ({ value: T1 }))
   on('session.id', () => ({ value: 'sess-x' }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
-  on('session.measure', (_: any, e: any) => ({ changed: e.changed })) // the engine's own answer, beneath the mod's hook
+  on('session.measure', (_: any, e: any) => ({ changed: e.changed })) // the engine's own answer
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   await $.session.measure({ context: { tokens: 142_000, window: 200_000, percent: 71 }, rateLimits: [], changed: ['context'] } as any)
   expect(JSON.parse(h.files.get(CTX) ?? 'null')).toMatchObject({ tokens: 142_000, sid: 'sess-x' })

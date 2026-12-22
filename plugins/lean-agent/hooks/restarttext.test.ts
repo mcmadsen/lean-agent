@@ -98,7 +98,7 @@ test('lean_thread refuses a field the action does not use, naming it and where i
   expect(u({ action: 'wake', tN: 't1', model: 'sonnet' })).toContain('model is used by new, set, reopen, resume, start, restart')
   expect(u({ action: 'send', tN: 't1', banana: 1 })).toContain('lean_thread has no field "banana"')
   expect(u({ action: 'send', tN: 't1', text: 'a', message: 'b' })).toContain('not both')
-  // what is used passes; empty values are not fields
+  // what is used passes
   expect(u({ action: 'restart', tN: 't1', text: 'x', model: 'sonnet', effort: 'high', reason: 'r' })).toBeNull()
   expect(u({ action: 'restart', tN: 't1', message: 'x' })).toBeNull()
   expect(u({ action: 'send', tN: 't1', text: 'x', title: '', needs: [] })).toBeNull()

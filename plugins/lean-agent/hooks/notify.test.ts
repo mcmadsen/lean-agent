@@ -150,7 +150,7 @@ test('the desk queues the first pass for after the start hook (it only records) 
 test('a broken seen file or an unreadable view never throws; the next tick tries again', async () => {
   const w = world()
   w.h.files.set(`${L}/desk/notify-seen.json`, '{not json')
-  expect(await w.tick()).toEqual([]) // unreadable counts as "no file": a first pass
+  expect(await w.tick()).toEqual([]) // unreadable counts as "no file"
   w.h.host.env.get = async () => undefined // no HOME
   expect(await notifyTick(w.h.host, () => undefined)).toEqual([])
 })

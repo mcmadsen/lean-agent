@@ -34,7 +34,7 @@ test('a working report with a request in its prose makes a desk question and a w
   expect(qs[0]!.question).toBe('t1 seems to wait for your answer: One batch of PR comments for approval')
   expect(qs[0]!.report).toMatch(/^\d+-t1-report$/)
   const inbox = await readJsonl<{ kind: string; text: string; report?: string }>(h.host, `${HOME}/desk/inbox.jsonl`)
-  expect(inbox.map(x => x.kind)).toEqual(['report', 'ask']) // the report is delivered as usual, then the question item
+  expect(inbox.map(x => x.kind)).toEqual(['report', 'ask']) // the report is delivered as usual
   expect(inbox[1]!.report).toBe(qs[0]!.report)
   const w = await readWaiting(h.host, '/h', 't1')
   expect(w?.text).toContain('seems to wait for your answer')

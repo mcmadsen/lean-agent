@@ -67,7 +67,7 @@ test('the temp thread folder is named so that no real thread number can collide,
   }
   await overhead(h.host, ROOT, 'proj')
   const th = seen.find(s => s.cwd?.includes('/threads/t9'))!
-  expect(th.cwd!.slice(th.cwd!.lastIndexOf('/') + 1)).toMatch(/^t9\d{16}$/) // longer than any thread number: nextId ignores it
+  expect(th.cwd!.slice(th.cwd!.lastIndexOf('/') + 1)).toMatch(/^t9\d{16}$/) // longer than any thread number
   expect([...h.files.keys()].filter(k => k.includes('/threads/t9') && !k.startsWith(fresh))).toEqual([]) // its own and the stale one are gone
   expect(h.files.has(`${fresh}/CLAUDE.md`)).toBe(true) // a recent one may belong to a run in progress
   expect(h.files.has(`${L}/threads/t7/thread.json`)).toBe(true)
@@ -138,7 +138,7 @@ test('a path in a failed run\'s error text never reaches the report: the project
   }
   await overhead(h.host, ROOT, 'proj')
   const md = h.files.get(`${L}/compare/2026-11-18-proj.md`)!
-  expect(md).toContain('desk turn (cannot start in …/other') // (a path may hold spaces, so a run of paths and words collapses to its last component)
+  expect(md).toContain('desk turn (cannot start in …/other') // (a path may hold spaces)
   for (const bad of ['/repo', '/h/', '/work', 'acme', 'sub']) expect(md).not.toContain(bad)
 })
 

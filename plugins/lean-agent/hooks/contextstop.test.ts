@@ -87,7 +87,7 @@ function modSession($: any, on: any, usage: { tokens: number }) {
   resetLocks()
   h.files.set(`/p/templates/thread.md`, '# {{id}}')
   h.files.set(`/p/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (the specs below stop at 120k: the default is 200k)
+  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (the specs below stop at 120k)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: '', state: 'open', sid: 'sess-x', created: 1, lastWake: 0, delivered: 0 }))
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))

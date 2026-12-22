@@ -18,7 +18,7 @@ test('a start carries the whole set: name, model, effort, remote control, tools,
   expect(argv.slice(0, 8)).toEqual(['claude', '--bg', '-n', 't1 · a', '--model', 'sonnet', '--effort', 'medium'])
   const at = argv.indexOf('--settings')
   expect(at).toBeGreaterThan(0)
-  expect(JSON.parse(argv[at + 1]!).env).toBeTruthy() // the connectors switch (leantools.ts THREAD_SPAWN_ENV)
+  expect(JSON.parse(argv[at + 1]!).env).toBeTruthy() // the connectors switch
   for (const flag of ['--remote-control', '--tools', '--settings', '--mcp-config']) expect([flag, argv.indexOf(flag) > 0 && argv.indexOf(flag) < argv.indexOf('--')]).toEqual([flag, true])
   expect(argv.slice(argv.indexOf('--'))).toEqual(['--', 'brief'])
 })

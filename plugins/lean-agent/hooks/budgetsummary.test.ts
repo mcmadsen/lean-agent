@@ -61,7 +61,7 @@ test('the summary: line 1 is the ANSWER, top 5 threads with share and the split,
   expect(lines[0]).toBe('ANSWER (7 d): one thread uses 70%: t5 "Fix login flow" (700k of 1M tokens); desk 10%, reviewers 10% (inside the threads)')
   expect(lines[1]).toBe('  t5 Fix login flow: 700k (70%) = main 455k, workers 150k, readers 20k, reviewers 75k; avg context 51k; 17 requests; 41k tokens/request; context grew 2.3x (30k to 70k)')
   expect(lines[2]).toBe('  t9 Review round: 20k (2%) = main 5k, workers 0, readers 0, reviewers 15k; avg context 5k; 2 requests; 10k tokens/request')
-  // the percentages of the listed rows (5 threads)
+  // the percentages of the listed rows
   const rows = lines.filter(l => /^ {2}(t\d+|desk|other)/.test(l))
   expect(rows.length).toBe(7) // 5 threads + desk + other
   expect(rows.map(l => Number(/\((\d+)%\)/.exec(l)![1])).reduce((a, b) => a + b, 0)).toBe(100)
@@ -94,7 +94,7 @@ test('the 5 h window in one line: top threads with the split, the desk, the plan
 test('the notes line: the period, the totals, the plan percent; a day recorded before the split', async () => {
   const h = await warm(world())
   expect((await summaryText(h.host)).split('\n').at(-1)).toBe("7 d = the last 7 UTC days to 2026-11-18: 1M tokens, 85 requests, 76% of the plan's 7 d window · work item / PR roll-up covers the 30 biggest of 65 threads")
-  // a rollup folded before this version: the days have no tk
+  // a rollup folded before this version
   const ro = JSON.parse(h.files.get(`${L}/rollup.json`)!)
   for (const d of Object.values<any>(ro.days)) delete d.tk
   h.files.set(`${L}/rollup.json`, JSON.stringify(ro))
@@ -126,7 +126,7 @@ test('a cold rollup is never folded on the desk path: a job is asked, the last s
   expect(none).toContain('no summary yet')
   expect(none).toContain('started j3')
   expect(h.files.has(`${L}/rollup.json`)).toBe(false) // the desk did not fold it
-  // the job's work: folds, builds, writes the snapshot
+  // the job's work: folds, builds
   const text = await refreshSummary(h.host)
   expect(text.split('\n')[0]).toContain('one thread uses 70%')
   expect(h.files.has(`${L}/budget-summary.json`)).toBe(true)
@@ -233,7 +233,7 @@ test('days: the period is cut at 90, a snapshot of other days is not shown for t
 test('a rollup far behind its ledger, or a cold one, is never folded by the desk (the tick', async () => {
   resetShareWarn()
   const h = await warm(world({ scale: 4 }))
-  // 1 MB of new rows since the rollup: a job folds them
+  // 1 MB of new rows since the rollup
   let more = ''
   for (let i = 0; i < 8000; i++) more += row(NOW - H, { tN: 't5', in: 10 })
   h.files.set(`${L}/ledger.jsonl`, h.files.get(`${L}/ledger.jsonl`)! + more)

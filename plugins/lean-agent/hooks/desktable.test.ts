@@ -231,7 +231,7 @@ test('(iii) a desk with 2,000 thread folders builds the block from the live inde
   expect(m.ops.scans).toBe(0)
   expect(m.ops.stat).toBeLessThanOrEqual(MAX_STATS + 1)
   const total = m.ops.read + m.ops.stat + m.ops.exists + m.ops.list + m.ops.write
-  expect(total).toBeLessThanOrEqual(100) // 16 live + 10 closed: thread.json and ledger each
+  expect(total).toBeLessThanOrEqual(100) // 16 live + 10 closed
   // and it does not depend on the number of folders
   const small = await bigWorld(fakeHost, 200)
   const ms = counting(small.h.host)

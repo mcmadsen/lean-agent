@@ -69,7 +69,7 @@ test('an approval is for ONE scope and ONE family, signed, at most 24 h, logged 
   // a shorter ask is kept
   const s = await grantModelApproval(h.host, { scope: 't1', model: 'opus', ttlMs: 2 * HOUR })
   expect(s.exp - s.ts).toBe(2 * HOUR)
-  // the desk has its own scope (the desk's own Agent calls)
+  // the desk has its own scope
   await grantModelApproval(h.host, { scope: 'desk', model: 'opus', reason: 'x' })
   expect(await modelAllowed(h.host, 'desk', 'opus')).toBe(true)
   expect((h.files.get(`${L}/desk/history.jsonl`) ?? '')).toContain('"kind":"approve-model"')
@@ -86,7 +86,7 @@ test('a forged, edited or copied approval does not count; closing the thread rev
   // a longer expiry with the old signature
   await h.host.store.set('model.approvals.t1', { opus: { ...blob.opus, exp: blob.opus.exp + HOUR } })
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(false)
-  // no signature, a made-up one, the record of another thread
+  // no signature, a made-up one
   await h.host.store.set('model.approvals.t1', { opus: { ...blob.opus, sig: '' } })
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(false)
   await h.host.store.set('model.approvals.t1', { opus: { ...blob.opus, sig: 'f'.repeat(64) } })
@@ -187,7 +187,7 @@ test('start on sonnet instead works at once and drops the request; start on opus
   expect(go.text).toContain(`t1 started (${SID}) · opus/high`)
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'opus', '--effort', 'high'])
   expect(await listRequests(h.host)).toEqual([])
-  // the other path: no approval, start on sonnet
+  // the other path: no approval
   const w = world()
   await w.call({ action: 'new', title: 'hard', text: 'x', model: 'opus', reason: 'r' })
   const s = await w.call({ action: 'start', tN: 't1', model: 'sonnet' })
@@ -258,7 +258,7 @@ test('restart of a PARKED thread reopens it in the same step (no separate reopen
   expect(r.text).toContain('t1 was recorded on opus; started on sonnet')
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
   expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).state).toBe('open')
-  // a restart that is held (a named opus) leaves it parked
+  // a restart that is held
   const w = world()
   w.thread({ state: 'parked' })
   expect((await w.call({ action: 'restart', tN: 't1', model: 'opus', reason: 'r' })).text).toContain('NOT started on opus')

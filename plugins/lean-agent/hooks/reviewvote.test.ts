@@ -202,7 +202,7 @@ test('the start reply of a review thread says it reviews the PR (created by <nam
   expect(line).toBe("t5 reviews PR 4321 (created by Ben Example): its replies and comments on it go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges ask you")
   expect(line).not.toContain('owns')
   expect(JSON.parse(s.h.files.get(`${L}/threads/t5/thread.json`)!).pr).toMatchObject({ id: 4321, how: REVIEW_HOW }) // the recorded relation stays as it was
-  // a creator that cannot be read: no name, no guess
+  // a creator that cannot be read: no name
   const n = setup(null)
   n.w.prRead = false
   expect((await recordPassedPr(n.host, 't5', 4321, REVIEW_HOW)).line).toBe("t5 reviews PR 4321: its replies and comments on it go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges ask you")

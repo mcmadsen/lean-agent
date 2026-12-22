@@ -30,7 +30,7 @@ function world(on: any = null, agents: any[] = []) {
   }
   return h
 }
-// the desk's items: t3 blocked, t5 needs its yes
+// the desk's items: t3 blocked
 function items(h: any) {
   thr(h, 't3')
   thr(h, 't4', { sid: SID(4) })

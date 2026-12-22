@@ -46,7 +46,7 @@ test('the command of the field report: rg -n -A14 -M 300 with an alternation reg
   expect(coveredBy(`${command} && rm -rf /x`)).toBe(false)
 })
 
-// what the guard refuses, or what no read-only rule may cover, one per kind
+// what the guard refuses
 const REFUSED = [
   'rm -rf /h/x', 'mv {f} {dir}/b.md', 'cp {f} {dir}/b.md', 'mkdir {dir}/x', 'touch {dir}/x', 'tee {dir}/x',
   'git push origin main', 'git -C {wt} push', 'git -C {wt} reset --hard', 'git -C {wt} clean -fd', 'git -C {wt} branch -D old', 'git -C {wt} remote add o https://x/y', 'git -C {wt} worktree remove {wt}', 'git -C {wt} config user.name x',
@@ -118,7 +118,7 @@ test('the thread settings fragment carries the allow list next to the deny list;
   expect(m.permissions.deny).toContain('Read(./secret)')
   expect(mergeSettings(m, s)).toEqual(m) // idempotent
   expect(mergeSettings({ permissions: { allow: 'x' } }, s).permissions.allow).toEqual(ALLOW_RULES)
-  for (const t of BUILTIN_TOOLS) expect(s.permissions.allow!.includes(t)).toBe(false) // (never a whole tool: the bare Bash rule is the one the engine strips in auto mode)
+  for (const t of BUILTIN_TOOLS) expect(s.permissions.allow!.includes(t)).toBe(false) // (never a whole tool)
 })
 
 test('applyThreadRules: adds what is missing, records what is ours, removes only ours that left', () => {
@@ -214,7 +214,7 @@ test('1.0.43 review: grep and rg have their own value flags (grep -E is a switch
   // grep -E / -T / --color are switches
   for (const c of [`grep -E 'a|b' ${T}/scratch/plan.md`, `grep -T x ${T}/scratch/plan.md`, `grep --color x ${T}/scratch/plan.md`, `rg -E utf8 x ${T}/scratch/plan.md`]) expect([c, await decide(h.host, own, call(c))]).toEqual([c, null])
   for (const c of [`grep -E x /etc/passwd ${T}/scratch/plan.md ${T}/scratch/plan.md`, `grep --color x /etc/passwd ${T}/scratch/plan.md`, `grep -T x /etc/passwd ${T}/scratch/plan.md`]) expect([c, (await decide(h.host, own, call(c))) !== null]).toEqual([c, true])
-  // sort: a clustered -o, an abbreviated --output
+  // sort: a clustered -o
   for (const c of [`cat ${T}/scratch/plan.md | sort -uoout`, `cat ${T}/scratch/plan.md | sort --out=x`, `cat ${T}/scratch/plan.md | sort -o x`, `cat ${T}/scratch/plan.md | sort --compress-program=sh`]) expect([c, (await decide(h.host, own, call(c))) !== null]).toEqual([c, true])
   for (const c of [`cat ${T}/scratch/plan.md | sort -rn | uniq -c`, `cat ${T}/scratch/plan.md | sort -k2,2 -t,`]) expect([c, await decide(h.host, own, call(c))]).toEqual([c, null])
   for (const c of ['sort -o x f', 'sort --out=x f', 'sort --output=x f', 'sort -k1 --compress-program=sh f']) expect([c, coveredBy(c)]).toEqual([c, false])

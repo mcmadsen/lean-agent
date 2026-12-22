@@ -41,7 +41,7 @@ test('sort: waiting first puts what waits for the user on top, each group by las
   const rows = [t('t1', { activity: 500 }), t('t2', { activity: 100, blocked: true }), t('t3', { activity: 300, asking: true, cost: 9 }), t('t4', { activity: 400, cost: 2 }), t('t5', { activity: 50, pending: 'waiting for your Approve: reply' }), t('t7', { activity: 10, title: 'alpha' })]
   const closed = [c('t6', { activity: 600, cost: 20, title: 'Zulu' })]
   const items = itemsOf(rows, closed, [{ thread: 't1' }])
-  // t1 has a card with a need, t2 is blocked, t3 asks
+  // t1 has a card with a need
   expect(ids(sortItems(items, 'needs'))).toEqual(['t1', 't3', 't2', 't5', 't6', 't4', 't7'])
   expect(ids(sortItems(items, 'usage'))).toEqual(['t6', 't3', 't4', 't1', 't2', 't5', 't7'])
   expect(ids(sortItems(items, 'usage' as never))).toEqual(ids(sortItems(items, 'usage')))

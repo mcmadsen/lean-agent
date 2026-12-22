@@ -29,7 +29,7 @@ test('record keeps the block; sync copies it unchanged; its lines count toward t
   expect(msg).toContain('relies-on 1')
   const after = h.files.get(`${SRC}/rules/a.md`)!
   expect(after.match(SCRIPTS_BLOCK)![0]).toBe(BLOCK)
-  expect(after.match(/<!--/g)!.length).toBe(3) // block open, block close, and still exactly one footer
+  expect(after.match(/<!--/g)!.length).toBe(3) // block open, block close
   await syncRules(h.host, 'proj', '/repo')
   expect(h.files.get('/repo/.claude/rules/lean-agent/a.md')!.match(SCRIPTS_BLOCK)![0]).toBe(BLOCK)
   expect(ruleMetrics(rule()).lines).toBe(4) // heading, bullet and the two script bullets

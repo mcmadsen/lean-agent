@@ -81,12 +81,12 @@ test('a grant that sends a create at once: the reply carries the id and url of t
   expect(s.told).toEqual([])
   expect(s.inbox()).not.toContain('was sent at')
   expect(JSON.stringify(rep)).not.toContain(TOKEN)
-  // the desk sees it in action-list, with the time
+  // the desk sees it in action-list
   const list = await actionListText(s.host)
   expect(list).toMatch(/ado-workitem-create · executed: sent at 1970-\d\d-\d\d \d\d:\d\d UTC · created WI 4210 https:\/\/dev\.azure\.com\/acme\/_apis\/wit\/workItems\/4210/)
   expect(list).toContain('the thread is told of every one')
   expect(list).not.toContain('the thread was told of each that was not sent')
-  // the history entry keeps the result line, as before
+  // the history entry keeps the result line
   expect(s.h.files.get(`${T5}/history.jsonl`)).toContain('id 4210 https://')
 })
 
@@ -238,7 +238,7 @@ test('a send that did not go out is told ONCE per request, however many times it
   await s.say('create another one')
   const row = { id: 'a1-1', thread: 't5', kind: 'ado-workitem-create', params: { title: 'Same' }, exit: { kind: 'executed', ts: now + 1000, result: 'created WI 7 https://x/7' } }
   expect((await dupCreate(s.host, 't5', 'ado-workitem-create', { title: 'same' }, [row], now + 2000)).refuse).toContain('already created WI 7')
-  // meant for another thread: does not lift it either
+  // meant for another thread
   s.h.clock.t = now + 5000
   await s.say('create another one for t6 please')
   expect((await dupCreate(s.host, 't5', 'ado-workitem-create', { title: 'same' }, [row], now + 6000)).refuse).toContain('already created WI 7')

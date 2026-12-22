@@ -75,7 +75,7 @@ test('effort ceiling: xhigh and max rank above high; an effort named nowhere (ca
   expect(no).toContain('pass an explicit effort')
   expect(no).toContain('effort "high"')
   expect(await run(call({ ...WS, effort: 'medium', prompt: 'job: edit\nwhy-sonnet: x' }))).toBeNull() // stated: judged as before
-  // no effort ceiling set: an unstated effort is not judged (today's behaviour)
+  // no effort ceiling set
   cfg(h, { workers: { model: 'sonnet' } })
   expect(await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' }))).toBeNull()
 })
@@ -84,7 +84,7 @@ test('the bare spelling (worker-sonnet, reader-sonnet) is the same type: the mod
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'haiku', effort: 'low' }, readers: { model: 'haiku' } })
   const w = (await run(call({ subagent_type: 'worker-sonnet', prompt: 'job: edit\nrename a' })))!
-  expect(w).toContain('model sonnet is above your preference haiku') // the type's own model, read from the lean-agent agent file
+  expect(w).toContain('model sonnet is above your preference haiku') // the type's own model
   expect(w).toContain('effort medium is above your preference low')
   expect((await run(call({ subagent_type: 'reader-sonnet', prompt: 'job: lookup\nx' })))!).toContain('above your preference haiku')
   expect((await run(call({ subagent_type: 'worker-haiku', model: 'sonnet', prompt: 'job: edit\nx' })))!).toContain('model sonnet is above')
@@ -121,7 +121,7 @@ test('the 5h throttle still wins above the window; worker-opus is never produced
   const { h, run } = guarded()
   h.files.set(`${L}/desk/windows.json`, JSON.stringify({ v: 1, at: h.clock.t, windows: [{ kind: 'five_hour', percentUsed: 74, resetsAt: h.clock.t + 2 * HOUR }, { kind: 'seven_day', percentUsed: 40, resetsAt: h.clock.t + 3 * 86_400_000 }] }))
   cfg(h, { workers: { model: 'sonnet' } })
-  expect((await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!).toContain('haiku only') // the preference allows sonnet, the throttle does not
+  expect((await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!).toContain('haiku only') // the preference allows sonnet
   cfg(h, { workers: { model: 'haiku', effort: 'low' } })
   expect((await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!).toContain('haiku only') // the throttle is judged first
   const op = (await run(call({ subagent_type: 'lean-agent:worker-opus', model: 'haiku' })))
@@ -129,7 +129,7 @@ test('the 5h throttle still wins above the window; worker-opus is never produced
   const h2 = guarded()
   cfg(h2.h, { workers: { model: 'haiku', effort: 'low' } })
   const opus = (await h2.run(call({ subagent_type: 'lean-agent:worker-opus' })))!
-  expect(opus).not.toContain('your preference') // opus needs the user's approval (expensive.ts)
+  expect(opus).not.toContain('your preference') // opus needs the user's approval
   expect(judge({ model: 'haiku' }, { type: 'worker-opus', model: 'opus', effort: 'medium', prompt: '' })).toEqual({})
   expect(REGISTRY.filter(e => /^(workers|readers)\.(model|modelByJob)/.test(e.key)).every(e => !(e.values ?? []).includes('opus'))).toBe(true) // no key can name opus
 })
@@ -160,7 +160,7 @@ test('the runner row carries its own effort; stats split runners by model AND ef
   expect(sec).toMatch(/worker-sonnet {2}sonnet \/ medium {2}6k tokens/) // (1000 + 5 x 1000)
   expect(sec).toMatch(/worker-sonnet {2}sonnet \/ low {2}6k tokens/)
   expect(sec).toMatch(/worker-haiku {2}haiku \/ low/)
-  expect(sec).toMatch(/reader-sonnet {2}sonnet \/ \? /) // an old row: model split, effort not recorded
+  expect(sec).toMatch(/reader-sonnet {2}sonnet \/ \? /) // an old row: model split
   expect(sec).toMatch(/of the total {2}\d+ req/)
   expect(sec).toMatch(/a runner setting could move: 18k tokens \(\d+% of the total\) ran on a stronger model than haiku/)
   expect(sec).toContain('No factor in budget.weights')

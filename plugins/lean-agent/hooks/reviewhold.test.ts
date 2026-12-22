@@ -36,7 +36,7 @@ test('coverageNote: silent when the diff fits one pass; otherwise sizes, the sha
   expect(t).toContain('10 passes are needed')
 })
 
-// a diff of n files in folders f0..f(m-1), `bytes` per file
+// a diff of n files in folders f0..f(m-1)
 const diffOf = (files: number, folders: number, bytes: number) =>
   Array.from({ length: files }, (_v, i) => `diff --git a/f${i % folders}/file${i}.ts b/f${i % folders}/file${i}.ts\n--- a/f${i % folders}/file${i}.ts\n+++ b/f${i % folders}/file${i}.ts\n@@ -1 +1 @@\n+${'x'.repeat(bytes)}\n`).join('')
 const statsOf = (files: number, folders: number) => Array.from({ length: files }, (_v, i) => ({ path: `f${i % folders}/file${i}.ts`, add: 40, del: 0 }))

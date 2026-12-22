@@ -160,7 +160,7 @@ test('(c) a lean rule loaded in enough sessions over enough days becomes an upst
   expect(p.upstream.map(u => u.rule)).toEqual(['billing.md']) // payments.md: one session; infra.md
   const u = p.upstream[0]!
   expect(u).toMatchObject({ target: '.claude/rules/billing.md', paths: ['services/billing/**'], loads: 5, sessions: 5, spanDays: 12, first: '2026-06-08', last: '2026-06-20', merge: false, dropped: { duplicate: 1, stale: 1, unsafe: 1 } })
-  expect(u.triggers).toEqual(['services/billing/ledger.ts']) // the path an engine load named, the checkout stripped
+  expect(u.triggers).toEqual(['services/billing/ledger.ts']) // the path an engine load named
   expect(u.text).toContain('idempotency key')
   expect(u.text).not.toContain('LedgerRow.create') // already in CLAUDE.md
   expect(u.text).not.toContain('GoneThing') // its names are gone from the repo
@@ -284,7 +284,7 @@ test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a
   expect(dry.text).toContain('would retire lesson #1')
   expect(dry.text).toContain('nothing changed')
   expect(h.files.has(`${L}/proj/rules/infra.md`)).toBe(true)
-  // apply works from a ref only (what was merged)
+  // apply works from a ref only
   const refused = await threadTool(h.host, 't1', 'lean_rules', { action: 'retire-upstreamed', apply: true })
   expect(refused.ok).toBe(false)
   expect(refused.text).toContain('needs ref')
@@ -350,7 +350,7 @@ test('stale: a path alone is a line to look at, never removed (it may be generat
   const p = await plan(h)
   const s = p.stale.find(x => x.text.includes('tools/old/bundle.js'))!
   expect(s).toMatchObject({ action: 'review', missing: ['tools/old/bundle.js', 'tools/old/cache/'] })
-  expect(p.stale.some(x => x.text.includes('dist/bundle.js'))).toBe(false) // generated output is unknown, not gone (item I)
+  expect(p.stale.some(x => x.text.includes('dist/bundle.js'))).toBe(false) // generated output is unknown, not gone
   h.files.set('/repo/services/billing/CLAUDE.md', '# Billing\n\n- Start from `ledger.ts` and `money.ts` in this folder before any change to a ledger row.\n- Money helpers live in `services/billing/money.ts` and `src/gone/helper.ts` for the old path.\n')
   const q = await plan(h)
   const nested = q.stale.filter(x => x.file === 'services/billing/CLAUDE.md')

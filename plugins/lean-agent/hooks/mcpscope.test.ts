@@ -47,9 +47,9 @@ test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and 
   // a host names a server by its registrable label only
   expect(nameMatches('acme.co.uk', 'acme')).toBe(true)
   for (const [spec, server] of [['github.acme.example', 'github'], ['acme.co.uk', 'co'], ['api.acme.example', 'api'], ['acme.example.com', 'acme']] as const) expect([spec, nameMatches(spec, server)]).toEqual([spec, false])
-  // not too loose: a part of a word, another vendor
+  // not too loose: a part of a word
   for (const [spec, server] of [['ac', 'Acme'], ['me', 'Acme'], ['acme', 'Acmes'], ['eu', 'Acme'], ['mcp', 'Acme'], ['', 'x']] as const) expect([spec, nameMatches(spec, server)]).toEqual([spec, false])
-  // host of the definition (the user wrote the URL's host)
+  // host of the definition
   expect(nameOrHost('mcp.example.com', { name: 'acme-metrics', url: URL })).toBe(true)
   expect(nameOrHost('example', { name: 'acme-metrics', url: URL })).toBe(true)
   expect(nameOrHost('other.example.org', { name: 'acme-metrics', url: URL })).toBe(false)
@@ -101,7 +101,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   expect(JSON.parse(s.argv[at + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'true' } })
   expect(s.argv.indexOf('--')).toBeGreaterThan(at) // before the prompt
   expect(JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!).env[CONNECTORS_ENV]).toBe('true')
-  // a thread that asks for none: the same flag with false
+  // a thread that asks for none
   await call({ action: 'new', title: 'b', text: 'brief', project: 'other' })
   expect(JSON.parse(bg()[1]!.argv[bg()[1]!.argv.indexOf('--settings') + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'false' } })
   // a resume without a tool list carries NO flag
@@ -146,7 +146,7 @@ test('a user who switches the connectors off in their own settings is not overri
   expect((await call({ action: 'restart', tN: 't2' })).ok).toBe(true)
 })
 
-// ---- loaded / requested wording, restart with needs
+// ---- loaded / requested wording
 test('the start reply says "requested" with how to verify, never "loaded"; restart accepts needs', async () => {
   const { h, call, profile } = setup()
   profile('app', { mcp: ['db'] })

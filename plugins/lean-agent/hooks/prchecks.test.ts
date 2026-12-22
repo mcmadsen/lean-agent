@@ -90,7 +90,7 @@ test('lintPr names the exact missing parts: the title pattern, every empty requi
   const ok = '## Summary\nAdds it. AB#12\n\n## Test plan\nTested: npm test, 412 passed.\n'
   expect(lintPr(g, { title: 'feat(api): add export', body: ok }, { evidence: '412 passed' })).toEqual([])
   expect(lintPr({ ...g, title: titleStyle([]), workitems: false, required: [] }, { title: 'whatever', body: '' })).toEqual([]) // no guideline, nothing to refuse
-  expect(lintPr(g, { title: 'feat: x', body: '## summary:\nok AB#1\n## Test plan\n- [ ]\n' }, {}).join('|')).toContain('"Test plan" is missing or empty') // a bare checkbox is empty; the heading's case and colon do not matter
+  expect(lintPr(g, { title: 'feat: x', body: '## summary:\nok AB#1\n## Test plan\n- [ ]\n' }, {}).join('|')).toContain('"Test plan" is missing or empty') // a bare checkbox is empty
 })
 
 test('size: warn above 400 lines or 15 files (generated files do not count); refuse nothing', () => {
@@ -157,7 +157,7 @@ test('createChecks: a green run is asked for as evidence when the description sa
   const { h, world } = repo({})
   await noteRun(h.host, 't1', '/r', 0, 'ok: 412 passed')
   const r = await createChecks(h.host, { ...IN, title: 'x', body: 'Adds the endpoint.' })
-  expect(!r.ok && r.text).toContain('no test evidence line in the description (the last run: ok: 412 passed)') // even a repo with no template: the run is on record
+  expect(!r.ok && r.text).toContain('no test evidence line in the description (the last run: ok: 412 passed)') // even a repo with no template
   expect((await createChecks(h.host, { ...IN, title: 'fix: x', body: 'Adds the endpoint. Tested: 412 passed.' })).ok).toBe(true)
   world.diff = '+++ b/a.ts\n@@ -1 +1 @@\n+-----BEGIN PRIVATE KEY-----\n'
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pr: { checks: { secrets: false } } }))

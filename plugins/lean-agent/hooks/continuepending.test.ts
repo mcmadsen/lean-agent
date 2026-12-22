@@ -80,7 +80,7 @@ test('the desk timer delivers the continue after threads.continueSeconds, and on
   expect(sent).toEqual(['t1|Do the next step now: wire the timer. Do not report again before you have made progress.'])
   expect(pend(h)).toEqual({})
   expect(cstate(h)).toMatchObject({ consec: 1, sentAt: T0 + 21_000 })
-  // a tool call after the record: not stalled, no continue
+  // a tool call after the record
   const g = setup()
   await end(g, 'Next: wire the timer')
   g.files.set(`${T1}/activity.json`, JSON.stringify({ at: T0 + 5_000, kind: 'tool' }))

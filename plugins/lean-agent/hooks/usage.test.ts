@@ -91,7 +91,7 @@ test('the window scope falls back to a rolling 5 h when no window is known, or i
   ledger(h, [{ ts: NOW - 6 * HOUR, in: 9_000_000 }, { ts: NOW - 4 * HOUR, in: 1000 }, { ts: NOW - 60_000, in: 2000 }])
   expect(await windowInfo(h.host)).toMatchObject({ start: NOW - WINDOW_MS, rolling: true, pct: null, resetsAt: 0 }) // no windows.json
   expect((await windowUsage(h.host)).total.tokens).toBe(3000)
-  snap(h, 90, NOW - HOUR) // the reset time is past: the window the snapshot describes is over
+  snap(h, 90, NOW - HOUR) // the reset time is past
   expect(await windowInfo(h.host)).toMatchObject({ rolling: true, pct: null, weekPct: 65 })
   expect((await windowUsage(h.host)).total.tokens).toBe(3000)
   expect(headerText({ windowTokens: 3000, windowPct: null, weekPct: 65, rolling: true })).toBe('last 5h 3k tokens · 7d 65%')
@@ -145,7 +145,7 @@ test('days past the rollup\'s 120 are folded into one total that all time still 
   expect(a.total.tokens).toBe(1250)
   expect(a.first).toBe('2026-07-17')
   cfg(h, { budget: { since: '2026-11-01' } })
-  expect((await allTimeUsage(h.host)).total.tokens).toBe(180) // 18 days from the 1st: the folded block is left out
+  expect((await allTimeUsage(h.host)).total.tokens).toBe(180) // 18 days from the 1st
 })
 
 test('the optional caps: none by default; windowTokens and allTimeTokens are reached at their', async () => {

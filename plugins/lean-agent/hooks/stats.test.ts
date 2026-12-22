@@ -88,7 +88,7 @@ test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl 
   h.files.set(`${L}/ledger.jsonl`, mixed)
   const before = await statsText(h.host)
   expect((await rotateLedger(h.host))[0]).toContain('2 0.45 row(s) moved to ledger-legacy.jsonl, 2 1.0 row(s) kept in ledger.jsonl')
-  // split by row format: today's 1.0 rows STAY in ledger.jsonl, the 0.45 rows are the legacy file
+  // split by row format
   expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON) + row(NOON, { usd: 2 }))
   expect(h.files.get(`${L}/ledger-legacy.jsonl`)).toBe(old('2026-11-10T08:00:00') + old('2026-11-11T08:00:00'))
   const plain = (t: string) => t.replace(/^(period|WARNING|ledger):.*(\n|$)/gm, '')
@@ -132,7 +132,7 @@ test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gi
   expect(await rotateLedger(g.host)).toEqual([])
   expect(g.files.get(`${L}/ledger-legacy.jsonl`)).toContain(String(NOON - 5000))
   expect(await statsText(g.host)).toContain('WARNING: ledger.jsonl starts at')
-  // the repair was NOT marked done (it was not safe)
+  // the repair was NOT marked done
   expect(await g.store.get('ledger-repair.v')).toBeUndefined()
   g.host.fs.stat = size
   expect((await rotateLedger(g.host)).join('\n')).toContain('ledger repaired: 1 1.0 row(s)')
@@ -174,7 +174,7 @@ test('a split keeps byte-identical rows (two equal turns in one second) in ledge
   h.files.set(`${L}/ledger-2026-09.jsonl`, row(sep, { usd: 4 }))
   await h.store.set('ledger-repair.v', undefined)
   const again = await rotateLedger(h.host)
-  expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON).repeat(3)) // all three are there already: nothing is added
+  expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON).repeat(3)) // all three are there already
   expect(h.files.get(`${L}/ledger-2026-09.jsonl`)).toBe(row(sep, { usd: 4 }).repeat(2)) // one short: one is added
   expect(again.join('\n')).toContain('ledger repaired: 3 1.0 row(s) moved from ledger-legacy.jsonl back to ledger.jsonl, 2 to ledger-YYYY-MM.jsonl files (a past month), 1 0.45 row(s) stay')
 })
@@ -186,7 +186,7 @@ test('a split into an existing past-month file that ends in a torn line does not
   h.files.set(`${L}/ledger.jsonl`, old('2026-09-01T08:00:00') + row(sep, { usd: 4 }) + row(1e16, { usd: 9 }))
   await rotateLedger(h.host)
   expect(h.files.get(`${L}/ledger-2026-09.jsonl`)).toBe(row(sep - 1000, { usd: 2 }) + '{"ts":1\n' + row(sep, { usd: 4 }))
-  expect(h.files.has(`${L}/ledger.jsonl`)).toBe(false) // nothing of this month: the next row creates it
+  expect(h.files.has(`${L}/ledger.jsonl`)).toBe(false) // nothing of this month
   expect(h.files.has(`${L}/ledger-legacy.jsonl.rot`)).toBe(false) // no staging file is left behind
   expect(h.files.get(`${L}/ledger-legacy.jsonl`)).toBe(old('2026-09-01T08:00:00') + row(1e16, { usd: 9 })) // the damaged row stays with the old ones
   expect((await syncRollup(h.host)).bad).toBeGreaterThan(0) // counted as bad, no exception
@@ -262,7 +262,7 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   expect(t.split('\n')[0]).toMatch(/^plan window: /) // the plan window leads (windows.ts)
   expect(t.split('\n')[1]).toBe('lean-agent stats: last 7 day(s) to 2026-11-18')
   expect(t).toContain('usage (weighted tokens): today 98k (13 req) · 7d 98k (15 req) · raw 7d in 98.3k out 40 cache r 30 w 20')
-  expect(t).toContain(`window: 98k tokens, 13 req, since ${localHm(NOON - 5 * 3_600_000)} (rolling 5 h: the engine reports no current window; times in ${zoneName(NOON)})`) // no snapshot: the rolling 5 h (1.0.44: local time)
+  expect(t).toContain(`window: 98k tokens, 13 req, since ${localHm(NOON - 5 * 3_600_000)} (rolling 5 h: the engine reports no current window; times in ${zoneName(NOON)})`) // no snapshot: the rolling 5 h (1.0.44)
   expect(t).toContain('all time since 2026-10-19 (the first usage; lean_config set budget.since today starts again): 1.1M tokens, 16 req')
   expect(t).toContain('token caps (optional; the window percentages are the main control): window 98k of none · all time 1.1M of none · per thread soft none, hard none')
   expect(t).toContain('daily: 11-12 0 · 11-13 0 · 11-14 0 · 11-15 250 · 11-16 238 · 11-17 0 · 11-18 98k')
@@ -352,7 +352,7 @@ test('lean_doctor stats answers from the desk, in one call, without a model read
 
 test('an expensive session on a model lean-agent did not configure is named (ledger and live', async () => {
   const h = setup()
-  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } })) // a sonnet desk pin (the default is opus; config.json wins)
+  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } })) // a sonnet desk pin (the default is opus)
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { role: 'desk', model: 'claude-opus-5-5', usd: 7 }) + row(NOON, { role: 'desk', model: 'claude-sonnet-5-5', usd: 1 }) + row(NOON, { role: 'thread', model: 'claude-opus-5-5', usd: 4 }))
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', model: 'sonnet', sid: 'S1' }))
   h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 0, stdout: JSON.stringify([{ sessionId: 'S1', status: 'busy', model: 'claude-opus-5-5', cwd: '/x' }, { sessionId: 'D', status: 'busy', model: 'claude-opus-5-5', cwd: '/h/lean-agent-desk' }]) } : { exitCode: 0, stdout: '' })
@@ -425,7 +425,7 @@ test('a thread\'s window usage line: reviewer passes and the first request of ea
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'p', state: 'open', sid: '', created: NOON - 3 * 3_600_000, lastWake: 0, delivered: 0 }))
   const r = (ts: number, tokens: number, o: Record<string, unknown> = {}) => row(ts, { in: tokens, out: 0, cache_read: 0, cache_write: 0, ...o })
   const rows = [
-    r(NOON - 3 * 3_600_000 + 1000, 400, { fresh: true }), // the thread's own first session: not a restart
+    r(NOON - 3 * 3_600_000 + 1000, 400, { fresh: true }), // the thread's own first session
     r(NOON - 2 * 3_600_000, 6000),
     r(NOON - 90 * 60_000, 2000, { agent: 'lean-agent:reviewer' }),
     r(NOON - 80 * 60_000, 3100, { agent: 'reviewer' }),

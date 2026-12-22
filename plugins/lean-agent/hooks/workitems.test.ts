@@ -46,7 +46,7 @@ test('extraction: the unambiguous forms are taken, a bare #123 and ambiguous tex
   expect(extractRefs('https://github.com/acme/widgets/pull/321').pr).toEqual({ number: 321, host: 'github', repo: 'acme/widgets' })
   // rejected: a bare number, an issue-like hash
   for (const bad of ['fix #123 soon', 'issue #4210', 'wifi 4210', 'version 4210', 'the 5687th try', 'AB#4210 only']) expect([bad, extractRefs(bad).workItem, extractRefs(bad).pr]).toEqual([bad, undefined, undefined])
-  // two different work items: none is taken, a note says so
+  // two different work items: none is taken
   const two = extractRefs('WI 1111 and WI 2222')
   expect(two.workItem).toBeUndefined()
   expect(two.notes[0]).toContain('several work items')
@@ -111,7 +111,7 @@ test('set tN workitem|pr corrects what a script took; none clears; the map file 
   expect((await call({ action: 'set', tN: 't1', workitem: 'junk' })).ok).toBe(false)
   expect((await call({ action: 'set', tN: 't1' })).ok).toBe(false)
   expect((await call({ action: 'set', tN: 't9', workitem: 5 })).text).toContain('no thread t9')
-  // the task's memory item: a fact, source script
+  // the task's memory item: a fact
   await call({ action: 'set', tN: 't1', workitem: 4211 })
   await call({ action: 'set', tN: 't1', workitem: 4211, pr: 4272 })
   const items = (await readItems(h.host, '/h')).filter(i => i.scope === 'task:wi-4211')
@@ -186,7 +186,7 @@ test('one thread per work item: new is refused with the owner and the way out; f
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210')
   patch('t1', { finished: undefined, state: 'closed' })
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210 (closed)')
-  // force without the user's words: refused; with them
+  // force without the user's words: refused
   const f1 = await call({ action: 'new', title: 'again', text: 'x', workitem: 4210, force: true })
   expect(f1.ok).toBe(false)
   expect(f1.text).toContain("force needs the user's own words")

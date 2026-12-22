@@ -187,7 +187,7 @@ test('an Enterprise origin gh knows is used through gh (repo and host resolved b
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([8])
   h.clock.t += 1000
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 8 })
-  expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([8]) // still the last-N round's record, written once
+  expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([8]) // still the last-N round's record
   expect(h.files.get('/h/.lean-agent/widgets/pr-fetch.json')).toContain('"at": 1000000')
 })
 

@@ -62,7 +62,7 @@ test('a message after the last tool call is delivered by the sweep, once', async
   const woken: string[] = []
   expect(await sweep(h.host, async id => { woken.push(id); await call({ action: 'wake', tN: id }) })).toEqual(['t1'])
   expect(h.claudeCalls().filter(a => a.includes('--resume')).length).toBe(1)
-  // the batch is now delivered: a second sweep finds nothing
+  // the batch is now delivered
   expect(await sweep(h.host, async id => woken.push(id))).toEqual([])
 })
 
@@ -198,7 +198,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
     sent.push(sid)
     return sid === OLD ? { isDelivered: false, reason: `no live session on this machine has id ${OLD}` } : { isDelivered: true }
   }
-  // a listing without a desk session (only a thread)
+  // a listing without a desk session
   state.rows = [{ sessionId: SID, cwd: T, status: 'busy', startedAt: 1 }, { sessionId: OLD, cwd: '/h/lean-agent-desk', status: 'stopped', startedAt: 1 }]
   const gone = await threadTool(h.host, 't1', 'lean_report', { text: 'done!', state: 'done' }, send)
   expect(gone.text).toContain(`refused: no live session on this machine has id ${OLD}`)
@@ -215,7 +215,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
   sent.length = 0
   await threadTool(h.host, 't2', 'lean_ask', { question: 'which?' }, send)
   expect(sent).toEqual([NEW]) // no lookup, no retry
-  // no desk recorded and none live: the lookup runs once
+  // no desk recorded and none live
   h.files.delete('/h/.lean-agent/desk.json')
   state.rows = []
   const lookups = () => h.claudeCalls().filter(a => a[0] === 'agents').length
@@ -228,7 +228,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
   expect(lookups() - before).toBe(2)
   state.rows = [{ sessionId: NEW, cwd: '/h/lean-agent-desk', status: 'busy', startedAt: 9 }]
   h.clock.t += 61_000
-  // nothing recorded at all (the desk's own record never happened)
+  // nothing recorded at all
   h.files.delete('/h/.lean-agent/desk.json')
   sent.length = 0
   const first = await threadTool(h.host, 't1', 'lean_report', { text: 'again', state: 'blocked' }, send)
@@ -329,7 +329,7 @@ test('desk/reports/ is pruned when a file is written: over 30 days old, then pas
   put(h.clock.t - 35 * DAY)
   await threadTool(h.host, 't1', 'lean_report', { text: long, state: 'done' }, send)
   expect(names()).toContain(`${h.clock.t - 35 * DAY}-t1-report.md`)
-  // an hour later: the count cap, newest 500 stay
+  // an hour later: the count cap
   h.clock.t += 3_600_000
   for (let i = 0; i < 510; i++) put(h.clock.t - 1000 - i)
   await threadTool(h.host, 't1', 'lean_report', { text: long, state: 'done' }, send)
@@ -392,7 +392,7 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   const file = h.files.get(`/h/.lean-agent/desk/reports/${ts}-t2-ask.md`)!
   expect(file).toContain('really?')
   expect(file).toContain('- option 499 ')
-  // options alone over the clamp: the question is whole
+  // options alone over the clamp
   h.clock.t += 10
   await threadTool(h.host, 't3', 'lean_ask', { question: 'which?', options: opts }, ok)
   expect(lines[2]).toContain('which? (cut: the full text is in ')

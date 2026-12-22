@@ -11,7 +11,7 @@ const PUSH_OUT = "remote: Create a pull request for 'feat' on GitHub by visiting
 
 type Opts = { head?: string; branch?: string; defaultBranch?: string; lsDefault?: string; lsFail?: boolean; wtCommon?: string; remoteCfg?: string; pushResult?: { exitCode: number; stderr: string }; review?: boolean; approve?: boolean; ghFailure?: string; gh?: boolean; ghUrl?: string; urls?: Record<string, string>; state?: string; az?: boolean; azFailure?: string; azOut?: string; azList?: string; wtList?: string; registry?: Record<string, unknown>; threads?: Record<string, string>; live?: string[] }
 
-// a registered app project, thread t1 with its worktree
+// a registered app project
 async function setup(o: Opts = {}) {
   const h = fakeHost(null)
   const branch = o.branch ?? 'feat'
@@ -139,7 +139,7 @@ test('push then PR: the desk pushes the exact branch, opens the PR with gh from 
   expect(s.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'feat', '--base', 'main', '--title=Fix the thing', '--body-file=-'])
   expect(s.ghCalls[0]!.argv).not.toContain('--draft')
   expect(s.ghCalls[0]!.cwd).toBe(WT)
-  expect(s.ghCalls[0]!.body).toBe('What changed.\n\nTested: yes.') // the body goes in on stdin: no file is written
+  expect(s.ghCalls[0]!.body).toBe('What changed.\n\nTested: yes.') // the body goes in on stdin
   expect(s.h.writes.filter(w => !w.includes('.tmp-'))).not.toContainEqual(expect.stringMatching(/\.md$/))
   const hist = s.history().trim().split('\n').map(l => JSON.parse(l))
   expect(hist).toHaveLength(1)
@@ -169,7 +169,7 @@ test('push without pr, an explicit base and a draft, a remote from the branch co
   const b = await setup()
   await b.push({ pr: { title: 'T', base: 'develop', draft: true } })
   expect(b.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'feat', '--base', 'develop', '--title=T', '--body-file=-', '--draft'])
-  // no remote HEAD here: the remote is asked (read-only)
+  // no remote HEAD here
   const c = await setup({ defaultBranch: '', lsDefault: 'trunk' })
   await c.push({ pr: { title: 'T' } })
   expect(c.log).toContainEqual(['-C', WT, 'ls-remote', '--symref', 'origin', 'HEAD'])
@@ -243,7 +243,7 @@ test('a branch pushed to a fork is opened as owner:branch against the base repos
   const b = await setup({ urls: { origin: 'git@github.com:me/r.git', upstream: 'https://github.com/o/r.git' } })
   await b.push({ pr: { title: 'T', base: 'develop' } })
   expect(b.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'me:feat', '--repo', 'o/r', '--base', 'develop', '--title=T', '--body-file=-'])
-  // a remote named fork, no upstream: origin is the base
+  // a remote named fork, no upstream
   const c = await setup({ remoteCfg: 'fork', urls: { fork: 'ssh://git@github.com/me/r', origin: 'https://github.com/o/r' } })
   await c.push({ pr: { title: 'T' } })
   expect(c.ghCalls[0]!.argv.slice(0, 6)).toEqual(['gh', 'pr', 'create', '--head', 'me:feat', '--repo'])
@@ -252,7 +252,7 @@ test('a branch pushed to a fork is opened as owner:branch against the base repos
   const d = await setup({ urls: { origin: 'git@ghe.example.com:me/r.git', upstream: 'git@ghe.example.com:o/r.git' } })
   await d.push({ pr: { title: 'T' } })
   expect(d.ghCalls[0]!.argv).toContain('ghe.example.com/o/r')
-  // the push remote IS the base repository (origin only)
+  // the push remote IS the base repository
   const e = await setup({ urls: { origin: 'git@github.com:o/r.git' } })
   await e.push({ pr: { title: 'T' } })
   expect(e.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'feat', '--base', 'main', '--title=T', '--body-file=-'])
@@ -351,7 +351,7 @@ test('Azure DevOps remote: push, then az repos pr create (argv, no shell, the us
   const hist = JSON.parse(s.history().trim())
   expect(hist).toMatchObject({ ok: true, pr: 'https://dev.azure.com/org1/00000000-aaaa/_git/repo1/pullrequest/12', compare: ADO_LINK })
   expect(JSON.parse(s.inbox().trim()).text).toBe(`the desk pushed ${SHA} to origin/feat; PR https://dev.azure.com/org1/00000000-aaaa/_git/repo1/pullrequest/12`)
-  // draft, an explicit base, the ssh and the old url forms, no body: no --description
+  // draft, an explicit base
   const b = await setup({ urls: { origin: 'git@ssh.dev.azure.com:v3/org1/proj1/repo1' } })
   await b.push({ pr: { title: 'T', base: 'develop', draft: true } })
   expect(b.ghCalls[0]!.argv).toEqual(['az', 'repos', 'pr', 'create', '--org', 'https://dev.azure.com/org1', '--project', 'proj1', '--repository', 'repo1', '--source-branch', 'feat', '--target-branch', 'develop', '--title=T', '--draft', '--output', 'json'])
@@ -437,7 +437,7 @@ test('an unregistered linked worktree at the approved sha is adopted by the push
   expect(r.ok).toBe(true)
   expect(a.pushes()).toEqual([['-C', '/w/feat', '-c', 'push.followTags=false', 'push', '--no-follow-tags', 'origin', `${SHA}:refs/heads/feat`]])
   expect(registry(a)).toEqual({ 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't1', adopted: true } })
-  // the project's own repository is asked, read-only
+  // the project's own repository is asked
   expect(a.log).toContainEqual(['-C', '/r/app', 'worktree', 'list', '--porcelain'])
   // no review: adopted (it is registered for the thread)
   const b = await setup({ registry: {}, wtList: LIST(['/w/feat', SHA, 'feat']), review: false })
@@ -587,7 +587,7 @@ test('adopting under a key that another live worktree holds registers a suffixed
   expect(r.ok).toBe(true)
   expect(registry(s)['app/feat'].path).toBe('/w/other')
   expect(registry(s)['app/feat~2']).toMatchObject({ path: '/w/feat', thread: 't1', adopted: true })
-  // the recorded path is gone: the entry is replaced
+  // the recorded path is gone
   const t = await setup({ registry: { 'app/feat': { path: '/w/gone', branch: 'feat', thread: 't2' } }, wtList: LIST(['/w/feat', SHA, 'feat']) })
   expect((await t.push()).ok).toBe(true)
   expect(registry(t)['app/feat']).toMatchObject({ path: '/w/feat', thread: 't1' })
@@ -651,10 +651,10 @@ test('without a recorded green run the PR opens as a DRAFT with the reason; draf
   expect((await n.push()).ok).toBe(true) // no PR: no PR text to lint
 })
 
-// ---- 1.0.50: the remote branch, a shared worktree
+// ---- 1.0.50: the remote branch
 const OWNED = { host: 'github', org: 'o', project: '', repo: 'r', id: 7, url: 'https://git.example.org/o/r/pull/7', since: 1, how: 'you passed pr' }
 const GH_URLS = { urls: { origin: 'git@git.example.org:o/r.git' } }
-// thread t1 owns the PR; `gh pr view` answers with its source branch
+// thread t1 owns the PR
 async function owner(src: string, state = 'OPEN', o: Opts = {}) {
   const s = await setup({ approve: false, ...GH_URLS, ...o })
   s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: OWNED }))
@@ -735,7 +735,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
 // ---- 1.0.50 integration: the approval
 const MB0 = '1'.repeat(40)
 const A0 = 'a'.repeat(40)
-// git answers for the chain: every start is an ancestor
+// git answers for the chain
 function chainGit(s: Awaited<ReturnType<typeof setup>>) {
   const old = s.h.git.handler
   s.h.git.handler = (a, c) => {
@@ -760,7 +760,7 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
   expect(r.ok, r.text).toBe(true)
   expect(ok.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
   expect(r.text).not.toContain('no green review')
-  // the same push with a gap (A was never reviewed)
+  // the same push with a gap
   const gap = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(gap)
   await chainRecords(gap, true)
@@ -807,7 +807,7 @@ test('a SHARED worktree at the approved sha is pushed from (only the sha counts)
   const n = await setup({ ...shared, approve: false })
   expect((await n.push()).text).toContain('no valid approval')
   expect(n.pushes()).toEqual([])
-  // HEAD moved past the approved sha: refused, named
+  // HEAD moved past the approved sha
   const m = await setup({ ...shared, head: 'f'.repeat(40) })
   expect((await m.push()).ok).toBe(false)
   expect(m.pushes()).toEqual([])
@@ -833,8 +833,8 @@ test('ONE question: sha, remote branch and "no green review" are one approval (a
   await approveFor(m, { override: true })
   expect((await m.push()).ok).toBe(true)
   // the approval is single use
-  expect((await m.push()).text).toContain('the push gate needs a review at high effort') // (the override went with it: the gate speaks again)
-  // approve-push through the tool: name and on are signed
+  expect((await m.push()).text).toContain('the push gate needs a review at high effort') // (the override went with it)
+  // approve-push through the tool
   const t = await setup({ review: false, approve: false })
   const bad = await leanThread(t.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: '--force' } as any)
   expect(bad.ok).toBe(false)
@@ -844,7 +844,7 @@ test('ONE question: sha, remote branch and "no green review" are one approval (a
   expect(t.history()).toContain('"override":true')
 })
 
-// 1.0.52: the branch-name rule (branchname.ts)
+// 1.0.52: the branch-name rule
 const setCfg = (s: Awaited<ReturnType<typeof setup>>, branches: Record<string, unknown>) => s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ branches }))
 
 test('branch rule off (the default): a thread-id shaped branch is pushed with no note', async () => {
@@ -869,7 +869,7 @@ test('branch rule warn: the push goes and says so; ask: it is held with the one 
   expect(r.text).toContain('rename first / push as is / stop')
   expect(r.text).toContain('BRANCH-AS-IS')
   expect(a.pushes()).toEqual([])
-  // the desk approves with the name, as it always does
+  // the desk approves with the name
   await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1', branch: 't7-upgrade-lib' })
   const held = await a.push()
   expect(held.ok).toBe(false)

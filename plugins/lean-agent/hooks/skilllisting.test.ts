@@ -34,7 +34,7 @@ const stat = async ($: any) => {
 function desk(on: any, cwd = '/h/lean-agent-desk') {
   resetLocks()
   const h = (cur = fakeHost(on))
-  on('prompt.attachment', (_: any, e: any) => ({ text: e.text })) // the engine's own answer: the text as it rendered it
+  on('prompt.attachment', (_: any, e: any) => ({ text: e.text })) // the engine's own answer
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
   return { h, start: ($: any) => $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any) }

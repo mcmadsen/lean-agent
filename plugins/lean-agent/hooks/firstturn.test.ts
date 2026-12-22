@@ -204,7 +204,7 @@ test('a checkpoint / limit / stall restart starts the first-turn watch with its 
   await leanThread(h3.host, ROOT, { action: 'stall-restart', tN: 't1', reason: 'stalled', force: true })
   expect(JSON.parse(h3.files.get(recFile('/h', 't1'))!)).toMatchObject({ why: 'stall' })
   const h4 = restartWorld([])
-  await leanThread(h4.host, ROOT, { action: 'restart', tN: 't1' }) // the user's own restart: the user is there to see it
+  await leanThread(h4.host, ROOT, { action: 'restart', tN: 't1' }) // the user's own restart
   expect(h4.files.get(recFile('/h', 't1'))).toBeUndefined()
 })
 
@@ -216,10 +216,10 @@ test('3 queued messages + a restart: all three are consumed after the first mode
   const prompt = starts[0]![starts[0]!.length - 1]!
   expect(prompt).toContain('one')
   expect(prompt).toContain(TEXT)
-  expect(wakeUpTo(prompt)).toBe(4) // three queued + the continue text: positions 1..4
+  expect(wakeUpTo(prompt)).toBe(4) // three queued + the continue text
   const states = async () => (await messageRecs(h.host, '/h', 't1')).map(m => m.state)
   expect(await states()).toEqual(['delivered', 'delivered', 'delivered', 'delivered']) // handed over, not read back yet
-  // what the new session's mod does: the prompt arrives
+  // what the new session's mod does
   await markConsumed(h.host, '/h', 't1', wakeUpTo(prompt)!)
   expect(await states()).toEqual(['consumed', 'consumed', 'consumed', 'consumed'])
 })

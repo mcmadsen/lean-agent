@@ -138,7 +138,7 @@ test('a Task or Bug the thread creates becomes its work item; the Story stays as
   // a Task replacing a Task keeps the Story as source
   await adoptCreated(h.host, 't1', [{ id: 14, org: 'org-a', project: 'proj-a', type: 'Task' }])
   expect(get().source.id).toBe(34)
-  // no work item before: the parent of the new item is the source
+  // no work item before
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', title: 'y', project: 'app', state: 'open' }))
   await adoptCreated(h.host, 't2', [{ id: 15, org: 'org-a', project: 'proj-a', type: 'Task', parent: 34 }])
   const t2 = JSON.parse(h.files.get(`${L}/threads/t2/thread.json`)!)

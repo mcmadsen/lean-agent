@@ -38,7 +38,7 @@ test('stats: threads by model/effort, the share from before effort was recorded,
   expect(t).toContain('by thread model/effort (1d; the thread\'s own choice, rows since effort was recorded):')
   expect(t).toContain('sonnet/high · 2 thread(s)  5k tokens')
   expect(t).toContain('opus/medium · 1 thread(s)  5k tokens')
-  expect(t).toContain('(+ 9k tokens of thread usage from before model and effort were recorded: not split)') // t4's 2k and compare's 7k: thread-role rows without a choice
+  expect(t).toContain('(+ 9k tokens of thread usage from before model and effort were recorded: not split)') // t4's 2k and compare's 7k
   expect(t).toContain('threads at the default (sonnet/high): 2, 5k tokens, median 2.5k')
   expect(t.slice(t.indexOf('by thread model/effort'))).not.toContain('t91763467200000123') // compare's throw-away folder never joins the split
 })

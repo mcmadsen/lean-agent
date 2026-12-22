@@ -16,7 +16,7 @@ function project() {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: APP } }))
   h.files.set(`${APP}/docs/living.md`, 'a'.repeat(40_000)) //  10k tokens
-  h.files.set(`${APP}/docs/history.md`, 'b'.repeat(240_000)) // a long file: counts as a 64 KB read (1.0.44), never whole
+  h.files.set(`${APP}/docs/history.md`, 'b'.repeat(240_000)) // a long file: counts as a 64 KB read
   for (let i = 1; i <= 4; i++) h.files.set(`${APP}/docs/hist/h${i}.md`, 'h'.repeat(60_000)) // a folder of four: 60k tokens together
   h.files.set(`${APP}/reports/r1.md`, 'c'.repeat(20_000)) // a folder of three: 15k tokens together
   h.files.set(`${APP}/reports/r2.md`, 'c'.repeat(20_000))
@@ -32,7 +32,7 @@ test('the paths a brief names: files and folders, relative or absolute, never a 
   expect(pathWords(text)).toEqual(['docs/living.md', './docs/history.md', 'reports/', '/w/app/src/a.ts', 'nothere/ghost.md'])
   const h = project()
   const s = await sourceBytes(h.host, pathWords(text), [APP], '/h')
-  expect(s).toMatchObject({ bytes: 40_000 + FILE_CAP_BYTES + 60_000 + 400, files: 6, found: 4, skipped: 0 }) // the folder counts its 3 files, not the one beneath it
+  expect(s).toMatchObject({ bytes: 40_000 + FILE_CAP_BYTES + 60_000 + 400, files: 6, found: 4, skipped: 0 }) // the folder counts its 3 files
   expect(s.largest[0]).toEqual({ name: 'history.md', bytes: FILE_CAP_BYTES, real: 240_000 })
   expect(fanWords('all of it, every report, the full doc, each of them, overall')).toEqual(['all', 'every', 'full', 'each of'])
 })
@@ -57,7 +57,7 @@ test('no hint when the brief names no source that exists, or the estimate is und
   const at = (t: string, fixed = 28_200) => briefLint(h.host, t, [APP], { limit: LIM, fixed })
   expect(await at('audit the extension build and fix every failing check, all of them, in full')).toBeNull() // names nothing
   expect(await at('compare nothere/a.md nothere/b.md nothere/c.md nothere/d.md nothere/e.md')).toBeNull() // five names, none exists
-  expect(await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md')).toBeNull() // five small sources (1k tokens): under the floor
+  expect(await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md')).toBeNull() // five small sources (1k tokens)
   expect(await at('read all of src/a.ts and every note in reports/')).toBeNull() // fan-out words, 15k tokens: under the floor
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   expect((await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md'))?.line).toContain('(5 sources named) (counted 5 files from 5 named sources, 1 KB, bytes / 4 = 1k tokens')
@@ -120,7 +120,7 @@ const SRC36 = Array.from({ length: 36 }, (_, i) => `src/f${i + 1}.ts`).join(' ')
 test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders are not counted', async () => {
   const h = removalProject()
   const s = await sourceBytes(h.host, pathWords(`${SRC36} ./.yarn-integrity node_modules/.yarn-integrity setup/setup-1.log setup/setup-2.log setup/setup-3.log setup/setup-4.log`), [wt], '/h')
-  expect(s).toMatchObject({ files: 36, found: 42, skipped: 6 }) // the 36 sources only: 2 integrity files and 4 logs are not counted
+  expect(s).toMatchObject({ files: 36, found: 42, skipped: 6 }) // the 36 sources only
   expect(h.files.get(`${wt}/node_modules/.yarn-integrity`)!.length).toBe(6_300_000) // (it is there, and not read)
   // a non-integrity big text file is capped
   h.files.set(`${wt}/data/big.txt`, 'b'.repeat(6_300_000))
@@ -130,7 +130,7 @@ test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders 
   // a project that sits in a folder called build is not a build folder
   h.files.set('/w/build/proj/src/a.ts', 'a'.repeat(1000))
   expect((await sourceBytes(h.host, ['src/a.ts'], ['/w/build/proj'], '/h')).files).toBe(1)
-  expect((await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).skipped).toBe(0) // (build/out.js does not exist: nothing found)
+  expect((await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).skipped).toBe(0) // (build/out.js does not exist)
   h.files.set(`${wt}/build/out.js`, 'o'.repeat(5000))
   expect(await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 }) // a file the brief names by its exact path is counted
   expect(await sourceBytes(h.host, ['build/'], [wt], '/h')).toMatchObject({ files: 0, skipped: 1 }) // the folder's listing is output
@@ -163,7 +163,7 @@ test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives
 
 test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contributors with', async () => {
   const h = fakeHost(null)
-  for (let i = 1; i <= 40; i++) h.files.set(`${APP}/mod/m${i}.ts`, 'm'.repeat(i <= 3 ? 400_000 : 20_000 + i)) // three big modules (capped at 64 KB), 37 of ~20 KB
+  for (let i = 1; i <= 40; i++) h.files.set(`${APP}/mod/m${i}.ts`, 'm'.repeat(i <= 3 ? 400_000 : 20_000 + i)) // three big modules (capped at 64 KB)
   const names = Array.from({ length: 40 }, (_, i) => `mod/m${i + 1}.ts`).join(' ')
   const l = await briefLint(h.host, `Refactor ${names}: every module moves to the new loader.`, [APP], { limit: LIM, fixed: 28_200 })
   expect(l).not.toBeNull()

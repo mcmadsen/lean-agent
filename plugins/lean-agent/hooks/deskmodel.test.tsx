@@ -16,7 +16,7 @@ const OPUS = 'claude-opus-5-5'
 const modelRow = (o: Record<string, unknown> = {}) => ({ key: 'model', label: 'Model', kind: 'choice', value: 'opus', options: ['default', 'sonnet', 'opus', 'haiku'], ...o })
 const effortRow = (o: Record<string, unknown> = {}) => ({ key: 'effort', label: 'Effort', kind: 'choice', value: 'medium', options: ['low', 'medium', 'high'], ...o })
 
-// a scripted engine: the rows, what a write answers
+// a scripted engine: the rows
 function engine(rows: unknown, o: { deny?: string; throws?: boolean; models?: string[]; listThrows?: boolean } = {}) {
   const sets: { key: string; value: string }[] = []
   const models = [...(o.models ?? [])]
@@ -101,7 +101,7 @@ test('desk.effort default medium (1.0.47): a desk still on high is set to medium
   expect(r.kind).toBe('set')
   expect(old.sets).toEqual([{ key: 'effort', value: 'medium' }])
   expect(r.text).toContain('lean_config set desk.effort high')
-  expect(r.text).not.toContain('until the desk is restarted') // it was just set live: the restart clause is for the doctor row only
+  expect(r.text).not.toContain('until the desk is restarted') // it was just set live
   const k = world(JSON.stringify({ desk: { effort: 'high' } })) // the user chose high: never changed
   const keep = engine([modelRow({ value: 'sonnet' }), effortRow({ value: 'high' })])
   expect((await checkDeskModel(k.host, keep.engine, SONNET, true)).kind).toBe('match')
@@ -118,7 +118,7 @@ test('already on the pin: nothing is written; only an effort that differs is set
   expect(r.kind).toBe('set')
   expect(eff.sets).toEqual([{ key: 'effort', value: 'high' }])
   expect(r.text).toContain("the desk's effort was not high")
-  // config.json's desk pin is the pin: opus pinned
+  // config.json's desk pin is the pin
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'opus', effort: 'high' } }))
   const ok = engine([modelRow(), effortRow({ value: 'high' })])
   expect((await checkDeskModel(h.host, ok.engine, OPUS, true)).kind).toBe('match')
@@ -331,7 +331,7 @@ test('doctor: spend on the model the app started the desk on is an info note, no
   u.files.set(`${L}/desk/model-set.json`, JSON.stringify({ from: OPUS, to: 'sonnet', at: NOON - 1000 }))
   u.files.set(stateFile, JSON.stringify({ running: OPUS, pin: PIN, at: NOON }))
   expect(await deskLine(u)).toContain('the app chose another model')
-  // the pin changed since (the record is for another pin)
+  // the pin changed since
   const p = spent([])
   p.files.set(`${L}/desk/model-set.json`, JSON.stringify({ from: OPUS, to: 'opus', at: NOON - 1000 }))
   expect(await deskLine(p)).toContain('the app chose another model')
@@ -399,7 +399,7 @@ test('PreModelSwitch: the app\'s expensive model is asked once, then refused; /m
   const ev = (source: string, to = OPUS) => ({ from_model: 'claude-sonnet-5-5', to_model: to, source })
   expect(decideSwitch(ev('command'), sonnetPin, st, isExp, true)).toEqual({ user: OPUS }) // /model opus: the person's, stands
   expect(decideSwitch(ev('picker'), sonnetPin, st, isExp, true)).toEqual({ user: OPUS })
-  expect(decideSwitch(ev('picker'), sonnetPin, newSwitchState(), isExp, false)).toEqual({}) // before the first prompt: the app's own, not by hand
+  expect(decideSwitch(ev('picker'), sonnetPin, newSwitchState(), isExp, false)).toEqual({}) // before the first prompt: the app's own
   expect(decideSwitch(ev('command'), sonnetPin, newSwitchState(), isExp, false)).toEqual({})
   expect(decideSwitch(ev('sdk', 'claude-sonnet-5-5'), sonnetPin, newSwitchState(), isExp, true)).toEqual({}) // the pin itself
   expect(decideSwitch(ev('sdk', 'claude-haiku-5-5'), sonnetPin, newSwitchState(), isExp, true)).toEqual({}) // not expensive
@@ -413,7 +413,7 @@ test('PreModelSwitch: the app\'s expensive model is asked once, then refused; /m
   expect(b.decision).toBe('deny')
   expect(b.reason).toContain('/model opus')
   expect(app.denied).toBe(1)
-  // the person said yes to the question (the switch ran)
+  // the person said yes to the question
   noteSwitched(ev('sdk'), app)
   expect(decideSwitch(ev('sdk'), sonnetPin, app, isExp, true)).toEqual({})
   // a model the person chose by hand earlier in the session stands too

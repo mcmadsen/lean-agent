@@ -124,7 +124,7 @@ test('report gate: a review thread cannot report done without a record for the r
   const none = await reviewReport(h.host, 't1', 'done', 'looks fine')
   expect(none.ok).toBe(false)
   expect(none.text).toContain('no lean_review prepare')
-  expect((await reviewReport(h.host, 't1', ' done\n', 'looks fine')).ok).toBe(false) // a padded state is the same word (threadTool trims it)
+  expect((await reviewReport(h.host, 't1', ' done\n', 'looks fine')).ok).toBe(false) // a padded state is the same word
   await tool(h, { action: 'prepare', ref: '12', base: 'main', level: 'full' })
   const noRec = await reviewReport(h.host, 't1', 'done', 'looks fine')
   expect(noRec.ok).toBe(false)
@@ -189,7 +189,7 @@ test('1.0.58: the follow-up question and its options', () => {
   expect(lost.options).toEqual(['Post them as one general comment', 'Leave them'])
   expect(followup({ ...base, wrote: true, unposted: [u], sent: ['{"body":"src/x.ts:9 minor: a finding text"}'] })).toBeNull() // posted later in another way
   expect(followup({ ...base, rec: null })).toBeNull()
-  const q = { ...u, text: 'nit: use "strict" and a \\ path' } // quotes and a backslash: compared as plain text
+  const q = { ...u, text: 'nit: use "strict" and a \\ path' } // quotes and a backslash
   expect(followup({ ...base, wrote: true, unposted: [q], sent: ['src/x.ts:9 nit: use "strict" and a \\ path'] })).toBeNull()
 })
 

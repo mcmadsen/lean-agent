@@ -67,14 +67,14 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
 test('setup lets the desk open files in ~/.lean-agent: the folder is merged into', async () => {
   const h = fakeHost(null)
   h.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
-  // no settings file yet: the check flags it, setup writes it
+  // no settings file yet
   const before = (await check(h.host, '/p')).find(l => l.includes('open files in ~/.lean-agent'))!
   expect(before.startsWith('FIX')).toBe(true)
   const f = await fix(h.host, '/p')
   expect(f.lines).toContain('desk can open files in ~/.lean-agent')
   expect(JSON.parse(h.files.get(DESK)!).permissions).toEqual({ additionalDirectories: ['/h/.lean-agent'], deny: deskSettings().permissions.deny, ask: ['Bash'] })
   expect((await check(h.host, '/p')).find(l => l.includes('open files in ~/.lean-agent'))!.startsWith('ok')).toBe(true)
-  // the user's own folders, allow list and other keys are kept; the folder is added once
+  // the user's own folders
   h.files.set(DESK, JSON.stringify({ model: 'sonnet', effortLevel: 'high', hooks: { x: 1 }, permissions: { allow: ['Read'], deny: ['Bash(rm:*)'], additionalDirectories: ['/data/shared'] } }))
   expect((await check(h.host, '/p')).find(l => l.includes('open files in ~/.lean-agent'))!.startsWith('FIX')).toBe(true)
   await fix(h.host, '/p')

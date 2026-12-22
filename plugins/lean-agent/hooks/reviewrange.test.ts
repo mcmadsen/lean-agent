@@ -80,7 +80,7 @@ test('a range far larger than the PR is refused until the user confirms; the for
   expect(go.ok, go.text).toBe(true)
   expect(go.text).toContain(`reviewing ${M!.slice(0, 8)} against merge base ${P1!.slice(0, 8)} (target not merged)`)
   expect(go.text).toContain('against its first parent')
-  // the forge lists two files: the range is cut to them
+  // the forge lists two files
   h.exec.handler = (a: string[]) => (a[0] === 'gh' && a.join(' ').includes('pulls/7/files') ? { exitCode: 0, stdout: 'f0.ts\nf1.ts\n' } : { exitCode: 127, stdout: '' })
   const cut = await prep(h)
   expect(cut.ok, cut.text).toBe(true)

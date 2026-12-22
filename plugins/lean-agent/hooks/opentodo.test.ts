@@ -31,7 +31,7 @@ function setup(o: { thread?: Record<string, unknown>; config?: unknown } = {}) {
   h.files.set(`${L}/config.json`, JSON.stringify({ ...cfg0, threads: { ...cfg0.threads, endNudge: false } })) // (the keep-going default is its own spec)
   return h
 }
-const end = (h: any, lastText: string | null, tasks: unknown = TASKS, since = T0 - 60_000) => noteTurnEnd(h.host, 't1', { sid: S1, since, lastText, ...(tasks === null ? {} : { tasks }) }) // tasks null: none passed (the snapshot is read)
+const end = (h: any, lastText: string | null, tasks: unknown = TASKS, since = T0 - 60_000) => noteTurnEnd(h.host, 't1', { sid: S1, since, lastText, ...(tasks === null ? {} : { tasks }) }) // tasks null: none passed
 const tick = (h: any, sent: string[], rows: any[] = [row()]) => continueTick(h.host, { agents: async () => rows, send: async (id: string, text: string) => (sent.push(`${id}|${text}`), { ok: true, text: 'sent' }) })
 const inbox = (h: any, r: Record<string, unknown>) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: T0 - 1000, from: 't1', kind: 'report', text: 'x', ...r }) + '\n')
 
@@ -124,7 +124,7 @@ test('never while a tool runs, never after the user\'s own message arrived meanw
   expect(sent).toEqual([])
   const msg = setup()
   await end(msg, USER_TEXT)
-  msg.files.set(`${T1}/activity.json`, JSON.stringify({ at: T0 + 5_000, kind: 'message' })) // the user wrote meanwhile: the session is woken by that message
+  msg.files.set(`${T1}/activity.json`, JSON.stringify({ at: T0 + 5_000, kind: 'message' })) // the user wrote meanwhile
   msg.clock.t = T0 + 30_000
   const s2: string[] = []
   await tick(msg, s2)

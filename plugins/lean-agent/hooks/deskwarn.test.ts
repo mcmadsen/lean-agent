@@ -47,7 +47,7 @@ test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops th
   expect(w.seen.status).toEqual([])
   expect(w.seen.notes).toBe(0)
   expect(w.h.files.get(handoverFile('/h'))).toContain('# Desk handover') // (script only: the click is instant)
-  expect([...w.h.files.keys()].some(k => /auto-restarts|auto-started|desk-autorestart/.test(k))).toBe(false) // no record of an automatic restart, no guard notice
+  expect([...w.h.files.keys()].some(k => /auto-restarts|auto-started|desk-autorestart/.test(k))).toBe(false) // no record of an automatic restart
   // the other reasons are off too: an update
   expect(await autoRestartDesk(w.h.host, { tokens: 1000, sid: 'desk-sess-1', inApp: true, skew: 'code 1.0.1 is running but 1.0.2 is installed', toolsLost: 'no SendMessage tool', restart: async () => ({ ok: (w.seen.restarts++, true), text: 'opened' }) })).toBe('off')
   expect(w.seen.restarts).toBe(0)
@@ -55,7 +55,7 @@ test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops th
 
 test('default: ONE toast when the context first crosses the limit, not at every tick; below the', async () => {
   const w = world()
-  await deskTick(w.h.host, w.deps(85_000)) // 80 %: the handover is ready, nothing is said
+  await deskTick(w.h.host, w.deps(85_000)) // 80 %: the handover is ready
   expect(w.seen.toasts).toEqual([])
   expect(w.h.files.has(handoverFile('/h'))).toBe(true)
   w.h.files.delete(handoverFile('/h'))

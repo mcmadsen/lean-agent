@@ -18,7 +18,7 @@ test('phases under 50 ms are not kept, a repeat keeps the larger one; a tick tha
   expect(startupState().phases).toEqual({ 'session.start': 900, 'hook:prompt.submit': 120 })
   expect(loopTick(1_001_000)).toBe(0) // on time
   expect(loopTick(1_002_000)).toBe(0)
-  expect(loopTick(1_052_000)).toBe(49_000) // 51 s after the last one: blocked for 49 s past its second
+  expect(loopTick(1_052_000)).toBe(49_000) // 51 s after the last one
   expect(startupState()).toMatchObject({ maxLoopGapMs: 49_000, maxLoopGapAt: 1_052_000 })
   expect(loopTick(1_053_000)).toBe(0)
   expect(startupState().maxLoopGapMs).toBe(49_000) // the longest stays
@@ -113,7 +113,7 @@ test('44 registry entries whose git answers after 2 s: the start, every hook, th
   const took = async (what: string, f: () => Promise<unknown>) => {
     const t0 = h.clock.t
     await f()
-    expect([what, h.clock.t - t0 < 1000, h.clock.t - t0 < 1000 ? [] : slowCalls.slice(-6)]).toEqual([what, true, []]) // under 1 s of fake time: no git, no du (and what asked)
+    expect([what, h.clock.t - t0 < 1000, h.clock.t - t0 < 1000 ? [] : slowCalls.slice(-6)]).toEqual([what, true, []]) // under 1 s of fake time: no git, no du
   }
   await took('session.start', () => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any))
   expect(reg2).toContain('lean_doctor') // the tools were registered by that start
@@ -132,7 +132,7 @@ test('44 registry entries whose git answers after 2 s: the start, every hook, th
   const ui = await (async () => {
     let u: any
     await took('the pane', async () => {
-      u = await $.ui.mount(PANE as any) // (the Health card's check runs here: the light one)
+      u = await $.ui.mount(PANE as any) // (the Health card's check runs here)
     })
     return u
   })()

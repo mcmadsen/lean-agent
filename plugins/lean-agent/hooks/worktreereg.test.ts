@@ -6,9 +6,9 @@ import { closedOwnerRows, isWorktree, linkedWorktrees, pruneStale, readRegistry,
 const FILE = '/h/.lean-agent/worktrees.json'
 const SHA = 'abc1234def5678abc1234def5678abc1234def56'
 
-// threads: other threads' recorded state (thread.json)
+// threads: other threads' recorded state
 type Opts = { registry?: unknown; notWt?: string[]; foreign?: string[]; branch?: Record<string, string>; list?: string; threads?: Record<string, string> }
-// project app at /r/app; worktrees "exist" when a file sits inside them
+// project app at /r/app
 function setup(o: Opts = {}) {
   const h = fakeHost(null)
   h.git.handler = a => {
@@ -71,7 +71,7 @@ test('a key held by a LIVE worktree gets a suffixed key; the live entry is untou
   // a third one
   s.live('/w/b')
   expect((await registerWorktree(s.h.host, input('/w/c'))).key).toBe('app/feat~3')
-  // the same worktree again: a refresh under the key it has, not a new suffix
+  // the same worktree again
   const again = await registerWorktree(s.h.host, input('/w/b'))
   expect(again.key).toBe('app/feat~2')
   expect(Object.keys(s.reg())).toEqual(['app/feat', 'app/feat~2', 'app/feat~3'])
@@ -90,10 +90,10 @@ test('the same worktree of another thread is refused with the reason, unless it 
   sh.live('/w/a')
   const r2 = await registerWorktree(sh.h.host, input('/w/a'))
   expect(r2).toMatchObject({ ok: true, key: 'app/feat~2' })
-  // the owner keeps its entry (and can still push)
+  // the owner keeps its entry
   expect(sh.reg()['app/feat']).toEqual({ path: '/w/a', branch: 'feat', thread: 't2', shared: true })
   expect(sh.reg()['app/feat~2']).toMatchObject({ path: '/w/a', thread: 't1', shared: true })
-  // the same thread again: its own entry is refreshed
+  // the same thread again
   expect((await registerWorktree(sh.h.host, input('/w/a'))).key).toBe('app/feat~2')
   expect(Object.keys(sh.reg())).toEqual(['app/feat', 'app/feat~2'])
   // another thread's worktree is never taken over under a NEW key either
@@ -147,7 +147,7 @@ test('takeoverCandidate: only a live linked worktree at the sha whose owners are
   const before = String(s.h.files.get(FILE))
   expect(await takeoverCandidate(s.h.host, '/h', '/r/app', SHA, 't1')).toEqual({ one: { path: '/w/a', head: SHA, branch: 'feat', from: 't2' } })
   expect(String(s.h.files.get(FILE))).toBe(before)
-  // owner open / parked: named with its state and what to do
+  // owner open / parked
   for (const st of ['open', 'parked']) {
     const o = setup({ list, registry: reg, threads: { t2: st } })
     o.live('/w/a')
@@ -174,7 +174,7 @@ test('doctor row: live worktrees of closed threads are listed (thread, path), an
   expect(rows).toHaveLength(1)
   expect(rows[0]).toMatch(/^note 1 worktree is registered to a closed thread: app\/feat \(t2, closed: \/w\/a\)\./)
   expect(rows[0]).toContain('The next push for that branch takes it over; or prune it if the branch is gone')
-  expect(rows[0]).not.toContain('/w/gone') // a gone folder is a stale entry, reported by its own row
+  expect(rows[0]).not.toContain('/w/gone') // a gone folder is a stale entry
   expect(rows[0]).not.toContain('t3')
   const none = setup({ registry: { 'app/p': { path: '/w/p', branch: 'p', thread: 't3' } }, threads: { t3: 'open' } })
   none.live('/w/p')

@@ -77,11 +77,11 @@ test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settin
   expect(a[a.indexOf('--append-system-prompt') + 1]).not.toContain('worktree add')
   expect(a.at(-1)).toContain('already created, registered and trusted')
   expect(a.at(-1)).toContain('fix the login bug')
-  // the repo stays clean: no write under the worktree except what git itself made
+  // the repo stays clean
   expect(s.h.writes.filter(p => p.startsWith(WT + '/'))).toEqual([])
   expect(s.h.files.has(`${WT}/.claude/settings.json`)).toBe(false)
   expect(s.h.files.has(`${FOLDER}/.claude/settings.json`)).toBe(true)
-  // git made it from the project's repo; registered to t1
+  // git made it from the project's repo
   expect(s.h.calls.some(x => x.argv[0] === 'git' && x.argv.join(' ').includes(`-C /r/app worktree add ${WT} -b t1-fix-login HEAD`))).toBe(true)
   expect(JSON.parse(s.h.files.get('/h/.lean-agent/worktrees.json')!)['app/t1-fix-login']).toMatchObject({ path: WT, thread: 't1' })
   expect(Object.keys(JSON.parse(s.h.files.get('/h/.claude.json')!).projects)).toContain(WT)
@@ -219,7 +219,7 @@ test('worktree mode: a server only the project folder defines (local scope, .mcp
   expect(a[a.indexOf('--setting-sources') + 1]).toBe('user')
   const file = a[a.indexOf('--mcp-config') + 1]!
   expect(file).toBe(`${FOLDER}/mcp-mirror.json`)
-  expect(Object.keys(JSON.parse(s.h.files.get(file)!).mcpServers).sort()).toEqual(['acme-local', 'acme-repo']) // only what was asked for, never the whole .mcp.json
+  expect(Object.keys(JSON.parse(s.h.files.get(file)!).mcpServers).sort()).toEqual(['acme-local', 'acme-repo']) // only what was asked for
   expect(a).not.toContain('--strict-mcp-config')
   expect(r.text).toContain('acme-lost NOT mirrored')
   expect(r.text).toContain('/r/elsewhere')

@@ -66,7 +66,7 @@ test('unified diff: head and tail trimmed, hunks with context, empty when equal'
   expect(unifiedDiff(a, a, 'a', 'b')).toBe('')
 })
 
-// ---- update: audit the change, switch current
+// ---- update: audit the change
 test('update stores a pending version and a diff; nothing runs or switches until the diff is', async () => {
   const h = setup()
   await adopted(h)
@@ -91,7 +91,7 @@ test('update stores a pending version and a diff; nothing runs or switches until
   expect(m.versions[1].audit.verdict).toBe('adopt') // a verdict per version
   expect(h.files.get(`${DIR}/run`)).toBe(V2) // the stable copy follows
   expect(h.files.get(`${DIR}/v1/count.py`)).toBe(CODE) // the old version is kept
-  expect(h.files.get(`${PDIR}/rules/_project.md`)).toBe(rules) // the rule line is untouched: same stable path
+  expect(h.files.get(`${PDIR}/rules/_project.md`)).toBe(rules) // the rule line is untouched
   expect(h.files.get(`${DIR}/SKILL.md`)).toBe(skill)
 })
 
@@ -124,7 +124,7 @@ test('update with a new file, a repeat, an identical text and an old text are ha
   expect(h.files.has(`${DIR}/v2/count.py`)).toBe(false)
   await audV(h, 'v3')
   expect((await upd(h, { edits: undefined, path: SRC })).text).toContain('rollback count-lines v1') // that is v1 again
-  expect((await upd(h, { edits: [{ find: 'print(', replace: 'x = ' }, { find: 'sys', replace: 'z' }] })).ok).toBe(false) // the second edit is not unique: nothing is stored
+  expect((await upd(h, { edits: [{ find: 'print(', replace: 'x = ' }, { find: 'sys', replace: 'z' }] })).ok).toBe(false) // the second edit is not unique
   h.files.set('/tmp/w/k.py', `k = "AKIA${'ABCDEFGHIJKLMNOP'}"\n`)
   expect((await upd(h, { edits: undefined, path: '/tmp/w/k.py' })).text).toContain('not stored')
 })
@@ -148,7 +148,7 @@ test('a changed purpose or run line is shown and never adopted by the audit alon
   expect(h.files.get(`${PDIR}/rules/_project.md`)).toContain('Count the non-empty lines of a file') // the line follows the new purpose by itself
   const log = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/decisions.jsonl')
   expect(log[0]).toMatchObject({ name: 'count-lines', value: 'adopt', version: 'v2' })
-  // reject an update: it is dropped, current stays
+  // reject an update: it is dropped
   await upd(h, { edits: [{ find: 'if _.strip()', replace: 'if _.strip() and 1' }], purpose: 'something else' })
   await audV(h, 'v3')
   const rej = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'reject', reason: 'no' })
@@ -194,7 +194,7 @@ test('rollback switches back at once, is logged, needs a reason from a thread, a
   expect((await scriptTool(h.host, D, { action: 'rollback', name: 'count-lines', version: 'v9' })).text).toContain('no version v9')
   h.files.set(`${DIR}/v1/count.py`, 'print("edited")\n')
   expect((await scriptTool(h.host, D, { action: 'rollback', name: 'count-lines', version: 'v1' })).text).toContain('edited by hand')
-  // an update still waiting (never audited) is not a version to go back to
+  // an update still waiting
   h.files.set(`${DIR}/v1/count.py`, CODE)
   await upd(h, { edits: [{ find: 'if _.strip()', replace: 'if _.strip() and 2' }] })
   expect((await scriptTool(h.host, D, { action: 'rollback', name: 'count-lines', version: 'v3' })).ok).toBe(false)
@@ -331,7 +331,7 @@ async function learned(h: any) {
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ proj: { path: '/repo' } }))
 }
 
-// ---- the seams with the learn flow (1.0.6): sync all
+// ---- the seams with the learn flow
 test('lean_rules sync with all goes through the script lines and answers 1.0.6\'s summary', async () => {
   const h = setup()
   await learned(h)
@@ -442,7 +442,7 @@ test('the caps hold: a full area rule sends the line to _project; a full _projec
   expect(h.files.get(`${PDIR}/rules/billing.md`)).not.toContain(MARK_OPEN)
   expect(bodyLines(h.files.get(`${PDIR}/rules/billing.md`)!)).toBe(25)
   expect(h.files.get(`${PDIR}/rules/_project.md`)).toContain(LINE) // a pointer in _project instead
-  // many global scripts: _project stays within its cap
+  // many global scripts
   for (let i = 0; i < 10; i++) {
     const code = `print(${i})\n`
     h.files.set(`/h/.lean-agent/scripts/g${i}/run`, code)

@@ -52,7 +52,7 @@ test('from 80% of the limit the handover is written once (naming the desk sessio
   expect(await deskTick(h.host, a.d)).toBe('soon')
   expect(h.files.has(handoverFile('/h'))).toBe(false) // once, not at every tick
   expect(limitLineOnce()).toBeNull() // not at the limit yet
-  // down again below 80% (a restart, a compaction)
+  // down again below 80% (a restart)
   await deskTick(h.host, deps(10_000).d)
   expect(await deskTick(h.host, deps(90_000).d)).toBe('soon')
   expect(h.files.has(handoverFile('/h'))).toBe(true)
@@ -76,7 +76,7 @@ test("at the limit the handover is written and the desk's next reply starts with
   expect(limitLineOnce()).toBeNull() // once
   await deskTick(h.host, a.d)
   expect(limitLineOnce()).toBeNull() // still over: not said again
-  // below the limit and over it again (a new climb)
+  // below the limit and over it again
   await deskTick(h.host, deps(10_000).d)
   await deskTick(h.host, deps(110_000, { compact: headless }).d)
   expect(limitLineOnce()).toContain('110k of 100k')

@@ -142,7 +142,7 @@ test('ado-pipeline-run: a bad request is refused with its own words (unknown par
   }
 })
 
-const API = 'https://api.github' + '.com' // (the GitHub API host, split so the privacy grep does not read "github.com/repos/<owner>" as a repo of someone else)
+const API = 'https://api.github' + '.com' // (the GitHub API host)
 
 test('no secrets through a run: a name like a secret or a value that looks like one is refused', () => {
   const TOKENISH = 'ghp' + '_0123456789abcdefghijklmnopqrstuv' // (a made-up value that looks like a GitHub token)
@@ -176,7 +176,7 @@ test('no secrets through a run: a name like a secret or a value that looks like 
   for (const repo of ['acme/..', 'acme/.']) expect(checkAction({ kind: 'gh-workflow-run', params: { repo, workflow: 'ci.yml', ref: 'main' } }).ok, repo).toBe(false)
 })
 
-// ---- the name of a pipeline: one bounded read
+// ---- the name of a pipeline
 test('a pipeline name is resolved by one bounded read; the card shows the name AND the id; the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Suite', branch: 'main' })
@@ -200,7 +200,7 @@ test('a numeric id is read once for its name; an unknown id is refused; a name g
   expect(none.ok).toBe(false)
   expect(none.text).toContain('could not read pipeline 777 in acme/Shop App')
   expect(none.text).toContain('nothing was shown to the user')
-  // no network: refused, never shown with a guessed name
+  // no network: refused
   const off = await make(setup({ reads: () => ({ exitCode: 6, stdout: '', stderr: 'could not resolve host' }) }), 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Suite' })
   expect(off.ok).toBe(false)
   expect(off.text).toContain('could not read the pipelines of acme/Shop App')

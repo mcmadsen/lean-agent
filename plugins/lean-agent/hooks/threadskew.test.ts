@@ -37,7 +37,7 @@ test('the thread\'s mod records the version it runs once per session; a desk sav
   expect(await recordRunning(h.host, 't1', S1, '1.0.9')).toBe(true)
   expect(rec(h).running).toEqual({ version: '1.0.9', sid: S1, at: h.clock.t })
   const writes = h.writes.length
-  expect(await recordRunning(h.host, 't1', S1, '1.0.9')).toBe(true) // the same session, the same code: nothing written again
+  expect(await recordRunning(h.host, 't1', S1, '1.0.9')).toBe(true) // the same session, the same code
   expect(h.writes.length).toBe(writes)
   await call({ action: 'park', tN: 't1' }) // the desk loaded before and saves now
   expect(rec(h).running.version).toBe('1.0.9')
@@ -77,7 +77,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
   // running the installed version: no noise
   await recordRunning(h.host, 't1', S1, '1.0.12')
   expect((await call({ action: 'list' })).text).not.toContain('running 1.0')
-  // a new session (restart): the old session's record says nothing until the new session reports
+  // a new session (restart)
   await recordRunning(h.host, 't1', S1, '1.0.9')
   state.rows = []
   const r = await call({ action: 'restart', tN: 't1' })

@@ -39,7 +39,7 @@ test('isLite: haiku / low with a one-step brief only; a review, PR, work item, c
 
 test('liteHolds: the flag set at new counts only while the thread runs haiku / low with the', () => {
   expect(liteHolds({ lite: true, model: 'haiku', effort: 'low' }, true)).toBe(true)
-  expect(liteHolds({ lite: true, model: 'sonnet', effort: 'low' }, true)).toBe(false) // a restart on another model: the full guide again
+  expect(liteHolds({ lite: true, model: 'sonnet', effort: 'low' }, true)).toBe(false) // a restart on another model
   expect(liteHolds({ lite: true, model: 'haiku', effort: 'high' }, true)).toBe(false)
   expect(liteHolds({ lite: true, model: 'haiku', effort: 'low' }, false)).toBe(false)
   expect(liteHolds({ model: 'haiku', effort: 'low' }, true)).toBe(false) // never decided at new
@@ -66,7 +66,7 @@ test('liteGuide: the dropped lines become three "ask the desk" lines, the report
   expect(lite).toContain('lean_report')
   expect(lines.find(l => l.startsWith('- Tools: `lean_report`'))).toContain('`lean_review`, `lean_script` are loaded on demand: ToolSearch first.')
   const saved = Math.ceil(GUIDE.length / 4) - Math.ceil(lite.length / 4)
-  expect(saved).toBeGreaterThanOrEqual(1000) // measured on the real template: 2960 -> 1803 tokens
+  expect(saved).toBeGreaterThanOrEqual(1000) // measured on the real template
   expect(LITE_LINES.every(l => /ask the desk|ToolSearch/.test(l))).toBe(true)
   expect(liteGuide(lite)).toBe(lite) // idempotent
 })
@@ -191,7 +191,7 @@ test('a lite thread registers lean_review, lean_script, lean_goal and lean_remem
   for (const n of ['lean_report', 'lean_ask', 'lean_run']) expect([n, lite.find(s => s.name === n)?.isDeferred]).toEqual([n, false])
   const cut = Math.round(LITE_DEFERRED_TOOLS.reduce((n, d) => n + size(lite.find(s => s.name === d)!), 0) / 4)
   ;(globalThis as any).console?.log(`tool schemas, lite thread: ${tokens(lite)} tokens loaded (${cut} deferred: ${LITE_DEFERRED_TOOLS.join(', ')})`)
-  expect(cut).toBeGreaterThanOrEqual(1000) // measured 1852 (lean_review 996, lean_script 693)
+  expect(cut).toBeGreaterThanOrEqual(1000) // measured 1852 (lean_review 996)
 })
 
 test('a thread without the lite flag (or a lite one restarted on sonnet / high) loads every tool', { timeoutMs: 20_000 }, async ($, on) => {

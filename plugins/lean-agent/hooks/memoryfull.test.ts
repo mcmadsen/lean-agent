@@ -167,7 +167,7 @@ test('only the dialog answers: a changed question, an answer outside the options
   expect(await active(h)).toHaveLength(3)
   expect((await press(h, NO_SAVE)).length).toBe(1)
   expect(await bindMemFullAnswers(h.host, [q], { [q.question]: retireLabel(p.cand!.id) })).toEqual([]) // single use
-  // an edited pending add (a session writes the store) does not verify
+  // an edited pending add
   await memoryTool(h.host, '/h', { action: 'add', text: 'another brand new standing order mike', scope: 'desk', kind: 'rule' })
   const raw = (await h.host.store.get('memfull.state')) as { s: string; mac: string }
   await h.host.store.set('memfull.state', { ...raw, s: raw.s.replace('mike', 'oscar') })

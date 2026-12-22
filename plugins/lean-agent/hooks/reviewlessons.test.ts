@@ -71,7 +71,7 @@ test('selection: a small budget caps the block, a topic never takes more than it
   expect(g.picked.length).toBeGreaterThan(0)
   expect(g.text).toContain('### security')
   expect(g.picked.every(p => p.why.length > 0)).toBe(true)
-  // nothing relevant: only the general rule (and header)
+  // nothing relevant: only the general rule
   const none = await reviewLessons(h.host, 'proj', ['zzz/unrelated.bin'], 'binary', { log: false })
   expect(none.picked.filter(p => !p.general)).toEqual([]) // (the general slice is the next spec)
   expect(none.text).toContain(REUSE_RULE)
@@ -148,7 +148,7 @@ test('learn: near-duplicates are skipped, a helper of a known name updates its l
   expect((await undoLessons(h.host, 'proj')).ok).toBe(true) // the first batch: both lines gone
   expect(await readLessons(h.host, 'proj')).toEqual([])
   expect((await undoLessons(h.host, 'proj')).ok).toBe(false)
-  // the store has its own cap, not the 25-line rule cap
+  // the store has its own cap
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { lessonMax: 3 } }))
   const many = await learnLessons(h.host, 'proj', { checklist: ['alpha one thing', 'bravo second matter', 'charlie third idea', 'delta fourth point'] })
   expect(many.added.length).toBe(3)
@@ -171,7 +171,7 @@ test('learn: two helpers of one name in different files are two lines; a line th
   expect(again.added).toEqual([])
   expect(again.skipped.join()).toContain('removed earlier')
   const rep = await learnLessons(h.host, 'proj', { replace: [{ old: 'something about parse and input', new: 'x' }] })
-  expect(rep.updated).toEqual([]) // too far from every line: nothing is overwritten
+  expect(rep.updated).toEqual([]) // too far from every line
 })
 
 test('remove by number or unique text is soft (undo brings it back); a missing or ambiguous', async () => {
@@ -279,7 +279,7 @@ test('an install already migrated (marker present) gets the import through the v
   const lines = (await tidyLegacy(h.host)).join('\n')
   expect(lines).toContain('review lessons of proj: 6 imported from 0.45 (5 live, 1 already removed there')
   expect(h.files.get(`${L}/legacy-0.45/index.md`)).toContain('db-notes | Database notes')
-  expect(h.files.get(`${L}/legacy-0.45/index.md`)).not.toContain('review-checklist-security |') // the review cards are lessons, not candidate facts
+  expect(h.files.get(`${L}/legacy-0.45/index.md`)).not.toContain('review-checklist-security |') // the review cards are lessons
   expect(await tidyLegacy(h.host)).toEqual([]) // done for this version
   // forced re-run (migrate on a migrated install)
   expect((await tidyLegacy(h.host, true)).join('\n')).not.toContain('imported')
@@ -326,7 +326,7 @@ test('lean_review actions: lessons selects by base/head or paths through git, le
   // paths only
   const p = await threadTool(h.host, 't1', 'lean_review', { action: 'lessons', project: 'proj', paths: ['src/orders/a.ts'] })
   expect(p.ok).toBe(true)
-  // refs are plain refs: an option-looking ref is refused
+  // refs are plain refs
   expect((await threadTool(h.host, 't1', 'lean_review', { action: 'lessons', project: 'proj', base: '--output=/x', head: 'HEAD' })).ok).toBe(false)
   expect((await lessonsFor(h.host, { project: 'nope' })).ok).toBe(false) // not registered, no repo
   // learn / list / rm / undo

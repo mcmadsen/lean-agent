@@ -62,7 +62,7 @@ test('the state snapshot lists the scratch files and the handover carries scratc
   const ho = await buildHandover(h.host, '/h', THREAD as any, 'Because.', [])
   expect(ho.prompt).toContain(`Your earlier reading is kept: ${HANDOVER_RULE}.`)
   expect(ho.prompt).toContain('## Your scratch notes (end of scratch/notes.md)\n## living doc')
-  expect(ho.prompt).toContain('## Other notes and scratch files: read these before re-reading sources (newest first; path, size, first line)\n- scratch/lookup-a1b2c3.md (2.4 kB): # Report 7: the build order') // (scratch/notes.md has its own section: not listed twice)
+  expect(ho.prompt).toContain('## Other notes and scratch files: read these before re-reading sources (newest first; path, size, first line)\n- scratch/lookup-a1b2c3.md (2.4 kB): # Report 7: the build order') // (scratch/notes.md has its own section)
   expect(ho.prompt.indexOf('Your earlier reading is kept')).toBeLessThan(ho.prompt.indexOf('## Your scratch notes'))
   // no scratch folder: nothing of it in the prompt
   const none = fakeHost(null)
@@ -77,7 +77,7 @@ test('the handover budget cuts the scratch list before the notes, and the notes 
   h.files.set(`${L}/config.json`, JSON.stringify({ handoverTokens: 500, handover: { mode: 'full' } }))
   const ho = await buildHandover(h.host, '/h', THREAD as any, 'Because.', [])
   const parts = ho.parts!
-  const list = parts.find(p => p.name === 'scratchlist')!.body // (at most 6 files in all: scratch/notes.md has its own section, 5 are listed at most, the rest is one line)
+  const list = parts.find(p => p.name === 'scratchlist')!.body // (at most 6 files in all)
   expect(list.split('\n').filter(l => l.startsWith('- scratch/')).length).toBeLessThanOrEqual(5)
   expect(list).toContain('(+16 older, not listed: scratch/r')
   expect(parts.find(p => p.name === 'scratchnotes')?.body).toContain('phase 3 owner')
@@ -88,7 +88,7 @@ test('the hard stop says the same in a few words', () => {
   expect(stopLine(123_000, 120_000)).toContain('your reading stays in scratch/notes.md and the scratch files')
 })
 
-// ---- through the engine: the line is in the next tool result, once
+// ---- through the engine
 test('through the engine: a tool result of a thread at the warn level carries the line once', { timeoutMs: 20_000 }, async ($, on) => {
   warnReset()
   resetLocks()
@@ -135,8 +135,8 @@ test('1.0.28: one result that jumps over the warn level inside a turn (two revie
   answer = 'x'.repeat(400_000) // about 100k tokens in one result
   expect(await ctx()).toContain('write what you learned to scratch/notes.md, then call lean_run checkpoint')
   answer = 'ok'
-  tokens = 118_000 // the engine now holds it, over the 90% level too
-  expect(await ctx()).not.toContain('scratch/notes.md') // the line was said once; both levels were part of it
+  tokens = 118_000 // the engine now holds it
+  expect(await ctx()).not.toContain('scratch/notes.md') // the line was said once
 })
 
 test('1.0.28: a jump nobody saw (the last call of a turn, the engine figure alone) is said by', { timeoutMs: 20_000 }, async ($, on) => {

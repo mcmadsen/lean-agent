@@ -100,7 +100,7 @@ test('the signed record carries xhigh and max; a record edited to claim a higher
   const file = await writeReview(h.host, { green: true, effort: 'medium', model: 'fable', sha: SHA, project: 'app' })
   expect(JSON.parse(h.files.get(file)!)).toMatchObject({ effort: 'medium', model: 'fable' })
   h.files.set(file, JSON.stringify({ ...JSON.parse(h.files.get(file)!), effort: 'xhigh' }))
-  expect(await pushReview(h.host, 'app', SHA)).toBeNull() // the signature no longer matches: no record at all
+  expect(await pushReview(h.host, 'app', SHA)).toBeNull() // the signature no longer matches
   const ok = await writeReview(h.host, { green: true, effort: 'xhigh', model: 'fable', sha: 'd'.repeat(40), project: 'app' })
   expect(JSON.parse(h.files.get(ok)!)).toMatchObject({ effort: 'xhigh', model: 'fable' })
   expect(await pushReview(h.host, 'app', 'd'.repeat(40))).toEqual({ ok: true })

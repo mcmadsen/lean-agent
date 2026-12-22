@@ -67,7 +67,7 @@ test('rules far over their line cap (3x) or past 40 files are skipped and report
 
 test('1.0.5 sync deleted copies when a store rule failed a cap: now the last good copy stays and', async () => {
   const h = setup()
-  const fat = rule(26) // 27 body lines against the cap of 25, under three times it
+  const fat = rule(26) // 27 body lines against the cap of 25
   h.files.set(`${SRC}/rules/fat.md`, fat)
   h.files.set('/repo/.claude/rules/lean-agent/fat.md', 'copy synced by an older version')
   const a = await syncRules(h.host, 'proj', '/repo')
@@ -204,7 +204,7 @@ test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.m
     '.claude/CLAUDE.md: 1. Use pnpm for installs, never npm.',
     '~/.claude/CLAUDE.md (user memory): - answer in plain words, no filler sentences',
   ])
-  // a heading, a comment, the frontmatter and short lines are never compared
+  // a heading, a comment
   expect(dupLines(ruleOf('Run `yarn test` before every commit'), files)).toHaveLength(1)
   expect(dupLines('---\npaths:\n  - "Run yarn test before every commit, from the repo root."\n---\n# Run yarn test before every commit, from the repo root.\n<!-- Run yarn test before every commit, from the repo root. -->\n', files)).toEqual([])
 })

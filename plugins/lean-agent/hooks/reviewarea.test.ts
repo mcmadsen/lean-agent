@@ -103,7 +103,7 @@ test('an area record is never green and joins the earlier ones of the sha; more 
   expect(rec?.green).toBe(false)
   expect(Object.keys(rec?.areas ?? {})).toEqual([names[0], names[1]])
   expect(rec?.verdicts).toEqual([`${names[0]}: changes-requested`, `${names[1]}: approve`])
-  expect(rec?.findings?.length).toBe(14) // the second area added none, the first one's stay
+  expect(rec?.findings?.length).toBe(14) // the second area added none
 })
 
 test('an area prepare writes the area diff to one patch file; recording an area again says it', { timeoutMs: 20_000 }, async () => {

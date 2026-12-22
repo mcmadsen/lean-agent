@@ -79,7 +79,7 @@ test('review round: env-style credentials, scp remotes, IPs and hosts, a registe
   expect(a.missed('build.internal.corp')).toContain('host name')
   // labels follow the order the names were first seen
   expect(a.anonymise('repo at /work/ledger-repo, dir ledger-repo, name ledgerx')).toBe('repo at project-C, dir project-C, name project-C')
-  expect(a.anonymise('id 123 and delta, ab stays')).toBe('id project-A and project-D, ab stays') // a numeric name is fine; a 2-letter name is too short to mask
+  expect(a.anonymise('id 123 and delta, ab stays')).toBe('id project-A and project-D, ab stays') // a numeric name is fine
   expect(a.anonymise('Alpha ALPHA')).toBe('project-B project-B')
   const u = await makeAnonymiser(setup('/q/Zeldaquux').host)
   expect(u.anonymise('zeldaquux ZELDAQUUX')).toBe('<user> <user>')
@@ -168,7 +168,7 @@ test('the OS user name becomes <user> (as a word); running the anonymiser twice 
   expect(p.anonymise(once2)).toBe(once2) // a project called "project" does not eat its own label
 })
 
-// ---- branch names, first names, the OS build
+// ---- branch names, first names
 const withRegistry = (h: any) => h.files.set(lean(h, 'worktrees.json'), JSON.stringify({ 'alpha/feature/alpha-beta': { path: '/w/x', branch: 'feature/alpha-beta', thread: 't1' }, 'beta/infra/quebec-romeo~2': { path: '/w/y', branch: 'infra/quebec-romeo', thread: 't2' }, 'alpha/main': { path: '/w/z', branch: 'main' } }))
 
 test('branch names after the word branch keep a type prefix and mask the rest; plain words after', async () => {
@@ -182,7 +182,7 @@ test('branch names after the word branch keep a type prefix and mask the rest; p
   for (const same of ['the branch is ready', 'branch main', 'on branch master and branch develop', 'branch protection rules', 'branch names stay', 'a branch', 'branch-protection', 'branch Infra']) expect([same, a.anonymise(same)]).toEqual([same, same])
   const once = a.anonymise('Branch infra/zulu-yankee-xray, branch bugfix/q-1')
   expect(a.anonymise(once)).toBe(once)
-  // a parenthesis before the name, and a comma list
+  // a parenthesis before the name
   expect(a.anonymise('(branch (feature/zulu-1) was dropped)')).toBe('(branch (feature/<branch>) was dropped)')
   expect(a.anonymise('branches: infra/a-b, bugfix/c-d, main and e-f')).toBe('branches: infra/<branch>, bugfix/<branch>, main and e-f')
   expect(a.missed('branches: infra/a-b, c-d')).toContain('branch name')
@@ -236,7 +236,7 @@ test('the export refuses when a branch name survives; the blocked-thread lines k
   const t = read(h, r) as string
   expect(t).toContain('t1: Branch infra/<branch>: did not post the reply to <name> (asked by <name>)')
   expect(t).not.toMatch(/quebec|Zed/)
-  // a rule that regressed (the branch is no longer masked)
+  // a rule that regressed
   const h2 = setup()
   withRegistry(h2)
   h2.files.set(lean(h2, 'desk/inbox.jsonl'), jl([{ ts: T0 - 1000, from: 't1', kind: 'report', state: 'blocked', text: 'Branch infra/quebec-romeo is blocked' }]))
@@ -296,7 +296,7 @@ test('a private string the rules cannot catch makes the export refuse: nothing i
   expect(a.anonymise('zeldaquuxbox')).toBe('<user>box') // a long name is masked inside longer words too
   expect(a.missed('zeldaquuxbox')).toEqual(['user name']) // and the check would still flag it
   expect(a.missed('fine ~/code <user> project-A <url> <email>')).toEqual([])
-  // a rule that regressed (the user name is no longer masked): the final check refuses
+  // a rule that regressed
   const faulty = (real: any) => ({ anonymise: (t: string) => real.anonymise(t).replace(/<user>/g, 'zeldaquux'), name: real.name, missed: real.missed })
   const r = await exportFeedback(h.host, ROOT, { version: '1.0.4' }, { wrap: faulty })
   expect(r.ok).toBe(false)
@@ -382,7 +382,7 @@ test('the rows feedback.ts really writes (counts, claims, folders, worker refusa
   expect(t).toContain('### refused\n\n- rg -n foo src -> lean-agent: rg is not allowed here')
   expect(t).toContain('### unverified\n\n- the cache is rebuilt nightly')
   expect(t).toContain('### unreached\n\n- vendor/')
-  expect(t).toContain('- (x1) [explorer] guard: lean-agent: rg is not allowed here (1.0.4)') // the guard section: one, the worker's report is not a second refusal
+  expect(t).toContain('- (x1) [explorer] guard: lean-agent: rg is not allowed here (1.0.4)') // the guard section: one
 })
 
 test('guard refusals: grouped by text and agent type with counts', async () => {
@@ -412,7 +412,7 @@ test('drafts, core candidates and blocked reports go in once; the next export ha
     { ts: 3, from: 't3', kind: 'report', state: 'blocked', text: 'needs a decision about alpha' }, { ts: 4, from: 't4', kind: 'ask', state: 'blocked', text: 'a question' },
   ]))
   const first = read(h, await run(h))
-  expect(first).toContain(`### draft a\n\n${NOTE}steps in project-A`) // titled by its first heading, which is not said twice
+  expect(first).toContain(`### draft a\n\n${NOTE}steps in project-A`) // titled by its first heading
   expect(first).not.toContain('# draft a\nsteps')
   expect(first).toContain('## Script candidates for lean-agent core')
   expect(first).toContain('ledger-total: Total the cost ledger')
@@ -470,7 +470,7 @@ test('no network and no posting: the only processes are claude --version, uname 
   expect(h.calls.filter(c => c.argv[0] === 'claude').every(c => c.argv[1] === '--version' || (c.argv[1] === 'agents' && c.argv.includes('--json')))).toBe(true)
 })
 
-// ---- what the first real export showed (1.0.5)
+// ---- what the first real export showed
 test('a draft is titled by its first heading; a long date-slug file name is never taken for a', async () => {
   const h = setup()
   const slug = '2026-11-18-the-desk-did-not-open-the-export-file-from-the-app'
@@ -480,11 +480,11 @@ test('a draft is titled by its first heading; a long date-slug file name is neve
   h.files.set(lean(h, 'feedback-drafts/2026-11-20-plain-first-line.md'), 'no heading here, just a line\nmore\n')
   const t = read(h, await run(h))
   expect(t).not.toContain('<secret>')
-  expect(t).toContain(`### Export file not openable in project-A\n\n${NOTE}Steps in project-A`) // the first heading is the title, not said twice
-  expect(t).toContain(`### the project-A opener failed after a restart of the app today\n\n${NOTE}none`) // the name rules (project) ran, the secret rule did not
+  expect(t).toContain(`### Export file not openable in project-A\n\n${NOTE}Steps in project-A`) // the first heading is the title
+  expect(t).toContain(`### the project-A opener failed after a restart of the app today\n\n${NOTE}none`) // the name rules (project) ran
   expect(t).toContain(`### no heading here, just a line\n\n${NOTE}more`)
   expect(t).not.toContain(slug)
-  expect(JSON.parse(h.files.get(`${EXP}/state.json`)!).drafts).toContain(`${slug}.md`) // the raw name is remembered, so it is exported once
+  expect(JSON.parse(h.files.get(`${EXP}/state.json`)!).drafts).toContain(`${slug}.md`) // the raw name is remembered
 })
 
 test('a draft whose heading is not its first line keeps every other line; a long title is', async () => {
@@ -512,7 +512,7 @@ test('the same report in the old and the new feedback file counts once, whatever
   const h = setup()
   h.files.set(lean(h, 'feedback/feedback.jsonl'), jl([{ ts: 1_700_000_000, status: 'done', thread: 't1' }, { ts: 1_700_000_100, status: 'done', thread: 't2' }, { ts: 1_700_000_100, status: 'done', thread: 't2' }]))
   h.files.set(lean(h, 'feedback.jsonl'), jl([{ thread: 't1', status: 'done', ts: 1_700_000_000_000 }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }, { ts: 1_700_000_100_000, thread: 't2', status: 'done' }]))
-  expect(read(h, await run(h))).toContain('Reports: 4 (done 4)') // t1 once; t2 three times (the larger count of the two files)
+  expect(read(h, await run(h))).toContain('Reports: 4 (done 4)') // t1 once; t2 three times
 })
 
 test('the name rules mask a project, the user and a home path in a file name and never the', async () => {
@@ -531,7 +531,7 @@ test('every section is printed, "none" when empty, and the old feedback/feedback
     expect(e, s).toContain(s)
   expect(e).toContain('## Doctor check: problems')
   expect(e).toContain('Read: feedback.jsonl: not found; feedback/feedback.jsonl: not found')
-  // 133 rows in the 0.45 place, with the old shapes
+  // 133 rows in the 0.45 place
   const h = setup()
   const rows: unknown[] = []
   for (let i = 0; i < 100; i++) rows.push({ ts: 1_700_000_000 + i, status: 'done', missing: i % 10 === 0 ? 'no build command for alpha' : '' })

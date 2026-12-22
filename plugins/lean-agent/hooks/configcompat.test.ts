@@ -8,7 +8,7 @@ import { reportOf } from './configtool'
 import { configRow } from './configtool'
 import { findEntry } from './configkeys'
 
-// the forms of the 1.0.30 README: nested objects
+// the forms of the 1.0.30 README
 const V30 = {
   dailyCapUsd: { desk: 5, thread: 20 },
   workerCapUsd: 2,

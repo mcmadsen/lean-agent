@@ -53,7 +53,7 @@ test('the cap keeps the MOST USED lines, not the first ones; a drop names the ca
   expect(kept.length).toBeGreaterThan(0)
   expect(kept.length).toBeLessThan(12)
   const order = ['script-l', 'script-k', 'script-j', 'script-h', 'script-i', 'script-g', 'script-f', 'script-e', 'script-d', 'script-c', 'script-a', 'script-b']
-  expect(order.slice(0, kept.length).sort()).toEqual(kept) // the top of the ranking, script-h before script-i
+  expect(order.slice(0, kept.length).sort()).toEqual(kept) // the top of the ranking
   const d = await readDropInfo(h.host, 'proj-a')
   expect(d.names).toEqual(order.slice(kept.length))
   const text = h.files.get(`${P}/rules/_project.md`)!

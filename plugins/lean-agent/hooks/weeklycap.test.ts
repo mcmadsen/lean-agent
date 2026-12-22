@@ -7,7 +7,7 @@ import { parseWeekly, shortReset, weeklyHeld, windowShort } from './weeklycap'
 import { weeklyTick } from './weeklytick'
 import { statsText } from './stats'
 
-// 1.0.36 D: the 7-day cap (window.capWeeklyPct)
+// 1.0.36 D: the 7-day cap
 const L = '/h/.lean-agent'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -99,10 +99,10 @@ test('the weekly tick: the desk is told ONCE per window, each working non-urgent
   const later = await weeklyTick(h.host, deps)
   expect(later).toEqual(['7d cap: t2 told to checkpoint'])
   expect(sent.map(s => s.tN)).toEqual(['t1', 't2'])
-  // a new window (another reset time): again, once
+  // a new window (another reset time)
   win(h, 20, 98, 6 * DAY)
   expect(await weeklyTick(h.host, deps)).toHaveLength(1)
-  // below the cap: silent; no window measured: silent
+  // below the cap: silent
   win(h, 20, 50)
   h.store.clear?.()
   expect(await weeklyTick(h.host, deps)).toEqual([])
@@ -113,7 +113,7 @@ test('budget tN weekly 97: stored on the thread, told once at the percent, parke
   th(h, 't1')
   th(h, 't2', { state: 'closed', weeklyUntil: 50 })
   h.files.set('/p/templates/thread.md', '# {{id}}')
-  // the desk tool: both spellings, a bad percent, off
+  // the desk tool: both spellings
   const set = (action: string, text: string) => leanThread(h.host, '/p', { action, tN: 't1', text })
   expect((await set('budget', 'weekly 97')).text).toContain('97%')
   expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).weeklyUntil).toBe(97)
@@ -140,10 +140,10 @@ test('budget tN weekly 97: stored on the thread, told once at the percent, parke
   expect(sent).toHaveLength(1)
   expect(sent[0]).toContain('Wrap up now')
   expect(calls).toEqual(['send t1'])
-  // still working a minute later: not parked yet
+  // still working a minute later
   expect(await weeklyTick(h.host, deps)).toEqual([])
   expect(calls).toEqual(['send t1'])
-  // it reported and is idle: parked, the wish is spent
+  // it reported and is idle: parked
   state = 'idle'
   const b = await weeklyTick(h.host, deps)
   expect(b).toHaveLength(1)
@@ -164,7 +164,7 @@ test('budget tN weekly 97: stored on the thread, told once at the percent, parke
   let busy = true
   const gdeps = { thread: async (i: any) => (i.action === 'send' ? { ok: true, text: 'ok' } : leanThread(g.host, '/p', i)), agents: async () => [row('t1', busy ? 'working' : 'idle')] as any }
   expect(await weeklyTick(g.host, gdeps)).toHaveLength(1)
-  g.clock.t += 14 * 60_000 // (the window file keeps its reset time: the same window)
+  g.clock.t += 14 * 60_000 // (the window file keeps its reset time)
   expect(await weeklyTick(g.host, gdeps)).toEqual([])
   g.clock.t += 2 * 60_000
   expect((await weeklyTick(g.host, gdeps))[0]).toContain('parked')

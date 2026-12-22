@@ -15,7 +15,7 @@ const ado = (extra: Record<string, unknown> = {}) => ({ kind: 'ado-pr-comment', 
 const gh = (extra: Record<string, unknown> = {}) => ({ kind: 'gh-pr-review-comment', params: { repo: 'acme/shop', pr: 7, body: 'This leaks the handle on the error path.', file: 'src/a.ts', line: 45, ...extra } })
 const edit = (a: number, n: number, kind = 'edit') => ({ changeType: kind, modifiedLineNumberStart: a, modifiedLinesCount: n, originalLineNumberStart: a, originalLinesCount: n })
 
-// what the "forge" answers; a spec changes it between the request and the approval
+// what the "forge" answers
 type World = { diffs: Record<string, unknown[] | null>; changes: unknown[]; ghFiles: unknown; ghPr: unknown; posts: { url: string; body: any; stdin: string }[]; diffCalls: any[]; ghPosts: { argv: string[]; stdin: string }[]; failPost: (n: number) => boolean }
 function setup() {
   const h = fakeHost(null)
@@ -138,7 +138,7 @@ test('the text lint: a pure disclaimer or LGTM is refused with the reason in eve
   expect(checkAction(ado({ body: 'Off-by-one: the loop skips the last item. Partial coverage otherwise.' })).ok).toBe(true)
 })
 
-// ---- Azure DevOps: the check, the question, the executor
+// ---- Azure DevOps: the check
 test('ado inline: a line the PR changes is shown with "anchors checked"; the exact refusal, a', async () => {
   const s = setup()
   const ok = await ask(s, ado())
@@ -177,7 +177,7 @@ test('ado inline: approve sends ONE new thread with the threadContext, returns i
 test('ado inline: the diff read again at send time; a push that moved the lines sends nothing', async () => {
   const s = setup()
   const v = await approve(s, ado())
-  s.w.diffs['/src/a.ts'] = [edit(100, 5)] // a push since the request: line 45 is no longer changed
+  s.w.diffs['/src/a.ts'] = [edit(100, 5)] // a push since the request
   const out = await approveAction(s.h.host, v.id, s.tell)
   expect(out.ok).toBe(false)
   expect(out.text).toContain('t5 asked for src/a.ts:45: the PR does not change that line (changed ranges: 100-104)')
@@ -267,7 +267,7 @@ test('a text that fails the lint holds the whole batch (refused, naming the item
 test('60 inline comments, one request: refused at request time while any anchor does not stand', async () => {
   const s = setup()
   s.w.diffs['/src/a.ts'] = a100
-  s.w.diffs['/src/b.ts'] = [edit(1, 29), edit(31, 70)] // item 30 sits on line 30 of b.ts: not changed now
+  s.w.diffs['/src/b.ts'] = [edit(1, 29), edit(31, 70)] // item 30 sits on line 30 of b.ts
   const items = review(60)
   // request time: item 30 is on line 30 of b.ts
   const bad = await ask(s, { kind: 'batch', items })
@@ -353,7 +353,7 @@ test('the question of a batch the user answered with another text than the canon
   expect((await answerAction(s.h.host, r.request!.id, 'deny', 'pane', s.tell)).ok).toBe(true)
 })
 
-// ---- addendum: the thread's own fields, the iteration
+// ---- addendum: the thread's own fields
 test('ado-pr-comment thread fields: status at creation (1..6), commentType, parentCommentId', () => {
   const body = (extra: Record<string, unknown>) => {
     const c = checkAction(ado(extra))
@@ -429,7 +429,7 @@ test('lean_run pr-changes: a compact table of changed files with added / removed
   expect(big.length).toBeLessThanOrEqual(PR_CHANGES_MAX + 200)
   expect(big).toContain('cut at 6000 characters: the whole table is in')
   expect(s.h.files.get(`${L}/threads/t5/scratch/pr-changes-7.txt`)).toContain('src/module-199/handler.ts')
-  // refusals: unknown field, bad forge, bad names
+  // refusals: unknown field, bad forge
   for (const bad of [{ forge: 'gitlab', pr: 1 }, { forge: 'ado', org: 'acme', pr: 1 }, { forge: 'github', repo: 'nope', pr: 1 }, { forge: 'github', repo: 'acme/shop', pr: 0 }, { forge: 'github', repo: 'acme/shop', pr: 7, iteration: 2 }, { forge: 'github', repo: 'acme/shop', pr: 7, ref: 'x' }, null])
     expect([bad, typeof (await fails(runPrChanges(s.h.host, 't5', bad)))]).toEqual([bad, 'string'])
   s.w.ghFiles = null

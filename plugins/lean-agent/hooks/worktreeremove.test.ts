@@ -39,7 +39,7 @@ function mk(o: Opt = {}) {
     }
     return { exitCode: 0, stdout: '' }
   }
-  // `rm -rf -- <trash>/node_modules`: removes it
+  // `rm -rf -- <trash>/node_modules`
   const realRun = h.host.process.run
   h.host.process.run = async (argv: string[], init?: any) => {
     if (argv[0] === 'rm') {

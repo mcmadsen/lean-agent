@@ -144,7 +144,7 @@ test('risk: security words, schema paths and removed exports earn TWO sonnet run
   expect(chooseModel(prep({ lines: 900 }), '').why).toContain('large diff')
   expect(chooseModel(prep({ changed: ['README.md', 'docs/a.md'] }), '+secret\n')).toEqual({ model: 'sonnet', runs: 1, why: 'docs/tests only' })
   expect(chooseModel(prep({ changed: ['src/a.ts'] }), diff, { rereview: true })).toEqual({ model: 'sonnet', runs: 1, why: 're-review' })
-  expect(chooseModel(prep(), '', { config: 'fable' })).toEqual({ model: 'fable', runs: 1, why: 'config.json review.model' }) // wanted, not yet approved: reviewtool.ts decides
+  expect(chooseModel(prep(), '', { config: 'fable' })).toEqual({ model: 'fable', runs: 1, why: 'config.json review.model' }) // wanted, not yet approved
   expect(chooseModel(prep(), '', { asked: 'opus' })).toEqual({ model: 'opus', runs: 1, why: 'the brief asks for it' })
   expect(chooseModel(prep(), '', { config: 'haiku', asked: 'opus' }).model).toBe('opus') // the brief beats the config
   expect(chooseModel(prep(), '', { config: 'auto' })).toMatchObject({ model: 'sonnet', runs: 1 })
@@ -156,7 +156,7 @@ test('risk: security words, schema paths and removed exports earn TWO sonnet run
   expect(wantSecondOpinion(prep({ changed: Array.from({ length: 12 }, (_, i) => `f${i}.ts`) }))).toBe(false) // nothing new to look for
 })
 
-// ---- the lean_review tool, through a scripted git
+// ---- the lean_review tool
 const L = '/h/.lean-agent'
 const H1 = 'a'.repeat(40)
 const H2 = 'c'.repeat(40)
@@ -204,7 +204,7 @@ test('lean_review record: a new symbol without a reuse entry refuses green, with
   const good = await tool(h, { sha: H2, base: 'main', green: true, review: { ...base, reuse: [{ symbol: 'Cache', candidate: '', verdict: 'justified-new', why: 'there is no other cache in this module at all' }], searches: [{ for: 'cache', found: 'nothing' }] } })
   expect(good.ok).toBe(true)
   expect(await greenReview(h.host, 'app', H2)).toBe(true)
-  // the same result as a JSON string, as a thread may pass it
+  // the same result as a JSON string
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: JSON.stringify({ ...base, findings: [finding({})] }) })).ok).toBe(false)
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
 })
@@ -285,7 +285,7 @@ test('lean_review record: a failed or empty diff, a narrowed base and a silent r
   expect(f.ok).toBe(false)
   expect(f.text).toContain('git could not produce the diff')
   expect((await tool(failing, { action: 'prepare', base: 'main', level: 'full' })).ok).toBe(false)
-  // the merge base is the head: nothing would be checked
+  // the merge base is the head
   const empty = setup({}, {}, { mb: H2 })
   expect((await tool(empty, { sha: H2, base: 'main', green: true, review: ok })).text).toContain('the range is empty')
   // a sha or HEAD~1 as base shrinks the range
@@ -295,7 +295,7 @@ test('lean_review record: a failed or empty diff, a narrowed base and a silent r
   expect(narrowed.text).toContain('not a branch or tag name')
   expect((await tool(h, { sha: H2, base: H1, green: true, review: { ...ok, reuse } })).ok).toBe(false)
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: { ...ok, reuse } })).ok).toBe(true)
-  // a short sha is refused, the push gate only reads full ones
+  // a short sha is refused
   expect((await tool(h, { sha: 'abcdef1', base: 'main', green: true, review: { ...ok, reuse } })).ok).toBe(false)
 })
 
@@ -343,7 +343,7 @@ test('mergeRuns: a finding both runs raised is [2/2], the others [1/2]; the unio
   const { result, info } = mergeRuns(a, b)
   expect(info).toEqual({ both: 1, only: 2 })
   expect(result.runs).toBe(2)
-  expect(result.findings.map(f => [f.n, f.severity, f.line, f.text.endsWith('[2/2]'), f.text.endsWith('[1/2]')])).toEqual([[1, 'major', 7, true, false], [2, 'major', 3, false, true], [3, 'minor', 3, false, true]]) // the higher severity, the smaller line, the union
+  expect(result.findings.map(f => [f.n, f.severity, f.line, f.text.endsWith('[2/2]'), f.text.endsWith('[1/2]')])).toEqual([[1, 'major', 7, true, false], [2, 'major', 3, false, true], [3, 'minor', 3, false, true]]) // the higher severity, the smaller line
   expect(result.verdict).toBe('changes-requested')
   expect(result.fixed).toEqual([2])
   expect(result.reuse).toHaveLength(1)
@@ -378,7 +378,7 @@ test('lean_review prepare: an expensive reviewer model that config or the brief 
   // after 24 h it is gone again
   h.clock.t += 25 * 3_600_000
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', level: 'full' })).model).toBe('sonnet')
-  // the brief asks for it (no config): the same rule
+  // the brief asks for it (no config)
   h.files.set(`${L}/config.json`, '{}')
   // 1.0.52: a model the user ASKED for is the exact model or nothing: no sonnet in its place
   const asked = await tool(h, { action: 'prepare', base: 'main', model: 'opus', level: 'full' })
@@ -408,14 +408,14 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
   expect(named.text).toContain('(2 commits; the oldest, dddddddd, was never reviewed)')
   h.git.handler = git
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
-  // a block that merely says runs: 2 is one pass
+  // a block that merely says runs
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: { ...runA, runs: 2 } })).ok).toBe(false)
   const same = await tool(h, { sha: H2, base: 'main', green: true, reviews: [runA, runA] })
   expect(same.ok).toBe(false)
   expect(same.text).toContain('identical')
   expect((await tool(h, { sha: H2, base: 'main', green: true, reviews: [runA] })).ok).toBe(false)
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
-  // both blocks: merged, the shared finding marked, green
+  // both blocks: merged
   const two = await tool(h, { sha: H2, base: 'main', green: true, reviews: [runA, runB] })
   expect(two.ok).toBe(true)
   expect(two.text).toContain('merged from 2 reviewer runs')
@@ -448,9 +448,9 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
   expect(await greenReview(p.host, 'app', H2)).toBe(true)
 })
 
-// ---- light and full reviews, the expected cost
+// ---- light and full reviews
 test('lean_review prepare: light is the default (one pass, no second opinion, never green); full', async () => {
-  const h = riskSetup() // a high-risk diff: security words, three new symbols
+  const h = riskSetup() // a high-risk diff: security words
   const light = await tool(h, { action: 'prepare', base: 'main' })
   expect(prepMeta(light)).toMatchObject({ level: 'light', model: 'sonnet', runs: 1, secondOpinion: false })
   expect(light.text).toContain('level: LIGHT')
@@ -475,7 +475,7 @@ test('lean_review prepare: light is the default (one pass, no second opinion, ne
 test('lean_review record: a light pass never records green, however the call is made; the push', async () => {
   const h = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const ok = { ...base, reuse: reuseOf('plain1'), searches: [{ for: 'plain', found: 'none' }] }
-  // after a light prepare of this sha: green is refused
+  // after a light prepare of this sha
   await tool(h, { action: 'prepare', base: 'main' })
   const l = await tool(h, { sha: H2, base: 'main', green: true, review: ok })
   expect(l.ok).toBe(false)
@@ -484,7 +484,7 @@ test('lean_review record: a light pass never records green, however the call is 
   expect(rec(h, H2).green).toBe(false)
   const saidFull = await tool(h, { sha: H2, base: 'main', green: true, level: 'full', review: ok })
   expect(saidFull.ok).toBe(false) // claiming "full" does not undo a light prepare
-  // not asking for green: a light result is recorded
+  // not asking for green
   const quiet = await tool(h, { sha: H2, base: 'main', review: { ...ok, findings: [finding({ severity: 'minor' })] } })
   expect(quiet.ok).toBe(true)
   expect(quiet.text).toContain('not green')
@@ -538,7 +538,7 @@ test('lean_review prepare says the expected usage: the median of the earlier rev
   const some = await tool(h, { action: 'prepare', base: 'main' })
   expect(some.text).toContain('expected review usage ~120k tokens (1 pass, sonnet; median of 3 earlier reviewer passes on this project)')
   expect(prepMeta(some).expectedTokens).toBe(120_000)
-  const risky = riskSetup() // two passes on the full level: twice the median
+  const risky = riskSetup() // two passes on the full level
   for (const k of [`${L}/ledger.jsonl`, `${L}/threads/t2/thread.json`]) risky.files.set(k, h.files.get(k)!)
   const two = await tool(risky, { action: 'prepare', base: 'main', level: 'full' })
   expect(two.text).toContain('expected review usage ~240k tokens (2 passes, sonnet; median of 3 earlier reviewer passes on this project)')
@@ -572,7 +572,7 @@ test('lean_review prepare: the expected usage of a light pass is the median of t
   expect(light.text).toContain('expected review usage ~45k tokens (1 pass, sonnet; median of 2 earlier light reviewer passes on this project)')
   const full = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(full.text).toContain('median of 2 earlier full reviewer passes on this project')
-  h.files.set(`${L}/ledger.jsonl`, [row(t + 10, 'l1', 0.4), row(t + 110, 'f1', 3)].join('\n') + '\n') // one pass of each level: the median is over all
+  h.files.set(`${L}/ledger.jsonl`, [row(t + 10, 'l1', 0.4), row(t + 110, 'f1', 3)].join('\n') + '\n') // one pass of each level
   expect((await tool(h, { action: 'prepare', base: 'main' })).text).toContain('median of 2 earlier reviewer passes on this project')
 })
 
@@ -625,7 +625,7 @@ test('reviewexclude: a .gitattributes changed anywhere in the range (not only in
   const asked = await generatedFiles(f.host, '/r', ['src/gen.ts', 'src/a.ts'], [])
   expect([...asked.files.keys()], 'no .gitattributes in the range: the mark applies').toEqual(['src/gen.ts'])
   expect(asked.attrSkipped).toBe(false)
-  const delta = await generatedFiles(f.host, '/r', ['src/gen.ts', 'src/a.ts'], [], true) // the delta holds no .gitattributes, the range does
+  const delta = await generatedFiles(f.host, '/r', ['src/gen.ts', 'src/a.ts'], [], true) // the delta holds no .gitattributes
   expect([...delta.files.keys()]).toEqual([])
   expect(delta.attrSkipped).toBe(true)
   const named = await generatedFiles(f.host, '/r', ['src/gen.ts', 'x/golden/a.json'], [], true) // by-name rules still apply
@@ -673,7 +673,7 @@ test('lean_review prepare: the reviewer prompt carries the thread\'s own worktre
   await tool(h, { sha: H2, base: 'main', review: { ...base, reuse: reuseOf('plain1') } })
   expect(h.calls.some(c => c.argv[0] === 'git' && c.argv[2] === '/w/app-t1' && c.argv.includes('merge-base'))).toBe(true)
   expect(h.calls.some(c => c.argv[0] === 'git' && c.argv[2] === '/r/app' && c.argv.includes('merge-base'))).toBe(false)
-  // a worktree that is gone, or a thread without one
+  // a worktree that is gone
   h.files.delete('/w/app-t1/.keep')
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { perMilestone: false } })) // (this head has a record now)
   expect((await tool(h, { action: 'prepare', base: 'main' })).text).toContain('git -C /r/app diff')
@@ -692,7 +692,7 @@ test('lean_review prepare, light: a head that already has a record, or under rev
   const light = { ...base, reuse: [{ symbol: 'Cache', candidate: '', verdict: 'justified-new', why: 'there is no other cache in this module at all' }] }
   await tool(h, { action: 'prepare', base: 'main', branch: 'feat' }) // nothing reviewed yet: prepared
   await tool(h, { sha: H1, base: 'main', branch: 'feat', level: 'light', review: light })
-  const small = await tool(h, { action: 'prepare', base: 'main', branch: 'feat' }) // one changed line since H1, default minLines 60
+  const small = await tool(h, { action: 'prepare', base: 'main', branch: 'feat' }) // one changed line since H1
   expect(small.ok).toBe(true)
   expect(prepMeta(small)).toMatchObject({ skip: true, level: 'light', runs: 0, expectedTokens: 0 })
   expect(small.text).toContain('already reviewed at this milestone (1 changed line since the last pass at aaaaaaaaaaaa, under review.minLines 60): skip')
@@ -702,7 +702,7 @@ test('lean_review prepare, light: a head that already has a record, or under rev
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', branch: 'feat' })).skip).toBeUndefined()
   h.files.set(`${L}/config.json`, '{}')
   expect(prepMeta(await tool(h, { action: 'prepare', base: 'main', branch: 'feat', since: H1 })).skip).toBeUndefined()
-  // the head itself has a record: the sha range is unchanged
+  // the head itself has a record
   await tool(h, { sha: H2, base: 'main', branch: 'feat', level: 'light', review: light })
   const same = await tool(h, { action: 'prepare', base: 'main', branch: 'feat' })
   expect(same.text).toContain('sha range unchanged')
@@ -715,7 +715,7 @@ test('lean_review prepare, full: a second prepare for a head with a full record 
   const ok = { ...base, reuse: reuseOf('plain1'), searches: [{ for: 'plain', found: 'none' }] }
   const p1 = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(prepMeta(p1).skip).toBeUndefined()
-  await noteReviewerCall(h.host, 't1', { prompt: p1.text }) // the reviewer pass the mod sees (reviewbrief.ts)
+  await noteReviewerCall(h.host, 't1', { prompt: p1.text }) // the reviewer pass the mod sees
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: ok })).ok).toBe(true)
   const again = await tool(h, { action: 'prepare', base: 'main', level: 'full' })
   expect(prepMeta(again)).toMatchObject({ skip: true, level: 'full', runs: 0 })
@@ -763,7 +763,7 @@ test('lean_review prepare: auto is the default; a small light checkpoint runs me
   expect(prepMeta(m)).toMatchObject({ model: 'sonnet', effort: 'medium' })
   expect(m.text).toContain('reviewer effort: medium')
   expect(m.text).toContain('reviewed at medium effort (review.effort auto, small change, light risk); this review does not open the push gate')
-  const rr = await tool(h, { sha: H2, base: 'main', level: 'light' }) // recorded (not green: a light review never is)
+  const rr = await tool(h, { sha: H2, base: 'main', level: 'light' }) // recorded (not green)
   expect(rr.text).toContain('this review does not open the push gate')
   expect(rec(h, H2)).toMatchObject({ effort: 'medium', model: 'sonnet', green: false })
   // about to push = a full review of our own branch: high

@@ -203,7 +203,7 @@ test('the human answer binds to the request: Approve from the question result, t
   const o = await approveAction(s.h.host, v.id, s.tell)
   expect(o.ok, o.text).toBe(true)
   expect(o.text).toContain('id 77')
-  // az first, then curl once, with the URL as the only argument that names the target
+  // az first, then curl once
   const az = s.h.calls.find(c => c.argv[0] === 'az')!
   expect(az.argv).toEqual(['az', 'account', 'get-access-token', '--resource', '499b84ac-1321-427f-aa17-267ca6975798', '--query', 'accessToken', '--output', 'tsv'])
   const [curl] = s.writers()
@@ -223,7 +223,7 @@ test('the human answer binds to the request: Approve from the question result, t
   expect(history).toContain('"kind":"action-sent"')
   expect(history).toContain('id 77')
   expect(history).not.toContain(TOKEN)
-  // the thread was told, by name, with the result
+  // the thread was told, by name
   expect(s.told.find(t => t.thread === 't5')!.text).toContain('was sent at')
   expect(s.told.find(t => t.thread === 't5')!.text).toContain('id 77')
   // replay: one approval, one write
@@ -301,7 +301,7 @@ test('a model-made approval is refused: no answer, a forged answer, a forged req
   const viaTool = await leanThread(s.h.host, '/p', { action: 'approve-action', id: v.id })
   expect(viaTool.ok).toBe(false)
   expect(viaTool.text).toContain('no human Approve')
-  // a forged answer record in the store (wrong signature)
+  // a forged answer record in the store
   await s.h.host.store.set(`action.answer.${v.id}`, { id: v.id, hash: v.hash, answer: 'approve', by: 'ask', ts: await s.h.host.clock.now(), sig: 'f'.repeat(64) })
   expect((await approveAction(s.h.host, v.id, s.tell)).ok).toBe(false)
   expect((await listActions(s.h.host))[0]!.state).toBe('pending')
@@ -347,7 +347,7 @@ test('an answer is recorded only when the question the user saw named that reque
     const states = (await listActions(s.h.host)).map(x => x.state)
     expect([name, states]).toEqual([name, ['pending', 'pending']])
   }
-  // an unreadable result (no answers) says to use the pane
+  // an unreadable result
   const a = asked(v, 'Approve')
   const unread = await bindAnswers(s.h.host, a.questions, undefined, s.tell)
   expect(unread.join(' ')).toContain('action-list')
@@ -367,7 +367,7 @@ test('1.0.35: option DESCRIPTIONS never decide: re-worded or re-capitalised desc
   const bad = asked(v, 'Approve', q => (q.options[1]!.label = 'deny'))
   expect((await bindAnswers(s.h.host, bad.questions, bad.answers, s.tell)).join(' ')).toContain('label mismatch')
   expect((await listActions(s.h.host)).find(x => x.id === v.id)!.state).toBe('pending')
-  // re-worded + re-capitalised descriptions, labels exact
+  // re-worded + re-capitalised descriptions
   const ok = asked(v, 'Approve', q => q.options.forEach((o, i) => (o.description = i === 0 ? o.description.toUpperCase() : `${o.description.toLowerCase()} (reworded)`)))
   expect((await bindAnswers(s.h.host, ok.questions, ok.answers, s.tell)).join(' ')).toContain('approved')
   // empty / missing descriptions as well
@@ -407,7 +407,7 @@ test('a changed text is refused: the stored parameters no longer match the signe
   expect(o.ok).toBe(false)
   expect(o.text).toContain('does not verify')
   expect(s.writers()).toHaveLength(0)
-  // the hash itself changed (to match the new text)
+  // the hash itself changed
   const c = checkAction({ kind: 'ado-pr-comment', params: rows[0].params })
   if (c.ok) rows[0].hash = hashOf(renderingOf(c.plan))
   await s.h.host.store.set('action.requests', rows)

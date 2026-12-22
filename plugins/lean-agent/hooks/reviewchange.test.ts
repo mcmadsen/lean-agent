@@ -10,7 +10,7 @@ const L = '/h/.lean-agent'
 const H2 = 'c'.repeat(40)
 const MB = 'm'.repeat(40)
 const lines = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`)
-// a -U0 diff of the four kinds of change: added
+// a -U0 diff of the four kinds of change
 const DIFF = [
   'diff --git a/src/new.ts b/src/new.ts', 'new file mode 100644', '--- /dev/null', '+++ b/src/new.ts', '@@ -0,0 +1,5 @@', ...lines(5, '+n'),
   'diff --git a/src/mod.ts b/src/mod.ts', '--- a/src/mod.ts', '+++ b/src/mod.ts', '@@ -10,2 +10,3 @@', '-x', '-y', '+x1', '+y1', '+z1',
@@ -26,7 +26,7 @@ test('the hunk ranges are right for added, modified, deleted, renamed files and 
   expect(p.hunks['src/new.ts']).toEqual([[1, 5]]) // added: the whole file
   expect(p.hunks['src/mod.ts']).toEqual([[10, 12]]) // modified: the new side
   expect(p.hunks['src/gone.ts']).toBeUndefined() // deleted: no new-side lines
-  expect(p.hunks['src/new-name.ts']).toEqual([[1, 2]]) // renamed: the old name is deleted, the new one added
+  expect(p.hunks['src/new-name.ts']).toEqual([[1, 2]]) // renamed: the old name is deleted
   expect(p.hunks['src/cut.ts']).toEqual([[19, 20]]) // lines removed inside a file: the spot
 })
 
@@ -131,7 +131,7 @@ test('prepare (light and full) lists the changed files with their ranges; record
   expect(r.ok).toBe(true)
   expect(r.text).toContain('3 findings dropped: outside the change (files: src/untouched.ts, src/a.ts, (no file))')
   expect(r.text).toContain('src/a.ts:11')
-  expect(r.text).not.toContain('] src/untouched.ts:4') // (not an open finding; the dropped line names it)
+  expect(r.text).not.toContain('] src/untouched.ts:4') // (not an open finding)
   expect(r.text).toContain('reviewed 1 changed file (5 lines); 3 findings dropped: outside the change (files: src/untouched.ts, src/a.ts, (no file))')
   expect(r.text).toContain('the reviewer reported on files that are not in the PR: src/untouched.ts')
   const a = block([fin(1, 'src/a.ts', 11), fin(2, 'src/untouched.ts', 4)])

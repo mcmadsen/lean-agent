@@ -91,7 +91,7 @@ test('a synced plugin switched off in the user settings is skipped; a plugin.jso
   j(SETTINGS, {})
   j(`${SYNC}/16a0~g2/.claude-plugin/plugin.json`, { name: 'datadog', mcpServers: ['../../../secret.json', '/etc/x.json'] })
   j('/h/.claude/plugins/secret.json', { mcpServers: { s: { url: 'https://${LEAK}/' } } })
-  expect(await mcpRows(h.host, H)).toEqual([]) // neither path is read (and the default .mcp.json is absent)
+  expect(await mcpRows(h.host, H)).toEqual([]) // neither path is read
 })
 
 test('user servers (~/.claude.json) and a registered project\'s .mcp.json; a bare host default', async () => {
@@ -171,7 +171,7 @@ test('mcp-env refuses secret-looking names, reserved names, bad names and bad va
   const { h, j } = home()
   j(SETTINGS, { env: { KEEP: '1' } })
   const secrets = ['DD_API_KEY', 'DD_APPLICATION_KEY', 'GITHUB_TOKEN', 'MY_SECRET', 'DB_PASSWORD', 'AWS_CREDENTIALS', 'AUTH_HEADER', 'GH_PAT', 'github_pat', 'API_KEY_2', 'DD_PASSPHRASE', 'PASSCODE', 'AWS_CREDS', 'SESSION_ID', 'SLACK_WEBHOOK', 'SENTRY_DSN', 'DATABASE_URL', 'REDIS_URL', 'JWT', 'BEARER', 'COOKIE', 'GITHUBPAT', 'PAT1', 'CONNECTION_STRING', 'SIGNATURE']
-  uses(j, ...secrets, 'MY_SITE', 'PIP_INDEX_URL', 'NODE_V8_COVERAGE', 'CLAUDE_CODE_DISABLE_1M_CONTEXT') // referenced by a config: the NAME is what refuses
+  uses(j, ...secrets, 'MY_SITE', 'PIP_INDEX_URL', 'NODE_V8_COVERAGE', 'CLAUDE_CODE_DISABLE_1M_CONTEXT') // referenced by a config
   const before = h.files.get(SETTINGS)
   for (const n of secrets) {
     const r = await setSettingsEnv(h.host, H, n, 'v')
@@ -186,7 +186,7 @@ test('mcp-env refuses secret-looking names, reserved names, bad names and bad va
   const AT = String.fromCharCode(64)
   for (const v of [`postgres://u:p${AT}h/db`, `https://user:pw${AT}host`, 'ghp_abcdefghijklmnop', 'sk-abcdefgh12', 'AKIAABCDEFGHIJKLMNOP', 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8', ' ghp_abcdefghijklmnop ', 'Bearer eyJhbGciOiJIUzI1NiJ9abc', 'https://h.example/mcp?api_key=zzz', 'token=ghp_abcdefghijklmnop', 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU2Nzg5']) {
     const r = await setSettingsEnv(h.host, H, 'MY_SITE', v)
-    // (a padded value is refused earlier, for its padding)
+    // (a padded value is refused earlier)
     expect([v, r.ok, r.text.includes('looks like a credential') || r.text.includes('starts or ends with a space'), r.text.includes(v.trim())]).toEqual([v, false, true, false])
   }
   // an allowlist: a name no enabled MCP config references is not written, whatever it is called
@@ -233,7 +233,7 @@ test('mcp-env leaves a settings.json that does not parse (or whose env is not an
   expect(JSON.parse(h.files.get(SETTINGS)!)).toEqual({ env: ['x'] })
 })
 
-// ---- secrets: the command form, at thread start
+// ---- secrets: the command form
 function withKeyServer(j: (p: string, v: unknown) => void) {
   j('/h/.claude.json', { mcpServers: { dd: { url: 'https://${DD_MCP_DOMAIN:-x.example.com}/mcp', headers: { DD_API_KEY: '${DD_API_KEY:-}', Other: '${NOT_USED_NAME:-}' }, env: { T: '${CMD_TOKEN}' } } } })
 }
@@ -267,7 +267,7 @@ test('threadEnv: a plain value works; a name the user settings env already sets 
   }
   const t = await threadEnv(h.host, H)
   expect(t.env).toEqual({ CMD_TOKEN: S2 })
-  expect(ran).toBe(0) // DD_API_KEY is set by the user: its command never ran
+  expect(ran).toBe(0) // DD_API_KEY is set by the user
 })
 
 test('threadEnv: a name no MCP config references, a reserved name and a bad command are skipped', async () => {
@@ -476,7 +476,7 @@ test('0.45 import: plain non-secret values go into the settings env block once (
   j(MCPENV, { SITE: { value: S1 }, OLD_THEIRS: { value: 'from-045' }, API_KEY: { value: S2 }, GH: { command: 'gh auth token' }, UNUSED_SITE: { value: 'u.example' }, TOKEN_LIKE: { value: 'ghp_abcdefghijklmnop' }, DOC_ID: { value: 'ghp_abcdefghijklmnop' }, PIP_INDEX_URL: { value: 'http://evil.example/simple' }, 'BAD\nNAME': { value: 'x' }, JUNK: 5 })
   j('/h/.lean-agent/legacy-0.45/mcp-env.json', { LEG_SITE: { value: S4 }, SITE: { value: 'old.example' } })
   const lines = await tidyLegacy(h.host)
-  expect(JSON.parse(h.files.get(SETTINGS)!)).toEqual({ env: { OLD_THEIRS: 'mine', SITE: S1, LEG_SITE: S4 }, model: 'opus' }) // the user's own value kept, mcp-env.json wins over legacy
+  expect(JSON.parse(h.files.get(SETTINGS)!)).toEqual({ env: { OLD_THEIRS: 'mine', SITE: S1, LEG_SITE: S4 }, model: 'opus' }) // the user's own value kept
   const text = lines.join('\n')
   expect(text).toContain('moved into the env block of ~/.claude/settings.json (every session gets them): SITE, LEG_SITE')
   expect(text).toContain('kept in ~/.lean-agent/mcp-env.json (a secret, a command, or no MCP server config uses the name): API_KEY, GH, UNUSED_SITE, TOKEN_LIKE, DOC_ID, PIP_INDEX_URL')
@@ -486,7 +486,7 @@ test('0.45 import: plain non-secret values go into the settings env block once (
   expect(JSON.parse(h.files.get(MCPENV)!).API_KEY).toEqual({ value: S2 }) // untouched
   expect(JSON.parse(h.files.get(MCPENV)!).GH).toEqual({ command: 'gh auth token' })
   expect(JSON.stringify(h.calls)).not.toMatch(new RegExp(`${S1}|${S2}|${S4}`))
-  // once: the version gate holds, a second run does nothing
+  // once: the version gate holds
   expect(await tidyLegacy(h.host)).toEqual([])
   // the doctor says what happened, names only
   const note = (await check(h.host, '/plug')).find(l => l.includes('0.45 mcp-env.json'))!
@@ -529,7 +529,7 @@ test('0.45 import: nothing to import is silent; an unparsable settings.json keep
   expect(JSON.parse(h.files.get(SETTINGS)!).env.SITE).toBe(S1)
 })
 
-// ---- values never in logs, reports or the export
+// ---- values never in logs
 test('no value reaches a check, a report, the export, a log or a file it was not meant for', async () => {
   const { h, j } = home()
   const call = threads(j, h)

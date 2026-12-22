@@ -48,7 +48,7 @@ test('(a) the same file at the target: "already delivered, identical", no questi
   expect(again.text).toContain('already delivered, identical: /h/Downloads/deck.pptx')
   expect(again.text).toContain('no question is needed')
   expect(cps(s)).toEqual([])
-  // no recorded words at all (a new session of the desk)
+  // no recorded words at all
   const t = setup()
   t.h.files.set('/h/Downloads/deck.pptx', 'deck v1') // put there by someone, same bytes
   const r = await deliver(t.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -77,7 +77,7 @@ test('(b) a different file: the answer says own / edited / foreign; the typed wo
   const edited: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(edited.text).toContain('EDITED since')
   expect(edited.data.targetState).toBe('edited')
-  // the user types the word: the file is replaced once
+  // the user types the word
   await s.say('overwrite')
   const done = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(done.ok, done.text).toBe(true)
@@ -106,7 +106,7 @@ test('(b) the label Overwrite and a typed answer to the question both allow ONE 
   s.h.files.set(FILE, 'deck v2')
   const a: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   const asked = [{ question: a.data.ask.question, options: a.data.ask.options }]
-  // a bent LABEL, another question, another answer: nothing
+  // a bent LABEL, another question
   await bindDeliverAnswers(s.host, [{ question: a.data.ask.question, options: [{ ...a.data.ask.options[0], label: 'Overwrite everything' }, ...a.data.ask.options.slice(1)] }], { [a.data.ask.question]: 'Overwrite' })
   await bindDeliverAnswers(s.host, asked, { [a.data.ask.question]: 'yes' })
   await bindDeliverAnswers(s.host, asked, { [a.data.ask.question]: 'Do not save' })

@@ -132,7 +132,7 @@ test('a question that does not carry the exact text records nothing, and a model
   expect(vague.deny).toBeUndefined()
   expect(JSON.stringify(vague.context ?? [])).toContain('NOT recorded')
   expect((await listActions(w.host))[0]!.state).toBe('pending')
-  // the model pre-fills the answer it wants: refused
+  // the model pre-fills the answer it wants
   const before = asks
   const forged: any = await $.tool.call({ tool: 'AskUserQuestion', questions: [{ question: q.question, header: 'Send?', multiSelect: false, options: q.options }], answers: { [q.question]: 'Approve' } } as any)
   expect(forged.deny).toContain('answers belong to the user')

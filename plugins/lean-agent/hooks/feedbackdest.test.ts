@@ -129,7 +129,7 @@ test('a private string that survives anonymising writes nothing anywhere: not th
   expect(h.store.size).toBe(0)
 })
 
-// ---- github: a typed desk action, never automatic
+// ---- github: a typed desk action
 const URL_OUT = 'https://github.com/mcmadsen/lean-agent/issues/9001\n'
 function gh(h: any, o: { auth?: number; create?: number } = {}) {
   const seen: { argv: string[]; body: string | undefined }[] = []
@@ -236,7 +236,7 @@ test('folder+github: the folder copy is made at once, the post still waits for A
   expect(r.text).toContain('Copied to')
   expect(r.text).toContain('waits for the user\'s Approve')
   expect(created(h).length).toBe(0)
-  // folder missing + github: the local copy stays
+  // folder missing + github
   const m = setup({ feedback: { destination: 'folder+github', folder: '~/Downloads' } })
   gh(m)
   const r2 = await run(m)

@@ -63,7 +63,7 @@ test('a restarted thread reports `waiting` once; without a report the mod writes
   expect(after.word).toBe('waiting')
   expect(after.text).toContain('waiting on the desk since')
   expect(stateOf({ run: 'idle', live: 'waiting' } as any)).toEqual({ word: 'waiting for answer', color: 'warning' }) // amber, never idle or done
-  // its own `waiting` report: no second question
+  // its own `waiting` report
   const h2 = fakeHost(null)
   h2.files.set(INBOX, jl([ASK]))
   await restartWaiting(h2.host, H, 't1', [ASK], true)
@@ -74,6 +74,6 @@ test('a restarted thread reports `waiting` once; without a report the mod writes
   expect(await holdSilentEnd(h2.host, H, 't1')).toBe(false) // it reported: the mod adds nothing
   const recs = await readJsonl<DeskRec>(h2.host, INBOX)
   expect(openItemOf(recs, 't1').item?.id).toBe('500-t1-ask') // the waiting report is not the open item
-  expect(h2.files.get(`${HOME}/questions.jsonl`)).toContain('Use postgres') // (from the first restart); the waiting report made no new one
+  expect(h2.files.get(`${HOME}/questions.jsonl`)).toContain('Use postgres') // (from the first restart)
   expect((await readJsonl(h2.host, `${HOME}/questions.jsonl`)).length).toBe(1)
 })

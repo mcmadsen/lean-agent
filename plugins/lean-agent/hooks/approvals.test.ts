@@ -102,9 +102,9 @@ test('the pane: an idle blocked thread has the card; working, or a tool call sin
   resetViewCache()
   expect(await w.approval()).toBeUndefined() // it carried on
   expect(needsOf(await loadView(w.h.host)).filter(n => n.kind === 'approval')).toHaveLength(0)
-  expect((await loadView(w.h.host)).threads.find(t => t.id === 't1')?.blocked).toBe(false) // no stale "blocked" row, word or toast takes its place
+  expect((await loadView(w.h.host)).threads.find(t => t.id === 't1')?.blocked).toBe(false) // no stale "blocked" row
   expect(needsOf(await loadView(w.h.host)).filter(n => n.kind === 'blocked')).toHaveLength(0)
-  w.state.rows = [row(PROMPT)] // idle again, a prompt open, no later desk record
+  w.state.rows = [row(PROMPT)] // idle again, a prompt open
   resetViewCache()
   expect(await w.approval()).toBe(ACTION)
   await notePending(w.h.host, 't1', 5)
@@ -112,7 +112,7 @@ test('the pane: an idle blocked thread has the card; working, or a tool call sin
   await noteCall(w.h.host, 't1', 'Bash')
   resetViewCache()
   expect(await w.approval()).toBeUndefined()
-  const u = world(null) // `claude agents` failed: not known to be working
+  const u = world(null) // `claude agents` failed
   expect(await u.approval()).toBe(ACTION)
 })
 

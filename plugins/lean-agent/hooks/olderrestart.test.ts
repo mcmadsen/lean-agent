@@ -79,7 +79,7 @@ test('ask: a restart that fails is named, the others still go', async () => {
 
 test('auto: nothing in the first 2 minutes after the installed version changed, then the idle', async () => {
   const w = world(ALL, ROWS, { threads: { restartOlder: 'auto' } })
-  expect(await olderTick(w.h.host, '/plug', w.deps)).toEqual([]) // the version is new to the desk: the clock starts
+  expect(await olderTick(w.h.host, '/plug', w.deps)).toEqual([]) // the version is new to the desk
   w.h.clock.t += AFTER_UPDATE_MS - 1000
   expect(await olderTick(w.h.host, '/plug', w.deps)).toEqual([])
   expect(w.calls).toEqual([])
@@ -89,7 +89,7 @@ test('auto: nothing in the first 2 minutes after the installed version changed, 
   expect(w.calls.every(c => !c.parked)).toBe(true)
   expect(notes).toHaveLength(1)
   expect(notes[0]!.text).toBe('restarted 2 threads that ran an older plugin than the installed 1.0.35: t1 (was 1.0.34), t4 (was 1.0.34) (new sessions from their handovers; threads.restartOlder auto)')
-  // nothing left to restart: the listing of sessions is not asked for again
+  // nothing left to restart
   let listed = 0
   w.h.clock.t += 60_000
   await olderTick(w.h.host, '/plug', { ...w.deps, agents: async () => (listed++, ROWS) })

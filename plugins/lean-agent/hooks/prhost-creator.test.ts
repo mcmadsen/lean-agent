@@ -78,12 +78,12 @@ test('fewer than N by the creator: it says "found 3 of 5 within K pages", and wi
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5 })
   expect(nums(r)).toEqual([24, 12, 3])
   expect(r.fetched!.filter).toContain('3 of 5')
-  expect(r.text).toContain('note: found 3 of 5 completed PR(s) for creator owner@example.org within 1 page') // (the server filtered, the first page held all 3)
+  expect(r.text).toContain('note: found 3 of 5 completed PR(s) for creator owner@example.org within 1 page') // (the server filtered)
   // the server does not filter and the owner has 1 PR in 120: the scan stops at MAX_PAGES
   const many = Array.from({ length: 120 }, (_, k) => mk(120 - k, k === 119))
   const big = rig({ all: many, serverFilters: false })
   const b = await fetchPrs(big.h.host, 'widgets', { repo: '/r/widgets', last: 5 })
-  expect(nums(b)).toEqual([]) // the owner's only PR is on page 24: beyond the cap
+  expect(nums(b)).toEqual([]) // the owner's only PR is on page 24
   expect(big.lists).toHaveLength(MAX_PAGES)
   expect(b.text).toContain(`found 0 of 5 completed PR(s) for creator ${OWNER} within ${MAX_PAGES} pages`)
 })
@@ -95,7 +95,7 @@ test('a failed az page after the first (page 3) is said, with its number; it is 
   expect(r.text).toContain('az repos pr list failed on page 3')
   expect(r.text).toContain('the scan stopped there')
   expect(r.text).toContain('found 0 of 5')
-  expect(r.text).not.toContain(`within ${MAX_PAGES} pages`) // (the scan was cut by the failure, not by the page cap)
+  expect(r.text).not.toContain(`within ${MAX_PAGES} pages`) // (the scan was cut by the failure)
 })
 
 test('creator: another id or login is passed through, "any" is no filter and says so', async () => {
@@ -136,7 +136,7 @@ test('counts follow the PRs learned from: a wrong first fetch, then the right fe
   // the wrong first fetch (everyone's newest 5)
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5, creator: 'any' })
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([30, 29, 28, 27, 26])
-  // the right fetch replaces it: the owner's 3 newest
+  // the right fetch replaces it
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 3 })
   const right = (await lastFetchCounts(h.host, 'widgets'))!
   expect(right.prs).toEqual([24, 18, 12])
@@ -145,7 +145,7 @@ test('counts follow the PRs learned from: a wrong first fetch, then the right fe
   // a look at one PR of that set leaves the record alone
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 18 })
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([24, 18, 12])
-  // a wrong first fetch, then PR by PR (outside the set)
+  // a wrong first fetch, then PR by PR
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5, creator: 'any' })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 9 })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 6 })

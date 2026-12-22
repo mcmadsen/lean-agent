@@ -61,7 +61,7 @@ test('the refresh: per registered project its own repo, own active PRs, each PR 
   expect(f.prs.map(p => [p.n, p.thread ?? 'no thread', p.merge, p.active, p.comments, p.checks])).toEqual([[1, 't4', 'no', 1, 2, 'failed'], [2, 'no thread', 'yes', 1, 2, 'passed']]) // (t6 only reviews PR 2)
   expect(w.asked.filter(u => u.includes('pullrequests?'))).toEqual(['https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullrequests?searchCriteria.status=active&searchCriteria.creatorId=u1&$top=100&$skip=0&api-version=7.1'])
   expect(w.asked).toContain('repos/acme/repo-b/pulls?state=open&per_page=100&page=1')
-  expect(w.h.calls.filter(c => !(c.argv[0] === 'git' && c.argv.includes('get-url')) && c.argv[0] !== 'mv').map(c => c.argv)).toEqual([]) // read-only: no git fetch or push, only the remotes
+  expect(w.h.calls.filter(c => !(c.argv[0] === 'git' && c.argv.includes('get-url')) && c.argv[0] !== 'mv').map(c => c.argv)).toEqual([]) // read-only: no git fetch or push
   expect((await readMyPrs(w.h.host))!.prs).toEqual(f.prs)
 })
 

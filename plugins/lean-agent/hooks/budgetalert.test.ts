@@ -68,7 +68,7 @@ test('a new window starts again: the old notice is cleared and the levels fire o
   h.clock.t = NOON + 3 * HOUR // the window reset at NOON + 2 h
   window5h(h, NOON + 7 * HOUR)
   add(h, { ts: NOON + 3 * HOUR - 1000, in: 100_000 })
-  expect(await checkBudget(h.host)).toEqual([]) // 100k in the new window (the old 900k is before its start NOON + 2 h)
+  expect(await checkBudget(h.host)).toEqual([]) // 100k in the new window
   expect(await readNotices(h.host)).toEqual([])
   add(h, { ts: NOON + 3 * HOUR - 500, in: 850_000 })
   expect(await checkBudget(h.host)).toEqual(['w80'])
@@ -93,7 +93,7 @@ test('the toasts: each alert is shown once through notifyTick, after the first r
   config(h, { budget: { windowTokens: 1_000_000 } })
   const shown: string[] = []
   const toast = (t: string) => void shown.push(t)
-  const view: any = { needs: [], threads: [], errors: [] } // (nothing else is waiting: only the budget events)
+  const view: any = { needs: [], threads: [], errors: [] } // (nothing else is waiting)
   await notifyTick(h.host, toast, view) // the first run on a home records what is there
   add(h, { in: 750_000 }) // 850k of 1M
   await checkBudget(h.host)
@@ -104,7 +104,7 @@ test('the toasts: each alert is shown once through notifyTick, after the first r
   await checkBudget(h.host)
   expect((await notifyTick(h.host, toast, view)).some(t => t.startsWith('budget 100%'))).toBe(true)
   config(h, { budget: { windowTokens: 1_000_000 }, notify: { toast: false } })
-  window5h(h, NOON + 2 * HOUR + 1) // another window: a new alert, but toasts are off
+  window5h(h, NOON + 2 * HOUR + 1) // another window: a new alert
   add(h, { in: 2_000_000 })
   await checkBudget(h.host)
   expect(await notifyTick(h.host, toast, view)).toEqual([]) // switched off: nothing drawn
@@ -121,6 +121,6 @@ test('the chaser runs the budget check, and asks a stale thread that is over its
   expect(expensive.startsWith(CHASE_TEXT)).toBe(true)
   expect(expensive).toContain('You have used 2.1M usage tokens, over your soft budget of 2M')
   expect(await expensiveNote(h.host, 't2')).toBe('')
-  config(h, {}) // no soft budget (the default): the usual text for everyone
+  config(h, {}) // no soft budget (the default)
   expect(await expensiveNote(h.host, 't1')).toBe('')
 })

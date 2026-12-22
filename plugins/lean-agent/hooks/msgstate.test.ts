@@ -42,7 +42,7 @@ function setup(o: { row?: Record<string, unknown>; direct?: boolean; config?: un
     return { exitCode: 0, stdout: '' }
   }
   const sent: { sid: string; text: string }[] = []
-  // direct: the desk's session can send (SendMessage)
+  // direct: the desk's session can send
   setThreadSender(o.direct ? async (sid, text) => void sent.push({ sid, text }) : null)
   const rows = async () => st.rows.map(r => ({ sid: r.sessionId, name: '', cwd: r.cwd, status: r.status, state: r.state, startedAt: 1, pid: r.pid, id: r.id, waitingFor: r.waitingFor ?? '' })) as any
   const restarts: { id: string; why: string; rewind: number }[] = []
@@ -297,7 +297,7 @@ test('a thread idle for 12 min with no report raises ONE notice by script (not b
   expect(n[0]!.text).toContain('fix login')
   h.clock.t = T0 + 20 * 60_000
   expect(await stallTick(h.host, sd)).toEqual([]) // the same spell: told once
-  // it works again, then idles again: a new spell
+  // it works again, then idles again
   activity(h, T0 + 21 * 60_000)
   h.clock.t = T0 + 22 * 60_000
   expect(await stallTick(h.host, sd)).toEqual([])
@@ -406,7 +406,7 @@ test('the old session\'s findings are marked "unverified (session replaced at <t
   expect(flag.sid).toBe(S1)
   const v = (await leanThread(h.host, ROOT, { action: 'list', verbose: true })).text
   expect(v).toMatch(/unverified \(session replaced at \d\d:\d\d\)/)
-  // the new session reports: its findings are its own again
+  // the new session reports
   await threadTool(h.host, 't1', 'lean_report', { text: 'checked: both issues still there', state: 'working' })
   expect(json(h, `${T1}/unverified.json`)).toEqual({})
   expect((await leanThread(h.host, ROOT, { action: 'list', verbose: true })).text).not.toContain('unverified')

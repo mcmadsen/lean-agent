@@ -80,7 +80,7 @@ const body = (w: W, i: number) => w.hits[i]!.body as { op: string; path: string;
 test('update takes every field of the table in ONE patch: HTML for text, the project first in a', { timeoutMs: 20_000 }, async () => {
   const w = world()
   const r = await ok(w, upd(4210, { title: 'A better title', description: 'Line one\n\nPara <b> & two\nsecond line', acceptanceCriteria: 'Given x\nThen y', area: 'Shop App\\Web', iteration: '/Shop App/Sprint 3/', assignedTo: 'me', state: 'Active', tags: 'a; b', priority: 2, severity: 'high', 'Microsoft.VSTS.Scheduling.StoryPoints': 5 }))
-  // the card shows every field, the HTML as it is sent
+  // the card shows every field
   expect(r.text).toContain('iteration: Shop App\\Sprint 3')
   expect(r.text).toContain('assignedTo: joe@example.test')
   expect(r.text).toContain('acceptanceCriteria (HTML): <div>Given x<br>Then y</div>')
@@ -161,7 +161,7 @@ test('the failing sequence of the field report: create, assign, state: the threa
   const created = await ok(w, task('The task'))
   expect((await go(w, created.id)).ok).toBe(true)
   expect(await createdRows(w.h.host)).toMatchObject([{ id: 5001, org: 'acme', project: 'Shop App', thread: 't5' }])
-  // assign it (one request), then move its state
+  // assign it (one request)
   const assign = await ok(w, upd(5001, { assignedTo: 'me' }))
   expect((await go(w, assign.id)).ok).toBe(true)
   const state = await w.ask(upd(5001, { state: 'Active' }))
@@ -169,7 +169,7 @@ test('the failing sequence of the field report: create, assign, state: the threa
   // an item the thread did not create stays refused
   const other = await w.ask(upd(4999, { state: 'Active' }))
   expect(other).toMatchObject({ ok: false, text: 'WI 4999 is unassigned: not moving it; items this thread created are allowed' })
-  // someone else's item stays refused, a created one too
+  // someone else's item stays refused
   w.assignees[4998] = ANN
   w.assignees[5001] = ANN
   expect((await w.ask(upd(4998, { state: 'Active' }))).text).toBe('WI 4998 is assigned to Ann Example, not you: not moving it; items this thread created are allowed')
@@ -280,7 +280,7 @@ test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read
   // inside a batch, and in a create
   expect((await w2.ask({ kind: 'batch', items: [cmt(1), upd(4210, { assignedTo: 'nobody@elsewhere.test' })] })).ok).toBe(false)
   expect((await w2.ask(task('T', { assignedTo: 'nobody@elsewhere.test' }))).text).toContain('no Azure DevOps identity matches')
-  // the lookup cannot be done: said so, nothing shown
+  // the lookup cannot be done: said so
   const w3 = world(undefined, { identityFails: true })
   const down = await w3.ask(upd(4210, { assignedTo: 'ann@example.test' }))
   expect(down.ok).toBe(false)

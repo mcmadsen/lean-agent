@@ -5,7 +5,7 @@ import { orchConfig, orchDecide, orchReset } from './orchestrate'
 const orchCall = (ctx: any, e: any) => orchDecide(orchConfig({}), ctx, e)
 import { DRAFT_BYTES, draftRefusal, learnsRules, rulePathsIn, rulesTarget } from './ownwrite'
 
-// 1.0.36 A (feedback drafts) and B (project rules files)
+// 1.0.36 A (feedback drafts) and B
 const thread = { kind: 'thread', id: 't1' } as const
 const L = '/h/.lean-agent'
 const setup = () => {
@@ -24,11 +24,11 @@ test('A: a thread\'s worker CREATES a new feedback draft with Write; nothing els
     expect(await as(h, t, { tool: 'Write', file_path: `${L}/feedback-drafts/2026-11-30-az-login.md`, content: '# x\n' }), t).toBeNull()
     expect(await as(h, t, { tool: 'Write', file_path: `${L}/feedback-drafts/notes.txt`, content: 'x' }), t).toBeNull()
   }
-  // overwrite of an existing draft: refused, with the reason
+  // overwrite of an existing draft: refused
   h.files.set(`${L}/feedback-drafts/old.md`, '# old')
   const over = await as(h, W[0]!, { tool: 'Write', file_path: `${L}/feedback-drafts/old.md`, content: '# new' })
   expect(over).toContain('never overwritten')
-  // Edit of an existing draft, a delete by shell
+  // Edit of an existing draft
   expect(await as(h, W[0]!, { tool: 'Edit', file_path: `${L}/feedback-drafts/old.md` })).toContain('Write only')
   for (const p of ['x.json', 'x.sh', '.hidden.md', 'sub/x.md', 'a b.md', 'x.md.bak', '../config.json', 'x/../../config.json'])
     expect([p, typeof (await as(h, W[1]!, { tool: 'Write', file_path: `${L}/feedback-drafts/${p}`, content: 'x' }))]).toEqual([p, 'string'])
@@ -81,7 +81,7 @@ test('B: the thread brief names the path, or the thread is a review-learn / comp
   h.files.set(`${L}/threads/t1/brief.md`, 'Run lean-agent:review-learn for acme 4321; report what changed in the rules')
   expect(await as(h, W[1]!, { tool: 'Edit', file_path: `${L}/acme/rules/other.md` })).toBeNull()
   expect(await as(h, W[1]!, { tool: 'Write', file_path: `${L}/acme/rules/brand-new.md`, content: 'x' })).toBeNull()
-  // still never other lean state, whatever the thread is
+  // still never other lean state
   for (const p of [`${L}/config.json`, `${L}/acme/reviews/r.json`, `${L}/threads/t2/thread.json`, `${L}/memory/x.md`, `${L}/acme/rules/x.sh`, `${L}/threads/rules/x.md`, `${L}/memory/rules/x.md`])
     expect([p, await as(h, W[1]!, { tool: 'Edit', file_path: p })]).toEqual([p, expect.stringContaining('own state')])
   h.files.set(`${L}/threads/t1/brief.md`, 'Run lean-agent:compare acme')

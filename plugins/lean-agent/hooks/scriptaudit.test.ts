@@ -84,7 +84,7 @@ test('the desk\'s audit starts ONE audit thread per text, says the verdict is no
   const bad = await scriptTool(g.host, D, { action: 'audit', name: 'count-lines' }, { startThread: async () => ({ ok: false, text: 'claude --bg failed' }) })
   expect(bad.ok).toBe(false)
   expect(meta(g).auditing).toBeUndefined()
-  // t10 is still working on it: a third audit starts nothing
+  // t10 is still working on it
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h, 't11'))
   expect(started).toHaveLength(2)
 })
@@ -125,7 +125,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
   expect(net.text).toContain('adapt')
   expect(meta(n).audit).toMatchObject({ claimed: 'adopt', verdict: 'adapt', network: true, via: 'record-audit' })
   expect(n.files.has(`${DIR}/meta.json`)).toBe(false)
-  // an adapt needs its changes, a reject its reason
+  // an adapt needs its changes
   const a = setup()
   await prop(a)
   await markAuditStarted(a.host, 't1', await brief(a))
@@ -136,7 +136,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
 test('record-audit is refused: a wrong or missing sha, no auditor started, a caller that is not', async () => {
   const h = setup()
   await prop(h)
-  // no auditor was started: the mod saw nothing to record a verdict for
+  // no auditor was started
   expect((await record(h, T)).text).toContain('saw no auditor start')
   expect((await record(h, D)).text).toContain('saw no auditor start')
   expect(h.files.has(`${DIR}/meta.json`)).toBe(false)

@@ -60,7 +60,7 @@ test('the notice also says what the lost desk left undone: a thread that checkpo
   thread(h, 't7', { state: 'closed' })
   checkpoint(h, 't7', now - 10 * 60_000) // closed: nothing waits
   thread(h, 't8')
-  checkpoint(h, 't8', now - 10 * 60_000, 'another-session') // a newer session started since: nothing waits
+  checkpoint(h, 't8', now - 10 * 60_000, 'another-session') // a newer session started since
   await h.store.set('action.holds', [{ id: 'a1-1', thread: 't5', kind: 'gh-pr-comment', headline: 'reply', text: 'ok', at: now - 120_000, until: now - 90_000 }])
   await noteToolsLost(h.host, { text: SAYS, session: 's-A', how: 'PostToolUseFailure' })
   const t = await toolsLostNotice(h.host, 's-B')
@@ -78,7 +78,7 @@ test('the mod died with the app\'s teardown and recorded nothing: the previous d
   h.files.set(`${L}/heartbeat/old-desk.json`, JSON.stringify({ ts: Date.parse('2026-11-30T13:31:56Z'), role: 'desk' }))
   h.files.set(`${L}/heartbeat/new-desk.json`, JSON.stringify({ ts: now - 2000, role: 'desk' })) // the starting session's own
   h.files.set(`${L}/heartbeat/t5.json`, JSON.stringify({ ts: 1, role: 'thread' }))
-  expect(await toolsLostNotice(h.host, 'new-desk')).toBeNull() // nothing left undone: a closed app looks the same
+  expect(await toolsLostNotice(h.host, 'new-desk')).toBeNull() // nothing left undone
   thread(h, 't5')
   checkpoint(h, 't5', Date.parse('2026-11-30T13:31:24Z'))
   const t = await toolsLostNotice(h.host, 'new-desk')

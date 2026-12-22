@@ -86,7 +86,7 @@ test('a stalled thread at 80% of the context limit is restarted at once by scrip
   const limit = setup({ activityMinAgo: 12, tokens: 80_000, config: { threadTokens: 100_000 } }) // 80% of a configured limit
   const st3 = { restarts: [] as string[] }
   expect((await stallTick(limit.host, deps(st3))).map(n => n.text)).toEqual(['t1 stalled at 80k of 100k: restarted'])
-  // a parked thread is never restarted, whatever its size
+  // a parked thread is never restarted
   const parked = setup({ activityMinAgo: 12, tokens: 118_000, thread: { state: 'parked' } })
   const st4 = { restarts: [] as string[] }
   expect(await stallTick(parked.host, deps(st4))).toEqual([])

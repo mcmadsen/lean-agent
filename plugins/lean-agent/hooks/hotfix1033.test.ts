@@ -90,7 +90,7 @@ test('a thread whose turn ended on a login failure is NOT nudged: 10 turn ends i
   expect(sent).toEqual([])
   expect(notices).toEqual([])
   expect(json(h, `${T1}/continue-pending.json`)).toEqual({})
-  expect(json(h, `${T1}/ended-noreport.json`)).toEqual({}) // not "ended without a report": the login is the reason
+  expect(json(h, `${T1}/ended-noreport.json`)).toEqual({}) // not "ended without a report"
 })
 
 test('1.0.50 a thread stopped by a safeguard flag is NOT nudged (a nudge is a reword to get past', { timeoutMs: 20_000 }, async () => {
@@ -134,7 +134,7 @@ test('threads that cannot run (not logged in): ONE desk alert for all of them, l
   expect(await peekNotice(w.h.host, 'auth-login')).toBe(first[0]!.text)
   expect(await authTick(w.h.host, w.deps)).toEqual([]) // one alert
   w.mk('t5', { auth: 'yes' })
-  expect(await authTick(w.h.host, w.deps)).toEqual([]) // a later one joins the notice, no second alert
+  expect(await authTick(w.h.host, w.deps)).toEqual([]) // a later one joins the notice
   expect(await peekNotice(w.h.host, 'auth-login')).toContain('3 threads cannot run: not logged in (t1, t2, t5)')
   const health = await authHealth(w.h.host)
   expect(health!.text).toContain('not logged in (t1, t2, t5)')
@@ -162,7 +162,7 @@ test('when a later turn of any thread has model usage the alert clears and the w
   const f = authWorld()
   f.mk('t1', { auth: 'maybe' })
   expect((await authTick(f.h.host, f.deps))[0]!.text).toBe('1 thread ended at once with no model call (t1): check claude auth login / network, then restart them')
-  // nobody fails any more (the user restarted it)
+  // nobody fails any more
   f.mk('t1', {})
   expect(await authTick(f.h.host, f.deps)).toEqual([])
   expect(await peekNotice(f.h.host, 'auth-login')).toBeFalsy()
@@ -260,12 +260,12 @@ test('a direct message / wake prompt is "consumed" when the model answered the t
   h.files.set(`${T1}/inbox.jsonl`, JSON.stringify({ ts: 1_000, from: 'desk', text: 'start on the task' }) + '\n')
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   const consumed = () => json(h, `${T1}/consumed.json`).n ?? 0
-  // the message arrives (the desk's direct send)
+  // the message arrives
   await $.session.receive({ text: '[lean-agent] message from the desk:\nstart on the task\n<!-- lean:n=1 -->', origin: { kind: 'plugin', plugin: 'lean-agent' } } as any)
   await $.prompt.submit({ text: '[lean-agent] message from the desk:\nstart on the task\n<!-- lean:n=1 -->', origin: { kind: 'plugin', plugin: 'lean-agent' } } as any)
   await $.turn.start({ turnId: 'u1', text: 'x' } as any)
   expect(consumed()).toBe(0) // ... and nothing counts as read yet
-  // the request fails (no usage): still not read
+  // the request fails (no usage)
   await stepOf($, 0)
   expect(consumed()).toBe(0)
   await $.turn.complete({ answer: '', durationMs: 500, isAborted: false, turnId: 'u1', reason: 'error' } as any)
@@ -296,7 +296,7 @@ function loopWorld(o: { config?: unknown } = {}) {
 const row = () => ({ sid: S1, name: '', cwd: T1, status: 'idle', state: 'idle', startedAt: 1, pid: 42, id: 'abcd1234', waitingFor: '' }) as any
 
 test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nudges and ONE', { timeoutMs: 20_000 }, async () => {
-  const h = loopWorld() // the defaults: keep-going on, the end-nudge on
+  const h = loopWorld() // the defaults: keep-going on
   const sent: string[] = []
   const notices: string[] = []
   const facts = { ...emptyFacts(), reason: 'answer', steps: 1, usage: true, ms: 3_000 } // the model answers with plain text and no report
@@ -478,7 +478,7 @@ test('config validate: keys nothing reads are "not read by any 1.0.x version" an
     expect(v.text).toContain('lean_config unset desk removes it')
     expect(v.text).not.toContain('unknown setting "desk"')
   }
-  // unset: not automatic; on request it removes the flagged key and nothing else
+  // unset: not automatic
   h.files.set(`${L}/config.json`, JSON.stringify({ max_thread_sessions: 4, desk: { contextLimit: 70000 } }))
   const u = await configTool(h.host, { action: 'unset', key: 'max_thread_sessions' })
   expect(u.ok, u.text).toBe(true)
@@ -548,7 +548,7 @@ test('deliver of a feedback draft is refused: outside the folder, feedback.folde
   // not a draft: a thread's other scratch file
   expect((await deliver(h.host, { file: '/h/Elsewhere/.keep' })).text).toContain('needs tN')
   expect((await deliver(h.host, { file: `${L}/threads/t5/scratch/notes.md` })).text).toContain('needs tN')
-  // a draft path with .. out of the drafts folder is not a draft
+  // a draft path with .
   expect((await deliver(h.host, { file: `${L}/feedback-drafts/../threads/t5/scratch/notes.md` })).ok).toBe(false)
   // a symlink inside the drafts folder that points elsewhere
   h.files.set('/h/Elsewhere/secret.md', 'secret')
@@ -568,7 +568,7 @@ test('deliver of a feedback draft is refused: outside the folder, feedback.folde
   const big = await deliver(hb.host, { file: `${L}/feedback-drafts/big.md` })
   expect(big.ok).toBe(false)
   expect(big.text).toContain('at most')
-  // feedback.folder not set, destination without folder
+  // feedback.folder not set
   const none = draftWorld({ feedback: { destination: 'folder' } })
   expect((await deliver(none.host, { file: draft })).text).toContain('feedback.folder is not set')
   const local = draftWorld({ feedback: { destination: 'local', folder: '~/Downloads' } })

@@ -6,7 +6,7 @@ import { DAY, L, NOW, world } from './cleanworld'
 
 type W = ReturnType<typeof world>
 const DESK = { role: 'desk' as const, projects: ['acme'] }
-// branches of /r/acme: `for-each-ref` answers the list below; `branch -d` is recorded
+// branches of /r/acme
 function branches(w: W, rows: [string, string, string?][], refuse: string[] = []) {
   const base = w.h.git
   const orig = base.handler
@@ -46,7 +46,7 @@ test('the four groups are counted by the existing rules: safe worktrees (not dir
   await addItem(w.h.host, '/h', { text: 'prefer squash merges for release work', scope: 'global', source: 'desk' } as any, DESK)
   const s = await scanCleanup(w.h.host, { forge: false })
   expect(s.worktrees.items.map(x => x.path.split('/').pop()).sort()).toEqual(['safe', 'safe2'])
-  expect(s.branches.map(b => b.branch).sort()).toEqual(['old-1', 'old-2', 'theirs']) // not still (has a remote), main (a default), cur
+  expect(s.branches.map(b => b.branch).sort()).toEqual(['old-1', 'old-2', 'theirs']) // not still (has a remote), main
   expect(s.threads).toEqual(['t5'])
   expect(s.memory.ids).toEqual(['m1'])
   expect(s.memory.counts).toMatchObject({ closed: 1 })
@@ -68,7 +68,7 @@ test('a yes removes only what was offered AND the rules still find: one safe wor
     worktrees: [{ repo: '/r/acme', path: `${L}/worktrees/acme/safe` }, { repo: '/r/acme', path: `${L}/worktrees/acme/dirty` }], // the second is dirty: never safe
     branches: [{ repo: '/r/acme', branch: 'old-1' }, { repo: '/r/acme', branch: 'old-2' }, { repo: '/r/acme', branch: 'old-3' }, { repo: '/r/acme', branch: 'ghost' }],
   })
-  expect(deleted).toEqual([['branch', '-d', '--', 'old-1'], ['branch', '-d', '--', 'old-2']]) // old-3 has a remote again, ghost does not exist
+  expect(deleted).toEqual([['branch', '-d', '--', 'old-1'], ['branch', '-d', '--', 'old-2']]) // old-3 has a remote again
   expect(deleted.flat().some(x => x === '-D' || /force/.test(x))).toBe(false)
   expect(r.text).toContain('deleted 1 (old-1)')
   expect(r.text).toContain('kept 1')

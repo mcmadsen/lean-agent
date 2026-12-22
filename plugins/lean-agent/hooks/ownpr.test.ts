@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
+relaxOwnTaskForSpecs() // these specs test the writes
 import { addActionRequest, answerAction, approveAction, resetActions, usedOf } from './deskactions'
 import { revokeByWords, revokeWrites, writesView } from './deskwrites'
 import { holdsTick } from './sendhold'
@@ -237,7 +237,7 @@ test('a PR is owned only by an explicit signal: the push that opened it, the pr 
   expect((await recordPassedPr(p.host, 't5', 4321, 'you passed pr')).line).toContain('t5 owns PR 4321 (you passed pr)')
   expect((await go(p, 'ado-pr-reply', REPLY))?.sent).toBe(true)
   const u = setup({ thread: { pr: undefined, workItems: undefined } })
-  expect((await recordPassedPr(u.host, 't5', PR.url, 'you started a review for it')).line).toContain('t5 reviews PR 4321: its replies and comments on it go out without a question') // (1.0.41: a review thread reviews, it does not own)
+  expect((await recordPassedPr(u.host, 't5', PR.url, 'you started a review for it')).line).toContain('t5 reviews PR 4321: its replies and comments on it go out without a question') // (1.0.41: a review thread reviews)
   const other = setup({ thread: { pr: undefined, workItems: undefined } })
   const bad = await recordPassedPr(other.host, 't5', 'https://dev.azure.com/evil/Shop%20App/_git/shop-api/pullrequest/4321', 'you passed pr')
   expect(bad.line).toBeUndefined()
@@ -262,7 +262,7 @@ test('through lean_thread: new with pr owns it and says how; a brief that mentio
   const said = await leanThread(h.host, '/p', { action: 'new', title: 'mention', text: 'look at PR 4321 for me', project: 'app' })
   expect(said.ok, said.text).toBe(true)
   expect(said.text).toContain('brief mentions PR 4321: it is not owned; pass pr to let t1 reply without a question')
-  expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).pr).toEqual({ number: 4321 }) // 1.0.31: a reference of the task (workitems.ts)
+  expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).pr).toEqual({ number: 4321 }) // 1.0.31: a reference of the task
   const passed = await leanThread(h.host, '/p', { action: 'new', title: 'for it', text: 'answer the comments', project: 'app', pr: 4321 } as any)
   expect(passed.ok, passed.text).toBe(true)
   expect(passed.text).toContain('t2 owns PR 4321 (you passed pr)')

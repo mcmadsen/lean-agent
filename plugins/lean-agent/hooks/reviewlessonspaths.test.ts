@@ -260,13 +260,13 @@ test('learn: only the SAME text rescopes a live line or revives a removed one; a
   let l = (await readLessons(h.host, 'proj'))[0]!
   expect(l.paths).toEqual(['src/vault/**'])
   expect(l.broad).toBeUndefined()
-  // the same text (case, spaces and trailing punctuation do not matter) widens
+  // the same text (case)
   const eq = await tool({ action: 'learn', checklist: [{ text: '  check vault ids  are validated. ', broad: true }] })
   expect(eq.text).toContain('now broad')
   l = (await readLessons(h.host, 'proj'))[0]!
   expect(l.paths).toEqual([])
   expect(l.broad).toBe(true)
-  // removed: the same text + broad: true re-adds
+  // removed: the same text + broad
   await tool({ action: 'lessons-rm', which: '1' })
   const simRm = await tool({ action: 'learn', checklist: [{ text: other, broad: true }] })
   expect(simRm.text).toContain('removed earlier, not added again')

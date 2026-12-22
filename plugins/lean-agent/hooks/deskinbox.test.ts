@@ -16,7 +16,7 @@ const DESK = '/h/lean-agent-desk/.claude/settings.json'
 // the same words the shell spec
 export const SHELL_READ = /(^|[^A-Za-z_./-])(tail|head|cat|rg|jq|wc|ls)[ ](-|~|\/|<|\{|\$|'|")|`(tail|head|cat|rg|jq|wc|ls|grep)`|claude (agents|logs)|(tail|head|cat|rg|grep) [^|\n]*(inbox\.jsonl|notes\.md)/m
 
-// 200 rows, t1..t5 in turn, every 10th a question
+// 200 rows, t1..t5 in turn
 const LONG = 'step done: '.padEnd(600, 'the totals module and its tests ')
 function bigInbox(readN = 196) {
   resetLocks()
@@ -42,11 +42,11 @@ test('inbox on a canned inbox of 200 rows: the newest rows first, the unread one
   expect(lines[1]).toMatch(/^\*#200 t1 ask \d+ min ago: row 200 /)
   expect(lines[2]).toMatch(/^\*#199 t5 report \[working\] /)
   expect(lines[3]).toMatch(/^\*#198 /)
-  expect(lines[4]).toMatch(/^\*#197 /) // 197..200 are unread (the desk was handed 196)
+  expect(lines[4]).toMatch(/^\*#197 /) // 197..200 are unread
   expect(lines[1]!.length).toBeLessThan(INBOX_EACH + 90) // the text is cut at INBOX_EACH characters ...
   expect(lines[1]).toContain('…')
   expect(lines[1]).toContain('(whole row: inbox text "#200")') // ... and says where the whole row is
-  // a read row has no marker; the default is six rows
+  // a read row has no marker
   const d = (await leanThread(h.host, ROOT, { action: 'inbox' })).text.split('\n')
   expect(d).toHaveLength(1 + INBOX_DEFAULT)
   expect(d[5]).toMatch(/^ #196 /)
@@ -64,11 +64,11 @@ test('inbox: unread only, one thread, one row in full, the cap, the notes, bad w
   // nothing unread
   h.files.set(`${L}/desk/inbox-read.json`, JSON.stringify({ n: 200 }))
   expect((await leanThread(h.host, ROOT, { action: 'inbox', text: 'unread' })).text).toBe('desk inbox: 200 row(s), 0 unread (marked *): nothing unread')
-  // one thread's rows, newest first, with their positions
+  // one thread's rows, newest first
   const t3 = (await leanThread(h.host, ROOT, { action: 'inbox', tN: 't3', text: '3' })).text.split('\n')
   expect(t3[0]).toContain('desk inbox: 200 row(s), 0 unread (marked *); t3: 40 row(s); newest first, 3 shown')
   expect(t3.slice(1).map(l => /#(\d+) /.exec(l)![1])).toEqual(['197', '192', '187'])
-  // the whole row #145 (cut at 4000), a missing row
+  // the whole row #145 (cut at 4000)
   const full = (await leanThread(h.host, ROOT, { action: 'inbox', text: '#145' })).text
   expect(full).toContain('#145 t1 report [working]')
   expect(full).toContain(LONG.slice(0, 400))
@@ -76,7 +76,7 @@ test('inbox: unread only, one thread, one row in full, the cap, the notes, bad w
   expect((await leanThread(h.host, ROOT, { action: 'inbox', tN: 't2', text: '#145' })).text).toContain('there is no row #145 of t2')
   // the cap
   expect((await leanThread(h.host, ROOT, { action: 'inbox', text: '500' })).text.split('\n')).toHaveLength(1 + INBOX_MAX + 0)
-  // the notes: the end of notes.md, never the whole old file
+  // the notes: the end of notes.md
   const notes = (await leanThread(h.host, ROOT, { action: 'inbox', text: 'notes' })).text
   expect(notes).toContain('desk notes (')
   expect(notes).toContain('the last note')

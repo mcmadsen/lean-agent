@@ -54,7 +54,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
 })
 
 test('removals: a desk-only removal never reaches a thread: what a thread start receives has no', () => {
-  // what a thread's start carries: its settings env
+  // what a thread's start carries
   const flag = threadSpawnArgv()
   expect(flag[0]).toBe('--settings')
   const spawnEnv: Record<string, string> = JSON.parse(String(flag[1])).env
@@ -68,7 +68,7 @@ test('removals: a desk-only removal never reaches a thread: what a thread start 
     for (const key of r.keys.filter(k => k.startsWith('env:'))) {
       const k = key.slice(4)
       const computed = !(k in THREAD_ENV) ? 'inherited' : THREAD_ENV[k] === DESK_ENV[k] ? 'same' : 'overridden'
-      expect([k, r.threads]).toEqual([k, computed]) // a desk-only key is declared `inherited`, never silent
+      expect([k, r.threads]).toEqual([k, computed]) // a desk-only key is declared `inherited`
       if (computed === 'overridden') expect([k, spawnEnv[k]]).toEqual([k, THREAD_ENV[k]]) // the thread's value is on its start
     }
   }
@@ -80,5 +80,5 @@ test('removals: a desk-only removal never reaches a thread: what a thread start 
   expect(JSON.parse(String(threadSpawnArgv(true)[1])).env[CONNECTORS_ENV]).toBe('true') // the start of a thread that asks for a connector
   expect(REMOVALS.find(r => r.id === 'desk-connectors-off')?.threads).toBe('same')
   expect(REMOVALS.find(r => r.id === 'thread-connectors-opt-in')).toMatchObject({ for: 'thread', capability: 'thread-connectors-opt-in', keys: ['env:ENABLE_CLAUDEAI_MCP_SERVERS'] })
-  expect(deskSettings({ connectors: true }).env[CONNECTORS_ENV]).toBeUndefined() // desk.connectors true: the desk leaves it out too
+  expect(deskSettings({ connectors: true }).env[CONNECTORS_ENV]).toBeUndefined() // desk.connectors true
 })

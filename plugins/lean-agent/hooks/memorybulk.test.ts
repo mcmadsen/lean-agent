@@ -17,7 +17,7 @@ const fresh = () => {
   return h
 }
 const add = (h: any, text: string, extra: Record<string, unknown> = {}) => addItem(h.host, '/h', { text, source: 'desk', ...extra } as any, DESK)
-// the fake clock starts at 1_000_000 ms (1970-01-01)
+// the fake clock starts at 1_000_000 ms
 const setNow = (h: any, iso: string) => { h.clock.t = Date.parse(iso) }
 
 test('parseIds: ids split on commas, spaces and newlines; duplicates dropped; capped at 200; bad', () => {
@@ -40,7 +40,7 @@ test('retireMany retires every id in ONE write, reports the ones that were not r
   expect(o).toMatchObject({ ok: true, done: ['m1', 'm3'], failed: ['m9'] })
   expect(o.text).toContain('retired 2')
   expect(o.text).toContain('m9')
-  expect(writes).toBeLessThanOrEqual(2) // one mutate = one atomic write (write temp + mv)
+  expect(writes).toBeLessThanOrEqual(2) // one mutate = one atomic write
   const items = await readItems(h.host, '/h')
   expect(items.find(i => i.id === 'm2')?.status).toBe('active')
   expect(items.filter(i => i.status === 'retired').map(i => i.id).sort()).toEqual(['m1', 'm3'])

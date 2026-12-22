@@ -29,7 +29,7 @@ function setup() {
   const bg = () => h.calls.filter(c => c.argv[0] === 'claude' && c.argv[1] === '--bg')
   return { h, call, claude, profile, config, bg, state }
 }
-// what the start carried: the value of the switch in its --settings flag ('' = no flag)
+// what the start carried
 const flag = (c: { argv: string[] }): string => {
   const at = c.argv.indexOf('--settings')
   return at < 0 ? '' : String(JSON.parse(c.argv[at + 1]!).env[CONNECTORS_ENV])
@@ -63,7 +63,7 @@ test('connectors per thread: the project profile.mcp naming a connector gets it 
   expect(flag(bg()[0]!)).toBe('true')
   expect(settingsOf(h, 't1')).toBe('true')
   expect(on.text).toContain('connectors: on (requested: claude_ai_Acme)')
-  profile('other', { mcp: ['acme-docs'] }) // a user-scope server, not one of the account's connectors
+  profile('other', { mcp: ['acme-docs'] }) // a user-scope server
   const off = await call({ action: 'new', title: 'b', text: 'brief', project: 'other' })
   expect(flag(bg()[1]!)).toBe('false')
   expect(off.text).toContain('connectors: off (none requested)')
@@ -205,7 +205,7 @@ test('a connector asked for LATER (a message "use Acme", an allow-mcp line for a
   expect(cfgOff).not.toContain('ask the desk to restart')
   h.files.set(`${L}/threads/t7/connectors.json`, JSON.stringify({ on: false, names: [], mode: 'auto', why: 'user-off', at: 1 }))
   expect(await decide(h.host, ctx, agent('look up\nallow-mcp: claude_ai_Acme'))).toContain("by the user's own ~/.claude/settings.json")
-  // connectors on for this thread: the worker's grant stands
+  // connectors on for this thread
   h.files.set(`${L}/threads/t7/connectors.json`, JSON.stringify({ on: true, names: ['claude_ai_Acme'], mode: 'auto', at: 1 }))
   expect(await decide(h.host, ctx, agent('look up\nallow-mcp: Acme Metrics'))).toBeNull()
 })

@@ -27,7 +27,7 @@ test('by worker tier and job: runs, requests, usage tokens, tokens per run, seco
   expect(out).toContain('  worker-haiku · edit: 1 run · 1 req · 6.4k tokens · 6.4k tokens/run · second try 0% · step budget hit 0%')
   expect(out).toContain('  worker-haiku · lookup: 2 runs · 1 req · 6.4k tokens · 6.4k tokens/run · second try 0% · step budget hit 0% (usage known for 1 of 2)')
   expect(out).toContain('  reviewer · check: 2 runs · 3 req · 19k tokens · 9.6k tokens/run')
-  // the thread's own session: requests, average context
+  // the thread's own session: requests
   expect(out).toContain('thread main session (requests · avg context · usage tokens):')
   expect(out).toContain('  t2: 1 requests · avg context 2k · 4.1k tokens')
   expect(out).toContain('  t1: 2 requests · avg context 81k · 28k tokens') // the biggest first

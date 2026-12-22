@@ -82,7 +82,7 @@ test('a done with a record missing for an area of the LAST prepare is still refu
   h.clock.t += 60_000
   const a1 = await tool(h, { ...RIGHT, scope: areas[0] })
   expect(a1.ok).toBe(true)
-  expect(slots(h)['PR #12']!.last.id).toBe('p1') // an area pass is part of its prepare: it replaces nothing
+  expect(slots(h)['PR #12']!.last.id).toBe('p1') // an area pass is part of its prepare
   const r1 = await tool(h, { sha: HEAD, mode: 'external', base: 'main', scope: areas[0], review: approve })
   expect(r1.ok).toBe(true)
   const refused = await reviewReport(h.host, 't1', 'done', 'fine')

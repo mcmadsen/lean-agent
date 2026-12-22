@@ -33,7 +33,7 @@ test('auto (the default): no --remote-control argument; on: --remote-control wit
   const at = a.indexOf('--remote-control')
   expect(at).toBeGreaterThan(0)
   expect(a[at + 1]).toBe(a[a.indexOf('-n') + 1]) // named like the thread's own session
-  expect(a[at + 2]!.startsWith('-')).toBe(true) // the next token is a flag: the optional name is exactly the one given
+  expect(a[at + 2]!.startsWith('-')).toBe(true) // the next token is a flag
   expect(a.indexOf('--')).toBeGreaterThan(at) // the prompt still follows the bare --
 })
 

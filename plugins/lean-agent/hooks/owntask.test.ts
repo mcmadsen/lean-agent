@@ -65,7 +65,7 @@ test('ownTask: unassigned, assigned to someone else, a PR created by someone els
   expect(await ownTask(b.h.host, target)).toEqual({ ok: false, why: 'WI 4210 is assigned to Ann Example, not you: not moving it; items this thread created are allowed' })
   const c = world(undefined, { creator: BOB })
   expect(await ownTask(c.h.host, target)).toEqual({ ok: false, why: 'PR 4271 was created by Bob Example, not you: not linking it' })
-  // only a work item (a state change): the PR is not read
+  // only a work item (a state change)
   const d = world()
   expect((await ownTask(d.h.host, { workItem: target.workItem })).ok).toBe(true)
   expect(d.reads).toEqual(['me', 'wi'])
@@ -163,8 +163,8 @@ test('the user lifts it for ONE work item with their typed words; config workite
   const m1 = await sw.ask(LINK)
   expect(m1.ok).toBe(true)
   await answerAction(sw.h.host, m1.request!.id, 'approve', 'pane')
-  expect((await approveAction(sw.h.host, m1.request!.id)).text).not.toContain('not linking it') // (past the owner check; the executor of this spec cannot read the project id, that is its own line)
-  const sw2 = world() // two link requests wait (made while the work item was still mine)
+  expect((await approveAction(sw.h.host, m1.request!.id)).text).not.toContain('not linking it') // (past the owner check)
+  const sw2 = world() // two link requests wait
   const a1 = await sw2.ask(LINK)
   const a2 = await sw2.ask({ kind: 'ado-pr-workitem-link', params: { ...T, pr: 4271, workitem: 4211 } })
   expect([a1.ok, a2.ok]).toEqual([true, true])

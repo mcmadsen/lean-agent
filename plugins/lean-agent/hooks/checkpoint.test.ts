@@ -54,7 +54,7 @@ test('checkpoint without notes (or notes older than the warn line) writes next.m
   await ask(h)
   expect(h.files.get(`${T1}/scratch/next.md`)).toContain(`Next: ${NEXT}`)
   expect(json(h, 'checkpoint.json').notes).toBe(false)
-  const h2 = setup({ files: { [`${T1}/scratch/notes.md`]: 'old notes', [`${T1}/warn-at.json`]: JSON.stringify({ sid: S1, at: T0 - 1000 }) } }) // (the fake host's mtime is 0: older than the warn line)
+  const h2 = setup({ files: { [`${T1}/scratch/notes.md`]: 'old notes', [`${T1}/warn-at.json`]: JSON.stringify({ sid: S1, at: T0 - 1000 }) } }) // (the fake host's mtime is 0)
   await ask(h2)
   expect(h2.files.get(`${T1}/scratch/next.md`)).toContain(NEXT)
   const calls: unknown[][] = []
@@ -106,7 +106,7 @@ test('a turn that announces a restart is a checkpoint restart, never "do the nex
   expect(sent2.length).toBe(1)
   expect(sent2[0]).toContain('Do the next step now: restart the dev server')
   expect(h2.files.has(`${T1}/checkpoint.json`)).toBe(false)
-  // refused by the loop guard: the thread is told so
+  // refused by the loop guard
   const h3 = setup({ files: { [`${T1}/autorestart.json`]: JSON.stringify({ last: { at: T0 - 60_000, oldSid: 'old' } }) } })
   await noteTurnEnd(h3.host, 't1', { sid: S1, since: T0 - 60_000, lastText: text })
   h3.clock.t = T0 + 25_000

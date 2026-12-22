@@ -112,7 +112,7 @@ test('"Not today" is one press, holds until tomorrow, and the question that wait
   expect(notes.join(' ')).toContain('Not today')
   expect(c.retired).toEqual([])
   expect(c.closed).toEqual([])
-  expect(c.jobs).toEqual([]) // one "Not today" anywhere: nothing at all runs
+  expect(c.jobs).toEqual([]) // one "Not today" anywhere
   const st = await readState(h.host)
   expect(st.offer).toBeUndefined()
   expect(st.snoozeUntil).toBe(nextMidnight(NOON))
@@ -181,7 +181,7 @@ test('a yes per group runs that group only: memory and threads in the mod (offer
   const o = (await offerDaily(h.host, s))!
   const { c, deps } = calls()
   const notes = await bindCleanAnswers(h.host, questionsOf(o), press(questionsOf(o), { Memory: YES, Threads: YES, Worktrees: YES, Branches: KEEP }), deps)
-  expect(c.retired).toEqual([ids]) // m99 is not found by the rules now: not retired
+  expect(c.retired).toEqual([ids]) // m99 is not found by the rules now
   expect(c.closed.sort()).toEqual(['t5', 't6'])
   expect(c.jobs).toEqual([{ kind: 'cleanrun', offered: { worktrees: [{ repo: '/r/acme', path: '/w/a' }], folders: ['/w/leftover'] } }]) // no branches: kept
   expect(notes.join('\n')).toContain('cleanup memory: retired 2')
@@ -231,7 +231,7 @@ test('a model-filled answer can not reach here: answers only arrive as the tool 
   expect(c.jobs).toEqual([])
 })
 
-// ---- memory-only offers: a full scope, a closed thread
+// ---- memory-only offers: a full scope
 test('a scope that is full: the candidates of THAT scope are offered in the same question, the', async () => {
   const h = fresh()
   await addItem(h.host, '/h', { text: 'use the mirror until 2026-11-01', scope: 'project:acme', source: 'desk' } as any, { role: 'desk', projects: ['acme'] })
@@ -241,7 +241,7 @@ test('a scope that is full: the candidates of THAT scope are offered in the same
   expect(o.groups).toEqual(['memory'])
   expect(o.scan.memory.ids).toEqual(['m1'])
   expect((await readState(h.host)).lastDay).toBeUndefined() // the daily question is still due
-  expect((await gate(h.host)).due).toBe(false) // but one question waits: it is shown, not a second one
+  expect((await gate(h.host)).due).toBe(false) // but one question waits: it is shown
   const t = fresh()
   await addItem(t.host, '/h', { text: 'always run the contract tests', scope: 'thread:t1', source: 'desk' } as any, { role: 'desk', projects: [] })
   const c = (await offerForThread(t.host, 't1'))!

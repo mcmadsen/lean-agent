@@ -102,7 +102,7 @@ test('rule 4: a runner ceiling still applies: fable above readers.model sonnet a
   expect(e.text).toContain('xhigh is above your readers.effort ceiling (high)')
   expect(await listRequests(h.host)).toEqual([])
   expect((await tool(h, { ...FULL, model: 'sonnet:high' })).ok).toBe(true) // within the ceiling
-  // the per-job key wins: the reviewer is a check
+  // the per-job key wins
   const j = setup({ readers: { model: 'sonnet', effortByJob: { check: 'medium' } } })
   expect((await tool(j, { ...FULL, model: 'sonnet:high' })).text).toContain('high is above your readers.effort ceiling (medium)')
 })
@@ -137,7 +137,7 @@ test('a review thread started with "on fable at xhigh" in its text keeps the ask
   const r = await newOrReview(h.host, '/root', { action: 'new', project: 'app', review: { pr: 12 }, text: 'review PR 12 on fable at xhigh' }, make)
   expect(r.ok).toBe(true)
   expect(await markerOf(h.host, 't4')).toMatchObject({ kind: 'review', ask: { model: 'fable', effort: 'xhigh' } })
-  expect(seen.model).toBe('sonnet') // the thread only coordinates; the REVIEWER runs on fable
+  expect(seen.model).toBe('sonnet') // the thread only coordinates
   expect(seen.text).toContain('The user asked for this review on fable at xhigh effort')
   expect(seen.text).toContain('model "fable:xhigh"')
   expect(r.text).toContain('reviews on fable at xhigh effort')
@@ -158,7 +158,7 @@ test('the marker\'s ask reaches prepare when the call names no model; a bad ask 
   const r = await tool(h, FULL)
   expect(meta(r)).toMatchObject({ model: 'opus' })
   expect(r.text).toContain('reviewer: opus (asked by the user: opus at high effort)')
-  // started with a ceiling above the ask: refused
+  // started with a ceiling above the ask
   const c = fakeHost(null)
   c.files.set(`${L}/config.json`, JSON.stringify({ readers: { model: 'sonnet' } }))
   let created = false

@@ -43,7 +43,7 @@ test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and a
   expect(typeof clean === 'object' && clean?.merges).toEqual([M2, M1])
   expect(await syncOf(gitOf({ list: `${M2} ${DEV} ${MAIN2} ${MAIN1}\n` }).git, MB, M2, 'develop')).toContain('octopus')
   expect(await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 129, stdout: '' } } }).git, MB, M2, 'develop')).toContain('git 2.38')
-  // a conflicted auto-merge (exit 1) still gives its tree
+  // a conflicted auto-merge
   const conflicted = await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 1, stdout: `${AUTO}\n100644 x 2\tsrc/a.ts\n` } } }).git, MB, M2, 'develop')
   expect(typeof conflicted === 'object' && conflicted?.auto).toBe(AUTO)
 })
@@ -62,11 +62,11 @@ test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines 
   const full = { changed: ['src/a.ts', 'src/b.ts'], hunks: { 'src/a.ts': [[1, 40]] as [number, number][], 'src/b.ts': [[5, 9]] as [number, number][] } }
   const f = [{ path: 'src/a.ts', line: 11 }, { path: 'src/a.ts', line: 30 }, { path: 'src/b.ts', line: 6 }, { path: 'src/c.ts', line: 1 }, { path: 'src/b.ts', line: 50 }]
   expect(followupsOf(f, hand, full)).toEqual([{ path: 'src/a.ts', line: 30 }, { path: 'src/b.ts', line: 6 }])
-  // nothing resolved by hand: every finding in the range is a follow-up
+  // nothing resolved by hand
   expect(followupsOf(f, { changed: [], hunks: {} }, full).length).toBe(3)
 })
 
-// ---- through the tool: prepare and record of a sync
+// ---- through the tool
 const L = '/h/.lean-agent'
 const HEAD = S('7'), P1 = S('8'), MAIN = S('6')
 const hunk = (f: string, at: number, n: number) => [`diff --git a/${f} b/${f}`, `--- a/${f}`, `+++ b/${f}`, `@@ -${at},0 +${at},${n} @@`, ...Array.from({ length: n }, (_, i) => `+line${i}`)]

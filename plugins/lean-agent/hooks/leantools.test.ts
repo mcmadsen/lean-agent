@@ -20,7 +20,7 @@ test('thread: only what lean-agent threads never call; Agent, Skill, the file to
   for (const t of ['Agent', 'Task', 'Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Skill', 'ToolSearch', 'TodoWrite', 'WebFetch', 'WebSearch'])
     expect([t, s.permissions.deny.includes(t)]).toEqual([t, false])
   for (const t of ['NotebookEdit', 'CronCreate', 'EnterPlanMode', 'EnterWorktree', 'TaskCreate']) expect([t, s.permissions.deny.includes(t)]).toEqual([t, true])
-  expect(Object.keys(s.env).filter(k => /MCP/i.test(k))).toEqual(['ENABLE_CLAUDEAI_MCP_SERVERS']) // the connectors switch is per thread (1.0.43)
+  expect(Object.keys(s.env).filter(k => /MCP/i.test(k))).toEqual(['ENABLE_CLAUDEAI_MCP_SERVERS']) // the connectors switch is per thread
   expect(s.env.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false')
   expect(s.enableAllProjectMcpServers).toBeUndefined()
   expect(leanThreadSettings).toBe(threadSettings)

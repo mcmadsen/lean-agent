@@ -45,7 +45,7 @@ test('a clean script the auditor adopts is adopted by itself; the mod proves it 
 
 test('the auditor said adopt but the mod\'s proof fails: the script is "audited" and waits for', async () => {
   const h = setup()
-  h.files.set(SRC, WRITES) // declares only stdout, opens a file for writing
+  h.files.set(SRC, WRITES) // declares only stdout
   await prop(h)
   const out = await audit(h)
   expect(out).toContain("waits for the desk's decision")

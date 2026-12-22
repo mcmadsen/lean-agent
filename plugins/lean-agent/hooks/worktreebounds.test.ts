@@ -61,7 +61,7 @@ function world(n: number, o: { orphans?: number; live?: number; recent?: string[
   })
   h.files.set(`${L}/worktrees.json`, JSON.stringify(reg))
   h.files.set(`${L}/threads/t9/thread.json`, JSON.stringify({ id: 't9', title: 'x', project: 'acme', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
-  // folders under ~/.lean-agent/worktrees: live ones
+  // folders under ~/.lean-agent/worktrees
   for (let i = 0; i < (o.live ?? 0); i++) {
     const f = `${WT}/acme/live${i}`
     h.files.set(`${f}/.git`, `gitdir: /r/acme/.git/worktrees/live${i}`)
@@ -90,7 +90,7 @@ test('300 registered worktrees: one analysis makes at most 40 judgments, every c
   const t0 = Date.now()
   const a = await analyseWorktrees(w.h.host, { forge: false })
   expect(Date.now() - t0).toBeLessThan(5_000)
-  expect(w.counts.get('status')).toBe(ANALYSE_CAP) // one `git status` per analysed worktree: 40, not 300
+  expect(w.counts.get('status')).toBe(ANALYSE_CAP) // one `git status` per analysed worktree
   expect(a.rows.length).toBe(ANALYSE_CAP)
   expect(a.more).toBe(300 - ANALYSE_CAP)
   expect(a.text).toContain(`not analysed: ${300 - ANALYSE_CAP} more (${ANALYSE_CAP} worktrees are analysed per call`)
@@ -128,7 +128,7 @@ test('the check (light or heavy) runs no git, du or claude at all: it shows the 
   expect(n).toBeGreaterThan(0) // (the job did the git work, here in-process)
   const heavy = await check(w.h.host, '/plug', { heavy: true })
   expect(heavy.join('\n')).toContain('safe to prune')
-  const after = await check(w.h.host, '/plug') // the pane's refresh: the same rows, still no git
+  const after = await check(w.h.host, '/plug') // the pane's refresh: the same rows
   expect(after.join('\n')).toContain('safe to prune')
   expect(git()).toBe(n)
 })
@@ -239,7 +239,7 @@ test('removeOrphan: a link, a name with .. or a path whose real path leaves', as
   const h = w.h.host
   const base = { project: 'acme', entries: 1, capped: false, newestMs: 1, verdict: 'safe-orphan' as const, why: 'x' }
   const none = { listed: new Set<string>(), registered: new Set<string>() }
-  // a symlink named like an orphan, pointing out of the tree
+  // a symlink named like an orphan
   w.h.files.set('/elsewhere/precious/keep.txt', 'x')
   w.h.links.set(`${WT}/acme/link`, '/elsewhere/precious')
   expect((await removeOrphan(h, { ...base, name: 'link', path: `${WT}/acme/link` }, none)).ok).toBe(false)
@@ -259,7 +259,7 @@ test('removeOrphan: a link, a name with .. or a path whose real path leaves', as
   const late = await removeOrphan(h, { ...base, name: 'late', path: `${WT}/acme/late` }, { listed: new Set([`${WT}/acme/late`]), registered: new Set() })
   expect(late.ok).toBe(false)
   expect(w.h.files.has(`${WT}/acme/late/x`)).toBe(true)
-  // and a plain orphan goes, by its exact real path
+  // and a plain orphan goes
   const ok = await removeOrphan(h, { ...base, name: 'late', path: `${WT}/acme/late`, kb: 1024 }, none)
   expect(ok).toEqual({ ok: true, text: 'acme/late (1 MB)' })
   expect(w.h.calls.filter(c => c.argv[0] === 'rm').map(c => c.argv)).toEqual([['rm', '-rf', '--', `${WT}/acme/late`]])
@@ -287,7 +287,7 @@ test('the warning line appears over worktrees.warnGB (default 20) from the cache
   await spaceRows(h)
   expect(w.h.calls.length).toBe(calls)
   expect(w.h.writes.length).toBe(writes)
-  // the limit: 72 GB under a 100 GB limit, off at 0
+  // the limit: 72 GB under a 100 GB limit
   w.h.files.set(`${L}/config.json`, JSON.stringify({ worktrees: { warnGB: 100 } }))
   expect((await spaceRows(h)).some(r => r.includes('worktrees hold'))).toBe(false)
   w.h.files.set(`${L}/config.json`, JSON.stringify({ 'worktrees.warnGB': 0 }))
@@ -319,7 +319,7 @@ test('the size is refreshed at most hourly and the other folders once a day, by 
   expect(duCalls).toBe(folders) // within the hour (and the analysis within 5 minutes)
   w.h.clock.t += 61 * 60_000
   await refreshSpace(h, { worktrees: 1, orphans: 2 })
-  expect(duCalls).toBe(folders + 1) // only the worktrees size again: the others are daily
+  expect(duCalls).toBe(folders + 1) // only the worktrees size again
   w.h.clock.t += 25 * 3_600_000
   await refreshSpace(h, { worktrees: 1, orphans: 2 })
   expect(duCalls).toBeGreaterThan(folders + 1)

@@ -179,7 +179,7 @@ test('after a PR is opened: a type that could not be read is asked again on the 
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).afterPr).toBe(4271)
 })
 
-// 1.0.60: config workitems.defaults, the write's answer
+// 1.0.60: config workitems.defaults
 const DEF = { workitems: { defaults: { 'proj-a': { area: 'proj-a\\Team-A', assignedTo: 'me', priority: 3, rules: [{ type: 'Bug|Task', iteration: 'proj-a\\Current' }, { type: 'Bug', tag: 'ui', area: 'proj-a\\Team-B', parent: 'source' }] } }, mergedState: { Bug: 'Resolved' } } }
 const mk = (p: object) => ({ kind: 'ado-workitem-create', params: { org: 'org-a', project: 'proj-a', title: 'user-a cannot save', ...p } })
 const M = '(from config workitems.defaults):'

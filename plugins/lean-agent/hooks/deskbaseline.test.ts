@@ -49,7 +49,7 @@ test('switching it off removes the ask the baseline added, never one the user wr
   u.files.set(CFG, JSON.stringify({ desk: { baselineAsk: false } }))
   await ensureDeskBaseline(u.host)
   expect(parsed(u).permissions.ask).toEqual(['Skill', 'Bash'])
-  // ours plus the user's other entries: only ours goes
+  // ours plus the user's other entries
   const m = fakeHost(null)
   m.files.set(FILE, JSON.stringify({ permissions: { ask: ['Skill'] } }))
   await ensureDeskBaseline(m.host)

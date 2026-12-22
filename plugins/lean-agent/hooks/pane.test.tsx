@@ -728,7 +728,7 @@ test('header card: the Restart desk button is always on its line (under the limi
   expect(await ui.find({ type: 'Text', text: 'desk context 85k of 100k: press Restart desk when it suits you (the handover is ready)' })).toBeTruthy()
   expect(await ui.findAll({ type: 'Button', key: 'restart-desk' })).toHaveLength(1)
   await ui.unmount()
-  // over the limit (1.0.33: a warning level only)
+  // over the limit (1.0.33)
   await feed($, 105_000)
   ui = await $.ui.mount(DESKPANE as any)
   expect((await ui.find({ type: 'Button', key: 'sec-header' }))?.text).toMatch(/^▸ lean-agent · desk 105k of 100k - Restart desk/)
@@ -862,7 +862,7 @@ test('the restart command writes the handover with the id of the session that ra
 
 test('the desk guide tells a new desk session to read desk/handover.md (the restart path relies', async () => {
   const h = fakeHost(null)
-  // the template's own line, as templates/front-desk.md has it
+  // the template's own line
   h.files.set('/p/templates/front-desk.md', 'At the start of a session read `{{lean}}/desk/handover.md` if it exists and is newer than your session')
   const md = await deskClaudeMd(h.host, '/p')
   expect(md).toContain('read `/h/.lean-agent/desk/handover.md` if it exists')

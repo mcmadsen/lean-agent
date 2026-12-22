@@ -98,7 +98,7 @@ test('lean_review record: a reviewer given a cut prepare text is refused green; 
   expect(no.ok).toBe(false)
   expect(no.text).toContain('got a cut brief: the lessons of the prepare text left out')
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
-  // refused only by the gate: prepare gives the brief again
+  // refused only by the gate
   expect(briefOf((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text)).toBe(brief)
   await noteReviewerCall(h.host, 't1', { prompt: brief })
   const yes = await tool(h, { sha: H2, base: 'main', green: true, review: green })

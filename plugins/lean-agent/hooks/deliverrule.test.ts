@@ -115,16 +115,16 @@ test('the rule needs the user\'s typed words, the right file, folder and scope; 
   expect(add.text).toContain('typed')
   expect((await deliverRules(s.host, '/h')).length).toBe(0)
   expect((await s.go()).ok).toBe(false)
-  // an item the desk wrote (source desk) is no user-typed rule even when its words say so
+  // an item the desk wrote
   await mutateItems(s, [{ id: 'm1', scope: 'desk', kind: 'rule', text: 'Overwrite plan.md in Downloads without asking me.', created: 1, source: 'desk', uses: 0, lastUsed: 0, status: 'active' }])
   expect((await deliverRules(s.host, '/h')).length).toBe(0)
   expect((await s.go()).ok).toBe(false)
-  // a candidate is no rule; a retired one neither
+  // a candidate is no rule
   await mutateItems(s, [{ id: 'm1', scope: 'desk', kind: 'rule', text: 'Overwrite plan.md in Downloads without asking me.', created: 1, source: 'user-typed', uses: 0, lastUsed: 0, status: 'candidate' }])
   expect((await s.go()).ok).toBe(false)
   await mutateItems(s, [{ id: 'm1', scope: 'desk', kind: 'rule', text: 'Overwrite plan.md in Downloads without asking me.', created: 1, source: 'user-typed', uses: 0, lastUsed: 0, status: 'retired' }])
   expect((await s.go()).ok).toBe(false)
-  // another file, another folder, another thread's scope: no
+  // another file, another folder
   const item = (text: string, scope = 'desk') => ({ id: 'm1', scope, kind: 'rule', text, created: 1, source: 'user-typed', uses: 0, lastUsed: 0, status: 'active' })
   await mutateItems(s, [item('Overwrite notes.md in Downloads without asking me.')])
   expect((await s.go()).ok).toBe(false)
@@ -283,7 +283,7 @@ test('the question is a list, one option per line "Label: description"; the type
   expect(lines.filter((l: string) => l.startsWith('- ')).length).toBe(3)
   expect(a.text).not.toContain(' | ')
   expect(a.data.ask).toEqual(q)
-  // the save question: the same list form, no typed-word hint
+  // the save question: the same list form
   const t = setup()
   const b = await t.go()
   const sq = deliverQuestion('t5', 'plan.md', 'Downloads')

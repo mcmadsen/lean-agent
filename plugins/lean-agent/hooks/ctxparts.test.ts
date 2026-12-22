@@ -70,7 +70,7 @@ test('noteBase keeps the first request in the thread\'s record; the newest readi
   expect(baseLine((await readBase(h.host))!)).toContain('first request 53k tokens')
 })
 
-// ---- through the engine: the first turn end counts with `full`, later ones estimate
+// ---- through the engine
 test('the thread\'s own mod records the breakdown at its first turn end (full) and at the next', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   const asked: string[] = []

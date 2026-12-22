@@ -7,7 +7,7 @@ import { statsText } from './stats'
 const L = '/h/.lean-agent'
 const H = 3_600_000
 const DAY = 24 * H
-const NOW = Date.UTC(2026, 10, 18, 12) // Wed 18 Nov 2026 12:00 (the tests run with the machine's zone: only the zone-free parts are exact)
+const NOW = Date.UTC(2026, 10, 18, 12) // Wed 18 Nov 2026 12:00
 const row = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'thread', tN: 't1', model: 'claude-sonnet-5-5', in: 1000, out: 0, cache_read: 0, cache_write: 0, usd: 0, ...o }) + '\n'
 
 // a world: the 5 h window opened 2 h ago

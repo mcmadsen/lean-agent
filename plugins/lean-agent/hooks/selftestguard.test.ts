@@ -13,7 +13,7 @@ const H = '/h'
 const thread = { kind: 'thread', id: 't7' } as const
 const ctx = { role: thread, cwd: `${H}/.lean-agent/threads/t7` }
 
-// every tool a text names (a name of the engine's tools or a lean_* tool)
+// every tool a text names
 const TOOL_WORDS = /\b(Bash|Agent|Task|Read|Edit|Write|NotebookEdit|Grep|Glob|WebFetch|WebSearch|ToolSearch|Skill|lean_[a-z_]+)\b/g
 const mentionedTools = (text: string): string[] => [...new Set(text.match(TOOL_WORDS) ?? [])]
 const commandsOf = (text: string): string[] => [...text.matchAll(/\blean_run command=(.+?)\.(?:\n|$)/g)].map(m => m[1]!)

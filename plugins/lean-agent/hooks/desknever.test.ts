@@ -8,7 +8,7 @@ import type { Cls } from './desknever'
 import { resetLocks } from './threads'
 import { approvalCount } from './revokeall'
 
-const FILE_HELPERS = new Set(['mv', 'rm', 'tee', 'mkdir']) // the mod's own file API (the engine's fs has no rename or append): not "a process spawn" of work
+const FILE_HELPERS = new Set(['mv', 'rm', 'tee', 'mkdir']) // the mod's own file API
 const foreign = (o: Ops) => o.runs.filter(a => !FILE_HELPERS.has(a[0]!))
 const fsOps = (o: Ops) => o.read + o.stat + o.exists + o.list + o.write
 
@@ -81,7 +81,7 @@ test('the table lists every timer the desk registers, in order, with its period 
   for (const r of ROWS) expect([r.name, r.cls in LIMITS]).toEqual([r.name, true])
 })
 
-// ---- the desk's tool actions, through the engine
+// ---- the desk's tool actions
 export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; max?: Partial<(typeof LIMITS)[Cls]>; call?: ($: any) => Promise<any> }[] = [
   // the desk's hook kinds that run on EVERY prompt and tool call
   // light since 1.0.46: the desk table
@@ -89,13 +89,13 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'hook', input: { action: 'tool.call (a guarded Read)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Read', file_path: '/r/x.ts' } as any) },
   { tool: 'hook', input: { action: 'tool.call (a Bash command)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Bash', command: 'ls' } as any) },
   { tool: 'lean_doctor', input: { action: 'worktrees' }, cls: 'job' },
-  { tool: 'lean_doctor', input: { action: 'prune-worktrees' }, cls: 'instant' }, // refused: no typed order (the removal itself is a job)
+  { tool: 'lean_doctor', input: { action: 'prune-worktrees' }, cls: 'instant' }, // refused: no typed order
   { tool: 'lean_doctor', input: { action: 'cleanup' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'cleanup-run' }, cls: 'instant' },
   { tool: 'lean_doctor', input: { action: 'selftest' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'export' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'job' }, cls: 'instant' },
-  // 1.0.43: both are background jobs now (1.0.42)
+  // 1.0.43: both are background jobs now
   { tool: 'lean_doctor', input: { action: 'check' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'fix' }, cls: 'job', max: { fsOps: 80, lists: 4 } }, // (the fix also puts the desk's pin back)
   { tool: 'lean_doctor', input: { action: 'stats' }, cls: 'report', max: { processes: 8, fsOps: 2300, lists: 14 } },
@@ -104,7 +104,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'context' }, cls: 'report', max: { processes: 1 } },
   { tool: 'lean_doctor', input: { action: 'overhead' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'window' }, cls: 'report', max: { fsOps: 5 } },
-  { tool: 'lean_doctor', input: { action: 'budget' }, cls: 'report', max: { fsOps: 40 } }, // 1.0.44 the short budget read (budgetshort.ts)
+  { tool: 'lean_doctor', input: { action: 'budget' }, cls: 'report', max: { fsOps: 40 } }, // 1.0.44 the short budget read
   // 1.0.47 the usage summary (budgetsummary.ts)
   { tool: 'lean_doctor', input: { action: 'summary' }, cls: 'report', max: { processes: 1, fsOps: 25, lists: 3 } },
   { tool: 'lean_doctor', input: { action: 'memory' }, cls: 'report', max: { fsOps: 20 } },
@@ -114,8 +114,8 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'restart-older' }, cls: 'report', max: { fsOps: 8 } },
   { tool: 'lean_doctor', input: { action: 'budget-reset' }, cls: 'report', max: { fsOps: 8 } },
   { tool: 'lean_doctor', input: { action: 'handover', name: 't1' }, cls: 'report', max: { processes: 12, fsOps: 80, lists: 8 } },
-  // 1.0.45 (deskinbox.ts): the desk's own look at its inbox and notes
-  { tool: 'lean_thread', input: { action: 'pr-check', tN: 't1' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 3 } }, // (the one detached sh, plus the tool wrapper's two chmod of the git-hooks refresh)
+  // 1.0.45 (deskinbox.ts)
+  { tool: 'lean_thread', input: { action: 'pr-check', tN: 't1' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 3 } }, // (the one detached sh)
   { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
@@ -127,7 +127,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_thread', input: { action: 'new', title: 'budget probe', project: 'acme', text: 'probe' }, cls: 'report', max: { processes: 4, fsOps: 200, lists: 2, scans: 1 } },
   { tool: 'lean_thread', input: { action: 'approve-action', id: 'a1-1' }, cls: 'report', max: { processes: 3, fsOps: 120, lists: 1 } },
   { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } }, // (1.0.41: ends with the approvals list)
-  // 1.0.41 (revokeall.ts): without the user's typed order it only lists
+  // 1.0.41 (revokeall.ts)
   { tool: 'lean_thread', input: { action: 'revoke-all' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } },
   { tool: 'lean_thread', input: { action: 'revoke-all (ordered)' }, cls: 'report', max: { processes: 3, fsOps: 300, lists: 3 }, call: async $ => { await $.prompt.submit({ text: 'revoke all approvals', origin: { kind: 'composer' } } as any); return $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'revoke-all' } as any) } },
 ]
@@ -212,7 +212,7 @@ test('the approvals count with 33 own-PR / work item / review lines costs the sa
   }
   const big = await run(2000)
   const small = await run(200)
-  expect(big.n).toBe(12 + 33) // (the 12 open threads' worker grants, one entry per line)
+  expect(big.n).toBe(12 + 33) // (the 12 open threads' worker grants)
   expect(small.n).toBe(big.n)
   expect(fsOps(big.ops)).toBeLessThanOrEqual(fsOps(small.ops) + 2)
   expect(big.ops.list).toBeLessThanOrEqual(3)
@@ -232,7 +232,7 @@ test('a job-class timer that is DUE starts exactly one detached sh and nothing e
     const m = counting(w.h.host)
     await row.run!(m.host, w) // (no warm-up: the first run is the due one)
     expect([row.name, foreign(m.ops).map(a => a[0])]).toEqual([row.name, ['sh']])
-    expect([row.name, fsOps(m.ops) > 0]).toEqual([row.name, true]) // it did look at something: a handler that does nothing cannot pass
+    expect([row.name, fsOps(m.ops) > 0]).toEqual([row.name, true]) // it did look at something
     expect(verdict(row.cls as Cls, m.ops, 0)).toEqual([])
   }
   const ops: Ops = { read: 3, write: 0, stat: 0, exists: 0, list: 1, scans: 1, runs: [['git', '-C', '/x', 'status'], ['du', '-sk', '/y']], timeouts: [5000], scanned: ['/h/.lean-agent/threads (2000)'] }

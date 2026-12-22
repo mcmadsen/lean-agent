@@ -35,7 +35,7 @@ test('a token request that fails with an expired login starts ONE episode: the d
   const w = world()
   w.th('t3'); w.th('t7'); w.th('t8', { state: 'closed' })
   expect(await azHealth(w.h.host)).toBeNull()
-  // az missing / a network error: nothing recorded
+  // az missing / a network error
   w.az.mode = 'missing'
   await azureToken(w.h.host)
   w.az.mode = 'net'
@@ -46,7 +46,7 @@ test('a token request that fails with an expired login starts ONE episode: the d
   w.az.mode = 'expired'
   const r = await azureToken(w.h.host)
   expect('error' in r && r.error).toContain('az could not give an access token for Azure DevOps')
-  // two threads were shown the refusal: ONCE each
+  // two threads were shown the refusal
   const first = await azThread(w.h.host, 't3', `lean_run refused: ${(r as any).error}`)
   expect(first).toContain('AADSTS70043')
   expect(await azThread(w.h.host, 't3', `lean_run refused: ${(r as any).error}`)).toBe(AZ_REPEAT)

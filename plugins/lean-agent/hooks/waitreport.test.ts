@@ -37,8 +37,8 @@ test('which texts are waits, and what is a fact: pure functions', () => {
 
 test('the measuring script and the mod share one rule (noNewFact): a canned sequence of one', () => {
   const seq = ['Waiting for a worker (w3), since 14:02.', 'Nothing removed yet.', 'Nothing removed yet, worker w4 running.', 'Removed 3 of 5 worktrees.', 'Waiting for the reviewer.']
-  expect(seq.slice(1).map((t, i) => noNewFact(seq[i]!, t))).toEqual([true, false, false, false]) // (two new words, "worker running", are more than one)
-  expect(noNewFact('Still waiting: 4 of 10 tests passed', 'Still waiting: 5 of 10 tests passed')).toBe(false) // digits differ: progress, though the normalised texts are equal
+  expect(seq.slice(1).map((t, i) => noNewFact(seq[i]!, t))).toEqual([true, false, false, false]) // (two new words, "worker running")
+  expect(noNewFact('Still waiting: 4 of 10 tests passed', 'Still waiting: 5 of 10 tests passed')).toBe(false) // digits differ: progress
   expect(noNewFact('Still waiting: 4 of 10 tests passed', 'still waiting: 4 of 10 tests passed (14:20)')).toBe(true)
   for (const fail of ['Still waiting, the build was rejected', 'Still waiting, the worker looks stuck', 'Still waiting, it was cancelled']) expect(noNewFact('Still waiting for the worker', fail), fail).toBe(false)
   expect(noNewFact('Still waiting for worker w3 (13:42).', 'still WAITING for worker w9 (09:05)')).toBe(true) // the same modulo the clock and digits
@@ -62,7 +62,7 @@ test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE 
   expect((await s.rep('working', 'no change')).text).toContain('NOT sent')
   expect(s.inbox()).toBe(1)
   expect((await s.list()).text).toMatch(/t1 waiting for worker since \d\d:\d\d \(3 repeats\)/)
-  s.h.clock.t += 4 * MIN // 31 minutes: the throttle is over: one goes through
+  s.h.clock.t += 4 * MIN // 31 minutes: the throttle is over
   const d = await s.rep('working', 'Still waiting, nothing removed yet.')
   expect(d.text).toContain('reported to the desk')
   expect(s.inbox()).toBe(2)

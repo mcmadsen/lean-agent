@@ -20,7 +20,7 @@ const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface:
 const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const no = { exitCode: 1, stdout: '' }
 
-// A world: t1 with everything (brief, goal, worktree)
+// A world: t1 with everything (brief)
 function world(on: any = null, o: { full?: boolean; rows?: any[] } = {}) {
   resetLocks()
   resetViewCache()
@@ -178,7 +178,7 @@ test('data: a worktree that is gone is said, not diffed; an unreadable session l
   expect([u.run, u.working]).toEqual(['unknown', true])
 })
 
-// 1.0.33: the pane is cards, all folded on the first draw
+// 1.0.33: the pane is cards
 const CARDS = ['status', 'report', 'decide', 'messages', 'task', 'rules', 'files', 'health']
 const openAll = async (ui: any) => {
   for (const c of CARDS) await openKey(ui, `sec-${c}`)

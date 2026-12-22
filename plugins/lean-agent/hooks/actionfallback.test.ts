@@ -115,7 +115,7 @@ test('a value that looks like a secret gives NO command (the text says why); a k
   expect(ok).toContain(WHY_NOT_THREAD)
 })
 
-// ---- the same kind failing twice, end to end
+// ---- the same kind failing twice
 const L = '/h/.lean-agent'
 const TOKEN = 'SECRET-TOKEN-0123456789'
 const CREATE = { kind: 'ado-workitem-create', params: { org: 'acme', project: 'Shop App', type: 'Bug', title: "Digest's \"flaky\" test costs $5", description: 'line 1\nline `2`', area: 'Shop App\\Team A' }, why: 'track it' }

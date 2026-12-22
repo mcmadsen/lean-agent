@@ -19,7 +19,7 @@ test('outputClaims: absolute or ~/ paths with an extension after saved/written/a
   expect(c('removed /src/old/legacy.ts and deleted `/src/old/util.ts`')).toEqual([])
   expect(c('no extension: saved at /tmp/out/dir and ~/Downloads/')).toEqual([])
   expect(c('the tests pass; nothing was written')).toEqual([])
-  expect(c('merged branch fix/x into /srv/x/main.ts')).toEqual(['/srv/x/main.ts']) // (a path after "in/into" is a claim: it must exist)
+  expect(c('merged branch fix/x into /srv/x/main.ts')).toEqual(['/srv/x/main.ts']) // (a path after "in/into" is a claim)
   expect(c('saved at ~/a.md, ~/a.md and ~/b.md')).toEqual(['/h/a.md', '/h/b.md'])
 })
 
@@ -29,7 +29,7 @@ test('missingOutputs: an existing file (also under the lean home or a worktree) 
   h.files.set(`${L}/worktrees/app/docs/guide.md`, 'x')
   expect(await missingOutputs(h.host, 'draft saved at ~/Downloads/draft.md and written to /h/.lean-agent/worktrees/app/docs/guide.md')).toEqual([])
   expect(await missingOutputs(h.host, 'draft saved at ~/Downloads/other.md')).toEqual(['/h/Downloads/other.md'])
-  // a tracked file the diff deleted, named in a diff summary
+  // a tracked file the diff deleted
   h.files.set('/h/repo/src/keep.ts', 'k')
   h.git.handler = (a: string[]) => (a.includes('status') ? { exitCode: 0, stdout: ' D /h/repo/src/old.ts\n' } : { exitCode: 0, stdout: '' })
   expect(await missingOutputs(h.host, 'cleanup in `/h/repo/src/old.ts`, kept `/h/repo/src/keep.ts`')).toEqual([])

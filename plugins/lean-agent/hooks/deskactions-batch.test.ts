@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
+relaxOwnTaskForSpecs() // these specs test the writes
 import { BATCH_MAX, THREAD_STATUS, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, listActions, questionOf, resetActions } from './deskactions'
 import { resetLocks } from './threads'
 
@@ -356,7 +356,7 @@ test('a batch request refused by the door reports nothing; a good one through ad
   // the same batch again is the one that waits
   const again = await addActionRequest(s.h.host, 't5', { ...BATCH })
   expect(again.text).toContain('already waiting')
-  // params.items is accepted too (the stored shape)
+  // params.items is accepted too
   const viaParams = checkAction({ kind: 'batch', params: { items: BATCH.items } })
   expect(viaParams.ok).toBe(true)
 })

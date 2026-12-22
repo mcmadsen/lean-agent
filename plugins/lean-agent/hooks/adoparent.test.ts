@@ -72,7 +72,7 @@ test('a re-parent is read first, shown as "parent: old -> new" with the other fi
   expect(w.hits[0]!.method).toBe('PATCH')
   expect(w.hits[0]!.body).toEqual([
     { op: 'test', path: '/rev', value: 7 },
-    { op: 'remove', path: '/relations/1' }, // (index 0 is another link: the position is the one READ)
+    { op: 'remove', path: '/relations/1' }, // (index 0 is another link)
     { op: 'add', path: '/relations/-', value: { rel: REV, url: 'https://dev.azure.com/acme/_apis/wit/workItems/400' } },
     { op: 'add', path: '/fields/System.AreaPath', value: 'Shop App\\Web' },
     { op: 'add', path: '/fields/System.State', value: 'Active' },
@@ -164,7 +164,7 @@ test('a thread learns the fields of every kind in one step: kind "help" answers 
     const r = await addActionRequest(w.h.host, 't5', { kind: k, params: {} })
     expect(r.ok).toBe(false)
     expect(r.request).toBeUndefined()
-    expect(r.text).toContain(kindsText()) // generated from ACTION_KINDS, never typed by hand
+    expect(r.text).toContain(kindsText()) // generated from ACTION_KINDS
     expect(r.text).toContain('ado-workitem-update {org, project, id, parent?')
     for (const kind of THREAD_KINDS()) expect(r.text).toContain(`${kind} {${ACTION_KINDS[kind as ActionKind]}}`)
   }

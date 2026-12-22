@@ -55,7 +55,7 @@ test('the index ranks thread > task > project > global, lists rules only, and ne
 
 test('the token budget cuts the lowest-ranked lines and the last line says "+N more: lean_memory', async () => {
   const h = world()
-  for (let n = 0; n < 24; n++) await add(h, Array.from({ length: 20 }, (_, k) => `qz${n}x${k}`).join(' '), n < 3 ? 'desk' : 'global', { kind: 'rule' }) // 24 orders of about 140 characters, no word in common
+  for (let n = 0; n < 24; n++) await add(h, Array.from({ length: 20 }, (_, k) => `qz${n}x${k}`).join(' '), n < 3 ? 'desk' : 'global', { kind: 'rule' }) // 24 orders of about 140 characters
   const full = await memoryIndex(h.host, '/h', DESK, { budget: 10_000 })
   expect(full.more).toBe(0)
   expect(full.shown).toHaveLength(24)

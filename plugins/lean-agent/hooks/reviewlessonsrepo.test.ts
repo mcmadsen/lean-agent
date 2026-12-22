@@ -52,7 +52,7 @@ test('prepare\'s lessons: the repo file is read from git at the given ref (only 
   expect(r.text).toContain('#1')
   expect(r.text).toContain(`#r${2}`)
   expect(r.text).toContain('Every route under auth states who may call it.')
-  // no repo given: the local store alone, as before
+  // no repo given: the local store alone
   expect((await briefLessons(h.host, 'proj', ['src/auth/codes.ts'], diff)).offered.total).toBe(1)
 })
 

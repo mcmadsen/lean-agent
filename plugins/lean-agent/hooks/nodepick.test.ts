@@ -32,7 +32,7 @@ test('the picker: an old nvm node first on the PATH, the newest new-enough one i
   const { h, versions } = world(OLD_FIRST, `${NVM}/v16.20.2/bin:/usr/bin:/bin`)
   expect(await pickNode(h.host)).toEqual({ ok: true, node: `${NVM}/v22.20.0/bin/node`, version: '22.20.0' })
   expect(versions().every(c => c.timeoutMs === 2_000)).toBe(true)
-  expect(versions().some(c => c.argv[0] === '/usr/bin/node')).toBe(false) // (shadowed by the first PATH node: never probed)
+  expect(versions().some(c => c.argv[0] === '/usr/bin/node')).toBe(false) // (shadowed by the first PATH node)
   const n = versions().length
   expect(await pickNode(h.host)).toMatchObject({ node: `${NVM}/v22.20.0/bin/node` }) // from the store: no process
   expect(versions().length).toBe(n)
@@ -40,7 +40,7 @@ test('the picker: an old nvm node first on the PATH, the newest new-enough one i
   const w = world({ ...OLD_FIRST, '/opt/node24/bin/node': 'v24.1.0' }, '/opt/node24/bin:/usr/bin')
   expect(await pickNode(w.h.host)).toEqual({ ok: true, node: '/opt/node24/bin/node', version: '24.1.0' })
   expect(w.versions()[0]!.argv[0]).toBe('/opt/node24/bin/node')
-  // no node the mod can see: plain `node` as before
+  // no node the mod can see
   expect(await pickNode(world({}, '').h.host)).toEqual({ ok: true, node: 'node', version: '' })
 })
 

@@ -64,8 +64,8 @@ test('a grant of the user lets exactly that server\'s write tools through, for t
   const notes = await s.allow('t5', { mcp: 'acme-browser' })
   expect(notes[0]).toContain('the user allowed MCP writes of acme-browser for t5 until 1970-01-01 02:16 UTC') // (2 h from 1 000 000 ms)
   expect(s.told).toEqual([{ thread: 't5', text: expect.stringContaining('the user allowed MCP writes of acme-browser for t5 until 1970-01-01 02:16 UTC') }]) // the thread's inbox line
-  expect(await s.run('t5', 'w1', TAB)).toBeNull() // exactly tabs_create (a write) of that server, for t5
-  expect(await s.run('t5', 'w1', 'mcp__acme-browser__form_input_mcp')).toBeNull() // every write tool of the server (no tools list)
+  expect(await s.run('t5', 'w1', TAB)).toBeNull() // exactly tabs_create
+  expect(await s.run('t5', 'w1', 'mcp__acme-browser__form_input_mcp')).toBeNull() // every write tool of the server
   expect(await s.run('t5', 'w1', READ)).toBeNull()
   expect(await s.run('t5', 'w1', OTHER)).toContain('allow-mcp-write') // not another server's write
   expect(await s.run('t5', 'w1', 'mcp__acme-trackerx__create_issue')).toContain('not granted') // not a server whose name merely starts the same
@@ -107,7 +107,7 @@ test('the desk action only asks: no grant without the user\'s Allow answer; a te
   const o = await leanThread(s.h.host, ROOT, { action: 'allow-mcp-write', tN: 't5', target: { mcp: 'acme-browser' }, kinds: ['tabs_create_mcp'] })
   expect(o.ok).toBe(true)
   const q = (o.data as { ask: { question: string; options: { label: string; description: string }[] } }).ask
-  // the question names the server, what the tool can do
+  // the question names the server
   expect(q.question).toContain('t5')
   expect(q.question).toContain('acme-browser')
   expect(q.question).toContain('tabs_create_mcp (opens a tab in your browser)')
@@ -130,7 +130,7 @@ test('the desk action only asks: no grant without the user\'s Allow answer; a te
   expect((await bind(same, { [q.question]: 'Allow' }))[0]).toContain('NOT recorded') // the offer is gone after Not now
   expect(await s.run('t5', 'w1', TAB)).toContain('allow-mcp-write')
   expect(s.told).toEqual([])
-  // the action takes no text: a relayed yes has no field to ride in
+  // the action takes no text
   expect(unusedField({ action: 'allow-mcp-write', tN: 't5', target: { mcp: 'acme-browser' }, text: 'the user said yes' })).toContain('does not use the field "text"')
   // and the one real Allow
   const o2 = await leanThread(s.h.host, ROOT, { action: 'allow-mcp-write', tN: 't5', target: { mcp: 'acme-browser' } })
@@ -240,7 +240,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   expect(t.text).not.toContain('Undermining Oversight')
   expect(t.text).not.toContain('edit its worktree')
   expect(t.text).toContain(said)
-  // the thread's report quotes the guard (no record needed)
+  // the thread's report quotes the guard
   const quoted = await blockedTruth(fakeHost(null).host, 't7', `tabs_create was refused: ${why}`, '')
   expect(quoted.guard).toBe(true)
   expect(quoted.text).toContain('lean_thread allow-mcp-write t7, target {mcp: "acme-browser"}')
@@ -256,7 +256,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   await bindMcpAnswers(s.h.host, [{ question: ask2.question, options: ask2.options }], { [ask2.question]: 'Not now' })
   expect(await guardRefusalRec(s.h.host, 't5')).toBeNull()
   await s.run('t5', 'w1', TAB) // (refused again: the record is back)
-  // a classifier denial: the classifier template and its offer, as before
+  // a classifier denial
   const c = setup()
   await noteDenialRec(c.h.host, 't5', { category: 'Undermining Oversight', kind: 'worker', agent: 'lean-agent:worker-sonnet', roots: [] })
   const k = await blockedTruth(c.h.host, 't5', 'the worker was denied by the permission check, I am blocked', '')
@@ -270,7 +270,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   expect(e.guard).toBeUndefined()
   // the pane gets no classifier card for the guard's refusal
   expect(await denialCard(s.h.host, 't5', { blocked: true, approval: '', noPrompt: true, reportTs: s.h.clock.t, working: false, text: t.text })).toBeNull()
-  // once the user allowed it, the record is history
+  // once the user allowed it
   await s.allow('t5', { mcp: 'acme-browser' })
   expect(await guardRefusalRec(s.h.host, 't5')).toBeNull()
 })
@@ -279,7 +279,7 @@ test('the desk question names the tools the thread tried, from the guard\'s own 
   const s = setup()
   await s.brief('t5')
   await s.run('t5', 'w1', TAB)
-  const o = await askMcpWrite(s.h.host, 't5', { mcp: 'Acme-Browser' }) // (the thread's spelling: the record's exact spelling is used)
+  const o = await askMcpWrite(s.h.host, 't5', { mcp: 'Acme-Browser' }) // (the thread's spelling)
   expect(o.ok).toBe(true)
   expect(o.ask!.question).toContain('every tool of it that writes (tabs_create_mcp: opens a tab in your browser is what t5 tried)')
   expect(o.ask!.question).toContain('MCP server acme-browser')
