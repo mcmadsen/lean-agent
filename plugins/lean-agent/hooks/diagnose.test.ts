@@ -47,7 +47,7 @@ const io = (w: World): Io => ({
 })
 const ctx = (w: World, o: Partial<Ctx> = {}): Ctx => ({ io: io(w), home: HOME, cwd: DESK, env: {}, root: ROOT, sid: SID, platform: 'linux', now: NOW, ...o })
 const first = (w: World, o: Partial<Ctx> = {}) => diagnose(ctx(w, o)).lines[0]!
-// what the mod leaves behind (hooks/heartbeat.ts, hooks/modlog.ts)
+// what the mod leaves behind (hooks/heartbeat.ts)
 const errLine = (sid: string, event: string, message: string, ts = NOW - 60_000) => JSON.stringify({ ts, kind: 'error', sid, event, message, stack: ['at x'], version: '1.0.39' }) + '\n'
 const slowLine = (sid: string, event: string, ms: number, ts = NOW - 60_000) => JSON.stringify({ ts, kind: 'slow', sid, event, ms, version: '1.0.39' }) + '\n'
 const beatFile = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'desk', cwd: DESK, version: '1.0.39', lastEvent: 'prompt.submit', errors: 0, lastError: '', slow: { n: 0, maxMs: 0, last: '' }, ...o })
@@ -85,13 +85,13 @@ test('OLD-DESK: the recorded old desk, found by the session id, says when it was
 
 test('desk.json naming another session is a fact, never the OLD-DESK verdict (only the mod', () => {
   const stale = { [`${HOME}/.lean-agent/desk.json`]: JSON.stringify({ sid: OTHER, startedAt: Date.parse('2026-11-30T10:05:00Z') }) }
-  // a NEW desk session whose module is not loaded (login gone): the real cause is the login
+  // a NEW desk session whose module is not loaded
   const loginGone = world({ files: stale, cmds: { 'claude auth status': { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: '' } } })
   expect(first(loginGone)).toMatch(/^LOGIN: /)
   const r = diagnose(ctx(loginGone)).lines.join('\n')
   expect(r).toContain('it names another session than this one. Only the mod writes it')
   expect(first(world({ files: stale }))).toMatch(/^NO-CAUSE-FOUND/)
-  // no argument, no environment: the newest session file of the folder is only a guess, and says so
+  // no argument, no environment
   const g = world({ newest: SID, files: stale })
   expect(first(g, { sid: '' })).toMatch(/^NO-CAUSE-FOUND/)
   expect(diagnose(ctx(g, { sid: '' })).lines.join('\n')).toContain('a guess: the newest session file of this folder')
@@ -141,7 +141,7 @@ test('PLUGIN-DISABLED: switched off in the list, or by a project settings file',
   expect(first(off)).toMatch(/^PLUGIN-DISABLED: the lean-agent plugin is installed \(1\.0\.38\) but switched off\. Next: run `claude plugin enable lean-agent`/)
   const proj = world({ files: { [`${DESK}/.claude/settings.json`]: JSON.stringify({ enabledPlugins: { 'lean-agent@acme': false } }) } })
   expect(first(proj)).toContain('(desk project settings)')
-  // the files alone (no claude command): the registry and the user settings
+  // the files alone (no claude command)
   const files = world({
     cmds: { 'claude plugin list --json': null as any },
     files: { [`${HOME}/.claude/plugins/installed_plugins.json`]: JSON.stringify({ plugins: { 'lean-agent@acme': [{ version: '1.0.38' }] } }), [`${HOME}/.claude/settings.json`]: JSON.stringify({ enabledPlugins: { 'lean-agent@acme': false } }) },
@@ -171,7 +171,7 @@ test('PLUGIN-OLD is not claimed for a dev copy: a check that does not live in th
 
 test('Windows paths: backslashes, a drive letter in either case and a trailing slash still find', () => {
   const home = 'C:\\Users\\acme'
-  const deskWin = `${home}/lean-agent-desk` // the script joins with "/", the engine and the registry write backslashes
+  const deskWin = `${home}/lean-agent-desk` // the script joins with "/"
   const w = world({
     files: {
       [deskWin]: '',
@@ -260,7 +260,7 @@ test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use
   expect(line).toContain('open a new session in ~/lean-agent-desk')
   expect(line.indexOf('/reload-plugins --force')).toBeLessThan(line.indexOf('send one more message'))
   expect(line.indexOf('send one more message')).toBeLessThan(line.indexOf('new session'))
-  expect(line).toContain(`the desk record names session ${SID.slice(0, 8)}`) // (no handover file: the desk record, desk.json, is what is left to say)
+  expect(line).toContain(`the desk record names session ${SID.slice(0, 8)}`) // (no handover file: the desk record, desk.json)
   expect(first(world({ files: { [HB]: beatFile(stopped), [`${HOME}/.lean-agent/desk/handover.md`]: '#' } }), INSIDE)).toContain('the handover is ready')
   const bare = world({ files: { [HB]: beatFile(stopped) } })
   delete bare.files[`${HOME}/.lean-agent/desk.json`]
@@ -323,7 +323,7 @@ test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran 
   expect(beatOnly.lines.join('\n')).toContain("history: 2 more in the heartbeat's own count (no time to judge them by): not counted")
 })
 
-// 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest)
+// 1.0.43: "MOD-SLOW never goes away" (field)
 const OLD_TIMER = (ts: number) => JSON.stringify({ ts, kind: 'slow', sid: SID, event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch', ms: 10_000, version: '1.0.40' }) + '\n'
 test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give', () => {
   const before = NOW - 61 * 60_000
@@ -334,7 +334,7 @@ test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone gi
   const hist = r.lines.filter(l => l.startsWith('history: '))
   expect(hist).toEqual([`history: 14 slow hooks before ${stamp(NOW - 60 * 60_000)}, last: timer 10s #10 (first-turn watch): not counted`])
   expect(r.lines.find(l => l.startsWith('counted: '))).toBe(`counted: this session's records since ${stamp(NOW - 60 * 60_000)} (the last 60 min): 0 errors, 0 slow hooks`)
-  // the same records inside the window are the verdict, with the culprit named
+  // the same records inside the window are the verdict
   const now = diagnose(ctx(world({ files: { [LOGF]: OLD_TIMER(NOW - 59 * 60_000).repeat(14) } })))
   expect(now.decision.verdict).toBe('MOD-SLOW')
   expect(now.lines[0]).toMatch(/^MOD-SLOW: a lean-agent step ran for 10 s: timer 10s #10 \(first-turn watch\)\. 14 slow steps in this session \(last 60 min\); the worst: timer 10s #10 \(first-turn watch\) 14 x 10 s/)
@@ -347,7 +347,7 @@ test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone gi
   // another session's records are neither counted nor in the history
   expect(diagnose(ctx(world({ files: { [LOGF]: OLD_TIMER(NOW - 60_000).replace(SID, OTHER).repeat(9) } }))).lines.filter(l => l.startsWith('history: '))).toEqual([])
   expect(first(world({ files: { [LOGF]: JSON.stringify({ kind: 'slow', sid: SID, event: 'turn.start', ms: 30_000 }) + '\n' } }))).toMatch(/^NO-CAUSE-FOUND.*1 slow hook before/)
-  // errors too: an old error is history, a recent one is MOD-CRASHED
+  // errors too: an old error is history
   expect(first(world({ files: { [LOGF]: errLine(SID, 'ui.render', 'boom', before) } }))).toMatch(/^NO-CAUSE-FOUND.*1 error before .*, last: ui\.render: not counted/)
   expect(first(world({ files: { [LOGF]: errLine(SID, 'ui.render', 'boom', before) + errLine(SID, 'turn.start', 'again', NOW - 60_000) } }))).toMatch(/^MOD-CRASHED: the mod threw 1 error in this session in the last 60 min/)
   // the window edge: exactly 60 minutes old still counts
@@ -372,7 +372,7 @@ test('MOD-SLOW names the culprits: the worst step first, then the top three by m
   expect(lines[0]).toContain('timer 10s #10 (first-turn watch) 369 x 2.1 s')
   expect(lines[0]).toContain('timer 60s #19 (budget parks) 2 x 3 s')
   expect(lines[0]).toContain('run the worktree analysis as a job: ask the desk "show the worktrees"')
-  // a timer is the culprit: the advice is about timers, not about a job
+  // a timer is the culprit: the advice is about timers
   const timers = diagnose(ctx(world({ files: { [LOGF]: row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(6) } }))).lines[0]!
   expect(timers).toMatch(/^MOD-SLOW: a lean-agent step ran for 2\.1 s: timer 10s #10 \(first-turn watch\)\. 6 slow steps/)
   expect(timers).toContain('a desk timer is slow')
@@ -403,7 +403,7 @@ test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says
   expect(diagnose(ctx(world())).lines.join('\n')).toContain('start: no record for this session in logs/startup.json')
 })
 
-// ---- the old desk through the hooks of a live session: it is a desk (by folder)
+// ---- the old desk through the hooks of a live session
 test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets carries the line', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
@@ -418,7 +418,7 @@ test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets ca
   on('tool.register', (_: any, e: any) => { tools.push(e.name); return { value: { tool: `mcp__lean-agent__${e.name}` } } })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any) // (a desk claims desk.json at its start)
-  // Restart desk ran and the new desk S2 took over: desk.json names it
+  // Restart desk ran and the new desk S2 took over
   h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'S2', startedSid: 'S2', startedAt: Date.parse('2026-11-30T09:41:00Z') }))
   h.files.set('/h/.lean-agent/desk/old-desk.json', JSON.stringify({ sid: 'S1', title: 'acme desk', restartedAt: Date.parse('2026-11-30T09:40:00Z'), newSid: 'S2', handover: true }))
   expect(tools).toContain('lean_doctor')

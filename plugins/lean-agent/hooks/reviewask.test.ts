@@ -42,7 +42,7 @@ test('the model input carries both: fable, fable:xhigh, opus@high, "opus high", 
   expect(parseModelInput('sonnet')).toEqual({ model: 'sonnet' })
   for (const v of [undefined, null, '', 'auto', '  ', 7]) expect(parseModelInput(v)).toBeNull()
   expect(parseModelInput('fable:turbo')).toEqual({ error: 'effort "turbo" is not one of low, medium, high, xhigh, max' })
-  expect(parseModelInput('my-own-model')).toEqual({ model: 'my-own-model' }) // an unknown name goes through as before (expensive.ts treats it as expensive)
+  expect(parseModelInput('my-own-model')).toEqual({ model: 'my-own-model' }) // an unknown name goes through as before
 })
 
 test('the one-word forms: key for the model input, the words the reply says, and what counts as', () => {
@@ -75,7 +75,7 @@ test('the runner ceiling (readers.model / readers.effort) still applies: an ask 
   expect(ceilingRefusal({ model: 'sonnet', effort: 'high' }, { model: 'fable', effort: 'max' })).toMatch(/fable is above.*max is above/)
 })
 
-// ---- the push gate: fable is "sonnet or better"; xhigh and max are "high or more"
+// ---- the push gate: fable is "sonnet or better"
 const SHA = 'abc1234def5678abc1234def5678abc1234def56'
 async function gate(model: string, effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max') {
   const h = fakeHost(null)

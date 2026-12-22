@@ -124,7 +124,7 @@ test('status: whole-range green, a gap-free delta green and the gate for a head;
   // the short sha and the head by name give the same answer
   const named = await tool(h, { action: 'status', sha: 'aaaaaaa', head: 'feat', branch: 'feat' })
   expect(named.text).toContain('push gate for head cccccccc: OPEN')
-  // a green below the gate's effort never opens it, and the status says why
+  // a green below the gate's effort never opens it
   const h2 = setup()
   await writeReview(h2.host, green(H1, { effort: 'medium' }))
   const low = await tool(h2, { action: 'status', sha: H1, branch: 'feat' })

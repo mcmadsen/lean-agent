@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the approvals, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs() // these specs test the approvals, not whose task it is
 import { addActionRequest, answerAction, listActions, resetActions, setOutcomeTeller } from './deskactions'
 import { allowWrites, resetWrites } from './deskwrites'
 import { grantByHuman, resetSelfEdit, selfEditView } from './selfedit'
@@ -63,7 +63,7 @@ async function allKinds(s: S) {
   // written approval (t5, PR 42): the user's words
   expect(await s.say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(s.host, 't5', { pr: 42 })).ok).toBe(true)
-  // standing 24 h approval (t6, PR 43): the pane's fourth choice on a reply
+  // standing 24 h approval (t6, PR 43)
   const r = await addActionRequest(s.host, 't6', { kind: 'ado-pr-reply', params: REPLY(43), why: 'x' })
   expect((await answerAction(s.host, r.request!.id, 'approve', 'pane', s.tell, true)).ok).toBe(true)
   // status approval (t6, PR 45)
@@ -93,7 +93,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   const s = setup()
   await allKinds(s)
   s.th('t7', { pr: PR_OWN }) // (the own-PR default: t7 owns PR 4321)
-  // 1.0.45: the user's MCP write approval (mcpwrite.ts): signed by the user's Allow answer
+  // 1.0.45: the user's MCP write approval (mcpwrite.ts)
   const ask = (await askMcpWrite(s.host, 't5', { mcp: 'acme-browser' })).ask!
   expect(await bindMcpAnswers(s.host, [{ question: ask.question, options: ask.options }], { [ask.question]: 'Allow' })).toEqual([expect.stringContaining('the user allowed MCP writes of acme-browser for t5')])
   const es = await approvalEntries(s.host)
@@ -179,7 +179,7 @@ test('revoke-all removes each kind in one call, says the counts and what was lef
   // the order is spent: the same words do not run it twice
   const again = await revokeAllOrdered(s.host, s.tell)
   expect(again.ok).toBe(false)
-  // the written grant really is gone: a covered reply is asked now
+  // the written grant really is gone
   const rep = await threadTool(s.host, 't5', 'lean_report', { state: 'working', text: 'thread 7 is fixed', action: { kind: 'ado-pr-reply', params: REPLY(42) } })
   expect(rep.text).toContain("waits for the user's Approve")
   expect(s.writers().length).toBe(writes0)
@@ -189,7 +189,7 @@ test('a scope in the same words narrows it: by thread, by kind; the rest stays',
   const s = setup()
   await allKinds(s)
   const order = async (text: string) => {
-    s.h.clock.t += 1000 // (one order = one revoke-all: a new order is a later prompt)
+    s.h.clock.t += 1000 // (one order = one revoke-all)
     await s.say(text)
     return revokeAllOrdered(s.host, s.tell)
   }
@@ -212,7 +212,7 @@ test('the pane press is the user\'s own click: no typed order needed; a pending 
   setOutcomeTeller(s.tell)
   expect(await s.say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(s.host, 't5', { pr: 42 })).ok).toBe(true)
-  // a covered reply waits in its hold window (it depended on the grant)
+  // a covered reply waits in its hold window
   const rep = await threadTool(s.host, 't5', 'lean_report', { state: 'working', text: 'thread 7 is fixed', action: { kind: 'ado-pr-reply', params: REPLY(42) } })
   expect(rep.text).toContain('held 30 s')
   const id = /action-cancel (a\d+-\d+)/.exec(rep.text)![1]!
@@ -300,7 +300,7 @@ async function screenshotDesk(s: S): Promise<Canned> {
     s.th(`t${i}`, { pr: pr(PRN(i), 'you passed pr') })
     put(`ownpr_t${i}_${PRN(i)}`, ownLine(`t${i}`, { id: PRN(i), how: 'you passed pr' }))
   }
-  await s.host.store.set('action.ownpr.revoked', { t32: 600_000, t33: 600_000, t34: 600_000, t35: 600_000 }) // (taken back with "stop writes" or a Revoke: the line stayed)
+  await s.host.store.set('action.ownpr.revoked', { t32: 600_000, t33: 600_000, t34: 600_000, t35: 600_000 }) // (taken back with "stop writes" or a Revoke)
   for (const id of [4001, 4002, 4003, 4004]) put(`ownpr_t11_${id}`, ownLine('t11', { id, how: 'it opened the PR' })) // (older PRs of t11: its default is for PRN(11))
   return { keys }
 }
@@ -320,11 +320,11 @@ test('the desk of the screenshot: every own-PR, own-work-item and review LINE is
   // what 1.0.46 counted: the live thread with an active default only (its own entry, `own:tN`)
   const old = lines.filter(e => e.id.startsWith('own:'))
   expect(old.map(e => e.thread).sort()).toEqual(['t11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21'])
-  expect(lines.length - old.length).toBe(19) // (the 19 lines that had no entry: 3 work items, 8 closed threads, 4 taken back, 4 older PRs of t11)
+  expect(lines.length - old.length).toBe(19) // (the 19 lines that had no entry: 3 work items)
   expect(lines.find(e => e.id === 'row:ownpr_t22_wi9022')).toMatchObject({ cats: ['workitem'], revocable: true, row: 'ownpr_t22_wi9022' })
   expect(lines.find(e => e.id === 'row:ownpr_t24_4324')!.covers).toContain('no active default behind it now')
   expect(lines.find(e => e.id === 'row:ownpr_t11_4001')!.covers).toContain('an older PR of the thread')
-  // a desk with ONLY stale lines (every thread closed): the 1.0.46 count was 0
+  // a desk with ONLY stale lines (every thread closed)
   const s2 = setup()
   for (let i = 40; i < 43; i++) {
     s2.th(`t${i}`, { state: 'closed', pr: { ...PR_OWN, id: PRN(i), since: 500_000, how: 'it opened the PR' } })
@@ -356,7 +356,7 @@ test('"Revoke all approvals" takes back what every line promises: the press, the
   for (const t of ['t11', 't21', 't22', 't24', 't32']) expect(rev[t], t).toBeGreaterThan(0)
   expect((await approvalEntries(s.host)).filter(e => e.revocable)).toEqual([])
   expect(s.writers()).toHaveLength(0)
-  // the typed order is the same list ("revoke all approvals", and lean_thread revoke-all on it)
+  // the typed order is the same list
   const s2 = setup()
   await screenshotDesk(s2)
   const m0 = (await approvalEntries(s2.host)).filter(e => e.revocable).length
@@ -374,7 +374,7 @@ test('"Revoke all approvals" takes back what every line promises: the press, the
   expect(await revokeByWords(s3.host, 'stop writes')).toBeGreaterThan(0)
   expect((await readNoticeRows(s3.host)).filter(r => r.key.startsWith('ownpr_'))).toEqual([])
   expect((await ownRevoked(s3.host))['*']).toBeGreaterThan(0)
-  // a scope narrows it: one thread's lines (its default and its work item line)
+  // a scope narrows it: one thread's lines
   const s4 = setup()
   await screenshotDesk(s4)
   const t21 = await revokeAllNow(s4.host, { thread: 't21', label: 'of t21' }, 'user, in the pane', s4.tell)
@@ -394,16 +394,16 @@ test('the view fills the count from the lines it read; when the count step fails
   expect(v.errors.filter(e => e.startsWith('approvals count'))).toEqual([])
   expect(v.approvals?.n).toBe(31) // (30 lines and t7's own-PR default)
   expect(v.notices.filter(n => n.info)).toHaveLength(30)
-  // the step fails (the store throws): the error is logged once, however often the view is built
+  // the step fails (the store throws)
   const bad = { ...s.host, store: { ...s.host.store, get: (k: string) => { if (k === 'action.writes.grants') throw new TypeError('the store is gone'); return s.host.store.get(k) } } } as typeof s.host
   const v1 = await loadView(bad)
   expect(v1.approvals).toBeUndefined()
   expect(v1.errors.some(e => e === 'approvals count: the store is gone')).toBe(true)
-  expect(v1.notices.filter(n => n.info)).toHaveLength(30) // (the lines still come from the notices: the pane has its rows)
+  expect(v1.notices.filter(n => n.info)).toHaveLength(30) // (the lines still come from the notices)
   await loadView(bad)
   const log = (s.h.files.get(`${L}/logs/mod-errors.jsonl`) ?? '').split('\n').filter(l => l.includes('approvals count'))
   expect(log).toHaveLength(1)
   expect(JSON.parse(log[0]!)).toMatchObject({ kind: 'error', what: 'view approvals count', message: 'TypeError: the store is gone' })
-  // it works again: the next failure (a new one) is logged again
+  // it works again: the next failure
   expect((await loadView(s.host)).approvals?.n).toBe(31)
 })

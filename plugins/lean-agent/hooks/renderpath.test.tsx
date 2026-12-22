@@ -29,9 +29,9 @@ const LEDGER_LINES = 1_800_000 // about 50 MB
 
 // the ceilings: the measured numbers of the canned desk plus a small margin
 export const CEIL = {
-  mount: { spawns: 0, fs: 640, lists: 10 }, // the first mount of a desk session: two cold view builds of about 300 (the first render, and the second one the engine's first mount makes); the 2000 folders are never listed
-  press: { spawns: 0, fs: 330, lists: 6 }, // a render right after a state change: the cache is dropped, the view is built again (15 live threads x 11 own files is the floor)
-  cached: { spawns: 0, fs: 10, lists: 0 }, // the 5 s timer's render inside the 8 s view cache (measured 0)
+  mount: { spawns: 0, fs: 640, lists: 10 }, // the first mount of a desk session
+  press: { spawns: 0, fs: 330, lists: 6 }, // a render right after a state change
+  cached: { spawns: 0, fs: 10, lists: 0 }, // the 5 s timer's render inside the 8 s view cache
   refresh: { spawns: 0, fs: 111, lists: 6 }, // (1.0.61: +1, My open PRs' my-prs.json) the 5 s timer's refresh once the view is 8 s old (the background rebuild; the slow files of a live card are kept 30 s, the closed rows 60 s)
 }
 
@@ -44,7 +44,7 @@ function seedCanned(w: any) {
   w.h.files.set(`${L}/desk/notify-seen.json`, JSON.stringify({ keys: Array.from({ length: 300 }, (_, i) => `k${i}`) })) // the toast baseline file
   w.h.files.set(`${L}/desk/inbox.jsonl`, Array.from({ length: 200 }, (_, i) => JSON.stringify({ ts: 1000 + i, from: `t${(i % 12) + 1}`, kind: i % 5 ? 'report' : 'ask', text: `row ${i}` })).join('\n') + '\n') // deliveries
   for (let i = 1; i <= 60; i++) w.h.files.set(`${L}/threads/t${i}/notes.md`, `notes ${i}\n`)
-  w.h.files.set(`${L}/agents-live.json`, JSON.stringify({ at: w.now, rows: [] })) // the sessions snapshot of a running desk (the sweep keeps it fresh)
+  w.h.files.set(`${L}/agents-live.json`, JSON.stringify({ at: w.now, rows: [] })) // the sessions snapshot of a running desk
 }
 const reset = () => {
   resetLocks(); resetAgentsMemo(); resetJobTick(); resetGitHooksSoon(); resetViewCache(); resetDoctorRows(); resetSnapshotMemo(); resetPhases(); resetSnaps(); resetRenderMemo()
@@ -81,7 +81,7 @@ async function measureRender($: any, on: any, surface: (typeof SURFACES)[number]
   out['first render (mount)'] = cur
   await openToolbar(ui)
   cur = zero()
-  await ui.press({ key: 'ack-all' }) // a state change: the press drops the view cache, the render builds the view again
+  await ui.press({ key: 'ack-all' }) // a state change: the press drops the view cache
   await ui.find({ type: 'Text', text: /./ })
   out['render after a state change'] = cur
   await ui.unmount()

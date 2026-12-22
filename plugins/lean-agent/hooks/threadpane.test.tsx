@@ -20,7 +20,7 @@ const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface:
 const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const no = { exitCode: 1, stdout: '' }
 
-// A world: t1 with everything (brief, goal, worktree, review, cost, 12 reports, 2 queued messages)
+// A world: t1 with everything (brief, goal, worktree)
 function world(on: any = null, o: { full?: boolean; rows?: any[] } = {}) {
   resetLocks()
   resetViewCache()
@@ -43,7 +43,7 @@ function world(on: any = null, o: { full?: boolean; rows?: any[] } = {}) {
     h.files.set(`${WT}/.git`, 'gitdir: /r/app/.git/worktrees/feat-one')
     const recs = Array.from({ length: 12 }, (_, i) => ({ ts: 1000 + i, from: 't1', kind: 'report', state: i === 11 ? 'done' : 'working', text: `report number ${i + 1}` }))
     f('desk/inbox.jsonl', [...recs, { ts: 5000, from: 't9', kind: 'report', text: 'other thread' }].map(r => JSON.stringify(r)).join('\n') + '\n')
-    // usage: 1250 tokens now and 750 two days ago for t1, 9000 for another thread now
+    // usage: 1250 tokens now and 750 two days ago for t1
     const row = (ts: number, tN: string, usd: number) => JSON.stringify({ ts, role: 'thread', tN, model: 'sonnet', usd, in: usd * 1000 })
     f('ledger.jsonl', [row(h.clock.t - 10, 't1', 1.25), row(h.clock.t - 2 * DAY, 't1', 0.75), row(h.clock.t - 20, 't9', 9)].join('\n') + '\n')
   }
@@ -66,7 +66,7 @@ function world(on: any = null, o: { full?: boolean; rows?: any[] } = {}) {
   }
   if (on) {
     on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
-    // the pane reads through the engine's store: the review key lives in the fake host's store
+    // the pane reads through the engine's store
     on('store.get', (_: any, e: any) => ({ value: h.store.get(e.key) }))
     on('store.set', (_: any, e: any) => { h.store.set(e.key, e.value); return { value: undefined } })
   }

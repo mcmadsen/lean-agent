@@ -3,7 +3,7 @@ import { APPLIES_TEXT, EFFORTS, GROUPS, MODELS, REGISTRY, checkValue, currentOf,
 import { EFFORTS as E2, MODELS as M2 } from './models'
 import { FEEDBACK_DESTS } from './feedbackdest'
 
-// (the source scan and the README comparison need files: scripts/config-table.mjs --check
+// (the source scan and the README comparison need files)
 
 test('registry: every key has a one-line description, a valid group and applies, and a default', async () => {
   const seen = new Set<string>()
@@ -72,7 +72,7 @@ test('values: each type parses text and rejects what the readers would ignore', 
   expect(parseValue(findEntry('budget.since')!, 'yesterday').ok).toBe(false)
   expect(parseValue(findEntry('budget.windowTokens')!, '5000000')).toEqual({ ok: true, value: 5_000_000 })
   expect(parseValue(findEntry('budget.windowTokens')!, '0').ok).toBe(false) // none = unset it
-  // pane.sort: "cost" is the old name of "usage": accepted, stored as usage
+  // pane.sort: "cost" is the old name of "usage"
   expect(parseValue(findEntry('pane.sort')!, 'cost')).toEqual({ ok: true, value: 'usage' })
   expect(parseValue(findEntry('pane.sort')!, 'usage')).toEqual({ ok: true, value: 'usage' })
   expect(checkValue(findEntry('pane.sort')!, 'cost')).toEqual({ ok: true, value: 'usage' })

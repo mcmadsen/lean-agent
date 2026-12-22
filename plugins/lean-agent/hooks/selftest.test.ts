@@ -99,7 +99,7 @@ test('(b) plugin: PASS when installed, enabled and equal to the running version;
   expect(await pluginCheck(ctx(h))).toMatchObject({ status: 'FAIL', reason: expect.stringContaining('switched off') })
 })
 
-// ---- (c) heartbeat, (d) desk tools, (e) baseline, (f) pane
+// ---- (c) heartbeat, (d) desk tools, (e) baseline
 test('(c) heartbeat: PASS when this session beat lately, FAIL when stale or missing, SKIP', async () => {
   const h = setup()
   expect((await heartbeatCheck(h.host, env({ sid: '' }))).status).toBe('SKIP')
@@ -552,7 +552,7 @@ test('1.0.42: the probe brief is a lite brief (one paragraph, no numbered step, 
   expect(b).toContain('no sub-agents')
   // a refusal is reported, not a reason to stop
   expect(b).toContain('Refused: use lean_run; if that refuses too, put its exact text in refused')
-  // 1.0.43: the one plain Bash read (rg over a file of the thread's own folder) is in the brief
+  // 1.0.43: the one plain Bash read
   expect(b).toContain('Bash command=rg -n -A1 PROBE <cwd>/brief.md')
   expect(b).toContain('"bash":"ok"')
 })
@@ -582,7 +582,7 @@ test('1.0.42: judged rows say what was proven: the count and first tool only, "f
   expect(byId(ref, 'thread-probe')).toMatchObject({ status: 'SKIP' })
   expect(byId(ref, 'thread-probe')!.reason).toContain('the thread guard refused echo: "run tests and builds with lean_run')
   expect(byId(ref, 'thread-mcp:acme')!.status).toBe('PASS')
-  // the env was read after a refusal on the way: it passes, and the refusal is shown
+  // the env was read after a refusal on the way
   const some = await judgeProbe(h.host, io, `SELFTEST-PROBE ${JSON.stringify({ env: 'true', refused: 'y'.repeat(400), servers: {} })}`, [], o)
   expect(byId(some, 'thread-probe')).toMatchObject({ status: 'PASS' })
   expect(byId(some, 'thread-probe')!.reason).toContain(`"${'y'.repeat(160)}"`)
@@ -669,7 +669,7 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
   expect(probedText({ connectors: [], connectorsOn: false })).toBe('none')
   expect(probedText(undefined)).toBe('none')
   expect(probedText({ connectors: [], connectorsOn: true })).toContain('config threads.connectors on')
-  // the field case: 44875 usage tokens, a probe that asked for no connector
+  // the field case: 44875 usage tokens
   const g = setup()
   g.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   g.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['acme-docs'] } }))
@@ -681,7 +681,7 @@ test('1.0.43: the cap depends on what the probe asks for: 40000 with no connecto
   const row = byId((await readResult(g.host))!.items, 'thread-probe')!
   expect(row.status).toBe('FAIL')
   expect(row.reason).toContain('the probe used 44875 tokens, cap 40000 (connectors probed: none): it asked for no connector, so the floor of a lite thread is over its cap: tell the desk')
-  // the same tokens with a connector probed: under the cap of 80000, no FAIL-COST
+  // the same tokens with a connector probed
   const k = setup()
   k.claude.handler = () => ({ exitCode: 0, stdout: '{"loggedIn":true}' })
   k.files.set(`${L}/config.json`, JSON.stringify({ selftest: { mcp: ['claude_ai_Dd'] } }))

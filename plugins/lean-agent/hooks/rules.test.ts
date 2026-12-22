@@ -131,12 +131,12 @@ test('stats honesty: no log = loading unverified (nothing is "never loaded"); a 
   expect(a).toMatchObject({ verified: false, events: 0, logRows: 0, neverConfirmed: [] })
   expect(a.never.sort()).toEqual(['api.md', 'billing.md'])
   expect(unverifiedLine('proj', a)).toBe('no rule load has ever been recorded (log absent): loading unverified')
-  // a log with another project's load only: still unverified for this one, and says so differently
+  // a log with another project's load only
   h.files.set('/h/.lean-agent/logs/rules-loaded.jsonl', JSON.stringify({ ts: 100, src: 'loader', rule: 'x.md', project: 'other', sha: 's' }) + '\n')
   const b = await rulesStats(h.host, 'proj')
   expect(b).toMatchObject({ verified: false, logRows: 1 })
   expect(unverifiedLine('proj', b)).toContain('for proj')
-  // the mod loader's rows count per project; api.md was learned after the last load: not confirmed
+  // the mod loader's rows count per project
   h.files.set('/h/.lean-agent/logs/rules-loaded.jsonl', JSON.stringify({ ts: 100, src: 'loader', rule: 'billing.md', project: 'proj', session: 's1', sha: 'a' }) + '\n')
   h.files.set(`${SRC}/learn.json`, JSON.stringify({ sha: '', areas: { api: { globs: ['api/**'], sha: 'x', lines: 1, at: 500_000 }, billing: { globs: ['b/**'], sha: 'x', lines: 1, at: 1000 } } }))
   const c = await rulesStats(h.host, 'proj')
@@ -230,7 +230,7 @@ test('record refuses a rule that repeats an always-loaded file (nothing is recor
   h.files.set(`${SRC}/rules/all.md`, ruleOf('- Run `yarn test` before every commit, from the repo root.'))
   expect(await recordRule(h.host, 'proj', 'all', { globs: ['a/**'], sha: 's' })).toContain('record the area with covered_by')
   expect(await recordRule(h.host, 'proj', 'all', { globs: ['a/**'], sha: 's', coveredBy: 'CLAUDE.md' })).toContain('covered by CLAUDE.md')
-  // a CLAUDE.md that is not there, or an unregistered project: nothing to repeat
+  // a CLAUDE.md that is not there
   const h2 = setup()
   h2.files.set(`${SRC}/rules/billing.md`, ruleOf('- Run `yarn test` before every commit, from the repo root.'))
   expect(await recordRule(h2.host, 'proj', 'billing', { globs: ['a/**'], sha: 's' })).toContain('recorded billing')

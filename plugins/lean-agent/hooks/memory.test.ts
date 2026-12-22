@@ -92,7 +92,7 @@ test('a secret, an email and a home-folder path are refused; ~/ is fine', async 
   expect(refuseText('keep the plan in ~/Downloads/plan.md')).toBeNull()
   expect(refuseText('a commit sha 3f2a9c1d8b7e6a5f4c3b2a1d0e9f8a7b6c5d4e3f is fine')).toBeNull()
   expect(await readItems(h.host, '/h')).toHaveLength(0)
-  // the output path is a home path made private: stored with ~
+  // the output path is a home path made private
   const r = await add(h, 'keep the living plan doc up to date', { scope: 'thread:t1', output: '/h/Downloads/plan.md' })
   expect(r.item!.output).toBe('~/Downloads/plan.md')
 })
@@ -137,7 +137,7 @@ test('a rule that would loosen a safety rule is refused unless the user said it'
   expect(r.ok).toBe(false)
   expect(r.text).toContain('loosen a safety rule')
   expect((await add(h, 'from now on push without asking', { scope: 'project:form-finder' }, T1)).ok).toBe(false) // a thread: never
-  // the user's recorded words, typed with the remember command, allow it
+  // the user's recorded words
   h.store.set('desk.human.prompts', [{ text: '/lean-agent:remember from now on push without asking', ts: h.clock.t }])
   expect((await add(h, 'from now on push without asking', { scope: 'global' })).ok).toBe(true)
 })

@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
 import { addActionRequest, answerAction, approveAction, checkAction, resetActions } from './deskactions'
 import { allowWrites, runGranted } from './deskwrites'
 import { recordHumanPrompt } from './humanprompts'

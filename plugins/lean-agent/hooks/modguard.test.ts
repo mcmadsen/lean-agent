@@ -5,7 +5,7 @@ import { fakeHost } from './fake'
 import { deskBashOk } from './guard'
 import { caught as rawCaught, hooked as rawHooked, setBoundaryEnv, settleLog, timed } from './boundary'
 import type { BoundaryEnv } from './boundary'
-// (the log is written after the hook has answered: the specs wait for it)
+// (the log is written after the hook has answered)
 const hooked = async (event: string, $: any, e: any, body: () => any) => {
   try {
     return await rawHooked(event, $, e, body)
@@ -68,13 +68,13 @@ test('a hook that throws is recorded (event, message, 5 stack lines, version, se
   expect(rec[0].stack.length).toBeLessThanOrEqual(5)
   expect(sess.errors).toBe(1)
   expect(sess.lastError).toBe('turn.start: boom at ~/secret/file.ts')
-  // the .catch: the same error is not written twice, and the answer is next(e)
+  // the .catch: the same error is not written twice
   const next: any = (x: unknown) => ({ answered: x })
   next.error = { kind: 'throw', message: 'boom at /h/secret/file.ts' }
   next.called = false
   expect(await caught('turn.start', $, e, next)).toEqual({ answered: e })
   expect(log(h).length).toBe(1)
-  // a hook that had called next: that answer stands, nothing runs twice
+  // a hook that had called next: that answer stands
   const done: any = () => 'replayed'
   done.error = { kind: 'throw', message: 'later' }
   done.called = true
@@ -100,7 +100,7 @@ test('the answers of a failed hook: a lean_* tool gets its own error text, a com
   await caught('prompt.submit', $, {}, slow)
   const last = log(h).at(-1)
   expect(last.message).toContain("the prompt.submit hook outran the engine's time budget for this hook")
-  expect(last.message).not.toMatch(/\d+ ?ms/) // (the grace the handler runs under, 5000 here, is not the budget the hook outran)
+  expect(last.message).not.toMatch(/\d+ ?ms/) // (the grace the handler runs under, 5000 here)
   expect(last.message).toContain('next rejected')
   expect(last.kind).toBe('error')
 })
@@ -174,7 +174,7 @@ test('the heartbeat: written at session start, then at most once per 30 s, with 
   expect(await beat(host, { ...base, event: 'prompt.submit' })).toBe(false)
   h.clock.t += BEAT_EVERY_MS
   expect(await beat(host, { ...base, event: 'tool.call' })).toBe(true)
-  expect(h.writes.length - writes).toBe(1) // (one file write for the beat that was due, none for the one 10 s after the first)
+  expect(h.writes.length - writes).toBe(1) // (one file write for the beat that was due)
   expect(JSON.parse(String(h.files.get(file)))).toMatchObject({ lastEvent: 'tool.call' })
   sess.errors = 2
   sess.lastError = 'turn.start: boom'
@@ -197,7 +197,7 @@ test('heartbeat files older than 2 days are removed at session start; fresh ones
   expect([...h.files.keys()].filter(k => k.startsWith(D)).sort()).toEqual([`${D}/new-session-1.json`, `${D}/notes.json`, `${D}/readme.txt`])
 })
 
-// ---- a module loaded late: the first hook starts the session
+// ---- a module loaded late
 test('a module the engine loaded LATE (no session.start): the first hook registers the commands', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()

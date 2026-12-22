@@ -16,7 +16,7 @@ const OPUS = 'claude-opus-5-5'
 const modelRow = (o: Record<string, unknown> = {}) => ({ key: 'model', label: 'Model', kind: 'choice', value: 'opus', options: ['default', 'sonnet', 'opus', 'haiku'], ...o })
 const effortRow = (o: Record<string, unknown> = {}) => ({ key: 'effort', label: 'Effort', kind: 'choice', value: 'medium', options: ['low', 'medium', 'high'], ...o })
 
-// a scripted engine: the rows, what a write answers, and the model after it
+// a scripted engine: the rows, what a write answers
 function engine(rows: unknown, o: { deny?: string; throws?: boolean; models?: string[]; listThrows?: boolean } = {}) {
   const sets: { key: string; value: string }[] = []
   const models = [...(o.models ?? [])]
@@ -45,7 +45,7 @@ test('a model the app chose is set through the Model and Effort rows once; the n
   expect(notice(h, 'desk-model-set')).toContain('lean-agent set sonnet / high through /config')
   expect(h.files.has(stateFile)).toBe(false)
   expect(await readDeskModel(h.host)).toBeNull()
-  // only what was written is claimed: no Effort row -> the model alone
+  // only what was written is claimed
   const m = world()
   const e2 = engine([modelRow()], { models: ['claude-sonnet-5-5'] })
   const r2 = await checkDeskModel(m.host, e2.engine, OPUS, true)
@@ -71,7 +71,7 @@ test('the DEFAULT desk pin is sonnet / medium (the 1.0.10 opus pin is reverted):
   expect(r.kind).toBe('set')
   expect(e.sets).toEqual([{ key: 'model', value: 'sonnet' }, { key: 'effort', value: 'medium' }])
   expect(r.text).toBe(`the desk was on ${OPUS} (the app chose it); lean-agent set sonnet / medium through /config (the app may keep that as your default for new sessions)`)
-  // another expensive family is switched too (a deny-by-default rule, not a name list)
+  // another expensive family is switched too
   const f = world(null)
   const fe = engine([modelRow(), effortRow()], { models: [SONNET] })
   expect((await checkDeskModel(f.host, fe.engine, 'claude-fable-5-2', true)).kind).toBe('set')
@@ -118,7 +118,7 @@ test('already on the pin: nothing is written; only an effort that differs is set
   expect(r.kind).toBe('set')
   expect(eff.sets).toEqual([{ key: 'effort', value: 'high' }])
   expect(r.text).toContain("the desk's effort was not high")
-  // config.json's desk pin is the pin: opus pinned, opus running, nothing to do
+  // config.json's desk pin is the pin: opus pinned
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'opus', effort: 'high' } }))
   const ok = engine([modelRow(), effortRow({ value: 'high' })])
   expect((await checkDeskModel(h.host, ok.engine, OPUS, true)).kind).toBe('match')
@@ -218,7 +218,7 @@ test('the desk\'s first request on another model writes the state when nothing c
   expect(h.files.has(stateFile)).toBe(false)
   await step('claude-opus-5-5', 1)
   const st = JSON.parse(h.files.get(stateFile) ?? 'null')
-  expect(st).toMatchObject({ running: 'claude-opus-5-5', pin: PIN }) // (this test engine has no /config rows to set: the state is the fallback)
+  expect(st).toMatchObject({ running: 'claude-opus-5-5', pin: PIN }) // (this test engine has no /config rows to set)
   await step('claude-sonnet-5-5', 2)
   expect(h.files.has(stateFile)).toBe(false)
   await step('claude-opus-5-5', 3, 'sub1') // a subagent's own model is nobody's pin
@@ -312,7 +312,7 @@ test('doctor: spend on the model the app started the desk on is an info note, no
   expect(rows).toContain(`note ${note}`)
   expect(rows).toContain('ok   no session on an unexpected model today')
   expect(rows.filter(r => r.startsWith('FIX ')).join('\n')).not.toContain('the desk used')
-  // a switch that did not take (the row was written but the model stayed) leaves no record
+  // a switch that did not take
   const n = spent([])
   const stuck = engine([modelRow(), effortRow()], { models: [OPUS] })
   expect((await checkDeskModel(n.host, stuck.engine, OPUS, true)).kind).toBe('unsettable')
@@ -326,7 +326,7 @@ test('doctor: spend on the model the app started the desk on is an info note, no
   const y = spent([])
   y.files.set(`${L}/desk/model-set.json`, JSON.stringify({ from: OPUS, to: 'sonnet', at: NOON - 2 * 86_400_000 }))
   expect(await deskLine(y)).toContain('the app chose another model')
-  // a later session that could not be set (model.json is there) is a FIX again
+  // a later session that could not be set
   const u = spent([])
   u.files.set(`${L}/desk/model-set.json`, JSON.stringify({ from: OPUS, to: 'sonnet', at: NOON - 1000 }))
   u.files.set(stateFile, JSON.stringify({ running: OPUS, pin: PIN, at: NOON }))
@@ -355,7 +355,7 @@ test('doctor fix: the pin time is recorded only when setup changes the pin', asy
   expect(JSON.parse(h.files.get(`${L}/desk/pinned.json`)!).at).toBe(NOON + 5_000) // changed back: written again
 })
 
-// ---- the pin holds against the app choosing again (1.0.20)
+// ---- the pin holds against the app choosing again
 import { appChoseText, decideSwitch, newSwitchState, noteSdkSwitch, noteSwitched, noteUserChoice, readDeskSwitch, selfSwitching } from './deskmodel'
 
 const isExp = (m: string) => /opus|fable/.test(m)
@@ -375,7 +375,7 @@ test('the app choosing opus again and again in one session: the pin goes back ea
   const third = await checkDeskModel(h.host, e.engine, OPUS, true, 's1')
   expect(third.text).toBe(appChoseText(OPUS, 3, 'sonnet'))
   expect(third.text).toContain('3 times')
-  expect(notice(h, 'desk-model-set')).toContain('3 times') // the notice carries the count, the prompt line was said once
+  expect(notice(h, 'desk-model-set')).toContain('3 times') // the notice carries the count
   expect((await readDeskSwitch(h.host))?.count).toBe(3)
   // another session starts over
   const other = await checkDeskModel(h.host, e.engine, OPUS, true, 's2')
@@ -413,7 +413,7 @@ test('PreModelSwitch: the app\'s expensive model is asked once, then refused; /m
   expect(b.decision).toBe('deny')
   expect(b.reason).toContain('/model opus')
   expect(app.denied).toBe(1)
-  // the person said yes to the question (the switch ran): it stands for the session
+  // the person said yes to the question (the switch ran)
   noteSwitched(ev('sdk'), app)
   expect(decideSwitch(ev('sdk'), sonnetPin, app, isExp, true)).toEqual({})
   // a model the person chose by hand earlier in the session stands too
@@ -450,7 +450,7 @@ test('a refused app choice counts into the same one-line tally and the record sa
 // ---- 1.0.23: the app's own model at start is not "by hand"; the state in words
 import { deskModelStatus, forgetUserChoice } from './deskmodel'
 
-// a desk session on a scripted engine: `model` is what $.session.model() says
+// a desk session on a scripted engine
 async function liveDesk($: any, on: any, o: { startModel: string; sid?: () => string; setThrows?: boolean }) {
   const h = fakeHost(on)
   h.files.set(`${L}/config.json`, SONNET_DESK)
@@ -476,7 +476,7 @@ test('a switch to opus (source picker) BEFORE the first prompt is the app\'s cho
   const { h, sets, st } = await liveDesk($, on, { startModel: 'claude-sonnet-5-5' })
   expect(sets).toEqual([]) // on the pin at start
   st.model = OPUS
-  await appSwitch($, 'picker') // the app applying its last-used model, whatever source it carries
+  await appSwitch($, 'picker') // the app applying its last-used model
   expect((await readDeskSwitch(h.host))?.user).toBeUndefined()
   await $.prompt.submit({ text: 'hi' } as any)
   expect(sets).toEqual([{ key: 'model', value: 'sonnet' }])

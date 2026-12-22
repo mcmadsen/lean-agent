@@ -22,7 +22,7 @@ test('a rotation whose rollup write was lost: the renamed file is found by its s
   h.files.set(`${L}/ledger.jsonl`, old('2026-11-10T08:00:00') + row(NOON, { usd: 2 }))
   const before = await syncRollup(h.host)
   expect(total(before)).toBe(2.5)
-  // the crash: the file was renamed, the rollup still says "ledger.jsonl at offset X"
+  // the crash: the file was renamed
   h.files.set(`${L}/ledger-legacy.jsonl`, h.files.get(`${L}/ledger.jsonl`)!)
   h.files.delete(`${L}/ledger.jsonl`)
   const a = await syncRollup(h.host)
@@ -53,7 +53,7 @@ test('a sync between the rename and the rollup write counts the moved file once 
   const mixed = old('2026-11-10T08:00:00') + row(NOON, { usd: 2 })
   h.files.set(`${L}/ledger.jsonl`, mixed)
   await syncRollup(h.host)
-  // what another session sees mid-rotation: the old name gone, the new one there
+  // what another session sees mid-rotation
   h.files.set(`${L}/ledger-legacy.jsonl`, mixed)
   h.files.delete(`${L}/ledger.jsonl`)
   expect(total(await syncRollup(h.host))).toBe(2.5)

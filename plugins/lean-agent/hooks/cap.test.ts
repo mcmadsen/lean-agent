@@ -132,7 +132,7 @@ test('the cap and the Bash line squeeze save into the same folder; old files are
   expect(names.some((n: string) => n.startsWith(`${100 * DAY - 6 * DAY}-`))).toBe(true)
   expect(names).toContain('notes.txt')
   expect(names.filter((n: string) => n.startsWith(`${100 * DAY}-t1-`)).length).toBe(1) // this thread's cut
-  // past MAX_FILES the oldest go, whatever their age (deterministic: by the time in the name)
+  // past MAX_FILES the oldest go, whatever their age
   const extra = MAX_FILES + 50
   for (let i = 0; i < extra; i++) put(100 * DAY - 3 * DAY + i, 'a')
   expect((await pruneOutput(h.host, 100 * DAY)).length).toBe(extra + 2 - MAX_FILES) // + 1 (6 days old) + 1 (this cut)

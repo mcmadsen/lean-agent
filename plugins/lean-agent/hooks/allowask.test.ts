@@ -44,7 +44,7 @@ test('a refusal says what the mod can see (the time of the last recorded prompt)
   expect(none.text).toContain('recorded prompts: 0, none names PR 42')
   expect(none.ask!.question).toMatch(/^Allow t5 to post replies and comments and link work items on PR 42 and move its own work item to Reviewing for 24 h\? \[offer o\d+-\d+, check [0-9a-f]{12}\]$/)
   expect(none.ask!.options.map(o => o.label)).toEqual(['Allow', 'Not now'])
-  expect(none.text).toContain(JSON.stringify(none.ask!.question)) // the same reply carries it: the desk is never left with only a refusal
+  expect(none.text).toContain(JSON.stringify(none.ask!.question)) // the same reply carries it
   await recordHumanPrompt(s.host, { text: 'thanks, looks fine', origin: { kind: 'composer' } })
   const some = await allowWrites(s.host, 't5', { pr: 42 })
   expect(some.text).toContain('no message typed by you since 00:16 UTC names PR acme/Shop App/shop-api#42')
@@ -69,7 +69,7 @@ test('a refusal lists what was recorded; the same refusal twice with nothing new
   expect(b.text).toContain('refused again, nothing new was typed since (recorded prompts: 2')
   expect(b.text).toContain('Ask with AskUserQuestion now')
   expect(b.text).not.toContain('To proceed, in order')
-  expect(b.ask!.question).toBe(a.ask!.question) // the same canonical question: the Allow answer is the written yes
+  expect(b.ask!.question).toBe(a.ask!.question) // the same canonical question
   await recordHumanPrompt(s.host, { text: 'and the second one', origin: { kind: 'composer' } })
   expect((await allowWrites(s.host, 't5', { pr: 42 })).text).toContain('To proceed, in order')
   // the offered question is the one allow-writes granted by
@@ -162,7 +162,7 @@ test('only the canonical question counts: another text, other options, a multi-s
   s2.h.clock.t += 3 * 3_600_000
   expect((await answer(s2, q2, 'Allow')).notes.join(' ')).toContain('was NOT recorded')
   expect((await writesView(s2.host)).grants).toEqual([])
-  // no model call makes a grant: allow-writes without the user's words, a report, a request
+  // no model call makes a grant
   expect((await allowWrites(s2.host, 't5', { pr: 42 })).ok).toBe(false)
   expect((await writesView(s2.host)).grants).toEqual([])
 })

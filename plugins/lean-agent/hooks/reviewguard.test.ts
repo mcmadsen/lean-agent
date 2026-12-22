@@ -22,7 +22,7 @@ test('the read-only forms stay allowed: diff, log, show, merge-base, status, rev
     'git rev-parse HEAD', 'git ls-tree -r HEAD', 'git cat-file -p abc', 'git worktree list', 'git worktree add --detach /tmp/pr abc123', 'git fetch origin', 'git fetch origin refs/pull/7/merge:refs/ext/head-1',
     'git -C /r/app diff --stat abc...def | head -20', 'git blame src/a.ts', 'git grep -n foo', 'git ls-files', 'ls -la', 'grep merge README.md',
   ]) allowed(c)
-  refused('echo "git pull is not run here"') // (a quoted command text is read like a command: never guess)
+  refused('echo "git pull is not run here"') // (a quoted command text is read like a command)
   expect(gitCalls("sh -c 'git -C /r/app -c a=b pull origin'")).toEqual([{ opts: ['-C', '/r/app', '-c', 'a=b'], sub: 'pull', args: ['origin'] }])
 })
 

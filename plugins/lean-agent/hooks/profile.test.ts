@@ -8,7 +8,7 @@ import { threadTool } from './delivery'
 
 const L = '/h/.lean-agent'
 const SID = '11111111-2222-3333-4444-555555555555'
-const FREE = 'free context 160k (limit 200k, base ~40k assumed)' // the start reply states it (briefsize.ts); no fixed base is recorded in these specs
+const FREE = 'free context 160k (limit 200k, base ~40k assumed)' // the start reply states it (briefsize.ts)
 const CONN = ' · connectors: off (none requested)' // (1.0.43) the start reply says what the connectors switch is: none of these threads asks for a connector
 const ROOT = '/p'
 
@@ -77,7 +77,7 @@ test('a thread is started with the project profile plus its needs; no profile (o
   expect(loadedLine(l)).toBe('MCP servers: none besides lean-agent; plugins: keep')
   profile(h, 'app', 'garbage')
   expect((await resolveLoaded(h.host, '/h', 'app', [])).mcp).toBeNull() // a damaged profile is no profile
-  // a typo never becomes an empty allow-list (everything deferred) or a silently unrestricted list
+  // a typo never becomes an empty allow-list
   profile(h, 'app', { mcp: ['bad/name'], plugins: ['keep'] })
   expect(await readProfile(h.host, '/h', 'app')).toBeNull()
   profile(h, 'app', { mcp: 'azure' })
@@ -134,13 +134,13 @@ test('usage across the project\'s threads: calls and threads per name, plugins f
   const none = await fillProfile(h.host, '/h', 'other-none')
   expect(none.ok).toBe(false)
   expect(none.text).toContain('nothing to learn from')
-  expect(await readProfile(h.host, '/h', 'other-none')).toBeNull() // a project with no usage gets no profile (it would lock everything out)
+  expect(await readProfile(h.host, '/h', 'other-none')).toBeNull() // a project with no usage gets no profile
   profile(h, 'app', { mcp: ['kept-by-hand'] })
   const r = await fillProfile(h.host, '/h', 'app')
   expect(r.ok).toBe(true)
   const p = (await readProfile(h.host, '/h', 'app'))!
   expect(p.mcp).toEqual(['kept-by-hand', 'azure-devops', 'plugin_figma_figma'])
-  expect(p.plugins).toBeUndefined() // a plugins list is never created from usage (a slash-run skill is not counted)
+  expect(p.plugins).toBeUndefined() // a plugins list is never created from usage
   expect(r.text).toContain('plugins whose skills were used: figma, datadog, viz')
   expect(p.source).toBe('usage')
   const t = await profileText(h.host, '/h', 'app')
@@ -234,7 +234,7 @@ test('new with a profile and needs: plugins off in the thread settings, the load
   plugins(h)
   profile(h, 'app', { mcp: ['db'], plugins: ['keep'] })
   const r = await call({ action: 'new', title: 'pr', text: 'brief', project: 'app', needs: ['azure-devops'] })
-  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN} · requested mcp: db,azure-devops · plugins: keep,azure-devops (not verified: ToolSearch in the thread shows which servers really appeared)`) // one line: model/effort, the free context, then the requested set (never "loaded")
+  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN} · requested mcp: db,azure-devops · plugins: keep,azure-devops (not verified: ToolSearch in the thread shows which servers really appeared)`) // one line: model/effort, the free context
   const s = JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!)
   expect(s.enabledPlugins).toEqual({ 'skillsonly@mk': false }) // not lean-agent, not figma (it brings a server), not keep
   expect(s.model).toBe('sonnet') // the other keys stay
@@ -244,7 +244,7 @@ test('new with a profile and needs: plugins off in the thread settings, the load
   // another project without a profile in the same session is untouched
   const o = await call({ action: 'new', title: 'o', project: 'other' })
   expect(o.text).toBe(`t2 started (${SID}) · sonnet/high · ${FREE}${CONN}`)
-  // the argv gained nothing: no --strict-mcp-config, no --mcp-config
+  // the argv gained nothing: no --strict-mcp-config
   const argv = h.claudeCalls().find(a => a[0] === '--bg')!
   expect(argv.some(a => a.startsWith('--strict-mcp') || a === '--mcp-config')).toBe(false)
 })
@@ -264,7 +264,7 @@ test('start and a closed thread\'s reopen add needs (kept in thread.json); bad n
   expect(re.text).toContain('mcp: db,sentry · plugins: sentry')
   expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).needs).toEqual(['sentry'])
   expect(JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!).enabledPlugins).toEqual({ 'skillsonly@mk': false, 'keep@mk': false })
-  // a parked thread's reopen is the same session: needs would not apply, and it says so
+  // a parked thread's reopen is the same session
   await call({ action: 'park', tN: 't1' })
   expect((await call({ action: 'reopen', tN: 't1', needs: ['x'] })).text).toContain('needs apply to a new session only')
   // start adds to what the thread already asked for
@@ -313,7 +313,7 @@ test('a profile can name a claude.ai connector apart from a plugin server of the
   expect(serverOf(connector)).toBe('claude_ai_Acme')
   const only = { mcp: ['claude.ai Acme'], plugins: null, needs: [] }
   expect(deferOutside(only, connector)).toBe(false) // the signed-in connector is loaded
-  expect(deferOutside(only, plugin)).toBe(true) // the plugin's server (maybe not signed in) is deferred: still findable through ToolSearch
+  expect(deferOutside(only, plugin)).toBe(true) // the plugin's server (maybe not signed in) is deferred
   expect(deferOutside({ mcp: ['acme'], plugins: null, needs: [] }, plugin)).toBe(false) // the bare product name matches both spellings
   expect(deferOutside({ mcp: ['acme'], plugins: null, needs: [] }, connector)).toBe(false)
   expect(deferOutside({ mcp: ['plugin:acme:acme'], plugins: null, needs: [] }, connector)).toBe(true)

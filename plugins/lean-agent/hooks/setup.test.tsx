@@ -14,9 +14,9 @@ const PANE = {
   props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
-// the plugin's own folder, as the mod sees it (`$.plugin.root`)
+// the plugin's own folder, as the mod sees it
 
-// a fresh home: no desk folder, no opener, nothing trusted; the plugin ships its opener
+// a fresh home: no desk folder, no opener
 function fresh(on: any, cwd: string) {
   resetLocks()
   resetViewCache()
@@ -87,7 +87,7 @@ test('the opener per platform, as argv without a shell; the folder is the real p
   expect(await platformOf(h.host)).toBe('windows')
   expect((await openDesk(h.host)).ok).toBe(true) // (the app check is a macOS one)
   expect(opens(h).pop().argv).toEqual(['rundll32', 'url.dll,FileProtocolHandler', 'claude://code/new?folder=%2Fh%2Flean-agent-desk'])
-  // the desk folder behind a symlink: the link carries the real path
+  // the desk folder behind a symlink
   h.os.name = 'Darwin'
   h.links.set('/h/lean-agent-desk', '/Volumes/data/my desk')
   h.files.set('/Volumes/data/my desk/CLAUDE.md', 'desk')
@@ -107,19 +107,19 @@ test('/lean-agent-setup prints the fix lines in a session that is not the desk, 
   const again: any = await $.command.run({ command: 'lean-agent-setup' } as any)
   expect(again.text).toContain('desk folder ready')
   expect(mkdirs(h)).toBeGreaterThan(0)
-  expect(fixes(h)).toBeLessThanOrEqual(2) // the opener is written once; the second run finds it current
+  expect(fixes(h)).toBeLessThanOrEqual(2) // the opener is written once
 })
 
 test('the desk pane shows the Setup / repair button and the fix lines after pressing it', { timeoutMs: 20_000 }, async ($, on) => {
   const { h, start } = fresh(on, '/h/lean-agent-desk')
   await start($)
   const ui = await $.ui.mount(PANE as any)
-  expect(await ui.find({ type: 'Button', text: /Setup \/ repair/ })).toBeFalsy() // 1.0.35: the action row is in the unfolded header card, nothing hangs after the sessions
+  expect(await ui.find({ type: 'Button', text: /Setup \/ repair/ })).toBeFalsy() // 1.0.35: the action row is in the unfolded header card
   expect(await toolbarTitle(ui)).toContain('Sessions (0)') // the list of sessions (1.0.32)
   await openHeader(ui)
   expect(await ui.find({ type: 'Button', text: /Setup \/ repair/ })).toBeTruthy()
   await ui.press({ key: 'repair' })
-  expect(await ui.find({ type: 'Text', text: /desk folder ready/ })).toBeFalsy() // the fix lines are in Health, folded once the setup is complete
+  expect(await ui.find({ type: 'Text', text: /desk folder ready/ })).toBeFalsy() // the fix lines are in Health
   await ui.press({ key: 'sec-health' })
   expect(await ui.find({ type: 'Text', text: /desk folder ready/ })).toBeTruthy()
   expect(h.files.get('/h/.lean-agent/bin/open-desk.sh')).toContain('echo open')
@@ -243,7 +243,7 @@ test('the desk pane names an MCP server that needs a variable (no text field: th
   expect(await ui.find({ type: 'Text', text: /plugin:datadog:mcp needs DD_MCP_DOMAIN/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /Tell the desk/ })).toBeTruthy()
   await openHeader(ui)
-  await ui.press({ key: 'repair' }) // after a setup run the rows are all that is left: no "not set up" heading
+  await ui.press({ key: 'repair' }) // after a setup run the rows are all that is left
   expect(await ui.find({ type: 'Text', text: /lean-agent is not set up/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▸ Health: 1 finding/ })).toBeTruthy() // folded again but highlighted
   await ui.press({ key: 'sec-health' })

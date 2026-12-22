@@ -50,7 +50,7 @@ test('the tip: one line, once per command per day, never after a direct use for 
   expect(await takeTip(h, 'how much did it cost today')).toBeNull()
   f.clock.t += QUIET_MS
   expect(await takeTip(h, 'how much did it cost today')).toContain('/lean-agent:stats')
-  // relayed reports and system text are not requests; non-text is ignored
+  // relayed reports and system text are not requests
   expect(await takeTip(h, '[lean-agent] report from t2 (done): review PR 3 done')).toBeNull()
   expect(await takeTip(h, undefined)).toBeNull()
 })

@@ -82,7 +82,7 @@ test('tick: ONE notice per stall (naming minutes and unread), the desk reminder 
   expect(st.restarts).toEqual([]) // stallRestart is off by default: nothing is restarted
   h.clock.t = T0 + 5 * MIN
   expect(await stallLines(h.host)).toBe('[lean-agent] stalled: t1 has done nothing for 30 min, 3 messages unread: wake or restart it')
-  // it works again (a tool call): the record goes, the reminder with it
+  // it works again (a tool call): the record goes
   h.files.set(`${T1}/activity.json`, JSON.stringify({ at: h.clock.t, kind: 'tool' }))
   h.files.set(`${T1}/inbox.jsonl`, '')
   expect(await stallTick(h.host, d)).toEqual([])
@@ -98,7 +98,7 @@ test('tick: a thread that waits for the user, an idle one, a parked one and an u
   const st = { rows: [row({ waitingFor: 'permission' })], restarts: [] as string[] }
   expect(await stallTick(h.host, deps(st))).toEqual([])
   st.rows = [row({ status: 'idle', state: 'idle' })]
-  expect((await stallTick(h.host, deps(st))).filter(n => n.text.includes('has done nothing'))).toEqual([]) // (an idle thread is no stall; its own "idle with no report" notice is msgstate.test.ts)
+  expect((await stallTick(h.host, deps(st))).filter(n => n.text.includes('has done nothing'))).toEqual([]) // (an idle thread is no stall)
   st.rows = [row()]
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', state: 'parked', sid: S1, lastWake: 0 }))
   expect(await stallTick(h.host, deps(st))).toEqual([])
@@ -115,7 +115,7 @@ test('tick with threads.stallRestart: the mod restarts the stalled thread itself
   expect(st.restarts[0]).toContain('t1|Its previous session stalled: no tool call or report for 25 min')
   expect(a).toEqual([{ id: 't1', text: 't1 has done nothing for 25 min: restarted it as a new session by script (threads.stallRestart is on)' }])
   expect(stalls(h)).toEqual({})
-  // a restart that fails: tried at each tick, ONE notice after the third
+  // a restart that fails: tried at each tick
   const f = setup({ config: { threads: { stallRestart: true } } })
   const bad = { rows: [row()], restarts: [] as string[], result: { ok: false, text: 'claude stop failed: boom' } }
   expect(await stallTick(f.host, deps(bad))).toEqual([])

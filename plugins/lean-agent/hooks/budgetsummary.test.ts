@@ -17,7 +17,7 @@ const thread = (title: string, o: Record<string, unknown> = {}) => JSON.stringif
 function ledgerText(scale = 1): string {
   const k = (n: number) => n * scale
   let l = ''
-  // t5: the main session at three moments (its context grows), workers, readers, reviewers
+  // t5: the main session at three moments
   for (const n of [30_000, 30_000, 30_000]) l += row(NOW - 6 * DAY, { in: k(n) })
   for (const n of [50_000, 50_000, 55_000]) l += row(NOW - 3 * DAY, { in: k(n) })
   for (const n of [70_000, 70_000, 70_000]) l += row(NOW - H, { in: k(n) })
@@ -27,7 +27,7 @@ function ledgerText(scale = 1): string {
   // t9: a review thread
   l += row(NOW - 3 * DAY, { tN: 't9', in: k(5_000) })
   l += row(NOW - 3 * DAY, { tN: 't9', in: k(15_000), agent: 'lean-agent:reviewer', agentId: 'v9' })
-  // the desk: two main requests in the window, and a reviewer with no thread
+  // the desk: two main requests in the window
   l += row(NOW - H, { role: 'desk', tN: undefined, in: k(45_000) })
   l += row(NOW - H, { role: 'desk', tN: undefined, in: k(45_000) })
   l += row(NOW - 5 * DAY, { role: 'desk', tN: undefined, in: k(10_000), agent: 'lean-agent:reviewer', agentId: 'vd' })
@@ -61,7 +61,7 @@ test('the summary: line 1 is the ANSWER, top 5 threads with share and the split,
   expect(lines[0]).toBe('ANSWER (7 d): one thread uses 70%: t5 "Fix login flow" (700k of 1M tokens); desk 10%, reviewers 10% (inside the threads)')
   expect(lines[1]).toBe('  t5 Fix login flow: 700k (70%) = main 455k, workers 150k, readers 20k, reviewers 75k; avg context 51k; 17 requests; 41k tokens/request; context grew 2.3x (30k to 70k)')
   expect(lines[2]).toBe('  t9 Review round: 20k (2%) = main 5k, workers 0, readers 0, reviewers 15k; avg context 5k; 2 requests; 10k tokens/request')
-  // the percentages of the listed rows (5 threads, the desk, the rest) add up to exactly 100
+  // the percentages of the listed rows (5 threads)
   const rows = lines.filter(l => /^ {2}(t\d+|desk|other)/.test(l))
   expect(rows.length).toBe(7) // 5 threads + desk + other
   expect(rows.map(l => Number(/\((\d+)%\)/.exec(l)![1])).reduce((a, b) => a + b, 0)).toBe(100)
@@ -142,11 +142,11 @@ test('the share warning: one desk notice per thread per day, no action, with the
   const h = await warm(world({ scale: 4 })) // a 4M week (a week under SHARE_WARN_MIN_TOKENS never warns)
   expect(SHARE_WARN_MIN_TOKENS).toBe(2_000_000)
   expect(await shareWarnTick(h.host)).toEqual(['t5 used 70% of this week (2.8M), average context 202k, 165k tokens per request: restart it or split the task?'])
-  // the same day: nothing again (also past the 10 minute pause between checks)
+  // the same day: nothing again
   h.clock.t = NOW + 11 * 60_000
   expect(await shareWarnTick(h.host)).toEqual([])
   expect(JSON.parse(h.files.get(`${L}/budget-share-warned.json`)!)).toEqual({ t5: '2026-11-18' })
-  // the next day it is said again (still the biggest of the week)
+  // the next day it is said again
   h.clock.t = NOW + DAY
   expect((await shareWarnTick(h.host)).length).toBe(1)
   // 0 = off, and a thread that is closed cannot be restarted or split
@@ -233,7 +233,7 @@ test('days: the period is cut at 90, a snapshot of other days is not shown for t
 test('a rollup far behind its ledger, or a cold one, is never folded by the desk (the tick', async () => {
   resetShareWarn()
   const h = await warm(world({ scale: 4 }))
-  // 1 MB of new rows since the rollup: a job folds them, not the desk
+  // 1 MB of new rows since the rollup: a job folds them
   let more = ''
   for (let i = 0; i < 8000; i++) more += row(NOW - H, { tN: 't5', in: 10 })
   h.files.set(`${L}/ledger.jsonl`, h.files.get(`${L}/ledger.jsonl`)! + more)

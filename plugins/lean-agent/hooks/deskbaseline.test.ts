@@ -79,7 +79,7 @@ test('merged, never replaced: every other key and entry the file has stays', asy
   expect(s.model).toBe('sonnet')
   expect(s.env).toEqual({ A: '1' })
   expect(s.hooks).toEqual({ x: [] })
-  expect(s.permissions.allow).toEqual(['Read(./x)', 'Bash']) // an entry of the user's stays (the app's order deny > ask > allow makes Bash ask anyway)
+  expect(s.permissions.allow).toEqual(['Read(./x)', 'Bash']) // an entry of the user's stays
   expect(s.permissions.additionalDirectories).toEqual(['/h/.lean-agent'])
   expect(s.permissions.deny).toEqual(['WebFetch', 'Edit', 'Write', 'NotebookEdit']) // Edit was there: not twice
   expect(s.permissions.ask).toEqual(['Skill', 'Bash'])

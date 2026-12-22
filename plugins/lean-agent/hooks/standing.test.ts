@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
 import { STANDING_LABEL, actionListText, addActionRequest, answerAction, approveAction, bindAnswers, dropGrants, listActions, questionOf, resetActions, revokeGrant, runStanding, standingView } from './deskactions'
 import { threadTool } from './delivery'
 import { decide } from './guard'
@@ -103,7 +103,7 @@ test('with a grant, a status change of the same thread on the same PR is sent at
   expect(await listActions(s.host)).toEqual([]) // nothing waits for the user
   expect(await actionListText(s.host)).toContain(view.grants[0]!.id)
   expect(await actionListText(s.host)).toContain('do not ask the user again')
-  // through lean_report: the thread is told in the reply, the desk inbox row is a progress note
+  // through lean_report: the thread is told in the reply
   const rep = await threadTool(s.host, 't5', 'lean_report', { state: 'blocked', text: 'thread 9 is fixed', action: { kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 9 } } })
   expect(rep.ok).toBe(true)
   expect(rep.text).toContain('sent under your standing approval: set thread 9 of PR 42 to fixed')
@@ -190,7 +190,7 @@ test('a rule the user wrote in config.json actions.standing covers the named pro
   expect(history(s)).toContain('your config.json rule')
   expect(await actionListText(s.host)).toContain('in config.json actions.standing')
   expect((await standingView(s.host)).grants).toEqual([]) // a rule is not a grant: no Revoke button
-  // a batch of two covered statuses is covered; one with a comment is not
+  // a batch of two covered statuses is covered
   s.h.files.set(`${L}/config.json`, JSON.stringify({ 'actions.standing': [{ project: 'Shop App', kinds: ['ado-pr-thread-status'], statuses: ['fixed', 'active'] }] })) // (the flat key works too)
   const ok = await addActionRequest(s.host, 't5', { kind: 'batch', items: [{ kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 51 } }, { kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 52, status: 'active' } }] })
   expect((await runStanding(s.host, ok.request!.id))?.sent).toBe(true)

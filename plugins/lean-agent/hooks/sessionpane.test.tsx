@@ -21,7 +21,7 @@ const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const sec = (ui: any, name: string) => ui.find({ type: 'Button', key: `sec-${name}` })
 
-// t1: a thread with a brief, a goal, a worktree (2 changed files), 3 reports, 2 queued messages
+// t1: a thread with a brief, a goal, a worktree
 function world(on: any, o: { config?: unknown; wtGone?: boolean } = {}) {
   resetLocks()
   resetViewCache()
@@ -79,7 +79,7 @@ test('the session pane is cards only: every top-level child is a card, the eight
   CARDS.forEach((c, i) => expect(has(top.cards[i]!, x => keyOf(x) === `sec-${c}`), c).toBe(true))
   expect(await arrows(ui)).toEqual(allFolded)
   expect((await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.text).startsWith('▾'))).toEqual([])
-  // a thread with a pending approval: its TO DECIDE card says so, and is still folded
+  // a thread with a pending approval
   await addActionRequest(h.host, 't1', REPLY)
   await ui.unmount()
   const ui2 = await $.ui.mount(pane('t1'))
@@ -123,7 +123,7 @@ test('a tap unfolds only that card, the fold is kept (a refresh, a remount) and 
   await ui.press({ key: 'sec-task' })
   expect(await arrows(ui)).toEqual({ ...allFolded, files: '▾' })
   await ui.unmount()
-  const other = await $.ui.mount(pane('t2')) // the fold belongs to the thread: t2's cards are still folded
+  const other = await $.ui.mount(pane('t2')) // the fold belongs to the thread
   expect(await arrows(other)).toEqual(allFolded)
   await other.unmount()
 })
@@ -301,7 +301,7 @@ test('HEALTH: quiet grey ("all good") while nothing is wrong; highlighted only w
   expect((await health()).props?.borderColor).toBeUndefined() // quiet: no color,
   expect((await health()).props?.borderDimColor).toBe(true) // and dim
   expect(await texts(ui)).not.toContain('1 fix')
-  // guard refusals of THIS thread in the last day: information, still quiet
+  // guard refusals of THIS thread in the last day
   h.files.set(`${L}/refusals.jsonl`, [{ ts: h.clock.t - 1000, src: 'guard', thread: 't1', text: 'lean-agent: refused a synthetic call' }, { ts: h.clock.t - 1000, src: 'guard', thread: 't2', text: 'another thread' }, { ts: h.clock.t - 3 * DAY, src: 'guard', thread: 't1', text: 'too old' }].map(r => JSON.stringify(r)).join('\n') + '\n')
   await ui.unmount()
   ui = await $.ui.mount(pane('t1'))

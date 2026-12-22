@@ -11,7 +11,7 @@ const HELP = '  --max-budget-usd <amount>\n  --settings <file-or-json>\n  --plug
 
 // a real `claude -p "Reply with OK." --output-format json` result, trimmed to its usage
 const runJson = (input: number, o: Record<string, unknown> = {}) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, num_turns: 1, duration_ms: 2631, total_cost_usd: 0.00219014, result: 'OK', usage: { input_tokens: 2, cache_creation_input_tokens: input - 2 - 28994, cache_read_input_tokens: 28994, output_tokens: 4, iterations: [{ input_tokens: 2, output_tokens: 4, cache_read_input_tokens: 28994, cache_creation_input_tokens: input - 2 - 28994, type: 'message' }] }, modelUsage: { 'claude-haiku-5-5': { inputTokens: 2 } }, ...o })
-// real `/context` output (the clean column, then a thread-shaped one with lean-agent loaded)
+// real `/context` output (the clean column)
 const ctxJson = (md: string) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, num_turns: 0, total_cost_usd: 0, result: md, local_command: 'context' })
 const CLEAN_CTX = '## Context Usage\n\n**Model:** claude-haiku-5-5  \n**Tokens:** 27.8k / 1m (3%)\n\n### Estimated usage by category\n\n| Category | Tokens | Percentage |\n|----------|--------|------------|\n| System prompt | 2.9k | 0.3% |\n| System tools | 18.6k | 1.9% |\n| System tools (deferred) | 20.5k | 2.1% |\n| Skills | 6.3k | 0.6% |\n| Messages | 10 | 0.0% |\n| Free space | 939.2k | 93.9% |\n| Autocompact buffer | 33k | 3.3% |\n\n### Skills\n\n| Skill | Source | Tokens |\n|-------|--------|--------|\n| startup-hook-skill | User | ~100 |\n| datadog:ddsetup | Plugin (datadog) | ~230 |\n| datadog:ddconfig | Plugin (datadog) | ~80 |\n| dataviz | Built-in | ~480 |\n| docs | claude.ai sync | ~340 |\n'
 const THREAD_CTX = '## Context Usage\n\n**Model:** claude-haiku-5-5  \n**Tokens:** 28.5k / 1m (3%)\n\n### Estimated usage by category\n\n| Category | Tokens | Percentage |\n|----------|--------|------------|\n| System prompt | 2.8k | 0.3% |\n| System tools | 16.9k | 1.7% |\n| System tools (deferred) | 20.5k | 2.1% |\n| Custom agents | 429 | 0.0% |\n| Memory files | 937 | 0.1% |\n| Skills | 7.6k | 0.8% |\n| Messages | 10 | 0.0% |\n| Free space | 939.2k | 93.9% |\n\n### Custom agents\n\n| Agent | Source | Tokens |\n|-------|--------|--------|\n| lean-agent:explorer | Plugin | 91 |\n| lean-agent:worker-haiku | Plugin | 57 |\n\n### Skills\n\n| Skill | Source | Tokens |\n|-------|--------|--------|\n| lean-agent:learn | Plugin (lean-agent) | ~100 |\n| lean-agent:worktree | Plugin (lean-agent) | ~110 |\n| datadog:ddsetup | Plugin (datadog) | ~230 |\n'
@@ -50,7 +50,7 @@ test('the -p JSON: the first iteration\'s input (input + cache creation + cache 
   expect(allTokens(runJson(1000, { usage: { input_tokens: 1, cache_read_input_tokens: 10, cache_creation_input_tokens: 100, output_tokens: 1000 } }))).toBe(1111)
 })
 
-// a fake claude: --help lists the flags; /context answers a table by cwd
+// a fake claude: --help lists the flags
 type Seen = { args: string[]; cwd?: string; env?: Record<string, string> }
 function setup(opts: { installed?: boolean; flags?: string; costs?: number; mcp?: boolean } = {}) {
   const h = fakeHost(null)
@@ -92,13 +92,13 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   const settings = JSON.parse(clean.args[clean.args.indexOf('--settings') + 1]!)
   expect(settings).toEqual({ enabledPlugins: { 'lean-agent@mk': false } })
   expect(clean.env).toEqual({ CLAUDE_CODE_PLUGIN_DIRS: '' })
-  // the thread column: a thread-shaped folder (removed afterwards)
+  // the thread column: a thread-shaped folder
   const th = seen.find(s => s.cwd?.includes('/threads/t9') && s.args.includes('Reply with OK.'))!
   expect(th.args).not.toContain('--settings')
   expect(th.args).not.toContain('--plugin-dir') // installed: the plugin loads by itself
   expect(seen.some(s => s.cwd === '/h/lean-agent-desk' && s.args.includes('Reply with OK.'))).toBe(true)
   expect([...h.files.keys()].some(k => k.includes('/threads/t9'))).toBe(false)
-  // every turn: one turn, json, a budget; /context is free (no budget flag)
+  // every turn: one turn, json, a budget
   for (const s of seen.filter(x => x.args.includes('Reply with OK.'))) expect(s.args).toEqual(expect.arrayContaining(['--output-format', 'json', '--max-turns', '1', '--max-budget-usd']))
   expect(seen.find(s => s.args.includes('/context'))!.args).not.toContain('--max-budget-usd')
   // the table and attribution
@@ -107,7 +107,7 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   expect(r.text).toContain('| custom agents (est.) | 0 | 429 | 429 |')
   expect(r.text).toContain('skills: 6.3k tokens (first turn 38.7k -> 32.4k with skills off)')
   expect(r.text).toContain('MCP servers: 9.0k tokens')
-  // saved: <date>-<project>.md and one history line, names and numbers only, no contents
+  // saved: <date>-<project>.md and one history line
   const file = `${L}/compare/2026-11-18-proj.md`
   expect(h.files.get(file)).toBe(r.text.replace(/Saved: .*$/, '').replace(/\n$/, '\n'))
   expect(h.files.get(file)).not.toContain('SECRET-CONTENT')
@@ -160,16 +160,16 @@ test('memory files are marked tracked or untracked (git ls-files); a tracked one
   const cols = [mk()]
   await markTracked(h.host, '/h', cols)
   expect(cols[0].ctx.lists['memory files'].map((i: any) => i.tracked)).toEqual([true, false, false, false, false])
-  expect(h.calls.filter(c => c.argv.includes('ls-files')).map(c => c.argv.slice(0, 2).join(' '))).toEqual(['git -C', 'git -C', 'git -C']) // asked once per absolute file; a relative name is never guessed at
+  expect(h.calls.filter(c => c.argv.includes('ls-files')).map(c => c.argv.slice(0, 2).join(' '))).toEqual(['git -C', 'git -C', 'git -C']) // asked once per absolute file
   expect(h.calls.find(c => c.argv.includes('ls-files'))!.argv).toEqual(['git', '-C', '/repo', 'ls-files', '--error-unmatch', '--', 'CLAUDE.md'])
   const s = await suggestions(h.host, '/repo', 'proj', cols)
   expect(s).toContain('memory file …/CLAUDE.md is ~1.7k tokens in every session; team file (tracked in the repo): trimming needs a PR in the repo (a learned rule that repeats its lines would load them twice)')
-  // the three biggest files get a line: the user's (2.0k) and the untracked sub/CLAUDE.md
+  // the three biggest files get a line: the user's
   expect(s.filter(x => x.startsWith('memory file') && x.includes('--gaps')).map(x => x.slice(0, 39))).toEqual(['memory file …/CLAUDE.md is ~2.0k tokens', 'memory file …/CLAUDE.md is ~1.8k tokens'])
   expect(s.some(x => x.includes('~1.7k') && x.includes('--gaps'))).toBe(false)
   const md = renderReport({ project: 'proj', model: 'm', cols, attribution: [], suggestions: s, cost: 0, skipped: [], ts: 0 }, x => x)
   expect(md).toContain('Memory files in clean: …/CLAUDE.md 1.7k (tracked), …/CLAUDE.md 2.0k (untracked), CLAUDE.md 1.6k (untracked), …/CLAUDE.md 1.8k (untracked)')
-  // git cannot answer (not even spawn): untracked, the advice stays
+  // git cannot answer (not even spawn): untracked
   const g = fakeHost(null)
   g.git.handler = () => { throw new Error('spawn git ENOENT') }
   const c2 = [mk()]
@@ -186,16 +186,16 @@ test('suggestions come from the numbers, each with the concrete step', async () 
   const s = r.text.slice(r.text.indexOf('Suggestions:'))
   expect(s).toContain('a thread session starts at 40.9k tokens vs 38.7k clean; most of the difference: skills +1.3k, memory files +937')
   expect(s).toContain('a desk session starts at 40.7k tokens vs 38.7k clean')
-  // the estimate is labelled as a definition size (mostly deferred, not first-turn cost)
+  // the estimate is labelled as a definition size
   expect(s).toContain('MCP server db: definition size ~1.6k (2 tools; mostly deferred, not first-turn cost) (no usage recorded yet): leave it out of the project profile (lean_thread profile, project proj, mcp: [...]): it is then deferred, its tools stay findable by ToolSearch')
   expect(s).toContain('plugin datadog: lists 1 skills (~530 tokens, definition size, an estimate) (no usage recorded yet): leave it out of the project profile (lean_thread profile, project proj, plugins: [...])')
   expect(s).not.toContain('tools.thread.drop')
   expect(s).not.toContain('tools.desk.drop')
   expect(s).not.toContain('to every session')
   expect(s).not.toContain('MCP server lean-agent') // lean-agent's own server is never a candidate
-  expect(s).not.toContain('clean: ') // the clean column is no thread: no advice about what a thread should drop
+  expect(s).not.toContain('clean: ') // the clean column is no thread
   expect(s).not.toContain('desk: MCP')
-  // 1.0.6c: an absent load log is "unverified", never "never loaded"
+  // 1.0.6c: an absent load log is "unverified"
   expect(s).toContain('2 learned rule(s): no rule load has ever been recorded (log absent): loading unverified (not a reason to trim)')
   expect(s).not.toContain('never loaded')
   expect(s).toContain('1 gap(s) look like mechanical work: learn proj --trim lists them as script candidates')
@@ -232,7 +232,7 @@ test('a thread running compare is told to ask the desk (it cannot set a profile)
 
 test('the thread column starts like a thread of the project: its profile is applied and shown', async () => {
   const { h, seen } = setup({ installed: true, mcp: true })
-  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults: threadlean.test.ts)
+  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults)
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/la' }], 'other@mk': [{ installPath: '/c/other' }] } }))
   h.files.set('/c/other/.claude-plugin/plugin.json', '{"name":"other"}')
   h.files.set('/c/other/skills/x/SKILL.md', '# x') // skills and nothing else: the one kind of plugin the profile switches off
@@ -254,7 +254,7 @@ test('the thread column starts like a thread of the project: its profile is appl
 
 test('a project without a profile shows no loaded line; the thread folder still gets loaded.json', async () => {
   const { h } = setup({ installed: true })
-  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults: threadlean.test.ts)
+  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults)
   const r = await overhead(h.host, ROOT, 'proj')
   expect(r.text).not.toContain('Loaded in')
 })
@@ -290,15 +290,15 @@ test('task mode runs the same read-only task clean and thread-shaped on one mode
   }
   expect(clean.args[clean.args.indexOf('--settings') + 1]).toContain('"lean-agent@mk":false')
   expect(th.args).toEqual(expect.arrayContaining(['--add-dir', '/repo']))
-  // the same prompt in both runs, and it never starts with "/"
+  // the same prompt in both runs
   expect(th.args[th.args.indexOf('-p') + 1]).toBe('Read-only task about the repository at /repo (use absolute paths; never cd):\nWhich module owns retries?')
   expect(clean.args[clean.args.indexOf('-p') + 1]).toBe(th.args[th.args.indexOf('-p') + 1])
-  // each run has its own budget (the per-run cap, $1), the judge $0.1
+  // each run has its own budget (the per-run cap, $1)
   expect(clean.args[clean.args.indexOf('--max-budget-usd') + 1]).toBe('1')
   expect(th.args[th.args.indexOf('--max-budget-usd') + 1]).toBe('1')
   const judge = seen.find(s => s.args[s.args.indexOf('-p') + 1]!.startsWith('Two answers'))!
   expect(judge.args).toEqual(expect.arrayContaining(['--model', 'haiku', '--tools', '']))
-  // numbers, verdict; the clock is even, so A is the clean answer and "A" means the clean run won
+  // numbers, verdict; the clock is even
   expect(r.text).toContain('| tokens (all turns) | 90.5k | 50.5k |')
   expect(r.text).toContain('Judge (correctness and completeness only): clean.')
   expect(r.text).toContain('The thread used 44% fewer tokens than the clean run.')

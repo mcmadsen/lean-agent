@@ -48,7 +48,7 @@ test('direct send: a long done report arrives as thread id, state, the first 400
   expect(line).toContain('/h/.lean-agent/desk/reports/5-t7-report.md')
   expect(line).toContain('lean_thread report t7 full: true')
   expect(line).toMatch(/<!-- lean:r=5:t7:report -->$/)
-  expect(line.length).toBeLessThan(900) // 400 text + the pointer + three part lines + hints: it cannot grow back to the old 1500+
+  expect(line.length).toBeLessThan(900) // 400 text + the pointer + three part lines + hints
   expect(line).not.toContain(LONG.slice(0, 600))
 })
 

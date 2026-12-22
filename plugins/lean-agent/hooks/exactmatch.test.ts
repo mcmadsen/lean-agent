@@ -6,7 +6,7 @@ import { auditStanding, revokeWrites, writesListText, writesView } from './deskw
 import { resetLocks } from './threads'
 import { relaxOwnTaskForSpecs } from './owntask'
 import { recordHumanPrompt } from './humanprompts'
-relaxOwnTaskForSpecs() // these specs test how a request ends, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs() // these specs test how a request ends
 
 const L = '/h/.lean-agent'
 const HOUR = 3_600_000
@@ -174,7 +174,7 @@ test('3: every refusal names its reason: no such request, resolved (executed / d
   expect(reasons.head).toContain('text differs in the heading line')
   expect(await stateOfId(s, v.id)).toBe('pending') // none of those moved it
   expect(reasons.code).toContain('still pending')
-  // not pending (approved already), executed, denied, expired, withdrawn
+  // not pending (approved already), executed, denied
   await press(s, v, 'Approve')
   await tryq('approved', q)
   expect(reasons.approved).toContain('not pending (already approved and waiting to be sent')
@@ -223,7 +223,7 @@ test('5: the report: a plain Approve with a pasted question that does not match 
   expect((await standingView(s.host)).grants).toEqual([])
   expect((await writesView(s.host)).grants).toEqual([])
   expect((await listActions(s.host)).map(v => v.id).sort()).toEqual([link.id, upd.id].sort()) // neither left the list
-  // and what the report was told next: Approve on the card in the pane executes it once
+  // and what the report was told next
   expect((await answerAction(s.host, link.id, 'approve', 'pane', s.tell)).ok).toBe(true)
   expect((await approveAction(s.host, link.id, s.tell)).ok).toBe(true)
   expect(s.writers().length).toBe(1)
@@ -294,7 +294,7 @@ test('4: a request withdrawn because a later one of the thread was approved and 
   expect(notice(s, kinds.id)).toContain('withdrawn unsent: Superseded by')
   const lone = await ask(s, 'ado-workitem-update', WI('Active', 5))
   expect((await withdrawAction(s.host, lone.id, `Superseded by ${other.id}, which was sent.`, s.tell)).ok).toBe(true)
-  expect(notice(s, lone.id)).toContain('withdrawn unsent: Superseded by') // a pending (not sent) or other-thread successor: still a real error
+  expect(notice(s, lone.id)).toContain('withdrawn unsent: Superseded by') // a pending (not sent) or other-thread successor
 })
 
 test('4: typed words "withdraw <id>" (a recorded human prompt) withdraw that request; other', { timeoutMs: 20_000 }, async () => {

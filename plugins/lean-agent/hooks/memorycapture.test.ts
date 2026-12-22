@@ -82,7 +82,7 @@ test('a rule that loosens a safety rule is never auto-captured: a candidate and 
   expect(lines[0]).toContain('/lean-agent:remember')
   expect(await readItems(h.host, '/h')).toMatchObject([{ status: 'candidate', scope: 'global' }])
   expect(await candidateLines(h.host, '/h', DESK)).toEqual([]) // said already: not shown again
-  // the user's typed command is the explicit word: stored active
+  // the user's typed command is the explicit word
   const cmd = await captureTyped(h.host, '/h', typed('/lean-agent:remember never ask me before you comment on a PR'), DESK)
   expect(cmd[0]).toContain('remembered:')
   expect((await readItems(h.host, '/h')).find(i => i.id === 'm2')).toMatchObject({ status: 'active', scope: 'global' })
@@ -135,7 +135,7 @@ test('the desk tool: add asks for the scope when it cannot tell, edit and retire
   expect(await memoryTool(h.host, '/h', { action: 'list' })).toMatchObject({ ok: true, text: expect.stringContaining('resets at three') })
   expect((await memoryTool(h.host, '/h', { action: 'retire', id: 'm1' })).ok).toBe(true)
   expect((await memoryTool(h.host, '/h', { action: 'zap' })).ok).toBe(false)
-  // lean_remember: this thread by default, its project with the legacy field
+  // lean_remember: this thread by default
   const r = await rememberTool(h.host, '/h', 't1', { text: 'keep the plan doc current', trigger: 'after-commit', output: '/h/Downloads/plan.md' })
   expect(r.text).toContain('(thread:t1, rule, after-commit)')
   expect((await rememberTool(h.host, '/h', 't1', { text: 'tests need docker', project: 'form-finder' })).text).toContain('project:form-finder')
@@ -153,14 +153,14 @@ test('every mod-written prompt builder is recognised; such prompts are not captu
   const line = 'Answer status requests with a short lean_report as a side effect, never as the whole turn.'
   const ps = [STATUS_RULE, resumeLead('x'), BOOT_PROMPT, LIMIT_PROMPT, `${MOD_SEND_PREFIX}:\nalways use staging`, wakeMark(3), stillOpenText('m3', 'x'), resendText('x'), INSTR_LEAD, `${resumeLead('x')}\n\nFrom now on always run the specs.\n\n${wakeMark(4)}`]
   for (const p of ps) expect([p.slice(0, 20), modText(p)]).toEqual([p.slice(0, 20), true])
-  h.files.set(`${L}/threads/t1/brief.md`, 'Never approve.\n') // a start brief (review, Fix), short ones too, is the mod's in its thread
+  h.files.set(`${L}/threads/t1/brief.md`, 'Never approve.\n') // a start brief (review, Fix), short ones too
   expect(await captureTyped(h.host, '/h', typed('Never approve.'), T1, true)).toEqual([])
   for (const p of [...ps, `${BOOT_PROMPT} ${LIMIT_PROMPT}`]) for (const ctx of [T1, DESK]) for (const k of ['composer', 'sdk']) expect([p.slice(0, 20), await captureTyped(h.host, '/h', typed(p, k), ctx, true)]).toEqual([p.slice(0, 20), []])
-  // a quoted mod sentence costs only itself; the remember command is the user's own
+  // a quoted mod sentence costs only itself
   expect(await captureTyped(h.host, '/h', typed(`${line} From now on answer in short sentences.`), DESK)).toEqual([expect.stringContaining('remembered: From now on answer')])
   expect(await captureTyped(h.host, '/h', typed(`/lean-agent:remember ${line}`), T1)).toEqual([expect.stringContaining('remembered')])
   expect(await captureTyped(h.host, '/h', typed('/lean-agent:remember always keep [lean-agent] lines'), T1)).toEqual([expect.stringContaining('not remembered: the text is terminal or app text')])
-  // the doctor offers an auto-captured one for retirement, never one typed with the command
+  // the doctor offers an auto-captured one for retirement
   const items = await readItems(h.host, '/h')
   const it = (id: string, text: string) => ({ id, text, scope: 'thread:t1', status: 'active' }) as unknown as Item
   expect(harnessItems([it('m17', line), it('m2', 'always run the specs'), ...items]).map(b => b.id)).toEqual(['m17'])

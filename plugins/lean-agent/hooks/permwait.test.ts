@@ -4,7 +4,7 @@ import { fakeHost } from './fake'
 import { PERM_COMMAND_CHARS, PERM_WAIT_MAX_MS, classesOf, clearPermission, commandOf, notePermission, permFile, permissionText, readPermission, resetPermWait } from './permwait'
 import { notifyTick } from './notify'
 import { resetViewCache } from './view'
-import { agentsSnapshot } from './agentsnap' // (the sweep / tick refresh of the sessions snapshot: the render only reads it, 1.0.48)
+import { agentsSnapshot } from './agentsnap' // (the sweep / tick refresh of the sessions snapshot)
 
 const H = '/h'
 const L = `${H}/.lean-agent`
@@ -35,7 +35,7 @@ test('the thread\'s mod records the ask, a completed tool call ends it, a record
   expect(permissionText('t1', (await readPermission(h.host, H, 't1'))!)).toContain('(a worker of t1)')
   await clearPermission(h.host, 't1')
   expect(await readPermission(h.host, H, 't1')).toBeNull()
-  // nothing recorded in this process: a completed call reads no file at all
+  // nothing recorded in this process
   resetPermWait()
   h.files.set(permFile(H, 't1'), JSON.stringify({ ts: 1, tool: 'Bash', command: 'x' }))
   await clearPermission(h.host, 't1')
@@ -87,10 +87,10 @@ test('the desk: a thread that waits on a prompt shows the command on its card an
   agents[0] = row(true)
   const seen = await tick()
   expect(seen).toHaveLength(1)
-  expect(seen[0]!.startsWith('blocked: t1 waits for your permission: rg -n -A14 -M 300')).toBe(true) // (the notice is cut to one line; the card holds the whole text)
+  expect(seen[0]!.startsWith('blocked: t1 waits for your permission: rg -n -A14 -M 300')).toBe(true) // (the notice is cut to one line)
   expect(await tick()).toEqual([]) // the same wait: one notice
   expect(toasts).toHaveLength(1)
-  // a wait with no record (the classifier, a tool the event did not name)
+  // a wait with no record (the classifier)
   agents[0] = row(false)
   await tick()
   h.files.set(permFile(H, 't1'), '{}\n')

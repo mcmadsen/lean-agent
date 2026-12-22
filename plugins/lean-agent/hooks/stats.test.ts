@@ -94,7 +94,7 @@ test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl 
   const plain = (t: string) => t.replace(/^(period|WARNING|ledger):.*(\n|$)/gm, '')
   expect(plain(await statsText(h.host))).toBe(plain(before)) // the same spend and tables before and after
   expect(await rotateLedger(h.host)).toEqual([]) // nothing left to rotate
-  // new rows go to a fresh ledger.jsonl; the sum is the old file plus the new row, each once
+  // new rows go to a fresh ledger.jsonl
   await record(h.host, { role: 'thread', tN: 't2' }, 'sonnet', { input_tokens: 1_000_000 })
   const ro = await syncRollup(h.host)
   expect(ro.rows).toBe(5)
@@ -132,7 +132,7 @@ test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gi
   expect(await rotateLedger(g.host)).toEqual([])
   expect(g.files.get(`${L}/ledger-legacy.jsonl`)).toContain(String(NOON - 5000))
   expect(await statsText(g.host)).toContain('WARNING: ledger.jsonl starts at')
-  // the repair was NOT marked done (it was not safe): the next start tries again
+  // the repair was NOT marked done (it was not safe)
   expect(await g.store.get('ledger-repair.v')).toBeUndefined()
   g.host.fs.stat = size
   expect((await rotateLedger(g.host)).join('\n')).toContain('ledger repaired: 1 1.0 row(s)')
@@ -148,12 +148,12 @@ test('a split sends the 1.0 rows of a past month to their own file: ledger.jsonl
   expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON))
   expect(h.files.get(`${L}/ledger-2026-09.jsonl`)).toBe(row(sep, { usd: 4 }))
   expect(h.files.get(`${L}/ledger-legacy.jsonl`)).toBe(old('2026-09-01T08:00:00'))
-  expect(await rotateLedger(h.host)).toEqual([]) // the next start has nothing to do: today's rows stay where they are
+  expect(await rotateLedger(h.host)).toEqual([]) // the next start has nothing to do
   expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON))
   const ro = await syncRollup(h.host)
   expect(ro.rows).toBe(3)
   expect(ro.days['2026-09-20']!.t[0]).toBe(4)
-  // the same split run again after a crash (rows already in both targets) writes nothing twice
+  // the same split run again after a crash
   h.files.set(`${L}/ledger-legacy.jsonl`, old('2026-09-01T08:00:00') + row(sep, { usd: 4 }))
   await h.store.set('ledger-repair.v', undefined)
   await rotateLedger(h.host)
@@ -262,7 +262,7 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   expect(t.split('\n')[0]).toMatch(/^plan window: /) // the plan window leads (windows.ts)
   expect(t.split('\n')[1]).toBe('lean-agent stats: last 7 day(s) to 2026-11-18')
   expect(t).toContain('usage (weighted tokens): today 98k (13 req) · 7d 98k (15 req) · raw 7d in 98.3k out 40 cache r 30 w 20')
-  expect(t).toContain(`window: 98k tokens, 13 req, since ${localHm(NOON - 5 * 3_600_000)} (rolling 5 h: the engine reports no current window; times in ${zoneName(NOON)})`) // no snapshot: the rolling 5 h (1.0.44: local time, the zone named)
+  expect(t).toContain(`window: 98k tokens, 13 req, since ${localHm(NOON - 5 * 3_600_000)} (rolling 5 h: the engine reports no current window; times in ${zoneName(NOON)})`) // no snapshot: the rolling 5 h (1.0.44: local time)
   expect(t).toContain('all time since 2026-10-19 (the first usage; lean_config set budget.since today starts again): 1.1M tokens, 16 req')
   expect(t).toContain('token caps (optional; the window percentages are the main control): window 98k of none · all time 1.1M of none · per thread soft none, hard none')
   expect(t).toContain('daily: 11-12 0 · 11-13 0 · 11-14 0 · 11-15 250 · 11-16 238 · 11-17 0 · 11-18 98k')
@@ -281,7 +281,7 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   // a one-day window and a bad value
   expect((await statsText(h.host, { days: 1 })).split('\n')[1]).toBe('lean-agent stats: last 1 day(s) to 2026-11-18')
   expect((await statsText(h.host, { days: -3 })).split('\n')[1]).toContain('last 7 day(s)')
-  // the optional dollar line, off by default, one line when on
+  // the optional dollar line, off by default
   h.files.set(`${L}/config.json`, JSON.stringify({ stats: { showUsd: true } }))
   expect((await statsText(h.host)).split('\n').filter(l => l.includes('$'))).toEqual(['estimated cost (API list prices, not what a plan charges): today $13.00 · 7d $14.50'])
 })
@@ -380,14 +380,14 @@ test('the desk spend on another model counts only what was spent AFTER the pin: 
   const r = await modelRows(h.host)
   expect(r.fix).toEqual([])
   expect(r.info).toContain('the desk used 2.3k tokens today on claude-opus-5-5 before lean-agent pinned sonnet at 10:00 UTC; nothing on it since')
-  // the desk's own request on opus after the pin: only that amount, named as after the pin
+  // the desk's own request on opus after the pin
   h.files.set(`${L}/ledger.jsonl`, h.files.get(`${L}/ledger.jsonl`)! + row(NOON - 1000, { role: 'desk', model: 'claude-opus-5-5', in: 150, out: 0, cache_read: 0, cache_write: 0 }))
   const after = await modelRows(h.host)
   expect(after.fix).toHaveLength(1)
   expect(after.fix[0]).toContain('the desk used 150 tokens on claude-opus-5-5 since lean-agent pinned sonnet at 10:00 UTC (2.3k before that is history), lean-agent pins sonnet')
   expect(after.fix[0]).not.toContain('2.4k')
   expect(after.info).toEqual([])
-  // a pin from another day, or none recorded: the whole day counts, as before
+  // a pin from another day, or none recorded
   h.files.set(`${L}/desk/pinned.json`, JSON.stringify({ at: PIN - 2 * 86_400_000, model: 'sonnet' }))
   expect((await modelRows(h.host)).fix[0]).toContain('the desk used 2.4k tokens today on claude-opus-5-5, lean-agent pins sonnet')
   h.files.delete(`${L}/desk/pinned.json`)
@@ -464,5 +464,5 @@ test('lean_doctor budget-reset: the all-time usage tokens start again from now (
   const after: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'stats', days: 7 } as any)
   const t = String(after?.result ?? after)
   expect(t).toContain('all time since 2026-11-18 12:00Z (budget.since): 0 tokens, 0 req')
-  expect(t).toContain('usage (weighted tokens): today 700 (1 req)') // today and the period are not changed by it: only the all-time scope
+  expect(t).toContain('usage (weighted tokens): today 700 (1 req)') // today and the period are not changed by it
 })

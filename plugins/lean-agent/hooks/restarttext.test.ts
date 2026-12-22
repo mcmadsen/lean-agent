@@ -80,7 +80,7 @@ test('a start that is held (an expensive model needs the user\'s Approve) says "
   const next = await w.call({ action: 'restart', tN: 't1', model: 'sonnet' })
   expect(next.ok, next.text).toBe(true)
   expect(w.prompt().endsWith(`${INSTR_HEAD}\n${NEW}`)).toBe(true)
-  // a thread that is closed: wake only queues; the text waits for the reopen
+  // a thread that is closed: wake only queues
   const c = world()
   c.thread({ state: 'closed' })
   const q = await c.call({ action: 'wake', tN: 't1', text: 'wake text' })
@@ -122,7 +122,7 @@ test('the handover holds what the desk sent since the last report (queued, deliv
   const t = JSON.parse(w.h.files.get(`${T1}/thread.json`)!)
   const ho = await buildHandover(w.h.host, '/h', t, 'test', [rows[3]!])
   const p = ho.prompt
-  // one section right after the brief, every message since the thread's start
+  // one section right after the brief
   expect(p).toContain('## Corrections since the brief\nThese came after the brief and win where they differ:')
   const c = p.slice(p.indexOf('## Corrections since the brief'))
   const at = (s: string) => c.indexOf(s)

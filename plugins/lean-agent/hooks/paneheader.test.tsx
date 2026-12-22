@@ -32,12 +32,12 @@ test('a set-up home with a doctor finding shows "Doctor: 1 finding (1 fix, 0 inf
   await ui.unmount()
   // the setup is done; a thread's report could not be written: a finding, not a missing setup
   h.files.set('/h/.lean-agent/report-failure.json', JSON.stringify({ t9: { ts: 1_000_000, thread: 't9', error: 'ENOENT synthetic', text: 'synthetic text' } }))
-  h.clock.t += 31_000 // the pane looks at the job's rows every 5 s (the pane runs in the engine's own instance of the mod)
+  h.clock.t += 31_000 // the pane looks at the job's rows every 5 s
   await seedDoctor(h, ROOT) // (the next check job's rows)
   ui = await $.ui.mount(PANE as any)
   expect(await ui.find({ type: 'Text', text: /lean-agent is not set up/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', text: /Set up lean-agent/ })).toBeFalsy()
-  expect(await ui.find({ type: 'Text', text: /Doctor: \d+ findings? \(\d+ fix\)/ })).toBeTruthy() // 1.0.30: "N findings (F fix)", the info lines behind show / hide in the desk
+  expect(await ui.find({ type: 'Text', text: /Doctor: \d+ findings? \(\d+ fix\)/ })).toBeTruthy() // 1.0.30: "N findings (F fix)"
   expect(await ui.find({ type: 'Button', text: /Run fix/ })).toBeTruthy()
   await ui.unmount()
 })

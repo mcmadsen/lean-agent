@@ -297,7 +297,7 @@ test('limit-resume never stops or resumes a session that is working again', asyn
   await x.tick()
   x.h.clock.t = DUE
   x.s.rows = [{ ...ROW, state: 'working', status: 'busy' }]
-  // without the tick's mark the action refuses (the desk's model could not use it either)
+  // without the tick's mark the action refuses
   expect((await x.call({ action: 'limit-resume', tN: 't1' })).ok).toBe(false)
   const rec = (await readLimit(x.h.host, '/h', 't1'))!
   await writeLimit(x.h.host, '/h', 't1', { ...rec, resumedFor: rec.resetAt, resumedAt: DUE })
@@ -347,7 +347,7 @@ test('a reset time that moves by seconds between readings is the same reset; a s
   // the mod sees the same window a few seconds off
   expect(sameReset(rec.resetAt + 7_000, rec.resetAt)).toBe(true)
   expect(sameReset(rec.resetAt + 3_600_000, rec.resetAt)).toBe(false)
-  // the resume started a copy: the thread follows another session id
+  // the resume started a copy
   const f = '/h/.lean-agent/threads/t1/thread.json'
   const COPY = 'aaaaaaaa-2222-3333-4444-555555555555'
   x.h.files.set(f, JSON.stringify({ ...JSON.parse(x.h.files.get(f)!), sid: COPY }))

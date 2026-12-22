@@ -61,7 +61,7 @@ const grantPr = async (s: S) => {
   expect(o.ok, o.text).toBe(true)
 }
 const reportCreate = (s: S, title: string) => threadTool(s.host, 't5', 'lean_report', { state: 'working', text: 'creating the work item', action: create(title) })
-// a request the user approves by hand, then sent by the desk
+// a request the user approves by hand
 const approve = async (s: S, a: { kind: string; params: Record<string, unknown> }, withTell = true) => {
   const made = await addActionRequest(s.host, 't5', { ...a, why: 'x' })
   if (!made.ok) return { made, out: null as null | Awaited<ReturnType<typeof approveAction>> }
@@ -81,7 +81,7 @@ test('a grant that sends a create at once: the reply carries the id and url of t
   expect(s.told).toEqual([])
   expect(s.inbox()).not.toContain('was sent at')
   expect(JSON.stringify(rep)).not.toContain(TOKEN)
-  // the desk sees it in action-list, with the time: not only "executed: sent at"
+  // the desk sees it in action-list, with the time
   const list = await actionListText(s.host)
   expect(list).toMatch(/ado-workitem-create · executed: sent at 1970-\d\d-\d\d \d\d:\d\d UTC · created WI 4210 https:\/\/dev\.azure\.com\/acme\/_apis\/wit\/workItems\/4210/)
   expect(list).toContain('the thread is told of every one')
@@ -115,7 +115,7 @@ test('a failed send: the thread is told the status and the first 200 chars of th
   expect(s.told[0]).toContain(`${'x'.repeat(20)}`)
   expect(s.told[0]!.length).toBeLessThan(700)
   expect(await actionListText(s.host)).toContain('failed')
-  // the same failure inside the thread's own call (a grant sends it at once): the reply says it
+  // the same failure inside the thread's own call
   const t = setup()
   setOutcomeTeller(t.tell)
   await grantNew(t)
@@ -167,7 +167,7 @@ test('a hold that ends: the grant sends it and the thread is told the outcome by
   expect(s.writers()).toHaveLength(1)
   expect(s.told).toHaveLength(1)
   expect(s.told[0]).toMatch(/was sent at \d\d:\d\d:\d\d UTC: id 88 https:\/\/dev\.azure\.com\/acme\/_apis\/x\/88/)
-  // a second one, cancelled by the desk inside its window: told it was cancelled, never an outcome
+  // a second one, cancelled by the desk inside its window
   const b = await threadTool(s.host, 't5', 'lean_report', { state: 'working', text: 'replying again', action: { kind: 'ado-pr-reply', params: { ...body, body: 'A second note.' } } })
   expect(b.text).toContain('held 30 s')
   const id = /action-cancel (a\d+-\d+)/.exec(b.text)![1]!
@@ -185,12 +185,12 @@ test('duplicate guard: the same title this thread created in the last 24 h is re
   const first = await approve(s, create('Fix the flaky login test'))
   expect(first.out!.ok, first.out!.text).toBe(true)
   const id1 = first.made.request!.id
-  // the same title (spaces and case do not matter), the same thread: refused before it is shown
+  // the same title (spaces and case do not matter)
   const again = await addActionRequest(s.host, 't5', { ...create('  fix the FLAKY   login test '), why: 'x' })
   expect(again).toMatchObject({ ok: false })
   expect(again.text).toBe(`${id1} already created WI 4210 (same title) ${URL4210}: use it, or say 'create another' in the chat (a duplicate is only made when you ask for one)`)
   expect(await actionListText(s.host)).toContain('no request waits for the user')
-  // the very same text again is refused the same way (not as "already sent")
+  // the very same text again is refused the same way
   expect((await addActionRequest(s.host, 't5', { ...create('Fix the flaky login test'), why: 'x' })).text).toContain('already created WI 4210')
   // another title is allowed
   expect((await addActionRequest(s.host, 't5', { ...create('Document the login retry'), why: 'x' })).ok).toBe(true)

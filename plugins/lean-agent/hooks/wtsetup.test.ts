@@ -65,7 +65,7 @@ test('1.0.58: worktreeCreatedEnv PATH, $PATH (1.0.59: the default base), absolut
   const argv = await envArgv(w.h, { PATH: '/opt/tools/bin:$PATH', API_BASE: 'http://x' })
   expect(argv).toEqual(['env', '-i', `PATH=/opt/tools/bin:${DEFAULT_PATH}`, 'HOME=/h', 'LANG=C', 'TZ=UTC', 'API_BASE=http://x'])
   expect((await envArgv(w.h, { PATH: '/only' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/only'])
-  w.h.env.get = async () => undefined // no inherited PATH: the default, no empty entry (= the cwd, the fresh worktree)
+  w.h.env.get = async () => undefined // no inherited PATH: the default, no empty entry
   expect((await envArgv(w.h, { PATH: '/opt/bin:$PATH' })).filter(a => a.startsWith('PATH='))).toEqual([`PATH=/opt/bin:${DEFAULT_PATH}`])
   for (const p of ['', ':', '$PATH', 'bin:.']) expect((await envArgv(w.h, { PATH: p })).filter(a => a.startsWith('PATH='))).toEqual([`PATH=${DEFAULT_PATH}`]) // nothing absolute left: the default
   expect((await envArgv(w.h, { PATH: 'bin:.:/opt/x' })).filter(a => a.startsWith('PATH='))).toEqual(['PATH=/opt/x'])

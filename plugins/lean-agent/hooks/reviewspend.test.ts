@@ -15,7 +15,7 @@ test('the fan-out line: areas x passes x the median usage tokens of the earlier 
   expect(none).toMatchObject({ tokens: 500_000, samples: 0 })
   expect(fanOutText(none, 3)).toBe('3 areas x 1 pass ~ 1.5M usage tokens (default 500k tokens a pass: no earlier review run in your ledger)')
   expect(expectedText(none, 'sonnet')).toBe('expected review usage ~500k tokens (1 pass, sonnet; default 500k tokens a pass, no earlier reviewer pass on this project in the ledger)')
-  // five passes of a busy day: 400k 350k 350k 350k 500k -> median 350k
+  // five passes of a busy day
   h.files.set(`${L}/ledger.jsonl`, [['a1', 400_000], ['a2', 350_000], ['a3', 350_000], ['a4', 350_000], ['a5', 500_000]].map(([agentId, inp]) => row({ agentId, in: inp })).join('\n') + '\n')
   const some = await expectedReviewCost(h.host, 'shop', 2)
   expect(some).toMatchObject({ tokens: 700_000, passes: 2, samples: 5 })

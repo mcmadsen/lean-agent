@@ -121,7 +121,7 @@ test('push gate: only a signed green review for HEAD unlocks that sha, and only 
   expect(await run(h, thread, push)).toContain('no green review')
   await writeReview(h.host, { green: false, sha: SHA, project: 'app' })
   expect(await run(h, thread, push)).toContain('no green review')
-  // a record a thread wrote itself (no valid signature) is not trusted
+  // a record a thread wrote itself
   h.files.set(`/h/.lean-agent/app/reviews/${SHA}.json`, JSON.stringify({ green: true }))
   expect(await run(h, thread, push)).toContain('no green review')
   h.files.set(`/h/.lean-agent/app/reviews/${SHA}.json`, JSON.stringify({ green: true, sig: 'f'.repeat(64) }))
@@ -133,7 +133,7 @@ test('push gate: only a signed green review for HEAD unlocks that sha, and only 
   expect(await run(h, thread, push)).toContain('no green review')
   expect(await run(h, thread, { tool: 'Bash', command: 'git status' })).toBeNull()
   expect(await run(h, thread, { tool: 'Bash', command: 'bash -c "git push"' })).toContain('no green review')
-  // nothing else demands a review; an unregistered repo pushes as before
+  // nothing else demands a review
   expect(await run(h, plain, push, '/elsewhere')).toBeNull()
   expect(await run(h, thread, { tool: 'Bash', command: 'git commit -m x' })).toBeNull()
 })
@@ -149,14 +149,14 @@ test('push parsing is per git push segment: chained commands are neither over- n
   }
   await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
   const r = (command: string) => run(h, thread, { tool: 'Bash', command })
-  expect(await r('git push -u origin HEAD && gh pr create --fill')).toContain('forge writes go through the desk') // (1.0.34: the review lets the push go; the PR is a forge write, which a thread never makes by shell)
+  expect(await r('git push -u origin HEAD && gh pr create --fill')).toContain('forge writes go through the desk') // (1.0.34: the review lets the push go)
   expect(await r('git push origin feature && gh pr create --base main')).toContain('forge writes go through the desk')
   expect(await r('git push origin feature && echo main')).toBeNull()
   expect(await r('echo "a; b" && git -C /r/app push origin feature')).toBeNull()
   expect(await r('echo push; git push origin main')).toContain('never pushes')
   expect(await r('echo x; git push origin main')).toContain('never pushes')
   expect(await r('git status && git push --force origin main')).toContain('protected')
-  // redirections are not words; wrapper prefixes do not hide the push
+  // redirections are not words
   expect(await r('git push origin HEAD 2>&1')).toBeNull()
   expect(await r('git push origin feature 2>/dev/null >/tmp/o &')).toBeNull()
   expect(await r('git push 2>&1')).toBeNull()
@@ -184,7 +184,7 @@ test('review records are HMAC-signed with a key only in the mod store: forged, c
   expect(h.store.get('review.key')).toMatch(/^[0-9a-f]{64}$/)
   expect([...h.files.keys()].some(k => k.includes('review.key'))).toBe(false) // no file holds the key
   const good = JSON.parse(h.files.get(file)!)
-  // copied to another project / another sha, or turned green by hand
+  // copied to another project / another sha
   h.files.set('/h/.lean-agent/app/reviews/' + 'f'.repeat(40) + '.json', JSON.stringify(good))
   h.files.set(file, JSON.stringify({ ...good, project: 'other' }))
   expect(await run(h, thread, push)).toBeNull() // project/sha come from the path, the sig still verifies
@@ -195,7 +195,7 @@ test('review records are HMAC-signed with a key only in the mod store: forged, c
   expect(await run(h, thread, push)).toContain('no green review')
   h.files.set(file, JSON.stringify({ green: false, sig: good.sig }))
   expect(await run(h, thread, push)).toContain('no green review')
-  // a session that guesses a key cannot sign; a lost store key voids every record
+  // a session that guesses a key cannot sign
   h.files.set(file, JSON.stringify(good))
   expect(await run(h, thread, push)).toBeNull()
   h.store.delete?.('review.key'); h.store.clear()
@@ -205,7 +205,7 @@ test('review records are HMAC-signed with a key only in the mod store: forged, c
   await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' })
   expect(h.files.has('/h/.lean-agent/review.key')).toBe(false)
   expect(await run(h, thread, push)).toBeNull()
-  // no path or glob guard remains: ordinary review*/rev* commands and Read/Write are not denied
+  // no path or glob guard remains
   for (const e of [{ tool: 'Bash', command: 'ls docs/review*.md' }, { tool: 'Bash', command: 'cat reviewer*.md' }, { tool: 'Bash', command: 'cat ~/.lean-agent/memory/*.md' }, { tool: 'Bash', command: 'cd ~/.lean-agent && cat *.key' }, { tool: 'Read', file_path: '/h/.lean-agent/app/reviews/x.json' }])
     expect([JSON.stringify(e), await run(h, thread, e)]).toEqual([JSON.stringify(e), null])
 })
@@ -259,7 +259,7 @@ test('an unlexable git push fails closed, in any repo', async () => {
     for (const cwd of ['/r/app', '/elsewhere']) expect([command, cwd, await run(h, plain, { tool: 'Bash', command }, cwd)]).toEqual([command, cwd, expect.stringContaining('could not read this git push safely')])
 })
 
-// ported from 0.45 tests (test_push_guards): plain pushes to guarded branches are refused
+// ported from 0.45 tests (test_push_guards)
 test('guarded branches: a plain push to main/master/develop/release/* is refused; per-project', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' }, loose: { path: '/r/loose', guards: { 'push-deny': ['prod-*'] } }, open: { path: '/r/open', guards: { 'push-deny': [] } } }))
@@ -293,7 +293,7 @@ test('guarded branches: a plain push to main/master/develop/release/* is refused
   url = 'file:///srv/bare.git'
   expect(['git push origin main', await go('git push origin main')]).toEqual(['git push origin main', null])
   url = 'git@github.com:o/r.git'
-  // the override variable of 0.45 (set in the session env, not by the command)
+  // the override variable of 0.45 (set in the session env)
   h.host.env = { get: async (n: string) => (n === 'HOME' ? '/h' : n === 'LEAN_AGENT_PUSH_GUARD_OVERRIDE' ? '1' : undefined) }
   expect(['git push origin main', await go('git push origin main')]).toEqual(['git push origin main', null])
 })
@@ -404,7 +404,7 @@ test('the review skill grants the reviewer exactly the read-only git commands fo
   expect(await bash('git diff main...abc1234 | head -5')).toBeNull() // a pipe between two built-in reads
   expect(await bash('git push origin x')).toContain('never pushes')
   expect(await bash('git diff')).toBeNull() // built in for a reviewer
-  expect(await bash('git merge-base main x')).toBeNull() // read-only, so built in for a reader and the reviewer (from 1.0.12)
+  expect(await bash('git merge-base main x')).toBeNull() // read-only, so built in for a reader and the reviewer
 })
 
 test('the review grants its git commands as `git -C <worktree> ...`: the thread folder is not a', async () => {
@@ -419,7 +419,7 @@ test('the review grants its git commands as `git -C <worktree> ...`: the thread 
   expect(await bash(`git -C ${wt} log main..abc1234 --oneline`)).toBeNull()
   expect(await bash(`git -C ${wt} show abc1234`)).toBeNull()
   expect(await bash(`git -C ${wt} merge-base main abc1234`)).toBeNull()
-  // a grant is no grant for another checkout, and never carries a write or a redirect
+  // a grant is no grant for another checkout
   expect(await bash('git -C /elsewhere diff main...abc1234')).toBeNull() // the reviewer reads like a reader: any path
   expect(await bash(`git -C ${wt} push origin x`)).toContain('never pushes')
   expect(await bash(`git -C ${wt} merge-base main abc1234 > /tmp/x`)).toBeNull() // a temp redirect writes nothing in the project
@@ -446,7 +446,7 @@ test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per
   expect(await agent('lean-agent:reviewer', 'third pass')).toBeNull()
   expect(JSON.parse(h.files.get('/h/.lean-agent/threads/t1/subagents.json')!)).toEqual({ sid: 'sess-1', counted: 3, review: 3, second: 1 })
   expect(await agent('lean-agent:reader-haiku')).toContain('subagent cap reached') // an unmarked reader is work
-  // the marker is no way round the cap: past 2 second-opinion readers a marked one counts
+  // the marker is no way round the cap
   expect(await agent('lean-agent:reader-sonnet', second)).toBeNull()
   expect(await agent('lean-agent:reader-haiku', second)).toContain('subagent cap reached')
   expect(await agent('reviewer', 'x')).toContain('subagent cap reached')
@@ -459,7 +459,7 @@ test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', sid: 'sess-2' }))
   expect(await agent('lean-agent:worker-sonnet')).toBeNull()
   expect(JSON.parse(h.files.get('/h/.lean-agent/threads/t1/subagents.json')!)).toEqual({ sid: 'sess-2', counted: 1, review: 0, second: 0 })
-  // only a thread's own loop is capped: a subagent's own Agent call is not
+  // only a thread's own loop is capped
   expect(await run(h, thread, { tool: 'Agent', subagent_type: 'lean-agent:worker-sonnet', prompt: 'x' }, '/r', 'lean-agent:worker-sonnet', 'w1')).toBeNull()
   expect(capKind({ tool: 'Agent', subagent_type: 'lean-agent:reviewer' } as any)).toBe('review')
 })
@@ -555,7 +555,7 @@ test('approve-push: the desk approves one sha once, for 2 h; forged, wrong-sha a
   expect(refusal).toContain(`ready to push ${SHA}`) // a thread reports and stops: the desk pushes
   expect(refusal).toContain('a thread does not push')
   expect(refusal).toContain('git -C /r/app push origin feature')
-  await writeApproval(h.host, { project: 'app', sha: 'c'.repeat(40), thread: 't1' }) // make sure the signing key exists: the signature is what fails below
+  await writeApproval(h.host, { project: 'app', sha: 'c'.repeat(40), thread: 't1' }) // make sure the signing key exists
   // a thread-written record carries no valid signature
   h.files.set(`/h/.lean-agent/app/approvals/${SHA}.json`, JSON.stringify({ project: 'app', sha: SHA, exp: h.clock.t + 1e6, sig: 'f'.repeat(64) }))
   expect(await run(h, thread, push)).toContain('no green review')
@@ -564,7 +564,7 @@ test('approve-push: the desk approves one sha once, for 2 h; forged, wrong-sha a
   expect(String(h.files.get('/h/.lean-agent/threads/t1/history.jsonl'))).toContain('approve-push')
   expect(await run(h, thread, push)).toBeNull() // accepted like a green review
   expect(await run(h, thread, push)).toContain('no green review') // single use
-  // a thread restoring the consumed record (it may edit ~/.lean-agent) gains nothing
+  // a thread restoring the consumed record
   const rec = JSON.parse(String(h.files.get(`/h/.lean-agent/app/approvals/${SHA}.json`)))
   h.files.set(`/h/.lean-agent/app/approvals/${SHA}.json`, JSON.stringify({ ...rec, used: false }))
   expect(await run(h, thread, push)).toContain('no green review')
@@ -598,7 +598,7 @@ test('built-in search commands: rg, grep, find, ls, wc, head, tail, cat inside t
     'find . -exec rm {} ;', 'find . -exec sh -c x ;', 'find . -execdir ls ;', 'find . -delete', 'find . -ok ls ;', 'find . -fprint x', 'find . -fprintf x y', 'find . -fls x', 'find . -fprint0 x', 'rg --pre cat foo', 'rg --pre=cat foo', 'rg -z foo', 'rg --search-zip foo', 'tail -f x', 'tail -F x', 'xargs ls', 'awk 1 x', 'env ls', 'sh -c ls', 'rg foo\nrm x', 'FOO=1 rg x']
   for (const c of bad) expect(await as('lean-agent:auditor')(c), c).toContain('may run only')
   for (const c of ['rg foo > out', 'cat /etc/passwd', 'python3 x.py']) expect(await as('lean-agent:auditor')(c), `auditor: ${c}`).toContain('may run only') // read-only, never runs the script
-  // foreign, bare and worker types get no search built in (a worker is not restricted by it either)
+  // foreign, bare and worker types get no search built in
   for (const t of ['other:explorer', 'explorer', 'reader-haiku', 'other:auditor', 'auditor']) expect(await as(t)('rg foo src'), t).toContain('may run only')
   expect(await as('lean-agent:worker-sonnet')('rg foo src')).toBeNull()
 })
@@ -675,23 +675,23 @@ test('readers and the reviewer: globs inside the roots, 2>/dev/null, grep/rg wit
     'cat /etc/*', 'cat /*', 'ls /h/*', 'cat /h/.ssh/*', 'cat ../*', 'cat src/../*', 'cat ../../etc/*', 'ls /h/code/*', 'cat /h/code/app/../*', 'cat /h/.lean-agent/../.ssh/*', 'cat lnk/*', 'cat lnk/esc*', 'cat l*/*', 'cat lnk/e*/.keep', 'cat */*', 'ls -d /h/.*', 'cat -*',
     'sort -o out a.md', 'sort -oout a.md', 'sort --output=out a.md', 'sort --output out a.md', 'sort -T /tmp a.md', 'sort --random-source=/etc/passwd -R a.md', 'sort --files0-from=x', 'sort --compress-program=sh a.md', 'sort /etc/passwd', 'sort ../x',
     'uniq *.md', 'cat a.md | uniq *.md', 'uniq a.m*', // (a glob that expands to two names would make the second one uniq's OUTPUT file)
-    'cat .*', 'ls .*', 'ls .?', 'ls ..*', 'rg x .*/.*/.*/.*', 'ls src/.*', 'cat .*/x', // (older shells expand .* to . and .., which climbs out of the roots)
+    'cat .*', 'ls .*', 'ls .?', 'ls ..*', 'rg x .*/.*/.*/.*', 'ls src/.*', 'cat .*/x', // (older shells expand .* to . and ..)
     'sort [!]]o a.md', 'cat []a]', 'cat [!]]', 'cat [[:alpha:]]', 'cat src/[]]', 'cat [a-z[:digit:]]', // (a bracket set that is sized differently by the shell)
     'rg foo | wc -l /etc/*', 'rg foo | sort *.md > out',
-    "cat '[ab]'/*", 'cat "[ab]"/*', "cat '*'*", "cat a'?'*", // (a quoted glob character is literal to the shell, an unquoted one in the same word is not: the word is refused)
+    "cat '[ab]'/*", 'cat "[ab]"/*', "cat '*'*", "cat a'?'*", // (a quoted glob character is literal to the shell)
     'uniq a.md b.md', 'uniq /etc/passwd', 'uniq -c a.md out', 'cut -f1 /etc/passwd', 'tr', 'tr a b c', 'tr -d', 'tr a b /etc/passwd', 'tr a-z *', 'nl /etc/passwd', 'nl -h x --output=y a.md',
     'xargs ls', 'rg -l foo | xargs cat', 'cd src', 'cd /h && ls', 'awk 1 a.md', 'find . -name *.ts', 'sed -n 1p *.md', 'jq . *.json', 'stat *.md', 'diff *.md', 'git log *.ts', 'git -C /h/code/app diff -- *.ts', 'rg *.ts', 'rg foo -g *.ts src', 'grep -e *x src', 'rg -t * x']
   for (const t of ['lean-agent:auditor', 'lean-agent:auditor']) for (const c of bad) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
-  // a relative glob whose match would read as a flag (-x.md) is refused
+  // a relative glob whose match would read as a flag
   expect(await as('lean-agent:auditor', `${wt}/dash`)('cat *.md')).toContain('may run only')
   expect(await as('lean-agent:auditor', `${wt}/dash`)('cat y*.md')).toBeNull()
   expect(await as('lean-agent:auditor')('cat dash/*.md')).toBeNull()
-  // no path operand needs a cwd inside the roots; a cwd outside them refuses it
+  // no path operand needs a cwd inside the roots
   for (const cwd of ['/h', '/tmp', '/']) for (const c of ['rg foo', 'grep -rn foo', 'cat *.md', 'ls *', 'rg foo 2>/dev/null']) expect(await as('lean-agent:auditor', cwd)(c), `${cwd}: ${c}`).toContain('may run only')
   expect(await as('lean-agent:auditor', '/h/code/app/src')('rg foo 2>/dev/null')).toBeNull()
   expect(await as('lean-agent:auditor', '/h/code/app/lib')('cat *.ts')).toBeNull()
   for (const t of ['reader-haiku', 'other:reader-haiku']) expect(await as(t)('cat *.md')).toContain('may run only')
-  // the refusal says what is allowed, and what a worker's out-of-grant edit must do
+  // the refusal says what is allowed
   expect(await as('lean-agent:auditor')('cat *.md > out')).toContain('2>/dev/null')
 })
 
@@ -775,7 +775,7 @@ test('search: separate-value options do not shift the pattern; rg --files; grep 
   const lean = at('/h/.lean-agent/worktrees/app/t1')
   for (const c of ['cat link/id_rsa', 'ls link', 'rg x link', 'grep -rn x link', 'find link -name x', 'cat link/../x']) expect(await lean(c), c).toContain('may run only') // symlink to outside
   for (const c of ["rg -m 1 'x' src", "rg -g '*.ts' foo src", "grep -rn -A 2 -m 3 foo src", 'rg --files src', 'rg --files', "grep --include='*.ts' -rn foo src", 'grep --ignore-case foo src/a.ts', 'ls -la | head', 'rg foo | grep bar']) expect(await lean(c), c).toBeNull()
-  // piped grep with no path reads stdin: fine even where the cwd is no root (the desk)
+  // piped grep with no path reads stdin
   const desk = { kind: 'desk' } as any
   expect(await run(h, desk, { tool: 'Bash', command: 'cat /h/.lean-agent/memory/notes.jsonl | grep foo' }, '/h/lean-agent-desk')).toBeNull()
   expect(await run(h, desk, { tool: 'Bash', command: 'grep foo' }, '/h/lean-agent-desk')).toContain('route this')
@@ -804,7 +804,7 @@ test('every refusal names the code that refused it (version skew); an allow stay
   expect(await decide(h.host, { role: desk, cwd: '/r/app' }, { tool: 'Edit', file_path: '/h/x' })).not.toContain('(lean-agent') // no version known (a spec, a helper): text unchanged
 })
 
-// ---- 1.0.18: workers may read and edit, readers read; a short never-list
+// ---- 1.0.18: workers may read and edit, readers read
 test('a reader runs any plain shell read (a pipe included); it writes no file outside a temp', async () => {
   const h = setup()
   const reader = (c: string, t = 'lean-agent:reader-haiku') => run(h, thread, { tool: 'Bash', command: c }, '/r', t, 'r1')
@@ -860,13 +860,13 @@ test('1.0.22: the reviewer has the readers\' shell rule (reads that write nothin
     expect([c, typeof (await rev(c))]).toEqual([c, 'string'])
   // the never-list holds for the reviewer too
   expect(await rev('git push origin x')).toContain('never pushes')
-  expect(await rev('gh pr create --fill')).toContain('forge writes go through the desk') // (1.0.34: the one detector names it; it used to be the shell scanner's "no forge write" line)
+  expect(await rev('gh pr create --fill')).toContain('forge writes go through the desk') // (1.0.34: the one detector names it)
   expect(await rev('gh pr create --fill')).toContain('[tried: gh pr]')
   expect(await rev('claude plugin install x')).toContain('never changes permissions or settings')
   expect(await rev('claude -p "fix the comments on PR 42"')).toContain('never starts a Claude session') // a shell-started session cannot pose as the desk
   expect(await rev('cd /h/lean-agent-desk && claude --bg "x"')).toEqual(expect.any(String))
   expect(await rev('git tag v1')).toContain('tag')
-  expect(await rev('rg foo /r/app | head', 'lean-agent:auditor')).toBeNull() // the auditor: head after rg is allowed, a path outside the roots is not
+  expect(await rev('rg foo /r/app | head', 'lean-agent:auditor')).toBeNull() // the auditor: head after rg is allowed
   expect(await rev('rg foo /elsewhere | head', 'lean-agent:auditor')).toContain('may run only')
 })
 

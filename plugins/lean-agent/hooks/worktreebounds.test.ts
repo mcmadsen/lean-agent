@@ -15,7 +15,7 @@ const SHA = '1234567890abcdef1234567890abcdef12345678'
 const L = '/h/.lean-agent'
 const WT = `${L}/worktrees`
 
-// a project acme at /r/acme with N linked worktrees (registered), a git that answers like a clean
+// a project acme at /r/acme with N linked worktrees
 function world(n: number, o: { orphans?: number; live?: number; recent?: string[]; du?: Record<string, number>; sessions?: unknown[] } = {}) {
   clearHeavyCache()
   const h = fakeHost(null)
@@ -139,7 +139,7 @@ test('the stale-entry look of a fix is capped (40 git questions per call) and ha
   expect(some.more).toBe(120 - ANALYSE_CAP)
   const asked = w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length
   expect(asked).toBeLessThanOrEqual(ANALYSE_CAP)
-  const late = await staleEntriesCapped(w.h.host, ANALYSE_CAP, GIT_MS, Date.now() - 1) // the deadline is past: nothing is asked, everything is counted
+  const late = await staleEntriesCapped(w.h.host, ANALYSE_CAP, GIT_MS, Date.now() - 1) // the deadline is past: nothing is asked
   expect(late.more).toBe(120)
   expect(w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length).toBe(asked)
 })
@@ -197,7 +197,7 @@ test('a folder whose .git names an admin folder that is gone is an orphan; one w
   expect(a.orphans.map(o => o.name).sort()).toEqual(['copy', 'gone'])
   expect(a.orphans.find(o => o.name === 'gone')!.why).toContain('its gitdir is gone')
   expect(a.orphans.find(o => o.name === 'copy')!.why).toContain('a copy')
-  // a folder git lists, or worktrees.json names, is never an orphan whatever its .git says
+  // a folder git lists, or worktrees.json names
   const w2 = world(1)
   w2.h.files.set(`${WT}/acme/reg/x`, 'x')
   w2.h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'acme/reg': { path: `${WT}/acme/reg`, repo: '/r/acme', branch: 'reg' } }))
@@ -310,20 +310,20 @@ test('the size is refreshed at most hourly and the other folders once a day, by 
   const before = duCalls
   await spaceRows(h) // reading never computes
   expect(duCalls).toBe(before)
-  await worktreesStep(h) // "show the worktrees": the analysis, and the size cache is refreshed by it
+  await worktreesStep(h) // "show the worktrees": the analysis
   const first = duCalls
   expect((await readSpace(h))!).toMatchObject({ worktrees: 1, orphans: 2, worktreesKb: 25 * 1_048_576 })
   for (const c of w.h.calls.filter(x => x.argv[0] === 'du')) expect(c.timeoutMs).toBeGreaterThan(0)
   const folders = duCalls
   await worktreesStep(h)
-  expect(duCalls).toBe(folders) // within the hour (and the analysis within 5 minutes): nothing is measured again
+  expect(duCalls).toBe(folders) // within the hour (and the analysis within 5 minutes)
   w.h.clock.t += 61 * 60_000
   await refreshSpace(h, { worktrees: 1, orphans: 2 })
   expect(duCalls).toBe(folders + 1) // only the worktrees size again: the others are daily
   w.h.clock.t += 25 * 3_600_000
   await refreshSpace(h, { worktrees: 1, orphans: 2 })
   expect(duCalls).toBeGreaterThan(folders + 1)
-  expect(first).toBeGreaterThanOrEqual(3) // the two orphans' sizes and the worktrees folder (then the other folders)
+  expect(first).toBeGreaterThanOrEqual(3) // the two orphans' sizes and the worktrees folder
 })
 
 test('findOrphans on its own: a bounded scan (400 entries) says capped; a missing worktrees', async () => {

@@ -10,7 +10,7 @@ const DAY = 24 * H
 const NOW = Date.UTC(2026, 10, 18, 12) // Wed 18 Nov 2026 12:00 (the tests run with the machine's zone: only the zone-free parts are exact)
 const row = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'thread', tN: 't1', model: 'claude-sonnet-5-5', in: 1000, out: 0, cache_read: 0, cache_write: 0, usd: 0, ...o }) + '\n'
 
-// a world: the 5 h window opened 2 h ago, the 7 d window 3 days ago; threads t1..t7
+// a world: the 5 h window opened 2 h ago
 function world(opts: { windows?: boolean; age7?: number; pct7?: number } = {}) {
   const h = fakeHost(null)
   h.clock.t = NOW
@@ -37,7 +37,7 @@ test('the short view: at most 12 lines, both windows with used / limit / percent
   expect(lines.length).toBeLessThanOrEqual(12)
   expect(lines[0]).toBe(`usage tokens (weighted); all times ${zoneName(NOW)}`)
   expect(lines[1]).toMatch(/^5 h {2}650k of ~3\.3M \(20%\), resets (?:\w{3} )?\d\d:\d\d \(in 3h 0m\)$/) // 650k = the desk's 600k + the plain 50k in the last 5 h (no thread row today)
-  expect(lines[2]).toMatch(/^7 d {2}3\.5M of ~11\.5M \(30%\), resets (Sat|Sun|Mon|Tue|Wed|Thu|Fri) \d\d:\d\d \(in 4d 0h\)$/) // 2.8M of t1-t7 + 600k desk + 50k plain = 3.45M, derived limit 3.45M / 30%
+  expect(lines[2]).toMatch(/^7 d {2}3\.5M of ~11\.5M \(30%\), resets (Sat|Sun|Mon|Tue|Wed|Thu|Fri) \d\d:\d\d \(in 4d 0h\)$/) // 2.8M of t1-t7 + 600k desk + 50k plain = 3.45M
   expect(lines[3]).toMatch(/^pace 7 d: now 30%, at this pace 70% at the reset on /) // 30% after 3 of 7 days = 70%
   expect(lines[4]).toBe('top threads (7 d, 5 of 7):')
   expect(lines.slice(5, 10).map(l => l.trim().split(/\s+/)[0])).toEqual(['t7', 't6', 't5', 't4', 't3'])

@@ -22,7 +22,7 @@ const fresh = (cap?: number) => {
   if (cap) h.files.set(`${L}/config.json`, JSON.stringify({ memory: { maxPerScope: cap } }))
   return h
 }
-// distinct orders (the add merges near copies): "w3a w3b ..." of the wanted length
+// distinct orders (the add merges near copies)
 const order = (n: number, len = 40): string => { let s = ''; for (let k = 0; s.length < len; k++) s += `w${n}x${k} `; return s.trim().slice(0, len) }
 const add = async (h: any, text: string, scope: string, extra: Record<string, unknown> = {}) => {
   h.clock.t += 1000

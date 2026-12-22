@@ -22,7 +22,7 @@ function setup(o: { thread?: Record<string, unknown>; config?: unknown } = {}) {
   const h = fakeHost(null)
   h.clock.t = T0
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: S1, created: 1, lastWake: T0 - 3_600_000, delivered: 0, ...o.thread }))
-  h.files.set(`${L}/config.json`, JSON.stringify({ ...(o.config as object | undefined), threads: { ...(o.config as { threads?: object } | undefined)?.threads, endNudge: false } })) // (1.0.32: the end-nudge has its own specs, endnudge.test.ts)
+  h.files.set(`${L}/config.json`, JSON.stringify({ ...(o.config as object | undefined), threads: { ...(o.config as { threads?: object } | undefined)?.threads, endNudge: false } })) // (1.0.32: the end-nudge has its own specs)
   return h
 }
 const end = (h: any, lastText: string | null) => noteTurnEnd(h.host, 't1', { sid: S1, since: T0 - 60_000, lastText, tasks: [] })

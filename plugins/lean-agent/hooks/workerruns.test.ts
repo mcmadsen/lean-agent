@@ -27,13 +27,13 @@ test('by worker tier and job: runs, requests, usage tokens, tokens per run, seco
   expect(out).toContain('  worker-haiku · edit: 1 run · 1 req · 6.4k tokens · 6.4k tokens/run · second try 0% · step budget hit 0%')
   expect(out).toContain('  worker-haiku · lookup: 2 runs · 1 req · 6.4k tokens · 6.4k tokens/run · second try 0% · step budget hit 0% (usage known for 1 of 2)')
   expect(out).toContain('  reviewer · check: 2 runs · 3 req · 19k tokens · 9.6k tokens/run')
-  // the thread's own session: requests, average context (input + cache), usage tokens
+  // the thread's own session: requests, average context
   expect(out).toContain('thread main session (requests · avg context · usage tokens):')
   expect(out).toContain('  t2: 1 requests · avg context 2k · 4.1k tokens')
   expect(out).toContain('  t1: 2 requests · avg context 81k · 28k tokens') // the biggest first
   expect(out.indexOf('  t1: 2 requests · avg context 81k · 28k tokens')).toBeLessThan(out.indexOf('  t2: 1 requests · avg context 2k · 4.1k tokens'))
   expect(out.join('\n')).not.toContain('$')
-  // usage tokens weigh the same on every model: no "the same on haiku" price estimate
+  // usage tokens weigh the same on every model
   const est = out.find(l => l.includes('edit runs on sonnet used'))!
   expect(est).toBe('4 edit runs on sonnet used 32k usage tokens (haiku share of successful edit runs: 25%)') // 1 of the 4 successful (a3 hit its budget)
 })
@@ -76,7 +76,7 @@ test('the why-sonnet refusal names the haiku record of the project for that job 
   const call = (agent: string, prompt: string) => decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app' }, { tool: 'Agent', subagent_type: `lean-agent:${agent}`, prompt })
   const refused = await call('worker-sonnet', 'job: edit\nrename foo to bar in a.ts')
   expect(refused).toContain('haiku by default')
-  expect(refused).toContain('the same call otherwise') // 1.0.48: the refusal says what the retry is: the same call plus one line
+  expect(refused).toContain('the same call otherwise') // 1.0.48: the refusal says what the retry is
   expect(refused).toContain('haiku succeeded 6 of 7 times on edit here: try haiku with a narrower brief first')
   expect(await call('worker-sonnet', 'job: run\nrun the tests')).not.toContain('haiku succeeded') // 2 successes only
   expect(await call('worker-sonnet', 'job: lookup\nfind foo')).not.toContain('haiku succeeded') // no record of that job

@@ -59,7 +59,7 @@ test('threads.tools: the list goes before the `--` and the prompt on a fresh sta
   const r = await leanThread(w.host, ROOT, { action: 'wake', tN: 't1' })
   expect(r.ok).toBe(true)
   const resume = bg(w).find((x: string[]) => x.includes('--resume'))!
-  expect(resume).not.toContain('--tools') // a resume carries NO flag (any flag starts a copy): the session keeps the tool list it started with
+  expect(resume).not.toContain('--tools') // a resume carries NO flag (any flag starts a copy)
   expect(resume.filter((x: string) => x.startsWith('-'))).toEqual(['--bg', '--resume', '--'])
 })
 
@@ -77,7 +77,7 @@ test('the measured base: written once per session from the first request, shown 
   expect(await noteBase(h.host, 't1', SID, { input_tokens: 3, cache_read_input_tokens: 60_000 }, '')).toBe(false) // later requests do not change it
   const b = (await readBase(h.host))!
   expect(b).toMatchObject({ tokens: 47_133, thread: 't1' })
-  // no breakdown yet: the number is the first request (fixed parts + first prompt)
+  // no breakdown yet: the number is the first request
   expect(baseLine(b)).toBe('first request 47.1k tokens (fixed parts + the first prompt; no breakdown recorded yet) (full built-in tool set; config threads.tools can cut it)')
   expect(await overheadReport(h.host, ROOT, { home: '/h', transcript: [] })).toContain('newest thread session measured by the mod: first request 47.1k tokens')
   const r = await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'context' })

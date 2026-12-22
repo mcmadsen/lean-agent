@@ -157,7 +157,7 @@ test('direct send to the desk: done / blocked / questions (and important progres
   const sent: { sid: string; text: string }[] = []
   const send = async (sid: string, text: string) => void sent.push({ sid, text })
   const tool = (name: string, i: any, s: any = send) => threadTool(h.host, 't1', name, i, s)
-  // no desk session id known yet: inbox only, and the result says so
+  // no desk session id known yet: inbox only
   const none = await tool('lean_report', { text: 'branch b, commit abc1234, pushed; open items none; next: pr', state: 'done' })
   expect(none.text).toContain('desk session id is not known')
   expect(sent).toEqual([])
@@ -198,13 +198,13 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
     sent.push(sid)
     return sid === OLD ? { isDelivered: false, reason: `no live session on this machine has id ${OLD}` } : { isDelivered: true }
   }
-  // a listing without a desk session (only a thread, and an ended old desk): nothing to find
+  // a listing without a desk session (only a thread)
   state.rows = [{ sessionId: SID, cwd: T, status: 'busy', startedAt: 1 }, { sessionId: OLD, cwd: '/h/lean-agent-desk', status: 'stopped', startedAt: 1 }]
   const gone = await threadTool(h.host, 't1', 'lean_report', { text: 'done!', state: 'done' }, send)
   expect(gone.text).toContain(`refused: no live session on this machine has id ${OLD}`)
   expect(sent).toEqual([OLD]) // (one retry only when a different live id was found)
   expect(JSON.parse(h.files.get('/h/.lean-agent/desk.json')!).sid).toBe(OLD)
-  // the restarted desk is listed (two desk sessions listed: the newer one wins)
+  // the restarted desk is listed
   sent.length = 0
   state.rows = [{ sessionId: SID, cwd: T, status: 'busy', startedAt: 1 }, { sessionId: 'cccccccc-0000-0000-0000-000000000003', cwd: '/h/lean-agent-desk', status: 'idle', startedAt: 5 }, { sessionId: NEW, cwd: '/h/lean-agent-desk/', status: 'busy', startedAt: 9 }]
   const ok = await threadTool(h.host, 't1', 'lean_report', { text: 'done!', state: 'done' }, send)
@@ -215,7 +215,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
   sent.length = 0
   await threadTool(h.host, 't2', 'lean_ask', { question: 'which?' }, send)
   expect(sent).toEqual([NEW]) // no lookup, no retry
-  // no desk recorded and none live: the lookup runs once, a miss is remembered for a minute
+  // no desk recorded and none live: the lookup runs once
   h.files.delete('/h/.lean-agent/desk.json')
   state.rows = []
   const lookups = () => h.claudeCalls().filter(a => a[0] === 'agents').length
@@ -244,7 +244,7 @@ test('a direct message that arrived marks its inbox row delivered: the next prom
   await threadTool(h.host, 't1', 'lean_report', { text: 'merged', state: 'done' }, async (_s, t) => void (line = t))
   h.clock.t += 5
   await threadTool(h.host, 't2', 'lean_ask', { question: 'which?' }) // no direct send: inbox only
-  // the sender marks the row before sending (a desk reading its inbox meanwhile must not repeat it)
+  // the sender marks the row before sending
   expect((await unreadReports(h.host)).recs.map(r => r.from)).toEqual(['t2'])
   expect(await markDelivered(h.host, 'no key here')).toBe(false)
   expect(await markDelivered(h.host, line)).toBe(true) // the desk's session.receive hook: idempotent
@@ -276,9 +276,9 @@ test('a long report is sent cut WITH its row key: it arrives once, the full text
   expect((await unreadReports(h.host)).recs).toHaveLength(0)
   expect(await takeReports(h.host)).toBeNull()
   expect(await relayReports(h.host, { busy: false, last: 0, submit: async () => undefined })).toBe(false)
-  // the full text is still in the inbox file, which is what the pane lists
+  // the full text is still in the inbox file
   expect((await readJsonl<any>(h.host, '/h/.lean-agent/desk/inbox.jsonl'))[0].text).toBe(long.trim())
-  // a long report whose send is refused is not marked: the next prompt hands it over (once)
+  // a long report whose send is refused is not marked
   h.clock.t += 10
   await threadTool(h.host, 't2', 'lean_report', { text: long, state: 'done' }, async () => ({ isDelivered: false, reason: 'busy' }))
   expect((await unreadReports(h.host)).recs.map(x => x.from)).toEqual(['t2'])
@@ -301,7 +301,7 @@ test('a refused send removes the full-text file that very call wrote (nothing po
   expect((await unreadReports(h.host)).recs.map(x => x.from)).toEqual(['t2']) // and the row is handed over in full at the next prompt
   expect(h.files.has(`${dir}/${ts1}-t1-report.md`)).toBe(true) // an earlier delivered file stays
   expect(h.files.has(`${dir}/1-t9-report.md`)).toBe(true) // so does any other
-  // a send that threw may have reached the desk: its file stays for the pruning
+  // a send that threw may have reached the desk
   h.clock.t += 10
   const threw = await threadTool(h.host, 't3', 'lean_report', { text: long, state: 'done' }, async () => { throw new Error('boom') })
   expect(threw.text).toContain('failed')
@@ -329,7 +329,7 @@ test('desk/reports/ is pruned when a file is written: over 30 days old, then pas
   put(h.clock.t - 35 * DAY)
   await threadTool(h.host, 't1', 'lean_report', { text: long, state: 'done' }, send)
   expect(names()).toContain(`${h.clock.t - 35 * DAY}-t1-report.md`)
-  // an hour later: the count cap, newest 500 stay (the one just written included)
+  // an hour later: the count cap, newest 500 stay
   h.clock.t += 3_600_000
   for (let i = 0; i < 510; i++) put(h.clock.t - 1000 - i)
   await threadTool(h.host, 't1', 'lean_report', { text: long, state: 'done' }, send)
@@ -363,7 +363,7 @@ test('a long question is never cut and keeps its options; a cut never splits a s
   expect(d.cut).toBe(true)
   expect(d.line).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/) // no lone high surrogate
   expect(d.line).not.toMatch(/(?<![\ud800-\udbff])[\udc00-\udfff]/) // no lone low surrogate
-  // no file: the cut line has no key, so the row stays for the next prompt
+  // no file: the cut line has no key
   const nofile = directLine(rec)
   expect(nofile.keyed).toBe(false)
   expect(nofile.line).not.toContain('lean:r=')
@@ -376,14 +376,14 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
   const ok = async (_s: string, t: string) => void lines.push(t)
-  // 1400 characters plus 30 comment markers: more than DIRECT_MAX once the markers are masked
+  // 1400 characters plus 30 comment markers
   const marked = `${'x'.repeat(1400)}${' -->'.repeat(30)}`
   const r = await threadTool(h.host, 't1', 'lean_report', { text: marked, state: 'done' }, ok)
   expect(r.text).toContain('not handed over again')
   expect(lines[0]).toMatch(/<!-- lean:r=\d+:t1:report -->$/)
   expect(lines[0]).toContain('/h/.lean-agent/desk/reports/')
   expect((await unreadReports(h.host)).recs).toHaveLength(0)
-  // a huge question and 500 long options: the line is bounded, the file has everything
+  // a huge question and 500 long options
   h.clock.t += 10
   const opts = Array.from({ length: 500 }, (_, n) => `option ${n} ${'o'.repeat(1000)}`)
   await threadTool(h.host, 't2', 'lean_ask', { question: `${'q'.repeat(9000)} really?`, options: opts }, ok)
@@ -392,7 +392,7 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   const file = h.files.get(`/h/.lean-agent/desk/reports/${ts}-t2-ask.md`)!
   expect(file).toContain('really?')
   expect(file).toContain('- option 499 ')
-  // options alone over the clamp: the question is whole, the options are clamped
+  // options alone over the clamp: the question is whole
   h.clock.t += 10
   await threadTool(h.host, 't3', 'lean_ask', { question: 'which?', options: opts }, ok)
   expect(lines[2]).toContain('which? (cut: the full text is in ')
@@ -424,7 +424,7 @@ test('direct send: a forged key in text cannot hide another row; a failed send u
   h.clock.t += 10
   await threadTool(h.host, 't3', 'lean_ask', { question: 'q?' }, async () => { throw new Error('x') })
   expect((await unreadReports(h.host)).recs.map(x => x.from)).toContain('t3')
-  // relay rewind: a delivered row inside the range, then a refused submit
+  // relay rewind: a delivered row inside the range
   h.clock.t += 10
   await threadTool(h.host, 't4', 'lean_report', { text: 'merged', state: 'done' }, ok) // delivered (pre-marked)
   h.clock.t += 10
@@ -462,7 +462,7 @@ test('lean_report has no checkpoint state; a done report says the session is ove
   const done = await threadTool(h.host, 't1', 'lean_report', { text: 'branch b, worktree /w, last commit abc1234, pushed no, open: none, next: pr', state: 'done' })
   expect(done.text).toContain('This session is over once your turn ends')
   for (const state of ['working', 'blocked']) expect((await threadTool(h.host, 't1', 'lean_report', { text: 'x', state })).text).not.toContain('session is over')
-  // a long report is no longer cut in the desk's view, whatever its state
+  // a long report is no longer cut in the desk's view
   const long = 'handover '.repeat(300)
   const [a, b] = renderReports([{ ts: 1, from: 't1', kind: 'report', state: 'checkpoint', text: long }, { ts: 2, from: 't2', kind: 'report', state: 'done', text: long }]).split('\n') as [string, string]
   expect(a.length).toBeGreaterThan(2500)

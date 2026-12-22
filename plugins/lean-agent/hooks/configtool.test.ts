@@ -88,7 +88,7 @@ test('nested vs flat: the file keeps its style; unknown keys, the indent and the
   await call(flat, { action: 'set', key: 'feedback.destination', value: 'github' })
   expect(file(flat)).toEqual({ 'feedback.destination': 'github', other: { keep: [1, 2] } })
   flat.files.set('/h/Downloads/x', 'x')
-  await call(flat, { action: 'set', key: 'feedback.folder', value: '~/Downloads' }) // its reader takes the flat spelling too: the file writes flat
+  await call(flat, { action: 'set', key: 'feedback.folder', value: '~/Downloads' }) // its reader takes the flat spelling too
   expect(file(flat)['feedback.folder']).toBe('~/Downloads')
   await call(flat, { action: 'set', key: 'desk.autoRestart', value: 'false' }) // its reader reads the nested form only
   expect(file(flat).desk).toEqual({ autoRestart: false })
@@ -175,7 +175,7 @@ test('deprecated USD keys: validate says "no longer used: replaced by budget.win
   }
   expect(file(h)).toEqual({ budget: { windowTokens: 5_000_000 }, threads: { softTokens: 1_000_000 }, tips: false })
   expect((await call(h, { action: 'validate' })).ok).toBe(true)
-  // a deprecated key that is not in the file: said, not "unknown"
+  // a deprecated key that is not in the file: said
   expect((await call(h, { action: 'unset', key: 'threads.softUsd' })).text).toContain('no longer used')
   // the object spelling goes at once
   const o = setup({ dailyCapUsd: { desk: 1 } })

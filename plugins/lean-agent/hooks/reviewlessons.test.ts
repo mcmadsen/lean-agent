@@ -41,7 +41,7 @@ test('selection on a 500-line store: path and symbol matches first, capped, grou
   expect(a.total).toBe(500)
   expect(a.text).toContain(REUSE_RULE)
   expect(a.text).toContain('### shared helpers')
-  // helper8 (area billing = index 0 of AREAS, n%8===0) is named in the diff
+  // helper8 (area billing = index 0 of AREAS)
   const ids = a.picked.map(p => p.id)
   expect(a.picked.find(p => p.why.includes('symbol helperFn8'))).toBeTruthy()
   expect(a.picked.some(p => p.why.includes('near the change') && p.family === 'shared-helpers')).toBe(true)
@@ -118,12 +118,12 @@ test('selection: a path hit and a keyword hit lead; lines with neither join as a
   expect(r.text).toContain('(general)')
   expect(r.text).not.toMatch(/bump the schema version.*\(general\)/)
   expect(r.tokens).toBeLessThanOrEqual(DEFAULT_TOKENS)
-  // config review.lessonsFallback: 0 = off, 1 = one per topic, 99 is held at 6 in all
+  // config review.lessonsFallback: 0 = off
   expect((await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false, fallback: 0 })).picked.some(p => p.general)).toBe(false)
   expect((await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false, fallback: 1 })).picked.filter(p => p.general).length).toBeLessThanOrEqual(2)
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { lessonsFallback: 99 } }))
   expect((await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false })).picked.filter(p => p.general).length).toBeLessThanOrEqual(6)
-  // a tiny budget: the general slice goes first, the leads stay
+  // a tiny budget: the general slice goes first
   const tiny = await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false, budget: 150 })
   expect(tiny.tokens).toBeLessThanOrEqual(150)
 })
@@ -236,7 +236,7 @@ function legacy045() {
 
 test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live lines imported', async () => {
   const h = legacy045()
-  expect(await pendingLegacy(h.host, 'proj')).toBe(5) // 4 registry lines + the card-only helper; the removed one and the archived card are not live
+  expect(await pendingLegacy(h.host, 'proj')).toBe(5) // 4 registry lines + the card-only helper
   const r = await importLegacyLessons(h.host)
   expect(r.retry).toBe(false)
   for (const f of ['cards.json', 'review-learned.json', 'review-learn-batches.json', 'review-learned-threads.json']) {
@@ -281,7 +281,7 @@ test('an install already migrated (marker present) gets the import through the v
   expect(h.files.get(`${L}/legacy-0.45/index.md`)).toContain('db-notes | Database notes')
   expect(h.files.get(`${L}/legacy-0.45/index.md`)).not.toContain('review-checklist-security |') // the review cards are lessons, not candidate facts
   expect(await tidyLegacy(h.host)).toEqual([]) // done for this version
-  // forced re-run (migrate on a migrated install): nothing new
+  // forced re-run (migrate on a migrated install)
   expect((await tidyLegacy(h.host, true)).join('\n')).not.toContain('imported')
   // a 0.45 process added one more line to the original file
   const reg = JSON.parse(h.files.get(`${L}/proj/review-learned.json`)!)
@@ -343,7 +343,7 @@ test('lean_review actions: lessons selects by base/head or paths through git, le
   expect((await threadTool(h.host, 't1', 'lean_review', { project: 'proj', green: true })).ok).toBe(false)
 })
 
-// ---- learn: area lines go to the rules, helpers must exist, the PR fetch's drops are reported
+// ---- learn: area lines go to the rules
 function learnRig() {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ proj: { path: '/repo' } }))
@@ -381,10 +381,10 @@ test('learn: a helper whose path and symbol are not in the code is refused by na
   expect(r.text).toContain('added #2 shared-helpers: fetchJson (src/api/http.ts)')
   expect(r.text).toContain('refused helper ghostHelper (src/gone/ghost.ts): path src/gone/ghost.ts and symbol ghostHelper not found on HEAD')
   expect((await readLessons(h.host, 'proj')).map(l => l.text).join('\n')).not.toContain('ghostHelper')
-  // a symbol that exists elsewhere in the code is enough (git grep finds it): the helper moved
+  // a symbol that exists elsewhere in the code is enough
   h.git.handler = a => (a.includes('grep') ? { exitCode: 0, stdout: '' } : a.join(' ').includes('rev-parse') ? { exitCode: a.includes('HEAD^{commit}') ? 0 : 1, stdout: 'x\n' } : { exitCode: 0, stdout: 'README.md\n' })
   expect((await learn({ helpers: [{ name: 'movedHelper', where: 'src/old/place.ts', what: 'now elsewhere' }] })).text).toContain('added #3 shared-helpers: movedHelper')
-  // not a registered project and no repo: nothing to check against
+  // not a registered project and no repo
   const lone = await threadTool(h.host, 't1', 'lean_review', { action: 'learn', project: 'other', helpers: [{ name: 'someHelper', where: 'src/x.ts', what: 'does x' }] })
   expect(lone.text).toContain('added #1 shared-helpers: someHelper')
   expect(lone.text).toContain('helpers were NOT checked against the code (no repo')

@@ -52,7 +52,7 @@ test('new with review: the brief comes from the template and names the skill; ha
   let seen: any
   const create = async (x: any) => { seen = x; return { ok: true, text: 't4 started', data: { id: 't4' } } }
   const r = await newOrReview(h.host, '/root', { action: 'new', project: 'app', model: 'haiku', text: 'be quick', review: { pr: 12, base: 'main' } }, create)
-  expect(seen).toMatchObject({ model: 'sonnet', effort: 'medium', title: 'Review PR #12', project: 'app' }) // 1.0.48: the thread only coordinates (reviewthreadeffort.test.ts)
+  expect(seen).toMatchObject({ model: 'sonnet', effort: 'medium', title: 'Review PR #12', project: 'app' }) // 1.0.48: the thread only coordinates
   expect(seen.text).toContain('Review PR #12 of app via lean-agent:review (12 and base "main")')
   expect(seen.text).toContain('From the user: be quick')
   expect(r.text).toContain('haiku was raised to sonnet')
@@ -73,7 +73,7 @@ test('external prepare reads a PR into a scratch repo (never the project tree) a
   expect(p.text).toContain(HEAD)
   const git = h.calls.filter(c => c.argv[0] === 'git').map(c => c.argv.join(' '))
   expect(git.some(c => c.includes(`-C ${SCRATCH} fetch`) && c.includes('-- https://git.example/org/app.git refs/pull/12/head:refs/ext/head'))).toBe(true)
-  expect(git.filter(c => c.includes('-C /r/app'))).toEqual(['git -C /r/app remote get-url origin']) // the project's own checkout is asked its origin, nothing else
+  expect(git.filter(c => c.includes('-C /r/app'))).toEqual(['git -C /r/app remote get-url origin']) // the project's own checkout is asked its origin
   expect(git.some(c => /worktree|checkout|reset|\bpush\b/.test(c))).toBe(false)
   const r = await tool(h, { sha: HEAD, mode: 'external', green: true, base: 'main', passes: 2, review: approve })
   expect(r.ok).toBe(true)
@@ -129,7 +129,7 @@ test('report gate: a review thread cannot report done without a record for the r
   const noRec = await reviewReport(h.host, 't1', 'done', 'looks fine')
   expect(noRec.ok).toBe(false)
   expect(noRec.text).toContain('no lean_review record exists')
-  // a record file a session wrote by hand (no valid signature) is no record
+  // a record file a session wrote by hand
   h.files.set(`${L}/app/reviews/${HEAD}.json`, JSON.stringify({ project: 'app', sha: HEAD, green: true, level: 'full', sig: 'x' }))
   expect((await reviewReport(h.host, 't1', 'done', 'looks fine')).ok).toBe(false)
   await tool(h, { sha: HEAD, mode: 'external', base: 'main', passes: 3 }) // a bare record (no reviewer result) is no review
@@ -179,7 +179,7 @@ test('1.0.58: done external review, nothing posted: ONE desk question by script'
 test('1.0.58: the follow-up question and its options', () => {
   const rec = { mode: 'external', level: 'full', verdicts: ['approve'], counts: {} }
   const base = { thread: 't3', label: 'PR #7', project: 'proj-a', rec, wrote: false, sent: [], unposted: [] }
-  expect(followup(base)).toBeNull() // approve, no findings: the author is unknown, so no approve is offered, nothing to post
+  expect(followup(base)).toBeNull() // approve, no findings: the author is unknown
   expect(followup({ ...base, rec: { ...rec, counts: { nit: 1 } } })!.options).toEqual(['Post the comments (1)', 'Leave it (post nothing)'])
   expect(followup({ ...base, wrote: true, unposted: [{ where: 'a:1', text: ' ', why: 'w', ts: 1 }], sent: ['x'] })).not.toBeNull() // an empty text is never "posted"
   expect(followup({ ...base, wrote: true })).toBeNull()
@@ -189,7 +189,7 @@ test('1.0.58: the follow-up question and its options', () => {
   expect(lost.options).toEqual(['Post them as one general comment', 'Leave them'])
   expect(followup({ ...base, wrote: true, unposted: [u], sent: ['{"body":"src/x.ts:9 minor: a finding text"}'] })).toBeNull() // posted later in another way
   expect(followup({ ...base, rec: null })).toBeNull()
-  const q = { ...u, text: 'nit: use "strict" and a \\ path' } // quotes and a backslash: compared as plain text, never as JSON
+  const q = { ...u, text: 'nit: use "strict" and a \\ path' } // quotes and a backslash: compared as plain text
   expect(followup({ ...base, wrote: true, unposted: [q], sent: ['src/x.ts:9 nit: use "strict" and a \\ path'] })).toBeNull()
 })
 

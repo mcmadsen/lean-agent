@@ -131,9 +131,9 @@ test('check reports what to fix and the last opener line', async () => {
   await fix(h.host, '/plug')
   h.files.set('/h/lean-agent-desk/CLAUDE.md', 'x') // the fake has no empty folders
   h.files.set(`${L}/logs/opener.log`, 'old\n2026-11-18 desk opened (exit 0)\n')
-  expect((await check(h.host, '/plug', { heavy: true })).join('\n')).toContain('no worktree analysis yet') // (1.0.41: the check never analyses itself: it reads the last background job)
+  expect((await check(h.host, '/plug', { heavy: true })).join('\n')).toContain('no worktree analysis yet') // (1.0.41: the check never analyses itself)
   await doJob(h, 'worktrees', { forge: false })
-  out = (await check(h.host, '/plug', { heavy: true })).join('\n') // (the worktree rows only in a heavy check: the pane's refresh asks without)
+  out = (await check(h.host, '/plug', { heavy: true })).join('\n') // (the worktree rows only in a heavy check)
   expect(out).not.toContain('FIX')
   expect(out).toContain('last opener run: 2026-11-18 desk opened (exit 0)')
   expect(out).toContain('ok   no stale worktree registry entry')
@@ -146,7 +146,7 @@ test('doctor: a stale worktree registry entry is a FIX row (the key blocks a new
   h.git.handler = a => (a.join(' ').includes('--show-toplevel') ? { exitCode: 0, stdout: a[1] + '\n' } : { exitCode: 1, stdout: '' })
   h.files.set('/w/live/.git', 'gitdir: x')
   h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'app/live': { path: '/w/live', branch: 'live', thread: 't1' }, 'app/old': { path: '/w/gone', branch: 'old', thread: 't2' }, 'app/nopath': { branch: 'x' } }))
-  await doJob(h, 'worktrees', { forge: false }) // (the analysis is a background job; the check shows its rows)
+  await doJob(h, 'worktrees', { forge: false }) // (the analysis is a background job)
   const rows = await check(h.host, '/plug', { heavy: true })
   const row = rows.find(r => r.startsWith('FIX  worktrees.json has 2 stale entries'))
   expect(row).toBeTruthy()
@@ -251,7 +251,7 @@ test('tidy (also for users already on 1.0.x): 0.45 guide files and current-threa
   expect(h.files.has(`${L}/threads/t1/CLAUDE.md`)).toBe(true)
   expect(h.files.has('/h/lean-agent-desk/CLAUDE.md')).toBe(true)
   expect((await check(h.host, '/plug')).join('\n')).not.toContain('did not write')
-  const again = await autoMigrate(h.host, '/plug') // idempotent, and not scanned again at every start (version in the store)
+  const again = await autoMigrate(h.host, '/plug') // idempotent, and not scanned again at every start
   expect(again.lines).toEqual([])
   h.files.set(`${L}/CLAUDE.md`, 'lean-agent new again')
   // the full tidy is done for this version
@@ -281,12 +281,12 @@ test('guardTick (the desk\'s 30 s tick): stats only while nothing changed; a gui
   const reads: string[] = []
   const read = h.host.fs.read
   h.host.fs.read = async (p: string) => { reads.push(p); return read(p) }
-  expect(await guardTick(h.host)).toEqual([]) // the first look runs guardParents (it writes the guard file)
+  expect(await guardTick(h.host)).toEqual([]) // the first look runs guardParents
   expect(h.files.get(`${L}/threads/CLAUDE.md`)).toBe(GUARD_TEXT)
   reads.length = 0
   for (let i = 0; i < 3; i++) expect(await guardTick(h.host)).toEqual([]) // its own write is no change: no read, no work
   expect(reads).toEqual([])
-  // an old guide is written back above the threads: the next tick moves it aside
+  // an old guide is written back above the threads
   h.files.set(`${L}/threads/CLAUDE.md`, '# lean-agent orchestrator guide\n' + 'delegate with lean-agent run\n')
   expect(await guardTick(h.host)).toEqual(['stale 0.45 guide moved to legacy-0.45: threads__CLAUDE.md'])
   expect(h.files.get(`${L}/threads/CLAUDE.md`)).toBe(GUARD_TEXT)
@@ -327,7 +327,7 @@ test('guardParents: not version gated; a guide that comes back after the tidy is
   const w = h.writes.length
   expect(await guardParents(h.host)).toEqual([]) // the guard file is 1.0's own: not moved, not rewritten
   expect(h.writes.length).toBe(w)
-  // it comes back (an old process rewrote it): the next start moves it again
+  // it comes back (an old process rewrote it)
   h.files.set(`${L}/threads/CLAUDE.md`, '# lean-agent orchestrator guide v2')
   expect((await guardParents(h.host)).length).toBe(1)
   expect(h.files.get(`${L}/threads/CLAUDE.md`)).toBe(GUARD_TEXT)
@@ -403,6 +403,6 @@ test('legacy index: one line per card (title, size, area guess); migrate and the
   await g.store.set('tidy.v', TIDY_VERSION)
   g.files.delete(`${L}/legacy-0.45/index.md`)
   expect(await tidyLegacy(g.host)).toEqual([]) // done for this version
-  await g.store.set('tidy.v', 2) // the version before the parent-guide re-check: runs again once
+  await g.store.set('tidy.v', 2) // the version before the parent-guide re-check
   expect((await tidyLegacy(g.host)).join('\n')).toContain('indexed')
 })

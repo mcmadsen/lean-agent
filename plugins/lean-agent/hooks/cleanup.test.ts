@@ -173,7 +173,7 @@ test('ledger files are compressed, never deleted: only an old one that rollup.js
   expect(res.done.map(d => d.c.label)).toEqual(['~/.lean-agent/ledger-legacy.jsonl'])
   expect(h.files.has(`${L}/ledger-legacy.jsonl`)).toBe(false)
   expect(h.files.has(`${L}/ledger-legacy.jsonl.gz`)).toBe(true)
-  expect(h.files.has(`${L}/ledger-2026-09.jsonl`)).toBe(true) // the copy failed its test: the original stays, the bad copy is gone
+  expect(h.files.has(`${L}/ledger-2026-09.jsonl`)).toBe(true) // the copy failed its test: the original stays
   expect(h.files.has(`${L}/ledger-2026-09.jsonl.gz`)).toBe(false)
   expect(res.failed.map(f => f.why)).toEqual(['the compressed copy did not pass gzip -t: the file stays'])
   expect(h.files.get(`${L}/ledger.jsonl`)).toBe(rows)

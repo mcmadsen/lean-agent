@@ -208,7 +208,7 @@ test('the human answer binds to the request: Approve from the question result, t
   expect(az.argv).toEqual(['az', 'account', 'get-access-token', '--resource', '499b84ac-1321-427f-aa17-267ca6975798', '--query', 'accessToken', '--output', 'tsv'])
   const [curl] = s.writers()
   expect(curl!.argv).toEqual(['curl', '-sS', '--fail-with-body', '--max-time', '60', '-X', 'POST', '-K', '-', 'https://dev.azure.com/acme/Shop%20App/_apis/git/repositories/shop-api/pullRequests/42/threads/7/comments?api-version=7.1'])
-  // the token and the body are on stdin only, as a curl config
+  // the token and the body are on stdin only
   expect(curl!.stdin).toContain(`header = "Authorization: Bearer ${TOKEN}"`)
   expect(curl!.stdin).toContain('header = "Content-Type: application/json"')
   const data = /data-binary = "(.*)"/.exec(curl!.stdin!)![1]!
@@ -218,7 +218,7 @@ test('the human answer binds to the request: Approve from the question result, t
   for (const c of s.h.calls) expect(c.argv.join(' ')).not.toContain(TOKEN)
   expect(JSON.stringify([o.text, s.told])).not.toContain(TOKEN)
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
-  // the history line has the result and the check code, never the token or the text's hash in full
+  // the history line has the result and the check code
   const history = s.h.files.get(`${L}/threads/t5/history.jsonl`)!
   expect(history).toContain('"kind":"action-sent"')
   expect(history).toContain('id 77')
@@ -297,7 +297,7 @@ test('the question names the request id, the check code and the exact text; Deny
 test('a model-made approval is refused: no answer, a forged answer, a forged request, a', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
-  // the model calls approve-action through the tool: nothing is on record
+  // the model calls approve-action through the tool
   const viaTool = await leanThread(s.h.host, '/p', { action: 'approve-action', id: v.id })
   expect(viaTool.ok).toBe(false)
   expect(viaTool.text).toContain('no human Approve')
@@ -309,7 +309,7 @@ test('a model-made approval is refused: no answer, a forged answer, a forged req
   await s.h.host.store.set('action.requests', [{ id: 'a1-9', thread: 't5', kind: 'gh-pr-comment', params: PARAMS['gh-pr-comment'], why: '', hash: hashOf('x'), ts: 1, exp: 9e15, sig: 'a'.repeat(64) }])
   expect((await approveAction(s.h.host, 'a1-9', s.tell)).ok).toBe(false)
   expect((await listActions(s.h.host))).toHaveLength(0)
-  // text the human typed under "Other" is no choice: a mixed or unclear one is no approval
+  // text the human typed under "Other" is no choice
   const s2 = setup()
   const v2 = await ask(s2, 'gh-pr-comment')
   for (const label of ['Approve, Deny', 'tell me more first']) {
@@ -352,9 +352,9 @@ test('an answer is recorded only when the question the user saw named that reque
   const unread = await bindAnswers(s.h.host, a.questions, undefined, s.tell)
   expect(unread.join(' ')).toContain('action-list')
   expect((await listActions(s.h.host)).map(x => x.state)).toEqual(['pending', 'pending'])
-  // the right question, answered: recorded (for that request only)
+  // the right question, answered: recorded
   expect((await human(s, v, 'Approve')).join(' ')).toContain('approved')
-  // and the first answer wins: a Deny afterwards changes nothing
+  // and the first answer wins
   expect(await human(s, v, 'Deny')).toEqual([`the answer to the question about ${v.id} was NOT recorded: request ${v.id} is not pending (already approved and waiting to be sent: lean_thread approve-action sends it): nothing was changed`])
   expect((await listActions(s.h.host)).map(x => `${x.id}:${x.state}`)).toEqual([`${v.id}:approved`, `${other.id}:pending`])
 })
@@ -363,11 +363,11 @@ test('1.0.35: option DESCRIPTIONS never decide: re-worded or re-capitalised desc
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   const w = await ask(s, 'gh-pr-comment', 't6', { body: 'second' })
-  // a label with another capital: not recorded, the reply names the label
+  // a label with another capital: not recorded
   const bad = asked(v, 'Approve', q => (q.options[1]!.label = 'deny'))
   expect((await bindAnswers(s.h.host, bad.questions, bad.answers, s.tell)).join(' ')).toContain('label mismatch')
   expect((await listActions(s.h.host)).find(x => x.id === v.id)!.state).toBe('pending')
-  // re-worded + re-capitalised descriptions, labels exact: recorded
+  // re-worded + re-capitalised descriptions, labels exact
   const ok = asked(v, 'Approve', q => q.options.forEach((o, i) => (o.description = i === 0 ? o.description.toUpperCase() : `${o.description.toLowerCase()} (reworded)`)))
   expect((await bindAnswers(s.h.host, ok.questions, ok.answers, s.tell)).join(' ')).toContain('approved')
   // empty / missing descriptions as well
@@ -407,7 +407,7 @@ test('a changed text is refused: the stored parameters no longer match the signe
   expect(o.ok).toBe(false)
   expect(o.text).toContain('does not verify')
   expect(s.writers()).toHaveLength(0)
-  // the hash itself changed (to match the new text): the signature no longer matches
+  // the hash itself changed (to match the new text)
   const c = checkAction({ kind: 'ado-pr-comment', params: rows[0].params })
   if (c.ok) rows[0].hash = hashOf(renderingOf(c.plan))
   await s.h.host.store.set('action.requests', rows)
@@ -428,7 +428,7 @@ test('a request expires after 24 h (actions.pendingHours): no late answer, no se
   expect(o.text).toContain('expired')
   expect(s.told.find(t => t.thread === 't5')!.text).toContain('expired')
   expect(s.writers()).toHaveLength(0)
-  // a pending one that was never answered: the desk's list tells the thread once and drops it
+  // a pending one that was never answered
   const s2 = setup()
   const w = await ask(s2, 'gh-pr-comment')
   s2.h.clock.t += ACTION_TTL_MS + 1
@@ -529,7 +529,7 @@ test('the used mark is written BEFORE the send (a crash mid-send never allows a 
   const o = await approveAction(s.h.host, v.id, s.tell)
   expect(o.ok, o.text).toBe(true)
   expect(typeof during).toBe('number')
-  // a definite failure (nothing sent, a transient server error) clears the mark
+  // a definite failure (nothing sent)
   const s2 = setup({ gh: { exitCode: 1, stdout: '', stderr: 'HTTP 502' } })
   const w = await ask(s2, 'gh-pr-comment')
   await human(s2, w, 'Approve')

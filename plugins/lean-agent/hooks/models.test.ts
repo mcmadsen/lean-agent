@@ -30,7 +30,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   expect(await readModelSettings(h.host, DESK)).toEqual({ model: 'sonnet', effort: 'medium' })
   expect(JSON.parse(h.files.get(DESK)!).theme).toBe('dark')
   expect((await check(h.host, '/p')).find(x => x.includes('desk model'))!.startsWith('ok')).toBe(true)
-  // the user's own desk.model in config.json wins: a sonnet file stays sonnet
+  // the user's own desk.model in config.json wins
   const c = fakeHost(null)
   c.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   c.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { model: 'sonnet' } }))
@@ -42,7 +42,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   c.files.set(DESK, JSON.stringify({ model: 'opus', effortLevel: 'high' }))
   expect((await check(c.host, '/p')).find(x => x.includes('desk model'))).toContain('want sonnet / medium (config.json desk)')
   expect((await fix(c.host, '/p')).lines).toContain('desk pinned to sonnet / effort medium (was opus / high: updated, config.json desk.model)')
-  // the user chose opus for the desk in config.json: that wins
+  // the user chose opus for the desk in config.json
   const u = fakeHost(null)
   u.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   u.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { model: 'opus', effort: 'high' } }))
@@ -50,7 +50,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   expect((await check(u.host, '/p')).find(x => x.includes('desk model'))!.startsWith('ok')).toBe(true)
   expect((await fix(u.host, '/p')).lines).toContain('desk pinned to opus / effort high')
   expect(await readModelSettings(u.host, DESK)).toEqual({ model: 'opus', effort: 'high' })
-  // only the effort is configured: the row names no model cause that is not true
+  // only the effort is configured
   const e = fakeHost(null)
   e.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   e.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { effort: 'low' } }))
@@ -82,7 +82,7 @@ test('setup lets the desk open files in ~/.lean-agent: the folder is merged into
   expect(JSON.parse(once)).toEqual(mergeBaseline(mergeSettings({ model: 'sonnet', effortLevel: 'medium', hooks: { x: 1 }, permissions: { allow: ['Read'], deny: ['Bash(rm:*)'], additionalDirectories: ['/data/shared', '/h/.lean-agent'] } }, deskSettings())))
   await fix(h.host, '/p')
   expect(h.files.get(DESK)).toBe(once)
-  // odd shapes: permissions that is not an object, a list that is not an array
+  // odd shapes: permissions that is not an object
   h.files.set(DESK, JSON.stringify({ model: 'sonnet', effortLevel: 'high', permissions: { additionalDirectories: 'oops' } }))
   await fix(h.host, '/p')
   expect(JSON.parse(h.files.get(DESK)!).permissions.additionalDirectories).toEqual(['/h/.lean-agent'])

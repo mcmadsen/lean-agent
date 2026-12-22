@@ -24,14 +24,14 @@ test('safeRun: no cwd means the home folder; a spawn with a given cwd that is re
   await safe(['tee', '-a', '/f'], { stdin: 'rec' })
   await safe(['git', 'status'], { cwd: '/repo' })
   expect(seen).toEqual([['mkdir', '/h', undefined], ['tee', '/h', 'rec'], ['git', '/repo', undefined]])
-  // a rejection, as the spawn error was: callers' catch blocks read it as "could not run"
+  // a rejection, as the spawn error was
   await expect(safe(['git', 'status'], { cwd: '/removed/worktree' })).rejects.toThrow('folder /removed/worktree is gone')
-  // an ENOENT that is not about the folder (the command is missing, the folder exists)
+  // an ENOENT that is not about the folder
   const noCmd = safeRun(async () => { throw new Error("posix_spawn 'nope' ENOENT") }, async () => '/h', async () => true)
   await expect(noCmd(['nope'], { cwd: '/repo' })).rejects.toThrow("posix_spawn 'nope' ENOENT")
   const other = safeRun(async () => { throw new Error('EACCES') }, async () => '/h', async () => false)
   await expect(other(['ls'], { cwd: '/repo' })).rejects.toThrow('EACCES')
-  // a failing existence check leaves the original error; a missing HOME leaves the call as it was
+  // a failing existence check leaves the original error
   const odd = safeRun(async () => { throw new Error("posix_spawn 'ls' ENOENT") }, async () => undefined, async () => { throw new Error('no fs') })
   await expect(odd(['ls'], { cwd: '/anywhere' })).rejects.toThrow("posix_spawn 'ls' ENOENT")
   seen.length = 0
@@ -62,7 +62,7 @@ async function threadSession($: any, on: any, h0: { gone: boolean }) {
   on('clock.every', () => ({ value: { cancel: () => {} } }))
   await $.session.start({ cwd: `${L}/threads/t1`, surface: 'desktop', isInteractive: true } as any)
   h.strict.on = true
-  h.strict.sessionGone = h0.gone // the thread's own folder vanished: a spawn without a cwd fails
+  h.strict.sessionGone = h0.gone // the thread's own folder vanished
   return h
 }
 
@@ -75,7 +75,7 @@ test('through the engine: lean_report reaches the desk even when the session fol
   expect(h.calls.filter(c => c.argv[0] === 'mkdir' || c.argv[0] === 'tee').every(c => c.cwd === '/h')).toBe(true)
 })
 
-// a host whose spawns fail the way the field's did (a rejection naming mkdir)
+// a host whose spawns fail the way the field's did
 function failing(h: ReturnType<typeof fakeHost>, when: (init: any) => boolean) {
   const real = h.host.process.run
   h.host.process.run = async (argv: string[], init?: any) => {
@@ -128,7 +128,7 @@ test('lean_report never loses a report: when the write fails twice the thread ge
   g.files.set('/plug/opener/open-desk.sh', 'x')
   g.claude.handler = () => ({ exitCode: 0, stdout: '2.1.327' })
   expect((await check(g.host, '/plug')).join('\n')).toMatch(/FIX {2}a lean_report from t7 could not be written .*posix_spawn 'mkdir' ENOENT/)
-  // the same thread reports again and it works: the record is cleared
+  // the same thread reports again and it works
   for (const [k, v] of h.files) g.files.set(k, v)
   const ok = await threadTool(g.host, 't7', 'lean_report', { text: 'back', state: 'working' })
   expect(ok.ok).toBe(true)

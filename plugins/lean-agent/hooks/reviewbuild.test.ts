@@ -91,7 +91,7 @@ test('buildProof: only a passing lean_run of the same command in the same folder
   // `lean_run gates` with the command among the configured gates
   const g = world()
   g.h.files.set(`${L}/config.json`, JSON.stringify({ gates: { commands: [{ name: 'types', cmd: 'npm run typecheck' }] } }))
-  await noteRun(g.h.host, 't1', R, 0, 'gates: 1 of 1 pass', 'gates') // (no list of what it ran: proves nothing, whatever the config says now)
+  await noteRun(g.h.host, 't1', R, 0, 'gates: 1 of 1 pass', 'gates') // (no list of what it ran: proves nothing)
   expect((await buildProof(g.h.host, 't1', H2, [CHECK])).reasons).toHaveLength(1)
   await noteRun(g.h.host, 't1', R, 0, 'gates: 1 of 1 pass', 'gates', { gates: ['npm run lint'] })
   expect((await buildProof(g.h.host, 't1', H2, [CHECK])).reasons).toHaveLength(1)
@@ -135,6 +135,6 @@ test('lean_review: prepare names the type check; record refuses green until it p
   off.h.files.set(`${L}/config.json`, JSON.stringify({ review: { typeCheck: { app: false } } }))
   expect((await tool(off.h, { action: 'prepare', base: 'main', level: 'full' })).text).toContain('type check / build: not required')
   expect((await tool(off.h, { sha: H2, base: 'main', green: true, review: green })).ok).toBe(true)
-  // a light prepare does not ask for it (it never records green)
+  // a light prepare does not ask for it
   expect((await tool(world().h, { action: 'prepare', base: 'main' })).text).not.toContain('type check / build')
 })

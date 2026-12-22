@@ -104,7 +104,7 @@ test('the area records of an earlier prepare of the same head are kept as supers
   await tool(h, RIGHT)
   expect(rec(h).areas).toBeUndefined()
   expect(rec(h).superseded).toMatchObject([{ prepare: 'p1', areas: { [areas[0]!]: { verdict: 'approve' } } }])
-  // the superseded record is no record of the new range: a fresh record is needed
+  // the superseded record is no record of the new range
   expect((await reviewReport(h.host, 't1', 'done', 'fine')).ok).toBe(false)
   h.clock.t += 60_000
   await tool(h, { sha: HEAD, mode: 'external', base: 'main', review: approve })
@@ -133,7 +133,7 @@ test('reset-prepare drops the stale state (records kept), says what it dropped, 
   const gate = await reviewReport(h.host, 't1', 'done', 'fine')
   expect(gate.ok).toBe(false)
   expect(gate.text).toContain('was reset')
-  // prepare again: no "replaces" sentence (nothing was live), and done is accepted after a record
+  // prepare again: no "replaces" sentence
   h.clock.t += 60_000
   right()
   expect((await tool(h, RIGHT)).text).not.toContain('replaces the earlier prepare')

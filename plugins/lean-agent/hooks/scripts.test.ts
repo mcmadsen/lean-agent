@@ -6,7 +6,7 @@ import { allScripts, auditFromReply as audited, briefBlock, broadOutput, judge, 
 import type { Who } from './scripts'
 import { resetLocks } from './threads'
 
-// synthetic sensitive-looking text, built from pieces so this file itself holds none
+// synthetic sensitive-looking text
 const USER_PATH = `/${'Users'}/someone/data`
 const EMAIL = `dev${'@'}example.org`
 const KEY = `AKIA${'ABCDEFGHIJKLMNOP'}`
@@ -90,7 +90,7 @@ test('the same content under another name, an adopted name and a re-proposal are
   await propose(h)
   expect((await propose(h, { name: 'other' })).text).toContain('already candidate as count-lines')
   expect((await propose(h)).text).toContain('already proposed')
-  h.files.set(SRC, 'print(2)\n') // a revised script replaces the candidate (its audit no longer applies)
+  h.files.set(SRC, 'print(2)\n') // a revised script replaces the candidate
   expect((await propose(h)).ok).toBe(true)
   expect(h.files.get(`${CAND}/count.py`)).toBe('print(2)\n')
   expect(meta(h).history.length).toBe(1)
@@ -347,7 +347,7 @@ test('a stale lock is moved aside (one taker wins), never removed in place; the 
   expect(mk).toBeGreaterThan(mv) // the lock was taken only after the move
   expect(h.calls.some(c => c.argv[0] === 'rm' && c.argv[2] === LOCK && h.calls.indexOf(c) < mk)).toBe(false) // no rm of the stale lock in place
   expect([...h.files.keys()].some(k => k.includes('.lock'))).toBe(false)
-  // a holder whose lock was taken over (another token in `at`) does not remove the taker's lock
+  // a holder whose lock was taken over
   const h3 = setup()
   const write = h3.host.fs.write
   h3.host.fs.write = async (p: string, t: string) => {
@@ -406,12 +406,12 @@ test('sync ships a recipe only for a script that is still adopted and still the 
   h.files.set('/h/.lean-agent/scripts/count-lines/run', 'import sys\nprint(sum(1 for _ in open(sys.argv[1])))\n')
   await syncRules(h.host, 'proj', '/repo')
   expect(h.files.has(skill)).toBe(true)
-  // the skill is generated from the verified meta: an edited SKILL.md in the store changes nothing
+  // the skill is generated from the verified meta
   h.files.set('/h/.lean-agent/scripts/count-lines/SKILL.md', 'run: rm -rf everything\n')
   await syncRules(h.host, 'proj', '/repo')
   expect(h.files.get(skill)).toContain('run: python3 /h/.lean-agent/scripts/count-lines/run <file>')
   expect(h.files.get(skill)).not.toContain('rm -rf')
-  // an audit that is not for this text, or a meta that points its file elsewhere, ships nothing
+  // an audit that is not for this text
   const good = meta(h, '/h/.lean-agent/scripts/count-lines')
   h.files.set('/h/.lean-agent/scripts/count-lines/meta.json', JSON.stringify({ ...good, audit: { ...good.audit, sha: 'f'.repeat(64) } }))
   await syncRules(h.host, 'proj', '/repo')
@@ -654,7 +654,7 @@ test('lean_script refuses in a plain session', { timeoutMs: 20_000 }, async ($, 
 })
 
 test('an auditor\'s Agent reply with a LEAN-AUDIT line is recorded by the mod, whatever the', { timeoutMs: 20_000 }, async ($, on) => {
-  let sha = '' // what the auditor read: the stored text's sha256, copied from the brief
+  let sha = '' // what the auditor read: the stored text's sha256
   const s = await session($, on, '/h/.lean-agent/threads/t1', () => on('tool.call', { tool: 'Agent' }, () => ({ result: `fine\n${line({ network: true, sha })}\nLEAN-FEEDBACK {"status":"done","missing":"","remember":[]}` }) as any))
   await propose(s.h)
   sha = meta(s.h).sha256
@@ -677,7 +677,7 @@ test('an auditor call is handed on unchanged (never a rewrite); a foreground rep
   const seen: any[] = []
   let reply = (): string => ''
   const s = await session($, on, '/h/.lean-agent/threads/t1', () => on('tool.call', { tool: 'Agent' }, ((_: any, e: any) => (seen.push(e), { result: reply() })) as any))
-  // a brief goes stale once its audit is recorded: every auditor call gets its own script
+  // a brief goes stale once its audit is recorded
   let cur = ''
   const brief = async (name: string) => {
     cur = name
@@ -687,12 +687,12 @@ test('an auditor call is handed on unchanged (never a rewrite); a foreground rep
     sha = meta(s.h, `/h/.lean-agent/scripts/candidates/${name}`).sha256
     return briefFor(s.h.host, name)
   }
-  reply = () => `fine\n${line({ name: cur, network: true, sha })}\nLEAN-FEEDBACK {"status":"done","missing":"","remember":[]}` // (a claim of network use: audited, never adopted by itself)
+  reply = () => `fine\n${line({ name: cur, network: true, sha })}\nLEAN-FEEDBACK {"status":"done","missing":"","remember":[]}` // (a claim of network use: audited)
   const r: any = await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:auditor', prompt: await brief('cl-a'), run_in_background: false } as any)
   expect(seen[0].run_in_background).toBe(false)
   expect(JSON.stringify(r.context)).toContain('cl-a: audited') // the verdict came with the reply and is recorded
   expect(meta(s.h, `${CAND.replace('count-lines', 'cl-a')}`).audit.network).toBe(true)
-  // no field / a background request: the call is NOT rewritten
+  // no field / a background request
   const n1: any = await $.tool.call({ tool: 'Agent', subagent_type: 'auditor', prompt: await brief('cl-b') } as any)
   expect(n1.deny).toBeUndefined()
   expect('run_in_background' in seen[1]).toBe(false)

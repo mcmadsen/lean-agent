@@ -47,9 +47,9 @@ test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and 
   // a host names a server by its registrable label only
   expect(nameMatches('acme.co.uk', 'acme')).toBe(true)
   for (const [spec, server] of [['github.acme.example', 'github'], ['acme.co.uk', 'co'], ['api.acme.example', 'api'], ['acme.example.com', 'acme']] as const) expect([spec, nameMatches(spec, server)]).toEqual([spec, false])
-  // not too loose: a part of a word, another vendor, the tld alone
+  // not too loose: a part of a word, another vendor
   for (const [spec, server] of [['ac', 'Acme'], ['me', 'Acme'], ['acme', 'Acmes'], ['eu', 'Acme'], ['mcp', 'Acme'], ['', 'x']] as const) expect([spec, nameMatches(spec, server)]).toEqual([spec, false])
-  // host of the definition (the user wrote the URL's host, the server is called something else)
+  // host of the definition (the user wrote the URL's host)
   expect(nameOrHost('mcp.example.com', { name: 'acme-metrics', url: URL })).toBe(true)
   expect(nameOrHost('example', { name: 'acme-metrics', url: URL })).toBe(true)
   expect(nameOrHost('other.example.org', { name: 'acme-metrics', url: URL })).toBe(false)
@@ -104,7 +104,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   // a thread that asks for none: the same flag with false
   await call({ action: 'new', title: 'b', text: 'brief', project: 'other' })
   expect(JSON.parse(bg()[1]!.argv[bg()[1]!.argv.indexOf('--settings') + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'false' } })
-  // a resume without a tool list carries NO flag: the live CLI starts a COPY for any flag
+  // a resume without a tool list carries NO flag
   state.rows = [{ sessionId: SID, name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', status: 'done', startedAt: 1 }]
   h.clock.t += 60_000
   await call({ action: 'send', tN: 't1', text: 'one' })
@@ -125,7 +125,7 @@ test('a user who switches the connectors off in their own settings is not overri
   expect(r.text).toContain('claude_ai_Acme is a claude.ai connector')
   expect(r.text).toContain('disableClaudeAiConnectors')
   expect(bg()).toHaveLength(0) // no session was started
-  // a server that is no connector starts as before, and the spawn does not force the switch
+  // a server that is no connector starts as before
   const ok = await call({ action: 'new', title: 'b', text: 'brief', project: 'other' })
   expect(ok.ok).toBe(true)
   expect(bg()[0]!.argv).not.toContain('--settings')
@@ -133,7 +133,7 @@ test('a user who switches the connectors off in their own settings is not overri
   // the env spelling of the same refusal
   h.files.set('/h/.claude/settings.json', JSON.stringify({ env: { [CONNECTORS_ENV]: '0' } }))
   expect((await call({ action: 'new', title: 'c', text: 'x', project: 'app', needs: ['claude.ai Acme'] })).ok).toBe(false)
-  // a refused restart changes nothing: the connector is not kept in needs
+  // a refused restart changes nothing
   const t = JSON.parse(h.files.get(`${L}/threads/t2/thread.json`)!)
   const before = JSON.stringify({ needs: t.needs, model: t.model })
   const bgBefore = bg().length
@@ -156,7 +156,7 @@ test('the start reply says "requested" with how to verify, never "loaded"; resta
   expect(r.text).toContain('ToolSearch')
   expect(r.text).not.toMatch(/\bloaded\b/i)
   expect(h.files.get(`${L}/threads/t1/CLAUDE.md`)).toContain('Requested for you')
-  // restart adds a connector without a new thread: the new session's allow-list has it
+  // restart adds a connector without a new thread
   const re = await call({ action: 'restart', tN: 't1', needs: ['claude_ai_Other'] })
   expect(re.ok).toBe(true)
   expect(re.text).toContain('requested mcp: db,claude_ai_Acme,claude_ai_Other')
@@ -208,7 +208,7 @@ test('with the tool list on (orchestrate), the start carries tools, connectors s
   h.clock.t += 60_000
   await leanThread(h.host, ROOT, { action: 'send', tN: 't1', text: 'one' })
   const res = h.claudeCalls().find(a => a.includes('--resume'))!
-  expect(res).toEqual(['--bg', '--resume', SID, '--', res.at(-1)!]) // exactly `--bg --resume <id> -- <message>`: any flag would start a copy of the thread
+  expect(res).toEqual(['--bg', '--resume', SID, '--', res.at(-1)!]) // exactly `--bg --resume <id> -- <message>`
 })
 
 test('mirror: only what was asked for, the project .mcp.json too, user-scope servers never, a', async () => {
@@ -218,7 +218,7 @@ test('mirror: only what was asked for, the project .mcp.json too, user-scope ser
   profile('app', { mcp: ['acme-metrics', 'user-wide'] })
   await call({ action: 'new', title: 'a', text: 'brief\nallow-mcp: Repo-Docs', project: 'app' })
   const m = JSON.parse(h.files.get(mirrorFile('/h', 't1'))!).mcpServers
-  expect(Object.keys(m).sort()).toEqual(['acme-metrics', 'repo-docs']) // not "not-asked", not the user-wide one (visible anyway), not the other project's
+  expect(Object.keys(m).sort()).toEqual(['acme-metrics', 'repo-docs']) // not "not-asked", not the user-wide one
   expect(m['acme-metrics'].url).toBe(URL) // the definition of THIS project's folder
   // off by config: nothing is written and an older file is removed
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { plugins: 'all', skills: 'all', mirrorMcp: false } }))
@@ -245,7 +245,7 @@ test('mirror never copies a literal secret: the server is skipped, named, and no
   expect(literalSecrets({ url: `${URL}?api_key=${SENTINEL}` })).toEqual(['url'])
   expect(literalSecrets({ env: { TOKEN: '${ACME_TOKEN}', MODE: 'fast' }, headers: { 'X-Toolsets': 'all' } })).toEqual([])
   expect(literalSecrets({ args: ['--key', 'sk-abcdefgh12345678'] })).toEqual(['args'])
-  // one reference does not excuse the rest of the value, and every field is judged
+  // one reference does not excuse the rest of the value
   expect(literalSecrets({ headers: { Authorization: 'Bearer sk-live-abcdefgh12345678 ${X}' } })).toEqual(['headers.Authorization'])
   expect(literalSecrets({ url: 'https://h.example.com/mcp?key=abc123&u=${USER}' })).toEqual(['url'])
   expect(literalSecrets({ oauth: { clientId: 'public-id', clientSecret: 'plain-secret-value' } })).toEqual(['oauth.clientSecret'])
@@ -295,7 +295,7 @@ test('doctor mcp: listed in the profile = mirrored (yes); with mirroring off or 
   const bad = await mcpScopeProblems(h.host, '/h')
   expect(bad[0]).toMatch(/^FIX MCP acme-metrics/)
   expect(bad.join('\n')).toContain('claude mcp add --scope user acme-metrics')
-  // the folder is no lean-agent project: the next step is project-add
+  // the folder is no lean-agent project
   claude({ projects: { '/r/unknown': { mcpServers: { 'acme-metrics': { type: 'http', url: URL } } } } })
   expect((await mcpScopeRows(h.host, '/h')).join('\n')).toContain('lean_thread project-add (project <name>, path /r/unknown)')
 })
@@ -357,10 +357,10 @@ test('a granted server with 1000 tools: none is cut from a thread\'s pool, none 
   expect(trimTools(pool, 'thread', { thread: { drop: ['mcp__other__*'] } })).toHaveLength(1002)
   const loaded = { mcp: ['acme-metrics'], plugins: null, needs: [] }
   expect(tools.filter(t => deferOutside(loaded, t.name))).toHaveLength(0)
-  // a server outside the profile is deferred (findable by ToolSearch), never cut
+  // a server outside the profile is deferred
   expect(tools.filter(t => deferOutside({ mcp: ['sentry'], plugins: null, needs: [] }, t.name))).toHaveLength(1000)
   expect(trimTools(pool, 'thread', undefined).filter(t => t.name.startsWith('mcp__acme-metrics__'))).toHaveLength(1000)
-  // the reader's grant covers all of them by one name, however it is spelled
+  // the reader's grant covers all of them by one name
   const refused = tools.filter(t => mcpDecision({ mcp: ['ACME_metrics'] }, t.name) !== null)
   expect(refused).toHaveLength(0)
   // the desk's pool is cut to lean-agent's own tools by design (the desk routes)

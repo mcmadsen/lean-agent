@@ -7,7 +7,7 @@ import { parseWeekly, shortReset, weeklyHeld, windowShort } from './weeklycap'
 import { weeklyTick } from './weeklytick'
 import { statsText } from './stats'
 
-// 1.0.36 D: the 7-day cap (window.capWeeklyPct), `weekly N` per thread, and the one-line read
+// 1.0.36 D: the 7-day cap (window.capWeeklyPct)
 const L = '/h/.lean-agent'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -24,7 +24,7 @@ test('windowShort: one line from the snapshot, 5h with its reset time today, 7d 
   const l = await windowShort(h.host)
   expect(l).toMatch(/^5h 94% \(resets \d\d:\d\d\) \| 7d 65% \(resets (?:\d\d:\d\d|[A-Z][a-z]{2} \d\d:\d\d)\)$/)
   expect(l.split('\n')).toHaveLength(1)
-  // only one window in the snapshot, and a window that has reset
+  // only one window in the snapshot
   h.files.set(`${L}/desk/windows.json`, JSON.stringify({ v: 1, at: 1, windows: [{ kind: 'seven_day', percentUsed: 12.4, resetsAt: h.clock.t + HOUR }] }))
   expect(await windowShort(h.host)).toMatch(/^7d 12% \(resets /)
   h.files.set(`${L}/desk/windows.json`, JSON.stringify({ v: 1, at: 1, windows: [{ kind: 'seven_day', percentUsed: 80, resetsAt: h.clock.t - 1000 }] }))
@@ -68,7 +68,7 @@ test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewe
   expect(await agent('t1', 'lean-agent:worker-haiku')).toContain('weekly cap of 97%')
   expect(await agent('t1', 'lean-agent:worker-sonnet')).toContain('no new agent or reviewer')
   expect(await agent('t2', 'lean-agent:worker-sonnet')).toBeNull()
-  // below the cap, and after the window reset: nothing is held
+  // below the cap, and after the window reset
   win(h, 20, 96)
   expect(await newWorkGate(h.host, 'normal')).toEqual({})
   win(h, 20, 99, -1000)
@@ -94,7 +94,7 @@ test('the weekly tick: the desk is told ONCE per window, each working non-urgent
   expect(sent[0]!.text).toContain('Checkpoint')
   expect(await weeklyTick(h.host, deps)).toEqual([]) // nothing repeats
   expect(sent).toHaveLength(1)
-  // t2 becomes busy later: it is told then, the desk is not told again
+  // t2 becomes busy later: it is told then
   deps.agents = async () => [row('t1', 'working'), row('t2', 'working')] as any
   const later = await weeklyTick(h.host, deps)
   expect(later).toEqual(['7d cap: t2 told to checkpoint'])
@@ -140,7 +140,7 @@ test('budget tN weekly 97: stored on the thread, told once at the percent, parke
   expect(sent).toHaveLength(1)
   expect(sent[0]).toContain('Wrap up now')
   expect(calls).toEqual(['send t1'])
-  // still working a minute later: not parked yet, not told again
+  // still working a minute later: not parked yet
   expect(await weeklyTick(h.host, deps)).toEqual([])
   expect(calls).toEqual(['send t1'])
   // it reported and is idle: parked, the wish is spent

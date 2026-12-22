@@ -136,7 +136,7 @@ test('config pane.sortDir overrides the default direction of the sort (asc: t7 f
   await ui.unmount()
 })
 
-// a fixture of every state: t1 waiting (a question), t2 working, t3 done, t4 closed
+// a fixture of every state: t1 waiting (a question)
 function states(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })

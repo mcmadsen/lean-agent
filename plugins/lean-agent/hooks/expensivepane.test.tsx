@@ -95,7 +95,7 @@ test('Deny keeps the thread off opus: a denied card offers Start on sonnet inste
   expect(await ui.find({ type: 'Button', key: `model-deny-${r.id}` })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: `model-dismiss-${r.id}` })).toBeTruthy()
   expect(history(w.h)[0]).toMatchObject({ kind: 'deny-model', model: 'opus' })
-  // the same ask again stays denied (no new row, no new toast)
+  // the same ask again stays denied (no new row)
   const again = await w.ask()
   expect([again.id, again.state]).toEqual([r.id, 'denied'])
   // Start on sonnet instead: the thread starts on the default and the request is gone
@@ -178,7 +178,7 @@ test('a desk the app started on an expensive model that the mod could not switch
   const red = (await ui.findAll({ type: 'Box' })).filter((b: any) => b.props?.borderColor === 'error')
   expect(red.length).toBeGreaterThan(0)
   await ui.unmount()
-  // a desk on haiku (cheap, but not the pin): the old yellow header line, no row
+  // a desk on haiku (cheap, but not the pin)
   w.h.files.set(`${L}/desk/model.json`, JSON.stringify({ running: 'claude-haiku-5-5', pin: { model: 'sonnet', effort: 'high' }, at: w.h.clock.t }))
   resetViewCache()
   ui = await $.ui.mount(PANE as any)

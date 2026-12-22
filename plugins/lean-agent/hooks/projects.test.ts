@@ -142,14 +142,14 @@ test('a hidden private project is neither named nor reachable without all: true'
 
 test('project-add refuses a git worktree or branch folder (the project is the main checkout)', async () => {
   const { h, call, projects } = setup()
-  // a linked worktree of the registered app: its .git is a file pointing into the main checkout
+  // a linked worktree of the registered app
   h.files.set('/w/bugfix-login-ab12cd/.git', 'gitdir: /w/app/.git/worktrees/bugfix-login-ab12cd\n')
   const r = await call({ action: 'project-add', project: 'bugfix-login-ab12cd', path: '/w/bugfix-login-ab12cd' })
   expect(r.ok).toBe(false)
   expect(r.text).toContain('git worktree')
   expect(r.text).toContain('already registered as app')
   expect(Object.keys(projects())).toEqual(['app', 'secret'])
-  // a folder under ~/.lean-agent/worktrees is one too, even without a readable .git file
+  // a folder under ~/.lean-agent/worktrees is one too
   h.files.set(`${L}/worktrees/app/fix-x/README`, 'x')
   const u = await call({ action: 'project-add', project: 'fix-x', path: `${L}/worktrees/app/fix-x` })
   expect(u.ok).toBe(false)

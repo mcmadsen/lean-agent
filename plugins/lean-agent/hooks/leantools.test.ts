@@ -6,7 +6,7 @@ import { BUILTIN_TOOLS, THREAD_NEVER, deskSettings, leanDeskSettings, leanThread
 test('desk: every built-in tool strict mode cannot allow is denied, the ones it can allow are', () => {
   const s = deskSettings()
   for (const t of DESK_TOOLS) expect([t, s.permissions.deny.includes(t)]).toEqual([t, false])
-  for (const t of ['Agent', 'Task', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Monitor', 'CronCreate', 'EnterWorktree', 'Workflow']) expect([t, s.permissions.deny.includes(t)]).toEqual([t, true]) // (1.0.39: the plan tools are the app's and allowed: guard.ts DESK_FREE)
+  for (const t of ['Agent', 'Task', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Monitor', 'CronCreate', 'EnterWorktree', 'Workflow']) expect([t, s.permissions.deny.includes(t)]).toEqual([t, true]) // (1.0.39: the plan tools are the app's and allowed)
   expect(s.permissions.deny.length).toBe(BUILTIN_TOOLS.filter(t => !DESK_TOOLS.includes(t) && t !== 'SendMessage').length) // (SendMessage stays: the engine gates the mod's direct send on it, deliver-to-thread.ts)
   expect(s.permissions.deny.some(t => t.startsWith('mcp__lean-agent'))).toBe(false) // lean-agent's own tools are never denied
   expect(s.env.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false')
@@ -20,7 +20,7 @@ test('thread: only what lean-agent threads never call; Agent, Skill, the file to
   for (const t of ['Agent', 'Task', 'Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Skill', 'ToolSearch', 'TodoWrite', 'WebFetch', 'WebSearch'])
     expect([t, s.permissions.deny.includes(t)]).toEqual([t, false])
   for (const t of ['NotebookEdit', 'CronCreate', 'EnterPlanMode', 'EnterWorktree', 'TaskCreate']) expect([t, s.permissions.deny.includes(t)]).toEqual([t, true])
-  expect(Object.keys(s.env).filter(k => /MCP/i.test(k))).toEqual(['ENABLE_CLAUDEAI_MCP_SERVERS']) // the connectors switch is per thread (1.0.43): false here, like the desk
+  expect(Object.keys(s.env).filter(k => /MCP/i.test(k))).toEqual(['ENABLE_CLAUDEAI_MCP_SERVERS']) // the connectors switch is per thread (1.0.43)
   expect(s.env.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false')
   expect(s.enableAllProjectMcpServers).toBeUndefined()
   expect(leanThreadSettings).toBe(threadSettings)

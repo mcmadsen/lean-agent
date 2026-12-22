@@ -81,7 +81,7 @@ test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settin
   expect(s.h.writes.filter(p => p.startsWith(WT + '/'))).toEqual([])
   expect(s.h.files.has(`${WT}/.claude/settings.json`)).toBe(false)
   expect(s.h.files.has(`${FOLDER}/.claude/settings.json`)).toBe(true)
-  // git made it from the project's repo; registered to t1; trusted (only this one)
+  // git made it from the project's repo; registered to t1
   expect(s.h.calls.some(x => x.argv[0] === 'git' && x.argv.join(' ').includes(`-C /r/app worktree add ${WT} -b t1-fix-login HEAD`))).toBe(true)
   expect(JSON.parse(s.h.files.get('/h/.lean-agent/worktrees.json')!)['app/t1-fix-login']).toMatchObject({ path: WT, thread: 't1' })
   expect(Object.keys(JSON.parse(s.h.files.get('/h/.claude.json')!).projects)).toContain(WT)
@@ -198,7 +198,7 @@ test('threads.worktreeBase repo: the worktree is <project folder>/.claude/worktr
   expect(reg['app/t1-fix-login']).toMatchObject({ path: RWT, repo: '/r/app', thread: 't1' })
   expect(reg['app/t1-fix-login'].adopted).toBeUndefined()
   expect(await resolveRole(s.h.host, { cwd: `${RWT}/src`, sid: 'x' })).toEqual({ kind: 'thread', id: 't1' })
-  // a registered entry elsewhere under the repo (not .claude/worktrees) never makes a thread
+  // a registered entry elsewhere under the repo
   s.h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify({ 'app/y': { path: '/r/app/other', repo: '/r/app', thread: 't1' } }))
   s.h.files.set(`${FOLDER}/thread.json`, JSON.stringify({ ...JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!), wt: '/r/app/other' }))
   expect(await resolveRole(s.h.host, { cwd: '/r/app/other', sid: 'x' })).toEqual({ kind: 'plain' })

@@ -3,7 +3,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
 import { BATCH_MAX, THREAD_STATUS, addActionRequest, answerAction, approveAction, bindAnswers, checkAction, listActions, questionOf, resetActions } from './deskactions'
 import { resetLocks } from './threads'
 
@@ -197,7 +197,7 @@ test('a batch is one request: every item numbered in the question, in order, one
   const s = setup()
   const v = await ask(s, BATCH)
   expect(v.kind).toBe('batch')
-  expect(v.writes).toBe(4) // the reply, its status, the comment, the other thread's status
+  expect(v.writes).toBe(4) // the reply, its status, the comment
   expect(v.text.indexOf('1/3 ')).toBeLessThan(v.text.indexOf('2/3 '))
   expect(v.text.indexOf('2/3 ')).toBeLessThan(v.text.indexOf('3/3 '))
   expect(v.text).toContain('Fixed in the next commit.\n\nthen set the thread to fixed')

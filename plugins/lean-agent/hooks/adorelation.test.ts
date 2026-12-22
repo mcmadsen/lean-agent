@@ -48,7 +48,7 @@ test('second parent without replace is refused naming the current parent', async
 })
 test('parent replace: test + remove at the right index + add, in one patch; text names old and', async () => {
   const r: any = await run({ 12: { type: 'Task', title: 'T', rev: 3, rels: [[REL, 34], [REV, 40]] }, 40: { type: 'User Story', title: 'Old' }, 56: { type: 'User Story', title: 'New' } }, { id: 12, type: 'parent', target: 56, replace: true })
-  // (index 0 is the ArtifactLink, 1 the Related, 2 the old parent)
+  // (index 0 is the ArtifactLink, 1 the Related)
   expect(r.part.ops).toEqual([{ op: 'test', path: '/rev', value: 3 }, { op: 'remove', path: '/relations/2' }, { op: 'add', path: '/relations/-', value: { rel: REV, url: 'https://dev.azure.com/org-a/_apis/wit/workItems/56' } }])
   expect(r.part.text).toContain("Remove old parent link: #40 'Old'")
   expect(r.part.text).toContain("Move #12 'T' (Task) under #56 'New' (User Story) (currently under #40 'Old')")

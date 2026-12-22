@@ -92,7 +92,7 @@ test('ownTask: a failed read is NEVER ok (identity, work item, PR, an answer wit
 test('request time: a link or a state change of a work item that is not yours is refused with', async () => {
   const w = world(undefined, { assignee: ANN })
   const r = await w.ask(LINK)
-  // 1.0.34: a LINK request says what a link does ("not linking it", and how to allow it once)
+  // 1.0.34: a LINK request says what a link does
   const LINK_WHY = "linking this PR to WI 4210 changes a work item assigned to Ann Example, not you: not linking it (say 'link WI 4210 anyway' in the chat to allow once)"
   expect(r).toMatchObject({ ok: false, text: LINK_WHY })
   expect((await w.ask(STATE)).text).toBe('WI 4210 is assigned to Ann Example, not you: not moving it; items this thread created are allowed')
@@ -142,14 +142,14 @@ test('the user lifts it for ONE work item with their typed words; config workite
   expect((await w.ask(STATE)).ok).toBe(false) // no "anyway"
   w.h.store.set('desk.human.prompts', [{ text: 'move WI 4210 anyway', ts: w.h.clock.t }])
   expect((await w.ask(STATE)).ok).toBe(true)
-  // the words the link refusal names ("link it anyway") lift a LINK request once
+  // the words the link refusal names
   const lk = world(undefined, { assignee: ANN })
   lk.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: lk.h.clock.t }])
   expect((await lk.ask(STATE)).ok).toBe(false)
   expect((await lk.ask(LINK)).ok).toBe(true)
-  // 1.0.35, the stricter form: the plain words fit only ONE pending link request
+  // 1.0.35, the stricter form
   const LINK2 = { kind: 'ado-pr-workitem-link', params: { ...T, pr: 4271, workitem: 4211 } }
-  expect((await lk.ask(LINK2)).ok).toBe(false) // LINK is waiting: two link requests, "link it anyway" names nothing
+  expect((await lk.ask(LINK2)).ok).toBe(false) // LINK is waiting: two link requests
   expect((await lk.ask(LINK2)).text).toContain("(say 'link WI 4211 anyway' in the chat to allow once)")
   lk.h.store.set('desk.human.prompts', [{ text: 'link WI 4211 anyway', ts: lk.h.clock.t }])
   expect((await lk.ask(LINK2)).ok).toBe(true) // the words name it
@@ -157,7 +157,7 @@ test('the user lifts it for ONE work item with their typed words; config workite
   two.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: two.h.clock.t }])
   expect((await two.ask({ kind: 'batch', items: [LINK, LINK2] })).ok).toBe(false) // one batch with two links is two link requests
   expect((await two.ask({ kind: 'batch', items: [LINK] })).ok).toBe(true) // exactly one
-  // send time: the approved request is the one waiting: the plain words still fit it
+  // send time: the approved request is the one waiting
   const sw = world(undefined, { assignee: ANN })
   sw.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: sw.h.clock.t }])
   const m1 = await sw.ask(LINK)

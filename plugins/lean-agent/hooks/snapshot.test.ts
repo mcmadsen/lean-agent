@@ -16,7 +16,7 @@ function setup(o: { git?: boolean; config?: unknown } = {}) {
   h.files.set(`${T1}/thread.json`, JSON.stringify(THREAD))
   h.files.set(`${T1}/brief.md`, 'fix the login bug\n')
   h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { path: '/w/app', branch: 'fix-x', thread: 't1' } }))
-  h.files.set(`${L}/config.json`, JSON.stringify({ handover: { mode: 'full' }, ...((o.config as object | undefined) ?? {}) })) // (these specs read the full prompt; core is the default since 1.0.27)
+  h.files.set(`${L}/config.json`, JSON.stringify({ handover: { mode: 'full' }, ...((o.config as object | undefined) ?? {}) })) // (these specs read the full prompt)
   if (o.git !== false) {
     h.git.handler = a => {
       const cmd = a.slice(2).join(' ')
@@ -154,7 +154,7 @@ test('1.0.27: 25 reports -> the last 3 as digests and a count; the whole prompt 
   expect(prompt).not.toContain('report 21: ')
   expect(prompt).toContain('22 older reports: lean_thread report t1')
   expect(prompt).toContain('(cut: full text in /h/.lean-agent/desk/reports/')
-  expect(prompt).not.toContain('CLAUDE-MD-MARKER') // the engine loads the CLAUDE.md files; the prompt never repeats them
+  expect(prompt).not.toContain('CLAUDE-MD-MARKER') // the engine loads the CLAUDE.md files
   expect(prompt).toContain('…(cut to 800 characters: full text in')
   expect(text).toContain('within budget')
   expect(Math.ceil(prompt.length / 4)).toBeLessThanOrEqual(6000)

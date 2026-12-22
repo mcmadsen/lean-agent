@@ -184,7 +184,7 @@ test('ado inline: the diff read again at send time; a push that moved the lines 
   expect(s.w.posts).toHaveLength(0)
   expect(s.told.at(-1)!.text).toContain('NOT sent, nothing was written')
   expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('already used') // closed: it would fail again
-  // cannot verify at send time: nothing written, the request stays approved and can be tried again
+  // cannot verify at send time: nothing written
   const s2 = setup()
   const v2 = await approve(s2, ado())
   s2.w.diffs['/src/a.ts'] = null
@@ -203,7 +203,7 @@ test('gh inline: checked against pulls/<n>/files, sent through gh api with the h
   expect((await ask(s, gh({ line: 120 }))).text).toBe('t5 asked for src/a.ts:120: the PR does not change that line (changed ranges: 41-52)')
   const v = await approve(s, gh())
   expect(v.text).toContain(ANCHOR_NOTE)
-  s.w.ghPr = { head: { sha: 'b'.repeat(40) } } // a push between the request and the send: the NEW head is the commit named
+  s.w.ghPr = { head: { sha: 'b'.repeat(40) } } // a push between the request and the send
   const out = await approveAction(s.h.host, v.id, s.tell)
   expect(out.ok, out.text).toBe(true)
   expect(s.w.ghPosts).toHaveLength(1)
@@ -269,13 +269,13 @@ test('60 inline comments, one request: refused at request time while any anchor 
   s.w.diffs['/src/a.ts'] = a100
   s.w.diffs['/src/b.ts'] = [edit(1, 29), edit(31, 70)] // item 30 sits on line 30 of b.ts: not changed now
   const items = review(60)
-  // request time: item 30 is on line 30 of b.ts, which this diff does not change
+  // request time: item 30 is on line 30 of b.ts
   const bad = await ask(s, { kind: 'batch', items })
   expect(bad.ok).toBe(false)
   expect(bad.text).toContain('batch item 30 (src/b.ts:30 "Issue 30: the value is not escaped before it is rendered."): t5 asked for src/b.ts:30: the PR does not change that line (changed ranges: 1-29, 31-100)')
   expect(bad.text).toContain('drop or fix this item')
   expect(await listActions(s.h.host)).toHaveLength(0)
-  // the thread sends all 60 once the diff covers them; THEN a push removes line 30 before the send
+  // the thread sends all 60 once the diff covers them
   s.w.diffs['/src/b.ts'] = [edit(1, 100)]
   const v = await approve(s, { kind: 'batch', items })
   expect(v.writes).toBe(60)
@@ -302,7 +302,7 @@ test('continueOnError: a failing POST is reported and the rest run; with continu
   const out = await approveAction(s.h.host, v.id, s.tell)
   expect(out.text).toContain('2 (src/a.ts:41 "Issue 2: the value is not escaped before it is rendered."): failed (Azure DevOps refused') // 1.0.58: the place and the text of the comment that did not go out
   expect((await unpostedOf(s.h.host, 't5')).map(u => u.where)).toContain('src/a.ts:41')
-  const posted = await postedOf(s.h.host, 't5') // only the texts that went out, never the failed one of a partly done batch
+  const posted = await postedOf(s.h.host, 't5') // only the texts that went out
   expect([posted.length, posted.some(p => p.startsWith('Issue 2:'))]).toEqual([4, false])
   expect(remaining(await unpostedOf(s.h.host, 't5'), posted).map(u => u.where)).toEqual(['src/a.ts:41'])
   expect(s.w.posts).toHaveLength(5) // all five tried
@@ -353,7 +353,7 @@ test('the question of a batch the user answered with another text than the canon
   expect((await answerAction(s.h.host, r.request!.id, 'deny', 'pane', s.tell)).ok).toBe(true)
 })
 
-// ---- addendum: the thread's own fields, the iteration, and the pr-changes read
+// ---- addendum: the thread's own fields, the iteration
 test('ado-pr-comment thread fields: status at creation (1..6), commentType, parentCommentId', () => {
   const body = (extra: Record<string, unknown>) => {
     const c = checkAction(ado(extra))
@@ -386,7 +386,7 @@ test('iteration: the comment follows the latest one by default (read at send tim
   expect((await approveAction(s.h.host, v.id, s.tell)).ok).toBe(true)
   expect(s.w.posts[0]!.body.pullRequestThreadContext).toEqual({ iterationContext: { firstComparingIteration: 3, secondComparingIteration: 3 }, changeTrackingId: 33 })
   expect(s.w.diffCalls.every(d => d.targetVersionCommit === 'sCommit' && d.baseVersionCommit === 'cCommit')).toBe(true)
-  // iteration 2 named: its changes, its commits, its changeTrackingId
+  // iteration 2 named: its changes, its commits
   const t = setup()
   const v2 = await approve(t, ado({ iteration: 2 }))
   expect(v2.text).toContain('comment on src/a.ts:45')
@@ -400,10 +400,10 @@ test('iteration: the comment follows the latest one by default (read at send tim
   expect(v3.text).toContain('comment on src/a.ts:45')
   await approveAction(u.h.host, v3.id, u.tell)
   expect(u.w.posts[0]!.body.pullRequestThreadContext.changeTrackingId).toBe(99)
-  // an iteration that does not exist cannot be verified: refused, nothing shown
+  // an iteration that does not exist cannot be verified
   const w = setup()
   expect((await ask(w, ado({ iteration: 9 }))).text).toBe(cantText('src/a.ts:45'))
-  // the file is not in that iteration's changes: refused as not changed
+  // the file is not in that iteration's changes
   const x = setup()
   x.w.changes = [{ changeType: 'edit', changeTrackingId: 1, item: { path: '/src/other.ts' } }]
   expect((await ask(x, ado({ iteration: 2 }))).text).toBe('t5 asked for src/a.ts:45: the PR does not change that file')
@@ -423,13 +423,13 @@ test('lean_run pr-changes: a compact table of changed files with added / removed
   expect(s.h.files.has(`${L}/threads/t5/scratch/pr-changes-42-it2.txt`)).toBe(true)
   const g = await runPrChanges(s.h.host, 't5', { forge: 'github', repo: 'acme/shop', pr: 7 })
   expect(g).toBe('PR 7: 1 changed file (added = lines of the new side, removed = lines of the old side)\nsrc/a.ts [modified]: added 41-52 | removed none')
-  // many files: the answer is cut at 6000, the file has all of them
+  // many files: the answer is cut at 6000
   s.w.ghFiles = Array.from({ length: 300 }, (_, i) => ({ filename: `src/module-${i}/handler.ts`, status: 'modified', patch: '@@ -1,2 +1,3 @@\n a\n+b\n c', changes: 1 }))
   const big = await runPrChanges(s.h.host, 't5', { forge: 'github', repo: 'acme/shop', pr: 7 })
   expect(big.length).toBeLessThanOrEqual(PR_CHANGES_MAX + 200)
   expect(big).toContain('cut at 6000 characters: the whole table is in')
   expect(s.h.files.get(`${L}/threads/t5/scratch/pr-changes-7.txt`)).toContain('src/module-199/handler.ts')
-  // refusals: unknown field, bad forge, bad names, unreadable PR (nothing is guessed)
+  // refusals: unknown field, bad forge, bad names
   for (const bad of [{ forge: 'gitlab', pr: 1 }, { forge: 'ado', org: 'acme', pr: 1 }, { forge: 'github', repo: 'nope', pr: 1 }, { forge: 'github', repo: 'acme/shop', pr: 0 }, { forge: 'github', repo: 'acme/shop', pr: 7, iteration: 2 }, { forge: 'github', repo: 'acme/shop', pr: 7, ref: 'x' }, null])
     expect([bad, typeof (await fails(runPrChanges(s.h.host, 't5', bad)))]).toEqual([bad, 'string'])
   s.w.ghFiles = null

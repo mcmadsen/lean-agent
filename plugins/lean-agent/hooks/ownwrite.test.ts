@@ -28,7 +28,7 @@ test('A: a thread\'s worker CREATES a new feedback draft with Write; nothing els
   h.files.set(`${L}/feedback-drafts/old.md`, '# old')
   const over = await as(h, W[0]!, { tool: 'Write', file_path: `${L}/feedback-drafts/old.md`, content: '# new' })
   expect(over).toContain('never overwritten')
-  // Edit of an existing draft, a delete by shell, a non-md file, a subfolder, a hidden or odd name
+  // Edit of an existing draft, a delete by shell
   expect(await as(h, W[0]!, { tool: 'Edit', file_path: `${L}/feedback-drafts/old.md` })).toContain('Write only')
   for (const p of ['x.json', 'x.sh', '.hidden.md', 'sub/x.md', 'a b.md', 'x.md.bak', '../config.json', 'x/../../config.json'])
     expect([p, typeof (await as(h, W[1]!, { tool: 'Write', file_path: `${L}/feedback-drafts/${p}`, content: 'x' }))]).toEqual([p, 'string'])
@@ -62,13 +62,13 @@ const RULE = `${L}/acme/rules/extension-content-ui.md`
 test('B: a worker edits a project rules file when its own brief names that exact path', async () => {
   const h = setup()
   const brief = `Add one line to ~/.lean-agent/acme/rules/extension-content-ui.md (rule lines only)`
-  // the brief's path is a "~" path: the grant is recorded for the worker the thread spawns
+  // the brief's path is a "~" path
   expect(parseGrants(brief).rules).toEqual(['~/.lean-agent/acme/rules/extension-content-ui.md'])
   expect(await as(h, W[0]!, { tool: 'Edit', file_path: RULE })).toContain('own state') // no brief names it yet
   await recordGrant(h.host, thread, 'c1', 'lean-agent:worker-haiku', parseGrants(brief))
   const id = 'rw1'
   expect(await decide(h.host, { role: thread, cwd: '/r/app', agentType: 'lean-agent:worker-haiku', agentId: id }, { tool: 'Edit', file_path: RULE })).toBeNull()
-  // the same worker, another rules file of the project, a non-md file, config.json: refused
+  // the same worker, another rules file of the project
   for (const p of [`${L}/acme/rules/other.md`, `${L}/acme/rules/x.json`, `${L}/acme/config.json`, `${L}/acme/rules/sub/x.md`, `${L}/config.json`, `${L}/threads/t2/thread.json`])
     expect([p, await decide(h.host, { role: thread, cwd: '/r/app', agentType: 'lean-agent:worker-haiku', agentId: id }, { tool: 'Edit', file_path: p })]).toEqual([p, expect.stringContaining('own state')])
 })
@@ -109,13 +109,13 @@ test('B: a worker cannot give itself the permission: it never writes the thread 
   expect(await as(h, W[0]!, { tool: 'Edit', file_path: `${L}/threads/t1/brief.md` })).toContain('own state')
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/acme/rules/x.md`, content: 'x' })).toContain('own state')
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/threads/t1/scratch/notes.md`, content: 'x' })).toBeNull() // its scratch still works
-  for (const c of [`echo x >> ${L}/threads/t1/brief.md`, `rm ${L}/feedback-drafts/old.md`, `echo x > ${L}/feedback-drafts/new.md`]) // (the shell wall is the older, narrower one: it names config, grants, approvals)
+  for (const c of [`echo x >> ${L}/threads/t1/brief.md`, `rm ${L}/feedback-drafts/old.md`, `echo x > ${L}/feedback-drafts/new.md`]) // (the shell wall is the older, narrower one)
     expect(typeof (await as(h, W[0]!, { tool: 'Bash', command: c })), c).toBe('string')
   expect(await as(h, W[0]!, { tool: 'NotebookEdit', notebook_path: `${L}/feedback-drafts/n.md` })).toContain('Write only')
-  // a draft that is a link to another file: the real path is judged, and it is outside the folder
+  // a draft that is a link to another file
   h.files.set(`${L}/config.json`, '{}')
   h.links.set(`${L}/feedback-drafts/d.md`, `${L}/config.json`)
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `${L}/feedback-drafts/d.md`, content: 'x' })).toContain('own state')
-  h.links.set(`/h/Downloads-link.md`, `${L}/feedback-drafts/e.md`) // a link from outside onto a new draft name: judged as the draft
+  h.links.set(`/h/Downloads-link.md`, `${L}/feedback-drafts/e.md`) // a link from outside onto a new draft name
   expect(await as(h, W[0]!, { tool: 'Write', file_path: `/h/Downloads-link.md`, content: 'x' })).toBeNull()
 })

@@ -64,7 +64,7 @@ test('guard: a symbolic link, a link inside the path, another device and an unkn
   expect(((await guard(h.host, '/h', `${L}/bench/data`)) as any).why).toContain('a link inside the path')
   h.devices.set(`${L}/work/r1`, 7)
   expect(((await guard(h.host, '/h', `${L}/work/r1`)) as any).why).toBe('it is on another device')
-  // no answer from `stat` at all (neither the GNU nor the BSD form): refused, never guessed
+  // no answer from `stat` at all
   const y = world()
   y.put(`${L}/work/r3/a.txt`, 40)
   const real = y.h.host.process.run

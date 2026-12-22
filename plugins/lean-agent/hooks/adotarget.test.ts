@@ -12,7 +12,7 @@ const L = '/h/.lean-agent'
 const BASE = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42 }
 const OWN = { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 42, url: 'x', since: 1, how: 'you passed pr' }
 
-// canned Azure DevOps answers: the PR (status, target), the refs of the remote
+// canned Azure DevOps answers: the PR (status, target)
 function setup(pr: { status?: string; targetRefName?: string } = {}, refs: string[] | null = ['refs/heads/main', 'refs/heads/release/2.0']) {
   const h = fakeHost(null)
   resetLocks()
@@ -59,7 +59,7 @@ test('a thread cannot supply the old target: targetFrom is overwritten by the re
   const batch = await addActionRequest(s.host, 't5', { kind: 'batch', params: { items: [{ kind: 'ado-pr-update', params: { ...BASE, target: 'main', targetFrom: 'develop' } }, { kind: 'ado-pr-label', params: { ...BASE, op: 'add', label: 'x' } }] } })
   expect(batch.ok).toBe(false)
   expect(batch.text).toContain('its own request')
-  // a kind with a space around it is the same kind: the batch guard trims too
+  // a kind with a space around it is the same kind
   const spaced = await addActionRequest(s.host, 't5', { kind: 'batch', params: { items: [{ kind: ' ado-pr-update ', params: { ...BASE, target: 'main', targetFrom: 'develop' } }, { kind: 'ado-pr-label', params: { ...BASE, op: 'add', label: 'x' } }] } })
   expect(spaced.ok).toBe(false)
   expect(spaced.text).toContain('its own request')

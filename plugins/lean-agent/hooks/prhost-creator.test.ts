@@ -11,7 +11,7 @@ const OTHER = 'alex.doe@example.org'
 const OWNER_ID = '11111111-aaaa-bbbb-cccc-000000000001'
 type Pr = { pullRequestId: number; title: string; targetRefName: string; createdBy: { uniqueName: string; displayName: string; id: string } }
 const mk = (id: number, mine: boolean): Pr => ({ pullRequestId: id, title: `change ${id}`, targetRefName: 'refs/heads/main', createdBy: mine ? { uniqueName: OWNER, displayName: 'Sam Roe', id: OWNER_ID } : { uniqueName: OTHER, displayName: 'Alex Doe', id: '22222222-aaaa-bbbb-cccc-000000000002' } })
-// 30 completed PRs, newest first (30 ... 1); the owner made 6 of them (24, 18, 12, 9, 6, 3)
+// 30 completed PRs, newest first (30 ... 1)
 const OWNER_IDS = [24, 18, 12, 9, 6, 3]
 const thirty = Array.from({ length: 30 }, (_, k) => mk(30 - k, OWNER_IDS.includes(30 - k)))
 
@@ -55,7 +55,7 @@ test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of t
   const { h, lists } = rig()
   const r = await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5 })
   expect(r.ok).toBe(true)
-  expect(nums(r)).toEqual([24, 18, 12, 9, 6]) // the owner's 5 newest completed PRs, not the newest 5 overall
+  expect(nums(r)).toEqual([24, 18, 12, 9, 6]) // the owner's 5 newest completed PRs
   expect(lists[0]).toContain('--creator')
   expect(lists[0]![lists[0]!.indexOf('--creator') + 1]).toBe(OWNER)
   expect(r.fetched!.filter).toBe(`creator: ${OWNER} (signed-in az user), id ${OWNER_ID}, status: completed, 5 of 5`)
@@ -133,10 +133,10 @@ test('the signed-in user cannot be resolved: one line, nothing fetched, never "a
 test('counts follow the PRs learned from: a wrong first fetch, then the right fetch; and PRs', async () => {
   const { h } = rig()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
-  // the wrong first fetch (everyone's newest 5): 5 comments seen
+  // the wrong first fetch (everyone's newest 5)
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5, creator: 'any' })
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([30, 29, 28, 27, 26])
-  // the right fetch replaces it: the owner's 3 newest, 3 comments seen
+  // the right fetch replaces it: the owner's 3 newest
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 3 })
   const right = (await lastFetchCounts(h.host, 'widgets'))!
   expect(right.prs).toEqual([24, 18, 12])
@@ -145,7 +145,7 @@ test('counts follow the PRs learned from: a wrong first fetch, then the right fe
   // a look at one PR of that set leaves the record alone
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 18 })
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([24, 18, 12])
-  // a wrong first fetch, then PR by PR (outside the set): the record is the PRs fetched by number
+  // a wrong first fetch, then PR by PR (outside the set)
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5, creator: 'any' })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 9 })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 6 })
@@ -165,7 +165,7 @@ test('GitHub: --author is the signed-in login and filters before --limit; rows b
     if (j === 'gh api user --jq .login') return { exitCode: 0, stdout: 'sam-roe\n' }
     if (j.startsWith('gh pr list')) {
       lists.push(argv)
-      // a gh that ignored --author: two of its rows are the owner's
+      // a gh that ignored --author
       return { exitCode: 0, stdout: JSON.stringify([{ number: 9, title: 't9', baseRefName: 'main', url: 'u9', author: { login: 'alex-doe' } }, { number: 8, title: 't8', baseRefName: 'main', url: 'u8', author: { login: 'Sam-Roe' } }, { number: 7, title: 't7', baseRefName: 'main', url: 'u7', author: { login: 'sam-roe' } }]) }
     }
     if (j.startsWith('gh pr view')) return { exitCode: 0, stdout: '{"reviews":[],"comments":[]}' }

@@ -117,7 +117,7 @@ test('a done report without the line gets ONE reminder; the second without it re
   const second = await report(h, 'all done, really')
   expect(second.text).not.toContain('Goal reminder')
   expect(goals().t1.verdict).toBe('unverified')
-  // new work after the done report clears it; a later done with "partly" is kept as partly
+  // new work after the done report clears it
   await report(h, 'next step', 'working')
   expect(goals().t1.verdict).toBeUndefined()
   expect(goals().t1.reminded).toBeUndefined()

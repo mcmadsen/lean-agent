@@ -65,7 +65,7 @@ const ask = async (s: S, kind: string, params: Record<string, unknown>) => {
   expect(r.ok, r.text).toBe(true)
   return r.request!
 }
-// the user presses Approve on the desk's own question (the canonical one), then the desk sends
+// the user presses Approve on the desk's own question
 const approve = async (s: S, v: Awaited<ReturnType<typeof ask>>) => {
   const q = questionOf(v)
   const qq = { question: q.question, options: q.options.map(o => ({ label: o.label, description: o.description })) }
@@ -108,7 +108,7 @@ test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-s
     const r = checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: 90, branch } })
     expect(r.ok && JSON.parse(r.plan.body).resources.repositories.self.refName).toBe(ref)
   }
-  // no ref and no parameters: an empty body, the pipeline's own defaults
+  // no ref and no parameters: an empty body
   const bare = checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: 90 } })
   expect(bare.ok && bare.plan.body).toBe('{}')
 })
@@ -145,7 +145,7 @@ test('ado-pipeline-run: a bad request is refused with its own words (unknown par
 const API = 'https://api.github' + '.com' // (the GitHub API host, split so the privacy grep does not read "github.com/repos/<owner>" as a repo of someone else)
 
 test('no secrets through a run: a name like a secret or a value that looks like one is refused', () => {
-  const TOKENISH = 'ghp' + '_0123456789abcdefghijklmnopqrstuv' // (a made-up value that looks like a GitHub token; split so the privacy grep does not read it as one)
+  const TOKENISH = 'ghp' + '_0123456789abcdefghijklmnopqrstuv' // (a made-up value that looks like a GitHub token)
   const cases: [string, Record<string, unknown>][] = [
     ['ado-pipeline-run', { ...BASE, pipeline: 90, variables: { API_TOKEN: 'x' } }],
     ['ado-pipeline-run', { ...BASE, pipeline: 90, variables: { db_password: 'x' } }],
@@ -165,7 +165,7 @@ test('no secrets through a run: a name like a secret or a value that looks like 
     expect(text).not.toContain(TOKENISH)
     expect(text).not.toContain('hunter2')
   }
-  // a commit sha as a value is not a secret; plain words are not
+  // a commit sha as a value is not a secret
   expect(checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: 90, variables: { base_commit: SHA, scope: 'smoke-suite', filter: 'Extension - Nightly summary' } } }).ok).toBe(true)
   // ... but a bare 40-hex value under any other name is what a legacy token looks like: refused
   const hex = checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: 90, variables: { label: SHA } } })
@@ -225,7 +225,7 @@ test('an ambiguous name is refused with every candidate; an unknown one with the
   expect(s.posts()).toHaveLength(0)
   expect(await listActions(s.host)).toHaveLength(0) // nothing was made, nothing waits for the user
   expect(closest('shop nightl', PIPES).map(p => p.id).slice(0, 2)).toEqual([91, 92])
-  // a project with 500 pipelines was read only in part: the refusal says so and asks for the id
+  // a project with 500 pipelines was read only in part
   const many = setup({ reads: url => (url.includes('/_apis/pipelines?') ? { exitCode: 0, stdout: JSON.stringify({ value: Array.from({ length: 500 }, (_v, i) => ({ id: 1000 + i, name: `Job ${i}`, folder: '\\' })) }) } : null) })
   const cut = await make(many, 'ado-pipeline-run', { ...BASE, pipeline: 'Missing' })
   expect(cut.text).toContain('only the first 500 were read: give the definition id')
@@ -304,13 +304,13 @@ test('the same run again within five minutes is refused with the first run id; a
   await s.host.store.set('desk.human.prompts', [{ text: "don't run it again", ts: s.h.clock.t + 500 }])
   s.h.clock.t += 1000
   expect((await make(s, 'ado-pipeline-run', RUN_PARAMS)).ok).toBe(false)
-  // the user's own words "run it again" (typed after the first run) lift it
+  // the user's own words "run it again"
   await s.host.store.set('desk.human.prompts', [{ text: 'run it again please', ts: s.h.clock.t + 1000 }])
   s.h.clock.t += 2000
   const lifted = await make(s, 'ado-pipeline-run', RUN_PARAMS)
   expect(lifted.ok, lifted.text).toBe(true)
   await answerAction(s.host, lifted.request!.id, 'deny', 'pane')
-  // five minutes later it is simply a new request (not "already sent")
+  // five minutes later it is simply a new request
   const late = setup()
   const f2 = await ask(late, 'ado-pipeline-run', RUN_PARAMS)
   expect((await approve(late, f2)).ok).toBe(true)

@@ -109,7 +109,7 @@ test('B: owners in order: a rule file that covers the paths, then the nearest ne
   expect(chooseOwner(map.filter(x => x.path !== 'svc/.claude/rules/a.md'), texts, { name: 'r.md', paths: ['svc/api/v1/**'] })).toMatchObject({ file: 'svc/api/CLAUDE.md', kind: 'claude' })
   expect(chooseOwner(map, texts, { name: 'r.md', paths: ['tools/**'] })).toMatchObject({ file: 'tools/docs/guide.md', kind: 'doc', load: 'none' })
   const none = chooseOwner(map, texts, { name: 'r.md', paths: ['other/**'] })
-  expect(none).toMatchObject({ kind: 'new', file: 'other/.claude/rules/r.md', exists: false }) // the repo keeps rules per area, never at a root folder it does not use
+  expect(none).toMatchObject({ kind: 'new', file: 'other/.claude/rules/r.md', exists: false }) // the repo keeps rules per area
   expect(none.newReason).toContain('per area')
   expect(chooseOwner(map, texts, { name: 'r.md', paths: [] })).toMatchObject({ file: 'CLAUDE.md', kind: 'root' })
   expect(chooseOwner([e('CLAUDE.md', 'claude')], texts, { name: 'r.md', paths: ['a/**'] })).toMatchObject({ file: 'CLAUDE.md', kind: 'root' }) // no rule folder anywhere
@@ -167,7 +167,7 @@ test('C: a near line is flagged for the writer to read, not dropped on words alo
 test('I: generated and ignored paths are unknown, a relative path is resolved beside the file', async () => {
   const h = setup({ tracked: ['area/CLAUDE.md', 'area/src/deep/file.ts', 'scripts/run.sh'], files: { 'area/CLAUDE.md': '# area\n\n- Output goes to `dist/out.js` and `coverage/lcov.info` after a build of the area.\n- Start with `src/deep/file.ts` and `scripts/run.sh` before changing the area code.\n- Old helpers are in `src/gone/old.ts` and `src/gone/older.ts` of the area code.\n' } })
   const s = (await plan(h)).stale.filter(x => x.file === 'area/CLAUDE.md')
-  expect(s.map(x => x.line)).toEqual([5]) // the first line: generated; the second: found by walking up; only the third has names that are gone
+  expect(s.map(x => x.line)).toEqual([5]) // the first line: generated; the second
   expect(s[0]!.missing).toEqual(['src/gone/old.ts', 'src/gone/older.ts'])
 })
 

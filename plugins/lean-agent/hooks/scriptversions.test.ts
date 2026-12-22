@@ -32,7 +32,7 @@ const prop = (h: any, o: any = {}) =>
   scriptTool(h.host, T, { action: 'propose', name: 'count-lines', path: SRC, purpose: 'Count the lines of a file', run: 'python3 {script} <file>', inputs: ['a file path'], outputs: ['stdout'], ...o })
 const line = (o: any = {}) =>
   `LEAN-AUDIT ${JSON.stringify({ name: 'count-lines', verdict: 'adopt', reads: [], writes: [], network: false, deletes: false, secrets: false, hardcoded: [], deterministic: true, errors_handled: true, generalises: true, changes: [], reason: '', ...o })}`
-// the audit line gets the sha256 of what is stored, as a real auditor copies it from the brief
+// the audit line gets the sha256 of what is stored
 const audited = async (host: any, by: string, text: string, prompt: string) => audited0(host, by, await withSha(host, text), prompt)
 // the prompt is exactly the brief the mod generated for the script
 const brief = async (h: any, name = 'count-lines') => {
@@ -66,7 +66,7 @@ test('unified diff: head and tail trimmed, hunks with context, empty when equal'
   expect(unifiedDiff(a, a, 'a', 'b')).toBe('')
 })
 
-// ---- update: audit the change, switch current, rules and skill untouched
+// ---- update: audit the change, switch current
 test('update stores a pending version and a diff; nothing runs or switches until the diff is', async () => {
   const h = setup()
   await adopted(h)
@@ -118,7 +118,7 @@ test('update with a new file, a repeat, an identical text and an old text are ha
   expect((await upd(h, { edits: undefined, path: '/tmp/w/new.py' })).ok).toBe(true)
   expect(h.files.get(`${DIR}/v2/count.py`)).toContain('readlines') // stored under the current file name
   expect((await upd(h, { edits: undefined, path: SRC })).text).toContain('identical to the current version')
-  await upd(h) // a newer update replaces the one that waits, under a NEW number (numbers are never reused)
+  await upd(h) // a newer update replaces the one that waits
   expect(meta(h).pending.v).toBe('v3')
   expect(h.files.get(`${DIR}/v3/count.py`)).toBe(V2)
   expect(h.files.has(`${DIR}/v2/count.py`)).toBe(false)
@@ -331,7 +331,7 @@ async function learned(h: any) {
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ proj: { path: '/repo' } }))
 }
 
-// ---- the seams with the learn flow (1.0.6): sync all, record, and the character caps
+// ---- the seams with the learn flow (1.0.6): sync all
 test('lean_rules sync with all goes through the script lines and answers 1.0.6\'s summary', async () => {
   const h = setup()
   await learned(h)
@@ -350,7 +350,7 @@ test('lean_rules sync with all goes through the script lines and answers 1.0.6\'
 test('the character and width caps hold for the script lines: what does not fit an area rule', async () => {
   const h = setup()
   await learned(h)
-  // 24 lines of 81 characters: 1,967 of the 2,000 characters; the rule line would make it 2,070
+  // 24 lines of 81 characters
   const full = `---\npaths:\n  - "services/billing/**"\n---\n${Array.from({ length: 24 }, (_, i) => `- ${String(i).padStart(2, '0')} ${'x'.repeat(76)}`).join('\n')}\n<!-- lean-agent: learned abc 2026-01-01 -->\n`
   h.files.set(`${PDIR}/rules/billing.md`, full)
   await adopted(h, { inputs: ['services/billing/data.csv'] })
@@ -450,7 +450,7 @@ test('the caps hold: a full area rule sends the line to _project; a full _projec
   }
   await rebuildScriptRules(h.host, 'proj')
   const p = h.files.get(`${PDIR}/rules/_project.md`)!
-  expect(bodyLines(p)).toBeLessThanOrEqual(MAX_PROJECT_LINES + 3) // 1.0.49: the reserve holds what the soft cap could not (at most 3 lines above it)
+  expect(bodyLines(p)).toBeLessThanOrEqual(MAX_PROJECT_LINES + 3) // 1.0.49: the reserve holds what the soft cap could not
   expect(p).toMatch(/- \d+ more scripts: see the lean-agent-script-\* skills/)
   expect(blocks(p)).toBe(1)
 })
@@ -531,7 +531,7 @@ test('gaps that read like mechanical work are listed as script candidates by sta
   expect(s.scriptCandidates).toEqual(['src/a.ts: Count how many files import the old client', 'find all usages of the flag'])
 })
 
-// ---- review round: audits tied to the text they read, numbers never reused, project limits, lock
+// ---- review round: audits tied to the text they read
 test('an audit that read an older text is never recorded against a newer one: new number for', async () => {
   const h = setup()
   await adopted(h)
@@ -539,7 +539,7 @@ test('an audit that read an older text is never recorded against a newer one: ne
   const old = meta(h).pending.sha256
   await upd(h, { edits: [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if len(_) > 1)' }] }) // replaces it: v3
   expect(meta(h).pending.v).toBe('v3')
-  // the auditor started on v2 finishes now: its folder is gone
+  // the auditor started on v2 finishes now
   expect(await audited(h.host, 't1', line(), `audit ${DIR}/v2/`)).toContain('exactly the brief')
   expect(await audited0(h.host, 't1', line({ sha: old }), await brief(h))).toContain('does not carry the sha256')
   expect(await audited0(h.host, 't1', line({ sha: old.slice(0, 11) }), await brief(h))).toContain('does not carry the sha256') // too short to count
@@ -556,7 +556,7 @@ test('an audit that read an older text is never recorded against a newer one: ne
   h2.files.set(SRC, 'print(2)\n')
   await prop(h2) // replaces the candidate
   expect(await audited0(h2.host, 't1', line({ sha: was }), await brief(h2))).toContain('does not carry the sha256')
-  expect(await aud(h2, line())).toContain('adopted') // the current sha is accepted (and a longer-than-12 prefix is enough)
+  expect(await aud(h2, line())).toContain('adopted') // the current sha is accepted
 })
 
 test('a rollback drops the update that waits; a changed purpose is always judged against what is', async () => {
@@ -621,10 +621,10 @@ test('rule lines: the prefer-scripts line survives a full _project; a purpose ca
   await rebuildScriptRules(h.host, 'proj')
   let p = h.files.get(`${PDIR}/rules/_project.md`)!
   expect(p).toContain(PREFACE)
-  expect(p).toContain('global 0') // 1.0.49: no line fits under the soft cap, so the reserve keeps the script lines
+  expect(p).toContain('global 0') // 1.0.49: no line fits under the soft cap
   expect(bodyLines(p)).toBeLessThanOrEqual(MAX_PROJECT_LINES + 3)
   expect(ruleProblems('_project.md', p, 3)).toEqual([])
-  h.files.set(`${PDIR}/rules/_project.md`, `# project\n${Array.from({ length: 7 }, (_, i) => `- l${i}`).join('\n')}\n`) // room for two under the soft cap: the preface and a pointer that counts the three
+  h.files.set(`${PDIR}/rules/_project.md`, `# project\n${Array.from({ length: 7 }, (_, i) => `- l${i}`).join('\n')}\n`) // room for two under the soft cap
   await rebuildScriptRules(h.host, 'proj')
   p = h.files.get(`${PDIR}/rules/_project.md`)!
   expect(p).toContain(PREFACE)
@@ -634,7 +634,7 @@ test('rule lines: the prefer-scripts line survives a full _project; a purpose ca
   await learned(h2)
   await adopted(h2, { purpose: 'Count lines <!-- /lean-agent:scripts --> and `more` --<!>' })
   const b = h2.files.get(`${PDIR}/rules/_project.md`)!
-  expect((b.match(/-->/g) ?? []).length).toBe(2) // the block's own two markers, nothing recombined from the purpose
+  expect((b.match(/-->/g) ?? []).length).toBe(2) // the block's own two markers
   expect(blocks(b)).toBe(1)
   expect(b.split('<!-- /lean-agent:scripts -->').length - 1).toBe(1)
   expect(b).not.toContain('`more`')

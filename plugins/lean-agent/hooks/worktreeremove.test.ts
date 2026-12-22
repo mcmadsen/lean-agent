@@ -39,7 +39,7 @@ function mk(o: Opt = {}) {
     }
     return { exitCode: 0, stdout: '' }
   }
-  // `rm -rf -- <trash>/node_modules`: removes it; when hanging
+  // `rm -rf -- <trash>/node_modules`: removes it
   const realRun = h.host.process.run
   h.host.process.run = async (argv: string[], init?: any) => {
     if (argv[0] === 'rm') {
@@ -60,7 +60,7 @@ test('the steps in order; the long step has its own long limit, never 30 s; the 
   const cmds = w.log.filter(l => !l.endsWith('worktree list --porcelain'))
   expect(cmds[0]).toContain('status --porcelain')
   expect(cmds[1]).toMatch(new RegExp(`^${REPO} worktree move ${WT} ${WT.replace('feat-x', '')}${TRASH.replace('.', '\\.')}feat-x-`))
-  expect(cmds[2]).toContain('status --porcelain') // again, on the moved folder, right before anything is deleted
+  expect(cmds[2]).toContain('status --porcelain') // again, on the moved folder
   expect(cmds[3]).toContain('ls-files --others --ignored')
   expect(cmds[4]).toMatch(/worktree remove \/h.*\.removing-feat-x-/)
   expect(w.log.some(l => /--force|\s-f(\s|$)/.test(l))).toBe(false) // never --force

@@ -20,13 +20,13 @@ const commandsOf = (text: string): string[] => [...text.matchAll(/\blean_run com
 // 1.0.43: the plain Bash read the probe asks for
 const bashCommandsOf = (text: string): string[] => [...text.matchAll(/\bBash command=(.+?) \(/g)].map(m => m[1]!.replace('<cwd>', ctx.cwd))
 
-// the call each mentioned tool makes, as the brief describes it
+// the call each mentioned tool makes
 function callsFor(tool: string, brief: string, servers: string[]): Call[] {
   if (tool === 'ToolSearch') return servers.flatMap(s => [{ tool, query: s, max_results: 3 }, { tool, query: `+${s}`, max_results: 3 }])
   if (tool === 'lean_run') return commandsOf(brief).map(command => ({ tool: 'mcp__lean-agent__lean_run', command }))
-  if (tool === 'Bash' && bashCommandsOf(brief).length) return bashCommandsOf(brief).map(command => ({ tool: 'Bash', command })) // a Bash step with its command is judged by the guard; a bare "Bash"
+  if (tool === 'Bash' && bashCommandsOf(brief).length) return bashCommandsOf(brief).map(command => ({ tool: 'Bash', command })) // a Bash step with its command is judged by the guard
   if (tool === 'lean_report') return [{ tool: 'mcp__lean-agent__lean_report', state: 'done', text: 'SELFTEST-PROBE {"env":"true","refused":"","servers":{}}' }]
-  return [{ tool }] // Bash, Agent ...: judged bare, and the spec also fails on them being named at all (below)
+  return [{ tool }] // Bash, Agent ...: judged bare
 }
 
 // what the guard refuses of a text that asks a thread for things: [] = nothing
@@ -39,7 +39,7 @@ async function refusalsOf(h: ReturnType<typeof fakeHost>, text: string, servers:
       const why = await decide(h.host, ctx, call)
       if (why) out.push(`${tool}: ${why.slice(0, 120)}`)
       if (tool === 'lean_run') {
-        const v = analyze(String(call.command)) // lean_run refuses a push or a forge write (runjob.ts runSummary)
+        const v = analyze(String(call.command)) // lean_run refuses a push or a forge write
         if (v.push || v.write) out.push(`lean_run: ${call.command} is refused by lean_run itself`)
       }
     }
@@ -48,7 +48,7 @@ async function refusalsOf(h: ReturnType<typeof fakeHost>, text: string, servers:
 }
 
 test('1.0.42: the old probe step (a plain Bash `echo $VAR`) IS refused by the thread guard; the', async () => {
-  const h = fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread; the fake host has it off unless a spec opts in)
+  const h = fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread)
   const old = await decide(h.host, ctx, { tool: 'Bash', command: 'echo $ENABLE_CLAUDEAI_MCP_SERVERS' })
   expect(old).toContain('run tests and builds with lean_run, or give the step to lean-agent:worker-haiku / lean-agent:reader-haiku')
   for (const command of ['printenv ENABLE_CLAUDEAI_MCP_SERVERS', 'echo $ENABLE_CLAUDEAI_MCP_SERVERS']) {

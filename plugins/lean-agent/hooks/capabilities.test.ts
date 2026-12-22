@@ -47,8 +47,8 @@ test('capabilities: the desk, thread and connector regressions of 1.0.15-1.0.39 
     expect([id, checksOf(id).some(k => k.kind === 'selftest' && k.id.startsWith('thread-mcp'))]).toEqual([id, true])
     expect([id, checksOf(id).some(k => k.kind === 'spec')]).toEqual([id, true])
   }
-  // the thread env never inherits a desk-only setting: the contract spec removals.test.ts is named
+  // the thread env never inherits a desk-only setting
   expect(checksOf('thread-env-no-desk-inherit').some(k => k.kind === 'spec' && k.file === 'removals.test.ts')).toBe(true)
-  // the desk and the thread are alive: the heartbeat, the pane after a late load
+  // the desk and the thread are alive: the heartbeat
   expect(checksOf('pane-late-load').some(k => k.kind === 'spec' && k.file === 'modguard.test.ts')).toBe(true)
 })

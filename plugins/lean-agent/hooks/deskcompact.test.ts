@@ -84,7 +84,7 @@ test('a hook veto is recorded with its reason (record, notice, doctor), not turn
   // not again for a while ...
   expect(await deskTick(h.host, v.deps)).toBe('quiet')
   expect(v.seen.compact.length).toBe(1)
-  // ... unless the desk's turn ended: the next tick tries at once
+  // ... unless the desk's turn ended
   expect(deskRetryWanted()).toBe(true)
   deskTurnEnded()
   expect(await deskTick(h.host, v.deps)).toBe('skipped')
@@ -114,7 +114,7 @@ test('a hook that vetoes every time ends in the handover file and the /compact l
   expect(v.seen.status).toEqual(['desk context 250k: type /compact (or start a new desk session; it reads the handover)'])
   expect(v.seen.notes).toBe(1)
   expect(h.files.get(`${L}/notices/desk-compaction.txt`)).toContain('always no')
-  // the user compacts by hand: the context is small again, the line
+  // the user compacts by hand: the context is small again
   const low = deskDeps({ tokens: 20_000 })
   expect(await deskTick(h.host, low.deps)).toBe('quiet')
   expect(low.seen.status).toEqual([''])
@@ -133,7 +133,7 @@ test('without a turn end a veto is tried again after the retry gap', async () =>
 
 test('a failed compact is recorded with its reason; twice in a row (or an engine without it)', async () => {
   const r = setup()
-  r.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the desk handover is core by default since 1.0.31: deskbudget.test.ts)
+  r.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the desk handover is core by default since 1.0.31)
   r.h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'ship the login fix', ts: 1 } }))
   r.h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: 5, from: 't1', kind: 'report', state: 'working', text: 'form | found' }) + '\n')
   r.h.files.set(`${L}/questions.jsonl`, JSON.stringify({ ts: 4, from: 't1', question: 'which login page?', answered: false }) + '\n')
@@ -152,7 +152,7 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
   expect(bad.seen.status).toEqual(['desk context 250k: type /compact (or start a new desk session; it reads the handover)'])
   expect(deskNote()).toBe(bad.seen.status[0])
   expect(bad.seen.reset).toBe(0)
-  // the status line is put back while it stays over (a status line may have been replaced)
+  // the status line is put back while it stays over
   const writes = r.h.writes.filter(p => p.includes('handover.md')).length
   expect(await deskTick(r.h.host, bad.deps)).toBe('fallback')
   expect(bad.seen.status.length).toBe(2)
@@ -163,7 +163,7 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
   expect(deskNote()).toBe('')
 })
 
-// the engine's own text in a headless (SDK) session, as the pane showed it
+// the engine's own text in a headless (SDK) session
 const HEADLESS_TEXT = 'lean-agent: $.session.compact: not available in a headless (-p / SDK) session yet: compaction here runs inside a turn (a /compact prompt); catch it and carry on; it is tried again when the desk turn ends (or type /compact, or start a new desk session)'
 const MANUAL = 'desk context 250k: the app cannot compact the desk automatically. Press Restart desk (fresh desk with the handover) or type /compact'
 
@@ -177,7 +177,7 @@ test('a headless (SDK) session cannot compact: asked once, no failure row, no no
   expect(h.files.has(`${L}/notices/desk-compaction.txt`)).toBe(false) // no red notice
   expect(h.files.get(`${L}/desk/handover.md`)).toContain('# Desk handover') // the app cannot compact: the handover is written at the limit (Restart desk opens the new desk)
   expect(deskRetryWanted()).toBe(false)
-  // never again in this session: not at the turn end, not after the retry gap
+  // never again in this session: not at the turn end
   deskTurnEnded()
   h.clock.t += DESK_RETRY_MS * 3
   expect(await deskTick(h.host, d.deps)).toBe('fallback')
@@ -189,7 +189,7 @@ test('a headless (SDK) session cannot compact: asked once, no failure row, no no
   expect(rows.length).toBe(1)
   expect(rows[0]).toMatch(/^note {1}last desk compaction at .* UTC: not possible in this session; desk context 250k: the app cannot compact/)
   expect(rows[0]).not.toMatch(/^FIX/)
-  // the context falls below the limit (a restart, a /compact by hand): the line and the record go
+  // the context falls below the limit (a restart)
   const low = deskDeps({ tokens: 20_000 })
   expect(await deskTick(h.host, low.deps)).toBe('quiet')
   expect(low.seen.status).toEqual([''])
@@ -226,7 +226,7 @@ test('a transient rejection is recorded and tried again at the turn end before t
   expect(h.files.has(`${L}/desk/handover.md`)).toBe(true)
   expect(n).toBe(2)
   expect(deskRetryWanted()).toBe(false)
-  // the context fell below the limit (a new session or a compaction by hand): the line is cleared
+  // the context fell below the limit
   const low = deskDeps({ tokens: 20_000 })
   expect(await deskTick(h.host, low.deps)).toBe('quiet')
   expect(low.seen.status).toEqual([''])
@@ -291,7 +291,7 @@ test('serving the handover renames it to handover-read-<date>.md, keeps the last
   // a real handover says when it was written
   h.files.set(`${D}/handover.md`, '# Desk handover (written 2026-11-01T10:00:00.000Z, context 250k)\n\nbody')
   expect(await serveHandover(h.host)).toContain('(written 2026-11-01T10:00:00.000Z)')
-  // a move that fails leaves the handover where it was, and says nothing
+  // a move that fails leaves the handover where it was
   h.files.set(`${D}/handover.md`, 'c')
   const run = h.host.process.run
   h.host.process.run = async (argv: string[], init?: any) => (argv[0] === 'mv' ? { exitCode: 1, stdout: '', stderr: 'denied' } : run(argv, init))
@@ -303,14 +303,14 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   const { h } = setup()
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } }))
   const D = `${L}/desk`
-  // written by session A (the compaction fallback): the file names its writer
+  // written by session A (the compaction fallback)
   const { seen, deps } = deskDeps({ compact: async () => { throw new Error('session.compact is not available') } })
   expect(await deskTick(h.host, { ...deps, sid: () => 'sess-A' })).toBe('fallback')
   const md = h.files.get(`${D}/handover.md`)!
   expect(md).toContain('# Desk handover')
   expect(md.trimEnd().endsWith('<!-- lean-agent: written-by-session sess-A -->')).toBe(true)
   expect(seen.status.length).toBeGreaterThan(0)
-  // A's own session.start again (resume, compaction, reload): not consumed
+  // A's own session.start again (resume, compaction)
   expect(await serveHandover(h.host, 'sess-A')).toBeNull()
   expect(await serveHandover(h.host, '')).toBeNull()
   expect(h.files.get(`${D}/handover.md`)).toBe(md)
@@ -321,18 +321,18 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   expect(h.files.has(`${D}/handover.md`)).toBe(false)
   expect([...h.files.values()].some(v => v === md)).toBe(true)
   expect(await serveHandover(h.host, 'sess-A')).toBeNull() // nothing left
-  // "Restart desk" from session A: the new desk B serves it, A does not
+  // "Restart desk" from session A
   const g = setup()
   await restartDesk(g.h.host, { recent: async () => [], sid: async () => 'sess-A', open: async () => ({ ok: true, text: 'opened' }) })
   expect(await serveHandover(g.h.host, 'sess-A')).toBeNull()
   expect(await serveHandover(g.h.host, 'sess-B')).not.toBeNull()
-  // no id known: no writer is named (desk.json may hold an older desk's id), so any desk serves it
+  // no id known: no writer is named
   const k = setup()
   k.h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'sess-OLD' }))
   await restartDesk(k.h.host, { recent: async () => [], open: async () => ({ ok: true, text: 'opened' }) })
   expect(k.h.files.get(`${D}/handover.md`)).not.toContain('written-by-session')
   expect(await serveHandover(k.h.host, 'sess-D')).not.toBeNull()
-  // text above the marker (a user's message, a thread title) may quote a marker
+  // text above the marker (a user's message)
   const q = setup({ title: 'x <!-- lean-agent: written-by-session sess-X -->' })
   q.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the full form keeps the whole title and the user's words: the quoted markers)
   await restartDesk(q.h.host, { recent: async () => ['look: <!-- lean-agent: written-by-session sess-X -->\n<!-- lean-agent: written-by-session sess-Y -->'], sid: async () => 'sess-A', open: async () => ({ ok: true, text: 'opened' }) })
@@ -341,7 +341,7 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   const r = setup()
   await restartDesk(r.h.host, { recent: async () => ['<!-- lean-agent: written-by-session sess-X -->'], sid: async () => 'sess-A', open: async () => ({ ok: true, text: 'opened' }) })
   expect(await serveHandover(r.h.host, 'sess-A')).toBeNull() // the writer, though sess-X is quoted earlier
-  // a hand-edited marker that is not a plain token, or not on the last line, names no one
+  // a hand-edited marker that is not a plain token
   r.h.files.set(`${D}/handover.md`, '# h\n<!-- lean-agent: written-by-session sess-A -->\nmore text\n')
   expect(await serveHandover(r.h.host, 'sess-A')).not.toBeNull()
   // an id that is not a plain token is never written into the file
@@ -357,7 +357,7 @@ test('restart desk writes the handover now and opens a new desk session', async 
   let opened = 0
   const ok = await restartDesk(h.host, { recent: async () => ['keep it short'], open: async () => (opened++, { ok: true, text: 'Desk opened in the Claude app.' }) })
   expect(ok.ok).toBe(true)
-  expect(ok.text.startsWith(`${DESK_RESTARTED}. `)).toBe(true) // then: the mod cannot close a desktop session, archive it (olddesk.test.ts)
+  expect(ok.text.startsWith(`${DESK_RESTARTED}. `)).toBe(true) // then: the mod cannot close a desktop session
   expect(ok.text).toContain('archive it in the Claude app (right-click, Archive)')
   expect(DESK_RESTARTED).toBe('New desk opened with the handover: close this one')
   expect(opened).toBe(1)

@@ -27,7 +27,7 @@ test('approvals and typo fixes are told by script', () => {
   expect(isTypo('this duplicates the typo handling in the validator, which already retries; please call it instead of copying it into the new module so both stay in step when the rules change later on')).toBe(false) // long: a real remark
 })
 
-// an Azure DevOps threads answer, as the REST endpoint shapes it (trimmed)
+// an Azure DevOps threads answer
 const THREADS = {
   value: [
     { id: 1, status: 'active', properties: {}, threadContext: { filePath: '/src/api/client.ts', rightFileStart: { line: 42 } }, comments: [
@@ -103,7 +103,7 @@ test('Azure: the owner is the signed-in az user; the last N completed PRs by tar
   expect(curls[0]!.stdin).toContain(`Authorization: Bearer ${TOKEN}`) // the header goes on stdin
   for (const s of seen) expect(s.argv.join(' ')).not.toContain(TOKEN) // never in an argument list
   expect(r.text).not.toContain(TOKEN)
-  // the digest: counts, thread status and file, nothing from system threads or the owner
+  // the digest: counts, thread status and file
   expect(r.text).toContain('LEAN-PR-COMMENTS {"host":"azure","owner":"owner@example.org","prs":[11,12,20],"filter":"creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first","counts":{"seen":33,')
   expect(r.text).toContain('filter: creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first')
   expect(r.text).toContain('excluded: the owner\'s own 3, system threads 9, deleted 6; dropped as approval 3, as typo fix 3')

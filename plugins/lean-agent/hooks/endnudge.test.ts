@@ -204,7 +204,7 @@ test('max 2 nudges an hour a thread: the third ended turn is not nudged (the rec
   h.clock.t += 25_000
   await tick(h, sent)
   expect(sent).toHaveLength(2)
-  // the desk side holds the cap as well (a record written by an older turn end)
+  // the desk side holds the cap as well
   h.files.set(`${T1}/continue-pending.json`, JSON.stringify({ at: h.clock.t, sid: S1, kind: 'end', text: '' }))
   h.clock.t += 25_000
   await tick(h, sent)
@@ -255,7 +255,7 @@ test('still no report idleAlertMinutes after the turn end: ONE desk alert (not b
   const n = await stallTick(h.host, deps)
   expect(n).toHaveLength(1)
   expect(n[0]!.id).toBe('t1')
-  expect(n[0]!.text).toBe(`${alertText('t1', 11 * MIN, 'move the files', false)}; its last text handed over a result it did not verify itself`) // (no tick ran: nothing was nudged, and the text does not say so)
+  expect(n[0]!.text).toBe(`${alertText('t1', 11 * MIN, 'move the files', false)}; its last text handed over a result it did not verify itself`) // (no tick ran: nothing was nudged)
   expect(n[0]!.text).toContain('ended its turn without a report')
   expect(n[0]!.text).not.toContain('it was nudged')
   h.clock.t = T0 + 30 * MIN
@@ -285,7 +285,7 @@ test('no alert when it reported meanwhile, when it waits for something, when it 
   e.files.set(`${L}/config.json`, JSON.stringify({ threads: { endNudge: false } }))
   expect((await stallTick(e.host, deps)).filter(x => x.text.includes('ended its turn'))).toEqual([])
   expect((await leanThread(e.host, '/p', { action: 'list' })).text).not.toContain('ended without a report') // a stale record shows nothing once the nudge is off
-  expect((await loadView(e.host)).threads[0]!.noReport).toBe('idle, no report 13 min') // (the 1.0.31 idle rule still applies: nothing was ever reported)
+  expect((await loadView(e.host)).threads[0]!.noReport).toBe('idle, no report 13 min') // (the 1.0.31 idle rule still applies)
   const f = await mk({ threads: { keepGoing: false, idleAlertMinutes: 20 } })
   expect(await stallTick(f.host, deps)).toEqual([]) // 12 min < 20
 })
@@ -364,7 +364,7 @@ test('the pane: a thread idle with no report gets the chip "idle, no report N mi
   expect(needsUser(t)).toBe(true)
   const items = itemsOf([{ ...t, id: 't2', noReport: undefined, activity: T0 }, t], [])
   expect(sortItems(items, 'needs').map(i => i.id)).toEqual(['t1', 't2'])
-  // after a final report: no chip, no needs-you, no synthesised line
+  // after a final report: no chip, no needs-you
   h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: T0 - 6 * MIN, from: 't1', kind: 'report', state: 'done', text: 'verified: moved' }) + '\n')
   resetViewCache()
   const v2 = await loadView(h.host)

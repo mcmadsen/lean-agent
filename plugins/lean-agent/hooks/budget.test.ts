@@ -44,7 +44,7 @@ test('record appends a ledger row with the four token counts (and the usd estima
   const rows = h.files.get('/h/.lean-agent/ledger.jsonl')!.trim().split('\n').map(l => JSON.parse(l))
   expect(rows).toHaveLength(3)
   expect(rows[0]).toMatchObject({ role: 'thread', tN: 't1', agentId: 'a1', agent: 'worker-haiku', model: 'haiku', in: 1_000_000, usd: 0.5 })
-  expect(rows[1].tN).toBeUndefined() // the desk's row carries no thread id: it can never count for a thread
+  expect(rows[1].tN).toBeUndefined() // the desk's row carries no thread id
   expect(await h.host.store.get('ledger-today')).toBeUndefined() // the daily USD cache of 1.0.33 is gone
 })
 

@@ -10,7 +10,7 @@ const L = '/h/.lean-agent'
 const P = `${L}/proj-a`
 const DAY = 86_400_000
 const NAMES = Array.from({ length: 12 }, (_, i) => `script-${String.fromCharCode(97 + i)}`) // script-a .. script-l
-// uses: the LAST names are the most used (the old cut fell on them); script-a and script-b none
+// uses: the LAST names are the most used
 const USES: Record<string, number> = { 'script-c': 1, 'script-d': 2, 'script-e': 3, 'script-f': 4, 'script-g': 5, 'script-h': 8, 'script-i': 8, 'script-j': 9, 'script-k': 17, 'script-l': 69 }
 
 function setup(cfg: unknown = {}) {
@@ -25,7 +25,7 @@ function setup(cfg: unknown = {}) {
     const code = `echo ${name}\n`
     h.files.set(`${dir}/run`, code)
     h.files.set(`${dir}/meta.json`, JSON.stringify({ name, purpose: `Do the ${name} job on a file`, run: 'bash {script} <file>', inputs: ['a file'], outputs: ['stdout'], project: 'proj-a', author: 't1', created: 1, sha256: hashText(code), file: 'run', status: 'adopted' }))
-    // script-h ran last (a tie with script-i on 8 uses: the most recent wins); script-c 40 days ago
+    // script-h ran last (a tie with script-i on 8 uses)
     for (let k = 0; k < (USES[name] ?? 0); k++) rows.push(JSON.stringify({ ts: name === 'script-c' ? 60 * DAY : name === 'script-h' ? 99 * DAY : 90 * DAY, name, project: 'proj-a' }))
   }
   h.files.set(`${L}/scripts/uses.jsonl`, rows.join('\n') + '\n')
@@ -53,7 +53,7 @@ test('the cap keeps the MOST USED lines, not the first ones; a drop names the ca
   expect(kept.length).toBeGreaterThan(0)
   expect(kept.length).toBeLessThan(12)
   const order = ['script-l', 'script-k', 'script-j', 'script-h', 'script-i', 'script-g', 'script-f', 'script-e', 'script-d', 'script-c', 'script-a', 'script-b']
-  expect(order.slice(0, kept.length).sort()).toEqual(kept) // the top of the ranking, script-h before script-i (more recent)
+  expect(order.slice(0, kept.length).sort()).toEqual(kept) // the top of the ranking, script-h before script-i
   const d = await readDropInfo(h.host, 'proj-a')
   expect(d.names).toEqual(order.slice(kept.length))
   const text = h.files.get(`${P}/rules/_project.md`)!
@@ -63,7 +63,7 @@ test('the cap keeps the MOST USED lines, not the first ones; a drop names the ca
   for (const s of [`dropped by the size cap: ${d.names.join(', ')}`, `holds ${d.info!.chars} of at most 1100 characters`, 'config scripts.ruleChars (500', 'lean_config set scripts.ruleChars <n>', 'scripts.pinned', 'retire candidates (a suggestion', 'script-b (0 uses)', 'script-c (1 use(s), idle 40 days)', 'the desk asks you first']) expect(chk).toContain(s)
   expect((await droppedScriptRows(h.host)).join('\n')).toContain('lean_config set scripts.ruleChars')
   expect((await syncWithScripts(h.host, 'proj-a', '/r/proj-a')).lines.join('\n')).toContain('config scripts.ruleChars')
-  // lean_script list (no new parameter): the drop line with the suggestion
+  // lean_script list (no new parameter)
   const list = (await scriptTool(h.host, { kind: 'desk' }, { action: 'list' })).text
   expect(list).toContain('rule lines of proj-a: ')
   expect(list).toContain('retire candidates')

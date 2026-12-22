@@ -24,7 +24,7 @@ test('1.0.24: the detector names forge writes by script (curl / wget / az / gh) 
     'gh api -X POST repos/o/r/issues/3/comments -f body=hi',
     'gh api repos/o/r/issues/3/comments -f body=hi',
     'gh pr comment 3 --body hi',
-    'gh pr create --fill', // (1.0.34: a thread never opens a PR by shell either: the desk pushes and opens it after the review)
+    'gh pr create --fill', // (1.0.34: a thread never opens a PR by shell either)
     'gh -R o/r pr review 3 --approve',
     `bash -c 'curl -X DELETE https://api.github.com/repos/o/r/issues/comments/9'`,
   ]
@@ -71,7 +71,7 @@ test('1.0.24: a remembered item that describes a forge write by script is retire
   const rows = [{ ts: 1, from: 't1', text: old }, { ts: 2, from: 't1', text: 'the build uses pnpm' }, { ts: 3, from: 't2', text: 'use gh pr comment 3 --body x for notes' }]
   h.files.set('/h/.lean-agent/memory/notes.jsonl', rows.map(r => JSON.stringify(r)).join('\n') + '\n')
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app' }))
-  // 1.0.31: what a thread is given is its standing orders (memory.ts)
+  // 1.0.31: what a thread is given is its standing orders
   const item = (id: string, text: string) => ({ id, scope: 'thread:t1', kind: 'rule', text, created: 1, source: 'thread', uses: 0, lastUsed: 0, status: 'active' })
   h.files.set('/h/.lean-agent/memory/items.json', JSON.stringify({ next: 4, items: [item('m1', old.slice(0, 190)), item('m2', 'the build uses pnpm'), item('m3', 'use gh pr comment 3 --body x for notes')] }))
   const before = retiredAtLoad()
@@ -113,7 +113,7 @@ test('1.0.24: a subagent\'s forge write by curl / az rest / gh api / gh pr creat
   expect(pc).toContain('[tried: gh pr]')
 })
 
-// ---- 1.0.34: the READ allow-list for az / gh (and curl): a table of commands
+// ---- 1.0.34: the READ allow-list for az / gh
 const WI = 'https://dev.azure.com/acme/p1/_apis/wit/workitems/4210?api-version=7.1'
 const ALLOWED = [
   // az reads
@@ -195,7 +195,7 @@ const REFUSED = [
   'az artifacts universal publish --feed f --name n --version 1.0.0 --path /tmp/x',
   `az rest --method patch --url "${WI}" --body '{}'`,
   `az rest --method delete --url "${WI}"`,
-  // variants: chained, quoted, env-prefixed, flags in front or in the middle, a path to the program
+  // variants: chained, quoted, env-prefixed
   'FOO=1 az repos pr work-item add --id 4321 --work-items 4210',
   'az --output json repos pr work-item add --id 4321 --work-items 4210',
   'az --only-show-errors repos pr work-item add --id 4321 --work-items 4210',
@@ -247,7 +247,7 @@ const REFUSED = [
   `wget --method=DELETE ${WI}`,
   `/usr/bin/curl -X POST https://api.github.com/repos/acme/app/issues/3/comments -d '{}'`,
   `~/bin/wget --post-data=x ${WI}`,
-  // gh groups beyond pr / issue / release (every group but a read is a write)
+  // gh groups beyond pr / issue / release
   'gh cache delete --all',
   'gh codespace create --repo acme/app',
   'gh ssh-key add key.pub',
@@ -285,7 +285,7 @@ test('1.0.34: a command that only MENTIONS az / gh (a commit message, an echo, a
     'gh pr view 4321 --json title --jq \'.title | test("gh pr create")\'',
   ]
   for (const c of data) expect([c, forgeCommandWrite(c)]).toEqual([c, null])
-  // ... and the same words as a command, or fed to a shell / an interpreter, are writes
+  // ... and the same words as a command
   for (const c of ['gh pr create', 'echo ok; gh pr create', 'echo "gh pr merge 4321" | bash', 'bash <<EOF\nz=1\naz repos pr work-item add --id 4321 --work-items 4210\nEOF', 'xargs gh pr close', 'find . -exec gh pr merge 4321 ;', 'ssh h gh pr merge 4321', 'X=gh; $X pr merge 4321'])
     expect([c, forgeCommandWrite(c) !== null]).toEqual([c, true])
 })

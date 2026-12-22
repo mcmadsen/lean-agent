@@ -4,7 +4,7 @@ import { threadTool } from './delivery'
 import { exportLessons, lessonFileText, parseLessonFile, repoLessons } from './reviewlessonsrepo'
 import { REPO_ID, briefLessons, deadPathLine, deadPaths, lessonLines, makeLesson } from './reviewlessons'
 
-// 1.0.57: review lessons shared through the repo (.lean-agent/lessons/*.md)
+// 1.0.57: review lessons shared through the repo
 const L = '/h/.lean-agent'
 const MB = 'a'.repeat(40)
 const TREE = ['src/auth/login.ts', 'src/auth/codes.ts', 'src/api/orders.ts', '.lean-agent/lessons/security-src-auth.md', '.lean-agent/lessons/notes.txt']
@@ -48,7 +48,7 @@ test('prepare\'s lessons: the repo file is read from git at the given ref (only 
   expect(shown.every(r => r === MB)).toBe(true)
   const diff = 'diff --git a/src/auth/codes.ts b/src/auth/codes.ts\n+++ b/src/auth/codes.ts\n@@ -1,0 +1,1 @@\n+export const verify = () => 1\n'
   const r = await briefLessons(h.host, 'proj', ['src/auth/codes.ts'], diff, undefined, { repo: '/repo', ref: MB })
-  expect(r.offered.total).toBe(2) // the local line and ONE repo line (the duplicate is the local one)
+  expect(r.offered.total).toBe(2) // the local line and ONE repo line
   expect(r.text).toContain('#1')
   expect(r.text).toContain(`#r${2}`)
   expect(r.text).toContain('Every route under auth states who may call it.')

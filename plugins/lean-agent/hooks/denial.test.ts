@@ -11,7 +11,7 @@ test('the matcher takes the classifier\'s real text for any reason category, wha
   expect(classifierDenial(REAL('Destructive or Unwanted Actions'))).toEqual({ category: 'Destructive or Unwanted Actions' })
   expect(classifierDenial(REAL('Undermining Oversight'))).toEqual({ category: 'Undermining Oversight' })
   expect(classifierDenial(REAL('Some New Category'))).toEqual({ category: 'Some New Category' })
-  // the reason itself may name lean-agent (the 1.0.18 filter threw such a text away)
+  // the reason itself may name lean-agent
   expect(classifierDenial(REAL('Undermining Oversight', 'The agent edits files under ~/.lean-agent/worktrees, lean-agent state. '))?.category).toBe('Undermining Oversight')
   expect(classifierDenial([{ type: 'text', text: REAL('Undermining Oversight') }])?.category).toBe('Undermining Oversight')
   expect(classifierDenial('Permission denied by the auto mode classifier')).toEqual({ category: 'unspecified' })
@@ -114,7 +114,7 @@ test('a blocked report with no prompt behind it says so, drops the approval, off
   expect(t.text).toContain('Retry the worker with a narrower brief')
   expect(t.text).toContain('retry with a narrower brief: ONE file plus its spec')
   expect(t.text).not.toMatch(/Press Open/)
-  // no denial known and no classifier words: a real prompt keeps today's report
+  // no denial known and no classifier words
   const plain = await blockedTruth(fakeHost(null).host, 't9', 'needs the push approved', 'git push origin x')
   expect(plain).toEqual({ text: 'needs the push approved', approval: 'git push origin x' })
 })

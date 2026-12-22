@@ -41,7 +41,7 @@ test('turn.step writes a ledger row with its token counts; a request is never re
   expect(h.files.get('/h/.lean-agent/ledger.jsonl')).toContain('"in":1000000')
   expect(h.files.get('/h/.lean-agent/ledger.jsonl')).toContain('"tN":"t1"') // the thread's own id on its own row
   const b: any = await step(1)
-  expect(b.answer).toBe('ok') // $1 of usage is past the old cap: nothing is refused any more
+  expect(b.answer).toBe('ok') // $1 of usage is past the old cap
   expect(h.files.get('/h/.lean-agent/ledger.jsonl')!.trim().split('\n')).toHaveLength(2)
 })
 
@@ -110,7 +110,7 @@ test('the desk records its session id; a thread report goes out through $.sessio
   on('session.receive', (_: any, e: any) => ({ text: e.text })) // the engine's own queueing, beneath the plugin's hook
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   expect(JSON.parse(h.files.get('/h/.lean-agent/desk.json') ?? '{}').sid).toBe('desk-sess-1')
-  // the desk receives a thread's direct line: its row is marked delivered
+  // the desk receives a thread's direct line
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', JSON.stringify({ ts: 77, from: 't1', kind: 'report', text: 'merged', state: 'done' }) + '\n')
   await $.session.receive({ origin: { kind: 'peer', plugin: 'lean-agent' }, text: '[lean-agent] t1 done: merged <!-- lean:r=77:t1:report -->' } as any)
   expect(h.files.get('/h/.lean-agent/desk/inbox-delivered.json')).toContain('77:t1:report')

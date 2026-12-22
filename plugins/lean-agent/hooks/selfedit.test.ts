@@ -79,7 +79,7 @@ test('allow-self-edit from the user\'s words (id, branch, PR number or title wor
   const c = setup()
   await c.say('allow the worker edit for PR 4421')
   expect((await allowSelfEdit(c.host, 't9')).ok).toBe(true)
-  // 24 h: an older prompt is not an instruction; the grant itself ends after 24 h
+  // 24 h: an older prompt is not an instruction
   const d = setup()
   await d.say('let t9 edit its worktree itself')
   d.h.clock.t += 25 * HOUR
@@ -219,7 +219,7 @@ test('with the grant the thread\'s own Edit / Write / NotebookEdit / Read / Grep
   // a grant that names a lean state folder opens nothing there
   expect(orchDecide(DEFAULTS, ctx([`${L}/threads`]), { tool: 'Write', file_path: `${L}/config.json` })).not.toBeNull()
   expect(orchDecide(DEFAULTS, ctx([L]), { tool: 'Edit', file_path: `${L}/projects.json` })).not.toBeNull()
-  // a worker is never helped by it, and Bash is not a self edit
+  // a worker is never helped by it
   expect(orchDecide(DEFAULTS, { ...ctx([WT]), agentType: 'lean-agent:worker-haiku', agentId: 'w' }, { tool: 'Edit', file_path: `${WT}/a.ts` })).toBeNull() // (a worker edits anyway)
   expect(orchDecide(DEFAULTS, ctx([WT]), { tool: 'Bash', command: `sed -i s/a/b/ ${WT}/a.ts` })).not.toBeNull()
 })
@@ -237,11 +237,11 @@ test('the pane never shows an Open button without a prompt behind it: a denial c
   // a session that waits on a prompt of its own: its own row
   expect(needsOf(view([row({ needsYou: true, blocked: false })])).map(x => x.text)).toEqual(['t9 waits on a prompt in its own session'])
   const h = fakeHost(null)
-  // the list says no prompt is open: an approval text becomes a denial card
+  // the list says no prompt is open
   expect(await denialCard(h.host, 't9', { blocked: true, approval: 'edit the settings module', noPrompt: true, reportTs: 1_000_000, working: false, text: 'worker denied' })).toEqual({ category: 'unspecified' })
-  // the list says a prompt IS open: the approval stays (no card)
+  // the list says a prompt IS open: the approval stays
   expect(await denialCard(h.host, 't9', { blocked: true, approval: 'git push origin x', noPrompt: false, reportTs: 1_000_000, working: false, text: 'needs the push' })).toBeNull()
-  // the list could not be read: a real approval is never hidden on a guess
+  // the list could not be read
   expect(await denialCard(h.host, 't9', { blocked: true, approval: 'git push', noPrompt: false, reportTs: 1_000_000, working: false, text: 'x' })).toBeNull()
   h.store.set('denial.rec.t9', { ts: 999_000, category: 'Destructive or Unwanted Actions', kind: 'worker', agent: 'x', roots: [] })
   expect(await denialCard(h.host, 't9', { blocked: true, approval: '', noPrompt: false, reportTs: 1_000_000, working: false, text: 'the worker was denied' })).toEqual({ category: 'Destructive or Unwanted Actions' })

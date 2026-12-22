@@ -22,7 +22,7 @@ test('phases under 50 ms are not kept, a repeat keeps the larger one; a tick tha
   expect(startupState()).toMatchObject({ maxLoopGapMs: 49_000, maxLoopGapAt: 1_052_000 })
   expect(loopTick(1_053_000)).toBe(0)
   expect(startupState().maxLoopGapMs).toBe(49_000) // the longest stays
-  // a machine that slept is no busy mod: a tick 20 minutes late is not a gap
+  // a machine that slept is no busy mod
   expect(loopTick(1_053_000 + 20 * 60_000)).toBe(0)
   expect(startupState().maxLoopGapMs).toBe(49_000)
 })
@@ -113,7 +113,7 @@ test('44 registry entries whose git answers after 2 s: the start, every hook, th
   const took = async (what: string, f: () => Promise<unknown>) => {
     const t0 = h.clock.t
     await f()
-    expect([what, h.clock.t - t0 < 1000, h.clock.t - t0 < 1000 ? [] : slowCalls.slice(-6)]).toEqual([what, true, []]) // under 1 s of fake time: no git, no du (and what asked, when it did)
+    expect([what, h.clock.t - t0 < 1000, h.clock.t - t0 < 1000 ? [] : slowCalls.slice(-6)]).toEqual([what, true, []]) // under 1 s of fake time: no git, no du (and what asked)
   }
   await took('session.start', () => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any))
   expect(reg2).toContain('lean_doctor') // the tools were registered by that start
@@ -139,7 +139,7 @@ test('44 registry entries whose git answers after 2 s: the start, every hook, th
   void ui
   expect(registryGit).toBe(0)
   expect(registryDu).toBe(0)
-  // and what the start recorded: the phases, the registry's size (a file read), the heartbeat
+  // and what the start recorded: the phases
   const rec = JSON.parse(String(h.files.get(STARTUP_FILE('/h')))) as { sessions: any[] }
   expect(rec.sessions[0]).toMatchObject({ sid: 'S-BUSY-1234', worktrees: 44 })
   expect(rec.sessions[0].heartbeat).toBeGreaterThan(0)

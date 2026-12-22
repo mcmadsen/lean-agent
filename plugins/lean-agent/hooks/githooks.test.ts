@@ -9,7 +9,7 @@ test('ensureGitHooks re-applies chmod 755 to every wrapper on every call, even w
   await ensureGitHooks(h.host)
   expect(h.files.get('/h/.lean-agent/githooks/pre-push')).toBe(HOOK)
   h.calls.length = 0
-  await ensureGitHooks(h.host) // nothing changed: no rewrite, but chmod again (one that lost +x is skipped by git silently)
+  await ensureGitHooks(h.host) // nothing changed: no rewrite, but chmod again
   const ch = h.calls.map(c => c.argv).filter(a => a[0] === 'chmod' && a[1] === '755' && !a[2]!.includes('.tmp-'))
   expect(ch.length).toBe(1)
   for (const n of HOOK_NAMES) expect(ch[0]).toContain(`/h/.lean-agent/githooks/${n}`)

@@ -23,7 +23,7 @@ function world() {
   const toasts: string[] = []
   const tick = async () => {
     resetViewCache()
-    await agentsSnapshot(h.host) // (the sweep / tick refresh of the sessions snapshot: the render only reads it, 1.0.48)
+    await agentsSnapshot(h.host) // (the sweep / tick refresh of the sessions snapshot)
     return notifyTick(h.host, t => toasts.push(t))
   }
   return { h, toasts, tick, agents, failAgents: (b: boolean) => { agentsFail = b } }
@@ -78,7 +78,7 @@ test('a thread that waits on a prompt, resumes and waits again is two events; a 
   w.agents.push(row(true))
   expect(await w.tick()).toEqual(['blocked: t1 waits on a prompt in its own session'])
   expect(await w.tick()).toEqual([]) // still the same wait
-  w.failAgents(true) // `claude agents` fails for a tick: the wait is not over, so it is not announced again
+  w.failAgents(true) // `claude agents` fails for a tick
   expect(await w.tick()).toEqual([])
   w.failAgents(false)
   expect(await w.tick()).toEqual([])

@@ -86,7 +86,7 @@ test('a working thread is never resumed, nor one the user stopped', async () => 
 
 test('the cap per hour / day stops a crash loop; the off switch stops all', async () => {
   const x = setup()
-  x.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { bootResumePerDay: 3 } })) // the defaults are 6 / hour and 24 / day: a restart every 10-20 minutes must not use them up
+  x.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { bootResumePerDay: 3 } })) // the defaults are 6 / hour and 24 / day
   await failed(x)
   await x.tick()
   expect(resumes(x)).toHaveLength(1)

@@ -31,7 +31,7 @@ function setup(o: { config?: unknown; row?: Record<string, unknown> } = {}) {
   h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: S1, created: 1, lastWake: 0, delivered: 0, model: 'sonnet', effort: 'medium' }))
   h.files.set(`${T1}/brief.md`, 'fix the login bug\n')
-  h.files.set(`${L}/config.json`, JSON.stringify({ handover: { mode: 'full' }, ...((o.config as object | undefined) ?? {}) })) // (these specs read the full prompt; core is the default since 1.0.27)
+  h.files.set(`${L}/config.json`, JSON.stringify({ handover: { mode: 'full' }, ...((o.config as object | undefined) ?? {}) })) // (these specs read the full prompt)
   const st = { rows: [{ sessionId: S1, name: 't1 · fix login', cwd: T1, status: 'idle', state: 'idle', startedAt: 1, pid: 42, id: 'abcd1234', ...o.row }] as any[] }
   h.claude.handler = (a: string[]) => {
     if (a[0] === '--bg') return { exitCode: 0, stdout: `started ${NEW}\n` }
@@ -72,7 +72,7 @@ test('turn end: under the limit, or after done / blocked / a question, only the 
     expect((await end(h, { since: 400 })).action).toBe('none')
     expect(inbox(h)).toHaveLength(1) // only the report that was there
   }
-  // a done report of an EARLIER turn does not count (the thread went on working)
+  // a done report of an EARLIER turn does not count
   const { h } = setup()
   h.files.set(INBOX, rec({ ts: 100, from: 't1', kind: 'report', state: 'done', text: 'x' }))
   expect((await end(h, { since: 400 })).action).toBe('checkpoint')
@@ -90,13 +90,13 @@ test('config threads.autoRestart false: the stop and its record stay, but nothin
 test('a fresh session that starts over the limit stops and asks the user, once', async () => {
   const { h } = setup()
   h.files.set(MARK, JSON.stringify({ last: { at: 900_000, oldSid: S0 } }))
-  expect((await end(h)).action).toBe('ask') // S1 is not the session that was restarted: its first turn end is over the limit
+  expect((await end(h)).action).toBe('ask') // S1 is not the session that was restarted
   const r = inbox(h)
   expect(r[0]).toMatchObject({ from: 't1', kind: 'ask', mod: true })
   expect(r[0].text).toContain('again over it')
   expect(marker(h).stopped).toBe(true)
   expect(marker(h).last.newSid).toBe(S1)
-  const rec = (h.files.get('/h/.lean-agent/refusals.jsonl') ?? '').trim().split('\n').map(l => JSON.parse(l)) // the loop guard is a refusal record (feedback.ts), which the export lists
+  const rec = (h.files.get('/h/.lean-agent/refusals.jsonl') ?? '').trim().split('\n').map(l => JSON.parse(l)) // the loop guard is a refusal record (feedback.ts)
   expect(rec).toHaveLength(1)
   expect(rec[0]).toMatchObject({ role: 'thread', rule: 'auto-restart-loop', kind: 'refusal', thread: 't1' })
   expect((await end(h)).action).toBe('none') // stopped: no loop
@@ -138,7 +138,7 @@ test('desk tick: a hard-stopped session the engine labels blocked (no open promp
   await end(h)
   const calls: string[] = []
   const restart = async (id: string, why: string) => (calls.push(`${id}|${why}`), ok)
-  h.clock.t = 1_000_000 + 3 * 60_000 // threads.stopGraceMinutes (default 3): the engine's `blocked` label reads as a session that is not idle
+  h.clock.t = 1_000_000 + 3 * 60_000 // threads.stopGraceMinutes (default 3)
   const row = (waitingFor: string) => async () => [{ sid: S1, name: '', cwd: T1, status: 'idle', state: 'blocked', startedAt: 1, pid: 42, id: 'a', waitingFor }] as any
   expect(await autoRestartTick(h.host, { agents: row('permission prompt'), restart })).toEqual([])
   expect(calls).toHaveLength(0)
@@ -182,7 +182,7 @@ test('desk tick: never mid-turn, one per 10 minutes, stale checkpoints are dropp
   await autoRestartTick(d.host, { agents: rows(), restart: async () => (n++, ok) })
   expect(marker(d).pending).toBeUndefined()
   expect(n).toBe(1)
-  // a failing restart: retried at every timer tick, ONE notice
+  // a failing restart: retried at every timer tick
   const e = setup().h
   await end(e)
   let tries = 0
@@ -263,7 +263,7 @@ test('desk tick: two overlapping ticks restart once (a restart can outlast the t
   release()
   expect(await first).toHaveLength(1)
   expect(n).toBe(1)
-  // finished (done report, session stopped): the checkpoint is dropped, nothing restarts
+  // finished (done report, session stopped)
   const f = setup().h
   await end(f)
   const tj = JSON.parse(f.files.get(`${T1}/thread.json`) as string)
@@ -285,7 +285,7 @@ test('desk tick: a session that still shows as working is restarted threads.stop
   a.clock.t = 1_000_000 + 180_000
   expect(await autoRestartTick(a.host, dep('working'))).toHaveLength(1) // the stop refuses its tool calls by then: nothing is lost
   expect(n).toBe(1)
-  // the minutes are configurable, and a session waiting on a prompt is never restarted
+  // the minutes are configurable
   const b = setup({ config: { threads: { stopGraceMinutes: 1 } } }).h
   await end(b)
   expect(await stopGraceMs(b.host, '/h')).toBe(60_000)
@@ -327,7 +327,7 @@ test('stopped while waiting (last report blocked / a question): marker, restart 
     expect(p).toContain('write ONE report with state `waiting`')
     expect(p).not.toContain('do nothing')
     expect(p).not.toContain('Resume the work now')
-    expect(inbox(h)).toHaveLength(2) // the open item is put back to the desk by script (same id), not dropped
+    expect(inbox(h)).toHaveLength(2) // the open item is put back to the desk by script
     expect(inbox(h)[0]).toMatchObject({ ts: 500, from: 't1', text: QUESTION })
     expect(inbox(h)[1]).toMatchObject({ from: 't1', kind: 'ask', mod: true, requeued: `500-t1-${last.kind}`, since: 500 })
     expect(JSON.parse(h.files.get(`${T1}/waiting.json`)!)).toMatchObject({ since: 500, restarted: expect.any(Number) })
@@ -380,7 +380,7 @@ test('pane word: a hard-stopped thread with a pending restart is "restarting" (a
   const t = JSON.parse(h.files.get(`${T1}/thread.json`)!)
   expect(await isRestarting(h.host, '/h', t)).toBe(true)
   expect(stateOf({ run: 'idle', restarting: true, needsYou: true, blocked: true } as any)).toEqual({ word: 'restarting', color: 'warning' })
-  h.files.set(MARK, JSON.stringify({})) // the tick gave up (5 tries): the marker's pending is dropped
+  h.files.set(MARK, JSON.stringify({})) // the tick gave up (5 tries)
   expect(await isRestarting(h.host, '/h', t)).toBe(false)
   expect(stateOf({ run: 'idle', blocked: true } as any).color).toBe('error')
 })

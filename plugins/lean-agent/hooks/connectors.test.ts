@@ -35,7 +35,7 @@ const flag = (c: { argv: string[] }): string => {
   return at < 0 ? '' : String(JSON.parse(c.argv[at + 1]!).env[CONNECTORS_ENV])
 }
 const settingsOf = (h: ReturnType<typeof setup>['h'], id: string) => JSON.parse(h.files.get(`${L}/threads/${id}/.claude/settings.json`)!).env[CONNECTORS_ENV]
-// the account has this connector connected (~/.claude.json) and one plain server of the user's
+// the account has this connector connected
 const ACCOUNT = { mcpServers: { 'acme-docs': { type: 'http', url: 'https://docs.example.com/mcp' } }, claudeAiMcpEverConnected: ['claude.ai Acme Metrics'] }
 
 test('connectors per thread: a thread that asks for none starts with the switch false in the', async () => {
@@ -134,7 +134,7 @@ test('restart recomputes the switch from the thread\'s current needs; a resume c
   claude(ACCOUNT)
   await call({ action: 'new', title: 'a', text: 'brief', project: 'app' })
   expect(flag(bg()[0]!)).toBe('false')
-  // restart with needs naming a connector: the new session asks for it
+  // restart with needs naming a connector
   const re = await call({ action: 'restart', tN: 't1', needs: ['claude_ai_Acme'] })
   expect(re.ok).toBe(true)
   expect(flag(bg().at(-1)!)).toBe('true')
@@ -198,7 +198,7 @@ test('a connector asked for LATER (a message "use Acme", an allow-mcp line for a
   expect(await decide(h.host, ctx, agent('look up\nallow-mcp: claude_ai_Acme, acme-docs'))).toContain('needs: claude_ai_Acme')
   expect(await decide(h.host, ctx, agent('look up\nallow-mcp: acme-docs'))).toBeNull() // a plain server is not a connector
   expect(connectorsOffText(['a', 'b'])).toContain('needs: a, b')
-  // switched off by config or by the user's own settings: a restart would not change it
+  // switched off by config or by the user's own settings
   h.files.set(`${L}/threads/t7/connectors.json`, JSON.stringify({ on: false, names: ['claude_ai_Acme'], mode: 'off', why: 'config-off', at: 1 }))
   const cfgOff = await decide(h.host, ctx, agent('look up\nallow-mcp: claude_ai_Acme'))
   expect(cfgOff).toContain('switched off by config threads.connectors off: a restart does not change that')

@@ -16,7 +16,7 @@ const LIM = { limit: 120_000, warn: 100_000 }
 function setup() {
   const h = fakeHost(null)
   h.clock.t = 1_000_000
-  h.files.set(`${L}/config.json`, '{"handover":{"mode":"full"}}') // (these specs read the full prompt; core is the default since 1.0.27)
+  h.files.set(`${L}/config.json`, '{"handover":{"mode":"full"}}') // (these specs read the full prompt)
   h.files.set(`${T1}/thread.json`, JSON.stringify(THREAD))
   h.files.set(`${T1}/brief.md`, 'write the plan\n')
   h.files.set(`${T1}/scratch/notes.md`, '## living doc\nsays: the plan has 4 phases\nstill need: phase 3 owner\n')
@@ -29,7 +29,7 @@ function setup() {
 test('the warn line: at the warn level ONE line per session, with the numbers and the file', () => {
   warnReset()
   expect(takeWarn('s1', 100_000, LIM)).toBeNull() // at the level is not over it
-  expect(takeWarn('s1', 101_000, LIM)).toBe('ctx 101k of 120k (soft limit 100k): at your next natural boundary (a finished step, before a new area) write what you learned to scratch/notes.md, then call lean_run checkpoint {next: <the next step>}: the mod restarts you at once and you continue with it. Never end your turn asking the desk or the user for a restart') // 1.0.29: the line names the checkpoint call; 1.0.31: and the soft limit and the natural boundary
+  expect(takeWarn('s1', 101_000, LIM)).toBe('ctx 101k of 120k (soft limit 100k): at your next natural boundary (a finished step, before a new area) write what you learned to scratch/notes.md, then call lean_run checkpoint {next: <the next step>}: the mod restarts you at once and you continue with it. Never end your turn asking the desk or the user for a restart') // 1.0.29: the line names the checkpoint call; 1.0.31
   expect(takeWarn('s1', 107_000, LIM)).toBeNull() // under 90% of the limit (108k)
   expect(takeWarn('s1', 110_000, LIM)).toBe(warnLine(110_000, 120_000, 100_000)) // 1.0.27: and once more at 90%
   expect(takeWarn('s1', 115_000, LIM)).toBeNull()
@@ -99,7 +99,7 @@ test('through the engine: a tool result of a thread at the warn level carries th
   on('session.usage', (() => ({ value: { context: { tokens, window: 200_000, percent: 50 }, rateLimits: [] } })) as any)
   on('session.id', () => ({ value: 'sess-x' }))
   h.files.set(`${T1}/thread.json`, JSON.stringify({ ...THREAD, sid: 'sess-x' }))
-  h.files.set(`${L}/config.json`, JSON.stringify(OLD_LIMITS)) // (1.0.35: the default limit is 200k; these specs keep the 120k / 80k pair they were written for)
+  h.files.set(`${L}/config.json`, JSON.stringify(OLD_LIMITS)) // (1.0.35: the default limit is 200k)
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
@@ -132,11 +132,11 @@ test('1.0.28: one result that jumps over the warn level inside a turn (two revie
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   const ctx = async () => ((await $.tool.call({ tool: 'Read', file_path: `${T1}/brief.md`, limit: 10 } as any)) as any).context?.join('\n') ?? ''
   expect(await ctx()).not.toContain('scratch/notes.md')
-  answer = 'x'.repeat(400_000) // about 100k tokens in one result: 40k + 100k is over the warn level
+  answer = 'x'.repeat(400_000) // about 100k tokens in one result
   expect(await ctx()).toContain('write what you learned to scratch/notes.md, then call lean_run checkpoint')
   answer = 'ok'
   tokens = 118_000 // the engine now holds it, over the 90% level too
-  expect(await ctx()).not.toContain('scratch/notes.md') // the line was said once; both levels were part of it (one line when both are passed at once)
+  expect(await ctx()).not.toContain('scratch/notes.md') // the line was said once; both levels were part of it
 })
 
 test('1.0.28: a jump nobody saw (the last call of a turn, the engine figure alone) is said by', { timeoutMs: 20_000 }, async ($, on) => {

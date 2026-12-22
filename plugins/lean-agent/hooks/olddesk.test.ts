@@ -12,10 +12,10 @@ const NEW = 'bbbb1111-2222-3333-4444-555555555555'
 const DESK = '/h/lean-agent-desk'
 const NOTICE = `${L}/notices/old-desk.txt`
 const row = (o: Record<string, unknown> = {}) => ({ sessionId: OLD, id: OLD.slice(0, 8), name: 'lean-agent desk', cwd: DESK, kind: 'desktop', status: 'idle', state: 'done', ...o })
-// the old desk as a `claude --bg` session: listed with a live process, idle
+// the old desk as a `claude --bg` session
 const bg = (o: Record<string, unknown> = {}) => row({ kind: 'background', pid: 4242, state: 'idle', ...o })
 
-// a world where `claude agents` answers `rows` (null = the call fails)
+// a world where `claude agents` answers `rows`
 function world(rows: any[] | null, rmExit = 0, closeOld?: string) {
   resetOldDesk()
   const h = fakeHost(null)
@@ -86,7 +86,7 @@ test('the reminder comes once per new desk turn (not again for the first turn af
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app')
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app')
   expect((await readOldDesk(w.h.host))?.said).toBe(3)
-  // the row is archived (listed as archived): the reminder ends and the notice goes
+  // the row is archived (listed as archived)
   w.state.rows = [row({ archived: true })]
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull()
   expect(w.h.files.has(NOTICE)).toBe(false)
@@ -117,7 +117,7 @@ test('a desk session the listing never shows: said plainly, once per turn, and i
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // the window is over: it cannot repeat forever
   expect(w.h.files.has(NOTICE)).toBe(false)
   expect((await readOldDesk(w.h.host))?.done?.why).toContain('24 h')
-  // a dismiss ends it earlier; the doctor names the old desk until then
+  // a dismiss ends it earlier
   const d = world([])
   await d.restart()
   await oldDeskStep(d.h.host, NEW, 'start')
@@ -139,7 +139,7 @@ test('a desk the listing keeps showing as active is reminded about for 7 days at
   await w.restart()
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toContain('still open in the Claude app')
   await oldDeskStep(w.h.host, NEW, 'turn')
-  w.h.clock.t += UNLISTED_MS + 1 // past the 24 h of an unlisted desk: a listed one is still reminded
+  w.h.clock.t += UNLISTED_MS + 1 // past the 24 h of an unlisted desk
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app')
   w.h.clock.t += SEEN_MS
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull()
@@ -184,14 +184,14 @@ test('desk.closeOld stop (the default): a background old desk is stopped by id a
   expect(rec).toMatchObject({ how: 'stop', newSid: NEW })
   expect(typeof rec?.closedAt).toBe('number')
   expect(rec?.log?.join('\n')).toContain('claude stop aaaa1111: stopped')
-  // the first desk turn after it was shown ends it: not every turn
+  // the first desk turn after it was shown ends it
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull()
   expect(w.h.files.has(NOTICE)).toBe(false)
   expect((await readOldDesk(w.h.host))?.done?.why).toContain('stopped by desk.closeOld')
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull()
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toBeNull()
   expect(w.stops()).toHaveLength(1)
-  // the doctor says what happened (an info row, not a FIX row)
+  // the doctor says what happened (an info row)
   const rows = await oldDeskRows(w.h.host)
   expect(rows).toEqual(['note old desk: stopped (desk.closeOld stop)'])
   const doc = (await check(w.h.host, '/p')).filter(l => l.includes('old desk'))
@@ -217,7 +217,7 @@ test('desk.closeOld remove: stop first, then claude rm by id once the row shows 
     const w = world([bg({ kind })], 0, 'remove')
     await w.restart()
     const said = await oldDeskStep(w.h.host, NEW, 'start')
-    expect(w.h.claudeCalls().filter(a => a[0] !== 'agents')).toEqual([['stop', OLD], ['rm', OLD]]) // in that order, no --discard-unpushed, no --force-remove-worktree
+    expect(w.h.claudeCalls().filter(a => a[0] !== 'agents')).toEqual([['stop', OLD], ['rm', OLD]]) // in that order, no --discard-unpushed
     expect(said).toBeNull()
     expect(w.h.files.has(NOTICE)).toBe(false)
     const rec = await readOldDesk(w.h.host)
@@ -274,13 +274,13 @@ test('a working old desk is never stopped: it is tried again on the next desk tu
   const w = world([bg({ state: 'working', status: 'busy' })])
   await w.restart()
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toContain('still open in the Claude app') // try 1: working
-  expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // the first turn: no repeated reminder, but the retry runs (try 2)
+  expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // the first turn: no repeated reminder
   expect((await readOldDesk(w.h.host))?.tries).toBe(2)
   expect(w.stops()).toEqual([])
   w.state.rows = [bg({ state: 'working', status: 'busy' })]
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app') // try 3
   expect((await readOldDesk(w.h.host))?.tries).toBe(3)
-  // the old desk goes idle, but the 3 tries are used up: the reminder stays, nothing is stopped
+  // the old desk goes idle, but the 3 tries are used up
   w.state.rows = [bg()]
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app')
   expect(w.stops()).toEqual([])
@@ -350,7 +350,7 @@ test('only the recorded old desk id is ever stopped or removed: not another row,
     await oldDeskStep(n.h.host, NEW, 'start')
     expect(n.stops()).toEqual([])
     expect(n.rms()).toEqual([])
-    // the other rows of the listing are left alone: only the recorded id is stopped
+    // the other rows of the listing are left alone
     const o = world([bg(), bg({ sessionId: NEW, id: NEW.slice(0, 8), pid: 4343 }), bg({ sessionId: 'eeee1111-0000-0000-0000-000000000000', id: 'eeee1111', name: 't1 · other', cwd: '/h/.lean-agent/threads/t1', pid: 4444 })], 0, mode)
     await o.restart()
     await oldDeskStep(o.h.host, NEW, 'start')
@@ -383,7 +383,7 @@ test('nothing is stopped before the handover is saved and the new desk runs: a r
   expect(await readOldDesk(f.h.host)).toBeNull()
   await oldDeskStep(f.h.host, NEW, 'start')
   expect(f.stops()).toEqual([])
-  // a restart whose new desk did not open is dismissed: no stop
+  // a restart whose new desk did not open is dismissed
   const d = world([bg()])
   await d.restart(OLD, async () => ({ ok: false, text: 'The Claude app is not running' }))
   await oldDeskStep(d.h.host, NEW, 'start')
@@ -405,7 +405,7 @@ test('a failed claude stop never throws: it is logged, the reminder stays, and i
   expect(w.stops()).toHaveLength(3)
   expect(w.rms()).toEqual([]) // no rm without a stop
   expect((await readOldDesk(w.h.host))?.closedAt).toBeUndefined()
-  // a stop that cannot even start, and one that leaves the process running, are failures too
+  // a stop that cannot even start
   const n = world([bg()])
   n.h.claude.handler = (a: string[]) => {
     if (a[0] === 'agents') return { exitCode: 0, stdout: JSON.stringify([bg()]) }
@@ -429,7 +429,7 @@ test('the close is recorded once: a later session start or turn never stops or r
   const closedAt = (await readOldDesk(w.h.host))?.closedAt
   expect(closedAt).toBeTruthy()
   w.h.clock.t += 60_000
-  // the app lists the old desk again (a stopped row is not a running one): the record is done
+  // the app lists the old desk again
   w.state.rows = [bg({ pid: 0, state: 'stopped' })]
   await oldDeskStep(w.h.host, NEW, 'start')
   await oldDeskStep(w.h.host, NEW, 'turn')
@@ -437,7 +437,7 @@ test('the close is recorded once: a later session start or turn never stops or r
   expect(w.stops()).toHaveLength(1)
   expect(w.rms()).toHaveLength(1)
   expect((await readOldDesk(w.h.host))?.closedAt).toBe(closedAt)
-  // an unsettled close (stop done, still listed) is not repeated by the next start either
+  // an unsettled close (stop done)
   const q = world([bg()])
   await q.restart()
   await oldDeskStep(q.h.host, NEW, 'start')

@@ -26,9 +26,9 @@ test('syncOf: a first-parent line of merges of published code is a sync (the hea
   const s = await syncOf(gitOf().git, MB, M2, 'develop')
   expect(typeof s === 'object' && s).toEqual({ merges: [M2], auto: AUTO, from: ['origin/main'] })
   expect(syncText(s as any, 0)).toContain('MERGE-ONLY SYNC: the range is 1 merge commit of code already on origin/main')
-  // a commit of its own on the first-parent line: an ordinary review
+  // a commit of its own on the first-parent line
   expect(await syncOf(gitOf({ list: `${M2} ${DEV} ${MAIN2}\n${DEV} ${MB}\n` }).git, MB, M2, 'develop')).toBe(null)
-  // the head is not the newest first-parent commit, or git said nothing
+  // the head is not the newest first-parent commit
   expect(await syncOf(gitOf({ list: `${M1} ${DEV} ${MAIN1}\n` }).git, MB, M2, 'develop')).toBe(null)
   expect(await syncOf(gitOf({ list: '' }).git, MB, M2, 'develop')).toBe(null)
 })

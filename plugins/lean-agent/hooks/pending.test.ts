@@ -32,7 +32,7 @@ test('a report with an action stays working: the desk row says working, the card
   expect(sent.join('\n')).toContain('AskUserQuestion') // the desk still asks the user at once
   const list = await listActions(h.host)
   expect(list).toHaveLength(2)
-  // the pane: no blocked row, the card is there, the badge names the request
+  // the pane: no blocked row, the card is there
   const t = row({ pending: pendingText(list[0]!, 2) })
   const needs = needsOf({ threads: [t], openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: { context: 0, limit: 0 } as any, actionRequests: list })
   expect(needs.map(n => n.kind)).toEqual(['action', 'action'])

@@ -55,7 +55,7 @@ test('lean_thread limit tN <tokens>: stored on the thread, survives a restart (t
   expect(off.ok).toBe(true)
   expect(JSON.parse(h.files.get(`${T('t1')}/thread.json`)!).tokenLimit).toBeUndefined()
   const back = (await leanThread(h.host, '/plug', { action: 'list', verbose: true })).text
-  expect(back).toContain('ctx 85k/200k') // the shared limit (1.0.35: 200k): 85k is under its 160k soft line
+  expect(back).toContain('ctx 85k/200k') // the shared limit (1.0.35: 200k)
   expect(back).not.toContain('soft limit')
 })
 
@@ -151,20 +151,20 @@ test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thre
     ...Array.from({ length: 5 }, () => row({ ts: NOW - 300_000, tN: 't2', agent: 'main', in: 4000, out: 200 })), // t2: 5 x (4000 + 5 x 200) = 25k
     row({ ts: NOW - 200_000, tN: 't2', agentId: 'a1', agent: 'reader-haiku', in: 2000 }), // its subagent: counts for t2
     row({ ts: NOW - 100_000, role: 'plain', in: 9_000_000 }), // a plain session
-    row({ ts: NOW - 90_000, role: 'desk', tN: 't2', in: 7_000_000 }), // a desk row that carries a thread id by mistake: still the desk's, never t2's
+    row({ ts: NOW - 90_000, role: 'desk', tN: 't2', in: 7_000_000 }), // a desk row that carries a thread id by mistake
     row({ ts: NOW - 80_000, role: 'plain', tN: 't1', in: 6_000_000 }),
   ]
   h.files.set(`${L}/ledger.jsonl`, rows.join('\n') + '\n')
   const totals = await threadTotals(h.host)
   expect(totals.t1).toBe(3_000_000) // never the desk's 50M, never t2's
   expect(totals.t2).toBe(5 * (4000 + 1000) + 2000) // its own requests and its subagent's: 27k
-  expect(totals.t3 ?? 0).toBe(0) // just started: nothing (1.0.41: a thread with no usage row has no entry)
+  expect(totals.t3 ?? 0).toBe(0) // just started: nothing (1.0.41)
   expect(totals.t2!).toBeLessThan(100_000) // a thread started minutes ago cannot exceed what it used
-  // the budgets read the same numbers: a 1M soft budget flags t1 only; t2 and t3 are far under
+  // the budgets read the same numbers
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 1_000_000, hardTokens: 2_000_000 } }))
   const sent: { action: string; tN: string; text?: string }[] = []
   const notes = await softBudgetTick(h.host, { thread: async (i: any) => (sent.push(i), { ok: true, text: 'queued' }) })
-  expect(notes.map(n => n.split(':')[0]).sort()).toEqual(['t1', 't1']) // t1 passed the soft budget (3M of 1M) and the hard cap: nobody else
+  expect(notes.map(n => n.split(':')[0]).sort()).toEqual(['t1', 't1']) // t1 passed the soft budget (3M of 1M) and the hard cap
   expect(sent.every(s => s.tN === 't1')).toBe(true)
   const list = (await leanThread(h.host, '/plug', { action: 'list', verbose: true })).text
   expect(list).toContain('3M/1M tokens!')
@@ -214,7 +214,7 @@ test('softBudgetTick: ONE nudge at 80% and one desk notice; at 100% ONE desk not
   expect(await softBudgetTick(h.host, deps)).toEqual([]) // once
   expect(await run(agent)).toBeNull() // over the soft budget: nothing is refused
   expect(await run({ tool: 'Edit', file_path: '/r/app/a.ts' })).not.toContain('budget')
-  // the user raises the soft budget: the levels are announced again for the new value
+  // the user raises the soft budget
   const r = await leanThread(h.host, '/plug', { action: 'budget', tN: 't1', text: '14k' })
   expect(r.text).toContain('t1: soft budget 14k usage tokens, used 12k/14k tokens')
   h.files.set(`${L}/ledger.jsonl`, [row({ tN: 't1', in: 11_300 })].join('\n') + '\n') // 80.7% of 14k

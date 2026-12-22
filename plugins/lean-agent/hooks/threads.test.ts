@@ -12,10 +12,10 @@ const ROOT = '/p'
 function setup(on: any = null, orchestrate = false) {
   resetLocks()
   const h = fakeHost(on, orchestrate ? { orchestrate: true } : undefined)
-  h.files.set('/h/.lean-agent/config.json', on && !orchestrate ? '{"lean":{"orchestrate":false},"handover":{"mode":"full"}}' : '{"handover":{"mode":"full"}}') // (these specs read the full prompt; core is the default since 1.0.27)
+  h.files.set('/h/.lean-agent/config.json', on && !orchestrate ? '{"lean":{"orchestrate":false},"handover":{"mode":"full"}}' : '{"handover":{"mode":"full"}}') // (these specs read the full prompt)
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')
   h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  // a scripted `claude`: --bg prints the sid; `agents --json` answers from `rows`
+  // a scripted `claude`: --bg prints the sid
   const state = { rows: [] as any[] }
   h.claude.handler = (a: string[]) => {
     const [a0, a1] = a
@@ -46,7 +46,7 @@ test('new records the sid, writes the folder, settings and trust', async () => {
   expect(h.files.has('/h/.lean-agent/githooks/private.list')).toBe(true)
   expect(JSON.parse(h.files.get('/h/.claude.json')!).projects['/h/.lean-agent/threads/t1'].hasTrustDialogAccepted).toBe(true)
   const argv = h.claudeCalls().find(a => a[0] === '--bg')!
-  expect(argv).toEqual(['--bg', '-n', 't1 · fix login', '--model', 'sonnet', '--effort', 'high', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"false"}}', '--', 'fix the login bug']) // (the connectors switch is the thread's own, leantools.ts threadSpawn; false)
+  expect(argv).toEqual(['--bg', '-n', 't1 · fix login', '--model', 'sonnet', '--effort', 'high', '--settings', '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"false"}}', '--', 'fix the login bug']) // (the connectors switch is the thread's own)
   expect(s.model).toBe('sonnet')
   expect(s.effortLevel).toBe('high')
   expect([t.model, t.effort]).toEqual(['sonnet', 'high'])
@@ -244,7 +244,7 @@ test('the private list follows projects.json on every action (resume, wake, list
   await call({ action: 'resume', tN: 't1' })
   expect(h.files.get(list)).toContain('path /r/vault2')
   expect(h.files.get(list)).not.toContain('/r/vault\n')
-  // atomic: temp file -> chmod 755 (wrappers) -> mv; no temp left behind
+  // atomic: temp file -> chmod 755 (wrappers) -> mv
   const argvs = h.calls.map((c: any) => c.argv)
   expect(argvs.some((a: string[]) => a[0] === 'chmod' && a[1] === '755' && /githooks\/.*\.tmp-/.test(a[2]!))).toBe(true)
   expect(argvs.some((a: string[]) => a[0] === 'mv' && a[3] === list)).toBe(true)
@@ -386,7 +386,7 @@ test('new and start pass --model/--effort (call > config.json > default), record
   const { h, state, call } = setup()
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ threads: { model: 'haiku' } }))
   await call({ action: 'new', title: 'cheap', text: 'x' })
-  expect(h.claudeCalls().find(a => a[0] === '--bg')!.slice(3, 7)).toEqual(['--model', 'haiku', '--effort', 'high']) // the default effort is high (specs run with lean.orchestrate off)
+  expect(h.claudeCalls().find(a => a[0] === '--bg')!.slice(3, 7)).toEqual(['--model', 'haiku', '--effort', 'high']) // the default effort is high
   await call({ action: 'new', title: 'hard', text: 'x', model: 'sonnet', effort: 'high' })
   expect(h.claudeCalls().filter(a => a[0] === '--bg')[1]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
   const t2 = JSON.parse(h.files.get('/h/.lean-agent/threads/t2/thread.json')!)
@@ -429,7 +429,7 @@ test('effort by role: a restart recomputes a recorded default, keeps an effort a
   await call({ action: 'new', title: 'design', text: 'x', effort: 'high' }) // t2: the desk named high (design / refactoring)
   expect(bg()[1]!.slice(5, 7)).toEqual(['--effort', 'high'])
   const rec = (id: string, over: any) => h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ ...JSON.parse(h.files.get(`/h/.lean-agent/threads/${id}/thread.json`)!), sid: '', ...over }))
-  rec('t1', { effort: 'high' }) // a record from before 1.0.27: high only because it was the default
+  rec('t1', { effort: 'high' }) // a record from before 1.0.27
   await call({ action: 'start', tN: 't1' })
   await call({ action: 'start', tN: 't2' })
   expect(bg()[2]!.slice(5, 7)).toEqual(['--effort', 'medium']) // restart of the defaulted thread
@@ -480,7 +480,7 @@ test('close says what happened to the session: stopped, already stopped, not lis
   // never started: no sid
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ ...t('t1'), sid: '' }))
   expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed, goal cleared (goal open); no session was ever started')
-  // a finished session without a process: nothing to stop, still taken out of the list
+  // a finished session without a process: nothing to stop
   await call({ action: 'new', title: 'b', text: 'b' })
   const orig = h.claude.handler // (prints the sid for --bg)
   const calls = alive(state, h, { ...ROW, name: 't2 · b', cwd: '/h/.lean-agent/threads/t2', id: 'abcd1234', status: 'idle', state: 'done' })
@@ -501,7 +501,7 @@ test('close says what happened to the session: stopped, already stopped, not lis
   await call({ action: 'new', title: 'd', text: 'b' })
   state.rows = []
   expect((await call({ action: 'close', tN: 't4' })).text).toBe('t4 closed, goal cleared (goal open); no session in the list (already removed)')
-  // a session listed from another folder (a worktree session, say) is never removed
+  // a session listed from another folder
   await call({ action: 'new', title: 'e', text: 'b' })
   h.claude.handler = base
   state.rows = [{ ...ROW, cwd: '/somewhere/else', id: 'abcd1234', status: 'idle', state: 'done' }]
@@ -525,7 +525,7 @@ test('a failed claude stop runs no rm; a guide built without a choice (compare\'
 
 test('start, new and reopen say the model and effort the session got; the thread guide carries', async () => {
   const { h, state, call } = setup()
-  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults: threadlean.test.ts)
+  h.files.set('/h/.lean-agent/config.json', '{"threads":{"plugins":"all","skills":"all"}}') // the pre-1.0.20 behaviour (the lean defaults)
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}}\nmodel: {{model}}, effort: {{effort}} (from thread.json)')
   const r = await call({ action: 'new', title: 'a', text: 'brief' })
   const FREE = 'free context 160k (limit 200k, base ~40k assumed)' // the start reply states the free context (briefsize.ts)
@@ -535,7 +535,7 @@ test('start, new and reopen say the model and effort the session got; the thread
   const o = await call({ action: 'new', title: 'b', text: 'brief', model: 'haiku', effort: 'low' })
   expect(o.text).toBe(`t2 started (${SID}) · haiku/low · ${FREE}${CONN}`)
   expect(h.files.get('/h/.lean-agent/threads/t2/CLAUDE.md')).toContain('model: haiku, effort: low (from thread.json)')
-  // start of a thread that has no running session, and a reopen with another choice
+  // start of a thread that has no running session
   h.files.set(`${ROOT}/templates/thread.md`, '<!-- generated by lean-agent for thread {{id}} -->\nmodel: {{model}}, effort: {{effort}} (from thread.json)')
   h.files.set('/h/.lean-agent/threads/t1/CLAUDE.md', '<!-- generated by lean-agent for thread t1 -->\nold')
   state.rows = []
@@ -570,11 +570,11 @@ test('new refuses an unknown project with the known names and creates nothing; l
   expect(bad.text).toContain('app, vault')
   expect(h.files.has('/h/.lean-agent/threads/t1/thread.json')).toBe(false)
   expect(h.claudeCalls().some(a => a[0] === '--bg')).toBe(false)
-  // the private switch hides a private project: its name is neither accepted nor leaked
+  // the private switch hides a private project
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ private: 'off' }))
   const hid = await call({ action: 'new', title: 'x', text: 'y', project: 'vault' })
   expect(hid.ok).toBe(false)
-  expect(hid.text).toContain('known projects: app.') // (the name asked for is echoed; the hidden one is not listed)
+  expect(hid.text).toContain('known projects: app.') // (the name asked for is echoed)
   h.files.delete('/h/.lean-agent/config.json')
   expect((await call({ action: 'new', title: 'ok', text: 'y', project: 'app' })).ok).toBe(true)
   expect((await call({ action: 'new', title: 'none', text: 'y' })).ok).toBe(true) // no project: fine
@@ -645,7 +645,7 @@ test('a desk save keeps the session ids the thread\'s own mod appended meanwhile
   expect(rec.sids).toEqual(['sess-a'])
 })
 
-// ---- reopen = a fresh session with a handover; resume of an older-version session starts fresh
+// ---- reopen = a fresh session with a handover
 const SID2 = '99999999-2222-3333-4444-555555555555'
 function fresh(version = '1.0.5') {
   const s = setup()
@@ -689,7 +689,7 @@ test('reopen of a closed thread starts a NEW session (claude --bg, never --resum
     { ts: 3, from: 't1', kind: 'report', text: 'branch fix-login, last commit abc1234, not pushed; next: open the PR', state: 'done' },
   ].map(r => JSON.stringify(r)).join('\n') + '\n')
   await call({ action: 'close', tN: 't1' })
-  await call({ action: 'send', tN: 't1', text: 'also bump the changelog', internal: true }) // queued while closed (the mod's own send: a desk send reopens it since 1.0.35)
+  await call({ action: 'send', tN: 't1', text: 'also bump the changelog', internal: true }) // queued while closed (the mod's own send)
   state.rows = []
   const r = await call({ action: 'reopen', tN: 't1' })
   expect(r.ok).toBe(true)
@@ -739,7 +739,7 @@ test('resume of an idle thread stays a resume when the recorded version is curre
   await call({ action: 'resume', tN: 't1' })
   expect(h.claudeCalls().filter(a => a.includes('--resume'))).toHaveLength(1) // same version: a resume
   expect(bg).toHaveLength(1)
-  // no version recorded (a thread from before the field): unknown, so a resume
+  // no version recorded (a thread from before the field)
   const rec = jf(h, tfile(h, 'thread.json'))
   delete rec.version
   h.files.set(tfile(h, 'thread.json'), JSON.stringify(rec))
@@ -747,7 +747,7 @@ test('resume of an idle thread stays a resume when the recorded version is curre
   await call({ action: 'resume', tN: 't1' })
   expect(h.claudeCalls().filter(a => a.includes('--resume'))).toHaveLength(2)
   expect(jf(h, tfile(h, 'thread.json')).version).toBe('1.0.5') // a resume records the installed version
-  // an older recorded version: fresh session with the handover, the old sid kept as history
+  // an older recorded version
   h.files.set(tfile(h, 'thread.json'), JSON.stringify({ ...jf(h, tfile(h, 'thread.json')), version: '1.0.4' }))
   h.clock.t += 60_000
   const r = await call({ action: 'resume', tN: 't1' })
@@ -788,7 +788,7 @@ test('a huge report and queue cannot blow the handover past one argv string; a c
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', JSON.stringify({ ts: 1, from: 't1', kind: 'report', text: 'Z'.repeat(200_000), state: 'done' }) + '\n')
   h.files.set('/h/.lean-agent/goals.json', JSON.stringify({ t1: { text: '', ts: 1 } }))
   expect((await call({ action: 'close', tN: 't1' })).text).toBe('t1 closed, goal cleared (goal open); no session in the list (already removed)')
-  for (let n = 0; n < 40; n++) await call({ action: 'send', tN: 't1', text: `${'q'.repeat(10_000)} ${n}`, internal: true }) // (distinct texts: an identical unread one is deduped, msgstate.ts)
+  for (let n = 0; n < 40; n++) await call({ action: 'send', tN: 't1', text: `${'q'.repeat(10_000)} ${n}`, internal: true }) // (distinct texts: an identical unread one is deduped)
   state.rows = []
   expect((await call({ action: 'reopen', tN: 't1' })).ok).toBe(true)
   const prompt = bg[1]![bg[1]!.length - 1]!
@@ -802,7 +802,7 @@ test('an older report cut in the handover names the file with its full text, wri
   const long = 'L'.repeat(1200)
   const rows = [
     { ts: 10, from: 't1', kind: 'report', text: 'ancient', state: 'working' }, // older than the last 3: only counted
-    { ts: 11, from: 't1', kind: 'report', text: `early ${long}`, state: 'working' }, // cut (200) and the desk never wrote a file: the handover does
+    { ts: 11, from: 't1', kind: 'report', text: `early ${long}`, state: 'working' }, // cut (200) and the desk never wrote a file
     { ts: 12, from: 't1', kind: 'report', text: `middle ${long}`, state: 'working' }, // cut, the desk's own file already exists
     { ts: 13, from: 't1', kind: 'report', text: 'short one', state: 'working' }, // whole: no pointer
   ]

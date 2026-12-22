@@ -80,7 +80,7 @@ test('Deny on the card tells the thread and sends nothing; the thread\'s own blo
   await ui.unmount()
 })
 
-// ---- the desk's AskUserQuestion: the answer is read from the tool's RESULT
+// ---- the desk's AskUserQuestion
 async function deskAsk($: any, on: any, result: (e: any) => unknown) {
   const w = world(on)
   on('tool.call', { tool: 'AskUserQuestion' }, (_: any, e: any) => ({ result: result(e) }) as any)
@@ -132,13 +132,13 @@ test('a question that does not carry the exact text records nothing, and a model
   expect(vague.deny).toBeUndefined()
   expect(JSON.stringify(vague.context ?? [])).toContain('NOT recorded')
   expect((await listActions(w.host))[0]!.state).toBe('pending')
-  // the model pre-fills the answer it wants: refused, the dialog never opens
+  // the model pre-fills the answer it wants: refused
   const before = asks
   const forged: any = await $.tool.call({ tool: 'AskUserQuestion', questions: [{ question: q.question, header: 'Send?', multiSelect: false, options: q.options }], answers: { [q.question]: 'Approve' } } as any)
   expect(forged.deny).toContain('answers belong to the user')
   expect(asks).toBe(before)
   expect((await listActions(w.host))[0]!.state).toBe('pending')
-  // a result with no readable answers (the dialog was dismissed): nothing recorded
+  // a result with no readable answers
   readable = false
   const none: any = await $.tool.call({ tool: 'AskUserQuestion', questions: [{ question: q.question, header: 'Send?', multiSelect: false, options: q.options }] } as any)
   expect(JSON.stringify(none.context ?? [])).toContain('action-list')
@@ -172,7 +172,7 @@ test('a text the card cannot show in full has no Approve in the pane (the desk q
   await openCard(ui, "t5")
   expect(!!(await ui.find({ type: 'Button', key: `action-approve-${v.id}` }))).toBe(false)
   expect(!!(await ui.find({ type: 'Button', key: `action-deny-${v.id}` }))).toBe(true)
-  // 1.0.30: the card says where it IS approved, and the full text is one tap away
+  // 1.0.30: the card says where it IS approved
   expect(await has(ui, /Approve in the desk question: this card cannot approve it \(\d+ characters/)).toBe(true)
   expect(await has(ui, /the pane shows only the start/)).toBe(false)
   const fullLen = (await texts(ui)).filter(t => t.includes('more words')).reduce((m, t) => Math.max(m, t.length), 0)
@@ -203,7 +203,7 @@ test('a review batch is numbered one-liners grouped by file (anchor + the first 
   const four = (await texts(ui)).find(t => /^ {2}4\. /.test(t))!
   expect(four.length).toBeLessThanOrEqual('  4. PR comment: '.length + 120)
   expect(four).not.toContain('the-end')
-  // too long for the card: no Approve, the hint, Deny and Open stay
+  // too long for the card: no Approve, the hint
   expect(!!(await ui.find({ type: 'Button', key: `action-approve-${v.id}` }))).toBe(false)
   expect(await has(ui, /Approve in the desk question/)).toBe(true)
   for (const k of [`action-deny-${v.id}`, 'pane-t5', `action-full-${v.id}`]) expect([k, !!(await ui.find({ type: 'Button', key: k }))]).toEqual([k, true])

@@ -10,7 +10,7 @@ const L = '/h/.lean-agent'
 const H2 = 'c'.repeat(40)
 const MB = 'm'.repeat(40)
 const lines = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`)
-// a -U0 diff of the four kinds of change: added, modified, deleted, renamed
+// a -U0 diff of the four kinds of change: added
 const DIFF = [
   'diff --git a/src/new.ts b/src/new.ts', 'new file mode 100644', '--- /dev/null', '+++ b/src/new.ts', '@@ -0,0 +1,5 @@', ...lines(5, '+n'),
   'diff --git a/src/mod.ts b/src/mod.ts', '--- a/src/mod.ts', '+++ b/src/mod.ts', '@@ -10,2 +10,3 @@', '-x', '-y', '+x1', '+y1', '+z1',
@@ -95,7 +95,7 @@ test('the text prepare hands the reviewer names the changed files with their ran
   expect(changedText(prep, { diff: DIFF, context: 3 })).toContain('(or within 3 lines of it)')
 })
 
-// ---- through the tool: prepare (light too), merge and record
+// ---- through the tool: prepare (light too)
 const MOD = ['diff --git a/src/a.ts b/src/a.ts', '--- a/src/a.ts', '+++ b/src/a.ts', '@@ -10,2 +10,3 @@', '-x', '-y', '+x1', '+y1', '+z1'].join('\n') + '\n'
 function setup() {
   const h = fakeHost(null)
@@ -173,7 +173,7 @@ test('the summary line says what was reviewed and dropped; a thread older than t
   expect(z.text).not.toContain('] src/a.ts:14')
 })
 
-// ---- 1.0.31: never unfiltered; areas only from changed files
+// ---- 1.0.31: never unfiltered
 test('merge and record refuse, and write nothing, when the PR diff cannot be read', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   const good = h.git.handler
@@ -185,7 +185,7 @@ test('merge and record refuse, and write nothing, when the PR diff cannot be rea
   const m = await tool(h, { action: 'merge', reviews: [block([fin(1, 'src/a.ts', 11)]), block([fin(1, 'src/a.ts', 12, { text: 'another problem' })])] })
   expect(m.ok).toBe(false)
   expect(m.text).toContain('could not read the PR diff: review not recorded')
-  // an external record without its prepare (no scratch repository to read) is refused the same way
+  // an external record without its prepare
   const e = await tool(h, { sha: H2, mode: 'external', review: block([fin(1, 'src/a.ts', 11)]) })
   expect(e.ok).toBe(false)
   expect(e.text).toContain('could not read the PR diff: review not recorded')

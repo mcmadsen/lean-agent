@@ -31,7 +31,7 @@ function setup() {
   const tell = async (thread: string, text: string) => void told.push({ thread, text })
   const run = (thread: string, agentId: string, tool: string, agentType = 'lean-agent:worker-sonnet') => decide(h.host, { role: { kind: 'thread', id: thread } as const, cwd: '/r/app', agentType, agentId }, { tool })
   const brief = (thread: string, text = BRIEF, agentType = 'lean-agent:worker-sonnet') => recordGrant(h.host, { kind: 'thread', id: thread }, `c-${thread}`, agentType, parseGrants(text))
-  // the desk asks, the USER answers Allow in the dialog (the tool's own result)
+  // the desk asks, the USER answers Allow in the dialog
   const allow = async (thread: string, target: Record<string, unknown>, kinds?: string[], answer = 'Allow') => {
     const o = await askMcpWrite(h.host, thread, target, kinds)
     expect(o.ok, o.text).toBe(true)
@@ -107,7 +107,7 @@ test('the desk action only asks: no grant without the user\'s Allow answer; a te
   const o = await leanThread(s.h.host, ROOT, { action: 'allow-mcp-write', tN: 't5', target: { mcp: 'acme-browser' }, kinds: ['tabs_create_mcp'] })
   expect(o.ok).toBe(true)
   const q = (o.data as { ask: { question: string; options: { label: string; description: string }[] } }).ask
-  // the question names the server, what the tool can do, the thread, the expiry and the revoke
+  // the question names the server, what the tool can do
   expect(q.question).toContain('t5')
   expect(q.question).toContain('acme-browser')
   expect(q.question).toContain('tabs_create_mcp (opens a tab in your browser)')
@@ -153,7 +153,7 @@ test('a worker-brief allow-mcp-write alone stays refused and is not listed as ac
   const w = (await approvalEntries(s.h.host)).filter(e => e.kind === 'worker grant')
   expect(w).toHaveLength(1)
   expect(w[0]).toMatchObject({ thread: 't6', covers: 'allow-mcp acme-browser' })
-  // the user's Allow: listed as a USER grant with server, tools, expiry
+  // the user's Allow: listed as a USER grant with server
   await s.allow('t5', { mcp: 'acme-browser' })
   list = (await leanThread(s.h.host, ROOT, { action: 'action-list' })).text
   expect(list).toContain('user MCP grant (1):')
@@ -176,7 +176,7 @@ test('revoke: revoke-writes (tN or id), the user\'s typed words and revoke-all t
   expect(r.text).toContain('revoked the MCP write approval')
   expect(await s.run('t5', 'w1', TAB)).toContain('allow-mcp-write')
   expect(await s.run('t6', 'w2', TAB)).toBeNull()
-  // the typed words: a PR number only names a PR, "stop writes" names all
+  // the typed words: a PR number only names a PR
   expect(await revokeMcpByWords(s.h.host, 'stop writes on PR 4321')).toBe(0)
   expect(await revokeMcpByWords(s.h.host, 'please stop writes')).toBe(1)
   expect(await s.run('t6', 'w2', TAB)).toContain('allow-mcp-write')
@@ -224,7 +224,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   const why = (await s.run('t5', 'w1', TAB))!
   const rec = await guardRefusalRec(s.h.host, 't5')
   expect(rec).toMatchObject({ code: 'mcp-write', server: 'acme-browser', tools: ['tabs_create_mcp'] })
-  // an older classifier denial of this thread (the field case) is on record too
+  // an older classifier denial of this thread
   await noteDenialRec(s.h.host, 't5', { category: 'Undermining Oversight', kind: 'worker', agent: 'lean-agent:worker-sonnet', roots: [] })
   s.h.clock.t += 60_000
   await s.run('t5', 'w1', TAB)
@@ -251,7 +251,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   expect(await guardRefusalRec(p.h.host, 't5')).not.toBeNull()
   expect(await blockedTruth(p.h.host, 't5', 'blocked: Bash git push needs the user\'s yes in my own session', 'git push origin fix')).toEqual({ text: 'blocked: Bash git push needs the user\'s yes in my own session', approval: 'git push origin fix' })
   expect(await blockedTruth(p.h.host, 't5', 'blocked: waiting for the design decision on the worker pool size', '')).toEqual({ text: 'blocked: waiting for the design decision on the worker pool size', approval: '' })
-  // Not now answers the refusal: a later report is not about it
+  // Not now answers the refusal
   const ask2 = (await askMcpWrite(s.h.host, 't5', { mcp: 'acme-browser' })).ask!
   await bindMcpAnswers(s.h.host, [{ question: ask2.question, options: ask2.options }], { [ask2.question]: 'Not now' })
   expect(await guardRefusalRec(s.h.host, 't5')).toBeNull()

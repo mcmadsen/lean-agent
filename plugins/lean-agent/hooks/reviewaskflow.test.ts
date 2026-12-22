@@ -62,7 +62,7 @@ test('rule 1: the ask beats review.model and review.effort for that one review; 
   expect(a.text).not.toContain('above the default') // sonnet at high IS the default
   await tool(h, { sha: H2, base: 'main', green: true, review: green })
   expect(rec(h, H2)).toMatchObject({ model: 'sonnet', effort: 'high' })
-  const again = setup({ review: { model: 'opus', effort: 'low' } }) // no ask: the config's opus is wanted again (needs the pane approval: sonnet meanwhile)
+  const again = setup({ review: { model: 'opus', effort: 'low' } }) // no ask: the config's opus is wanted again
   const cfg = await tool(again, FULL)
   expect(cfg.text).toContain("a review on opus (config.json review.model) needs the user's approval")
 })
@@ -158,7 +158,7 @@ test('the marker\'s ask reaches prepare when the call names no model; a bad ask 
   const r = await tool(h, FULL)
   expect(meta(r)).toMatchObject({ model: 'opus' })
   expect(r.text).toContain('reviewer: opus (asked by the user: opus at high effort)')
-  // started with a ceiling above the ask: refused, nothing created
+  // started with a ceiling above the ask: refused
   const c = fakeHost(null)
   c.files.set(`${L}/config.json`, JSON.stringify({ readers: { model: 'sonnet' } }))
   let created = false

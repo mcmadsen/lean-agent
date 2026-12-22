@@ -32,10 +32,10 @@ function world(on: any = null, agents: any[] = []) {
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: JSON.stringify(agents) } : { exitCode: 0, stdout: '' })
   if (on) {
     on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
-    // the mod's own store beneath the pane: the review key is the one the spec signs with
+    // the mod's own store beneath the pane
     on('store.get', (_: any, e: any) => ({ value: e.key === 'review.key' ? KEY : undefined }))
     on('store.set', () => ({ value: undefined }))
-    // the engine's answer to $.ui.open: placed; what a button opened is kept for the specs
+    // the engine's answer to $.ui.open: placed
     on('ui.open', (_: any, e: any) => {
       opened.push({ id: e.id, title: e.title })
       return { value: { isPlaced: true } }
@@ -44,7 +44,7 @@ function world(on: any = null, agents: any[] = []) {
   return h
 }
 const opened: { id: string; title?: string }[] = []
-// the panes a button opened (the desk's own pane, opened at the session start, is not one of them)
+// the panes a button opened (the desk's own pane)
 const byButton = () => opened.filter(o => o.id !== 'lean-agent')
 // (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would
 const inDesk = async ($: any) => {
@@ -52,7 +52,7 @@ const inDesk = async ($: any) => {
   if (cur) await seedDoctor(cur, ROOT)
 }
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
-// 1.0.32: a tap on a card's title unfolds it; the fake home is not set up
+// 1.0.32: a tap on a card's title unfolds it
 const setUp = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'setup' })) await ui.press({ key: 'setup' })
 }
@@ -99,7 +99,7 @@ test('1.0.58: a green record the gate refuses for effort reads light everywhere,
   await writeReview(h.host, { green: true, sha: SHA, project: 'proj', effort: 'high' })
   expect(await lightEffort(h.host, 'proj', SHA)).toBe('')
   expect(await digestParts(h.host, '/h', 't1')).toContain('review: green')
-  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' }) // no signed effort: the push gate refuses it, so it is light too
+  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' }) // no signed effort: the push gate refuses it
   expect(await lightEffort(h.host, 'proj', SHA)).toBe('unknown')
   await writeReview(h.host, { green: true, sha: SHA, project: 'proj', effort: 'high', model: 'claude-haiku-4-5' })
   expect(lightText(await lightEffort(h.host, 'proj', SHA))).toBe('light, not green for push (reviewed at high effort on haiku)')
@@ -283,7 +283,7 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   expect(cut.endsWith('…')).toBe(true)
   expect(cut.length).toBeLessThanOrEqual(80 - 8 - '[working]'.length - 1)
   expect(all).not.toContain(title)
-  // the two lines: a status chip, the usage as ONE figure (no "window ... tokens", no breakdown)
+  // the two lines: a status chip, the usage as ONE figure
   for (const piece of ['[working]', '42k']) expect(all).toContain(piece)
   expect(all.some(t => /window|tokens|reviews|restarts/.test(t) && !/^lean-agent|Sessions|last 5h/.test(t))).toBe(false)
   expect(all.some(t => t.includes('$'))).toBe(false)
@@ -293,7 +293,7 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   for (const piece of ['feat/synthetic-x', 'review green', 'Halfway. Branch: feat/synthetic-x, commit abcdef1. Second line.']) expect(all).not.toContain(piece)
   expect(all).toContain('[idle]')
   expect(all.some(t => /unknown|not recorded/.test(t))).toBe(false)
-  // collapsed: no button but the title; a quiet row (idle) has Open; "working" has none
+  // collapsed: no button but the title; a quiet row
   for (const k of ['resume-t1', 'restart-t1', 'close-t1', 'resume-t2', 'restart-t2', 'close-t2', 'start-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeFalsy()
   for (const k of ['card-t1', 'card-t2', 'view-t1', 'view-t2']) expect(await ui.find({ type: 'Button', key: k })).toBeTruthy()
   for (const id of ['t1', 't2']) expect(lines((await cardWith(ui, `card-${id}`))!)).toHaveLength(2)
@@ -573,7 +573,7 @@ test('1.0.58 Dismiss all (N): two presses, the same records, never an approval',
   const before = new Map(h.files)
   const btn = await ui.find({ type: 'Button', key: 'dismiss-all' })
   const n = Number(/\((\d+)\)/.exec(String(btn?.text))![1])
-  expect(n).toBeGreaterThanOrEqual(3) // t3 blocked, t4 ready, the notice (t1's approval is not counted)
+  expect(n).toBeGreaterThanOrEqual(3) // t3 blocked, t4 ready, the notice
   await ui.press({ key: 'dismiss-all' })
   expect((await ui.find({ type: 'Button', key: 'dismiss-all' }))?.text).toBe(`Confirm: dismiss all (${n})`)
   expect([...h.files.keys()].filter(k => h.files.get(k) !== before.get(k))).toEqual([]) // the first press only arms

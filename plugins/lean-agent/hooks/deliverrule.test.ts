@@ -67,14 +67,14 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   expect(four.ok, four.text).toBe(true)
   expect(s.h.files.get('/h/Downloads/plan.md')).toBe('plan v3')
   expect(s.h.files.get('/h/Downloads/plan.md.bak')).toBe('plan v2')
-  // 5. a fifth, after a restart of the desk (an empty store): the rule is in the memory file
+  // 5. a fifth, after a restart of the desk
   s.h.store.clear?.()
   s.h.files.set(PLAN, 'plan v4')
   const five = await s.go()
   expect(five.ok, five.text).toBe(true)
   expect((await readLedger(s.host, '/h', 't5')).find(d => d.path === '/h/Downloads/plan.md')!.sha256).toMatch(/^[0-9a-f]{64}$/)
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('your standing rule')
-  // the words the rule rests on are not spent: no recorded prompt was used up by it
+  // the words the rule rests on are not spent
   expect(s.cps().filter(c => c.includes('-f')).length).toBe(3)
 })
 
@@ -108,7 +108,7 @@ test('the rule needs the user\'s typed words, the right file, folder and scope; 
   await s.say('save the plan in Downloads')
   await s.go()
   s.h.files.set(PLAN, 'plan v2')
-  // the desk's own lean_memory add of the same words: refused (it loosens a safety rule)
+  // the desk's own lean_memory add of the same words
   const add = await memoryTool(s.host, '/h', { action: 'add', text: 'Overwrite plan.md in Downloads without asking me.', scope: 'desk' })
   expect(add.ok).toBe(false)
   expect(add.text).toContain('/lean-agent:remember')
@@ -132,10 +132,10 @@ test('the rule needs the user\'s typed words, the right file, folder and scope; 
   expect((await s.go()).ok).toBe(false)
   await mutateItems(s, [item('Overwrite plan.md in Downloads without asking me.', 'thread:t9')])
   expect((await s.go()).ok).toBe(false)
-  expect((await s.go(PLAN, {}, 't9')).ok).toBe(false) // (t9 has no delivery of its own: the file is not its either)
+  expect((await s.go(PLAN, {}, 't9')).ok).toBe(false) // (t9 has no delivery of its own)
 })
 
-// writes the memory file by hand (the rule texts the add path would refuse for a desk)
+// writes the memory file by hand
 async function mutateItems(s: ReturnType<typeof setup>, items: unknown[]) {
   s.h.files.set(`${L}/memory/items.json`, JSON.stringify({ next: 9, items }))
   resetMemory()
@@ -207,7 +207,7 @@ test('with NO question pending, a long message that merely starts with "Overwrit
   // ... a short one, or one that names the file, still is
   await s.say('Overwrite plan.md in Downloads, and also run the tests so we know the build is fine')
   expect((await s.go()).ok).toBe(true)
-  // the answer typed in the dialog: a question or a condition after the word is no yes
+  // the answer typed in the dialog
   s.h.files.set(PLAN, 'plan v3')
   const q = await s.go()
   for (const a of ['Overwrite? no, save a copy', 'overwrite only if it is identical', 'overwrite, but not notes.md']) {
@@ -254,7 +254,7 @@ test('two pending questions: the typed word applies to one call and the answer n
   expect(s.h.files.get('/h/Downloads/notes.md')).toBe('notes v1')
   const n = await s.go(NOTES)
   expect(n.ok).toBe(false) // the word is spent
-  // a third file, never asked about, while a question is open: the word does not cover it
+  // a third file, never asked about
   const t = setup()
   await t.say('save the plan and the notes in Downloads')
   await t.go()
@@ -309,7 +309,7 @@ test('the answer is matched by LABEL: a description with the hint sentence appen
   const r = await s.go()
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('overwrote')
-  // the free text typed in the dialog: the first word decides, however long the rest is
+  // the free text typed in the dialog
   s.h.files.set(PLAN, 'plan v3')
   const b = await s.go()
   const typed = await bindDeliverAnswers(s.host, [{ question: b.data.ask.question, options: pasted }], { [b.data.ask.question]: 'overwrite - and also write feedback about this question and the options it showed me, they were hard to read' })

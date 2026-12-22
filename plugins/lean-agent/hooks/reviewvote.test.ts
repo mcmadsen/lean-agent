@@ -103,7 +103,7 @@ test('Azure DevOps: a PR created by the signed-in user is refused for approve vo
     }
     for (const vote of ['wait-for-author', 'reject', 'reset']) expect([how, vote, (await ask(s, adoV(vote))).ok]).toEqual([how, vote, true])
   }
-  // matched by the unique name too (an identity without the id in the PR's createdBy)
+  // matched by the unique name too
   const u = setup()
   u.w.creator = { displayName: 'Ada Example', uniqueName: 'ADA@acme.example' }
   expect((await ask(u, adoV('approve'))).text).toContain('created by you (Ada Example)')
@@ -206,7 +206,7 @@ test('the start reply of a review thread says it reviews the PR (created by <nam
   const n = setup(null)
   n.w.prRead = false
   expect((await recordPassedPr(n.host, 't5', 4321, REVIEW_HOW)).line).toBe("t5 reviews PR 4321: its replies and comments on it go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges ask you")
-  // the user's own PR reviewed by a thread: the name is the user's, the line is the same
+  // the user's own PR reviewed by a thread
   const m = setup(null)
   m.w.creator = { id: ME, displayName: 'Ada Example' }
   expect((await recordPassedPr(m.host, 't5', 4321, REVIEW_HOW)).line).toContain('t5 reviews PR 4321 (created by Ada Example)')
@@ -214,7 +214,7 @@ test('the start reply of a review thread says it reviews the PR (created by <nam
   const g = setup(null)
   g.h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'https://github.com/acme/shop.git\n' } : { exitCode: 1, stdout: '' })
   expect((await recordPassedPr(g.host, 't5', 7, REVIEW_HOW)).line).toContain('t5 reviews PR 7 (created by ben-example): ')
-  // the pr passed by the user keeps its own line, and no creator read is made for it
+  // the pr passed by the user keeps its own line
   const p = setup(null)
   p.w.prRead = false
   expect((await recordPassedPr(p.host, 't5', 4321, 'you passed pr')).line).toContain('t5 owns PR 4321 (you passed pr): its replies and moving its own work item to Reviewing go out without a question')

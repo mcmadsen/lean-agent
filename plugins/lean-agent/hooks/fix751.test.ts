@@ -159,7 +159,7 @@ test('6: the desk timer restarts a thread with a stored change once its session 
   expect(restarts).toHaveLength(1)
   expect(restarts[0]).toContain('t1|The user changed its settings (effort high -> low)')
   expect(n[0]!.text).toContain('applied by one restart from the handover')
-  // a gone session needs no tick: its next start reads the change
+  // a gone session needs no tick
   rows = []
   s.h.clock.t += 60_000
   await modelChangeTick(s.h.host, '/h', deps)
@@ -184,7 +184,7 @@ test('7: the same "still waiting" report is recorded and not forwarded; the list
   expect(inbox()).toBe(1) // recorded, never written to the desk's inbox again
   const list = await s.call({ action: 'list' })
   expect(list.text).toMatch(/t1 waiting for worker since \d\d:\d\d \(2 repeats\)/)
-  // news: progress text around the wait, another state, a question, an action: all forwarded
+  // news: progress text around the wait, another state
   await rep('working', 'Worker finished 3 of 5 files; still waiting for the worker to do the rest of the long list of files and then the tests too, plenty more text here so it is not a plain wait line at all, it is progress that the desk may want to read in full, and it goes on for well past two hundred and forty characters.')
   expect(inbox()).toBe(2)
   await rep('blocked', 'Still waiting for the worker?')

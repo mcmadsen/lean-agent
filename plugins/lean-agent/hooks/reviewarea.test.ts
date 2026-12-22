@@ -41,7 +41,7 @@ test('partition: at most 6 areas, every file in exactly one, balanced by changed
   for (const s of stats) expect(areas.filter(a => inArea(s.path, a, areas)).length).toBe(1)
   const lines = areas.map(a => a.lines)
   expect(Math.max(...lines)).toBeLessThanOrEqual(2 * (lines.reduce((n, x) => n + x, 0) / areas.length))
-  // one huge folder is split by its subfolders, files directly in it are their own group
+  // one huge folder is split by its subfolders
   const lop = [...Array.from({ length: 60 }, (_, i) => ({ path: `src/p${i % 6}/f${i}.ts`, add: 100, del: 0 })), { path: 'src/index.ts', add: 5, del: 0 }, { path: 'README.md', add: 1, del: 0 }]
   const a2 = partition(lop)
   expect(a2.length).toBeGreaterThan(1)
@@ -108,7 +108,7 @@ test('an area record is never green and joins the earlier ones of the sha; more 
 
 test('an area prepare writes the area diff to one patch file; recording an area again says it', { timeoutMs: 20_000 }, async () => {
   const h = setup(bigDiff(320))
-  const prep = await tool(h, { action: 'prepare', base: 'main', level: 'full', confirm: true }) // (6 areas x 500k tokens is above review.askAboveTokens: the user said yes)
+  const prep = await tool(h, { action: 'prepare', base: 'main', level: 'full', confirm: true }) // (6 areas x 500k tokens is above review.askAboveTokens)
   const names = [...prep.text.matchAll(/^- (area-\d+):/gm)].map(m => m[1]!)
   const a = await tool(h, { action: 'prepare', base: 'main', level: 'full', scope: names[0] })
   expect(a.text).toContain(`Patch file of ${names[0]}`)

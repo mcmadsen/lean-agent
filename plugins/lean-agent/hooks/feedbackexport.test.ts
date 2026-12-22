@@ -8,7 +8,7 @@ import { EXPORT_CAP, exportFeedback, logRefusal, makeAnonymiser } from './feedba
 import { resetLocks } from './threads'
 import { resetViewCache } from './view'
 
-// sensitive-looking text built from pieces: this file holds no real-looking path, address or key
+// sensitive-looking text built from pieces
 const USERS = `/${'Users'}`
 const HOMES = `/${'home'}`
 const EMAIL = `dev${'@'}example.org`
@@ -77,17 +77,17 @@ test('review round: env-style credentials, scp remotes, IPs and hosts, a registe
   expect(a.anonymise('box 10.1.2.3, build.internal.corp, and https://github.com/mcmadsen/lean-agent plus github.com')).toBe('box <ip>, <host>, and https://github.com/mcmadsen/lean-agent plus github.com')
   expect(a.missed('box 10.1.2.3')).toContain('IP address')
   expect(a.missed('build.internal.corp')).toContain('host name')
-  // labels follow the order the names were first seen (a JSON object lists "123" first)
+  // labels follow the order the names were first seen
   expect(a.anonymise('repo at /work/ledger-repo, dir ledger-repo, name ledgerx')).toBe('repo at project-C, dir project-C, name project-C')
   expect(a.anonymise('id 123 and delta, ab stays')).toBe('id project-A and project-D, ab stays') // a numeric name is fine; a 2-letter name is too short to mask
   expect(a.anonymise('Alpha ALPHA')).toBe('project-B project-B')
   const u = await makeAnonymiser(setup('/q/Zeldaquux').host)
   expect(u.anonymise('zeldaquux ZELDAQUUX')).toBe('<user> <user>')
-  // a short, common user name is not a leak by itself: "tests" does not make the export refuse
+  // a short, common user name is not a leak by itself
   const t = await makeAnonymiser(setup('/q/test').host)
   expect(t.anonymise('the tests ran')).toBe('the tests ran')
   expect(t.missed('the tests ran')).toEqual([])
-  const s = await makeAnonymiser(setup('/q/kimbo').host) // 5 letters, not generic: a word is a leak, a longer word is not
+  const s = await makeAnonymiser(setup('/q/kimbo').host) // 5 letters, not generic: a word is a leak
   expect(s.missed('kimbo is here')).toContain('user name')
   expect(s.missed('kimbos and kimboard')).toEqual([])
 })
@@ -103,7 +103,7 @@ test('second review round: github paths, file names that look like hosts, build 
   expect(a.anonymise('edit settings.local.json and .claude/settings.json; build 10.0.19045.3693 on 2.1.327; srv.example.dev up')).toBe('edit settings.local.json and .claude/settings.json; build 10.0.19045.3693 on 2.1.327; <host> up')
   expect(a.anonymise('ip 192.168.1.20 and 999.1.1.1')).toBe('ip <ip> and 999.1.1.1')
   expect(a.anonymise('a\u0001b\u0002c alpha')).toBe('abc project-A') // the placeholder characters cannot come from the text
-  // a common folder name is not masked as a project (the project itself still is)
+  // a common folder name is not masked as a project
   expect(a.anonymise('in /work/repo and repo and kappa-tools and lean-agent running')).toBe('in project-A and repo and project-C and lean-agent running')
   const u = await makeAnonymiser(setup('/q/systemx').host)
   expect(u.anonymise('systemx and filesystemx')).toBe('<user> and file<user>')
@@ -131,7 +131,7 @@ test('ids after work item, PR, thread, --id and in quoted commands are masked; c
   expect(m('{"id": 60606, "pullRequestId": "60606", "thread_id":60606, "number": 60606}')).toBe('{"id": <id>, "pullRequestId": "<id>", "thread_id":<id>, "number": <id>}')
   // a bare 4+ digit number inside a quoted or backticked command
   expect(m('ran `gh pr comment 40404 --body x` and "az boards work-item show 40404" and \'curl x/40404/y\'')).toBe('ran `gh pr comment <id> --body x` and "az boards work-item show <id>" and \'curl x/<id>/y\'')
-  // a count followed by its unit, thread tN, a number outside a command and short numbers stay
+  // a count followed by its unit, thread tN
   expect(m('ran `rg x` saved 12000 chars, 5000 tokens, 3000 ms, 1500 lines, 4000 rows, 2000 files, 1200 tests, 90 %, 4500ms, 7k')).toBe('ran `rg x` saved 12000 chars, 5000 tokens, 3000 ms, 1500 lines, 4000 rows, 2000 files, 1200 tests, 90 %, 4500ms, 7k')
   expect(m('"saved 12000 chars in 40404 results" and "cmd 123"')).toBe('"saved 12000 chars in <id> results" and "cmd 123"')
   expect(m('--work-item-id 4821 --thread-id 9 --pull-request-id 12 PRs 12, 13 and issues 8 and 9, pull-request 7')).toBe('--work-item-id <id> --thread-id <id> --pull-request-id <id> PRs <id> and issues <id>, pull-request <id>')
@@ -196,10 +196,10 @@ test('worktree folders and registry keys: the branch is masked, the type prefix 
   expect(a.anonymise('/h/.lean-agent/worktrees/zebra/feature/zulu')).toBe('~/.lean-agent/worktrees/zebra/feature/<branch>')
   expect(a.anonymise('/h/.lean-agent/worktrees/zebra/zulu-yankee')).toBe('~/.lean-agent/worktrees/zebra/<branch>')
   expect(a.anonymise('/h/.lean-agent/worktrees/alpha/infra-zulu')).toBe('~/.lean-agent/worktrees/project-A/infra-<branch>')
-  // a registry key of a project (its label stays) after the project rule ran
+  // a registry key of a project
   expect(a.anonymise('worktrees.json has alpha/feature/zulu-yankee for t1')).toBe('worktrees.json has project-A/feature/<branch> for t1')
   expect(a.anonymise('the folder worktrees/ and src/main.ts')).toBe('the folder worktrees/ and src/main.ts')
-  // what is inside the worktree stays: only the branch folder goes
+  // what is inside the worktree stays
   expect(a.anonymise('/h/.lean-agent/worktrees/zebra/fix-x/src/a.ts:12')).toBe('~/.lean-agent/worktrees/zebra/fix-<branch>/src/a.ts:12')
   expect(a.anonymise('/h/.lean-agent/worktrees/zebra/zulu-x/src/a.ts:12')).toBe('~/.lean-agent/worktrees/zebra/<branch>/src/a.ts:12')
   expect(a.anonymise('/h/.lean-agent/worktrees/zebra/feature/zulu/src/a.ts')).toBe('~/.lean-agent/worktrees/zebra/feature/<branch>/src/a.ts')
@@ -211,7 +211,7 @@ test('the branches the worktree registry knows are masked everywhere, even insid
   const h = setup()
   withRegistry(h)
   const a = await makeAnonymiser(h.host)
-  // feature/alpha-beta holds the project name "alpha": the branch is masked first
+  // feature/alpha-beta holds the project name "alpha"
   expect(a.anonymise('registry key alpha/feature/alpha-beta and beta/infra/quebec-romeo~2')).toBe('registry key project-A/feature/<branch> and project-B/infra/<branch>~2')
   expect(a.anonymise('pushed feature/alpha-beta, then infra/quebec-romeo.')).toBe('pushed feature/<branch>, then infra/<branch>.')
   expect(a.anonymise('/h/.lean-agent/worktrees/alpha/feature-alpha-beta')).toBe('~/.lean-agent/worktrees/project-A/feature-<branch>')
@@ -219,7 +219,7 @@ test('the branches the worktree registry knows are masked everywhere, even insid
   expect(a.anonymise('the main branch of alpha')).toBe('the main branch of project-A') // a default branch is no secret
   const once = a.anonymise('alpha/feature/alpha-beta infra/quebec-romeo')
   expect(a.anonymise(once)).toBe(once)
-  // the final check sees a surviving one, and a masked one passes
+  // the final check sees a surviving one
   expect(a.missed('x feature/alpha-beta')).toContain('branch name')
   expect(a.missed('Branch infra/zulu-yankee')).toContain('branch name')
   expect(a.missed('/h/x/worktrees/zebra/zulu')).toContain('branch name')
@@ -246,7 +246,7 @@ test('the export refuses when a branch name survives; the blocked-thread lines k
   expect(bad.text).toContain('not written')
   expect(bad.text).not.toContain('quebec')
   expect(['files', [...h2.files.keys()].filter(k => k.includes('feedback-export/2'))]).toEqual(['files', []])
-  // a branch NOT in the registry, written after the word branch
+  // a branch NOT in the registry
   const h3 = setup()
   h3.files.set(lean(h3, 'desk/inbox.jsonl'), jl([{ ts: T0 - 1000, from: 't1', kind: 'report', state: 'blocked', text: 'Branch infra/xray-whiskey is blocked' }]))
   const ok3 = await run(h3)
@@ -266,7 +266,7 @@ test('a first name after "reply to", "asked by", "from" or "to" is masked unless
   for (const same of ['reply to Claude', 'switched from Sonnet to Opus', 'from GitHub to Azure DevOps', 'went from Monday to March', 'go to Settings', 'switched to Bash and from Read to Agent', 'moved from Grep to Task', 'back to The start', 'asked by Anthropic', 'from the desk', 'to zed', 'from a colleague', 'REPLY TO ZED', 'reply to Ab', 'to Zed-Marie']) expect([same, a.anonymise(same)]).toEqual([same, same])
   const once = a.anonymise('the reply to Zed, asked by Yara')
   expect(a.anonymise(once)).toBe(once)
-  // the check flags the two person-specific phrases only (from / to are too common to judge)
+  // the check flags the two person-specific phrases only
   expect(a.missed('did not post the reply to Zed')).toContain('person name')
   expect(a.missed('asked by Zed')).toContain('person name')
   expect(a.missed('reply to Claude, asked by Anthropic, reply to <name>')).toEqual([])
@@ -423,7 +423,7 @@ test('drafts, core candidates and blocked reports go in once; the next export ha
   expect(first).not.toContain('t2: fine')
   expect(first).not.toContain('a question')
   expect(JSON.parse(h.files.get(`${EXP}/state.json`)!)).toEqual({ at: T0, drafts: ['2026-11-18-a.md'], core: ['ledger-total'] })
-  h.clock.t = T0 + 30_000 // the same minute: the file gets a suffix, nothing is overwritten
+  h.clock.t = T0 + 30_000 // the same minute: the file gets a suffix
   h.files.set(lean(h, 'feedback-drafts/2026-11-18-b.md'), '# draft b\n')
   h.files.set(lean(h, 'desk/inbox.jsonl'), h.files.get(lean(h, 'desk/inbox.jsonl'))! + jl([{ ts: T0 + 10_000, from: 't9', kind: 'report', state: 'blocked', text: 'new block' }]))
   const second = await run(h)
@@ -497,7 +497,7 @@ test('a draft whose heading is not its first line keeps every other line; a long
   expect(t.match(/The real title/g)).toHaveLength(1)
   expect(t).not.toContain(EMAIL.slice(0, 6))
   expect(t).not.toContain('example') // no fragment of the address is left
-  expect(t).toMatch(/### (word ){22}mail\s*\n/) // cut at 120 characters after anonymising: the address is gone, not half of it
+  expect(t).toMatch(/### (word ){22}mail\s*\n/) // cut at 120 characters after anonymising
 })
 
 test('a first line that is not a heading keeps its # so the id rule still masks it', async () => {
@@ -531,7 +531,7 @@ test('every section is printed, "none" when empty, and the old feedback/feedback
     expect(e, s).toContain(s)
   expect(e).toContain('## Doctor check: problems')
   expect(e).toContain('Read: feedback.jsonl: not found; feedback/feedback.jsonl: not found')
-  // 133 rows in the 0.45 place, with the old shapes: seconds and ISO dates as time
+  // 133 rows in the 0.45 place, with the old shapes
   const h = setup()
   const rows: unknown[] = []
   for (let i = 0; i < 100; i++) rows.push({ ts: 1_700_000_000 + i, status: 'done', missing: i % 10 === 0 ? 'no build command for alpha' : '' })
@@ -547,7 +547,7 @@ test('every section is printed, "none" when empty, and the old feedback/feedback
   expect(t).toContain('### missing\n\n- (x10) no build command for project-A')
   expect(t).toContain('### refused\n\n- (x3) ls was refused')
   expect(t).not.toContain('Reports: none')
-  // only what is new at the next export (a row without a time was counted by the first)
+  // only what is new at the next export
   h.clock.t = T0 + 60_000
   expect(read(h, await run(h))).toContain('Reports: none')
 })
@@ -600,7 +600,7 @@ test('/lean-agent-feedback works in any session: writes the file, prints its pat
   expect(h.calls.filter(c => c.argv[0] === 'sh').length).toBe(1)
   await doJob(h, 'export', { root: PLUGIN, version: '1.0.39', notes: 'the opener failed in alpha' }) // (what the script does)
   const r: any = { text: (await readJob(h.host, '/h', 'j1'))!.result!.text }
-  // what the user sees: plain words, no instruction to a model
+  // what the user sees: plain words
   expect(r.text).toMatch(new RegExp(`^Feedback export written: ${EXP}/2026-11-18-1407\\.md \\(\\d+ KB, anonymised\\)\\. Nothing was posted\\. Paste it to the maintainers, or ask the desk to post it\\.$`))
   expect(r.text).not.toMatch(/show the path|the user |explicit yes|gh /i)
   const t = h.files.get(`${EXP}/2026-11-18-1407.md`)!
@@ -643,7 +643,7 @@ test('the mod\'s own errors since the last export: a count per event and the thr
   ]))
   const first = read(h, await run(h))
   expect(first).toContain('## Mod errors since the last export')
-  expect(first).toContain('5 errors: turn.start x3, ui.render x1, prompt.submit x1') // (the first export covers everything: the 5-day-old row too)
+  expect(first).toContain('5 errors: turn.start x3, ui.render x1, prompt.submit x1') // (the first export covers everything)
   expect(first).toContain('- prompt.submit: fourth')
   expect(first).toContain('- turn.start: again')
   expect(first).toContain('- ui.render: Cannot read properties of undefined')

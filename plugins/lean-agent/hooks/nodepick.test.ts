@@ -9,7 +9,7 @@ import { nodeOk, pickNode } from './nodepick'
 import { nodeVersionOf } from '../scripts/selftest-core.mjs'
 
 const NVM = '/h/.nvm/versions/node'
-// node binaries by path and the version each prints; PATH as the app gave it (old node first)
+// node binaries by path and the version each prints
 function world(nodes: Record<string, string>, path: string, cfg?: unknown, mode = 0o755) {
   resetJobFake()
   const h = fakeHost(null)
@@ -40,7 +40,7 @@ test('the picker: an old nvm node first on the PATH, the newest new-enough one i
   const w = world({ ...OLD_FIRST, '/opt/node24/bin/node': 'v24.1.0' }, '/opt/node24/bin:/usr/bin')
   expect(await pickNode(w.h.host)).toEqual({ ok: true, node: '/opt/node24/bin/node', version: '24.1.0' })
   expect(w.versions()[0]!.argv[0]).toBe('/opt/node24/bin/node')
-  // no node the mod can see: plain `node` as before (job.mjs says itself when it is too old)
+  // no node the mod can see: plain `node` as before
   expect(await pickNode(world({}, '').h.host)).toEqual({ ok: true, node: 'node', version: '' })
 })
 

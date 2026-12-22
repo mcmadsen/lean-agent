@@ -43,7 +43,7 @@ test('allowed when a recorded human prompt names the folder: the file is copied 
   expect(s.h.files.get('/h/Downloads/report.md')).toBe('# the report\n')
   expect(copies(s)).toEqual([['cp', '-n', '--', FILE, '/h/Downloads/report.md']])
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('delivered')
-  // other destinations: its own words, "save", a typed absolute folder
+  // other destinations: its own words, "save"
   await s.say('save the draft please')
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Desktop', name: 'draft.md' })).ok).toBe(true)
   expect(s.h.files.has('/h/Desktop/draft.md')).toBe(true)
@@ -60,7 +60,7 @@ test('without the user\'s words (none, too old, another folder, a relayed text) 
   expect(a.text).toContain('ask with AskUserQuestion')
   expect(a.text).toContain('"Save report.md (from t5) to Downloads?"')
   expect((a.data as any).ask.options.map((o: any) => o.label)).toEqual(['Save it', 'Do not save'])
-  await s.say('the downloads are full of junk') // lower case is still the word: this one DOES name the folder
+  await s.say('the downloads are full of junk') // lower case is still the word
   await s.say('nothing about folders here')
   const t = setup()
   await t.say('what a day')
@@ -92,10 +92,10 @@ test('the human\'s answer to the canonical question allows that one copy; a bent
   const r = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('copied report.md to /h/Downloads/report.md')
-  const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' }) // (1.0.36) the same file is already there: no copy, no question
+  const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' }) // (1.0.36) the same file is already there: no copy
   expect(again.ok).toBe(true)
   expect(again.text).toContain('already delivered, identical')
-  s.h.files.set(FILE, '# the report, second edition\n') // another file under the same name: one answer allows one action only, asked again
+  s.h.files.set(FILE, '# the report, second edition\n') // another file under the same name
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).ok).toBe(false)
 })
 

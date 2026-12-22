@@ -6,7 +6,7 @@ import { DESK_TOOLS } from './guard'
 import { leanSkillsOnly, trimTools } from './squeeze'
 import { typeOfAgent } from './register'
 
-// A session the app pre-started in a spare folder, then moved into the user's folder.
+// A session the app pre-started in a spare folder
 async function start($: any, on: any, first: string) {
   const h = fakeHost(on)
   on('clock.after', () => new Promise(() => {}))
@@ -187,7 +187,7 @@ test('the spawned agent type is read from AgentInfo.type (prefixed), not only su
   expect(typeOfAgent(list, 'zz')).toBe('unresolved')
 })
 
-// ---- a thread keeps its role (a Bash `cd` into the repo moves the session cwd)
+// ---- a thread keeps its role
 const callRules = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_rules', action: 'stats', project: 'proj' } as any)
 const callReport = ($: any) => $.tool.call({ tool: 'mcp__lean-agent__lean_report', text: 'hi' } as any)
 const refused = (r: any) => JSON.stringify(r).includes('needs a thread session')

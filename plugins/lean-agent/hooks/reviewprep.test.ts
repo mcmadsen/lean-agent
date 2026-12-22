@@ -91,7 +91,7 @@ test('Python, Go, Java and Kotlin test titles; XCTest and C# attributes', () => 
   expect(testTitle('func TestParse(t *testing.T) {')).toBe('TestParse')
   expect(testTitle('    fun `adds two numbers`() {')).toBe('adds two numbers')
   expect(testTitle('    func testFetch() {')).toBe('testFetch')
-  expect(testTitle('    [Fact]')).toBeNull() // the attribute line has no name: the method line below it does
+  expect(testTitle('    [Fact]')).toBeNull() // the attribute line has no name
   expect(testTitle('    public void AddsTwoNumbers()')).toBe('AddsTwoNumbers')
   expect(testTitle('const x = 1')).toBeNull()
 })

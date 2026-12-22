@@ -49,7 +49,7 @@ test('the marker belongs to its session; an injected prompt (a relayed report, a
   expect(await dotStep(h.host, { text: '.', isMeta: true }, 'S1')).toBeNull()
   expect(await dotStep(h.host, typed('.', { agentId: 'a1' }), 'S1')).toBeNull()
   expect(await dotStep(h.host, typed('.'), 'S1')).toBe(DOT_PROMPT) // still pending for the user's own first message
-  // an engine that stamps no origin: the message counts as the user's
+  // an engine that stamps no origin
   await armDot(h.host, 'S1', 'served')
   expect(await dotStep(h.host, { text: '.' }, 'S1')).toBe(DOT_PROMPT)
 })
@@ -84,7 +84,7 @@ test('the notices say "type . to continue": the handover first line (full and co
   expect((await deskHandover(h.host, 250_000, [], 'S1')).split('\n')[0]).not.toContain('type . to continue')
 })
 
-// ---- through the hooks of a live desk: the new desk serves the handover at its start
+// ---- through the hooks of a live desk
 async function liveDesk($: any, on: any, handover: string | null, sid = 'S2') {
   const h = fakeHost(on)
   resetLocks()

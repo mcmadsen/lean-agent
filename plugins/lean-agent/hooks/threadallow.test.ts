@@ -12,7 +12,7 @@ const thread = { kind: 'thread', id: 't7' } as const
 const own = { role: thread, cwd: T }
 const worker = { role: thread, cwd: T, agentType: 'lean-agent:reader-haiku', agentId: 'a1' }
 const fill = (c: string) => c.replaceAll('{f}', `${T}/scratch/plan.md`).replaceAll('{dir}', `${T}/scratch`).replaceAll('{wt}', `${H}/.lean-agent/worktrees/acme-1`)
-const setup = () => fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread; the fake host has it off unless a spec opts in)
+const setup = () => fakeHost(null, { orchestrate: true }) // (the execution model is on in a real thread)
 const call = (command: string): Call => ({ tool: 'Bash', command })
 
 test('every allow entry is a class the guard permits for the role it names: each example goes', async () => {
@@ -24,7 +24,7 @@ test('every allow entry is a class the guard permits for the role it names: each
       const command = fill(ex)
       const why = await decide(h.host, a.role === 'thread' ? own : worker, call(command))
       expect([a.id, command, why]).toEqual([a.id, command, null]) // the guard lets it through ...
-      expect([a.id, command, coveredBy(command)]).toEqual([a.id, command, true]) // ... and the table removes the engine's prompt for it (a pipeline: every part covered) ...
+      expect([a.id, command, coveredBy(command)]).toEqual([a.id, command, true]) // ... and the table removes the engine's prompt for it
       expect([a.id, command, segmentsOf(command).some(s => a.rules.some(r => ruleMatches(r, s)))]).toEqual([a.id, command, true]) // ... by a rule of THIS entry in at least one part
     }
   }
@@ -40,7 +40,7 @@ test('the command of the field report: rg -n -A14 -M 300 with an alternation reg
   expect(segmentsOf(command)).toEqual([command]) // (the | inside the quotes is not a pipe)
   expect(coveredBy(command)).toBe(true)
   expect(ALLOW_RULES.filter(r => ruleMatches(r, command))).toEqual(['Bash(rg:*)'])
-  // and a pipeline of covered parts is covered; one part outside the table is not
+  // and a pipeline of covered parts is covered
   expect(coveredBy(`${command} | sort | uniq -c | head -5`)).toBe(true)
   expect(coveredBy(`${command} | tee out.txt`)).toBe(false)
   expect(coveredBy(`${command} && rm -rf /x`)).toBe(false)
@@ -135,7 +135,7 @@ test('applyThreadRules: adds what is missing, records what is ours, removes only
   const b = applyThreadRules(a.next, TABLE, a.ours)!
   expect(b.next).toEqual(a.next)
   expect(b.ours).toEqual(a.ours)
-  // the table shrinks (find and git-read leave): their rules go, a user's own entry stays, `Bash(rg:*)` (the user's) stays
+  // the table shrinks (find and git-read leave)
   const small = { allow: ALLOW_RULES.filter(r => !r.includes('find') && !r.includes('git')), deny: DENY_RULES.filter(r => !r.startsWith('Bash(find')) }
   const c = applyThreadRules(b.next, small, b.ours, small)!
   expect(c.next.permissions.allow).toContain('Bash(make test)')
@@ -211,17 +211,17 @@ test('1.0.43 guard: a value flag is no operand (rg -M 300, head -n 20, find ... 
 
 test('1.0.43 review: grep and rg have their own value flags (grep -E is a switch), sort never', async () => {
   const h = setup()
-  // grep -E / -T / --color are switches: the pattern is the pattern, and a path outside lean next to a lean one is still refused
+  // grep -E / -T / --color are switches
   for (const c of [`grep -E 'a|b' ${T}/scratch/plan.md`, `grep -T x ${T}/scratch/plan.md`, `grep --color x ${T}/scratch/plan.md`, `rg -E utf8 x ${T}/scratch/plan.md`]) expect([c, await decide(h.host, own, call(c))]).toEqual([c, null])
   for (const c of [`grep -E x /etc/passwd ${T}/scratch/plan.md ${T}/scratch/plan.md`, `grep --color x /etc/passwd ${T}/scratch/plan.md`, `grep -T x /etc/passwd ${T}/scratch/plan.md`]) expect([c, (await decide(h.host, own, call(c))) !== null]).toEqual([c, true])
-  // sort: a clustered -o, an abbreviated --output, --compress-program (the guard), and the deny rules for the plain forms
+  // sort: a clustered -o, an abbreviated --output
   for (const c of [`cat ${T}/scratch/plan.md | sort -uoout`, `cat ${T}/scratch/plan.md | sort --out=x`, `cat ${T}/scratch/plan.md | sort -o x`, `cat ${T}/scratch/plan.md | sort --compress-program=sh`]) expect([c, (await decide(h.host, own, call(c))) !== null]).toEqual([c, true])
   for (const c of [`cat ${T}/scratch/plan.md | sort -rn | uniq -c`, `cat ${T}/scratch/plan.md | sort -k2,2 -t,`]) expect([c, await decide(h.host, own, call(c))]).toEqual([c, null])
   for (const c of ['sort -o x f', 'sort --out=x f', 'sort --output=x f', 'sort -k1 --compress-program=sh f']) expect([c, coveredBy(c)]).toEqual([c, false])
   // ls-remote with a program
   for (const c of ['git ls-remote --upload-pack=sh origin', 'git -C /h/wt ls-remote --upload-pack=sh origin', 'git ls-remote -u sh origin', 'git -C /h/wt ls-remote -u sh origin', 'git -C /h/wt ls-remote --exec=sh origin']) expect([c, coveredBy(c)]).toEqual([c, false])
   expect(coveredBy('git -C /h/wt ls-remote origin')).toBe(true)
-  // a user-only settings.json (MCP secrets) stays user-only after the merge
+  // a user-only settings.json
   const f = settingsFile(H, 't7')
   h.files.set(f, JSON.stringify({ permissions: { allow: ['Bash'] }, env: { K: 'v' } }))
   const base = h.host.process.run

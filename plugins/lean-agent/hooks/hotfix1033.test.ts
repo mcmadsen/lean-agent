@@ -116,7 +116,7 @@ function authWorld() {
     h.files.set(`${L}/threads/${id}/turn-reason.json`, JSON.stringify({ at: o.at ?? T0, sid: o.sid ?? `sid-${id}`, run: 2, reason: 'error', steps: o.usage ? 1 : 0, calls: 0, denied: 0, usage: !!o.usage, ms: 1500, ...(o.auth ? { auth: o.auth } : {}), line: 'x' }))
   }
   const restarted: string[] = []
-  // (a real restart is a new session: the thread's sid changes, so its old record no longer counts)
+  // (a real restart is a new session)
   const deps = { restart: async (id: string, _why: string) => (restarted.push(id), h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, state: 'open', sid: `new-${id}` })), { ok: true, text: 'restarted' }) as any }
   return { h, mk, restarted, deps }
 }
@@ -150,7 +150,7 @@ test('when a later turn of any thread has model usage the alert clears and the w
   w.mk('t3', { auth: 'maybe' })
   expect((await authTick(w.h.host, w.deps))[0]!.text).toBe('3 threads cannot run: not logged in (t1, t2, t3). Run claude auth login in a terminal, then restart them')
   w.h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', title: 't3', state: 'closed', sid: 'sid-t3', created: 1, lastWake: 1, delivered: 0 })) // closed meanwhile: never reopened or restarted
-  w.mk('t9', { usage: true, at: T0 + 60_000 }) // the user ran claude auth login: a thread's model call works
+  w.mk('t9', { usage: true, at: T0 + 60_000 }) // the user ran claude auth login
   w.h.clock.t = T0 + 70_000
   const out = await authTick(w.h.host, w.deps)
   expect(out).toEqual([{ id: 'auth', text: 'the login works again: restarted t1, t2 once with their task' }])
@@ -162,14 +162,14 @@ test('when a later turn of any thread has model usage the alert clears and the w
   const f = authWorld()
   f.mk('t1', { auth: 'maybe' })
   expect((await authTick(f.h.host, f.deps))[0]!.text).toBe('1 thread ended at once with no model call (t1): check claude auth login / network, then restart them')
-  // nobody fails any more (the user restarted it): the alert ends quietly
+  // nobody fails any more (the user restarted it)
   f.mk('t1', {})
   expect(await authTick(f.h.host, f.deps)).toEqual([])
   expect(await peekNotice(f.h.host, 'auth-login')).toBeFalsy()
   expect(await authHealth(f.h.host)).toBeNull()
 })
 
-// ---- B through the engine: a thread's turn that dies on an API error writes the one-line reason
+// ---- B through the engine
 async function threadSession($: any, on: any) {
   const h = fakeHost(on)
   on('clock.after', () => new Promise(() => {}))
@@ -260,7 +260,7 @@ test('a direct message / wake prompt is "consumed" when the model answered the t
   h.files.set(`${T1}/inbox.jsonl`, JSON.stringify({ ts: 1_000, from: 'desk', text: 'start on the task' }) + '\n')
   await $.session.start({ cwd: T1, surface: 'desktop', isInteractive: true } as any)
   const consumed = () => json(h, `${T1}/consumed.json`).n ?? 0
-  // the message arrives (the desk's direct send): the session receives it, a turn starts for it ...
+  // the message arrives (the desk's direct send)
   await $.session.receive({ text: '[lean-agent] message from the desk:\nstart on the task\n<!-- lean:n=1 -->', origin: { kind: 'plugin', plugin: 'lean-agent' } } as any)
   await $.prompt.submit({ text: '[lean-agent] message from the desk:\nstart on the task\n<!-- lean:n=1 -->', origin: { kind: 'plugin', plugin: 'lean-agent' } } as any)
   await $.turn.start({ turnId: 'u1', text: 'x' } as any)
@@ -299,7 +299,7 @@ test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nu
   const h = loopWorld() // the defaults: keep-going on, the end-nudge on
   const sent: string[] = []
   const notices: string[] = []
-  const facts = { ...emptyFacts(), reason: 'answer', steps: 1, usage: true, ms: 3_000 } // the model answers with plain text and no report, again and again (no login problem: it has model usage)
+  const facts = { ...emptyFacts(), reason: 'answer', steps: 1, usage: true, ms: 3_000 } // the model answers with plain text and no report
   for (let k = 0; k < 10; k++) {
     h.clock.t = T0 + k * 30_000
     await recordTurn(h.host, 't1', { sid: S1, facts, now: h.clock.t })
@@ -351,7 +351,7 @@ test('a tool call (or a report) between turn ends lifts the count: the thread is
   expect(sent).toHaveLength(3) // nudged again
 })
 
-// ---- E / F. a failed action is failed; the work item create request
+// ---- E / F. a failed action is failed
 const TOKEN = 'SECRET-TOKEN-0123456789'
 const CREATE = { kind: 'ado-workitem-create', params: { org: 'acme', project: 'Shop App', type: 'Bug', title: 'Worker restart telemetry is missing', description: 'line 1\nline "2"', area: 'Shop App\\Team A', iteration: 'Shop App\\Sprint 4' } }
 function azWorld(post: (argv: string[], stdin: string) => { exitCode: number; stdout: string; stderr?: string }) {
@@ -377,11 +377,11 @@ test('ado-workitem-create builds POST .../_apis/wit/workitems/$Bug?api-version=7
   expect(Array.isArray(ops)).toBe(true)
   expect(ops).toEqual([
     { op: 'add', path: '/fields/System.Title', value: 'Worker restart telemetry is missing' },
-    { op: 'add', path: '/fields/System.Description', value: '<div>line 1<br>line "2"</div>' }, // (1.0.38: the description is an HTML field: plain text is converted, wifields.ts)
+    { op: 'add', path: '/fields/System.Description', value: '<div>line 1<br>line "2"</div>' }, // (1.0.38: the description is an HTML field)
     { op: 'add', path: '/fields/System.AreaPath', value: 'Shop App\\Team A' },
     { op: 'add', path: '/fields/System.IterationPath', value: 'Shop App\\Sprint 4' },
   ])
-  // a type with a space is encoded in the URL, never in the body
+  // a type with a space is encoded in the URL
   const story = checkAction({ kind: 'ado-workitem-create', params: { org: 'acme', project: 'Shop App', type: 'User Story', title: 'x' } } as any)
   expect(story.ok && story.plan.url).toBe('https://dev.azure.com/acme/Shop%20App/_apis/wit/workitems/$User%20Story?api-version=7.1')
 })
@@ -400,7 +400,7 @@ test('the create goes out on the wire as built (curl config on stdin: the body u
   expect(post.stdin).toContain('header = "Content-Type: application/json-patch+json"')
   expect(bodyOf(post.stdin!)).toEqual(JSON.parse(checkAction(CREATE as any).ok ? (checkAction(CREATE as any) as any).plan.body : '[]'))
   expect(post.argv.join(' ')).not.toContain(TOKEN)
-  // E: shown as failed, never as approved-and-waiting; the thread is told
+  // E: shown as failed, never as approved-and-waiting
   const list = await actionListText(s.h.host, s.tell)
   expect(list).toContain(`${r.request!.id} · t5 · ado-workitem-create · failed: HTTP 400: TF401320`)
   expect(list).not.toContain('call lean_thread approve-action')
@@ -469,7 +469,7 @@ test('config validate: keys nothing reads are "not read by any 1.0.x version" an
     const v = await configTool(h.host, { action: 'validate' })
     expect([JSON.stringify(desk), v.ok, v.text]).toEqual([JSON.stringify(desk), true, expect.stringContaining('0 problems')])
   }
-  // desk as a bare key with a value that is not an object: named as a group, with the way out
+  // desk as a bare key with a value that is not an object
   for (const bad of ['front', 5, null, ['x']]) {
     h.files.set(`${L}/config.json`, JSON.stringify({ desk: bad }))
     const v = await configTool(h.host, { action: 'validate' })
@@ -486,12 +486,12 @@ test('config validate: keys nothing reads are "not read by any 1.0.x version" an
   const refuse = await configTool(h.host, { action: 'unset', key: 'no_such_key_at_all' })
   expect(refuse.ok).toBe(false)
   expect(JSON.parse(h.files.get(`${L}/config.json`)!)).toEqual({ desk: { contextLimit: 70000 } })
-  const group = await configTool(h.host, { action: 'unset', key: 'desk' }) // a group holding real settings is not "flagged": not removed
+  const group = await configTool(h.host, { action: 'unset', key: 'desk' }) // a group holding real settings is not "flagged"
   expect(group.ok).toBe(false)
   expect(JSON.parse(h.files.get(`${L}/config.json`)!)).toEqual({ desk: { contextLimit: 70000 } })
 })
 
-// ---- J. a feedback draft to the feedback folder, no working thread
+// ---- J. a feedback draft to the feedback folder
 function draftWorld(cfg: object | null = { feedback: { destination: 'folder', folder: '~/Downloads' } }) {
   const h = fakeHost(null)
   resetLocks()
@@ -545,7 +545,7 @@ test('deliver of a feedback draft is refused: outside the folder, feedback.folde
   expect(h.files.has('/h/Elsewhere/2026-11-25-menu.md')).toBe(false)
   for (const name of ['../x.md', 'a/b.md', '.hidden']) expect((await deliver(h.host, { file: draft, name })).ok).toBe(false)
   expect([...h.files.keys()].filter(k => k.startsWith('/h/Downloads/') && !k.endsWith('.keep'))).toEqual([])
-  // not a draft: a thread's other scratch file, a random file, no thread
+  // not a draft: a thread's other scratch file
   expect((await deliver(h.host, { file: '/h/Elsewhere/.keep' })).text).toContain('needs tN')
   expect((await deliver(h.host, { file: `${L}/threads/t5/scratch/notes.md` })).text).toContain('needs tN')
   // a draft path with .. out of the drafts folder is not a draft
@@ -568,7 +568,7 @@ test('deliver of a feedback draft is refused: outside the folder, feedback.folde
   const big = await deliver(hb.host, { file: `${L}/feedback-drafts/big.md` })
   expect(big.ok).toBe(false)
   expect(big.text).toContain('at most')
-  // feedback.folder not set, destination without folder, no config at all
+  // feedback.folder not set, destination without folder
   const none = draftWorld({ feedback: { destination: 'folder' } })
   expect((await deliver(none.host, { file: draft })).text).toContain('feedback.folder is not set')
   const local = draftWorld({ feedback: { destination: 'local', folder: '~/Downloads' } })

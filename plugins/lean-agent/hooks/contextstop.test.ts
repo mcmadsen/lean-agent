@@ -18,7 +18,7 @@ function setup() {
   resetLocks()
   const h = fakeHost(null)
   h.clock.t = 1_000_000
-  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (1.0.35: the default limit is 200k; these specs stop at 120k)
+  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (1.0.35: the default limit is 200k)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: S1, created: 1, lastWake: 0, delivered: 0 }))
   return h
 }
@@ -33,7 +33,7 @@ test('over the limit: ONE record per session, the snapshot, and never a second r
   expect(r[0]).toMatchObject({ from: 't1', kind: 'report', state: 'checkpoint', mod: true, text: 'context 123k over the limit 120k: state saved, restart me' })
   expect(JSON.parse(h.files.get(`${T1}/state.json`)!).tokens).toBe(130_000)
   expect(await readStop(h.host, L.replace('/.lean-agent', ''), 't1', S1)).toMatchObject({ tokens: 123_000, limit: 120_000 })
-  // a NEW session over the limit is a new stop (and gets its own record)
+  // a NEW session over the limit is a new stop
   expect(await hardStop(h.host, 't1', { sid: 'other', tokens: 125_000, limit: 120_000, since: 0 })).toBe('checkpoint')
   expect(inbox(h)).toHaveLength(2)
 })
@@ -59,7 +59,7 @@ test('exempt: a session whose last report is a question or blocked may still ask
     const h = setup()
     h.files.set(INBOX, rec({ ts: 500, from: 't1', text: 'which db?', ...last }))
     await hardStop(h.host, 't1', { sid: S1, tokens: 123_000, limit: 120_000, since: 400 })
-    expect(inbox(h)).toHaveLength(1) // (stopped, but no restart record: the next message starts fresh)
+    expect(inbox(h)).toHaveLength(1) // (stopped, but no restart record)
     expect(await stopGate(h.host, 't1', st, { tool: 'mcp__lean-agent__lean_ask' })).toBeNull()
     for (let i = 0; i < 2; i++) expect(await stopGate(h.host, 't1', st, { tool: 'mcp__lean-agent__lean_report', text: 'checkpoint: context over the limit', state: 'working' })).toBeNull()
     expect(await stopGate(h.host, 't1', st, { tool: 'Bash' })).toMatchObject({ deny: expect.stringContaining('context limit reached') })
@@ -87,7 +87,7 @@ function modSession($: any, on: any, usage: { tokens: number }) {
   resetLocks()
   h.files.set(`/p/templates/thread.md`, '# {{id}}')
   h.files.set(`/p/templates/front-desk.md`, 'desk {{lean}}')
-  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (the specs below stop at 120k: the default is 200k, and a 200k window caps it at 180k since 1.0.35)
+  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (the specs below stop at 120k: the default is 200k)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'x', project: '', state: 'open', sid: 'sess-x', created: 1, lastWake: 0, delivered: 0 }))
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))

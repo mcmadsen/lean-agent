@@ -44,7 +44,7 @@ test('extraction: the unambiguous forms are taken, a bare #123 and ambiguous tex
   expect(extractRefs('pull request 4271').pr).toEqual({ number: 4271 })
   expect(extractRefs('https://dev.azure.com/acme-org/project-A/_git/repo-x/pullrequest/4271').pr).toEqual({ number: 4271, host: 'azure', org: 'acme-org', project: 'project-A', repo: 'repo-x' })
   expect(extractRefs('https://github.com/acme/widgets/pull/321').pr).toEqual({ number: 321, host: 'github', repo: 'acme/widgets' })
-  // rejected: a bare number, an issue-like hash, a word that only looks like it
+  // rejected: a bare number, an issue-like hash
   for (const bad of ['fix #123 soon', 'issue #4210', 'wifi 4210', 'version 4210', 'the 5687th try', 'AB#4210 only']) expect([bad, extractRefs(bad).workItem, extractRefs(bad).pr]).toEqual([bad, undefined, undefined])
   // two different work items: none is taken, a note says so
   const two = extractRefs('WI 1111 and WI 2222')
@@ -111,7 +111,7 @@ test('set tN workitem|pr corrects what a script took; none clears; the map file 
   expect((await call({ action: 'set', tN: 't1', workitem: 'junk' })).ok).toBe(false)
   expect((await call({ action: 'set', tN: 't1' })).ok).toBe(false)
   expect((await call({ action: 'set', tN: 't9', workitem: 5 })).text).toContain('no thread t9')
-  // the task's memory item: a fact, source script, scope task:wi-4211
+  // the task's memory item: a fact, source script
   await call({ action: 'set', tN: 't1', workitem: 4211 })
   await call({ action: 'set', tN: 't1', workitem: 4211, pr: 4272 })
   const items = (await readItems(h.host, '/h')).filter(i => i.scope === 'task:wi-4211')
@@ -164,7 +164,7 @@ test('continues: tN inherits the work item and the PR, never the thread rules wi
   const bad = await call({ action: 'new', title: 'x', text: 'y', continues: 't77' })
   expect(bad.text).toContain('no thread t77')
   expect((await call({ action: 'new', title: 'x', text: 'y', continues: 'frontend' })).text).toContain('continues names the thread')
-  // inherit: true with continues needs the user's words, as for the rules of any thread
+  // inherit: true with continues needs the user's words
   expect((await call({ action: 'new', title: 'c', text: 'next', continues: 't1', inherit: true })).text).toContain("needs the user's own words")
   h.store.set('desk.human.prompts', [{ text: 'start it with the same rules as before', ts: h.clock.t }])
   const yes = await call({ action: 'new', title: 'c', text: 'next', continues: 't1', inherit: true })
@@ -182,11 +182,11 @@ test('one thread per work item: new is refused with the owner and the way out; f
   expect(no.text).toContain('t1 already owns WI 4210 (done): send it a follow-up (lean_thread send t1: it restarts with its handover)')
   expect(no.text).toContain('or pass force: true when the user said new thread')
   expect([...h.files.keys()].some(k => k.includes('/threads/t2/'))).toBe(false)
-  // an explicit workitem is refused the same way; a parked and a closed owner too
+  // an explicit workitem is refused the same way
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210')
   patch('t1', { finished: undefined, state: 'closed' })
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210 (closed)')
-  // force without the user's words: refused; with them: allowed
+  // force without the user's words: refused; with them
   const f1 = await call({ action: 'new', title: 'again', text: 'x', workitem: 4210, force: true })
   expect(f1.ok).toBe(false)
   expect(f1.text).toContain("force needs the user's own words")

@@ -22,16 +22,16 @@ function host(orchestrate = false) {
 test('a grant lives as long as the subagent: an async launch keeps it, the subagent end releases', async () => {
   const h = host()
   await recordGrant(h.host, thread, 'u1', HAIKU, { job: 'edit' })
-  // "Async agent launched ... agentId": the pending grant is bound to that id and stays
+  // "Async agent launched ... agentId"
   await releaseGrant(h.host, thread, 'u1', { async: true, agentId: 'w1' })
   expect(grants(h).pending).toEqual([])
   expect(Object.keys(grants(h).agents)).toEqual(['w1'])
   expect(await jobOf(h, 'w1')).toBe('edit')
-  // the subagent ends: its grant is released; another worker of the same type gets nothing
+  // the subagent ends: its grant is released
   await releaseAgent(h.host, thread, 'w1')
   expect(grants(h).agents).toEqual({})
   expect(await jobOf(h, 'w2')).toBeUndefined()
-  // the same subagent resumed (SendMessage, same id) takes its grant back
+  // the same subagent resumed (SendMessage)
   expect(await jobOf(h, 'w1')).toBe('edit')
 })
 
@@ -45,7 +45,7 @@ test('an async launch without an id leaves the grant pending, bound by type as b
   expect(grants(h).pending).toEqual([])
   expect(grants(h).agents).toEqual({})
   expect(await jobOf(h, 'w9')).toBeUndefined()
-  await recordGrant(h.host, thread, 'u2', HAIKU, { job: 'edit' }) // a call that never bound (nothing acted): removed when it returns
+  await recordGrant(h.host, thread, 'u2', HAIKU, { job: 'edit' }) // a call that never bound (nothing acted)
   await releaseGrant(h.host, thread, 'u2')
   expect(grants(h).pending).toEqual([])
 })
@@ -191,7 +191,7 @@ test('through the engine: no tool.call hook changes a call\'s input (auto mode r
     const before = JSON.stringify(c)
     seen.length = 0
     await $.tool.call(c as any)
-    for (const s of seen) expect(JSON.stringify({ ...s, tool_use_id: undefined })).toBe(before) // the event handed on is the one received (the engine adds only tool_use_id)
+    for (const s of seen) expect(JSON.stringify({ ...s, tool_use_id: undefined })).toBe(before) // the event handed on is the one received
   }
   expect(grants(h).pending).toEqual([])
   expect(grants(h).agents).toEqual({})
@@ -205,7 +205,7 @@ test('through the engine: a rejected call (error result) consumes no try, no slo
   await $.tool.call(same()) // issued, then rejected
   expect(grants(h).pending).toEqual([])
   fail = false
-  expect(((await $.tool.call(same())) as any).deny).toBeUndefined() // identical reissue: allowed (and runs; the one slot was freed)
+  expect(((await $.tool.call(same())) as any).deny).toBeUndefined() // identical reissue: allowed (and runs)
   const second: any = await $.tool.call({ ...same(), prompt: `${same().prompt}\nwhy-sonnet: x` })
   expect(second.deny).toBeUndefined() // second real run, escalated with the line
   expect(((await $.tool.call({ ...same(), prompt: `${same().prompt}\nwhy-sonnet: y` })) as any).deny).toContain('never a third identical try') // two real runs: the third is refused
@@ -220,7 +220,7 @@ test('through the engine: the permission check denied a worker call: the thread 
   const own = { tool: 'Edit', file_path: '/real/w/c.ts' } as any
   expect(((await $.tool.call(own)) as any).deny).toContain('one step for a small worker') // before the denial: a worker step
   const r: any = await $.classic.PermissionDenied(denied('u9'))
-  expect(r?.retry).toBeUndefined() // the event is only recorded: never `retry`, no permission changed
+  expect(r?.retry).toBeUndefined() // the event is only recorded: never `retry`
   const a: any = await $.tool.call(own)
   expect(a.deny).toBeUndefined()
   expect((a.context ?? []).join('\n')).toContain('the worker was denied (unspecified): your own edits in')

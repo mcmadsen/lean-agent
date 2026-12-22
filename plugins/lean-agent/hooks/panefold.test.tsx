@@ -50,7 +50,7 @@ const setUp = async (ui: any) => {
 }
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const buttons = async (ui: any): Promise<Array<{ key: string; text: string }>> => (await ui.findAll({ type: 'Button' })).map((b: any) => ({ key: String(b.key), text: String(b.text) }))
-// a fixture of every state at once: waiting (t1: a question), working (t2, with something unread)
+// a fixture of every state at once: waiting (t1)
 function everything(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
@@ -73,7 +73,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   await setUp(ui)
   const top = await topLevel(ui)
   expect(top.loose).toEqual([])
-  // 1.0.35: exactly THREE cards, header, Health and Sessions, in this order
+  // 1.0.35: exactly THREE cards, header
   expect(top.cards.map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   const body = await bodyOf(ui)
   expect(kids(body).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
@@ -82,7 +82,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   const folded = await buttons(ui)
   expect(folded.filter(b => b.text.startsWith('▾'))).toEqual([])
   for (const k of ['sec-header', 'sec-health', 'sec-toolbar']) expect(folded.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true)
-  // a thread that waiting is never invisible: the chip is on the Sessions line
+  // a thread that waiting is never invisible
   expect(await toolbarLine(ui)).toMatch(/^▸ Sessions \(9\) · sorted by last active ↓ \d+ waiting/)
   expect(String((await ui.find({ type: 'Button', key: 'needs-chip' }))?.text)).toMatch(/^\d+ waiting$/)
   const needsSessions = Number(/(\d+) waiting/.exec(await toolbarLine(ui))?.[1])
@@ -99,7 +99,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   const all = await buttons(ui)
   for (const k of ['card-t1', 'card-t2', 'card-t3', 'card-t4', 'card-t5']) expect(all.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true)
   expect(all.filter(b => b.text.startsWith('▾')).map(b => b.key)).toEqual(['sec-toolbar'])
-  // what matters is in the two lines: the state chip, "N new", "N to decide"
+  // what matters is in the two lines: the state chip
   const t = await texts(ui)
   for (const chip of ['[waiting]', '[working]', '[done]', '[closed]']) expect(t).toContain(chip)
   expect(t).toContain('1 to decide')
@@ -255,7 +255,7 @@ test('1.0.33 a folded session card is exactly two lines, the same for working / 
   expect(t4).toContain('1.3k')
   expect(t4).not.toContain('window 1.3k tokens')
   expect(textOf(lines((await cardWith(ui, 'card-t2'))!)[1]!)).toContain('1 new')
-  // the unfolded card has more than the two lines, and still one Open
+  // the unfolded card has more than the two lines
   await openCard(ui, 't2')
   expect(lines((await cardWith(ui, 'card-t2'))!).length).toBeGreaterThan(2)
   expect(await ui.findAll({ type: 'Button', key: 'view-t2' })).toHaveLength(1)

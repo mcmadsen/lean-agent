@@ -14,7 +14,7 @@ test('the scripts block is not the footer: relies-on is read from and written to
   expect(t.match(SCRIPTS_BLOCK)![0]).toBe(BLOCK)
   expect(parseRelies(t)).toEqual(['a/x.ts', 'Sym'])
   expect(t).toContain('sources: a/** relies-on: a/x.ts, Sym -->')
-  // a rule with the block but no footer gets a footer, and the block stays
+  // a rule with the block but no footer gets a footer
   const bare = withRelies(`---\npaths:\n  - "a/**"\n---\n# a\n${BLOCK}\n`, ['a/y.ts'], 'deadbeef00', '2026-02-02')
   expect(bare).toContain(BLOCK)
   expect(bare).toContain('<!-- lean-agent: learned deadbeef')

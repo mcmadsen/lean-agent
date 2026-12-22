@@ -71,7 +71,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
   expect(same.text).toContain('t1 · a')
   expect(same.text).toContain('running 1.0.9, installed 1.0.11')
   expect((same.data as any[])[0]).toMatchObject({ codeVersion: '1.0.9', skew: 'running 1.0.9, installed 1.0.11' })
-  // the install registry is newer than this root: the higher one is "installed"
+  // the install registry is newer than this root
   h.files.set(REG, JSON.stringify({ plugins: { 'lean-agent@mk': [{ version: '1.0.12' }] } }))
   expect((await call({ action: 'list' })).text).toContain('running 1.0.9, installed 1.0.12')
   // running the installed version: no noise
@@ -91,7 +91,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
 test('the start and restart reply says "running X, installed Y" when the new session\'s mod', async () => {
   const { h, state, call } = setup()
   let reports: string | null = null // what the session's mod will write while the desk waits
-  h.sleeper.on = true // the wait is a `sleep` process (pause.ts); the session's mod writes its version while it "runs"
+  h.sleeper.on = true // the wait is a `sleep` process (pause.ts)
   h.sleeper.hook = async () => {
     if (reports) await recordRunning(h.host, 't1', rec(h).sid, reports)
   }
@@ -112,16 +112,16 @@ test('the start and restart reply says "running X, installed Y" when the new ses
   // the fresh session runs the installed code: no skew words
   expect(resumed.text).not.toContain('running 1.0')
   expect(rec(h).version).toBe('1.0.11')
-  // a session that never reports (no mod yet): the reply stays as it was, the list shows it later
+  // a session that never reports (no mod yet)
   reports = null
   state.rows = []
   const r = await call({ action: 'restart', tN: 't1' })
   expect(r.ok).toBe(true)
   expect(r.text).not.toContain('running 1.0')
-  // ... but after the wait it SAYS so: a session on code older than the report feature
+  // ... but after the wait it SAYS so
   expect(r.text).toContain('t1 has not reported which lean-agent version it runs')
   expect(r.text).toContain('ask it for nothing newer than it can do')
-  // threads shows the same for a live session, a minute after its start
+  // threads shows the same for a live session
   state.rows = [{ sessionId: rec(h).sid, id: 'x', name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', startedAt: 1, status: 'busy' }]
   expect(((await call({ action: 'list' })).data as any[])[0].skew).toBeUndefined() // just started
   h.clock.t += 61_000
@@ -154,7 +154,7 @@ test('the doctor names a thread that runs an older plugin than installed, the ca
   const out = (await check(h.host, ROOT)).join('\n')
   expect(out).toContain('FIX  thread t1 running 1.0.9, installed 1.0.11: its session loaded the older plugin; do not ask it for what 1.0.11 added. cause: lean-agent pins no version')
   expect(out).not.toContain('below')
-  // the cause and the advice are in the FIX row itself (the fix text prints FIX rows only)
+  // the cause and the advice are in the FIX row itself
   const lines = await check(h.host, ROOT)
   const fixText = setupText({ fixed: [], checked: lines, problems: problemsOf(lines), notes: notesOf(lines) }, true)
   expect(fixText).toContain('thread t1 running 1.0.9, installed 1.0.11')

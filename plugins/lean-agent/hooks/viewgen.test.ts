@@ -5,7 +5,7 @@ import { bigWorld, L } from './desknever'
 import { loadViewCached, resetViewCache, VIEW_TTL } from './view'
 import { renderHost, resetRenderMemo } from './renderhost'
 
-const T20 = `${L}/threads/t20/thread.json` // a closed thread of the canned desk (the 5 s timer's build keeps it in closedMemo)
+const T20 = `${L}/threads/t20/thread.json` // a closed thread of the canned desk
 const closedTitle = (v: any) => v.closed.find((c: any) => c.id === 't20')?.title
 
 test('a slow timer build that ends after a press and a fresh build writes neither the view cache nor the memos', { timeoutMs: 20_000 }, async () => {
@@ -15,7 +15,7 @@ test('a slow timer build that ends after a press and a fresh build writes neithe
   let release: () => void = () => undefined
   const gate = new Promise<void>(r => (release = r))
   const gated: any = { ...w.h.host, fs: { ...w.h.host.fs, read: (p: string) => (p === T20 ? gate.then(() => old) : w.h.host.fs.read(p)) } }
-  const slow = loadViewCached(gated, false) // (no view yet: a timer build, held at the closed thread's file)
+  const slow = loadViewCached(gated, false) // (no view yet: a timer build)
   await new Promise(r => (globalThis as any).setTimeout(r, 20))
   w.h.files.set(T20, old.replace('thread 20', 'fresh title'))
   resetViewCache() // a button press
@@ -25,7 +25,7 @@ test('a slow timer build that ends after a press and a fresh build writes neithe
   const late = await slow
   expect(closedTitle(late)).toBe('thread 20') // (the slow build saw the old file)
   expect(closedTitle(await loadViewCached(w.h.host, false))).toBe('fresh title') // still the fresh view in the cache
-  w.h.clock.t += VIEW_TTL + 1_000 // a timer refresh after the TTL: it reuses the closed memo, which holds the FRESH row (and not the late build's)
+  w.h.clock.t += VIEW_TTL + 1_000 // a timer refresh after the TTL
   w.h.files.set(T20, old.replace('thread 20', 'newest'))
   await loadViewCached(w.h.host, false)
   expect(closedTitle(await loadViewCached(w.h.host, false))).toBe('fresh title')

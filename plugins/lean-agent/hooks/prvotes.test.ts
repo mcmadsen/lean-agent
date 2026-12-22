@@ -50,7 +50,7 @@ function setup(config: unknown = { actions: { holdSeconds: 0 } }, owns = false) 
       const method = argv[argv.indexOf('-X') + 1]
       if (method === 'GET') {
         if (url.includes('/_apis/connectionData')) return { exitCode: 0, stdout: JSON.stringify({ authenticatedUser: { id: ME } }) }
-        // 1.0.41: an approve vote reads who created the PR (the same author as the GitHub PR)
+        // 1.0.41: an approve vote reads who created the PR
         if (/\/pullrequests\/\d+/.test(url)) return { exitCode: 0, stdout: JSON.stringify({ createdBy: { id: w.author === w.me ? ME : 'bbbbbbbb-1111-2222-3333-444444444444', displayName: w.author } }) }
         return { exitCode: 1, stdout: '' }
       }
@@ -166,7 +166,7 @@ test('gh-pr-review: pulls/<n>/reviews with the event and the head placeholder; r
 test('gh-pr-review: sent through gh api (argv, the body on stdin) with the head commit read NOW', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, batch([ghC(1), ghC(2), ghV()]))
-  s.w.head = { sha: 'b'.repeat(40) } // a push between the request and the send: the NEW head is the commit named
+  s.w.head = { sha: 'b'.repeat(40) } // a push between the request and the send
   const r = await approve(s, v)
   expect(r.ok, r.text).toBe(true)
   expect(s.w.log).toEqual(['gh POST repos/acme/shop/issues/7/comments', 'gh POST repos/acme/shop/issues/7/comments', 'gh POST repos/acme/shop/pulls/7/reviews'])
@@ -233,7 +233,7 @@ test('severity: the word of the finding starts the comment text (added when miss
 
 // ---- 4f the thread's own PR is never approved
 test('an approval of a PR the USER created is refused at the request (Azure DevOps and GitHub', async () => {
-  const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321 (1.0.41: the record decides nothing)
+  const s = setup(undefined, true) // the thread's record holds Azure DevOps PR 4321
   s.h.files.set(`${L}/threads/t6/thread.json`, JSON.stringify({ id: 't6', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { host: 'github', org: 'acme', project: 'acme', repo: 'shop', id: 7, url: 'https://github.com/acme/shop/pull/7', since: 500_000 } }))
   const never = 'created by you (the-user): the mod never approves your own PR'
   s.w.author = s.w.me // the PR was created by the user

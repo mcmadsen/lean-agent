@@ -23,7 +23,7 @@ function setup(replies: Record<string, Reply[]>) {
     const i = (seen[key] = (seen[key] ?? -1) + 1)
     return list[Math.min(i, list.length - 1)]!
   }
-  h.sleeper.on = true // the wait between polls is a `sleep` PROCESS (pause.ts): the fake runs it and moves its clock on by it
+  h.sleeper.on = true // the wait between polls is a `sleep` PROCESS
   const calls = () => h.calls.filter(c => ['az', 'gh'].includes(c.argv[0]!)).map(c => c.argv)
   const sleeps = () => h.calls.filter(c => c.argv[0] === 'sleep')
   return { h, host: h.host, calls, sleeps, slept: () => sleeps().length }
@@ -94,7 +94,7 @@ test('the wait is over: "still running after N min", no error, the run named', a
   expect(z.calls()).toHaveLength(1)
   expect(z.slept()).toBe(0)
   expect(zr.text).toContain('still running after 0 min (no wait asked)')
-  // a host that cannot run `sleep` never waits: one check, the state, no error
+  // a host that cannot run `sleep` never waits: one check
   const h = fakeHost(null)
   h.exec.handler = () => ok(run(104, 'inProgress'))
   const nr = await runCi(h.host, { ...ADO, id: 104, waitMinutes: 5 })
@@ -118,7 +118,7 @@ test('the wait is a sleep process with a timeout above the sleep; one call waits
   const w = setup({ 'runs show --id 7': [ok(run(7, 'inProgress'))] })
   const wr = await runCi(w.host, { ...ADO, id: 7, waitMinutes: 3 })
   expect(wr.text.split('\n')[0]).toBe('build 7 still inProgress after 3 min (asked to wait 3): call again')
-  // the sleep process fails (no sleep command): the state, not an error
+  // the sleep process fails (no sleep command): the state
   const f = setup({ 'runs show --id 8': [ok(run(8, 'inProgress'))] })
   f.h.sleeper.on = false
   const fr = await runCi(f.host, { ...ADO, id: 8, waitMinutes: 9 })
@@ -210,7 +210,7 @@ test('a bad request runs nothing: write-ish or unknown fields, a bad host, id, o
   await expect(runCi(s.host, { ...ADO, id: 1, waitMinutes: 30 })).resolves.toBeDefined() // 30 is the top of the range
 })
 
-// ---- through the tool: a thread (and its workers) call lean_run {ci}
+// ---- through the tool: a thread
 test('lean_run {ci} through the engine: a result, an error on a failed run, a refusal for a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()
@@ -270,12 +270,12 @@ test('lean_run {ci} waits through the process API: a $.clock.sleep inside the to
   ;(on as any)('clock.every', () => ({ value: { cancel: () => {} } }))
   await $.session.start({ cwd: `${L}/threads/t1`, surface: 'desktop', isInteractive: true } as any)
   const call = (extra: Record<string, unknown>) => $.tool.call({ tool: 'mcp__lean-agent__lean_run', ...extra } as any) as Promise<any>
-  // default wait (10, so 9 here): the run finishes on the 4th poll, three sleeps between
+  // default wait (10, so 9 here)
   const done: any = await call({ ci: { ...ADO, id: 301 } })
   expect(done.isError).toBeUndefined()
   expect(JSON.stringify(done)).toContain('301: completed / succeeded')
   expect(h.calls.filter(c => c.argv[0] === 'sleep')).toHaveLength(3)
-  // an unfinished run: capped at 9 minutes, the state and "call again", not an error
+  // an unfinished run: capped at 9 minutes
   const still: any = await call({ ci: { ...ADO, build: 302, waitMinutes: 30 } })
   expect(still.isError).toBeUndefined()
   expect(JSON.stringify(still)).toContain('build 302 still inProgress after 9 min (asked to wait 30; one call waits at most 9): call again')

@@ -28,7 +28,7 @@ async function setup(config: unknown = undefined) {
   const told: string[] = []
   const tell = async (thread: string, text: string) => void told.push(`${thread}|${text}`)
   const run = async (id: string) => (await runStanding(h.host, id)) ?? (await runGranted(h.host, id))
-  // the user's written instruction (a grant), then the desk delivered it to the thread
+  // the user's written instruction (a grant)
   expect(await say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(h.host, 't5', { pr: 42 })).ok).toBe(true)
   h.clock.t += 2_000
@@ -140,7 +140,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   const s = await setup()
   const a = await ask(s, REPLY)
   await s.run(a)
-  // the desk cancels (lean_thread action-cancel, text = reason): the notice says so
+  // the desk cancels (lean_thread action-cancel)
   const sent: string[] = []
   const r = await leanThread(s.h.host, '/p', { action: 'action-cancel', id: a, text: 'it contradicts the PR description' })
   expect(r.ok, r.text).toBe(true)
@@ -165,7 +165,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   await cancelHeld(u.h.host, d, u.tell)
   expect(u.told.join('\n')).toContain('cancelled by the user before it was sent')
   expect(u.told.join('\n')).not.toContain('by the desk')
-  // extend once: the window grows by one hold length, a second extension is refused
+  // extend once: the window grows by one hold length
   const x = await setup()
   const e = await ask(x, REPLY)
   await x.run(e)
@@ -231,7 +231,7 @@ test('during the window: a newer prompt stops the send and asks; a thread that w
   expect(n2[0]!.text).toContain('was not sent (the thread is parked)')
 })
 
-// 1.0.50: an unreadable used-mark store is not "sent": the hold stays, is retried and reported once
+// 1.0.50: an unreadable used-mark store is not "sent"
 test('a failed read of the used mark keeps the hold (retried, said once, nothing run); once', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)
@@ -251,12 +251,12 @@ test('a failed read of the used mark keeps the hold (retried, said once, nothing
   expect(ran).toEqual([])
   expect(await holdsTick(s.h.host, { run, tell: s.tell, sent })).toEqual([]) // said once
   expect(await holdsView(s.h.host)).toHaveLength(1)
-  // readable again, no used mark: the window has ended, so it is sent as usual
+  // readable again, no used mark: the window has ended
   broken = false
   const n3 = await holdsTick(s.h.host, { run, tell: s.tell, sent })
   expect(ran).toEqual([id])
   expect(n3.some(n => n.text.includes('cannot be checked'))).toBe(false)
-  // a stored used mark while the store works: dropped silently
+  // a stored used mark while the store works
   const m = await setup()
   const id2 = await ask(m, REPLY)
   await m.run(id2)
@@ -273,7 +273,7 @@ test('usedStrict throws on an unreadable store where usedOf says used (the old s
   expect(await usedOf(bad, 'a1')).toBe(true)
 })
 
-// 1.0.50: the user's Approve (approve-action) sent the request while its hold waited
+// 1.0.50: the user's Approve
 test('a held request that was already sent (approve-action) and whose thread closed is dropped', { timeoutMs: 20_000 }, async () => {
   const s = await setup()
   const id = await ask(s, REPLY)

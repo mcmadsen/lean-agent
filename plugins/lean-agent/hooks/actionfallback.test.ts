@@ -7,7 +7,7 @@ import { relaxOwnTaskForSpecs } from './owntask'
 import { resetLocks } from './threads'
 relaxOwnTaskForSpecs()
 
-// what a POSIX shell makes of one command line: the words, with '...' quoting and \' outside quotes
+// what a POSIX shell makes of one command line
 function words(cmd: string): string[] {
   const out: string[] = []
   let cur = ''
@@ -79,7 +79,7 @@ test('ado-pr-comment: az rest POST of the thread JSON (one line, the body escape
     const json = JSON.parse(flagOf(ws, 'body')!)
     expect(json.comments[0].content).toBe(body)
     expect(json.threadContext).toBeUndefined()
-    expect(cmd.split('\n')).toHaveLength(1) // a newline in the body is JSON's \n, never a line of the command
+    expect(cmd.split('\n')).toHaveLength(1) // a newline in the body is JSON's \n
   }
   const inline = fallbackCommand('ado-pr-comment', { org: 'acme', project: 'P', repo: 'r', pr: 7, body: 'nit', file: 'src/a b/c.ts', line: 10, endLine: 12, side: 'left', status: 'active' })!
   const json = JSON.parse(flagOf(words(inline.split('\n# ')[0]!), 'body')!)
@@ -150,7 +150,7 @@ test('the first failure shows no command; the second shows the command for the u
   expect(list).toContain(`${two.id} · t5 · ado-workitem-create · failed: HTTP 400`)
   expect(list).toContain('az boards work-item create')
   expect(list).toContain(WHY_NOT_THREAD)
-  // the next request of that kind: its card carries the command built from ITS OWN params, with the quoting intact
+  // the next request of that kind
   const third = await addActionRequest(w.h.host, 't5', CREATE as any)
   expect(third.ok, third.text).toBe(true)
   const view = (await listActions(w.h.host)).find(v => v.id === third.request!.id)!

@@ -98,7 +98,7 @@ test('retries: counted only when a worker ran (retryRan): the second identical b
   retryReset()
   const brief = 'job: lookup\nwhere is X defined'
   expect(retryDenial('t1', brief)).toBeNull()
-  expect(retryDenial('t1', brief)).toBeNull() // checking again counts nothing (an issued call that never ran uses no try)
+  expect(retryDenial('t1', brief)).toBeNull() // checking again counts nothing
   retryRan('t1', brief)
   expect(retryDenial('t1', brief)).toContain('change the brief')
   expect(retryDenial('t1', `${brief}\nwhy-sonnet: haiku found nothing`)).toBeNull() // the second, escalated

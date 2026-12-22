@@ -14,7 +14,7 @@ const SETTINGS = '/h/.claude/settings.json'
 const MCPENV = '/h/.lean-agent/mcp-env.json'
 const SYNC = '/h/.claude/plugins/synced/b1'
 const DD = { mcpServers: { mcp: { type: 'http', url: 'https://${DD_MCP_DOMAIN:-not-setup}/v1/mcp', headers: { DD_API_KEY: '${DD_API_KEY:-}', DD_APPLICATION_KEY: '${DD_APPLICATION_KEY:-}', 'X-Toolsets': '${DD_MCP_TOOLSETS:-core,visualizations}' } } } }
-// values the specs must never see in a report, a log line or a file they were not meant for
+// values the specs must never see in a report
 const S1 = 'sentinel-site-1q.example'
 const S2 = 'sentinel-secret-2w'
 const S3 = 'sentinel-command-3e'
@@ -186,7 +186,7 @@ test('mcp-env refuses secret-looking names, reserved names, bad names and bad va
   const AT = String.fromCharCode(64)
   for (const v of [`postgres://u:p${AT}h/db`, `https://user:pw${AT}host`, 'ghp_abcdefghijklmnop', 'sk-abcdefgh12', 'AKIAABCDEFGHIJKLMNOP', 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8', ' ghp_abcdefghijklmnop ', 'Bearer eyJhbGciOiJIUzI1NiJ9abc', 'https://h.example/mcp?api_key=zzz', 'token=ghp_abcdefghijklmnop', 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU2Nzg5']) {
     const r = await setSettingsEnv(h.host, H, 'MY_SITE', v)
-    // (a padded value is refused earlier, for its padding; every other one as a credential)
+    // (a padded value is refused earlier, for its padding)
     expect([v, r.ok, r.text.includes('looks like a credential') || r.text.includes('starts or ends with a space'), r.text.includes(v.trim())]).toEqual([v, false, true, false])
   }
   // an allowlist: a name no enabled MCP config references is not written, whatever it is called
@@ -366,7 +366,7 @@ test('writeThreadSettings: a failing chmod, a throwing run, or a mode that stays
   const b = { ...throwing.h.host, process: { run: async (argv: string[], init?: any) => { if (argv[0] === 'chmod') throw new Error('boom'); return throwing.h.host.process.run(argv, init) } } }
   expect(await writeThreadSettings(b as any, f, WITH, true, PLAIN)).toBe(false)
   expect(throwing.h.files.get(f)).toBe(PLAIN)
-  // an engine whose write replaces the file: the mode is lost after the content write
+  // an engine whose write replaces the file
   const replacing = home()
   const c = { ...replacing.h.host, fs: { ...replacing.h.host.fs, write: async (p: string, t: string) => { await replacing.h.host.fs.write(p, t); if (t !== '') replacing.h.perms.set(p, { uid: 501, mode: 0o644 }) } } }
   expect(await writeThreadSettings(c as any, f, WITH, true, PLAIN)).toBe(true)

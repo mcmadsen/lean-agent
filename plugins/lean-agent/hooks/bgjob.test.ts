@@ -17,7 +17,7 @@ function world(o: { worktrees?: number } = {}) {
   const h = fakeHost(null)
   h.clock.t = T0
   h.exec.handler = argv => (argv[0] === 'sh' ? { exitCode: 0, stdout: '' } : { exitCode: 127, stdout: '', stderr: 'unexpected' })
-  // git and du over a huge tree take minutes: any call of either in the desk would be the bug
+  // git and du over a huge tree take minutes
   h.git.handler = () => {
     throw new Error('git ran inside the desk')
   }
@@ -210,7 +210,7 @@ test('every job kind runs its work and returns a headline and a text (prune, cle
   expect(out[5]).toContain('live threads')
   expect(out[1]).toContain('cleanup')
   expect(Object.keys(WORK).sort()).toEqual(['budget', 'check', 'cleanrun', 'cleanscan', 'cleanup', 'export', 'fix', 'index', 'prcheck', 'prune', 'selftest', 'worktrees'])
-  // 1.0.43: the doctor's check and fix are jobs: the rows are in the result and in the pane's file
+  // 1.0.43: the doctor's check and fix are jobs
   const c = await WORK.check!(h.host, ctx, { root: '/plug', version: '1.0.43', session: { version: '1.0.43' } })
   expect([typeof c.headline, Array.isArray(c.rows), typeof c.text]).toEqual(['string', true, 'string'])
   expect(JSON.parse(String(h.files.get(`${L}/doctor-rows.json`))).rows).toEqual(c.rows)
@@ -229,7 +229,7 @@ test('review fixes: a typed order is not spent while a job runs; a timer does no
   const [a, b] = await Promise.all([ask(h2), ask(h2, { kind: 'cleanup', args: { mode: 'dry' }, key: 'dry' })]) // (1.0.66: kinds that write the same state)
   expect([a.started, b.started].filter(Boolean).length).toBe(1)
   expect(h2.calls.filter(c => c.argv[0] === 'sh').length).toBe(1)
-  // backoff: the newest job of the kind failed 10 s ago: a timer-started ask does nothing
+  // backoff: the newest job of the kind failed 10 s ago
   const h3 = world()
   h3.files.set(jobFile('/h', 'j1'), JSON.stringify({ id: 'j1', kind: 'index', key: 'index', state: 'error', error: 'node too old', started: T0 - 20_000, finished: T0 - 10_000 }))
   const before = h3.calls.length
@@ -238,7 +238,7 @@ test('review fixes: a typed order is not spent while a job runs; a timer does no
   expect(h3.calls.length).toBe(before)
   h3.clock.t += 700_000
   expect((await askJob(h3.host, { root: '/plug', version: '1.0.41', kind: 'index', args: {}, key: 'index', reuse: false, backoffMs: 600_000 })).started).toBe(true)
-  // a prune that finished after the analysis voids it (the list would name worktrees that are gone)
+  // a prune that finished after the analysis voids it
   const h4 = world()
   await doJob(h4, 'worktrees', { self: '/x', forge: false }, { key: '/x' })
   expect((await ask(h4)).fresh).toBe(true)
@@ -249,7 +249,7 @@ test('review fixes: a typed order is not spent while a job runs; a timer does no
   expect(effective(old, T0, { alive: () => true })!.state).toBe('interrupted')
 })
 
-// 1.0.66 (field: a cleanrun read "starting" 16 min; pr-check and doctor check waited behind it)
+// 1.0.66 (field: a cleanrun read "starting" 16 min)
 const put = (h: any, j: any) => { h.host.alive = () => true; h.files.set(jobFile('/h', j.id), JSON.stringify(j)); h.files.set(pointerFile('/h'), JSON.stringify(pointerOf(j))) }
 const clean: any = { id: 'j1', kind: 'cleanrun', state: 'running', pid: 55, beat: 20_000, started: T0, updated: T0, progress: { done: 0, total: 0 } }
 const ok = async () => ({ headline: 'x', text: 'x' })
@@ -263,7 +263,7 @@ test('1.0.66: a read-only check runs beside a cleanup; a job that writes the sam
   expect(wt.text).toContain('job j1 (cleanrun) is still running: running; worktree analysis starts after it')
   expect(wt.text).toContain('to stop it: lean_doctor job j1 cancel')
   expect(await busyText(h.host)).toContain('lean_doctor job j1 cancel')
-  // the runner side: a check takes no worktree lock; a fix shares it and refuses
+  // the runner side: a check takes no worktree lock
   h.files.set(lockFile('/h', 'wt'), JSON.stringify({ id: 'j1', pid: 55, at: T0 }))
   const live = { ...h.host, alive: () => true }
   expect((await runJob(live, { home: '/h', id: 'j8', kind: 'check', pid: 8, work: ok })).state).toBe('done')
@@ -315,7 +315,7 @@ test('1.0.66: cancel: frees the locks only when the runner is gone; else the run
   expect(h.files.has(lockFile('/h', 'wt'))).toBe(false)
   expect(await jobAction(h.host, 'j1 cancel')).toContain('not running (error): nothing to cancel')
   expect(await jobAction(h.host, 'j1 later')).toContain('"j3 cancel"')
-  // a runner that cannot be checked keeps its locks; it reads the mark
+  // a runner that cannot be checked keeps its locks
   const h2 = world()
   const host2 = { ...h2.host, alive: () => true }
   let step: () => Promise<void> = async () => {}

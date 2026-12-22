@@ -11,7 +11,7 @@ const PUSH_OUT = "remote: Create a pull request for 'feat' on GitHub by visiting
 
 type Opts = { head?: string; branch?: string; defaultBranch?: string; lsDefault?: string; lsFail?: boolean; wtCommon?: string; remoteCfg?: string; pushResult?: { exitCode: number; stderr: string }; review?: boolean; approve?: boolean; ghFailure?: string; gh?: boolean; ghUrl?: string; urls?: Record<string, string>; state?: string; az?: boolean; azFailure?: string; azOut?: string; azList?: string; wtList?: string; registry?: Record<string, unknown>; threads?: Record<string, string>; live?: string[] }
 
-// a registered app project, thread t1 with its worktree, a green review and an approval for SHA
+// a registered app project, thread t1 with its worktree
 async function setup(o: Opts = {}) {
   const h = fakeHost(null)
   const branch = o.branch ?? 'feat'
@@ -33,7 +33,7 @@ async function setup(o: Opts = {}) {
       return { exitCode: 0, stdout: 'git@example.com:o/r.git\n' }
     }
     if (a.includes('push')) return { exitCode: 0, stderr: PUSH_OUT, stdout: '', ...(o.pushResult ?? {}) }
-    if (a.includes('diff')) return { exitCode: 0, stdout: '' } // 1.0.31: the size and secrets checks read the PR diff (an empty one here)
+    if (a.includes('diff')) return { exitCode: 0, stdout: '' } // 1.0.31: the size and secrets checks read the PR diff
     return { exitCode: 1, stdout: '' }
   }
   const ghCalls: { argv: string[]; cwd?: string; body: string; env?: Record<string, string>; timeoutMs?: number }[] = []
@@ -52,7 +52,7 @@ async function setup(o: Opts = {}) {
   }
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: o.state ?? 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
-  // other threads' recorded state (a thread not listed has no folder); `live` = folders that exist
+  // other threads' recorded state
   for (const [id, state] of Object.entries(o.threads ?? {})) h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: 'x', project: 'app', state, sid: '', created: 1, lastWake: 0, delivered: 0 }))
   for (const p of o.live ?? []) h.files.set(`${p}/.git`, 'gitdir: x')
   h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify(o.registry ?? { 'app/feat': { path: WT, repo: '/r/app', branch, thread: 't1' } }))
@@ -112,7 +112,7 @@ test('push refuses with the precise reason before anything leaves the machine, a
     expect([name, r.ok, r.text]).toEqual([name, false, expect.stringContaining(want)])
     expect([name, s.pushes()]).toEqual([name, []]) // nothing was pushed
     expect([name, s.ghCalls]).toEqual([name, []]) // and no PR
-    expect([name, s.history()]).toEqual([name, '']) // a refusal is the reply only: nothing was consumed or recorded
+    expect([name, s.history()]).toEqual([name, '']) // a refusal is the reply only
   }
   const none = await setup()
   expect((await leanThread(none.h.host, '/p', { action: 'push', tN: 't9', sha: SHA })).text).toContain('no thread t9')
@@ -129,7 +129,7 @@ test('push then PR: the desk pushes the exact branch, opens the PR with gh from 
   const r = await s.push({ pr: { title: 'Fix the thing', body: 'What changed.\n\nTested: yes.' } })
   expect(r.ok).toBe(true)
   expect(r.text).toBe(`pushed ${SHA} to origin/feat; PR https://github.com/o/r/pull/7`)
-  // the approved object goes out (not whatever the branch is at by then), no tag rides along
+  // the approved object goes out
   expect(s.pushes()).toEqual([['-C', WT, '-c', 'push.followTags=false', 'push', '--no-follow-tags', 'origin', `${SHA}:refs/heads/feat`]])
   expect(JSON.stringify(s.pushes())).not.toMatch(/--force|--tags|--delete|\+refs|--mirror|--all/)
   expect(s.pushCall()).toMatchObject({ timeoutMs: 120_000, env: { GIT_TERMINAL_PROMPT: '0' } }) // bounded, never waits for a prompt
@@ -169,7 +169,7 @@ test('push without pr, an explicit base and a draft, a remote from the branch co
   const b = await setup()
   await b.push({ pr: { title: 'T', base: 'develop', draft: true } })
   expect(b.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'feat', '--base', 'develop', '--title=T', '--body-file=-', '--draft'])
-  // no remote HEAD here: the remote is asked (read-only), and its answer is the default branch
+  // no remote HEAD here: the remote is asked (read-only)
   const c = await setup({ defaultBranch: '', lsDefault: 'trunk' })
   await c.push({ pr: { title: 'T' } })
   expect(c.log).toContainEqual(['-C', WT, 'ls-remote', '--symref', 'origin', 'HEAD'])
@@ -209,7 +209,7 @@ test('a failed push creates no PR, says the step and the first error line, and t
   expect(s.ghCalls).toEqual([])
   expect(JSON.parse(s.history().trim())).toMatchObject({ kind: 'push', ok: false, step: 'git push', sha: SHA })
   expect(JSON.parse(s.inbox().trim()).text).toContain('git push failed')
-  expect((await s.push()).text).toContain('no valid approval') // the approval was used by the attempt: the user's yes is needed again
+  expect((await s.push()).text).toContain('no valid approval') // the approval was used by the attempt
   // a push that cannot even start
   const t = await setup()
   t.h.git.handler = ((old: any) => (a: string[], c: any) => { if (a.includes('push')) throw new Error('spawn git ENOENT'); return old(a, c) })(t.h.git.handler)
@@ -234,7 +234,7 @@ test('a failing gh keeps the pushed state visible; an already open PR is reporte
 })
 
 test('a branch pushed to a fork is opened as owner:branch against the base repository', async () => {
-  // origin is the fork the branch went to, upstream the base repository
+  // origin is the fork the branch went to
   const a = await setup({ urls: { origin: 'git@github.com:me/r.git', upstream: 'https://github.com/o/r.git' } })
   const r = await a.push({ pr: { title: 'T' } })
   expect(r.ok).toBe(true)
@@ -252,7 +252,7 @@ test('a branch pushed to a fork is opened as owner:branch against the base repos
   const d = await setup({ urls: { origin: 'git@ghe.example.com:me/r.git', upstream: 'git@ghe.example.com:o/r.git' } })
   await d.push({ pr: { title: 'T' } })
   expect(d.ghCalls[0]!.argv).toContain('ghe.example.com/o/r')
-  // the push remote IS the base repository (origin only, or upstream with the same url)
+  // the push remote IS the base repository (origin only)
   const e = await setup({ urls: { origin: 'git@github.com:o/r.git' } })
   await e.push({ pr: { title: 'T' } })
   expect(e.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'feat', '--base', 'main', '--title=T', '--body-file=-'])
@@ -260,7 +260,7 @@ test('a branch pushed to a fork is opened as owner:branch against the base repos
   await f.push({ pr: { title: 'T' } })
   expect(f.ghCalls[0]!.argv).toContain('feat')
   expect(f.ghCalls[0]!.argv).not.toContain('--repo')
-  // urls that are not plain host/owner/repo (a local path) are never guessed at
+  // urls that are not plain host/owner/repo
   const g = await setup({ urls: { origin: '/srv/git/r.git', upstream: 'https://github.com/o/r.git' } })
   await g.push({ pr: { title: 'T' } })
   expect(g.ghCalls[0]!.argv).toContain('feat')
@@ -320,7 +320,7 @@ test('adoOf reads org, project and repository from every Azure DevOps remote for
     'https://org1@org1.visualstudio.com/proj1/_git/repo1',
     'org1@vs-ssh.visualstudio.com:v3/org1/proj1/repo1',
   ]) expect([url, adoOf(url)]).toEqual([url, want])
-  // an encoded name is decoded; a project-less url names the project like the repository
+  // an encoded name is decoded
   expect(adoOf('https://dev.azure.com/org1/My%20Proj/_git/my%20repo')).toEqual({ org: 'org1', project: 'My Proj', repo: 'my repo' })
   expect(adoOf('https://dev.azure.com/org1/_git/repo1')).toEqual({ org: 'org1', project: 'repo1', repo: 'repo1' })
   for (const bad of ['https://github.com/o/r', 'git@github.com:o/r.git', '/srv/git/r', '', 'https://dev.azure.com/org1/proj1', 'https://dev.azure.com/org1/proj1/_git/', 'https://dev.azure.com/-org/proj1/_git/repo1', 'https://dev.azure.com/org1/-p/_git/repo1', 'https://dev.azure.com/org1/p%0Aq/_git/repo1', 'https://dev.azure.com/org1/p%2Fq/_git/repo1', 'https://dev.azure.com/org1/p%40q/_git/repo1', 'https://evil.example#@dev.azure.com/org1/proj1/_git/repo1', 'https://evil.example?x=@dev.azure.com/org1/proj1/_git/repo1', 'x#y@ssh.dev.azure.com:v3/org1/proj1/repo1', 'https://example.com/dev.azure.com/org1/proj1/_git/repo1', 'git@ssh.dev.azure.com:v3/org1/proj1']) expect([bad, adoOf(bad)]).toEqual([bad, null])
@@ -360,7 +360,7 @@ test('Azure DevOps remote: push, then az repos pr create (argv, no shell, the us
   expect(c.ghCalls[0]!.argv.slice(4, 10)).toEqual(['--org', 'https://dev.azure.com/org1', '--project', 'proj1', '--repository', 'repo1'])
   // the push itself is unchanged
   expect(s.pushes()).toEqual([['-C', WT, '-c', 'push.followTags=false', 'push', '--no-follow-tags', 'origin', `${SHA}:refs/heads/feat`]])
-  // no PR asked: the reply names the create-PR link (the push output of Azure DevOps names none)
+  // no PR asked: the reply names the create-PR link
   const n = await setup({ urls: { origin: ADO_ORIGIN }, pushResult: { exitCode: 0, stderr: '' } })
   expect(await n.push()).toMatchObject({ ok: true, text: `pushed ${SHA} to origin/feat; compare URL ${ADO_LINK}` })
   expect(n.ghCalls).toEqual([])
@@ -414,11 +414,11 @@ test('Azure DevOps remote: a failing az keeps the pushed state visible, names az
   // az exits 0 but prints no id
   const t = await setup({ urls: { origin: ADO_ORIGIN }, azOut: '{}' })
   expect((await t.push({ pr: { title: 'T' } })).text).toContain('az printed no pull request id')
-  // a PR for that branch pair is already open: az does not name it, the list does
+  // a PR for that branch pair is already open
   const u = await setup({ urls: { origin: ADO_ORIGIN }, azFailure: 'ERROR: TF401179: An active pull request for the source and target branch already exists.', azList: '[{"pullRequestId": 5}]' })
   expect(await u.push({ pr: { title: 'T' } })).toMatchObject({ ok: true, text: `pushed ${SHA} to origin/feat; PR already open: https://dev.azure.com/org1/proj1/_git/repo1/pullrequest/5` })
   expect(u.ghCalls[1]!.argv).toEqual(['az', 'repos', 'pr', 'list', '--org', 'https://dev.azure.com/org1', '--project', 'proj1', '--repository', 'repo1', '--source-branch', 'feat', '--target-branch', 'main', '--status', 'active', '--output', 'json'])
-  // ... and when the list finds none, it is the failure with the link
+  // ... and when the list finds none
   const v = await setup({ urls: { origin: ADO_ORIGIN }, azFailure: 'ERROR: TF401179: An active pull request for the source and target branch already exists.' })
   expect((await v.push({ pr: { title: 'T' } })).ok).toBe(false)
   // a push that failed creates no PR for Azure DevOps either
@@ -431,7 +431,7 @@ const LIST = (...wts: [string, string, string][]) => ['worktree /r/app\nHEAD 111
 const registry = (s: Awaited<ReturnType<typeof setup>>) => JSON.parse(String(s.h.files.get('/h/.lean-agent/worktrees.json')))
 
 test('an unregistered linked worktree at the approved sha is adopted by the push; the other', async () => {
-  // made with plain `git worktree add`, outside the project's folders, never registered
+  // made with plain `git worktree add`
   const a = await setup({ registry: {}, wtList: LIST(['/w/feat', SHA, 'feat']) })
   const r = await a.push({ pr: { title: 'T' } })
   expect(r.ok).toBe(true)
@@ -439,12 +439,12 @@ test('an unregistered linked worktree at the approved sha is adopted by the push
   expect(registry(a)).toEqual({ 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't1', adopted: true } })
   // the project's own repository is asked, read-only
   expect(a.log).toContainEqual(['-C', '/r/app', 'worktree', 'list', '--porcelain'])
-  // no review: adopted (it is registered for the thread), but nothing is pushed
+  // no review: adopted (it is registered for the thread)
   const b = await setup({ registry: {}, wtList: LIST(['/w/feat', SHA, 'feat']), review: false })
   expect((await b.push()).text).toContain('no green review record')
   expect(b.pushes()).toEqual([])
-  expect(registry(b)).toEqual({}) // a refused push changes nothing: the registry is written only once the review and approval hold
-  // the second push of that worktree (re-approved) finds it registered
+  expect(registry(b)).toEqual({}) // a refused push changes nothing
+  // the second push of that worktree
   await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1' })
   const log2 = a.log.length
   expect((await a.push()).ok).toBe(true)
@@ -490,7 +490,7 @@ test('an unregistered worktree is NOT adopted unless it is the one linked worktr
   }
 })
 
-// the field case: tA closed, its worktree still registered to it
+// the field case: tA closed
 const CLOSED = (o: Opts = {}): Opts => ({ registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2' } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'closed' }, live: ['/w/feat'], ...o })
 
 test('a worktree registered to a CLOSED thread is taken over by the push (by the script), logged', async () => {
@@ -544,7 +544,7 @@ test('a takeover is refused, and the registry and history stay as they were, whe
     expect([name, String(s.h.files.get('/h/.lean-agent/worktrees.json'))]).toEqual([name, before]) // the registry is byte for byte as it was
     expect([name, s.history()]).toEqual([name, ''])
   }
-  // fix the cause and the same approval pushes (nothing was consumed)
+  // fix the cause and the same approval pushes
   const s = await setup(CLOSED({ threads: { t2: 'open' } }))
   expect((await s.push()).ok).toBe(false)
   s.h.files.set('/h/.lean-agent/threads/t2/thread.json', JSON.stringify({ id: 't2', title: 'x', project: 'app', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
@@ -571,7 +571,7 @@ test('a thread whose own registered worktree moved past the approved sha is told
   expect(r.text).toContain(`HEAD of ${WT} is ffffffff, not ${SHA.slice(0, 8)}`)
   expect(s.pushes()).toEqual([])
   expect(Object.keys(registry(s))).toEqual(['app/feat'])
-  // its registered worktree is gone (removed): the unregistered one at the sha is adopted
+  // its registered worktree is gone (removed)
   const t = await setup({ wtList: LIST(['/w/other', SHA, 'feat']) })
   const oldT = t.h.git.handler
   t.h.git.handler = (a: string[], c: any) => (a[1] === WT && a.includes('rev-parse') && !a.includes('--git-common-dir') ? { exitCode: 128, stdout: '', stderr: 'fatal: cannot change to the folder' } : oldT(a, c))
@@ -651,7 +651,7 @@ test('without a recorded green run the PR opens as a DRAFT with the reason; draf
   expect((await n.push()).ok).toBe(true) // no PR: no PR text to lint
 })
 
-// ---- 1.0.50: the remote branch, a shared worktree, one question
+// ---- 1.0.50: the remote branch, a shared worktree
 const OWNED = { host: 'github', org: 'o', project: '', repo: 'r', id: 7, url: 'https://git.example.org/o/r/pull/7', since: 1, how: 'you passed pr' }
 const GH_URLS = { urls: { origin: 'git@git.example.org:o/r.git' } }
 // thread t1 owns the PR; `gh pr view` answers with its source branch
@@ -677,7 +677,7 @@ test('the approval names the remote branch: that branch is pushed (refspec, text
   const d = await setup({ approve: false })
   await approveFor(d, { branch: 'feature/a' })
   expect((await d.push({ name: 'feature/b' })).text).toContain('the approval names the remote branch feature/a, the push says feature/b')
-  // a name the approval does not carry (and that is not the local branch)
+  // a name the approval does not carry
   const u = await setup({ approve: false })
   await approveFor(u)
   expect((await u.push({ name: 'feature/b' })).text).toContain('the approval does not name the remote branch feature/b')
@@ -709,7 +709,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   expect(ok.ok, ok.text).toBe(true)
   expect(s.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
   expect(s.ghCalls.find(c => c.argv.includes('create'))!.argv).toContain('feature/form-finder') // --head
-  // the PR branch equals the thread's branch: nothing changes, one approval, no question
+  // the PR branch equals the thread's branch
   const same = await owner('feat')
   await approveFor(same)
   const r2 = await same.push()
@@ -723,7 +723,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   rev.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...OWNED, how: 'you started a review for it' } }))
   await approveFor(rev)
   expect((await rev.push()).ok).toBe(true)
-  // the CLI cannot say: refused with the way forward, nothing pushed
+  // the CLI cannot say: refused with the way forward
   const blind = await owner('x', 'OPEN', { gh: false })
   await approveFor(blind)
   const rb = await blind.push()
@@ -751,7 +751,7 @@ const chainRecords = async (s: Awaited<ReturnType<typeof setup>>, gap: boolean) 
 }
 
 test('a chain-green record (whole range A + delta A..SHA) is accepted when pushing at the PR', async () => {
-  // chain complete + approval naming the PR branch (no override): accepted, pushed to the PR branch
+  // chain complete + approval naming the PR branch
   const ok = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(ok)
   await chainRecords(ok, false)
@@ -760,7 +760,7 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
   expect(r.ok, r.text).toBe(true)
   expect(ok.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
   expect(r.text).not.toContain('no green review')
-  // the same push with a gap (A was never reviewed): refused with the chain reason
+  // the same push with a gap (A was never reviewed)
   const gap = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(gap)
   await chainRecords(gap, true)
@@ -834,7 +834,7 @@ test('ONE question: sha, remote branch and "no green review" are one approval (a
   expect((await m.push()).ok).toBe(true)
   // the approval is single use
   expect((await m.push()).text).toContain('the push gate needs a review at high effort') // (the override went with it: the gate speaks again)
-  // approve-push through the tool: name and on are signed, a bad name is refused
+  // approve-push through the tool: name and on are signed
   const t = await setup({ review: false, approve: false })
   const bad = await leanThread(t.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: '--force' } as any)
   expect(bad.ok).toBe(false)
@@ -844,7 +844,7 @@ test('ONE question: sha, remote branch and "no green review" are one approval (a
   expect(t.history()).toContain('"override":true')
 })
 
-// 1.0.52: the branch-name rule (branchname.ts, config branches.*)
+// 1.0.52: the branch-name rule (branchname.ts)
 const setCfg = (s: Awaited<ReturnType<typeof setup>>, branches: Record<string, unknown>) => s.h.files.set('/h/.lean-agent/config.json', JSON.stringify({ branches }))
 
 test('branch rule off (the default): a thread-id shaped branch is pushed with no note', async () => {
@@ -869,18 +869,18 @@ test('branch rule warn: the push goes and says so; ask: it is held with the one 
   expect(r.text).toContain('rename first / push as is / stop')
   expect(r.text).toContain('BRANCH-AS-IS')
   expect(a.pushes()).toEqual([])
-  // the desk approves with the name, as it always does: that alone does NOT lift the hold (1.0.54)
+  // the desk approves with the name, as it always does
   await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1', branch: 't7-upgrade-lib' })
   const held = await a.push()
   expect(held.ok).toBe(false)
   expect(held.text).toContain('BRANCH-AS-IS')
   expect(a.pushes()).toEqual([])
-  // TEXT-AS-IS is the PR text's own flag: it does not lift the branch hold either
+  // TEXT-AS-IS is the PR text's own flag
   const txt = await leanThread(a.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: 't7-upgrade-lib', reason: 'TEXT-AS-IS: the user chose push as is' } as any)
   expect(txt.text).toContain(', as is (PR text)')
   expect(txt.text).not.toContain('as is (branch name)')
   expect((await a.push()).text).toContain('BRANCH-AS-IS')
-  // the user answered "push as is": the approval carries the signed marker
+  // the user answered "push as is"
   const both = await leanThread(a.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, name: 't7-upgrade-lib', reason: 'BRANCH-AS-IS: the user chose push as is' } as any)
   expect(both.text).toContain(', as is (branch name), as is (PR text)') // the earlier text as-is of this sha is kept
   await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1', branch: 't7-upgrade-lib', asis: true })
@@ -895,7 +895,7 @@ test('branch rule warn: the push goes and says so; ask: it is held with the one 
   expect(gr.ok).toBe(true)
   expect(gr.text).not.toContain('BRANCH NAME')
 
-  // an open PR: cannot be renamed, so ask does not hold the push, it warns
+  // an open PR: cannot be renamed
   const p = await setup({ branch: 't7-upgrade-lib' })
   setCfg(p, { check: 'ask' })
   p.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, workItem: { id: 20345 }, pr: { host: 'github', org: 'o', project: 'o', repo: 'r', id: 7 } }))

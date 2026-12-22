@@ -175,7 +175,7 @@ test('a send refused for the TARGET (stale id, ...) is still watched; the sweep\
   expect(r.text).toContain('no live session on this machine has id abc')
   expect(thread(h).delivered).toBe(0)
   h.clock.t = T0 + 20_000
-  await leanThread(h.host, ROOT, { action: 'wake', tN: 't1' }) // the desk's sweep sends the unread inbox again: the clock must NOT restart
+  await leanThread(h.host, ROOT, { action: 'wake', tN: 't1' }) // the desk's sweep sends the unread inbox again
   expect(recOf(h).at).toBe(T0)
   h.clock.t = T0 + 46_000
   const notes = await deliveryTick(h.host, deps)
@@ -205,7 +205,7 @@ test('state blocked + status idle + NO waitingFor is an idle session: the engine
   expect(recOf(h)).toMatchObject({ sid: S1, upTo: 1, kind: 'answer' }) // the wake is watched too
   expect(json(h, `${T1}/waiting.json`).since).toBeUndefined()
   expect(JSON.parse((h.files.get(`${T1}/history.jsonl`) ?? '').split('\n')[0]!).why).toContain('direct send unavailable')
-  // the refusal is cached for this desk session: the next message does not try the send again
+  // the refusal is cached for this desk session
   st.rows[0]!.pid = 42
   h.clock.t = T0 + 31_000
   await send(h, 'and use WAL mode')

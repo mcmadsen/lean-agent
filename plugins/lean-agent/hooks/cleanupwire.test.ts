@@ -10,7 +10,7 @@ import { DAY, L, NOW } from './cleanworld'
 const PLUGIN = '/p'
 const every: number[] = []
 
-// a desk session through the engine (as the doctor specs do), with the clock timers recorded
+// a desk session through the engine
 async function desk($: any, on: any) {
   resetLocks()
   resetViewCache()
@@ -27,7 +27,7 @@ async function desk($: any, on: any) {
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => ({}))
   on('prompt.submit', (_: any, e: any) => e)
-  const kv = new Map<string, unknown>() // the mod's own key-value store (the recorded typed words live there)
+  const kv = new Map<string, unknown>() // the mod's own key-value store
   on('store.get', (_: any, e: any) => ({ value: kv.get(e.key) }))
   on('store.set', (_: any, e: any) => { kv.set(e.key, e.value); return { value: undefined } })
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)

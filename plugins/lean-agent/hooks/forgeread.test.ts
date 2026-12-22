@@ -12,7 +12,7 @@ import { analyze } from './shell'
 const th = { kind: 'thread', home: '/h', threadDir: '/h/.lean-agent/threads/t1', cwd: '/r/app' } as const
 const ADO = 'https://dev.azure.com/org-a/proj-a/_apis/git/repositories/repo-a/pullRequests/42/threads?api-version=7.1'
 const GH = 'https://api.github.com/repos/o/r/pulls/3/comments'
-const Q = `"${ADO}"` // (quoted, as a real command has it: an unquoted `?` is a glob, and the scanner calls such a command complex)
+const Q = `"${ADO}"` // (quoted, as a real command has it)
 
 const READS = [
   'az repos pr show --id 42 --org https://dev.azure.com/org-a --output json',
@@ -108,7 +108,7 @@ test('1.0.26: a thread runs the read forms itself; a curl outside the list says 
 test('1.0.26: a reader, a worker and the reviewer run the read forms; every write form is still', { timeoutMs: 20_000 }, async () => {
   const h = fakeHost(null)
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
-  let n = 0 // (a fresh subagent id per call: a worker's step budget is per id)
+  let n = 0 // (a fresh subagent id per call)
   const run = (command: string, agentType: string) => decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', agentType, agentId: `a${++n}` }, { tool: 'Bash', command })
   for (const agent of ['lean-agent:reader-haiku', 'lean-agent:worker-haiku', 'lean-agent:reviewer']) {
     for (const cmd of READS) expect([agent, cmd, await run(cmd, agent)]).toEqual([agent, cmd, null])

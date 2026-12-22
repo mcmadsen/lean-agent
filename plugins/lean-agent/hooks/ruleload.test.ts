@@ -37,7 +37,7 @@ test('a Read of a file in the project from a session rooted elsewhere gets the m
   expect(w).toContain('rule proj/web.md')
   expect(w).not.toContain('billing')
   expect(w).not.toContain('_project')
-  // a file no rule covers, and one outside every project: nothing
+  // a file no rule covers, and one outside every project
   expect(await ruleContext(h.host, who, 'Read', { file_path: '/repo/docs/readme.md' })).toBeNull()
   expect(await ruleContext(h.host, who, 'Read', { file_path: '/elsewhere/services/billing/a.ts' })).toBeNull()
   // a tool the loader does not watch, a relative path
@@ -114,7 +114,7 @@ test('after a compaction the rules may be given again (the session\'s, or one su
   const again = await ruleContext(h.host, who, 'Read', { file_path: '/repo/services/billing/b.ts' })
   expect(again).toContain('billing.md')
   expect(again).not.toContain('_project') // still in its section
-  // a subagent's own context is reset on its own, the session's is untouched
+  // a subagent's own context is reset on its own
   const sub = { ...who, agent: 'ag1' }
   await ruleContext(h.host, sub, 'Read', { file_path: '/repo/services/billing/a.ts' })
   await resetContext(h.host, 'ag1')
@@ -124,7 +124,7 @@ test('after a compaction the rules may be given again (the session\'s, or one su
 
 test('rules the size budget cuts are not marked given: a later call in the area delivers them', async () => {
   const h = setup()
-  const big = (n: string) => rule(['big/**'], `# ${n}\n- ` + 'z'.repeat(3900)) // 3 of them do not fit MAX_INJECT_TOTAL (9000) with _project
+  const big = (n: string) => rule(['big/**'], `# ${n}\n- ` + 'z'.repeat(3900)) // 3 of them do not fit MAX_INJECT_TOTAL
   h.files.set(`${L}/proj/rules/big1.md`, big('one'))
   h.files.set(`${L}/proj/rules/big2.md`, big('two'))
   h.files.set(`${L}/proj/rules/big3.md`, big('three'))
@@ -151,8 +151,8 @@ test('globs are compiled once per rule file and bounded; a pattern over the caps
   } finally {
     ;(globalThis as any).RegExp = real
   }
-  expect(made).toBeLessThan(10) // uncached it is one per glob and call (20 calls, 3 globs): 60 and more
-  // over the caps: 5 `**`, 300 characters, 5 brace groups, 17 commas; the rule's other
+  expect(made).toBeLessThan(10) // uncached it is one per glob and call (20 calls)
+  // over the caps: 5 `**`, 300 characters, 5 brace groups
   const bad = ['a/**/b/**/c/**/d/**/e/**/f', `x/${'y'.repeat(300)}/*.ts`, '{a,b}/{a,b}/{a,b}/{a,b}/{a,b}', 'k/{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r}/*']
   h.files.set(`${L}/proj/rules/odd.md`, rule([...bad, 'odd/*.ts'], '# odd\n- careful'))
   h.clock.t += 60_000 // past the rules' 15 s cache
@@ -202,7 +202,7 @@ async function thread($: any, on: any, tool: (e: any) => any, more: (h: ReturnTy
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/h/.lean-agent/threads/t1', surface: 'desktop', isInteractive: true } as any)
-  // what the model gets before its first work: the session sections, and the first prompt's context
+  // what the model gets before its first work
   const sections = async () => JSON.stringify(((await $.prompt.compose({ model: 'haiku', promptModel: 'haiku', surfaces: [], tools: [], outputStyle: null, traits: [] } as any)) as any).sections)
   let first: string | undefined
   const firstPrompt = async () => (first ??= JSON.stringify(((await $.prompt.submit({ text: 'go' } as any)) as any).context ?? []))

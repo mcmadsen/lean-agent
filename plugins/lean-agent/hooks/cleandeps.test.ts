@@ -44,7 +44,7 @@ test('a kept worktree idle 14+ days loses node_modules only: the source, the man
 })
 
 test('only what git lists as IGNORED and nothing tracked: an untracked non-ignored folder, a', async () => {
-  const a = await go([kept({ ignored: [] })]) // node_modules is not ignored (untracked, not in .gitignore)
+  const a = await go([kept({ ignored: [] })]) // node_modules is not ignored (untracked)
   expect(a.deps).toEqual([])
   const b = await go([kept({ tracked: ['node_modules'] })])
   expect(b.deps).toEqual([])
@@ -58,7 +58,7 @@ test('each folder only when a lockfile or manifest can recreate it', async () =>
   expect(none.deps).toEqual([])
   expect(none.skipped).toEqual([expect.stringContaining('node_modules: no lockfile or manifest here that could recreate it')])
   const make = await go([kept({ ignored: ['dist/', 'build/', '.venv/'], files: { Makefile: 'all:', 'dist/a.js': 'x', 'build/b.js': 'x', '.venv/bin/python': 'x', 'src/a.ts': 'a' } })])
-  expect(make.deps.map(d => d.label.split('/').pop()).sort()).toEqual(['build', 'dist']) // a Makefile can build them, it cannot create a virtual environment
+  expect(make.deps.map(d => d.label.split('/').pop()).sort()).toEqual(['build', 'dist']) // a Makefile can build them
   expect(make.skipped.join('\n')).toContain('.venv: no lockfile or manifest')
   const rust = await go([kept({ ignored: ['target/'], files: { 'Cargo.toml': '[package]', 'target/debug/x': 'x' } })])
   expect(rust.deps.map(d => d.label.split('/').pop())).toEqual(['target'])
@@ -110,7 +110,7 @@ test('a dependency folder written lately (an install or a build an hour ago) is 
   const plan = await buildPlan(w.h.host)
   expect(plan.cands.filter(c => c.cat === 'deps')).toEqual([])
   expect(plan.prot.filter(p => p.cat === 'deps').map(p => p.label)).toEqual([expect.stringContaining('node_modules: something in it was modified in the last 14 d')])
-  // quiet at plan time, written meanwhile: the execution asks again
+  // quiet at plan time, written meanwhile
   const q = await go([kept()])
   expect(q.deps.length).toBe(1)
   q.w.age(`${WT}/kept/node_modules/x/index.js`, 0.05)

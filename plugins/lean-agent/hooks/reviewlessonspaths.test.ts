@@ -152,7 +152,7 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   const { h, tool } = rig()
   await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/vault/**'] }] })
   expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/vault/**'])
-  // the same text again with broad: true: the live line becomes broad, paths []
+  // the same text again with broad: true
   const wide = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })
   expect(wide.text).toContain('now broad: stored with paths [] and applies to every change (was src/vault/**)')
   expect(wide.text).not.toContain('already there')
@@ -165,17 +165,17 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   expect(back.paths).toEqual(['src/vault/**'])
   expect(back.broad).toBeUndefined()
   await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })
-  // the same again changes nothing; a bare string never rescopes
+  // the same again changes nothing
   expect((await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })).text).toContain('already there')
   await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
   expect((await readLessons(h.host, 'proj'))[0]!.broad).toBe(true)
-  // paths on a broad line never narrow it (a broad line already covers them)
+  // paths on a broad line never narrow it
   const onBroad = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/auth/**'] }] })
   expect(onBroad.text).toContain('already there')
   const l2 = (await readLessons(h.host, 'proj'))[0]!
   expect(l2.paths).toEqual([])
   expect(l2.broad).toBe(true)
-  // removed: a bare re-add stays blocked and says how; ONLY broad: true brings it back
+  // removed: a bare re-add stays blocked and says how
   await tool({ action: 'lessons-rm', which: 'feature flag' })
   const bare = await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
   expect(bare.text).toContain('removed earlier, not added again')
@@ -266,7 +266,7 @@ test('learn: only the SAME text rescopes a live line or revives a removed one; a
   l = (await readLessons(h.host, 'proj'))[0]!
   expect(l.paths).toEqual([])
   expect(l.broad).toBe(true)
-  // removed: the same text + broad: true re-adds; a similar text + broad: true stays blocked
+  // removed: the same text + broad: true re-adds
   await tool({ action: 'lessons-rm', which: '1' })
   const simRm = await tool({ action: 'learn', checklist: [{ text: other, broad: true }] })
   expect(simRm.text).toContain('removed earlier, not added again')

@@ -32,7 +32,7 @@ function setup(opts: { reads?: (url: string) => Reply | null; write?: Reply; own
       const own = opts.reads?.(url)
       if (own) return own
       if (url.includes('/_apis/connectionData')) return { exitCode: 0, stdout: JSON.stringify({ authenticatedUser: { id: ME } }) }
-      if (url.includes('/pullrequests/4321')) return { exitCode: 0, stdout: JSON.stringify({ createdBy: { id: 'bbbbbbbb-1111-2222-3333-444444444444', displayName: 'Ben Example' } }) } // 1.0.41: an approve vote reads who created the PR (someone else here; reviewvote.test.ts has the rest)
+      if (url.includes('/pullrequests/4321')) return { exitCode: 0, stdout: JSON.stringify({ createdBy: { id: 'bbbbbbbb-1111-2222-3333-444444444444', displayName: 'Ben Example' } }) } // 1.0.41: an approve vote reads who created the PR
       return { exitCode: 0, stdout: JSON.stringify({ id: url.includes('/_apis/projects/') ? PROJECT_ID : REPO_ID }) }
     }
     return opts.write ?? { exitCode: 0, stdout: JSON.stringify({ id: 77, url: 'https://dev.azure.com/acme/_apis/x/77' }) }
@@ -51,7 +51,7 @@ const ask = async (s: S, kind: string, params: Record<string, unknown>) => {
   expect(r.ok, r.text).toBe(true)
   return r.request!
 }
-// the user presses Approve on the desk's own question (the canonical one), then the desk sends
+// the user presses Approve on the desk's own question
 const approve = async (s: S, v: Awaited<ReturnType<typeof ask>>) => {
   const q = questionOf(v)
   const qq = { question: q.question, options: q.options.map(o => ({ label: o.label, description: o.description })) }
@@ -62,7 +62,7 @@ const noToken = (s: S) => {
   for (const c of s.h.calls) expect(`${c.argv.join(' ')}`).not.toContain(TOKEN)
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
 }
-// the own-PR default: the request is made, then the default decides
+// the own-PR default: the request is made
 const own = async (s: S, kind: string, params: Record<string, unknown>) => {
   const made = await addActionRequest(s.host, 't5', { kind, params, why: 'the review round' })
   expect(made.ok, made.text).toBe(true)
@@ -415,7 +415,7 @@ test('the six review writes: all asked (approval bound to the request id), batch
   const s = setup()
   const made = await addActionRequest(s.host, 't5', { kind: 'batch', items, why: 'the review round' })
   expect(made.ok, made.text).toBe(true)
-  expect(await runOwnPr(s.host, made.request!.id)).toBeNull() // one item the default does not cover: the user is asked about the whole batch
+  expect(await runOwnPr(s.host, made.request!.id)).toBeNull() // one item the default does not cover
   expect(s.sends()).toHaveLength(0)
   const mixed = checkAction({ kind: 'batch', items: [items[0], { kind: 'ado-pr-label', params: { ...BASE, pr: 5, op: 'add', label: 'x' } }] })
   expect(mixed.ok).toBe(false) // one batch is for ONE PR

@@ -36,7 +36,7 @@ test('the next session\'s start notice names the time and what to do, once; the 
   expect(t).toContain('app warm-up / server reconcile that removes the plugin\'s server')
   expect(t).toContain('docs/desk-tools-missing.md')
   expect(await toolsLostNotice(h.host, 's-C')).toBeNull() // said once
-  h.files.set(`${L}/heartbeat/s-A.json`, JSON.stringify({ ts: Date.parse('2026-11-18T13:35:00Z'), role: 'desk' })) // the lost desk kept beating a little after: not a second notice
+  h.files.set(`${L}/heartbeat/s-A.json`, JSON.stringify({ ts: Date.parse('2026-11-18T13:35:00Z'), role: 'desk' })) // the lost desk kept beating a little after
   thread(h, 't5')
   checkpoint(h, 't5', Date.parse('2026-11-18T13:31:00Z'))
   expect(await toolsLostNotice(h.host, 's-C')).toBeNull()
@@ -78,7 +78,7 @@ test('the mod died with the app\'s teardown and recorded nothing: the previous d
   h.files.set(`${L}/heartbeat/old-desk.json`, JSON.stringify({ ts: Date.parse('2026-11-30T13:31:56Z'), role: 'desk' }))
   h.files.set(`${L}/heartbeat/new-desk.json`, JSON.stringify({ ts: now - 2000, role: 'desk' })) // the starting session's own
   h.files.set(`${L}/heartbeat/t5.json`, JSON.stringify({ ts: 1, role: 'thread' }))
-  expect(await toolsLostNotice(h.host, 'new-desk')).toBeNull() // nothing left undone: a closed app looks the same, so nothing is said
+  expect(await toolsLostNotice(h.host, 'new-desk')).toBeNull() // nothing left undone: a closed app looks the same
   thread(h, 't5')
   checkpoint(h, 't5', Date.parse('2026-11-30T13:31:24Z'))
   const t = await toolsLostNotice(h.host, 'new-desk')

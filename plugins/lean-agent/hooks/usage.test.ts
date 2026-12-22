@@ -120,7 +120,7 @@ test('the all-time scope: from the first usage by default; budget.since (a day, 
   expect(m.fromConfig).toBe(true)
   cfg(h, { budget: { since: 'garbage' } }) // not a date: the default
   expect((await allTimeUsage(h.host)).total.tokens).toBe(15_000)
-  // lean_config set budget.since today (and the doctor action): a moment, now
+  // lean_config set budget.since today
   cfg(h, {})
   const r = await configTool(h.host, { action: 'set', key: 'budget.since', value: 'today' })
   expect(r.ok).toBe(true)
@@ -239,7 +239,7 @@ test('lean_doctor stats: usage tokens (weighted, with the raw sums), the window 
   ])
   const text = await statsText(h.host, { days: 1 })
   expect(text).toContain('usage (weighted tokens): today 6.3k (3 req)')
-  // 1.0.44: local times with the zone named (the same zone as the short budget view)
+  // 1.0.44: local times with the zone named
   expect(text).toContain(`window: 6.3k tokens (12% of the window), 3 req, since ${localHm(Date.UTC(2026, 10, 18, 9))} (resets ${localHm(Date.UTC(2026, 10, 18, 14))}; times in ${zoneName(Date.UTC(2026, 10, 18, 12))}) · raw in 3.5k out 100 cache r 10.0k w 1.0k`)
   expect(text).toContain('window by kind: main 4.3k · reviewers 2k')
   expect(text).toContain('window by thread: t1 3.8k · t2 2k')

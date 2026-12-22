@@ -56,7 +56,7 @@ test('lean_report done with a missing output: refused with the exact line, recor
   expect(ran).toBe(0)
   // a working report naming the same path is not a done report: no check
   expect((await threadTool(h.host, 't1', 'lean_report', { text: 'will save at ~/Downloads/draft.md', state: 'working' })).ok).toBe(true)
-  // the file exists now: the done report counts, and the auto-close sees it
+  // the file exists now: the done report counts
   h.files.set('/h/Downloads/draft.md', '# draft')
   const ok = await threadTool(h.host, 't1', 'lean_report', { text: 'done, draft saved at ~/Downloads/draft.md', state: 'done' })
   expect(ok.ok).toBe(true)

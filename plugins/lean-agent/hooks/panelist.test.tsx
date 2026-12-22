@@ -28,13 +28,13 @@ function world(on: any) {
   on('store.set', (_: any, e: any) => { kv.set(e.key, e.value); return { value: undefined } })
   on('ui.open', () => ({ value: { isPlaced: true } }))
   const thr = (id: string, o: Record<string, unknown> = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: `title ${id}`, project: 'p', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...o }))
-  // the mod's store as the pane's engine instance sees it (the specs read what a press wrote)
+  // the mod's store as the pane's engine instance sees it
   const host = { ...h.host, store: { get: async (k: string) => kv.get(k), set: async (k: string, v: unknown) => void kv.set(k, v) } } as any
   return { h, thr, kv, host }
 }
 const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
-// the rows of the list, top to bottom (the title button of each card)
+// the rows of the list, top to bottom
 const order = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key)).filter((k: string) => k.startsWith('card-')).map((k: string) => k.slice(5))
 // (1.0.35: the session cards are inside the Sessions card, folded on startup)
 const setUpFolded = async (ui: any) => {
@@ -205,7 +205,7 @@ test('Health: folded on startup; quiet and grey ("Health: all good", no chip) wh
   expect(await bordered('error')).toBe(0)
   expect(await ui.find({ type: 'Text', text: 'Needs a fix' })).toBeFalsy()
   await ui.unmount()
-  // a heads-up that needs the user (the rules cap): amber, one finding, the chip says "1 fix"
+  // a heads-up that needs the user (the rules cap): amber
   h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded\n')
   resetViewCache()
   ui = await $.ui.mount(PANE as any)
@@ -332,7 +332,7 @@ test('Health groups: a finding that needs a fix, the standing approvals and info
   expect(await ui.find({ type: 'Text', text: 'Standing approvals' })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: 'Needs a fix' })).toBeFalsy()
   expect((await ui.findAll({ type: 'Box' })).filter((b: any) => b.props?.borderColor === 'error').length).toBe(0)
-  // Revoke: the thread loses the own-PR default (deskwrites.ts revokeOwn) and the line goes
+  // Revoke: the thread loses the own-PR default
   expect(await ui.find({ type: 'Button', key: 'own-revoke-ownpr_t5_4321' })).toBeTruthy()
   await ui.press({ key: 'own-revoke-ownpr_t5_4321' })
   expect((await ownRevoked(host)).t5).toBeGreaterThan(0)
@@ -393,12 +393,12 @@ test('the Standing approvals group of the screenshot (30 own-PR / own-work-item 
   const head = all.indexOf('30 standing approvals active')
   expect(head).toBeGreaterThan(-1)
   expect((await ui.find({ type: 'Button', key: 'approvals-revoke-all' }))?.text).toBe('Revoke all approvals (30)')
-  // the button comes first: the group's heading, the count line, then the rows
+  // the button comes first: the group's heading
   expect(all.indexOf('Standing approvals')).toBeLessThan(head)
   expect(rowTexts(all)).toHaveLength(8)
   expect(all.indexOf(rowTexts(all)[0]!)).toBeGreaterThan(head)
   expect((await ui.find({ type: 'Button', key: 'standing-rows-more' }))?.text).toBe('+22 more (fold)')
-  // every row keeps its own Revoke (the own-PR lines) and Dismiss
+  // every row keeps its own Revoke
   expect((await btnKeys(ui, 'own-revoke-')).length).toBe(8)
   expect((await btnKeys(ui, 'notice-dismiss-')).length).toBe(8)
   await ui.press({ key: 'standing-rows-more' })

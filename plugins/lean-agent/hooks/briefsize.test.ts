@@ -32,7 +32,7 @@ test('the paths a brief names: files and folders, relative or absolute, never a 
   expect(pathWords(text)).toEqual(['docs/living.md', './docs/history.md', 'reports/', '/w/app/src/a.ts', 'nothere/ghost.md'])
   const h = project()
   const s = await sourceBytes(h.host, pathWords(text), [APP], '/h')
-  expect(s).toMatchObject({ bytes: 40_000 + FILE_CAP_BYTES + 60_000 + 400, files: 6, found: 4, skipped: 0 }) // the folder counts its 3 files, not the one beneath it; history.md counts 64 KB of its 240 KB
+  expect(s).toMatchObject({ bytes: 40_000 + FILE_CAP_BYTES + 60_000 + 400, files: 6, found: 4, skipped: 0 }) // the folder counts its 3 files, not the one beneath it
   expect(s.largest[0]).toEqual({ name: 'history.md', bytes: FILE_CAP_BYTES, real: 240_000 })
   expect(fanWords('all of it, every report, the full doc, each of them, overall')).toEqual(['all', 'every', 'full', 'each of'])
 })
@@ -46,7 +46,7 @@ test('free context = the limit minus the FIXED base (unknown: 40k); the lint fir
   expect(big?.line.startsWith(lintLine(60_000, 91_800))).toBe(true)
   expect(await briefLint(h.host, 'read docs/living.md and fix the typo', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 10k of 92k free
   expect(await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 25k < 45.9k
-  // against a fixed base of 90k (free 30k) the same 25k is over half of the free context
+  // against a fixed base of 90k
   expect(await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 })).toBeNull()
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 20_000 } })) // a lower floor: the hint comes back
   expect((await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 }))?.line).toContain('reads about 25k tokens')
@@ -62,7 +62,7 @@ test('no hint when the brief names no source that exists, or the estimate is und
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   expect((await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md'))?.line).toContain('(5 sources named) (counted 5 files from 5 named sources, 1 KB, bytes / 4 = 1k tokens')
   expect(await at('audit the extension build')).toBeNull() // still nothing named
-  // the unit: 240000 bytes of docs/hist/ are 60000 tokens (bytes / 4), shown as "60k"
+  // the unit: 240000 bytes of docs/hist/ are 60000 tokens
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 60_001 } }))
   expect(await at('read docs/hist/')).toBeNull() // 60000 < 60001
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 60_000 } }))
@@ -93,7 +93,7 @@ test('a build folder: binaries, source maps, packages and lock files are not rea
   h.files.set(`${APP}/dist/pnpm-lock.yaml`, 'l'.repeat(3_000_000))
   h.files.set(`${APP}/dist/vendor.min.js`, 'v'.repeat(900_000))
   const s = await sourceBytes(h.host, pathWords('audit dist/ and dist/main.js'), [APP], '/h')
-  expect(s).toMatchObject({ bytes: 0, files: 0, found: 2, skipped: 6 }) // 1.0.44: everything below dist/ is output (main.js once, although it is named and also in the folder)
+  expect(s).toMatchObject({ bytes: 0, files: 0, found: 2, skipped: 6 }) // 1.0.44: everything below dist/ is output
   expect(await briefLint(h.host, 'audit dist/ and dist/main.js', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // nothing counted: no split advice
   // 1.0.44: one file counts at most as much as a 64 KB read (no reader reads a file whole)
   h.files.set(`${APP}/data/dump.json`, 'd'.repeat(8_800_000))
@@ -104,7 +104,7 @@ test('a build folder: binaries, source maps, packages and lock files are not rea
   expect(both).toMatchObject({ skipped: 6, files: 1 })
 })
 
-// ---- 1.0.44: no false "split this task" alarm (canned lists, no names of any real project)
+// ---- 1.0.44: no false "split this task" alarm
 const wt = '/w/acme-wt' // a worktree about to be removed
 function removalProject() {
   const h = fakeHost(null)
@@ -122,7 +122,7 @@ test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders 
   const s = await sourceBytes(h.host, pathWords(`${SRC36} ./.yarn-integrity node_modules/.yarn-integrity setup/setup-1.log setup/setup-2.log setup/setup-3.log setup/setup-4.log`), [wt], '/h')
   expect(s).toMatchObject({ files: 36, found: 42, skipped: 6 }) // the 36 sources only: 2 integrity files and 4 logs are not counted
   expect(h.files.get(`${wt}/node_modules/.yarn-integrity`)!.length).toBe(6_300_000) // (it is there, and not read)
-  // a non-integrity big text file is capped, and the warning names it with both sizes
+  // a non-integrity big text file is capped
   h.files.set(`${wt}/data/big.txt`, 'b'.repeat(6_300_000))
   const c = await sourceBytes(h.host, ['data/big.txt'], [wt], '/h')
   expect(c.bytes).toBe(FILE_CAP_BYTES)
@@ -130,11 +130,11 @@ test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders 
   // a project that sits in a folder called build is not a build folder
   h.files.set('/w/build/proj/src/a.ts', 'a'.repeat(1000))
   expect((await sourceBytes(h.host, ['src/a.ts'], ['/w/build/proj'], '/h')).files).toBe(1)
-  expect((await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).skipped).toBe(0) // (build/out.js does not exist: nothing found, nothing skipped)
+  expect((await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).skipped).toBe(0) // (build/out.js does not exist: nothing found)
   h.files.set(`${wt}/build/out.js`, 'o'.repeat(5000))
-  expect(await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 }) // a file the brief names by its exact path is counted, in a build folder too
+  expect(await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 }) // a file the brief names by its exact path is counted
   expect(await sourceBytes(h.host, ['build/'], [wt], '/h')).toMatchObject({ files: 0, skipped: 1 }) // the folder's listing is output
-  // only the known integrity names are skipped: a source whose name has the word is a source
+  // only the known integrity names are skipped
   h.files.set(`${wt}/src/dataIntegrity.ts`, 'i'.repeat(2000))
   expect(await sourceBytes(h.host, ['src/dataIntegrity.ts'], [wt], '/h')).toMatchObject({ files: 1, skipped: 0 })
 })
@@ -156,7 +156,7 @@ test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives
   expect(listOnly(`Delete the stale worktree and the files ${SRC36}`)).toBe(true)
   expect(listOnly('Remove all console.log from src/**/*.ts')).toBe(false)
   expect(listOnly('Delete the legacy auth module')).toBe(false)
-  // the same files with a reading verb are estimated (36 sources, capped files)
+  // the same files with a reading verb are estimated
   const real = await at(`Refactor ${SRC36} so that every module uses the new loader, all of them.`)
   expect(real).not.toBeNull()
 })
@@ -205,7 +205,7 @@ function threads() {
   h.clock.t = 10_000_000
   h.files.set('/p/templates/thread.md', '# {{id}} {{title}}')
   h.files.set('/p/templates/front-desk.md', 'desk {{lean}}')
-  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (these specs count the free context against 120k; the default limit is 200k since 1.0.35)
+  h.files.set(`${L}/config.json`, JSON.stringify({ threadTokens: 120_000 })) // (these specs count the free context against 120k)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'plan', project: 'app', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0, model: 'sonnet', effort: 'medium' }))
   h.files.set(`${L}/threads/t1/context-parts.json`, JSON.stringify({ sid: SID, at: 1, first: { fixed: 28_200, full: true } }))
   const rows = [{ sessionId: SID, name: 't1 · plan', cwd: `${L}/threads/t1`, status: 'idle', startedAt: 1, pid: 42, id: 'abcd1234' }]

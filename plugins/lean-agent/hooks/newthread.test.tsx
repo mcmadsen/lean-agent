@@ -27,10 +27,10 @@ function world(on: any, projects: Record<string, unknown> = { app: { path: '/r/a
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify(projects))
   h.claude.handler = (a: string[]) => (a[0] === '--bg' ? { exitCode: 0, stdout: `started ${SID}\n` } : a[0] === 'agents' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '' })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
-  // the engine's answer to $.ui.open: placed; what was opened is kept for the specs
+  // the engine's answer to $.ui.open: placed
   const opened: { id: string; title?: string }[] = []
   on('ui.open', (_: any, e: any) => { opened.push({ id: e.id, title: e.title }); return { value: { isPlaced: true } } })
-  // the mod's own store beneath the pane (the model requests live in it): a map the specs can read
+  // the mod's own store beneath the pane
   const kv = new Map<string, unknown>()
   on('store.get', (_: any, e: any) => ({ value: kv.get(e.key) }))
   on('store.set', (_: any, e: any) => { kv.set(e.key, e.value); return { value: undefined } })

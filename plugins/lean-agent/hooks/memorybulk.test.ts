@@ -17,7 +17,7 @@ const fresh = () => {
   return h
 }
 const add = (h: any, text: string, extra: Record<string, unknown> = {}) => addItem(h.host, '/h', { text, source: 'desk', ...extra } as any, DESK)
-// the fake clock starts at 1_000_000 ms (1970-01-01): spec dates are relative to a clock we set
+// the fake clock starts at 1_000_000 ms (1970-01-01)
 const setNow = (h: any, iso: string) => { h.clock.t = Date.parse(iso) }
 
 test('parseIds: ids split on commas, spaces and newlines; duplicates dropped; capped at 200; bad', () => {
@@ -102,7 +102,7 @@ test('retireCandidates: the four groups, one group per item (closed thread > exp
   const by = Object.fromEntries(c.map(x => [x.id, x.group]))
   expect(by).toEqual({ m1: 'closed', m3: 'expired', m5: 'duplicate', m6: 'unconfirmed' })
   expect(c.find(x => x.id === 'm3')!.why).toContain('2026-11-01')
-  // the original of a duplicate pair is kept, and an item is in one group only
+  // the original of a duplicate pair is kept
   expect(c.filter(x => x.id === 'm4').length).toBe(0)
   expect(new Set(c.map(x => x.id)).size).toBe(c.length)
 })

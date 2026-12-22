@@ -36,7 +36,7 @@ function setup(o: { thread?: Record<string, unknown>; config?: unknown } = {}) {
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: S1, created: 1, lastWake: T0 - 3_600_000, delivered: 0, ...o.thread }))
   h.files.set(`${T1}/brief.md`, 'fix the login bug\n')
   const cfg0 = (o.config ?? { threads: { keepGoing: false } }) as { threads?: object }
-  h.files.set(`${L}/config.json`, JSON.stringify({ ...cfg0, threads: { ...cfg0.threads, endNudge: false } })) // (1.0.32: the end-nudge has its own specs, endnudge.test.ts)
+  h.files.set(`${L}/config.json`, JSON.stringify({ ...cfg0, threads: { ...cfg0.threads, endNudge: false } })) // (1.0.32: the end-nudge has its own specs)
   return h
 }
 const inbox = (h: any, ...recs: Record<string, unknown>[]) => h.files.set(`${L}/desk/inbox.jsonl`, recs.map(r => JSON.stringify(r)).join('\n') + '\n')
@@ -95,10 +95,10 @@ test('W1 waitingOn: an action request (pending or approved, not sent), an open q
 test('W1 the open-TODO rule and keep-going never fire for a thread that waits by record; the', async () => {
   const h = setup({ config: { threads: { keepGoing: true } } })
   inbox(h, READY)
-  expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still: it waits for the push
+  expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still
   expect(await end(h, 'Going on with the next item.')).toBe('none')
   expect(pend(h)).toEqual({})
-  // the same text, the push has happened: nothing waits, the conditional text gets the reminder
+  // the same text, the push has happened: nothing waits
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true })
   expect(await end(h, WAIT_TEXT)).toBe('remind')
   // the timer re-checks: a record that appeared meanwhile cancels it

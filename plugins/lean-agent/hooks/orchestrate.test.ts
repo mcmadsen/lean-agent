@@ -47,7 +47,7 @@ test('thread: lean tools, git, task tools and its own folder files are allowed',
 
 test('thread: its own Edit / Write on project files, greps, searches and other commands are', () => {
   orchReset()
-  // lean-agent's own state is not a way round the model: worktrees (a worker's step), the settings
+  // lean-agent's own state is not a way round the model
   for (const f of ['/h/.lean-agent/worktrees/app/src/a.ts', '/h/.lean-agent/config.json', '/h/.lean-agent/projects.json', '/h/.lean-agent/app/reviews/abc.json']) {
     expect([f, call(th, { tool: 'Write', file_path: f })]).toEqual([f, THREAD_STEP + tried(`Write ${f.includes('worktrees') ? 'worktree' : 'lean state'}`)])
     expect([f, call(th, { tool: 'Grep', path: f })]).toEqual([f, THREAD_STEP + tried(`Grep ${f.includes('worktrees') ? 'worktree' : 'lean state'}`)])
@@ -70,7 +70,7 @@ test('thread: a Bash refusal says what was tried (program and subcommand only) a
   const r = (command: string) => String(call(th, { tool: 'Bash', command }))
   expect(r('npm test')).toContain(tried('npm test'))
   expect(r('npm test')).toContain('lean_run')
-  expect(r('az pipelines run --name x')).toContain('forge writes go through the desk') // 1.0.34: az / gh WRITES are refused here too (they used to pass as "judged by the other guards")
+  expect(r('az pipelines run --name x')).toContain('forge writes go through the desk') // 1.0.34: az / gh WRITES are refused here too
   expect(r('az pipelines run --name x')).toContain(tried('az pipelines'))
   expect(call(th, { tool: 'Bash', command: 'az pipelines runs list --top 3' })).toBeNull() // a read runs
   expect(r('git -C /r/app checkout main')).toContain(tried('git checkout')) // outside its own worktrees
@@ -96,7 +96,7 @@ test('thread: wider direct commands: read-only forge queries and piped filters, 
   // script listing, never a run
   for (const c of ['npm run', 'pnpm run --list', 'yarn run', 'bun run', 'npm pkg get scripts']) expect([c, ok(c)]).toEqual([c, true])
   for (const c of ['npm run build', 'npm test', 'pnpm install', 'yarn build', 'bun test', 'npm pkg set x=1']) expect([c, ok(c)]).toEqual([c, false])
-  // git in its own worktree: branch work, stash, fast-forward pull / merge, rebase onto a ref
+  // git in its own worktree: branch work, stash
   const wt = '/h/.lean-agent/worktrees/app'
   for (const c of [`git -C ${wt} checkout -b fix/x`, `git -C ${wt} checkout -b fix/x origin/main`, `git -C ${wt} switch main`, `git -C ${wt} stash`, `git -C ${wt} stash pop`, `git -C ${wt} stash push -u`, `git -C ${wt} fetch origin`, `git -C ${wt} pull --ff-only`, `git -C ${wt} pull --ff-only origin main`, `git -C ${wt} merge --ff-only origin/main`, `git -C ${wt} rebase origin/main`, `git -C ${wt} rebase --continue`, `git -C ${wt} cherry-pick abc123`, `git -C ${wt} cherry-pick -x abc123 def456`, `git -C ${wt} branch -m new`])
     expect([c, ok(c)]).toEqual([c, true])
@@ -142,7 +142,7 @@ test('Agent: sonnet needs why-sonnet, opus is left to the approval, briefs are c
   expect(ag('lean-agent:reviewer', 'x'.repeat(5000))).toBeNull() // not a small worker: no brief cap here
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3001))).toContain('3000')
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3001))).toContain('one step per job: the brief is 3001 chars, at most 3000 (workers.briefChars)')
-  expect(ag('lean-agent:worker-haiku', 'x'.repeat(2674))).toBeNull() // the longest brief of the field data (1502 .. 2674) now fits
+  expect(ag('lean-agent:worker-haiku', 'x'.repeat(2674))).toBeNull() // the longest brief of the field data (1502 .)
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku' })
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3000))).toBeNull()
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku' })
@@ -171,7 +171,7 @@ test('worker: a tool-call budget (workers.steps); at the budget the call is refu
   expect(call(worker, { tool: 'Read' }, c)).toBe(SPLIT)
   expect(call(worker, { tool: 'Bash', command: 'ls' }, c)).toBe(SPLIT)
   expect(call({ ...worker, agentId: 'w2' }, { tool: 'Read' }, c)).toBeNull()
-  // the reviewer has the budget of a check job (never above workers.steps, here 3)
+  // the reviewer has the budget of a check job
   const rev = { ...worker, agentType: 'lean-agent:reviewer', agentId: 'v1' }
   for (let i = 0; i < 3; i++) expect(call(rev, { tool: 'Read' }, c)).toBeNull()
   expect(call(rev, { tool: 'Read' }, c)).toContain("the reviewer's budget (3 tool calls")
@@ -202,7 +202,7 @@ test('guard: the rules run inside decide; the desk refusal is the routing line, 
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ lean: { orchestrate: false } }))
   expect(await run({ kind: 'desk' }, { tool: 'Edit', file_path: '/r/x' })).toContain('strict mode')
   expect(await run({ kind: 'thread', id: 't1' }, { tool: 'Edit', file_path: '/r/app/a.ts' })).toBeNull()
-  // the environment switches it off too, whatever the file says
+  // the environment switches it off too
   const envOff = fakeHost(null) // (the fake host sets LEAN_ORCHESTRATE=0 unless a spec opts in)
   expect(await decide(envOff.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app' }, { tool: 'Edit', file_path: '/r/app/a.ts' })).toBeNull()
 })
@@ -253,16 +253,16 @@ test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the numbe
   const over = call(rv, bash, orchConfig({ workers: { steps: 24 } }))
   expect(over).toContain("the reviewer's budget (16 tool calls")
   expect(over).toContain('now answer with the json block only, no more tool calls')
-  // the hand-back is the answer, not a tool call (1.0.35, field: 61 refusals)
+  // the hand-back is the answer, not a tool call (1.0.35)
   for (let n = 0; n < 30; n++) expect(call(rv, { tool: 'SubagentHandback' }, orchConfig({ workers: { steps: 24 } })), `handback ${n}`).toBeNull()
-  expect(stepsOf('rv1')).toBe(17) // 16 allowed + the one refused call; the 30 hand-backs added none
+  expect(stepsOf('rv1')).toBe(17) // 16 allowed + the one refused call
   expect(hitBudget('rv1')).toBe(true)
   expect(call({ ...worker, agentId: 'w9' }, { tool: 'SubagentHandback' })).toBeNull()
   expect(call(rv, bash, orchConfig({ workers: { steps: 24 } }))).toContain('now answer') // a real tool call past the budget is still refused
   expect(call({ ...rv, agentId: 'rv2' }, bash, orchConfig({ workers: { stepsByJob: { check: 3 } } }))).toBeNull() // (the check job's own number does not apply to it)
   const small = orchConfig({ workers: { steps: 2 } })
   expect([call({ ...rv, agentId: 'rv3' }, bash, small), call({ ...rv, agentId: 'rv3' }, bash, small), call({ ...rv, agentId: 'rv3' }, bash, small)].map(x => x === null)).toEqual([true, true, false])
-  // another subagent type (explorer, auditor) is not counted by this rule
+  // another subagent type (explorer)
   const ex = { ...worker, agentType: 'lean-agent:explorer', agentId: 'ex1' }
   for (let n = 1; n <= 30; n++) expect(call(ex, bash)).toBeNull()
 })
@@ -354,14 +354,14 @@ test('a thread (a review thread too) keeps what the store-as-memory, review and 
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reviewer', prompt: longPrompt, model: 'sonnet' })).toBeNull()
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reviewer', prompt: longPrompt, model: 'sonnet' })).toBeNull() // the second-opinion pass: the same prompt again is not a retry of a worker job
   expect(call({ ...th, agentType: 'lean-agent:reviewer', agentId: 'r1' }, { tool: 'Bash', command: 'git -C /r/app diff main...HEAD' })).toBeNull() // the reviewer's own calls are not step-budgeted
-  // an MCP reader worker: granted through the brief, counted like any worker
+  // an MCP reader worker: granted through the brief
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reader-mcp', prompt: 'job: lookup\nallow-mcp: datadog\nlatest error rate?' })).toBeNull()
   expect(call({ ...worker, agentType: 'lean-agent:reader-mcp' }, { tool: 'mcp__datadog__query' })).toBeNull()
 })
 
 test('the preflight pack is in the handover once connected (setPreflight(preflightFor) in', async () => {
   const h = fakeHost(null)
-  h.files.set('/h/.lean-agent/config.json', '{"handover":{"mode":"full"}}') // (the full prompt carries the preflight section; core only lists it)
+  h.files.set('/h/.lean-agent/config.json', '{"handover":{"mode":"full"}}') // (the full prompt carries the preflight section)
   h.git.handler = (a: string[]) => (a.includes('rev-parse') ? { exitCode: 0, stdout: 'fix-x\n' } : { exitCode: 1, stdout: '' })
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' } }))
   const t: any = { id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }

@@ -2,7 +2,7 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
-relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is (owntask.test.ts does)
+relaxOwnTaskForSpecs() // these specs test the writes, not whose task it is
 import { STANDING_LABEL, STANDING_LABEL_WI, addActionRequest, answerAction, approveAction, bindAnswers, questionOf, resetActions } from './deskactions'
 import { revokeWrites, runGranted, writesView } from './deskwrites'
 import { resetLocks } from './threads'
@@ -43,7 +43,7 @@ const press = (s: S, v: Parameters<typeof questionOf>[0], label: string) => {
   const qq = { question: q.question, options: q.options.map(o => ({ label: o.label, description: o.description })) }
   return bindAnswers(s.host, [qq], { [qq.question]: label }, s.tell)
 }
-// the user presses the fourth choice, then the desk sends the approved request
+// the user presses the fourth choice
 async function allowed(s: S, kind: string, params: Record<string, unknown>, label = STANDING_LABEL, items?: unknown) {
   const v = await ask(s, kind, params, 't5', items)
   expect(questionOf(v).options.map(o => o.label)).toEqual(['Approve', 'Deny', 'Edit first', label])
@@ -71,7 +71,7 @@ test('a plain reply: the fourth choice allows replies (not a status) on THIS PR 
   expect(await sentNow(s, 'ado-pr-reply', { ...REPLY, pr: 43, thread: 8, body: 'Thanks.' })).toBe(false) // another PR
   expect(await sentNow(s, 'ado-pr-reply', { ...REPLY, thread: 8, body: 'Thanks again.' }, 't6')).toBe(false) // another thread
   expect(await sentNow(s, 'ado-pr-comment', { ...P, body: 'new comment' })).toBe(false) // another kind
-  expect((await writesView(s.host)).grants[0]!.used).toBe(1) // (the first send was the user's own Approve: only the one under the grant counts)
+  expect((await writesView(s.host)).grants[0]!.used).toBe(1) // (the first send was the user's own Approve)
   const out = await revokeWrites(s.host, { id: g.id })
   expect(out.ok).toBe(true)
   expect(await sentNow(s, 'ado-pr-reply', { ...REPLY, thread: 12, body: 'After the revoke.' })).toBe(false)

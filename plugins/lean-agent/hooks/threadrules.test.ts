@@ -143,7 +143,7 @@ test('lean_doctor memory: per scope items and tokens, what the last session got,
   expect(d).toMatch(/t1\s+index \d+ tokens \(4 lines\), reminders 0/)
   expect(d).toContain('within budget')
   expect((await memoryRow(h.host, '/h'))!).toMatchObject({ ok: true })
-  // a scope over its budget is flagged, in the verb and in the check row
+  // a scope over its budget is flagged
   h.files.set(`${L}/config.json`, JSON.stringify({ memory: { indexTokens: 60 }, handover: { mode: 'full' } }))
   const over = await memoryDoctor(h.host, '/h')
   expect(over).toContain('OVER BUDGET')

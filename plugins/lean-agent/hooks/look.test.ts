@@ -85,7 +85,7 @@ test('lookStep: only a config that went from on to off clears; never otherwise',
   expect(await lookStep($, h.host)).toBe('untouched') // and no second one
   expect(calls).toEqual(['set', 'clear'])
   expect((await readLook(h.host))?.on).toBe(false)
-  // a refused set is recorded with its reason, the session goes on
+  // a refused set is recorded with its reason
   const bad = { theme: { set: async () => { throw new Error('out of range') }, clear: async () => ({}) } }
   h.files.set(`${L}/config.json`, CONFIG('on'))
   expect(await lookStep(bad, h.host)).toBe('set')

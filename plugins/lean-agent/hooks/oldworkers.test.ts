@@ -65,7 +65,7 @@ test('workers.json is believed only for the session that wrote it', async () => 
   await writeWorkers(h.host, 't1', S1, [W])
   expect(await readWorkers(h.host, '/h', 't1', S1)).toEqual([W])
   expect(await readWorkers(h.host, '/h', 't1', 'another-session')).toEqual([])
-  expect(await readWorkers(h.host, '/h', 't1', ['recorded-by-the-desk', S1])).toEqual([W]) // the session's own id is among the thread's ids (thread.json sids)
+  expect(await readWorkers(h.host, '/h', 't1', ['recorded-by-the-desk', S1])).toEqual([W]) // the session's own id is among the thread's ids
   await writeWorkers(h.host, 't1', S1, [])
   expect(await readWorkers(h.host, '/h', 't1', S1)).toEqual([])
 })

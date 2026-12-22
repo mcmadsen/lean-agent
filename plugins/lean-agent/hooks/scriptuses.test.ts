@@ -49,13 +49,13 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   for (const [cmd, exit] of [[`python3 ${DIR}/run --help`, 2], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
   expect(meta(h).failures ?? 0).toBe(0)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 6 })
-  // in a CHAIN the exit code belongs to the whole chain: the use counts, no failure
+  // in a CHAIN the exit code belongs to the whole chain
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && npm test`, 't1', 1)).toBeNull()
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log | grep nothing`, 't1', 1)).toBeNull()
   expect(await noteRunUse(h.host, `cd /tmp && python3 ${DIR}/run /tmp/x.log`, 't1', 1)).toBeNull() // (a leading cd is a chain too: not accepted)
   expect(meta(h).failures ?? 0).toBe(0)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 9 })
-  // the script's own run alone (env assignments before it are fine)
+  // the script's own run alone
   const first = await noteRunUse(h.host, `FOO=1 python3 ${DIR}/run -h myhost`, 't1', 1)
   expect(first).toContain('failed (1 failure')
   expect(meta(h).failures).toBe(1)
@@ -89,7 +89,7 @@ test('a learned _project rule of 8 lines / 626+ characters still gets the prefer
   const h = setup()
   h.files.set(`${PDIR}/rules/_project.md`, BASE8)
   expect(ruleMetrics(BASE8).lines).toBe(8)
-  expect(ruleMetrics(BASE8).chars).toBeGreaterThan(600) // already over the soft cap: before 1.0.49 the whole block was dropped
+  expect(ruleMetrics(BASE8).chars).toBeGreaterThan(600) // already over the soft cap
   await prop(h, { purpose: LONG, run: 'python3 {script} /srv/exports/customer-month-totals/2026/<file> --by customer --by month' })
   expect(await aud(h, line())).toContain('adopted')
   await rebuildScriptRules(h.host, 'proj')
@@ -135,7 +135,7 @@ test('when a script line still cannot fit it is dropped LOUDLY: the sync answer,
   expect(chk.lines.filter(l => l.startsWith('scripts:')).length).toBe(1) // its own line (the "over the cap" count in the header is the rule's own lines)
   expect((await overCapGlobs(h.host)).join('\n')).not.toContain('dropped') // not a glob-cap row
   expect((await droppedScriptRows(h.host)).join('\n')).toContain('1 script rule line(s) dropped by the size cap: count-lines') // doctor's own row
-  // the rule was shortened afterwards: the next rebuild clears it
+  // the rule was shortened afterwards
   h.files.set(`${PDIR}/rules/_project.md`, '# project\n- one short line\n')
   await rebuildScriptRules(h.host, 'proj')
   expect((await syncWithScripts(h.host, 'proj', '/repo')).dropped).toBeUndefined()
@@ -169,7 +169,7 @@ test('the thread line is the same size with six adopted scripts of long names (t
     h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/x.py`, 'print(1)\n') // (the text does not hash to "abc": hand-edited, skipped)
   }
   expect(await scriptsLine(h.host, 't1')).toBeNull() // none is clean: no line
-  resetScripts() // (nothing to say is remembered per session: a new one asks again)
+  resetScripts() // (nothing to say is remembered per session)
   const code = 'print(2)\n'
   for (let i = 1; i < 9; i++) {
     const d = `/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}`
@@ -203,7 +203,7 @@ test('adapt with no change asked and only a blocker the user accepted when adopt
   expect(meta(h).current).toBe('v1')
   expect(meta(h).pending.audit.waits).toBe(true)
   const ask = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'same as before' })
-  expect(ask.ok).toBe(false) // a refresh still needs the explicit confirm, and the prompt shows the scope
+  expect(ask.ok).toBe(false) // a refresh still needs the explicit confirm
   expect(ask.text).toContain('overrides the audit')
   expect(ask.text).toContain('network yes, deletes no, reads /srv/in.csv, writes stdout')
   expect(ask.text).toContain('confirm: true')
@@ -314,7 +314,7 @@ test('scriptsLine remembers "nothing to say" per thread and session: no re-listi
   expect(await scriptsLine(h.host, 't1')).toBeNull()
   await prop(h)
   await aud(h, line())
-  expect(await scriptsLine(h.host, 't1')).toBeNull() // (a comment in scripts.ts says so: lean_script list shows it)
+  expect(await scriptsLine(h.host, 't1')).toBeNull() // (a comment in scripts.ts says so)
   resetScripts()
   expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // a new session asks again
 })

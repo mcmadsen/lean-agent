@@ -123,7 +123,7 @@ test('lean_review record: a weaker pass records green but DEGRADED (the store sa
   expect(r.text).toContain('DEGRADED review: pass 1 ran on haiku, planned sonnet')
   expect(await greenReview(h.host, 'app', H2)).toBe(true)
   expect(await degradedOf(h.host, 'app', H2)).toContain('haiku')
-  // a degraded green is not "already reviewed": prepare runs again
+  // a degraded green is not "already reviewed"
   expect((await tool(h, { action: 'prepare', base: 'main', level: 'full' })).text).not.toContain('"skip":true')
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { degraded: 'rereview' } }))
   const hard = await tool(h, { sha: H2, base: 'main', green: true, review: green })

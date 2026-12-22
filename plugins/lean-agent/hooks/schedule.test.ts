@@ -11,7 +11,7 @@ import { readState, resetSchedule, setScheduleRequester, scheduleApply, schedule
 import type { Deps } from './schedule'
 import { DEFAULT_PATH, DEFAULT_TIMEOUT_MIN, notFoundText, dueSlot, latestSlot, minimalEnv, nextRun, parseSpec, reportPath, runCommand, whenText, zonedTime } from '../scripts/schedule-core.mjs'
 
-// Schedules (docs/schedule.md): parsing, the clock across DST, a missed run runs once
+// Schedules (docs/schedule.md): parsing
 const D: Who = { kind: 'desk' }
 const T: Who = { kind: 'thread', id: 't1' }
 const SRC = '/tmp/w/audit.py'
@@ -66,11 +66,11 @@ test('parsing: --daily HH:MM, --every for threads, --args for scripts; junk is r
 test('the next run across DST: a gap is shifted, a repeated hour runs once (the first), a normal', () => {
   const tz = 'America/New_York'
   const w = { kind: 'daily', h: 2, m: 30 } as const
-  // 2026-03-08: 02:00-03:00 does not exist: 02:30 happens right after the gap (03:30 EDT = 07:30Z)
+  // 2026-03-08: 02:00-03:00 does not exist
   const before = Date.UTC(2026, 2, 8, 6, 0)
   expect(nextRun(w, before, tz)).toBe(Date.UTC(2026, 2, 8, 7, 30))
   expect(nextRun(w, Date.UTC(2026, 2, 8, 7, 30), tz)).toBe(Date.UTC(2026, 2, 9, 6, 30))
-  // 2026-11-01: 01:00-02:00 happens twice: 01:30 runs at the FIRST one (05:30Z), not again
+  // 2026-11-01: 01:00-02:00 happens twice
   const w2 = { kind: 'daily', h: 1, m: 30 } as const
   expect(nextRun(w2, Date.UTC(2026, 10, 1, 4, 0), tz)).toBe(Date.UTC(2026, 10, 1, 5, 30))
   expect(nextRun(w2, Date.UTC(2026, 10, 1, 5, 30), tz)).toBe(Date.UTC(2026, 10, 2, 6, 30))
@@ -94,7 +94,7 @@ test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own c
   expect(DEFAULT_PATH).toBe('/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin')
   expect(minimalEnv({ PATH: '/bin', HOME: '/h' } as any, { LD_PRELOAD: '/x.so', BASH_ENV: '/x', HOME: '/e', DYLD_INSERT_LIBRARIES: 'x' })).toEqual({ PATH: DEFAULT_PATH, HOME: '/h', LANG: 'C.UTF-8' })
   expect(Object.keys(minimalEnv({}, {}, 'Europe/Copenhagen')).sort()).toEqual(['HOME', 'LANG', 'PATH', 'TZ'])
-  // 1.0.59: own PATH replaces the default, $PATH = it; inherited dirs follow
+  // 1.0.59: own PATH replaces the default, $PATH = it
   const P = (parent: string | undefined, own?: string) => minimalEnv({ PATH: parent } as any, own === undefined ? {} : { PATH: own }).PATH
   expect(P('/usr/bin:.:/home/user/.nvm/bin::bin')).toBe(`${DEFAULT_PATH}:/home/user/.nvm/bin`)
   expect(P('/x', '/opt/py/bin:$PATH:rel::')).toBe(`/opt/py/bin:${DEFAULT_PATH}:/x`)
@@ -276,7 +276,7 @@ test('a new adopted version pauses the schedule and asks again at the desk; the 
   expect(notes[0]).not.toMatch(/pane/i)
   expect((await readState(x.h.host)).items[0]).toMatchObject({ status: 'asking' })
   expect(await scheduleTick(x.h.host, x.deps(at(2, 7, 31)))).toEqual([]) // said once
-  // an Approve of the OLD question (its hash is not the stored one) starts nothing
+  // an Approve of the OLD question
   const old = await scheduleApply(x.h.host, { key: 'script:dep-audit', verb: 'confirm', hash: 'a'.repeat(64) })
   expect(old.ok).toBe(false)
   expect((await x.approve()).ok).toBe(true)
@@ -358,7 +358,7 @@ test('a scheduled thread: one run in flight (the slot is skipped), a held window
   await scheduleTick(x.h.host, x.deps(at(1, 7, 1)))
   await scheduleTick(x.h.host, x.deps(at(2, 7, 1)))
   expect(x.ended).toContain('park t5')
-  // a hot window holds the slot: ONE notice, no start, and it runs once the window allows
+  // a hot window holds the slot: ONE notice, no start
   const y = await threadSetup()
   y.h.files.set('/h/.lean-agent/usage/windows.json', JSON.stringify({ at: at(1, 7), windows: [{ kind: 'five_hour', percentUsed: 97, resetsAt: at(1, 9) }] }))
   const held = await scheduleTick(y.h.host, y.deps(at(1, 7, 1)))
@@ -473,7 +473,7 @@ test('1.0.63: an old node on the PATH: the runner is not started, the run fails 
   const n = await scheduleTick(x.h.host, x.deps(at(1, 7, 31)))
   expect(x.runs()).toHaveLength(0)
   expect(n.join('\n')).toContain('the runner did not start: lean-agent jobs need Node >= 22.6 (this is v16.20.2 at /o/n16/bin/node)')
-  x.h.exec.handler = () => ({ exitCode: 124, stdout: '' }) // a node that does not answer: no slot spent, no failure counted
+  x.h.exec.handler = () => ({ exitCode: 124, stdout: '' }) // a node that does not answer: no slot spent
   x.h.store.delete('nodePick')
   const it0 = (await readState(x.h.host)).items[0]!
   expect(await scheduleTick(x.h.host, x.deps(at(2, 7, 31)))).toEqual([])

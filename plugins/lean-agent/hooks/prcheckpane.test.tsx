@@ -124,12 +124,12 @@ test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, 
   await ui.press({ key: 'prs-check' })
   expect(jobs()).toHaveLength(1)
   expect(JSON.parse([...h.files].find(([k]) => /jobs\/j1\.args/.test(k))![1]).threads.sort()).toEqual(['t1', 't3', 't7']) // ONE job over the list
-  expect(await ui.find({ type: 'Button', key: 'prs-check-t3' })).toBeTruthy() // (a row's Check is the card's pr-check of that thread: one prcheck job at a time)
+  expect(await ui.find({ type: 'Button', key: 'prs-check-t3' })).toBeTruthy() // (a row's Check is the card's pr-check of that thread)
   expect(h.calls.some(c => ['gh', 'az', 'curl'].includes(c.argv[0]!))).toBe(false)
   await ui.unmount()
 })
 
-// 1.0.61: the forge's list (my-prs.json): every own open PR with its thread or "no thread"
+// 1.0.61: the forge's list (my-prs.json)
 test('My open PRs from the forge list: thread or no thread, Fix on comments / conflicts / failed', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   const row = (n: number, o: object) => ({ key: `app-${n}`, n, title: `T${n}`, draft: false, url: `https://github.com/acme/app/pull/${n}`, src: `f${n}`, tgt: 'main', project: 'app', host: 'github', mine: true, merge: 'no', active: null, comments: 1, checks: 'passed', ...o })
@@ -147,7 +147,7 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   const t = [...h.files].find(([k, v]) => /threads\/t\d+\/thread\.json$/.test(k) && v.includes('Fix PR 9'))
   expect(JSON.parse(t![1])).toMatchObject({ title: 'Fix PR 9', project: 'app' })
   expect(h.files.get(t![0].replace('thread.json', 'brief.md'))).toContain('Resolve the merge conflicts with main: merge origin/main into f9')
-  expect([JSON.parse(t![1]).pr?.since, JSON.parse(t![1]).pr?.how]).toEqual([undefined, undefined]) // (the brief's URL is a task reference, no ownership: replies asked at the desk)
+  expect([JSON.parse(t![1]).pr?.since, JSON.parse(t![1]).pr?.how]).toEqual([undefined, undefined]) // (the brief's URL is a task reference, no ownership)
   expect(await ui.find({ type: 'Text', text: /Fix PR 9: started t\d+ on f9/ })).toBeTruthy()
   await ui.unmount()
 })

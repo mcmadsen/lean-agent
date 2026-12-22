@@ -79,7 +79,7 @@ test('create with no stored work item: the store\'s matches (same PR, same title
   expect(c.request!.why).not.toContain('logo')
   expect(f.bodies[0]).toContain('@Me')
   expect(f.wrote).toEqual([]) // nothing was written
-  // nothing like it / no items / the read failed: said in one line
+  // nothing like it / no items / the read failed
   expect((await world({}, undefined, { items: [[9811, 'Update the logo', 'New']] }).ask(CREATE)).request!.why).toContain('none of your 1 active items looks like it')
   expect((await world({}, undefined, { items: [] }).ask(CREATE)).request!.why).toContain('no active work item assigned')
   expect((await world({}, undefined, { wiqlFails: true }).ask(CREATE)).request!.why).toContain('your active work items could not be read')
@@ -145,7 +145,7 @@ test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Ta
   const read = world({ workItem: { id: 4210, project: 'Shop App' } }, undefined, { type: 'User Story' })
   await recordPushPr(read.h.host, 't5', PRURL)
   expect(await listActions(read.h.host)).toHaveLength(0)
-  // Reviewing is not a state of this Task: the closest review state of the type
+  // Reviewing is not a state of this Task
   const task = world({ workItem: { id: 4210, project: 'Shop App', type: 'Task' } }, undefined, { states: ['To Do', 'In Progress', 'Done'] })
   await recordPushPr(task.h.host, 't5', PRURL)
   const open = await listActions(task.h.host)
@@ -177,7 +177,7 @@ test('after a PR is opened: a type that could not be read is asked again on the 
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).afterPr).toBe(4271)
 })
 
-// 1.0.60: config workitems.defaults, the write's answer, the one update after the merge
+// 1.0.60: config workitems.defaults, the write's answer
 const DEF = { workitems: { defaults: { 'proj-a': { area: 'proj-a\\Team-A', assignedTo: 'me', priority: 3, rules: [{ type: 'Bug|Task', iteration: 'proj-a\\Current' }, { type: 'Bug', tag: 'ui', area: 'proj-a\\Team-B', parent: 'source' }] } }, mergedState: { Bug: 'Resolved' } } }
 const mk = (p: object) => ({ kind: 'ado-workitem-create', params: { org: 'org-a', project: 'proj-a', title: 'user-a cannot save', ...p } })
 const M = '(from config workitems.defaults):'
@@ -196,7 +196,7 @@ test('1.0.60 defaults: added to a create, marked before the value; own fields wi
   expect(f.request!.text).toContain(`priority ${M} 3`)
   const none = await world({}, { workitems: { defaults: { other: { area: 'other\\X' } } } }).ask(mk({ type: 'Task' }))
   expect(none.request!.text).not.toContain('from config')
-  // a batch's items beside params are refused; items alone are the params' items
+  // a batch's items beside params are refused
   const b = world({}, DEF)
   const forged = mk({ type: 'Task', assignedTo: 'user-a@example.test', defaulted: ['assignedTo'] })
   expect((await addActionRequest(b.h.host, 't5', { kind: 'batch', params: {}, items: [forged] } as any)).text).toContain('items go in params.items')
@@ -240,7 +240,7 @@ test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differ
   const [a] = await listActions(w.h.host)
   expect(a!.text).toBe(`area ${M} proj-a\\Team-A\niteration ${M} proj-a\\Current\nstate (from config workitems.mergedState): Resolved`)
   expect(await afterPrMerged(w.h.host, 't5', 12, Y)).toBeNull()
-  // the script default (a Task: Closed); unreadable states take the mark back
+  // the script default (a Task: Closed)
   const t = world(ROW, {}, { type: 'Task' })
   expect(await afterPrMerged(t.h.host, 't5', 12, { ...Y, states: async () => null })).toContain('could not be read')
   expect(row(t).afterMerge).toBeUndefined()
@@ -250,7 +250,7 @@ test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differ
   snap('https://dev.azure.com/org-a/proj-a/_git/r/pullrequest/12')
   expect((await prCheckStep(t.h.host, '/p', 't5')).text).toContain('moving WI 4210 to Closed')
   expect((await listActions(t.h.host))[0]!.text).toBe('state: Closed')
-  // a User Story / Issue, a PR of someone else, a closed thread: nothing is asked
+  // a User Story / Issue, a PR of someone else
   for (const [w2, want] of [[world(ROW, {}, { type: 'User Story' }), 'only the thread\'s own Task or Bug'], [world(ROW, {}, { type: 'Issue' }), 'is a Issue'], [world(ROW, {}, { type: 'Bug', assignee: ANN }), 'not you'], [world({ ...ROW, state: 'closed' }, {}), null], [world({ ...ROW, pr: { ...ROW.pr, how: 'you started a review for it' } }, {}), null]] as const) {
     const o = await afterPrMerged(w2.h.host, 't5', 12, Y)
     if (want) expect(o).toContain(want)

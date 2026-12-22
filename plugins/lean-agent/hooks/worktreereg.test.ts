@@ -6,7 +6,7 @@ import { closedOwnerRows, isWorktree, linkedWorktrees, pruneStale, readRegistry,
 const FILE = '/h/.lean-agent/worktrees.json'
 const SHA = 'abc1234def5678abc1234def5678abc1234def56'
 
-// threads: other threads' recorded state (thread.json); a thread not listed has no folder (gone)
+// threads: other threads' recorded state (thread.json)
 type Opts = { registry?: unknown; notWt?: string[]; foreign?: string[]; branch?: Record<string, string>; list?: string; threads?: Record<string, string> }
 // project app at /r/app; worktrees "exist" when a file sits inside them
 function setup(o: Opts = {}) {
@@ -47,7 +47,7 @@ test('a key held by a worktree that is gone, or not a worktree any more, is repl
   expect(r.ok).toBe(true)
   expect(r.text).toContain('replaced the stale entry app/feat (/w/gone is gone or no longer a worktree)')
   expect(gone.reg()).toEqual({ 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't1' } })
-  // the folder exists but is not a worktree (its top level is another folder)
+  // the folder exists but is not a worktree
   const plain = setup({ registry: { 'app/feat': { path: '/w/plain', branch: 'feat', thread: 't2' } }, notWt: ['/w/plain'] })
   plain.live('/w/plain')
   expect((await registerWorktree(plain.h.host, input('/w/feat'))).text).toContain('replaced the stale entry')
@@ -75,7 +75,7 @@ test('a key held by a LIVE worktree gets a suffixed key; the live entry is untou
   const again = await registerWorktree(s.h.host, input('/w/b'))
   expect(again.key).toBe('app/feat~2')
   expect(Object.keys(s.reg())).toEqual(['app/feat', 'app/feat~2', 'app/feat~3'])
-  // the suffixed keys are still the project's (readers match `<project>/`)
+  // the suffixed keys are still the project's
   expect(Object.keys(s.reg()).every(k => k.startsWith('app/'))).toBe(true)
 })
 
@@ -90,10 +90,10 @@ test('the same worktree of another thread is refused with the reason, unless it 
   sh.live('/w/a')
   const r2 = await registerWorktree(sh.h.host, input('/w/a'))
   expect(r2).toMatchObject({ ok: true, key: 'app/feat~2' })
-  // the owner keeps its entry (and can still push); the newcomer has one of its own
+  // the owner keeps its entry (and can still push)
   expect(sh.reg()['app/feat']).toEqual({ path: '/w/a', branch: 'feat', thread: 't2', shared: true })
   expect(sh.reg()['app/feat~2']).toMatchObject({ path: '/w/a', thread: 't1', shared: true })
-  // the same thread again: its own entry is refreshed, no third key
+  // the same thread again: its own entry is refreshed
   expect((await registerWorktree(sh.h.host, input('/w/a'))).key).toBe('app/feat~2')
   expect(Object.keys(sh.reg())).toEqual(['app/feat', 'app/feat~2'])
   // another thread's worktree is never taken over under a NEW key either
@@ -117,12 +117,12 @@ test('a worktree registered to a CLOSED (or vanished) thread is taken over by re
   gone.live('/w/a')
   expect(await registerWorktree(gone.h.host, input('/w/a'))).toMatchObject({ ok: true, from: 't9' })
   expect(gone.reg()['app/feat']).toMatchObject({ thread: 't1', from: 't9' })
-  // the closed thread's entry sits under another key (its branch was renamed): it moves
+  // the closed thread's entry sits under another key
   const renamed = setup({ registry: { 'app/old-name': { path: '/w/a', branch: 'old-name', thread: 't2' }, 'app/other': { path: '/w/o', branch: 'other', thread: 't2' } }, threads: { t2: 'closed' } })
   renamed.live('/w/a')
   expect(await registerWorktree(renamed.h.host, input('/w/a', { branch: 'new-name' }))).toMatchObject({ ok: true, key: 'app/new-name', from: 't2' })
   expect(Object.keys(renamed.reg())).toEqual(['app/other', 'app/new-name'])
-  // a shared entry of a closed thread stays its own; a thread that is closing
+  // a shared entry of a closed thread stays its own
   for (const [name, threads, entry] of [['closing', { t2: 'closing' }, {}], ['unreadable', {}, {}], ['bad id', {}, { thread: '../t2' }]] as const) {
     const n = setup({ registry: { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't2', ...entry } }, threads })
     n.live('/w/a')
@@ -156,7 +156,7 @@ test('takeoverCandidate: only a live linked worktree at the sha whose owners are
     expect(c.why).toContain(`/w/a is registered to t2 (${st})`)
     expect(c.why).toContain('ask t2 to close it, or run lean_worktree register from t1 after t2 closed')
   }
-  // another commit, the thread's own entry, an unregistered worktree, a shared one
+  // another commit, the thread's own entry
   expect(await takeoverCandidate(s.h.host, '/h', '/r/app', 'f'.repeat(40), 't1')).toEqual({})
   expect(await takeoverCandidate(s.h.host, '/h', '/r/app', SHA, 't2')).toEqual({})
   expect(await takeoverCandidate(setup({ list, registry: {} }).h.host, '/h', '/r/app', SHA, 't1')).toEqual({})
@@ -260,7 +260,7 @@ test('a git that does not answer never makes an entry stale: nothing is replaced
   expect((await registerWorktree(s.h.host, input('/w/b'))).key).toBe('app/feat~2') // the unknown one is treated as live
   expect(s.reg()['app/feat'].path).toBe('/w/a')
   s.live('/w/b')
-  // git itself says "not a git repository": the folder is no worktree any more
+  // git itself says "not a git repository"
   s.h.git.handler = () => ({ exitCode: 128, stdout: '', stderr: 'fatal: not a git repository (or any of the parent directories): .git' })
   expect((await staleEntries(s.h.host)).map(x => `${x.key}: ${x.why}`)).toEqual(['app/feat: not a git worktree any more', 'app/feat~2: not a git worktree any more'])
   // git cannot even be started
@@ -274,7 +274,7 @@ test('registerOwn: a thread registers its worktree (made by plain git worktree a
   const r = await registerOwn(ok.h.host, '/h', { project: 'app', path: '/w/feat', thread: 't1' })
   expect(r).toMatchObject({ ok: true, key: 'app/feat' })
   expect(ok.reg()['app/feat']).toEqual({ path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't1', adopted: true })
-  // one under ~/.lean-agent/worktrees (made by the skill) is not marked adopted
+  // one under ~/.lean-agent/worktrees
   const own = setup({ branch: { '/h/.lean-agent/worktrees/app/feat': 'feat' } })
   own.live('/h/.lean-agent/worktrees/app/feat')
   await registerOwn(own.h.host, '/h', { project: 'app', path: '/h/.lean-agent/worktrees/app/feat', thread: 't1' })

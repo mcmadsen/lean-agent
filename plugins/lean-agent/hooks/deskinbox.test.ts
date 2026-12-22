@@ -13,10 +13,10 @@ import { readPromptCheck } from './selftest'
 const L = '/h/.lean-agent'
 const ROOT = '/p'
 const DESK = '/h/lean-agent-desk/.claude/settings.json'
-// the same words the shell spec (skills-contract.test.sh) scans the desk's static texts for
+// the same words the shell spec
 export const SHELL_READ = /(^|[^A-Za-z_./-])(tail|head|cat|rg|jq|wc|ls)[ ](-|~|\/|<|\{|\$|'|")|`(tail|head|cat|rg|jq|wc|ls|grep)`|claude (agents|logs)|(tail|head|cat|rg|grep) [^|\n]*(inbox\.jsonl|notes\.md)/m
 
-// 200 rows, t1..t5 in turn, every 10th a question, row 145 a long report
+// 200 rows, t1..t5 in turn, every 10th a question
 const LONG = 'step done: '.padEnd(600, 'the totals module and its tests ')
 function bigInbox(readN = 196) {
   resetLocks()
@@ -68,7 +68,7 @@ test('inbox: unread only, one thread, one row in full, the cap, the notes, bad w
   const t3 = (await leanThread(h.host, ROOT, { action: 'inbox', tN: 't3', text: '3' })).text.split('\n')
   expect(t3[0]).toContain('desk inbox: 200 row(s), 0 unread (marked *); t3: 40 row(s); newest first, 3 shown')
   expect(t3.slice(1).map(l => /#(\d+) /.exec(l)![1])).toEqual(['197', '192', '187'])
-  // the whole row #145 (cut at 4000), a missing row, a row of another thread
+  // the whole row #145 (cut at 4000), a missing row
   const full = (await leanThread(h.host, ROOT, { action: 'inbox', text: '#145' })).text
   expect(full).toContain('#145 t1 report [working]')
   expect(full).toContain(LONG.slice(0, 400))
@@ -119,7 +119,7 @@ test('inbox takes text and tN only (a typed step the desk schema carries), and i
   expect(unusedField({ action: 'inbox', sha: 'abc' })).toContain('inbox does not use the field "sha"')
 })
 
-// ---- the desk-facing texts the mod generates: none names a shell command for lean-agent state
+// ---- the desk-facing texts the mod generates
 test('every text the mod hands the desk about its inbox and notes names the typed step, never a shell command or the file', async () => {
   const h = bigInbox()
   const texts: Record<string, string> = {
@@ -132,7 +132,7 @@ test('every text the mod hands the desk about its inbox and notes names the type
     'inbox one row': (await leanThread(h.host, ROOT, { action: 'inbox', text: '#145' })).text,
     'inbox notes': (await leanThread(h.host, ROOT, { action: 'inbox', text: 'notes' })).text,
   }
-  // a handover over its size is cut, and the cut line names the step too
+  // a handover over its size is cut
   for (let i = 1; i <= 220; i++) h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `job ${i} ${'long title '.repeat(12)}`, project: 'acme', state: 'open', sid: `s${i}`, created: 1, lastWake: 0, delivered: 0 }))
   texts['handover cut'] = await deskHandover(h.host, 58_000, [], 'dsk1', 'full')
   expect(texts['handover cut']).toContain('(cut: the rest is in the inbox: lean_thread inbox unread)')
@@ -156,7 +156,7 @@ test('every text the mod hands the desk about its inbox and notes names the type
   for (const bad of ['tail -n 4 /h/.lean-agent/desk/inbox.jsonl', 'run `rg` over it', 'cat the inbox.jsonl first', 'use claude agents --json']) expect([bad, SHELL_READ.test(bad)]).toEqual([bad, true])
 })
 
-// ---- the desk's permissions are not widened: Edit / Write denied, Bash asks, no allow rule
+// ---- the desk's permissions are not widened
 test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule', async () => {
   expect(BASELINE_DENY).toEqual(['Edit', 'Write', 'NotebookEdit'])
   expect(BASELINE_ASK).toEqual(['Bash'])
@@ -166,7 +166,7 @@ test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash a
   const s = JSON.parse(String(h.files.get(DESK)))
   expect(s.permissions.deny).toEqual(expect.arrayContaining(['Edit', 'Write', 'NotebookEdit']))
   expect(s.permissions.ask).toEqual(['Bash'])
-  expect(s.permissions.allow).toBeUndefined() // the cause is fixed in the texts and a typed step: no rule lets a shell command through unasked
+  expect(s.permissions.allow).toBeUndefined() // the cause is fixed in the texts and a typed step
   expect(s.permissions.additionalDirectories).toContain(L) // the Read tool opens files under ~/.lean-agent without a prompt
   expect((await check(h.host, '/p')).some(r => r.includes('desk can open files in ~/.lean-agent'))).toBe(true)
 })

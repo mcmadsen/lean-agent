@@ -46,7 +46,7 @@ test('a token request that fails with an expired login starts ONE episode: the d
   w.az.mode = 'expired'
   const r = await azureToken(w.h.host)
   expect('error' in r && r.error).toContain('az could not give an access token for Azure DevOps')
-  // two threads were shown the refusal: ONCE each, then the short line
+  // two threads were shown the refusal: ONCE each
   const first = await azThread(w.h.host, 't3', `lean_run refused: ${(r as any).error}`)
   expect(first).toContain('AADSTS70043')
   expect(await azThread(w.h.host, 't3', `lean_run refused: ${(r as any).error}`)).toBe(AZ_REPEAT)
@@ -54,12 +54,12 @@ test('a token request that fails with an expired login starts ONE episode: the d
   expect(await azThread(w.h.host, 't7', `lean_run refused: ${(r as any).error}`)).toContain('AADSTS70043')
   expect(await azThread(w.h.host, 't8', `lean_run refused: ${(r as any).error}`)).toContain('AADSTS70043')
   expect(await azThread(w.h.host, 't3', 'lean_run refused: no such file')).toBe('lean_run refused: no such file') // other refusals are never touched
-  // the tick: the ONE alert names the open threads (the closed one is not listed)
+  // the tick: the ONE alert names the open threads
   const a = await azTick(w.h.host, w.deps())
   expect(a).toEqual([{ id: 'az', text: `${AZ_LINE}. Waiting on it: t3, t7` }])
   expect(a[0]!.text).toBe(azText(['t3', 't7']))
   expect(w.h.files.get(`${L}/notices/az-login.txt`)).toContain('Azure DevOps login expired: run az login in a terminal (MFA)')
-  // still expired a minute later (the desk probes az itself): no second alert, the notice stays
+  // still expired a minute later
   w.h.clock.t += 61_000
   expect(await azTick(w.h.host, w.deps())).toEqual([])
   w.h.clock.t += 61_000
@@ -81,7 +81,7 @@ test('it clears itself when a token works: the notice goes, each OPEN thread tha
   await azureToken(w.h.host)
   for (const id of ['t3', 't4', 't5', 't6', 't7']) await azThread(w.h.host, id, EXPIRED)
   expect((await azTick(w.h.host, w.deps()))[0]!.text).toBe(`${AZ_LINE}. Waiting on it: t3, t7`)
-  // the user ran az login: the desk's own probe (a minute later) finds a token
+  // the user ran az login: the desk's own probe
   w.az.mode = 'ok'
   w.h.clock.t += 61_000
   const done = await azTick(w.h.host, w.deps())
@@ -89,14 +89,14 @@ test('it clears itself when a token works: the notice goes, each OPEN thread tha
   expect(w.sent).toEqual([{ id: 't3', text: AZ_WAKE }, { id: 't7', text: AZ_WAKE }])
   expect(AZ_WAKE).toContain('az works again: continue')
   expect(w.h.files.has(`${L}/notices/az-login.txt`)).toBe(false)
-  // nothing again, no row, no suffix; the closed thread is as it was
+  // nothing again, no row, no suffix
   w.h.clock.t += 61_000
   expect(await azTick(w.h.host, w.deps())).toEqual([])
   expect(w.sent).toHaveLength(2)
   expect(await azRows(w.h.host)).toEqual([])
   expect(await azSuffix(w.h.host)).toBe('')
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).state).toBe('closed')
-  // a later success of any token request (a forge read) ends an episode too, without the probe
+  // a later success of any token request
   w.az.mode = 'expired'
   await azureToken(w.h.host)
   expect(await azThread(w.h.host, 't3', EXPIRED)).toContain('AADSTS70043')

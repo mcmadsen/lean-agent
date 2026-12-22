@@ -52,7 +52,7 @@ test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE 
   expect(a.text).toContain('reported to the desk')
   expect(s.inbox()).toBe(1)
   s.h.clock.t += 2 * MIN
-  const b = await s.rep('working', 'Nothing removed yet.') // another wording, another target: the old rule did not catch it
+  const b = await s.rep('working', 'Nothing removed yet.') // another wording, another target
   expect(b.text).toContain('NOT sent to the desk')
   expect(b.text).toContain('1 similar report')
   s.h.clock.t += 10 * MIN

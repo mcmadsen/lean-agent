@@ -15,13 +15,13 @@ const INBOX = `${L}/desk/inbox.jsonl`
 const rec = (o: Record<string, unknown>) => JSON.stringify({ ts: 5_000_000, from: 't1', kind: 'report', ...o }) + '\n'
 const DONE = rec({ state: 'done', text: 'branch fix-x, worktree /w, last commit abc1234, not pushed, next: open the PR' })
 
-// a thread t1 with an idle session (a process), a scripted `claude`
+// a thread t1 with an idle session (a process)
 function setup(o: { thread?: Record<string, unknown>; inbox?: string | null; row?: Record<string, unknown>; stopFails?: boolean } = {}) {
   resetLocks()
   resetFinish()
   const h = fakeHost(null)
   h.clock.t = 10_000_000
-  h.files.set('/h/.lean-agent/config.json', '{"handover":{"mode":"full"}}') // (these specs read the full prompt; core is the default since 1.0.27)
+  h.files.set('/h/.lean-agent/config.json', '{"handover":{"mode":"full"}}') // (these specs read the full prompt)
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')
   h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: SID, created: 1, lastWake: 0, delivered: 0, model: 'haiku', effort: 'medium', ...o.thread }))

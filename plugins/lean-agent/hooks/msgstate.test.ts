@@ -124,7 +124,7 @@ const woken = (h: any) => h.files.set(`${T1}/thread.json`, JSON.stringify({ ...j
 
 test('REGRESSION (field report): a send to a stuck thread is queued, unread after 45 s the mod', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup()
-  activity(h, T0 - 15 * 60_000) // working, but no tool call for 15 min: stuck (threads.stallMinutes 10)
+  activity(h, T0 - 15 * 60_000) // working, but no tool call for 15 min: stuck
   const r = await send(h, 'use sqlite, not postgres')
   expect(r.text).toContain('m1: queued, not read yet')
   expect(recOf(h)).toMatchObject({ sid: S1, from: 0, upTo: 1 }) // watched from the moment it was queued
@@ -137,7 +137,7 @@ test('REGRESSION (field report): a send to a stuck thread is queued, unread afte
   expect(again.text).toContain('already queued as m1')
   expect(again.text).toMatch(/\(30 s\b/)
   expect((h.files.get(`${T1}/inbox.jsonl`) ?? '').trim().split('\n')).toHaveLength(1)
-  // 46 s: unread, the session shows no activity: restarted by script
+  // 46 s: unread, the session shows no activity
   h.clock.t = T0 + 46_000
   const n1 = await deliveryTick(h.host, deps)
   expect(restarts).toHaveLength(1)
@@ -180,7 +180,7 @@ test('a working thread with little activity (less than the stall minutes) keeps 
 
 test('an IDLE thread whose queued message stays unread for 45 s is restarted with it (as the', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup({ row: { status: 'idle', state: 'idle' } })
-  woken(h) // woken a moment ago: the send queues behind it (no second wake inside 30 s)
+  woken(h) // woken a moment ago: the send queues behind it
   await send(h, 'use sqlite')
   h.clock.t = T0 + 46_000
   const n = await deliveryTick(h.host, deps)
@@ -208,7 +208,7 @@ test('an identical text after the thread read the first one, or past 10 minutes,
   await takeBatch(h.host, 't1')
   expect((await send(h, 'use sqlite')).text).toContain('m2: queued')
   h.clock.t = T0 + 11 * 60_000
-  const third = await send(h, 'use sqlite') // m2 is still unread but older than 10 minutes: not "already queued"
+  const third = await send(h, 'use sqlite') // m2 is still unread but older than 10 minutes
   expect(third.text).toContain('m3: queued')
   expect((await send(h, 'status check: where are you?')).text).toContain('m4')
   expect((await send(h, 'status check: where are you?')).text).toContain('m5')
@@ -280,7 +280,7 @@ test('a desk inbox row whose question was already answered is marked answered an
   after(() => 0)
 })
 
-// ---- 4. idle without a report: ONE desk notice by script, a flag in the list
+// ---- 4. idle without a report
 const idleRow = { status: 'idle', state: 'idle' }
 const report = (h: any, rec: object) => h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify(rec) + '\n')
 
@@ -297,7 +297,7 @@ test('a thread idle for 12 min with no report raises ONE notice by script (not b
   expect(n[0]!.text).toContain('fix login')
   h.clock.t = T0 + 20 * 60_000
   expect(await stallTick(h.host, sd)).toEqual([]) // the same spell: told once
-  // it works again, then idles again: a new spell, a new notice
+  // it works again, then idles again: a new spell
   activity(h, T0 + 21 * 60_000)
   h.clock.t = T0 + 22 * 60_000
   expect(await stallTick(h.host, sd)).toEqual([])

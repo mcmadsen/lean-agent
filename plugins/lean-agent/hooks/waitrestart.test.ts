@@ -48,7 +48,7 @@ test('a restarted thread reports `waiting` once; without a report the mod writes
   const h = fakeHost(null)
   h.files.set(INBOX, jl([ASK]))
   await restartWaiting(h.host, H, 't1', [ASK], true)
-  // the new session read its handover (activity after the question) and ended its turn silently
+  // the new session read its handover
   h.clock.t = 1_300_000
   h.files.set(`${T1}/activity.json`, JSON.stringify({ at: 1_290_000, kind: 'tool' }))
   const row = { sid: 's', name: '', cwd: T1, status: 'idle', state: 'idle', startedAt: 1, pid: 42, id: 'a', waitingFor: '' } as any
@@ -63,7 +63,7 @@ test('a restarted thread reports `waiting` once; without a report the mod writes
   expect(after.word).toBe('waiting')
   expect(after.text).toContain('waiting on the desk since')
   expect(stateOf({ run: 'idle', live: 'waiting' } as any)).toEqual({ word: 'waiting for answer', color: 'warning' }) // amber, never idle or done
-  // its own `waiting` report: no second question, since kept, held set
+  // its own `waiting` report: no second question
   const h2 = fakeHost(null)
   h2.files.set(INBOX, jl([ASK]))
   await restartWaiting(h2.host, H, 't1', [ASK], true)

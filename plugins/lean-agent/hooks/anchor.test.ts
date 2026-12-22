@@ -10,7 +10,7 @@ test('parsePatch: added / changed lines are the right ranges, removed lines the 
   expect(parsePatch(PATCH)).toEqual({ right: [[11, 12], [42, 42]], left: [[11, 11]] })
   // a removed line that reads "-- x" and an added "++ y" are lines, not headers
   expect(parsePatch('@@ -5,1 +5,1 @@\n--- x\n+++ y')).toEqual({ right: [[5, 5]], left: [[5, 5]] })
-  // the file headers before the first hunk are skipped; a count-less header is one line
+  // the file headers before the first hunk are skipped
   expect(parsePatch('diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -0,0 +1,3 @@\n+a\n+b\n+c')).toEqual({ right: [[1, 3]], left: [] })
   expect(parsePatch('@@ -7 +7 @@\n-a\n+b')).toEqual({ right: [[7, 7]], left: [[7, 7]] })
   expect(parsePatch('')).toEqual({ right: [], left: [] })
@@ -41,7 +41,7 @@ test('checkAnchor: an added or changed line stands, anything else is refused wit
   const two = files(gh({ filename: 'src/a.ts', status: 'modified', patch: '@@ -39,2 +40,14 @@\n x\n' + '+a\n'.repeat(12) + ' y\n@@ -95,2 +98,14 @@\n x\n' + '+b\n'.repeat(12) + ' y', changes: 24 }))
   expect(checkAnchor('t7', two, { file: 'src/a.ts', line: 120, side: 'right' })).toBe('t7 asked for src/a.ts:120: the PR does not change that line (changed ranges: 41-52, 99-110)')
   expect(checkAnchor('t7', two, { file: 'src/z.ts', line: 3, side: 'right' })).toBe('t7 asked for src/z.ts:3: the PR does not change that file')
-  // a context line is not a changed line; a removed line only with side left
+  // a context line is not a changed line
   const g = files(gh({ filename: 'src/g.ts', status: 'modified', patch: '@@ -1,3 +1,3 @@\n c\n-old\n+new\n d', changes: 2 }))
   expect(checkAnchor('t1', g, { file: 'src/g.ts', line: 1, side: 'right' })).toContain('changed ranges: 2')
   expect(checkAnchor('t1', g, { file: 'src/g.ts', line: 2, side: 'right' })).toBeNull()

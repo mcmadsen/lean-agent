@@ -102,7 +102,7 @@ test('update takes every field of the table in ONE patch: HTML for text, the pro
     { op: 'add', path: '/fields/Microsoft.VSTS.Common.Severity', value: '2 - High' },
     { op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.StoryPoints', value: 5 },
   ])
-  // the named fields may be given flat as well; they are kept in `fields`
+  // the named fields may be given flat as well
   const flat = checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, state: 'Closed', iteration: 'Shop App\\Sprint 4' } })
   expect(flat.ok && flat.params.fields).toEqual({ iteration: 'Shop App\\Sprint 4', state: 'Closed' })
 })
@@ -161,12 +161,12 @@ test('the failing sequence of the field report: create, assign, state: the threa
   const created = await ok(w, task('The task'))
   expect((await go(w, created.id)).ok).toBe(true)
   expect(await createdRows(w.h.host)).toMatchObject([{ id: 5001, org: 'acme', project: 'Shop App', thread: 't5' }])
-  // assign it (one request), then move its state (another): both are asked
+  // assign it (one request), then move its state
   const assign = await ok(w, upd(5001, { assignedTo: 'me' }))
   expect((await go(w, assign.id)).ok).toBe(true)
   const state = await w.ask(upd(5001, { state: 'Active' }))
   expect(state.ok, state.text).toBe(true)
-  // an item the thread did not create stays refused, with the reason and what is allowed
+  // an item the thread did not create stays refused
   const other = await w.ask(upd(4999, { state: 'Active' }))
   expect(other).toMatchObject({ ok: false, text: 'WI 4999 is unassigned: not moving it; items this thread created are allowed' })
   // someone else's item stays refused, a created one too
@@ -209,7 +209,7 @@ test('ONE approval for a batch across work items: items apply in order, a later 
   expect(done.ok, done.text).toBe(true)
   expect(w.hits.map(x => `${x.method} ${x.url.split('/_apis/')[1]!.split('?')[0]}`)).toEqual(['PATCH wit/workitems/4210', 'PATCH wit/workitems/4210', 'PATCH wit/workitems/4211', 'POST wit/workItems/4212/comments', 'POST wit/workitems/$Task'])
   expect(await createdRows(w.h.host)).toMatchObject([{ id: 5001 }])
-  // the other order is refused: the state comes before the assignment
+  // the other order is refused
   const w2 = world()
   const bad = await w2.ask({ kind: 'batch', items: [upd(4210, { state: 'Active' }), upd(4210, { assignedTo: 'me' })] })
   expect(bad).toMatchObject({ ok: false, text: 'WI 4210 is unassigned: not moving it; items this thread created are allowed' })
@@ -270,7 +270,7 @@ test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read
   const ann = await ok(w, upd(4213, { assignedTo: 'Ann Example' }))
   expect(ann.text).toContain('assignedTo: ann@example.test')
   expect(w.reads).toContain('identities')
-  // not an identity: refused with a plain message, nothing shown, nothing sent
+  // not an identity: refused with a plain message
   const w2 = world()
   const none = await w2.ask(upd(4210, { assignedTo: 'nobody@elsewhere.test' }))
   expect(none.ok).toBe(false)
@@ -320,12 +320,12 @@ test('review fixes: text rules run on a batch; every spelling of assignedTo is r
   expect((await w2.ask(upd(4211, { AssignedTo: 'nobody@elsewhere.test' }))).text).toContain('no Azure DevOps identity matches')
   expect((await w2.ask(task('T', { fields: { 'System.AssignedTo': 'nobody@elsewhere.test' } }))).text).toContain('no Azure DevOps identity matches')
   expect(await listActions(w2.h.host)).toHaveLength(0)
-  // a state may depend on the assignment before it: such a batch always stops at the first failure
+  // a state may depend on the assignment before it
   const cont = await w2.ask({ kind: 'batch', continueOnError: true, items: [upd(4210, { assignedTo: 'me' }), upd(4210, { state: 'Active' })] })
   expect(cont.ok).toBe(false)
   expect(cont.text).toContain('continueOnError is not allowed in a batch that changes a state')
   expect(checkAction({ kind: 'batch', continueOnError: true, items: [cmt(1), cmt(2)] }).ok).toBe(true)
-  // an HTML mention notifies without a visible @name; entities hide a scheme
+  // an HTML mention notifies without a visible @name
   const bad = (description: string) => {
     const c = checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { description } } })
     return c.ok ? 'ACCEPTED' : c.text

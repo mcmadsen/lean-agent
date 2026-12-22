@@ -18,7 +18,7 @@ test('the installed version is the highest of the plugin root manifest and the i
   h.files.set('/plug/.claude-plugin/plugin.json', JSON.stringify({ version: '1.0.3' }))
   expect(await installedVersion(h.host, '/plug')).toBe('1.0.3')
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ scope: 'user', version: '1.0.4' }], 'other@mk': [{ version: '9.9.9' }] } }))
-  expect(await installedVersion(h.host, '/plug/')).toBe('1.0.4') // the update wrote the registry; this session's folder is the old one
+  expect(await installedVersion(h.host, '/plug/')).toBe('1.0.4') // the update wrote the registry
   h.files.set('/plug/.claude-plugin/plugin.json', '{broken')
   expect(await installedVersion(h.host, '/plug')).toBe('1.0.4')
 })

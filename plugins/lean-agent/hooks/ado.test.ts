@@ -4,7 +4,7 @@ import { fakeHost } from './fake'
 import { ADO_HELPER, runSummary, runText } from './runjob'
 import { checkTarget, parseOrigin, run, waitMs } from '../scripts/ado-core.mjs'
 
-// The built-in Azure DevOps helpers (docs/ado-helpers.md): made-up threads and builds
+// The built-in Azure DevOps helpers
 const T = { org: 'org-a', project: 'proj-a', repo: 'repo-a' }
 const C = (id, content, o = {}) => ({ id, content, author: { displayName: o.by ?? 'user-a' }, publishedDate: '2026-01-02T10:00:00Z', commentType: o.type ?? 'text', parentCommentId: o.parent, isDeleted: o.del })
 const fx = (file, line, side = 'right') => ({ filePath: file, [`${side}FileStart`]: { line } })
@@ -21,9 +21,9 @@ const PR = o => ({ status: 'active', mergeStatus: 'succeeded', targetRefName: 'r
 const at = (now, t, a, b = 'inProgress') => (now >= t ? a : b)
 // build 1 ends at 30 s, 2 has failed, 3 runs on
 const BUILDS = (u, now) => (u.includes('/builds/1?') ? B(1, at(now, 3e4, 'completed'), at(now, 3e4, 'succeeded', '')) : u.includes('/builds/2?') ? B(2, 'completed', 'failed') : B(3, 'inProgress'))
-// PR 7 merges at 20 s as abcdef1234; that commit's build on main ends at 60 s; another commit's
+// PR 7 merges at 20 s as abcdef1234
 const MERGE = (u, now) => (u.includes('/pullRequests/7?') ? PR({ autoCompleteSetBy: {}, ...(now >= 2e4 ? { status: 'completed', lastMergeCommit: { commitId: 'abcdef1234' } } : {}) }) : u.includes('pull%2F7') ? { value: [B(8, 'completed', 'succeeded')] } : { value: [B(9, at(now, 6e4, 'completed'), at(now, 6e4, 'succeeded', ''), { sha: 'abcdef1234' }), B(10, 'completed', 'failed', { sha: 'x' })] })
-// answer(url, now): az's JSON or an Error; the pauses move the clock
+// answer(url, now): az's JSON or an Error
 function fake(answer) {
   const clock = { t: 0, urls: [] }
   const io = { now: () => clock.t, sleep: async ms => { clock.t += ms }, get: async u => { clock.urls.push(u); const a = answer(u, clock.t); if (a instanceof Error) throw a; return a } }
@@ -80,7 +80,7 @@ test('wait for a PR: abandoned, conflict, validation failed, merged + builds, pe
   const p = await one(PR({}), { value: [B(6, 'inProgress', '', { name: 'pr-check' })] })
   expect(p.code).toBe(3)
   expect(p.text).toMatch(/PR 7 is active, merge succeeded, auto-complete off; call again.*\nbuilds pending:\n  6 · pr-check #2026.6 · inProgress/)
-  const f = fake(MERGE) // merged at 20 s, its build ends at 60 s; another commit's build is not followed
+  const f = fake(MERGE) // merged at 20 s, its build ends at 60 s
   const m = await f.go(['pr', '--pr', '7'])
   expect(m.code).toBe(0)
   expect(m.text).toMatch(/^PR 7 completed \(merged into main as abcdef12\); 1 build of the merge commit succeeded\nbuilds:\n  9 · ci-9 #2026.9 · completed \/ succeeded/)
@@ -95,7 +95,7 @@ test('no token in any answer; no login ends at once', async () => {
   }
   const g = fake(() => Object.assign(new Error('no Azure DevOps login: az login'), { fatal: true }))
   expect(await g.go(['pr', '--pr', '7'])).toEqual({ code: 2, text: 'could not read from Azure DevOps: no Azure DevOps login: az login' })
-  // merged, but its builds cannot be read: never "none found"; pending
+  // merged, but its builds cannot be read
   const nb = u => (u.includes('/pullRequests/') ? PR({ status: 'completed', lastMergeCommit: { commitId: 'abc' } }) : new Error('403 no Build read'))
   expect((await fake(nb).go(['pr', '--pr', '7', '--minutes', '0'])).text).toContain('(last read: 403 no Build read)')
   expect(await fake(nb).go(['pr', '--pr', '7'])).toEqual({ code: 1, text: 'PR 7 completed (merged into main as abc); its builds could not be read (403 no Build read)' })

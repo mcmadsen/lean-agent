@@ -65,7 +65,7 @@ test('a new window starts again: the old notice is cleared and the levels fire o
   window5h(h, NOON + 2 * HOUR)
   config(h, { budget: { windowTokens: 1_000_000 } })
   expect(await checkBudget(h.host)).toEqual(['w80'])
-  h.clock.t = NOON + 3 * HOUR // the window reset at NOON + 2 h; the next one resets 5 h later
+  h.clock.t = NOON + 3 * HOUR // the window reset at NOON + 2 h
   window5h(h, NOON + 7 * HOUR)
   add(h, { ts: NOON + 3 * HOUR - 1000, in: 100_000 })
   expect(await checkBudget(h.host)).toEqual([]) // 100k in the new window (the old 900k is before its start NOON + 2 h)

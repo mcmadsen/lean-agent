@@ -43,7 +43,7 @@ const openMore = (ui: any, id: string) => openCard(ui, id)
 const setUp = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'setup' })) await ui.press({ key: 'setup' })
 }
-// the Health card is folded on startup: one press unfolds it (kept across mounts)
+// the Health card is folded on startup
 const openHealth = async (ui: any) => {
   const b = await ui.find({ type: 'Button', key: 'sec-health' })
   if (b && String(b.text).startsWith('▸')) await ui.press({ key: 'sec-health' })
@@ -213,7 +213,7 @@ test('1.0.32 the pane is ONE list of sessions (open and closed) with Health and 
   const h = setup(on, [])
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
-  // a missing setup is a finding and is never hidden; the desk's static baseline
+  // a missing setup is a finding and is never hidden
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▾ Health: 2 findings/ })).toBeTruthy()
   await setUp(ui)
   expect(await toolbarTitle(ui)).toContain('Sessions (3)')
@@ -239,7 +239,7 @@ test('1.0.32 the pane is ONE list of sessions (open and closed) with Health and 
 
 test('1.0.31 inbox on the card: folded by default with a "N new" chip, one press unfolds the', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
-  const long = 'x'.repeat(260) + ' THE-END' // longer than a card's last-report line (200) and an inbox row's (70)
+  const long = 'x'.repeat(260) + ' THE-END' // longer than a card's last-report line
   const rows = Array.from({ length: 12 }, (_, n) => ({ ts: h.clock.t - (12 - n) * 1000, from: n % 2 ? 't1' : 't2', kind: 'report', text: n === 11 ? long : `report ${n}`, state: 'working' }))
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', rows.map(rec).join(''))
   await inDesk($)
@@ -371,7 +371,7 @@ test('1.0.32 a card with a need wears an amber border; the need (here a question
 test('inbox: at most the last 5 read rows per thread, "show all" expands; read rows older than 7', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on, [])
   const day = 86_400_000
-  // t2: 9 read rows from the last days; t1: 2 read rows 8 days old, 1 unread row
+  // t2: 9 read rows from the last days; t1
   const rows = [
     ...Array.from({ length: 9 }, (_, n) => ({ ts: h.clock.t - (10 - n) * 60_000, from: 't2', kind: 'report', text: `recent ${n}`, state: 'working' })),
     { ts: h.clock.t - 8 * day, from: 't1', kind: 'report', text: 'old a', state: 'working' },
@@ -399,7 +399,7 @@ test('inbox: at most the last 5 read rows per thread, "show all" expands; read r
   expect(await drawn()).toBe(9)
   await ui.press({ key: 'answers-less-t2' })
   expect(await drawn()).toBe(5)
-  // ack all: the unread row is read; the read rows stay in the file
+  // ack all: the unread row is read
   await ui.press({ key: 'ack-all' })
   expect(await ui.find({ type: 'Button', text: /\d+ new/ })).toBeFalsy()
   expect(await ui.find({ type: 'Text', text: /unread/ })).toBeFalsy()
@@ -567,7 +567,7 @@ test('Close all done: 2+ done threads, two-step, closes only done ones that are 
 // ---- restart buttons
 const NEW_SID = '99999999-8888-7777-6666-555555555555'
 const T1_DIR = '/h/.lean-agent/threads/t1'
-// rows with a process in the thread's own folder; `claude stop` ends it; `--bg` starts NEW_SID
+// rows with a process in the thread's own folder
 function restartable(h: any, rows: any[]) {
   h.claude.handler = (a: string[]) => {
     if (a[0] === 'agents' && a[1] === '--json') return { exitCode: 0, stdout: JSON.stringify(rows) }
@@ -728,7 +728,7 @@ test('header card: the Restart desk button is always on its line (under the limi
   expect(await ui.find({ type: 'Text', text: 'desk context 85k of 100k: press Restart desk when it suits you (the handover is ready)' })).toBeTruthy()
   expect(await ui.findAll({ type: 'Button', key: 'restart-desk' })).toHaveLength(1)
   await ui.unmount()
-  // over the limit (1.0.33: a warning level only, the desk goes on)
+  // over the limit (1.0.33: a warning level only)
   await feed($, 105_000)
   ui = await $.ui.mount(DESKPANE as any)
   expect((await ui.find({ type: 'Button', key: 'sec-header' }))?.text).toMatch(/^▸ lean-agent · desk 105k of 100k - Restart desk/)
@@ -773,7 +773,7 @@ test('a USER restart ignores the automatic guards (the 30 min gap, the per-day c
   const h = setup(on, [])
   on('command.run', () => ({}))
   h.files.set('/h/lean-agent-desk/CLAUDE.md', 'desk')
-  // 12 automatic restarts in the last 24 h, the last one 5 min ago
+  // 12 automatic restarts in the last 24 h
   h.files.set('/h/.lean-agent/desk/auto-restarts.json', JSON.stringify({ runs: Array.from({ length: 12 }, (_, n) => ({ at: h.clock.t - 300_000 - n * 60_000, kind: 'context', text: 'context' })) }))
   await inDesk($)
   await feed($, 40_000)
@@ -783,7 +783,7 @@ test('a USER restart ignores the automatic guards (the 30 min gap, the per-day c
   expect(h.files.get('/h/.lean-agent/desk/handover.md')).toContain('# Desk handover')
   expect(h.calls.filter((c: any) => c.argv[0] === 'open')).toHaveLength(1)
   expect(JSON.parse(h.files.get('/h/.lean-agent/desk/auto-restarts.json')!).runs).toHaveLength(12)
-  // the floor: the button is a dim line now, the command refuses with the same words
+  // the floor: the button is a dim line now
   expect(await ui.find({ type: 'Button', key: 'restart-desk' })).toBeFalsy()
   expect((await ui.find({ type: 'Text', text: /^restart in \d+ s$/ }))?.text).toBe('restart in 60 s')
   const r: any = await $.command.run({ command: 'lean-agent-restart-desk', surface: 'desktop' } as any)

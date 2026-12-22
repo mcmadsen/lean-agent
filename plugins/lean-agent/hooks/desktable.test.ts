@@ -14,7 +14,7 @@ const MIN = 60_000
 const thread = (id: string, over: Record<string, unknown> = {}) => JSON.stringify({ id, title: `job ${id}`, project: 'app', state: 'open', sid: `s-${id}`, created: T - 9e8, lastWake: T - 5 * MIN, delivered: 0, ...over })
 const ledger = (items: { path: string; at: number }[]) => JSON.stringify({ items: items.map(i => ({ ...i, sha256: 'a'.repeat(64), size: 1, source: '/h/x' })) })
 
-// the canned desk: t5 working, t6 done + delivered ~/Downloads/dash.json
+// the canned desk: t5 working
 async function canned(on: any = null) {
   resetLocks()
   const h = fakeHost(on)
@@ -60,7 +60,7 @@ test('(ii) the show-rule: news = a block, no news = no block, the list asked = a
   expect(first).toContain('[lean-agent] table:')
   expect(first).toContain('~/Downloads/dash.json')
   expect(await tableBlock(h.host)).toBeNull() // nothing changed: no table
-  h.clock.t = T + 5 * MIN // time passes (t7's "closed 20m ago" becomes 25m): the same table, no news
+  h.clock.t = T + 5 * MIN // time passes (t7's "closed 20m ago" becomes 25m)
   expect(await tableBlock(h.host)).toBeNull()
   expect(await tableBlock(h.host, { asked: true })).toContain('| t5 job t5 |') // the user asked
   // a thread finishes and delivers: news
@@ -76,7 +76,7 @@ test('(ii) the show-rule: news = a block, no news = no block, the list asked = a
   h.clock.t = T + 9 * MIN
   expect(await tableBlock(h.host)).toContain('closed 1m ago')
   expect(await tableBlock(h.host)).toBeNull()
-  // a delivered file disappears: shown once (the file is a thing the user has to hear of)
+  // a delivered file disappears: shown once
   h.files.delete('/h/Downloads/t5.csv')
   expect(await tableBlock(h.host)).toContain('~/Downloads/t5.csv NOT found')
   expect(await tableBlock(h.host)).toBeNull()
@@ -192,7 +192,7 @@ test('the rows and minutes are settings: threads.recentTable and threads.recentT
   expect((await buildTable(h.host)).text).toContain('t8')
 })
 
-// ---- through the hooks of a live desk: the prompt carries the block once
+// ---- through the hooks of a live desk
 test('through the hooks: the desk\'s prompt carries the table when there is news, not again, and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await canned(on)
   const seen: any[] = []
@@ -231,7 +231,7 @@ test('(iii) a desk with 2,000 thread folders builds the block from the live inde
   expect(m.ops.scans).toBe(0)
   expect(m.ops.stat).toBeLessThanOrEqual(MAX_STATS + 1)
   const total = m.ops.read + m.ops.stat + m.ops.exists + m.ops.list + m.ops.write
-  expect(total).toBeLessThanOrEqual(100) // 16 live + 10 closed: thread.json and ledger each, the config, the report file
+  expect(total).toBeLessThanOrEqual(100) // 16 live + 10 closed: thread.json and ledger each
   // and it does not depend on the number of folders
   const small = await bigWorld(fakeHost, 200)
   const ms = counting(small.h.host)

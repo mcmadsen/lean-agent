@@ -58,7 +58,7 @@ test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth 
     expect(r.notes.join(' ')).toContain('allowed this kind of write')
     expect((await writesView(s.host)).grants).toHaveLength(1)
     expect((await approveAction(s.host, r.id, s.tell)).ok).toBe(true)
-    // the next reply on that PR goes out without a question (the grant is in force)
+    // the next reply on that PR goes out without a question
   }
   const s = setup()
   const c = await type(s, 'ado-pr-comment', { ...P, body: 'A new top-level comment.' }, 'always approve')

@@ -19,7 +19,7 @@ function world() {
   resetOldDesk()
   const h = fakeHost(null)
   h.clock.t = 50_000_000
-  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true } })) // (1.0.33: the automatic restart is opt-in, these cases are the opted-in path)
+  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true } })) // (1.0.33: the automatic restart is opt-in)
   h.files.set(`${DESK}/CLAUDE.md`, 'desk')
   h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-a' }))
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'parser work', project: 'demo', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
@@ -63,7 +63,7 @@ test('reason: lean-agent was updated and this desk runs the older code; the same
   expect(startRec(h).reason).toBe('lean-agent updated: running 1.0.27, installed 1.0.28')
   h.clock.t += 31 * MIN
   resetDeskCompact()
-  expect(await run({ skew: SKEW })).toBe('none') // the new desk still reports the same skew: a loop, only the button
+  expect(await run({ skew: SKEW })).toBe('none') // the new desk still reports the same skew: a loop
   expect(await run({ skew: SKEW.replace('1.0.28', '1.0.29') })).toBe('restarted') // a newer install is a new reason
 })
 
@@ -105,7 +105,7 @@ test('blocked: config off, a turn running, the desk not in the app, a thread que
   h.files.set(`${L}/config.json`, '{}')
   expect(await run({ tokens: 250_000 })).toBe('off') // (1.0.33: with nothing configured the desk is never restarted by itself)
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true } }))
-  expect(await run({ tokens: 250_000 })).toBe('restarted') // the handover carries the question: over 120% of the limit (200k since 1.0.33) it goes on
+  expect(await run({ tokens: 250_000 })).toBe('restarted') // the handover carries the question
   expect(seen.restarts).toBe(1)
 })
 
@@ -124,7 +124,7 @@ test('the loop guard: 30 minutes between automatic restarts and fewer than', asy
   expect(h.files.has(notice)).toBe(false) // said once for this restart: not again
   expect(seen.status).toHaveLength(2) // (the amber line stays put)
   expect(seen.restarts).toBe(1)
-  // 12 in a day (the default), 31 minutes apart: the 13th waits for the button
+  // 12 in a day (the default), 31 minutes apart
   for (let n = 2; n <= 12; n++) {
     h.clock.t += AUTO_GAP_MS + MIN
     resetDeskCompact()
@@ -169,7 +169,7 @@ test('a restart that fails (the opener) is a notice, writes no record for the ne
   expect(seen.restarts).toBe(1)
 })
 
-// ---- the real restart path: handover, `open -g`, old-desk.json, and the new desk's start
+// ---- the real restart path: handover, `open -g`
 async function viaScript(h: any, o: Record<string, unknown> = {}) {
   return autoRestartDesk(h.host, {
     tokens: 104_000,
@@ -204,7 +204,7 @@ test('the script restart writes the handover, opens the link with open -g, recor
   expect(digest).toContain('1 open thread(s)')
   expect(lines.some(l => /old desk session .* archive it in the Claude app/.test(l))).toBe(true)
   expect(JSON.parse(h.files.get(`${L}/desk.json`)!).startedSid).toBe('desk-b') // the old desk's one line can say when
-  // a later start of the same desk (a resume) says nothing about it again
+  // a later start of the same desk
   expect((await newDeskStart(h, 'desk-b')).some(l => /started automatically/.test(l))).toBe(false)
 })
 
@@ -212,7 +212,7 @@ test('a desk started by the button and one started by the script behave the same
   const a = world()
   a.h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
   a.h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
-  expect(await viaScript(a.h, { tokens: 130_000 })).toBe('restarted') // (a thread question is open: over 120% the handover carries it)
+  expect(await viaScript(a.h, { tokens: 130_000 })).toBe('restarted') // (a thread question is open)
   const auto = await newDeskStart(a.h, 'desk-b')
   const b = world()
   b.h.files.set(`${L}/questions.jsonl`, `${JSON.stringify({ from: 't1', question: 'which database should the parser use?' })}\n`)
@@ -237,7 +237,7 @@ test('the old desk retires itself: desk.json names another session; its prompt l
   expect(isRetiredNow()).toBe(true)
   expect(retiredLine(info!)).toContain('"this desk was replaced by a newer one at 09:41 UTC (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk"')
   expect(retiredLine({ startedAt: 0 })).toContain('"this desk was replaced by a newer one (the newest session in ~/lean-agent-desk): continue there.')
-  // toasts of the budget alerts and reports are acts too: none, and nothing written, while retired
+  // toasts of the budget alerts and reports are acts too
   expect(await notifyTick(h.host, () => undefined)).toEqual([])
   expect(h.files.has(`${L}/desk/notify-seen.json`)).toBe(false)
   expect(await retiredInfo(h.host, 'desk-b')).toBeNull()

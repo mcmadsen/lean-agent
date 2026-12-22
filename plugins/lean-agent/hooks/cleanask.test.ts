@@ -333,7 +333,7 @@ test('nit 2: the memory question shows the items (5, then "+N more"), not only t
   expect(q).not.toContain('m6 ·')
   const few = (await offerDaily(fresh().host, scan({ memory: { ids: ['m1'], items: ['m1 · use tabs'], counts: { closed: 0, expired: 1, duplicate: 0, unconfirmed: 0 } } })))!
   expect(questionsOf(few)[0]!.question).toContain(': m1 · use tabs? [cleanup')
-  // an old offer without item lines falls back to the ids; the job's file is coerced
+  // an old offer without item lines falls back to the ids
   const old = (await offerDaily(fresh().host, scan({ memory: { ids: ['m1', 'm2'], counts: { closed: 2, expired: 0, duplicate: 0, unconfirmed: 0 } } })))!
   expect(questionsOf(old)[0]!.question).toContain('m1; m2? [cleanup')
   expect(sanitizeScan({ memory: { ids: ['m1'], items: ['m1 · ok'] } }, 1).memory.items).toEqual(['m1 · ok'])

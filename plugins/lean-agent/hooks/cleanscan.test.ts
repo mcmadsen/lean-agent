@@ -46,7 +46,7 @@ test('the four groups are counted by the existing rules: safe worktrees (not dir
   await addItem(w.h.host, '/h', { text: 'prefer squash merges for release work', scope: 'global', source: 'desk' } as any, DESK)
   const s = await scanCleanup(w.h.host, { forge: false })
   expect(s.worktrees.items.map(x => x.path.split('/').pop()).sort()).toEqual(['safe', 'safe2'])
-  expect(s.branches.map(b => b.branch).sort()).toEqual(['old-1', 'old-2', 'theirs']) // not still (has a remote), main (a default), cur (checked out), safe
+  expect(s.branches.map(b => b.branch).sort()).toEqual(['old-1', 'old-2', 'theirs']) // not still (has a remote), main (a default), cur
   expect(s.threads).toEqual(['t5'])
   expect(s.memory.ids).toEqual(['m1'])
   expect(s.memory.counts).toMatchObject({ closed: 1 })

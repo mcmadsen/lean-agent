@@ -19,7 +19,7 @@ const DONE = JSON.stringify({ ts: 5_000_000, from: 't1', kind: 'report', state: 
 const QUEUED = JSON.stringify({ ts: 9_990_000, text: 'one more thing' }) + '\n'
 
 type Opts = { thread?: Record<string, unknown>; ctx?: number | null; ctxSid?: string; done?: boolean; row?: Record<string, unknown>; config?: unknown; queued?: boolean }
-// a thread t1 with an idle session (a process), a scripted `claude`
+// a thread t1 with an idle session (a process)
 function setup(o: Opts = {}) {
   resetLocks()
   resetFinish()
@@ -33,7 +33,7 @@ function setup(o: Opts = {}) {
   if (o.queued !== false) h.files.set(`${T1}/inbox.jsonl`, QUEUED)
   if (o.done) h.files.set(INBOX, DONE)
   if (o.ctx !== null && o.ctx !== undefined) h.files.set(CTX, JSON.stringify({ tokens: o.ctx, at: 9_000_000, sid: o.ctxSid ?? SID }))
-  // (1.0.35: the default limit is 200000; these specs test the mechanics at 120000
+  // (1.0.35: the default limit is 200000)
   h.files.set(`${L}/config.json`, JSON.stringify(o.config !== undefined ? o.config : { threadTokens: 120_000 }))
   const st ={ rows: [{ sessionId: SID, name: 't1 · fix login', cwd: T1, status: 'idle', startedAt: 1, pid: 42, id: 'abcd1234', ...o.row }] as any[] }
   h.claude.handler = (a: string[]) => {
@@ -73,11 +73,11 @@ test('config (1.0.35): the effective limit is never more than 90% of the real wi
   expect(limitsOf({}, null, 0)).toEqual({ limit: 200_000, warn: 160_000 }) // unknown: nothing is capped on a guess
   expect(limitsOf({}, null, undefined)).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf({ threadTokens: 150_000 }, null, 200_000)).toEqual({ limit: 150_000, warn: 120_000 }) // a lower setting stays
-  expect(limitsOf({}, 100_000)).toEqual({ limit: 100_000, warn: 80_000 }) // a thread's own limit (lean_thread limit): its soft line is 80% of it
+  expect(limitsOf({}, 100_000)).toEqual({ limit: 100_000, warn: 80_000 }) // a thread's own limit (lean_thread limit)
   expect(limitsOf({}, 200_000, 200_000)).toEqual({ limit: 180_000, warn: 144_000 })
   expect(limitsOf({ threads: { softCheckpointTokens: 100_000 } }, 100_000)).toEqual({ limit: 100_000, warn: 50_000 }) // an explicit soft size is scaled by the own limit's share of the shared one
   expect(limitsOf({ threadTokens: 100_000 }, null, 200_000)).toEqual({ limit: 100_000, warn: 80_000 })
-  expect(limitsOf({ threads: { softCheckpointTokens: 80_000 } }, null, 200_000)).toEqual({ limit: 180_000, warn: 80_000 }) // a value the user set stays as written, whatever the window
+  expect(limitsOf({ threads: { softCheckpointTokens: 80_000 } }, null, 200_000)).toEqual({ limit: 180_000, warn: 80_000 }) // a value the user set stays as written
 })
 
 test('config: a value that is not a number (or too small, negative, NaN) is ignored: the default', () => {
@@ -342,7 +342,7 @@ test('over the limit inside the 30 s wake gap the message still queues; a usage-
   const r = await gap.run({ action: 'send', tN: 't1', text: 'x' })
   expect(r.text).toContain('was woken')
   expect(gap.starts().length + gap.resumes().length).toBe(0)
-  // the desk's usage-limit resume: the session was blocked inside a turn
+  // the desk's usage-limit resume
   const lim = setup({ ctx: 500_000 })
   lim.h.files.set(`${T1}/limit.json`, JSON.stringify({ resetAt: 9_900_000, seenAt: 9_000_000, source: 'mod', sid: SID, resumedFor: 9_900_000, resumedAt: 9_950_000 }))
   const l = await lim.run({ action: 'limit-resume', tN: 't1' })
@@ -481,7 +481,7 @@ test('session.measure in a thread session writes context.json for its session id
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
   const timers: number[] = []
   on('tool.register', (_: any, e: any) => ({ value: { tool: `mcp__lean-agent__${e.name}` } }))
-  on('clock.every', ((_: any, e: any) => { timers.push(e.ms); return { value: { cancel() {} } } }) as any) // (the engine's type says void; the mod keeps the handle to cancel it)
+  on('clock.every', ((_: any, e: any) => { timers.push(e.ms); return { value: { cancel() {} } } }) as any) // (the engine's type says void)
   on('session.cwd', () => ({ value: T1 }))
   on('session.root', () => ({ value: T1 }))
   on('session.id', () => ({ value: 'sess-x' }))

@@ -3,7 +3,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { fetchExternal } from './reviewext'
 
-// The range of a PR ref (1.0.31): the merge commit against its FIRST PARENT
+// The range of a PR ref (1.0.31)
 const L = '/h/.lean-agent'
 const [S, M, P1, T] = ['5', 'a', '1', '7'].map(c => c.repeat(40))
 function origin(merge: boolean) {
@@ -80,7 +80,7 @@ test('a range far larger than the PR is refused until the user confirms; the for
   expect(go.ok, go.text).toBe(true)
   expect(go.text).toContain(`reviewing ${M!.slice(0, 8)} against merge base ${P1!.slice(0, 8)} (target not merged)`)
   expect(go.text).toContain('against its first parent')
-  // the forge lists two files: the range is cut to them, and the sanity check no longer fires
+  // the forge lists two files: the range is cut to them
   h.exec.handler = (a: string[]) => (a[0] === 'gh' && a.join(' ').includes('pulls/7/files') ? { exitCode: 0, stdout: 'f0.ts\nf1.ts\n' } : { exitCode: 127, stdout: '' })
   const cut = await prep(h)
   expect(cut.ok, cut.text).toBe(true)

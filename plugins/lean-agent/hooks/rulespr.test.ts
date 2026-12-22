@@ -157,7 +157,7 @@ test('(a) lean rules and lessons that are already in the repo files; a rule that
 
 test('(c) a lean rule loaded in enough sessions over enough days becomes an upstream candidate', async () => {
   const p = await plan(setup())
-  expect(p.upstream.map(u => u.rule)).toEqual(['billing.md']) // payments.md: one session; infra.md: two sessions on one day and duplicated
+  expect(p.upstream.map(u => u.rule)).toEqual(['billing.md']) // payments.md: one session; infra.md
   const u = p.upstream[0]!
   expect(u).toMatchObject({ target: '.claude/rules/billing.md', paths: ['services/billing/**'], loads: 5, sessions: 5, spanDays: 12, first: '2026-06-08', last: '2026-06-20', merge: false, dropped: { duplicate: 1, stale: 1, unsafe: 1 } })
   expect(u.triggers).toEqual(['services/billing/ledger.ts']) // the path an engine load named, the checkout stripped
@@ -179,7 +179,7 @@ test('(d) stale lines: names the repo no longer has; remove when every name is g
   const some = p.stale.find(s => s.text.includes('ReleaseHelper'))!
   expect(some).toMatchObject({ missing: ['ReleaseHelper'], checked: 2, action: 'review' }) // scripts/release.sh exists
   expect(p.stale.some(s => s.text.includes('LedgerRow.create'))).toBe(false) // found by grep
-  expect(p.lean.lessons.stale).toEqual([2]) // the helper line whose path and symbol are gone (the lesson verify logic)
+  expect(p.lean.lessons.stale).toEqual([2]) // the helper line whose path and symbol are gone
 })
 
 test('lines said twice in the repo files: the copy in the narrower file goes, an instruction is', async () => {
@@ -197,7 +197,7 @@ test('(e) missing context that recurs and has no rule; covered and mechanical cl
   expect(idem).toMatchObject({ count: 2, paths: ['services/billing/hooks.ts', 'services/billing/ledger.ts'], mechanical: false })
   expect(p.missing.clusters.find(c => c.mechanical)!.samples[0]).toContain('count how many files')
   expect(p.missing.clusters.some(c => c.samples[0]!.includes('pnpm test'))).toBe(false)
-  // clustering is by words, deterministic, and one report naming several paths is one report
+  // clustering is by words, deterministic
   const same = clusterGaps([{ ts: 1, path: 'a/x.ts', text: 'the retry key format' }, { ts: 2, path: 'a/y.ts', text: 'the retry key format' }], 2)
   expect(same.reports).toBe(1)
   expect(same.clusters).toEqual([])
@@ -210,7 +210,7 @@ test('(f) tokens per session before and after: the numbers follow from the plan'
   const stale = line(CLAUDE, p.stale.find(s => s.action === 'remove' && s.file === 'CLAUDE.md')!.line)
   const dupGeneral = line(GENERAL, 2)
   const dupWeb = line(WEB, 7)
-  const always = estTokens(CLAUDE) + estTokens(LOCAL) + estTokens(GENERAL) + estTokens(DRAFT) // (a rule without `paths:` loads every session, tracked or not)
+  const always = estTokens(CLAUDE) + estTokens(LOCAL) + estTokens(GENERAL) + estTokens(DRAFT) // (a rule without `paths:` loads every session)
   expect(p.tokens.alwaysBefore).toBe(always)
   expect(p.tokens.alwaysAfter).toBe(always - sec.tokens - stale - dupGeneral)
   expect(p.tokens.alwaysAfter).toBeLessThan(p.tokens.alwaysBefore)
@@ -284,7 +284,7 @@ test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a
   expect(dry.text).toContain('would retire lesson #1')
   expect(dry.text).toContain('nothing changed')
   expect(h.files.has(`${L}/proj/rules/infra.md`)).toBe(true)
-  // apply works from a ref only (what was merged), never from a working tree
+  // apply works from a ref only (what was merged)
   const refused = await threadTool(h.host, 't1', 'lean_rules', { action: 'retire-upstreamed', apply: true })
   expect(refused.ok).toBe(false)
   expect(refused.text).toContain('needs ref')
@@ -354,7 +354,7 @@ test('stale: a path alone is a line to look at, never removed (it may be generat
   h.files.set('/repo/services/billing/CLAUDE.md', '# Billing\n\n- Start from `ledger.ts` and `money.ts` in this folder before any change to a ledger row.\n- Money helpers live in `services/billing/money.ts` and `src/gone/helper.ts` for the old path.\n')
   const q = await plan(h)
   const nested = q.stale.filter(x => x.file === 'services/billing/CLAUDE.md')
-  expect(nested).toHaveLength(1) // line 1: ledger.ts and money.ts are found by name; line 2: one name is gone
+  expect(nested).toHaveLength(1) // line 1: ledger.ts and money.ts are found by name
   expect(nested[0]).toMatchObject({ line: 4, missing: ['src/gone/helper.ts'], action: 'review' })
 })
 

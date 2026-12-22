@@ -78,7 +78,7 @@ test('folder: an existing file is never overwritten (-2, -3), a user file keeps 
   h.files.set(`/h/Downloads/${NAME}`, 'mine')
   const a = await run(h)
   expect(a.copy).toBe(`/h/Downloads/${NAME.replace('.md', '-2.md')}`)
-  h.clock.t = T0 // same minute again: the export file itself gets -2, the folder copy -3
+  h.clock.t = T0 // same minute again: the export file itself gets -2
   const b = await run(h)
   expect(b.copy).toBe(`/h/Downloads/${NAME.replace('.md', '-3.md')}`)
   expect(h.files.get(`/h/Downloads/${NAME}`)).toBe('mine')
@@ -236,7 +236,7 @@ test('folder+github: the folder copy is made at once, the post still waits for A
   expect(r.text).toContain('Copied to')
   expect(r.text).toContain('waits for the user\'s Approve')
   expect(created(h).length).toBe(0)
-  // folder missing + github: the local copy stays, the request is still offered
+  // folder missing + github: the local copy stays
   const m = setup({ feedback: { destination: 'folder+github', folder: '~/Downloads' } })
   gh(m)
   const r2 = await run(m)

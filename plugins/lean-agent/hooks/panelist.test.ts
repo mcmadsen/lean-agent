@@ -41,7 +41,7 @@ test('sort: waiting first puts what waits for the user on top, each group by las
   const rows = [t('t1', { activity: 500 }), t('t2', { activity: 100, blocked: true }), t('t3', { activity: 300, asking: true, cost: 9 }), t('t4', { activity: 400, cost: 2 }), t('t5', { activity: 50, pending: 'waiting for your Approve: reply' }), t('t7', { activity: 10, title: 'alpha' })]
   const closed = [c('t6', { activity: 600, cost: 20, title: 'Zulu' })]
   const items = itemsOf(rows, closed, [{ thread: 't1' }])
-  // t1 has a card with a need, t2 is blocked, t3 asks, t5 has a request waiting
+  // t1 has a card with a need, t2 is blocked, t3 asks
   expect(ids(sortItems(items, 'needs'))).toEqual(['t1', 't3', 't2', 't5', 't6', 't4', 't7'])
   expect(ids(sortItems(items, 'usage'))).toEqual(['t6', 't3', 't4', 't1', 't2', 't5', 't7'])
   expect(ids(sortItems(items, 'usage' as never))).toEqual(ids(sortItems(items, 'usage')))
@@ -156,7 +156,7 @@ test('settings: pane.sort (config, else the mod store, else thread), pane.sortDi
   expect(await h.host.store.get('pane.sort')).toBe('needs')
   expect(JSON.parse(h.files.get(`${L}/config.json`)!)).toMatchObject({ pane: { sort: 'needs' } })
   expect((await paneConfig(h.host)).sort).toBe('needs')
-  // the config key wins over the store (it is what the user wrote)
+  // the config key wins over the store
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'usage' } }))
   expect((await paneConfig(h.host)).sort).toBe('usage')
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { sort: 'cost' } }))
@@ -199,7 +199,7 @@ test('a CLOSED thread with an unread message is always a row of the list (the ca
   expect(v.closed.find(x => x.id === 't45')!.activity).toBe(1045) // closedAt
 })
 
-// 1.0.47 (revoke-all-approvals): the number of "Revoke all approvals
+// 1.0.47 (revoke-all-approvals)
 test('the Standing approvals group: N is the count and never less than the rows shown; an unread', () => {
   expect(approvalsShown(undefined, 33)).toBe(33)
   expect(approvalsShown(0, 33)).toBe(33)

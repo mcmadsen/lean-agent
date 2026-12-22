@@ -28,7 +28,7 @@ function setup(o: { thread?: Record<string, unknown>; config?: unknown } = {}) {
   h.clock.t = T0
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1', title: 'fix login', project: 'app', state: 'open', sid: S1, created: 1, lastWake: T0 - 3_600_000, delivered: 0, ...o.thread }))
   const cfg0 = (o.config ?? { threads: { keepGoing: false } }) as { threads?: object }
-  h.files.set(`${L}/config.json`, JSON.stringify({ ...cfg0, threads: { ...cfg0.threads, endNudge: false } })) // (the keep-going default is its own spec; so is the end-nudge, endnudge.test.ts)
+  h.files.set(`${L}/config.json`, JSON.stringify({ ...cfg0, threads: { ...cfg0.threads, endNudge: false } })) // (the keep-going default is its own spec)
   return h
 }
 const end = (h: any, lastText: string | null, tasks: unknown = TASKS, since = T0 - 60_000) => noteTurnEnd(h.host, 't1', { sid: S1, since, lastText, ...(tasks === null ? {} : { tasks }) }) // tasks null: none passed (the snapshot is read)
@@ -156,7 +156,7 @@ test('the loop guard: 6 continues in a row without a tool call or a changed task
   expect(notes.filter(n => n.includes('t1 is stuck: it ended its turn'))).toHaveLength(1)
   expect(await peekNotice(h.host, 'continue-t1')).toContain('t1 is stuck')
   expect(cstate(h).halted).toBeGreaterThan(0) // the stall state reads it (stall.ts)
-  // a changed task list lifts the halt: the next turn end is continued again
+  // a changed task list lifts the halt
   h.clock.t += 100_000
   const changed = [{ content: 'TODO 1', status: 'completed' }, { content: 'TODO 2', status: 'completed' }, { content: 'TODO 3', status: 'pending' }]
   await end(h, 'Going on.', changed, h.clock.t - 60_000)

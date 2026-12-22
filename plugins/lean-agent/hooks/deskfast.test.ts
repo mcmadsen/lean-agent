@@ -93,7 +93,7 @@ async function startIn(folders: number, cwd: string, sid: string, on: any) {
   }
 }
 
-// 1.0.42 read every thread.json of the 2000 folders (at least 2000 reads, one scan)
+// 1.0.42 read every thread.json of the 2000 folders
 const START_FS_MAX = 150
 test('session.start of the desk in a desk of 2000 thread folders: no listing of the folders', { timeoutMs: 60_000 }, async ($, on) => {
   const big = await startIn(2000, '/h/lean-agent-desk', 'sid-desk-new', on)
@@ -184,7 +184,7 @@ test('the pane view (what ui.render draws) in a big desk with a slow claude: no 
   const ms = Date.now() - t0
   expect(slow.ops.runs.filter(a => a[0] === 'claude')).toEqual([])
   expect(slow.ops.scans).toBe(0)
-  expect(slow.ops.read + slow.ops.stat + slow.ops.exists + slow.ops.list).toBeLessThan(600) // (the cold build reads the live threads: the ceiling in desknever.test.ts)
+  expect(slow.ops.read + slow.ops.stat + slow.ops.exists + slow.ops.list).toBeLessThan(600) // (the cold build reads the live threads)
   expect(ms).toBeLessThan(6_000)
   expect(v.threads.length).toBeGreaterThan(0)
 })
@@ -193,7 +193,7 @@ test('the doctor rows of the pane come from memory and from the file a finished 
   reset()
   const w = await bigWorld(fakeHost, 200)
   const slow = counting(slowClaude(w.h.host))
-  expect(await doctorRowsNow(slow.host)).toBeNull() // none yet: the first minute shows no finding, it does not run the check
+  expect(await doctorRowsNow(slow.host)).toBeNull() // none yet: the first minute shows no finding
   expect(slow.ops.runs).toEqual([])
   const rows = ['ok   claude 2.1.333', 'FIX  desk folder ~/lean-agent-desk', 'note a thing', 'MCP  server x needs Y']
   w.h.files.set(`${L}/doctor-rows.json`, JSON.stringify({ at: w.h.clock.t, rows }))

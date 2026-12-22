@@ -87,7 +87,7 @@ test('desk new / start: low priority refused above the throttle line, others war
   const held = (await newWorkGate(h.host, 'urgent')).refuse!
   expect(held).toContain('cap of 85%')
   expect(held).toContain('resets')
-  // the same through lean_thread: the call is refused before anything is created
+  // the same through lean_thread
   const r = await leanThread(h.host, '/plug', { action: 'new', title: 'x', project: 'shop', text: 'brief' })
   expect(r.ok).toBe(false)
   expect(r.text).toContain('not started')

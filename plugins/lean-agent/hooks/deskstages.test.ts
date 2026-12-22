@@ -32,7 +32,7 @@ function world() {
   resetDeskCompact()
   const h = fakeHost(null)
   h.clock.t = 10_000_000
-  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true }, handover: { mode: 'full' } })) // (1.0.33: the opted-in path; the default is deskwarn.test.ts)
+  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 100_000, autoRestart: true }, handover: { mode: 'full' } })) // (1.0.33: the opted-in path)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', title: 'parser work', project: 'demo', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   return h
 }
@@ -52,7 +52,7 @@ test('from 80% of the limit the handover is written once (naming the desk sessio
   expect(await deskTick(h.host, a.d)).toBe('soon')
   expect(h.files.has(handoverFile('/h'))).toBe(false) // once, not at every tick
   expect(limitLineOnce()).toBeNull() // not at the limit yet
-  // down again below 80% (a restart, a compaction): the next climb writes it again
+  // down again below 80% (a restart, a compaction)
   await deskTick(h.host, deps(10_000).d)
   expect(await deskTick(h.host, deps(90_000).d)).toBe('soon')
   expect(h.files.has(handoverFile('/h'))).toBe(true)
@@ -76,7 +76,7 @@ test("at the limit the handover is written and the desk's next reply starts with
   expect(limitLineOnce()).toBeNull() // once
   await deskTick(h.host, a.d)
   expect(limitLineOnce()).toBeNull() // still over: not said again
-  // below the limit and over it again (a new climb): said again
+  // below the limit and over it again (a new climb)
   await deskTick(h.host, deps(10_000).d)
   await deskTick(h.host, deps(110_000, { compact: headless }).d)
   expect(limitLineOnce()).toContain('110k of 100k')
@@ -123,7 +123,7 @@ test('the desk handover carries open questions, pending requests, grants and wha
   expect(text).toContain('make the parser accept the new header form')
   expect(text.length).toBeLessThan(HANDOVER_MAX_CHARS)
   expect(text).toMatch(/<!-- lean-agent: written-by-session desk-sess-1 -->\n$/)
-  // many threads with long titles and reports: built again with half the widths, then cut
+  // many threads with long titles and reports
   const recs: string[] = []
   for (let n = 1; n <= 80; n++) {
     h.files.set(`${L}/threads/t${n}/thread.json`, JSON.stringify({ id: `t${n}`, title: `title ${'x'.repeat(200)}`, project: 'demo', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))

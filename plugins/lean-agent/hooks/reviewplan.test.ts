@@ -121,7 +121,7 @@ test('prepare: a first confirm: true with a forge mismatch is refused; the asked
     const h = bigPr(400)
     h.gh.handler = (a: string[]) => {
       const s = a.join(' ')
-      if (s.includes('--jq')) return { exitCode: 1, stdout: '' } // (the range correction's own list: not read, the range stays)
+      if (s.includes('--jq')) return { exitCode: 1, stdout: '' } // (the range correction's own list: not read)
       if (s.includes('pulls/7/files')) return { exitCode: 0, stdout: JSON.stringify(Array.from({ length: 40 }, (_, i) => ({ filename: `d${i % 20}/f${i}.ts`, status: 'added', patch: '@@ -0,0 +1 @@\n+x' }))) }
       if (s.endsWith('pulls/7')) return { exitCode: 0, stdout: JSON.stringify({ head: { sha: 'a'.repeat(40) } }) }
       return { exitCode: 1, stdout: '' }
@@ -136,11 +136,11 @@ test('prepare: a first confirm: true with a forge mismatch is refused; the asked
   const sc = await prep(mk(), { scope: 'area-1' })
   expect(sc.ok).toBe(false)
   expect(sc.text).toContain('wrong range')
-  // the plan was asked (by the refusal above); the yes to it goes through
+  // the plan was asked (by the refusal above)
   const yes = await prep(h, { confirm: true })
   expect(yes.ok, yes.text).toBe(true)
   expect(yes.text).toContain('LEAN-REVIEW-PREP')
-  // an area pass of the confirmed review: accepted, not asked again
+  // an area pass of the confirmed review: accepted
   const area = await prep(h, { scope: 'area-1' })
   expect(area.ok, area.text).toBe(true)
   expect(area.text).not.toContain('NOT started')
@@ -187,11 +187,11 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   const links = [{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }]
   const rebased = await gate(links, { ancestors: [[MB!, A!], [MB!, B!]] }) // A is no longer in B's history
   expect((rebased as { text: string }).text).toContain('is not an ancestor')
-  const moved = await gate(links, { mbNow: OTHER }) // the target was merged into the branch: the merge base moved
+  const moved = await gate(links, { mbNow: OTHER }) // the target was merged into the branch
   expect((moved as { text: string }).text).toContain('a rebase or a merge of the target')
   const other = await gate([{ sha: A!, mb: OTHER }, { sha: B!, mb: MB, from: A }])
   expect((other as { text: string }).text).toContain('not ' + MB!.slice(0, 8))
-  const oldA = await gate([{ sha: A! }, { sha: B!, mb: MB, from: A }]) // A's record is from before 1.0.50: no merge base on it, no chain
+  const oldA = await gate([{ sha: A! }, { sha: B!, mb: MB, from: A }]) // A's record is from before 1.0.50: no merge base on it
   expect((oldA as { text: string }).text).toContain('unknown merge base')
   // a record edited by the session to point at another start no longer verifies
   const h = fakeHost(null)

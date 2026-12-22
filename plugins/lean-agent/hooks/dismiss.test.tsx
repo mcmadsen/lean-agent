@@ -30,7 +30,7 @@ function world(on: any = null, agents: any[] = []) {
   }
   return h
 }
-// the desk's items: t3 blocked, t5 needs its yes, t7 asks, t4 waits on a prompt, t8 blocked too
+// the desk's items: t3 blocked, t5 needs its yes
 function items(h: any) {
   thr(h, 't3')
   thr(h, 't4', { sid: SID(4) })
@@ -80,7 +80,7 @@ test('the tool: dismiss tN hides its current item, tN kind: that one, notice hid
   expect(v.dismissed.map(n => n.thread)).toEqual(['t3'])
   expect(h.files.get(`${L}/desk/inbox.jsonl`)).toContain('waiting for a credential') // the report stays
   expect((await dismissAction(h.host, { tN: 't3' })).text).toContain('already dismissed') // twice is harmless
-  // a question: hidden, NOT answered (no answers.jsonl row, nothing sent to t7)
+  // a question: hidden, NOT answered
   const q = await dismissAction(h.host, { tN: 't7', kind: 'kind:question' })
   expect(q.text).toContain('hid the question')
   expect(h.files.get(`${L}/answers.jsonl`)).toBeUndefined()
@@ -91,7 +91,7 @@ test('the tool: dismiss tN hides its current item, tN kind: that one, notice hid
   expect((await dismissAction(h.host, { tN: 't5', kind: 'approval' })).text).toContain('approval request')
   resetViewCache()
   expect((await loadView(h.host)).needs.map(n => n.thread)).toEqual(['t8'])
-  // newer ones of the same kind show again: a newer blocked report, a newer question
+  // newer ones of the same kind show again
   inbox(h, { ts: 200, from: 't3', kind: 'report', text: 'blocked again on the same credential', state: 'blocked' })
   h.files.set(`${L}/questions.jsonl`, (h.files.get(`${L}/questions.jsonl`) as string) + line({ ts: 210, from: 't7', question: 'And the title?' }))
   h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 0, stdout: JSON.stringify([{ ...WAITING[0], waitingFor: 'another prompt' }]) } : { exitCode: 0, stdout: '' })

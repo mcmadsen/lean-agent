@@ -68,7 +68,7 @@ test('effort ceiling: xhigh and max rank above high; an effort named nowhere (ca
   expect(await run(call({ ...WS, effort: 'xhigh', prompt: 'job: edit\nwhy-sonnet: x\nwhy-effort: a long refactor' }))).toBeNull() // the recorded escalation still works
   expect(judge({ effort: 'high' }, { type: 'worker-sonnet', model: 'sonnet', effort: 'xhigh', prompt: '' }).deny).toContain('above your preference high')
   expect(judge({ effort: 'high' }, { type: 'worker-sonnet', model: 'sonnet', effort: 'high', prompt: '' })).toEqual({})
-  // the agent file names no effort and the call none: the runner inherits the session's effort
+  // the agent file names no effort and the call none
   h.files.set(`${ROOT}/agents/worker-sonnet.md`, '---\nname: worker-sonnet\nmodel: sonnet\n---\nbody\n')
   const no = (await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!
   expect(no).toContain('its effort is not stated')
@@ -106,7 +106,7 @@ test('the preference never rewrites UP: a lower call than the key goes as it is'
 test('per job type: the job key wins over the kind key; no job line = the kind key; readers and', async () => {
   const { h, run } = guarded()
   cfg(h, { workers: { model: 'sonnet', modelByJob: { lookup: 'haiku' } }, 'readers.effortByJob.check': 'low', 'readers.modelByJob.run': 'haiku' })
-  expect((await run(call({ ...WS, prompt: 'job: lookup\nwhy-sonnet: x' })))).toBeNull() // why-sonnet is an escalation over the lookup ceiling (logged)
+  expect((await run(call({ ...WS, prompt: 'job: lookup\nwhy-sonnet: x' })))).toBeNull() // why-sonnet is an escalation over the lookup ceiling
   expect(h.files.get(`${L}/runner-escalations.jsonl`)).toContain('"job":"lookup"')
   expect((await run(call({ subagent_type: 'lean-agent:worker-haiku', model: 'sonnet', prompt: 'job: lookup\nx' })))!).toContain('above your preference haiku')
   expect(await run(call({ subagent_type: 'lean-agent:worker-haiku', model: 'sonnet', prompt: 'job: edit\nx' }))).toBeNull() // edit: the kind key is sonnet
@@ -129,7 +129,7 @@ test('the 5h throttle still wins above the window; worker-opus is never produced
   const h2 = guarded()
   cfg(h2.h, { workers: { model: 'haiku', effort: 'low' } })
   const opus = (await h2.run(call({ subagent_type: 'lean-agent:worker-opus' })))!
-  expect(opus).not.toContain('your preference') // opus needs the user's approval (expensive.ts): its own refusal, not a preference's
+  expect(opus).not.toContain('your preference') // opus needs the user's approval (expensive.ts)
   expect(judge({ model: 'haiku' }, { type: 'worker-opus', model: 'opus', effort: 'medium', prompt: '' })).toEqual({})
   expect(REGISTRY.filter(e => /^(workers|readers)\.(model|modelByJob)/.test(e.key)).every(e => !(e.values ?? []).includes('opus'))).toBe(true) // no key can name opus
 })

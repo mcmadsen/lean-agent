@@ -81,7 +81,7 @@ test('the table lists every timer the desk registers, in order, with its period 
   for (const r of ROWS) expect([r.name, r.cls in LIMITS]).toEqual([r.name, true])
 })
 
-// ---- the desk's tool actions, through the engine (the real hook, the real tool call)
+// ---- the desk's tool actions, through the engine
 export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; max?: Partial<(typeof LIMITS)[Cls]>; call?: ($: any) => Promise<any> }[] = [
   // the desk's hook kinds that run on EVERY prompt and tool call
   // light since 1.0.46: the desk table
@@ -95,17 +95,17 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'selftest' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'export' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'job' }, cls: 'instant' },
-  // 1.0.43: both are background jobs now (1.0.42: check 2.1 and 3.4 s, fix 2.2 s in the desk)
+  // 1.0.43: both are background jobs now (1.0.42)
   { tool: 'lean_doctor', input: { action: 'check' }, cls: 'job' },
-  { tool: 'lean_doctor', input: { action: 'fix' }, cls: 'job', max: { fsOps: 80, lists: 4 } }, // (the fix also puts the desk's pin back: engine calls and a few file reads)
+  { tool: 'lean_doctor', input: { action: 'fix' }, cls: 'job', max: { fsOps: 80, lists: 4 } }, // (the fix also puts the desk's pin back)
   { tool: 'lean_doctor', input: { action: 'stats' }, cls: 'report', max: { processes: 8, fsOps: 2300, lists: 14 } },
   { tool: 'lean_doctor', input: { action: 'compare' }, cls: 'report', max: {} },
   { tool: 'lean_doctor', input: { action: 'mcp' }, cls: 'report', max: { fsOps: 30 } },
   { tool: 'lean_doctor', input: { action: 'context' }, cls: 'report', max: { processes: 1 } },
   { tool: 'lean_doctor', input: { action: 'overhead' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'window' }, cls: 'report', max: { fsOps: 5 } },
-  { tool: 'lean_doctor', input: { action: 'budget' }, cls: 'report', max: { fsOps: 40 } }, // 1.0.44 the short budget read (budgetshort.ts): two ledger tails, no process
-  // 1.0.47 the usage summary (budgetsummary.ts): the big desk's rollup was never folded
+  { tool: 'lean_doctor', input: { action: 'budget' }, cls: 'report', max: { fsOps: 40 } }, // 1.0.44 the short budget read (budgetshort.ts)
+  // 1.0.47 the usage summary (budgetsummary.ts)
   { tool: 'lean_doctor', input: { action: 'summary' }, cls: 'report', max: { processes: 1, fsOps: 25, lists: 3 } },
   { tool: 'lean_doctor', input: { action: 'memory' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'refusals' }, cls: 'report', max: { fsOps: 5 } },
@@ -119,14 +119,14 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
-  // 1.0.48: the pane as tables: the cached view (O(live threads))
-  { tool: 'lean_thread', input: { action: 'overview' }, cls: 'light', max: { processes: 2, fsOps: 700, lists: 13 } }, // (the git hooks refresh every lean_thread call makes; the cold view build and the table)
-  { tool: 'lean_thread', input: { action: 'overview (view cached)' }, cls: 'light', max: { processes: 2, fsOps: 130, lists: 2 }, call: $ => $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'overview' } as any) }, // (the view is cached by the row above: only the table is read)
+  // 1.0.48: the pane as tables: the cached view
+  { tool: 'lean_thread', input: { action: 'overview' }, cls: 'light', max: { processes: 2, fsOps: 700, lists: 13 } }, // (the git hooks refresh every lean_thread call makes)
+  { tool: 'lean_thread', input: { action: 'overview (view cached)' }, cls: 'light', max: { processes: 2, fsOps: 130, lists: 2 }, call: $ => $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'overview' } as any) }, // (the view is cached by the row above)
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },
   // 1.0.43: a new thread and a grant's approval in the big desk
   { tool: 'lean_thread', input: { action: 'new', title: 'budget probe', project: 'acme', text: 'probe' }, cls: 'report', max: { processes: 4, fsOps: 200, lists: 2, scans: 1 } },
   { tool: 'lean_thread', input: { action: 'approve-action', id: 'a1-1' }, cls: 'report', max: { processes: 3, fsOps: 120, lists: 1 } },
-  { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } }, // (1.0.41: ends with the approvals list, one grants.json read per LIVE thread; never a scan of the folders)
+  { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } }, // (1.0.41: ends with the approvals list)
   // 1.0.41 (revokeall.ts): without the user's typed order it only lists
   { tool: 'lean_thread', input: { action: 'revoke-all' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } },
   { tool: 'lean_thread', input: { action: 'revoke-all (ordered)' }, cls: 'report', max: { processes: 3, fsOps: 300, lists: 3 }, call: async $ => { await $.prompt.submit({ text: 'revoke all approvals', origin: { kind: 'composer' } } as any); return $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'revoke-all' } as any) } },
@@ -181,7 +181,7 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
   await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'job' } as any) // (warm: the once-a-minute work of the first call)
   await $.prompt.submit({ text: 'warm', origin: { kind: 'composer' } } as any) // (warm: the first prompt starts what the session start queued: git hooks)
   for (const row of TOOLS) {
-    for (const k of [...w.h.files.keys()]) if (k.startsWith('/h/.lean-agent/jobs/')) w.h.files.delete(k) // (a fresh start for each row: one job at a time would answer 'still running')
+    for (const k of [...w.h.files.keys()]) if (k.startsWith('/h/.lean-agent/jobs/')) w.h.files.delete(k) // (a fresh start for each row)
     resetJobTick()
     for (const k of Object.keys(ops) as (keyof Ops)[]) (ops as any)[k] = Array.isArray(ops[k]) ? [] : 0
     big.maxRead = 0
@@ -197,7 +197,7 @@ test('every desk tool action that can be heavy starts a job or answers at once, 
   expect(fails).toEqual([])
 })
 
-// 1.0.47 (revoke-all-approvals): the pane lists a line per own PR / own work item / review
+// 1.0.47 (revoke-all-approvals)
 test('the approvals count with 33 own-PR / work item / review lines costs the same with 2000 thread folders as with 200', { timeoutMs: 60_000 }, async () => {
   const run = async (folders: number) => {
     resetLocks()

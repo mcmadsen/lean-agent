@@ -20,7 +20,7 @@ test('securityHits: auth, routes, permissions, crypto and gateway paths; route, 
   // a removed line, a docs file and a test file are not the change's own code
   expect(securityHits(['README.md', 'src/x.test.ts'], add('README.md', "app.get('/x', h)") + add('src/x.test.ts', "app.get('/x', h)"))).toEqual([])
   expect(securityHits(['src/a.ts'], `diff --git a/src/a.ts b/src/a.ts\n-app.get('/x', h)\n`)).toEqual([])
-  // an added line that itself starts with ++ is code, not a file header
+  // an added line that itself starts with ++ is code
   expect(securityHits(['src/a.ts'], `diff --git a/src/a.ts b/src/a.ts\n+++ b/src/a.ts\n+++count; const k = createHmac('sha256', s)\n`)).toEqual(['crypto call (src/a.ts)'])
 })
 
@@ -38,7 +38,7 @@ test('securityMode and securityBlock: auto only when detected, on always, off ne
   expect(auto.why).toContain('auth (src/auth/login.ts)')
   expect(auto.text).toContain('category security')
   expect((await securityBlock(h.host, '/plug', 'off', ['src/auth/login.ts'], '')).text).toBe('')
-  // no template (an older install, a spec): the fallback names every class
+  // no template (an older install, a spec)
   const fb = (await securityBlock(h.host, '/nowhere', 'on', plain, '')).text
   for (const w of ['authn/authz', 'one-time-code', 'ownership of client-supplied ids', 'rate-limit', 'revocation', 'secret', 'audit logging', 'injection', 'crypto misuse']) expect(fb).toContain(w)
 })

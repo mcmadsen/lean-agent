@@ -88,7 +88,7 @@ test('windowTick: a notice at 80 and at 90, once per window, naming the working 
   h.clock.t = NOW + 6 * 3_600_000
   await recordWindows(h.host, usage(85, 10, NOW + 11 * 3_600_000))
   expect(await windowTick(h.host, deps)).toHaveLength(1)
-  // a window that jumps past both at once is one notice (the higher level)
+  // a window that jumps past both at once is one notice
   const g = fresh()
   await recordWindows(g.host, usage(95, 95))
   const both = await windowTick(g.host, deps)
