@@ -78,7 +78,8 @@ test('the forge list: what changed since the list before, closed PRs, projects n
   expect(mineEntry(p(2, { merge: 'yes', comments: 3, active: 2, checks: 'failed', failed: ['ci'], draft: true }), was)).toMatchObject({ state: 'draft', news: '2 new comments, active comments 0 -> 2, newly failed: ci, merge conflict, now a draft' })
   expect([mineEntry(p(4), was).news, mineEntry(p(4), null).since]).toEqual(['new in the list', 'first check'])
   const get = { az: async () => ({ ok: false as const, why: 'x' }), gh: async (u: string) => ({ ok: true as const, data: /pulls\/\d+$/.test(u) ? { state: u.endsWith('/3') ? 'closed' : 'open', merged: true } : [] }) }
-  expect((await leftMine({} as any, [p(1), p(3)], [url(1)], get)).map(x => [x.p.n, x.state])).toEqual([[3, 'completed']])
+  expect((await leftMine({} as any, [p(1), p(3)], [url(1)], get)).left.map(x => [x.p.n, x.state])).toEqual([[3, 'completed']])
+  expect((await leftMine({} as any, [2, 3, 4, 5, 6, 7, 8].map(n => p(n)), [], get)).more).toBe(2)
   const { h, sent, tick } = world()
   h.files.set(`${L}/my-prs.json`, JSON.stringify({ v: 1, at: 1, more: 0, notes: [], prs: [p(13)] }))
   await doJob(h, 'prcheck', { mine: true, threads: [], report: 'Check PRs' })
@@ -89,6 +90,7 @@ test('the forge list: what changed since the list before, closed PRs, projects n
   expect(t.split('\n').filter(l => l.startsWith('- PR'))).toHaveLength(20)
   expect(t).toMatch(/- 5 more to look at: PR 21 \(no thread\)[^]*2 more open PRs not read[^]*Not complete: "web: no 'network'"/)
   expect(reportText('Check', 0, [mineEntry(p(1), was)])).toMatch(/Nothing needs attention/)
+  expect(q('a\u115f\ufe0f\u034fb')).toBe('"a b"')
   expect([q('x'.repeat(99), 10), snapEntry('t1', null, 'no PR').why]).toEqual([`"${'x'.repeat(9)}…"`, 'no PR'])
 })
 
@@ -129,6 +131,7 @@ test('a check no button started sends nothing (the typed step, a job without the
   await prCheckAll(h.host, '/p', ['t1'])
   expect(args()).toMatchObject({ threads: ['t1'], report: 'Check PRs' })
   await doJob(h, 'prcheck', { thread: 't1' }, { id: 'j3' })
+  expect(JSON.parse(h.files.get(`${L}/threads/t1/pr-check.json`)!).told).toBeUndefined()
   h.exec.handler = () => ({ exitCode: 1, stdout: '', stderr: 'boom' })
   await askJob(h.host, { root: '/p', version: '', kind: 'prcheck', args: { thread: 't1', report: 'Check' }, reuse: false })
   await tick()
@@ -147,6 +150,10 @@ test('the report is never the user\'s words: no prompt record, no memory, no app
   }
   expect(await recentPrompts(h.host)).toEqual([]) // (what approvals, withdrawals, revokes and the newer-instruction stop read)
   expect([modText(text), modStrip(text), !!harnessProblem(text, true)]).toEqual([true, '', true])
+  // the user's words around a pasted report stay theirs
+  const mix = { text: `see this:\n${text}\nrevoke writes of t5`, origin: { kind: 'composer' } }
+  expect(await recordHumanPrompt(h.host, mix)).toBe(true)
+  expect((await recentPrompts(h.host)).map(p => p.text)).toEqual(['see this:\n\nrevoke writes of t5'])
   expect(isHumanPrompt({ text: 'what did the PR check report?', origin: { kind: 'composer' } })).toBe(true)
 })
 

@@ -20,12 +20,26 @@ const STARTS = /^\s*it was typed into the terminal\b/i
 // SENTENCE only itself (a thread drops the whole prompt: memorycapture.ts). Literal copies, no cycle: memorycapture.test.ts checks each builder
 const SENTENCE_END = /(?<=[.!?])\s+/
 export const PR_REPORT = '[lean-agent] PR check report' // 1.0.67: the first words of prreport.ts's report
+// 1.0.67: a prompt without the PR check reports pasted into it: from a report's first line to its last (or to the first line that is not one of its lines)
+const REPORT_HEAD = `${PR_REPORT} (the user pressed `
+const REPORT_LINE = /^(?:- (?:PR\b|\d+ more to look at)|Nothing to do in \d|\d+ more open PRs not read|Not complete: "|PR \d+ merged: press )/
+export function ownWords(text: string): string {
+  if (!text.includes(REPORT_HEAD)) return text
+  let inside = false
+  return text.split('\n').map(l => {
+    const at = l.indexOf(REPORT_HEAD)
+    if (at >= 0) return (inside = true), l.slice(0, at)
+    if (!inside) return l
+    inside = REPORT_LINE.test(l)
+    return inside || /^(?:Decide per PR: wake its thread|Nothing needs attention: tell the user)/.test(l) ? '' : l
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
 const MOD_MARKS = ['[lean-agent] message from the desk', '<!-- lean:n=', PR_REPORT]
 export const MOD_SENTENCES = ['Answer status requests with a short lean_report as a side effect', 'Resume the work now (task:', 'The machine restarted and stopped you.', 'The usage limit reset; check your worktree state', "You were waiting for the desk's answer to", "You were waiting for the user's answer or approval", 'New instructions from the desk are at the END of this prompt']
 const sentOf = (s: string) => MOD_SENTENCES.some(m => s.includes(m))
 export const modText = (text: string): boolean => MOD_MARKS.some(m => text.includes(m)) || sentOf(text)
 // the prompt without the mod's text: '' with a mark, else without each sentence that holds a mod sentence
-export const modStrip = (text: string): string => (MOD_MARKS.some(m => text.includes(m)) ? '' : text.split('\n').map(l => l.split(SENTENCE_END).filter(x => !sentOf(x)).join(' ')).join('\n').trim())
+export const modStrip = (raw: string, text = ownWords(raw)): string => (MOD_MARKS.some(m => text.includes(m)) ? '' : text.split('\n').map(l => l.split(SENTENCE_END).filter(x => !sentOf(x)).join(' ')).join('\n').trim())
 
 export const tagFragment = (text: string): boolean => TAG_FRAGMENT.test(text)
 // null = fine; else what is wrong (the doctor's word)

@@ -11,7 +11,7 @@
 // A pasted block is expanded into `text` and the engine marks no paste, so a prompt longer than PROMPT_MAX is not recorded (an instruction is
 // short; a long one is a pasted document, and its words are not the user's instruction).
 import type { Host } from './state'
-import { PR_REPORT } from './harnesstext'
+import { ownWords } from './harnesstext'
 
 export const PROMPT_TTL_MS = 24 * 60 * 60 * 1000
 export const PROMPT_MAX = 1500
@@ -24,8 +24,13 @@ const HUMAN_ORIGINS = new Set(['composer', 'bridge'])
 // through the SDK host (origin 'sdk'): it counts as typed ONLY in such a session. A `claude -p` run (also 'sdk') has no app surface, so a
 // session somebody started from a shell can never plant "the user's words". An event with no `origin` at all is never recorded.
 export function isHumanPrompt(e: unknown, inApp = false): boolean {
+  const own = userOrigin(e, inApp) ? ownWords((e as { text: string }).text) : '' // (a pasted PR report is no word of the user, what stands beside it is)
+  return !!own.trim() && own.length <= PROMPT_MAX
+}
+// the same without the length limit: enough to take power away (revokeall.ts stopByWords), never to give it
+export function userOrigin(e: unknown, inApp = false): boolean {
   const x = e as { text?: unknown; isMeta?: unknown; origin?: { kind?: unknown } | null } | null
-  if (!x || typeof x.text !== 'string' || !x.text.trim() || x.text.length > PROMPT_MAX || x.isMeta === true || x.text.trimStart().startsWith(PR_REPORT)) return false
+  if (!x || typeof x.text !== 'string' || x.isMeta === true || !x.text.trim()) return false
   if (!x.origin || typeof x.origin.kind !== 'string') return false
   return HUMAN_ORIGINS.has(x.origin.kind) || (inApp && x.origin.kind === 'sdk')
 }
@@ -48,6 +53,6 @@ export async function seenSince(h: Host): Promise<string> {
 export async function recordHumanPrompt(h: Host, e: unknown, inApp = false): Promise<boolean> {
   if (!isHumanPrompt(e, inApp)) return false
   const keep = await recentPrompts(h)
-  await h.store.set(KEY, [...keep, { text: (e as { text: string }).text.trim(), ts: await h.clock.now() }].slice(-KEEP))
+  await h.store.set(KEY, [...keep, { text: ownWords((e as { text: string }).text).trim(), ts: await h.clock.now() }].slice(-KEEP))
   return true
 }

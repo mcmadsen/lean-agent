@@ -122,16 +122,17 @@ export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   return file
 }
 // 1.0.67 (the desk's report): PRs of the list before that the new one lacks, at most 5 read: closed since, or not readable; one still open is only past the cap
-export async function leftMine(h: Host, before: MyPr[], have: string[], get?: Getter): Promise<{ p: MyPr; state?: string; why?: string }[]> {
+export async function leftMine(h: Host, before: MyPr[], have: string[], get?: Getter): Promise<{ left: { p: MyPr; state?: string; why?: string }[]; more: number }> {
   const g = get ?? forgeGetter(h)
   const out: { p: MyPr; state?: string; why?: string }[] = []
-  for (const p of before.filter(x => !have.includes(x.url.toLowerCase())).slice(0, 5)) {
+  const off = before.filter(x => !have.includes(x.url.toLowerCase()))
+  for (const p of off.slice(0, 5)) {
     const ref = parseForgeUrl(p.url)
     const f = ref?.type === 'pr' ? await readPr(g, ref) : { why: 'its URL is not a PR' }
     if ('why' in f) out.push({ p, why: f.why })
     else if (f.state !== 'open') out.push({ p, state: f.state })
   }
-  return out
+  return { left: out, more: Math.max(0, off.length - 5) }
 }
 // the PR URL -> the newest thread that owns it (a review thread never owns), an open one before a closed one
 async function threadsOwning(h: Host, home: string): Promise<Map<string, string>> {

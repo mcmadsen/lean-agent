@@ -166,6 +166,8 @@ test('a model\'s tool call that carries the command is refused', () => {
   expect(carriesCommand({ tool: 'mcp__lean-agent__lean_thread', action: 'schedule', brief: `${CMD} 30` })).toBeTruthy()
   expect(carriesCommand({ tool: 'Bash', command: `claude --bg "${CMD} 30"` })).toBeTruthy()
   for (const c of ['cd /x && timeout 9 claude -p', 'bash -c \'claude --bg', 'A=1 /usr/bin/claude --bg --resume x']) expect([c, !!carriesCommand({ tool: 'Bash', command: `${c} "${CMD} 30"` })]).toEqual([c, true])
+  for (const c of ['/usr/bin/timeout -s KILL 5 claude', 'sudo -u bob /bin/env -u X claude', 'nice -n 10 claude', 'echo x | claude']) expect([c, !!carriesCommand({ tool: 'Bash', command: `${c} "${CMD} 30"` })]).toEqual([c, true])
+  for (const c of ['claude-notes', 'grep -r claude', 'env A=1 claude_x']) expect([c, carriesCommand({ tool: 'Bash', command: `${c} "${CMD} 30"` })]).toEqual([c, null])
   for (const e of [{ tool: 'Read', file_path: 'docs/approve-all.md' }, { tool: 'Bash', command: 'git show docs/approve-all.md' }, { tool: 'SendMessage', message: 'see docs/approve-all.md' }, { tool: 'Bash', command: 'grep -r approve-all .claude/' }, { tool: 'Bash', command: `git commit -m "doc ${CMD}, see https://claude.ai/code/x"` }]) expect(carriesCommand(e)).toBeNull()
 })
 
@@ -203,6 +205,13 @@ test('through the engine: the first prompt and a relay ask nothing; the typed on
   expect(kv.get('approveall.window')).toMatchObject({ minutes: 480, start: h.clock.t, until: h.clock.t + 480 * MIN })
   // the command is never kept as an instruction of the user (it would hold every reply as "a newer instruction")
   expect(JSON.stringify(kv.get('desk.human.prompts') ?? [])).not.toContain('approve-all')
+  const win = kv.get('approveall.window') as any
+  const long = `${'x '.repeat(900)}\nrevoke all approvals`
+  await say(long, { kind: 'peer' })
+  expect(kv.get(`approveall.stop.${win.id}`)).toBeUndefined()
+  await say(long)
+  expect(kv.get(`approveall.stop.${win.id}`)).toBe('your typed words')
+  kv.delete(`approveall.stop.${win.id}`)
   resetViewCache()
   const ui: any = await $.ui.mount(pane('desktop', 30) as any)
   expect(await ui.find({ type: 'Text', text: /Approve-all ON: 480 min left, 0 auto-approved/ })).toBeTruthy()

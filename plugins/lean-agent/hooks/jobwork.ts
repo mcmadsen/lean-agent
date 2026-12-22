@@ -21,7 +21,7 @@ import type { SessionFacts } from './doctor'
 import { mcpOf, notesOf, problemsOf, setupFix, setupText } from './setup'
 import { writeDoctorRows } from './doctorsnap'
 import { refreshSummary } from './budgetsummary'
-import { runPrCheck } from './prcheck'
+import { markTold, runPrCheck } from './prcheck'
 import { PR_LIST_MAX } from './prcheck'
 import { dropMine, leftMine, readMyPrs, refreshMyPrs } from './myprs'
 import { mineEntry, reportText, snapEntry } from './prreport'
@@ -155,11 +155,11 @@ export const budgetWork: Work = async (h, ctx, args) => {
 // 1.0.65: `card` (a press on My open PRs): a PR read closed leaves the card at once (prcheck.ts PrSnap.card)
 // 1.0.61: `mine` (the pane's "Check PRs"): the user's own open PRs from the forge, read-only and bounded (myprs.ts)
 // 1.0.67: `report` (which button was pressed): the result carries the desk's report (prreport.ts); without it none is made
-async function checkThreads(h: Host, ctx: WorkCtx, list: string[], card: boolean, told: boolean): Promise<{ res: JobResult; entries: Entry[]; wi: string[] }> {
+async function checkThreads(h: Host, ctx: WorkCtx, list: string[], card: boolean): Promise<{ res: JobResult; entries: Entry[]; wi: string[] }> {
   const outs: { thread: string; head: string; r: Awaited<ReturnType<typeof runPrCheck>> }[] = []
   for (const [i, thread] of list.entries()) {
     await ctx.progress(i, list.length, 'reading the PR')
-    const r = await runPrCheck(h, thread, { card, told })
+    const r = await runPrCheck(h, thread, { card })
     outs.push({ thread, r, head: r.snap?.lines[0] ?? r.text.split('\n')[0] ?? 'PR check finished' })
   }
   const shut = outs.filter(o => o.r.snap?.card)
@@ -178,21 +178,24 @@ export const prcheckWork: Work = async (h, ctx, args) => {
   const press = args.report
   const ids = Array.isArray(args.threads) ? args.threads.map(String).slice(0, PR_LIST_MAX) : args.mine === true ? [] : [String(args.thread ?? '')]
   if (args.mine !== true) {
-    const c = await checkThreads(h, ctx, ids, args.card === true, !!press)
-    return { ...c.res, ...(press ? { report: reportText(press, await h.clock.now(), c.entries, { extra: c.wi }) } : {}) }
+    const c = await checkThreads(h, ctx, ids, args.card === true)
+    const report = press ? reportText(press, await h.clock.now(), c.entries, { extra: c.wi }) : ''
+    if (report) await markTold(h, ids)
+    return { ...c.res, ...(report ? { report } : {}) }
   }
   await ctx.progress(0, 1, 'reading your open PRs')
   const before = press ? ((await readMyPrs(h))?.prs ?? null) : null
   const f = await refreshMyPrs(h)
   const t = `${f.prs.length} open PRs of yours${f.more ? ` (${f.more} more not read)` : ''}${f.notes.length ? `; ${f.notes.join('; ')}` : ''}`.slice(0, 300)
-  const c = ids.length ? await checkThreads(h, ctx, ids, true, !!press) : null // (the thread-owned PRs the list lacks)
+  const c = ids.length ? await checkThreads(h, ctx, ids, true) : null // (the thread-owned PRs the list lacks)
   let report: string | undefined
   if (press) {
     const low = (u: string) => u.toLowerCase()
     const rest = (c?.entries ?? []).filter(e => !f.prs.some(p => low(p.url) === low(e.url)))
-    const left = await leftMine(h, before ?? [], [...f.prs, ...rest].map(e => low(e.url)))
+    const { left, more } = await leftMine(h, before ?? [], [...f.prs, ...rest].map(e => low(e.url)))
     const gone = left.map(({ p, state, why }): Entry => ({ ...mineEntry(p, [p]), ...(state ? { state, news: `PR ${state}`, since: `PR ${state}` } : {}), ...(why ? { why } : {}) }))
-    report = reportText(press, f.at, [...f.prs.map(p => mineEntry(p, before)), ...rest, ...gone], { notes: f.notes, more: f.more, extra: c?.wi })
+    report = reportText(press, f.at, [...f.prs.map(p => mineEntry(p, before)), ...rest, ...gone], { notes: [...(more ? [`${more} more PRs that left the list were not checked`] : []), ...f.notes], more: f.more, extra: c?.wi })
+    await markTold(h, ids)
   }
   return { headline: t.slice(0, 120), text: c ? `${t}\n${c.res.text}` : t, ok: !f.notes.length && c?.res.ok !== false, notices: [`My open PRs: ${t}`.slice(0, 200), ...(c?.res.notices?.slice(1) ?? [])], ...(report ? { report } : {}) }
 }

@@ -18,7 +18,7 @@ import { defaultsFor, doneState, wiCfg } from './widefaults'
 
 const enc = encodeURIComponent
 // the own-PR default (ownpr.ts registers itself here: deskactions.ts imports this file, so this file cannot import ownpr.ts -> deskwrites.ts before deskactions.ts has run)
-type OwnRunner = (h: Host, id: string) => Promise<{ sent: boolean; line: string } | null>
+type OwnRunner = (h: Host, id: string) => Promise<{ sent: boolean; line: string; final?: boolean } | null>
 let runOwn: OwnRunner | null = null
 // the approve-all window (approveallrun.ts registers itself): asked before the own-PR default, and for the after-merge update
 let runWindow: OwnRunner | null = null
@@ -30,7 +30,7 @@ export const setOwnRunner = (f: OwnRunner | null): void => {
 }
 const runBoth = async (h: Host, id: string) => {
   const w = runWindow ? await runWindow(h, id).catch(() => null) : null
-  return w?.sent ? w : ((runOwn ? await runOwn(h, id).catch(() => null) : null) ?? w)
+  return w?.sent || w?.final ? w : ((runOwn ? await runOwn(h, id).catch(() => null) : null) ?? w)
 }
 const NEW_WI = /\b(new|another|second|fresh)\s+(work\s?item|bug|task|ticket|user story)\b/i
 export const REVIEW_STATE = 'Reviewing'

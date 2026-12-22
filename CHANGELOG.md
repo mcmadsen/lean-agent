@@ -11,6 +11,7 @@
 
 ### Fixed
 - **Check PR, Check and Check PRs told the desk nothing.** The findings of a pressed check showed only in the pane (the desk got a one-line job notice with the next message). Now each press sends ONE report to the desk when its check is done: per PR the number, thread, title, status, conflicts, comments, failed checks, what changed, or why it could not be read; Check PRs combines them and lists only the PRs that need a look. The desk decides per PR (wake its thread, ask you, leave it); the report approves nothing. It is queued while the desk is busy or closed, holds forge text only as quoted data and never counts as your words. `lean_thread pr-check` sends none ([pane.md](docs/pane.md#the-report-to-the-desk-1067)).
+- **Approve-all, last review:** a typed revoke or stop ends the window however long the message is (over 1500 characters it was not seen); a work item update the window tried and failed to send is not sent again by the own-PR default; the command guard also sees `claude` behind wrappers with a path or option arguments.
 - A pressed Check PR or Check that could not start because a check runs already says so in the pane (it showed nothing).
 
 ### Changed

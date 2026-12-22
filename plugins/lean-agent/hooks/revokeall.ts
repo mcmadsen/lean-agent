@@ -8,7 +8,7 @@
 import { homeDir } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'
-import { PLAIN_HINT, recentPrompts, seenSince } from './humanprompts'
+import { PLAIN_HINT, recentPrompts, seenSince, userOrigin } from './humanprompts'
 import { STANDING_TTL_MS, backToWaiting, logHistory, revokeGrant, rows, standingCover, standingView } from './deskactions'
 import { WRITES_TTL_MS, coverStillHolds, ownActive, ownRevoked, ownRows, revokeOwnThreads, revokeWrites, writesView } from './deskwrites'
 import { readNoticeRows } from './notices'
@@ -21,6 +21,7 @@ import { readItems, retireItem } from './memory'
 import { revokeWorkerGrants, workerGrantRows } from './guard'
 import { cancelHeld, holdsView } from './sendhold'
 import { ownConfig, ownCovers } from './ownpr'
+import { revokeIn } from './writeinstr'
 import { liveWindow, onLine, stopWindow } from './approveall'
 
 export type Kind = 'approve-all window' | 'written approval' | 'standing 24 h approval' | 'status approval' | 'own-PR default' | 'self-edit' | 'user MCP grant' | 'worker grant' | 'delivery rule' | 'config rule'
@@ -39,6 +40,12 @@ const NOT_AN_ORDER = /\b(don t|dont|do not|never|no need|not now|without|later|w
 const EXCEPT = /\b(except|excluding|exclude|but|keep|besides|apart from|other than|aside from|leave|not t\d)\b/
 const WHAT ='(?:(?:my|the|your|these|those|of my|of the|of your)\\s+)*(?:(?:standing|written|own pr|own-pr|remote|24 h|24h|pr|work item)\\s+)*'
 const ORDER = new RegExp(`^(?:revoke|remove|cancel|clear|withdraw|take back|end|stop)\\s+(?:all|every|each)\\s+${WHAT}(?:approvals?|grants?|permissions?|allowances?|writes|write approvals?|standing approvals?)\\b|^(?:revoke|cancel|clear|withdraw)\\s+everything\\b|^(?:lean_thread\\s+)?revoke-all\\b|^/lean-agent:revoke\\s+all\\b`)
+// 1.0.67: a revoke or stop the user typed ends an approve-all window, however long the prompt is (one over PROMPT_MAX is not recorded and gives nothing)
+export async function stopByWords(h: Host, e: unknown, inApp: boolean): Promise<void> {
+  if (!userOrigin(e, inApp)) return
+  const t = (e as { text: string }).text
+  if (asksRevokeAll(t) || revokeIn(t) || /\brevok|\bstop (?:all|editing|everything)\b/i.test(t)) await stopWindow(h, 'your typed words')
+}
 export function asksRevokeAll(text: string): boolean {
   const t = norm(text)
   if (EXCEPT.test(t)) return false // "revoke all approvals except t5" is a different order: the mod never guesses what it should keep

@@ -12,7 +12,7 @@ const DETAILS = 20
 
 // quoted data: no control, format (bidi, zero width) or line characters, no quote, tag or bracket that could end the quote or look like harness text; cut
 export const q = (v: unknown, n = 80): string => {
-  const t = [...String(v ?? '').replace(/[\p{C}\p{Z}\s]+/gu, ' ').replace(/["“”„<>`[\]]/g, "'").trim()]
+  const t = [...String(v ?? '').replace(/[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\s]+/gu, ' ').replace(/["“”„<>`[\]]/g, "'").trim()]
   return `"${t.length > n ? `${t.slice(0, n - 1).join('')}…` : t.join('')}"`
 }
 const count = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
@@ -67,7 +67,7 @@ export function reportText(press: unknown, at: number, es: Entry[], o: { notes?:
       : 'Nothing needs attention: tell the user in one line. This report approves nothing.',
   ].join('\n')
 }
-export const failedReport = (press: unknown, at: number, why: string): string => `${lead(press, at)}: the check did not finish, no PR was read: ${q(why, 160)}. Tell the user in one line; run it again only if they ask.`
+export const failedReport = (press: unknown, at: number, why: string): string => `${lead(press, at)}: the check did not finish: ${q(why, 160)}. A PR it read before that shows its new state in the pane. Tell the user in one line; run it again only if they ask.`
 
 // ---- the queue (mod store): it survives a busy desk, a restart and a desk that is closed now
 const KEY = 'prreport.queue'

@@ -20,7 +20,8 @@ import { bindApproveAllAnswers, carriesCommand, lateLines, stopWindow, takeSumma
 import { resetViewCache } from './view'
 import { runCovered } from './approveallrun'
 import { originPins } from './approvealltargets'
-import { asksRevokeAll } from './revokeall'
+import { stopByWords } from './revokeall'
+import { ownWords } from './harnesstext'
 import { auditStanding, bindOfferAnswers, revokeByWords } from './deskwrites'
 import { ownFromGrant } from './ownpr'
 import { bindConfigAnswers, configTool } from './configtool'
@@ -2155,7 +2156,7 @@ export const register: Register = on => {
       // `/lean-agent:approve-all`: decided here, from the engine's own event, before any hook rewrote it
       const aa = await typedApproveAll(host, e, { role: 'desk', inApp, first: firstPrompt }).catch(err => `[lean-agent] approve-all: NOT changed (${String((err as Error)?.message ?? err).slice(0, 120)})`)
       if (aa) { pending.push(aa); resetViewCache() }
-      else if (!e.agentId && (await recordHumanPrompt(host, e, inApp).catch(() => false))) { if (asksRevokeAll(e.text) || /\brevok|\bstop (?:all|editing|everything)\b/i.test(e.text)) await stopWindow(host, 'your typed words').catch(() => undefined); await revokeByWords(host, e.text).catch(() => undefined); await withdrawByWords(host, e.text, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, e.text).catch(() => undefined); await revokeSelfEditByWords(host, e.text).catch(() => undefined) }
+      else if (!e.agentId) { await stopByWords(host, e, inApp).catch(() => undefined); if (await recordHumanPrompt(host, e, inApp).catch(() => false)) { const own = ownWords(e.text); await revokeByWords(host, own).catch(() => undefined); await withdrawByWords(host, own, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, own).catch(() => undefined); await revokeSelfEditByWords(host, own).catch(() => undefined) } }
       // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts)
       const dot = await dotStep(host, e, lastSid, inApp)
       if (dot) e = { ...e, text: dot }

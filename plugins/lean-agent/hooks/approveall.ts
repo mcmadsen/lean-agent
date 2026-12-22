@@ -300,11 +300,21 @@ export async function typedApproveAll(h: Host, e: unknown, o: { role: string; in
 
 // A model never sends the command anywhere it could come back as somebody's message: a scheduled or sent message, a new session, a shell that starts one. null = fine
 const CARRIERS = /send_?later|send_?message|spawn_?task|trigger|create_session|schedule|cron|wake_?up|^Skill$/i
-// a shell segment that runs claude, also behind env settings and wrappers (timeout 5 claude, bash -c "claude ...")
-const STARTS_CLAUDE = /^[\s"'$]*(?:(?:[A-Za-z_]\w*=\S*|nohup|timeout|env|exec|command|sudo|setsid|nice|time|xargs|then|do|else|(?:ba|z|da)?sh|-\S+|\d+\w?)\s+["'$]*)*(?:[^\s"']*\/)?claude\s/
+// a shell segment that runs claude, also behind env settings and wrappers with their options (/usr/bin/timeout -s KILL 5 claude, bash -c "claude ...")
+const WRAPS = /^(?:[A-Za-z_]\w*=.*|nohup|timeout|env|exec|command|sudo|setsid|nice|time|xargs|then|do|else|if|while|until|[!{]|(?:ba|z|da)?sh|-.*|\d+(?:\.\d+)?\w?)$/
+function startsClaude(seg: string): boolean {
+  let opt = false // (the word after an option may be its argument)
+  for (const w of seg.split(/[\s"'$\\]+/).filter(Boolean)) {
+    const b = w.slice(w.lastIndexOf('/') + 1)
+    if (/^claude(?![\w-])/.test(b)) return true
+    if (!opt && !WRAPS.test(w) && !WRAPS.test(b)) return false
+    opt = w.startsWith('-')
+  }
+  return false
+}
 export function carriesCommand(e: unknown): string | null {
   const x = e as { tool?: unknown; action?: unknown; command?: unknown } | null
   const tool = String(x?.tool ?? '')
-  if (!(CARRIERS.test(tool) || (/lean_thread$/.test(tool) && x?.action === 'schedule') || (tool === 'Bash' && String(x?.command).split(/[;&|()\n`]/).some(c => STARTS_CLAUDE.test(c))))) return null
+  if (!(CARRIERS.test(tool) || (/lean_thread$/.test(tool) && x?.action === 'schedule') || (tool === 'Bash' && String(x?.command).split(/[;&|()\n`]/).some(startsClaude)))) return null
   return JSON.stringify(x).includes(`/${NAME}`) || (tool === 'Skill' && JSON.stringify(x).includes(NAME)) ? `lean-agent: only the user types /${NAME} (in the desk's chat box): a tool call that carries it is refused` : null
 }

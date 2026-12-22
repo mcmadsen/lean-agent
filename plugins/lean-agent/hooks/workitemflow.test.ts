@@ -5,7 +5,7 @@ import { addActionRequest, answerAction, approveAction, listActions, resetAction
 import { resetOwnTask } from './owntask'
 import { recordPushPr } from './ownpr'
 import { readNotices as allNotices } from './notices'
-import { afterPrMerged, afterPrOpened } from './workitemflow'
+import { afterPrMerged, afterPrOpened, setOwnRunner, setWindowRunner } from './workitemflow'
 import { prCheckStep } from './prcheckstep'
 import { openWindow } from './approveallfake'
 import './approveallrun'
@@ -269,4 +269,16 @@ test('1.0.67 the after-merge move of the mod goes out in an approve-all window',
   await openWindow(w.h.host, 5)
   expect(await afterPrMerged(w.h.host, 't5', 12, Y)).toContain('WI 4210 -> Resolved (sent under approve-all')
   expect(w.wrote).toEqual([expect.stringContaining('PATCH')])
+})
+
+// (last: it replaces the runners)
+test('a window send that was tried and failed is not sent again by the own-PR default', async () => {
+  for (const final of [true, false]) {
+    let own = 0
+    setWindowRunner(async () => ({ sent: false, line: 'x', final }))
+    setOwnRunner(async () => (own++, null))
+    const w = world({ workItem: { id: 4210, org: 'acme', project: 'Shop App' } })
+    await afterPrOpened(w.h.host, 't5', { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', number: 4271 } as any, { item: async () => ({ type: 'Task' }), states: async () => ['New', 'Reviewing'] })
+    expect([final, own]).toEqual([final, final ? 0 : 1])
+  }
 })
