@@ -60,7 +60,7 @@ const renderLabel = (from: number, to: number): string => {
   for (let i = renders.length - 1; i >= 0; i--) if (renders[i]!.end >= from && renders[i]!.start <= to) return renders[i]!.label
   return ''
 }
-// "process claude agents 2.1 s, 2000 file ops": the longest entry that overlaps [from, to], and the file operations since `fs0`; '' when nothing stands out
+// "process claude agents 2.1 s, 2000 file ops": the longest entry that overlaps [from, to], and the file operations since `fs0`
 export function phaseOf(from: number, to: number, fs0: number, fs1 = ops, event = ''): string {
   if (event === 'ui.render') {
     const r = renderLabel(from, to)

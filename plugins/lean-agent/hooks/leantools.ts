@@ -50,7 +50,7 @@ export const DESK_ENV: Record<string, string> = { // every key has an entry in r
   CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1',
 }
 export const THREAD_ENV: Record<string, string> = { // same: every key, and THREAD_NEVER / BUILTIN_TOOLS, is declared in removals.ts
-  [CONNECTORS_ENV]: 'false', // 1.0.43: the connectors are PER THREAD (connectors.ts): false like the desk unless the thread asks for one (its start then carries "true"); a connector's tool list is tokens on every request
+  [CONNECTORS_ENV]: 'false', // 1.0.43: the connectors are PER THREAD (connectors.ts): false like the desk unless the thread asks for one (its start then carries "true")
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL: '1', // two long skill descriptions in every thread's skill listing
   CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL: '1',

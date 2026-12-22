@@ -1,5 +1,4 @@
 // The new-thread form: it draws, says what is wrong inline before anything is created
-// the chosen fields (no model involved), then opens the new thread's detail pane.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { resetLocks } from './threads'

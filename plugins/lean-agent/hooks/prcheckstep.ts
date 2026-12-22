@@ -11,7 +11,7 @@ import { afterPrMerged } from './workitemflow'
 
 export type PrRow = { url: string; label: string; check?: { at: number; lines: string[]; ok: boolean; news?: string } & Pick<PrSnap, 'state' | 'unresolved' | 'comments' | 'conflict' | 'x' | 'card'> }
 
-// the card's data of one thread: its PR link and its last snapshot. ONE file read (pr-check.json), only for a thread that has a PR; never a process, never the forge.
+// the card's data of one thread: its PR link and its last snapshot. ONE file read (pr-check.json), only for a thread that has a PR
 export async function prRowOf(h: Host, thread: string, pr: unknown): Promise<PrRow | null> {
   const url = prUrlOf(pr)
   if (!url) return null

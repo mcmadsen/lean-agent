@@ -38,7 +38,7 @@ export function itemsOf(threads: ThreadRow[], closed: ClosedRow[], needs: Pick<N
   ]
 }
 
-// thread (the default): the highest thread number first (t90 before t89), a thread without a number last; last active: newest first; waiting first: the waiting
+// thread (the default): the highest thread number first (t90 before t89), a thread without a number last; last active: newest first
 export function sortItems(items: Item[], key: SortKey, dir?: SortDir): Item[] {
   const k = (sortAlias(key) as SortKey) in DEFAULT_DIR ? (sortAlias(key) as SortKey) : 'thread'
   const s = (dir ?? DEFAULT_DIR[k]) === 'asc' ? 1 : -1
@@ -58,7 +58,7 @@ export function sortItems(items: Item[], key: SortKey, dir?: SortDir): Item[] {
   return [...items].sort(cmp[k])
 }
 
-// ---- hidden sessions (1.0.33): a completed session (done, or closed) the user hid. The mod's store keeps id -> the session's last activity at the time of the press; the card is
+// ---- hidden sessions (1.0.33): a completed session (done, or closed) the user hid
 export type Hidden = Record<string, number>
 export const completed = (i: Item): boolean => i.closed || (!!i.t && i.t.done && !i.t.working && !i.t.needsYou)
 // something that must never be hidden away: an unread message, a request or question waiting for the user, a held send
@@ -81,7 +81,7 @@ export function capItems(items: Item[], max: number, keep: (i: Item) => boolean)
   return { shown, hidden: items.length - shown.length }
 }
 
-// the model chip of a folded session card (1.0.35): "sonnet/high", "haiku/low"; the effort abbreviated (low / med / high / xhigh / max), a leading "claude-" dropped; nothing when
+// the model chip of a folded session card (1.0.35): "sonnet/high", "haiku/low"
 export const EFFORT_SHORT: Record<string, string> = { low: 'low', medium: 'med', med: 'med', high: 'high', xhigh: 'xhigh', max: 'max' }
 export function modelChip(model?: string, effort?: string): string {
   const m = (model ?? '').trim().replace(/^claude-/, '')

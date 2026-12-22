@@ -136,7 +136,7 @@ test('relay: one desk turn for a question or a done/blocked report; never for pr
   expect(await takeReports(h.host)).toContain('newer') // the user's prompt took it
   fail(new Error('no'))
   for (let n = 0; n < 30; n++) await Promise.resolve()
-  expect(await takeReports(h.host)).toContain('mid') // handed over once more with the next delivery, not lost
+  expect(await takeReports(h.host)).toContain('mid') // handed over once more
   expect(await takeReports(h.host)).toBeNull()
 })
 
@@ -178,7 +178,7 @@ test('direct send to the desk: done / blocked / questions (and important progres
   await tool('lean_report', { text: 'big finding', state: 'working', important: true })
   expect(sent).toHaveLength(n + 1)
   expect(await readJsonl<any>(h.host, '/h/.lean-agent/desk/inbox.jsonl')).toHaveLength(6) // the inbox has every one regardless
-  // a refused or throwing send: the inbox alone
+  // a refused or throwing send
   const refused = await tool('lean_report', { text: 'x', state: 'blocked' }, async () => ({ isDelivered: false, reason: 'nobody by that name' }))
   expect(refused.ok && refused.text).toContain('refused: nobody by that name')
   const thrown = await tool('lean_ask', { question: 'y?' }, async () => { throw new Error('no socket') })
@@ -193,7 +193,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
   const NEW = 'bbbbbbbb-0000-0000-0000-000000000002'
   await recordDeskSid(h.host, OLD)
   const sent: string[] = []
-  // the engine refuses the dead id and takes the live one
+  // the engine refuses the dead id
   const send = async (sid: string, _t: string) => {
     sent.push(sid)
     return sid === OLD ? { isDelivered: false, reason: `no live session on this machine has id ${OLD}` } : { isDelivered: true }
@@ -247,7 +247,7 @@ test('a direct message that arrived marks its inbox row delivered: the next prom
   // the sender marks the row before sending
   expect((await unreadReports(h.host)).recs.map(r => r.from)).toEqual(['t2'])
   expect(await markDelivered(h.host, 'no key here')).toBe(false)
-  expect(await markDelivered(h.host, line)).toBe(true) // the desk's session.receive hook: idempotent
+  expect(await markDelivered(h.host, line)).toBe(true) // the desk's session.receive hook
   expect((await unreadReports(h.host)).recs.map(r => r.from)).toEqual(['t2'])
   expect(await takeReports(h.host)).not.toContain('merged')
   const sub: string[] = []
@@ -339,7 +339,7 @@ test('desk/reports/ is pruned when a file is written: over 30 days old, then pas
   expect(md).toContain(`${h.clock.t - 1000}-t1-report.md`) // the newest of the seeded
   expect(md).not.toContain(`${h.clock.t - 1000 - 509}-t1-report.md`) // the oldest of them
   expect(names()).toContain('notes.md')
-  // a prune that cannot even list the folder never fails the send
+  // a prune that cannot
   const { h: g } = setup()
   await recordDeskSid(g.host, 'd')
   const list = g.host.fs.list
@@ -455,7 +455,7 @@ test('the registered lean_review tool accepts level (light | full) and worktree,
 
 test('lean_report has no checkpoint state; a done report says the session is over once the turn', async () => {
   const rep: any = THREAD_TOOLS.find(t => t.name === 'lean_report')
-  expect(rep.inputSchema.properties.state.enum).toEqual(['working', 'blocked', 'done', 'waiting']) // (waiting: only after a restart while the desk holds its open item, waitrestart.ts)
+  expect(rep.inputSchema.properties.state.enum).toEqual(['working', 'blocked', 'done', 'waiting']) // (waiting: only after a restart)
   expect(rep.description).not.toMatch(/state: checkpoint|checkpoint \(/i)
   expect(rep.description).toContain('Never report a checkpoint or your context size: the mod does it')
   const { h } = setup()

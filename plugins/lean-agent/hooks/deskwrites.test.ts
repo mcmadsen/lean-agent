@@ -330,7 +330,7 @@ test('a request from the session ("post the finding as a comment here") grants t
   own(k)
   await k.say('post the finding as a comment here')
   expect((await allowWrites(k.host, 't5', { pr: 42 }, ['update'])).ok).toBe(false)
-  // a typed prompt that names the PR with the wording of the field
+  // a typed prompt that names the PR
   const w = setup()
   await w.say('update the description of PR 42 with the suggestion')
   expect((await allowWrites(w.host, 't5', { pr: 42 })).ok).toBe(true)

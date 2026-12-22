@@ -1,5 +1,4 @@
 // Thread context limit ("restart at turn end"), keep mode, the pane/list text
-// threads.ts wake, finish.ts, threaddetail.ts, register.tsx session.measure). Synthetic ids
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'
@@ -372,7 +371,7 @@ test('keep on a parked thread is stored; a closed thread refuses the new session
   expect(c.thread().state).toBe('closed')
 })
 
-// ---- keep mode: storing and finishing ----
+// ---- keep mode: storing
 test('keep tN on|off is stored in thread.json; without on/off it says what is set', async () => {
   const s = setup({ queued: false })
   expect((await s.run({ action: 'keep', tN: 't1' })).text).toContain('keep mode off')

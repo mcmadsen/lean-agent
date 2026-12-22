@@ -72,7 +72,7 @@ async function markSaid(h: Host, t: ToolsLost): Promise<void> {
     /* said again at the next start: harmless */
   }
 }
-// the newest heartbeat of ANOTHER desk session (heartbeat/<sessionId>.json { ts, role }, written by the mod's heartbeat since 1.0.39; no folder = no sign)
+// the newest heartbeat of ANOTHER desk session (heartbeat/<sessionId>.json { ts, role }, written by the mod's heartbeat since 1.0.39)
 async function lastDeskBeat(h: Host, nowSession: string): Promise<{ ts: number; session: string } | null> {
   const dir = `${leanDir(await homeDir(h))}/heartbeat`
   let best: { ts: number; session: string } | null = null

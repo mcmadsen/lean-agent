@@ -488,7 +488,7 @@ test('close says what happened to the session: stopped, already stopped, not lis
   h.claude.handler = (a: string[], x: any) => (a[0] === '--bg' ? orig(a, x) : scripted(a, x))
   expect((await call({ action: 'close', tN: 't2' })).text).toBe(`t2 closed, goal cleared (goal open); no running session (already stopped) and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}`)
   expect(calls).toEqual(['rm abcd1234']) // no `--discard-unpushed`
-  // rm refused: the reply says so and the thread is closed anyway
+  // rm refused: the reply says
   await call({ action: 'new', title: 'c', text: 'b' })
   state.rows = [{ ...ROW, cwd: '/h/.lean-agent/threads/t3', id: 'abcd1234', status: 'idle', state: 'done' }]
   const base = h.claude.handler
@@ -631,7 +631,7 @@ test('attribution off: the CLAUDE.md line names the Claude Code reminder it over
   }
   const on = await mk({ attribution: true })
   expect(on.md).toContain('attribution: on')
-  expect('attribution' in on.settings || 'includeCoAuthoredBy' in on.settings).toBe(false) // the engine's default (or the user's) stays
+  expect('attribution' in on.settings || 'includeCoAuthoredBy' in on.settings).toBe(false) // the engine's default
 })
 
 test('a desk save keeps the session ids the thread\'s own mod appended meanwhile', async () => {
@@ -645,7 +645,7 @@ test('a desk save keeps the session ids the thread\'s own mod appended meanwhile
   expect(rec.sids).toEqual(['sess-a'])
 })
 
-// ---- reopen = a fresh session with a handover
+// ---- reopen = a fresh session
 const SID2 = '99999999-2222-3333-4444-555555555555'
 function fresh(version = '1.0.5') {
   const s = setup()

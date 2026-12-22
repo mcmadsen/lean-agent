@@ -34,7 +34,7 @@ async function supersedeRecords(h: Host, project: string, head: string, prepare:
   await writeReview(h, { ...rest, verdicts: [], counts: {}, findings: (rec.findings ?? []).filter(s => !/^\[area-\d+\] /.test(s)), scoped: undefined, superseded: [...(rec.superseded ?? []), { at: await h.clock.now(), prepare, areas }] }).catch(() => undefined)
 }
 
-// Note a prepare (never an area pass of one: the caller skips `scope`). Returns the sentence that says an earlier prepare was replaced ('' when none).
+// Note a prepare (never an area pass of one: the caller skips `scope`)
 export async function notePrepare(h: Host, thread: string, ref: string, p: Omit<Prepared, 'id' | 'ts' | 'superseded'>): Promise<string> {
   await noteAreas(h, p.project, p.head, p.areas) // (the older head-keyed list stays equal to the last prepare)
   if (!isThread(thread) || !ref) return ''

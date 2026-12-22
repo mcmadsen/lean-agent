@@ -293,7 +293,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const hit = live(all).map(l => ({ l, s: jaccard(wset(l.text), wset(o)) })).filter(x => x.s >= 0.7).sort((a, b) => b.s - a.s || a.l.id - b.l.id)[0]
       if (hit) { upd(hit.l, n); out.updated.push(`corrected #${hit.l.id}: ${n}`) } else out.skipped.push(`replace: no line like "${o.slice(0, 60)}"`)
     }
-    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths []; {text, paths} ADDS the valid ones (cap 6); {text, file} never does)
+    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths [])
     const rescope = (l: Lesson, ex: PathExtra) => {
       const was = l.broad ? 'broad (paths [])' : l.paths.join(', ') || 'no path'
       const next: Lesson = { ...l, paths: [...l.paths], broad: l.broad }

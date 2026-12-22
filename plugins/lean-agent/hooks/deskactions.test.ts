@@ -156,7 +156,7 @@ test('lean_report with an action stores a signed request, shows it in the inbox 
   expect(row.action).toEqual({ id: list[0]!.id, kind: 'ado-pr-reply', headline: list[0]!.headline })
   expect(row.state).toBe('working')
   expect(row.approval).toBeUndefined()
-  // the desk is told: ask the USER with the question from action-list
+  // the desk is told: ask the USER
   expect(sent.join('\n')).toContain('lean_thread action-list')
   expect(sent.join('\n')).toContain('AskUserQuestion')
   expect(sent.join('\n')).toContain(`approve-action ${list[0]!.id}`)
@@ -190,7 +190,7 @@ test('a report with an action (working: it does not block) carries the hint; a t
   expect((await addActionRequest(s.h.host, 't6', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 6' } })).ok).toBe(true)
 })
 
-// ---- the human's answer, and approve-action
+// ---- the human's answer
 test('the human answer binds to the request: Approve from the question result, then', async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-reply')
@@ -218,7 +218,7 @@ test('the human answer binds to the request: Approve from the question result, t
   for (const c of s.h.calls) expect(c.argv.join(' ')).not.toContain(TOKEN)
   expect(JSON.stringify([o.text, s.told])).not.toContain(TOKEN)
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
-  // the history line has the result and the check code
+  // the history line has the result
   const history = s.h.files.get(`${L}/threads/t5/history.jsonl`)!
   expect(history).toContain('"kind":"action-sent"')
   expect(history).toContain('id 77')
@@ -276,7 +276,7 @@ test('the question names the request id, the check code and the exact text; Deny
   expect(edit.join(' ')).toContain('NEW request')
   expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('edit')
   expect(s.writers()).toHaveLength(0)
-  // an edited text is a NEW request with a new id and a new hash
+  // an edited text is a NEW request
   const v2 = await ask(s, 'ado-workitem-update', 't5', { fields: { state: 'Closed' } })
   expect(v2.id).not.toBe(v.id)
   expect(v2.hash).not.toBe(v.hash)
@@ -305,7 +305,7 @@ test('a model-made approval is refused: no answer, a forged answer, a forged req
   await s.h.host.store.set(`action.answer.${v.id}`, { id: v.id, hash: v.hash, answer: 'approve', by: 'ask', ts: await s.h.host.clock.now(), sig: 'f'.repeat(64) })
   expect((await approveAction(s.h.host, v.id, s.tell)).ok).toBe(false)
   expect((await listActions(s.h.host))[0]!.state).toBe('pending')
-  // a forged request (a row with no valid signature)
+  // a forged request (a row)
   await s.h.host.store.set('action.requests', [{ id: 'a1-9', thread: 't5', kind: 'gh-pr-comment', params: PARAMS['gh-pr-comment'], why: '', hash: hashOf('x'), ts: 1, exp: 9e15, sig: 'a'.repeat(64) }])
   expect((await approveAction(s.h.host, 'a1-9', s.tell)).ok).toBe(false)
   expect((await listActions(s.h.host))).toHaveLength(0)
@@ -363,7 +363,7 @@ test('1.0.35: option DESCRIPTIONS never decide: re-worded or re-capitalised desc
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
   const w = await ask(s, 'gh-pr-comment', 't6', { body: 'second' })
-  // a label with another capital: not recorded
+  // a label with another capital
   const bad = asked(v, 'Approve', q => (q.options[1]!.label = 'deny'))
   expect((await bindAnswers(s.h.host, bad.questions, bad.answers, s.tell)).join(' ')).toContain('label mismatch')
   expect((await listActions(s.h.host)).find(x => x.id === v.id)!.state).toBe('pending')

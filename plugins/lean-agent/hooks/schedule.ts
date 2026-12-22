@@ -134,7 +134,7 @@ export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: stri
         if (it.running) return err(`${r.name} is still running: no second run`)
         return await ask(h, it, 'run-now', await currentHash(h, it), tz)
       }
-      // resume: a schedule that stopped itself (3 failures) or whose definition changed asks the user at the desk; a plain pause by the user is lifted at once
+      // resume: a schedule that stopped itself (3 failures) or whose definition changed asks the user at the desk
       const cur = await currentHash(h, it)
       if (it.status === 'active') return { ok: true, text: `${r.name} is already active` }
       if (cur === null) return err(`${r.name}: ${it.kind === 'script' ? 'the script is no longer adopted and intact' : 'unknown'}: nothing to resume`)
@@ -175,7 +175,7 @@ export async function scheduleTool(h: Host, r: Req, o: { now?: number; tz?: stri
     return await ask(h, draft, 'confirm', draft.want, tz)
   })
 }
-// ONE typed desk request (schedule-confirm): the user's Approve at the desk is the written yes. Nothing is live, started or lifted until it is approved.
+// ONE typed desk request (schedule-confirm): the user's Approve at the desk is the written yes
 const VERB_TEXT: Record<string, string> = { confirm: 'start it on its clock', 'run-now': 'run it now, once', resume: 'resume it' }
 function showText(it: Item, verb: string, hash: string, run: string): string {
   const head = `${it.kind === 'script' ? 'Scheduled script' : 'Scheduled thread'} ${it.name}, ${whenText(it.when)}: ${VERB_TEXT[verb]}${it.why ? ` (${it.why})` : ''}.`

@@ -1,5 +1,4 @@
 // The two argv builders of a background session (threadargv.ts)
-// Synthetic ids only.
 import { expect, test } from 'claude-code/testing'
 import { resumeArgv, startArgv } from './threadargv'
 import { threadSpawnArgv } from './leantools'
@@ -8,7 +7,7 @@ const SID = '11111111-2222-3333-4444-555555555555'
 
 test('a resume is exactly: claude --bg --resume <id> -- <message> (any other flag starts a copy', () => {
   expect(resumeArgv(SID, 'go on')).toEqual(['claude', '--bg', '--resume', SID, '--', 'go on'])
-  // a message that looks like a flag stays the one argument after `--`
+  // a message that looks
   expect(resumeArgv(SID, '--tools x')).toEqual(['claude', '--bg', '--resume', SID, '--', '--tools x'])
   for (const flag of ['--tools', '--settings', '--mcp-config', '--permission-mode', '--plugin-dir', '--model', '--effort', '-n']) expect(resumeArgv(SID, 'm')).not.toContain(flag)
 })

@@ -153,7 +153,7 @@ test('every mod-written prompt builder is recognised; such prompts are not captu
   const line = 'Answer status requests with a short lean_report as a side effect, never as the whole turn.'
   const ps = [STATUS_RULE, resumeLead('x'), BOOT_PROMPT, LIMIT_PROMPT, `${MOD_SEND_PREFIX}:\nalways use staging`, wakeMark(3), stillOpenText('m3', 'x'), resendText('x'), INSTR_LEAD, `${resumeLead('x')}\n\nFrom now on always run the specs.\n\n${wakeMark(4)}`]
   for (const p of ps) expect([p.slice(0, 20), modText(p)]).toEqual([p.slice(0, 20), true])
-  h.files.set(`${L}/threads/t1/brief.md`, 'Never approve.\n') // a start brief (review, Fix), short ones too
+  h.files.set(`${L}/threads/t1/brief.md`, 'Never approve.\n') // a start brief (review, Fix)
   expect(await captureTyped(h.host, '/h', typed('Never approve.'), T1, true)).toEqual([])
   for (const p of [...ps, `${BOOT_PROMPT} ${LIMIT_PROMPT}`]) for (const ctx of [T1, DESK]) for (const k of ['composer', 'sdk']) expect([p.slice(0, 20), await captureTyped(h.host, '/h', typed(p, k), ctx, true)]).toEqual([p.slice(0, 20), []])
   // a quoted mod sentence costs only itself

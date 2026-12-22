@@ -22,7 +22,7 @@ export async function readWtBase(h: Host, home: string): Promise<WtBase> {
 }
 
 const SAFE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
-// a branch name lean-agent passes to git (git's own rules, stricter: no leading - . /, no .., @{, space, control, ~^:?*[\\, no // or a trailing / . .lock)
+// a branch name lean-agent passes to git (git's own rules, stricter: no leading -)
 export const okRef = (b: string): boolean => !!b && b.length <= 200 && b !== '@' && !/^[-/.]|\.\.|@\{|[\u0000-\u0020\u007f~^:?*[\\]|\/\/|\/\.|[/.]$|\.lock$/.test(b)
 const inside = (p: string, root: string) => p === root || p.startsWith(root + '/')
 export const wtBranch = (id: string, title: string): string => {
@@ -43,7 +43,7 @@ export async function createThreadWorktree(h: Host, home: string, o: { id: strin
   if (await h.fs.exists(path).catch(() => false)) return no(`${path} exists already`)
   const head = await h.process.run(['git', '-C', repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], { timeoutMs: 15_000 }).catch(() => null)
   const base = head && head.exitCode === 0 && head.stdout.trim() ? head.stdout.trim() : 'HEAD'
-  // 1.0.61 the pane's Fix: the PR's EXISTING source branch, fetched into origin/<branch> (explicit refspec); a local branch behind it is fast-forwarded, a diverged one refused
+  // 1.0.61 the pane's Fix: the PR's EXISTING source branch, fetched into origin/<branch> (explicit refspec)
   const ob = o.onBranch && okRef(o.onBranch) ? o.onBranch : ''
   if (o.onBranch && !ob) return no(`the branch ${JSON.stringify(o.onBranch.slice(0, 80))} is not passed to git`)
   const git = (...a: string[]) => h.process.run(['git', '-C', repo, ...a], { timeoutMs: 60_000 }).then(r => r.exitCode === 0, () => false)

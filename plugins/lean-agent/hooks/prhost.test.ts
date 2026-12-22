@@ -1,5 +1,4 @@
 // The shared PR-comment fetch (prhost.ts): the host from the origin URL, one comment shape
-// with canned gh / az / curl answers. All names, ids and URLs here are synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { AZURE_DEVOPS_RESOURCE, azureComments, fetchPrs, githubComments, isApproval, isTypo, joinPages, keepLessons, lastFetchCounts, parseOrigin, renderFetched } from './prhost'
@@ -103,7 +102,7 @@ test('Azure: the owner is the signed-in az user; the last N completed PRs by tar
   expect(curls[0]!.stdin).toContain(`Authorization: Bearer ${TOKEN}`) // the header goes on stdin
   for (const s of seen) expect(s.argv.join(' ')).not.toContain(TOKEN) // never in an argument list
   expect(r.text).not.toContain(TOKEN)
-  // the digest: counts, thread status and file
+  // the digest: counts, thread status
   expect(r.text).toContain('LEAN-PR-COMMENTS {"host":"azure","owner":"owner@example.org","prs":[11,12,20],"filter":"creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first","counts":{"seen":33,')
   expect(r.text).toContain('filter: creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first')
   expect(r.text).toContain('excluded: the owner\'s own 3, system threads 9, deleted 6; dropped as approval 3, as typo fix 3')

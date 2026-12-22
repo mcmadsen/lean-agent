@@ -79,7 +79,7 @@ export function azWrite(w: string[], prose = false): string | null {
 }
 
 const gqlRead = (t: string): boolean => callsOf(t, 'gh').filter(w => pathOf(w, 0)[0] === 'api').length === 1 && /\bapi\s+graphql\b/.test(t.replace(/(?:-R|--repo|--hostname)\s+\S+\s+/g, '')) && GQL_QUERY.test(t) && !/\b(mutation|subscription)\b/i.test(t) && !METHOD.test(t) && !/--input\b/.test(t)
-// The label of a gh write (`gh pr`, `gh api`) or null. `w` = the words after `gh`; `t` = the text `gh api` is judged on (its flags are matched on text)
+// The label of a gh write (`gh pr`, `gh api`) or null. `w` = the words after `gh`
 export function ghWrite(w: string[], t: string = `gh ${w.join(' ')}`): string | null {
   const lead = w.findIndex(x => x.startsWith('-'))
   const first = lead < 0 ? w : w.slice(0, lead)

@@ -114,7 +114,7 @@ test('the all-time scope: from the first usage by default; budget.since (a day, 
   expect(a.byThread.t1!.tokens).toBe(9000)
   cfg(h, { budget: { since: '2026-11-01' } })
   expect((await allTimeUsage(h.host)).total.tokens).toBe(14_000)
-  cfg(h, { budget: { since: new Date(NOW - HOUR).toISOString() } }) // a moment inside today: only what came after
+  cfg(h, { budget: { since: new Date(NOW - HOUR).toISOString() } }) // a moment inside today
   const m = await allTimeUsage(h.host)
   expect(m.total.tokens).toBe(8000)
   expect(m.fromConfig).toBe(true)
@@ -190,7 +190,7 @@ test('a reached token cap holds new work like window.capFiveHourPct: the guard, 
   // no snapshot: the cap still holds on the rolling 5 h
   h.files.delete(`${L}/desk/windows.json`)
   cfg(h, { budget: { windowTokens: 500_000 } })
-  expect((await agentWindowDenial(h.host, 'haiku', true))).toContain('reset time unknown') // (no snapshot: no percentage and no reset time to quote)
+  expect((await agentWindowDenial(h.host, 'haiku', true))).toContain('reset time unknown') // (no snapshot: no percentage)
 })
 
 test('formatusage: 950, 9.5k, 48k, 2.1M, 1.2G; headers, cards, the sort badge, typed amounts', () => {

@@ -27,7 +27,7 @@ function setup(config: unknown = null) {
   h.files.set('/h/Desktop/.keep', '')
   if (config) h.files.set(`${L}/config.json`, JSON.stringify(config))
   const say = (text: string) => recordHumanPrompt(h.host, { text, wait: false, origin: { kind: 'composer' } })
-  // what the desk's prompt.submit does with a typed prompt: record it
+  // what the desk's prompt.submit does
   const type = async (text: string) => {
     await say(text)
     return captureTyped(h.host, '/h', { text, wait: false, origin: { kind: 'composer' } }, { role: 'desk', projects: [] })
@@ -39,7 +39,7 @@ function setup(config: unknown = null) {
 
 test('the 4-delivery sequence of the field report: deliver, rule, deliver passes, deliver again', async () => {
   const s = setup()
-  // 1. the first delivery (the user said where)
+  // 1. the first delivery
   await s.say('save the plan in Downloads')
   const one = await s.go()
   expect(one.ok, one.text).toBe(true)
@@ -319,7 +319,7 @@ test('the answer is matched by LABEL: a description with the hint sentence appen
   const c = await s.go()
   await bindDeliverAnswers(s.host, [{ question: c.data.ask.question, options: pasted }], { [c.data.ask.question]: 'I would not overwrite this' })
   expect((await s.go()).ok).toBe(false)
-  // "Save as a new copy" and "Do not save" by label as well
+  // "Save as a new copy"
   const copy = await bindDeliverAnswers(s.host, [{ question: c.data.ask.question, options: pasted }], { [c.data.ask.question]: 'Save as a new copy' })
   expect(copy.join()).toContain('new copy')
   const d = await s.go()

@@ -65,7 +65,7 @@ export async function readParent(read: AzRead, p: Params): Promise<Out> {
 }
 
 type Op = { op: string; path: string; value?: unknown }
-// At the check (also when a stored request is checked again before it is sent): the validated params, the ops and the text line, or a refusal. Null: no parent in the request.
+// At the check (also when a stored request is checked again before it is sent): the validated params, the ops and the text line, or a refusal
 export function parentPart(p: Params, org: string): { params: Params; ops: Op[]; line: string } | { error: string } | null {
   if (p.parent === undefined) return PARENT_KEYS.slice(1).some(k => p[k] !== undefined) ? { error: 'parentFrom, parentAt, parentRev and parentNote are not params: the desk reads the work item itself, give parent' } : null
   const parent = idOf(p.parent)

@@ -106,7 +106,7 @@ export const wakeUpTo = (prompt: unknown): number | null => {
   const m = typeof prompt === 'string' ? WAKE_MARK.exec(prompt) : null
   return m ? Number(m[1]) : null
 }
-// Thread side, a prompt: a wake prompt names its inbox position; those lines are already in the prompt. (Kept for the specs and the old path; the mod uses wakeUpTo + markConsumed.)
+// Thread side, a prompt: a wake prompt names its inbox position; those lines are already in the prompt. (Kept for the specs and the old path)
 export async function consumeWake(h: Host, id: string, prompt: string): Promise<boolean> {
   const m = WAKE_MARK.exec(prompt)
   if (!m) return false
@@ -494,7 +494,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       let standingFail = ''
       let outcomeText = '' // the outcome of a request a grant sent inside this call (id, url, status): in the reply, never also a message
       if (i.action !== undefined) {
-        // a pending request does NOT block the thread (1.0.28): the report goes out as `working` with the request on the desk's Needs-you card; the result arrives as a message
+        // a pending request does NOT block the thread (1.0.28): the report goes out as `working` with the request on the desk's Needs-you card
         if (str(i.state) === 'done') return { ok: false, text: 'lean_report action: a done report ends the session, the request would wait for nobody. Report state working with the action, carry on with other steps, and finish after the result message' }
         const made = await addActionRequest(h, id, i.action)
         if (!made.ok) {
@@ -641,7 +641,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         const pp = th.project ?? '' // the thread's OWN project only (the project parameter is for register)
         if (!slugOk(pp)) return { ok: false, text: 'lean_worktree prune needs a project name (this thread has none)' }
         const o = { project: pp, self: tdir(home, id) }
-        // with the plugin root (always, in the mod) the analysis and the removal are BACKGROUND JOBS (bgjob.ts): the call answers at once; without it (a spec) they run here
+        // with the plugin root (always, in the mod) the analysis and the removal are BACKGROUND JOBS (bgjob.ts): the call answers at once
         if (i.action === 'prune' && root) return { ok: true, text: (await askJob(h, { root, version: '', kind: 'worktrees', args: o, key: `project:${pp}` })).text }
         if (i.action === 'prune') return { ok: true, text: (await pruneDryRun(h, o)).text }
         // removing needs the user's own typed order (recorded by the desk), the same gate as lean_doctor prune-worktrees: without it nothing is removed
@@ -683,7 +683,7 @@ export async function unreadReports(h: Host): Promise<{ recs: DeskRec[]; upTo: n
   const read = (await readJson<{ n: number }>(h, `${deskState(home)}/inbox-read.json`, { n: 0 })).n || 0
   const got = await deliveredKeys(h, home) // rows the desk already received as a direct message
   const recs = all.slice(read).filter(r => !got.has(keyOf(r)))
-  // a question (or a blocked report that waits for the user) the desk already answered: marked, so it is not asked again (1.0.31; field: a stale row looked live)
+  // a question (or a blocked report that waits for the user) the desk already answered: marked, so it is not asked again (1.0.31)
   const answers = new Map<string, Awaited<ReturnType<typeof answerInfo>>>()
   for (const r of recs) {
     if (!(r.kind === 'ask' || (r.kind === 'report' && r.state === 'blocked')) || !/^t\d+$/.test(r.from)) continue

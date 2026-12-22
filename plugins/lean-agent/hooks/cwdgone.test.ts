@@ -1,5 +1,4 @@
 // Field bug: "posix_spawn 'mkdir' ENOENT" on lean_report
-// worktree that was then removed made every spawn fail before the command started
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { safeRun } from './host'
@@ -128,7 +127,7 @@ test('lean_report never loses a report: when the write fails twice the thread ge
   g.files.set('/plug/opener/open-desk.sh', 'x')
   g.claude.handler = () => ({ exitCode: 0, stdout: '2.1.327' })
   expect((await check(g.host, '/plug')).join('\n')).toMatch(/FIX {2}a lean_report from t7 could not be written .*posix_spawn 'mkdir' ENOENT/)
-  // the same thread reports again and it works
+  // the same thread reports again
   for (const [k, v] of h.files) g.files.set(k, v)
   const ok = await threadTool(g.host, 't7', 'lean_report', { text: 'back', state: 'working' })
   expect(ok.ok).toBe(true)

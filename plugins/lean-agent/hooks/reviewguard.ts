@@ -36,7 +36,7 @@ export function reviewGitDenial(command: string): string | null {
     if (g.opts.some(o => /^(?:alias\.|--config-env=alias\.)/i.test(o))) return REVIEW_READONLY // `-c alias.x=!git pull`
     if (WRITES.has(g.sub)) return REVIEW_READONLY
     if (g.sub === 'fetch') {
-      // into a checked-out branch ref: a refspec whose destination is refs/heads/* or a bare branch name; scratch refs (refs/ext/*) and remote-tracking refs are fine
+      // into a checked-out branch ref: a refspec whose destination is refs/heads/* or a bare branch name
       for (const a of g.args) {
         const m = /^\+?[^:]*:(.+)$/.exec(a)
         if (m && !/^refs\/(ext|remotes|tags)\//.test(m[1]!) && !/^https?:/.test(a)) return REVIEW_READONLY

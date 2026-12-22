@@ -117,7 +117,7 @@ test('auto: at most once per thread per installed version; a thread that was wor
   const notes = await olderTick(w.h.host, '/plug', deps)
   expect(w.calls.map(c => c.id)).toEqual(['t1', 't2'])
   expect(notes[0]!.text).toContain('restarted 1 thread that ran an older plugin than the installed 1.0.35: t2 (was 1.0.34)')
-  // a newer install: the clock and the once-per-version list start over
+  // a newer install: the clock
   w.h.files.set('/plug/.claude-plugin/plugin.json', JSON.stringify({ version: '1.0.36' }))
   w.h.clock.t += 30_000
   expect(await olderTick(w.h.host, '/plug', deps)).toEqual([])

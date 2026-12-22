@@ -1,5 +1,4 @@
 // A user's MCP server (here: "acme-metrics"
-// visible: scopes, the mirror into a thread, the connectors switch, tolerant names
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'
@@ -156,7 +155,7 @@ test('the start reply says "requested" with how to verify, never "loaded"; resta
   expect(r.text).toContain('ToolSearch')
   expect(r.text).not.toMatch(/\bloaded\b/i)
   expect(h.files.get(`${L}/threads/t1/CLAUDE.md`)).toContain('Requested for you')
-  // restart adds a connector without a new thread
+  // restart adds a connector
   const re = await call({ action: 'restart', tN: 't1', needs: ['claude_ai_Other'] })
   expect(re.ok).toBe(true)
   expect(re.text).toContain('requested mcp: db,claude_ai_Acme,claude_ai_Other')
@@ -220,12 +219,12 @@ test('mirror: only what was asked for, the project .mcp.json too, user-scope ser
   const m = JSON.parse(h.files.get(mirrorFile('/h', 't1'))!).mcpServers
   expect(Object.keys(m).sort()).toEqual(['acme-metrics', 'repo-docs']) // not "not-asked", not the user-wide one
   expect(m['acme-metrics'].url).toBe(URL) // the definition of THIS project's folder
-  // off by config: nothing is written and an older file is removed
+  // off by config: nothing is written
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { plugins: 'all', skills: 'all', mirrorMcp: false } }))
   await call({ action: 'restart', tN: 't1' })
   expect(h.files.has(mirrorFile('/h', 't1'))).toBe(false)
   expect(bg().at(-1)!.argv).not.toContain('--mcp-config')
-  // the project has no profile and the thread asks for nothing: nothing is mirrored
+  // the project has no profile
   const { h: h2, call: c2, claude: cl2 } = setup()
   cl2(local())
   await c2({ action: 'new', title: 'a', text: 'brief', project: 'app' })

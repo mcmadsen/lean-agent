@@ -596,7 +596,7 @@ test('lean_review prepare: generated files are left out of the lists, the line c
   expect(r.text).toContain("':(exclude,literal)docs/x.txt'")
   expect(r.text).not.toContain('genned')
   expect(r.text).toContain('aa1 (src/a.ts:1)')
-  // nothing generated: no pathspec, no sentence
+  // nothing generated: no pathspec
   const plain = setup({ '*': plainDiff }, { '*': 'A\tsrc/plain.ts\n' })
   const p = await tool(plain, { action: 'prepare', base: 'main', level: 'full' })
   expect(p.text).not.toContain('Generated files')

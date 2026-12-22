@@ -204,7 +204,7 @@ test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing writte
 test('an approval is not sent when the gh login cannot be read (it could be the user\'s own PR)', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const asked = await ask(s, ghV('approve', null))
-  s.w.me = '' // the login is gone between the request and the Approve
+  s.w.me = '' // the login is gone between the request
   const r = await approve(s, asked)
   expect(r.ok).toBe(false)
   expect(r.text).toContain('an approval is not sent without knowing')

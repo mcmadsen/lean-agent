@@ -159,7 +159,7 @@ test('closing a thread names the goal state', async () => {
   expect(r.text).toContain('goal cleared (goal not reached - blocked by review)')
 })
 
-// ---- the desk's attention list and the pane row ----
+// ---- the desk's attention list
 test('a done thread with goal partly / not reached / unverified is in the attention list with', () => {
   const row = (id: string, goalState: string, goalLine: string) => ({ id, title: id, goalState, goalLine, goalText: 'users can log in again', recTs: 7, lastReport: 'x' }) as any
   const needs = needsOf({ threads: [row('t1', 'partly', 'goal partly - docs missing'), row('t2', 'reached', 'goal reached'), row('t3', 'open', 'goal open'), row('t4', 'unverified', 'goal unverified')], openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: {} as any })

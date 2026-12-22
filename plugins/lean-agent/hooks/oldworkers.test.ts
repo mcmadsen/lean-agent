@@ -114,6 +114,6 @@ test('a handover of a thread whose session had a running worker (the limit resta
   }
   await writeWorkers(h.host, 't1', S1, [])
   expect((await buildHandover(h.host, '/h', t, 'x', [], false, 'core')).prompt).not.toContain('belonged to the previous session')
-  await writeWorkers(h.host, 't1', 'another-session', [W]) // a record of another session: not this one's
+  await writeWorkers(h.host, 't1', 'another-session', [W]) // a record of another session
   expect((await buildHandover(h.host, '/h', t, 'x', [], false, 'core')).prompt).not.toContain('belonged to the previous session')
 })

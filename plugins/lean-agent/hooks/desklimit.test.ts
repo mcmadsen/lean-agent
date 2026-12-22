@@ -61,7 +61,7 @@ test('the doctor row says the limit and what the window makes of it: "desk limit
   expect(await deskLimitText(h.host)).toBe('desk limit 200k (window 200k: effective 180k)')
   expect((await check(h.host, '/plug')).join('\n')).toContain('ok   desk limit 200k (window 200k: effective 180k)')
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 100_000 } }))
-  expect(await deskLimitText(h.host)).toBe('desk limit 100k (window 200k)') // the window does not cap it: no "effective"
+  expect(await deskLimitText(h.host)).toBe('desk limit 100k (window 200k)') // the window does not cap it
   noteWindow(1_000_000)
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 200_000 } }))
   expect(await deskLimitText(h.host)).toBe('desk limit 200k (window 1000k)')
@@ -113,7 +113,7 @@ test('a restart that is in progress blocks a second one ("restarting…" in the 
   let release: (v: { ok: boolean; text: string }) => void = () => undefined
   let reached = false
   const slow = userRestartDesk(h.host, deps([], { open: () => new Promise(res => ((release = res), (reached = true))) }))
-  for (let n = 0; n < 2000 && !reached; n++) await Promise.resolve() // (let the call write its handover and get to the opener)
+  for (let n = 0; n < 2000 && !reached; n++) await Promise.resolve() // (let the call write its handover)
   expect(reached).toBe(true)
   expect(restartingNow()).toBe(true)
   expect((await userRestartDesk(h.host, deps())).text).toBe('a desk restart is already in progress')

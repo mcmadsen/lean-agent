@@ -186,7 +186,7 @@ async function worktreeRows(h: Host, heavy: boolean): Promise<string[]> {
   }
 }
 
-// 1.0.43: a check runs as a background JOB (jobwork.ts checkWork; the desk's tool answers "started"), in a process that has none of the mod's in-memory facts: `session` carries them
+// 1.0.43: a check runs as a background JOB (jobwork.ts checkWork)
 export type SessionFacts = { version?: string; seen?: string; skill?: string; jobLine?: string }
 export async function check(h: Host, root: string, o: { heavy?: boolean; session?: SessionFacts } = {}): Promise<string[]> {
   const home = await homeDir(h)
@@ -212,7 +212,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   }
   // threads whose session runs another plugin version than the installed one (the thread's own mod reports it, thread.json `running`):
   const skewed = await skewedThreads(h, root).catch(() => [])
-  // (the cause and advice are in the row itself: `fix` prints FIX rows only, so a separate note row never reached the user; several threads share ONE row, skew.ts skewRow)
+  // (the cause and advice are in the row itself: `fix` prints FIX rows only, so a separate note row never reached the user)
   const olderThreads = skewed.filter(s => compareVersions(s.run, s.installed) < 0)
   const olderRow = skewRow(olderThreads, modeAdvice(await restartOlderMode(h, home).catch(() => 'ask' as const), olderThreads.length))
   if (olderRow) row(false, olderRow)

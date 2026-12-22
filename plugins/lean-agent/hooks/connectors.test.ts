@@ -140,7 +140,7 @@ test('restart recomputes the switch from the thread\'s current needs; a resume c
   expect(flag(bg().at(-1)!)).toBe('true')
   expect(settingsOf(h, 't1')).toBe('true')
   expect(re.text).toContain('connectors: on (requested: claude_ai_Acme)')
-  // the needs are kept: a later restart without them in the call still asks
+  // the needs are kept: a later restart
   await call({ action: 'restart', tN: 't1' })
   expect(flag(bg().at(-1)!)).toBe('true')
   // a resume: exactly `claude --bg --resume <sid> -- <message>`

@@ -290,7 +290,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($: any, e: any, next: any) => hooked('ui.render', $, e, async () => {
     if (!mayRender(e)) return next(e)
     const { Box, Text, Button, Progress, Link } = $.ui.resolve(e)
-    // every block of the pane is a card (1.0.33): the same border and padding; `color` is the amber / red border, `dim` the quiet one (the default without a color)
+    // every block of the pane is a card (1.0.33): the same border and padding
     const cardProps = (o: { color?: string; dim?: boolean } = {}) => ({ flexDirection: 'column' as const, borderStyle: 'round' as const, borderColor: o.color, borderDimColor: o.dim ?? !o.color, paddingX: 1 })
     const card = (key: string, children: any, o: { color?: string; dim?: boolean } = {}) => (
       <Box key={key} {...cardProps(o)}>
@@ -360,7 +360,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    // 1.0.43: the rows of the last doctor check JOB (doctorsnap.ts), from memory; the render never runs the check (2 to 4 s) and never waits for one. None yet (the first minute): no finding.
+    // 1.0.43: the rows of the last doctor check JOB (doctorsnap.ts), from memory; the render never runs the check (2 to 4 s) and never waits for one
     const snap = await doctorRowsNow(host)
     if (snap) chk = { at: snap.at, problems: snap.problems, notes: snap.notes, info: snap.info, mcp: snap.mcp }
     else chk ??= { at: now, problems: [], notes: [], info: [], mcp: [] }
@@ -481,7 +481,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         {noteRows}
       </Box>
     )
-    // what the doctor found beyond the setup, in a session that is not the desk: "Doctor: N findings (F fix)", the fix rows red, the info rows dim; Run fix only when
+    // what the doctor found beyond the setup, in a session that is not the desk: "Doctor: N findings (F fix)", the fix rows red, the info rows dim
     const nFindings = fixes.length + info.length
     const doctorRows =
       nFindings > 0 ? (
@@ -616,7 +616,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       tell()
     }
     const closeOne = (id: string) => twoStep(`close:${id}`, () => closeIds([id]))
-    // 1.0.41 (revokeall.ts): the press is the user's own click = their typed order; two presses; it only takes power away (a request that waited on an approval goes back to waiting)
+    // 1.0.41 (revokeall.ts): the press is the user's own click = their typed order; two presses
     const revokeAllPress = (thread?: string) =>
       twoStep(`revokeall:${thread ?? '*'}`, async () => {
         resetViewCache()
@@ -1050,7 +1050,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Text>
       ) : null
       const review = t.review === 'green' ? { text: 'review green', color: 'success' } : t.review === 'light' ? { text: `review ${LIGHT_TEXT}`, color: 'warning' } : t.review === 'red' ? { text: 'review not green', color: t.done || t.ready ? 'error' : undefined } : { text: 'no review', color: undefined }
-      // line 2 carries the figure only ("7.7M", "48k!" over its soft budget); the window text and the breakdown (reviews, restarts) are in the unfolded card
+      // line 2 carries the figure only ("7.7M", "48k!" over its soft budget)
       const costText = t.costBadge ?? (t.cost > 0 ? fmtTokens(t.cost) : '')
       const costNode = costText ? piece(costText, <Text color={t.costBadge && t.costOver ? 'warning' : undefined} dimColor={!(t.costBadge && t.costOver)}>{costText}</Text>) : null
       const costDetail = t.costLine ?? (t.cost > 0 ? closedText(t.cost) : '')
@@ -1211,7 +1211,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const winLabel = winM?.[1]?.trim() ?? ''
     const winRest = winM?.[4] ?? ''
 
-    // ---- Health (1.0.32): every warning, finding and fix in ONE card, folded on startup (pane.healthOpen). Three groups: needs a fix, standing approvals, info ----
+    // ---- Health (1.0.32): every warning, finding and fix in ONE card, folded on startup (pane.healthOpen)
     const hNotices = showHidden ? [...(v?.notices ?? []), ...(v?.dismissedNotices ?? [])] : (v?.notices ?? [])
     const isHid = (nt: NoticeRow) => !!v?.dismissedNotices.includes(nt)
     const infoNotices = hNotices.filter(n => n.info)
@@ -1266,7 +1266,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>,
       )
     }
-    // (1.0.33) the limit is a warning level only: above it the desk goes on, this ONE amber finding says so; from 80 % the same finding in softer words; nothing red, nothing repeated
+    // (1.0.33) the limit is a warning level only: above it the desk goes on, this ONE amber finding says so
     if (overDesk && !desk?.restarting) fixItems.push(row('h-restart', 'restart desk', 'warning', ctx >= limit ? `above its limit (${kTokens(ctx)} of ${kTokens(limit)}): press Restart desk when it suits you (the handover is ready)` : `desk context ${kTokens(ctx)} of ${kTokens(limit)}: press Restart desk when it suits you (the handover is ready)`))
     // the desk runs another model than its pin and the mod could not change it (deskmodel.ts): what to pick
     if (v?.deskModel && !v.deskModelRed) fixItems.push(row('h-deskmodel', 'desk model', 'warning', v.deskModel))
@@ -1286,7 +1286,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const apN = approvalsShown(ap?.n, shownRows)
     const standOpen = isOpen(ui, 'standing-rows', false)
     const folded = standRowsFolded(standRows, standOpen)
-    // 1.0.58 Dismiss all: what the per-card / per-line Dismiss already allows, in one two-step press through recordDismiss; never a request that waits on the user
+    // 1.0.58 Dismiss all: what the per-card / per-line Dismiss already allows, in one two-step press through recordDismiss
     const dCards = needs.filter(n => !!n.dk && !n.request && n.kind !== 'approval' && !(n.action && (n.action.state === 'pending' || n.action.state === 'approved')))
     const dLines: DItem[] = [...otherNotices.filter(n => !isHid(n) && !!n.dk).map(n => n.dk!), ...[...fixes, ...info].map(docId).filter(d => !isGone(d))]
     const dN = dCards.length + dLines.length
@@ -1321,7 +1321,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     if (showSetNote) infoItems.push(row('h-setnote', '', undefined, setNote, [], true))
     const staleLine = staleAreasLine(v?.projects)
     if (staleLine) infoItems.push(row('h-stale-areas', '', undefined, staleLine, [], true))
-    // which case applies, in words (pin applied at start / the app chose it and the pin could not be applied / you chose it by hand); the red row carries the failure
+    // which case applies, in words (pin applied at start / the app chose it and the pin could not be applied / you chose it by hand)
     if (v?.deskModelStatus && !v.deskModel && !showSetNote) infoItems.push(row('h-modelstatus', '', undefined, v.deskModelStatus, [], true))
     if (overDesk && desk?.restarting) infoItems.push(row('h-restarting', '', undefined, `restarting the desk (context ${kTokens(ctx)} of ${kTokens(limit)}): a new session opens by itself`, [], true))
     for (const nt of otherNotices.filter(isHid)) infoItems.push(row(`nt-${nt.key}`, '', undefined, `${short(nt.text, 160)} (dismissed)`, [], true))
@@ -1375,7 +1375,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const deskBit = ctx > 0 && limit > 0 ? (ctx >= limit ? `desk ${kTokens(ctx)} of ${kTokens(limit)} - Restart desk` : `desk ${kTokens(ctx)}/${kTokens(limit)}`) : ''
     const restBits = [foldedText(v?.spend), winShown && winPct !== undefined ? `${winLabel.split(/\s+/)[0] || 'window'} ${winPct}%` : '']
     const foldedBits = (ctx > 0 && limit > 0 && ctx >= limit ? ['lean-agent', deskBit, ...restBits] : ['lean-agent', ...restBits, deskBit]).filter(Boolean)
-    // Restart desk: always here (1.0.33), one tap (no second confirm), the same restart path as the automatic one (handover first, then the new desk). While a restart runs, or
+    // Restart desk: always here (1.0.33), one tap (no second confirm), the same restart path as the automatic one (handover first, then the new desk)
     const restarting = restartingNow()
     const restartWait = restarting ? 0 : await restartWaitMs(host)
     // (the wait is "restart in 11 s": short on purpose, the header line has little room)
@@ -1494,7 +1494,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             { color: 'warning' },
           )
         : null
-    // ---- the Sessions card (1.0.35): the CONTAINER of every session card. Folded (the default) it is ONE line, "Sessions (4) · sorted by thread ↓", with the chips "N waiting"
+    // ---- the Sessions card (1.0.35): the CONTAINER of every session card
     const toolbarOpen = isOpen(ui, 'toolbar', sessionsDflt)
     const dir = effectiveDir(cfgPane)
     const toolbarTitle = `Sessions (${allItems.length}) · sorted by ${SORT_LABEL[cfgPane.sort]} ${ARROW[dir]}`
@@ -1565,7 +1565,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const mine = cfgPane.myPrs ? v?.mine : undefined
     const mrows = mine?.at !== undefined ? mine.rows : null
     const extra = mrows ? prs.filter(p => !mrows.some(m => m.url.toLowerCase() === p.row.url.toLowerCase())) : prs // (thread-owned PRs the forge list lacks: kept, checked with it)
-    // 1.0.65: the card folds like Health (ui.open.prs, open by default); folded, its line keeps the count, Check PRs and how many have conflicts or comments
+    // 1.0.65: the card folds like Health (ui.open.prs, open by default)
     const prN = mrows ? mrows.length + mine!.more + extra.length : prs.length
     const prOpen = isOpen(ui, 'prs', true)
     const prBad = (mrows ?? []).filter(p => p.merge === 'yes' || (p.active ?? 0) > 0).length + extra.filter(p => p.row.check?.x?.merge === 'yes' || p.row.check?.conflict || (p.row.check?.unresolved ?? 0) > 0).length
@@ -1610,7 +1610,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             </Box>,
           )
         : null
-    // the pane body: the header, Health (and the notice of a press, while there is one), then the Sessions card; NOTHING after it (the More card and the footer buttons are gone: New thread,
+    // the pane body: the header, Health (and the notice of a press, while there is one), then the Sessions card
     return (
       <Box flexDirection="column">
         {headerCard}

@@ -15,7 +15,7 @@ const SHA = '1234567890abcdef1234567890abcdef12345678'
 const L = '/h/.lean-agent'
 const WT = `${L}/worktrees`
 
-// a project acme at /r/acme with N linked worktrees
+// a project acme at /r/acme
 function world(n: number, o: { orphans?: number; live?: number; recent?: string[]; du?: Record<string, number>; sessions?: unknown[] } = {}) {
   clearHeavyCache()
   const h = fakeHost(null)
@@ -125,7 +125,7 @@ test('the check (light or heavy) runs no git, du or claude at all: it shows the 
   expect(git()).toBe(0) // (the check's own `claude agents` listing has a timeout and one at a time: threads.ts agents())
   await doJob(w.h, 'worktrees', { forge: false }) // what the background job leaves behind
   const n = git()
-  expect(n).toBeGreaterThan(0) // (the job did the git work, here in-process)
+  expect(n).toBeGreaterThan(0) // (the job did the git work)
   const heavy = await check(w.h.host, '/plug', { heavy: true })
   expect(heavy.join('\n')).toContain('safe to prune')
   const after = await check(w.h.host, '/plug') // the pane's refresh: the same rows
@@ -281,7 +281,7 @@ test('the warning line appears over worktrees.warnGB (default 20) from the cache
   expect(rows[0]).toBe("note worktrees hold 72.0 GB (33 worktrees, 11 orphan folders): type 'show the worktrees'")
   expect(rows.join('\n')).toContain('~/.lean-agent holds about')
   expect(rows.join('\n')).toMatch(/ledger-legacy\.jsonl is 27 MB and untouched since .*lean-agent never deletes it/)
-  // reading the rows runs no command and writes nothing
+  // reading the rows runs no command
   const calls = w.h.calls.length
   const writes = w.h.writes.length
   await spaceRows(h)
@@ -323,7 +323,7 @@ test('the size is refreshed at most hourly and the other folders once a day, by 
   w.h.clock.t += 25 * 3_600_000
   await refreshSpace(h, { worktrees: 1, orphans: 2 })
   expect(duCalls).toBeGreaterThan(folders + 1)
-  expect(first).toBeGreaterThanOrEqual(3) // the two orphans' sizes and the worktrees folder
+  expect(first).toBeGreaterThanOrEqual(3) // the two orphans' sizes
 })
 
 test('findOrphans on its own: a bounded scan (400 entries) says capped; a missing worktrees', async () => {

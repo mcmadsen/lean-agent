@@ -147,7 +147,7 @@ test('push then PR: the desk pushes the exact branch, opens the PR with gh from 
   expect(hist[0].text).toContain('PR https://github.com/o/r/pull/7')
   const queued = JSON.parse(s.inbox().trim())
   expect(queued).toMatchObject({ from: 'desk', text: `the desk pushed ${SHA} to origin/feat; PR https://github.com/o/r/pull/7` })
-  // single use: the approval went with that push
+  // single use: the approval went
   const again = await s.push({ pr: { title: 'Fix the thing' } })
   expect(again.ok).toBe(false)
   expect(again.text).toContain('no valid approval')
@@ -391,7 +391,7 @@ test('Azure DevOps remote: az is found in the usual places; missing az names az,
   expect(s.ghCalls).toEqual([])
   expect(JSON.parse(s.inbox().trim()).text).toBe(`the desk pushed ${SHA} to origin/feat; PR not created (no az), create-PR link ${ADO_LINK}`)
   expect(JSON.parse(s.history().trim())).toMatchObject({ ok: true, pr: null, compare: ADO_LINK })
-  // a branch with a slash and a base are URL-encoded in the link
+  // a branch with a slash
   const t = await setup({ urls: { origin: ADO_ORIGIN }, az: false, branch: 'feature/a-b' })
   expect((await t.push({ pr: { title: 'T', base: 'release-x' } })).text).toContain('pullrequestcreate?sourceRef=feature%2Fa-b&targetRef=release-x')
   // not on PATH, but at the Homebrew place
@@ -506,7 +506,7 @@ test('a worktree registered to a CLOSED thread is taken over by the push (by the
   expect(lines[1].text).toContain('took over the registration of /w/feat from t2')
   // the approval was used once
   expect((await s.push()).text).toContain('no valid approval')
-  // the owner's thread folder is gone: the same
+  // the owner's thread folder is gone
   const g = await setup(CLOSED({ threads: {} }))
   expect((await g.push()).ok).toBe(true)
   expect(registry(g)['app/feat']).toMatchObject({ thread: 't1', from: 't2' })
@@ -563,7 +563,7 @@ test('a damaged registry file is never rewritten by the push', async () => {
 
 test('a thread whose own registered worktree moved past the approved sha is told so, not given', async () => {
   const s = await setup({ head: 'f'.repeat(40), wtList: LIST(['/w/other', SHA, 'feat2']) })
-  s.h.files.set(`${WT}/.git`, 'x') // its own worktree is live, at another commit
+  s.h.files.set(`${WT}/.git`, 'x') // its own worktree is live
   const old = s.h.git.handler
   s.h.git.handler = (a: string[], c: any) => (a[1] === '/w/other' && a.includes('rev-parse') && !a.includes('--git-common-dir') && !a.includes('--show-toplevel') ? { exitCode: 0, stdout: SHA + '\n' } : old(a, c))
   const r = await s.push()
@@ -723,7 +723,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   rev.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, pr: { ...OWNED, how: 'you started a review for it' } }))
   await approveFor(rev)
   expect((await rev.push()).ok).toBe(true)
-  // the CLI cannot say: refused with the way forward
+  // the CLI cannot say: refused
   const blind = await owner('x', 'OPEN', { gh: false })
   await approveFor(blind)
   const rb = await blind.push()

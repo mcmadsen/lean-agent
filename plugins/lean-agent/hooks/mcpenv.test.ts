@@ -28,8 +28,7 @@ function home() {
   const j = (p: string, v: unknown) => h.files.set(p, typeof v === 'string' ? v : JSON.stringify(v))
   return { h, j }
 }
-// a plugin synced from claude.ai, laid out as Claude Code writes it
-// the folder is <name>~g<generation>, plugin.json names the MCP file
+// a plugin synced from claude.ai
 function synced(j: (p: string, v: unknown) => void, mcp: unknown = DD) {
   j(`${SYNC}/manifest.json`, { plugins: [{ name: '16a0', generation: 2 }] })
   j(`${SYNC}/16a0~g2/.claude-plugin/plugin.json`, { name: 'datadog', mcpServers: './.dd_claude-code_mcp.json' })
@@ -140,7 +139,7 @@ test('mcp-env writes the env block: merge, keep every user key, atomic, idempote
   const again = await setSettingsEnv(h.host, H, 'DD_MCP_DOMAIN', S1)
   expect(again.text).toContain('already set')
   expect(again.text).not.toContain(S1)
-  // a value that is already set (the user's own
+  // a value that is already set
   const refused = await setSettingsEnv(h.host, H, 'DD_MCP_DOMAIN', S4)
   expect(refused.ok).toBe(false)
   expect(refused.text).toContain('replace: true')

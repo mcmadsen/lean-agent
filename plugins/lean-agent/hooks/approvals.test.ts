@@ -1,5 +1,4 @@
 // The "needs your yes" card of a thread whose action the permission check denied (approvals.ts)
-// blocked. Everything is synthetic. The pane's Open tN press is in openthread.test.tsx.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { approvalLive, liveApproval, noteCall, notePending, resetApprovals, resumedAt } from './approvals'
@@ -13,7 +12,7 @@ const ACTION = 'work-item update --id 4821 --state Done'
 const REPORT = 'mcp__lean-agent__lean_report'
 const row = (o: Record<string, unknown> = {}) => ({ sessionId: SID, id: SID.slice(0, 8), name: 't1 · x', cwd: '/h/.lean-agent/threads/t1', startedAt: 1, status: 'idle', state: 'done', pid: 42, ...o })
 
-// t1 reported blocked with an approval at ts 5
+// t1 reported blocked
 function world(rows: any[] | null) {
   resetLocks()
   resetViewCache()

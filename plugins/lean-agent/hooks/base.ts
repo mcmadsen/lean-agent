@@ -51,5 +51,5 @@ export async function readBase(h: Host): Promise<Base | null> {
   return b && typeof b.tokens === 'number' && b.tokens > 0 ? { tokens: b.tokens, at: Number(b.at) || 0, thread: String(b.thread ?? ''), tools: String(b.tools ?? ''), ...(b.parts && typeof b.parts === 'object' ? { parts: b.parts as Parts } : {}) } : null
 }
 
-// "fixed base 28.2k (skills 7.9k, ...) + first prompt 25k = first request 53k (full built-in tool set; ...)"; without a breakdown: "first request 47k tokens (...)"
+// "fixed base 28.2k (skills 7.9k, ...) + first prompt 25k = first request 53k (full built-in tool set; ...)"
 export const baseLine = (b: Base): string => requestText(b.tokens, b.parts, b.tools)

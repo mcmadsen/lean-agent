@@ -100,7 +100,7 @@ async function readMap(h: Host, home: string): Promise<WiMap | null> {
 }
 const tfile = (home: string, id: string) => `${threadsDir(home)}/${id}/thread.json`
 
-// Sets or clears (null) the references on the thread row IN MEMORY: the caller saves the row. A PR that is already the thread's (even an owned one) stays as it is.
+// Sets or clears (null) the references on the thread row IN MEMORY: the caller saves the row
 export function applyRefs(t: RefHolder, r: { workItem?: WorkItemRef | null; pr?: PrRef | null }): void {
   if (r.workItem === null) {
     delete t.workItem

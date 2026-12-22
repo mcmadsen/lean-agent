@@ -17,7 +17,7 @@ export const MAX_AREAS = 6
 export const BYTES_PER_CALL = 5_500
 export const MAX_AREAS_HARD = 24
 export const passBytes = (steps = REVIEWER_STEPS): number => steps * BYTES_PER_CALL
-// how many areas the partition has: MAX_AREAS, more when the diff's bytes need more passes (at most MAX_AREAS_HARD). Prepare and record both use it, so they rebuild the same partition.
+// how many areas the partition has: MAX_AREAS, more when the diff's bytes need more passes (at most MAX_AREAS_HARD)
 export const areaCount = (diffBytes: number): number => Math.min(MAX_AREAS_HARD, Math.max(MAX_AREAS, Math.ceil(diffBytes / passBytes())))
 export const kb = (bytes: number): string => `${Math.max(1, Math.round(bytes / 1000))} KB`
 // the honest line about coverage: one pass reads about passBytes of a diff of `bytes`. null when it fits.

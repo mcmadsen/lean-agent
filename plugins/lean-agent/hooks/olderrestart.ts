@@ -64,7 +64,7 @@ export type RestartDeps = {
   agents: () => Promise<AgentRow[] | null>
   restart: (id: string, why: string, parked: boolean) => Promise<Out> // auto-restart for an open thread, restart for a parked one (never a closed one)
 }
-// the real restart: auto-restart for an open thread (never a closed one; a working one only with force, which is never given here), restart for a parked one
+// the real restart: auto-restart for an open thread (never a closed one)
 export const olderDeps = (h: Host, root: string): RestartDeps => ({
   agents: () => listAgents(h),
   restart: (id, why, parked) => leanThread(h, root, parked ? { action: 'restart', tN: id } : { action: 'auto-restart', tN: id, reason: why, force: false }),

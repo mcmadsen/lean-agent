@@ -26,7 +26,7 @@ export async function setupAfter(h: Host, o: { project: string; path: string; th
   if (o.event === 'create' && r.line) told.set(o.thread, r.line)
   return r.line
 }
-// a thread starting or resuming its worktree: the line made at creation; else the script runs again only when its last result was not OK or the adopted version changed, never twice at once per worktree
+// a thread starting or resuming its worktree: the line made at creation
 const running = new Map<string, Promise<string>>()
 export async function lineForStart(h: Host, o: { project: string; path: string; thread: string }, deps: Deps = realDeps): Promise<string> {
   const made = told.get(o.thread)
@@ -41,7 +41,7 @@ export async function lineForStart(h: Host, o: { project: string; path: string; 
   try { return await p } finally { running.delete(o.path) }
 }
 
-// the desk's Approve of one adopted version (kind worktree-setup): the yes is recorded signed, then the waiting worktrees run; each owning thread is told its line (tell), else a notice names it
+// the desk's Approve of one adopted version (kind worktree-setup): the yes is recorded signed, then the waiting worktrees run
 export async function approvedSetup(h: Host, o: { project: string; script: string; sha: string }, deps: Deps = realDeps, tell?: (thread: string, text: string) => Promise<void>): Promise<{ ok: boolean; text: string }> {
   if (!(await recordApproval(h, o.project, o.script, o.sha).catch(() => false))) return { ok: false, text: `the yes for ${o.script} (${o.sha.slice(0, 8)}) could not be recorded (no key to sign it with): nothing was run` }
   const home = await homeDir(h)

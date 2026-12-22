@@ -9,10 +9,10 @@ import type { SortDir, SortKey } from './panelist'
 import { paneLine } from './selfedit'
 import type { DoctorRows } from './doctorsnap'
 
-// The sections of the text in the pane's order (header card: usage; Health card: health, standing approvals; Sessions card: sessions, closed), then the recent table
+// The sections of the text in the pane's order (header card: usage; Health card: health, standing approvals)
 export const SECTION_IDS = ['usage', 'health', 'standing', 'sessions', 'closed', 'recent'] as const
 export type SectionId = (typeof SECTION_IDS)[number]
-// the cards pane.tsx returns (the names of the `{xCard}` lines of its body) and the section(s) of this text that carry each; the notice of a press is a transient answer, not data
+// the cards pane.tsx returns (the names of the `{xCard}` lines of its body) and the section(s) of this text that carry each
 export const PANE_CARDS: Record<string, SectionId[] | 'transient'> = { headerCard: ['usage'], noticeCard: 'transient', healthCard: ['health', 'standing'], sessionsCard: ['sessions', 'closed'] }
 
 export type OverviewIn = {
@@ -28,7 +28,7 @@ const cell = (s: unknown, max = 120): string => {
   const t = String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|')
   return t.length > max ? `${t.slice(0, max - 1)}…` : t
 }
-// a session / closed row cuts each cell at CELL_MAX (a desk of 75 threads stays far under the tool result cap, cap.ts); the health and approval rows are few and say it all (TEXT_MAX)
+// a session / closed row cuts each cell at CELL_MAX (a desk of 75 threads stays far under the tool result cap, cap.ts)
 const CELL_MAX = 48
 const TEXT_MAX = 240
 const table = (head: string[], rows: string[][], max = CELL_MAX, maxes: number[] = []): string => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.map((c, i) => cell(c, maxes[i] ?? max) || '-').join(' | ')} |`)].join('\n')

@@ -16,7 +16,7 @@ export const resetJobFake = () => {
   n = 0
 }
 
-// The desk-budget spec's meter: wraps a host so every fs call and every process the code under test makes is counted. Lists that return more than 50 entries are 'scans'.
+// The desk-budget spec's meter: wraps a host so every fs call and every process the code under test makes is counted
 export type Ops = { read: number; write: number; stat: number; exists: number; list: number; scans: number; runs: string[][]; timeouts: number[]; scanned: string[] }
 export function counting(host: any): { host: any; ops: Ops; reset: () => void } {
   const ops: Ops = { read: 0, write: 0, stat: 0, exists: 0, list: 0, scans: 0, runs: [], timeouts: [], scanned: [] }

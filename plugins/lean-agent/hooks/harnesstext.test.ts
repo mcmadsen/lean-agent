@@ -5,7 +5,7 @@ import { captureTyped } from './memorycapture'
 import { memoryDoctor, memoryRow } from './memorydoctor'
 import { harnessProblem, tagFragment, typedText } from './harnesstext'
 
-// 1.0.36 C: terminal output and other harness text is never stored as a standing rule
+// 1.0.36 C: terminal output
 const L = '/h/.lean-agent'
 const DESK = { role: 'desk' as const, projects: [] as string[] }
 const typed = (text: string) => ({ text, origin: { kind: 'composer' } })

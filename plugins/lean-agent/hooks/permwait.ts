@@ -50,7 +50,7 @@ export async function readPermission(h: Host, home: string, thread: string): Pro
   return (await h.clock.now()) - Number(v.ts) < PERM_WAIT_MAX_MS ? { ts: Number(v.ts), tool: v.tool, command: String(v.command ?? '').slice(0, PERM_COMMAND_CHARS), ...(v.by ? { by: String(v.by) } : {}) } : null
 }
 
-// the classes of the allow table that cover EVERY segment of a Bash command (by the head word, `git <sub>` for git); [] when one segment is outside the table
+// the classes of the allow table that cover EVERY segment of a Bash command (by the head word, `git <sub>` for git)
 const HEADS: Record<string, string> = {}
 for (const a of ALLOWS)
   for (const r of a.rules) {

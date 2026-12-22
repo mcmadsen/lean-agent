@@ -207,7 +207,7 @@ test('TO DECIDE: the count chip, nothing unfolds by itself (pane.foldAll false d
   expect(await texts(quiet)).not.toContain('0 to decide')
   expect(textOf(lines((await cardWith(quiet, 'sec-decide'))!)[0]!)).toContain('nothing waits')
   await quiet.unmount()
-  // pane.foldAll false: the card with the decision unfolds by itself, the others stay folded
+  // pane.foldAll false: the card
   h.files.set(`${L}/config.json`, JSON.stringify({ pane: { foldAll: false } }))
   ui = await $.ui.mount(pane('t1'))
   expect(await arrows(ui)).toEqual({ ...allFolded, decide: '▾' })
@@ -230,7 +230,7 @@ test('MESSAGES: the messages to the thread with their delivery state, a "queued"
   expect(await ui.find({ type: 'Button', key: 'ack-card' })).toBeTruthy()
   await ui.press({ key: 'ack-card' })
   expect(await texts(ui)).not.toContain('3 new')
-  // consumed: delivered and read by the thread
+  // consumed: delivered
   h.files.set(`${L}/threads/t1/consumed.json`, JSON.stringify({ n: 1 }))
   resetViewCache()
   await ui.press({ key: 'refresh' }).catch(() => undefined)

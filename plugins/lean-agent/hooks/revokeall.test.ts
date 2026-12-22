@@ -275,7 +275,7 @@ test('a revoke that takes no write-capable approval of a thread (a self-edit gra
 const PRN = (i: number) => 4300 + i
 const NOTICE = (key: string) => `${L}/notices/${key}.txt`
 type Canned = { keys: string[] }
-// 30 lines: 10 live threads with an active default
+// 30 lines: 10 live threads
 async function screenshotDesk(s: S): Promise<Canned> {
   const keys: string[] = []
   const put = (key: string, text: string) => {
@@ -309,7 +309,7 @@ async function screenshotDesk(s: S): Promise<Canned> {
 
 test('the desk of the screenshot: every own-PR, own-work-item and review LINE is counted, so', { timeoutMs: 20_000 }, async () => {
   const s = setup()
-  const base = (await approvalEntries(s.host)).filter(e => e.revocable).length // (t7's own-PR default of the setup, no line)
+  const base = (await approvalEntries(s.host)).filter(e => e.revocable).length // (t7's own-PR default of the setup)
   const c = await screenshotDesk(s)
   expect(c.keys).toHaveLength(30)
   const es = await approvalEntries(s.host)

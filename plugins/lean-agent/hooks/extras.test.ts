@@ -17,7 +17,7 @@ test('memory section: the standing orders a thread may see (its own, its project
   expect(s).toContain('global habit')
   expect(s).not.toContain('not mine')
   expect(s).not.toContain('another thread')
-  expect(await memorySection(h.host, { kind: 'desk' })).toContain('global habit') // the desk gets its own and the user's habits
+  expect(await memorySection(h.host, { kind: 'desk' })).toContain('global habit') // the desk gets its own
   expect(await memorySection(h.host, { kind: 'desk' })).not.toContain('tests need docker')
   expect(await memorySection(h.host, { kind: 'plain' })).toBeNull()
 })

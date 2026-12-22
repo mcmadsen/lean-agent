@@ -8,7 +8,7 @@ const L = '/h/.lean-agent'
 const STORE = `${L}/proj/review-lessons.jsonl`
 const AREAS = ['billing', 'orders', 'search', 'auth', 'export', 'inbox', 'sync', 'reports']
 
-// a synthetic store of 500 lines: 160 helpers
+// a synthetic store of 500 lines
 function bigStore() {
   const h = fakeHost(null)
   const rows: any[] = []
@@ -75,7 +75,7 @@ test('selection: a small budget caps the block, a topic never takes more than it
   const none = await reviewLessons(h.host, 'proj', ['zzz/unrelated.bin'], 'binary', { log: false })
   expect(none.picked.filter(p => !p.general)).toEqual([]) // (the general slice is the next spec)
   expect(none.text).toContain(REUSE_RULE)
-  // no store at all: the rule alone, no failure
+  // no store at all: the rule alone
   const empty = fakeHost(null)
   const e = await reviewLessons(empty.host, 'proj', ['a.ts'], '', { log: false })
   expect(e.total).toBe(0)
@@ -259,7 +259,7 @@ test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live 
   const before = snap()
   const again = await importLegacyLessons(h.host)
   expect(again.lines).toEqual([])
-  expect(snap()).toBe(before) // not one file changed (store, meta, copies)
+  expect(snap()).toBe(before) // not one file changed (store, meta)
   // a line the user removed is not brought back by a later import
   await removeLesson(h.host, 'proj', 'constant time')
   await importLegacyLessons(h.host)

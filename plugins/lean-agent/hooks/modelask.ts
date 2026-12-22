@@ -72,7 +72,7 @@ export function parseRuns(text: unknown): RunMix {
   return out
 }
 export type RunPlan = { asked: number; runs: number; mix: RunMix; limit: string; text: string }
-// What really runs: at most `perReview` passes in one review (and a session runs `perSession` outside the subagent cap). The expensive passes are kept first, the
+// What really runs: at most `perReview` passes in one review (and a session runs `perSession` outside the subagent cap)
 export function runPlan(mix: RunMix, perReview = REVIEW_PER_REVIEW, perSession = REVIEW_PER_SESSION): RunPlan {
   const asked = mix.reduce((n, x) => n + x.n, 0)
   const say = (m: RunMix) => m.map(x => `${x.n} ${x.model}`).join(' + ')

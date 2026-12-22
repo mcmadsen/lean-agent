@@ -255,7 +255,7 @@ test('1.0.33 a folded session card is exactly two lines, the same for working / 
   expect(t4).toContain('1.3k')
   expect(t4).not.toContain('window 1.3k tokens')
   expect(textOf(lines((await cardWith(ui, 'card-t2'))!)[1]!)).toContain('1 new')
-  // the unfolded card has more than the two lines
+  // the unfolded card has more
   await openCard(ui, 't2')
   expect(lines((await cardWith(ui, 'card-t2'))!).length).toBeGreaterThan(2)
   expect(await ui.findAll({ type: 'Button', key: 'view-t2' })).toHaveLength(1)

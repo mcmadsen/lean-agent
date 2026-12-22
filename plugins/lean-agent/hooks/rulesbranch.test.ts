@@ -1,5 +1,4 @@
 // A rules PR (rulesbranch.ts): recognised by a signed marker in the plan record, always a draft
-// Canned input, synthetic names (proj-a, t5).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { RULES_BRANCH, RULES_PR_REFUSE, isRulesPr, rulesMarker, rulesThread } from './rulesbranch'

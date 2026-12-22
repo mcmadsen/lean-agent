@@ -87,5 +87,5 @@ export async function bindModelAnswers(h: Host, questions: unknown, answers: unk
   return notes
 }
 
-// the lean_thread call that goes on after an approval or on sonnet: what a tool call asked for (a new thread is started now); the pane's retryOf is the same
+// the lean_thread call that goes on after an approval or on sonnet: what a tool call asked for (a new thread is started now)
 export const retryInput = (r: ModelRequest, model?: string) => ({ action: r.action === 'new' ? 'start' : r.action, tN: r.thread, ...(model ? { model } : r.asked ? { model: r.model, ...(r.effort ? { effort: r.effort } : {}) } : {}) })

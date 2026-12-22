@@ -114,7 +114,7 @@ test('a run killed by its timeout counts at its full budget, and then no second 
   expect(r.ok).toBe(false)
   expect(r.text).toContain('the clean run gave no result')
   expect(r.text).toContain('cost so far $1.000') // the killed run counts at its $1 budget
-  expect(seen.some(s => s.cwd?.includes('/threads/t9'))).toBe(false) // the first run failed: nothing more to spend
+  expect(seen.some(s => s.cwd?.includes('/threads/t9'))).toBe(false) // the first run failed
   expect(h.files.has(`${L}/compare/history.jsonl`)).toBe(false)
 })
 

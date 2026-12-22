@@ -1,5 +1,4 @@
 // The state snapshot and the preflight pack come from ONE computation of the working tree
-// reused, a stale one is recomputed once and written back
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { buildHandover, setPreflight } from './handover'
@@ -34,7 +33,7 @@ const ran = (st: { calls: string[] }, cmd: string) => st.calls.filter(c => c ===
 
 test('a stale snapshot is recomputed once, written back, and the handover prints one number for', async () => {
   const { h, st } = world()
-  await writeSnapshot(h.host, '/h', await buildSnapshot(h.host, '/h', 't1', { sid: 's1', tasks: ['ship it'] })) // taken at t = 1_000_000: ' src/a.ts | 2 +-'
+  await writeSnapshot(h.host, '/h', await buildSnapshot(h.host, '/h', 't1', { sid: 's1', tasks: ['ship it'] })) // taken at t = 1_000_000
   h.clock.t = 1_000_000 + 120_000
   st.stat = ' src/a.ts | 9 +++++++++\n 1 file changed, 9 insertions(+)\n'
   st.calls.length = 0

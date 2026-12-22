@@ -100,7 +100,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
   // the path below the project root (or the home folder): a project that sits in a folder called build or dist is not a build folder
   const prefixes = [...roots, home].map(r => r.replace(/\/+$/, '')).filter(Boolean).sort((a, b) => b.length - a.length)
   const below = (p: string): string => { const pre = prefixes.find(r => p.startsWith(`${r}/`)); return pre ? p.slice(pre.length + 1) : p }
-  // `named`: the brief names this very file: it is counted although it sits in a build folder (the user asked for it); a folder listing and a glob are skipped by path
+  // `named`: the brief names this very file: it is counted although it sits in a build folder (the user asked for it)
   const add = (p: string, n: number, named = false): void => {
     if (seen.has(`f:${p}`)) return
     seen.add(`f:${p}`)
@@ -154,7 +154,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
 // listing / removing verb and NO working verb reads nothing, so its estimate is the brief itself (no hint). `remove dead code from src/` is work.
 const KEEP_VERB = /\b(list|ls|delete|deleting|remove|removal|removing|rm|prune|pruning|clean(?:\s?up)?|cleanup|wipe|purge|discard|move|moving|mv|archive|archiving|unregister|tidy|drop)\b/i
 const WORK_VERB = /\b(read|reads|review|reviews|refactor\w*|rewrit\w*|rewrite|audit\w*|analy[sz]\w*|summari[sz]\w*|compare|implement\w*|migrat\w*|translat\w*|port|convert\w*|investigat\w*|inspect\w*|examin\w*|study|trace|explain|document|fix|fixes|edit|edits|update|updates|replace|rename|add|write|test|tests|debug\w*|find|search|scan|check|verify|extract|split|merge|count|inventory|collect|grep|restructur\w*|optimi[sz]\w*|generate|lint|format)\b/i
-// a brief that names 5 or more SOURCE files and nothing that says it is about removing a worktree, branch, log, cache ... is a task on those sources, whatever its verbs
+// a brief that names 5 or more SOURCE files and nothing that says it is about removing a worktree, branch, log, cache ..
 const SOURCE_PATH = /\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|cs|rb|php|c|cc|cpp|h|sql|sh)$/i
 const CLEANUP_NOUN = /\b(worktrees?|branch(?:es)?|checkouts?|logs?|caches?|artifacts?|backups?|temp|tmp|setup|leftovers?|stale)\b/i
 const CODE_REMOVAL = /\b(remove|delete|drop|strip|clean\s?up)\s+(?:\w+\s+){0,3}(code|imports?|functions?|usages?|dead|unused|deprecated|references?|calls?|comments?|lines?|flags?|dependenc\w*|methods?|classes|types?|duplicat\w*|legacy|modules?|features?|handlers?|console\.\w+|tests?|specs?|props?|options?|endpoints?)\b/i

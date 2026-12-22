@@ -1,5 +1,4 @@
 // A config.json that a 1.0.30 user wrote by hand
-// `lean_config validate` and the doctor row ("N invalid") list only what is really wrong
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'

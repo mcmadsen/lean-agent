@@ -112,7 +112,7 @@ test('a worktree registered to a CLOSED (or vanished) thread is taken over by re
   expect(r).toMatchObject({ ok: true, key: 'app/feat', from: 't2' })
   expect(r.text).toContain('took over the registration from t2')
   expect(s.reg()).toEqual({ 'app/feat': { path: '/w/a', repo: '/r/app', branch: 'feat', thread: 't1', adopted: true, from: 't2' } })
-  // the owner's thread folder is gone: the same
+  // the owner's thread folder is gone
   const gone = setup({ registry: { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't9' } } })
   gone.live('/w/a')
   expect(await registerWorktree(gone.h.host, input('/w/a'))).toMatchObject({ ok: true, from: 't9' })

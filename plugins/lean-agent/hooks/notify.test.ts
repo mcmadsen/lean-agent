@@ -140,7 +140,7 @@ test('the desk queues the first pass for after the start hook (it only records) 
   expect(shown).toHaveLength(1)
   for (const c of cancels) c()
   expect(every.every(t => t.cancelled)).toBe(true)
-  // a thread gets its status line and no toast timer
+  // a thread gets its status line
   const thread: any = { ...$, ui: { ...$.ui, status: () => undefined }, clock: { ...$.clock, every: (ms: number) => { every.push({ ms, fn: () => undefined, cancelled: false }); return { cancel() {} } } } }
   const before = every.length
   await paneRole(thread, { kind: 'thread', id: 't1' })

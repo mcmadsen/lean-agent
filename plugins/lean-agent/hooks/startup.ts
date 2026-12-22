@@ -53,7 +53,7 @@ export function loopTick(now = Date.now()): number {
   return gap
 }
 
-// Writes the file when asked (force: the end of the session start) or when something changed and a minute has passed since the last write. Never throws.
+// Writes the file when asked (force: the end of the session start) or when something changed and a minute has passed since the last write
 export async function flushStartup(h: Host, o: { sid: string; worktrees: () => Promise<number>; heartbeat: number; force?: boolean }): Promise<boolean> {
   try {
     if (!o.sid || (!o.force && !cur.dirty)) return false // (nothing changed: no clock read, no host call)

@@ -14,7 +14,7 @@ export type Mention = { token: string; id: number; form: 'ab' | 'hash'; index: n
 const MENTION = new RegExp(`(?<![\\w&\\\\/])(${AB}|#)(\\d{1,9})\\b`, 'g')
 // the text with code (fenced and inline) and URLs blanked out (same length), so a "#12" in a code span or a link is no mention
 const blank = (s: string): string => s.replace(/```[\s\S]*?```|`[^`\n]*`|https?:\/\/\S+/g, m => ' '.repeat(m.length))
-// the mentions of a text. On Azure DevOps both forms are work item mentions; on GitHub only the prefixed form is one ("#12" is a GitHub issue or PR there); other hosts: none
+// the mentions of a text. On Azure DevOps both forms are work item mentions
 export function mentionsIn(text: string, host: PrHost): Mention[] {
   if (host === 'other') return []
   const out: Mention[] = []

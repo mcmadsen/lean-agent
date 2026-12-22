@@ -71,7 +71,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
   expect(same.text).toContain('t1 · a')
   expect(same.text).toContain('running 1.0.9, installed 1.0.11')
   expect((same.data as any[])[0]).toMatchObject({ codeVersion: '1.0.9', skew: 'running 1.0.9, installed 1.0.11' })
-  // the install registry is newer than this root
+  // the install registry is newer
   h.files.set(REG, JSON.stringify({ plugins: { 'lean-agent@mk': [{ version: '1.0.12' }] } }))
   expect((await call({ action: 'list' })).text).toContain('running 1.0.9, installed 1.0.12')
   // running the installed version: no noise
@@ -90,7 +90,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
 
 test('the start and restart reply says "running X, installed Y" when the new session\'s mod', async () => {
   const { h, state, call } = setup()
-  let reports: string | null = null // what the session's mod will write while the desk waits
+  let reports: string | null = null // what the session's mod will write
   h.sleeper.on = true // the wait is a `sleep` process (pause.ts)
   h.sleeper.hook = async () => {
     if (reports) await recordRunning(h.host, 't1', rec(h).sid, reports)

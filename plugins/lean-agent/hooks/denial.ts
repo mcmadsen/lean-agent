@@ -42,7 +42,7 @@ export const READER_RETRY = 'retry once with one file, one question; else read i
 const PATHISH = /(?:^|[\s`'"(=:,])((?:~|\.{0,2})\/?(?:[\w.@+-]+\/)+[\w.@+-]*|[\w-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|py|go|rs|java|cs|rb|php|kt|swift|sh|yml|yaml|css|scss|html|sql|vue|svelte))(?=[\s`'"),.:;]|$)/g
 const BROAD_WORDS = /(?<![\w-])(all|every|everything|everywhere|entire|whole|repo-wide|throughout)(?![\w-])/gi
 const BROAD_REMOVE = /(?<![\w-])(remove|removes|removing|delete|deletes|deleting|drop|purge|rip out|strip)(?![\w-])[^.\n]{0,60}?(?<![\w-])(across|everywhere|throughout|all|every)(?![\w-])/i
-// a script check of the DENIED brief: names more than 3 files / folders, or words like all / every / everywhere / remove ... across. '' when it is narrow.
+// a script check of the DENIED brief: names more than 3 files / folders, or words like all / every / everywhere / remove ... across
 export function broadBrief(prompt: unknown): string {
   const t = typeof prompt === 'string' ? prompt : ''
   if (!t) return ''
@@ -146,7 +146,7 @@ export async function blockedTruth(h: Host, thread: string, text: string, approv
   return { text: `${noPromptText(thread, category)} ${optionsText(thread)}\n--- ${thread} said ---\n${body || text}`.slice(0, 4000), approval: '', category }
 }
 
-// a session row of `claude agents --json` that has a live process (a stopped one, e.g. after "Open tN" stopped its idle process, says nothing about a prompt)
+// a session row of `claude agents --json` that has a live process (a stopped one, e.g)
 export const sessionAlive = (a: { pid?: number; state?: string } | undefined): boolean => !!a && Number(a.pid) > 0 && a.state !== 'stopped'
 
 // the pane / detail: is a denial card due? `approval` is the live "needs your yes" text, `noPrompt` true only when the session list was read and the

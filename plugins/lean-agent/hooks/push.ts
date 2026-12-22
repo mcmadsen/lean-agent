@@ -316,7 +316,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (branch === deflt) return err(`not pushed: ${branch} is the default branch of ${remote}`)
   // 4. a green review record for this very commit (what the thread's push gate checks first)
   const rv = await pushReview(h, t.project, sha, dir)
-  // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push. 1.0.50: the approval is SIGNED with the remote
+  // 5. the user's approval for (project, sha, thread): valid, unused; consumed here, once, just before the push
   let facts = await approvalFacts(h, t.project, sha, id)
   if (!rv?.ok && !facts?.override) {
     if (rv) return err(`not pushed: ${short} (project ${t.project}): ${rv.text}`)
@@ -333,7 +333,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (!facts) return err(`not pushed: no valid approval for ${short} from ${id} (none, used, expired or for another thread). The user's yes goes through approve-push first (single use, 2 h)${auto && 'why' in auto && auto.why ? `. ${auto.why}` : ''}`)
   if (dg && (await degradedMode(h)) === 'rereview') return err(`not pushed: the green review of ${short} is DEGRADED (${dg}) and config review.degraded is rereview: send ${id} to run the reviewer passes again as prepare planned them and record again. The approval is kept.`)
   if (dg && !facts.degraded) return err(`not pushed: the green review of ${short} is DEGRADED: ${dg}.\nAsk the user ONE question at the desk (AskUserQuestion; sha, branch ${facts.branch || branch}, and that the review ran weaker than planned): review again / push with the weaker review / stop. Review again: send ${id} to run the reviewer passes again as prepare planned them and record. Push with the weaker review: approve-push (same sha) with reason "DEGRADED-OK: the user chose push with the weaker review", then push again. Stop: do nothing. The approval is kept.`)
-  // 1.0.50: the remote branch. What the user saw (the approval's name) wins; a push `name` must equal it; with none the thread's branch is pushed, unless the thread owns an
+  // 1.0.50: the remote branch. What the user saw (the approval's name) wins; a push `name` must equal it
   const named = typeof i.name === 'string' ? i.name.trim() : ''
   if (named && !nameOk(named)) return err(`not pushed: name ${JSON.stringify(named.slice(0, 80))} is not a plain branch name`)
   if (facts.branch && !nameOk(facts.branch)) return err(`not pushed: the approval names ${JSON.stringify(facts.branch.slice(0, 80))}, which is not a plain branch name`)
@@ -352,7 +352,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     const g2 = guardedBy(rbranch, Array.isArray(deny) ? deny.filter((x): x is string => typeof x === 'string') : DEFAULT_PUSH_DENY)
     if (g2) return err(`not pushed: ${rbranch} matches the guard '${g2}' of project ${t.project}`)
   }
-  // 1.0.52: the branch-name rule (branchname.ts, config branches.*). check ask: a name that breaks it is held until the user saw it in ONE question (rename first / push as is / stop) and
+  // 1.0.52: the branch-name rule (branchname.ts, config branches.*)
   const rulesPr = !!pr && (await isRulesPr(h, t.project, [branch, rbranch]).catch(() => false))
   let nameWarn = ''
   const bpol = await branchPolicy(h)

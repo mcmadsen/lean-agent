@@ -73,7 +73,7 @@ export async function ruleFor(h: Host, home: string, thread: string, name: strin
 // the Health card's line: "overwrite plan.md in Downloads without asking (typed by you)"
 export const ruleLine = (r: DeliverRule): string => `overwrite ${r.file}${r.folder ? ` in ${r.folder}` : ''} without asking (typed by you)`
 
-// what /lean-agent:remember (and any typed remember) says about deliver: what the text will do, or that it does nothing there; '' when the text has nothing to do with files
+// what /lean-agent:remember (and any typed remember) says about deliver: what the text will do, or that it does nothing there
 export function remindsDeliver(text: string): string {
   const r = parseDeliverRule(text)
   if (r) return `applies to deliver of ${r.file}${r.folder ? ` in ${r.folder}` : ''} when the target is your last delivery, unedited (an edited or unknown target is still asked about); revoke it in the Health card or with lean_memory retire`

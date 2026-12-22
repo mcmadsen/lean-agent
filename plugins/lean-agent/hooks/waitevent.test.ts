@@ -1,5 +1,4 @@
 // A thread that WAITS for an external event (the desk's push result, an action result, an answer
-// while nothing will wake it gets a reminder (1.0.31). Synthetic ids, names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

@@ -1,5 +1,4 @@
 // The handover's brief is the oldest word: "Corrections since the brief"
-// and a path into another thread's folder is flagged. Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { CORRECTIONS_HEAD, FOREIGN_NOTE, buildHandover, flagForeignPaths, timeText } from './handover'
@@ -47,7 +46,7 @@ test('flagForeignPaths: only threads/tM/ with M != N; a relative path too; nothi
 
 test('no message after the start: no section; many messages: the newest 30 and a count of the', async () => {
   const h = fakeHost(null)
-  h.files.set(`${L}/config.json`, '{"handover":{"mode":"full"}}') // (full prompt: 30 corrections; core keeps 5)
+  h.files.set(`${L}/config.json`, '{"handover":{"mode":"full"}}') // (full prompt: 30 corrections)
   h.files.set(`${T}/thread.json`, JSON.stringify(THREAD))
   expect((await buildHandover(h.host, '/h', THREAD as any, 'Because.', [])).prompt).not.toContain('Corrections since the brief')
   h.files.set(`${T}/inbox.jsonl`, rows(...Array.from({ length: 35 }, (_, i) => ({ ts: 2000 + i, text: `msg ${i}` }))))

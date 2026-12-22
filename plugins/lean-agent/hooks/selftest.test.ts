@@ -56,7 +56,7 @@ test('a check that does not answer is a FAIL after its limit, one that throws is
 test('the probe report is parsed from its one line; anything else is null', () => {
   const r = parseProbeReport('done. SELFTEST-PROBE {"env":"true","servers":{"acme":["mcp__acme__list","mcp__acme__get"],"dd":[]}}')
   expect(r).toMatchObject({ env: 'true', servers: { acme: ['mcp__acme__list', 'mcp__acme__get'], dd: [] }, refused: '' })
-  // 1.0.42: the count (at most 3) and the first tool name only, the query that found it
+  // 1.0.42: the count (at most 3)
   const n = parseProbeReport(`SELFTEST-PROBE ${JSON.stringify({ env: '', refused: 'x'.repeat(300), servers: { acme: { n: 9, first: 'mcp__acme__list', q: 2 }, dd: { n: 0, first: '', q: 1 } } })}`)!
   expect(n.detail).toEqual({ acme: { n: 3, first: 'mcp__acme__list', q: 2 }, dd: { n: 0, first: '', q: 1 } })
   expect(n.servers).toEqual({ acme: ['mcp__acme__list'], dd: [] })
@@ -164,7 +164,7 @@ test('(g) thread env, per thread: the start of a thread that asks for no connect
   expect(envMismatch({}, true, false)).toContain('not set')
   expect(envMismatch({ [C]: 'false' }, true, true)).toBeNull()
   expect(envMismatch({ [C]: 'true' }, true, true)).toContain('against your own ~/.claude/settings.json')
-  // the check builds three starts with the functions the real start uses
+  // the check builds three starts
   for (const mode of ['auto', 'on', 'off'] as const) {
     const h = setup()
     h.files.set(`${L}/config.json`, JSON.stringify({ threads: { connectors: mode } }))
@@ -494,7 +494,7 @@ test('a run by itself returns the ONE notice only when something failed and no p
   expect(both.find(x => !x.ok)!.text).toContain('already running')
 })
 
-// ---- the doctor row and when it runs by itself
+// ---- the doctor row
 test('the doctor row reads selftest.json: a note until it ran for this version, ok when it', async () => {
   const h = setup()
   expect(await selftestRow(h.host, '1.0.40')).toBe('note selftest not run for 1.0.40: type "run the selftest"')
@@ -550,7 +550,7 @@ test('1.0.42: the probe brief is a lite brief (one paragraph, no numbered step, 
   expect(b).toContain(`at most ${PROBE_MAX_CALLS} calls in all, ${PROBE_PER_SERVER} per server`)
   expect(b).toContain("never list a server's tools")
   expect(b).toContain('no sub-agents')
-  // a refusal is reported, not a reason to stop
+  // a refusal is reported
   expect(b).toContain('Refused: use lean_run; if that refuses too, put its exact text in refused')
   // 1.0.43: the one plain Bash read
   expect(b).toContain('Bash command=rg -n -A1 PROBE <cwd>/brief.md')
@@ -576,7 +576,7 @@ test('1.0.42: judged rows say what was proven: the count and first tool only, "f
   expect(dd.status).toBe('FAIL')
   expect(dd.reason).toContain('no tools found for Dd: not connected for threads (lean_doctor mcp shows the scope')
   expect(dd.reason).toContain('scope user')
-  // the env could not be read and the refusal is the thread's own text
+  // the env could not be read
   const refusal = 'run tests and builds with lean_run, or give the step to lean-agent:worker-haiku / lean-agent:reader-haiku [tried: echo] (lean-agent 1.0.41)'
   const ref = await judgeProbe(h.host, io, `SELFTEST-PROBE ${JSON.stringify({ env: '', refused: refusal, servers: { acme: { n: 1, first: 'mcp__acme__list', q: 1 } } })}`, ['acme'], o)
   expect(byId(ref, 'thread-probe')).toMatchObject({ status: 'SKIP' })

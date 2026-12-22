@@ -42,7 +42,7 @@ export async function peekNotice(h: Host, key: string): Promise<string | null> {
   }
 }
 
-// 1.0.47: every notice whose file name starts with `prefix` is removed (a revoke takes the own-PR lines of the thread away with the default); at most `max` files, the number removed comes back
+// 1.0.47: every notice whose file name starts with `prefix` is removed (a revoke takes the own-PR lines of the thread away with the default)
 export async function dropNotices(h: Host, prefix: string | string[], max = 300): Promise<number> {
   try {
     const d = dirOf(await homeDir(h))

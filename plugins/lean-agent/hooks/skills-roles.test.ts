@@ -1,5 +1,4 @@
 // The Bash commands the skills tell the desk to run (skills-desk-commands.ts
-// roles and tool names) must pass strict mode as written, placeholders filled in.
 import { expect, test } from 'claude-code/testing'
 import { deskBashOk } from './guard'
 import { DESK_COMMANDS } from './skills-desk-commands'

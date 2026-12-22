@@ -184,7 +184,7 @@ test('ado inline: the diff read again at send time; a push that moved the lines 
   expect(s.w.posts).toHaveLength(0)
   expect(s.told.at(-1)!.text).toContain('NOT sent, nothing was written')
   expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('already used') // closed: it would fail again
-  // cannot verify at send time: nothing written
+  // cannot verify at send time
   const s2 = setup()
   const v2 = await approve(s2, ado())
   s2.w.diffs['/src/a.ts'] = null
@@ -386,7 +386,7 @@ test('iteration: the comment follows the latest one by default (read at send tim
   expect((await approveAction(s.h.host, v.id, s.tell)).ok).toBe(true)
   expect(s.w.posts[0]!.body.pullRequestThreadContext).toEqual({ iterationContext: { firstComparingIteration: 3, secondComparingIteration: 3 }, changeTrackingId: 33 })
   expect(s.w.diffCalls.every(d => d.targetVersionCommit === 'sCommit' && d.baseVersionCommit === 'cCommit')).toBe(true)
-  // iteration 2 named: its changes, its commits
+  // iteration 2 named: its changes
   const t = setup()
   const v2 = await approve(t, ado({ iteration: 2 }))
   expect(v2.text).toContain('comment on src/a.ts:45')
@@ -394,7 +394,7 @@ test('iteration: the comment follows the latest one by default (read at send tim
   expect(t.w.posts[0]!.body.pullRequestThreadContext).toEqual({ iterationContext: { firstComparingIteration: 2, secondComparingIteration: 2 }, changeTrackingId: 22 })
   expect(t.w.diffCalls.length).toBeGreaterThan(0)
   expect(t.w.diffCalls.every(d => d.targetVersionCommit === 's2' && d.baseVersionCommit === 'c2')).toBe(true)
-  // changeTrackingId named: it is sent as given
+  // changeTrackingId named
   const u = setup()
   const v3 = await approve(u, ado({ iteration: 2, changeTrackingId: 99 }))
   expect(v3.text).toContain('comment on src/a.ts:45')

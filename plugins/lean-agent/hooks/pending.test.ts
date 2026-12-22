@@ -1,5 +1,4 @@
 // 1.0.28 a pending request does not block the thread: the report goes out as `working`
-// Needs-you card carries the request, a later plain report does not hide it
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, listActions, resetActions } from './deskactions'
@@ -32,7 +31,7 @@ test('a report with an action stays working: the desk row says working, the card
   expect(sent.join('\n')).toContain('AskUserQuestion') // the desk still asks the user at once
   const list = await listActions(h.host)
   expect(list).toHaveLength(2)
-  // the pane: no blocked row, the card is there
+  // the pane: no blocked row
   const t = row({ pending: pendingText(list[0]!, 2) })
   const needs = needsOf({ threads: [t], openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: { context: 0, limit: 0 } as any, actionRequests: list })
   expect(needs.map(n => n.kind)).toEqual(['action', 'action'])
@@ -40,7 +39,7 @@ test('a report with an action stays working: the desk row says working, the card
   // a later plain report from the thread does not clear the requests: they stay until answered
   await threadTool(h.host, 't5', 'lean_report', { state: 'working', text: 'queued the run; tidied the notes' })
   expect(await listActions(h.host)).toHaveLength(2)
-  // the answer arrives as a message and the thread continues
+  // the answer arrives as a message
   const told: string[] = []
   await answerAction(h.host, list[0]!.id, 'deny', 'pane', async (_t, text) => void told.push(text))
   expect(told[0]).toContain('denied')

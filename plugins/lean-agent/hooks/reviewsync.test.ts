@@ -4,7 +4,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { noteReviewerCall, degradedOf } from './reviewbrief'
 
-// 1.0.57: a merge of main into develop with nothing resolved by hand is recognised by git
+// 1.0.57: a merge of main into develop
 const S = (c: string) => c.repeat(40)
 const MB = S('a'), M1 = S('b'), M2 = S('c'), DEV = S('d'), MAIN1 = S('e'), MAIN2 = S('f'), AUTO = S('1'), TREE1 = S('2')
 type R = { exitCode: number; stdout: string } | null
@@ -165,7 +165,7 @@ test('a sync WITH hand-resolved hunks gets the normal gates for them: the type c
   expect(noType.ok).toBe(false)
   expect(noType.text).toContain('the type check / build was not shown to pass')
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { typeCheck: { app: false } } }))
-  // no reviewer pass seen: green, but degraded
+  // no reviewer pass seen: green
   const none = await tool(h, { sha: HEAD, level: 'full', green: true, review: plain })
   expect(none.ok).toBe(true)
   expect(none.text).toContain('DEGRADED review: no reviewer pass')

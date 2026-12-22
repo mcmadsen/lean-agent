@@ -1,5 +1,4 @@
 // The desk pane's sections: Waiting, thread cards (state, branch, review verdict, cost)
-// section empty. Everything is synthetic: thread titles, branches, shas and numbers are made up.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
 import { cardWith, lines, openCard, openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle, topLevel } from './panetools'
@@ -60,7 +59,7 @@ const openHealth = async (ui: any) => {
   const b = await ui.find({ type: 'Button', key: 'sec-health' })
   if (b && String(b.text).startsWith('▸')) await ui.press({ key: 'sec-health' })
 }
-// A review record is signed with a key in the mod's own store. The pane runs in the engine's instance of the plugin (its own store, which
+// A review record is signed
 const KEY = 'k'.repeat(64)
 async function review(h: any, r: { green: boolean; sha: string; project: string; branch?: string; effort?: 'high' }) {
   await h.host.store.set('review.key', KEY)

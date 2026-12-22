@@ -245,7 +245,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   expect(quoted.guard).toBe(true)
   expect(quoted.text).toContain('lean_thread allow-mcp-write t7, target {mcp: "acme-browser"}')
   // a live permission prompt is never rewritten because of an old guard record
-  const p = setup() // (a thread with a guard record and no classifier record)
+  const p = setup() // (a thread with a guard record)
   await p.brief('t5')
   await p.run('t5', 'w1', TAB)
   expect(await guardRefusalRec(p.h.host, 't5')).not.toBeNull()
@@ -264,7 +264,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   expect(k.category).toBe('Undermining Oversight')
   expect(k.text).toContain('the auto-mode classifier denied a worker call')
   expect(k.text).toContain('edit its worktree itself')
-  // the engine's own words win even when a guard refusal is on record
+  // the engine's own words win
   const e = await blockedTruth(s.h.host, 't5', 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight].', '')
   expect(e.category).toBe('Undermining Oversight')
   expect(e.guard).toBeUndefined()

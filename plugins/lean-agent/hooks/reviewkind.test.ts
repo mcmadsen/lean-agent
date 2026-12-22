@@ -179,7 +179,7 @@ test('1.0.58: done external review, nothing posted: ONE desk question by script'
 test('1.0.58: the follow-up question and its options', () => {
   const rec = { mode: 'external', level: 'full', verdicts: ['approve'], counts: {} }
   const base = { thread: 't3', label: 'PR #7', project: 'proj-a', rec, wrote: false, sent: [], unposted: [] }
-  expect(followup(base)).toBeNull() // approve, no findings: the author is unknown
+  expect(followup(base)).toBeNull() // approve, no findings
   expect(followup({ ...base, rec: { ...rec, counts: { nit: 1 } } })!.options).toEqual(['Post the comments (1)', 'Leave it (post nothing)'])
   expect(followup({ ...base, wrote: true, unposted: [{ where: 'a:1', text: ' ', why: 'w', ts: 1 }], sent: ['x'] })).not.toBeNull() // an empty text is never "posted"
   expect(followup({ ...base, wrote: true })).toBeNull()

@@ -1,5 +1,4 @@
 // lean_review prs: the PRs asked for are the signed-in user's own (creator filter BEFORE the limit)
-// and learn's counts come from the PRs the model was actually given. Canned az / gh output only
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { cutText } from './cap'
@@ -79,7 +78,7 @@ test('fewer than N by the creator: it says "found 3 of 5 within K pages", and wi
   expect(nums(r)).toEqual([24, 12, 3])
   expect(r.fetched!.filter).toContain('3 of 5')
   expect(r.text).toContain('note: found 3 of 5 completed PR(s) for creator owner@example.org within 1 page') // (the server filtered)
-  // the server does not filter and the owner has 1 PR in 120: the scan stops at MAX_PAGES
+  // the server does not filter
   const many = Array.from({ length: 120 }, (_, k) => mk(120 - k, k === 119))
   const big = rig({ all: many, serverFilters: false })
   const b = await fetchPrs(big.h.host, 'widgets', { repo: '/r/widgets', last: 5 })
@@ -133,7 +132,7 @@ test('the signed-in user cannot be resolved: one line, nothing fetched, never "a
 test('counts follow the PRs learned from: a wrong first fetch, then the right fetch; and PRs', async () => {
   const { h } = rig()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ widgets: { path: '/r/widgets' } }))
-  // the wrong first fetch (everyone's newest 5)
+  // the wrong first fetch
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5, creator: 'any' })
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([30, 29, 28, 27, 26])
   // the right fetch replaces it

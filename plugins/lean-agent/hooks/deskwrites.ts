@@ -42,7 +42,7 @@ const GRANT_KIND: Partial<Record<ActionKind, string>> = { 'ado-pr-reply': 'reply
 // closed, active) or the work item states it covers, and a reply with a status needs the `status` kind as well
 type WGrant = { id: string; thread: string; scope: string; kinds: string[]; statuses: string[]; quote: string; qts: number; cap: number; used: number; ts: number; exp: number; sig: string }
 type WSent = { ts: number; thread: string; text: string; grant?: string; since?: number /* an own-PR default send (ownpr.ts): grant is `own:<tN>`, `since` when the thread took ownership */ }
-// the own-PR default (ownpr.ts) is not a grant: the user takes it back by marking the thread (or all, '*') revoked from now on; owning a PR later (a newer `since`) is a new default
+// the own-PR default (ownpr.ts) is not a grant: the user takes it back by marking the thread (or all, '*') revoked from now on
 const OWN_REVOKED = 'action.ownpr.revoked'
 export async function ownRevoked(h: Host): Promise<Record<string, number>> {
   const v = await h.store.get(OWN_REVOKED).catch(() => null)
@@ -71,7 +71,7 @@ const ownThreadsOf = async (h: Host, nums: string[]): Promise<string[]> => (awai
 // and after a newer PR of the thread; a revoke takes the thread's lines away with the default (a revoke of a thread that owns nothing now still clears its stale lines: the count of "Revoke all
 // approvals" (revokeall.ts) lists each of those lines, so a line that stays would be an approval that cannot be revoked)
 export const ownLinePrefix = (thread?: string): string => (thread ? `ownpr_${thread}_` : 'ownpr_')
-// 1.0.47: ONE write for many threads (revokeall.ts: the lines of 33 threads are 33 entries): the default of each is taken back and their lines go; the caller logs it
+// 1.0.47: ONE write for many threads (revokeall.ts: the lines of 33 threads are 33 entries): the default of each is taken back and their lines go
 export async function revokeOwnThreads(h: Host, threads: string[]): Promise<void> {
   const ok = [...new Set(threads.filter(threadOk))]
   if (!ok.length) return
@@ -639,7 +639,7 @@ async function writeHumanGrant(h: Host, r: { id: string; thread: string; kind: A
   return true
 }
 setHumanGrantWriter(writeHumanGrant)
-// the create budget of a thread (wilimits.ts limitText): the writes used of its standing "create" approval; only create writes are counted (a grant of the create kind covers no other kind)
+// the create budget of a thread (wilimits.ts limitText): the writes used of its standing "create" approval
 setBudgetReader(async (h, thread) => {
   const g = (await grantRows(h, await h.clock.now())).filter(x => x.thread === thread && x.kinds.includes('create') && x.scope.endsWith('#new')).sort((a, b) => b.ts - a.ts)[0]
   return g ? { used: g.used, cap: g.cap } : null

@@ -1,5 +1,4 @@
 // The desk's model / effort pin against what the session runs on (deskmodel.ts)
-// build has them, else a state for the pane's top row and a notice
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT } from './fake'
 import { applyPin, checkDeskModel, deskModelText, readDeskModel } from './deskmodel'
@@ -149,7 +148,7 @@ test('when the engine cannot set it (no row, locked, denied, throws, no option o
     expect(notice(h, 'desk-model'), name).toContain('pick Sonnet in the app')
     expect(h.files.has(`${L}/notices/desk-model-set.txt`), name).toBe(false)
   }
-  // a write that went through but did not move the model is no success
+  // a write that went through
   const h = world()
   const e = engine([modelRow()], { models: [OPUS] })
   expect((await checkDeskModel(h.host, e.engine, OPUS, true)).kind).toBe('unsettable')
@@ -196,8 +195,7 @@ test('the pane shows ONE top row for it, and the notice is not listed a second t
   await ui2.unmount()
 })
 
-// the desk session through the hooks: the first request of a session on another model is judged
-// has no way to set it); a request on the pin clears it
+// the desk session through the hooks
 test('the desk\'s first request on another model writes the state when nothing can set it; a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   h.files.set(`${L}/config.json`, SONNET_DESK)
@@ -307,7 +305,7 @@ test('doctor: spend on the model the app started the desk on is an info note, no
   expect(await deskLine(h)).toBeUndefined() // not a FIX row any more
   expect((await modelRows(h.host)).info).toEqual([note])
   expect((await modelRows(h.host)).fix).toEqual([])
-  // doctor shows it as a note and says nothing is unexpected
+  // doctor shows it as a note
   const rows = await check(h.host, '/p')
   expect(rows).toContain(`note ${note}`)
   expect(rows).toContain('ok   no session on an unexpected model today')
@@ -318,7 +316,7 @@ test('doctor: spend on the model the app started the desk on is an info note, no
   expect((await checkDeskModel(n.host, stuck.engine, OPUS, true)).kind).toBe('unsettable')
   expect(n.files.has(`${L}/desk/model-set.json`)).toBe(false)
   expect(await deskLine(n)).toContain('the app chose another model')
-  // spend on ANOTHER model than the one switched from stays FIX
+  // spend on ANOTHER model
   const o = spent([])
   o.files.set(`${L}/desk/model-set.json`, JSON.stringify({ from: 'claude-haiku-5-5', to: 'sonnet', at: NOON - 1000 }))
   expect(await deskLine(o)).toContain('the app chose another model')

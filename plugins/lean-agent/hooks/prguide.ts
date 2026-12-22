@@ -153,7 +153,7 @@ export async function historyOf(h: Host, dir: string): Promise<{ titles: string[
 }
 
 const cacheKey = (project: string) => `prguide.${project}`
-// the guide of a repo folder: the source files are read (capped), their hash decides whether the cached record is still the one; the history is read only on a miss
+// the guide of a repo folder: the source files are read (capped), their hash decides whether the cached record is still the one
 export async function guideOf(h: Host, project: string, dir: string): Promise<{ guide: Guide; cached: boolean }> {
   const src = await readSources(h, dir)
   const hash = hashText(Object.entries(src.files).sort(([a], [b]) => a.localeCompare(b)).map(([p, t]) => `${p}\n${t}`).join('\n\u0000\n'))

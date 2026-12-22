@@ -191,7 +191,7 @@ test('autoMigrate: leftover 0.45 service is unloaded FIRST (fake launchctl, tole
   expect(await readNotices(h.host)).toEqual([])
   const log = h.files.get(`${L}/logs/migrate.jsonl`)!
   expect(JSON.parse(log.trim().split('\n')[0]!).found).toContain('launch agent')
-  // second session: nothing left, nothing runs
+  // second session: nothing left
   order.length = 0
   const again = await autoMigrate(h.host, '/plug')
   expect(again).toEqual({ found: [], lines: [] })

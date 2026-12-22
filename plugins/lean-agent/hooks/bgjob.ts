@@ -21,7 +21,7 @@ export async function jobsConfig(h: Host, home: string): Promise<JobCfg> {
 
 export type Ask = { root: string; version: string; kind: string; args?: Record<string, unknown>; key?: string; reuse?: boolean; eta?: string; backoffMs?: number }
 
-// what a destructive order says when a job already runs (checked BEFORE the typed order is spent: a refused start must not cost the user's order); null = nothing runs
+// what a destructive order says when a job already runs (checked BEFORE the typed order is spent: a refused start must not cost the user's order)
 export async function busyText(h: Host, kind = 'prune'): Promise<string | null> {
   const cur = await running(h as any, await homeDir(h), Number(await h.clock.now()), kind)
   return cur ? 'job ' + cur.id + ' (' + name(cur.kind) + ') is running: ' + stepText(cur) + '; your order is not used: ask again when it has finished (show job ' + cur.id + '; ' + cancelHint(cur.id) + ')' : null

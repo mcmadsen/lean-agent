@@ -103,7 +103,7 @@ async function tickOnce(h: Host, deps: FirstDeps): Promise<FirstNotice[]> {
       continue
     }
     const seen = await readJson<{ sid?: string; at?: number } | null>(h, seenFile(home, id), null)
-    // (the session's own id can differ from the one `claude --bg` printed: role.ts keeps it in `sids`; a sign older than the restart is the old session's)
+    // (the session's own id can differ from the one `claude --bg` printed: role.ts keeps it in `sids`)
     if (seen && typeof seen.sid === 'string' && (seen.sid === rec.sid || ((t.sids ?? []).includes(seen.sid) && Number(seen.at) >= rec.at))) {
       await drop() // it started working
       await setNotice(h, `firstturn-${id}`, null).catch(() => undefined)

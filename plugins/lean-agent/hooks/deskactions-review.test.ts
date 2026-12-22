@@ -110,7 +110,7 @@ test('ado-pr-vote: only an approved request is sent; "me" is read by a GET of co
   expect(w!.stdin).toContain('data-binary = "{\\"vote\\":5}"')
   expect(w!.stdin).toContain(`Bearer ${TOKEN}`)
   const reads = s.h.calls.filter(c => c.argv[0] === 'curl' && c.argv[c.argv.indexOf('-X') + 1] === 'GET')
-  // at the request: who the login is and who created the PR
+  // at the request: who the login is
   expect(reads.map(c => c.argv[c.argv.length - 1])).toEqual(['https://dev.azure.com/acme/_apis/connectionData?api-version=7.1-preview.1', 'https://dev.azure.com/acme/Shop%20App/_apis/git/repositories/shop-api/pullrequests/4321?api-version=7.1', 'https://dev.azure.com/acme/_apis/connectionData?api-version=7.1-preview.1'])
   noToken(s)
   expect(o.text).not.toContain(TOKEN)

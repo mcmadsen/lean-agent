@@ -74,7 +74,7 @@ test('a shrunk ledger or a damaged rollup is rebuilt from the files', async () =
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, row(NOON) + row(NOON) + row(NOON))
   expect((await syncRollup(h.host)).rows).toBe(3)
-  h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 10 })) // truncated by hand, shorter than the offset
+  h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 10 })) // truncated by hand, shorter
   const r = await syncRollup(h.host)
   expect(r.rows).toBe(1)
   expect(r.days[dayOf(NOON)]!.t[0]).toBe(10)
@@ -92,7 +92,7 @@ test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl 
   expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON) + row(NOON, { usd: 2 }))
   expect(h.files.get(`${L}/ledger-legacy.jsonl`)).toBe(old('2026-11-10T08:00:00') + old('2026-11-11T08:00:00'))
   const plain = (t: string) => t.replace(/^(period|WARNING|ledger):.*(\n|$)/gm, '')
-  expect(plain(await statsText(h.host))).toBe(plain(before)) // the same spend and tables before and after
+  expect(plain(await statsText(h.host))).toBe(plain(before)) // the same spend and tables before
   expect(await rotateLedger(h.host)).toEqual([]) // nothing left to rotate
   // new rows go to a fresh ledger.jsonl
   await record(h.host, { role: 'thread', tN: 't2' }, 'sonnet', { input_tokens: 1_000_000 })
@@ -122,7 +122,7 @@ test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gi
   const text = await statsText(h.host)
   expect(text).toContain('period: 2026-11-12 00:00Z to now; ledger files read: ledger-legacy.jsonl, ledger.jsonl (rows: 5)')
   expect(text).toContain('usage (weighted tokens): today 6.8k (3 req)')
-  // a file that changes while it is being split is left alone (nothing lost)
+  // a file that changes
   const g = setup()
   g.files.set(`${L}/ledger-legacy.jsonl`, old('2026-11-10T08:00:00') + row(NOON - 5000))
   g.files.set(`${L}/ledger.jsonl`, row(NOON))
@@ -374,7 +374,7 @@ test('the desk spend on another model counts only what was spent AFTER the pin: 
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } }))
   h.files.set(`${L}/desk/pinned.json`, JSON.stringify({ at: PIN, model: 'sonnet' }))
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
-  // $7.28 on opus at 08:00 and a worker's opus request after the pin
+  // $7.28 on opus at 08:00
   h.files.set(`${L}/ledger.jsonl`, row(NOON - 4 * 3_600_000, { role: 'desk', model: 'claude-opus-5-5', usd: 7.28 }) + row(NOON, { role: 'desk', agent: 'lean-agent:worker-opus', model: 'claude-opus-5-5', usd: 3 }) + row(NOON, { role: 'desk', model: 'claude-sonnet-5-5', usd: 1 }))
   expect(await modelMismatches(h.host)).toEqual([])
   const r = await modelRows(h.host)

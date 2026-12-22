@@ -716,7 +716,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
     started = {}
   }
   await step('0.45 migration check', () => autoMigrate(host, $.plugin.root))
-  // (1.0.43: after the hook answered, 30 reads and 3 processes of the 300 ms start; a thread is started by the desk, which makes the wrappers ready first: threads.ts startSession)
+  // (1.0.43: after the hook answered, 30 reads and 3 processes of the 300 ms start)
   if (newRole.kind === 'desk' || newRole.kind === 'thread') afterStart('git hooks', () => ensureGitHooks(host))
   if (newRole.kind === 'desk') {
     await step('desk tools', async () => {
@@ -753,7 +753,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${text}`)
         }
       })
-      // the runtime selftest (selftest.ts, docs/selftest.md): by itself once per version (2 minutes after the desk started, only when no turn runs); a probe thread it
+      // the runtime selftest (selftest.ts, docs/selftest.md): by itself once per version (2 minutes after the desk started, only when no turn runs)
       const deskUpAt = (await $.clock.now()) || Date.now()
       every($, 10_000, 'desk', 'selftest start', async host2 => {
         const now = await host2.clock.now()
@@ -768,7 +768,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // a covered reply held for actions.holdSeconds (sendhold.ts): sent when its window ends or the user pressed Send now; a thread that is no longer open sends nothing
+      // a covered reply held for actions.holdSeconds (sendhold.ts): sent when its window ends or the user pressed Send now
       every($, 5_000, 'desk', 'held replies', async host2 => {
         setOutcomeTeller((thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
         const notes = await holdsTick(host2, { run: async id => (await runApproveAll(host2, id)) ?? (await runStanding(host2, id)) ?? (await runGranted(host2, id)) ?? (await runOwnPr(host2, id)), sent: id => usedStrict(host2, id), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
@@ -805,7 +805,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // the desk's own context: idle and over config desk.contextLimit (default 200000, at most 90% of the model window; the handover is written from 80%) it compacts itself (fixed instructions); a veto or a
+      // the desk's own context: idle and over config desk.contextLimit (default 200000, at most 90% of the model window)
       every($, 30_000, 'desk', 'desk compaction', async host2 => void (await compactDesk($, host2)))
       // a stale parent guide that reappears while the desk runs: stat only, guardParents runs when something changed
       every($, 30_000, 'desk', 'parent-guide guard', async host2 => {
@@ -916,7 +916,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           else pending.push(`[lean-agent] ${line}`)
         }
       })
-      // budget and window awareness (budgettick.ts): threads with priority low are parked while the 5h window is hot and resumed when it is not; one notice each way
+      // budget and window awareness (budgettick.ts): threads with priority low are parked while the 5h window is hot and resumed when it is not
       every($, 60_000, 'desk', 'budget parks', async host2 => {
         const run = { thread: (i: { action: string; tN: string; reason?: string; force?: boolean; text?: string }) => leanThread(host2, $.plugin.root, i) }
         const notes = [...(await windowParkTick(host2, run)), ...(await weeklyTick(host2, { ...run, agents: async () => (await listAgentsCached(host2)) as any })), ...(await softCheckpointTick(host2, { ...run, agents: async () => (await listAgentsCached(host2)) as any })), ...(await softBudgetTick(host2, run)), ...(await shareWarnTick(host2))]
@@ -935,7 +935,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         for (const text of r.notices) pending.push(text.startsWith('[lean-agent]') ? text : `[lean-agent] ${text}`)
         if (r.notices.length && r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
       })
-      // the pane's doctor rows (doctorsnap.ts, 1.0.43): the rows of the last check job are adopted; a check job is started when there are none, they were dropped or are 10 minutes old.
+      // the pane's doctor rows (doctorsnap.ts, 1.0.43): the rows of the last check job are adopted
       every($, 15_000, 'desk', 'doctor rows', async host2 => {
         await doctorTick(host2, () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, key: 'pane', reuse: false, backoffMs: 300_000 }))
       })
@@ -1133,7 +1133,7 @@ async function noteDenied($: any, role: any, cwd: string, deniedSeen: Set<string
   await logRefusal(host, { role: 'thread', rule: 'delegation-denied', text: `delegation-denied: the permission check denied the ${kind === 'reader' ? 'reader' : 'worker'} call (${via}; reason ${category})${kind === 'reader' ? '; the thread was told to retry once or read in slices' : recorded ? '; the thread\'s own edit in its worktrees and the paths its brief named is allowed now' : '; no worktree or path to allow'}${broad ? `; ${broad}` : ''}`, agent: String(input.subagent_type ?? ''), tool: String(e.tool_name), thread: role.id, version: VERSION })
 }
 
-// The mod's slash commands. Registered at session start; a module the engine loaded LATE in a running session (the flag check answered after the turn start)
+// The mod's slash commands. Registered at session start
 async function ensureCommands($: any): Promise<void> {
   if (commandsDone) return
   commandsDone = true
@@ -1154,7 +1154,7 @@ async function heartbeat($: any, event: string, force = false): Promise<void> {
   }
 }
 
-// The 1 s tick of the event loop (startup.ts): it comes late when the process was busy; every minute at most it writes what changed to logs/startup.json.
+// The 1 s tick of the event loop (startup.ts): it comes late when the process was busy
 function startTick($: any): void {
   if (tickOn) return
   tickOn = true
@@ -1208,7 +1208,7 @@ export const register: Register = on => {
     if (role.kind === 'thread') await sweepGrants(host, role, { sid: lastSid || undefined, ttlMin: (await loadOrch(host).catch(() => undefined))?.grantTtlMin }).catch(() => undefined)
     if (rotated.length) await announceRotation(host, rotated)
     if (role.kind === 'desk') {
-      // a standing approval that rests on no press of yours is revoked and flagged (FIX row); a request nobody decided in time leaves unsent and says so (deskactions.ts)
+      // a standing approval that rests on no press of yours is revoked and flagged (FIX row)
       await soft($, 'standing audit', async () => { await auditStanding(host) })
       setOutcomeTeller((thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
       await soft($, 'request expiry', async () => { await sweepExpired(host, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)) })
@@ -1268,7 +1268,7 @@ export const register: Register = on => {
       } catch {
         /* the stop goes through as before */
       }
-      // a worker that ended on its turn limit: the changed files and its last command, by script (workerstop.ts); a background worker's note goes with the next prompt
+      // a worker that ended on its turn limit: the changed files and its last command, by script (workerstop.ts)
       try {
         const type = String(e?.agent_type ?? e?.agentType ?? '')
         const note = await limitStopNote(host, e, { type, hit: hitBudget(id), trail: takeTrail(id) })
@@ -1325,7 +1325,7 @@ export const register: Register = on => {
     await noteDenied($, role, cwd, deniedSeen, e, 'PermissionDenied', String(e?.reason ?? e?.message ?? '')).catch(() => undefined)
     return next(e) // never `retry`
   })).catch(($, e: any, next) => caught('classic.PermissionDenied', $, e, next))
-  // a thread's permission prompt: which tool and command the engine asks about, for the desk's card (permwait.ts). It only LISTENS: the event goes on unchanged,
+  // a thread's permission prompt: which tool and command the engine asks about, for the desk's card (permwait.ts)
   on('classic.PermissionRequest', async ($, e: any, next) => hooked('classic.PermissionRequest', $, e, async () => {
     if (role.kind === 'thread') await notePermission(hostOf($), role.id, e, typeof e?.agentId === 'string' ? `a worker of ${role.id}` : undefined).catch(() => undefined)
     return next(e)
@@ -1383,7 +1383,7 @@ export const register: Register = on => {
     if (!e.agentId) inTurn = false
     if (role.kind === 'thread' && !e.agentId && lastSid) {
       const tid = role.id
-      // why this turn ended, as one line (turnreason.ts): the engine's reason, the error text, model requests, tool calls, seconds; written BEFORE the end is judged
+      // why this turn ended, as one line (turnreason.ts): the engine's reason, the error text, model requests, tool calls, seconds
       await recordTurn(hostOf($), tid, { sid: lastSid, facts: factsOf(facts, e, stopError) })
       await threadEnd(hostOf($), tid, lastTokens, lastSid, () => noteParts($, hostOf($), tid, lastSid), () => lastTextOf($))
     }
@@ -1570,7 +1570,7 @@ export const register: Register = on => {
       notes.push(...(await bindConfigAnswers(host, e.questions, r?.result?.answers).catch(() => [])))
       // an Allow to the question of a worker's MCP write (mcpwrite.ts): the user's answer signs the grant the guard reads; the thread is told by script
       notes.push(...(await bindMcpAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => [])))
-      // and an Allow to a grant offer (deskwrites.ts bindOfferAnswers): the user's dialog answer is the written yes; the PR or work item it names becomes the thread's own
+      // and an Allow to a grant offer (deskwrites.ts bindOfferAnswers): the user's dialog answer is the written yes
       const offer = await bindOfferAnswers(host, e.questions, r?.result?.answers).catch(() => ({ notes: [] as string[], granted: [] as { thread: string; target: undefined }[] }))
       notes.push(...offer.notes)
       for (const g of offer.granted) {
@@ -1597,7 +1597,7 @@ export const register: Register = on => {
     await ensureGitHooks(host).catch(() => undefined)
     const sentText = typeof e.text === 'string' ? e.text : typeof e.message === 'string' ? e.message : ''
     if (out.ok && e.action === 'send' && typeof e.tN === 'string' && sentText) await recordAnswer(host, e.tN, sentText).catch(() => undefined)
-    // a deliver or a close is news inside this turn: the reply carries the table block, so the desk ends THIS reply with it (desktable.ts; null when nothing changed)
+    // a deliver or a close is news inside this turn: the reply carries the table block, so the desk ends THIS reply with it (desktable.ts)
     const table = out.ok && (e.action === 'deliver' || e.action === 'close') ? await tableBlock(host, { sid: lastSid }).catch(() => null) : null
     // closing a thread: its rules can be retired straight away (the same question, memory group only; nothing is removed without the answer)
     const offerClosed = out.ok && e.action === 'close' && typeof e.tN === 'string' ? await offerForThread(host, e.tN).catch(() => null) : null
@@ -1749,7 +1749,7 @@ export const register: Register = on => {
         return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
       }
       if (e.action === 'job') return { result: await jobAction(host, typeof e.name === 'string' ? e.name : undefined) } as any
-      // read-only analysis of the worktrees (worktreeprune.ts): a BACKGROUND JOB (git and du over every worktree take minutes on a big tree); this call answers at once with the
+      // read-only analysis of the worktrees (worktreeprune.ts): a BACKGROUND JOB (git and du over every worktree take minutes on a big tree)
       if (e.action === 'worktrees') return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'worktrees', args: { self: startDir }, key: startDir, eta: await etaOf(host) })).text } as any
       if (e.action === 'prune-worktrees') {
         const busy = await busyText(host)
@@ -1789,7 +1789,7 @@ export const register: Register = on => {
       return { result: text || 'no transcript found for this session yet' } as any
     }
     if (e.checkpoint !== undefined && !e.agentId) {
-      // the thread restarts itself (checkpoint.ts): snapshot, notes check, marker; the desk's timer starts the fresh session with `next` as its last instruction
+      // the thread restarts itself (checkpoint.ts): snapshot, notes check, marker
       const c = e.checkpoint && typeof e.checkpoint === 'object' && !Array.isArray(e.checkpoint) ? e.checkpoint : {}
       const sid = lastSid || String(await bounded($, Promise.resolve($.session.id()), 'session.id').catch(() => ''))
       const u = Number((await bounded($, Promise.resolve($.session.usage()), 'session.usage').catch(() => null))?.context?.tokens)
@@ -1892,7 +1892,7 @@ export const register: Register = on => {
       await ensureGitHooks(hostOf($)).catch(() => undefined)
       // a thread that reports done is asked once per session whether a step could have been a script (never a worker's call)
       const ask = t.name === 'lean_report' && out.ok && e.state === 'done' && !e.agentId ? doneQuestion(role.id) : null
-      // a report that asks the desk for a restart is one: the mod makes the checkpoint restart itself (checkpoint.ts; the desk gets one line when it is done)
+      // a report that asks the desk for a restart is one: the mod makes the checkpoint restart itself (checkpoint.ts)
       let cp = ''
       if (t.name === 'lean_report' && out.ok && !e.agentId && e.state !== 'done' && e.state !== 'blocked' && asksRestart(e.text) && !String(e.text).trim().endsWith('?')) {
         const sid = lastSid || String(await bounded($, Promise.resolve($.session.id()), 'session.id').catch(() => ''))
@@ -2141,11 +2141,11 @@ export const register: Register = on => {
       promptSeen = true
       // the user's own typed words (the engine's origin 'composer' / 'bridge', never an injected prompt): what an advance accept rests on (humanprompts.ts)
       const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false)
-      // `/lean-agent:approve-all`: decided here, from the engine's own event, before any hook rewrote it; never kept as the user's words (it is no instruction to a thread)
+      // `/lean-agent:approve-all`: decided here, from the engine's own event, before any hook rewrote it
       const aa = await typedApproveAll(host, e, { role: 'desk', inApp, first: firstPrompt }).catch(err => `[lean-agent] approve-all: NOT changed (${String((err as Error)?.message ?? err).slice(0, 120)})`)
       if (aa) { pending.push(aa); resetViewCache() }
       else if (!e.agentId && (await recordHumanPrompt(host, e, inApp).catch(() => false))) { await revokeByWords(host, e.text).catch(() => undefined); await withdrawByWords(host, e.text, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, e.text).catch(() => undefined); await revokeSelfEditByWords(host, e.text).catch(() => undefined) }
-      // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts; the words above saw the typed text)
+      // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts)
       const dot = await dotStep(host, e, lastSid, inApp)
       if (dot) e = { ...e, text: dot }
     }
@@ -2177,7 +2177,7 @@ export const register: Register = on => {
         if (lim) more = more ? `${more}\n${lim}` : lim
         const tip = await takeTip(host, e.text).catch(() => null)
         if (tip) more = more ? `${more}\n${tip}` : tip
-        // the table of recent threads and their deliveries (desktable.ts): built by the mod, only when there is news or the user asked for the list; the desk copies it
+        // the table of recent threads and their deliveries (desktable.ts): built by the mod, only when there is news or the user asked for the list
         const table = e.agentId ? null : await tableBlock(host, { asked: askedList(e.text), sid: lastSid }).catch(() => null)
         if (table) more = more ? `${more}\n${table}` : table
       }

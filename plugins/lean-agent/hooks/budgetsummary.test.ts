@@ -66,7 +66,7 @@ test('the summary: line 1 is the ANSWER, top 5 threads with share and the split,
   expect(rows.length).toBe(7) // 5 threads + desk + other
   expect(rows.map(l => Number(/\((\d+)%\)/.exec(l)![1])).reduce((a, b) => a + b, 0)).toBe(100)
   expect(rows.find(l => l.startsWith('  desk'))).toBe('  desk (and plain sessions): 100k (10%) = main 90k, workers 0, readers 0, reviewers 10k; avg context 45k; 3 requests; 33k tokens/request')
-  expect(rows.find(l => l.startsWith('  other'))).toBe('  other (60 threads): 162k (16%); 60 requests') // the tail of 58 + 2 small threads, one line
+  expect(rows.find(l => l.startsWith('  other'))).toBe('  other (60 threads): 162k (16%); 60 requests') // the tail of 58 + 2 small threads
   expect(t).not.toMatch(/\n {2}- /) // the ledger's "-" never shows
   expect(t).not.toMatch(/\d\d:\d\dZ/) // one time zone: no UTC-suffixed clock time
 })

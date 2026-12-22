@@ -1,5 +1,4 @@
 // Pull mode (handover.ts core, pull.ts): the first prompt holds only what changes behaviour
-// the rest is a pull list; a pull returns a section, not the whole store. Synthetic ids
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { buildHandover, handoverMode, handoverReport, setPreflight, CORE_TOKENS } from './handover'

@@ -53,7 +53,7 @@ test('a 393-file, 875 KB diff is split into the areas its bytes need, each withi
   expect(text).toContain(`split by script into ${areas.length} areas`)
   expect(text).not.toContain('still more than one pass')
   for (const a of areas) expect(keepSections(diff, p => inArea(p, a, areas)).length).toBeLessThanOrEqual(passBytes())
-  // one folder that no split can break up: said
+  // one folder that no split can break up
   const lone = diffOf(3, 1, 60_000)
   const one = partition(statsOf(3, 1), areaCount(lone.length))
   expect(areasCoverage(lone, one)).toContain('is still more than one pass reads')

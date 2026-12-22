@@ -10,7 +10,7 @@ import { forgeReadOk, forgeReadRefusal, forgeTempOk, isForgeFetch } from './forg
 import { threadHint } from './denial'
 
 export type OrchConfig = { on: boolean; deskChars: number; agentChars: number; directReads: number; workers: number; briefChars: number; steps: number; stepsByJob: Partial<Record<string, number>>; requireJob: boolean; grantTtlMin: number; commit: boolean }
-export type OCtx = { kind: 'desk' | 'thread' | 'other'; agentType?: string; agentId?: string; job?: string; home: string; threadDir?: string; cwd?: string; projects?: string[]; selfEdit?: string[]; haiku?: string /* the haiku record of this project for the brief's job type (workerruns.ts haikuRecordText), said in the why-sonnet refusal */ } // selfEdit: the worktrees the user let this thread edit itself (selfedit.ts, verified per call); projects: the registered projects' folders (only to name a path's kind in a refusal record)
+export type OCtx = { kind: 'desk' | 'thread' | 'other'; agentType?: string; agentId?: string; job?: string; home: string; threadDir?: string; cwd?: string; projects?: string[]; selfEdit?: string[]; haiku?: string /* the haiku record of this project for the brief's job type (workerruns.ts haikuRecordText), said in the why-sonnet refusal */ } // selfEdit: the worktrees the user let this thread edit itself (selfedit.ts, verified per call)
 export type Call = { tool: string; [k: string]: any }
 
 export const DESK_ROUTE = 'the desk routes: start or ask a thread (lean_thread new / send)'
@@ -321,7 +321,7 @@ function bashSegOk(ctx: OCtx, w: string[], piped = false): boolean {
   return false
 }
 
-// the words of the first segment the thread may not run itself (null: all of them are allowed); a command the scanner calls complex is named by its first words
+// the words of the first segment the thread may not run itself (null: all of them are allowed)
 export function bashBad(ctx: OCtx, command: string): string[] | null {
   const parts = command.split(/\s*&&\s*/).filter(p => p.trim())
   if (!parts.length) return ['?']
@@ -565,7 +565,7 @@ export function takeDeniedHint(threadKey: string, refusal = false): string | nul
 }
 const protectedLean = (ctx: OCtx, abs: string): boolean => {
   const lean = `${ctx.home}/.lean-agent`
-  return under(abs, lean) && !under(abs, `${lean}/worktrees`) // lean state is never opened by a fallback or a grant; a worktree under it is the work (1.0.18 listed worktrees/ as protected, so a denied worker's own worktree could never be edited: the deadlock)
+  return under(abs, lean) && !under(abs, `${lean}/worktrees`) // lean state is never opened by a fallback or a grant
 }
 const inDenied = (ctx: OCtx, abs: string): boolean => {
   const d = denied.get(key(ctx))

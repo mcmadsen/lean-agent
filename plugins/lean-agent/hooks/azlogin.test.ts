@@ -81,7 +81,7 @@ test('it clears itself when a token works: the notice goes, each OPEN thread tha
   await azureToken(w.h.host)
   for (const id of ['t3', 't4', 't5', 't6', 't7']) await azThread(w.h.host, id, EXPIRED)
   expect((await azTick(w.h.host, w.deps()))[0]!.text).toBe(`${AZ_LINE}. Waiting on it: t3, t7`)
-  // the user ran az login: the desk's own probe
+  // the user ran az login
   w.az.mode = 'ok'
   w.h.clock.t += 61_000
   const done = await azTick(w.h.host, w.deps())

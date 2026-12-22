@@ -13,7 +13,7 @@ const tokensOf = (a: Agg, w: Weights): number => usageTokens(rawOfAgg(a), w)
 const pct = (x: number, total: number): string => (total > 0 ? `${Math.round((x / total) * 100)}%` : '0%')
 
 export type RunnerSplit = { lines: string[]; moveable: number; total: number }
-// days: the window's days; total: the window's weighted tokens (all roles); pref: the one line that says what is set; escalations: allowed escalations in the window
+// days: the window's days; total: the window's weighted tokens (all roles); pref: the one line that says what is set
 export function runnerLines(days: (Day | undefined)[], total: number, w: Weights, n: number, pref: string, escalations: number): RunnerSplit {
   const ame: Dim = {}
   let unsplit = 0

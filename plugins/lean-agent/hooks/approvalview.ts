@@ -11,7 +11,7 @@ const FENCE = /^[ \t]*(```|~~~)/
 const HEADING = /^#{1,6}[ \t]+\S/
 const lines = (s: string): string[] => s.replace(/\r\n?/g, '\n').split('\n')
 
-// markdown headings start a section (not inside a code fence); the text before the first heading is "(intro)". A description without any heading is split into paragraphs.
+// markdown headings start a section (not inside a code fence); the text before the first heading is "(intro)"
 export function sectionsOf(text: string): Section[] {
   const ls = lines(text)
   const out: { head: string; body: string[] }[] = []
@@ -126,7 +126,7 @@ export function sizeLine(chars: number, limit = PR_DESCRIPTION_MAX): string {
 
 export type UpdateView = { lead: string[]; shown: string; partial: boolean }
 
-// The header lines and the shown text of a PR update. `full`: show the whole text (config actions.approvalFullText) or the PR was not read. Only the DISPLAY: `fullText` is what is signed.
+// The header lines and the shown text of a PR update. `full`: show the whole text (config actions.approvalFullText) or the PR was not read
 export function updateView(p: UpdateParams, cur: Cur | null, fullText: string, full: boolean): UpdateView {
   const ch = changesOf(p, cur)
   const lead = [`changes${cur ? ` (against the PR as read at ${hhmm(cur.at)} UTC)` : ''}: ${ch.parts.join(' · ')}`]
@@ -150,14 +150,14 @@ export function updateView(p: UpdateParams, cur: Cur | null, fullText: string, f
   return { lead, shown: out.join('\n'), partial: true }
 }
 
-// a long text of any other kind (a comment, a work item, a review): the size and the file; the text itself is shown whole (it is all new, there is nothing to diff against)
+// a long text of any other kind (a comment, a work item, a review): the size and the file
 export const LONG_TEXT = 1200
 export function sizeOnly(text: string): string[] {
   const n = lines(text).length
   return text.length > LONG_TEXT ? [`size: ${text.length} characters, ${n} lines`] : []
 }
 
-// the PR as it is now (one GET, the same read the target check does); null when it cannot be read (no login, no network, not a PR): the question then shows the whole text
+// the PR as it is now (one GET, the same read the target check does)
 export type AzRead = (url: string) => Promise<unknown | null>
 export async function readCurrent(read: AzRead, p: { org?: unknown; project?: unknown; repo?: unknown; pr?: unknown }, now: number): Promise<Cur | null> {
   const enc = encodeURIComponent

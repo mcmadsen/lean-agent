@@ -61,7 +61,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       const [c, ...rest] = argv
       const a = c === 'mv' ? rest.filter(y => !y.startsWith('-')) : rest
       if (c === 'mv') { const s = files.get(a[0]); if (s === undefined) { const ks = [...files.keys()].filter(k => k.startsWith(a[0] + '/')); if (!ks.length) return { exitCode: 1, stdout: '', stderr: 'no such file' }; for (const k of ks) { files.set(a[1] + k.slice(a[0].length), files.get(k)!); files.delete(k) } return ok() } files.set(a[1], s); files.delete(a[0]); return ok() }
-      // the detached refresh of the agents snapshot (agentsnap.ts): the real one lists in the background; here the listing "finishes" at once, from the same `claude agents` handler
+      // the detached refresh of the agents snapshot (agentsnap.ts): the real one lists in the background
       if (c === 'sh' && rest[0] === '-c' && String(rest[1]).includes('lean-agents-refresh') && rest[3]) {
         if (agentsOff.on) return ok()
         const lc: Call = { argv: ['claude', 'agents', '--json', '--all'] }
@@ -74,7 +74,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       if (c === 'sh' && rest[0] === '-c' && !exec.handler) return ok() // the detached start of a background job (bgjob-core.mjs startArgv): the call is recorded, nothing runs (a spec runs the job's work itself: jobfake.ts doJob)
       if (c === 'node' && a[0] === '--version' && !exec.handler) return ok('v22.23.4\n') // the node the background jobs use (the doctor row and the selftest check ask; a spec with its own exec handler answers it itself)
       if (c === 'rm') { for (const x of a.filter(y => !y.startsWith('-'))) for (const k of [...files.keys()]) if (k === x || k.startsWith(x + '/')) files.delete(k); return ok() }
-      if (c === 'cp' && !exec.handler) { // (a spec with its own exec handler answers cp itself) cp -n SRC DEST: never overwrites (silently skips); a folder in noWrite answers EACCES like a read-only one
+      if (c === 'cp' && !exec.handler) { // (a spec with its own exec handler answers cp itself) cp -n SRC DEST: never overwrites (silently skips)
         const x = a.filter(y => !y.startsWith('-'))
         const s = files.get(x[0])
         const dir = x[1].slice(0, x[1].lastIndexOf('/'))
@@ -84,7 +84,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
         return ok()
       }
       if (c === 'mkdir') { for (const x of a.filter(y => !y.startsWith('-'))) made.add(x); return ok() }
-      // `sleep` is how the mod waits (pause.ts): off = a host that cannot wait (exit 127, a caller stops waiting); on = it waits, the fake clock moves on by it
+      // `sleep` is how the mod waits (pause.ts): off = a host that cannot wait (exit 127, a caller stops waiting)
       if (c === 'sleep') { if (!sleeper.on) return { exitCode: 127, stdout: '', stderr: 'sleep: not available' }; clock.t += Math.round(Number(a[0]) * 1000); return ok() }
       if (c === 'chmod') { const m = parseInt(a[0], 8); for (const x of a.slice(1)) perms.set(x, { uid: perms.get(x)?.uid ?? 501, mode: Number.isNaN(m) ? 0o600 : m }); return ok() }
       if (c === 'stat' && a[0] === '-c' && a[1] === '%d') { // the device of a path (the cleanup's same-device check): `devices` maps a path (and what is under it) to a device number, default 1

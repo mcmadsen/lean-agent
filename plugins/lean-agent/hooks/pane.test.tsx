@@ -49,7 +49,6 @@ const openHealth = async (ui: any) => {
   if (b && String(b.text).startsWith('▸')) await ui.press({ key: 'sec-health' })
 }
 // a pane test runs in the desk unless it says otherwise
-// (1.0.43: the pane shows the rows of a doctor check JOB, not a check of its own render)
 const inDesk = async ($: any, cwd = '/h/lean-agent-desk') => {
   await $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any)
   if (cur) await seedDoctor(cur, ROOT)
@@ -204,7 +203,7 @@ test('pane thread card shows the thread\'s model/effort badge', { timeoutMs: 20_
   await ui.unmount()
 })
 
-// ---- fold / unfold, answers, close / reopen
+// ---- fold / unfold, answers
 const rec = (o: unknown) => JSON.stringify(o) + '\n'
 const thr = (h: any, id: string, o: Record<string, unknown> = {}) => h.files.set(`/h/.lean-agent/threads/${id}/thread.json`, JSON.stringify({ id, title: `title ${id}`, project: 'p', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0, ...o }))
 const SID_OF = (n: number) => `0000000${n}-2222-3333-4444-555555555555`
@@ -213,7 +212,7 @@ test('1.0.32 the pane is ONE list of sessions (open and closed) with Health and 
   const h = setup(on, [])
   await inDesk($)
   let ui = await $.ui.mount(PANE as any)
-  // a missing setup is a finding and is never hidden
+  // a missing setup is a finding
   expect(await ui.find({ type: 'Button', key: 'sec-health', text: /▾ Health: 2 findings/ })).toBeTruthy()
   await setUp(ui)
   expect(await toolbarTitle(ui)).toContain('Sessions (3)')
@@ -681,7 +680,7 @@ test('Restart desk (1.0.33): one tap, no second confirm; the handover is written
   expect(await ui.find({ type: 'Text', text: /^restart in \d+ s$/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /next restart possible/ })).toBeFalsy()
   await ui.unmount()
-  // the open fails: the handover is there and the notice says where
+  // the open fails: the handover is there
   h.clock.t += 61_000
   h.opener.handler = () => ({ exitCode: 1, stdout: '', stderr: 'no app' })
   ui = await $.ui.mount(DESKPANE as any)

@@ -38,7 +38,7 @@ const LEAN_OUT = /\blean-agent\b[^;&|\n]*(\bworktree\s+push\b|\bpr\s+create\b|\b
 const GHAZ = /(^|[^\w./-])(gh|az)($|[^\w-])/
 const DYNAMIC = /(^|[;&|(`\n]|\$\()\s*(\w+=\S*\s+)*["']?\$[\w{(]/
 const VALUE_FLAGS = new Set(['-R', '--repo', '--hostname', '--subscription', '-o', '--output', '--query', '--organization', '--org', '--project', '--resource-group', '-g'])
-// the gh groups forgecli.ts judges (GH_GROUPS: pr issue release repo run workflow ...) have ONE read list, the one there (1.0.35); only these two are not forge groups
+// the gh groups forgecli.ts judges (GH_GROUPS: pr issue release repo run workflow ...) have ONE read list, the one there (1.0.35)
 const GH_OTHER_READ: Record<string, string[]> = { search: ['prs', 'issues', 'repos', 'commits', 'code'], auth: ['status'] }
 const KW = new Set(['if', 'then', 'do', 'else', 'elif', 'while', 'until', '!', '{', '}', 'time'])
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash'])
@@ -77,7 +77,7 @@ function azDenied(rest: string[]): boolean {
   for (; i < rest.length && !rest[i]!.startsWith('-'); i++) pos.push(rest[i]!)
   if (!pos.length || pos[0] === 'version' || pos[0] === 'help') return false
   if (AZ_GROUPS.has(pos[0]!)) return azWrite(rest) !== null // the forge groups: the read allow-list of forgecli.ts
-  return !/^(list|show|query|get|list-.*|show-.*)$/.test(pos[pos.length - 1]!) // (any other az command: the narrow list as before: `get-credentials`, `download` and the like are not reads here; forgeread.ts lists the few fixed reads before this)
+  return !/^(list|show|query|get|list-.*|show-.*)$/.test(pos[pos.length - 1]!) // (any other az command: the narrow list as before: `get-credentials`, `download` and the like are not reads here)
 }
 
 // The desk's read-only forge commands (strict mode): ONE plain command whose program is gh or az and that the SAME classification

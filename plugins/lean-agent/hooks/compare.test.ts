@@ -1,5 +1,4 @@
 // compare: parsing of `claude -p --output-format json` and `/context` (fixtures are real outputs)
-// columns, report naming and no contents, suggestions, task mode, the desk and thread entry points.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { allTokens, bySource, compare, historyText, markTracked, overhead, parseContext, parseRun, parseTokens, renderReport, suggestions, taskMode } from './compare'
@@ -107,7 +106,7 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   expect(r.text).toContain('| custom agents (est.) | 0 | 429 | 429 |')
   expect(r.text).toContain('skills: 6.3k tokens (first turn 38.7k -> 32.4k with skills off)')
   expect(r.text).toContain('MCP servers: 9.0k tokens')
-  // saved: <date>-<project>.md and one history line
+  // saved: <date>-<project>.md
   const file = `${L}/compare/2026-11-18-proj.md`
   expect(h.files.get(file)).toBe(r.text.replace(/Saved: .*$/, '').replace(/\n$/, '\n'))
   expect(h.files.get(file)).not.toContain('SECRET-CONTENT')

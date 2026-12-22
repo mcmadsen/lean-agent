@@ -112,7 +112,7 @@ export async function holdsTick(h: Host, deps: HoldDeps): Promise<HoldNotice[]> 
     const now = await h.clock.now()
     const out: HoldNotice[] = []
     for (const x of await holds(h)) {
-      // `sent` failing (an unreadable store) is NOT "sent": the hold stays and is tried again at the next tick; the user hears of it once. Only a stored used mark drops the hold.
+      // `sent` failing (an unreadable store) is NOT "sent": the hold stays and is tried again at the next tick; the user hears of it once
       const wasSent = deps.sent ? await deps.sent(x.id).then(v => v, () => null) : false
       if (wasSent === null) {
         if (!unreadSaid.has(x.id)) {

@@ -1,5 +1,4 @@
 // 1.0.28 free text in the desk's dialog is never silently dropped
-// fourth choice); anything else is said to the desk in one line. Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, approveAction, bindAnswers, listActions, questionOf, resetActions } from './deskactions'
@@ -58,7 +57,7 @@ test('"ALWAYS APPROVE THIS!" / "Always approve actions like this" is the fourth 
     expect(r.notes.join(' ')).toContain('allowed this kind of write')
     expect((await writesView(s.host)).grants).toHaveLength(1)
     expect((await approveAction(s.host, r.id, s.tell)).ok).toBe(true)
-    // the next reply on that PR goes out without a question
+    // the next reply on that PR goes out
   }
   const s = setup()
   const c = await type(s, 'ado-pr-comment', { ...P, body: 'A new top-level comment.' }, 'always approve')

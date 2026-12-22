@@ -1,5 +1,4 @@
 // The mod as the rule loader for threads (ruleload.ts)
-// (root = its own folder
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { MAX_COMPILED, MAX_INJECT_RULE, compiledCount, gitReads, markNative, pathsOfCall, projectRule, resetContext, resetRuleLoader, ruleContext } from './ruleload'
@@ -29,7 +28,7 @@ test('a Read of a file in the project from a session rooted elsewhere gets the m
   expect(t).not.toContain('lean-agent: learned') // the footer comment is not injected
   expect(logRows(h).map(r => [r.rule, r.project, r.session, r.thread, r.trigger, r.src])).toEqual([['_project.md', 'proj', 'sid1', 't1', 'Read', 'loader'], ['billing.md', 'proj', 'sid1', 't1', 'Read', 'loader']])
   expect(logRows(h)[0].ts).toBe(Math.floor(h.clock.t / 1000))
-  // once per session: the same area again and another file of it give nothing
+  // once per session: the same area again
   expect(await ruleContext(h.host, who, 'Read', { file_path: '/repo/services/billing/b.ts' })).toBeNull()
   expect(logRows(h)).toHaveLength(2)
   // another area adds only its own rule
@@ -184,7 +183,7 @@ test('projectRule: _project.md once per context, nothing for a project without o
   expect(logRows(h).map(r => r.trigger)).toEqual(['session.start'])
 })
 
-// ---- through the real mod: a thread session
+// ---- through the real mod
 async function thread($: any, on: any, tool: (e: any) => any, more: (h: ReturnType<typeof setup>) => void = () => {}) {
   const h = setup(on)
   more(h)
@@ -212,7 +211,7 @@ async function thread($: any, on: any, tool: (e: any) => any, more: (h: ReturnTy
 test('a thread session: _project.md is in its first context, a Read of a project file returns', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await thread($, on, () => ({ result: 'file text' }))
   expect(await s.sections()).toContain('build with pnpm') // _project.md: a session section from the start
-  await s.firstPrompt() // (1.0.43: the sync into the checkout and its worktrees runs after the start hook answered: the first prompt waits for it)
+  await s.firstPrompt() // (1.0.43: the sync into the checkout)
   expect(s.h.files.get('/repo/.claude/rules/lean-agent/billing.md')).toContain('LedgerRow') // synced into the checkout
   const r: any = await $.tool.call({ tool: 'Read', file_path: '/repo/services/billing/a.ts' } as any)
   expect(JSON.stringify(r)).toContain('rule proj/billing.md')
@@ -309,7 +308,7 @@ test('the reviewer role: the checkout itself counts, so a path-less `git diff`/`
   expect(await ruleContext(h.host, sub, 'Bash', { command: 'git -C /repo log --oneline' }, { repoCounts: true })).toBeNull() // once per context
   // a path-scoped rule still needs its path
   expect(await ruleContext(h.host, sub, 'Bash', { command: 'git -C /repo diff main...HEAD -- services/billing/a.ts' }, { repoCounts: true })).toContain('billing.md')
-  // not the reviewer: a `git show` with no path touches nothing (the repo is not counted)
+  // not the reviewer: a `git show`
   const o = setup()
   o.files.set(`${L}/proj/rules/all.md`, rule(['**'], '# all\n- x'))
   expect(await ruleContext(o.host, { ...who, agent: 'wk1' }, 'Bash', { command: 'git -C /repo show abc123' })).toBeNull()

@@ -95,7 +95,7 @@ test('the text prepare hands the reviewer names the changed files with their ran
   expect(changedText(prep, { diff: DIFF, context: 3 })).toContain('(or within 3 lines of it)')
 })
 
-// ---- through the tool: prepare (light too)
+// ---- through the tool: prepare
 const MOD = ['diff --git a/src/a.ts b/src/a.ts', '--- a/src/a.ts', '+++ b/src/a.ts', '@@ -10,2 +10,3 @@', '-x', '-y', '+x1', '+y1', '+z1'].join('\n') + '\n'
 function setup() {
   const h = fakeHost(null)

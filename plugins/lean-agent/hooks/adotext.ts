@@ -11,7 +11,7 @@ export type AdoKind = 'pr-title' | 'pr-description' | 'pr-comment' | 'workitem-c
 export type AdoMode = 'warn' | 'convert' | 'off'
 export type AdoFinding = { token: string; what: string; did: 'converted' | 'warned' }
 export type AdoResult = { text: string; findings: AdoFinding[] }
-// commits: the repo web URL and each bare hash of the text resolved to its full sha ('' = git does not know it); made by commitContext (async), checkAdoText stays pure
+// commits: the repo web URL and each bare hash of the text resolved to its full sha ('' = git does not know it)
 export type CommitCtx = { web: string; full: Record<string, string> }
 export type AdoOpts = { kind: AdoKind; mode?: AdoMode; knownPrs?: readonly number[]; userText?: string; commits?: CommitCtx | null }
 
@@ -106,7 +106,7 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
     if (who.length) add(who.join(' '), `this mentions ${who.length} ${who.length === 1 ? 'person' : 'people'} who may get a notification (${who.map(w => one(w)).join(', ')}) and the user did not write ${who.length === 1 ? 'it' : 'them'}: remove ${who.length === 1 ? 'it' : 'them'}${backticks || mode !== 'convert' ? (backticks ? '' : mode === 'convert' ? '' : ' (ado.textRules convert puts them in backticks)') : ''}`, backticks ? 'converted' : 'warned')
   }
 
-  // 3. a bare commit hash: Azure DevOps shows it as plain text. Resolved by git (o.commits) -> written as a markdown link to the commit: always in convert mode, in warn mode for PR comments and
+  // 3. a bare commit hash: Azure DevOps shows it as plain text
   if (markdown) {
     const c = o.commits
     const link = c && (mode === 'convert' || o.kind === 'pr-comment' || o.kind === 'pr-description')
@@ -191,7 +191,7 @@ export async function adoContext(h: Host, thread: string): Promise<{ mode: AdoMo
   return mode === 'off' ? { mode, knownPrs: [], userText: '' } : { mode, knownPrs: await knownPrsOf(h, thread), userText: await userWords(h) }
 }
 
-// the repo web URL (origin remote) and the full sha of each bare hash of the text (git rev-parse --verify <hash>^{commit} in dir); null when there is no hash, no folder or no Azure DevOps origin.
+// the repo web URL (origin remote) and the full sha of each bare hash of the text (git rev-parse --verify <hash>^{commit} in dir)
 export async function commitContext(h: Host, dir: string, text: string, remote = 'origin'): Promise<CommitCtx | null> {
   try {
     const cands = bareHashes(text)
@@ -222,7 +222,7 @@ const TEXT_FIELDS: Record<string, TextField[]> = {
   'ado-workitem-create': [...WI_HTML, ...WI_HTML.map(f => ({ ...f, in: 'fields' as const }))],
   'ado-workitem-update': [...WI_HTML.map(f => ({ ...f, in: 'fields' as const })), ...WI_HTML],
 }
-// params with the converted text (convert mode changes more; warn mode links resolvable hashes in PR comments and descriptions) and the findings; a batch is walked item by item. Never throws.
+// params with the converted text (convert mode changes more; warn mode links resolvable hashes in PR comments and descriptions) and the findings
 export async function checkActionText(h: Host, thread: string, kind: string, params: unknown): Promise<{ params: unknown; findings: AdoFinding[] }> {
   try {
     if (!params || typeof params !== 'object') return { params, findings: [] }

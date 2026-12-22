@@ -404,7 +404,7 @@ test('the review skill grants the reviewer exactly the read-only git commands fo
   expect(await bash('git diff main...abc1234 | head -5')).toBeNull() // a pipe between two built-in reads
   expect(await bash('git push origin x')).toContain('never pushes')
   expect(await bash('git diff')).toBeNull() // built in for a reviewer
-  expect(await bash('git merge-base main x')).toBeNull() // read-only, so built in for a reader and the reviewer
+  expect(await bash('git merge-base main x')).toBeNull() // read-only, so built in for a reader
 })
 
 test('the review grants its git commands as `git -C <worktree> ...`: the thread folder is not a', async () => {
@@ -420,7 +420,7 @@ test('the review grants its git commands as `git -C <worktree> ...`: the thread 
   expect(await bash(`git -C ${wt} show abc1234`)).toBeNull()
   expect(await bash(`git -C ${wt} merge-base main abc1234`)).toBeNull()
   // a grant is no grant for another checkout
-  expect(await bash('git -C /elsewhere diff main...abc1234')).toBeNull() // the reviewer reads like a reader: any path
+  expect(await bash('git -C /elsewhere diff main...abc1234')).toBeNull() // the reviewer reads like a reader
   expect(await bash(`git -C ${wt} push origin x`)).toContain('never pushes')
   expect(await bash(`git -C ${wt} merge-base main abc1234 > /tmp/x`)).toBeNull() // a temp redirect writes nothing in the project
   expect(await bash(`git -C ${wt} merge-base main abc1234 > ${wt}/x`)).toContain('writes no file')
@@ -552,7 +552,7 @@ test('approve-push: the desk approves one sha once, for 2 h; forged, wrong-sha a
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   const push = { tool: 'Bash', command: 'git push origin feature' }
   const refusal = (await run(h, thread, push)) as string
-  expect(refusal).toContain(`ready to push ${SHA}`) // a thread reports and stops: the desk pushes
+  expect(refusal).toContain(`ready to push ${SHA}`) // a thread reports and stops
   expect(refusal).toContain('a thread does not push')
   expect(refusal).toContain('git -C /r/app push origin feature')
   await writeApproval(h.host, { project: 'app', sha: 'c'.repeat(40), thread: 't1' }) // make sure the signing key exists

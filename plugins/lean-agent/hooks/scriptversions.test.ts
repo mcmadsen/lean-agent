@@ -49,8 +49,7 @@ async function adopted(h: any, o: any = {}) {
 const EDIT = [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if _.strip())' }]
 const V2 = CODE.replace('sum(1 for _ in open(sys.argv[1]))', 'sum(1 for _ in open(sys.argv[1]) if _.strip())')
 const upd = (h: any, o: any = {}, who: Who = T) => scriptTool(h.host, who, { action: 'update', name: 'count-lines', edits: EDIT, ...o })
-// the auditor of update <v>: it was handed the real brief while <v> is the update that waits
-// stale folder (the prompt names it, the mod's brief does not)
+// the auditor of update <v>
 const audV = async (h: any, v: string, text = line()) => aud(h, text, meta(h).pending?.v === v ? await brief(h) : `audit the update in ${DIR}/${v}/`)
 
 // ---- the diff
@@ -416,7 +415,7 @@ test('a script outside every area (or global) goes to _project; learn / trim rew
   await adopted(h, { inputs: ['a log file'] })
   expect(h.files.get(`${PDIR}/rules/_project.md`)).toContain(LINE)
   expect(h.files.get(`${PDIR}/rules/billing.md`)).not.toContain(MARK_OPEN)
-  h.files.set(`${PDIR}/rules/_project.md`, '# project\n- rewritten by learn\n') // a model rewrote the rule and lost the block
+  h.files.set(`${PDIR}/rules/_project.md`, '# project\n- rewritten by learn\n') // a model rewrote the rule
   await syncWithScripts(h.host, 'proj', '/repo')
   const p = h.files.get(`${PDIR}/rules/_project.md`)!
   expect(p).toContain('- rewritten by learn')
@@ -469,7 +468,7 @@ test('retire removes the line; a project with no rules and no scripts is left al
   expect([...h2.files.keys()].some(k => k.includes('/nothing-here/'))).toBe(false)
 })
 
-// ---- the done-report question and the gaps classifier
+// ---- the done-report question
 test('a thread reporting done is asked once per session whether a step could have been a script', () => {
   resetScripts()
   expect(doneQuestion('t1')).toBe(DONE_QUESTION)

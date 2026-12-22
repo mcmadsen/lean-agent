@@ -32,7 +32,7 @@ export const OWN_MAX_DAY = 20
 export const OWN_STATES = ['Reviewing', 'Active', 'In Progress', 'Resolved']
 export const TEXT_MAX = 2000
 export type OwnPr = { host: 'azure' | 'github'; org: string; project: string; repo: string; id: number; number?: number; url: string; since: number; how?: string }
-// `workItems`: owned by creation or by the user's grant; `briefItems`: the work items the brief names (AB#N / work item N), owned only with the branch token
+// `workItems`: owned by creation or by the user's grant
 type TJ = Record<string, unknown> & { state?: unknown; pr?: OwnPr; workItems?: number[]; briefItems?: number[] }
 const lc = (s: unknown) => String(s ?? '').toLowerCase()
 const tfile = async (h: Host, thread: string) => `${threadsDir(await homeDir(h))}/${thread}/thread.json`
@@ -203,7 +203,7 @@ function coveredItem(it: Item, pr: OwnPr, items: number[], states: string[]): Wh
     return states.some(s => lc(s) === lc(f.state)) ? { ok: true } : no
   }
   if (it.kind === 'ado-pr-workitem-link' || it.kind === 'ado-pr-workitem-unlink') return pr.host === 'azure' && ownsPr(pr, p) && items.includes(Number(p.workitem)) ? { ok: true } : no
-  // 1.0.30: only a vote RESET on the owned PR (taking back the thread's own vote); approve, approve-with-suggestions, reject and wait-for-author are always the user's
+  // 1.0.30: only a vote RESET on the owned PR (taking back the thread's own vote)
   if (it.kind === 'ado-pr-vote') return pr.host === 'azure' && ownsPr(pr, p) && p.vote === 'reset' ? { ok: true } : no
   if (it.kind === 'ado-pr-label') return pr.host === 'azure' && ownsPr(pr, p) ? { ok: true } : no
   return no

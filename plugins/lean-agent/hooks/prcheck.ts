@@ -165,7 +165,7 @@ async function readGithub(g: Getter, ref: ForgeRef): Promise<Facts | { why: stri
   const failed: Facts['failed'] = []
   const sha = str(obj(p.head).sha)
   if (state === 'open' && sha) {
-    // 1.0.48: ALL pages of the check runs (`gh api --paginate` prints one {total_count, check_runs} object per page; joinPages reads the check_runs arrays and joins them: an array), not the first 100
+    // 1.0.48: ALL pages of the check runs (`gh api --paginate` prints one {total_count, check_runs} object per page)
     const runs = await g.gh(`${base}/commits/${enc(sha)}/check-runs?per_page=100`, true)
     if (!runs.ok) return { why: runs.why }
     const list = (Array.isArray(runs.data) ? runs.data : arr(obj(runs.data).check_runs)).map(obj)

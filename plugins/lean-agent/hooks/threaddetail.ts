@@ -139,7 +139,7 @@ function finish(head: string, review: ReviewInfo, base: string, out: string | nu
   return { head, review, diff: { base: base.slice(0, 12), ...s } }
 }
 
-// the thread's OWN usage tokens: in the current window and over its lifetime (usage.ts: its tN, from its creation on; never the desk's or another thread's)
+// the thread's OWN usage tokens: in the current window and over its lifetime (usage.ts: its tN, from its creation on)
 async function costOf(h: Host, id: string, now: number): Promise<{ window: number; total: number } | null> {
   try {
     if (!rollupCache || now < rollupCache.at || now - rollupCache.at >= TTL_COST) rollupCache = { at: now, ro: await syncRollup(h, now) }

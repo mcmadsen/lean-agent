@@ -1,5 +1,4 @@
 // The plan window (windows.ts): the snapshot of rateLimits, the stats line
-// `new` / `start`. Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { holdWarning, parseWindows, readWindows, recordWindows, windowLine, windowTick, windowsFile } from './windows'
@@ -52,7 +51,7 @@ test('windowLine: "5h window: 78% used, resets HH:MM (in 1h 13m) | 7d: 41%" and 
   h.clock.t = NOW + 3 * MIN
   const line = await windowLine(h.host)
   expect(line).toMatch(/^5h window: 78% used, resets .+ \(in 1h 10m\) \| 7d: 41% \(snapshot 3 min old\)$/)
-  // a spent window says so instead of a stale percentage
+  // a spent window says
   h.clock.t = NOW + 80 * MIN
   expect(await windowLine(h.host)).toMatch(/^5h window: reset at .+ passed \(was 78%\)/)
   expect(exported).toBe(windowLine)

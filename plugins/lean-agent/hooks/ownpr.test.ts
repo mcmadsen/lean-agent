@@ -1,5 +1,4 @@
 // 1.0.28 the own-PR default (ownpr.ts)
-// Canned curl output, synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
@@ -125,7 +124,7 @@ test('a work item is owned only by creation, by the brief\'s AB#N / "work item N
   expect(await go(s, 'ado-workitem-update', WI('Active'))).toBeNull() // owns none
   s.h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { thread: 't5', branch: 'feature/1234-digest-flake', path: '/w/a' } }))
   expect(await go(s, 'ado-workitem-update', WI('Reviewing'))).toBeNull() // a number in the branch name alone is no signal
-  // the brief says AB#1234 and the branch has the token 1234: owned
+  // the brief says AB#1234
   const b = setup({ thread: { workItems: undefined } })
   expect(await noteBrief(b.host, 't5', 'Fix the flaky digest test, AB#1234.')).toBeNull()
   expect(await go(b, 'ado-workitem-update', WI('Reviewing'))).toBeNull() // the brief alone: no branch
@@ -269,7 +268,7 @@ test('through lean_thread: new with pr owns it and says how; a brief that mentio
   expect(JSON.parse(h.files.get(`${L}/threads/t2/thread.json`)!).pr).toMatchObject({ id: 4321, how: 'you passed pr' })
   const obj = await leanThread(h.host, '/p', { action: 'new', title: 'x', project: 'app', pr: { title: 'x' } } as any)
   expect(obj.ok).toBe(false)
-  // the user's words name a PR and a work item
+  // the user's words name a PR
   const say = (text: string) => recordHumanPrompt(h.host, { text, wait: false, origin: { kind: 'composer' } })
   await say('fix the comments on PR 4272')
   const g = await leanThread(h.host, '/p', { action: 'allow-writes', tN: 't1', target: { pr: 4272 } })

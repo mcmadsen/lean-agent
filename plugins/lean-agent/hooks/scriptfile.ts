@@ -55,7 +55,7 @@ const norm = (p: string, cwd: string): string => {
 }
 const under = (p: string, root: string) => p === root || p.startsWith(`${root}/`)
 
-// the refusal text when a script file this command runs holds a forge write, else null. `thread`: the calling thread (its worktrees and scratch are the readable folders)
+// the refusal text when a script file this command runs holds a forge write, else null
 export async function scriptForgeWrite($: Host, o: { thread?: string; cwd: string }, command: string): Promise<string | null> {
   try {
     const files = scriptFiles(command)
@@ -71,7 +71,7 @@ export async function scriptForgeWrite($: Host, o: { thread?: string; cwd: strin
       if (typeof st.size === 'number' && st.size > SCRIPT_MAX) continue
       const text = await $.fs.read(abs).catch(() => null)
       if (typeof text !== 'string' || text.length > SCRIPT_MAX || text.includes('\u0000')) continue
-      // (a whole-line comment is no command: `# gh pr create` in a script's header or a test fixture's notes is not a write; everything else is scanned as the -c string is)
+      // (a whole-line comment is no command: `# gh pr create` in a script's header or a test fixture's notes is not a write)
       const fw = forgeTextWrite(text.split('\n').filter(l => !/^\s*(#(?!!)|\/\/)/.test(l)).join('\n'))
       if (fw) return forgeRefusal() + forgeHint(text) + ` (the script ${f.split('/').pop()} makes a forge write: ${fw})` + tried(fw)
     }

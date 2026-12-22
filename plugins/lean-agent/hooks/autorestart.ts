@@ -101,7 +101,7 @@ export async function hardStop(h: Host, id: string, o0: { sid: string; tokens: n
       return 'ask'
     }
     if (st === 'done') return 'none' // done: stopped, but the next message starts the fresh session (wake)
-    // work left: the one record to the desk. Waiting (blocked / a question): none, the open question or request stays as it is at the desk; the restart still happens
+    // work left: the one record to the desk. Waiting (blocked / a question): none, the open question or request stays as it is at the desk
     if (st === 'work') await appendJsonl(h, inbox, { ts: now, from: id, kind: 'report', state: 'checkpoint', mod: true, text: stopRecordText(o.tokens, o.limit), restart: { tokens: o.tokens, limit: o.limit, sid: o.sid } })
     if (!mk.stopped && (await autoRestartOn(h, home))) await writeJson(h, markerFile(home, id), { ...mk, pending: { ts: now, sid: o.sid, tokens: o.tokens, limit: o.limit } } satisfies Marker)
     return st === 'work' ? 'checkpoint' : 'none'

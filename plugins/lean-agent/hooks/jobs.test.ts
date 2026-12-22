@@ -119,7 +119,7 @@ test('Agent calls through the guard: a call that never ran takes no try and (onc
   const ag = (prompt: string, s = 'lean-agent:worker-haiku', cfg = c) => orchDecide(cfg, th, { ...sub(s), prompt })
   const ran = (prompt: string, s = 'lean-agent:worker-haiku') => { orchRan(th, { ...sub(s), prompt }); orchEnd(th, sub(s)) }
   expect(ag('job: lookup\nq')).toBeNull()
-  orchEnd(th, sub('lean-agent:worker-haiku')) // rejected before it ran: ended, not counted
+  orchEnd(th, sub('lean-agent:worker-haiku')) // rejected before it ran: ended
   expect(ag('job: lookup\nq')).toBeNull() // the identical reissue is allowed
   ran('job: lookup\nq') // it ran
   expect(ag('job: lookup\nq')).toContain('already ran once')
@@ -167,7 +167,7 @@ test('edit schema carries the worker\'s own commit: sha + diffstat, no sha line 
   expect(t.text).toContain('sha: 3f9c2ab1\n')
   expect(t.text).not.toContain('branch fix-x')
   const none = trimJobResult('edit', 'files: a.ts\ndiffstat: 1 file changed\nresult: fail\nnote: test failed, no commit\nmore\nmore')
-  expect(none.text).not.toContain('sha:') // a failing test means no commit and no sha line
+  expect(none.text).not.toContain('sha:') // a failing test means no commit
   expect(PARTS.edit).toContain('sha')
 })
 

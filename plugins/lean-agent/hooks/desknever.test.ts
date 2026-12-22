@@ -84,7 +84,6 @@ test('the table lists every timer the desk registers, in order, with its period 
 // ---- the desk's tool actions
 export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; max?: Partial<(typeof LIMITS)[Cls]>; call?: ($: any) => Promise<any> }[] = [
   // the desk's hook kinds that run on EVERY prompt and tool call
-  // light since 1.0.46: the desk table
   { tool: 'hook', input: { action: 'prompt.submit' }, cls: 'light', max: { processes: 0, fsOps: 100, lists: 2 }, call: $ => $.prompt.submit({ text: 'show me the list', origin: { kind: 'composer' } } as any) },
   { tool: 'hook', input: { action: 'tool.call (a guarded Read)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Read', file_path: '/r/x.ts' } as any) },
   { tool: 'hook', input: { action: 'tool.call (a Bash command)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Bash', command: 'ls' } as any) },
@@ -105,7 +104,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'overhead' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'window' }, cls: 'report', max: { fsOps: 5 } },
   { tool: 'lean_doctor', input: { action: 'budget' }, cls: 'report', max: { fsOps: 40 } }, // 1.0.44 the short budget read
-  // 1.0.47 the usage summary (budgetsummary.ts)
+  // 1.0.47 the usage summary
   { tool: 'lean_doctor', input: { action: 'summary' }, cls: 'report', max: { processes: 1, fsOps: 25, lists: 3 } },
   { tool: 'lean_doctor', input: { action: 'memory' }, cls: 'report', max: { fsOps: 20 } },
   { tool: 'lean_doctor', input: { action: 'refusals' }, cls: 'report', max: { fsOps: 5 } },
@@ -119,11 +118,11 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
-  // 1.0.48: the pane as tables: the cached view
+  // 1.0.48: the pane as tables
   { tool: 'lean_thread', input: { action: 'overview' }, cls: 'light', max: { processes: 2, fsOps: 700, lists: 13 } }, // (the git hooks refresh every lean_thread call makes)
   { tool: 'lean_thread', input: { action: 'overview (view cached)' }, cls: 'light', max: { processes: 2, fsOps: 130, lists: 2 }, call: $ => $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'overview' } as any) }, // (the view is cached by the row above)
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },
-  // 1.0.43: a new thread and a grant's approval in the big desk
+  // 1.0.43: a new thread
   { tool: 'lean_thread', input: { action: 'new', title: 'budget probe', project: 'acme', text: 'probe' }, cls: 'report', max: { processes: 4, fsOps: 200, lists: 2, scans: 1 } },
   { tool: 'lean_thread', input: { action: 'approve-action', id: 'a1-1' }, cls: 'report', max: { processes: 3, fsOps: 120, lists: 1 } },
   { tool: 'lean_thread', input: { action: 'action-list' }, cls: 'report', max: { processes: 3, fsOps: 130, lists: 2 } }, // (1.0.41: ends with the approvals list)

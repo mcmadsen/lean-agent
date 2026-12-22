@@ -145,7 +145,7 @@ test('ado-pipeline-run: a bad request is refused with its own words (unknown par
 const API = 'https://api.github' + '.com' // (the GitHub API host)
 
 test('no secrets through a run: a name like a secret or a value that looks like one is refused', () => {
-  const TOKENISH = 'ghp' + '_0123456789abcdefghijklmnopqrstuv' // (a made-up value that looks like a GitHub token)
+  const TOKENISH = 'ghp' + '_0123456789abcdefghijklmnopqrstuv' // (a made-up value that looks)
   const cases: [string, Record<string, unknown>][] = [
     ['ado-pipeline-run', { ...BASE, pipeline: 90, variables: { API_TOKEN: 'x' } }],
     ['ado-pipeline-run', { ...BASE, pipeline: 90, variables: { db_password: 'x' } }],
@@ -172,7 +172,7 @@ test('no secrets through a run: a name like a secret or a value that looks like 
   expect(hex.ok).toBe(false)
   expect(hex.ok ? '' : hex.text).toContain('looks like a secret')
   expect(hex.ok ? '' : hex.text).not.toContain(SHA)
-  // a repo part of . or .. never reaches a URL
+  // a repo part of . or .
   for (const repo of ['acme/..', 'acme/.']) expect(checkAction({ kind: 'gh-workflow-run', params: { repo, workflow: 'ci.yml', ref: 'main' } }).ok, repo).toBe(false)
 })
 

@@ -38,7 +38,7 @@ test('a working report with a request in its prose makes a desk question and a w
   expect(inbox[1]!.report).toBe(qs[0]!.report)
   const w = await readWaiting(h.host, '/h', 't1')
   expect(w?.text).toContain('seems to wait for your answer')
-  expect(sent.some(t => t.includes('asking'))).toBe(true) // the desk is told directly, like a lean_ask
+  expect(sent.some(t => t.includes('asking'))).toBe(true) // the desk is told directly
 })
 
 test('no item for an action, a lean_ask already open, a done report, a negation or a blocked', async () => {

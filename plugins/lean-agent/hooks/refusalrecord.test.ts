@@ -1,5 +1,4 @@
 // Every refusal path of 1.0.15 and every missing tool writes ONE record
-// running version) that the feedback export lists under "Guard refusals" / "Missing tools"
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'
@@ -58,7 +57,7 @@ test('thread orchestrate, why-sonnet, brief too long and the retry limit are rec
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:reader-haiku', prompt: brief(3, '\nwhy-sonnet: the first answer lacked the file') } as any) // a changed brief is a new job
   const got = (await rows(h)).filter(r => r.kind === 'refusal' && r.rule !== 'result-trimmed') // (an answer that is not in the job schema is counted too: below)
   expect(got.map(r => r.rule)).toEqual(['thread-orchestrate', 'why-sonnet-missing', 'brief-too-long', 'retry-limit'])
-  expect(got[0]).toMatchObject({ role: 'thread', src: 'guard', tool: 'Edit', thread: 't1', what: 'Edit project' }) // what was tried: the tool and the kind of its path
+  expect(got[0]).toMatchObject({ role: 'thread', src: 'guard', tool: 'Edit', thread: 't1', what: 'Edit project' }) // what was tried: the tool
   expect(typeof got[0].version).toBe('string') // the running version
   const t = await exported(h)
   expect(t).toContain('## Guard refusals since the last export')
@@ -81,7 +80,7 @@ test('a step-budget refusal records the job, the run\'s calls, its budget and th
   const h = await session($, on, `${L}/threads/t1`, answer)
   const prompt = `job: edit\nchange thing${'x'.repeat(980)}` // 1000+ characters, within the brief cap
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', prompt } as any)
-  for (let i = 0; i < 22; i++) await $.tool.call({ tool: 'Read', file_path: '/r/app/a.ts', agentId: 'agent-1' } as any) // an edit job: 20 calls, then 2 refused ones
+  for (let i = 0; i < 22; i++) await $.tool.call({ tool: 'Read', file_path: '/r/app/a.ts', agentId: 'agent-1' } as any) // an edit job: 20 calls
   const got = (await rows(h)).filter(r => r.rule === 'worker-step-budget')
   expect(got).toHaveLength(2)
   expect(got[0]).toMatchObject({ role: 'worker', job: 'edit', calls: 21, budget: 20, chars: prompt.length, run: 'agent1' })

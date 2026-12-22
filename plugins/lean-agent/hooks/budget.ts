@@ -7,7 +7,7 @@ import type { Host } from './state'
 
 export type Usage = { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
 export type Price = { in: number; out: number; cacheRead: number; cacheWrite: number } // USD per million tokens
-// First-party list prices (platform.claude.com pricing page, 2026-12-22; cacheWrite = 5-minute write). A family is matched by name: new ids price like it.
+// First-party list prices (platform.claude.com pricing page, 2026-12-22; cacheWrite = 5-minute write)
 const pr = (i: number, out: number, cacheRead: number): Price => ({ in: i, out, cacheRead, cacheWrite: i * 1.25 })
 export const PRICES: Record<string, Price> = { haiku: pr(0.1, 0.5, 0.01), sonnet: pr(2, 10, 0.1), opus: pr(4, 20, 0.2), fable: pr(8, 40, 0.2) }
 // older ids with another price, matched first (`(?!-\d\b)`: not a later minor version; a date suffix still matches)

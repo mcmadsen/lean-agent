@@ -1,5 +1,4 @@
 // 1.0.56: the pane SHOWS scheduled scripts and threads
-// every approval is asked at the desk. lean_doctor shows the same rows
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, templates } from './fake'
 import { bodyOf, openHealth, textOf, walk } from './panetools'

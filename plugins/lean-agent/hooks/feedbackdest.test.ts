@@ -263,7 +263,7 @@ test('the repo is FIXED: another repo, a look-alike, a title or body that does n
   const h = github()
   const p = { repo: 'mcmadsen/lean-agent', title: 'Feedback 1.0.31 x', body: 'text' }
   expect(checkAction({ kind: 'gh-issue-create', params: p }).ok).toBe(true)
-  expect(REPO_URL.test(`https://github.com/${FEEDBACK_REPO}`)).toBe(true) // the anonymiser's repo rule and the issue's fixed repo are the same repo
+  expect(REPO_URL.test(`https://github.com/${FEEDBACK_REPO}`)).toBe(true) // the anonymiser's repo rule
   for (const repo of ['other/repo', 'mcmadsen/lean-agent-x', 'mcmadsen/lean-agent/issues', 'MCMADSEN/lean-agent', 'mcmadsen/lean-agent#x', '']) {
     const c = checkAction({ kind: 'gh-issue-create', params: { ...p, repo } })
     expect([repo, c.ok]).toEqual([repo, false])

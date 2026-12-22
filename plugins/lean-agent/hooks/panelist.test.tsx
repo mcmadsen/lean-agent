@@ -320,7 +320,7 @@ test('Health groups: a finding that needs a fix, the standing approvals and info
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  // information only: Health is quiet and says how many standing approvals it holds
+  // information only: Health is quiet
   expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▸ Health: all good')
   expect(await ui.find({ type: 'Text', text: '1 standing approval' })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'health-chip' })).toBeFalsy()
@@ -393,7 +393,7 @@ test('the Standing approvals group of the screenshot (30 own-PR / own-work-item 
   const head = all.indexOf('30 standing approvals active')
   expect(head).toBeGreaterThan(-1)
   expect((await ui.find({ type: 'Button', key: 'approvals-revoke-all' }))?.text).toBe('Revoke all approvals (30)')
-  // the button comes first: the group's heading
+  // the button comes first
   expect(all.indexOf('Standing approvals')).toBeLessThan(head)
   expect(rowTexts(all)).toHaveLength(8)
   expect(all.indexOf(rowTexts(all)[0]!)).toBeGreaterThan(head)

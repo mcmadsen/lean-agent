@@ -119,7 +119,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(...table(`by role (${n}d)`, sum.role, w))
   out.push(...table(`by agent (${n}d; main = the session itself)`, sum.agent, w))
   out.push(...runnerLines(span.map(d => ro.days[d]), tokensOf(sum.t, w), w, n, await prefLine(h), await escalationCount(h, now, n)).lines)
-  // 1.0.44: the ledger's "-" is the desk, not a thread. 1.0.47: tokens per request, the main session's average context and the "context grew" flag next to each total; the tail line has its share
+  // 1.0.44: the ledger's "-" is the desk, not a thread
   const cons = consumersOf(spanFromRollup(ro, now, n), w)
   out.push(...table(`by thread (${n}d)`, Object.fromEntries(Object.entries(sum.tN).map(([k, a]) => [k === '-' ? DESK_LABEL : k, a])), w, TOP, threadColumn(new Map(cons.rows.map(r => [r.id, r])), w), tokensOf(sum.t, w)))
   out.push(...(await tierJobSection(h, now, n).catch(() => [])))
@@ -233,7 +233,7 @@ export async function opusShare(h: Host, days = STATS_DAYS): Promise<OpusShare> 
   return { tokens: opus, total, pct: total > 0 ? (opus / total) * 100 : 0, threads: [...ids].sort(byId), now: [...live].sort(byId) }
 }
 
-// The usage head of the pane (the tokens of the current 5 h window with the plan's percentages) and each thread's usage in that window; null when there is no ledger at all
+// The usage head of the pane (the tokens of the current 5 h window with the plan's percentages) and each thread's usage in that window
 export type Spend = UsageHead & { byThread: Record<string, number> }
 export async function spendNumbers(h: Host): Promise<Spend | null> {
   const home = await homeDir(h)
@@ -260,7 +260,7 @@ export async function threadCostsToday(h: Host, spend?: Spend | null): Promise<R
   }
   return out
 }
-// "48k" for a card, "48k!" when it is over its soft budget; "window 48k tokens (reviews 12k, restarts 3k)": the card, the thread pane and `lean_thread list` say the same line (formatusage.ts)
+// "48k" for a card, "48k!" when it is over its soft budget
 export const costBadge = (c: Pick<ThreadCost, 'tokens' | 'over'>): string => cardBadge(c)
 export const costLine = (c: Pick<ThreadCost, 'tokens' | 'over' | 'reviews' | 'restarts' | 'main' | 'workers'>, withSplit = false): string => cardText(c, withSplit)
 // One thread's line for a list: null when it used nothing in the window

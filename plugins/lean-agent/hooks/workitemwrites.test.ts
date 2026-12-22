@@ -184,10 +184,10 @@ test('assignee and state in ONE write: the item counts as the user\'s because th
   const done = await go(w, r.id)
   expect(done.ok, done.text).toBe(true)
   expect(body(w, 0)).toEqual([{ op: 'add', path: '/fields/System.AssignedTo', value: 'joe@example.test' }, { op: 'add', path: '/fields/System.State', value: 'Active' }])
-  // assigning Ann's item to the user and moving it in one go is no way around the rule
+  // assigning Ann's item to the user
   w.assignees[4211] = ANN
   expect((await w.ask(upd(4211, { assignedTo: 'me', state: 'Active' }))).text).toContain('WI 4211 is assigned to Ann Example, not you: not moving it')
-  // assigning an item to Ann and moving it in the same write is refused too
+  // assigning an item to Ann
   expect((await w.ask(upd(4212, { assignedTo: 'ann@example.test', state: 'Active' }))).text).toBe('WI 4212 is assigned to ann@example.test (by this request), not you: not moving it')
 })
 
@@ -270,7 +270,7 @@ test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read
   const ann = await ok(w, upd(4213, { assignedTo: 'Ann Example' }))
   expect(ann.text).toContain('assignedTo: ann@example.test')
   expect(w.reads).toContain('identities')
-  // not an identity: refused with a plain message
+  // not an identity: refused
   const w2 = world()
   const none = await w2.ask(upd(4210, { assignedTo: 'nobody@elsewhere.test' }))
   expect(none.ok).toBe(false)
@@ -325,7 +325,7 @@ test('review fixes: text rules run on a batch; every spelling of assignedTo is r
   expect(cont.ok).toBe(false)
   expect(cont.text).toContain('continueOnError is not allowed in a batch that changes a state')
   expect(checkAction({ kind: 'batch', continueOnError: true, items: [cmt(1), cmt(2)] }).ok).toBe(true)
-  // an HTML mention notifies without a visible @name
+  // an HTML mention notifies
   const bad = (description: string) => {
     const c = checkAction({ kind: 'ado-workitem-update', params: { ...P, id: 4210, fields: { description } } })
     return c.ok ? 'ACCEPTED' : c.text

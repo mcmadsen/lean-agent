@@ -175,7 +175,7 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   const l2 = (await readLessons(h.host, 'proj'))[0]!
   expect(l2.paths).toEqual([])
   expect(l2.broad).toBe(true)
-  // removed: a bare re-add stays blocked and says how
+  // removed: a bare re-add stays blocked
   await tool({ action: 'lessons-rm', which: 'feature flag' })
   const bare = await tool({ action: 'learn', checklist: ['Never ship a feature flag without an owner'] })
   expect(bare.text).toContain('removed earlier, not added again')

@@ -1,5 +1,4 @@
 // Desk -> thread direct delivery (deliver-to-thread.ts, threads.ts send / wake / answer-restart)
-// Synthetic ids, names and paths only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { UNAVAILABLE_MS, deliveryTick, directUnavailable, kindOf, resetUnavailable, setThreadSender } from './deliver-to-thread'
@@ -197,7 +196,7 @@ test('state blocked + status idle + NO waitingFor is an idle session: the engine
   expect(h.claudeCalls().filter(x => x[0] === 'stop')).toHaveLength(1)
   const starts = h.claudeCalls().filter(x => x[0] === '--bg')
   expect(starts).toHaveLength(1)
-  expect(starts[0]).toContain('--resume') // the conversation is kept: no fresh session
+  expect(starts[0]).toContain('--resume') // the conversation is kept
   expect(starts[0]![starts[0]!.length - 1]).toContain('sqlite')
   expect(thread(h).sid).toBe(S1)
   expect(thread(h).delivered).toBe(1)

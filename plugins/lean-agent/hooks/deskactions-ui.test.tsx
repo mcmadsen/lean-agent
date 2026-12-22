@@ -1,5 +1,4 @@
 // The user's side of the typed desk actions (deskactions.ts)
-// AskUserQuestion hook that reads the user's answer from the tool's result. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane } from './fake'
 import { openCard, openSessions } from './panetools'
@@ -203,7 +202,7 @@ test('a review batch is numbered one-liners grouped by file (anchor + the first 
   const four = (await texts(ui)).find(t => /^ {2}4\. /.test(t))!
   expect(four.length).toBeLessThanOrEqual('  4. PR comment: '.length + 120)
   expect(four).not.toContain('the-end')
-  // too long for the card: no Approve, the hint
+  // too long for the card: no Approve
   expect(!!(await ui.find({ type: 'Button', key: `action-approve-${v.id}` }))).toBe(false)
   expect(await has(ui, /Approve in the desk question/)).toBe(true)
   for (const k of [`action-deny-${v.id}`, 'pane-t5', `action-full-${v.id}`]) expect([k, !!(await ui.find({ type: 'Button', key: k }))]).toEqual([k, true])

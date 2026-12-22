@@ -32,7 +32,7 @@ export async function myPrsMax(h: Host): Promise<number> {
 
 // ---- the forge's lists, own PRs only (pure)
 const row = (b: Base, n: number, x: Pick<MyPr, 'title' | 'draft' | 'src' | 'tgt' | 'merge' | 'fork'>): MyPr => ({ key: `${b.name}-${n}`, n, url: b.host === 'azure' ? azurePrUrl(b.org, b.project, b.repo, n) : githubPrUrl(b.org, b.repo, n), project: b.name, host: b.host, mine: true, ...x, title: x.title.slice(0, 120) })
-// Azure DevOps pullrequests?searchCriteria.status=active: active = open and draft; created by `me` (the az login), checked again here whatever the query asked
+// Azure DevOps pullrequests?searchCriteria.status=active: active = open and draft
 export const azureMine = (data: unknown, me: Who, b: Base): MyPr[] =>
   (Array.isArray(o(data).value) ? o(data).value : []).map(o).filter((p: Record<string, any>) => p.status === 'active' && Number.isInteger(p.pullRequestId) && !!whoOf(p.createdBy) && same(me, whoOf(p.createdBy)!))
     .map((p: Record<string, any>) => row(b, p.pullRequestId, { title: s(p.title), draft: p.isDraft === true, src: head(p.sourceRefName), tgt: head(p.targetRefName), merge: p.mergeStatus === 'conflicts' ? 'yes' : p.mergeStatus === 'succeeded' ? 'no' : 'unknown', ...(p.forkSource ? { fork: true as const } : {}) }))
@@ -137,7 +137,7 @@ export const readMyPrs = async (h: Host): Promise<MyFile | null> => {
   return f?.v === 1 && Array.isArray(f.prs) ? f : null
 }
 
-// ---- the pane's rows: the last list, the owning thread of the view (a live match first), a thread's newer PR check over the list's fields; a newer check that saw it closed drops it
+// ---- the pane's rows: the last list, the owning thread of the view (a live match first), a thread's newer PR check over the list's fields
 export function mergeMine(f: MyFile, threads: { id: string; pr?: unknown; row?: PrRow | null }[]): MyPr[] {
   const out: MyPr[] = []
   for (const p of f.prs) {

@@ -38,7 +38,7 @@ const n = (min: number, extra: Partial<Entry> = {}): Partial<Entry> => ({ min, .
 const mk = (key: string, type: KeyType, dflt: unknown, group: Group, applies: Applies, src: string | string[], description: string, x: Partial<Entry> = {}): Entry => ({ key, type, default: dflt, group, applies, src, description, ...x })
 const S = { sensitive: true } as const
 
-// 1.0.50: the model and effort preference for workers and readers (runnerpref.ts), enforced on the Agent call; unset = the desk and thread choose, as before. Opus is never a value.
+// 1.0.50: the model and effort preference for workers and readers (runnerpref.ts), enforced on the Agent call
 const RUNNER_MODELS = ['haiku', 'sonnet'] as const
 const RUNNER_KEYS: Entry[] = (['workers', 'readers'] as const).flatMap(kind => {
   return [

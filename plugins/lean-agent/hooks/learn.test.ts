@@ -138,7 +138,7 @@ test('lean_rules tool: check, record (lines from the file, covered_by) and sync 
   expect((await call({ action: 'record', area: '../x', globs: ['a'], sha: 's' })).ok).toBe(false)
   expect((await call({ action: 'verify' })).ok).toBe(false) // needs repo
   const s = await call({ action: 'sync', repo: '/repo', all: true })
-  expect(s.text).toBe('/repo: copied 2, removed 0, skipped 0, exclude ok') // the rule, and _project with the "prefer scripts" line
+  expect(s.text).toBe('/repo: copied 2, removed 0, skipped 0, exclude ok') // the rule, and _project
 })
 
 test('globs: braces expand, several globs in one rule match any of them', () => {
@@ -260,7 +260,7 @@ test('sync all: every worktree (git worktree list + worktrees.json) gets one sum
   expect(r.detail.find(d => d.path === '/wt2')!.out!.copied).toEqual(['/wt2/.claude/rules/lean-agent/billing.md'])
   // without all: just the repo
   expect((await syncAll(h.host, 'proj', '/repo', false)).lines[0]).toBe('/repo: copied 0, removed 0, skipped 1, exclude ok')
-  // through the tool: verbose = JSON with the paths
+  // through the tool: verbose = JSON
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', project: 'proj' }))
   const v = await threadTool(h.host, 't1', 'lean_rules', { action: 'sync', repo: '/repo', all: true, verbose: true })
   expect(JSON.parse(v.text).map((d: any) => d.path)).toContain('/wt2')

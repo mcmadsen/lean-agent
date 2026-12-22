@@ -1,5 +1,4 @@
 // 1.0.28 the refusal says what the mod can SEE and carries a canonical question
-// written yes
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, resetActions } from './deskactions'

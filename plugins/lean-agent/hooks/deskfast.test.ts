@@ -35,7 +35,6 @@ test('the budgets are one set of numbers', () => {
 })
 
 // ---- session.start
-// the same start
 const trace: string[] = []
 const topOf = (n = 8) => {
   const c = new Map<string, number>()

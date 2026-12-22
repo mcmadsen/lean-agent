@@ -1,5 +1,4 @@
 // Removing a worktree in resumable steps (worktreeremove.ts): check, move to `.removing-<name>-<n>`
-// `git worktree remove` (never --force), verify
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { EMPTY_MS, TRASH, removeWorktree, removeWorktrees, resumeRemovals } from './worktreeremove'
@@ -64,7 +63,7 @@ test('the steps in order; the long step has its own long limit, never 30 s; the 
   expect(cmds[3]).toContain('ls-files --others --ignored')
   expect(cmds[4]).toMatch(/worktree remove \/h.*\.removing-feat-x-/)
   expect(w.log.some(l => /--force|\s-f(\s|$)/.test(l))).toBe(false) // never --force
-  expect(w.timeouts.empty).toBe(EMPTY_MS) // the ignored folders went with their own long limit
+  expect(w.timeouts.empty).toBe(EMPTY_MS) // the ignored folders went
   expect(EMPTY_MS).toBeGreaterThan(30_000)
   expect(w.listed.size).toBe(0) // `git worktree list` no longer names it
   expect(exists(w, WT)).toBe(false) // and the folder is gone

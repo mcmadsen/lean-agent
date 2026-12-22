@@ -1,5 +1,4 @@
 // 1.0.50: the hint for a security-verification brief without context or scope
-// Canned input only; synthetic names.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { secBriefHint, looksSecurity, SEC_HINT } from './secbrief'

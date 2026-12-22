@@ -499,7 +499,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
     delete t.wtBranch
   }
   if (root) await refreshGuide(h, root, home, t, choice)
-  // 1.0.56 hooks.worktreeCreated (wtsetup.ts): the project's adopted setup script ran when the worktree was made, or runs again now (a reopen); the thread is told the result, zero static guide text
+  // 1.0.56 hooks.worktreeCreated (wtsetup.ts): the project's adopted setup script ran when the worktree was made, or runs again now (a reopen)
   const setupLine = wtOk ? await lineForStart(h, { project: t.project, path: t.wt!, thread: t.id }).catch(() => '') : ''
   if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}${setupLine ? `\n${setupLine}` : ''}\n\n${prompt}`
   const wtGuide = wtOk ? String(await h.fs.read(`${folder}/CLAUDE.md`).catch(() => '')) : '' // (no folder CLAUDE.md loads from the worktree: the guide is the system prompt's tail)
@@ -647,7 +647,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   const refNote = newLine(id, refd, t)
   await trustFolder(h, dir)
   const r = await startSession(h, home, t, brief, i, installed, root)
-  // A PR is the thread's own ONLY when `pr` was passed (or a review thread's review.pr), never because the brief mentions one (ownpr.ts); the reply says which
+  // A PR is the thread's own ONLY when `pr` was passed (or a review thread's review.pr), never because the brief mentions one (ownpr.ts)
   const passed = (i as { pr?: unknown }).pr ?? (i as { review?: { pr?: unknown } }).review?.pr
   const own = r.ok && passed !== undefined ? await recordPassedPr(h, id, passed, (i as { pr?: unknown }).pr !== undefined ? 'you passed pr' : REVIEW_HOW).catch(() => ({}) as { line?: string; note?: string }) : null
   const mention = r.ok && passed === undefined ? await noteBrief(h, id, brief).catch(() => null) : null
@@ -719,7 +719,7 @@ async function freshSession(h: Host, root: string, home: string, t: Thread, inst
   return fresh(r) ? { ...r, text: `${r.text} · ${restartCost(ho.prompt, t.model ?? given.model ?? 'sonnet')}` } : r
 }
 
-// config threads.remoteControl (1.0.33): auto = nothing is passed (the user's own Claude Code setting decides); on = `--remote-control <session name>`. A NEW start only: `claude --bg --resume` takes no such flag.
+// config threads.remoteControl (1.0.33): auto = nothing is passed (the user's own Claude Code setting decides)
 export async function remoteControlArgv(h: Host, name: string): Promise<string[]> {
   return (await cfgRaw(h, 'threads.remoteControl').catch(() => undefined)) === 'on' ? ['--remote-control', name] : []
 }
@@ -916,7 +916,7 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
   return { ok: true, data: { resumed: true }, text: `${t.id} woken with ${msgs.length} message(s)${copyText}${named}${kept}` }
 }
 
-// the desk's default list: one short line per thread (id, state word, context, today's cost, the first 80 characters of its last report); the long form
+// the desk's default list: one short line per thread (id, state word, context, today's cost, the first 80 characters of its last report)
 export const LIST_LINE_MAX = 200
 const LAST_CHARS = 80
 // how often the mod continued the thread by script (an open task, an announced next step: continuepending.ts keeps the count and a line per continue in continue-log.jsonl)
@@ -931,7 +931,7 @@ export function listLine(o: { id: string; title?: string; state: string; live?: 
   const last = o.lastText ? `"${o.lastText.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS)}"${o.synthesised ? ` (${SYNTH_MARK})` : ''}` : `(no report) ${(o.title ?? '').slice(0, 40)}`
   return [`${o.id} ${word}`, o.keepGoing ? 'keep-going' : '', o.rules ? `${o.rules} rule${o.rules > 1 ? 's' : ''}` : '', o.continued ? `continued ${o.continued} x` : '', o.refs, o.prUrl, o.change, o.unverified, o.bootNote, o.goal ? `goal ${o.goal}` : '', o.ctx, o.soft, o.budget, o.usage?.replace(/ \(.*$/, ''), o.connectors, last].filter(Boolean).join(' · ')
 }
-// `list` shows the OPEN threads (working, waiting, waiting, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33; field: 160+ closed threads printed every time);
+// `list` shows the OPEN threads (working, waiting, waiting, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33)
 export type ListScope = 'open' | 'closed' | 'all'
 export const listScope = (text: unknown): ListScope => (typeof text === 'string' && /^\s*(closed|all)\b/i.test(text) ? (text.trim().toLowerCase().startsWith('all') ? 'all' : 'closed') : 'open')
 async function list(h: Host, home: string, root = '', verbose = false, scope: ListScope = 'open'): Promise<Out> {
@@ -998,7 +998,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
     const bt = bud !== null ? `${budgetText(totals[t.id] ?? 0, bud)}${budgetLevel(totals[t.id] ?? 0, bud) === 'over' ? '!' : ''}` : ''
     const restarting = await isRestarting(h, home, t).catch(() => false)
     const cv = cv0 && restarting ? { ...cv0, level: 'warn' as const } : cv0
-    // a turn that ended on a tool result with no text: a short script-made line, marked synthesised (synthline.ts); never a report, never silences the idle alert
+    // a turn that ended on a tool result with no text: a short script-made line, marked synthesised (synthline.ts)
     const synth = t.state === 'open' && t.sid ? await readSynth(h, home, t.id, { idle: truth?.word === 'idle', lastReportTs: lastRec?.ts ?? 0 }) : null
     const bootN = t.state === 'open' && t.sid ? await bootNote(h, t.id, now0).catch(() => '') : '' // "resumed after a machine restart 12:03Z" / "auto-resume queued" (bootresume.ts)
     out.push({ ...(bootN ? { bootNote: bootN } : {}), ...(synth ? { lastText: synth, synthesised: true } : lastRec && typeof lastRec.text === 'string' ? { lastText: lastRec.text.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS) } : {}), id: t.id, title: t.title, project: t.project, model: t.model, effort: t.effort, state: t.state, running: isRunning(row), ...(cv ? { ctx: cv.text, ctxLevel: cv.level, ...(cv.tokens !== undefined ? { ctxTokens: cv.tokens } : {}) } : {}), ...(soft ? { soft } : {}), ...(bt ? { budget: bt } : {}), ...(t.priority && t.priority !== 'normal' ? { priority: t.priority } : {}), ...(t.keep === true ? { keep: true } : {}), ...(t.keepGoing === true ? { keepGoing: true } : {}), ...((await ruleCount(h, home, t.id)) ? { rules: await ruleCount(h, home, t.id) } : {}), ...(refsShort(t) ? { refs: refsShort(t) } : {}), ...(prUrlOf(t.pr) ? { prUrl: prUrlOf(t.pr) } : {}), ...(pendingChange(t) ? { change: pendingChange(t) } : {}), ...(t.state === 'open' ? await waitLine(h, home, t.id).then(w => (w ? { waitRep: w } : {})) : {}), ...(await continuedCount(h, home, t.id).then(n => (n ? { continued: n } : {}))), ...(t.state === 'open' && t.sid && (!truth || ['idle', 'stalled', 'stuck'].includes(truth.word)) ? await waitingOn(h, home, t.id).then(w => (w ? { waitsFor: w.text } : {})) : {}), ...(truth ? { live: truth.word, unread: truth.unread, liveText: restarting ? `restarting: ${RESTARTING_TEXT}` : finishing ? 'done (finishing)' : answerQ ? (isStuck(truth.word) ? `${answerQ}; ${truth.text}` : answerQ) : idleNote ? `${idleNote}${truth.unread ? `, ${truth.unread} unread queued` : ''}` : truth.text } : {}), ...(answerQ ? { answerQ } : {}), ...(idleNote ? { idleNote } : {}), ...(unverified ? { unverified } : {}), ...(stale ? { stale: true } : {}), ...(ended ? { ended: true } : {}), ...(why ? { why } : {}), ...(stuckRec ? { stuckEnded: stuckEnded(stuckRec.n) } : {}), ...(t.state === 'open' && goalsAll?.[t.id] ? { goal: goalState(goalsAll[t.id], !!t.finished) } : {}), sid: t.sid, queued: q, ...(used ? { agents: used } : {}), ...(cr ? { connectors: connectorsText(cr) } : {}), ...(lo && restricted(lo) ? { loaded: loadedText(lo) } : {}), ...(await threadSpendLine(h, t.id).then(l => (l ? { usage: l } : {}))), ...(ran ? { codeVersion: ran } : {}), ...(skew ? { skew } : {}), ...(unreported ? { skew: 'version unreported (an older session: ask it for nothing newer than it can do)' } : {}) })
@@ -1201,7 +1201,7 @@ export async function leanThread(h: Host, root: string, i: Input): Promise<Out> 
   }
 }
 
-// the standing order "keep going, no asks" (continuepending.ts): stored in thread.json (the flag only; the desk rewrites the file whole, so it is re-read first)
+// the standing order "keep going, no asks" (continuepending.ts): stored in thread.json (the flag only)
 async function setKeepGoing(h: Host, home: string, t: Thread, on: boolean): Promise<void> {
   // (1.0.31: keep-going is on by default, config threads.keepGoing: `off` is stored as an explicit false, which beats the default)
   const { keepGoing: _was, ...rest } = (await load(h, home, t.id)) ?? t
@@ -1220,7 +1220,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
     await ensureGitHooks(h).catch(() => undefined)
     if (i.action === 'list') return await list(h, home, root, i.verbose === true, listScope(i.text ?? i.message))
     if (i.action === 'overview') {
-      // the cached view the pane reads (never a folder scan), the doctor rows it holds in memory, the desk's recent table (desktable.ts); one pure function makes the text
+      // the cached view the pane reads (never a folder scan), the doctor rows it holds in memory, the desk's recent table (desktable.ts)
       const [view, doctor, recent, cfg, version] = await Promise.all([loadViewCached(h), doctorRowsNow(h).catch(() => null), buildTable(h, home).catch(() => null), paneConfig(h).catch(() => null), pluginVersion(h, root).catch(() => '')])
       return { ok: true, text: overviewText({ view, now: Number(await h.clock.now()), version, doctor, recent: recent?.text ?? '', ...(cfg ? { sort: { key: cfg.sort, dir: cfg.sortDir } } : {}) }) }
     }
@@ -1256,7 +1256,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
       const o = await askWrites(h, (i.tN ?? '').trim(), i.target, i.kinds)
       return o.ok ? { ok: true, text: o.text, data: { ask: o.ask } } : err(o.text)
     }
-    // an MCP write of a thread's workers (mcpwrite.ts): the mod stores a signed offer and returns the question; only the user's Allow answer signs the grant
+    // an MCP write of a thread's workers (mcpwrite.ts): the mod stores a signed offer and returns the question
     if (i.action === 'allow-mcp-write') {
       const o = await askMcpWrite(h, (i.tN ?? '').trim(), i.target, i.kinds)
       return o.ok ? { ok: true, text: o.text, data: { ask: o.ask } } : err(o.text)

@@ -1,5 +1,4 @@
 // The expensive-model rule (expensive.ts): which models need the user's approval
-// the guard, compare and the stats do with it. Everything is synthetic
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { APPROVAL_MAX_MS, addRequest, agentModel, claudeModelIn, familyOf, grantModelApproval, isExpensiveModel, listRequests, modelAllowed, needsApproval, removeRequest, revokeModelApprovals, scopeOk } from './expensive'
@@ -58,7 +57,7 @@ test('an approval is for ONE scope and ONE family, signed, at most 24 h, logged 
   expect(await modelAllowed(h.host, 't1', 'fable')).toBe(false) // another family
   expect(await needsApproval(h.host, 't1', 'fable')).toBe(true)
   expect(await needsApproval(h.host, 't1', 'opus')).toBe(false)
-  // logged in the thread's history with the time and what was approved
+  // logged in the thread's history
   const hist = (h.files.get(`${T1}/history.jsonl`) ?? '').trim().split('\n').map(l => JSON.parse(l))
   expect(hist).toEqual([{ ts: a.ts, kind: 'approve-model', model: 'opus', family: 'opus', exp: a.exp, reason: 'a hard migration', by: 'user, in the pane' }])
   // it ends after 24 h
@@ -163,7 +162,7 @@ test('new with opus: a reason is required (nothing is created without one); with
   expect(bg()).toHaveLength(0) // not started
   expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).sid).toBe('')
   expect(await listRequests(h.host)).toEqual([expect.objectContaining({ thread: 't1', model: 'opus', family: 'opus', effort: 'medium', reason: 'a cross-module change', action: 'new', origin: 'tool', asked: true, state: 'pending' })])
-  // a plain `new` is unchanged: sonnet, started
+  // a plain `new` is unchanged: sonnet
   const ok = await call({ action: 'new', title: 'plain', text: 'x' })
   expect(ok.text).toContain('t2 started')
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])

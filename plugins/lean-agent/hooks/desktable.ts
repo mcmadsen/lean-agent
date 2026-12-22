@@ -47,7 +47,7 @@ export function pendingDeliver(text: string, at: number, ledger: Delivery[]): bo
   return !ledger.some(d => d.at >= at || d.path.toLowerCase().endsWith(`/${name}`) || String(d.source ?? '').toLowerCase().endsWith(`/${name}`))
 }
 
-// a path under the user's folder is written with ~ (complete enough to open); a path outside it shows only the file name, so another user's folders never appear
+// a path under the user's folder is written with ~ (complete enough to open)
 export function shortPath(p: string, home: string): string {
   if (p === home) return '~'
   if (p.startsWith(`${home}/`)) return `~${p.slice(home.length)}`
@@ -72,7 +72,7 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
   const keepRows = await setting(h, 'threads.recentTable', ROWS_DEFAULT, MAX_ROWS)
   const keepMs = (await setting(h, 'threads.recentTableMinutes', MINUTES_DEFAULT, 7 * 24 * 60)) * MIN
   const tdir = threadsDir(home)
-  // the candidates: the live index (open and parked) and the newest closed threads; without an index the newest folders of liveNames (a small desk), never a scan
+  // the candidates: the live index (open and parked) and the newest closed threads
   const idx = await readIndex(h, home)
   const byNewest = (a: string, b: string): number => num(b) - num(a)
   let live: string[]

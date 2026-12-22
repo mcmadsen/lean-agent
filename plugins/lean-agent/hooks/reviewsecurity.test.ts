@@ -17,10 +17,10 @@ test('securityHits: auth, routes, permissions, crypto and gateway paths; route, 
   const diff = add('src/app.ts', "app.post('/codes/verify', handler)", 'const sum = createHmac("sha256", k)', "const apiKey = 'abcdef123456'", 'limiter.rateLimit({ max: 5 })') + add('src/web/Controller.cs', '[AllowAnonymous]')
   const lines = securityHits(['src/app.ts', 'src/web/Controller.cs'], diff).join('\n')
   for (const w of ['route declaration (src/app.ts)', 'crypto call (src/app.ts)', 'secret in code (src/app.ts)', 'rate limit (src/app.ts)', 'auth rule (src/web/Controller.cs)']) expect(lines).toContain(w)
-  // a removed line, a docs file and a test file are not the change's own code
+  // a removed line, a docs file
   expect(securityHits(['README.md', 'src/x.test.ts'], add('README.md', "app.get('/x', h)") + add('src/x.test.ts', "app.get('/x', h)"))).toEqual([])
   expect(securityHits(['src/a.ts'], `diff --git a/src/a.ts b/src/a.ts\n-app.get('/x', h)\n`)).toEqual([])
-  // an added line that itself starts with ++ is code
+  // an added line that itself starts
   expect(securityHits(['src/a.ts'], `diff --git a/src/a.ts b/src/a.ts\n+++ b/src/a.ts\n+++count; const k = createHmac('sha256', s)\n`)).toEqual(['crypto call (src/a.ts)'])
 })
 

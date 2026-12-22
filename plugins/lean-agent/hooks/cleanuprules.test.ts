@@ -79,7 +79,7 @@ test('touched: a file by its mtime, a folder by its own mtime and by what is ins
   put(`${L}/work/old/a.txt`, 40)
   age(`${L}/work/old`, 40)
   put(`${L}/work/mixed/a.txt`, 40)
-  put(`${L}/work/mixed/b.txt`, 2) // modified two days ago, inside an old folder
+  put(`${L}/work/mixed/b.txt`, 2) // modified two days ago
   age(`${L}/work/mixed`, 40)
   put(`${L}/work/fresh.txt`, 0.5)
   put(`${L}/work/nomtime.txt`, 0)

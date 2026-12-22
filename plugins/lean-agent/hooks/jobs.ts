@@ -33,7 +33,7 @@ export function stepBudget(job: string | undefined | null, ceiling: number, byJo
   return Math.min(n, ceiling)
 }
 
-// the line a worker's tool result carries once it has used 75% of its budget (call number `n` of `budget`): at the threshold and at the last call; null otherwise
+// the line a worker's tool result carries once it has used 75% of its budget (call number `n` of `budget`): at the threshold and at the last call
 export function stepNote(n: number, budget: number): string | null {
   const left = budget - n
   if (left < 1 || n < Math.ceil(budget * STEP_WARN) || (n > Math.ceil(budget * STEP_WARN) && left !== 1)) return null

@@ -1,5 +1,4 @@
 // Automatic restart at the context limit (autorestart.ts, threads.ts auto-restart)
-// desk's timer restarts by script once the session has been idle 20 s. Synthetic ids
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { isRestarting, stopRecordText } from './contextstop'

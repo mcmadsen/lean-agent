@@ -35,7 +35,7 @@ test('the Pane hooks: terminal and desktop draw, an event without a surface is p
       drew = !!(await ui.find({ type: 'Button', key: 'sec-health' }))
       await ui.unmount()
     } catch {
-      drew = false // the engine itself refuses a mount without a surface
+      drew = false // the engine itself refuses a mount
     }
     expect([requestId, drew]).toEqual([requestId, false])
   }

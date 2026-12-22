@@ -1,5 +1,4 @@
 // The review size before fan-out and its caps in usage tokens
-// Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { expectedReviewCost, expectedText, fanOutText, reviewCostLine, addPrepNote } from './reviewcost'

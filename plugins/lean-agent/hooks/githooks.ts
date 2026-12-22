@@ -194,7 +194,7 @@ export async function ensureGitHooks(h: Host): Promise<void> {
   await setNotice(h, 'githooks', null)
 }
 
-// the desk's 10 s sweep: the same check, but at most once a minute (it spawns mkdir and chmod each time); an explicit step (a thread start, doctor) calls ensureGitHooks itself
+// the desk's 10 s sweep: the same check, but at most once a minute (it spawns mkdir and chmod each time)
 let hooksAt = 0
 export const resetGitHooksSoon = (): void => {
   hooksAt = 0

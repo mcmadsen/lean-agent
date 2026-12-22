@@ -58,7 +58,7 @@ test('no hint when the brief names no source that exists, or the estimate is und
   expect(await at('audit the extension build and fix every failing check, all of them, in full')).toBeNull() // names nothing
   expect(await at('compare nothere/a.md nothere/b.md nothere/c.md nothere/d.md nothere/e.md')).toBeNull() // five names, none exists
   expect(await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md')).toBeNull() // five small sources (1k tokens)
-  expect(await at('read all of src/a.ts and every note in reports/')).toBeNull() // fan-out words, 15k tokens: under the floor
+  expect(await at('read all of src/a.ts and every note in reports/')).toBeNull() // fan-out words, 15k tokens
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   expect((await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md'))?.line).toContain('(5 sources named) (counted 5 files from 5 named sources, 1 KB, bytes / 4 = 1k tokens')
   expect(await at('audit the extension build')).toBeNull() // still nothing named

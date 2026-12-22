@@ -16,7 +16,7 @@ const row = (o: Record<string, unknown> = {}) => ({ sid: S1, name: '', cwd: T1, 
 const pend = (h: any) => JSON.parse(h.files.get(`${T1}/continue-pending.json`) ?? '{}')
 const cstate = (h: any) => JSON.parse(h.files.get(`${T1}/continue-state.json`) ?? '{}')
 
-// the user's own text (field report, 1.0.30)
+// the user's own text (field report)
 const USER_TEXT = 'The doc update went through. The old "Next: C2" bullet is now replaced by the C3 one, which is what I wanted, so nothing needs restoring. TODO 1 is finished and reported. I\'m continuing with TODO 2 (C3, wiring the handler to the engine) in the next step.'
 const TASKS = [{ content: 'TODO 1', status: 'completed' }, { content: 'TODO 2', status: 'pending' }, { content: 'TODO 3', status: 'pending' }]
 

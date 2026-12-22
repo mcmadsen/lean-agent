@@ -85,7 +85,7 @@ export async function waitLine(h: Host, home: string, id: string): Promise<strin
   try {
     const r = await readJson<LastReport | null>(h, lastReportFile(home, id), null)
     if (!r || !REPEATABLE.has(r.state) || !(r.target || r.repeats > 0 || r.wait)) return ''
-    // (not tied to the thread's activity: a worker it waits for makes tool calls that count as the thread's own; its next different report ends this line)
+    // (not tied to the thread's activity: a worker it waits for makes tool calls that count as the thread's own)
     if ((await h.clock.now()) - r.last > WAIT_LINE_MAX_MS) return ''
     return `waiting${r.target ? ` for ${r.target}` : ''} since ${hhmm(r.since)}${r.repeats > 0 ? ` (${r.repeats} repeat${r.repeats > 1 ? 's' : ''})` : ''}`
   } catch {

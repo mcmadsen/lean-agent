@@ -334,7 +334,7 @@ test('1.0.58: a pasted question with braces and quotes binds; a mismatch says wh
   const q = r.ask!
   expect(r.text).toContain(`\nquestion (exactly): ${q.question}\noptions (exactly these labels): Approve (`)
   expect(q.question).toContain('If this question does not take, type /lean-agent:config hooks.worktreeCreatedEnv {"PATH":"/opt/bin:$PATH"} in the chat box.')
-  const escaped = q.question.replace(/["\\]/g, m => `\\${m}`) // as JSON.stringify showed it, quotes escaped
+  const escaped = q.question.replace(/["\\]/g, m => `\\${m}`) // as JSON.stringify showed it
   const bad = [{ question: q.question.replace('Allow', 'Please allow'), options: q.options }]
   expect((await bindConfigAnswers(h.host, bad, { [bad[0]!.question]: 'Approve' }))[0]).toContain('the text differs at character 1: expected "Allow lean-agent')
   const lbl = [{ question: q.question, options: [{ label: 'Yes' }, { label: 'Not now' }] }]

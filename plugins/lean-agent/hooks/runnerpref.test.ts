@@ -68,7 +68,7 @@ test('effort ceiling: xhigh and max rank above high; an effort named nowhere (ca
   expect(await run(call({ ...WS, effort: 'xhigh', prompt: 'job: edit\nwhy-sonnet: x\nwhy-effort: a long refactor' }))).toBeNull() // the recorded escalation still works
   expect(judge({ effort: 'high' }, { type: 'worker-sonnet', model: 'sonnet', effort: 'xhigh', prompt: '' }).deny).toContain('above your preference high')
   expect(judge({ effort: 'high' }, { type: 'worker-sonnet', model: 'sonnet', effort: 'high', prompt: '' })).toEqual({})
-  // the agent file names no effort and the call none
+  // the agent file names no effort
   h.files.set(`${ROOT}/agents/worker-sonnet.md`, '---\nname: worker-sonnet\nmodel: sonnet\n---\nbody\n')
   const no = (await run(call({ ...WS, prompt: 'job: edit\nwhy-sonnet: x' })))!
   expect(no).toContain('its effort is not stated')

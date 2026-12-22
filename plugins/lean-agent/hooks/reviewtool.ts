@@ -249,14 +249,14 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
   }
   // a diff over 300 files or 20000 lines (generated files out) is not reviewed in one: counts only, and the areas to review one by one (reviewarea.ts)
   const whole = perFileStats(diff)
-  // the forge's own file count (preflight-review.ts); part of the plan, so the one yes covers it: only a yes to a plan that listed it for this range (reviewplan.ts planStop), and an area
+  // the forge's own file count (preflight-review.ts)
   const stop = await forgeCountStop(h, project, thread, refAsked, whole.length)
   if (stop) limits.push(stop)
   // 1.0.52: the reviewer the user asked for (reviewask.ts): the call's `model` ("fable", "fable:xhigh", "xhigh"), else the ask a review thread was started with (its marker, the
   const given = parseModelInput(i.model)
   if (given && 'error' in given) return { ok: false, text: `prepare: ${given.error}` }
   const ask: ReviewAsk | null = given ?? (await markerOf(h, thread).catch(() => null))?.ask ?? null
-  // 1.0.52: with a delta start (since, or the last reviewed sha) the plan says and counts the delta only; a full range says why and what would avoid it, with each route's cost
+  // 1.0.52: with a delta start (since, or the last reviewed sha) the plan says and counts the delta only
   const askPlan = async (areas: number, passes: number, tokens: number): Promise<string | null> => {
     if (!limits.length) return null
     const stored = Object.entries(await carries(h, project)).sort((x, y) => (y[1]?.ts ?? 0) - (x[1]?.ts ?? 0)).map(e => e[0])
@@ -276,7 +276,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
   }
   const areasAll = partition(whole, areaCount(diff.length))
   const big = !scopeArg && tooLarge(perFileStats(earlier && deltaDiff !== null ? deltaDiff : diff))
-  // the prepared state of this thread and ref: a later prepare REPLACES the earlier one (reviewprepared.ts); an area pass (scope) is part of its prepare
+  // the prepared state of this thread and ref: a later prepare REPLACES the earlier one (reviewprepared.ts)
   const replaces = ext && !scopeArg ? await notePrepare(h, thread, ext.label, { project, head: range.head, mb: range.mb, files: whole.length, lines: whole.reduce((n, s) => n + s.add + s.del, 0), forgeN, areas: big ? areasAll.map(a => a.name) : [] }) : ''
   if (big) {
     await noteAreas(h, project, range.head, areasAll.map(a => a.name))
@@ -414,7 +414,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
   return { ok: true, text: top + (file ? `${BRIEF_FILE} ${file} (head ${range.head}${light ? ', LIGHT REVIEW' : ''}${area ? `, AREA REVIEW ${area.name} of the PR` : ''}): Read it in parts to its last line: it is your brief (CHANGED CODE ONLY ranges, lists, lessons).\n${allow}\n(over this tool's result cap: give the reviewer these two lines unchanged, do not paste the file)` : body) }
 }
 
-// the Agent call's own `effort` field sets the reviewer's effort (agents/reviewer.md says high); the reply must never claim one that was not applied (1.0.52)
+// the Agent call's own `effort` field sets the reviewer's effort (agents/reviewer.md says high)
 const EFFORT_NOT_APPLIED = (effort: string): string => `The effort comes only from that Agent call's \`effort\` field. If the call has no effort field, or refuses it, do not review at an effort you cannot state: report blocked ("effort ${effort} not applied: the Agent call refused it") and never claim an effort that was not applied.`
 
 const parseResult = (v: unknown): unknown => {
@@ -492,7 +492,7 @@ async function doMerge(h: Host, project: string, i: any, thread = ''): Promise<O
   const two = twoRuns(i.reviews)
   if (typeof two === 'string') return { ok: false, text: `merge: ${two}` }
   const { result, info } = mergeRuns(normalize(two.a), normalize(two.b))
-  // only changed code counts: a finding outside the change is dropped and counted (reviewchange.ts); no range to read = nothing dropped here, record does it
+  // only changed code counts: a finding outside the change is dropped and counted (reviewchange.ts)
   const cp = await changePrep(h, project, i, thread)
   if (!cp) return { ok: false, text: 'merge: could not read the PR diff: review not recorded (the changed lines of the range are needed to drop findings outside the change; pass sha, and mode "external" for someone else\'s ref, or run lean_review prepare first). Nothing was merged.' }
   const cl = await contextCfg(h)

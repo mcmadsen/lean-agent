@@ -65,7 +65,7 @@ test('create with a stored work item is REFUSED: link it instead; only the user\
 })
 
 test('create with no stored work item: the store\'s matches (same PR, same title) and the', async () => {
-  // (b) another thread holds the same PR and has a work item
+  // (b) another thread holds the same PR
   const w = world({ pr: { number: 4271 } })
   w.h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', title: 'frontend fix', project: 'app', state: 'closed', workItem: { id: 4210 }, pr: { number: 4271 } }))
   w.h.files.set(`${L}/workitems.json`, JSON.stringify({ wi: { '4210': ['t2'] }, pr: { '4271': ['t2', 't5'] } }))
@@ -252,7 +252,7 @@ test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differ
   snap('https://dev.azure.com/org-a/proj-a/_git/r/pullrequest/12')
   expect((await prCheckStep(t.h.host, '/p', 't5')).text).toContain('moving WI 4210 to Closed')
   expect((await listActions(t.h.host))[0]!.text).toBe('state: Closed')
-  // a User Story / Issue, a PR of someone else
+  // a User Story / Issue
   for (const [w2, want] of [[world(ROW, {}, { type: 'User Story' }), 'only the thread\'s own Task or Bug'], [world(ROW, {}, { type: 'Issue' }), 'is a Issue'], [world(ROW, {}, { type: 'Bug', assignee: ANN }), 'not you'], [world({ ...ROW, state: 'closed' }, {}), null], [world({ ...ROW, pr: { ...ROW.pr, how: 'you started a review for it' } }, {}), null]] as const) {
     const o = await afterPrMerged(w2.h.host, 't5', 12, Y)
     if (want) expect(o).toContain(want)

@@ -87,7 +87,7 @@ test('the job script: progress, partial lines, the result, and a pointer under 4
   })
   expect(job.state).toBe('done')
   expect(seen).toEqual([1, 2, 3])
-  expect(h.files.get(pointerFile('/h'))!.length).toBeLessThan(POINTER_MAX) // the timer reads this, never the 300 KB file
+  expect(h.files.get(pointerFile('/h'))!.length).toBeLessThan(POINTER_MAX) // the timer reads this
   expect(JSON.parse(h.files.get(pointerFile('/h'))!)).toMatchObject({ id: 'j1', state: 'done', headline: '3 safe' })
   const full = (await readJob(host, '/h', 'j1'))!
   expect(full.partial).toEqual(['SAFE b1 /w/t1: merged', 'SAFE b2 /w/t2: merged', 'SAFE b3 /w/t3: merged'])
@@ -161,7 +161,7 @@ test('the 15 s timer: two stats (pointer, ends) and a read of under 4 KB; the He
   expect(jobHealth()).toContain('job j1 worktrees: finished')
   m.reset()
   expect(await jobTick(m.host)).toEqual({ notices: [] }) // told once
-  expect(m.ops.read + m.ops.write).toBe(0) // nothing changed: two stats and nothing else
+  expect(m.ops.read + m.ops.write).toBe(0) // nothing changed: two stats
   // a session that starts a day later finds a finished pointer nobody told: not news
   resetJobTick()
   h.files.delete(`${L}/jobs/told.json`)
@@ -210,7 +210,7 @@ test('every job kind runs its work and returns a headline and a text (prune, cle
   expect(out[5]).toContain('live threads')
   expect(out[1]).toContain('cleanup')
   expect(Object.keys(WORK).sort()).toEqual(['budget', 'check', 'cleanrun', 'cleanscan', 'cleanup', 'export', 'fix', 'index', 'prcheck', 'prune', 'selftest', 'worktrees'])
-  // 1.0.43: the doctor's check and fix are jobs
+  // 1.0.43: the doctor's check
   const c = await WORK.check!(h.host, ctx, { root: '/plug', version: '1.0.43', session: { version: '1.0.43' } })
   expect([typeof c.headline, Array.isArray(c.rows), typeof c.text]).toEqual(['string', true, 'string'])
   expect(JSON.parse(String(h.files.get(`${L}/doctor-rows.json`))).rows).toEqual(c.rows)
@@ -244,7 +244,7 @@ test('review fixes: a typed order is not spent while a job runs; a timer does no
   expect((await ask(h4)).fresh).toBe(true)
   await doJob(h4, 'prune', { self: '/x' }, { key: '' })
   expect((await ask(h4)).fresh).toBeUndefined()
-  // a pid that is alive but a job older than its deadline plus the grace: over
+  // a pid that is alive but a job older
   const old = { id: 'j1', kind: 'worktrees', state: 'running', pid: 55, started: T0 - 20 * 60_000, maxMinutes: 15 }
   expect(effective(old, T0, { alive: () => true })!.state).toBe('interrupted')
 })

@@ -58,7 +58,7 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   // 1.0.52: "on fable at xhigh" in the user's words (the call's `text`): read by script, kept in the marker, and refused here (nothing created) when it is unreadable or above the runner ceiling
   const parsed = parseReviewAsk(str(i.text))
   if (parsed.bad) return { ok: false, text: `new: the review request is not clear: ${parsed.bad}` }
-  // 1.0.56: "1 opus and 5 sonnet runs": the counts are read by script; an expensive family named there is the ask when the words name no model otherwise
+  // 1.0.56: "1 opus and 5 sonnet runs": the counts are read by script
   const mix = parseRuns(str(i.text))
   const plan = runPlan(mix)
   const mixExpensive = mix.find(m => isExpensiveModel(m.model))?.model

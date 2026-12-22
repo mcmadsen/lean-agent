@@ -13,7 +13,7 @@ import type { Host } from './state'
 import { nameMatches } from './profile'
 
 export type ConnectorMode = 'auto' | 'on' | 'off'
-// on: the session's start carried ENABLE_CLAUDEAI_MCP_SERVERS=true; names: the connectors that were asked for; mode: config threads.connectors; why: the one word of the reason it is off
+// on: the session's start carried ENABLE_CLAUDEAI_MCP_SERVERS=true; names: the connectors that were asked for; mode: config threads.connectors
 export type ConnectorRec = { on: boolean; names: string[]; mode: ConnectorMode; why?: 'none-requested' | 'config-off' | 'user-off'; at: number }
 
 export const connectorsFile = (home: string, id: string): string => `${threadsDir(home)}/${id}/connectors.json`
@@ -39,7 +39,7 @@ export async function readConnectors(h: Host, home: string, id: string): Promise
   return { on: v.on, names, mode, ...(why ? { why } : {}), at: typeof v.at === 'number' ? v.at : 0 }
 }
 
-// the connectors the account has connected before (~/.claude.json claudeAiMcpEverConnected: display names such as "claude.ai Acme Metrics"); [] when the file does not say
+// the connectors the account has connected before (~/.claude.json claudeAiMcpEverConnected: display names such as "claude.ai Acme Metrics")
 export async function everConnected(h: Host, home?: string): Promise<string[]> {
   const doc = await readJson<Record<string, unknown> | null>(h, `${home ?? (await homeDir(h))}/.claude.json`, null).catch(() => null)
   const ever = doc?.claudeAiMcpEverConnected

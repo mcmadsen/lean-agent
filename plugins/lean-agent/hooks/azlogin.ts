@@ -35,7 +35,7 @@ async function read(h: Host, home: string): Promise<AzState | null> {
 export const active = (s: AzState | null): boolean => !!s && s.failedAt > (s.okAt ?? 0)
 const write = (h: Host, home: string, s: AzState | null): Promise<void> => writeJson(h, fileOf(home), s ?? {}).catch(() => undefined)
 
-// a token request failed with this error text: an episode starts (or goes on) when the text names the login; any other failure (az missing, no network) is not this
+// a token request failed with this error text: an episode starts (or goes on) when the text names the login
 export async function azFailed(h: Host, errText: string): Promise<void> {
   try {
     if (!azExpired(errText)) return

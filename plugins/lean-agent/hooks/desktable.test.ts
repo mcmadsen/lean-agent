@@ -154,7 +154,7 @@ test('a pending deliver is named; a thread that has delivered is not "not delive
 test('(v) a path under the home folder is shown with ~; a path outside it shows only the file', async () => {
   expect(shortPath('/h/Downloads/dash.json', '/h')).toBe('~/Downloads/dash.json')
   expect(shortPath('/Users/jdoe/Downloads/x.json', '/h')).toBe('…/x.json')
-  expect(shortPath('/hx/Downloads/x.json', '/h')).toBe('…/x.json') // a sibling folder that merely starts with the same letters
+  expect(shortPath('/hx/Downloads/x.json', '/h')).toBe('…/x.json') // a sibling folder that merely starts
   const h = await canned()
   h.files.set(`${L}/threads/t5/deliveries.json`, ledger([{ path: '/Users/jdoe/Downloads/secret.json', at: T }]))
   h.files.set('/Users/jdoe/Downloads/secret.json', 'zz')

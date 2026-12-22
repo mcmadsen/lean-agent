@@ -15,7 +15,6 @@ const REG = '/h/.lean-agent/worktrees.json'
 const SHA = '1234567890abcdef1234567890abcdef12345678'
 
 // One fake world: project acme at /r/acme (origin on GitHub), linked worktrees as given
-// old one unless its spec says otherwise; `fail` lists git subcommands
 type W = { path: string; branch: string; head?: string; dirty?: number; unpushed?: number; merged?: boolean; track?: string; remoteMerged?: boolean; ct?: number; fail?: string[]; noUpstream?: boolean; ignored?: string[] }
 type O = {
   registry?: Record<string, unknown> | string
@@ -170,7 +169,7 @@ test('SAFE through each way a branch is done: merged, remote branch gone, remote
     ['rm', 'safe', 'remote branch merged'],
     ['sq', 'safe', 'remote branch gone'], // 4 local commits, but the closed PR's head is this very tip
   ])
-  // the squash-merged branch with commits no PR carried is kept
+  // the squash-merged branch
   const w2 = world([{ path: '/w/sq', branch: 'sq', merged: false, track: '[gone]', unpushed: 4 }], { registry: { 'acme/sq': entry('/w/sq', 'sq', 't9') }, threads: { t9: 'closed' }, prs: { sq: [{ state: 'closed', merged_at: '2026-01-01', head: { sha: 'other' } }] } })
   expect(row(await analyseWorktrees(w2.h.host), '/w/sq')).toMatchObject({ verdict: 'keep', why: 'unpushed: 4 commits' })
 })
@@ -293,7 +292,7 @@ test('dry run removes nothing and changes nothing; confirm removes exactly the S
   // no branch is ever deleted
   const gitCalls = w.h.calls.filter(x => x.argv[0] === 'git').map(x => x.argv.slice(3).join(' '))
   expect(gitCalls.some(s => /^(branch|update-ref|push|worktree prune|reset|clean|checkout)\b/.test(s))).toBe(false)
-  expect(gitCalls.filter(s => /^worktree (move|remove)/.test(s)).map(s => s.replace(/\.removing-(\w+)-\w+/, '.removing-$1-N'))).toEqual(['worktree move /w/s1 /w/.removing-s1-N', 'worktree remove /w/.removing-s1-N', 'worktree move /w/s2 /w/.removing-s2-N', 'worktree remove /w/.removing-s2-N']) // (1.0.52: renamed away first, then removed)
+  expect(gitCalls.filter(s => /^worktree (move|remove)/.test(s)).map(s => s.replace(/\.removing-(\w+)-\w+/, '.removing-$1-N'))).toEqual(['worktree move /w/s1 /w/.removing-s1-N', 'worktree remove /w/.removing-s1-N', 'worktree move /w/s2 /w/.removing-s2-N', 'worktree remove /w/.removing-s2-N']) // (1.0.52: renamed away first)
   expect(Object.keys(w.reg()).sort()).toEqual(['acme/k1', 'acme/k2', 'acme/r1']) // the removed ones' entries are dropped
   expect(c.text).toContain('removed 2 worktrees (4 MB): feat/s1 /w/s1; s2 /w/s2')
   expect(c.text).toContain('branches kept; registry entries dropped: acme/feat/s1, acme/s2')

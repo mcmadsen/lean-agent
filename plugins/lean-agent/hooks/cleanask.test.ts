@@ -74,7 +74,7 @@ test('the gate: due on a fresh day; ONE offer a day; due again tomorrow', async 
   expect(await gate(h.host)).toMatchObject({ due: false })
   h.clock.t = NOON + 6 * 3_600_000 // later the same day
   expect((await gate(h.host)).due).toBe(false)
-  h.clock.t = NOON + DAY // tomorrow (the unanswered offer ended with the day)
+  h.clock.t = NOON + DAY // tomorrow (the unanswered offer ended)
   expect((await gate(h.host)).due).toBe(true)
 })
 test('nothing to clean: no offer; the day is marked checked so nothing is scanned again before', async () => {
@@ -260,7 +260,7 @@ test('the tick: not while the desk is busy; first it starts the scan job; with t
   expect(await cleanAskTick(h.host, deps(false))).toBeNull()
   expect(started).toBe(0)
   expect(await cleanAskTick(h.host, deps(true))).toBeNull()
-  expect(started).toBe(1) // the scan is a background job: no model turn
+  expect(started).toBe(1) // the scan is a background job
   scanned = { finished: NOON - 3 * DAY, data: full() } // from an earlier day: scan again
   expect(await cleanAskTick(h.host, deps(true))).toBeNull()
   expect(started).toBe(2)

@@ -1,5 +1,4 @@
 // Retrieval without bloat (memoryindex.ts): the index under its token budget, relevant reminders
-// Synthetic names and numbers throughout.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { INDEX_TOKENS, addItem, readItems, resetMemory, tok } from './memory'
@@ -44,13 +43,13 @@ test('the index ranks thread > task > project > global, lists rules only, and ne
   expect(ix.text).not.toMatch(/billing|thread two/)
   expect(ix.text).not.toContain('resets at night') // a fact: not in the index
   expect(lines[5]).toBe('1 facts and decisions: lean_run {pull: "memory", section: "<words>"}') // but the thread is told they exist
-  // the desk sees its own and the user's habits
+  // the desk sees its own
   await add(h, 'use the staging branch', 'desk')
   const d = await memoryIndex(h.host, '/h', DESK)
   expect(d.text).toContain('answer in short sentences')
   expect(d.text).toContain('use the staging branch')
   expect(d.text).not.toContain('keep the plan doc current')
-  expect(d.text).not.toContain('lean_memory find') // nothing cut, no facts of its own: no footer
+  expect(d.text).not.toContain('lean_memory find') // nothing cut, no facts of its own
 })
 
 test('the token budget cuts the lowest-ranked lines and the last line says "+N more: lean_memory', async () => {

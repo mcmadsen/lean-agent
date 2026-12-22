@@ -53,7 +53,7 @@ export function askLine(p: Pending): string {
   return `The add was NOT saved yet: ${p.scope} is full. Ask the USER now with ONE AskUserQuestion call carrying exactly this question, the text, header and options pasted as they are: ${JSON.stringify([questionOf(p)])}. Nothing is retired, raised or saved unless the user chooses; never answer for them, never fill in answers. The mod reads their answer and does the rest.`
 }
 
-// the refused add (memory.ts addItem answered with `pend`): remember it and return the line for the desk's model. One pending add at a time: the newest replaces the older.
+// the refused add (memory.ts addItem answered with `pend`): remember it and return the line for the desk's model
 export async function offerFull(h: Host, info: FullInfo): Promise<string> {
   return exclusive(async () => {
     const now = await h.clock.now()

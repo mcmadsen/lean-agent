@@ -176,7 +176,7 @@ export async function verifyAnchors(r: Reader, thread: string, anchors: Anchor[]
   return { refusals, heads, infos }
 }
 
-// How many files the forge itself lists for a PR (GitHub pulls/<n>/files, Azure DevOps iteration changes: the same readers as the table below); null: could not be read.
+// How many files the forge itself lists for a PR (GitHub pulls/<n>/files, Azure DevOps iteration changes: the same readers as the table below)
 export async function forgeFileCount(r: Reader, a: Pick<Anchor, 'host' | 'org' | 'project' | 'repo' | 'pr' | 'iteration'>): Promise<{ files: number; truncated: boolean } | null> {
   const l = await (a.host === 'github' ? loadGithub(r, a as Anchor) : loadAzure(r, a)).catch(() => null)
   return l ? { files: l.paths.length, truncated: !!l.truncated } : null

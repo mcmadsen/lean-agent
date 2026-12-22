@@ -1,5 +1,4 @@
 // The anchor check (anchor.ts): unified-diff hunks
-// canned JSON, and the lint of review-comment text. Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { CANNOT_VERIFY, checkAnchor, fileFromGithub, formatRanges, lintReviewText, parsePatch, prKey, verifyAnchors } from './anchor'
 import type { Anchor, PrFile, Reader } from './anchor'
@@ -8,7 +7,7 @@ const PATCH = ['@@ -10,4 +10,5 @@ fn a()', ' c1', '-old', '+new1', '+new2', ' c2
 
 test('parsePatch: added / changed lines are the right ranges, removed lines the left ones, hunks', () => {
   expect(parsePatch(PATCH)).toEqual({ right: [[11, 12], [42, 42]], left: [[11, 11]] })
-  // a removed line that reads "-- x" and an added "++ y" are lines, not headers
+  // a removed line that reads "-- x"
   expect(parsePatch('@@ -5,1 +5,1 @@\n--- x\n+++ y')).toEqual({ right: [[5, 5]], left: [[5, 5]] })
   // the file headers before the first hunk are skipped
   expect(parsePatch('diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -0,0 +1,3 @@\n+a\n+b\n+c')).toEqual({ right: [[1, 3]], left: [] })

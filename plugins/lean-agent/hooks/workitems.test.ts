@@ -1,5 +1,4 @@
 // Work items and PRs belong to the task (workitems.ts, 1.0.31): extraction, set / correct
-// a follow-up to a done thread, the WI -> threads map, find. Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks, unusedField } from './threads'
@@ -44,7 +43,7 @@ test('extraction: the unambiguous forms are taken, a bare #123 and ambiguous tex
   expect(extractRefs('pull request 4271').pr).toEqual({ number: 4271 })
   expect(extractRefs('https://dev.azure.com/acme-org/project-A/_git/repo-x/pullrequest/4271').pr).toEqual({ number: 4271, host: 'azure', org: 'acme-org', project: 'project-A', repo: 'repo-x' })
   expect(extractRefs('https://github.com/acme/widgets/pull/321').pr).toEqual({ number: 321, host: 'github', repo: 'acme/widgets' })
-  // rejected: a bare number, an issue-like hash
+  // rejected: a bare number
   for (const bad of ['fix #123 soon', 'issue #4210', 'wifi 4210', 'version 4210', 'the 5687th try', 'AB#4210 only']) expect([bad, extractRefs(bad).workItem, extractRefs(bad).pr]).toEqual([bad, undefined, undefined])
   // two different work items: none is taken
   const two = extractRefs('WI 1111 and WI 2222')

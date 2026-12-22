@@ -30,7 +30,7 @@ export const modelFamily = (m: unknown): 'haiku' | 'sonnet' | 'opus' | '' => {
 const pickModel = (v: unknown): Pref['model'] => (typeof v === 'string' && v.trim().toLowerCase() in MODEL_RANK ? (v.trim().toLowerCase() as 'haiku' | 'sonnet') : undefined)
 const pickEffort = (v: unknown): Pref['effort'] => (typeof v === 'string' && v.trim().toLowerCase() in EFFORT_RANK ? (v.trim().toLowerCase() as Pref['effort']) : undefined)
 
-// the preference for one runner kind and job: the job's key wins over the kind's; nested ("workers": {"modelByJob": {"lookup"}}) and flat spellings; a bad value is as unset
+// the preference for one runner kind and job: the job's key wins over the kind's
 export function prefOf(cfg: Record<string, any>, kind: RunnerKind, job: string | null): Pref {
   const get = (name: string, jobKey?: string): unknown => {
     const flat = jobKey ? cfg?.[`${kind}.${name}.${jobKey}`] : cfg?.[`${kind}.${name}`]
@@ -61,7 +61,7 @@ export async function prefLine(h: Host): Promise<string> {
 
 export type RunnerCall = { type: string; model: string; effort: string; prompt: string }
 export type Verdict = { deny?: string; escalated?: string }
-// the verdict on one call. `model` / `effort`: what the call would run on (its override, else its type's frontmatter; '' = unknown, never judged). Pure.
+// the verdict on one call. `model` / `effort`: what the call would run on (its override, else its type's frontmatter; '' = unknown, never judged)
 export function judge(pref: Pref, c: RunnerCall): Verdict {
   const bare = c.type.replace(/^lean-agent:/, '')
   const fam = modelFamily(c.model)

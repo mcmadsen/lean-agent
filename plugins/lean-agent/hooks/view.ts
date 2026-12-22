@@ -190,14 +190,14 @@ export const resetViewCache = () => {
   closedMemo.clear()
   resetRenderMemo()
 }
-// 1.0.48: a CLOSED thread's thread.json and notes.md, kept between builds for CLOSED_TTL (the newest 40 closed rows cost 80 reads per build); a press drops them (resetViewCache)
+// 1.0.48: a CLOSED thread's thread.json and notes.md, kept between builds for CLOSED_TTL (the newest 40 closed rows cost 80 reads per build)
 const CLOSED_TTL = 20_000
 const closedMemo = new Map<string, { at: number; t: Thread; notes: string }>()
-// The view the pane's refresh (every 5 s) and the 15 s toast tick share: built at most every VIEW_TTL, not once per ask. A pressed button drops it (resetViewCache).
+// The view the pane's refresh (every 5 s) and the 15 s toast tick share: built at most every VIEW_TTL, not once per ask
 export const VIEW_TTL = 8_000
 let viewFlight: Promise<View> | null = null
 let flightReuse = false
-// `fresh`: build it now (a mount, a button press, a resize: the user asked); the pane's 5 s timer refresh and the toast tick take the cached one. Either way the result is kept.
+// `fresh`: build it now (a mount, a button press, a resize: the user asked); the pane's 5 s timer refresh and the toast tick take the cached one
 export const STALE_VIEW_MS = 60_000
 export async function loadViewCached(h: Host, fresh = false): Promise<View> {
   const now = Number(await h.clock.now())
@@ -395,7 +395,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const liveNote = !agentsOk || t.state !== 'open' || !t.sid ? '' : [answerText(ans.open, now), truth.word === 'idle' && truth.unread ? `${truth.unread} unread queued: wake or restart it` : '', isStuck(truth.word) ? `${truth.text}: ${stuckAdvice(ag?.agent)}` : '', stale ? 'its last [working] report is stale: the session is not running' : '', ended ? ENDED_AT_ONCE : ''].filter(Boolean).join(' · ')
       const oldN = agentsOk ? new Set((t.sids ?? []).filter(s => s && s !== t.sid && rows.has(s))).size : 0
       const apv0 = lr && t.state === 'open' ? await liveApproval(h, t.id, approvalOf(lr), lr.ts, !!ag?.working && !paused).catch(() => approvalOf(lr)) : '' // a blocked report that still waits for the user's yes (approvals.ts)
-      // "needs your yes in its own session" only when a prompt is really open there (`claude agents --json`: waitingFor / blocked). A classifier or rule denial has none:
+      // "needs your yes in its own session" only when a prompt is really open there (`claude agents --json`: waitingFor / blocked)
       const noPrompt = agentsOk && !!t.sid && !!ag && sessionAlive(ag.agent) && !ag.needsYou
       const den = lr && lr.kind === 'report' && lr.state === 'blocked' && t.state === 'open' ? await denialCard(h, t.id, { blocked: true, approval: apv0, noPrompt, reportTs: lr.ts, working: !!ag?.working && !paused, text: lr.text }).catch(() => null) : null
       const apv = den ? '' : apv0
@@ -530,7 +530,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   await guard('standing delivery rules', async () => {
     v.deliverRules = (await deliverRules(h, home)).map(r => ({ id: r.id, line: ruleLine(r) }))
   })
-  // the count behind the Health card's "Revoke all approvals (N)" and a thread card's "revoke this thread's approvals" (revokeall.ts; this view is cached: the list is read once per refresh)
+  // the count behind the Health card's "Revoke all approvals (N)" and a thread card's "revoke this thread's approvals" (revokeall.ts)
   const noticeFiles = await readNoticeRows(h)
   await guard('approvals count', async () => {
     try {

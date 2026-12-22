@@ -45,7 +45,7 @@ export const infoOf = (lines: string[]): string[] => lines.filter(l => l.startsW
 
 export const mcpOf =(lines: string[]): string[] => lines.filter(l => l.startsWith('MCP ')).map(l => l.replace(/^MCP\s+/, ''))
 
-// heavy: the worktree rows are computed (an explicit run: the fix, the command). The pane's refresh asks without it and shows only what an earlier heavy run kept.
+// heavy: the worktree rows are computed (an explicit run: the fix, the command)
 export async function setupCheck(h: Host, root: string, heavy = false): Promise<{ checked: string[]; problems: string[]; notes: string[]; mcp: string[] }> {
   const checked = await check(h, root, { heavy })
   return { checked, problems: problemsOf(checked), notes: notesOf(checked), mcp: mcpOf(checked) }
@@ -107,7 +107,7 @@ export async function platformOf(h: Host): Promise<Platform> {
   }
   return (await h.env.get('OS').catch(() => undefined)) === 'Windows_NT' ? 'windows' : 'linux'
 }
-// `background` (the automatic desk restart): macOS `open -g` opens the link without bringing the app to the front; the other systems have no such flag
+// `background` (the automatic desk restart): macOS `open -g` opens the link without bringing the app to the front
 export const openerArgv = (p: Platform, url: string, background = false): string[] => (p === 'mac' ? (background ? ['open', '-g', url] : ['open', url]) : p === 'windows' ? ['rundll32', 'url.dll,FileProtocolHandler', url] : ['xdg-open', url])
 
 const firstLine = (s: string | undefined): string => ((s ?? '').split('\n').map(x => x.trim()).find(Boolean) ?? '').slice(0, 200).replace(/\.+$/, '')

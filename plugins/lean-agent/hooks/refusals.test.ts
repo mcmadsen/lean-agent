@@ -1,5 +1,4 @@
 // Avoidable blocks (refusals.ts and the grants of `lean_thread new`)
-// row that appears when one repeats, and the grants named up front. Everything is synthetic.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { groupRefusals, patternOf, refusalsText, ruleOf, topRefusalsRow } from './refusals'

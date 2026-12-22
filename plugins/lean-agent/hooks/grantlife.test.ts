@@ -105,7 +105,7 @@ test('worker slots and the step budget follow the subagent\'s life, not the Agen
   expect(orchDecide(c, w, { tool: 'Read', file_path: '/x' })).toBeNull()
   expect(orchDecide(c, w, { tool: 'Read', file_path: '/x' })).toBeNull()
   expect(orchDecide(c, w, { tool: 'Read', file_path: '/x' })).not.toBeNull() // step budget (2) used
-  orchAgentEnd('a1') // the subagent ended: slot and steps are free
+  orchAgentEnd('a1') // the subagent ended: slot
   expect(orchDecide(c, ctx, call('3'))).toBeNull()
   orchEnd(ctx, call('3')) // a foreground call: freed at return
   expect(orchDecide(c, ctx, call('4'))).toBeNull()

@@ -124,7 +124,7 @@ test('the loop guard: 30 minutes between automatic restarts and fewer than', asy
   expect(h.files.has(notice)).toBe(false) // said once for this restart: not again
   expect(seen.status).toHaveLength(2) // (the amber line stays put)
   expect(seen.restarts).toBe(1)
-  // 12 in a day (the default), 31 minutes apart
+  // 12 in a day (the default)
   for (let n = 2; n <= 12; n++) {
     h.clock.t += AUTO_GAP_MS + MIN
     resetDeskCompact()
@@ -237,7 +237,7 @@ test('the old desk retires itself: desk.json names another session; its prompt l
   expect(isRetiredNow()).toBe(true)
   expect(retiredLine(info!)).toContain('"this desk was replaced by a newer one at 09:41 UTC (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk"')
   expect(retiredLine({ startedAt: 0 })).toContain('"this desk was replaced by a newer one (the newest session in ~/lean-agent-desk): continue there.')
-  // toasts of the budget alerts and reports are acts too
+  // toasts of the budget alerts
   expect(await notifyTick(h.host, () => undefined)).toEqual([])
   expect(h.files.has(`${L}/desk/notify-seen.json`)).toBe(false)
   expect(await retiredInfo(h.host, 'desk-b')).toBeNull()

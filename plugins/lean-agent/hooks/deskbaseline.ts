@@ -37,7 +37,7 @@ export function baselineMissing(cur: unknown, withAsk = true): string[] {
   return [...BASELINE_DENY.filter(t => !deny.includes(t)).map(t => `deny ${t}`), ...(withAsk ? BASELINE_ASK.filter(t => !ask.includes(t) && !deny.includes(t)).map(t => `ask ${t}`) : [])]
 }
 
-// the settings object with the baseline merged in, and the ask entries that are ours afterwards: every other key, array entry and order kept; null = not an object
+// the settings object with the baseline merged in, and the ask entries that are ours afterwards: every other key, array entry and order kept
 export function applyBaseline(cur: unknown, withAsk: boolean, ours: readonly string[] = []): { next: Record<string, any>; ours: string[] } | null {
   if (!isObj(cur)) return null
   const perm = isObj(cur.permissions) ? cur.permissions : {}

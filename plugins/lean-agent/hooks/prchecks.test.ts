@@ -164,7 +164,7 @@ test('createChecks: a green run is asked for as evidence when the description sa
   expect((await createChecks(h.host, IN)).ok).toBe(true)
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pr: { checks: false } }))
   const off = await createChecks(h.host, { ...IN, title: 'whatever', body: '' })
-  expect(off.ok && off.draft).toBe(false) // every check off: not even the draft proposal
+  expect(off.ok && off.draft).toBe(false) // every check off: not
   expect(off.ok && off.notes).toEqual([])
 })
 

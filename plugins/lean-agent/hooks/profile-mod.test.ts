@@ -1,5 +1,4 @@
 // The thread's own session (register.tsx)
-// own tools untouched), the usage counter counts what the thread calls
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

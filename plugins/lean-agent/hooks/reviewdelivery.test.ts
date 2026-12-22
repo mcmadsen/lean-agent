@@ -1,5 +1,4 @@
 // A reviewer must deliver its report (1.0.35): the hand-back is never refused
-// budget passes the length guard, and a reviewer that ends with no report is said so by script
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

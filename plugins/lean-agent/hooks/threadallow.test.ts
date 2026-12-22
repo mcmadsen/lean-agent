@@ -108,7 +108,7 @@ test('the engine matcher of the spec: :* is the old spelling of a trailing *, th
 test('the thread settings fragment carries the allow list next to the deny list; the merge', () => {
   const s = threadSettings()
   expect(s.permissions.allow).toEqual(ALLOW_RULES)
-  expect(s.permissions.deny).toEqual([...THREAD_NEVER]) // (the deny rules that go with the allow rules are added where the file is written, threads.ts)
+  expect(s.permissions.deny).toEqual([...THREAD_NEVER]) // (the deny rules that go)
   expect(deskSettings().permissions.allow).toBeUndefined()
   const base = { permissions: { allow: ['Bash(make test)', 'Bash(rg:*)'], deny: ['Read(./secret)'] }, env: { A: '1' } }
   const m = mergeSettings(base, s)
@@ -135,7 +135,7 @@ test('applyThreadRules: adds what is missing, records what is ours, removes only
   const b = applyThreadRules(a.next, TABLE, a.ours)!
   expect(b.next).toEqual(a.next)
   expect(b.ours).toEqual(a.ours)
-  // the table shrinks (find and git-read leave)
+  // the table shrinks (find)
   const small = { allow: ALLOW_RULES.filter(r => !r.includes('find') && !r.includes('git')), deny: DENY_RULES.filter(r => !r.startsWith('Bash(find')) }
   const c = applyThreadRules(b.next, small, b.ours, small)!
   expect(c.next.permissions.allow).toContain('Bash(make test)')

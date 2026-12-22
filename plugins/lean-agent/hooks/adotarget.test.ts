@@ -63,7 +63,7 @@ test('a thread cannot supply the old target: targetFrom is overwritten by the re
   const spaced = await addActionRequest(s.host, 't5', { kind: 'batch', params: { items: [{ kind: ' ado-pr-update ', params: { ...BASE, target: 'main', targetFrom: 'develop' } }, { kind: 'ado-pr-label', params: { ...BASE, op: 'add', label: 'x' } }] } })
   expect(spaced.ok).toBe(false)
   expect(spaced.text).toContain('its own request')
-  // a repo name with parentheses is read like checkReview reads it
+  // a repo name with parentheses is read
   const paren = await addActionRequest(s.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, repo: 'app(v2)', target: 'main' } })
   expect(paren.ok, paren.text).toBe(true)
   expect(paren.request!.text).toBe('target branch: develop -> main')

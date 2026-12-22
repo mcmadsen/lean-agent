@@ -83,7 +83,7 @@ export const deliverQuestion = (thread: string, name: string, label: string): { 
 })
 const keyOf = (thread: string, file: string, folder: string) => hex(`${thread}\n${file}\n${folder}`)
 
-// 1.0.36: the target already holds a DIFFERENT file: the question offers to replace it (once; the old file is kept as <name>.bak unless deliver.keepBackup is false) or to save a new copy (name-2)
+// 1.0.36: the target already holds a DIFFERENT file: the question offers to replace it (once)
 export const OVERWRITE_LABEL = 'Overwrite'
 export const COPY_LABEL = 'Save as a new copy'
 const OVER_KEY = (k: string) => `deliver.over.${k}`
@@ -268,7 +268,7 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
       const oKey = OVER_KEY(keyOf(thread, real, target))
       const oAt = Number(await h.store.get(oKey).catch(() => 0))
       const usedTs = Number(await h.store.get(OVER_USED).catch(() => 0)) || 0 // a typed word allows ONE overwrite: the prompt it was in is spent after that
-      // the typed word answers the one pending overwrite question; with other questions pending it must be one of them, so a file nobody asked about is not covered by it
+      // the typed word answers the one pending overwrite question
       const pendOver = (await pendingList(h, now)).filter(p => p.over === true)
       const asked = pendOver.some(p => p.thread === thread && p.file === real && p.to === (i.to ?? ''))
       // (nothing pending: a long message that merely starts with "Overwrite ..." is a coding instruction, so it must be short or name the file, as before 1.0.37)

@@ -73,7 +73,7 @@ test('lookStep: only a config that went from on to off clears; never otherwise',
   const calls: string[] = []
   const $ = { theme: { set: async () => (calls.push('set'), { isDrawn: true }), clear: async () => (calls.push('clear'), { isDrawn: false }) } }
   expect(await themeWanted(h.host)).toBe(false)
-  expect(await lookStep($, h.host)).toBe('untouched') // never on: nothing, even with another plugin's theme standing
+  expect(await lookStep($, h.host)).toBe('untouched') // never on: nothing, even
   h.files.set(`${L}/config.json`, CONFIG('off'))
   expect(await lookStep($, h.host)).toBe('untouched')
   expect(calls).toEqual([])

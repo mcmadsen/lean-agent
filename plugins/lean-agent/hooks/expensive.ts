@@ -56,7 +56,7 @@ async function logHistory(h: Host, scope: string, rec: Record<string, unknown>):
   await appendJsonl(h, file, rec).catch(() => undefined)
 }
 
-// ONLY pane.tsx (the user's press) and modelanswer.ts (the user's Approve in the desk's AskUserQuestion, read from the tool result) call this. `ttlMs` is cut to APPROVAL_MAX_MS.
+// ONLY pane.tsx (the user's press) and modelanswer.ts (the user's Approve in the desk's AskUserQuestion, read from the tool result) call this
 export async function grantModelApproval(h: Host, a: { scope: string; model: string; reason?: string; ttlMs?: number; by?: 'pane' | 'desk' }): Promise<ModelApproval> {
   if (!scopeOk(a.scope)) throw new Error('an approval needs a thread id (tN) or desk')
   if (!isExpensiveModel(a.model)) throw new Error(`${a.model} needs no approval`)

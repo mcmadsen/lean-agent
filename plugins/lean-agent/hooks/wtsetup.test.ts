@@ -1,5 +1,4 @@
 // hooks.worktreeCreated (wtsetup.ts): an ADOPTED script run after a worktree is made or adopted
-// Canned input, synthetic names (proj-a, wt-setup).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_PATH } from '../scripts/schedule-core.mjs'

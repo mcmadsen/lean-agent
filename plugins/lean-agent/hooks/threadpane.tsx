@@ -42,7 +42,7 @@ const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' :
 const stamp = (ts: number) => (Number.isFinite(ts) && ts > 0 ? new Date(ts).toISOString().slice(5, 16).replace('T', ' ') : '?')
 const msg = (err: unknown, n = 160) => String((err as Error)?.message ?? err).slice(0, n)
 
-// per-pane view state that is not worth the store: a pending two-press, the last notice. Module state (a mod reload drops it, never data); resetThreadPanes() is called with the
+// per-pane view state that is not worth the store: a pending two-press, the last notice. Module state (a mod reload drops it, never data)
 type PaneState = { confirm: { key: string; until: number } | null; notice: string; bad: boolean; surface?: string }
 const panes = new Map<string, PaneState>()
 const stateOf = (id: string): PaneState => {
@@ -561,7 +561,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     ),
   })
 
-  // ---- 6. RULES ---- the thread's standing rules (Remove; a change goes through the desk: the pane has no text field) and the user's standing approvals for it (Revoke)
+  // ---- 6. RULES ---- the thread's standing rules (Remove)
   const stand = v?.standing
   const sentGrants = new Set((stand?.sent ?? []).map(s => s.grant).filter(Boolean))
   const wr = v?.writes

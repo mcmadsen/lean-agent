@@ -1,5 +1,4 @@
 // A restarted session must start working (firstturn.ts, 1.0.35): the first-turn watch, the one kick
-// being consumed once the model answered. Synthetic ids and names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { FIRST_TURN_SECONDS, alertText, firstTurnSeconds, firstTurnTick, kickedText, markFirstSeen, noteFirstTurn, recFile, seenFile } from './firstturn'

@@ -26,7 +26,7 @@ test('a banner when the versions differ, none when they are equal, "unknown" whe
   expect(draftBanner({ text, title: 'Menu hides the setting', installed: '1.0.34' })).toBe(`written against 1.0.33, installed 1.0.34: ${CHECK}`)
   expect(draftBanner({ text, title: 'Menu hides the setting', installed: '1.0.33' })).toBe('')
   expect(draftBanner({ text: '# a\nno version', title: 'a', installed: '1.0.34' })).toBe(`written against an unknown version, installed 1.0.34: ${CHECK}`)
-  expect(draftBanner({ text, title: 'x', installed: 'unknown' })).toBe('') // an unknown installed version compares with nothing
+  expect(draftBanner({ text, title: 'x', installed: 'unknown' })).toBe('') // an unknown installed version compares
 })
 
 test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG headings, else', () => {
@@ -45,7 +45,7 @@ test('possibly fixed in 1.0.N: a CHANGELOG section newer than the draft with at 
   expect(b).toContain('OLD: written against 1.0.20, installed 1.0.34')
   expect(b).toContain('possibly fixed in 1.0.33: review-learn reads the host from the origin URL, so Azure DevOps pull requests are read too')
   expect(draftBanner({ text, title: 'GitHub', installed: '1.0.34', log: LOG })).not.toContain('possibly fixed') // one word is not enough
-  // a section that is not newer than the draft is not a fix of it
+  // a section that is not newer
   expect(draftBanner({ text: '# review-learn handles pull requests\nPlugin version: lean-agent 1.0.33', title: 'review-learn handles pull requests', installed: '1.0.34', log: LOG })).not.toContain('possibly fixed')
   expect(titleWords('The review-learn skill only handles GitHub')).toEqual(['review', 'learn', 'skill', 'only', 'handles', 'github'].filter(w => w !== 'only'))
 })

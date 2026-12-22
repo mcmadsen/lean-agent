@@ -144,7 +144,7 @@ async function tasksOfTurn(h: Host, home: string, id: string, o: TurnEndIn): Pro
 
 // ---- thread side
 export type TurnEndIn = { sid: string; since: number; lastText?: string | null; tasks?: unknown; human?: boolean /* the user's own typed words started or joined this turn: a chat reply is not an unreported end */ }
-// Returns what was recorded: 'next' | 'keep' | 'todo' | 'remind' | 'end' (the report-rule nudge, endnudge.ts) | 'none'. Never throws (the turn end is not the place for a failure).
+// Returns what was recorded: 'next' | 'keep' | 'todo' | 'remind' | 'end' (the report-rule nudge, endnudge.ts) | 'none'
 export async function noteTurnEnd(h: Host, id: string, o: TurnEndIn): Promise<Kind | 'none'> {
   try {
     const home = await homeDir(h)
@@ -260,7 +260,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
       await clearPending(h, home, id) // not logged in: no nudge can help (authwatch.ts says it to the desk once)
       continue
     }
-    // the report-rule nudge (kind 'end'): threads.endNudge decides, not autoContinue; at most MAX_NUDGES_PER_HOUR a thread an hour (then only the desk alert, stall.ts)
+    // the report-rule nudge (kind 'end'): threads.endNudge decides, not autoContinue
     if (p.kind === 'end' && (!(await endNudgeOn(h, home)) || (cs.endHour ?? []).filter(x => now - x < 3_600_000).length >= MAX_NUDGES_PER_HOUR)) {
       await clearPending(h, home, id)
       continue
@@ -373,7 +373,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
     await clearPending(h, home, id)
     if (!r.ok) continue
     if (p.kind === 'end') {
-      // one nudge per ended turn, counted per hour (the cap above); one line in the thread's record, never announced to the desk (the alert of stall.ts is the desk's word)
+      // one nudge per ended turn, counted per hour (the cap above)
       await save({ ...cs, sentAt: now, nudgeRun: run + 1, nudgeSid: t.sid, endHour: [...(cs.endHour ?? []).filter(x => now - x < 3_600_000), now] })
       await appendJsonl(h, logFile(home, id), { at: now, kind: 'end', text: continuedLine('end', '') }).catch(() => undefined)
       continue

@@ -15,7 +15,7 @@ function world(opts: { windows?: boolean; age7?: number; pct7?: number } = {}) {
   const h = fakeHost(null)
   h.clock.t = NOW
   let ledger = ''
-  for (let i = 1; i <= 7; i++) ledger += row(NOW - 2 * DAY, { tN: `t${i}`, in: i * 100_000 }) // t7 700k ... t1 100k, inside the 7 d window
+  for (let i = 1; i <= 7; i++) ledger += row(NOW - 2 * DAY, { tN: `t${i}`, in: i * 100_000 }) // t7 700k ... t1 100k
   ledger += row(NOW - H, { role: 'desk', tN: undefined, in: 600_000 })
   ledger += row(NOW - H, { role: 'plain', tN: undefined, in: 50_000 })
   ledger += row(NOW - 30 * DAY, { in: 9_000_000 }) // outside both windows

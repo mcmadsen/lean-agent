@@ -1,5 +1,4 @@
 // Project profiles (profile.ts): name matching, what a thread is started with
-// profile from usage, and the thread start / list / needs / desk `profile` action built on them.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { deferOutside, disabledPlugins, fillProfile, loadedLine, loadedText, nameMatches, names, noteToolUse, profileText, projectUsage, readLoaded, readProfile, resolveLoaded, serverOf, usageKey } from './profile'
@@ -23,8 +22,7 @@ function setup() {
   const call = (i: any) => leanThread(h.host, ROOT, i.action === 'list' ? { verbose: true, ...i } : i) // (the long list form)
   return { h, call }
 }
-// installed plugins: lean-agent itself, a skills-only one, one that brings an MCP server
-// (plugin.json `modules`), one whose folder cannot be read, one with no skills folder
+// installed plugins: lean-agent itself
 function plugins(h: any) {
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/lean-agent' }], 'skillsonly@mk': [{ installPath: '/c/so' }], 'figma@mk': [{ installPath: '/c/figma' }], 'hooked@mk': [{ installPath: '/c/hooked' }], 'modded@mk': [{ installPath: '/c/modded' }], 'mystery@mk': [{ version: '1' }], 'nothing@mk': [{ installPath: '/c/nothing' }], 'keep@mk': [{ installPath: '/c/keep' }] } }))
   for (const p of ['so', 'keep', 'figma', 'hooked', 'modded']) h.files.set(`/c/${p}/skills/x/SKILL.md`, '# x')
@@ -217,13 +215,13 @@ test('new without a profile is unchanged: no enabledPlugins, no suffix; loaded.j
   const { h, call } = setup()
   plugins(h)
   const r = await call({ action: 'new', title: 'a', text: 'brief', project: 'app' })
-  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN}`) // model/effort, the free context and the connectors line only: no profile, no loaded suffix
+  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN}`) // model/effort, the free context
   expect(JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!).enabledPlugins).toBeUndefined()
   expect(await readLoaded(h.host, '/h', 't1')).toEqual({ mcp: null, plugins: null, needs: [] })
   expect(JSON.parse(h.files.get(`${L}/threads/t1/usage.json`)!)).toEqual({ mcp: {}, skills: {} })
   expect(h.files.get(`${L}/threads/t1/CLAUDE.md`)).not.toContain('Loaded for you')
   expect((await call({ action: 'list' })).text).not.toContain('mcp:')
-  // needs without a profile are kept but change nothing
+  // needs without a profile are kept
   const n = await call({ action: 'new', title: 'b', project: 'app', needs: ['azure-devops'] })
   expect(n.text).toBe(`t2 started (${SID}) · sonnet/high · ${FREE}${CONN}`)
   expect(JSON.parse(h.files.get(`${L}/threads/t2/thread.json`)!).needs).toEqual(['azure-devops'])

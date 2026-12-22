@@ -143,7 +143,7 @@ export function guessKind(text: string): Kind {
   if (/\b(no,? i said|i told you|that'?s wrong|that is wrong|not what i (asked|said|meant))\b/.test(t)) return 'correction'
   if (/\b(prefer|rather|i like|i want|i'd like|my style)\b/.test(t) && !/\b(always|never)\b/.test(t)) return 'preference'
   if (/\b(decided|we chose|we picked|chose to|because|the reason|instead of)\b/.test(t)) return 'decision'
-  // a declarative sentence about how things are ("the staging database resets at night") is a fact; everything else the user says to remember is an order
+  // a declarative sentence about how things are ("the staging database resets at night") is a fact
   const declarative = /^(the|a|an|our|my|this|that|these|those)\b/.test(t) && /\b(is|are|was|were|uses|runs|lives|resets|needs|has|have|means|called|named|stored|located)\b/.test(t)
   if (declarative && !/\b(always|never|must|should|from now on|going forward|whenever|every time|don'?t|do not|keep|stay)\b/.test(t)) return 'fact'
   return 'rule'
@@ -327,7 +327,7 @@ export async function listItems(h: Host, home: string, scope = '', ctx: Ctx = { 
   return scopes.map(sc => `${sc} (${pick.filter(i => i.scope === sc).length})\n${pick.filter(i => i.scope === sc).map(i => `  ${itemLine(i, now)}`).join('\n')}`).join('\n')
 }
 
-// which scopes a session sees: the desk its own and the user's habits; a thread its own, its project's, its tasks' and the habits. Never another thread's.
+// which scopes a session sees: the desk its own and the user's habits; a thread its own, its project's, its tasks' and the habits
 export function visible(scope: string, ctx: Ctx): boolean {
   if (scope === 'global') return true
   if (ctx.role === 'desk') return scope === 'desk'
@@ -368,10 +368,10 @@ export type Group = 'closed' | 'expired' | 'duplicate' | 'unconfirmed'
 export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unconfirmed']
 export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }
 export const CANDIDATE_DAYS = 7
-// the plain cues may sit up to 12 non-word characters before the date; by / before / up to are also ordinary words ("sort by 2026-01-01 date", "by hand: 2026-01-01
+// the plain cues may sit up to 12 non-word characters before the date
 const DATE_CUE = /\b(?:(?:until|till|through|thru|expires?|expiry|expiring|valid\s+(?:to|until|through)|no\s+later\s+than|deadline)\W{0,12}|(?<!\b(?:sort(?:ed)?|order(?:ed)?|group(?:ed)?|key(?:ed)?|index(?:ed)?|filter(?:ed)?|split|named|prefixed)\s+)(?:before|by|up\s+to)[\s:(*~_"'-]{1,4})(\d{4})-(\d{2})-(\d{2})(?!\d)/gi
 const DATED_KINDS: readonly Kind[] = ['rule', 'preference', 'correction', 'decision']
-// the date a rule says it holds until, when ALL its dated cues are before today (the day itself still counts); null when it has none, or one is still ahead
+// the date a rule says it holds until, when ALL its dated cues are before today (the day itself still counts)
 export function expiredOn(text: string, kind: Kind, now: number): string | null {
   if (!DATED_KINDS.includes(kind)) return null
   const ld = new Date(now)
@@ -393,7 +393,7 @@ export async function closedThreadScopes(h: Host, home: string, items: Item[]): 
   }
   return out
 }
-// pure: one group per item, closed thread > expired > duplicate > unconfirmed. Of near-identical items of one scope (the add's own 0.7 overlap, the same
+// pure: one group per item, closed thread > expired > duplicate > unconfirmed
 export function groupItems(items: Item[], now: number, closed: ReadonlySet<string>): RetireCand[] {
   const live = items.filter(i => i.status !== 'retired')
   const out = new Map<string, RetireCand>()

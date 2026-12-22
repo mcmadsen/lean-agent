@@ -61,7 +61,7 @@ export async function configuredDeskTokens(h: Host): Promise<number> {
   const v = [c?.desk?.contextLimit, c?.['desk.contextLimit'], c?.deskTokens, c?.checkpoint?.deskTokens].find(ok)
   return v !== undefined ? Math.floor(v) : DEFAULT_TOKENS
 }
-// the real context window of the desk's model, as the engine reports it (`$.session.usage().context.window`, noted by the desk's tick); 0 = not known yet
+// the real context window of the desk's model, as the engine reports it (`$.session.usage().context.window`, noted by the desk's tick)
 let deskWindow = 0
 export const noteWindow = (n: unknown): void => {
   if (typeof n === 'number' && Number.isFinite(n) && n > 0) deskWindow = Math.floor(n)

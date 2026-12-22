@@ -25,7 +25,7 @@ export function limitReply(id: string, tokens: number | null, cfg: unknown): str
   return `${id}: own context limit ${kTokens(l.limit)} (hard); it is told to checkpoint at ${kTokens(l.warn)} (soft). Kept over every restart; "limit ${id} off" removes it`
 }
 
-// "2m", "500k", "1.5M", "2000000", "off" -> usage tokens | null (off: config threads.softTokens again) | an error text. 0 turns the thread's soft budget off for it.
+// "2m", "500k", "1.5M", "2000000", "off" -> usage tokens | null (off: config threads.softTokens again) | an error text
 export function parseBudget(text: unknown): number | null | string {
   const s = String(text ?? '').trim().toLowerCase()
   if (!s) return 'budget needs the amount in usage tokens, e.g. 2m or 500k, 0 for no budget on this thread, or "off" to use config threads.softTokens again'
@@ -45,7 +45,7 @@ export const budgetLevel = (spent: number, budget: number): BLevel => (spent >= 
 // "6.4k/8k tokens"
 export const budgetText = (spent: number, budget: number): string => `${fmtBudget(spent, budget)} tokens`
 export const budgetFile = (home: string, id: string) => `${threadsDir(home)}/${id}/budget.json`
-// when each level was announced (ms), for THIS budget value; hard / hardTokens: the hard cap was reached (the guard refuses new Agent calls while it is set)
+// when each level was announced (ms), for THIS budget value
 export type BudgetRec = { budget: number; near?: number; over?: number; hard?: number; hardTokens?: number }
 
 export const nearNudge = (spent: number, budget: number): string => `[lean-agent] You have used 80% of your soft budget (${budgetText(spent, budget)}): this is a nudge, not a stop. Keep going on the cheapest path (a script before a model, haiku workers, no repeat reads) and report with lean_report at the next natural point.`

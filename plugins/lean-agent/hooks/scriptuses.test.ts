@@ -52,7 +52,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   // in a CHAIN the exit code belongs to the whole chain
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && npm test`, 't1', 1)).toBeNull()
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log | grep nothing`, 't1', 1)).toBeNull()
-  expect(await noteRunUse(h.host, `cd /tmp && python3 ${DIR}/run /tmp/x.log`, 't1', 1)).toBeNull() // (a leading cd is a chain too: not accepted)
+  expect(await noteRunUse(h.host, `cd /tmp && python3 ${DIR}/run /tmp/x.log`, 't1', 1)).toBeNull() // (a leading cd is a chain too)
   expect(meta(h).failures ?? 0).toBe(0)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 9 })
   // the script's own run alone
@@ -97,7 +97,7 @@ test('a learned _project rule of 8 lines / 626+ characters still gets the prefer
   expect(text).toContain(PREFACE)
   expect(text).toContain('count-lines/run')
   const m = ruleMetrics(text)
-  expect(m.widest).toBeLessThanOrEqual(MAX_LINE_WIDTH) // the 280-wide line is shortened, not dropped
+  expect(m.widest).toBeLessThanOrEqual(MAX_LINE_WIDTH) // the 280-wide line is shortened
   expect(m.lines).toBeLessThanOrEqual(10 + RESERVE_LINES)
   expect(ruleProblems('_project.md', text, 3)).toEqual([]) // still under the hard cap: sync copies it
   expect(h.files.has(`${PDIR}/scripts-dropped.json`)).toBe(false)

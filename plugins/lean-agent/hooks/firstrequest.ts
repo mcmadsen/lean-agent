@@ -38,7 +38,7 @@ export const liteHolds = (t: { lite?: unknown; model?: unknown; effort?: unknown
 // tools a lite thread finds behind ToolSearch instead of on its first request (lean_report, lean_ask and lean_run stay loaded)
 export const LITE_DEFERRED_TOOLS: readonly string[] = ['lean_review', 'lean_script', 'lean_goal', 'lean_remember']
 
-// the guide lines (by their opening words in templates/thread.md) a lite thread does not get; scripts/first-request.mjs --check fails when one no longer matches exactly one template line
+// the guide lines (by their opening words in templates/thread.md) a lite thread does not get
 export const LITE_DROP: readonly string[] = [
   '- Data work',
   '- Reviews:',

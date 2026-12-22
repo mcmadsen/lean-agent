@@ -185,7 +185,7 @@ test('duplicate guard: the same title this thread created in the last 24 h is re
   const first = await approve(s, create('Fix the flaky login test'))
   expect(first.out!.ok, first.out!.text).toBe(true)
   const id1 = first.made.request!.id
-  // the same title (spaces and case do not matter)
+  // the same title (spaces)
   const again = await addActionRequest(s.host, 't5', { ...create('  fix the FLAKY   login test '), why: 'x' })
   expect(again).toMatchObject({ ok: false })
   expect(again.text).toBe(`${id1} already created WI 4210 (same title) ${URL4210}: use it, or say 'create another' in the chat (a duplicate is only made when you ask for one)`)

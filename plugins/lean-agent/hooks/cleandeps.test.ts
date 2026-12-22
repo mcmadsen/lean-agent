@@ -144,7 +144,7 @@ test('a SAFE worktree is removed whole (its dependencies go with it); with workt
   expect(res.counts).toEqual({ deps: 1 })
   expect(never.w.removed).toEqual([])
   expect(never.w.h.files.has(`${WT}/kept/src/a.ts`)).toBe(true)
-  // an owner that is closed has a folder with no notes of ours
+  // an owner that is closed has a folder
   expect(never.w.h.files.get(`${L}/threads/t9/notes.md`)).toContain('dependencies were removed on')
 })
 

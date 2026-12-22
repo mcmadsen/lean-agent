@@ -96,7 +96,7 @@ test('thread: wider direct commands: read-only forge queries and piped filters, 
   // script listing, never a run
   for (const c of ['npm run', 'pnpm run --list', 'yarn run', 'bun run', 'npm pkg get scripts']) expect([c, ok(c)]).toEqual([c, true])
   for (const c of ['npm run build', 'npm test', 'pnpm install', 'yarn build', 'bun test', 'npm pkg set x=1']) expect([c, ok(c)]).toEqual([c, false])
-  // git in its own worktree: branch work, stash
+  // git in its own worktree: branch work
   const wt = '/h/.lean-agent/worktrees/app'
   for (const c of [`git -C ${wt} checkout -b fix/x`, `git -C ${wt} checkout -b fix/x origin/main`, `git -C ${wt} switch main`, `git -C ${wt} stash`, `git -C ${wt} stash pop`, `git -C ${wt} stash push -u`, `git -C ${wt} fetch origin`, `git -C ${wt} pull --ff-only`, `git -C ${wt} pull --ff-only origin main`, `git -C ${wt} merge --ff-only origin/main`, `git -C ${wt} rebase origin/main`, `git -C ${wt} rebase --continue`, `git -C ${wt} cherry-pick abc123`, `git -C ${wt} cherry-pick -x abc123 def456`, `git -C ${wt} branch -m new`])
     expect([c, ok(c)]).toEqual([c, true])
@@ -283,7 +283,7 @@ test('lean_run: an unknown runner keeps the last 15 lines; runSummary runs the c
   expect(r.exit).toBe(1)
   expect(r.file).toMatch(/^\/h\/\.lean-agent\/runs\/\d+\.log$/)
   expect(h.calls.at(-1)!.argv.slice(0, 2)).toEqual(['bash', '-c'])
-  expect(h.calls.at(-1)!.timeoutMs).toBe(RUN_TIMEOUT_MS) // a watch mode or a dev server ends instead of hanging the thread
+  expect(h.calls.at(-1)!.timeoutMs).toBe(RUN_TIMEOUT_MS) // a watch mode or a dev server ends
   expect(h.calls.at(-1)!.argv[2]).toContain("cd '/r/app' && ( npm test )")
   const t = runText(r)
   expect(t).toContain('exit 1')

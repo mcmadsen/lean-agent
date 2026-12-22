@@ -1,5 +1,4 @@
 // The error boundary and hook timer (boundary.tsx), the mod's error log (modlog.ts), the heartbeat
-// loaded after the session began (register.tsx lateStart).
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { deskBashOk } from './guard'

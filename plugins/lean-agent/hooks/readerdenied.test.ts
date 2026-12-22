@@ -1,5 +1,4 @@
 // A reader the permission check denied (orchestrate.ts, register.tsx noteDenied)
-// then counted slices of at most 200 lines; the 11th slice says it is the most expensive way
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'
@@ -72,7 +71,7 @@ test('through the engine: the fallback reads are slices of <= 200 lines, counted
     expect(r.deny).toBeUndefined()
     if (ctx(r).includes(SLICES_NOTE)) notes.push(`slice ${i + 1}`)
   }
-  expect(notes).toEqual(['slice 11']) // after 10 slices the next one says it, once
+  expect(notes).toEqual(['slice 11']) // after 10 slices the next one says it
   expect(((await $.tool.call({ tool: 'Edit', file_path: '/real/w/a.ts' } as any)) as any).deny).toContain('one step for a small worker') // a denied reader opens no edit
 })
 

@@ -1,5 +1,4 @@
 // Bulk retire (one lean_memory retire call takes many ids in the existing `id` field
-// cleanup question: rules of closed threads, expired rules (a date that has passed), duplicates
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addItem, expiredOn, parseIds, readItems, resetMemory, retireCandidates, retireMany, mutate } from './memory'

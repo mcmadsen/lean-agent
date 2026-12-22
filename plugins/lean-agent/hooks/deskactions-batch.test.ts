@@ -1,5 +1,4 @@
 // Thread status, reply + status, the GitHub thread resolve and the batch request (deskactions.ts)
-// Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'
@@ -218,7 +217,7 @@ test('a batch is one request: every item numbered in the question, in order, one
   expect(s.h.calls.filter(c => c.argv[0] === 'az')).toHaveLength(4) // a token each write, never in argv
   for (const c of s.h.calls) expect(c.argv.join(' ')).not.toContain(TOKEN)
   expect(s.told.some(t => t.thread === 't5' && t.text.includes('Carry on'))).toBe(true)
-  expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('already used') // one approval covers exactly this list, once
+  expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('already used') // one approval covers exactly this list
   expect(s.writers()).toHaveLength(4)
 })
 
@@ -319,7 +318,7 @@ test('batch: another target, a nested batch, a bad item, an empty list and more 
   const wi = checkAction({ kind: 'batch', items: [COMMENT, { kind: 'ado-workitem-comment', params: { org: 'acme', project: 'Shop App', id: 5, body: 'x' } }] })
   expect(wi.ok).toBe(false)
   const wi2 = checkAction({ kind: 'batch', items: [{ kind: 'ado-workitem-comment', params: { org: 'acme', project: 'Shop App', id: 5, body: 'x' } }, { kind: 'ado-workitem-comment', params: { org: 'acme', project: 'Shop App', id: 6, body: 'x' } }] })
-  expect(wi2.ok).toBe(true) // 1.0.38: work item writes of one org and project may span several work items (workitemwrites.test.ts)
+  expect(wi2.ok).toBe(true) // 1.0.38: work item writes of one org
   const gh = checkAction({ kind: 'batch', items: [{ kind: 'gh-pr-comment', params: { repo: 'acme/a', pr: 1, body: 'x' } }, { kind: 'gh-pr-comment', params: { repo: 'acme/b', pr: 1, body: 'x' } }] })
   expect(gh.ok).toBe(false)
   const nested = checkAction({ kind: 'batch', items: [COMMENT, { kind: 'batch', items: [COMMENT] }] })

@@ -323,7 +323,7 @@ test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran 
   expect(beatOnly.lines.join('\n')).toContain("history: 2 more in the heartbeat's own count (no time to judge them by): not counted")
 })
 
-// 1.0.43: "MOD-SLOW never goes away" (field)
+// 1.0.43: "MOD-SLOW never goes away"
 const OLD_TIMER = (ts: number) => JSON.stringify({ ts, kind: 'slow', sid: SID, event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch', ms: 10_000, version: '1.0.40' }) + '\n'
 test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give', () => {
   const before = NOW - 61 * 60_000

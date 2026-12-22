@@ -1,5 +1,4 @@
 // Per-thread context limit and the soft checkpoint size (threadcontext.ts, budgetthread.ts
-// soft budget. Synthetic numbers: an 85k thread against the 80k soft line, a limit override of 90k.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread } from './threads'
@@ -107,7 +106,6 @@ test('softCheckpointTick: an idle thread with work left over its soft size is ch
 })
 
 // ---- the soft budget in usage tokens
-// A busy day: the desk 144 requests, one thread 530 requests
 const row = (o: Record<string, unknown>) => JSON.stringify({ ts: 1_000_000, role: 'thread', model: 'claude-sonnet-5-5', in: 1000, usd: 0.01, ...o })
 function busyDay(h: ReturnType<typeof fakeHost>) {
   const rows: string[] = []
@@ -244,13 +242,13 @@ test('threads.hardTokens is the only real stop (none by default): told to report
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { hardTokens: 20_000 } })) // raised: the refusal ends
   await softBudgetTick(h.host, deps)
   expect(await run(agent)).toBeNull()
-  h.files.set(`${L}/config.json`, JSON.stringify({ threads: { hardTokens: 12_000 } })) // set again below the usage: announced again
+  h.files.set(`${L}/config.json`, JSON.stringify({ threads: { hardTokens: 12_000 } })) // set again below the usage
   expect((await softBudgetTick(h.host, deps))[0]).toContain('hard cap 12k/12k tokens reached')
   expect(await run(agent)).toContain('hard cap')
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { hardTokens: 0 } })) // 0 = none: the refusal ends
   await softBudgetTick(h.host, deps)
   expect(await run(agent)).toBeNull()
-  // a 1.0.33 budget.json with a USD cap is not enforced any more
+  // a 1.0.33 budget.json
   h.files.set(`${T('t1')}/budget.json`, JSON.stringify({ budget: 8, hard: 1, hardUsd: 12 }))
   expect(await run(agent)).toBeNull()
 })

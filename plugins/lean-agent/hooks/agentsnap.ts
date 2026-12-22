@@ -24,7 +24,7 @@ export const refreshArgv = (file: string): string[] => [
   file,
 ]
 
-// state: fresh = rows; stale = older than STALE_MS; failed = the last listing exited with `exit` (the rows of an earlier one are gone: an unreadable listing is never "nothing runs"); none = no file yet
+// state: fresh = rows; stale = older than STALE_MS
 export type Snap = { rows: AgentRow[] | null; state: 'fresh' | 'stale' | 'failed' | 'none'; at: number; exit?: number }
 const memo = { key: '', at: 0, rows: null as AgentRow[] | null, exit: 0, kicked: 0, forced: false }
 // a pressed button (resetViewCache) and the specs: the next read asks for a fresh listing whatever the file's age (it still never waits for it)
@@ -38,7 +38,7 @@ async function kick(h: Host, file: string, now: number): Promise<void> {
   await h.process.run(refreshArgv(file), { timeoutMs: 5_000 }).catch(() => undefined) // (returns at once: the listing runs on detached)
 }
 
-// The latest listing, never waiting for one. `ask`: when it is older than FRESH_MS, start a refresh (a pressed button, a timer); the answer is then what the file holds now.
+// The latest listing, never waiting for one. `ask`: when it is older than FRESH_MS, start a refresh (a pressed button, a timer)
 export async function agentsSnapshot(h: Host, ask = true): Promise<Snap> {
   const home = await homeDir(h)
   const file = SNAPSHOT(home)

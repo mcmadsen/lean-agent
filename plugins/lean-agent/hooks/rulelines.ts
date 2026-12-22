@@ -133,7 +133,7 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
   const fits = (file: string, base: string, ls: string[], reserve = false) => {
     const text = withBlock(base, ls)
     if (ruleProblems(file, text).length === 0) return true
-    if (!reserve || file !== '_project.md') return false // the reserve is only for _project and only when no script line fits under the soft cap (below); an area rule is path-scoped: what does not fit goes to _project
+    if (!reserve || file !== '_project.md') return false // the reserve is only for _project and only when no script line fits under the soft cap (below)
     const m = ruleMetrics(text)
     const b = ruleMetrics(base)
     const soft = capsOf(file)

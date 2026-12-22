@@ -40,7 +40,7 @@ test('a fresh ledger.jsonl that outgrew the old offset (rotation lost, no rename
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 1 }))
   await syncRollup(h.host)
-  // someone moved the file away and a new one grew longer than the folded offset
+  // someone moved the file away
   h.files.set(`${L}/ledger-2026-10.jsonl`, row(NOON - 40 * 86_400_000, { usd: 1 }))
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 3 }) + row(NOON, { usd: 5 }) + row(NOON, { usd: 7 }))
   const ro = await syncRollup(h.host)

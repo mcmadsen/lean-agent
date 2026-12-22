@@ -1,5 +1,4 @@
 // The user's side of the expensive-model rule
-// each) and "Start on sonnet instead"; only a press there approves
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane } from './fake'
 import { openCard, openSessions } from './panetools'

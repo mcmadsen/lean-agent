@@ -198,7 +198,7 @@ export async function revokeSelfEdit(h: Host, by: { id?: string; thread?: string
   return hit.length ? { ok: true, n: hit.length, text: `revoked: ${[...new Set(hit.map(g => g.thread))].join(', ')} may no longer edit its worktree itself (workers again)` } : { ok: false, n: 0, text: by.id ? `no active self-edit grant ${by.id}` : 'no active self-edit grant for that' }
 }
 export const dropSelfEditGrants = (h: Host, thread: string): Promise<unknown> => revokeSelfEdit(h, { thread }, 'thread closed').catch(() => undefined)
-// the user typed "stop editing" / "revoke" (or /lean-agent:revoke-edit): the thread named loses its grant, else all. Called with a recorded HUMAN prompt only.
+// the user typed "stop editing" / "revoke" (or /lean-agent:revoke-edit): the thread named loses its grant, else all
 export async function revokeSelfEditByWords(h: Host, text: string): Promise<number> {
   if (!selfEditRevokeIn(text) && !/(?<![\w-])revoke(?![\w-])/i.test(text)) return 0
   const threads = [...new Set([...text.matchAll(/(?<![\w-])t\d{1,9}(?![\w-])/gi)].map(m => m[0].toLowerCase()))]

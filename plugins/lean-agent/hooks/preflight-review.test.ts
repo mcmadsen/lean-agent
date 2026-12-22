@@ -1,5 +1,4 @@
 // The review pre-flight (preflight-review.ts): the forge's own file count against the prepared one
-// Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { forgeCountStop, mismatch } from './preflight-review'
@@ -32,7 +31,7 @@ test('GitHub: the thread own PR lists 12 files, 380 were prepared: stopped; 30 p
   thread(h, { host: 'github', org: 'acme', project: '', repo: 'shop', id: 7 })
   expect(await forgeCountStop(h.host, 'shop', 't1', '', 380, ghReader(12))).toContain('prepared 380 files, the forge lists 12: wrong range; not starting reviewers')
   expect(await forgeCountStop(h.host, 'shop', 't1', '', 30, ghReader(12))).toBeNull()
-  expect(await forgeCountStop(h.host, 'shop', 't1', '', 15, ghReader(1))).toBeNull() // under 20 files: the forge is not even asked
+  expect(await forgeCountStop(h.host, 'shop', 't1', '', 15, ghReader(1))).toBeNull() // under 20 files: the forge is not
 })
 
 test('Azure DevOps: the iteration changes reader counts the files', async () => {

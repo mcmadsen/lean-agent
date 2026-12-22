@@ -25,7 +25,7 @@ function setup(cfg: unknown = {}) {
     const code = `echo ${name}\n`
     h.files.set(`${dir}/run`, code)
     h.files.set(`${dir}/meta.json`, JSON.stringify({ name, purpose: `Do the ${name} job on a file`, run: 'bash {script} <file>', inputs: ['a file'], outputs: ['stdout'], project: 'proj-a', author: 't1', created: 1, sha256: hashText(code), file: 'run', status: 'adopted' }))
-    // script-h ran last (a tie with script-i on 8 uses)
+    // script-h ran last (a tie)
     for (let k = 0; k < (USES[name] ?? 0); k++) rows.push(JSON.stringify({ ts: name === 'script-c' ? 60 * DAY : name === 'script-h' ? 99 * DAY : 90 * DAY, name, project: 'proj-a' }))
   }
   h.files.set(`${L}/scripts/uses.jsonl`, rows.join('\n') + '\n')

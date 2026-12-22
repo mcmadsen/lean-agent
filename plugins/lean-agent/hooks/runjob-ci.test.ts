@@ -49,7 +49,7 @@ test('a failed run names the failed stage / job / test when the JSON has them, a
   expect(r.text).toContain('102: completed / failed')
   expect(r.text).toContain('failed: stage Test; job unit; test digest flakes')
   expect(r.text).not.toContain('stage Build')
-  // GitHub: the failed job and its failed step
+  // GitHub: the failed job
   const g = setup({ 'run view 9': [ok(ghRun('completed', 'failure', { jobs: [{ name: 'lint', conclusion: 'success', steps: [] }, { name: 'unit', conclusion: 'failure', steps: [{ name: 'Set up', conclusion: 'success' }, { name: 'Run tests', conclusion: 'failure' }] }] }))] })
   const gr = await runCi(g.host, { host: 'github', repo: 'acme/shop-api', id: 9 })
   expect(g.calls()).toEqual([['gh', 'run', 'view', '9', '--repo', 'acme/shop-api', '--json', 'status,conclusion,jobs,url,name,displayTitle']])
@@ -143,7 +143,7 @@ test('Azure DevOps by branch (no id) lists the latest runs; GitHub by pr and by 
   expect(r.text).toContain('21: completed / failed')
   expect(r.text).toContain('failed: stage Test')
   expect(r.text).toContain('20: completed / succeeded')
-  // gh pr checks exits 8 while checks are pending and still prints the JSON
+  // gh pr checks exits 8
   const pending = JSON.stringify([{ name: 'build', state: 'SUCCESS', bucket: 'pass', link: 'https://github.com/acme/shop-api/actions/runs/5' }, { name: 'lint', state: 'PENDING', bucket: 'pending', link: 'https://github.com/acme/shop-api/actions/runs/6' }])
   const done = JSON.stringify([{ name: 'build', state: 'SUCCESS', bucket: 'pass', link: 'https://github.com/acme/shop-api/actions/runs/5' }, { name: 'lint', state: 'FAILURE', bucket: 'fail', link: 'https://github.com/acme/shop-api/actions/runs/6' }])
   const g = setup({ 'pr checks 42': [{ exitCode: 8, stdout: pending }, { exitCode: 1, stdout: done }] })
@@ -246,7 +246,6 @@ test('lean_run {ci} through the engine: a result, an error on a failed run, a re
 })
 
 // ---- the engine counts a tool hook's own time
-// hook ("the hook outran its budget"), a wait through $.process.run costs it nothing
 test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()

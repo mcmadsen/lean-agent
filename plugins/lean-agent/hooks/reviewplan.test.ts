@@ -1,5 +1,4 @@
 // 1.0.50: ONE up-front review plan (reviewplan.ts) instead of three questions (cost, range
-// whole-range green at A + gap-free green deltas A..B (reviews.ts pushReview). Canned input
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
@@ -22,7 +21,6 @@ const azReader = (n: number): Reader => ({
 })
 
 // ---- the plan
-// the three stops the 1.0.49 sequence met, each its own question: cost (spendStop), "wrong range"
 test('the stops of one big review (cost, wrong range) still exist as limits; the plan states', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'shop', pr: { host: 'azure', org: 'acme', project: 'Shop', repo: 'shop-api', id: 42 } }))
@@ -121,7 +119,7 @@ test('prepare: a first confirm: true with a forge mismatch is refused; the asked
     const h = bigPr(400)
     h.gh.handler = (a: string[]) => {
       const s = a.join(' ')
-      if (s.includes('--jq')) return { exitCode: 1, stdout: '' } // (the range correction's own list: not read)
+      if (s.includes('--jq')) return { exitCode: 1, stdout: '' } // (the range correction's own list)
       if (s.includes('pulls/7/files')) return { exitCode: 0, stdout: JSON.stringify(Array.from({ length: 40 }, (_, i) => ({ filename: `d${i % 20}/f${i}.ts`, status: 'added', patch: '@@ -0,0 +1 @@\n+x' }))) }
       if (s.endsWith('pulls/7')) return { exitCode: 0, stdout: JSON.stringify({ head: { sha: 'a'.repeat(40) } }) }
       return { exitCode: 1, stdout: '' }

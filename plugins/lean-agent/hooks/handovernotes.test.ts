@@ -1,5 +1,4 @@
 // The thread's own notes are found where it kept them (notes.md, notes/*.md, scratch/*.md)
-// (threadnotes.ts, handover.ts). Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { buildHandover, handoverReport } from './handover'

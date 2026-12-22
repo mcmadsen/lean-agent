@@ -90,7 +90,7 @@ test('only the user\'s own typed command opens a window', { timeoutMs: 20_000 },
   expect(await none(typed(`${CMD} 30`), { first: true })).toContain('NOT turned on')
   // the status changes nothing
   expect(await none(typed(CMD))).toContain('off')
-  // the user: the chat box, the phone, the app
+  // the user: the chat box, the phone
   for (const [e, o] of [[typed(`${CMD} 30`), {}], [typed(`${CMD} 30 min`, { origin: { kind: 'bridge' } }), {}], [typed(` ${CMD} 30 `, { origin: { kind: 'sdk' } }), { inApp: true }]] as const) {
     expect(await typedApproveAll(s.host, e, { ...DESK, ...o })).toContain('ON for 30 min')
     expect((await liveWindow(s.host))!.until).toBe(s.h.clock.t + 30 * MIN)
@@ -219,7 +219,7 @@ test('an edited window is none: no longer, no more writes, no window written by 
   }
   await s.host.store.set('approveall.window', v)
   expect(await liveWindow(s.host)).toBeTruthy()
-  // a stopped window does not come back with its own valid record
+  // a stopped window does not come back
   await stopWindow(s.host, 'x')
   await s.host.store.set('approveall.window', v)
   expect(await liveWindow(s.host)).toBeNull()

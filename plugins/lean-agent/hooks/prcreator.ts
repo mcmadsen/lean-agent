@@ -54,7 +54,7 @@ export async function creatorName(h: Host, t: PrTarget): Promise<string | null> 
   const key = t.forge === 'azure' ? `azure/${t.org}/${t.project}/${t.repo}#${t.pr}`.toLowerCase() : `github/${t.repo}#${t.pr}`.toLowerCase()
   const kept = names.get(key)
   if (kept) return kept
-  // the bound is a `sleep` process (pause.ts), never $.clock.sleep (the tool hook's own time is budgeted); a host that cannot run one: the read's own timeout bounds it
+  // the bound is a `sleep` process (pause.ts), never $.clock.sleep (the tool hook's own time is budgeted)
   const bound: Promise<null> = pause(h, BOUND_MS).then(ok => (ok ? null : new Promise<null>(() => undefined)))
   const read = authorOf(h, t).then(a => ('name' in a ? a.name : null), () => null)
   const name = await Promise.race([read, bound])

@@ -1,5 +1,4 @@
 // "Restart desk" leaves the old desk open: the mod records it
-// background session that is certainly idle
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { check } from './doctor'
@@ -191,7 +190,7 @@ test('desk.closeOld stop (the default): a background old desk is stopped by id a
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull()
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toBeNull()
   expect(w.stops()).toHaveLength(1)
-  // the doctor says what happened (an info row)
+  // the doctor says what happened
   const rows = await oldDeskRows(w.h.host)
   expect(rows).toEqual(['note old desk: stopped (desk.closeOld stop)'])
   const doc = (await check(w.h.host, '/p')).filter(l => l.includes('old desk'))
@@ -292,7 +291,7 @@ test('a working old desk is never stopped: it is tried again on the next desk tu
   await oldDeskStep(g.h.host, NEW, 'start')
   expect(g.stops()).toEqual([])
   g.state.rows = [bg()]
-  expect(await oldDeskStep(g.h.host, NEW, 'turn')).toBeNull() // the first turn retries by script and stops it
+  expect(await oldDeskStep(g.h.host, NEW, 'turn')).toBeNull() // the first turn retries by script
   expect(g.stops()).toEqual([['stop', OLD]])
   expect((await readOldDesk(g.h.host))?.how).toBe('stop')
   expect(g.h.files.get(NOTICE)).toContain(QUIET)

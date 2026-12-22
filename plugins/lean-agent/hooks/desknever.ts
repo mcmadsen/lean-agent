@@ -44,7 +44,7 @@ export const LIMITS: Record<Cls, { processes: number; fsOps: number; scans: numb
   instant: { processes: 0, fsOps: 60, scans: 0, lists: 2, readBytes: 1_000_000, timeoutMs: 0 },
   light: { processes: 1, fsOps: 150, scans: 0, lists: 3, readBytes: 1_000_000, timeoutMs: 15_000 },
   job: { processes: 1, fsOps: 60, scans: 0, lists: 3, readBytes: 1_000_000, timeoutMs: 2_000 },
-  // an explicit, user-asked report or setup (check, fix, stats, a full thread list): bounded by the LIVE threads, never by every folder; each row pins its own measured ceiling (a ratchet: it may not grow)
+  // an explicit, user-asked report or setup (check, fix, stats, a full thread list): bounded by the LIVE threads, never by every folder
   report: { processes: 60, fsOps: 3000, scans: 1, lists: 30, readBytes: 1_000_000, timeoutMs: 60_000 },
 }
 

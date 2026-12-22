@@ -58,7 +58,7 @@ test('a script file with a forge write refuses the run (thread and worker), with
     expect(await why(`python3 ${WT}/tools/../tools/vote.py`)).toContain('forge writes go through the desk')
     // nothing to refuse
     expect(String(await why('python3 tools/read.py'))).not.toContain('forge writes')
-    expect(String(await why('python3 /r/other/vote.py'))).not.toContain('forge writes') // outside the worktree and scratch: not read
+    expect(String(await why('python3 /r/other/vote.py'))).not.toContain('forge writes') // outside the worktree and scratch
     expect(String(await why('python3 big.py'))).not.toContain('forge writes') // over 200 KB
     expect(String(await why('python3 bin.py'))).not.toContain('forge writes') // binary
     expect(String(await why('python3 missing.py'))).not.toContain('forge writes')

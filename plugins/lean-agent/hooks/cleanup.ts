@@ -454,7 +454,7 @@ export async function cleanupDue(h: Host): Promise<boolean> {
   }
 }
 
-// The pass (the background job's work; a spec calls it directly). Returns the notices of this pass (none when nothing is due, nothing to say, or the switch is off). Never throws.
+// The pass (the background job's work; a spec calls it directly)
 export async function cleanupTick(h: Host, o: { self?: string } = {}): Promise<string[]> {
   if (busy) return []
   busy = true

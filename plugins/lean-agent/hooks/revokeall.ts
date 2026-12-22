@@ -103,7 +103,7 @@ export async function approvalEntries(h: Host, opts: { notices?: { key: string; 
       out.push({ id: `own:${r.id}`, kind: 'own-PR default', thread: r.id, covers: `replies, comments and labels on PR ${r.pr}; PR links and work item moves only for a work item the thread created or its brief and branch name together (the work item a thread was only started for asks once)`, ts: r.since, source: 'the thread owns the PR (it opened it, or you passed it)', exp: null, cats: ['pr', 'workitem'], revocable: true, row: `ownpr_${r.id}_${r.pr}` })
     }
   }
-  // the pane's own-PR lines (the view hands the notices it read; a caller without them reads the own-PR files only, at most MAX_LINE_ENTRIES: one listing of the notices folder, never the thread folders)
+  // the pane's own-PR lines (the view hands the notices it read)
   const lines = (opts.notices ?? (await readNoticeRows(h, { only: 'ownpr_', max: MAX_LINE_ENTRIES }).catch(() => []))).filter(n => OWN_LINE.test(n.key)) // (notices the view read are all counted: the pane shows every one)
   for (const n of lines) {
     const m = OWN_LINE.exec(n.key)!

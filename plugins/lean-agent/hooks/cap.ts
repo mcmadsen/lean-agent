@@ -22,7 +22,7 @@ export async function capChars(h: Host): Promise<number> {
   if (v === 0) return 0
   return typeof v === 'number' && Number.isFinite(v) && v >= MIN_CAP ? Math.floor(v) : DEFAULT_CAP
 }
-// config.json `threadToolResultChars` (a number >= 2000, default 8000): the cap of a thread's own results; never above `toolResultChars`; 0 there = off
+// config.json `threadToolResultChars` (a number >= 2000, default 8000): the cap of a thread's own results; never above `toolResultChars`
 export async function threadCapChars(h: Host): Promise<number> {
   const base = await capChars(h)
   if (!base) return 0

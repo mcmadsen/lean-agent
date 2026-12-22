@@ -49,12 +49,12 @@ test('guard: a worker or reader gets exactly the granted server, read-only, for 
   expect(await run(h, 'lean-agent:reader-mcp', 'r1', { tool: 'mcp__claude_ai_Sentry__search_issues' })).toContain('not granted') // another server
   expect(await run(h, 'lean-agent:reader-mcp', 'r1', { tool: 'mcp__claude_ai_Datadog__create_monitor' })).toContain('write tool') // a write tool
   expect(await run(h, 'lean-agent:reader-mcp', 'r1', { tool: 'mcp__lean-agent__lean_report' })).toBeNull()
-  // no grant at all (a brief without allow-mcp)
+  // no grant at all (a brief)
   for (const t of ['lean-agent:reader-haiku', 'lean-agent:worker-sonnet', 'reader-mcp', 'lean-agent:explorer', 'unresolved'])
     expect([t, await run(h, t, `x-${t}`, { tool: DD })]).toEqual([t, expect.stringContaining('no allow-mcp line')])
   // a second agent of the same type has no grant of its own
   expect(await run(h, 'lean-agent:reader-mcp', 'r2', { tool: DD })).toContain('no allow-mcp line')
-  // the thread's own loop and a foreign agent type are not judged by this rule
+  // the thread's own loop
   expect(await decide(h.host, { role: thread, cwd: '/r/app' }, { tool: DD })).toBeNull()
   expect(await run(h, 'general-purpose', 'g1', { tool: DD })).toBeNull()
 })

@@ -124,7 +124,7 @@ const woken = (h: any) => h.files.set(`${T1}/thread.json`, JSON.stringify({ ...j
 
 test('REGRESSION (field report): a send to a stuck thread is queued, unread after 45 s the mod', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup()
-  activity(h, T0 - 15 * 60_000) // working, but no tool call for 15 min: stuck
+  activity(h, T0 - 15 * 60_000) // working, but no tool call for 15 min
   const r = await send(h, 'use sqlite, not postgres')
   expect(r.text).toContain('m1: queued, not read yet')
   expect(recOf(h)).toMatchObject({ sid: S1, from: 0, upTo: 1 }) // watched from the moment it was queued
@@ -132,7 +132,7 @@ test('REGRESSION (field report): a send to a stuck thread is queued, unread afte
   h.clock.t = T0 + 30_000
   expect(await deliveryTick(h.host, deps)).toEqual([])
   expect(restarts).toHaveLength(0)
-  // the desk sends the same answer again while it is unread: deduped, nothing new is queued
+  // the desk sends the same answer again
   const again = await send(h, 'use sqlite, not postgres')
   expect(again.text).toContain('already queued as m1')
   expect(again.text).toMatch(/\(30 s\b/)
@@ -208,7 +208,7 @@ test('an identical text after the thread read the first one, or past 10 minutes,
   await takeBatch(h.host, 't1')
   expect((await send(h, 'use sqlite')).text).toContain('m2: queued')
   h.clock.t = T0 + 11 * 60_000
-  const third = await send(h, 'use sqlite') // m2 is still unread but older than 10 minutes
+  const third = await send(h, 'use sqlite') // m2 is still unread but older
   expect(third.text).toContain('m3: queued')
   expect((await send(h, 'status check: where are you?')).text).toContain('m4')
   expect((await send(h, 'status check: where are you?')).text).toContain('m5')

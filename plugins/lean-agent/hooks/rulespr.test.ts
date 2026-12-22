@@ -1,5 +1,4 @@
 // The rules PR plan (rulespr.ts): a synthetic repo, learned rules, a load log
-// without a model and is the same every time.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { buildPlan, clusterGaps, contentOf, estTokens, renderPlan, sectionsOf, unsafeWhy } from './rulespr'
@@ -179,7 +178,7 @@ test('(d) stale lines: names the repo no longer has; remove when every name is g
   const some = p.stale.find(s => s.text.includes('ReleaseHelper'))!
   expect(some).toMatchObject({ missing: ['ReleaseHelper'], checked: 2, action: 'review' }) // scripts/release.sh exists
   expect(p.stale.some(s => s.text.includes('LedgerRow.create'))).toBe(false) // found by grep
-  expect(p.lean.lessons.stale).toEqual([2]) // the helper line whose path and symbol are gone
+  expect(p.lean.lessons.stale).toEqual([2]) // the helper line whose path
 })
 
 test('lines said twice in the repo files: the copy in the narrower file goes, an instruction is', async () => {
@@ -218,7 +217,7 @@ test('(f) tokens per session before and after: the numbers follow from the plan'
   const scoped = estTokens(WEB)
   const up = p.upstream[0]!
   expect(p.tokens.scopedBefore).toBe(scoped)
-  expect(p.tokens.scopedAfter).toBe(scoped - dupWeb + up.tokens + 12 + sec.tokens + 12) // the upstream rule's file and the moved section's file
+  expect(p.tokens.scopedAfter).toBe(scoped - dupWeb + up.tokens + 12 + sec.tokens + 12) // the upstream rule's file
 })
 
 test('no log, no candidate: loading is unverified; a plan is deterministic and its two files are', async () => {

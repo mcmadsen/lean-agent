@@ -5,7 +5,6 @@ import { resetLocks } from './threads'
 
 export const BUDGET = { thread: 4500, desk: 6000 } // tokens, chars / 4 (including the name)
 // what 1.0.25 registered for a thread by the same count
-// 1.3k, lean_worktree 0.8k, lean_compare 0.6k, three small ones 0.6k)
 export const WAS_THREAD = 5200
 
 type Spec = { name: string; description?: string; inputSchema?: unknown; isDeferred?: boolean }

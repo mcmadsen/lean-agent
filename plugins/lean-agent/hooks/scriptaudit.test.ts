@@ -5,7 +5,6 @@ import type { Who } from './scripts'
 import { resetLocks } from './threads'
 
 // A script audit's verdict used to be recorded only from the auditor's own Agent reply
-// record-audit passes the LEAN-AUDIT fields on as a tool call
 const T: Who = { kind: 'thread', id: 't1' }
 const T9: Who = { kind: 'thread', id: 't9' }
 const D: Who = { kind: 'desk' }
@@ -46,7 +45,7 @@ test('foreground: the verdict is recorded from the auditor\'s reply; `show` says
   expect(JSON.parse((await scriptTool(h.host, D, { action: 'show', name: 'count-lines' })).text).verdict).toBe('unaudited') // not started
   const b = await brief(h)
   expect((await scriptTool(h.host, T, { action: 'audit', name: 'count-lines' })).text).toContain('Audit started; verdict not recorded yet')
-  expect(await markAuditStarted(h.host, 't1', b)).toBe(true) // the thread's Agent call with the exact brief
+  expect(await markAuditStarted(h.host, 't1', b)).toBe(true) // the thread's Agent call
   expect(waitingForVerdict(meta(h))).toBe(true)
   expect(JSON.parse((await scriptTool(h.host, D, { action: 'show', name: 'count-lines' })).text).verdict).toBe('audited, waiting for the verdict')
   expect(await auditFromReply(h.host, 't1', await withSha(h.host, line()), b)).toContain('adopted')
@@ -97,7 +96,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
   expect(await markAuditStarted(h.host, 't9', b)).toBe(true) // t9's Agent call (it ran in the background)
   const out = await record(h, T9)
   expect(out.ok).toBe(true)
-  expect(out.text).toContain("waits for the desk's decision") // a relayed adopt is recorded but never adopts by itself
+  expect(out.text).toContain("waits for the desk's decision") // a relayed adopt is recorded
   expect(out.text).toContain('never adopts by itself')
   expect(out.text).toContain('recorded through record-audit')
   expect(h.files.has(`${DIR}/meta.json`)).toBe(false)
@@ -105,7 +104,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
   expect(m.status).toBe('audited')
   expect(m.audit).toMatchObject({ verdict: 'adopt', claimed: 'adopt', by: 't9', via: 'record-audit', waits: true, sha: m.sha256 })
   expect((await waitingScripts(h.host)).map(w => w.name)).toEqual(['count-lines']) // the pane's Adopt / Reject
-  // only the user's decision adopts it (decide)
+  // only the user's decision adopts it
   expect((await scriptTool(h.host, T9, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'x' })).ok).toBe(false)
   const done = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })
   expect(done.ok).toBe(true)
@@ -187,13 +186,13 @@ test('decide falls back to the audit thread\'s last report for that sha when the
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h))
   // an audit was started, no report yet
   expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })).text).toContain('an audit was started and its verdict has not been recorded')
-  // a report of ANOTHER thread, another script
+  // a report of ANOTHER thread
   inbox(h, 't5', `done\n${await withSha(h.host, line())}`)
   inbox(h, 't9', `done\n${await withSha(h.host, line({ name: 'other-script' }))}`)
   inbox(h, 't9', `done\nLEAN-AUDIT ${JSON.stringify({ ...fields(), sha: '0'.repeat(64) })}`)
   expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })).text).toContain('was never audited')
   expect(meta(h).audit).toBeUndefined()
-  // the audit thread's report with the LEAN-AUDIT line for this sha
+  // the audit thread's report
   inbox(h, 't9', `audit finished\n${await withSha(h.host, line())}`)
   const out = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so', sha: shaOf(h) })
   expect(out.ok).toBe(true)

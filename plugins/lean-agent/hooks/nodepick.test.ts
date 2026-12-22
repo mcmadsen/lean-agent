@@ -9,7 +9,7 @@ import { nodeOk, pickNode } from './nodepick'
 import { nodeVersionOf } from '../scripts/selftest-core.mjs'
 
 const NVM = '/h/.nvm/versions/node'
-// node binaries by path and the version each prints
+// node binaries by path
 function world(nodes: Record<string, string>, path: string, cfg?: unknown, mode = 0o755) {
   resetJobFake()
   const h = fakeHost(null)
@@ -50,7 +50,7 @@ test('only old nodes: the job fails at once as a failed job (no start, no 30 s w
   expect(r.text).toBe(`could not start the doctor check job: lean-agent jobs need Node >= 22.6 (this is v16.20.2 at ${NVM}/v16.20.2/bin/node): lean_config set jobs.node <absolute path of a node 22.18+>, or put a newer Node first on the PATH`)
   expect(r.started).toBeUndefined()
   expect(h.calls.some(c => c.argv[0] === 'sh')).toBe(false)
-  expect(JSON.parse(h.files.get('/h/.lean-agent/jobs/current.json')!)).toMatchObject({ id: 'j1', state: 'error' }) // (the timers' backoff and the notice see it)
+  expect(JSON.parse(h.files.get('/h/.lean-agent/jobs/current.json')!)).toMatchObject({ id: 'j1', state: 'error' }) // (the timers' backoff)
   expect((await askJob(h.host, { root: '/plug', version: '1.0.63', kind: 'check', args: {}, reuse: false, backoffMs: 300_000 })).text).toContain('not started: the last doctor check job (j1) failed')
   expect((await check(h.host, '/plug')).find(l => l.includes('Node >= 22.6'))).toMatch(/^FIX  lean-agent jobs need Node >= 22\.6 \(this is v16\.20\.2 at /)
 })

@@ -99,7 +99,7 @@ test('desk.autoRestart: opt-in (1.0.33: off by default, see deskwarn.test.ts); o
   expect(await autoRestartDesk(h.host, { tokens: 120_000, restart })).toBe('restarted')
   expect(await autoRestartDesk(h.host, { tokens: 120_000, restart })).toBe('already')
   expect(opened).toBe(1)
-  // a failure leaves a notice and is tried again at the next turn end
+  // a failure leaves a notice
   h.clock.t += 31 * 60_000 // (the loop guard: 30 minutes after the last automatic restart)
   resetDeskCompact()
   expect(await autoRestartDesk(h.host, { tokens: 120_000, restart: async () => ({ ok: false, text: 'the Claude app is not running' }) })).toBe('failed')
@@ -133,5 +133,5 @@ test('the desk handover carries open questions, pending requests, grants and wha
   const big = await deskHandover(h.host, 85_000, ['a'.repeat(300), 'b'.repeat(300)], 'desk-sess-1')
   expect(big.length).toBeLessThanOrEqual(HANDOVER_MAX_CHARS)
   expect(big).toMatch(/<!-- lean-agent: written-by-session desk-sess-1 -->\n$/)
-  expect(big).toContain('## Unanswered thread questions\n- t1: which database') // the parts that matter come first and survive the cut
+  expect(big).toContain('## Unanswered thread questions\n- t1: which database') // the parts that matter come first
 })

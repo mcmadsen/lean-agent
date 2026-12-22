@@ -176,7 +176,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   const second = await leanThread(x.h.host, '/p', { action: 'action-cancel', id: e, on: true })
   expect(second.ok).toBe(false)
   expect(second.text).toContain('already extended once')
-  x.h.clock.t += 40_000 // past the first window, inside the extension
+  x.h.clock.t += 40_000 // past the first window
   expect(await tick(x)).toEqual([])
   expect(x.writers()).toHaveLength(0)
   x.h.clock.t += 30_000

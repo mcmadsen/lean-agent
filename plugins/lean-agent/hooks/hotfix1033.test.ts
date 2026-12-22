@@ -61,7 +61,7 @@ test('the reason line says "not logged in (run claude auth login)" for the engin
   const a = await recordTurn(h.host, 't1', { sid: S1, facts: { ...base, error: 'authentication_failed: No session' }, now: 1 })
   expect(a!.auth).toBe('yes')
   expect(a!.line).toBe('no model call, not logged in (run claude auth login; the engine said: authentication_failed: No session), 0 tool calls, 2 s')
-  // facts only: the first quick turn with no model call is not yet a verdict, the second one is
+  // facts only: the first quick turn
   const h2 = fakeHost(null)
   h2.files.set(`${T1}/thread.json`, '{}')
   const first = await recordTurn(h2.host, 't1', { sid: S1, facts: base, now: 1 })
@@ -69,7 +69,7 @@ test('the reason line says "not logged in (run claude auth login)" for the engin
   const second = await recordTurn(h2.host, 't1', { sid: S1, facts: base, now: 2 })
   expect(second!.auth).toBe('maybe')
   expect(second!.line).toBe('no model call, check claude auth login / network, 0 tool calls, 2 s')
-  // a slow turn, a turn with a model request or a tool call, the mod's own refusal
+  // a slow turn, a turn
   for (const f of [{ ...base, ms: 90_000 }, { ...base, steps: 1, usage: true }, { ...base, calls: 2 }, { ...base, error: 'the mod refused the request: the daily budget is used' }]) {
     const r = await recordTurn(h2.host, 't1', { sid: S1, facts: f, now: 3 })
     expect([JSON.stringify(f), r!.auth]).toEqual([JSON.stringify(f), undefined])
@@ -140,7 +140,7 @@ test('threads that cannot run (not logged in): ONE desk alert for all of them, l
   expect(health!.text).toContain('not logged in (t1, t2, t5)')
   expect(health!.fix).toContain('claude auth login')
   expect((await authRows(w.h.host))[0]).toMatch(/^FIX  login: 3 threads cannot run: not logged in/)
-  expect(w.restarted).toEqual([]) // nothing is restarted while the login fails
+  expect(w.restarted).toEqual([]) // nothing is restarted
 })
 
 test('when a later turn of any thread has model usage the alert clears and the waiting threads', { timeoutMs: 20_000 }, async () => {
@@ -214,10 +214,10 @@ test('a thread turn that ends with reason "error" and no model request records "
   expect(rec.error).toContain('invalid_request')
   expect(rec.line).toContain('no model call, error: invalid_request')
   expect(rec.line).toContain('0 tool calls, 2 s')
-  // the same again: the second turn end with no tool call in a row
+  // the same again: the second turn end
   await $.turn.start({ turnId: 'u2', text: 'go' } as any)
   await $.turn.complete({ answer: '', durationMs: 900, isAborted: false, turnId: 'u2', reason: 'answer' } as any)
-  // the second turn end in a row with no model call within seconds, and no error text
+  // the second turn end in a row
   expect(json(h, `${T1}/turn-reason.json`)).toMatchObject({ run: 2, reason: 'answer', auth: 'maybe' })
   expect(json(h, `${T1}/turn-reason.json`).line).toBe('no model call, check claude auth login / network, 0 tool calls, 1 s')
 })
@@ -299,7 +299,7 @@ test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nu
   const h = loopWorld() // the defaults: keep-going on
   const sent: string[] = []
   const notices: string[] = []
-  const facts = { ...emptyFacts(), reason: 'answer', steps: 1, usage: true, ms: 3_000 } // the model answers with plain text and no report
+  const facts = { ...emptyFacts(), reason: 'answer', steps: 1, usage: true, ms: 3_000 } // the model answers with plain text
   for (let k = 0; k < 10; k++) {
     h.clock.t = T0 + k * 30_000
     await recordTurn(h.host, 't1', { sid: S1, facts, now: h.clock.t })
@@ -463,7 +463,7 @@ test('config validate: keys nothing reads are "not read by any 1.0.x version" an
   expect(r.text).toContain('lean_config unset max_thread_sessions removes it')
   expect(r.text).not.toContain('"desk"')
   expect(r.text).not.toContain('desk.contextLimit')
-  // the empty group and the group with a value
+  // the empty group and the group
   for (const desk of [{}, { contextLimit: 70000 }]) {
     h.files.set(`${L}/config.json`, JSON.stringify({ desk }))
     const v = await configTool(h.host, { action: 'validate' })

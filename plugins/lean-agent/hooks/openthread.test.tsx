@@ -1,5 +1,4 @@
 // "Open tN": a thread blocked on an `approval`
-// in the app for the user's yes: its idle process is stopped first
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'

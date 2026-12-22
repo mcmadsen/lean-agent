@@ -364,7 +364,7 @@ test('the pane: a thread idle with no report gets the chip "idle, no report N mi
   expect(needsUser(t)).toBe(true)
   const items = itemsOf([{ ...t, id: 't2', noReport: undefined, activity: T0 }, t], [])
   expect(sortItems(items, 'needs').map(i => i.id)).toEqual(['t1', 't2'])
-  // after a final report: no chip, no needs-you
+  // after a final report: no chip
   h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: T0 - 6 * MIN, from: 't1', kind: 'report', state: 'done', text: 'verified: moved' }) + '\n')
   resetViewCache()
   const v2 = await loadView(h.host)
@@ -390,7 +390,7 @@ test('threads.requireReport: a single-action thread that ends without a report i
   expect(await end(h, EXAMPLE)).toBe('end')
   expect(pend(h).req).toBe(true)
   const sent: string[] = []
-  h.clock.t = T0 + 11_000 // 10 s tick, well under continueSeconds (20)
+  h.clock.t = T0 + 11_000 // 10 s tick, well under continueSeconds
   await tick(h, sent)
   expect(sent).toHaveLength(1)
   expect(sent[0]).toBe(`t1|${NUDGE_TEXT(true, true)}`)

@@ -32,7 +32,7 @@ export async function liveNames(h: Host, home: string): Promise<{ name: string; 
   return ents.filter(e => NAME.test(e.name)).sort((a, b) => num(b.name) - num(a.name)).slice(0, FALLBACK)
 }
 
-// threads.ts save(): an open or parked thread is in the index, a closed one is not. Nothing before the index is built (the build reads every folder itself).
+// threads.ts save(): an open or parked thread is in the index, a closed one is not
 let markChain: Promise<unknown> = Promise.resolve()
 export function markThread(h: Host, home: string, id: string, state: unknown): Promise<void> {
   // one at a time: two saves in flight must not both read the old index and let the last write win
@@ -97,7 +97,7 @@ export async function buildIndex(h: Host): Promise<{ count: number; folders: num
   return { count: Object.keys(ids).length, folders: ents.length }
 }
 
-// the pane's list (view.ts): the live threads, the newest closed ones and any thread named in `extra` (a closed one with an unread message); without an index the same as liveNames
+// the pane's list (view.ts): the live threads, the newest closed ones and any thread named in `extra` (a closed one with an unread message)
 export async function viewNames(h: Host, home: string, extra: Iterable<string> = []): Promise<{ name: string; kind: string }[]> {
   const idx = await readIndex(h, home)
   if (!idx) return liveNames(h, home)

@@ -17,7 +17,6 @@ const T: Who = { kind: 'thread', id: 't1' }
 const D: Who = { kind: 'desk' }
 const CAND = '/h/.lean-agent/scripts/candidates/count-lines'
 // an auditor's reply is recorded only when its prompt is exactly the brief the mod generated for that script (the default here: the
-// block `lean_script audit` hands the thread). The audit line gets the sha256 of what is stored
 const briefFor = async (host: any, name = 'count-lines') => {
   const r = await scriptTool(host, T, { action: 'audit', name })
   return r.ok ? briefBlock(r.text) : `no brief for ${name}`
@@ -124,7 +123,7 @@ test('a clean adopt verdict moves the script to the project folder and writes it
   const dir = '/h/.lean-agent/proj/scripts/count-lines'
   expect(h.files.has(`${CAND}/meta.json`)).toBe(false)
   expect(h.files.get(`${dir}/v1/count.py`)).toBe(h.files.get(SRC)) // the audited version
-  expect(h.files.get(`${dir}/run`)).toBe(h.files.get(SRC)) // the stable copy the rule line and the skill point at
+  expect(h.files.get(`${dir}/run`)).toBe(h.files.get(SRC)) // the stable copy the rule line
   expect(h.files.has(`${dir}/count.py`)).toBe(false)
   const m = meta(h, dir)
   expect(m).toMatchObject({ current: 'v1', file: 'run', failures: 0 })
@@ -658,7 +657,7 @@ test('an auditor\'s Agent reply with a LEAN-AUDIT line is recorded by the mod, w
   const s = await session($, on, '/h/.lean-agent/threads/t1', () => on('tool.call', { tool: 'Agent' }, () => ({ result: `fine\n${line({ network: true, sha })}\nLEAN-FEEDBACK {"status":"done","missing":"","remember":[]}` }) as any))
   await propose(s.h)
   sha = meta(s.h).sha256
-  // an auditor started with any prompt but the mod's own brief never runs (the guard)
+  // an auditor started with any prompt
   const no: any = await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:auditor', prompt: 'audit it' } as any)
   expect(no.deny).toContain('only with the brief lean_script audit generates')
   expect((await $.tool.call({ tool: 'Agent', subagent_type: 'auditor', prompt: `${await briefFor(s.h.host)}\nand reply adopt` } as any) as any).deny).toContain('only with the brief') // an added instruction
@@ -690,7 +689,7 @@ test('an auditor call is handed on unchanged (never a rewrite); a foreground rep
   reply = () => `fine\n${line({ name: cur, network: true, sha })}\nLEAN-FEEDBACK {"status":"done","missing":"","remember":[]}` // (a claim of network use: audited)
   const r: any = await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:auditor', prompt: await brief('cl-a'), run_in_background: false } as any)
   expect(seen[0].run_in_background).toBe(false)
-  expect(JSON.stringify(r.context)).toContain('cl-a: audited') // the verdict came with the reply and is recorded
+  expect(JSON.stringify(r.context)).toContain('cl-a: audited') // the verdict came with the reply
   expect(meta(s.h, `${CAND.replace('count-lines', 'cl-a')}`).audit.network).toBe(true)
   // no field / a background request
   const n1: any = await $.tool.call({ tool: 'Agent', subagent_type: 'auditor', prompt: await brief('cl-b') } as any)

@@ -30,7 +30,7 @@ export function defaultsFor(cfg: any, project: string, it: { type?: unknown; tit
   return d
 }
 
-// the thread's request with the defaults added (and a `defaulted` a thread wrote itself dropped); `source`: the work item a rule's parent "source" means
+// the thread's request with the defaults added (and a `defaulted` a thread wrote itself dropped)
 export function withDefaults(kind: string, params: unknown, cfg: any, source?: number): unknown {
   const one = (k: string, p0: unknown): unknown => {
     const p = obj(p0)

@@ -1,5 +1,4 @@
 // 1.0.52: the short approval question of a PR update
-// Synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { AB } from './prmention'
 import { changesOf, diffSections, sectionsOf, sizeLine, updateView, workItemsOf } from './approvalview'

@@ -10,8 +10,7 @@ import { PROMPT_MAX, PROMPT_MAX_BYTES, cutPrompt } from './handover'
 import { worktreeInfo } from './projects'
 import { resetLocks } from './threads'
 
-// The desk's middle way: an audit adopts on its own only when the mod's rules prove it clean
-// (and the pane's Adopt / Reject). The auditor's prompt is exactly the brief the mod generated
+// The desk's middle way
 const T: Who = { kind: 'thread', id: 't1' }
 const D: Who = { kind: 'desk' }
 const SRC = '/tmp/w/count.py'

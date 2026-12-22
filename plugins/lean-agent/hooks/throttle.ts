@@ -31,7 +31,7 @@ export function levelFor(pct: number | null, throttleAbove: number, blockAbove: 
   return 'ok'
 }
 
-// The optional token caps (config budget.windowTokens, budget.allTimeTokens; usage.ts) hold new work the way window.capFiveHourPct does: level 'capped', tokenCap says which.
+// The optional token caps (config budget.windowTokens, budget.allTimeTokens)
 export async function windowState(h: Host): Promise<WState> {
   const s0 = await pctState(h)
   const wk = await weeklyHeld(h).catch(() => null) // (no cap set = one config read)

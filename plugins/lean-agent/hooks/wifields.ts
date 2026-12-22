@@ -47,7 +47,7 @@ const SEVERITY: Record<string, string> = { '1': '1 - Critical', '2': '2 - High',
 const NODE_BAD = /[\\/$?*:"&<>#%|+\u0000-\u001f]/
 const UNSAFE_HTML = /<\s*(script|iframe|object|embed|style|link|meta|base|form)\b|\bon[a-z]{3,20}\s*=|javascript\s*:|data-vss-mention|&#x?[0-9a-f]+;?|&colon;|&tab;|&newline;/i
 
-// plain text -> the HTML Azure DevOps stores: paragraphs on blank lines, <br> on single line breaks, & < > escaped; a text that starts with a tag is HTML already
+// plain text -> the HTML Azure DevOps stores: paragraphs on blank lines, <br> on single line breaks, & < > escaped
 export const htmlOf = (text: string): { html: string; converted: boolean } | { error: string } => {
   const t = text.replace(/\r\n?/g, '\n').trim()
   if (/^<\s*[A-Za-z][A-Za-z0-9-]*(\s[^<>]*)?\/?>/.test(t)) return UNSAFE_HTML.test(t) ? { error: 'the HTML contains a script, an event handler, or a javascript: link: write plain text, or plain HTML tags (div, p, br, ul, li, b, i)' } : { html: t, converted: false }
@@ -72,7 +72,7 @@ export const pathOf = (value: string, project: string, what: 'iteration' | 'area
 
 // `value`: what is sent; `plain`: what the params keep (the text as written, a path normalised); `show`: what the card shows (the value sent)
 export type Value = { ref: string; value: string | number | boolean; plain: string | number | boolean; show: string; html?: boolean; custom?: boolean }
-// the checked fields of one write. `params`: name (short, or the reference name of the allow-list) -> the plain value, in patch order; `ops`: the JSON-patch; `lines`: one line per field for the card
+// the checked fields of one write. `params`: name (short, or the reference name of the allow-list) -> the plain value, in patch order
 export type Checked = { params: Record<string, string | number | boolean>; ops: { op: 'add'; path: string; value: string | number | boolean }[]; lines: string[] } | { error: string }
 const flat = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
@@ -117,7 +117,7 @@ export const protectedWhy = (ref: string): string | null => {
   if (/(^|\.)[a-z0-9_]*(url|uri|link|relation|attachment|hyperlink)[a-z0-9_]*$/.test(r)) return 'a link, URL or relation field would change the remote target: it is never sent through this path'
   return null
 }
-// the usable entries of config ado.extraFields: exact reference names and `Namespace.*` prefixes of the right shape, de-duplicated; anything else is ignored
+// the usable entries of config ado.extraFields: exact reference names and `Namespace.*` prefixes of the right shape, de-duplicated
 export const extraOf = (raw: unknown): string[] => {
   const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[,;\s]+/) : []
   const out: string[] = []
@@ -136,7 +136,7 @@ function customValue(ref: string, v: unknown): Value | string {
   return { ref, value: s, plain: s, show: s, custom: true }
 }
 
-// `named`: the values given by short name (params of a create, or the short keys of an update's fields); `extra`: the generic map. Unknown names are refused with the list.
+// `named`: the values given by short name (params of a create, or the short keys of an update's fields); `extra`: the generic map
 export function checkFields(named: Record<string, unknown>, project: string, extra: string[] = []): Checked {
   const picked: { def: FieldDef; key: string; v: Value }[] = []
   for (const [k, raw] of Object.entries(named)) {
@@ -171,5 +171,5 @@ export function checkFields(named: Record<string, unknown>, project: string, ext
   }
 }
 
-// "#4210 -> state Active, assignedTo me, iteration acme\Sprint 3": the one line of an item in a batch (long values cut at `cut`; the card shows all of it)
+// "#4210 -> state Active, assignedTo me, iteration acme\Sprint 3": the one line of an item in a batch (long values cut at `cut`)
 export const lineOf = (lines: string[], cut = 0): string => lines.map(l => (cut && l.length > cut ? `${flat(l).slice(0, cut - 1)}…` : flat(l)).replace(/^([A-Za-z0-9_.]+)( \((?:HTML|custom field)\))?: /, '$1$2 ')).join(', ')

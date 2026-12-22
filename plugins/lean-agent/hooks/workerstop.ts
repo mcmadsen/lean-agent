@@ -70,7 +70,7 @@ export const limitNoteReset = (): void => notes.clear()
 // ---- an oversize brief for an edit worker
 export const BRIEF_FILES = 4
 export const BRIEF_STEPS = 3
-// a brief naming more than BRIEF_FILES files, or a list of BRIEF_STEPS or more steps; '' otherwise, and for a job that is not `edit` (a brief without a `job:` line is checked)
+// a brief naming more than BRIEF_FILES files, or a list of BRIEF_STEPS or more steps
 export function oversizeBrief(prompt: string, job: string | null): string {
   if (job && job !== 'edit') return ''
   const files = new Set(prompt.match(/[\w./-]+\.(?:tsx?|jsx?|mjs|cjs|json|md|sh|py|go|rs|java|cs|css|html|ya?ml)\b/g) ?? [])

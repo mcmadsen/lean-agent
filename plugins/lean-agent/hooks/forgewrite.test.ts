@@ -238,7 +238,7 @@ const REFUSED = [
   'gh workflow run ci.yml',
   'FOO=1 gh pr merge 4321',
   'bash -c "gh pr merge 4321"',
-  // curl / wget to a forge host with a write method or a body
+  // curl / wget to a forge host
   `curl -X PATCH -H "Authorization: Bearer $T" -d '{}' "${WI}"`,
   `curl -XPUT "${WI}"`,
   `curl --request DELETE "${WI}"`,

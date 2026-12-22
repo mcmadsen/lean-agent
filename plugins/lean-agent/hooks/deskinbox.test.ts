@@ -88,7 +88,7 @@ test('inbox: unread only, one thread, one row in full, the cap, the notes, bad w
   const empty = fakeHost(null)
   expect((await leanThread(empty.host, ROOT, { action: 'inbox' })).text).toBe('desk inbox: 0 row(s), 0 unread (marked *)')
   expect((await leanThread(empty.host, ROOT, { action: 'inbox', text: 'notes' })).text).toContain('none yet')
-  // `message` is the alias of `text` like everywhere
+  // `message` is the alias of `text`
   expect((await leanThread(h.host, ROOT, { action: 'inbox', message: '2' })).text.split('\n')).toHaveLength(3)
 })
 
@@ -136,7 +136,7 @@ test('every text the mod hands the desk about its inbox and notes names the type
   for (let i = 1; i <= 220; i++) h.files.set(`${L}/threads/t${i}/thread.json`, JSON.stringify({ id: `t${i}`, title: `job ${i} ${'long title '.repeat(12)}`, project: 'acme', state: 'open', sid: `s${i}`, created: 1, lastWake: 0, delivered: 0 }))
   texts['handover cut'] = await deskHandover(h.host, 58_000, [], 'dsk1', 'full')
   expect(texts['handover cut']).toContain('(cut: the rest is in the inbox: lean_thread inbox unread)')
-  // the served handover and the desk's start lines
+  // the served handover
   h.files.set(`${L}/desk/handover.md`, texts['handover core']!)
   texts['served handover'] = (await serveHandover(h.host, 'dsk2')) ?? ''
   texts['start lines'] = (await deskStartLines(h.host, 'dsk2', { served: null, body: null, oldDesk: null })).join('\n')
@@ -166,7 +166,7 @@ test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash a
   const s = JSON.parse(String(h.files.get(DESK)))
   expect(s.permissions.deny).toEqual(expect.arrayContaining(['Edit', 'Write', 'NotebookEdit']))
   expect(s.permissions.ask).toEqual(['Bash'])
-  expect(s.permissions.allow).toBeUndefined() // the cause is fixed in the texts and a typed step
+  expect(s.permissions.allow).toBeUndefined() // the cause is fixed in the texts
   expect(s.permissions.additionalDirectories).toContain(L) // the Read tool opens files under ~/.lean-agent without a prompt
   expect((await check(h.host, '/p')).some(r => r.includes('desk can open files in ~/.lean-agent'))).toBe(true)
 })

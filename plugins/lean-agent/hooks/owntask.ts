@@ -162,7 +162,7 @@ async function resolveOne(h: Host, org: string, value: string): Promise<Found> {
   const account = hits.length === 1 ? val(hits[0], 'Account') || val(hits[0], 'Mail') : ''
   return account ? { unique: account, note: account === w ? undefined : `assignedTo '${v}' is ${account}` } : { error: `no Azure DevOps identity matches '${v.slice(0, 80)}': use 'me' or the uniqueName of the identity (${WHERE})` }
 }
-// every assignedTo of a request (an update's fields, a create's params, inside a batch) resolved; the params come back with the account names, plus one note per changed value
+// every assignedTo of a request (an update's fields, a create's params, inside a batch) resolved
 export async function resolveAssignees(h: Host, kind: string, params: unknown): Promise<{ params: unknown; notes: string[] } | { error: string }> {
   if (isRelaxed() || !params || typeof params !== 'object') return { params, notes: [] }
   const notes: string[] = []

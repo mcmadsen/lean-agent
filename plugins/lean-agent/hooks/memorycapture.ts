@@ -48,7 +48,7 @@ export async function captureTyped(h: Host, home: string, e: unknown, ctx: Ctx, 
     const raw = (e as { text: string }).text
     const typed = typedText(raw)
     if (!typed.text) return COMMAND.test(raw.trim()) ? ['[lean-agent] not remembered: the text is terminal or app text (a tag, [lean-agent]). Tell the user in one line to say the rule in their own words'] : []
-    // 1.0.64: in a thread a prompt with mod text or its brief (a start, restart, wake) is not captured, in the desk only the mod sentence; the command is the user's own
+    // 1.0.64: in a thread a prompt with mod text or its brief (a start, restart, wake) is not captured, in the desk only the mod sentence
     const c0 = classify(typed.text)
     const own = c0.command !== undefined ? '' : ctx.role === 'thread' ? ((await threadText(h, home, ctx.id ?? '', raw)) ? '' : raw) : modStrip(raw)
     const { command, explicit, soft } = c0.command !== undefined ? c0 : classify(typedText(own).text)

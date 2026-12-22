@@ -46,7 +46,7 @@ test('a turn end that announces a next action records continue-pending; every ot
   expect(pend(h)).toEqual({ at: T0, sid: S1, kind: 'next', text: 'wire the timer' })
   expect(await end(h, 'Report.\nAll finished.')).toBe('none')
   expect(pend(h)).toEqual({})
-  expect(await end(h, null)).toBe('none') // no text (a tool call came last, or unknown)
+  expect(await end(h, null)).toBe('none') // no text (a tool call came last)
 })
 
 test('no record for a done, blocked or asking thread, a hard stop, an open question, a parked or', async () => {

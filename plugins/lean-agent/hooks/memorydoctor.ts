@@ -37,7 +37,7 @@ async function viewOf(h: Host, home: string, ctx: Ctx, budget: number): Promise<
   return { need, cut: need > budget }
 }
 
-// 1.0.56: ONE short line: items per scope against its cap, and the index budget used (the largest view: the desk or an open thread); warns from 80% of either
+// 1.0.56: ONE short line: items per scope against its cap, and the index budget used (the largest view: the desk or an open thread)
 export const WARN_AT = 0.8
 export type Fill = { line: string; warn: string[]; items: number }
 export async function memoryFill(h: Host, home: string): Promise<Fill> {

@@ -85,7 +85,7 @@ export function ruleMatches(rule: string, segment: string): boolean {
   const body = (bare ? pat.slice(0, -2) : pat).split('*').map(p => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')
   return new RegExp(`^${body}${bare ? '(?: .*)?' : ''}$`, 's').test(segment.trim())
 }
-// every part of the command is covered by some rule; an output redirection or a substitution is never covered by a command rule (the engine judges the target / the inner command separately)
+// every part of the command is covered by some rule
 const unquoted = (s: string) => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, '')
 // (a part that a deny rule matches is never covered: deny comes first)
 export const coveredBy = (command: string, rules: readonly string[] = ALLOW_RULES, deny: readonly string[] = DENY_RULES): boolean => {

@@ -145,14 +145,14 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
   const md = r.h.files.get(`${L}/desk/handover.md`)!
   expect(md).toContain('context 250k')
   expect(md).toContain('- t1: ship the login fix')
-  expect(md).toContain('| t1 | fix login | app | open | ship the login fix | [working] form / found |') // (its goal is what it is doing: no task yet)
+  expect(md).toContain('| t1 | fix login | app | open | ship the login fix | [working] form / found |') // (its goal is what it is doing)
   expect(md).toContain('which login page?')
   expect(md).toContain('use sonnet for t3')
   expect(md.toLowerCase()).not.toContain('checkpoint')
   expect(bad.seen.status).toEqual(['desk context 250k: type /compact (or start a new desk session; it reads the handover)'])
   expect(deskNote()).toBe(bad.seen.status[0])
   expect(bad.seen.reset).toBe(0)
-  // the status line is put back while it stays over
+  // the status line is put back
   const writes = r.h.writes.filter(p => p.includes('handover.md')).length
   expect(await deskTick(r.h.host, bad.deps)).toBe('fallback')
   expect(bad.seen.status.length).toBe(2)
@@ -235,7 +235,7 @@ test('a transient rejection is recorded and tried again at the turn end before t
   // a later success after a fallback clears it too
   const e = setup()
   const bad = deskDeps({ compact: async () => { throw new TypeError('x is not a function') } })
-  expect(await deskTick(e.h.host, bad.deps)).toBe('fallback') // an engine without session.compact: no retry
+  expect(await deskTick(e.h.host, bad.deps)).toBe('fallback') // an engine without session.compact
   e.h.clock.t += DESK_RETRY_MS
   const good = deskDeps()
   expect(await deskTick(e.h.host, good.deps)).toBe('compacted')
@@ -334,7 +334,7 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   expect(await serveHandover(k.h.host, 'sess-D')).not.toBeNull()
   // text above the marker (a user's message)
   const q = setup({ title: 'x <!-- lean-agent: written-by-session sess-X -->' })
-  q.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the full form keeps the whole title and the user's words: the quoted markers)
+  q.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the full form keeps the whole title)
   await restartDesk(q.h.host, { recent: async () => ['look: <!-- lean-agent: written-by-session sess-X -->\n<!-- lean-agent: written-by-session sess-Y -->'], sid: async () => 'sess-A', open: async () => ({ ok: true, text: 'opened' }) })
   expect(q.h.files.get(`${D}/handover.md`)).toContain('sess-X')
   expect(await serveHandover(q.h.host, 'sess-X')).not.toBeNull() // not the writer, whatever the text says

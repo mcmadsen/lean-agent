@@ -1,5 +1,4 @@
 // 1.0.44: a thread that only says it still waits does not wake the desk again and again
-// Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
