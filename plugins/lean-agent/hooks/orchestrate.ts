@@ -131,7 +131,7 @@ export function takeOver(workerKey: string | undefined): { calls: number; budget
   return o
 }
 export const stepsOf = (agentId: string | undefined): number => (agentId && steps.get(agentId)) || 0 // tool calls the guard counted for this subagent so far
-// what a worker did last (workerstop.ts): its newest Bash command and the folder it edited / ran in; read once at its end, then gone
+// what a worker did last (workerstop.ts): its newest Bash command and the folder it edited / ran in
 const trails = new Map<string, { cmd?: string; dir?: string }>()
 export const takeTrail = (agentId: string | undefined): { cmd?: string; dir?: string } => {
   const t = (agentId && trails.get(agentId)) || {}
@@ -255,7 +255,7 @@ function filterOk(w: string[]): boolean {
   }
   return false
 }
-// the folder a git command works in: its -C (the last one), else the session folder; null when it carries -c (a config override can run programs)
+// the folder a git command works in: its -C (the last one), else the session folder
 function gitDir(ctx: OCtx, w: string[]): string | null {
   let dir = ctx.cwd ?? '/'
   for (let i = 1; i < w.length && w[i]!.startsWith('-'); i++) {
@@ -586,7 +586,7 @@ export function selfEditOk(ctx: OCtx, e: Call): boolean {
   const f = pathOf(e)
   return !!f && inSelfEdit(ctx, normPath(f, ctx.cwd))
 }
-// which fallback let this call through (for the refusal record: `self-edit-grant` / `delegation-denied`); null: neither was needed
+// which fallback let this call through (for the refusal record: `self-edit-grant` / `delegation-denied`)
 export function fallbackUsed(ctx: OCtx, e: Call): 'self-edit-grant' | 'delegation-denied' | null {
   if (!isThreadOwn(ctx) || !FALLBACK_TOOLS.has(e.tool)) return null
   const f = pathOf(e)

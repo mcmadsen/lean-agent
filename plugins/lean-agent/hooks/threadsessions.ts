@@ -9,7 +9,7 @@ import { RENAME_NOTE, SIDEBARS, cleanOld, nameProblem, rmBlock, sessionName, thr
 
 type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; sid: string; row: AgentRow }[]; kept: string[]; current: Set<string> }
 
-// a session id in a thread's `sids`, not its current one, listed and removable (rmBlock, as removeSession decides); `kept`: why the others stay
+// a session id in a thread's `sids`, not its current one, listed and removable (rmBlock, as removeSession decides)
 async function find(h: Host, home: string): Promise<Found> {
   const threads: Thread[] = []
   try {
@@ -52,7 +52,7 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
     out.push(`${keep ? 'note' : 'FIX '} stale thread sessions: ${stale.length} stopped session(s) of threads that have a newer session stay in the app's list (${[...by].map(([id, n]) => `${id}: ${n}`).join(', ')})${why.length ? `; ${why.slice(0, 3).join('; ')}` : ''}${keep ? '; threads.removeOld is false, so they are kept (lean_config unset threads.removeOld removes them next time)' : '; doctor fix removes them with claude rm (their conversations are kept, nothing is forced; a refusal is left as it is)'}`)
   } else out.push('ok   no stale thread sessions')
   if (kept.length) out.push(`note ${kept.length} old thread session(s) stay in the app's list, not removed by lean-agent (${kept.slice(0, 3).join('; ')})`)
-  // the app lists a session under the name it was started with; a resume cannot give it another (no command renames a background session)
+  // the app lists a session under the name it was started with
   const odd = threads.filter(t => t.state === 'open' && t.sid).flatMap(t => {
     const bad = nameProblem(rows.find(a => a.sid === t.sid), sessionName(t.id, t.title, t.gen ?? 1))
     return bad ? [`${t.id}: "${bad.slice(0, 40)}"`] : []
@@ -61,7 +61,7 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
   return out
 }
 
-// `doctor fix` and the pane's Clean old sessions (one thread or all; `asked`: a press works with threads.removeOld false); what is left: t.oldLeft
+// `doctor fix` and the pane's Clean old sessions (one thread or all)
 export async function removeStaleSessions(h: Host, only?: string, asked = false): Promise<string[]> {
   const home = await homeDir(h)
   if (!asked && !(await threadsConfig(h, home)).removeOld) return []

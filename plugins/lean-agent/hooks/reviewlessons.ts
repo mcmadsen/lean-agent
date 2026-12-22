@@ -303,7 +303,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       let say = ''
       if (ex.broad === true) { next.broad = true; next.paths = []; say = `#${l.id}: now broad: stored with paths [] and applies to every change (was ${was})` } else if (!given?.keep.length) {
         out.notes.push(...notes); out.skipped.push(`scope not changed: no valid path in ${(ex.paths ?? []).join(', ').slice(0, 80)}: ${l.text.slice(0, 60)}`); return
-      } else if (!l.broad) { // new valid paths are ADDED to the line's own (a finding in another folder widens a line, never moves it); a broad line already covers them
+      } else if (!l.broad) { // new valid paths are ADDED to the line's own (a finding in another folder widens a line, never moves it)
         const merged = [...new Set([...l.paths, ...given.keep])]
         next.paths = merged.slice(0, 6)
         const added = next.paths.filter(p => !l.paths.includes(p))
@@ -334,7 +334,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const t = lineOf(String(typeof c === 'string' ? c : o.text ?? ''))
       if (!t) continue
       const ex: PathExtra = typeof c === 'string' ? {} : { file: typeof o.file === 'string' ? o.file : undefined, paths: Array.isArray(o.paths) ? o.paths.filter((x: unknown): x is string => typeof x === 'string') : undefined, broad: o.broad === true }
-      // an explicit scope = broad: true or a non-empty paths array. A `file` is the normal form for every finding: it only supplies paths for a NEW line
+      // an explicit scope = broad: true or a non-empty paths array
       const scoped = ex.broad === true || !!ex.paths?.length
       // a scope is changed (or a removed line revived) only for the SAME text (lower case, whitespace collapsed, trailing punctuation off): a merely similar line is another finding
       const same = (a: string) => sameText(a, t)
@@ -359,7 +359,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const mine = helperParts(t)
       const name = mine.name.toLowerCase()
       const sameName = live(all).filter(l => l.family === 'shared-helpers' && name && helperParts(l.text).name.toLowerCase() === name)
-      // the same name in the same place (or one side says no place) is the same helper; the same name elsewhere is another helper (`parse` in two files)
+      // the same name in the same place (or one side says no place) is the same helper
       const wh = (w: string) => (w === '?' ? '' : clean(w).toLowerCase())
       const same = sameName.find(l => { const a = wh(helperParts(l.text).where); const b = wh(mine.where); return !a || !b || a === b })
       if (same) {
@@ -376,7 +376,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
   })
 }
 
-// by its number (as `list` prints it) or by a unique piece of its text; soft: the line stays in the file with `dropped` (undo brings it back)
+// by its number (as `list` prints it) or by a unique piece of its text
 export async function removeLesson(h: Host, project: string, which: string | number, why = 'removed'): Promise<{ ok: boolean; text: string }> {
   const home = await homeDir(h)
   const now = await h.clock.now()
@@ -458,7 +458,7 @@ async function helperProblem(h: Host, repo: string, tree: Tree, text: string): P
 export async function verifyLessons(h: Host, project: string, repo: string, apply = false): Promise<{ lines: string[]; flagged: number }> {
   const home = await homeDir(h)
   const now = await h.clock.now()
-  // the git work (many spawns for a big store) runs OUTSIDE the lock; the drops are applied under it to a fresh read, by id and unchanged text
+  // the git work (many spawns for a big store) runs OUTSIDE the lock
   const tree = await treeOf(h, repo)
   const { refs } = tree
   const lines = [`checking against: ${refs.join(', ') || 'nothing (no git ref found)'}`]
@@ -511,7 +511,7 @@ function pathHit(lp: string, changed: string[]): boolean {
   const p = clean(lp)
   return changed.some(c => c === p || c.endsWith('/' + p) || p.endsWith('/' + c) || c.startsWith(p + '/'))
 }
-// the part of a unified diff that carries the new code (added lines, hunk headers, file headers); any other text is used whole
+// the part of a unified diff that carries the new code (added lines, hunk headers, file headers)
 function newCode(diff: string): string {
   const d = diff.slice(0, MAX_DIFF_CHARS)
   const keep = d.split('\n').filter(l => (l[0] === '+' && !l.startsWith('+++')) || l.startsWith('@@') || l.startsWith('diff --git'))

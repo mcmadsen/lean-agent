@@ -22,7 +22,7 @@ export function effortOf(word: unknown): AskEffort | null {
   if (w === 'maximum') return 'max'
   return null
 }
-// the alias the Agent call takes (haiku | sonnet | opus | fable); `claude-fable-5-2` and `claude-opus-5-5` are the ids of the aliases
+// the alias the Agent call takes (haiku | sonnet | opus | fable)
 export function modelOf(word: unknown): string | null {
   const w = String(word ?? '').trim().toLowerCase()
   const f = modelFamily(w)

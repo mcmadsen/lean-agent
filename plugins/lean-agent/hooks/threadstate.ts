@@ -187,7 +187,7 @@ export const sessionName = (id: string, title: string, gen: number) => `${id}${g
 // Claude Code 2.1 can name a background session only at its start (`claude --bg -n`, `claude --bg --resume <id>` takes no flag): no
 // command or flag renames a running or stopped one, so a mismatch is reported and left (the doctor row says it)
 export const RENAME_NOTE = "Claude Code has no command to rename a background session (-n works only when a session starts), so lean-agent leaves the name; a restart starts a session with the right one"
-// null: the row has no name or is not listed; '' : the name is right (the 1.0.61 form "tN · title (3)" too); else what the app lists
+// null: the row has no name or is not listed; '' : the name is right (the 1.0.61 form "tN · title (3)" too)
 export function nameProblem(row: AgentRow | undefined, want: string): string | null {
   if (!row || !row.name) return null
   const m = /^(t\d+)\((\d+)\) · ([^]*)$/.exec(want)
@@ -200,7 +200,7 @@ export function nameProblem(row: AgentRow | undefined, want: string): string | n
 export async function inThreadFolder(h: Host, home: string, id: string, cwd: string, own = `${threadsDir(home)}/${id}`): Promise<boolean> {
   return !!cwd && (cwd === own || (await realPath(h, cwd)) === (await realPath(h, own)))
 }
-// works: state working, or a live process that works or waits on a prompt; a `blocked` row with no pid (a machine restart killed it) is dead
+// works: state working, or a live process that works or waits on a prompt
 export const works = (r: AgentRow): boolean => r.state === 'working' || (r.pid > 0 ? !!r.waitingFor || liveOf(r) === 'working' : !r.state && liveOf(r) === 'working')
 // why a listed old session may not be removed ('' = it may; the doctor counts only those as stale). `wts`: the thread's worktree and earlier ones
 // (a thread's own worktree under <repo>/.claude/worktrees is a `git worktree add` one: only another path there is Claude Code's -w worktree)

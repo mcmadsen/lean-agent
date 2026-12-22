@@ -15,7 +15,7 @@ export type Creator = { ok: true; name: string; mine: boolean } | { ok: false; w
 const enc = encodeURIComponent
 const azUrl = (t: Extract<PrTarget, { forge: 'azure' }>) => `https://dev.azure.com/${enc(t.org)}/${enc(t.project)}/_apis/git/repositories/${enc(t.repo)}/pullrequests/${t.pr}?api-version=7.1`
 
-// the creator of the PR as the forge names it: { name, who } (Azure DevOps: the createdBy identity; GitHub: the login), or why it could not be read
+// the creator of the PR as the forge names it: { name, who } (Azure DevOps: the createdBy identity)
 type Author = { name: string; who?: Who } | { why: string }
 async function authorOf(h: Host, t: PrTarget): Promise<Author> {
   const rd = readerOf(h)

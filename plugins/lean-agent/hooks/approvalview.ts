@@ -85,7 +85,7 @@ const sec = (n: number): string => `${n} section${n === 1 ? '' : 's'}`
 
 export type UpdateParams = { title?: string; description?: string; draft?: boolean; status?: string; target?: string; targetFrom?: string }
 
-// the "changes" line of a PR update against what the desk read; null when the PR could not be read (then nothing is cut and the header says so)
+// the "changes" line of a PR update against what the desk read
 export function changesOf(p: UpdateParams, cur: Cur | null): { parts: string[]; diff: DescDiff | null; newItems: string[] } {
   if (!cur) return { parts: ['the PR\'s current text could not be read: the whole text is shown'], diff: null, newItems: [] }
   const parts: string[] = []
@@ -126,7 +126,7 @@ export function sizeLine(chars: number, limit = PR_DESCRIPTION_MAX): string {
 
 export type UpdateView = { lead: string[]; shown: string; partial: boolean }
 
-// The header lines and the shown text of a PR update. `full`: show the whole text (config actions.approvalFullText) or the PR was not read
+// The header lines and the shown text of a PR update
 export function updateView(p: UpdateParams, cur: Cur | null, fullText: string, full: boolean): UpdateView {
   const ch = changesOf(p, cur)
   const lead = [`changes${cur ? ` (against the PR as read at ${hhmm(cur.at)} UTC)` : ''}: ${ch.parts.join(' · ')}`]

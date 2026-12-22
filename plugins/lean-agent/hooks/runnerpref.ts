@@ -16,7 +16,7 @@ const EFFORT_RANK: Record<string, number> = { low: 0, medium: 1, high: 2 }
 const CALL_EFFORT_RANK: Record<string, number> = { ...EFFORT_RANK, xhigh: 3, max: 4 } // what a call can carry: above any ceiling a preference can name
 export const WHY_EFFORT = /^\s*why-effort:\s*\S/m
 
-// the runner kind of a lean-agent subagent type (worker-opus is none: a preference never touches it); null = not a preference's business
+// the runner kind of a lean-agent subagent type (worker-opus is none: a preference never touches it)
 export function runnerKind(type: unknown): RunnerKind | null {
   const t = String(type ?? '').trim().replace(/^lean-agent:/, '')
   if (/^worker-(haiku|sonnet)$/.test(t)) return 'workers'
@@ -61,7 +61,7 @@ export async function prefLine(h: Host): Promise<string> {
 
 export type RunnerCall = { type: string; model: string; effort: string; prompt: string }
 export type Verdict = { deny?: string; escalated?: string }
-// the verdict on one call. `model` / `effort`: what the call would run on (its override, else its type's frontmatter; '' = unknown, never judged)
+// the verdict on one call. `model` / `effort`: what the call would run on (its override, else its type's frontmatter)
 export function judge(pref: Pref, c: RunnerCall): Verdict {
   const bare = c.type.replace(/^lean-agent:/, '')
   const fam = modelFamily(c.model)

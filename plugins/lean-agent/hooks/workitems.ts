@@ -118,7 +118,7 @@ export function applyRefs(t: RefHolder, r: { workItem?: WorkItemRef | null; pr?:
   if (t.workItem && t.task?.startsWith('pr-')) t.task = `wi-${t.workItem.id}`
 }
 
-// After the row was saved: the WI -> threads map (file), and the task's one memory item (fact, source script). `was`: the numbers the row had before.
+// After the row was saved: the WI -> threads map (file), and the task's one memory item (fact, source script)
 export async function afterRefs(h: Host, home: string, t: RefHolder & { id: string }, was: { wi?: number; pr?: number } = {}): Promise<void> {
   const now = { wi: t.workItem?.id, pr: prNumber(t) }
   if (was.wi !== now.wi || was.pr !== now.pr) {

@@ -21,7 +21,7 @@ export async function dotEnabled(h: Host): Promise<boolean> {
   return !(v === false || v === 'false')
 }
 
-// a new desk session started: a handover was served (a marker is pending) or not (no marker; an older one is replaced, never left pending)
+// a new desk session started: a handover was served (a marker is pending) or not (no marker)
 export async function armDot(h: Host, sid: string, served: string | null): Promise<void> {
   try {
     await writeJson(h, markFile(await homeDir(h)), { sid, at: await h.clock.now(), consumed: !served } satisfies Mark)

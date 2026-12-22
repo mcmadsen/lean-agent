@@ -11,7 +11,7 @@ import { afterPrMerged } from './workitemflow'
 
 export type PrRow = { url: string; label: string; check?: { at: number; lines: string[]; ok: boolean; news?: string } & Pick<PrSnap, 'state' | 'unresolved' | 'comments' | 'conflict' | 'x' | 'card'> }
 
-// the card's data of one thread: its PR link and its last snapshot. ONE file read (pr-check.json), only for a thread that has a PR
+// the card's data of one thread: its PR link and its last snapshot
 export async function prRowOf(h: Host, thread: string, pr: unknown): Promise<PrRow | null> {
   const url = prUrlOf(pr)
   if (!url) return null
@@ -20,7 +20,7 @@ export async function prRowOf(h: Host, thread: string, pr: unknown): Promise<PrR
   return { url, label: prLabelOf(pr) || 'PR', ...(snap ? { check: { at: snap.at, lines: snap.lines, ok: snap.ok, ...(snap.news ? { news: snap.news } : {}), state: snap.state, unresolved: snap.unresolved, comments: snap.comments, conflict: snap.conflict, x: snap.x, ...(snap.card ? { card: true as const } : {}) } } : {}) }
 }
 
-// `card` (1.0.65): the press of a My open PRs row; a check that reads the PR closed marks the snapshot, the card drops the row at once
+// `card` (1.0.65): the press of a My open PRs row
 export async function prCheckStep(h: Host, root: string, thread: string, card = false): Promise<{ ok: boolean; text: string }> {
   if (!/^t\d+$/.test(thread)) return { ok: false, text: 'pr-check: tN names a thread (t5)' }
   const home = await homeDir(h)
@@ -62,7 +62,7 @@ export function ownPrLine(id: string, p: PrRow, now: number): string {
   const x = c.x
   return [`${p.label}${x?.title ? ` ${x.title.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').slice(0, 60)}` : ''}`, id, c.state === 'open' && x?.draft ? 'draft' : (c.state ?? 'unknown'), `conflicts: ${x?.merge ?? (c.conflict === undefined ? 'unknown' : c.conflict ? 'yes' : 'no')}`, `comments: ${c.unresolved ?? '?'} active / ${c.comments ?? '?'}`, ...(x?.pipe ? [`checks: ${x.pipe}`] : []), `${snapAge(c.at, now)}${c.ok ? '' : ' (not read: the last check failed)'}`].join(' · ')
 }
-// "Check PRs": ONE job that checks the listed PRs one after the other (at most PR_LIST_MAX), read-only; the rows show its result when it is done
+// "Check PRs": ONE job that checks the listed PRs one after the other (at most PR_LIST_MAX), read-only
 export async function prCheckAll(h: Host, root: string, threads: string[]): Promise<{ ok: boolean; text: string }> {
   if (!threads.length) return { ok: false, text: 'no own PR to check' }
   const job = await askJob(h, { root, version: '', kind: 'prcheck', args: { threads: threads.slice(0, PR_LIST_MAX), card: true }, key: 'all', reuse: false, eta: 'a minute' })

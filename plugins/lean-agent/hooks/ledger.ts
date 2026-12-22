@@ -108,7 +108,7 @@ export function addRow(ro: Rollup, r: Norm) {
   if (r.legacy) ro.legacy++
 }
 
-// Fold the complete lines of `text` (a torn last line waits); returns the bytes consumed. A line that is not a ledger row counts as bad.
+// Fold the complete lines of `text` (a torn last line waits); returns the bytes consumed
 export function foldText(ro: Rollup, text: string): number {
   const end = text.lastIndexOf('\n') + 1
   if (!end) return 0
@@ -466,7 +466,7 @@ export async function rotateLedger(h: Host): Promise<string[]> {
   })
 }
 
-// The desk's notice (notices.ts: the pane lists it) for a rotation or a repair; replaced by the next one, removed by clearRotationNotice
+// The desk's notice (notices.ts: the pane lists it) for a rotation or a repair
 export async function announceRotation(h: Host, lines: string[]): Promise<void> {
   if (lines.length) await setNotice(h, 'ledger-rotation', lines.join(' | '))
 }

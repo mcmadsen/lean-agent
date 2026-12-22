@@ -70,7 +70,7 @@ export const forgeTextWrite = (text: string): string | null => fetchWrite(clean(
 export const briefForgeWrite = (text: string): string | null => fetchWrite(clean(text)) ?? textForgeWrite(text, true)
 export const isForgeWrite = (text: string): boolean => forgeTextWrite(text) !== null
 
-// the label of the first forge write in a SHELL COMMAND, or null. az / gh at a program position are judged by the read allow-list
+// the label of the first forge write in a SHELL COMMAND, or null
 export function forgeCommandWrite(command: string): string | null {
   const t = clean(command)
   const c = fetchWrite(t)

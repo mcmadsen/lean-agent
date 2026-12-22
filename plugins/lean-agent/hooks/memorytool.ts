@@ -71,7 +71,7 @@ export async function memoryTool(h: Host, home: string, i: In, ctx?: Ctx): Promi
   return { ok: false, text: 'lean_memory: action must be add, list, get, find, retire, edit, confirm or prune' }
 }
 
-// a thread's lean_remember: for itself (default), its project or a task; the legacy `project` field means scope project:<name>
+// a thread's lean_remember: for itself (default), its project or a task
 export async function rememberTool(h: Host, home: string, id: string, i: In & { project?: string }): Promise<{ ok: boolean; text: string }> {
   const ctx = await threadCtx(h, home, id)
   const scope = str(i.scope) || (str(i.project) ? `project:${str(i.project)}` : undefined)

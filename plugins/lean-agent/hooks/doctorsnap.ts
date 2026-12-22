@@ -61,7 +61,7 @@ export async function doctorRowsNow(h: Host): Promise<DoctorRows | null> {
   return mem
 }
 
-// the 15 s timer: adopt the rows of a finished check or fix job; start a check job when there are none, they were dropped or they are old
+// the 15 s timer: adopt the rows of a finished check or fix job
 export async function doctorTick(h: Host, ask: () => Promise<unknown>): Promise<void> {
   await adoptRows(h).catch(() => undefined)
   const home = await homeDir(h)

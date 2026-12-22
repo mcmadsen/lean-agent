@@ -121,7 +121,7 @@ export async function holdAbove(h: Host, home: string): Promise<number> {
   return Number.isFinite(n) && n > 0 && n <= 100 ? n : HOLD_ABOVE
 }
 
-// '' when no window is above the limit; else one sentence the reply of `new` / `start` carries. A warning, never a refusal.
+// '' when no window is above the limit; else one sentence the reply of `new` / `start` carries
 export async function holdWarning(h: Host, home: string): Promise<string> {
   try {
     const snap = await readWindows(h, home)

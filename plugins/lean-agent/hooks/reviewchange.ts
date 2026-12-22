@@ -17,7 +17,7 @@ export const isAbsence = (text: string): boolean => ABSENCE.test(text)
 type Row = { path: string; line: number; category: string; text: string }
 export type Dropped = { n: number; files: string[]; notInPr?: string[]; notes?: string[] }
 
-// config review.contextLines: a whole number of lines of context around each changed hunk (0..20); anything else is the default
+// config review.contextLines: a whole number of lines of context around each changed hunk (0..20)
 export const contextOf = (v: unknown): number => {
   const n = typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 20 ? n : CONTEXT_LINES
@@ -30,7 +30,7 @@ function changedFile(path: string, changed: string[]): string | null {
   if (!p) return null
   return changed.find(c => c === p) ?? changed.find(c => p.endsWith(`/${c}`)) ?? null
 }
-// inside the change: the file is changed and (it has no new-side hunk: deleted file, mode change, binary; or the named line is in a hunk +-context)
+// inside the change: the file is changed and (it has no new-side hunk: deleted file, mode change, binary)
 export function insideChange(path: string, line: number, prep: Pick<Prep, 'changed' | 'hunks'>, context = CONTEXT_LINES): boolean {
   const c = changedFile(path, prep.changed)
   if (!c) return false

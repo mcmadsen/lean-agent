@@ -49,7 +49,7 @@ export const isFlagged = (f: Pick<TurnFacts, 'reason' | 'refusal'>): boolean => 
 export const FLAG_NOTE = "stopped by a safeguard flag. Tell the user plainly. Do not reword or resend the task to get past it: ask a person to look at it, or file the provider's false-positive report"
 export const lineOf = (f: Parameters<typeof reasonLine>[0], auth?: 'yes' | 'maybe'): string => `${reasonLine(f, auth)}${isFlagged(f) ? `; ${FLAG_NOTE}` : ''}`
 
-// the login verdict of one turn end: the engine's own word / text wins; else the facts (no model call, within seconds, the SECOND time in a row)
+// the login verdict of one turn end: the engine's own word / text wins
 export function authOf(f: TurnFacts, run: number): 'yes' | 'maybe' | undefined {
   if (f.usage || f.steps > 0) return undefined
   if (isAuthError(f.error)) return 'yes'
@@ -60,7 +60,7 @@ export async function readTurn(h: Host, home: string, id: string): Promise<TurnR
   return r && typeof r === 'object' && Number(r.at) > 0 && typeof r.sid === 'string' && typeof r.line === 'string' ? ({ ...r, at: Number(r.at), run: Number(r.run) || 0 } as TurnRec) : null
 }
 
-// the thread's own mod, at a main-loop turn end: the facts become the record; `run` counts the turn ends with no tool call between. Never throws.
+// the thread's own mod, at a main-loop turn end: the facts become the record
 export async function recordTurn(h: Host, id: string, o: { sid: string; facts: TurnFacts; now?: number }): Promise<TurnRec | null> {
   try {
     const home = await homeDir(h)

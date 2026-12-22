@@ -353,7 +353,7 @@ export function broadOutput(o: string): boolean {
   const folders = (star < 0 ? o : o.slice(0, star).replace(/[^/]*$/, '')).split('/').filter(s => s && s !== '.' && s !== '~' && s !== '$HOME')
   return folders.length < (o.startsWith('/') ? 2 : 1)
 }
-// an output entry covers a written thing: equal, a glob match, or a folder prefix; stdout/stderr are always fine. A `..` never counts.
+// an output entry covers a written thing: equal, a glob match, or a folder prefix; stdout/stderr are always fine
 const covered = (w: string, outputs: string[]) => /^(?:stdout|stderr)$/i.test(w) || (!/(?:^|\/)\.\.(?:\/|$)/.test(w) && outputs.some(o => o === w || (o.endsWith('/') && w.startsWith(o)) || (o.includes('*') && globRe(o).test(w))))
 
 // The verdict rules (the mod, not the model): network, deletes/overwrites, writes outside the declared outputs, hardcoded
@@ -489,7 +489,7 @@ async function adopt(h: Host, f: Found, via: 'audit' | 'user'): Promise<Out> {
   return { ok: true, text: `${meta.name} adopted (${meta.project === 'global' ? 'global' : meta.project}): ${dest}. It is now the recipe skill lean-agent-script-${meta.name} and a line in the project rules (rules synced). run: ${expandRun(meta, dest)}`, data: { name: meta.name, dir: dest } }
 }
 
-// Switch an adopted script to its audited pending version: the version file is already stored; `run` is overwritten with its text,
+// Switch an adopted script to its audited pending version: the version file is already stored
 async function adoptVersion(h: Host, f: Found, via: 'audit' | 'user'): Promise<Out> {
   const pend = f.meta.pending
   if (!pend || f.meta.status !== 'adopted') return err(`${f.meta.name} has no update waiting`)
@@ -1030,7 +1030,7 @@ function runTarget(seg: string): string | null {
   return args.find(a => !a.startsWith('-'))?.replace(/^["']|["']$/g, '') ?? null
 }
 
-// A Bash command: files it writes count as created; `python3 /abs/file` (and node, bash, sh ...) of a file created this session
+// A Bash command: files it writes count as created
 export function noteBash(cmd: string, lean: string, thread: string): void {
   for (const m of cmd.matchAll(/(?:>>?|\btee\s+(?:-a\s+)?)\s*(["']?)(\/[^\s"';&|<>]+)\1/g)) created.add(m[2]!)
   for (const seg of cmd.split(SEG)) {
@@ -1113,7 +1113,7 @@ export function bashFailed(r: any): boolean {
 }
 
 const warned = new Set<string>()
-// A thread's Bash ran an adopted script: count the use; a hand-edited copy is warned about (one line, every run); a failed run is
+// A thread's Bash ran an adopted script: count the use; a hand-edited copy is warned about (one line, every run)
 export async function noteUse(h: Host, cmd: string, thread: string, failed = false): Promise<string | null> {
   const runs = await adoptedRuns(h, cmd)
   if (!runs.length) return null
@@ -1165,7 +1165,7 @@ export function runFailure(h: Host, cmd: string, exit: number): Promise<boolean>
 }
 export const noteRunUse = async (h: Host, cmd: string, thread: string, exit: number): Promise<string | null> => noteUse(h, cmd, thread, await runFailure(h, cmd, exit)).catch(() => null)
 
-// A subagent never runs an adopted script that was edited by hand (it is unaudited); the built-in commands run no script at all.
+// A subagent never runs an adopted script that was edited by hand (it is unaudited)
 export async function unauditedRun(h: Host, cmd: string): Promise<string | null> {
   for (const r of await adoptedRuns(h, cmd)) {
     const ig = await integrity(h, r.dir, r.meta)

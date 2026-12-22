@@ -10,7 +10,7 @@ import { makeColors } from './make-colors.js'
 import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
 
-// Calm and quiet: cool grays tinted toward one teal accent; danger, success and warning keep their meaning (red, green, amber).
+// Calm and quiet: cool grays tinted toward one teal accent
 const made = makeColors({
   label: 'lean-agent calm',
   roles: { accent: '#2f7f86', danger: '#b3392f', success: '#3f7d4e', warning: '#a86f14', pro: '#6d4f94' },
@@ -61,7 +61,7 @@ export async function readLook(h: Host): Promise<LookRec | null> {
   return r && typeof r.on === 'boolean' ? { on: r.on, ...(typeof r.isDrawn === 'boolean' ? { isDrawn: r.isDrawn } : {}), ...(typeof r.reason === 'string' ? { reason: r.reason } : {}), at: Number(r.at) || 0 } : null
 }
 
-// What a session start does: off and never on = nothing at all; on = one set; on to off = one clear. Returns what happened (for the spec).
+// What a session start does: off and never on = nothing at all; on = one set; on to off = one clear
 export async function lookStep($: any, h: Host): Promise<'untouched' | 'set' | 'unpainted' | 'cleared'> {
   const home = await homeDir(h)
   const at = await h.clock.now()

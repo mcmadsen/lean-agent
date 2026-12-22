@@ -174,7 +174,7 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
   const progress = nl.content.find(f => f.path !== 'notes.md')
   const progressText = progress ? flat(await text(`${dir}/${progress.path}`)) : ''
   const recs = (await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)).filter(r => r.from === t.id && (r.kind === 'report' || r.kind === 'ask') && !(r as { mod?: boolean }).mod)
-  // a cut report line names the file with its full text (written now when the desk never made one); no file = the inbox, by row time
+  // a cut report line names the file with its full text (written now when the desk never made one)
   const none = await ensureReportFiles(h, home, reportHistory(recs).cutRecs)
   const capped = (s: string, n: number, file: string) => (s.length > n ? `${s.slice(0, n)}\n…(cut to ${n} characters: full text in ${file})` : s)
   const hist = reportHistory(recs, r => (none.has(r) ? `${deskState(home)}/inbox.jsonl (the row with ts ${r.ts})` : reportFile(home, r)))
@@ -187,7 +187,7 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
   const scratchNotesText = await scratchNotes(h, dir) // the reading the last session kept (scratchnotes.ts): a restart must not redo it
   const scratchFiles = await scratchList(h, dir)
   const inbox =`${deskState(home)}/inbox.jsonl`
-  const wait = await restartWaiting(h, home, t.id, recs, waiting, !preview) // restarted while waiting: the open item (or "re-send it") is the lead, nothing to carry on with; the open item goes back to the desk by script
+  const wait = await restartWaiting(h, home, t.id, recs, waiting, !preview) // restarted while waiting: the open item (or "re-send it") is the lead, nothing to carry on with
   // everything the desk sent this thread after its start (queued, delivered, to a session that has ended, the text of a restart / wake / resume, the
   // results of the actions the desk made for it), newest last, right after the brief: it is newer than the brief and wins where they differ.
   const corr = corrections(await readJsonl<Inbox>(h, `${dir}/inbox.jsonl`), queuedAll, Number.isFinite(t.created) ? t.created : 0)

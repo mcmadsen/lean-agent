@@ -20,7 +20,7 @@ export const has = (n: Node, pred: (x: Node) => boolean): boolean => {
 }
 // (a Button's text is its label, a prop)
 export const textOf = (n: Node): string => (n.type === 'Button' ? String(n.props?.label ?? '') : (n.children ?? []).map(c => (typeof c === 'string' ? c : textOf(c))).join(' '))
-// every top-level child of the pane body, as the cards; `loose` names whatever is not one (a bare Text, a Button, a Box without the card border)
+// every top-level child of the pane body, as the cards
 export const topLevel = async (ui: any): Promise<{ cards: Node[]; loose: string[] }> => {
   const body = await bodyOf(ui)
   const all = body.children ?? []

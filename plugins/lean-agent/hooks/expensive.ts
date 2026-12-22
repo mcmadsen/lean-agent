@@ -49,7 +49,7 @@ const blobOf = async (h: Host, scope: string): Promise<Record<string, ModelAppro
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, ModelApproval>) : {}
 }
 
-// the history line (the thread's history.jsonl; the desk's own file for `desk`); a failure to log never undoes the decision
+// the history line (the thread's history.jsonl; the desk's own file for `desk`)
 async function logHistory(h: Host, scope: string, rec: Record<string, unknown>): Promise<void> {
   const home = await homeDir(h)
   const file = scope === 'desk' ? `${leanDir(home)}/desk/history.jsonl` : `${threadsDir(home)}/${scope}/history.jsonl`

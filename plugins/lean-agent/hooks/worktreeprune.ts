@@ -130,7 +130,7 @@ export function prFrom(text: string): Pr {
   return { state, heads }
 }
 
-// the pull requests of a branch, read through the mod's own GET (forgeget.ts); a host that is neither GitHub nor Azure DevOps has none to ask (n/a)
+// the pull requests of a branch, read through the mod's own GET (forgeget.ts)
 async function forgeGet(h: Host, origin: string, branch: string): Promise<Pr> {
   const o = parseOrigin(origin)
   if (o.kind === 'other') return { state: 'n/a', heads: [] }
@@ -514,7 +514,7 @@ export async function pruneWorktreesFix(h: Host, o: PruneOpts = {}): Promise<{ o
   return { ok: r.ok, text: r.text }
 }
 
-// the doctor's info row (check): local git only, no network; paths already reported are returned so the old "closed thread" row skips them
+// the doctor's info row (check): local git only, no network
 export async function pruneInfoRow(h: Host): Promise<{ rows: string[]; skip: Set<string>; counts: { worktrees: number; orphans: number } }> {
   return infoOf(h, await analyseWorktrees(h, { forge: false }))
 }

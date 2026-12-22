@@ -92,7 +92,7 @@ function tidy(s: string): string {
 
 // ---- the text a project requires in every PR description (config prs.requiredText)
 export type RequiredCtx = { host: PrHost; own: number | null; source?: string | null /* a URL or plain text of the thread's source (the story or report it came from); never a "#id" mention */ }
-// one template with {workItem} and {source} filled; null when a placeholder has no value (that line cannot be checked or written)
+// one template with {workItem} and {source} filled
 export function expandRequired(tpl: string, c: RequiredCtx): string | null {
   let ok = true
   const line = tpl.replace(/\{(workItem|source)\}/g, (_, k: string) => {
@@ -119,7 +119,7 @@ export const requiredLines = (tpls: readonly string[], c: RequiredCtx): string[]
 const appendLines = (body: string, lines: string[]): string => (lines.length ? `${body.replace(/\s+$/, '')}${body.trim() ? '\n\n' : ''}${lines.join('\n')}` : body)
 
 export type PrTextResult = { findings: MentionFinding[]; title: string; body: string; changed: boolean }
-// title + description: mention findings (both texts), required lines missing from the description; the corrected title and description
+// title + description: mention findings (both texts), required lines missing from the description
 export function checkPrMentions(i: { title: string; body: string }, c: MentionCtx, required: { tpls: readonly string[]; ctx: RequiredCtx } | null): PrTextResult {
   const t = checkMentions(i.title, c)
   const b = checkMentions(i.body, c)

@@ -348,7 +348,7 @@ export async function configTool(h: Host, a: ConfigArgs): Promise<ConfigResult> 
   return apply(h, home, e, action, value, 'tool')
 }
 
-// strict: the pasted text as it is, or with ONE layer of JSON escapes removed (what the reply showed); only the outer ends are trimmed
+// strict: the pasted text as it is, or with ONE layer of JSON escapes removed (what the reply showed)
 const unesc = (s: string): string | null => { try { return JSON.parse(`"${s}"`) as string } catch { return null } }
 const pasted = (want: string, got: unknown): string => {
   const g = String(got ?? '').trim()

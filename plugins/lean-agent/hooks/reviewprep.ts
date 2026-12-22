@@ -106,7 +106,7 @@ const HEADS: RegExp[] = [
   /^\s*(?:(?:public|private|internal|protected|static|override|async|virtual|abstract|final|open|export|readonly)\s+)+[\w<>[\]?.,]+\s+[\w$]+\s*(?:<[^>]*>)?\s*\(/, // C#, Java, TS with a return type
   /^\s*(?:(?:public|private|protected|static|async|override|readonly)\s+)*[\w$]+\s*\(/, // method shorthand: only with a { after the parameters (checked below)
 ]
-// the parameter texts of a function DEFINED on this line (balanced parentheses, split at top-level commas); [] when it is not a definition
+// the parameter texts of a function DEFINED on this line (balanced parentheses, split at top-level commas)
 export function paramList(line: string): string[] {
   for (const [i, re] of HEADS.entries()) {
     const m = re.exec(line)

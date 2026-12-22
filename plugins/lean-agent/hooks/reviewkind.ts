@@ -48,7 +48,7 @@ export async function reviewBrief(h: Host, root: string, t: ReviewTarget, projec
   return extra && extra !== t.label ? `${text.trimEnd()}\n\nFrom the user: ${extra}\n` : text
 }
 
-// `create`: threads.ts's own create, so the thread is made exactly like any other. A haiku (or no) model is raised to sonnet.
+// `create`: threads.ts's own create, so the thread is made exactly like any other
 export async function newOrReview(h: Host, root: string, i: any, create: (i: any) => Promise<{ ok: boolean; text: string; data?: unknown }>): Promise<{ ok: boolean; text: string; data?: unknown }> {
   const t = reviewOf(i)
   if (t === null) return create(i)

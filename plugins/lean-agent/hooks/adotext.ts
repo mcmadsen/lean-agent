@@ -92,7 +92,7 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
     } else add(`#${m[1]}`, o.kind === 'commit' ? `#${m[1]} is a work item on Azure DevOps (a commit message with it may link that work item on merge): keep it only if you mean the work item; a pull request is !${m[1]}` : `#${m[1]} is a work item on Azure DevOps: write !${m[1]} for a pull request, or keep # only if you mean the work item (a colour like #123456: write \\#123456)`)
   }
 
-  // 2. "@name" / "@<GUID>": a MENTION that notifies a person (never in code, an e-mail address or a URL); only the user's own words may mention
+  // 2. "@name" / "@<GUID>": a MENTION that notifies a person (never in code, an e-mail address or a URL)
   const mentions: string[] = []
   const backticks = mode === 'convert' && o.kind !== 'workitem-html' // (an HTML field shows no backticks: a mention there only warns)
   if (o.kind !== 'commit') {
@@ -222,7 +222,7 @@ const TEXT_FIELDS: Record<string, TextField[]> = {
   'ado-workitem-create': [...WI_HTML, ...WI_HTML.map(f => ({ ...f, in: 'fields' as const }))],
   'ado-workitem-update': [...WI_HTML.map(f => ({ ...f, in: 'fields' as const })), ...WI_HTML],
 }
-// params with the converted text (convert mode changes more; warn mode links resolvable hashes in PR comments and descriptions) and the findings
+// params with the converted text (convert mode changes more)
 export async function checkActionText(h: Host, thread: string, kind: string, params: unknown): Promise<{ params: unknown; findings: AdoFinding[] }> {
   try {
     if (!params || typeof params !== 'object') return { params, findings: [] }

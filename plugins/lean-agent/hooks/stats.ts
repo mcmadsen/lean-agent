@@ -35,7 +35,7 @@ const TOP = 10
 
 const usd = (n: number) => `$${n.toFixed(2)}` // only the optional `stats.showUsd` line uses it
 const tok = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}G` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(Math.round(n)))
-// the weighted usage tokens of an aggregate (usage.ts: input + 1.25 cache write + 0.1 cache read + 5 output; config budget.weights) and its raw sums
+// the weighted usage tokens of an aggregate (usage.ts: input + 1.25 cache write + 0.1 cache read + 5 output)
 const tokensOf = (a: Agg | undefined, w: Weights): number => usageTokens(rawOfAgg(a), w)
 const rawText = (r: Raw): string => `in ${tok(r.input)} out ${tok(r.output)} cache r ${tok(r.cacheRead)} w ${tok(r.cacheWrite)}`
 const line = (name: string, a: Agg, w: Weights) => `  ${name}  ${fmtTokens(tokensOf(a, w))} tokens  ${a[5]} req  raw ${rawText(rawOfAgg(a))}`
@@ -104,7 +104,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   const rotated = read.filter(f => f !== LEDGER)
   if (start && rotated.length && start.ts > Date.parse(`${span[0]}T00:00:00Z`)) out.push(`WARNING: ledger.jsonl starts at ${new Date(start.ts).toISOString().slice(0, 16).replace('T', ' ')} UTC (rotated); older rows of this window are in ${rotated.join(', ')}, which this report read too`)
   const w = await weightsOf(h)
-  // usage tokens (usage.ts): weighted = input + 1.25 cache write + 0.1 cache read + 5 output (config budget.weights); the raw sums stay next to them
+  // usage tokens (usage.ts): weighted = input + 1.25 cache write + 0.1 cache read + 5 output (config budget.weights)
   out.push(`usage (weighted tokens): today ${fmtTokens(tokensOf(td?.t, w))} (${td?.t[5] ?? 0} req) · ${n}d ${fmtTokens(tokensOf(sum.t, w))} (${sum.t[5]} req) · raw ${n}d ${rawText(rawOfAgg(sum.t))}`)
   out.push(...(await usageScopeLines(h, w)))
   const bl = await budgetLine(h).catch(() => '')
@@ -204,7 +204,7 @@ export async function threadChoices(h: Host, home: string, tme: Dim, threadToken
 
 // The share of the last `days` days' usage tokens that went to opus (any model whose family is opus), and the threads that run on it: the ones that
 export const OPUS_SHARE_FIX = 40
-// threads: used opus in the window or open on it (history); now: only the open threads that are ON opus now (what doctor can act on)
+// threads: used opus in the window or open on it (history)
 export type OpusShare = { tokens: number; total: number; pct: number; threads: string[]; now: string[] }
 export async function opusShare(h: Host, days = STATS_DAYS): Promise<OpusShare> {
   const home = await homeDir(h)
@@ -356,7 +356,7 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
   // switched today, and the switch is not undone by a later session that could not be set (deskmodel.ts keeps model.json for that)
   const sw = await readDeskSwitch(h)
   const switched = sw && family(sw.to) === desk && dayOf(sw.at) === dayOf(now) && !(await readDeskModel(h)) ? sw : null
-  // the app choosing again: ONE line with the count; the engine's switch event (source "sdk") does not tell the app's default from its model menu
+  // the app choosing again: ONE line with the count
   if (sw && sw.count && sw.count > 1 && dayOf(sw.at) === dayOf(now)) info.push(`${appChoseText(sw.from, sw.count, desk)} (today, last session)${sw.blind ? "; the engine cannot tell the app's choice from its model menu, so lean-agent asks once per session and reapplies the pin: pick " + desk.charAt(0).toUpperCase() + desk.slice(1) + " in the app's model menu to stop it" : ''}`)
   else if (sw?.blind && dayOf(sw.at) === dayOf(now)) info.push(`the desk's model switch is asked once per session: the engine cannot tell the app's choice from its model menu (source "sdk" for both)`)
   const allowed = new Set<string>()

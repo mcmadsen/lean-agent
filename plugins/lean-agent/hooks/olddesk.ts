@@ -160,7 +160,7 @@ async function closeOld(h: Host, rec: OldDesk, row: Row, mySid: string, mode: Cl
     } else await logLine(h, rec, 'the old desk was already stopped')
     rec.closedAt = await h.clock.now()
     rec.how = 'stop'
-    // remove: once, and only now that the row shows no pid. (no flag at all: never --discard-unpushed, never --force-remove-worktree)
+    // remove: once, and only now that the row shows no pid
     if (mode === 'remove' && !rec.rm && row.pid === 0 && (await closable(h, rec, row))) {
       const r = await h.process.run(['claude', 'rm', rec.sid], { timeoutMs: 15_000 }).catch(() => null)
       const ok = !!r && r.exitCode === 0

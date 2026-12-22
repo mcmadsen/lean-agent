@@ -151,7 +151,7 @@ export async function idleNoReportMs(h: Host, home: string, t: { id: string; kee
   const idle = idleNoReport({ word: o.word, keepGoing: t.keepGoing === true, lastAt: o.lastAt, now: o.now, minutes: o.minutes, since: Math.max(Number(t.lastWake) || 0, Number(t.created) || 0), lastRec: o.lastRec })
   return idle && !(await waitingOn(h, home, t.id)) ? idle.ms : null
 }
-// (re-read first: the thread's own turn end may have rewritten the record since endDue read it; only the same spell is marked)
+// (re-read first: the thread's own turn end may have rewritten the record since endDue read it)
 export async function markAlerted(h: Host, home: string, id: string, rec: EndRec, now: number): Promise<void> {
   const cur = await readEnd(h, home, id)
   if (cur && cur.first === rec.first && cur.sid === rec.sid) await writeJson(h, endFile(home, id), { ...cur, alerted: now }).catch(() => undefined)

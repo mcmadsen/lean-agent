@@ -89,7 +89,7 @@ async function rowsOf(h: Host, now: number): Promise<SGrant[]> {
   }
   return out
 }
-// The roots the user let this thread edit itself: verified (signature, expiry) at every call by the guard. A closed thread keeps nothing.
+// The roots the user let this thread edit itself: verified (signature, expiry) at every call by the guard
 export async function selfEditRoots(h: Host, thread: string): Promise<string[]> {
   if (!threadOk(thread)) return []
   const raw = await h.store.get(KEY).catch(() => null)

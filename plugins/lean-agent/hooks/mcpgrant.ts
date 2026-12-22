@@ -38,7 +38,7 @@ export const mcpWriteStep = (tool: string): string => {
   return `stop and report blocked to the thread; ask the desk for the user's approval: lean_report blocked with need: allow-mcp-write ${server} (${toolPart(tool)}); the desk records it with its allow-mcp-write action after the user says yes. A text relay of the yes does not count`
 }
 
-// null = allow; else the refusal. lean-agent's own server is not judged here. `user`: the user's signed grant for this thread, when there is one.
+// null = allow; else the refusal. lean-agent's own server is not judged here
 export function mcpDecision(g: McpGrants, tool: string, user?: UserMcpWrite | null): string | null {
   const server = serverOf(tool)
   if (!server || isOwn(server)) return null

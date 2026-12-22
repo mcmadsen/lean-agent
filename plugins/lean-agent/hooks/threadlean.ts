@@ -45,7 +45,7 @@ export async function readLiteSetup(h: Host): Promise<boolean> {
   }
 }
 
-// a thread's skills listing is trimmed to lean-agent's skills (config threads.skills "all" turns it off); the desk always is
+// a thread's skills listing is trimmed to lean-agent's skills (config threads.skills "all" turns it off)
 export async function threadSkillsLean(h: Host, kind: string): Promise<boolean> {
   if (kind !== 'thread') return false
   try {

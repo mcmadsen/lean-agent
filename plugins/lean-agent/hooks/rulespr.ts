@@ -142,7 +142,7 @@ export function scan(text: string): Ln[] {
   }
   return out
 }
-// a content line: text outside code and comments, the list marker and table pipes removed; the lines a comparison is worth running on
+// a content line: text outside code and comments, the list marker and table pipes removed
 export const clean = (s: string) => s.trim().replace(/^>\s*/, '').replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/^\|/, '').replace(/\|$/, '').replace(/\s*\|\s*/g, ' ').trim()
 export type Content = { n: number; text: string; words: Set<string> }
 export function contentOf(text: string): Content[] {
@@ -305,7 +305,7 @@ function best(q: Q, pool: Pool): { i: number; sim: number } | null {
 // ---- staleness: names a line mentions that the repo does not have
 type Exists = (k: { kind: string; text: string }, dir: string) => Promise<boolean | null>
 const GENERATED = /(?:^|\/)(?:dist|build|out|target|coverage|node_modules|\.next|\.nuxt|\.cache|\.turbo|__pycache__|generated|\.venv|venv)(?:\/|$)|\.min\.(?:js|css)$|\.(?:log|tmp|lock)$|^\.env/
-// one checker (and one budget of greps) for all the texts of a plan; a path counts as found at the repo root or beside the file that names it
+// one checker (and one budget of greps) for all the texts of a plan
 function existsIn(h: Host, repo: Repo, dirs: Set<string>): Exists {
   const cache = new Map<string, boolean | null>()
   const basenames = new Set(repo.all.map(base))
@@ -561,7 +561,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     if (b) lessonDup.push({ l, sim: b.sim, at: teamLines[b.i]! })
   }
   const lessonStale: number[] = []
-  // the lesson verify logic (helper lines whose path and symbol are gone); it greps once per helper, so a big store is skipped, not waited for
+  // the lesson verify logic (helper lines whose path and symbol are gone)
   if (lessonsAll.filter(l => l.family === 'shared-helpers').length <= MAX_VERIFY_HELPERS) {
     const vl = await verifyLessons(h, project, repo.root, false).catch(() => ({ lines: [] as string[], flagged: 0 }))
     for (const l of vl.lines) { const m = /^would remove #(\d+):/.exec(l); if (m) lessonStale.push(Number(m[1])) }
@@ -608,7 +608,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
       } else if (body.length >= 3) scope = commonDir(body)
       if (!scope || repo.all.filter(f => under(f, scope)).length / total > MAX_COVER) continue
       const wanted = [`${scope}/**`]
-      // an existing rule file with exactly these paths takes the section; else a new file goes where the repo keeps the rules of that area
+      // an existing rule file with exactly these paths takes the section
       const same = mapped.entries.find(e => e.kind === 'rule' && e.tracked && e.paths.length === 1 && e.paths[0] === wanted[0])
       const spot = placeNew(mapped.entries, scope, `${slugOf(scope)}.md`)
       const target = same?.path ?? spot?.path ?? `.claude/rules/${slugOf(scope)}.md`
@@ -683,7 +683,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     }
     if (staleWhy) { notes.push(`rule ${r.name} is marked stale (${clip(staleWhy, 80)}): not upstreamed`); continue }
     if (!keep.size) continue
-    // the rule's own lines, with its headings, minus what was dropped (a dropped content line is any not in `keep`); every other line is
+    // the rule's own lines, with its headings, minus what was dropped (a dropped content line is any not in `keep`)
     const all = new Set(r.content.map(c => c.n))
     const lines: string[] = []
     let fence: { at: number; bad: boolean } | null = null
@@ -786,7 +786,7 @@ export async function prPlanTool(h: Host, project: string, i: PlanIn): Promise<{
   if (!r.ok) return { ok: false, text: r.text }
   const home = await homeDir(h)
   const dir = `${projectDir(home, project)}/rules-pr`
-  // every run keeps its own files: the first of a day is plan-<date>, the next plan-<date>-2 ... (a plan is never overwritten)
+  // every run keeps its own files: the first of a day is plan-<date>, the next plan-<date>-2 ..
   let stem = `${dir}/plan-${r.plan.date}`
   for (let n = 2; n < 1000 && (await h.fs.exists(`${stem}.json`)); n++) stem = `${dir}/plan-${r.plan.date}-${n}`
   const md = renderPlan(r.plan)

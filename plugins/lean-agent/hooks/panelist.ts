@@ -38,7 +38,7 @@ export function itemsOf(threads: ThreadRow[], closed: ClosedRow[], needs: Pick<N
   ]
 }
 
-// thread (the default): the highest thread number first (t90 before t89), a thread without a number last; last active: newest first
+// thread (the default): the highest thread number first (t90 before t89), a thread without a number last
 export function sortItems(items: Item[], key: SortKey, dir?: SortDir): Item[] {
   const k = (sortAlias(key) as SortKey) in DEFAULT_DIR ? (sortAlias(key) as SortKey) : 'thread'
   const s = (dir ?? DEFAULT_DIR[k]) === 'asc' ? 1 : -1

@@ -37,7 +37,7 @@ export async function readRegistry(h: Host, home: string): Promise<{ reg: Record
 
 const abs = (p: unknown): p is string => typeof p === 'string' && p.startsWith('/')
 
-// What is at `path`: a git worktree's top folder (what the worktree skill's adopt checks) = live; nothing there = gone; a folder that git
+// What is at `path`: a git worktree's top folder (what the worktree skill's adopt checks) = live
 export type WtState = 'live' | 'gone' | 'plain' | 'unknown'
 export async function worktreeState(h: Host, path: string, ms = 15_000): Promise<WtState> {
   if (!abs(path) || !(await h.fs.exists(path).catch(() => false))) return 'gone'
@@ -54,7 +54,7 @@ export const isWorktree = async (h: Host, path: string): Promise<boolean> => (aw
 const isStale = (s: WtState) => s === 'gone' || s === 'plain'
 
 export type Linked = { path: string; head: string; branch: string }
-// the LINKED worktrees of the repository `repo` belongs to (the main checkout, bare and prunable entries left out); branch '' = detached
+// the LINKED worktrees of the repository `repo` belongs to (the main checkout, bare and prunable entries left out)
 export async function linkedWorktrees(h: Host, repo: string): Promise<Linked[]> {
   const r = await git(h, repo, 'worktree', 'list', '--porcelain')
   return r.ok ? parseLinked(r.out) : []
@@ -133,7 +133,7 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
     let take = false
     if (!cur || typeof cur !== 'object') take = true
     else if (abs(cur.path) && (await realPath(h, cur.path)) === real) {
-      // the same worktree: a refresh of this thread's own entry; a shared one of another thread stays as it is (it keeps its thread, so
+      // the same worktree: a refresh of this thread's own entry
       if (typeof cur.thread === 'string' && cur.thread && cur.thread !== o.thread && !replaced.includes(key)) { notes.push(`${key} is ${cur.thread}'s shared entry`); continue }
       take = true
     } else if (!abs(cur.path) || isStale(await worktreeState(h, cur.path))) {
@@ -207,7 +207,7 @@ export type Stale = { key: string; path: string; why: string }
 export async function staleEntries(h: Host): Promise<Stale[]> {
   return (await staleEntriesCapped(h, Infinity)).stale
 }
-// the doctor's look: at most `cap` entries are asked of git (a folder that is gone costs none); `more` = the entries not looked at
+// the doctor's look: at most `cap` entries are asked of git (a folder that is gone costs none)
 export async function staleEntriesCapped(h: Host, cap: number, ms?: number, deadlineMs?: number): Promise<{ stale: Stale[]; more: number }> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)
@@ -243,7 +243,7 @@ export const pruneStale = (h: Host): Promise<Stale[]> =>
     return dropped
   })
 
-// drops the entries whose path is one of `paths` (a prune removed the worktree); nothing else changes; returns the keys dropped
+// drops the entries whose path is one of `paths` (a prune removed the worktree); nothing else changes
 export const dropEntriesAt = (h: Host, paths: string[]): Promise<string[]> =>
   serial(async () => {
     const home = await homeDir(h)
@@ -304,7 +304,7 @@ export async function takeoverCandidate(h: Host, home: string, repo: string, sha
   return why ? { why, ...(sharedAt.length === 1 && why.includes('is a shared worktree') ? { shared: sharedAt[0]! } : {}) } : {}
 }
 
-// doctor: worktrees whose registered thread is closed or gone (live ones only: a gone folder is a stale entry). An info row, nothing is re-owned
+// doctor: worktrees whose registered thread is closed or gone (live ones only: a gone folder is a stale entry)
 export async function closedOwnerRows(h: Host, skip?: ReadonlySet<string>, o: { cap?: number; ms?: number } = {}): Promise<string[]> {
   const home = await homeDir(h)
   const { reg } = await readRegistry(h, home)

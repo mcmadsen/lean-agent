@@ -45,7 +45,7 @@ const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 const hasName = (text: string, name: string) => !!name && new RegExp(`(?<![\\w$])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$])`).test(text)
 const base = (p: string) => p.split('/').pop() ?? p
 
-// a finding number in any form a reviewer writes it: 3, "3", "#3", "F3", "finding 3", {n|id|number|finding: 3}; null when it is none
+// a finding number in any form a reviewer writes it: 3, "3", "#3", "F3", "finding 3", {n|id|number|finding: 3}
 export function fixedNumber(v: unknown): number | null {
   if (typeof v === 'number') return Number.isInteger(v) && v > 0 ? v : null
   if (typeof v === 'string') { const m = /^\s*(?:#|f|finding\s*#?|n)?\s*(\d+)\s*[.:)]?\s*$/i.exec(v); return m && Number(m[1]) > 0 ? Number(m[1]) : null }

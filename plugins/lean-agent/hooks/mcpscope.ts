@@ -19,7 +19,7 @@ import { liveNames } from './threadidx'
 
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 
-// config.json booleans (nested `"threads": {"mirrorMcp": false}` or flat `"threads.mirrorMcp": false`; a damaged value = the default)
+// config.json booleans (nested `"threads": {"mirrorMcp": false}` or flat `"threads.mirrorMcp": false`)
 async function cfgBool(h: Host, home: string, group: string, key: string, dflt: boolean): Promise<boolean> {
   const cfg = await readJson<Record<string, any>>(h, `${leanDir(home)}/config.json`, {})
   const v = isObj(cfg) ? (isObj(cfg[group]) && key in cfg[group] ? cfg[group][key] : cfg[`${group}.${key}`]) : undefined
@@ -55,7 +55,7 @@ function defs(map: unknown, scope: Scope, at: string, out: Def[]) {
 }
 
 export type Known = { defs: Def[]; projects: { name: string; path: string; real: string }[]; connectors: string[]; unreadable: string[] }
-// everything the user configured that the mod can read; a file that cannot be read is named in `unreadable`, never guessed
+// everything the user configured that the mod can read
 export async function scanMcp(h: Host, home: string): Promise<Known> {
   const out: Def[] = []
   const unreadable: string[] = []
@@ -166,7 +166,7 @@ export async function mcpScopeRows(h: Host, home: string, opts: { connectorsOnDe
     const where = d.scope === 'user' ? 'user scope' : d.scope === 'plugin' ? `plugin ${d.at}` : d.scope === 'local' ? `local scope of ${d.at}` : `project .mcp.json of ${d.at}`
     const thread = reached ? (d.scope === 'user' || d.scope === 'plugin' ? 'yes' : 'yes (mirrored at thread start: the profile lists it)') : d.scope === 'local' ? 'no (local scope of another folder)' : 'no (a project .mcp.json needs approval per folder)'
     const prefix = toolPrefix(d.name)
-    // FIX only for a server a profile names and a thread still cannot see; one nothing names is a note (most local servers belong to other folders)
+    // FIX only for a server a profile names and a thread still cannot see
     rows.push(`${reached ? 'ok  ' : ownListed ? 'FIX ' : 'note'} ${d.name}  ${where}${d.url ? ` · ${redactUrl(d.url)}` : ''} · desk: ${inDesk ? 'configured but strict mode routes' : 'no (by design)'} · thread: ${thread} · tools ${prefix} · allow-mcp: ${d.name}${proj ? ` · profile of ${proj}: ${prof[proj] ? (inProfile.includes(proj) ? 'lists it' : 'does not list it (deferred)') : 'not restricted'}` : ''}`)
     if (!reached) {
       const p = proj || '<project>'

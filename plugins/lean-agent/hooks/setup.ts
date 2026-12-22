@@ -76,7 +76,7 @@ export function setupText(o: SetupOut, isDesk: boolean): string {
   return out.join('\n')
 }
 
-// Is the Claude app running? GUI apps have a minimal PATH, so pgrep is called by absolute path. null = the check itself failed.
+// Is the Claude app running? GUI apps have a minimal PATH, so pgrep is called by absolute path
 async function appRunning(h: Host): Promise<boolean | null> {
   try {
     for (const argv of [['/usr/bin/pgrep', '-x', 'Claude'], ['/usr/bin/pgrep', '-f', '/Claude.app/Contents/MacOS/Claude']]) {

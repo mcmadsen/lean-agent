@@ -64,7 +64,7 @@ export function fallbackCommand(kind: string, p: P): string | null {
   return null
 }
 
-// the block the desk shows: the command, the shell it is for, and why the thread cannot do it. null when there is no command.
+// the block the desk shows: the command, the shell it is for, and why the thread cannot do it
 export function fallbackText(kind: string, p: P, failures: number): string | null {
   if (Object.values(p).some(v => typeof v === 'string' && looksSecret(v))) return `${kind} failed ${failures} times. No command is shown: the request text contains something that looks like a secret, and a secret never goes into a command line. Remove it from the text first.`
   const cmd = fallbackCommand(kind, p)

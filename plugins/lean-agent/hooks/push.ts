@@ -24,7 +24,7 @@ const GH_PLACES = ['/opt/homebrew/bin/gh', '/usr/local/bin/gh', '/usr/bin/gh']
 const AZ_PLACES = ['/opt/homebrew/bin/az', '/usr/local/bin/az', '/usr/bin/az']
 
 const err = (text: string): Out => ({ ok: false, text })
-// no credential or ssh prompt can wait on a terminal nobody is at; every spawn is bounded (the thread's lock is held meanwhile)
+// no credential or ssh prompt can wait on a terminal nobody is at
 const NO_PROMPT = { GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1', AZURE_CORE_NO_COLOR: 'true', AZURE_CORE_ONLY_SHOW_ERRORS: 'true' }
 const NET_MS = 120_000
 // text from a remote or gh goes to the thread as a quote, never as plain words
@@ -146,7 +146,7 @@ async function adoPullRequest(h: Host, dir: string, a: Ado, pr: { title: string;
   return { kind: 'failed', why: created.exitCode === 0 ? 'az printed no pull request id' : firstError(created) }
 }
 
-// host, owner and repository of a plain `host/owner/repo` remote URL (https, ssh:// or scp-like git@host:owner/repo); null for anything else
+// host, owner and repository of a plain `host/owner/repo` remote URL (https, ssh:// or scp-like git@host:owner/repo)
 export function repoOf(url: string): { host: string; owner: string; repo: string } | null {
   const part = '([A-Za-z0-9][A-Za-z0-9._-]*)'
   const u = url.trim()
@@ -171,7 +171,7 @@ async function headOf(h: Host, dir: string, branch: string, pushUrl: string): Pr
   return plain
 }
 
-// The source branch of the open PR the thread owns, read-only (az repos pr show / gh pr view). null: no open PR in the push remote's own repository
+// The source branch of the open PR the thread owns, read-only (az repos pr show / gh pr view)
 type OwnedPr = { host: 'azure' | 'github'; org: string; project: string; repo: string; id: number; how?: string }
 async function prSource(h: Host, dir: string, p: OwnedPr, pushUrl: string): Promise<{ branch: string } | { why: string } | null> {
   const low = (s: string) => s.toLowerCase()
@@ -252,7 +252,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   }
   const refused = await pick(mine)
   if (refused) return refused
-  // A worktree made with plain `git worktree add` was never registered. It is adopted when the thread has no live registered worktree
+  // A worktree made with plain `git worktree add` was never registered
   let adopt: { path: string; branch: string } | null = null
   // The same checks decide a takeover: a worktree registered to another thread is the pushing thread's when every owner is closed (or its
   let takeover: { path: string; branch: string; from: string } | null = null
@@ -303,7 +303,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   if (!nameOk(remote)) return err(`not pushed: the remote of ${branch} is ${JSON.stringify(remote)}, a name was expected (a URL or path is never pushed to)`)
   const pushTo = await git(h, dir, 'remote', 'get-url', '--push', remote)
   if (!pushTo.ok) return err(`not pushed: ${dir} has no remote ${remote}`)
-  // the remote's default branch: the local remote HEAD, else asked of the remote (read-only); unknown = refused, never assumed
+  // the remote's default branch: the local remote HEAD, else asked of the remote (read-only)
   const rh = await git(h, dir, 'symbolic-ref', '--quiet', '--short', `refs/remotes/${remote}/HEAD`)
   let deflt = rh.ok && rh.out.startsWith(`${remote}/`) ? rh.out.slice(remote.length + 1) : ''
   let asked = ''
@@ -415,14 +415,14 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     } catch (e) {
       notes.push(`thread not told (${String((e as Error)?.message ?? e).slice(0, 100)})`)
     }
-    // the PR this push opened (or found open) is the thread's own: its replies need no question (ownpr.ts; the user gets a one-line notice in the pane)
+    // the PR this push opened (or found open) is the thread's own: its replies need no question (ownpr.ts)
     if (res.ok && typeof extra.pr === 'string' && extra.pr && !/PR already open/.test(res.text)) await recordPushPr(h, id, extra.pr).catch(() => null)
     return notes.length ? { ...res, text: `${res.text}. ${notes.join('; ')}` } : res
   }
 
   let pushed: { stdout: string; stderr: string; exitCode: number }
   try {
-    // the approved OBJECT is pushed, not whatever the branch points at by now (the thread's session may commit meanwhile); a tag
+    // the approved OBJECT is pushed, not whatever the branch points at by now (the thread's session may commit meanwhile)
     pushed = await h.process.run(['git', '-C', dir, '-c', 'push.followTags=false', 'push', '--no-follow-tags', remote, `${sha}:refs/heads/${rbranch}`], { timeoutMs: NET_MS, env: NO_PROMPT })
     if (pushed.exitCode === 0 && !(await git(h, dir, 'config', `branch.${branch}.remote`)).out) await git(h, dir, 'branch', `--set-upstream-to=${remote}/${rbranch}`, branch) // best effort
   } catch (e) {
@@ -432,7 +432,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     const text = `push failed at git push (${short} to ${where}): ${firstError(pushed)}. Nothing was pushed${pr ? ' and no PR was created' : ''}; the approval is used: the user's yes is needed again (approve-push) to retry`
     return await finish(err(text), 'push', { step: 'git push' }, `the desk tried to push ${sha} to ${where} and git push failed (git said ${quoted(firstError(pushed))}). Nothing was pushed; the desk decides what happens next`)
   }
-  // the PR host is the push remote's: Azure DevOps has a create-PR page we can always name (and `az`); everything else is gh as before
+  // the PR host is the push remote's: Azure DevOps has a create-PR page we can always name (and `az`)
   const ado = adoOf(pushTo.out)
   const adoBase = pr?.base || deflt
   const compare = ado ? adoCreateLink(ado, rbranch, adoBase) : compareUrl(`${pushed.stderr}\n${pushed.stdout}`)

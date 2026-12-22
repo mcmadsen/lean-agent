@@ -57,7 +57,7 @@ export const modelAskLine = (r: ModelRequest): string => {
 // ---- the run plan of a review ask
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }
 export type RunMix = { model: string; n: number }[]
-// "1 opus and 5 sonnet runs", "one opus pass + three sonnet", "2x sonnet": counts per family. [] = the words give no counts.
+// "1 opus and 5 sonnet runs", "one opus pass + three sonnet", "2x sonnet": counts per family
 export function parseRuns(text: unknown): RunMix {
   const t = String(text ?? '').toLowerCase()
   const out: RunMix = []

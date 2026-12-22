@@ -14,7 +14,7 @@ const privateDir = (home: string) => `${leanDir(home)}/.private` // real project
 export const REPO_URL = /^https:\/\/github\.com\/mcmadsen\/lean-agent(?:[/?#].*)?$/
 // user names too common to be identifying (replacing them would only mangle prose)
 const GENERIC_USERS = new Set(['root', 'user', 'users', 'admin', 'home', 'ubuntu', 'runner', 'claude', 'test', 'tests', 'build', 'builder', 'code', 'data', 'guest', 'work', 'node', 'docker', 'deploy', 'jenkins', 'github', 'vagrant', 'ec2-user', 'app', 'www', 'system', 'master', 'server', 'python', 'public', 'default', 'shared', 'service', 'support', 'office', 'student', 'default', 'developer', 'shared'])
-// folder names too common to mask as "a project" (a project's folder basename is masked as the project; these would mangle prose)
+// folder names too common to mask as "a project" (a project's folder basename is masked as the project)
 const COMMON_FOLDERS = new Set(['repo', 'repos', 'src', 'app', 'apps', 'code', 'main', 'work', 'tmp', 'git', 'project', 'projects', 'lean-agent', 'source', 'sources', 'dev', 'web', 'api', 'lib', 'docs'])
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -167,7 +167,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
   const nameRe = (n: string) => new RegExp(`(?<![A-Za-z0-9])${esc(n)}(?![A-Za-z0-9])`, 'gi')
   const hidden = (t: string) => t.replace(/project-(?:[A-Z]|\d+)\b/g, '')
 
-  // the home, user-name and project rules (shared by a whole text and a file name); the public repo path goes through untouched
+  // the home, user-name and project rules (shared by a whole text and a file name)
   const names = (input: string): string => {
     let t = input.replace(/[\u0001\u0002\u0003]/g, '')
     if (homeRe) t = t.replace(homeRe, '~')
@@ -264,7 +264,7 @@ function group(items: { text: string; ts: number }[]): Group[] {
   return [...m.values()].sort((a, b) => b.n - a.n || b.first - a.first)
 }
 const FB_FIELDS = ['missing', 'refused', 'unverified', 'unreached'] as const
-// A row's time in ms: a number (seconds from 0.45 are scaled), a numeric string or an ISO date; 0 when it has none. A row without a
+// A row's time in ms: a number (seconds from 0.45 are scaled), a numeric string or an ISO date; 0 when it has none
 const tsOf = (r: Record<string, unknown> | null | undefined): number => {
   const v = r?.ts
   const ms = (n: number) => (Number.isFinite(n) && n > 0 ? (n < 1e12 ? n * 1000 : n) : 0)
@@ -275,7 +275,7 @@ const tsOf = (r: Record<string, unknown> | null | undefined): number => {
 const isNew = (r: Record<string, unknown> | null | undefined, st: { at: number }) => st.at === 0 || tsOf(r) > st.at
 // the worker feedback rows: 1.0.x writes ~/.lean-agent/feedback.jsonl, 0.45 wrote ~/.lean-agent/feedback/feedback.jsonl; both are read
 const feedbackFiles = (lean: string) => [`${lean}/feedback.jsonl`, `${lean}/feedback/feedback.jsonl`]
-// a draft's title: its first Markdown heading, else its first line; `at` is the line it came from (the body is the draft without that
+// a draft's title: its first Markdown heading, else its first line
 const draftTitle = (raw: string): { text: string; at: number } => {
   const lines = raw.split('\n').map(l => l.trim())
   let at = lines.findIndex(l => /^#{1,6}\s+\S/.test(l))
@@ -332,7 +332,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
       const raw = String(await h.fs.read(`${lean}/feedback-drafts/${f.name}`).catch(() => ''))
       const t = draftTitle(raw)
       const body = t.at >= 0 ? raw.split('\n').filter((_, i) => i !== t.at).join('\n') : raw
-      // the title is the draft's own first heading (anonymised as text, then cut); a draft without text falls back to its file name as
+      // the title is the draft's own first heading (anonymised as text, then cut)
       const title = t.text ? A(t.text).slice(0, 120).replace(/<[a-z]*$/, '') : an.name(nameWords(f.name)) || 'untitled draft'
       // 1.0.35 (draftnote.ts): a draft is an OLD report: its version line and, when it differs from the installed one, the banner that says it may be fixed already
       log ??= await readChangelog(h, root)
@@ -357,7 +357,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
   const counts = new Map<string, number>()
   for (const r of fb) counts.set(String(r.status ?? 'unknown'), (counts.get(String(r.status ?? 'unknown')) ?? 0) + 1)
   const texts: Record<string, { text: string; ts: number }[]> = { missing: [], refused: [], unverified: [], unreached: [] }
-  // The feedback rows of feedback.ts hold counts (`refused`, `unverified`, `unreached` numbers; `missing` a flag) and the texts in
+  // The feedback rows of feedback.ts hold counts (`refused`, `unverified`, `unreached` numbers)
   const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
   let missingReports = 0
   for (const r of fb) {

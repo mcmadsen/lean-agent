@@ -21,7 +21,7 @@ export const BRIEF_ROWS = 8
 const TITLE_MAX = 80
 const BRIEF_MAX = 20_000
 
-// keep: "keep session" (keep mode, threadcontext.ts), off by default; the surface has no checkbox, so it is a two-option choice
+// keep: "keep session" (keep mode, threadcontext.ts), off by default
 type Form = { title: string; project: string; model: string; effort: string; brief: string; reason: string; keep: boolean; errors: string[]; notice: string; busy: boolean; surface?: string }
 const fresh = (surface?: string): Form => ({ title: '', project: NO_PROJECT, model: DEFAULT, effort: DEFAULT, brief: '', reason: '', keep: false, errors: [], notice: '', busy: false, ...(surface ? { surface } : {}) })
 export const KEEP_OFF = 'off'
@@ -35,7 +35,7 @@ export const resetNewThread = () => {
 }
 const msg = (err: unknown, n = 160) => String((err as Error)?.message ?? err).slice(0, n)
 
-// The first argument is the engine `$` or the thin host `hostOf($)` (both answer `ui.open`; named `$` as the engine wants).
+// The first argument is the engine `$` or the thin host `hostOf($)` (both answer `ui.open`)
 export async function openNewThread($: any, surface: string | undefined): Promise<{ ok: boolean; text: string; pane: string }> {
   if (surface) form.surface = surface
   try {
@@ -80,7 +80,7 @@ export async function drawNewThread($: any, e: any, roleOf: () => Role): Promise
     listError = `could not list the projects: ${msg(err)}`
   }
   if (form.project !== NO_PROJECT && !names.includes(form.project) && !listError) form.project = NO_PROJECT
-  // (the surface keeps what is typed or picked until the next draw; these handlers keep it here too, so a redraw never loses it)
+  // (the surface keeps what is typed or picked until the next draw)
   const start = async () => {
     if (form.busy) return
     const f = form

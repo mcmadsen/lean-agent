@@ -42,7 +42,7 @@ function windowText(used: number, pct: number | null, resetsAt: number, now: num
   return `${fmtTokens(used)}${limit}${p}, resets ${shortReset(resetsAt, now)} (in ${dur(resetsAt - now)})${limit || pct === null ? '' : '; limit unknown below 1%'}`
 }
 
-// the pace of the 7 d window: linear from the window's start. Says so when there is too little data (a young window, or under 2 %).
+// the pace of the 7 d window: linear from the window's start
 export function paceText(r: Reading | null, now: number): string {
   if (!r || r.stale || !r.resetsAt) return 'pace 7 d: no 7 d reading from the engine yet (no estimate)'
   const elapsed = Math.min(WEEK, now - (r.resetsAt - WEEK))

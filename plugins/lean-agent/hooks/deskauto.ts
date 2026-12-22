@@ -148,7 +148,7 @@ export const resetAuto = (): void => {
   retiredNow = false
 }
 
-// the current desk is the session desk.json names; stamped with the time its start was seen (the old desk's line says when)
+// the current desk is the session desk.json names
 export async function noteDeskStart(h: Host, sid: string): Promise<void> {
   if (!sid) return
   try {
@@ -175,7 +175,7 @@ export async function retiredInfo(h: Host, sid: string): Promise<{ startedAt: nu
 }
 
 export const retiredLine = (info: { startedAt: number }): string => {
-  // (1.0.39: where to go and that typing here is not seen; the doctor's diagnose script says the same for a session whose tools are missing)
+  // (1.0.39: where to go and that typing here is not seen)
   const line = `this desk was replaced by a newer one${info.startedAt ? ` at ${clockText(info.startedAt)}` : ''} (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk`
   return `[lean-agent] ${line.charAt(0).toUpperCase()}${line.slice(1)}. Answer this prompt with exactly this one line and nothing else (no tool call, no other text): "${line}"`
 }

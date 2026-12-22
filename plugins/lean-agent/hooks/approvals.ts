@@ -27,7 +27,7 @@ export async function notePending(h: Host, thread: string, ts: number): Promise<
   await h.store.set(PENDING(thread), ts)
 }
 
-// A reply to the desk is no sign the thread went on; any other tool call of its main loop is. True when this call was the first one.
+// A reply to the desk is no sign the thread went on; any other tool call of its main loop is
 const REPORTS = /(?:^|__)lean_(?:report|ask)$/
 export async function noteCall(h: Host, thread: string, tool: string): Promise<boolean> {
   if (!idOk(thread) || REPORTS.test(String(tool ?? ''))) return false

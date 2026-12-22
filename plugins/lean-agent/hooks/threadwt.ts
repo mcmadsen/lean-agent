@@ -73,7 +73,7 @@ export async function roleByWorktree($: Host, cwd: string): Promise<{ kind: 'thr
   for (const e of Object.values(reg)) {
     if (!e || typeof e.path !== 'string' || typeof e.thread !== 'string' || !/^t\d+$/.test(e.thread) || e.shared === true) continue
     const p = await realPath($, e.path)
-    // the place: under ~/.lean-agent/worktrees, or (threads.worktreeBase repo) under <its own repo>/.claude/worktrees; never any other folder
+    // the place: under ~/.lean-agent/worktrees, or (threads.worktreeBase repo) under <its own repo>/.claude/worktrees
     const repoBase = typeof e.repo === 'string' && e.repo.startsWith('/') ? `${await realPath($, e.repo)}/.claude/worktrees/` : ''
     if (!(p.startsWith(base) || (repoBase && p.startsWith(repoBase))) || !inside(real, p)) continue
     const t = await readJson<Record<string, any> | null>($, `${threadsDir(home)}/${e.thread}/thread.json`, null)

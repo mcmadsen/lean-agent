@@ -79,7 +79,7 @@ export async function gitBranchAtState(h: Host, thread: string, g: GitBranchAt):
   return { sha: sha.out }
 }
 
-// runs it, after the user's Approve (the checks again first). `refused`: nothing was changed and nothing will be (the state moved since the ask)
+// runs it, after the user's Approve (the checks again first)
 export async function runGitBranchAt(h: Host, thread: string, g: GitBranchAt): Promise<{ ok: boolean; text: string; refused?: boolean }> {
   const st = await gitBranchAtState(h, thread, g)
   if ('error' in st) return { ok: false, refused: true, text: st.error.replace(/: nothing was shown to the user$/, '') + ': nothing was changed' }

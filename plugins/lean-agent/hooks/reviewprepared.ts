@@ -67,7 +67,7 @@ export async function requiredAreas(h: Host, thread: string, project: string, he
   return { areas: (await wasReset(h, thread, head)) ? [] : await areasOf(h, project, head), last: null }
 }
 
-// `reset-prepare`: drop the thread's prepared state of a ref (the ref of the latest prepare when none is named); records stay as history
+// `reset-prepare`: drop the thread's prepared state of a ref (the ref of the latest prepare when none is named)
 export async function resetPrepare(h: Host, thread: string, refAsked: string): Promise<string> {
   if (!isThread(thread)) return 'reset-prepare: only a thread has prepared state; nothing to drop'
   const all = await load(h, thread)

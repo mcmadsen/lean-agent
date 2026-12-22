@@ -13,7 +13,7 @@ import type { Host } from './state'
 import { nameMatches } from './profile'
 
 export type ConnectorMode = 'auto' | 'on' | 'off'
-// on: the session's start carried ENABLE_CLAUDEAI_MCP_SERVERS=true; names: the connectors that were asked for; mode: config threads.connectors
+// on: the session's start carried ENABLE_CLAUDEAI_MCP_SERVERS=true; names: the connectors that were asked for
 export type ConnectorRec = { on: boolean; names: string[]; mode: ConnectorMode; why?: 'none-requested' | 'config-off' | 'user-off'; at: number }
 
 export const connectorsFile = (home: string, id: string): string => `${threadsDir(home)}/${id}/connectors.json`

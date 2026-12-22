@@ -21,7 +21,7 @@ export const withSeverity = (body: string, severity: unknown): string => {
   return !w || PREFIXED.test(body.trimStart()) ? body : `${w}: ${body.trimStart()}`
 }
 
-// a posted comment of severity blocking / major / minor asks the author to change something; a nit or a question alone does not
+// a posted comment of severity blocking / major / minor asks the author to change something
 const ASKS = new Set<SeverityWord>(['blocking', 'major', 'minor'])
 export type Advice = { vote: 'approve' | 'wait-for-author' | 'none'; summary: string; blocking: number; comments: number }
 // severities: of the comments the review posts; green: the gate's verdict for the head

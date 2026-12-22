@@ -13,7 +13,7 @@ export const NOTICE_SET = 'desk-model-set' // the mod applied it (one line, unti
 const stateFile = (home: string) => `${leanDir(home)}/desk/model.json`
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-// the one sentence: the pane's top row (red when the desk runs an expensive model) and the notice; `why` says exactly what failed
+// the one sentence: the pane's top row (red when the desk runs an expensive model) and the notice
 export const deskModelText = (m: DeskModelState): string => `the desk runs ${m.running};${m.why ? ` the pin could not be applied (${m.why});` : ''} pick ${cap(m.pin.model)} in the app's model menu (lean-agent pins ${m.pin.model} / ${m.pin.effort})`
 
 export async function readDeskModel(h: Host): Promise<DeskModelState | null> {
@@ -101,7 +101,7 @@ async function applyPinInner(eng: Engine, pin: Choice, needModel: boolean): Prom
 
 export type CheckResult = { kind: 'match' | 'unknown' | 'set' | 'unsettable'; text?: string; repeat?: boolean }
 const times = (n: number) => (n === 2 ? 'twice' : `${n} times`)
-// `running`: the model the session (or its request) runs on. `apply`: put the pin back now (the first request of a session, or a later prompt
+// `running`: the model the session (or its request) runs on
 export async function checkDeskModel(h: Host, eng: Engine | null, running: string, apply: boolean, session = '', how: 'start' | 'prompt' = 'start'): Promise<CheckResult> {
   const pin = await deskChoice(h, await homeDir(h))
   const fam = modelFamily(running)
@@ -167,7 +167,7 @@ export async function noteUserChoice(h: Host, model: string, session: string): P
   await writeSwitch(h, { from: same ? prev!.from : model.slice(0, 80), to: same ? prev!.to : model.slice(0, 80), at: now, ...(session ? { session } : {}), ...(same && prev?.count ? { count: prev.count } : {}), user: model.slice(0, 80), userAt: now, ...(prev?.blind ? { blind: true } : {}) }).catch(() => undefined)
 }
 
-// The state in words (pane header, lean_doctor): which case applies. `bad`: the desk runs an expensive model the pin could not replace.
+// The state in words (pane header, lean_doctor): which case applies
 export async function deskModelStatus(h: Host): Promise<{ text: string; bad: boolean } | null> {
   const pin = await deskChoice(h, await homeDir(h))
   const m = await readDeskModel(h)

@@ -225,7 +225,7 @@ export function creatorWant(raw: string | undefined, owner: string, signedIn: st
   return { want: c, how: `${c} (given)` }
 }
 const same = (a: unknown, b: string) => typeof a === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase()
-// a PR row that names its creator must be the one asked for (the forge filter is checked, never trusted); one that names nobody cannot be checked
+// a PR row that names its creator must be the one asked for (the forge filter is checked, never trusted)
 const byAzure = (x: any, who: string) => { const c = obj(x.createdBy); return !Object.keys(c).length || [c.uniqueName, c.displayName, c.id].some(v => same(v, who)) }
 const byGithub = (x: any, who: string) => { const l = obj(x.author).login; return typeof l !== 'string' || same(l, who) }
 // `project` only names where the last fetch's counts are kept (learn reports them next to its own result)

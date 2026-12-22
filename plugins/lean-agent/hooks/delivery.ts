@@ -104,7 +104,7 @@ export const wakeUpTo = (prompt: unknown): number | null => {
   const m = typeof prompt === 'string' ? WAKE_MARK.exec(prompt) : null
   return m ? Number(m[1]) : null
 }
-// Thread side, a prompt: a wake prompt names its inbox position; those lines are already in the prompt. (Kept for the specs and the old path)
+// Thread side, a prompt: a wake prompt names its inbox position; those lines are already in the prompt
 export async function consumeWake(h: Host, id: string, prompt: string): Promise<boolean> {
   const m = WAKE_MARK.exec(prompt)
   if (!m) return false
@@ -531,7 +531,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       await clearUnverified(h, home, id) // the new session has reported: what it records is its own again (msgstate.ts)
       await clearReportFailure(h, home, id)
       if (rState === 'blocked' && !approval && !action) await markWaiting(h, home, id, { since: ts, text: rText.slice(0, 300) }) // a blocked report with a question for the user (no approval or action card)
-      if (rState === 'waiting') { // restarted while it waited (waitrestart.ts): the desk has the open item; the thread's word stays `waiting` from the original time
+      if (rState === 'waiting') { // restarted while it waited (waitrestart.ts): the desk has the open item
         const w = await readWaiting(h, home, id)
         await markWaiting(h, home, id, { ...(w ?? {}), since: w?.since ?? ts, text: w?.text ?? rText.slice(0, 300), held: ts })
       }
@@ -635,7 +635,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         return { ok: true, text: rows.length ? rows.join('\n') : 'no worktrees registered' }
       }
       if (i.action === 'prune' || i.action === 'prune-confirm') {
-        // bulk cleanup of the project's worktrees (worktreeprune.ts): a dry run unless prune-confirm; only the SAFE ones, never a branch
+        // bulk cleanup of the project's worktrees (worktreeprune.ts): a dry run unless prune-confirm
         const pp = th.project ?? '' // the thread's OWN project only (the project parameter is for register)
         if (!slugOk(pp)) return { ok: false, text: 'lean_worktree prune needs a project name (this thread has none)' }
         const o = { project: pp, self: tdir(home, id) }

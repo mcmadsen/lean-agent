@@ -41,7 +41,7 @@ export const THREAD_NEVER: readonly string[] = [
 // process, so what the desk's own settings put in its environment reaches the spawn: the thread's flag (threadSpawnArgv) must name it.
 export const CONNECTORS_ENV = 'ENABLE_CLAUDEAI_MCP_SERVERS'
 export const DESK_ENV: Record<string, string> = { // every key has an entry in removals.ts (the contract spec removals.test.ts fails otherwise)
-  [CONNECTORS_ENV]: 'false', // the account's connectors: the desk calls none (its own server is a plugin's, not a connector); config desk.connectors true leaves it out
+  [CONNECTORS_ENV]: 'false', // the account's connectors: the desk calls none (its own server is a plugin's, not a connector)
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS: '1', // the desk starts no subagent: no Explore / Plan entries
   CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: '1', // the desk lists only lean-agent's skills (skilltrim.ts); the bundled ones are text it never reads
@@ -117,7 +117,7 @@ export function mergeSettings(base: any, f: ToolsSettings): any {
 export const leanDeskSettings = deskSettings
 export const leanThreadSettings = threadSettings
 
-// the desk folder's settings.json with deskSettings() merged in (the doctor's fix step); false = the file does not parse, nothing written
+// the desk folder's settings.json with deskSettings() merged in (the doctor's fix step)
 export async function mergeDeskSettingsFile(h: Host, path: string, opts: { connectors?: boolean } = {}): Promise<boolean> {
   let cur: unknown = {}
   if (await h.fs.exists(path)) {

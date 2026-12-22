@@ -180,7 +180,7 @@ export function parseAgents(text: string): AgentRow[] {
   return out
 }
 
-// `state` (working | idle | done ...) says what the session is doing, `status` is the older word; threadstate.ts liveOf reads them. Only an
+// `state` (working | idle | done ...) says what the session is doing, `status` is the older word
 export const isRunning = (r: AgentRow | undefined) => !!r && liveOf(r) === 'working'
 // working = busy or reported working: nothing may close, stop or replace it
 export const isWorking = (r: AgentRow | undefined) => isRunning(r) || r?.state === 'working'
@@ -397,7 +397,7 @@ async function nextId(h: Host, home: string): Promise<string> {
 // did this answer come from a session that was really started (not a "running" or refusal text)?
 const fresh = (r: Out) => r.ok && !!(r.data as { fresh?: boolean } | undefined)?.fresh
 
-// the goals file belongs to the mod; one lock for every writer (delivery.ts goalsLocked). Returns the removed goal's text ('' when it
+// the goals file belongs to the mod; one lock for every writer (delivery.ts goalsLocked)
 async function clearGoal(h: Host, home: string, id: string): Promise<string | null> {
   return goalsLocked(async () => {
     const goals = await readJson<Record<string, { text?: unknown } | null>>(h, `${leanDir(home)}/goals.json`, {})
@@ -456,7 +456,7 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const { choice, note } = picked
   const held = await holdExpensive(h, t, choice.model, choice.effort, given, given.action === 'new' ? 'new' : given.action === 'reopen' || given.action === 'restart' ? given.action : 'start')
   if (held) return held
-  // the project's profile (plus this thread's needs): plugins outside it are switched off in the thread's settings; its MCP servers
+  // the project's profile (plus this thread's needs): plugins outside it are switched off in the thread's settings
   const loaded = await resolveLoaded(h, home, t.project, t.needs ?? [])
   // a server the project configured only for its own folder (local scope, .mcp.json) is copied to the thread folder and passed with --mcp-config
   const grants = parseGrants(prompt)
@@ -574,7 +574,7 @@ function addNeeds(t: Thread, v: unknown): string | null {
   return null
 }
 
-// What the start reply says about the profile: what was ASKED for (the allow-list and the thread's needs). The mod cannot see what the engine
+// What the start reply says about the profile: what was ASKED for (the allow-list and the thread's needs)
 export const requestedText = (l: Loaded) => `requested ${loadedText(l)}${l.mcp?.length ? ' (not verified: ToolSearch in the thread shows which servers really appeared)' : ''}`
 
 // a profile applies (some list is an allow-list); otherwise nothing is held back and nothing is said
@@ -656,7 +656,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   return r.ok ? { ...r, ...(more || ruleNote || refNote || wtNote ? { text: `${r.text}${wtNote ? `\n${wtNote}` : ''}${ruleNote ? `\n${ruleNote}` : ''}${refNote ? `\n${refNote}` : ''}${more ? `\n${more}` : ''}` } : {}), data: t } : r
 }
 
-// Stop a finished-but-alive session before anything takes its place (a resume, a fresh session). null = it is gone, go on; an Out =
+// Stop a finished-but-alive session before anything takes its place (a resume, a fresh session)
 type StopOpts = { limit?: boolean; own?: string; force?: boolean }
 async function stopAlive(h: Host, t: Thread, queued: string, did: string, o: StopOpts = {}): Promise<Out | null> {
   const fresh = (await agents(h))?.find(a => a.sid === t.sid)
@@ -810,7 +810,7 @@ async function currentSids(h: Host, home: string): Promise<Set<string>> {
   for (const e of await viewNames(h, home).catch(() => [])) if (ID.test(e.name)) { const x = await load(h, home, e.name); if (x?.sid) s.add(x.sid) }
   return s
 }
-// the copy a resume reports: `copied` is followed (one listed match, or a full id not listed yet); else `said` tells why not
+// the copy a resume reports: `copied` is followed (one listed match, or a full id not listed yet)
 function copyOf(id: string, out: string, rows: AgentRow[]): { copy?: string; copied?: string; said: string } {
   const copy = /started a copy as\s+([0-9a-f][0-9a-f-]{5,})/i.exec(out)?.[1]?.toLowerCase()
   const hits = copy ? rows.filter(a => a.sid.toLowerCase() === copy || a.sid.toLowerCase().startsWith(copy)) : []
@@ -858,7 +858,7 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
     const r = await freshSession(h, opts.root ?? '', home, t, opts.current ?? '', `Its previous session was stuck: ${truth.unread} queued message(s) unread for ${Math.round(truth.oldestMs / 60_000)} min with no tool call.`, {}, true)
     return fresh(r) ? { ...r, text: `${t.id} was ${truth.text}: replaced by a new session with the handover (old conversation kept read-only). ${r.text}`, data: { ...(r.data as object), resumed: false } } : r
   }
-  // A session that reported done is over (finish.ts): its conversation is never resumed. Marked finished, or its last report is done
+  // A session that reported done is over (finish.ts): its conversation is never resumed
   const limits = await threadLimitsFor(h, t.id)
   const size = opts.limit ? null : (await readContext(h, home, t))?.tokens ?? null
   const isDone = !!t.finished || (!opts.limit && (await doneSession(h, home, t)))
@@ -877,7 +877,7 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
     const r = await freshSession(h, opts.root ?? '', home, t, opts.current ?? '', `Its saved model ${was} is not approved for this thread and a resume cannot change a saved model; this is a new session on sonnet.`, {}, false, !!opts.limit)
     return fresh(r) ? { ...r, text: `${t.id} was recorded on ${was}, which needs the user's approval, and a resume cannot change a saved model: a new session was started with the handover (old conversation kept read-only). ${r.text}`, data: { ...(r.data as object), resumed: false } } : r
   }
-  // `claude --bg --resume` continues the session itself only once its process has exited; while the process still lives (finished,
+  // `claude --bg --resume` continues the session itself only once its process has exited
   if (!opts.limit && aliveRow(row)) {
     const body = [msgs.length ? '' : opts.lead ?? resumeLead(await taskOf(h, home, t)), batchPrompt(msgs)].filter(Boolean).join('\n\n')
     const d = await directOut(h, home, t, row, u, body, opts.kind)
@@ -926,7 +926,7 @@ async function continuedCount(h: Host, home: string, id: string): Promise<number
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 export function listLine(o: { id: string; title?: string; state: string; live?: string; ctx?: string; usage?: string; lastText?: string; stale?: boolean; ended?: boolean; why?: string; stuckEnded?: string; keepGoing?: boolean; answerQ?: string; idleNote?: string; bootNote?: string; unverified?: string; goal?: string; rules?: number; continued?: number; waitsFor?: string; refs?: string; prUrl?: string; soft?: string; budget?: string; synthesised?: boolean; change?: string; waitRep?: string; connectors?: string }): string {
-  // an answer on its way replaces "waiting for your answer" (1.0.31: "answer queued, not read yet (4 min)"); a stuck session stays named
+  // an answer on its way replaces "waiting for your answer" (1.0.31: "answer queued, not read yet (4 min)")
   const stuckWord = o.live === 'stuck' || o.live === 'stalled' ? `, ${o.live}` : ''
   const word = `${o.state === 'open' ? (o.answerQ ? `${o.answerQ}${stuckWord}` : o.waitsFor ? o.waitsFor : o.live === 'waiting' ? 'waiting for your answer' : o.waitRep ? o.waitRep : o.live === 'idle' && o.idleNote ? o.idleNote : o.live || 'open') : o.state}${o.stale ? ' (report stale)' : ''}${o.stuckEnded ? ` (${o.stuckEnded}${o.why ? `: ${o.why}` : ''})` : o.ended ? ` (ended at once${o.why ? `: ${o.why}` : ''})` : ''}`
   const last = o.lastText ? `"${o.lastText.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS)}"${o.synthesised ? ` (${SYNTH_MARK})` : ''}` : `(no report) ${(o.title ?? '').slice(0, 40)}`
@@ -970,7 +970,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
     const mine = recs.filter(r => r && r.from === t.id && (r.kind === 'report' || r.kind === 'ask'))
     const lastRec = mine[mine.length - 1]
     const answerQ = t.state === 'open' && t.sid ? answerText((await answerInfo(h, home, t.id)).open, now0) : '' // an answer to its question that it has not read yet
-    // idle for threads.idleAlertMinutes with nothing reported (the desk's timer raises the notice once: stall.ts); a flag here so a listing shows it too
+    // idle for threads.idleAlertMinutes with nothing reported (the desk's timer raises the notice once: stall.ts)
     const idleNo = truth ? idleNoReport({ word: truth.word, keepGoing: t.keepGoing === true, lastAt: truth.lastAt, now: now0, minutes: stall.idleAlertMinutes, since: Math.max(Number(t.lastWake) || 0, Number(t.created) || 0), lastRec }) : null
     const endNo = truth ? await endDue(h, home, t, { word: truth.word, now: now0, minutes: stall.idleAlertMinutes, recs }) : null
     const idleNote = endNo ? endedNote(endNo.ms) : idleNo ? `idle ${Math.max(1, Math.round(idleNo.ms / 60_000))} min, no report` : ''
@@ -1014,7 +1014,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
   return { ok: true, text: (head ? `${head}\n` : '') + text + need + closedLine, data: out }
 }
 
-// the desk's `profile`: show a project's profile with what its threads used; mcp / plugins set the lists (a list left out stays as it is);
+// the desk's `profile`: show a project's profile with what its threads used
 async function profileAction(h: Host, home: string, i: Input): Promise<Out> {
   const project = (i.project ?? '').trim()
   if (!slugOk(project)) return err('profile needs project: a registered project name')
@@ -1116,7 +1116,7 @@ export function unusedField(e: Record<string, unknown>): string | null {
   return null
 }
 
-// find, ask and report answer from the store by script (threadask.ts); `new` and `start` carry the plan-window warning above
+// find, ask and report answer from the store by script (threadask.ts)
 export async function leanThread(h: Host, root: string, i: Input): Promise<Out> {
   try {
     if (i.action === 'find' || i.action === 'ask' || i.action === 'report' || i.action === 'messages' || i.action === 'inbox') {
@@ -1238,7 +1238,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
       const o = await approveAction(h, (i.id ?? '').trim(), tell)
       return o.ok ? { ok: true, text: o.text } : err(o.text)
     }
-    // a request still waiting is withdrawn, unsent, with the user's reason in `text`; the thread is told (deskactions.ts withdrawAction)
+    // a request still waiting is withdrawn, unsent, with the user's reason in `text`
     if (i.action === 'withdraw-action') {
       const o = await withdrawAction(h, (i.id ?? '').trim(), i.text ?? '', (thread, text) => leanThread(h, root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
       return o.ok ? { ok: true, text: o.text } : err(o.text)
@@ -1302,7 +1302,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
       return o.ok ? { ok: true, text: o.text } : err(o.text)
     }
     if (i.action === 'revoke-all') {
-      // 1.0.41: every approval of the list, only on the user's own typed order (revokeall.ts); a thread whose request waits again is told once
+      // 1.0.41: every approval of the list, only on the user's own typed order (revokeall.ts)
       const o = await revokeAllOrdered(h, (thread, text) => leanThread(h, root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
       return o.ok ? { ok: true, text: o.text } : err(o.text)
     }
@@ -1414,7 +1414,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             const held = await holdExpensive(h, t, i.model, i.effort ?? t.effort, i, 'resume')
             if (held) return held
           }
-          // A session keeps the lean-agent code it started with. When this one ran an older version than the installed one, a resume
+          // A session keeps the lean-agent code it started with
           const ran = runningOf(t) || t.version
           if (t.state === 'open' && t.sid && olderVersion(ran, installed)) {
             const was = ran
@@ -1475,7 +1475,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return { ok: true, text: keepText(id, i.on, limits), data: { keep: i.on } }
         }
         case 'keep-going': {
-          // `keep-going tN on|off`: the standing order "keep going, no asks" (continuepending.ts); without on/off it only says what is set
+          // `keep-going tN on|off`: the standing order "keep going, no asks" (continuepending.ts)
           if (i.on === undefined) {
             const eff = await keepGoingOf(h, t, (await continueConfig(h, home)).keepGoing)
             return { ok: true, text: keepGoingText(id, eff, eff && t.keepGoing !== true), data: { keepGoing: eff } }
@@ -1484,7 +1484,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return { ok: true, text: keepGoingText(id, i.on), data: { keepGoing: i.on } }
         }
         case 'finish': {
-          // only the desk's tick calls this (not in the tool's schema; finish.ts picks the candidates): the thread's last report is done.
+          // only the desk's tick calls this (not in the tool's schema)
           if (t.state !== 'open') return err(`${id} is ${t.state}: not finished`)
           if (t.finished) return { ok: true, text: `${id} is already finished`, data: { finished: false } }
           if (!t.sid) return { ok: true, text: `${id} has no session`, data: { finished: false } }
@@ -1519,13 +1519,13 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
         }
         case 'stall-restart':
         case 'auto-restart': {
-          // the desk's timer (autorestart.ts) at the context limit: the checkpoint was written, the session is idle. A NEW session with the
+          // the desk's timer (autorestart.ts) at the context limit: the checkpoint was written, the session is idle
           if (t.state !== 'open') return err(`${id} is ${t.state}: no automatic restart`)
           const r = await freshSession(h, root, home, t, installed, i.reason ?? (i.action === 'stall-restart' ? 'Its previous session stalled: no tool call or report for a long time; restarted by script.' : 'Its context was over the limit: checkpointed and restarted by script.'), i, i.force === true)
           return fresh(r) ? { ...r, text: `${id} restarted ${i.action === 'stall-restart' ? 'after a stall' : 'at the context limit'} as a new session (old conversation kept read-only). ${r.text}` } : r
         }
         case 'answer-restart': {
-          // only the desk's delivery tick calls this (deliver-to-thread.ts; not in the tool's schema): a message sent straight to the session started no turn
+          // only the desk's delivery tick calls this (deliver-to-thread.ts)
           if (t.state !== 'open') return err(`${id} is ${t.state}: no restart for an unanswered message`)
           if (typeof i.rewind !== 'number' || !Number.isInteger(i.rewind) || i.rewind < 0) return err(`${id}: answer-restart needs rewind (the inbox position the message batch began at)`)
           const consumed = await readJson<{ n?: number }>(h, `${tpath(home, id)}/consumed.json`, {})

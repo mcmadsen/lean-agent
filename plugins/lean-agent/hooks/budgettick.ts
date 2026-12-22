@@ -92,7 +92,7 @@ export async function softBudgetTick(h: Host, deps: TickDeps): Promise<string[]>
       }
       const level = budget === null ? 'ok' : budgetLevel(spent, budget)
       if (budget !== null && level === 'over' && !rec.over) {
-        // the soft budget never stops a thread: ONE notice to the desk (raise / park / continue); the thread is not messaged and goes on
+        // the soft budget never stops a thread: ONE notice to the desk (raise / park / continue)
         rec.over = now
         rec.near ??= now
         await writeJson(h, budgetFile(home, id), rec)

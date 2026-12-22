@@ -98,7 +98,7 @@ export type DecideEnv = {
 }
 export function makeDecisions(env: DecideEnv) {
   const { host, root, say: sayModel, tell, twoStep } = env
-  // ---- a request for an expensive model (expensive.ts): Approve / Deny press twice; Start on sonnet instead starts it on the default ----
+  // ---- a request for an expensive model (expensive.ts): Approve / Deny press twice
   const tellThread = (r: ModelRequest, text: string) => (r.thread === 'desk' ? Promise.resolve() : leanThread(host, root, { action: 'send', tN: r.thread, text, internal: true }).then(() => undefined, () => undefined))
   // the action that goes on after an approval or on sonnet: what a tool call asked for (a new thread is started now), nothing for a guard refusal
   const retryOf = (r: ModelRequest, model?: string) => ({ action: r.action === 'new' ? 'start' : r.action, tN: r.thread, ...(model ? { model } : r.asked ? { model: r.model, ...(r.effort ? { effort: r.effort } : {}) } : {}) })
@@ -364,13 +364,13 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    // 1.0.43: the rows of the last doctor check JOB (doctorsnap.ts), from memory; the render never runs the check (2 to 4 s) and never waits for one
+    // 1.0.43: the rows of the last doctor check JOB (doctorsnap.ts), from memory
     const snap = await doctorRowsNow(host)
     if (snap) chk = { at: snap.at, problems: snap.problems, notes: snap.notes, info: snap.info, mcp: snap.mcp }
     else chk ??= { at: now, problems: [], notes: [], info: [], mcp: [] }
     const problems = chk?.problems ?? []
     const notes = chk?.notes ?? []
-    // "lean-agent is not set up" only when the setup itself is missing; everything else the doctor found is a finding (fix vs info)
+    // "lean-agent is not set up" only when the setup itself is missing
     const missing = missingOf(problems)
     const fixes0 = [...problems.filter(p => !missing.includes(p)), ...notes]
     const info0 = chk?.info ?? []
@@ -671,7 +671,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       tell()
     }
     const closeDone = twoStep('close:done', () => closeIds('done'))
-    // ---- a request for an expensive model (expensive.ts): Approve / Deny press twice; Start on sonnet instead starts it on the default ----
+    // ---- a request for an expensive model (expensive.ts): Approve / Deny press twice
     const sayModel = (text: string, bad: boolean) => {
       notice = short(text, 300)
       if (bad) lastError = notice
@@ -759,10 +759,10 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     }
     // ---- Waiting: one card per thing that waits for the user, its button on the same card (1.0.32: on the thread's own card, or in Health) ----
     const needs = v?.needs ?? []
-    // the footer action names where the export goes (config.json feedback.destination); the default (local) keeps the plain label
+    // the footer action names where the export goes (config.json feedback.destination)
     const fbCfg = await feedbackConfig(host, homeP).catch(() => null)
     const feedbackLabel = fbCfg && fbCfg.dest !== 'local' ? `Feedback export (${destText(fbCfg)})` : 'Feedback export'
-    // "N dismissed" and its "show" toggle: the dismissed items are not counted above; show brings them back into this view (dim, no buttons)
+    // "N dismissed" and its "show" toggle: the dismissed items are not counted above
     const dismissedRows = v?.dismissed ?? []
     const dismissedN = dismissedRows.length + (v?.dismissedNotices.length ?? 0) + localHidden
     const dismissLine_ =
@@ -780,7 +780,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             <Text dimColor wrap="wrap">{`${n.text} (dismissed: a newer one will show again)`}</Text>
           </Box>
         )
-      // red only when something is broken (a blocked thread, the desk's model); amber is the label and the chip, the body is the normal text color
+      // red only when something is broken (a blocked thread, the desk's model)
       const tone = n.kind === 'blocked' && !n.key.startsWith('waiting:') ? 'error' : n.kind === 'deskmodel' ? 'error' : 'warning'
       const chipText = n.kind === 'question' ? 'question' : n.kind === 'push' ? 'ready to push' : n.kind === 'stalled' ? 'stalled' : n.kind === 'deskmodel' ? 'desk model' : n.kind === 'denial' || (n.kind === 'blocked' && !n.key.startsWith('waiting:')) ? 'blocked' : 'waiting'
       const t = n.thread ? v?.threads.find(x => x.id === n.thread) : undefined
@@ -898,7 +898,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       </Box>
     ))
 
-    // ---- the session list (1.0.33): EVERY session is a card (open, done or closed), all folded on startup; only the user's tap unfolds one ----
+    // ---- the session list (1.0.33): EVERY session is a card (open, done or closed), all folded on startup
     const expanded = (id: string) => ui.rows[`x${id}`] === true
     const toggleCard = (id: string) => toggleRow(`x${id}`)
     const showMessages = (id: string) => async () => {
@@ -1136,7 +1136,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         details,
       })
     }
-    // a closed thread: the same card (title, [closed], "N new", cost, "closed 3 h ago", Open); a tap unfolds Reopen, its last line and its messages
+    // a closed thread: the same card (title, [closed], "N new", cost, "closed 3 h ago", Open)
     const closedRow = (c: ClosedRow) => {
       const open = expanded(c.id)
       const msg = messagePieces(c.id)
@@ -1233,7 +1233,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         {buttons}
       </Box>
     )
-    // the standing own-PR grant (ownpr.ts): the user's own default, so information; Revoke takes the default away and removes the line
+    // the standing own-PR grant (ownpr.ts): the user's own default, so information
     const revokeOwnPress = (nt: NoticeRow) => async () => {
       resetViewCache()
       await stopWindow(host, 'a Revoke in the pane')
@@ -1641,7 +1641,7 @@ export async function paneRole($: any, role: { kind: string; id?: string }): Pro
       return $.ui.invalidate('ui.render')
     })
     cancels.push(() => t.cancel())
-    // toasts for what needs the user and for done reports (notify.ts, no model); the first pass only records what is already there
+    // toasts for what needs the user and for done reports (notify.ts, no model)
     const tick = async () => {
       const host = hostOf($)
       await warmUsage(host)

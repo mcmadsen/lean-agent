@@ -168,7 +168,7 @@ export function withRelies(t: string, relies: string[], sha: string, date: strin
   const inner = m[1]!.replace(/\s*relies-on:[\s\S]*$/, '').trimEnd()
   return t.replace(re, () => `<!-- lean-agent:${inner}${list ? ` relies-on: ${list}` : ''} -->`) // a function: `$&` in a symbol is text
 }
-// non-empty body lines of a rule: what the line cap counts (the scripts block's lines too; frontmatter and comments are free)
+// non-empty body lines of a rule: what the line cap counts (the scripts block's lines too)
 export const bodyLines = (t: string): number => ruleMetrics(t).lines
 
 // ---- lines an always-loaded file already says
@@ -207,7 +207,7 @@ const cut = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s
 // the rule's own lines: body lines that are no heading (what dupLines looks at)
 const contentLines = (t: string) => bodyOf(t.replace(SCRIPTS_BLOCK, '')).split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).length
 
-// over: rules past a cap that were copied anyway (grandfathered, warned); skipped: not copied at all (kept as they are in the checkout)
+// over: rules past a cap that were copied anyway (grandfathered, warned)
 export type SyncOut = { copied: string[]; removed: string[]; skipped: string[]; over?: string[]; excluded: boolean; exclude?: 'ok' | 'failed' | 'n/a' }
 
 async function exclude(h: Host, repo: string): Promise<boolean> {
@@ -633,7 +633,7 @@ async function exists(h: Host, repo: string, t: Token, cache: Map<string, boolea
   let res: boolean | null = null
   try {
     const grep = async () => {
-      // whole words (`Client` is not `ClientFactory`, `3000` is not `30001`); the synced rule copies are never a hit, excluded or not
+      // whole words (`Client` is not `ClientFactory`, `3000` is not `30001`)
       const r = await h.process.run(['git', 'grep', '--untracked', '--exclude-standard', '-F', '-w', '-q', '-e', t.text, '--', '.', ':(exclude).claude/rules/lean-agent', ':(exclude).claude/skills/lean-agent-*'], { cwd: repo })
       return r.exitCode === 0 ? true : r.exitCode === 1 ? false : null
     }

@@ -12,7 +12,7 @@ export type Host = {
   }
   process: { run: (argv: readonly string[], init?: any) => Promise<{ exitCode: number; stdout: string; stderr: string }> }
   env: { get: (n: string) => Promise<string | undefined> }
-  clock: { now: () => Promise<number> } // no sleep on purpose: a wait in a tool or hook is a `sleep` process (pause.ts); $.clock.sleep is counted against the hook's budget
+  clock: { now: () => Promise<number> } // no sleep on purpose: a wait in a tool or hook is a `sleep` process (pause.ts)
   store: { get: (k: string) => Promise<unknown>; set: (k: string, v: unknown) => Promise<void>; add?: (k: string, v: unknown) => Promise<boolean> /* writes only an unset key, across sessions; true = this call wrote it */; del?: (k: string) => Promise<void> } // the mod's own key-value store (not a file)
   ui?: { open: (pane: { id: string; title?: string }) => Promise<unknown> } // set by hostOf($) only (the fake host in the specs has none)
 }

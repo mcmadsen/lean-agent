@@ -19,7 +19,7 @@ export function ruleFields(msg: string): { field: string; code: string }[] {
 const short = (s: string, n = 300): string => s.replace(/\s+/g, ' ').trim().slice(0, n)
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
 
-// the work item type of the write: a create names it, an update reads it (one GET); a batch takes its first work item write
+// the work item type of the write: a create names it, an update reads it (one GET)
 async function typeOf(rd: Reader, base: string, kind: string, params: Record<string, unknown>): Promise<string | null> {
   if (kind === 'ado-workitem-create') return typeof params.type === 'string' && params.type ? params.type : null
   if (kind === 'ado-workitem-update' || kind === 'ado-workitem-relation') {

@@ -273,7 +273,7 @@ export type Deps = {
 const runsDir = (home: string, name: string) => `${leanDir(home)}/runs/${name}`
 const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
 
-// Returns the desk notices (ONE per finished run, one when a slot is held, one when a changed definition asks again). Idempotent: the session start
+// Returns the desk notices (ONE per finished run, one when a slot is held, one when a changed definition asks again)
 export async function scheduleTick(h: Host, d: Deps): Promise<string[]> {
   return exclusive(async () => {
     const st = await readState(h)

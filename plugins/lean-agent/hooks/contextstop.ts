@@ -62,7 +62,7 @@ export async function isExempt(h: Host, home: string, id: string): Promise<boole
 
 const nameOf = (tool: unknown) => String(tool ?? '').replace(/^mcp__lean-agent__/, '')
 
-// The gate for ONE tool call of the thread's own main loop (never a worker's). null = let it through. `deny`: the refusal line.
+// The gate for ONE tool call of the thread's own main loop (never a worker's). null = let it through
 export async function stopGate(h: Host, id: string, st: { sid: string; tokens: number; limit: number }, e: { tool?: unknown; text?: unknown; state?: unknown }): Promise<{ deny: string } | null> {
   const deny = { deny: stopLine(st.tokens, st.limit) }
   const name = nameOf(e.tool)
@@ -79,7 +79,7 @@ export async function stopGate(h: Host, id: string, st: { sid: string; tokens: n
   return null
 }
 
-// a worker's result (the subagent ended after the stop): kept for the fresh session, never acted on; false = nothing recorded
+// a worker's result (the subagent ended after the stop): kept for the fresh session, never acted on
 export async function notePending(h: Host, id: string, sid: string, p: SnapPending): Promise<boolean> {
   try {
     const home = await homeDir(h)

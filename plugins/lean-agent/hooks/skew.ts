@@ -133,7 +133,7 @@ export function skewRow(older: { id: string; run: string; installed: string }[],
 export const skewText = (run: string, installed: string) =>
   `lean-agent code ${run} is running but ${installed} is installed: start a new session (threads: close and Start)`
 
-// The skew sentence, or null (same or older install, or either one unknown). Cached for a minute: cheap enough for every turn.
+// The skew sentence, or null (same or older install, or either one unknown)
 export async function skewNote(h: Host, root: string, run: string = running.version): Promise<string | null> {
   if (!run) return null
   const now = await h.clock.now()

@@ -32,7 +32,7 @@ import { SOFT_WORDS, VERBS, createIn, instructionIn, revokeIn, typedApproval } f
 
 export const WRITES_TTL_MS = 24 * 60 * 60 * 1000
 export const WRITES_CAP = 40
-export const PR_KINDS = ['reply', 'status', 'comment', 'link', 'update'] // 1.0.50: `update` = ado-pr-update of the title / description only; never in a grant's default kinds (it must be asked for)
+export const PR_KINDS = ['reply', 'status', 'comment', 'link', 'update'] // 1.0.50: `update` = ado-pr-update of the title / description only
 export const WI_KINDS = ['comment', 'update']
 export const CREATE_KINDS = ['create'] // a NEW work item has no id: the grant's target is `{workitem: 'new'}` and rests on the user's words asking for it
 // the table: which request kind a grant kind covers (a batch is never one kind: every item is looked at)

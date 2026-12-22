@@ -23,7 +23,7 @@ export const resetHeartbeat = (): void => {
   lastSid = ''
 }
 
-// Writes the heartbeat unless one was written in the last 30 s (force: the session start). Never throws; returns whether it wrote.
+// Writes the heartbeat unless one was written in the last 30 s (force: the session start). Never throws
 export async function beat(h: Host, o: { sid: string; role: string; cwd: string; version: string; event: string; force?: boolean }): Promise<boolean> {
   try {
     if ((o.role !== 'desk' && o.role !== 'thread') || !SID.test(o.sid)) return false

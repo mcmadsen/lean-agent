@@ -97,7 +97,7 @@ export async function guard(h: Host, home: string, path: string): Promise<Guarde
   const real = ((await h.fs.stat(path, { resolve: true }).catch(() => null)) as { realPath?: string } | null)?.realPath?.replace(/(.)\/+$/, '$1')
   if (!leanReal || !real) return { ok: false, why: 'the file system gave no real path for it' }
   if (real !== `${leanReal}/${rel}`) return { ok: false, why: `a link inside the path (its real path is ${real})` }
-  // a folder is asked itself (it can be a mount point); a file lives on the device of its folder (one `stat` per folder, not per file)
+  // a folder is asked itself (it can be a mount point)
   const [a, b] = [await device(h, leanReal), await device(h, st.kind === 'dir' ? real : real.slice(0, real.lastIndexOf('/')))]
   if (!a || !b) return { ok: false, why: 'its device is unknown' }
   if (a !== b) return { ok: false, why: 'it is on another device' }
@@ -132,7 +132,7 @@ export type Corpus = { text: string; live: Set<string>; closed: Map<string, numb
 const FILES = ['thread.json', 'notes.md', 'state.json', 'brief.md', 'scratch/notes.md']
 export const MAX_THREAD_FOLDERS = 3000
 const MAX_FILE_CHARS = 2_000_000
-// thread id -> state (open | parked | closing: live; closed: with closedAt; anything unreadable: unknown, protected like a live one)
+// thread id -> state (open | parked | closing: live; closed: with closedAt)
 export async function liveCorpus(h: Host, home: string): Promise<Corpus> {
   const c: Corpus = { text: '', live: new Set(), closed: new Map(), unknown: new Set(), incomplete: '' }
   const parts: string[] = []
@@ -161,7 +161,7 @@ export async function liveCorpus(h: Host, home: string): Promise<Corpus> {
   c.text = parts.join('\n')
   return c
 }
-// does a live thread (or the desk's handover) name this path? (the full path, or its `.lean-agent/...` tail; a file also by its own long name)
+// does a live thread (or the desk's handover) name this path? (the full path, or its `.lean-agent/...` tail)
 export function refers(c: Corpus, home: string, path: string): boolean {
   const lean = leanDir(home)
   const tail = path.startsWith(`${lean}/`) ? `.lean-agent/${path.slice(lean.length + 1)}` : path

@@ -78,7 +78,7 @@ const envBlock = (doc: Record<string, any> | null): Record<string, string> => {
   if (isObj(doc?.env)) for (const [k, v] of Object.entries(doc!.env)) if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = String(v)
   return out
 }
-// the variables a desk session has: the user settings env block plus the desk folder's own (project settings). NOT the shell.
+// the variables a desk session has: the user settings env block plus the desk folder's own (project settings)
 async function setNames(h: Host, home: string, files: string[]): Promise<Set<string>> {
   const out = new Set<string>()
   for (const f of files) for (const [k, v] of Object.entries(envBlock(await readObj(h, f)))) if (v !== '') out.add(k) // an empty value falls back to the default, like unset

@@ -25,7 +25,7 @@ export type ScratchFile = { name: string; size: number; first: string }
 // a reviewer's JSON block the mod saved when the reviewer answered (reviewsave.ts): listed right after notes.md, so a restart finds it
 export const reviewBlock = (name: string): boolean => /^review-[\w.-]+-\d+\.json$/.test(name)
 
-// the files of <thread folder>/scratch (not folders), largest list capped; the first non-empty line of each is its summary. Never throws.
+// the files of <thread folder>/scratch (not folders), largest list capped
 export async function scratchList(h: Host, dir: string): Promise<ScratchFile[]> {
   try {
     const out: ScratchFile[] = []

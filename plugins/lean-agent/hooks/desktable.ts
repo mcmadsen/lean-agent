@@ -135,7 +135,7 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
     if (d) paths.set(id, { d, n: ledger.length })
     rows.push(row)
   }
-  // the rows: the user's turn first, then done, working, the recently closed (at most keepRows of them), parked; at most MAX_ROWS in all
+  // the rows: the user's turn first, then done, working, the recently closed (at most keepRows of them), parked
   rows.sort((a, b) => a.rank - b.rank || num(b.id) - num(a.id))
   const shown: Row[] = []
   let nClosed = 0

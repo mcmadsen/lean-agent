@@ -25,7 +25,7 @@ export const intentOf = (text: string, skip: (id: string) => boolean = () => fal
   return null
 }
 
-// a prompt that already is a direct call: `/lean-agent:review ...` (also as the expanded `<command-name>` form); the old `threads` is `list`
+// a prompt that already is a direct call: `/lean-agent:review ...` (also as the expanded `<command-name>` form)
 export function directUse(text: string): string | null {
   const m = /^\s*(?:<command-name>\s*)?\/?lean-agent:([a-z][a-z-]*)/i.exec(text)
   if (!m) return null

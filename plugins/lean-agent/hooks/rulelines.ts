@@ -25,7 +25,7 @@ export const PREFACE = '- Prefer scripts over model work for counting, summing, 
 const BLOCK = /\n*<!-- lean-agent:scripts -->[\s\S]*?<!-- \/lean-agent:scripts -->\n*/
 const withBlock = (base: string, lines: string[]) => `${base.replace(/\n*$/, '\n')}${MARK_OPEN}\n${lines.join('\n')}\n${MARK_CLOSE}\n`
 
-// the reserve (config scripts.ruleChars, 0 to 2x the soft cap; the lines follow it: one per 160 characters, at least RESERVE_LINES) and the pins
+// the reserve (config scripts.ruleChars, 0 to 2x the soft cap)
 export async function scriptCap(h: Host): Promise<{ chars: number; lines: number; pinned: string[] }> {
   const v = await cfgRaw(h, 'scripts.ruleChars').catch(() => undefined)
   const n = typeof v === 'string' && v.trim() ? Number(v) : v

@@ -44,7 +44,7 @@ export async function olderCandidates(h: Host, root: string): Promise<Cand[]> {
 }
 
 export type Plan = { go: Cand[]; skip: { id: string; why: string }[] }
-// who is restarted now and who is listed with the reason; `rows`: claude agents (null = the listing failed: nothing is restarted on a guess)
+// who is restarted now and who is listed with the reason
 export function planOf(cands: Cand[], rows: AgentRow[] | null, o: { auto: boolean; done?: string[] }): Plan {
   const plan: Plan = { go: [], skip: [] }
   if (!rows) return plan

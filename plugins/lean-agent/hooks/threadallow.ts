@@ -134,7 +134,7 @@ export async function recordAllowOurs(h: Host, thread: string): Promise<void> {
   await writeJson(h, ownsFile(home, thread), { allow: ALLOW_RULES, deny: DENY_RULES })
 }
 
-// true when group and others have no access to the file (mode 600 / 400): GNU `stat -c %a`, BSD `stat -f %Lp`; unknown reads as not private
+// true when group and others have no access to the file (mode 600 / 400): GNU `stat -c %a`, BSD `stat -f %Lp`
 async function userOnlyFile(h: Host, path: string): Promise<boolean> {
   for (const argv of [['stat', '-c', '%a', path], ['stat', '-f', '%Lp', path]]) {
     const r = await h.process.run(argv).catch(() => null)
@@ -185,6 +185,6 @@ export async function allowRule(h: Host, thread: string, cls: string): Promise<{
   const home = await homeDir(h)
   const path = settingsFile(home, t)
   if (!(await h.fs.exists(path).catch(() => false))) return { ok: false, text: `${t} has no settings file (not a thread of this desk)` }
-  const r = await refreshThreadAllow(h, t, { allow: rules, deny: DENY_RULES }).catch(() => null) // (only this class and the deny rules that go with it are added; what is ours from before stays: the table decides what leaves)
+  const r = await refreshThreadAllow(h, t, { allow: rules, deny: DENY_RULES }).catch(() => null) // (only this class and the deny rules that go with it are added)
   return r && r.state !== 'unparsable' ? { ok: true, text: `${t}: ${rules.length} allow rule(s) for "${cls}" ${r.state === 'written' ? 'written to its settings.json' : 'already there'}; a running session reads them when the engine rereads its settings, a restart does for sure (rules: ${rules.slice(0, 3).join(', ')}${rules.length > 3 ? ', ...' : ''})` } : { ok: false, text: `${t}: its settings.json does not parse; nothing written` }
 }

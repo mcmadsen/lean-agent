@@ -68,7 +68,7 @@ async function pctState(h: Host): Promise<WState> {
 const pctText = (s: WState) => (s.pct === null && s.tokenCap ? 'not measured' : `${Math.round(s.pct ?? 0)}%`)
 const resetText = async (h: Host, s: WState): Promise<string> => (s.resetsAt ? `resets ${fmtUntil(s.resetsAt, await h.clock.now())}` : 'reset time unknown')
 
-// "5h window 74%: throttled (haiku only, no low priority threads)" for `lean_thread list` and `lean_doctor stats`; '' when nothing is measured
+// "5h window 74%: throttled (haiku only, no low priority threads)" for `lean_thread list` and `lean_doctor stats`
 export async function throttleLine(h: Host): Promise<string> {
   const s = await windowState(h)
   const wk = s.weekly ? `${await weeklyStop(h, s)}: no new thread, agent or reviewer starts (urgent excepted)` : ''

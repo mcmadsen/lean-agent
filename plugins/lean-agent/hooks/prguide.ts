@@ -97,7 +97,7 @@ const STYLES: { kind: 'conventional' | 'workitem'; re: RegExp; ci: boolean; exam
   { kind: 'workitem', re: /^\[?(AB#|#)?\d{1,8}\]?[:\s-]+\S/, ci: false, example: '#1234 add the export endpoint' },
   { kind: 'workitem', re: /^\[?[A-Z][A-Z0-9]{1,9}-\d+\]?[:\s-]+\S/, ci: false, example: 'PROJ-123: add the export endpoint' },
 ]
-// a subject of a merge as a PR title: "Merged PR 12: title" (Azure DevOps) and "title (#12)" (a squash merge); a plain merge commit names no title
+// a subject of a merge as a PR title: "Merged PR 12: title" (Azure DevOps) and "title (#12)" (a squash merge)
 export function prTitleOf(subject: string): string | null {
   const s = subject.trim()
   if (!s || /^merge (pull request|branch|remote-tracking|tag)\b/i.test(s)) return null

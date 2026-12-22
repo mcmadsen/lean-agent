@@ -48,7 +48,7 @@ export async function deskChoice(h: Host, home: string): Promise<Choice> {
   return { model: okModel(c.model) ? c.model : DESK_DEFAULT.model, effort: okEffort(c.effort) ? c.effort : DESK_DEFAULT.effort }
 }
 
-// a thread's choice: the call's, else the thread's recorded one, else config.json, else the default; a bad value is an error
+// a thread's choice: the call's, else the thread's recorded one, else config.json, else the default
 export const ORCHESTRATE_EFFORT = 'medium'
 export async function threadChoice(h: Host, home: string, given: { model?: string; effort?: string }, recorded?: Partial<Choice> & { effortSet?: boolean }, orchestrate = false): Promise<Choice | string> {
   if (given.model !== undefined && !okModel(given.model)) return `model must be one of ${MODELS.join(', ')}`

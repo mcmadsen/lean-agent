@@ -18,7 +18,7 @@ export function fmtTokens(n: number): string {
 export type UsageHead = { windowTokens: number; windowPct: number | null; weekPct: number | null; rolling?: boolean }
 const pct = (n: number | null | undefined): string => (typeof n === 'number' && Number.isFinite(n) ? `${Math.round(n)}%` : '')
 
-// the unfolded pane header: "window 1.2M tokens (1%) · 7d 65%"; a rolling 5 h says so ("last 5h 1.2M tokens"); "usage n/a" when nothing is known
+// the unfolded pane header: "window 1.2M tokens (1%) · 7d 65%"; a rolling 5 h says so ("last 5h 1.2M tokens")
 export function headerText(s: UsageHead | null | undefined): string {
   if (!s) return 'usage n/a'
   const p = pct(s.windowPct)
@@ -26,7 +26,7 @@ export function headerText(s: UsageHead | null | undefined): string {
   const d = pct(s.weekPct)
   return d ? `${w} · 7d ${d}` : w
 }
-// the folded header line: the window's token number only ("1.2M tokens"; the pane adds its own "window 61%" next to it, a rolling 5 h says so)
+// the folded header line: the window's token number only ("1.2M tokens")
 export const foldedText = (s: UsageHead | null | undefined): string => (s ? `${s.rolling ? 'last 5h ' : ''}${fmtTokens(s.windowTokens)} tokens` : 'usage n/a')
 // the compact line for the minimised pane and a thread's status line
 export const deskText = (s: UsageHead | null | undefined): string => (s ? `${s.rolling ? 'last 5h' : 'window'} ${fmtTokens(s.windowTokens)} tokens` : 'usage n/a')
@@ -47,7 +47,7 @@ export const closedText = (tokens: number): string => `window ${fmtTokens(tokens
 // "6.4k/8k" next to a thread's context: its lifetime usage against its soft budget
 export const budgetText = (used: number, budget: number): string => `${fmtTokens(used)}/${fmtTokens(budget)}`
 
-// "48k", "48 000", "1.5M", "2m" typed by a person -> tokens; null when it is not a number of tokens (a bare number is tokens, k / m / g multiply)
+// "48k", "48 000", "1.5M", "2m" typed by a person -> tokens
 export function parseTokenCount(text: unknown): number | null {
   const m = /^\s*(\d+(?:[.,]\d+)?)\s*([kmg]?)\s*(?:tokens?)?\s*$/i.exec(String(text ?? '').replace(/(\d)[\s_](\d{3})\b/g, '$1$2'))
   if (!m) return null

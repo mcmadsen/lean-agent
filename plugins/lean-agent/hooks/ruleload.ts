@@ -161,7 +161,7 @@ export function gitReads(cmd: string, cwd = ''): { paths: string[]; repos: strin
   return { paths: [...new Set(paths)].slice(0, MAX_CALL_PATHS), repos: [...new Set(repos)] }
 }
 
-// absolute paths a tool call touches; `loose` = may be a directory or a shell argument; `repos` = the checkouts a read-only git command ran in
+// absolute paths a tool call touches; `loose` = may be a directory or a shell argument
 export function pathsOfCall(tool: string, e: any, o: { cwd?: string } = {}): { paths: string[]; loose: boolean; repos: string[] } {
   const one = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.split('/').includes('..') ? [v.replace(/\/+$/, '') || '/'] : []) // a `..` path is never placed inside a project by its spelling
   if (tool === 'Bash') {

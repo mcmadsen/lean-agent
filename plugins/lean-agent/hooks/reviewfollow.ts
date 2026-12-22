@@ -15,7 +15,7 @@ export async function unpostedOf(h: Host, thread: string): Promise<Unposted[]> {
   const v = await h.store.get(key(thread)).catch(() => undefined)
   return Array.isArray(v) ? (v as Unposted[]).filter(u => u && typeof u.where === 'string' && typeof u.text === 'string') : []
 }
-// kept until the desk was asked about them (a later post of the same text drops one: see `remaining`); one pane notice names them
+// kept until the desk was asked about them (a later post of the same text drops one: see `remaining`)
 export async function noteUnposted(h: Host, thread: string, items: Omit<Unposted, 'ts'>[]): Promise<void> {
   if (!items.length) return
   const ts = await h.clock.now()
@@ -64,7 +64,7 @@ export function followup(i: FollowIn): Follow | null {
   if (ext && !i.wrote) {
     const counts = i.rec!.counts ?? {}
     const sev = Object.entries(counts).flatMap(([k, n]) => Array.from({ length: Math.max(0, Math.min(60, n)) }, () => k))
-    // the PR's author is unknown here: never an approve (author = true); the unsigned verdicts can only make the vote stricter
+    // the PR's author is unknown here: never an approve (author = true)
     const wait = voteAdvice(sev, i.rec!.verdicts!.every(v => v === 'approve'), true).vote === 'wait-for-author'
     const vote = 'wait for author / request changes'
     const options = [...(sev.length ? [`${FOLLOW.post} (${sev.length})${wait ? ` and vote ${vote}` : ''}`] : []), ...(wait ? [`${FOLLOW.vote} (${vote})`] : []), `${FOLLOW.leave} (post nothing)`]

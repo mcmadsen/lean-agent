@@ -22,7 +22,7 @@ export const noteToolResult = (tool: string, text: string, now: number): void =>
   last = { at: now, tool: tool.replace(/^mcp__lean-agent__/, '') || 'tool', text: body }
 }
 export const synthLine = (tool: string, text: string): string => `${tool}: ${flat(text).slice(0, SYNTH_CHARS) || '(no output)'}`
-// the turn end: no assistant text and a tool result of THIS turn came last = the line; any other turn end clears it. Never throws.
+// the turn end: no assistant text and a tool result of THIS turn came last = the line; any other turn end clears it
 export async function noteSynthAtTurnEnd(h: Host, home: string, id: string, o: { lastText: string | null; since: number }): Promise<void> {
   try {
     const line = !o.lastText && last && last.at >= o.since ? { at: last.at, text: synthLine(last.tool, last.text) } : {}
@@ -31,7 +31,7 @@ export async function noteSynthAtTurnEnd(h: Host, home: string, id: string, o: {
     /* display only */
   }
 }
-// the line to show for a thread: only while its turn has ended (idle) and it is newer than the last report; null otherwise
+// the line to show for a thread: only while its turn has ended (idle) and it is newer than the last report
 export async function readSynth(h: Host, home: string, id: string, o: { idle: boolean; lastReportTs: number }): Promise<string | null> {
   if (!o.idle) return null
   const s = await readJson<{ at?: number; text?: string } | null>(h, synthFile(home, id), null)

@@ -98,7 +98,7 @@ export const privateHidden = async (h: Host, home: string) => (await readJson<Re
 
 async function threadsOf(h: Host, home: string): Promise<Thread[]> {
   const out: Thread[] = []
-  // (both callers count the threads that are not closed: the live index, threadidx.ts; a small desk without an index is listed as before)
+  // (both callers count the threads that are not closed: the live index, threadidx.ts)
   const ents = await liveNames(h, home)
   for (const e of ents) {
     if (!/^t\d+$/.test(e.name)) continue

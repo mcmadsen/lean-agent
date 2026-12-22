@@ -4,13 +4,13 @@
 
 ### Added
 - **Approve-all for x minutes**: type `/lean-agent:approve-all 30` in the desk (1 to 480 minutes; `off`; no argument = the status) and answer Approve to the ONE question that follows: the threads' routine remote writes go out without a question for that time ([approve-all.md](docs/approve-all.md)).
-  - Covered (an allow-list in code): PR comments, replies and thread status, work item create / update / comment / relation / PR link, PR title and description, plain pipeline and workflow runs on the thread's own branch, and a push (with its PR) of a sha with a full green review. Only in the project's own repository, and only on a PR or work item that is the thread's own or created by the user; unknown is asked.
+  - Covered (an allow-list in code): PR comments, replies and thread status, work item create / update / comment / relation / PR link, PR title and description, plain pipeline and workflow runs on the thread's own branch, and a push (with its PR) of a sha with a full green review. Only in the project's own repository, and only on a PR or work item that is the thread's own or created by the user; unknown is asked. A run or push also needs the branch in the thread's own linked worktree and no auto-complete on its open PR; a push goes only to the repository the project had when the window started.
   - Still asked: votes, review verdicts, reviewers, labels, unlinks, policy re-queue, draft / abandon / target changes, runs with parameters, texts with a bot command or an @mention, closing a thread of a PR with auto-complete, degraded or non-green pushes, public issues, settings, schedules, the worktree setup, expensive models, and every request made before the window.
   - Only the user turns it on: the whole message typed in the desk (never the first message of a process: `claude --bg "<text>"` marks its text as typed), then Approve in the mod's signed question (5 minutes, single use). A tool call that carries the command is refused.
   - The window is signed and its end is checked at each send; at most `actions.approveAllMax` (100) writes, counted by claims that parallel sessions cannot share. The pane shows the minutes left with Stop; any revoke order ends it; one summary at the end, writes in progress are told when they finish. Claude Code's own permission checks are not affected.
 
 ### Changed
-- Size: spec comments over 44 characters cut at a clause boundary, source comments over 150 characters at a sentence boundary (71 KB of the type-check limit freed, no code or assertion changed).
+- Size: spec comments over 44 characters cut at a clause boundary, source comments over 122 characters at a sentence boundary (85 KB of the type-check limit freed, no code or assertion changed).
 
 ## 1.0.66
 

@@ -61,7 +61,7 @@ export async function chooseNode(h: Host, home: string, want: string, path: stri
   return { ok: false, text: oldNodeText(shown.p, shown.v), ...(shown.v ? {} : { quiet: true as const }) }
 }
 
-// the node to start: the kept pick while (jobs.node, PATH) and the binary's real path are the same; after a day the same node is asked again first
+// the node to start: the kept pick while (jobs.node, PATH) and the binary's real path are the same
 export async function pickNode(h: Host): Promise<NodePick> {
   const home = await homeDir(h)
   const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, {})

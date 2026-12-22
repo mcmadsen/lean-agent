@@ -38,7 +38,7 @@ export async function cfgRaw(h: Host, key: string): Promise<unknown> {
   return nested ?? cfg?.[key]
 }
 
-// a number key: its value when finite and within [min, max], else the default; null when the default is "none" and no valid value is set
+// a number key: its value when finite and within [min, max], else the default
 export async function cfgNum(h: Host, key: Key): Promise<number | null> {
   const k = KEYS[key] as { dflt: number | null; min?: number; max?: number }
   const v = await cfgRaw(h, key)

@@ -98,7 +98,7 @@ async function takePr(h: Host, thread: string, ref: Omit<OwnPr, 'since' | 'url' 
 type Ref = Omit<OwnPr, 'since' | 'url' | 'how'>
 const asOwn = (r: ForgeRef): Ref => ({ host: r.host, org: r.org, project: r.project, repo: r.repo, id: r.n })
 
-// the PR opened by the thread's own push (the push result's PR link; a PR that was already open is not opened by this push: the caller does not ask)
+// the PR opened by the thread's own push (the push result's PR link)
 export async function recordPushPr(h: Host, thread: string, url: string): Promise<string | null> {
   const ref = parseForgeUrl(url)
   if (!ref || ref.type !== 'pr' || !threadOk(thread)) return null
@@ -279,7 +279,7 @@ export async function runOwnPr(h: Host, id: string, inline = false): Promise<{ s
     return true
   }, inline)
   if (!out) return null
-  if (out.held) return out.held // 1.0.50: in its hold window (sendhold.ts): the thread is told it goes out and no question is asked; the desk's timer sends it after the window
+  if (out.held) return out.held // 1.0.50: in its hold window (sendhold.ts): the thread is told it goes out and no question is asked
   const what = `${out.plan.headline}: ${(out.plan.steps ?? [out.plan]).map(s => s.text).join('; ')}`
   if (!out.sent) return { sent: false, line: `sent under the own-PR default FAILED: ${out.text}`, ...(out.outcome ? { outcome: out.outcome } : {}) }
   const line = `sent under the own-PR default (${r.thread} owns PR ${pr.id}): ${what} (write ${taken} of ${cfg.max} today)`

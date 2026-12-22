@@ -114,7 +114,7 @@ export async function afterWorktree(h: Host, deps: Deps, o: { project: string; p
   const found = await deps.lookup(h, o.project, cfg.script).catch((e: unknown) => ({ ok: false as const, why: String((e as Error)?.message ?? e).slice(0, 160) }))
   if (!found.ok) return done({ ...base, state: 'failed', sha: '', why: found.why })
   if (!(await isApproved(h, o.project, found.name, found.sha))) {
-    // asked once per version while that request is open; a failed ask, or a request denied / expired / withdrawn since, is asked again
+    // asked once per version while that request is open
     const k = askedKey(o.project, found.name, found.sha)
     const prev = (await h.store.get(k).catch(() => null)) as { id?: unknown } | number | null
     const waits = !prev ? false : !deps.open ? true : typeof prev === 'object' && typeof prev.id === 'string' && prev.id ? await deps.open(h, prev.id).catch(() => false) : false

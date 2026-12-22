@@ -299,7 +299,7 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; 
     const prev0 = await readSnap(h, thread)
     const prev = prev0?.url === url ? prev0 : null // (a snapshot of the thread's EARLIER PR is no base for this one)
     const me = { at: now, pr: ref.n, url }
-    // (the card's mark stays on every later snapshot that is not open, a failed read too; a card check sets it on a read that saw it closed)
+    // (the card's mark stays on every later snapshot that is not open, a failed read too)
     const write = async (s0: PrSnap): Promise<PrSnap> => {
       const s = s0.state && s0.state !== 'open' && ((deps.card && s0.ok) || prev?.card) ? { ...s0, card: true as const } : s0
       await atomicWrite(h, await snapFile(h, thread), JSON.stringify(s) + '\n').catch(() => undefined)

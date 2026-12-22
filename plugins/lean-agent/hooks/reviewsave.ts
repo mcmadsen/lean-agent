@@ -4,7 +4,7 @@
 import type { Host } from './state'
 import { atomicWrite, homeDir, threadsDir } from './state'
 
-// the last fenced json block of the answer, else the last balanced top-level object; only an object that looks like a review result counts
+// the last fenced json block of the answer, else the last balanced top-level object
 export function blockFrom(text: string): Record<string, unknown> | null {
   const cands: string[] = []
   for (const m of text.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) cands.push(m[1]!.trim())

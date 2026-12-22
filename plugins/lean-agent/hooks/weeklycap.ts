@@ -19,7 +19,7 @@ async function snapshot(h: Host): Promise<{ at: number; windows: Raw[] } | null>
   const snap = await readJson<{ at?: unknown; windows?: Raw[] } | null>(h, `${leanDir(home)}/desk/windows.json`, null).catch(() => null)
   return snap && Array.isArray(snap.windows) ? { at: Number(snap.at) || 0, windows: snap.windows } : null
 }
-// one window's reading: null when it is not in the snapshot; `stale` when its reset time has passed (what it said no longer holds)
+// one window's reading: null when it is not in the snapshot
 export async function reading(h: Host, kind: Reading['kind']): Promise<Reading | null> {
   const snap = await snapshot(h).catch(() => null)
   const w = snap?.windows.find(x => x?.kind === kind)

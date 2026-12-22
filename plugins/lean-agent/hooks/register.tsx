@@ -300,10 +300,10 @@ export const currentRole = () => role
 
 const DOCTOR = 'lean_doctor'
 const DOCTOR_SCHEMA = { type: 'object', properties: { action: { type: 'string', enum: ['check', 'fix', 'restart-older', 'migrate', 'stats', 'compare', 'export', 'mcp-env', 'mcp', 'dismiss-old-desk', 'refusals', 'context', 'overhead', 'handover', 'memory', 'window', 'budget', 'summary', 'budget-reset', 'worktrees', 'prune-worktrees', 'cleanup', 'cleanup-run', 'selftest', 'job'] }, session: { type: 'string', description: 'overhead, context: a session id or thread id tN (its recorded context by part, largest first, with what shrinks each); context desk: what the desk\'s own conversation consists of (by source, the ten largest items, growth per turn); overhead: "probe" or "probe tN" runs a few one-word haiku calls (about 5 cents)' }, name: { type: 'string', description: 'mcp-env: the variable name, never a secret; handover: the thread id; selftest: all lists the passes too; job: a job id like j3 (none: the newest jobs)' }, value: { type: 'string', description: 'mcp-env: its NON-secret value; without name and value it lists the servers that need one' }, replace: { type: 'boolean', description: 'mcp-env: true ONLY when the user asked to change a value that is set' }, days: { type: 'number', description: 'stats, summary, refusals: days back (default 7)' }, project: { type: 'string', description: 'stats, compare, mcp: the registered project' }, mode: { type: 'string', enum: ['overhead', 'history'], description: 'compare: overhead (default) or history' }, notes: { type: 'string', description: 'export: free text for a Notes section' } }, required: ['action'] }
-// settings (configtool.ts, the config skill): the desk's only way to change ~/.lean-agent/config.json; a thread or worker never has it
+// settings (configtool.ts, the config skill): the desk's only way to change ~/.lean-agent/config.json
 const CONFIG = 'lean_config'
 const CONFIG_SPEC = { name: CONFIG, description: 'Settings (config skill): list [group], get, set, unset, validate. A safety-loosening key changes only on the user\'s typed words.', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'get', 'set', 'unset', 'validate'] }, group: { type: 'string', description: 'list: one group' }, key: { type: 'string', description: 'get, set, unset: dotted key' }, value: { type: ['string', 'number', 'boolean', 'array'], description: 'set: the new value' } }, required: ['action'] } }
-// execution model (orchestrate.ts): a test / build run whose output goes to a file; the thread gets exit code, failing tests, last 40 lines
+// execution model (orchestrate.ts): a test / build run whose output goes to a file
 const RUN = 'lean_run'
 const RUN_SPEC = { name: RUN, description: 'Run a test or build command: the output goes to a file; you get the exit code, totals and failures (a clean run is one line). Use it instead of Bash for tests and builds.', inputSchema: { type: 'object', properties: { command: { type: 'string', description: 'the test / build command' }, context: { type: 'boolean', description: 'INSTEAD of command: what fills your context (sources by size, one fix)' }, pull: { type: 'string', enum: ['brief', 'reports', 'notes', 'snapshot', 'preflight', 'memory'], description: 'INSTEAD of command: read a part of your restart store; no section = a list or headings' }, section: { type: 'string', description: 'pull: reports "<n>" or a word; notes / brief a heading; snapshot "status,tasks"; preflight / memory words' }, checkpoint: { type: 'object', description: 'INSTEAD of command: restart at once (context near the cap) after writing scratch/notes.md: {next: "<next step, 1-3 sentences>"}; end your turn; a new session continues', properties: { next: { type: 'string' } }, required: ['next'] }, cwd: { type: 'string', description: 'absolute folder (default: the thread\'s folder)' }, ci: { type: 'object', description: 'INSTEAD of command: read-only CI check, waits waitMinutes (10; max 9) then the state: call again. {host: "ado", org, project, id | ids | branch} or {host: "github", repo, id | ids | pr | branch}; id: from a run action', properties: { host: { type: 'string', enum: ['ado', 'github'] }, org: { type: 'string' }, project: { type: 'string' }, repo: { type: 'string' }, id: { type: 'number' }, ids: { type: 'array', items: { type: 'number' } }, branch: { type: 'string' }, pr: { type: 'number' }, waitMinutes: { type: 'number' } }, required: ['host'] }, get: { type: 'object', description: 'INSTEAD of command: a forge READ by the mod (GET only). {host: "ado", org, project, path | repo, pr, threads: true} or {host: "github", path}; select = dotted field paths to keep', properties: { host: { type: 'string', enum: ['ado', 'github'] }, org: { type: 'string' }, project: { type: 'string' }, repo: { type: 'string' }, pr: { type: 'number' }, threads: { type: 'boolean' }, path: { type: 'string' }, query: { type: 'object' }, select: { type: 'array', items: { type: 'string' } } }, required: ['host'] }, 'pr-guide': { type: ['boolean', 'object'], description: 'INSTEAD of command: this repo\'s PR guidelines; {title, body} lints a PR text', properties: { title: { type: 'string' }, body: { type: 'string' } } }, 'pr-changes': { type: 'object', description: 'INSTEAD of command: a PR\'s changed files with line ranges, no checkout. {forge: "ado"|"github", org, project, repo, pr, iteration?}', properties: { forge: { type: 'string', enum: ['ado', 'github'] }, org: { type: 'string' }, project: { type: 'string' }, repo: { type: 'string' }, pr: { type: 'number' }, iteration: { type: 'number' } }, required: ['forge', 'pr'] } }, required: [] } }
 const TOOL = 'lean_thread'
@@ -360,14 +360,14 @@ const SCHEMA = {
 
 
 let cwd = ''
-// AgentInfo (`$.agent.list()`) names the spawned type `type` (`lean-agent:worker-sonnet`); the other spellings are tolerated,
+// AgentInfo (`$.agent.list()`) names the spawned type `type` (`lean-agent:worker-sonnet`)
 export const UNRESOLVED = 'unresolved'
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 export const typeOfAgent = (list: any[], id: string, ev?: any): string => {
   const a = (Array.isArray(list) ? list : []).find(x => x?.id === id || x?.agentId === id)
   return str(a?.type) || str(a?.subagentType) || str(a?.agentType) || str(a?.agent_type) || str(ev?.agentType) || str(ev?.agent_type) || UNRESOLVED
 }
-// a runner's own effort for its ledger rows: the Agent call's (answers.ts), else its agent type's frontmatter; read once per runner
+// a runner's own effort for its ledger rows: the Agent call's (answers.ts), else its agent type's frontmatter
 const frontEfforts = new Map<string, string>()
 async function runnerEffort($: any, host: any, agentId: string, type?: string): Promise<string> {
   const own = runnerEffortOf(agentId)
@@ -421,7 +421,7 @@ let turnStartedAt = 0
 let lastEnd = '' // the turn end last handled (tokens@time): session.measure and turn.complete both reach it, once is enough
 let lastTokens: number | null = null
 
-// The hard stop at the context limit (contextstop.ts): set at a turn end over the limit or by the tool.call check; cleared when the size is
+// The hard stop at the context limit (contextstop.ts): set at a turn end over the limit or by the tool.call check
 let stopped: { sid: string; tokens: number; limit: number } | null = null
 let mainCalls = 0
 const STOP_EVERY = 10
@@ -538,7 +538,7 @@ async function threadEnd(host: Host, id: string, tokensIn: unknown, sid: string,
 // the desk's 10 s tick (exported for the specs): finished threads, queued messages, unread reports
 export async function deskSweep($: any, host2: Host): Promise<void> {
   await ensureGitHooksSoon(host2).catch(() => undefined)
-  // a thread whose last report is done and whose turn has ended is finished as a session (its process stopped; the next message
+  // a thread whose last report is done and whose turn has ended is finished as a session (its process stopped)
   for (const id of await sweepFinished(host2, id => leanThread(host2, $.plugin.root, { action: 'finish', tN: id })).catch(() => [] as string[])) $.ui.notify(finishedText(id), { key: `lean-finished-${id}` })
   await sweep(host2, id => leanThread(host2, $.plugin.root, { action: 'wake', tN: id }))
   const n = (await unreadReports(host2)).recs.length
@@ -625,7 +625,7 @@ async function soft($: any, label: string, fn: () => Promise<unknown>): Promise<
   }
 }
 
-// the engine replaces a tool registered again under the same name, so a repeat is harmless; `registered` only saves the call
+// the engine replaces a tool registered again under the same name, so a repeat is harmless
 const seenSpecs = new Map<string, any>()
 async function registerOnce($: any, spec: any): Promise<void> {
   if (registered.has(spec.name)) return
@@ -634,7 +634,7 @@ async function registerOnce($: any, spec: any): Promise<void> {
   seenSpecs.set(spec.name, spec)
 }
 
-// thread side of the usage-limit resume: the exhausted rate-limit windows give the reset (limitFromUsage); the record is kept as it is
+// thread side of the usage-limit resume: the exhausted rate-limit windows give the reset (limitFromUsage)
 async function noteLimit($: any, id: string): Promise<void> {
   const host = hostOf($)
   const now = await host.clock.now()
@@ -790,7 +790,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       })
       // the chaser: a goal untouched for an hour gets one status message to its open thread
       every($, 60_000, 'desk', 'goal chaser', async host2 => void (await chase(host2, (id, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: id, text, internal: true }))))
-      // usage limit: a thread blocked by it is resumed once, two minutes after the reset (docs/usage-limit-resume.md; config desk.autoResume)
+      // usage limit: a thread blocked by it is resumed once, two minutes after the reset (docs/usage-limit-resume.md)
       every($, 60_000, 'desk', 'usage-limit resume', async host2 => {
         const did = await limitTick(host2, {
           agents: async () => (await listAgentsCached(host2)) as any,
@@ -989,7 +989,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
     } catch {
       /* rules are optional */
     }
-    // (1.0.43: after the hook answered: 44 worktrees were 284 directory listings, about 1 s of the thread's start; the notes go with its first prompt)
+    // (1.0.43: after the hook answered: 44 worktrees were 284 directory listings, about 1 s of the thread's start)
     const project = th.project
     afterStart('rules sync', async () => {
       try {
@@ -1071,7 +1071,7 @@ const engineOf = ($: any): Engine => ({
   configSet: async a => bounded($, Promise.resolve($.config.set(a)), 'config.set'),
   model: async () => bounded($, Promise.resolve($.session.model()), 'session.model'),
 })
-// The session's own model is what is judged (a request may be a side request on a small model, a title or a summary); the request's
+// The session's own model is what is judged (a request may be a side request on a small model, a title or a summary)
 async function deskModelCheck($: any, fromRequest = '', again = false): Promise<void> {
   try {
     const sm = String((await engineOf($).model().catch(() => '')) ?? '')
@@ -1258,7 +1258,7 @@ export const register: Register = on => {
     const id = typeof e?.agent_id === 'string' ? e.agent_id : typeof e?.agentId === 'string' ? e.agentId : ''
     if (id && role.kind === 'thread') {
       const host = hostOf($)
-      // a long final answer: sent back ONCE to write its findings to the file and answer with the path (answers.ts); the subagent goes on,
+      // a long final answer: sent back ONCE to write its findings to the file and answer with the path (answers.ts)
       try {
         const type = String(e?.agent_type ?? e?.agentType ?? '')
         const dir = `${threadsDir(await homeDir(host))}/${role.id}`
@@ -1288,7 +1288,7 @@ export const register: Register = on => {
     return next(e)
   })).catch(($, e: any, next) => caught('classic.SubagentStop', $, e, next))
 
-  // a subagent started: the thread's folder names the file its findings go to (answers.ts). The Agent call's input is never changed; the
+  // a subagent started: the thread's folder names the file its findings go to (answers.ts)
   on('classic.SubagentStart', async ($, e: any, next) => hooked('classic.SubagentStart', $, e, async () => {
     const r: any = await next(e)
     if (role.kind !== 'thread') return r
@@ -1332,7 +1332,7 @@ export const register: Register = on => {
     if (role.kind === 'thread') await notePermission(hostOf($), role.id, e, typeof e?.agentId === 'string' ? `a worker of ${role.id}` : undefined).catch(() => undefined)
     return next(e)
   })).catch(($, e: any, next) => caught('classic.PermissionRequest', $, e, next))
-  // the API error that ended a turn (its word and details): the turn record's "error: ..." (turnreason.ts); it may arrive before or after turn.complete
+  // the API error that ended a turn (its word and details): the turn record's "error: ..." (turnreason.ts)
   on('classic.StopFailure', async ($, e: any, next) => hooked('classic.StopFailure', $, e, async () => {
     if (role.kind === 'thread' && !e?.agentId) {
       stopError = stopFailureText(e)
@@ -1373,7 +1373,7 @@ export const register: Register = on => {
     await redetect($)
     await showSkew($)
     if (!e.agentId && role.kind === 'desk') {
-      // the old desk's state is kept up (settled when archived); its reminder is the pane's one line, not a line in every turn (olddesk.ts)
+      // the old desk's state is kept up (settled when archived)
       if (!(await retiredInfo(hostOf($), lastSid))) await oldDeskStep(hostOf($), lastSid, 'turn').catch(() => null)
     }
     return next(e)
@@ -1480,7 +1480,7 @@ export const register: Register = on => {
     return next(e)
   })).catch(($, e: any, next) => caught('ui.render', $, e, next))
 
-  // the tool pool per role: the desk's is cut to what strict mode can allow; config.json `tools.<role>.drop` (globs) on top;
+  // the tool pool per role: the desk's is cut to what strict mode can allow
   on('tool.list', async ($, e: any, next) => hooked('tool.list', $, e, async () => {
     const listed: any = await next(e)
     if (Array.isArray(listed)) return await poolFor(hostOf($), listed)
@@ -1544,7 +1544,7 @@ export const register: Register = on => {
   // a long Bash result is squeezed after the call; the full text is saved under ~/.lean-agent/output/
   on('tool.call', { tool: 'Bash' }, async ($, e: any, next) => hooked('tool.call:Bash', $, e, async () => squeezeResult(hostOf($), await next(e))))
 
-  // The desk asks the USER about a thread's remote write (deskactions.ts). The user's answer is read here, from the tool's own RESULT (the
+  // The desk asks the USER about a thread's remote write (deskactions.ts)
   on('tool.call', { tool: 'AskUserQuestion' }, async ($, e: any, next) => hooked('tool.call:AskUserQuestion', $, e, async () => {
     if (role.kind !== 'desk' || e.agentId) return next(e)
     const given = (v: unknown) => !!v && typeof v === 'object' && Object.keys(v as object).length > 0
@@ -1574,7 +1574,7 @@ export const register: Register = on => {
       if (aa.length) resetViewCache()
       notes.push(...aa)
       notes.push(...(await bindConfigAnswers(host, e.questions, r?.result?.answers).catch(() => [])))
-      // an Allow to the question of a worker's MCP write (mcpwrite.ts): the user's answer signs the grant the guard reads; the thread is told by script
+      // an Allow to the question of a worker's MCP write (mcpwrite.ts): the user's answer signs the grant the guard reads
       notes.push(...(await bindMcpAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => [])))
       // and an Allow to a grant offer (deskwrites.ts bindOfferAnswers): the user's dialog answer is the written yes
       const offer = await bindOfferAnswers(host, e.questions, r?.result?.answers).catch(() => ({ notes: [] as string[], granted: [] as { thread: string; target: undefined }[] }))
@@ -1605,7 +1605,7 @@ export const register: Register = on => {
     if (out.ok && e.action === 'send' && typeof e.tN === 'string' && sentText) await recordAnswer(host, e.tN, sentText).catch(() => undefined)
     // a deliver or a close is news inside this turn: the reply carries the table block, so the desk ends THIS reply with it (desktable.ts)
     const table = out.ok && (e.action === 'deliver' || e.action === 'close') ? await tableBlock(host, { sid: lastSid }).catch(() => null) : null
-    // closing a thread: its rules can be retired straight away (the same question, memory group only; nothing is removed without the answer)
+    // closing a thread: its rules can be retired straight away (the same question, memory group only)
     const offerClosed = out.ok && e.action === 'close' && typeof e.tN === 'string' ? await offerForThread(host, e.tN).catch(() => null) : null
     if (offerClosed) out.text = `${out.text}\n${askLine(offerClosed)}`
     return { result: table ? `${out.text}\n${table}` : out.text, ...(out.ok ? {} : { isError: true as const }) } as any
@@ -1632,7 +1632,7 @@ export const register: Register = on => {
     return { result: out.text, ...(out.ok ? {} : { isError: true as const }) } as any
   })).catch(($, e: any, next) => caught('tool.call:lean_script', $, e, next))
 
-  // what a thread writes and runs: a scratch script that ran without a proposal is nudged once (prompt.submit); a run of an adopted script counts
+  // what a thread writes and runs: a scratch script that ran without a proposal is nudged once (prompt.submit)
   on('tool.call', { tool: 'Write' }, async ($, e: any, next) => hooked('tool.call:Write', $, e, async () => {
     const r: any = await next(e)
     if (role.kind === 'thread' && r?.deny === undefined) {
@@ -1883,7 +1883,7 @@ export const register: Register = on => {
       if (halted) return { result: halted.deny, isError: true } as any
       if (role.kind !== 'thread') await redetect($, undefined, true)
       if (role.kind !== 'thread') return { result: await roleReport(hostOf($), { tool: t.name, need: 'thread', role, startDir, sid: lastSid }), isError: true } as any
-      // a review thread's done report needs a lean_review record of the sha it reviewed; the evidence is appended from the store (reviewevidence.ts)
+      // a review thread's done report needs a lean_review record of the sha it reviewed
       const gate = t.name === 'lean_report' && typeof e.text === 'string' && !e.agentId ? await reviewReport(hostOf($), role.id, String(e.state ?? ''), e.text).catch(() => null) : null
       if (gate && !gate.ok) {
         await logRefusal(hostOf($), { role: 'thread', rule: 'review-report-gate', text: gate.text.split('\n')[0]!.slice(0, 200), tool: t.name, thread: role.id, version: VERSION })
@@ -1997,9 +1997,9 @@ export const register: Register = on => {
     }
     // a background worker of this thread's session: kept for the handover and a checkpoint restart (oldworkers.ts)
     if (octx?.threadDir && role.kind === 'thread' && !e.agentId && launch?.async && lastSid) await writeWorkers(host, role.id, lastSid, liveWorkers(octx.threadDir)).catch(() => undefined)
-    // the worker RAN (a real result, or a background launch accepted): one try of this brief is used; a denied, rejected or errored call uses none
+    // the worker RAN (a real result, or a background launch accepted): one try of this brief is used
     if (octx && !e.agentId && r?.deny === undefined && !r?.isError && !r?.result?.isError) {
-      // the run record (workerruns.ts: stats by tier and job, the haiku record of a project); written before orchRan counts this try
+      // the run record (workerruns.ts: stats by tier and job, the haiku record of a project)
       if (role.kind === 'thread' && isSmall(typeof e.subagent_type === 'string' ? e.subagent_type : '') && !launch?.async) await recordWorkerCall(host, { thread: role.id, project: await threadProject(host).catch(() => ''), agent: String(e.subagent_type), job: jobOf(e.prompt), text: texts(r?.result).join('\n'), retried: retryCount(role.id, e.prompt) >= 1 }).catch(() => undefined)
       orchRan(octx, e)
     }
@@ -2012,7 +2012,7 @@ export const register: Register = on => {
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && r?.deny === undefined) await noteWorkerLines(host, role.id, atype, e, texts(r?.result).join('\n'))
     // the reviewer's JSON block is saved to scratch/review-<area>-<pass>.json before anything cuts the result: a restart of the thread keeps it (reviewsave.ts)
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !launch?.async) await saveReviewerBlock(host, role.id, String(e.prompt ?? ''), texts(r?.result).join('\n')).catch(() => undefined)
-    // 1.0.57: the brief, model and effort of every reviewer pass, checked against the prepare (reviewbrief.ts); a background launch counts too
+    // 1.0.57: the brief, model and effort of every reviewer pass, checked against the prepare (reviewbrief.ts)
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !r?.isError && !r?.result?.isError) await noteReviewerCall(host, role.id, e, launch?.async ? undefined : texts(r?.result).join('\n')).catch(() => undefined)
     // a reviewer that ended with no report: the thread is told by script, never left with an empty result (reviewdelivery.ts, synthesised line)
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && /(^|:)reviewer$/.test(String(e.subagent_type ?? '')) && r?.deny === undefined && !launch?.async) {
@@ -2044,7 +2044,7 @@ export const register: Register = on => {
         r = await capTo(host, role.id, r, oc.agentChars).catch(() => r)
       }
     }
-    // an oversized Bash or MCP result of a thread's main loop is cut before it enters the conversation (cap.ts); the full text is a file
+    // an oversized Bash or MCP result of a thread's main loop is cut before it enters the conversation (cap.ts)
     if (role.kind === 'thread' && (!e.agentId || String(e.tool ?? '').startsWith('mcp__')) && r?.deny === undefined) r = await capResult(host, role.id, String(e.tool ?? ''), r, { worker: !!e.agentId, command: typeof e.command === 'string' ? e.command : undefined }).catch(() => r)
     // a script auditor's LEAN-AUDIT line: the mod records the verdict (and tells the thread what the rules made of it)
     if (audited && role.kind === 'thread' && r?.deny === undefined) {
@@ -2056,7 +2056,7 @@ export const register: Register = on => {
       const notes = [...(said ? [said] : []), ...(lost ? [lost] : [])]
       if (notes.length) r = { ...r, context: [...(r.context ?? []), ...notes] }
     }
-    // the thread's usage counter: which MCP servers and skills it really called (names and counts, never arguments); a worker's
+    // the thread's usage counter: which MCP servers and skills it really called (names and counts, never arguments)
     if (role.kind === 'thread' && r?.deny === undefined) await noteToolUse(host, role.id, String(e.tool ?? ''), e).catch(() => false)
     if (role.kind === 'thread' && !e.agentId && r?.deny === undefined) noteToolResult(String(e.tool ?? ''), texts((r as any)?.result).join(' '), await host.clock.now())
     // a thread that reported blocked with an approval and now calls a tool has carried on: its "needs your yes" card ends (approvals.ts)
@@ -2153,11 +2153,11 @@ export const register: Register = on => {
       const aa = await typedApproveAll(host, e, { role: 'desk', inApp, first: firstPrompt }).catch(err => `[lean-agent] approve-all: NOT changed (${String((err as Error)?.message ?? err).slice(0, 120)})`)
       if (aa) { pending.push(aa); resetViewCache() }
       else if (!e.agentId && (await recordHumanPrompt(host, e, inApp).catch(() => false))) { if (asksRevokeAll(e.text) || /\brevok|\bstop (?:all|editing|everything)\b/i.test(e.text)) await stopWindow(host, 'your typed words').catch(() => undefined); await revokeByWords(host, e.text).catch(() => undefined); await withdrawByWords(host, e.text, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, e.text).catch(() => undefined); await revokeSelfEditByWords(host, e.text).catch(() => undefined) }
-      // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts; the words above saw the typed text)
+      // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts)
       const dot = await dotStep(host, e, lastSid, inApp)
       if (dot) e = { ...e, text: dot }
     }
-    // the user's own typed words that are a standing order (memorycapture.ts): remembered by script, one notice line; a candidate is shown once
+    // the user's own typed words that are a standing order (memorycapture.ts): remembered by script, one notice line
     if ((role.kind === 'desk' || role.kind === 'thread') && !e.agentId) {
       const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false)
       pending.push(...(await memoryOnPrompt(host, e, role, inApp).catch(() => [] as string[])))

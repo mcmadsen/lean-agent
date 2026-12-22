@@ -7,7 +7,7 @@ import { refOk } from './reviewprep'
 export type Git = (...a: string[]) => Promise<{ exitCode: number; stdout: string } | null>
 const s8 = (s: string): string => s.slice(0, 8)
 
-// the commit `since` names (a full or short sha, a branch, a tag) when it is a strict ancestor of the head; else the reason (no silent whole range)
+// the commit `since` names (a full or short sha, a branch, a tag) when it is a strict ancestor of the head
 export async function checkSince(git: Git, since: string, head: string, mb?: string): Promise<{ sha: string } | { why: string; nothing?: boolean }> {
   const name = JSON.stringify(since.slice(0, 60))
   if (!refOk(since)) return { why: `since ${name} is not a sha, branch or tag name` }
@@ -33,7 +33,7 @@ export async function nearestGreen(h: Host, project: string, head: string, store
   return null
 }
 
-// `lean_review status`: the records that cover a sha, and whether the push gate would pass for `head`. Deterministic, no model, no plan.
+// `lean_review status`: the records that cover a sha, and whether the push gate would pass for `head`
 export async function statusText(h: Host, project: string, o: { sha: string; head: string; dir?: string; git: Git; stored: string[] }): Promise<string> {
   const { sha, head, git } = o
   const rec = await readReview(h, project, sha).catch(() => null)

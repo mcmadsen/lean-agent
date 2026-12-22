@@ -17,7 +17,7 @@ export const draftTarget = (rel: string): string | null => {
   const m = /^\/feedback-drafts\/([^/]+)$/.exec(rel)
   return m && DRAFT_NAME.test(m[1]!) && !m[1]!.includes('..') ? m[1]! : null
 }
-// the text for a refused draft write, or null when the write may go ahead (tool: Write only; exists: the file is already there)
+// the text for a refused draft write, or null when the write may go ahead (tool: Write only)
 export function draftRefusal(rel: string, tool: string, exists: boolean, bytes: number | null): string | null {
   const inFolder = /^\/feedback-drafts(\/|$)/.test(rel)
   if (!inFolder) return null

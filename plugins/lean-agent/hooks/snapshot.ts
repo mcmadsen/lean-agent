@@ -92,7 +92,7 @@ async function workDir(h: Host, home: string, id: string): Promise<string> {
   return mine[mine.length - 1]?.path ?? `${threadsDir(home)}/${id}`
 }
 
-// Tolerant: the engine's task list, whatever shape it comes in ({content|text|subject, status}); strings are pending tasks.
+// Tolerant: the engine's task list, whatever shape it comes in ({content|text|subject, status})
 export function tasksOf(raw: unknown): SnapTask[] {
   const list = Array.isArray(raw) ? raw : []
   const out: SnapTask[] = []

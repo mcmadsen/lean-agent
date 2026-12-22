@@ -42,7 +42,7 @@ export async function proseRequest(h: Host, home: string, id: string, o: { text:
   if (await hasOpenQuestion(h, home, id)) return null
   const question = questionText(id, sentence)
   const report = `${o.ts}-${id}-report`
-  // the same two records as lean_ask (delivery.ts), plus the report's id; the desk inbox row is a question, so the pane and the relay treat it as one
+  // the same two records as lean_ask (delivery.ts), plus the report's id
   await appendJsonl(h, `${leanDir(home)}/questions.jsonl`, { ts: o.ts, from: id, question, options: undefined, answered: false, report, prose: true })
   await appendJsonl(h, `${leanDir(home)}/desk/inbox.jsonl`, { ts: o.ts, from: id, kind: 'ask', text: question, report, prose: true })
   await markWaiting(h, home, id, { since: o.ts, text: question.slice(0, 300), q: o.ts })

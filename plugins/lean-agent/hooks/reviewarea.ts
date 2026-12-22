@@ -33,7 +33,7 @@ export const tooLarge = (stats: Stat[]): boolean => stats.length > BIG_FILES || 
 const lines = (s: Stat) => s.add + s.del
 const dirOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '.')
 
-// a group of files by folder: `key` is the folder ('.' for the root); exact: only the files directly in it (deeper folders are groups of their own)
+// a group of files by folder: `key` is the folder ('.' for the root)
 type Group = { key: string; exact: boolean; files: Stat[]; lines: number }
 const keyAt = (p: string, depth: number): string => {
   const d = dirOf(p)

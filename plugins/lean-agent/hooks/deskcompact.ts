@@ -44,7 +44,7 @@ import type { HandoverMode } from './handover'
 import { DOT_HINT, dotEnabled } from './dotcontinue'
 import type { Thread } from './threads'
 
-export const DEFAULT_TOKENS = 200_000 // (1.0.33: 200k again; 60k from 1.0.31 was passed at once by a desk that routes many threads. 100k before that, 200k before 1.0.20)
+export const DEFAULT_TOKENS = 200_000 // (1.0.33: 200k again; 60k from 1.0.31 was passed at once by a desk that routes many threads)
 export const WINDOW_PCT = 90 // the effective limit is never more than this share of the model's real context window (when the engine reports it)
 export const MIN_TOKENS = 10_000 // a smaller configured value is ignored (a compaction every few turns would be worse than none)
 export const DESK_RETRY_MS = 10 * 60_000 // after a vetoed or failed compaction, when no turn end comes sooner
@@ -72,7 +72,7 @@ export const effectiveLimit = (configured: number, window: number): number => (w
 export async function deskTokens(h: Host): Promise<number> {
   return effectiveLimit(await configuredDeskTokens(h), deskWindow)
 }
-// "desk limit 200k" or, when the window caps it, "desk limit 200k (window 200k: effective 180k)"; the doctor row and the pane say the same
+// "desk limit 200k" or, when the window caps it, "desk limit 200k (window 200k: effective 180k)"
 export async function deskLimitText(h: Host): Promise<string> {
   const conf = await configuredDeskTokens(h)
   const eff = effectiveLimit(conf, deskWindow)
@@ -242,7 +242,7 @@ export async function deskTick(h: Host, d: DeskDeps): Promise<'compacted' | 'ski
     if (!ds.limitSaid) ds.limitPending = true
   }
   if (ds.manual) {
-    // this session cannot compact (headless): asked once, not again until a new session; the line is put back (it may have been replaced)
+    // this session cannot compact (headless): asked once, not again until a new session
     ds.again = false
     await ensureHandover(h, d, tokens, 'limitWritten')
     say()
@@ -400,7 +400,7 @@ export async function autoRestartDesk(h: Host, o: AutoIn): Promise<AutoOut> {
   return 'restarted'
 }
 
-// the user's latest messages in the desk's conversation (not lean-agent's own relays), for the handover file; `$` is the session handle
+// the user's latest messages in the desk's conversation (not lean-agent's own relays), for the handover file
 export async function recentUser($: any): Promise<string[]> {
   const m: any = await $.session.messages({ last: 40 })
   return (Array.isArray(m) ? m : []).filter((x: any) => x?.role === 'user' && typeof x.text === 'string' && x.text.trim() && !x.text.startsWith('[lean-agent]')).slice(-6).map((x: any) => x.text as string)
@@ -429,7 +429,7 @@ async function doingOf(h: Host, home: string, id: string, goal: string): Promise
 }
 
 async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid: string, tight: boolean, core = false): Promise<string> {
-  const w = (n: number) => Math.floor((tight ? n / 2 : n) * (core ? 0.6 : 1)) // a handover over its size is built again with half the widths and without the user's last words; core: narrower cells still
+  const w = (n: number) => Math.floor((tight ? n / 2 : n) * (core ? 0.6 : 1)) // a handover over its size is built again with half the widths and without the user's last words
   const home = await homeDir(h)
   const goals = await readJson<Record<string, GoalEntry>>(h, `${leanDir(home)}/goals.json`, {})
   const recs = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)
@@ -480,7 +480,7 @@ async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid:
   // core (config handover.mode, default core; full = the sections above): the open items and a one-line-per-thread table, plus an INDEX of what the old desk knew (a pull list:
   // sizes and file names, nothing loaded). The user's last words and the goals (already in each thread's "doing") stay in their files.
   const memory = (await readJsonl(h, `${leanDir(home)}/memory/notes.jsonl`).catch(() => [])).length
-  // (the same section titles as the full form: deskauto.ts handoverDigest counts the lines under them; a section with nothing in it is left out)
+  // (the same section titles as the full form: deskauto.ts handoverDigest counts the lines under them)
   const open = [qs.length ? `## Unanswered thread questions\n${qs.join('\n')}` : '', reqs.length ? `## Pending requests (wait for the user's yes)\n${reqs.join('\n')}` : '', waiting.length ? `## Pending approvals\n${waiting.join('\n')}` : '', grantLines.length ? `## Grants in force (written approvals of the user)\n${grantLines.join('\n')}` : ''].filter(Boolean)
   const coreParts = [
     `# Desk handover (written ${when}, context ${tokens > 0 ? kTokens(tokens) : 'size unknown'}, core)${dot}`,

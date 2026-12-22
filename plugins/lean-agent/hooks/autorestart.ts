@@ -54,7 +54,7 @@ export async function stopGraceMs(h: Host, home: string): Promise<number> {
   return (typeof m === 'number' && Number.isFinite(m) && m >= 0 ? m : DEFAULT_GRACE_MIN) * 60_000
 }
 
-// Work is left unless the turn that just ended reported done or blocked, or ended with a question. `since`: when the turn started.
+// Work is left unless the turn that just ended reported done or blocked, or ended with a question
 export function workLeft(recs: DeskRec[], id: string, since: number): boolean {
   const mine = recs.filter(r => r.from === id && (r.kind === 'report' || r.kind === 'ask') && !(r as any).mod && r.ts >= since)
   const last = mine[mine.length - 1]

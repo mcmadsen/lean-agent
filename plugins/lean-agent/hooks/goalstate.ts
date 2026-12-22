@@ -20,7 +20,7 @@ const oneLine = (s: string, max: number): string => {
   return f.length > max ? `${f.slice(0, max - 1).replace(/[\ud800-\udbff]$/, '')}…` : f
 }
 
-// pure: what a brief says about its goal. goal: the 'goal:' line, else the title, else the first sentence; doneWhen: the 'done when:' line or section
+// pure: what a brief says about its goal. goal: the 'goal:' line, else the title, else the first sentence
 export function parseBrief(brief: string, title: string): { goal: string; doneWhen?: string } {
   const lines = brief.split('\n')
   const line = (re: RegExp): string => {
@@ -92,7 +92,7 @@ const entries = async (h: Host, home: string): Promise<Record<string, GoalEntry>
   return g && typeof g === 'object' && !Array.isArray(g) ? g : {}
 }
 
-// a thread has a goal: when it has none (or only a blank one), derive it from the brief and mark it derived. Returns the entry.
+// a thread has a goal: when it has none (or only a blank one), derive it from the brief and mark it derived
 export async function ensureGoal(h: Host, home: string, id: string, given?: { title: string; brief: string }): Promise<GoalEntry | null> {
   const have = (await entries(h, home))[id]
   if (have && typeof have.text === 'string' && have.text.trim()) return have
@@ -110,7 +110,7 @@ export async function ensureGoal(h: Host, home: string, id: string, given?: { ti
   })
 }
 
-// a thread's or the desk's OWN goal replaces the derived one (derived flag, verdict and reminder go; the 'done when' stays)
+// a thread's or the desk's OWN goal replaces the derived one (derived flag, verdict and reminder go)
 export const ownGoal = (prev: Partial<GoalEntry> | undefined, text: string, ts: number): GoalEntry => ({ text, ts, ...(prev?.doneWhen ? { doneWhen: prev.doneWhen } : {}) })
 
 // the lean_report path. done: the verdict line is parsed and stored; without it ONE reminder (returned, the caller puts it in the reply), a

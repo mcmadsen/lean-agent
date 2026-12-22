@@ -30,7 +30,7 @@ export async function isCreatedBy(h: Host, thread: string | undefined, org: stri
   return (await createdRows(h)).some(x => x.id === id && x.thread === thread && lc(x.org) === lc(org) && lc(x.project) === lc(project))
 }
 
-// the create budget: deskwrites.ts registers how to read it (it holds the grants; deskactions.ts cannot import it without a cycle)
+// the create budget: deskwrites.ts registers how to read it (it holds the grants)
 export type Budget = { used: number; cap: number }
 let budget: ((h: Host, thread: string) => Promise<Budget | null>) | null = null
 export const setBudgetReader = (f: typeof budget): void => {

@@ -70,7 +70,7 @@ export const pathOf = (value: string, project: string, what: 'iteration' | 'area
   return path.length <= 255 ? { path } : { error: `${what} is longer than 255 characters` }
 }
 
-// `value`: what is sent; `plain`: what the params keep (the text as written, a path normalised); `show`: what the card shows (the value sent)
+// `value`: what is sent; `plain`: what the params keep (the text as written, a path normalised)
 export type Value = { ref: string; value: string | number | boolean; plain: string | number | boolean; show: string; html?: boolean; custom?: boolean }
 // the checked fields of one write. `params`: name (short, or the reference name of the allow-list) -> the plain value, in patch order
 export type Checked = { params: Record<string, string | number | boolean>; ops: { op: 'add'; path: string; value: string | number | boolean }[]; lines: string[] } | { error: string }
@@ -136,7 +136,7 @@ function customValue(ref: string, v: unknown): Value | string {
   return { ref, value: s, plain: s, show: s, custom: true }
 }
 
-// `named`: the values given by short name (params of a create, or the short keys of an update's fields); `extra`: the generic map
+// `named`: the values given by short name (params of a create, or the short keys of an update's fields)
 export function checkFields(named: Record<string, unknown>, project: string, extra: string[] = []): Checked {
   const picked: { def: FieldDef; key: string; v: Value }[] = []
   for (const [k, raw] of Object.entries(named)) {

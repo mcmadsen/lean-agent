@@ -126,7 +126,7 @@ export async function findOrphans(h: Host, o: OrphanOpts): Promise<OrphanScan> {
     }
     const g = await gitdirOf(h, f.path)
     if (g.state === 'alive' || g.state === 'clone') {
-      linked++ // git's own admin folder names this folder: a worktree (of a repository the mod may not know); a clone is a repository of its own: never an orphan
+      linked++ // git's own admin folder names this folder: a worktree (of a repository the mod may not know)
       continue
     }
     orphanOf.push({ f, real, why: g.state === 'none' ? 'no .git file' : g.state === 'gone' ? `its gitdir is gone (${g.gitdir})` : `a copy: its .git belongs to another worktree (${g.gitdir})` })

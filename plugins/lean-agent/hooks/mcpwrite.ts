@@ -43,7 +43,7 @@ export const resetMcpWrite = () => {
 }
 const utc = (ts: number): string => `${new Date(ts).toISOString().slice(0, 16).replace('T', ' ')} UTC`
 
-// what a tool can do, in the words the user reads (a script table by the tool's name; the tool itself is always named too)
+// what a tool can do, in the words the user reads (a script table by the tool's name)
 const GLOSS: [RegExp, string][] = [
   [/^tabs?_create|^new_tab|^open_tab/, 'opens a tab in your browser'],
   [/^tabs?_close|^close_tab/, 'closes a tab in your browser'],

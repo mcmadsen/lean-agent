@@ -18,7 +18,7 @@ export const permFile = (home: string, thread: string) => `${threadsDir(home)}/$
 let open = false // this process wrote a record that no tool call ended yet: a session reads the store only then
 export const resetPermWait = () => { open = false }
 
-// what the event names: Bash's command, a file tool's path, an MCP tool's name; cut, one line, never more than PERM_COMMAND_CHARS
+// what the event names: Bash's command, a file tool's path, an MCP tool's name
 export function commandOf(e: unknown): { tool: string; command: string } {
   const x = (e && typeof e === 'object' ? e : {}) as { tool_name?: unknown; tool?: unknown; tool_input?: unknown; input?: unknown }
   const tool = String(x.tool_name ?? x.tool ?? '').slice(0, 80)

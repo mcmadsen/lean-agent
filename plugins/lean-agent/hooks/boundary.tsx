@@ -65,7 +65,7 @@ async function noteSlow(env: BoundaryEnv, $: any, event: string, ms: number, e: 
   const phase = mark ? phaseOf(mark.w0, mark.w1 ?? Date.now(), mark.fs0, mark.fs1, event) : ''
   const budget = budgetOf(event, tool)
   // a lean_* tool that runs a long job (a test run, a review, the doctor) is the tool's business, not a stuck hook: logged, not counted for MOD-SLOW
-  await recordMod(hostOf($), { kind: 'slow', sid: env.sid(), event, what, ms, tool, version: env.version, ...(phase ? { phase } : {}), ...(budget ? { budget } : {}), countSlow: (!tool && !WAITS.test(event)) || (DESK_TOOLS.includes(tool) && ms >= VERY_SLOW_MS) }) // (a DESK tool call is counted for MOD-SLOW from 10 s: since 1.0.41 none runs a heavy step itself; a thread's lean_run may run long on purpose)
+  await recordMod(hostOf($), { kind: 'slow', sid: env.sid(), event, what, ms, tool, version: env.version, ...(phase ? { phase } : {}), ...(budget ? { budget } : {}), countSlow: (!tool && !WAITS.test(event)) || (DESK_TOOLS.includes(tool) && ms >= VERY_SLOW_MS) }) // (a DESK tool call is counted for MOD-SLOW from 10 s: since 1.0.41 none runs a heavy step itself)
   if (ms >= VERY_SLOW_MS && !tool && !WAITS.test(event) && !sess.veryTold) {
     sess.veryTold = true
     try {
@@ -137,7 +137,7 @@ export async function runCaught(env: BoundaryEnv, event: string, $: any, e: any,
   // 1.0.41: a timeout names the EVENT and the engine's time budget for the hook, in words. `next.error.budget` is the catch handler's grace (1000 ms), not the budget the hook outran
   // (10 s per dispatch, 20 minutes for a tool hook), and the engine's HookFailure carries no other number: printing one would be made up, so none is
   const message = f?.kind === 'timeout' ? `the ${event} hook outran the engine's time budget for this hook${f.message ? `: ${String(f.message).slice(0, 100)}` : ''}` : String(f?.message ?? 'the hook failed')
-  // (the handler runs under a short grace (next.error.budget): it answers at once; what only the engine saw is written without waiting for the disk)
+  // (the handler runs under a short grace (next.error.budget): it answers at once)
   if (f?.kind === 'timeout' || String(f?.message ?? '') !== lastRecorded) later(recordMod(hostOf($), { kind: 'error', sid: env.sid(), event, message, version: env.version }))
   lastRecorded = ''
   if (next?.called) return next(e) // replays what its own call settled to; nothing beneath runs twice

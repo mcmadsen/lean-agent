@@ -29,7 +29,7 @@ export const windowText = (used: number, cap: number, level: 80 | 100, top: { id
 export const allTimeText = (used: number, cap: number, level: 80 | 100): string =>
   `budget ${level}%: ${fmtTokens(used)} of the ${fmtTokens(cap)} usage tokens cap since the all-time start ${level === 100 ? 'is used: new work is held until you raise it or start again' : 'are used'} (config budget.allTimeTokens; lean_config set budget.since today starts again)`
 
-// One pass. Returns the keys alerted now (`w80`, `w100`, `a80`, `a100`); never throws (an alert that cannot be made is tried again next minute).
+// One pass. Returns the keys alerted now (`w80`, `w100`, `a80`, `a100`)
 export async function checkBudget(h: Host): Promise<string[]> {
   try {
     const caps = await tokenCaps(h)

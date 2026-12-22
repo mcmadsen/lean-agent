@@ -147,7 +147,7 @@ export type Deps = {
   job: (kind: 'cleanrun', args: { offered: Offered }) => Promise<{ text: string; started?: boolean }>
 }
 const labelOf = (v: unknown): string => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '').trim()
-// the full-memory-scope question (memoryfull.ts) is answered through the same dialog hook; the cleanup question below is untouched
+// the full-memory-scope question (memoryfull.ts) is answered through the same dialog hook
 export async function bindCleanAnswers(h: Host, asked: unknown, answers: unknown, deps: Deps): Promise<string[]> {
   return [...(await bindMemFullAnswers(h, asked, answers).catch(() => [])), ...(await bindCleanOnly(h, asked, answers, deps))]
 }

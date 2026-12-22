@@ -24,7 +24,7 @@ export function parseTokens(s: string): number | null {
   return Math.round(n * (m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1))
 }
 
-// `tracked`: a memory file that git tracks (a team file, shared through the repo); set by markTracked, undefined = not asked
+// `tracked`: a memory file that git tracks (a team file, shared through the repo)
 export type Item = { name: string; source: string; tokens: number; tracked?: boolean }
 export type Ctx = { total: number | null; model: string; rows: Record<string, number>; lists: Record<string, Item[]> }
 const cells = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
@@ -57,7 +57,7 @@ export function parseContext(md: string): Ctx | null {
 }
 
 export type Run = { input: number; output: number; cost: number; turns: number; ms: number; model: string; error: string; text: string }
-// `claude -p --output-format json`: the result object (or the result event of an array); input = the first iteration's input tokens
+// `claude -p --output-format json`: the result object (or the result event of an array)
 export function parseRun(stdout: string): Run | null {
   let v: any = null
   const text = stdout.trim()
@@ -97,7 +97,7 @@ async function helpFlags(h: Host): Promise<Set<string>> {
   return new Set(FLAGS.filter(f => text.includes(f)))
 }
 type Call = { out: Run | null; raw: string; stderr: string; seconds: number }
-// o.max: this run's own budget (a task run gets the per-run cap, not what is left of the shared one); a free run (/context) has none.
+// o.max: this run's own budget (a task run gets the per-run cap, not what is left of the shared one)
 async function claude(h: Host, m: Meter, label: string, cwd: string, args: string[], o: { env?: Record<string, string>; stdin?: string; timeoutMs?: number; budget?: boolean; max?: number } = {}): Promise<Call | null> {
   if (o.budget !== false && m.cost >= m.cap) { m.skipped.push(label); return null }
   const left = Math.max(0.05, +(m.cap - m.cost).toFixed(3))
@@ -145,7 +145,7 @@ export const redactor = (home: string, project: string) => (s: string) => {
   if (home.length > 1) t = t.replace(new RegExp(`${esc(home)}(?![\\w-])`, 'g'), '~')
   return t
 }
-// every absolute path is cut to its last component; a path may hold spaces (it runs to the next quote, bracket, comma or line end)
+// every absolute path is cut to its last component
 export const scrub = (s: string) => s.replace(/file:\/\//g, '').replace(/(?<![^\s("'`\[<{=,])(?:\/|~\/|<project>\/)(?:[^"'`),;:()<>\n]*\/)([^"'`),;:()<>/\n]*)/g, (_m, last: string) => `…/${last}`)
 // a /context item name that is a path: its last component (names only; the folders above stay out)
 export const shortName = (name: string) => (name.includes('/') ? name.replace(/^.*\//, '…/') : name)

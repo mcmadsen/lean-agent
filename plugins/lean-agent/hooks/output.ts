@@ -14,7 +14,7 @@ export const resetOutput = (): void => {
   lastPrune = 0
 }
 
-// Save `text` as <ms>-<tag>-<random>.txt; returns the path. Throws when it cannot be written (callers then leave the output uncut).
+// Save `text` as <ms>-<tag>-<random>.txt; returns the path
 export async function saveOutput(h: Host, tag: string, text: string): Promise<string> {
   const home = await homeDir(h)
   const dir = outputDir(home)

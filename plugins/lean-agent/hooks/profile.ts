@@ -229,7 +229,7 @@ export function usageKey(tool: string, input: unknown): ['mcp' | 'skills', strin
   return typeof skill === 'string' && NAME.test(skill.trim()) ? ['skills', skill.trim()] : null
 }
 
-// +1 for the call of an MCP server's tool or a skill (one at a time per thread); a call that counts nothing writes nothing
+// +1 for the call of an MCP server's tool or a skill (one at a time per thread)
 export async function noteToolUse(h: Host, id: string, tool: string, input: unknown): Promise<boolean> {
   const key = usageKey(tool, input)
   if (!key) return false

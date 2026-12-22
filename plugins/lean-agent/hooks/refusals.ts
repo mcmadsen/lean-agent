@@ -18,7 +18,7 @@ const dirOf = (p: string): string => {
   return i > 0 ? p.slice(0, i) : p
 }
 
-// the shape of one refusal text -> its pattern. The texts are the guard's own (guard.ts); an unknown shape is its own pattern.
+// the shape of one refusal text -> its pattern. The texts are the guard's own (guard.ts)
 export function patternOf(rawText: string, agent: string, what?: string): Pattern {
   const p = basePattern(rawText, agent)
   const w = what ?? triedOf(rawText)

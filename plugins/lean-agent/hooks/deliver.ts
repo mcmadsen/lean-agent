@@ -44,7 +44,7 @@ const hex = (s: string): string => {
   return x.toString(16)
 }
 
-// the destination folder: a standard word or an absolute folder under home; { folder: the path, label: what the user sees } or a refusal
+// the destination folder: a standard word or an absolute folder under home
 export async function destination(h: Host, home: string, to: string): Promise<{ folder: string; label: string } | { text: string }> {
   const t = to.trim()
   const word = FOLDERS.find(f => f.toLowerCase() === t.replace(/^~\//, '').replace(/\/+$/, '').toLowerCase())

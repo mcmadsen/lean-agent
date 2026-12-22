@@ -401,7 +401,7 @@ export function plainPipeline(c: string, opts: { glob?: boolean; devnull?: boole
       cur += c.slice(i, j + 1); has = true; i = j
       continue
     }
-    if (ch === '~' && !has && opts.home && c[i + 1] === '/' && opts.home.startsWith('/')) { cur += opts.home; has = true; continue } // 1.0.36 (readers): `~/x` is the user's home, written out so the caller's folder check sees the real path; `~name` stays refused
+    if (ch === '~' && !has && opts.home && c[i + 1] === '/' && opts.home.startsWith('/')) { cur += opts.home; has = true; continue } // 1.0.36 (readers): `~/x` is the user's home, written out so the caller's folder check sees the real path
     if (ch === '~' && !has) return null // tilde expansion only at the start of a word (`HEAD~1` is plain)
     if (ch === '~') { cur += ch; continue }
     if (ch === '>' && opts.devnull && cur === '2' && has && !globbed && c.startsWith('>/dev/null', i) && /^(?:[\s|]|$)/.test(c.slice(i + 10, i + 11))) { // the whole word is `2>/dev/null`

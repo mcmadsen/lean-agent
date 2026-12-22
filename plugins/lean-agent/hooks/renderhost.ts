@@ -43,7 +43,7 @@ export function renderHost(h: Host, tally: RenderTally, snapshot: boolean, reuse
             if (!alive()) return // (a build older than the last press or fresh build keeps nothing: view.ts viewGen)
             if (slowMemo.size > 600) slowMemo.clear() // (bounded: the live threads' files)
             slowMemo.set(path, { at, slot })
-          }) // (a missing file is kept too: most cards have no checkpoint or context stop; one that appears shows within SLOW_TTL, a press shows it at once)
+          }) // (a missing file is kept too: most cards have no checkpoint or context stop)
         }
       }
       memo.set(key, p)

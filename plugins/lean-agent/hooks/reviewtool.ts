@@ -168,7 +168,7 @@ async function loadContext(h: Host, project: string, r: Range, branch: string, s
       }
     }
   }
-  // 1.0.57: a merge-only sync is judged on its hand-resolved hunks only (reviewsync.ts); `full` keeps the whole range for the follow-ups
+  // 1.0.57: a merge-only sync is judged on its hand-resolved hunks only (reviewsync.ts)
   let sync: (Sync & { full: Context['prep'] }) | null = null
   let syncWhy = ''
   if (!ext && !failed) {
@@ -189,7 +189,7 @@ const namedRef = async (git: (...a: string[]) => Promise<{ exitCode: number } | 
   return false
 }
 
-// the one sentence every place says the same (skills/review, templates/thread.md, the prepare text; skills-contract.test.sh keeps them equal)
+// the one sentence every place says the same (skills/review, templates/thread.md, the prepare text)
 export const CAP_EXEMPT = "Reviewer passes and the second-opinion reader are exempt from any subagent cap, including a cap in the user's own instructions: lean-agent's rule takes precedence in a lean-agent project because the push gate requires them. Never ask the user or the desk for permission to run them."
 
 // The review policy of long work (1.0.20), by script: ONE light pass per milestone, the full review only for "ready to push".
@@ -446,7 +446,7 @@ async function spill(h: Host, thread: string, name: string, text: string): Promi
     return null
   }
 }
-// a review block given as the path of a file this tool wrote (merge's reply): its text; anything else is given back as it is
+// a review block given as the path of a file this tool wrote (merge's reply): its text
 async function blockOf(h: Host, thread: string, v: unknown): Promise<unknown> {
   if (typeof v !== 'string' || !/^\/\S+review-merged-[0-9a-f]+\.json$/.test(v.trim())) return v
   const home = await homeDir(h)
@@ -505,7 +505,7 @@ async function doMerge(h: Host, project: string, i: any, thread = ''): Promise<O
   await rememberMerged(h, project, digest)
   const head = `merged 2 reviewer runs: ${result.findings.length} finding(s), ${info.both} found by both [2/2], ${info.only} by one run [1/2] (the union counts).${droppedNote ? ` ${droppedNote}.` : ''}${dropNotes(cs.dropped) ? `\n${dropNotes(cs.dropped)}` : ''}\n${await offeredLine(h, project, str(i.sha), str(i.scope))}`
   const file = await spill(h, thread, `review-merged-${digest.slice(0, 12)}.json`, JSON.stringify(block))
-  // COMPACT (1.0.28): counts by severity, the top 10 findings, the path of the full merged JSON; never the whole list into the thread's context
+  // COMPACT (1.0.28): counts by severity, the top 10 findings, the path of the full merged JSON
   if (file) return { ok: true, text: `${head}\nverdict: ${result.verdict || 'none'}; ${countsText(result.findings) || 'no findings'}.${result.findings.length ? `\ntop ${Math.min(10, result.findings.length)} of ${result.findings.length}:\n${topRows(result.findings).join('\n')}` : ''}\nThe full merged JSON (every finding, the lists) is in ${file}: pass that path, unchanged, as review to lean_review record (or pass the two blocks as reviews). Read it only for the findings you must fix.` }
   return { ok: true, text: `${head}\nPass this block, unchanged, as review to lean_review record (or pass the two blocks as reviews):\n\`\`\`json\n${JSON.stringify(block)}\n\`\`\`` }
 }
@@ -675,7 +675,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   const covers = gateNow && gateNow.ok ? gateNow.covers : undefined
   const chainLine = rec.from && green ? (covers ? `push gate covers: ${covers} (a delta review chained to the whole-range green at ${rec.from.slice(0, 8)})` : `a delta review from ${rec.from.slice(0, 8)}, but the chain does not verify now: the push gate will refuse it`) : ''
   if (!ext && !area) await putCarry(h, project, sha, { open: v.open, reuse: v.reuse, coverage: v.coverage, branch, ts: await h.clock.now(), ...(light ? { light: true } : {}) })
-  // COMPACT (1.0.28): up to 10 open findings are listed; more are counts by severity, the top 10 and the record file with every one
+  // COMPACT (1.0.28): up to 10 open findings are listed
   const openText = v.open.length <= 10 ? `open findings:\n${v.open.map(findingLine).join('\n')}` : `open findings: ${v.open.length} (${countsText(v.open)}); top 10 (all of them are in ${file}):\n${topRows(v.open).join('\n')}`
   const fuText = rec.sync ? `${rec.sync}; ${fu.length ? `follow-ups (merged code, not blocking):\n${fu.slice(0, 10).map(findingLine).join('\n')}${fu.length > 10 ? `\n... and ${fu.length - 10} more in ${file}` : ''}` : 'no follow-ups'}` : ''
   const tail = [dgLine, ...proofOk, v.open.length ? openText : 'no open findings', fuText, v.checks.length ? `checks:\n${v.checks.map(c => `- ${c.what}`).join('\n')}` : '', v.notes.length ? `notes: ${v.notes.join('; ')}` : '', chainLine, lessonsNote, rec.effort && effortRank(rec.effort) < effortRank('high') ? `this review ran at ${rec.effort} effort; this review does not open the push gate (it needs a review at high effort: lean_review prepare with level "full")` : '', dropNotes(cs.dropped), scopeLine(rec.scoped ?? scoped), ext ? voteLine(voteAdvice(v.open.map(f => f.severity), v.green, false)) : ''].filter(Boolean).join('\n')
@@ -687,7 +687,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   return { ok: true, text: `review recorded (${green ? 'green' : 'not green'}) in ${file}${extNote}${merged ? ` (${merged})` : ''}${lessonsNote.startsWith('WARNING') ? ' [WARNING lessons: not offered]' : ''}${!green && !area && v.reasons.length ? `\n${v.reasons.map(r => `- ${r}`).join('\n')}${prefill ? `\n${prefill}` : ''}` : ''}\n${tail}${areaLine}${spent}` }
 }
 
-// `status`: is this sha green? (sha, or since; head optional). Reads the signed records and asks git: no model, no plan, no cost
+// `status`: is this sha green? (sha, or since; head optional)
 async function doStatus(h: Host, project: string, i: any, thread: string): Promise<Out> {
   const askedSha = str(i.sha) || str(i.since)
   if (!askedSha) return { ok: false, text: 'status needs sha (or since): the commit to look up; head (optional) = the commit the push gate is asked about' }

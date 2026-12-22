@@ -42,7 +42,7 @@ const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' :
 const stamp = (ts: number) => (Number.isFinite(ts) && ts > 0 ? new Date(ts).toISOString().slice(5, 16).replace('T', ' ') : '?')
 const msg = (err: unknown, n = 160) => String((err as Error)?.message ?? err).slice(0, n)
 
-// per-pane view state that is not worth the store: a pending two-press, the last notice. Module state (a mod reload drops it, never data)
+// per-pane view state that is not worth the store: a pending two-press, the last notice
 type PaneState = { confirm: { key: string; until: number } | null; notice: string; bad: boolean; surface?: string }
 const panes = new Map<string, PaneState>()
 const stateOf = (id: string): PaneState => {
@@ -184,7 +184,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     await patchUi($, u => ({ ...u, rows: { ...u.rows, [fkey(n)]: true } }))
     tell()
   }
-  // a foldable card: line 1 = the title button (cut with an ellipsis so the chips stay on the line) + the chips; the body only unfolded
+  // a foldable card: line 1 = the title button (cut with an ellipsis so the chips stay on the line) + the chips
   const fold = (name: string, o: { title: string; chips?: any[]; chipLen?: number; color?: string; dim: boolean; dflt?: boolean; body: any }) => {
     const open = isOn(name, o.dflt ?? false)
     return (

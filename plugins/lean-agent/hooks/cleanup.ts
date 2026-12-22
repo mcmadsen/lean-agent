@@ -379,7 +379,7 @@ async function rotateLog(h: Host, real: string, c: Cand): Promise<{ ok: boolean;
   return { ok: true, why: '' }
 }
 
-// gzip -k, test the copy, then remove the original: the rows are in the .gz (and the totals in rollup.json); never a delete without a tested copy
+// gzip -k, test the copy, then remove the original: the rows are in the .gz (and the totals in rollup.json)
 async function gzipLedger(h: Host, home: string, real: string, c: Cand): Promise<{ ok: boolean; why: string; savedKb?: number }> {
   const x = c.extra as { bytes: number }
   const name = real.slice(real.lastIndexOf('/') + 1)

@@ -44,7 +44,7 @@ const int = (v: unknown): number | null => {
 }
 const plainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
-// the refusal of a value that cannot go through (a secret, a control character, too long); the value itself is never repeated
+// the refusal of a value that cannot go through (a secret, a control character, too long)
 const COMMITISH = /commit|sha|revision|rev$|head|ref$/i // only a value NAMED like a commit may be a bare 40 / 64 hex sha (a legacy token looks the same)
 function valueProblem(v: string, name: string): string | null {
   if (v.length > VALUE_MAX) return `is longer than ${VALUE_MAX} characters`

@@ -60,7 +60,7 @@ export type GoalRow = { id: string; text: string; ts: number; tone: GoalTone; st
 export type AnswerRow = { n: number; rec: DeskRec; unread: boolean }
 // the review record of the commit a thread's last report names: green (a signed green record), red (a record that is not green), none
 export type Verdict = 'green' | 'light' /* 1.0.58: green below high effort: not green for push */ | 'red' | 'none'
-// working: the session is busy or reports state working (never closed from the pane); done: the thread's LAST record is a done report
+// working: the session is busy or reports state working (never closed from the pane)
 export type ThreadRow = { goalState?: GoalState; goalText?: string; goalLine?: string; finishing?: boolean; restarting?: boolean /* hard-stopped at the context limit, the mod restarts it */; id: string; title: string; model?: string; effort?: string; state: string; run: 'running' | 'idle' | 'parked'; live?: Word; unread?: number; liveNote?: string; oldLeft?: string; last: string; resumable: boolean; working: boolean; done: boolean; asking: boolean; blocked: boolean; needsYou: boolean; pausedUntil?: number; finished?: boolean; ctx?: string; ctxLevel?: Level /* "ctx 108k/120k" and its level (threadcontext.ts), only for an open thread with a recorded size */; keep?: boolean; keepGoing?: boolean /* the standing order "keep going" (continuepending.ts) */; rules?: number /* standing rules of this thread (threadrules.ts): the pane says "N rules" */; approval?: string; pending?: string /* "waiting for your Approve: reply to thread 7": a request for a remote write waits (the thread's state stays working, 1.0.28) */; denial?: string /* the reason category of a classifier denial: no permission prompt exists (denial.ts) */; lastReport: string; branch?: string; sha?: string; pr?: PrRow /* the thread's PR link and its last "Check PR" snapshot (prcheck.ts) */; review: Verdict; cost: number; costBadge?: string; costLine?: string /* "window 48k tokens (reviews 12k, restarts 3k)" */; costOver?: boolean; ready: boolean; recTs: number; agents?: string; blockedDismissed?: boolean /* its blocked report is the one the user dismissed */; waitId?: string /* which prompt wait (session + what it waits for), for Dismiss */; permWait?: string /* "tN waits for your permission: <command> (open the thread to allow or deny)" (permwait.ts) */; stallId?: string /* which stall (the last wake), for Dismiss */; noReport?: string /* "idle, no report 12 min": the turn ended with no report (endnudge.ts); a chip, and needs-you in the sort */; synth?: boolean /* lastReport is a script-made line from the last tool result (synthline.ts) */; activity?: number /* ms of its last event: the later of its last report, its recorded activity, its last wake and its newest queued message (the pane sorts by it) */ }
 export type ClosedRow = { id: string; title: string; model?: string; effort?: string /* as recorded on the thread (the card's model chip) */; last: string; activity: number /* ms of its last sign of life (closedAt, last record, last wake) */; cost: number /* usage tokens in the current window */ }
 import { listProjects } from './projects'
@@ -69,7 +69,7 @@ import { scriptCounts, waitingScripts } from './scripts'
 import { scheduleRows } from './schedule'
 import type { Row as ScheduleRow } from './schedule'
 import type { Waiting } from './scripts'
-// one thing that waits for the user (the pane's first section, and what a toast is made of). key: the event's identity (a toast is shown
+// one thing that waits for the user (the pane's first section, and what a toast is made of)
 export const pendingText = (r: Pick<ActionView, 'headline'>, n = 1): string => `waiting for your Approve: ${r.headline.replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*$/, '').slice(0, 70)}${n > 1 ? ` (+${n - 1})` : ''}`
 export type NeedKind ='goal' | 'approval' | 'denial' | 'question' | 'push' | 'blocked' | 'script' | 'context' | 'model' | 'deskmodel' | 'action' | 'stalled'
 export type NeedRow = { key: string; kind: NeedKind; thread?: string; text: string; notify: boolean; script?: Waiting; request?: ModelRequest; action?: ActionView; dk?: DItem }
@@ -197,7 +197,7 @@ const closedMemo = new Map<string, { at: number; t: Thread; notes: string }>()
 export const VIEW_TTL = 8_000
 let viewFlight: Promise<View> | null = null
 let flightReuse = false
-// `fresh`: build it now (a mount, a button press, a resize: the user asked); the pane's 5 s timer refresh and the toast tick take the cached one
+// `fresh`: build it now (a mount, a button press, a resize: the user asked)
 export const STALE_VIEW_MS = 60_000
 export async function loadViewCached(h: Host, fresh = false): Promise<View> {
   const now = Number(await h.clock.now())
@@ -378,7 +378,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       // the desk's push is recorded in the thread's history (push.ts), not in the desk inbox: a pushed commit is not "ready to push"
       const pushed = isDone && review === 'green' && !!full && (await readJsonl<{ kind?: string; ok?: boolean; sha?: string }>(h, `${threadsDir(home)}/${t.id}/history.jsonl`).catch(() => [])).some(x => x?.kind === 'push' && x.ok === true && typeof x.sha === 'string' && x.sha.length >= 7 && full!.startsWith(x.sha))
       const used = await agentsText(h, home, t.id).catch(() => '')
-      // running | idle (N unread queued) | stuck | done | parked: from the session's own state and the queue; an unreadable listing says nothing
+      // running | idle (N unread queued) | stuck | done | parked: from the session's own state and the queue
       const queued = (await unconsumed(h, home, t.id)).msgs
       const actAt = t.state === 'open' && t.sid ? await lastActivity(h, home, t.id, t.lastWake) : null
       const truth = truthOf({ threadState: t.state, finished: typeof t.finished === 'number' && t.finished > 0, row: t.sid ? ag?.agent : undefined, queued, now, stuckMinutes, stallMinutes: stallFor(stallMinutes, t), activityAt: actAt, waitingSince: (await readWaiting(h, home, t.id))?.since ?? null })
@@ -573,7 +573,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   return v
 }
 
-// a notice's dismiss identity: a restart that gave up belongs to its thread; a budget alert is also bound to the day (the next day's is a new one);
+// a notice's dismiss identity: a restart that gave up belongs to its thread
 const BUDGET_KEY = /^budget/
 const WARN_KEY = /^(rules-cap|old-desk|desk-autorestart-guard)$/
 // 1.0.32: "t5 owns PR 4321 ..." (ownpr.ts) and "t5 linked its PR to work item ..." (workitemflow.ts) tell the user about a standing grant or an action that
@@ -594,7 +594,7 @@ export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 
   const title = (id: string) => v.threads.find(t => t.id === id)?.title ?? ''
   // the desk itself runs an expensive model that the mod could not switch away from: first, red
   if (v.deskModelRed) out.push({ key: `deskmodel:${v.deskModelRed.slice(0, 80)}`, kind: 'deskmodel', text: v.deskModelRed, notify: true, dk: { thread: 'desk', kind: 'deskmodel', id: v.deskModelRed.slice(0, 80) } })
-  // a request for an expensive model: the user's Approve is the only way it runs (expensive.ts); a denied one stays until dismissed
+  // a request for an expensive model: the user's Approve is the only way it runs (expensive.ts)
   for (const r of v.modelRequests ?? []) {
     const what = `${r.model}${r.effort ? `/${r.effort}` : ''}`
     const who = r.thread === 'desk' ? 'the desk' : r.thread
@@ -606,10 +606,10 @@ export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 
           : `${who} was refused ${r.family} and reported blocked: ${flat(r.reason).slice(0, 200)}. Approve it to let ${who} go on, or deny it.`
     out.push({ key: `model:${r.id}:${r.state}`, kind: 'model', ...(r.thread !== 'desk' ? { thread: r.thread } : {}), text, notify: r.state === 'pending', request: r, dk: { thread: r.thread, kind: 'model', id: `${r.id}:${r.state}` } })
   }
-  // a thread's request for a remote write: the exact text is on the card; the thread's own "blocked" row is not shown on top of it
+  // a thread's request for a remote write: the exact text is on the card
   const asking = new Set((v.actionRequests ?? []).map(r => r.thread))
   for (const r of v.actionRequests ?? []) {
-    const text = r.state === 'approved' ? `${r.thread}: you approved "${r.headline}" (request ${r.id}); the desk has not sent it yet` : r.items?.length ? `${r.thread} wants to ${r.headline}` : `${r.thread} wants to ${r.headline}: ${r.text.length > ACTION_CARD_MAX ? `${r.text.slice(0, ACTION_CARD_MAX - 1)}…` : r.text}` // a review batch: the pane draws its numbered one-liners; a text too long for the card: the pane says where it is approved
+    const text = r.state === 'approved' ? `${r.thread}: you approved "${r.headline}" (request ${r.id}); the desk has not sent it yet` : r.items?.length ? `${r.thread} wants to ${r.headline}` : `${r.thread} wants to ${r.headline}: ${r.text.length > ACTION_CARD_MAX ? `${r.text.slice(0, ACTION_CARD_MAX - 1)}…` : r.text}` // a review batch: the pane draws its numbered one-liners
     out.push({ key: `action:${r.id}:${r.state}`, kind: 'action', thread: r.thread, text: [r.fallback ? `${text}\n${r.fallback}` : text /* this kind failed twice: a command for your own shell (actionfallback.ts) */, ...(r.state === 'pending' && r.notes?.length ? [`Azure DevOps text check (adotext.ts): ${r.notes.join('; ')}`] : [])].join('\n'), notify: r.state === 'pending', action: r, dk: { thread: r.thread, kind: 'action', id: `${r.id}:${r.state}` } })
   }
   // a thread that reported done with its goal partly / not reached / unverified is not settled: it stays open and is named here with the goal text

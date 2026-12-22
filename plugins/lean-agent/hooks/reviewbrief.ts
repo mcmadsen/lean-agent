@@ -22,7 +22,7 @@ const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
 const isThread = (t: string) => /^t\d+$/.test(t)
 const GONE = 'the whole prepare text (its stored copy is gone or changed: run prepare again)'
 export const BRIEF_FILE = 'REVIEWER BRIEF FILE'
-// 1.0.61: a brief over the thread's result cap is a file; its last line asks for a token in the reviewer's reply (it read to the end)
+// 1.0.61: a brief over the thread's result cap is a file
 export const fileBrief = (body: string) => `${body}\n\nEND OF BRIEF: end your final reply with the line "brief read ${hashOf(body).slice(0, 12)}"`
 // 1.0.61: where a part differs from the prompt: its longest prefix the prompt holds
 const where = (k: string, want: string, p: string): string => {
@@ -79,7 +79,7 @@ export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: un
       const tok = /brief read [0-9a-f]{12}"$/.exec(f)?.[0].slice(0, -1)
       if (hashOf(f) !== n.fhash) fileWhy = `the brief file ${n.file} changed since prepare: run prepare again, then every pass`
       else if (reply !== undefined && !reply.includes(tok!)) {
-        // a token of another brief is proof of a wrong file; no token at all is only unconfirmed: DEGRADED (a background launch: its reply is not seen)
+        // a token of another brief is proof of a wrong file
         if (/brief read [0-9a-f]{12}/.test(reply)) fileWhy = `the reply names another brief, not "${tok}": run that pass again with this brief file, then record`
         else unread = tok!
       }
@@ -98,7 +98,7 @@ export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: un
   } catch { /* a note that cannot be made never fails the call */ }
 }
 
-// record: `reasons` refuse green, `degraded` marks it weaker. Passes of the sha's latest prepare count, whole briefs first
+// record: `reasons` refuse green, `degraded` marks it weaker
 export async function briefProof(h: Host, project: string, thread: string, sha: string): Promise<{ reasons: string[]; degraded: string[] }> {
   const all = ((await h.store.get(callsKey(thread)).catch(() => null)) as Call[] | null) ?? []
   const ofSha = (Array.isArray(all) ? all : []).filter(c => c && c.head === sha && !c.scope && c.level === 'full')
@@ -120,7 +120,7 @@ export async function briefProof(h: Host, project: string, thread: string, sha: 
     if (effortRank(c.effort) >= 0 && effortRank(c.effort) < effortRank(c.planEffort)) degraded.push(`pass ${i + 1} ran at ${c.effort} effort, planned ${c.planEffort}`)
   })
   if (use.length < runs) degraded.push(`${use.length} of ${runs} planned reviewer passes ran`)
-  // the model that really served the reviewer requests (the usage ledger; a pass near the usage limit can fall back to a smaller model)
+  // the model that really served the reviewer requests (the usage ledger)
   const ps = (await reviewerPasses(h, project, await ledgerTail(h)).catch(() => [])).filter(p => p.tN === thread && p.ts0 >= prepTs)
   const weak = [...new Set(ps.flatMap(p => p.models ?? []).filter(m => modelRank(m) < modelRank(last.plan)))]
   if (weak.length) degraded.push(`the usage ledger shows reviewer requests served by ${weak.join(', ')}, planned ${last.plan}`)

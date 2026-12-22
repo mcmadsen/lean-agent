@@ -12,7 +12,7 @@ export type RunResult = { exit: number; body: string; one: boolean; file: string
 const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 
-// the built-in Azure DevOps helpers (scripts/ado.mjs): the whole answer (no digest), no test evidence; LEAN_AGENT_THREAD = the thread
+// the built-in Azure DevOps helpers (scripts/ado.mjs): the whole answer (no digest), no test evidence
 export const ADO_HELPER = /^node\s+(['"]?)\/(?:[\w.@+-]+\/)*lean-agent\/(?:[\w.@+-]+\/)?scripts\/ado\.mjs\1(?:\s+[\w.,:/@%+=-]+)*\s*$/
 export async function runSummary(h: Host, a: { command: string; cwd?: string; home: string; thread?: string }): Promise<RunResult> {
   const command = a.command.trim()

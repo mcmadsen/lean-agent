@@ -14,7 +14,7 @@ import { recentPrompts } from './humanprompts'
 import type { Thread } from './threads'
 
 export const HOLD_SECONDS = 30
-export const HOLD_MIN = 5 // 1.0.35: config actions.holdSeconds is 5 to 600 (0 stays "no window", as before: a file written by hand; the registry refuses it)
+export const HOLD_MIN = 5 // 1.0.35: config actions.holdSeconds is 5 to 600 (0 stays "no window", as before: a file written by hand)
 export const HOLD_MAX = 600
 export const NEWER_WINDOW_MS = 30 * 60_000
 const HOLDS = 'action.holds'
@@ -113,7 +113,7 @@ export async function holdsTick(h: Host, deps: HoldDeps): Promise<HoldNotice[]> 
     const now = await h.clock.now()
     const out: HoldNotice[] = []
     for (const x of await holds(h)) {
-      // `sent` failing (an unreadable store) is NOT "sent": the hold stays and is tried again at the next tick; the user hears of it once
+      // `sent` failing (an unreadable store) is NOT "sent": the hold stays and is tried again at the next tick
       const wasSent = deps.sent ? await deps.sent(x.id).then(v => v, () => null) : false
       if (wasSent === null) {
         if (!unreadSaid.has(x.id)) {

@@ -110,7 +110,7 @@ async function tickOnce(h: Host, deps: StallDeps): Promise<StallNotice[]> {
     rec.idleSince = now - ms
     stalls[id] = rec
     const base = stallText(id, ms, truth.unread)
-    // at 80% of the context limit a stalled thread is restarted at once (1.0.28; field: stalled at 112k of 120k, flagged only after 20 minutes)
+    // at 80% of the context limit a stalled thread is restarted at once (1.0.28)
     const ctx = t ? await readContext(h, home, t) : null
     const limit = (await threadLimitsFor(h, id)).limit // (the thread's own limit and the window its session reported)
     const nearCap = !!ctx && ctx.tokens >= limit * CAP_SHARE

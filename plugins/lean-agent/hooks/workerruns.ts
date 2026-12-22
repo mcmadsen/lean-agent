@@ -88,7 +88,7 @@ const addRowW = (w: Weights) => (t: Tot, r: Norm) => {
   t.cw += r.cw
 }
 
-// rows: the ledger rows of the window (any role); runs: the run records of the window. Pure: the specs feed a synthetic ledger.
+// rows: the ledger rows of the window (any role); runs: the run records of the window
 export function tierJobLines(runs: Run[], rows: Norm[], days: number, w: Weights = DEFAULT_WEIGHTS): string[] {
   const addRow = addRowW(w)
   const byId = new Map<string, Tot>()

@@ -18,7 +18,7 @@ const AZ_WRITE_WORD = /^(?:add|remove|create|update|delete|set-vote|abandon|comp
 const AZ_READ = /^(?:list|show|query|get|download|diff|search|(?:list|show|get)-[\w-]+)$/
 export const GH_GROUPS = new Set(['pr', 'issue', 'release', 'repo', 'workflow', 'run', 'secret', 'variable', 'label', 'gist', 'ruleset', 'project', 'org', 'cache', 'codespace', 'ssh-key', 'gpg-key', 'extension', 'attestation'])
 const GH_READ = /^(?:(?:[a-z]+-)*(?:list|view|show|get)|diff|checks|status|watch|download|clone|checkout|ls)$/
-// flags that take no value (so the word after them is still a path word); an unknown flag takes the next word that is no flag as its value
+// flags that take no value (so the word after them is still a path word)
 const NO_VALUE = new Set(['--debug', '--verbose', '--only-show-errors', '--help', '-h', '--no-wait', '--yes', '-y', '--web', '-w', '--draft', '--fill', '--squash', '--merge', '--rebase', '--admin', '--auto', '--delete-branch', '--approve', '--comment', '--request-changes', '--force', '--recursive'])
 // the words of one command in a TEXT (up to the next `;`, `&`, `|`, newline, backtick or `)`), quotes and brackets of a python / js argv list stripped
 const wordsOf = (rest: string): string[] => {

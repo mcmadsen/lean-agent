@@ -89,7 +89,7 @@ async function agentRows(h: Host, now: number): Promise<AgentRow[] | null> {
 
 type GitPart = { head?: string; diff?: DiffStat; diffNote?: string; review?: ReviewInfo }
 
-// the first lines of `git diff --stat` are one file each, the last is the summary; bounded: a huge stat is cut to DIFF_FILES_MAX files
+// the first lines of `git diff --stat` are one file each, the last is the summary
 export function parseStat(out: string): { files: string[]; more: number; summary: string } {
   const lines = out.split('\n').map(l => l.trimEnd()).filter(Boolean)
   const last = lines[lines.length - 1] ?? ''
@@ -165,7 +165,7 @@ export async function threadTitle(h: Host, id: string): Promise<string | null> {
   }
 }
 
-// null: no such thread (a bad id or no thread.json). A closed thread is returned with state 'closed' and only what is cheap.
+// null: no such thread (a bad id or no thread.json)
 export async function loadThreadDetail(h: Host, id: string): Promise<ThreadDetail | null> {
   if (!ID.test(id)) return null
   let home = ''

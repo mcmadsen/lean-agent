@@ -37,7 +37,7 @@ export async function memConfig(h: Host, home: string): Promise<MemConfig> {
   const m = ((await readConfig(h, home).catch(() => ({}))) as { memory?: Record<string, unknown> })?.memory ?? {}
   const n = (v: unknown, d: number, min: number) => (Number.isFinite(Number(v)) && Number(v) >= min ? Math.round(Number(v)) : d)
   const opt = (v: unknown): number | undefined => (v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 1 ? Math.round(Number(v)) : undefined)
-  // memory.maxPerScope set in the file (an old 12 too) is the override for all scopes; memory.maxPerThread is the more specific one for a thread / task
+  // memory.maxPerScope set in the file (an old 12 too) is the override for all scopes
   return { maxPerScope: opt(m.maxPerScope) ?? MAX_PER_SCOPE, maxPerThread: opt(m.maxPerThread) ?? opt(m.maxPerScope) ?? MAX_PER_THREAD, indexTokens: n(m.indexTokens, INDEX_TOKENS, 50), relevantTokens: n(m.relevantTokens, RELEVANT_TOKENS, 50), autoCapture: m.autoCapture !== false }
 }
 export const isShortScope = (scope: string): boolean => scope.startsWith('thread:') || scope.startsWith('task:')
@@ -54,7 +54,7 @@ export const resetMemory = (): void => {
 async function load(h: Host, home: string): Promise<Store> {
   const s = await readJson<Store | null>(h, file(home), null)
   if (s && Array.isArray(s.items)) return { next: Number(s.next) > 0 ? Number(s.next) : s.items.length + 1, items: s.items.filter(x => x && typeof x.id === 'string' && typeof x.text === 'string') }
-  // first use: the notes `lean_remember` kept before the single store (a thread's note stays that thread's; a project's note stays the project's)
+  // first use: the notes `lean_remember` kept before the single store (a thread's note stays that thread's)
   const cfg = await memConfig(h, home)
   const rows = (await readJsonl<{ ts?: number; from?: string; project?: string; text?: string }>(h, `${leanDir(home)}/memory/notes.jsonl`)).filter(n => n && typeof n.text === 'string' && n.text.trim())
   const out: Store = { next: 1, items: [] }
@@ -327,7 +327,7 @@ export async function listItems(h: Host, home: string, scope = '', ctx: Ctx = { 
   return scopes.map(sc => `${sc} (${pick.filter(i => i.scope === sc).length})\n${pick.filter(i => i.scope === sc).map(i => `  ${itemLine(i, now)}`).join('\n')}`).join('\n')
 }
 
-// which scopes a session sees: the desk its own and the user's habits; a thread its own, its project's, its tasks' and the habits
+// which scopes a session sees: the desk its own and the user's habits
 export function visible(scope: string, ctx: Ctx): boolean {
   if (scope === 'global') return true
   if (ctx.role === 'desk') return scope === 'desk'

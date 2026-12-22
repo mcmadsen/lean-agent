@@ -23,7 +23,7 @@ export function hasReport(text: string): boolean {
   return /^\s*`?\S*review-[\w.-]+\.(?:md|json)`?\s*$/m.test(text) // the path on a line of its own (a reviewer that says it "could not write review-x.md" has no report)
 }
 
-// the line for an Agent result of the reviewer that has no report; null when it has one (or the run is unknown and the text says something)
+// the line for an Agent result of the reviewer that has no report
 export function notDeliveredLine(thread: string, text: string): string | null {
   if (hasReport(text)) return null
   const end = ends.get(thread)

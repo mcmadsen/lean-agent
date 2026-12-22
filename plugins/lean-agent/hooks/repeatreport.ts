@@ -42,7 +42,7 @@ export const sameReport = (prev: LastReport | null, state: string, text: string)
 // the machine's local time, like the budget view (1.0.44: it was UTC, next to local times elsewhere)
 const hhmm = (ts: number) => `${String(new Date(ts).getHours()).padStart(2, '0')}:${String(new Date(ts).getMinutes()).padStart(2, '0')}`
 
-// null = a new report: it was noted and goes on to the desk as before; else the sentence for the thread (it was a repeat: recorded, not forwarded)
+// null = a new report: it was noted and goes on to the desk as before
 export async function noteReport(h: Host, home: string, id: string, rep: { state: string; text: string; ts: number; plain: boolean }): Promise<string | null> {
   try {
     const file = lastReportFile(home, id)
@@ -52,7 +52,7 @@ export async function noteReport(h: Host, home: string, id: string, rep: { state
     const wait = REPEATABLE.has(state) && isWaitText(rep.text)
     const union = (p: LastReport | null): string[] => [...new Set([...(p?.words ?? []), ...wordsOf(rep.text)])].slice(0, 60)
     const unionNums = (p: LastReport | null): string[] => [...new Set([...(p?.nums ?? []), ...numsOf(rep.text)])].slice(0, 20)
-    // (a repeat of a WAIT report is held only inside the 30 minutes; the one after goes through below, like any waiting report)
+    // (a repeat of a WAIT report is held only inside the 30 minutes)
     if (rep.plain && sameReport(known, state, rep.text) && !(known?.wait && rep.ts - (known.fwd ?? known.since) >= WAIT_THROTTLE_MS)) {
       const repeats = (prev!.repeats || 0) + 1
       await writeJson(h, file, { ...prev!, last: rep.ts, repeats })

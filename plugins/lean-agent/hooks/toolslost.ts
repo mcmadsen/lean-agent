@@ -62,7 +62,7 @@ export async function toolsLostNotice(h: Host, nowSession: string): Promise<stri
   await markSaid(h, { ts: beat.ts, session: beat.session, how: 'heartbeat stopped', count: 1, said: true })
   return `the previous desk stopped at ${hhmm(beat.ts)} UTC without ending (the app may have removed lean-agent's tools from it: docs/desk-tools-lost-in-the-app.md). ${cap(leftText(left))}`
 }
-const BEAT_SILENT_MS = 120_000 // a heartbeat this old is a desk that stopped (the beat is written every 30 s); the starting session's own beat is seconds old
+const BEAT_SILENT_MS = 120_000 // a heartbeat this old is a desk that stopped (the beat is written every 30 s)
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 async function markSaid(h: Host, t: ToolsLost): Promise<void> {
   try {
